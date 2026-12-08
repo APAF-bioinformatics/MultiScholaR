@@ -481,7 +481,8 @@ omicNormRuvKDiagnosticSlots <- function(ns, view) {
     with_k <- names(Filter(\(preset) length(preset$k_rules) > 0L, omicNormRuvPresets(design)))
     with_separation <- names(Filter(\(preset) "sweep_bounded" %in% preset$k_rules, omicNormRuvPresets(design)))
     # KIT-129 fifth pass item 5: the check that a factor follows the groups, one column (ticket section 3 (2))
-    list(shiny::tableOutput(ns("ruv_design_association_table")),
+    # KIT-327: the figure of the estimated factors against the design, above the check's table
+    list(omicNormRuvFactorsDesignSlots(ns, view$assay_slots), shiny::tableOutput(ns("ruv_design_association_table")),
         shiny::conditionalPanel(condition = omicNormRuvJsIn("ruv_design", with_k), ns = ns, shiny::hr(),
         shiny::h5("Number of factors (k): the estimated number", style = "text-align: center;"),
         shiny::helpText(design$k_rules$num_sv_be$diagnostic),

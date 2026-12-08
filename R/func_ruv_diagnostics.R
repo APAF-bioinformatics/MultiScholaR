@@ -841,10 +841,16 @@ ruvDiagD7 <- function(values, group, terms, legacy = FALSE, technical_replicates
 #' @param recorded The per-factor values the step recorded for UVR-070, or NULL.
 #' @param first_pass_check Whether the step ran KIT-313's joint check, whose own text then reads the joint value.
 #' @param legacy Whether the option tests corrected values (no model terms to describe).
-#' @return A list with `status` `ok`, `legacy_option`, `no_terms` or `not_computable`.
+#' @param columns KIT-327: the value of `ruvDiagDesignColumns` for the same samples, or NULL (no `design`).
+#' @param association KIT-327: the check the step recorded (`ruvGroupAssociationCheck`'s value), or NULL where the
+#'   route records none.
+#' @param setting KIT-327: `list(omic, ruv_design, ruv_k_rule, earlier_approach)`, the ids of the run's declared
+#'   setting (NA where the route has none) and whether the run has no declared design.
+#' @return A list with `status` `ok`, `legacy_option`, `no_terms` or `not_computable`. KIT-327 adds to an `ok` value
+#'   `design` and `design_values` (with `columns`; `ruvDiagD6Design`) and `limit` (`ruvDiagD6Limit`).
 #' @noRd
 ruvDiagD6 <- function(terms, group, batch = NULL, declaration = NULL, recorded = NULL, first_pass_check = FALSE,
-    legacy = FALSE) {
+    legacy = FALSE, columns = NULL, association = NULL, setting = NULL) {
     if (isTRUE(legacy)) return(list(status = "legacy_option"))
     if (is.null(terms) || NCOL(terms) == 0L) return(list(status = "no_terms"))
     terms <- as.matrix(terms)
@@ -862,12 +868,144 @@ ruvDiagD6 <- function(terms, group, batch = NULL, declaration = NULL, recorded =
         group_reference = reference(group, 1L),
         batch = if (declared) ruvFactorGroupAssociations(terms, batch) else NA_real_,
         batch_reference = if (declared) reference(batch, 1L) else NA_real_)
-    list(status = "ok", k = k, groups = length(unique(group)), association_source = if (from_record) "recorded" else "computed",
+    d6 <- list(status = "ok", k = k, groups = length(unique(group)), association_source = if (from_record) "recorded" else "computed",
         batch_declared = declared, factors = factors, joint = ruvFactorDesignCorrelation(terms, group),
         joint_reference = reference(group, k), first_pass_check = isTRUE(first_pass_check),
         reference = list(seed = RUV_DESIGN_REFERENCE_SEED, draws = RUV_DIAGNOSTICS_REFERENCE_DRAWS, level = 0.95),
         samples = as.character(rownames(terms) %||% seq_len(nrow(terms))), scores = unname(terms), group = group,
         labels = if (declared) list(batch = batch) else list())
+    # KIT-327: the factors against every design column, and the recorded limit (additive; nothing above changes)
+    if (!is.null(columns)) d6 <- c(d6, ruvDiagD6Design(terms, group, columns, factors$group))
+    d6$limit <- ruvDiagD6Limit(association, setting)
+    d6
+}
+
+#' KIT-327 (3.1): the design columns D6 reads the factors against, for the samples with a group, in a fixed order: the
+#' group slot, `batch`, `replicates`, the technical-replicate column, `factor1` to `factor3`, then every other column
+#' in the table's order. Left out: the sample column, `tech_reps`, and the run's own factors (a column named as a
+#' column of the factor matrix, or matching `^W_?[0-9]+$`: the classic `W1..Wk`, the transcriptomics `W_1..W_k` and a
+#' factor column an earlier run left behind). A column that is absent or empty for every sample is not listed. D4's
+#' column set (`RUV_DIAGNOSTICS_COLUMNS`) is its own and is not read here.
+#' @param design The design table, one row per sample.
+#' @param group_column The design's group slot.
+#' @param keep The rows read (`ruvDiagDesign`'s `keep`).
+#' @param sample_column,technical_column The names of the sample and technical-replicate columns, or NULL.
+#' @param factor_names The column names of the run's factor matrix, or NULL.
+#' @param technical_replicates Whether the design declares technical replicates.
+#' @return `list(group_column, technical_replicates, labels_only, values)`: `labels_only` names the fixed columns,
+#'   always read as labels; `values` is a named list of trimmed character vectors, an empty value NA.
+#' @noRd
+ruvDiagDesignColumns <- function(design, group_column, keep = rep(TRUE, nrow(design)), sample_column = NULL,
+    technical_column = NULL, factor_names = NULL, technical_replicates = FALSE) {
+    checkmate::assert_data_frame(design)
+    checkmate::assert_choice(group_column, names(design))
+    fixed <- c(group_column, "batch", "replicates", technical_column, "factor1", "factor2", "factor3")
+    left_out <- c(sample_column, "tech_reps", factor_names, grep("^W_?[0-9]+$", names(design), value = TRUE))
+    ordered <- setdiff(unique(c(intersect(fixed, names(design)), names(design))), left_out)
+    values <- lapply(stats::setNames(nm = ordered), function(name) {
+        labels <- trimws(as.character(design[[name]][keep]))
+        labels[!is.na(labels) & !nzchar(labels)] <- NA_character_
+        if (all(is.na(labels))) NULL else labels
+    })
+    list(group_column = group_column, technical_replicates = isTRUE(technical_replicates),
+        labels_only = setdiff(fixed, group_column), values = values[!vapply(values, is.null, logical(1))])
+}
+
+#' KIT-327 (3.1, 3.2): the association of each factor with each design column, one statistic family. A column of
+#' labels: the square root of R squared of the factor on the column's indicators (`ruvFactorGroupAssociations`, which
+#' for the groups is UVR-070's value and for `batch` D6's batch value). A column of numbers: the absolute Pearson
+#' correlation. Both are marginal (the groups are not removed first; ledger VAL-770 (1)). A column outside the fixed
+#' ones is read as numbers when every value is a finite number and more than half of the samples' values are distinct
+#' (VAL-770 (3)). Not computable, with a reason code and no number: `missing_values` (some samples have no value),
+#' `one_value`, `too_many_values` (labels with fewer than 2 residual degrees of freedom).
+#'
+#' The reference of a column other than the groups is the value a factor unrelated to the column stays below 95 times
+#' in 100, for a factor that is a random direction: labels by `ruvDesignCorrelationReference(labels, 1)`, numbers
+#' exactly, sqrt(qbeta(0.95, 1/2, (n - 2)/2)). The groups have none here (they are read against the calibrated limit
+#' only), and under declared technical replicates only the batch keeps its reference (D6's own).
+#' @param terms Sample-by-factor matrix.
+#' @param group The group of each sample.
+#' @param columns The value of `ruvDiagDesignColumns` for the same samples.
+#' @param group_values D6's per-factor group values (`factors$group`), which the group row repeats.
+#' @return `list(design, design_values)`: a data frame with one row per column (`column`, `kind`, `levels` (the count
+#'   of distinct values, never the values), `residual_df`, `within_group`, `status`, `reason_code`, `reference`) and
+#'   the factor-by-column matrix (NA for a column that is not computable).
+#' @noRd
+ruvDiagD6Design <- function(terms, group, columns, group_values) {
+    n <- nrow(terms)
+    k <- ncol(terms)
+    rows <- lapply(names(columns$values), function(name) {
+        labels <- columns$values[[name]]
+        is_group <- identical(name, columns$group_column)
+        numbers <- suppressWarnings(as.numeric(labels))
+        levels <- length(unique(labels[!is.na(labels)]))
+        as_numbers <- !is_group && !name %in% columns$labels_only && !anyNA(labels) && all(is.finite(numbers)) && levels > n / 2
+        residual_df <- if (as_numbers) n - 2L else n - levels
+        # the group row repeats D6's own values, whatever its residual degrees of freedom
+        reason <- if (is_group) {
+            NA_character_
+        } else if (anyNA(labels)) {
+            "missing_values"
+        } else if (levels < 2L) {
+            "one_value"
+        } else if (!as_numbers && residual_df < 2L) {
+            "too_many_values"
+        } else {
+            NA_character_
+        }
+        ok <- is.na(reason)
+        values <- if (!ok) {
+            rep(NA_real_, k)
+        } else if (is_group) {
+            as.numeric(group_values)
+        } else if (as_numbers) {
+            vapply(seq_len(k), function(j) abs(stats::cor(terms[, j], numbers)), numeric(1L))
+        } else {
+            ruvFactorGroupAssociations(terms, labels)
+        }
+        shown <- ok && !is_group && (!columns$technical_replicates || identical(name, "batch"))
+        reference <- if (!shown) {
+            NA_real_
+        } else if (as_numbers) {
+            sqrt(stats::qbeta(0.95, 1 / 2, (n - 2) / 2))
+        } else {
+            ruvDesignCorrelationReference(labels, 1L, draws = RUV_DIAGNOSTICS_REFERENCE_DRAWS, level = 0.95)
+        }
+        list(row = data.frame(column = name, kind = if (as_numbers) "numbers" else "labels", levels = as.integer(levels),
+            residual_df = as.integer(residual_df),
+            within_group = ok && !is_group && !as_numbers && all(tapply(group, labels, function(g) length(unique(g))) == 1L),
+            status = if (ok) "ok" else "not_computable", reason_code = reason, reference = reference, stringsAsFactors = FALSE),
+            values = values)
+    })
+    design_values <- matrix(unlist(lapply(rows, `[[`, "values")), nrow = k, ncol = length(rows),
+        dimnames = list(as.character(seq_len(k)), names(columns$values)))
+    list(design = do.call(rbind, lapply(rows, `[[`, "row")), design_values = design_values)
+}
+
+#' KIT-327 (3.2): the detection limit of the groups as the step recorded it, copied and never recomputed. `threshold`
+#' is NA unless the outcome is `detectable` or `not_detectable`. Without a recorded check the outcome is
+#' `not_recorded`; the check's own `no_limit`, `not_computed` and `no_factors` are copied as they are.
+#' @param association The recorded check, or NULL.
+#' @param setting `list(omic, ruv_design, ruv_k_rule, earlier_approach)`, or NULL.
+#' @return `list(threshold, outcome, basis, source, earlier_approach, setting)`.
+#' @noRd
+ruvDiagD6Limit <- function(association, setting = NULL) {
+    one <- function(x, missing) {
+        x <- unlist(x, use.names = FALSE)
+        if (length(x) == 1L && !is.na(x)) x else missing
+    }
+    outcome <- one(association[["ruv_group_association_outcome"]], "not_recorded")
+    list(threshold = if (outcome %in% c("detectable", "not_detectable")) {
+            as.numeric(one(association[["ruv_group_association_threshold"]], NA_real_))
+        } else {
+            NA_real_
+        },
+        outcome = as.character(outcome), basis = as.character(one(association[["ruv_group_association_basis"]], NA_character_)),
+        source = as.character(one(association[["ruv_group_association_source"]], NA_character_)),
+        earlier_approach = isTRUE(setting$earlier_approach),
+        setting = list(omic = as.character(one(setting$omic, NA_character_)),
+            ruv_design = as.character(one(setting$ruv_design, NA_character_)),
+            ruv_k_rule = as.character(one(setting$ruv_k_rule, NA_character_))))
 }
 
 # ------------------------------------------------------------------------------------------------------------------
@@ -1106,17 +1244,30 @@ ruvDiagShuffledNoise <- function(estimate, k, nu0) {
 #'   the leading patterns of all features), `estimate` (the run's saved estimate), `supplied` (the option used the
 #'   control list), `k`, `ruv_values` (the matrix the RUV step read), `kernel` (see `ruvDiagD8`),
 #'   `association_factors` (the per-factor values the step recorded for UVR-070, or NULL), `first_pass_check`
-#'   (whether the step ran KIT-313's joint check) and `batch_in_model` (the run declared the batch as a model term).
+#'   (whether the step ran KIT-313's joint check) and `batch_in_model` (the run declared the batch as a model term);
+#'   KIT-327: `association` (the whole check the step recorded, or NULL) and `setting` (see `ruvDiagD6`).
 #' @param design,group_column,control_ids,units As `computeRuvDiagnostics`.
+#' @param sample_column,technical_column KIT-327: the names of the design's sample and technical-replicate columns.
 #' @return `list(d6, d7)` or `list(d8)`.
 #' @noRd
 computeRuvDiagnosticsOfRun <- function(part, run, design, group_column, control_ids = NULL, units = NULL,
-    match_ids = control_ids) {
+    match_ids = control_ids, sample_column = NULL, technical_column = NULL) {
     read <- ruvDiagDesign(design, group_column, units)
     technical <- !is.null(read$units)
+    # KIT-327: D6 with the factors against every design column and the recorded limit
+    d6 <- function(terms) {
+        ruvDiagD6(terms, read$group, read$batch, read$declaration, recorded = run$association_factors,
+            first_pass_check = run$first_pass_check,
+            columns = ruvDiagDesignColumns(design, group_column, read$keep, sample_column, technical_column,
+                colnames(run$terms), technical_replicates = technical),
+            association = run$association, setting = run$setting)
+    }
     if (isTRUE(run$legacy)) {
         legacy <- list(status = "legacy_option")
-        return(if (identical(part, "cheap")) list(d6 = legacy, d7 = legacy) else list(d8 = legacy))
+        if (!identical(part, "cheap")) return(list(d8 = legacy))
+        # KIT-327 (F-04): a legacy run that kept its factors (DIA with limpa in correction mode) has D6; D7 stays as it is
+        if (is.null(run$terms)) return(list(d6 = legacy, d7 = legacy))
+        return(list(d6 = d6(as.matrix(run$terms)[read$keep, , drop = FALSE]), d7 = legacy))
     }
     if (identical(part, "cheap")) {
         terms <- if (!is.null(run$terms)) as.matrix(run$terms)[read$keep, , drop = FALSE]
@@ -1134,10 +1285,7 @@ computeRuvDiagnosticsOfRun <- function(part, run, design, group_column, control_
             d7$k <- if (is.null(terms)) 0L else ncol(terms)
             if (identical(d7$status, "ok")) d7$pairs$layout <- ruvDiagPairOverlap(read$group, ruvDiagIndicators(read$batch))
         }
-        return(list(
-            d6 = ruvDiagD6(terms, read$group, read$batch, read$declaration, recorded = run$association_factors,
-                first_pass_check = run$first_pass_check),
-            d7 = d7))
+        return(list(d6 = d6(terms), d7 = d7))
     }
     if (!isTRUE(run$supplied)) return(list(d8 = list(status = "not_supplied_controls")))
     list(d8 = ruvDiagD8(run$ruv_values[, read$keep, drop = FALSE], read$group, control_ids, run$k, run$kernel,
@@ -1150,11 +1298,14 @@ computeRuvDiagnosticsOfRun <- function(part, run, design, group_column, control_
 #' run leaves it out.
 #' @param object The state's S4 object (proteomics, transcriptomics, lipidomics or metabolomics).
 #' @param offset The panel's log2 offset (lipidomics and metabolomics).
-#' @return `list(scale, group_column, assays)`; each assay is `list(values, design, units, offset)`.
+#' @return `list(scale, group_column, assays, sample_column, technical_replicate_column)`; each assay is
+#'   `list(values, design, units, offset)`.
 #' @noRd
 ruvDiagnosticsObjectInputs <- function(object, offset = 0) {
     design <- as.data.frame(object@design_matrix)
     samples <- as.character(design[[object@sample_id]])
+    # KIT-327: the names of the sample and technical-replicate columns, which D6's design columns leave out or place
+    columns <- list(sample_column = object@sample_id, technical_replicate_column = object@technical_replicate_id)
     entry <- function(values) {
         values <- values[, colSums(is.finite(values)) > 0L, drop = FALSE]
         assay_design <- design[match(colnames(values), samples), , drop = FALSE]
@@ -1164,7 +1315,7 @@ ruvDiagnosticsObjectInputs <- function(object, offset = 0) {
     if (inherits(object, "TranscriptomicsAssayData")) {
         counts <- trxAssayInputs(object)
         values <- trxTmmLogCpm(counts$counts, counts$group)$log_cpm_tmm
-        return(list(scale = "tmm_log_cpm", group_column = object@group_id, assays = list(genes = entry(values))))
+        return(c(list(scale = "tmm_log_cpm", group_column = object@group_id, assays = list(genes = entry(values))), columns))
     }
     if (inherits(object, c("LipidomicsAssayData", "MetaboliteAssayData"))) {
         slots <- omicsRuvAssaySlots(object)
@@ -1172,14 +1323,14 @@ ruvDiagnosticsObjectInputs <- function(object, offset = 0) {
         assays <- lapply(stats::setNames(nm = names(tables)), function(name) {
             entry(omicsRuvAssayValues(tables[[name]], methods::slot(object, slots$id), samples, name))
         })
-        return(list(scale = "raw_log2_median", group_column = object@group_id, assays = assays))
+        return(c(list(scale = "raw_log2_median", group_column = object@group_id, assays = assays), columns))
     }
     table <- as.data.frame(object@protein_quant_table)
     present <- samples[samples %in% names(table)]
     values <- as.matrix(table[, present, drop = FALSE])
     storage.mode(values) <- "double"
     dimnames(values) <- list(as.character(table[[object@protein_id_column]]), present)
-    list(scale = "log2_median", group_column = object@group_id, assays = list(proteins = entry(values)))
+    c(list(scale = "log2_median", group_column = object@group_id, assays = list(proteins = entry(values))), columns)
 }
 
 #' The product of one diagnostics request: for every assay the diagnostics of one stage and part, with what they were
@@ -1222,7 +1373,7 @@ buildRuvDiagnosticsProduct <- function(stage = c("before", "after"), part = c("c
         # a state no RUV step made (the run skipped it): the values after the run, and nothing of a run
         if (is.null(assay$run)) return(diagnostics)
         c(diagnostics, computeRuvDiagnosticsOfRun(part, assay$run, assay$design, inputs$group_column, control_ids, assay$units,
-            match_ids = match_ids))
+            match_ids = match_ids, sample_column = inputs$sample_column, technical_column = inputs$technical_replicate_column))
     })
     first <- inputs$assays[[1L]]
     list(schema = RUV_DIAGNOSTICS_SCHEMA, stage = stage, part = part, requested = isTRUE(requested), state = state,

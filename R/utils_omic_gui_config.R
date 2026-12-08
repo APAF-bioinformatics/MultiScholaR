@@ -1643,6 +1643,8 @@ omicGuiRuvTable <- function(features, method, rows, selected_with_technical_repl
     table$selected_with_technical_replicates <- selected_with_technical_replicates
     table$features <- features
     table$texts <- omicGuiRuvTexts(features)
+    # KIT-327: where the omic words an approach's label differently, the figure names it as this table shows it
+    table$texts[paste0("factors_design_approach_", names(rows))] <- vapply(table$options, \(option) option$label, character(1))
     table$k_rules_not_offered <- k_rules_not_offered
     table
 }
@@ -1655,6 +1657,8 @@ omicGuiRuvTable <- function(features, method, rows, selected_with_technical_repl
 #' @noRd
 omicGuiRuvTexts <- function(features) {
     feature <- sub("s$", "", features)
+    # KIT-327: the approaches' labels as the options show them (the labels read the features only, not the method's name)
+    approaches <- omicGuiRuvDesignCatalogue(features, c(replicates = "", controls = ""))
     c(no_technical_replicates = "the experimental design declares no technical replicates.",
         technical_replicates_declared = paste("the experimental design declares technical replicates, so the approach",
             "within your technical replicates is used instead."),
@@ -1907,7 +1911,62 @@ omicGuiRuvTexts <- function(features) {
         diag_axis_product = "Standard error with the factors relative to without (1 = no change)",
         diag_axis_before = "Before the removal",
         diag_axis_after = "After the removal",
-        diag_table_group = "Group")
+        diag_table_group = "Group",
+        # KIT-327 (ledger VAL-770): the figure of the estimated factors against the design. DRAFTS for the owner (VAL-41),
+        # listed in the ticket's section 3.6. One template per sentence, only numbers and names filled in; no word or mark
+        # changes with a factor's value. The labels of an approach and of a rule for the number of factors are the panel's
+        # own (the options' labels above and `result_rule_*`), filled in below.
+        factors_design_title = "Estimated factors against your design",
+        factors_design_panel_values = "Value of each factor in each sample, by group",
+        factors_design_panel_groups = "How strongly each factor follows your groups (0 to 1)",
+        factors_design_panel_columns = "How strongly each factor follows each column of your design (0 to 1)",
+        factors_design_axis_association = "Association (0 to 1)",
+        factors_design_caption = paste("0 means the factor does not differ between the values of the column; 1 means the column",
+            "accounts for the factor completely. Dashed line: the value that a factor unrelated to that column stays below 95",
+            "times in 100."),
+        # the limit's number.
+        factors_design_limit = paste("The line is the detection limit checked in simulation for this approach (%s). A largest",
+            "value above it is detectable. The limit is for your groups only; none exists for the other columns."),
+        factors_design_limit_label = "detection limit %s",
+        # the labels of the omic, the approach and the rule for the number of factors, separated by commas.
+        factors_design_no_limit = "No detection limit was validated for this setting (%s), so these values are shown without a verdict.",
+        factors_design_not_recorded = "This run recorded no check of its factors against your groups, so no limit is drawn.",
+        factors_design_not_computed = "The check of the factors against your groups could not be computed for this run, so no limit is drawn.",
+        factors_design_reading = paste("0 means the factor does not differ between the values of the column; 1 means the column",
+            "accounts for the factor completely. A column with many different values gives a high number by chance. For every",
+            "column except your groups, the dashed line and the number under the column name show the value that a factor",
+            "unrelated to that column stays below 95 times in 100."),
+        factors_design_reference_help = paste("The dashed line is a rough guide, not a detection limit. It was checked in",
+            "simulation for the groups only, and estimated factors are not random: for a column that crosses your groups, an",
+            "unrelated factor passes the line somewhat more often than 5 times in 100."),
+        factors_design_interpretation = paste("A factor that follows your groups can mean two things. Unwanted variation may be",
+            "mixed up with your groups, for example when most of one group was prepared on one day: this is a problem of the",
+            "design that no method fully fixes. Or the factor may have picked up real differences between your groups: removing",
+            "it then costs power or removes true effects. These numbers cannot tell the two apart. What helps: enter the batch,",
+            "plate or preparation day in the design, so the factor can be compared with it, or supply control features known not",
+            "to change. A factor that follows another column (a batch, a replicate number, a run order) varies together with that",
+            "column. The replicate number only means something here if the same number marks samples prepared together in every",
+            "group."),
+        factors_design_reference = "unrelated factor: up to %s",
+        factors_design_as_numbers = "(as numbers)",
+        factors_design_footnote = "\u2020 Every value of this column belongs to one group, so its number includes the difference between the groups.",
+        # the column's name, then the reason.
+        factors_design_not_shown = "Not shown: %s (%s).",
+        factors_design_reason_one_value = "one value only",
+        factors_design_reason_too_many_values = "too many different values for the number of samples",
+        factors_design_reason_missing_values = "missing for some samples",
+        # the number of further columns.
+        factors_design_more_columns = "%s further columns are not drawn; their numbers are in the analysis record.",
+        factors_design_no_factor = "No factor was estimated in this run, so there is nothing to show.",
+        factors_design_not_kept = "This approach does not keep its factors, so this figure is not drawn.",
+        factors_design_one_group = "The design has one group only, so this figure is not drawn.",
+        factors_design_omic_proteomics = "proteomics",
+        factors_design_omic_dia_limpa = "DIA with limpa",
+        factors_design_omic_transcriptomics = "transcriptomics",
+        factors_design_omic_lipidomics = "lipidomics",
+        factors_design_omic_metabolomics = "metabolomics",
+        vapply(stats::setNames(nm = paste0("factors_design_approach_", names(approaches))),
+            \(key) approaches[[sub("factors_design_approach_", "", key, fixed = TRUE)]]$label, character(1)))
 }
 
 #' The new design's fields in words, for the saved study parameters, the report's methods paragraph and the record's

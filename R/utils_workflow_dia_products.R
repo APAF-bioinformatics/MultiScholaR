@@ -2455,14 +2455,33 @@ diaRuvDiagnosticsRunInputs <- function(manager, source) {
     inputs <- ruvDiagnosticsObjectInputs(entered)
     assay <- inputs$assays$proteins
     assay$estimate <- value$ruv_result$k_estimate
-    if (legacy) {
-        assay$run <- list(legacy = TRUE)
-        inputs$assays$proteins <- assay
-        return(inputs)
-    }
     runs <- colnames(assay$values)
     final_design <- as.data.frame(object@design_matrix)
     final_runs <- as.character(final_design[[object@sample_id]])
+    # KIT-327: the ids of the run's setting, for D6's limit. A limpa product that names no control rule, in either mode,
+    # is the approach of earlier versions (`diaRuvDesignResult`); its design id is the record's
+    # (`workflowRecordRuvDesignOutcomes`).
+    setting <- if (limpa) {
+        list(omic = "dia_limpa", ruv_k_rule = value$ruv_k_rule, earlier_approach = is.null(value$ruv_control_rule),
+            ruv_design = value$parameters$ruv_design %||% switch(value$ruv_control_rule %||% "", supplied_list = "supplied_controls",
+                first_pass_drop_top_25 = , first_pass_least_changed = "first_pass_nulls",
+                all_features = if (identical(value$replicate_structure, "technical_replicates")) "technical_replicates" else
+                    "groups_all_features", NULL))
+    } else {
+        list(omic = "proteomics", ruv_design = declared$ruv_design, ruv_k_rule = value$ruv_result$ruv_k_rule, earlier_approach = FALSE)
+    }
+    if (legacy) {
+        assay$run <- list(legacy = TRUE)
+        # KIT-327 (F-04): DIA with limpa in correction mode keeps its factors in the product; D6 reads them, and D7
+        # and D8 stay as they are (the test reads corrected values). The step records no check on this path.
+        kept <- if (limpa && is.matrix(value$W) && ncol(value$W) > 0L) value$W
+        if (!is.null(kept) && is.null(rownames(kept)) && nrow(kept) == length(final_runs)) rownames(kept) <- final_runs
+        if (!is.null(kept) && all(runs %in% rownames(kept))) {
+            assay$run <- list(legacy = TRUE, terms = kept[runs, , drop = FALSE], setting = setting)
+        }
+        inputs$assays$proteins <- assay
+        return(inputs)
+    }
     W <- if (limpa) value$W else {
         columns <- grep("^W[0-9]+$", names(final_design), value = TRUE)
         if (length(columns)) as.matrix(final_design[, columns, drop = FALSE])
@@ -2515,7 +2534,9 @@ diaRuvDiagnosticsRunInputs <- function(manager, source) {
         association_factors = unlist(value$ruv_result[["ruv_group_association"]][["ruv_group_association_factors"]]),
         first_pass_check = !is.null(value$ruv_result[["ruv_first_pass"]]),
         # KIT-314's batch designs: the test carries the declared batch as a model term, which D7 describes
-        batch_in_model = !is.null(object@args$ruvCovariates$ruv_batch_column))
+        batch_in_model = !is.null(object@args$ruvCovariates$ruv_batch_column),
+        # KIT-327: the whole recorded check (none on limpa's sweep path) and the setting's ids, for D6's limit
+        association = value$ruv_result[["ruv_group_association"]], setting = setting)
     inputs$assays$proteins <- assay
     inputs
 }

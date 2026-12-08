@@ -273,6 +273,210 @@ plotRuvDiagD6 <- function(d6, texts) {
     plot + ggplot2::geom_point(ggplot2::aes(colour = .data$batch), size = 3, alpha = 0.7) + ggplot2::labs(colour = "batch")
 }
 
+# ------------------------------------------------------------------------------------------------------------------
+# KIT-327 (ledger VAL-770): one figure of the estimated factors against the design, the same in every omic and route,
+# drawn from D6's saved value alone: (a) each factor's sample values by group, (b) each factor's association with the
+# groups with the calibrated detection limit where the step recorded one, (c) the association with every design
+# column, each column other than the groups with a dashed line at its chance reference. Display only: no sentence,
+# line or mark changes with a factor's value. Every text is a DRAFT for the owner (ticket 3.6).
+# ------------------------------------------------------------------------------------------------------------------
+
+#' The most design columns panel (c) draws; the others stay in the record and are counted in the caption.
+#' @noRd
+RUV_FACTORS_DESIGN_MAX_COLUMNS <- 12L
+
+#' A correlation as the figure prints it (`formatRuvDiagnosticNumber`), empty for a value that is not a number.
+#' @noRd
+ruvFactorsDesignNumber <- function(values) {
+    vapply(values, function(value) if (is.finite(value)) formatRuvDiagnosticNumber(value, "correlation") else "", character(1),
+        USE.NAMES = FALSE)
+}
+
+#' The design columns panel (c) draws: the computable ones in D6's order, at most `RUV_FACTORS_DESIGN_MAX_COLUMNS`. The
+#' first row of `d6$design` is the group slot; with no other computable column there is no panel (c).
+#' @param d6 D6's saved value.
+#' @return `list(rows, more)`: the rows of `d6$design` drawn and the count of computable ones left out; or NULL.
+#' @noRd
+ruvFactorsDesignShown <- function(d6) {
+    design <- d6$design
+    if (!is.data.frame(design) || is.null(d6$design_values)) return(NULL)
+    computable <- which(design$status == "ok")
+    if (!any(computable > 1L)) return(NULL)
+    rows <- utils::head(computable, RUV_FACTORS_DESIGN_MAX_COLUMNS)
+    list(rows = rows, more = length(computable) - length(rows))
+}
+
+#' The figure's size, a fixed function of the number of factors and of drawn columns: inches at 150 dpi.
+#' @param d6 D6's saved value.
+#' @return `list(width, height, dpi, widths)`; `widths` are the panels' relative widths.
+#' @noRd
+ruvFactorsDesignSize <- function(d6) {
+    columns <- length(ruvFactorsDesignShown(d6)$rows)
+    widths <- c(4.5, 3.5, if (columns > 0L) 2 + 1.1 * columns)
+    list(width = sum(widths), height = 4.5 + 0.6 * max(0, NCOL(d6$scores) - 2), dpi = 150L, widths = widths)
+}
+
+#' The sentence under panel (b), from the limit the step recorded (ticket 3.3): the limit's number where a line is
+#' drawn; that no limit was validated for the setting, named by the labels the RUV panel shows (never an id); that the
+#' check could not be computed; and without a recorded check the panel's own `association_legacy` sentence on a run of
+#' the approach of earlier versions, else that this run recorded no check. A value without `limit` (a product saved
+#' before KIT-327) reads as no recorded check.
+#' @param d6 D6's saved value. @param texts The texts table.
+#' @return One string.
+#' @noRd
+ruvFactorsDesignLimitSentence <- function(d6, texts) {
+    limit <- d6$limit
+    outcome <- limit$outcome %||% "not_recorded"
+    if (outcome %in% c("detectable", "not_detectable") && isTRUE(is.finite(limit$threshold))) {
+        return(sprintf(texts[["factors_design_limit"]], ruvFactorsDesignNumber(limit$threshold)))
+    }
+    if (identical(outcome, "no_limit")) {
+        keys <- c(paste0("factors_design_omic_", limit$setting$omic), paste0("factors_design_approach_", limit$setting$ruv_design),
+            paste0("result_rule_", limit$setting$ruv_k_rule))
+        return(sprintf(texts[["factors_design_no_limit"]], paste(texts[intersect(keys, names(texts))], collapse = ", ")))
+    }
+    if (outcome %in% c("not_computed", "no_factors")) return(texts[["factors_design_not_computed"]])
+    texts[[if (isTRUE(limit$earlier_approach)) "association_legacy" else "factors_design_not_recorded"]]
+}
+
+#' What the figure's caption and the sentences under it say of the columns: the footnote of a column lying within the
+#' groups, the columns not shown with the reason, that the chance level is withheld under technical replicates, and
+#' the count of computable columns beyond those drawn.
+#' @noRd
+ruvFactorsDesignColumnNotes <- function(d6, texts) {
+    design <- d6$design
+    if (!is.data.frame(design)) return(character(0))
+    shown <- ruvFactorsDesignShown(d6)
+    drawn <- design[shown$rows, , drop = FALSE]
+    left <- design[design$status != "ok", , drop = FALSE]
+    withheld <- nrow(drawn) > 1L && any(is.na(drawn$reference[-1L]))
+    c(if (any(drawn$within_group)) texts[["factors_design_footnote"]],
+        sprintf(texts[["factors_design_not_shown"]], left$column, texts[paste0("factors_design_reason_", left$reason_code)]),
+        if (withheld) texts[["diag_level_technical"]],
+        if (isTRUE(shown$more > 0L)) sprintf(texts[["factors_design_more_columns"]], ruvDiagFormat(shown$more, "count")))
+}
+
+#' The sentences shown under the figure in the RUV QC tab (ticket 3.6): for a drawn figure the limit's sentence, how
+#' to read the numbers, the reference's help, the interpretation (always the same words) and the notes of the columns;
+#' without a figure the one sentence that says why. The same words for any values: only numbers and names are filled in.
+#' @param d6 D6's saved value, or NULL. @param texts The texts table.
+#' @return A character vector.
+#' @noRd
+ruvFactorsDesignSentences <- function(d6, texts) {
+    switch(d6$status %||% "",
+        ok = c(ruvFactorsDesignLimitSentence(d6, texts), texts[["factors_design_reading"]], texts[["factors_design_reference_help"]],
+            texts[["factors_design_interpretation"]], ruvFactorsDesignColumnNotes(d6, texts)),
+        no_terms = texts[["factors_design_no_factor"]],
+        legacy_option = texts[["factors_design_not_kept"]],
+        not_computable = texts[["factors_design_one_group"]],
+        character(0)) |> unname()
+}
+
+#' The figure's alternative text: its title, the limit's sentence, and every number it draws (per factor the value of
+#' each drawn column, and each column's reference). The groups have no chance value here.
+#' @noRd
+ruvFactorsDesignAltText <- function(d6, texts) {
+    if (!identical(d6$status, "ok")) return("")
+    factors <- sprintf(texts[["diag_axis_factor"]], seq_len(nrow(d6$factors)))
+    shown <- ruvFactorsDesignShown(d6)
+    numbers <- if (is.null(shown)) {
+        sprintf("%s: %s", factors, ruvFactorsDesignNumber(d6$factors$group))
+    } else {
+        drawn <- d6$design[shown$rows, , drop = FALSE]
+        values <- d6$design_values[, shown$rows, drop = FALSE]
+        c(vapply(seq_along(factors), function(j) {
+            sprintf("%s: %s", factors[[j]], paste(drawn$column, ruvFactorsDesignNumber(values[j, ]), collapse = "; "))
+        }, character(1)),
+            sprintf("%s: %s", drawn$column[!is.na(drawn$reference)], sprintf(texts[["factors_design_reference"]],
+                ruvFactorsDesignNumber(drawn$reference[!is.na(drawn$reference)]))))
+    }
+    paste(c(texts[["factors_design_title"]], ruvFactorsDesignLimitSentence(d6, texts), paste0(numbers, ".")), collapse = " ")
+}
+
+#' The figure's three panels, each a ggplot with its own title (no panel letters, which a composite figure gives).
+#' `values`: D6's drawing (`plotRuvDiagD6`). `groups`: one bar per factor of `d6$factors$group` on a fixed axis 0 to 1,
+#' its value printed, and one horizontal line at the recorded detection limit where the outcome has one; no chance line.
+#' `columns`: one row per factor and one column per drawn design column; each cell is a bar on the cell's own height
+#' (an empty cell is 0, a full cell 1), filled on a fixed scale 0 to 1, its value printed; across the cells of a column
+#' with a reference runs a dashed line at the reference's height, the same for any factors. NULL without a computable
+#' column other than the groups.
+#' @param d6 D6's saved value (status `ok`). @param texts The texts table.
+#' @return `list(values, groups, columns)`.
+#' @noRd
+ruvFactorsDesignPanels <- function(d6, texts) {
+    wrap <- function(text, width) paste(strwrap(text, width), collapse = "\n")
+    k <- nrow(d6$factors)
+    factors <- sprintf(texts[["diag_axis_factor"]], seq_len(k))
+    titled <- ggplot2::theme(plot.title = ggplot2::element_text(size = 10), plot.caption = ggplot2::element_text(hjust = 0, size = 8))
+    values <- plotRuvDiagD6(d6, texts) + ggplot2::labs(title = wrap(texts[["factors_design_panel_values"]], 55)) + titled
+    bars <- data.frame(factor = factor(factors, levels = factors), value = as.numeric(d6$factors$group),
+        label = ruvFactorsDesignNumber(d6$factors$group))
+    groups <- ggplot2::ggplot(bars, ggplot2::aes(x = .data$factor, y = .data$value)) +
+        ggplot2::geom_col(fill = "grey70", width = 0.6, na.rm = TRUE) +
+        ggplot2::geom_text(ggplot2::aes(label = .data$label), vjust = -0.4, size = 3.5, na.rm = TRUE) +
+        ggplot2::scale_y_continuous(limits = c(0, 1), expand = ggplot2::expansion(mult = c(0, 0.1))) +
+        ggplot2::labs(title = wrap(texts[["factors_design_panel_groups"]], 42), x = NULL, y = texts[["factors_design_axis_association"]],
+            caption = wrap(ruvFactorsDesignLimitSentence(d6, texts), 60)) +
+        ggplot2::theme_minimal() + titled
+    threshold <- d6$limit$threshold %||% NA_real_
+    if (isTRUE(d6$limit$outcome %in% c("detectable", "not_detectable")) && isTRUE(is.finite(threshold))) {
+        groups <- groups + ggplot2::geom_hline(yintercept = threshold, linewidth = 0.6) +
+            ggplot2::annotate("text", x = Inf, y = threshold, hjust = 1.05, vjust = -0.5, size = 3,
+                label = sprintf(texts[["factors_design_limit_label"]], ruvFactorsDesignNumber(threshold)))
+    }
+    shown <- ruvFactorsDesignShown(d6)
+    if (is.null(shown)) return(list(values = values, groups = groups, columns = NULL))
+    drawn <- d6$design[shown$rows, , drop = FALSE]
+    n <- nrow(drawn)
+    height <- 0.9
+    half <- 0.45
+    cells <- data.frame(x = rep(seq_len(n), each = k), base = rep(k - seq_len(k), n),
+        value = as.vector(d6$design_values[, shown$rows, drop = FALSE]))
+    cells$label <- ruvFactorsDesignNumber(cells$value)
+    referenced <- which(!is.na(drawn$reference))
+    lines <- data.frame(x = rep(referenced, each = k), base = rep(k - seq_len(k), length(referenced)),
+        reference = rep(drawn$reference[referenced], each = k))
+    column_labels <- paste0(drawn$column, ifelse(drawn$within_group, " †", ""),
+        ifelse(drawn$kind == "numbers", paste0("\n", texts[["factors_design_as_numbers"]]), ""),
+        ifelse(is.na(drawn$reference), "", paste0("\n", sprintf(texts[["factors_design_reference"]],
+            ruvFactorsDesignNumber(drawn$reference)))))
+    columns <- ggplot2::ggplot(cells) +
+        ggplot2::geom_rect(ggplot2::aes(xmin = .data$x - half, xmax = .data$x + half, ymin = .data$base,
+            ymax = .data$base + height * .data$value, fill = .data$value), na.rm = TRUE) +
+        ggplot2::geom_rect(ggplot2::aes(xmin = .data$x - half, xmax = .data$x + half, ymin = .data$base, ymax = .data$base + height),
+            fill = NA, colour = "grey60", linewidth = 0.3) +
+        ggplot2::geom_text(ggplot2::aes(x = .data$x, y = .data$base + height / 2, label = .data$label), size = 3) +
+        ggplot2::scale_fill_gradient(limits = c(0, 1), low = "#f7fbff", high = "#4292c6", guide = "none") +
+        ggplot2::scale_x_continuous(breaks = seq_len(n), labels = column_labels, limits = c(0.5, n + 0.5), expand = c(0, 0)) +
+        ggplot2::scale_y_continuous(breaks = k - seq_len(k) + height / 2, labels = factors, limits = c(-0.05, k), expand = c(0, 0)) +
+        ggplot2::labs(title = wrap(texts[["factors_design_panel_columns"]], 30 + 12 * n), x = NULL, y = NULL) +
+        ggplot2::theme_minimal() + titled + ggplot2::theme(panel.grid = ggplot2::element_blank(),
+            axis.text.x = ggplot2::element_text(size = 8))
+    if (nrow(lines)) {
+        columns <- columns + ggplot2::geom_segment(data = lines, ggplot2::aes(x = .data$x - half, xend = .data$x + half,
+            y = .data$base + height * .data$reference, yend = .data$base + height * .data$reference), linetype = "dashed",
+            linewidth = 0.5)
+    }
+    list(values = values, groups = groups, columns = columns)
+}
+
+#' KIT-327: the figure of the estimated factors against the design, one row of two or three panels (patchwork) with
+#' its title and one caption inside, so that the file and a composite's row read on their own. A pure function of D6's
+#' saved value; a value without `design` (a product saved before KIT-327) draws panels (a) and (b).
+#' @param d6 D6's saved value (status `ok`). @param texts The texts table.
+#' @return A patchwork object.
+#' @noRd
+plotRuvFactorsDesign <- function(d6, texts) {
+    panels <- ruvFactorsDesignPanels(d6, texts)
+    panels <- unname(panels[!vapply(panels, is.null, logical(1))])
+    caption <- c(if (length(panels) > 2L) texts[["factors_design_caption"]], ruvFactorsDesignColumnNotes(d6, texts))
+    patchwork::wrap_plots(panels, nrow = 1L, widths = ruvFactorsDesignSize(d6)$widths) +
+        patchwork::plot_annotation(title = texts[["factors_design_title"]],
+            caption = if (length(caption)) paste(vapply(caption, function(line) paste(strwrap(line, 170), collapse = "\n"),
+                character(1)), collapse = "\n"),
+            theme = ggplot2::theme(plot.caption = ggplot2::element_text(hjust = 0, size = 8)))
+}
+
 #' D7's plot: per group pair one mark on a log2 axis, the median product, with the line at 1 (no change).
 #' @noRd
 plotRuvDiagD7 <- function(d7, texts) {
@@ -334,7 +538,7 @@ plotRuvDiagnostic <- function(id, entry, texts, colour_by = NULL) {
     d <- entry$value
     switch(id, d2 = plotRuvDiagD2(d, texts, entry$technical_replicates), d3 = , d3_batch = plotRuvFactorCount(d$estimate),
         d4 = plotRuvDiagD4(d, texts, colour_by), d5 = plotRuvDiagD5(d, texts, entry$technical_replicates),
-        d6 = plotRuvDiagD6(d, texts), d7 = plotRuvDiagD7(d, texts), d8 = plotRuvDiagD8(d, texts))
+        d6 = plotRuvFactorsDesign(d, texts), d7 = plotRuvDiagD7(d, texts), d8 = plotRuvDiagD8(d, texts))
 }
 
 #' The section's tags inside the RUV design section: a labelled region, its plots in a native disclosure that is open
@@ -397,7 +601,9 @@ ruvDiagnosticsAssayTags <- function(view, ns, slot, texts, route = NULL, titled 
                         c(texts[["diag_axis_group"]], gsub("_", " ", names(d$labels), fixed = TRUE))),
                     selected = colour_by %||% ruvDiagD4DefaultColour(d))
             },
-            if (ruvDiagnosticHasPlot(id, d)) shiny::plotOutput(ns(sprintf("ruv_diag_%s_assay%d", id, slot)), height = "320px"))
+            # KIT-327: D6's slot holds the figure of the factors against the design, at its own height
+            if (ruvDiagnosticHasPlot(id, d)) shiny::plotOutput(ns(sprintf("ruv_diag_%s_assay%d", id, slot)),
+                height = if (identical(id, "d6")) sprintf("%dpx", ruvFactorsDesignPixels(d)) else "320px"))
     })
     shiny::tagList(waiting, if (titled) shiny::h4(sprintf(texts[["diag_assay"]], view[[1L]]$assay)), blocks)
 }
@@ -432,6 +638,18 @@ registerOmicNormRuvDiagnosticsOutputs <- function(input, output, session, normDa
         output[[sprintf("ruv_diag_assay%d", slot)]] <- shiny::renderUI(ruvDiagnosticsAssayTags(view(), session$ns, slot, texts,
             route = label(), titled = slots > 1L, colour_by = shiny::isolate(input$ruv_diag_d4_colour),
             pending = normData$ruv_diagnostics_pending))
+        # KIT-327: the RUV QC tab's figure of the factors against the design, from D6 of the after stage, and its sentences
+        factors <- shiny::reactive(view()[["d6"]]$value)
+        output[[sprintf("ruv_factors_design_assay%d", slot)]] <- shiny::renderPlot({
+            shiny::req(identical(factors()$status, "ok"))
+            plotRuvFactorsDesign(factors(), texts)
+        }, height = function() if (identical(factors()$status, "ok")) ruvFactorsDesignPixels(factors()) else 1L,
+            alt = shiny::reactive(ruvFactorsDesignAltText(factors(), texts)))
+        output[[sprintf("ruv_factors_design_text_assay%d", slot)]] <- shiny::renderUI({
+            sentences <- ruvFactorsDesignSentences(factors(), texts)
+            if (length(sentences)) shiny::tagList(if (slots > 1L) shiny::h5(sprintf(texts[["diag_assay"]], view()[["d6"]]$assay)),
+                lapply(sentences, shiny::tags$p))
+        })
         for (name in setdiff(RUV_DIAGNOSTICS_SHOWN, "d1")) local({
             id <- name
             output[[sprintf("ruv_diag_%s_assay%d", id, slot)]] <- shiny::renderPlot({
@@ -447,6 +665,21 @@ registerOmicNormRuvDiagnosticsOutputs <- function(input, output, session, normDa
         })
     })
     invisible(NULL)
+}
+
+#' KIT-327: the screen height of the figure of the factors against the design, in pixels (96 per inch of the size).
+#' @noRd
+ruvFactorsDesignPixels <- function(d6) as.integer(round(96 * ruvFactorsDesignSize(d6)$height))
+
+#' KIT-327: the RUV QC tab's slots of the figure of the factors against the design, per assay row (static ids): the
+#' plot, whose height its output sets from the figure's size, and under it the figure's sentences.
+#' @param ns The module's namespace function. @param slots The tab's assay rows.
+#' @return A list of tags.
+#' @noRd
+omicNormRuvFactorsDesignSlots <- function(ns, slots = 1L) {
+    lapply(seq_len(slots %||% 1L), function(slot) shiny::tagList(
+        shiny::plotOutput(ns(sprintf("ruv_factors_design_assay%d", slot)), height = "auto"),
+        shiny::uiOutput(ns(sprintf("ruv_factors_design_text_assay%d", slot)))))
 }
 
 #' The route's label of D7: limpa's test uses precision weights and the transcriptomics test a count model, which the

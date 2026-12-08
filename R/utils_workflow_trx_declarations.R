@@ -1378,8 +1378,14 @@ trxRuvDiagnosticsRunInputs <- function(binding, manager, source) {
         # D6: this step's outcomes keep the largest per-factor value of UVR-070 only, so D6 calls UVR-070's function on W
         first_pass_check = "ruv_design_correlation" %in% names(ruvs$outcomes),
         # KIT-314's batch designs: the test carries the declared batch as a model term, which D7 describes
-        batch_in_model = !is.null(declared$batch_column))
-    list(scale = "tmm_log_cpm", group_column = object@group_id, assays = list(genes = list(values = log_cpm, design = rows,
+        batch_in_model = !is.null(declared$batch_column),
+        # KIT-327: the recorded check (the declared designs only; the earlier RUV grid records none) and the setting's
+        # ids, for D6's limit. A grid without a declared design is the approach of earlier versions (`trxRuvDesignResult`).
+        association = if (!is.null(ruvs$outcomes$ruv_group_association_outcome)) ruvs$outcomes[ruvGroupAssociationRecordFields],
+        setting = list(omic = "transcriptomics", ruv_design = declared$id, ruv_k_rule = declared$k_rule,
+            earlier_approach = is.null(declared)))
+    list(scale = "tmm_log_cpm", group_column = object@group_id, sample_column = object@sample_id,
+        technical_replicate_column = object@technical_replicate_id, assays = list(genes = list(values = log_cpm, design = rows,
         units = if (isTRUE(technical$technical)) technical$block, offset = 0, estimate = grid$k_estimate, run = run)))
 }
 
