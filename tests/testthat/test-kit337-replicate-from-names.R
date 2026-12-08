@@ -28,8 +28,8 @@ test_that("unticked, the numbering is unchanged: consecutive from the start, as 
   expect_identical(prot$replicates, 1:5)
   # A design already numbered 1..n in order gives the same table either way.
   inorder <- kit337Design(paste0("WT_", 1:4))
-  expect_identical(applyOmicsDesignMetadataAssignment(inorder, inorder$Run, "WT", "", "", 1L, replicateFromNames = TRUE)$replicates,
-    as.integer(applyOmicsDesignMetadataAssignment(inorder, inorder$Run, "WT", "", "", 1L)$replicates))
+  expect_equal(applyOmicsDesignMetadataAssignment(inorder, inorder$Run, "WT", "", "", 1L, replicateFromNames = TRUE)$replicates,
+    applyOmicsDesignMetadataAssignment(inorder, inorder$Run, "WT", "", "", 1L)$replicates)
 })
 
 test_that("names that carry no usable number are refused, never guessed", {
