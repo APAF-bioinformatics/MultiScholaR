@@ -284,16 +284,21 @@ analyzeWorkflowOmicsItsd <- function(binding, manager, pattern, itsd) {
     shiny::req(shell)
     if (!inherits(shell, binding$class)) stop(sprintf("Current state is not a %s object", binding$class))
     regex <- shell@internal_standard_regex
-    pattern <- if (!is.null(pattern) && nzchar(pattern)) pattern else if (!is.na(regex) && nzchar(regex)) regex
+    # KIT-326: an import that declared the table's own flag column (`args$internal_standard_flag_column`) names the standards
+    # by it, as the normalisation does; the rows it flags are the ones analysed and the pattern is not used.
+    flag <- tryCatch(shell@args$internal_standard_flag_column, error = function(error) NULL)
+    use_flag <- is.character(flag) && length(flag) == 1L && !is.na(flag)
+    pattern <- if (use_flag) "." else if (!is.null(pattern) && nzchar(pattern)) pattern else if (!is.na(regex) && nzchar(regex)) regex
     if (is.null(pattern)) stop("No internal standard pattern provided. Please enter a regex pattern to identify IS.")
-    logger::log_info(paste("Analyzing internal standards with pattern:", pattern))
+    logger::log_info(paste("Analyzing internal standards with", if (use_flag) paste("the flag column:", flag) else paste("pattern:", pattern)))
     id_column <- methods::slot(shell, binding$id_slot)
-    columns <- unique(c(id_column, shell@annotation_id_column, itsd$name_columns))
+    columns <- if (use_flag) id_column else unique(c(id_column, shell@annotation_id_column, itsd$name_columns))
     sample_id <- shell@sample_id
     design_samples <- shell@design_matrix[[sample_id]]
     rm(shell)
     assays <- methods::slot(readWorkflowOmicsRows(binding, manager, NULL,
-        function(page, id_column) omicsInternalStandardRows(page, pattern, columns)), binding$data_slot)
+        function(page, id_column) if (use_flag) omicsItsdFlagRows(page, flag) else omicsInternalStandardRows(page, pattern, columns)),
+        binding$data_slot)
     metrics_by_assay <- list()
     long_by_assay <- list()
     for (i in seq_along(assays)) {
@@ -338,7 +343,8 @@ analyzeWorkflowOmicsItsd <- function(binding, manager, pattern, itsd) {
     metrics <- do.call(rbind, metrics_by_assay)
     total <- nrow(metrics)
     result_text <- paste("Internal Standard Analysis Complete", "====================================",
-        sprintf("Pattern used: %s", pattern), sprintf("Total IS detected: %d", total), "", "CV Statistics:",
+        if (use_flag) sprintf("Flag column used: %s", flag) else sprintf("Pattern used: %s", pattern),
+        sprintf("Total IS detected: %d", total), "", "CV Statistics:",
         sprintf("  Median CV: %.1f%%", stats::median(metrics$cv, na.rm = TRUE)),
         sprintf("  Max CV: %.1f%%", max(metrics$cv, na.rm = TRUE)),
         sprintf("  IS with CV > 30%%: %d", sum(metrics$cv > 30, na.rm = TRUE)), "", "Per-Assay IS Counts:",
@@ -347,6 +353,15 @@ analyzeWorkflowOmicsItsd <- function(binding, manager, pattern, itsd) {
         }, character(1)), collapse = "\n"), sep = "\n")
     list(metrics = metrics, long_data = if (length(long_by_assay) > 0) do.call(rbind, long_by_assay),
         result_text = result_text, total = total, pattern = pattern, metrics_by_assay = metrics_by_assay)
+}
+
+#' The rows a declared internal-standard flag column marks TRUE (KIT-326).
+#' @param page A page of the assay table. @param flag The flag column's name.
+#' @return A logical per row.
+#' @noRd
+omicsItsdFlagRows <- function(page, flag) {
+    if (!flag %in% names(page)) return(rep(FALSE, nrow(page)))
+    as.character(page[[flag]]) %in% c("TRUE", "true", "T", "1")
 }
 
 #' The ITSD CV lollipop figure (metab's `buildMetabQcItsdCvPlot`, mod_metab_qc_itsd.R:279; lipid's inline copy,

@@ -69,6 +69,26 @@ test_that("KIT-326 (2): ITSD normalisation applies and removes the flagged stand
     expect_true(isTRUE(normalised@args$ITSDNormalization$applied_per_assay$GCMS))
 })
 
+test_that("KIT-326 (2): the IS QC reads the flag column's rows, as the normalisation does", {
+    page <- data.frame(metabolite = c("ITSD-Valine", "Glucose", "Odd"), is_internal_standard = c(TRUE, FALSE, NA))
+    expect_identical(omicsItsdFlagRows(page, "is_internal_standard"), c(TRUE, FALSE, FALSE))
+    expect_identical(omicsItsdFlagRows(page, "absent"), c(FALSE, FALSE, FALSE))
+})
+
+test_that("KIT-326 (1): the import's negative handling and the flag column travel with the design object into the record", {
+    table <- k326Object(TRUE)@metabolite_data$GCMS
+    design <- data.frame(Run = c("S1", "S2", "S3", "S4"), group = c("A", "A", "B", "B"),
+        tech_rep_group = c("S1", "S2", "S3", "S4"), stringsAsFactors = FALSE)
+    mapping <- list(metabolite_id_col = "metabolite", annotation_col = "metabolite_identification", is_pattern = NA_character_,
+        is_flag_col = "is_internal_standard", negative_handling = "refuse")
+    object <- metabDesignObject(list(data_cln = list(GCMS = table), design_matrix = design, config_list = list()), mapping)
+    expect_identical(object@args$negative_handling, "refuse")
+    expect_identical(object@args$internal_standard_flag_column, "is_internal_standard")
+    plain <- metabDesignObject(list(data_cln = list(GCMS = table), design_matrix = design, config_list = list()),
+        mapping[c("metabolite_id_col", "annotation_col", "is_pattern")])
+    expect_null(plain@args$negative_handling)
+})
+
 # ---- 3. the MetaboLights MAF layout ------------------------------------------------------------------------------------
 
 test_that("KIT-326 (3): the MAF layout is recognised; the other formats are detected as before", {
