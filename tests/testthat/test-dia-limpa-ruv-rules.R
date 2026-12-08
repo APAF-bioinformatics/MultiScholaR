@@ -795,7 +795,9 @@ limpaRuvLegacyDigests <- function() {
     todays@args$ruvCovariates <- list(k = 1L, ruv_mode = "covariates")
     vapply(list(no_ruv = case$quantified, todays_covariates = todays), function(state) {
         result <- limpaRuvDa(state)
-        digest::digest(list(result$contrasts_results$results, result$contrasts_results$fit.eb, result$da_model))
+        # KIT-331: the record of the residual degrees of freedom is new beside the legacy values; the frozen digests are of the rest
+        digest::digest(list(result$contrasts_results$results, result$contrasts_results$fit.eb,
+            result$da_model[setdiff(names(result$da_model), "da_residual_df")]))
     }, character(1L))
 }
 
