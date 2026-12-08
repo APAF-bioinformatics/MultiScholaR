@@ -200,7 +200,8 @@ countProteinsPerRun <- function(data) {
 #' Count unique proteins in peptide or protein data
 #' 
 #' @param data A data frame or S4 object containing protein/peptide data
-#' @return Integer count of unique proteins
+#' @return Integer count of unique proteins. For a peptide object it counts the object's active protein key
+#'   (`protein_id_column`, the protein groups of DIA data) when that is a column of its data, else `Protein.Ids`.
 #' @export
 countUniqueProteins <- function(data) {
   if (isS4(data)) {

@@ -799,9 +799,9 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             paste("* Cleanup Applied:", workflow_data$accession_cleanup_results$cleanup_applied),
             paste("* Aggregation Method:", workflow_data$accession_cleanup_results$aggregation_method),
             paste("* Delimiter Used:", workflow_data$accession_cleanup_results$delimiter_used),
-            # KIT-324: the results carry the counts as `protein_groups_*` (the lines read `proteins_*`, always blank).
-            paste("* Proteins Before Cleanup:", studyParameterCleanupCount(workflow_data$accession_cleanup_results, "before")),
-            paste("* Proteins After Cleanup:", studyParameterCleanupCount(workflow_data$accession_cleanup_results, "after")),
+            # KIT-324: the peptide-level cleanup's results carry no counts; its record step does.
+            paste("* Proteins Before Cleanup:", studyParameterCleanupCount(workflow_data$accession_cleanup_results, "before", analysis_record)),
+            paste("* Proteins After Cleanup:", studyParameterCleanupCount(workflow_data$accession_cleanup_results, "after", analysis_record)),
             paste("* Full UniProt Metadata:", workflow_data$accession_cleanup_results$had_full_metadata),
             ""
         )

@@ -648,7 +648,7 @@ diaDaRequest <- function(manager, settings, da_data, workflow, contrasts, annota
     if (is.null(contrasts)) contrasts <- workflow$contrasts_tbl
     if (is.null(contrasts)) contrasts <- data.frame(contrasts = da_data$contrasts_available)
     contrasts <- normaliseProtDaContrastsTable(contrasts)
-    if (is.null(annotations)) annotations <- workflow$uniprot_dat_cln
+    if (is.null(annotations)) annotations <- protDaDisplayAnnotations(workflow$uniprot_dat_cln, workflow)
     if (is.null(annotations)) annotations <- data.frame()
     spec <- readDIAStateMetadata(manager, source)$data
     prototype <- readDIAExecutionComponents(manager, source, fields = "design_matrix")
