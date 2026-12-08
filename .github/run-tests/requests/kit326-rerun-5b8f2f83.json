@@ -1,0 +1,25 @@
+{
+  "requested_by": "KIT-326 one VAL-54 rerun: digest-preserving import mapping, RLE test mechanics, import result negative_handling field; six files, no check",
+  "label": "KIT-326 rerun",
+  "package_commit": "5b8f2f830a6cd994558a17ddbf7753d6db2821c0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-omics-import.R",
+    "test-kit326-sepsis-fixes.R",
+    "test-module-ci-lipid-import.R",
+    "test-module-ci-metab-import.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
