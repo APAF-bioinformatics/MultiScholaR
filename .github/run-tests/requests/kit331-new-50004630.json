@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-331 Parts A and C: new test file, base (branch point plus the file) versus head; ceiling 75 core-h for the ticket, this request about 2 core-h",
+  "label": "KIT-331 new file 50004630 vs base 5f50221c",
+  "package_commit": "500046300675238d1a32b3e8f8eae762b4b61e6a",
+  "base_commit": "5f50221c4c4c02da67b9f9474bc3982bda8cc041",
+  "tools_ref": "",
+  "tests": [
+    "test-kit331-da-residual-df.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
