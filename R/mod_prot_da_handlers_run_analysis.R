@@ -77,7 +77,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
         # KIT-277: after an organism Save removed the annotation, the new organism's is fetched here.
         annotations <- fetchProtDaAnnotations(workflow_data, da_data, experiment_paths)
         settings <- list(formula_string = input$formula_string, da_q_val_thresh = input$da_q_val_thresh,
-          treat_lfc_cutoff = input$treat_lfc_cutoff)
+          treat_lfc_cutoff = input$treat_lfc_cutoff, da_significance_method = daSignificanceMethod(input$da_significance_method))
         managed <- !is.null(workflowSessionApplication(session))
         publication <- function() managed_step$apply(list(annotations =
           if (is.data.frame(annotations) && nrow(annotations))

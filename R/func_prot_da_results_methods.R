@@ -163,7 +163,7 @@ setMethod(
         fdr_column <- if (!is.null(theObject@args$outputDaResultsAllContrasts$fdr_column)) {
           theObject@args$outputDaResultsAllContrasts$fdr_column
         } else {
-          checkParamsObjectFunctionSimplify(theObject, "fdr_column", "fdr_qvalue")
+          checkParamsObjectFunctionSimplify(theObject, "fdr_column", daSignificanceColumn())
         }
 
         log2fc_column <- if (!is.null(theObject@args$outputDaResultsAllContrasts$log2fc_column)) {
@@ -246,7 +246,7 @@ setMethod(
         fdr_column <- if (!is.null(theObject@args$outputDaResultsAllContrasts$fdr_column)) {
           theObject@args$outputDaResultsAllContrasts$fdr_column
         } else {
-          "fdr_qvalue"
+          daSignificanceColumn()
         }
 
         log2fc_column <- if (!is.null(theObject@args$outputDaResultsAllContrasts$log2fc_column)) {
@@ -261,7 +261,7 @@ setMethod(
         for (contrast_name in names(da_results_list_all_contrasts)) {
           contrast_result <- da_results_list_all_contrasts[[contrast_name]]
           columns <- if (identical(contrast_result$schema, "dia.contrast_reference.v1"))
-            intersect(c("comparison", "log2FC", "fdr_qvalue", "gene_names", "gene_name"), contrast_result$columns) else NULL
+            intersect(unique(c("comparison", "log2FC", "fdr_qvalue", fdr_column, "gene_names", "gene_name")), contrast_result$columns) else NULL
           contrast_result <- readDIAContrastOutput(contrast_result, "da_proteins_long", columns)
 
           if (!is.null(contrast_result$da_proteins_long)) {
@@ -351,6 +351,10 @@ setMethod(
           } else {
             checkParamsObjectFunctionSimplify(theObject, "da_q_val_thresh", 0.05)
           })
+
+          # KIT-325 (VAL-714): the table states which method decided (plain words; draft wording for the owner)
+          combined_numsig_table$significance_method <- daSignificanceLabel(daSignificanceMethodOfColumn(
+            theObject@args$outputDaResultsAllContrasts$fdr_column %||% daSignificanceColumn()))
 
           # Write the combined table
           table_path <- file.path(numsigde_dir, paste0(file_prefix, "_num_sig_da_molecules.tab"))

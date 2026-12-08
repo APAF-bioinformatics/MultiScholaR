@@ -133,7 +133,7 @@ outputMetabDaResultsAllContrasts <- function(
                     # Reorder columns: ID, name first, then stats, then intensity columns
                     priority_cols <- c(
                         "metabolite_id", "metabolite_name",
-                        "logFC", "raw_pvalue", "fdr_qvalue", "significant",
+                        "logFC", "raw_pvalue", "fdr_qvalue", "fdr_value_bh", "significant",
                         "assay", "comparison", "friendly_name", "numerator", "denominator"
                     )
                     priority_cols <- intersect(priority_cols, colnames(assay_contrast_data))
@@ -313,7 +313,9 @@ outputMetabDaResultsAllContrasts <- function(
                             assay = assay_name,
                             mode = mode_prefix,
                             contrast = contrast_name,
-                            q_threshold = da_q_val_thresh
+                            q_threshold = da_q_val_thresh,
+                            # KIT-325 (VAL-714): the table states what decided significance (draft wording for the owner)
+                            significance_method = daSignificanceLabel(daResultsSignificanceMethod(da_results_list))
                         )
 
                     table_key <- paste0(mode_prefix, "_", contrast_name)

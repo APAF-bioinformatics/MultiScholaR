@@ -18,6 +18,7 @@ lipidomicsDeclarationBinding <- list(
     omic_type = "lipidomics", prefix = "lipid", class = "LipidomicsAssayData", data_slot = "lipid_data",
     id_slot = "lipid_id_column", fields = lipidomicsOperationFields, merge = lipidomicsPartitionMerge,
     design_field = "design_matrix", feature_noun = "lipid", long_table = "da_lipids_long", design_input_prefix = "lipid_assay_",
+    significance_choice = TRUE, significance_bh_column = "fdr_value_bh",
     step_scope = "the lipid step", da_scope = "the lipid DA",
     # KIT-217: the per-group count's two settings (values required per group, groups required) after today's two.
     intensity_parameters = c("lipids_intensity_cutoff_percentile", "lipids_proportion_of_samples_below_cutoff",
@@ -88,7 +89,8 @@ lipidomicsDeclarationBinding <- list(
     run_da = function(object, parameters) {
         runLipidsDAFn <- runLipidsDA
         runLipidsDAFn(theObject = object, contrasts_tbl = parameters$contrasts, formula_string = parameters$formula,
-            da_q_val_thresh = parameters$qvalue, treat_lfc_cutoff = parameters$lfc, eBayes_trend = TRUE, eBayes_robust = TRUE)
+            da_q_val_thresh = parameters$qvalue, treat_lfc_cutoff = parameters$lfc, eBayes_trend = TRUE, eBayes_robust = TRUE,
+            da_significance_method = daSignificanceMethod(parameters$significance_method))
     },
     # KIT-076: the kernel's halves and steps, for one declaration per contrast.
     da_preflight = function(object, contrasts, formula) {

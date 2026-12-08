@@ -1228,6 +1228,11 @@ ReportFdrSentence <- function(numbers) {
     return(paste("False discovery rates were estimated as q-values (Storey, 2002); where they cannot be computed,",
       "Benjamini-Hochberg adjusted p-values are used."))
   }
+  # KIT-325 (VAL-714): Benjamini-Hochberg adjusted p-values decided significance (the default). DRAFT WORDING FOR THE OWNER.
+  if (any(fdr$fdr_method == "BH_decides", na.rm = TRUE)) {
+    return(paste("Significance was decided by Benjamini-Hochberg adjusted p-values (Benjamini and Hochberg, 1995);",
+      "Storey q-values (Storey, 2002) are reported beside them."))
+  }
   fallback <- fdr[fdr$fdr_method == "BH", , drop = FALSE]
   if (!nrow(fallback)) return("False discovery rates were estimated as q-values (Storey, 2002).")
   names_of <- function(x) {

@@ -2,6 +2,15 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+### Changes to results
+
+ * DRAFT WORDING FOR THE OWNER (KIT-325, VAL-730, VAL-731). In the differential analysis of every proteomics route,
+   lipidomics and metabolomics, Benjamini-Hochberg adjusted p-values now decide which features are called significant
+   (threshold unchanged at 0.05); before, Storey's q-value did. Both columns are written side by side, and the volcano
+   plots, counts, heatmaps, record and report follow the one that decided. Storey's q-value is a setting on the DA tab
+   (Decide significance by) and is recorded and replayed; results saved before this change are read as Storey.
+   Transcriptomics is unchanged.
+
 ### Bug fixes
 
  * DRAFT WORDING FOR THE OWNER (KIT-324, VAL-716 to VAL-718). DIA and DIA with limpa: proteins that UniProt does not

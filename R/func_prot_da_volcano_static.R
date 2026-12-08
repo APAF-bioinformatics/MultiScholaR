@@ -24,8 +24,11 @@ generateProtDAVolcanoStatic <- function(
   da_q_val_thresh = 0.05,
   lfc_threshold = 1,
   show_labels = TRUE,
-  n_labels = 10
+  n_labels = 10,
+  fdr_column = NULL
 ) {
+  # KIT-325 (VAL-714): the column that decided the run's significance (results that record none were decided by Storey's q-value)
+  fdr_column <- fdr_column %||% daSignificanceColumn(daResultsSignificanceMethod(da_results_list))
   prior_plot <- ggplot2::get_last_plot()
   on.exit(ggplot2::set_last_plot(prior_plot), add = TRUE)
   if (isDIAResultManifest(da_results_list)) {
@@ -79,21 +82,21 @@ generateProtDAVolcanoStatic <- function(
 
   plot_data <- plot_data |>
     dplyr::mutate(
-      neg_log10_q = -log10(fdr_qvalue),
+      neg_log10_q = -log10(.data[[fdr_column]]),
       display_name = if ("gene_name" %in% names(plot_data)) {
         ifelse(!is.na(gene_name) & gene_name != "", gene_name, !!sym(id_col))
       } else {
         !!sym(id_col)
       },
       significant_label = case_when(
-        fdr_qvalue < as.double(da_q_val_thresh) & log2FC >= lfc_threshold ~ "Up",
-        fdr_qvalue < as.double(da_q_val_thresh) & log2FC <= -lfc_threshold ~ "Down",
+        .data[[fdr_column]] < as.double(da_q_val_thresh) & log2FC >= lfc_threshold ~ "Up",
+        .data[[fdr_column]] < as.double(da_q_val_thresh) & log2FC <= -lfc_threshold ~ "Down",
         TRUE ~ "NS"
       )
     )
 
   renderProtDAVolcanoData(plot_data, comparison_to_search, da_q_val_thresh,
-    lfc_threshold, show_labels, n_labels)
+    lfc_threshold, show_labels, n_labels, fdr_column)
 }
 
 #' Render prepared volcano rows without retaining the source DA result.
@@ -104,7 +107,7 @@ generateProtDAVolcanoStatic <- function(
 #' @return Native ggplot with data-only producer environments.
 #' @noRd
 renderProtDAVolcanoData <- function(plot_data, comparison_to_search, da_q_val_thresh,
-  lfc_threshold, show_labels, n_labels) {
+  lfc_threshold, show_labels, n_labels, fdr_column = "fdr_qvalue") {
   # Force even unused label arguments so promises cannot retain the caller frame.
   force(plot_data)
   force(comparison_to_search)
@@ -112,6 +115,7 @@ renderProtDAVolcanoData <- function(plot_data, comparison_to_search, da_q_val_th
   force(lfc_threshold)
   force(show_labels)
   force(n_labels)
+  force(fdr_column)
   # Define colors
   volcano_colors <- c("Up" = "#d9534f", "Down" = "#5bc0de", "NS" = "grey70")
 
@@ -124,7 +128,8 @@ renderProtDAVolcanoData <- function(plot_data, comparison_to_search, da_q_val_th
     ggplot2::labs(
       title = paste("Volcano Plot:", comparison_to_search),
       x = "Log2 Fold Change",
-      y = "-Log10 Q-value",
+      y = if (identical(fdr_column, "fdr_qvalue")) "-Log10 Q-value" else
+        paste("-Log10", daSignificanceShortLabel(daSignificanceMethodOfColumn(fdr_column))),
       color = "Status"
     ) +
     ggplot2::theme_minimal() +
@@ -137,7 +142,7 @@ renderProtDAVolcanoData <- function(plot_data, comparison_to_search, da_q_val_th
   if (show_labels) {
     top_to_label <- plot_data |>
       dplyr::filter(significant_label != "NS") |>
-      dplyr::arrange(fdr_qvalue) |>
+      dplyr::arrange(.data[[fdr_column]]) |>
       dplyr::slice_head(n = n_labels)
 
     if (nrow(top_to_label) > 0) {

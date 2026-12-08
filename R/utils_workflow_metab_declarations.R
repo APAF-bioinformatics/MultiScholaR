@@ -18,6 +18,7 @@ metabolomicsDeclarationBinding <- list(
     omic_type = "metabolomics", prefix = "metab", class = "MetaboliteAssayData", data_slot = "metabolite_data",
     id_slot = "metabolite_id_column", fields = metabolomicsOperationFields, merge = metabolomicsPartitionMerge,
     design_field = "design_matrix", feature_noun = "metabolite", long_table = "da_metabolites_long", design_input_prefix = "metab_assay_",
+    significance_choice = TRUE, significance_bh_column = "fdr_value_bh",
     step_scope = "the step", da_scope = "the metabolomics DA",
     # KIT-217: the per-group count's two settings (values required per group, groups required) after today's two.
     intensity_parameters = c("metabolites_intensity_cutoff_percentile", "metabolites_proportion_of_samples_below_cutoff",
@@ -77,7 +78,8 @@ metabolomicsDeclarationBinding <- list(
     run_da = function(object, parameters) {
         runMetabolitesDAFn <- runMetabolitesDA
         runMetabolitesDAFn(theObject = object, contrasts_tbl = parameters$contrasts, formula_string = parameters$formula,
-            da_q_val_thresh = parameters$qvalue, treat_lfc_cutoff = parameters$lfc, eBayes_trend = TRUE, eBayes_robust = TRUE)
+            da_q_val_thresh = parameters$qvalue, treat_lfc_cutoff = parameters$lfc, eBayes_trend = TRUE, eBayes_robust = TRUE,
+            da_significance_method = daSignificanceMethod(parameters$significance_method))
     },
     # KIT-076: the kernel's halves and steps, for one declaration per contrast.
     da_preflight = function(object, contrasts, formula) invisible(NULL),

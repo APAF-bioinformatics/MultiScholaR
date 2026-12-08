@@ -29,7 +29,7 @@ outputDaAnalysisResults <- function(
   args_row_id <- checkParamsObjectFunctionSimplify(theObject, "args_row_id", "uniprot_acc")
   da_q_val_thresh <- checkParamsObjectFunctionSimplify(theObject, "da_q_val_thresh", 0.05)
   gene_names_column <- checkParamsObjectFunctionSimplify(theObject, "gene_names_column", "gene_names")
-  fdr_column <- checkParamsObjectFunctionSimplify(theObject, "fdr_column", "fdr_qvalue")
+  fdr_column <- checkParamsObjectFunctionSimplify(theObject, "fdr_column", daSignificanceColumn())
   raw_p_value_column <- checkParamsObjectFunctionSimplify(theObject, "raw_p_value_column", "raw_pvalue")
   log2fc_column <- checkParamsObjectFunctionSimplify(theObject, "log2fc_column", "log2FC")
   uniprot_id_column <- checkParamsObjectFunctionSimplify(theObject, "uniprot_id_column", "Entry")
