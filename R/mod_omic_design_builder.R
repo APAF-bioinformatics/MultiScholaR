@@ -679,6 +679,12 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
             input$factor1_select, input$factor2_select, input$factor3_select, input$replicate_start, fromNames)
         state$design_matrix(updatedDesignMatrix)
         state$groups(listOmicsDesignAssignedGroups(updatedDesignMatrix))
+        # KIT-337 (VAL-826): a warning only, never a refusal; no number changes.
+        if (!fromNames) {
+            gapWarning <- omicsDesignReplicateGapWarning(input$selected_runs, updatedDesignMatrix$replicates[
+                match(input$selected_runs, updatedDesignMatrix$Run)])
+            if (!is.null(gapWarning)) shiny::showNotification(gapWarning, type = "warning", duration = NULL)
+        }
     })
     shiny::observeEvent(input$assign_batch, {
         shiny::req(input$selected_runs)

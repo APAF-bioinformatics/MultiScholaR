@@ -36,17 +36,45 @@ test_that("names that carry no usable number are refused, never guessed", {
   design <- kit337Design(c("A_x", "A_y", "B_1", "C_1", "50480", "D_1", "D_1x"))
   for (runs in list(c("A_x", "A_y"), c("B_1", "C_1"), "50480", c("D_1", "D_1x"))) {
     expect_error(applyOmicsDesignMetadataAssignment(design, runs, "G", "", "", 1L, replicateFromNames = TRUE),
-      "replicate numbers were not assigned")
+      class = "omics_design_replicate_names_refused")
     expect_error(applyProtDesignMetadataAssignment(design, runs, "G", "", "", 1L, replicateFromNames = TRUE),
-      "replicate numbers were not assigned")
+      class = "omics_design_replicate_names_refused")
   }
   expect_null(omicsDesignReplicateNumbersFromNames(c("Sera_5", "Sera_5")))
   expect_null(omicsDesignReplicateNumbersFromNames(c("Sera_0", "Sera_1")))
   expect_identical(omicsDesignReplicateNumbersFromNames(c("Sera_5", "Sera_6")), c(5L, 6L))
 })
 
-test_that("the builder offers the box, off by default, in the shared and the proteomics UI", {
+test_that("the builder offers the box, off by default, in the shared control and the proteomics UI", {
+  expect_match(as.character(mod_prot_design_builder_ui("b")), "replicate_from_names")
   shared <- htmltools::renderTags(omicsDesignReplicateNameControl(function(id) id))$html
   expect_match(shared, "replicate_from_names")
   expect_false(grepl("checked", shared))
+})
+
+test_that("VAL-826: a gap in the trailing numbers warns, and the numbers stay positional", {
+  gapped <- omicsDesignReplicateGapWarning(kit337Runs, 1:5)
+  expect_match(gapped, "skip a number")
+  expect_match(gapped, "no 4")
+  expect_match(gapped, "numbered 1, 2, 3, 4, 5")
+  expect_match(gapped, "two steps")
+  expect_match(gapped, "import a design")
+  ids <- paste0("5047", 6:8)
+  expect_match(omicsDesignReplicateGapWarning(c(ids, "50480", "50481"), 1:5), "no 50479")
+  # Any order of selection is read by number.
+  expect_match(omicsDesignReplicateGapWarning(rev(kit337Runs), 5:1), "numbered 1, 2, 3, 4, 5")
+  # The assignment itself is unchanged by the gap.
+  design <- kit337Design(kit337Runs)
+  expect_identical(applyOmicsDesignMetadataAssignment(design, kit337Runs, "Sera", "", "", 1L)$replicates, 1:5)
+})
+
+test_that("VAL-826: no warning for consecutive numbers, names without numbers, mixed text or repeats", {
+  expect_null(omicsDesignReplicateGapWarning(paste0("Sera_", 1:5), 1:5))
+  expect_null(omicsDesignReplicateGapWarning(paste0("S", 7:12), 1:6))
+  expect_null(omicsDesignReplicateGapWarning(paste0("5047", 6:9), 1:4))
+  expect_null(omicsDesignReplicateGapWarning(c("WT_a", "WT_b"), 1:2))
+  expect_null(omicsDesignReplicateGapWarning(c("Sera_1", "Sera_x"), 1:2))
+  expect_null(omicsDesignReplicateGapWarning(c("Sera_1", "RPMI_3"), 1:2))
+  expect_null(omicsDesignReplicateGapWarning(c("Sera_1", "Sera_1"), 1:2))
+  expect_null(omicsDesignReplicateGapWarning("Sera_3", 1L))
 })
