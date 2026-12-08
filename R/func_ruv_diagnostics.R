@@ -1260,7 +1260,8 @@ computeRuvDiagnosticsOfRun <- function(part, run, design, group_column, control_
             first_pass_check = run$first_pass_check,
             columns = ruvDiagDesignColumns(design, group_column, read$keep, sample_column, technical_column,
                 colnames(run$terms), technical_replicates = technical),
-            association = run$association, setting = run$setting)
+            # exact names: `run$association` would also match `association_factors`
+            association = run[["association"]], setting = run[["setting"]])
     }
     if (isTRUE(run$legacy)) {
         legacy <- list(status = "legacy_option")

@@ -600,24 +600,36 @@ test_that("T5.5 T5.6 transcriptomics: a declared design has the recorded limit, 
     }
 })
 
-# Lipidomics: two assays of 120 lipids on twelve samples, with a batch and the replicate number in the design.
-k327LipidObject <- function(seed = 327L, p = 120L) {
+# Lipidomics and metabolomics: assays of 120 features on twelve samples, with a batch and the replicate number in the design.
+k327AssayTables <- function(assays, seed = 327L, p = 120L, id = "database_identifier", annotation = "name") {
     set.seed(seed)
     design <- data.frame(Sample_ID = sprintf("S%02d", 1:12), group = rep(c("A", "B"), each = 6L),
         batch = c("b1", "b1", "b1", "b2", "b2", "b2", "b2", "b2", "b2", "b1", "b1", "b1"), replicates = rep(1:6, 2L), stringsAsFactors = FALSE)
     f <- stats::residuals(stats::lm(stats::rnorm(12L) ~ factor(design$group)))
     f <- f / sqrt(mean(f^2))
-    tables <- lapply(c(pos = "pos", neg = "neg"), function(assay) {
+    tables <- lapply(stats::setNames(nm = assays), function(assay) {
         effect <- c(rep(1, 5L), rep(-1, 5L), rep(0, p - 10L))
         y <- stats::rnorm(p, 20, 2) + outer(effect, as.numeric(design$group == "B")) + outer(stats::rnorm(p, sd = 0.6), f) +
             matrix(stats::rnorm(p * 12L, sd = 0.5), p)
         dimnames(y) <- list(sprintf("%s_f%03d", assay, seq_len(p)), design$Sample_ID)
         table <- tibble::as_tibble(as.data.frame(y, check.names = FALSE))
-        table <- tibble::add_column(table, database_identifier = rownames(y), .before = 1L)
-        tibble::add_column(table, name = rownames(y), .after = 1L)
+        stats::setNames(cbind(data.frame(rownames(y), rownames(y), stringsAsFactors = FALSE), table), c(id, annotation, colnames(y))) |>
+            tibble::as_tibble()
     })
-    methods::new("LipidomicsAssayData", lipid_data = tables, lipid_id_column = "database_identifier",
-        annotation_id_column = "name", design_matrix = design, sample_id = "Sample_ID", group_id = "group", args = list())
+    list(tables = tables, design = design)
+}
+
+k327LipidObject <- function() {
+    data <- k327AssayTables(c("pos", "neg"))
+    methods::new("LipidomicsAssayData", lipid_data = data$tables, lipid_id_column = "database_identifier",
+        annotation_id_column = "name", design_matrix = data$design, sample_id = "Sample_ID", group_id = "group", args = list())
+}
+
+k327MetabObject <- function(assays) {
+    data <- k327AssayTables(assays, id = "Metabolite", annotation = "Ontology")
+    methods::new("MetaboliteAssayData", metabolite_data = data$tables, design_matrix = data$design, metabolite_id_column = "Metabolite",
+        annotation_id_column = "Ontology", sample_id = "Sample_ID", group_id = "group", database_identifier_type = "Unknown",
+        internal_standard_regex = "^IS_", args = list())
 }
 
 test_that("T5.7 lipidomics, per assay: each assay's D6 holds the design's columns and that assay's recorded check", {
@@ -656,8 +668,7 @@ test_that("T5.8 T5.9 metabolomics, one assay and two: one value per assay, each 
     texts <- omicNormRuvRunTable("metabolomics")$texts
     for (assays in list("LCMS_Pos", c("LCMS_Pos", "GCMS"))) {
         info <- paste(assays, collapse = "+")
-        object <- metabDeclarationsObject()
-        object@metabolite_data <- object@metabolite_data[assays]
+        object <- k327MetabObject(assays)
         fixture <- metabDeclarationsOwner(withr::local_tempdir(), object = object)
         owner <- fixture$owner
         withr::defer(closeDIAStateAdapter(owner))
