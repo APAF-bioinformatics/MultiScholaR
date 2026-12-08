@@ -220,11 +220,16 @@ metabDesignObject <- function(results, columnMapping) {
     if (is.null(annotation) || is.na(annotation) || !nzchar(annotation)) annotation <- NA_character_
     pattern <- columnMapping$is_pattern
     if (is.null(pattern) || is.na(pattern)) pattern <- NA_character_
+    args <- results$config_list
+    # KIT-326: the import's own internal-standard flag column (a MetaboLights MAF table's `is_internal_standard`), when it
+    # declared one; the normalisation uses it before any pattern.
+    flag <- columnMapping$is_flag_col
+    if (is.character(flag) && length(flag) == 1L && !is.na(flag) && nzchar(flag)) args$internal_standard_flag_column <- flag
     createMetaboliteAssayData(metabolite_data = results$data_cln, design_matrix = results$design_matrix,
         metabolite_id_column = columnMapping$metabolite_id_col,
         annotation_id_column = annotation, sample_id = "Run", group_id = "group",
         technical_replicate_id = "tech_rep_group", database_identifier_type = "Unknown",
-        internal_standard_regex = pattern, args = results$config_list)
+        internal_standard_regex = pattern, args = args)
 }
 
 #' @noRd

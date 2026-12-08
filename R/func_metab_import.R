@@ -249,3 +249,36 @@ importMetabMSDIALData <- function(
 }
 
 
+
+
+# ----------------------------------------------------------------------------
+# importMetabolightsMafData
+# ----------------------------------------------------------------------------
+#' @title Import a MetaboLights MAF Table
+#' @description Reads a MetaboLights metabolite assignment file (columns `metabolite`, `metabolite_identification`,
+#'   `database_identifier`, `chemical_formula`, `smiles`, `inchi`, `is_internal_standard`, then one numeric column per
+#'   run). KIT-326: the id and annotation columns and the sample columns are proposed from that layout, and the table's
+#'   own `is_internal_standard` column is declared as the internal-standard flag (`is_flag_col`).
+#'
+#' @param filepath Path to the table.
+#' @return As `importMetabMSDIALData`, with `is_flag_col` and `format = "metabolights_maf"`.
+#' @noRd
+importMetabolightsMafData <- function(filepath) {
+    result <- importMetabMSDIALData(filepath)
+    headers <- result$headers
+    maf <- getMetabolomicsColumnDefaults("metabolights_maf")
+    annotation_columns <- headers[tolower(headers) %in% METABOLIGHTS_MAF_ANNOTATION_COLUMNS]
+    sample_columns <- headers[!headers %in% annotation_columns &
+        vapply(result$data[headers], is.numeric, logical(1))]
+    flag <- headers[tolower(headers) == "is_internal_standard"]
+    result$detected_columns <- list(
+        metabolite_id = headers[match(maf$metabolite_id, tolower(headers))],
+        annotation = headers[match(maf$annotation, tolower(headers))],
+        rt = NULL, mz = NULL, adduct = NULL)
+    result$sample_columns <- sample_columns
+    result$annotation_columns <- setdiff(headers, sample_columns)
+    result$format <- "metabolights_maf"
+    result$is_pattern <- NA_character_
+    result$is_flag_col <- if (length(flag)) flag[[1L]] else NULL
+    result
+}

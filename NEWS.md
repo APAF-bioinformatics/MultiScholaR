@@ -8,6 +8,23 @@
    the file is released at once. Before, Windows kept the file locked while the application held the table, and a
    replaced file of the same name could not be read. The values are unchanged. Saving a design before any data are
    imported now shows the "no samples assigned" message instead of ending the session.
+ * DRAFT WORDING FOR THE OWNER (KIT-326, VAL-754). Metabolomics and lipidomics import: a negative intensity no longer
+   stops the import by default. It is set to missing, and the notice names the features and the number of values. The
+   import offers the other choice, refusing the import, which now also names the features. The choice is kept with the
+   import's column mapping.
+ * DRAFT WORDING FOR THE OWNER (KIT-326). Metabolomics: a MetaboLights table (metabolite, metabolite_identification,
+   is_internal_standard, then the runs) is recognised at import and its columns are filled in. Its own
+   `is_internal_standard` column now decides which rows are internal standards, so standards whose identification is
+   "unknown" are used for normalisation and no longer appear as results.
+ * DRAFT WORDING FOR THE OWNER (KIT-326). Metabolomics: the study parameters no longer show an internal error line for
+   the RUV factors, and the session summary reports the RUV-III k that was applied instead of "RUV skipped". The
+   differential abundance tables carry `estimate_status`, which says why a feature has no fold change (no measured value
+   in a group); no estimate changes. The Duplicates tab states that only the ID column is checked.
+ * DRAFT WORDING FOR THE OWNER (KIT-326). Transcriptomics: the volcano plot no longer draws fold-change lines, because
+   significance is decided by the FDR alone; the calls are unchanged. Publishing results no longer reports the
+   canonical-correlation files as missing when the RUV design that writes them was not used, and no empty
+   `Pathway_enrichment_results_<omic>.xlsx` is written when there is no enrichment. The metabolomics and lipidomics
+   composite QC figure shows the pre-normalisation RLE panel on its own scale and has no empty bands.
 
 ## MultiScholaR 0.9.2 (date set at the tag)
 

@@ -1,3 +1,12 @@
+# KIT-326: the columns that identify a MetaboLights MAF table, and the annotation columns of that layout (every other
+# numeric column is a run).
+METABOLIGHTS_MAF_MARKERS <- c("metabolite", "metabolite_identification", "is_internal_standard")
+METABOLIGHTS_MAF_ANNOTATION_COLUMNS <- c("metabolite", "metabolite_identification", "database_identifier", "chemical_formula",
+    "smiles", "inchi", "is_internal_standard", "chemical_shift", "multiplicity", "taxid", "species", "database",
+    "database_version", "reliability", "uri", "search_engine", "search_engine_score", "mass_to_charge", "fragmentation",
+    "modifications", "charge", "retention_time", "smallmolecule_abundance_sub", "smallmolecule_abundance_stdev_sub",
+    "smallmolecule_abundance_std_error_sub")
+
 # ----------------------------------------------------------------------------
 # detectMetabolomicsFormat
 # ----------------------------------------------------------------------------
@@ -150,6 +159,15 @@ detectMetabolomicsFormat <- function(headers, filename = NULL) {
     if (best_score < 0.2) {
         best_format <- "unknown"
     }
+
+    # KIT-326: the MetaboLights MAF layout (metabolite, metabolite_identification, is_internal_standard, then the runs) is
+    # recognised by its own column names; it was read as MS-DIAL (its `smiles` column). Other layouts are unchanged: this
+    # only applies when all three names are present.
+    if (all(METABOLIGHTS_MAF_MARKERS %in% headers_lower)) {
+        scores <- c(scores, metabolights_maf = 1)
+        best_format <- "metabolights_maf"
+        best_score <- 1
+    }
     
     return(list(
         format = best_format,
@@ -232,6 +250,15 @@ getMetabolomicsColumnDefaults <- function(format) {
             , mz = c("MZ", "mz", "m/z")
             , adduct = NULL
             , is_pattern = "^IS_|ISTD|Internal"
+        )
+        , "metabolights_maf" = list(
+            metabolite_id = "metabolite"
+            , annotation = "metabolite_identification"
+            , rt = NULL
+            , mz = NULL
+            , adduct = NULL
+            # The table's own `is_internal_standard` column decides (`is_flag_col`); no pattern is needed.
+            , is_pattern = NA_character_
         )
         , "custom" = list(
             metabolite_id = NULL

@@ -390,6 +390,49 @@ omicsImportZerosAsMissing <- function(assays, sample_columns) {
     list(assays = assays, zeros = zeros, negative = negative)
 }
 
+#' KIT-326 (VAL-754): the features with a negative intensity, per assay: the feature id and the number of its negative
+#' cells. Only the assays in `names` that hold any.
+#' @param assays The validated assays. @param sample_columns The sample columns. @param id_col The id column.
+#' @return A named list (by assay) of named integer vectors (feature id -> negative cells).
+#' @noRd
+omicsImportNegativeFeatures <- function(assays, sample_columns, id_col) {
+    found <- lapply(assays, function(assay) {
+        present <- intersect(sample_columns, names(assay))
+        if (!length(present)) return(integer())
+        cells <- rowSums(as.matrix(assay[present]) < 0, na.rm = TRUE)
+        rows <- which(cells > 0)
+        ids <- if (id_col %in% names(assay)) as.character(assay[[id_col]][rows]) else as.character(rows)
+        stats::setNames(as.integer(cells[rows]), ids)
+    })
+    Filter(length, found)
+}
+
+#' KIT-326 (VAL-754): the features named, with their cell counts, for a notice or a refusal: the first ten, then a count.
+#' @param features A named integer vector (feature id -> negative cells).
+#' @noRd
+omicsImportNegativeFeatureText <- function(features) {
+    shown <- utils::head(features, 10L)
+    text <- paste(sprintf("%s (%d)", names(shown), shown), collapse = ", ")
+    if (length(features) > length(shown)) text <- paste0(text, sprintf(", and %d more", length(features) - length(shown)))
+    text
+}
+
+#' KIT-326 (VAL-754): every negative intensity in the sample columns set to missing.
+#' @noRd
+omicsImportNegativeToMissing <- function(assays, sample_columns) {
+    for (name in names(assays)) {
+        for (column in intersect(sample_columns, names(assays[[name]]))) {
+            values <- assays[[name]][[column]]
+            at <- which(values < 0)
+            if (length(at)) {
+                values[at] <- NA
+                assays[[name]][[column]] <- values
+            }
+        }
+    }
+    assays
+}
+
 # ------------------------------------------------------------------------------------------------
 # I10 to I12: the column mapping, the artifacts and the processing log.
 # ------------------------------------------------------------------------------------------------
@@ -398,12 +441,16 @@ omicsImportZerosAsMissing <- function(assays, sample_columns) {
 #' `metabolite_id_col` for metab).
 #' @noRd
 buildOmicsImportColumnMapping <- function(id_key, id_col, annotation_col, sample_columns,
-                                          is_pattern) {
-    stats::setNames(list(id_col,
+                                          is_pattern, is_flag_col = NULL, negative_handling = NULL) {
+    mapping <- stats::setNames(list(id_col,
         if (omicsImportScalarString(annotation_col)) annotation_col else NULL,
         sample_columns,
         if (omicsImportScalarString(is_pattern)) is_pattern else NA_character_),
         c(id_key, "annotation_col", "sample_columns", "is_pattern"))
+    # KIT-326: the table's own internal-standard flag column, when the import declares one; the negative-intensity handling.
+    if (omicsImportScalarString(is_flag_col)) mapping$is_flag_col <- is_flag_col
+    if (omicsImportScalarString(negative_handling)) mapping$negative_handling <- negative_handling
+    mapping
 }
 
 #' I11. The import's source artifacts in `experiment_paths$source_dir`: each assay as
@@ -480,7 +527,8 @@ describeOmicsImport <- function(assays, data_format, id_col, sample_columns, cou
 #' @param request A list: `assay1_name`, `assay1_data`, `assay1_file`, `assay2_file`,
 #'   `assay2_name`, `vendor_format`, `detected_format`, `id_col`, `annotation_col`,
 #'   `sample_columns` (ignored for trx, whose samples are every column but the id and name),
-#'   `sanitize_names`, `is_pattern`, `experiment_paths`.
+#'   `sanitize_names`, `is_pattern`, `experiment_paths`; KIT-326: `is_flag_col` (the table's own internal-standard
+#'   flag column, or NULL) and `negative_handling` (lipid and metab: `"missing"`, the default, or `"refuse"`).
 #' @param config The omic's `omicGuiConfig()`.
 #' @return A list: `assays`, `sample_columns`, `data_format`, `column_mapping`, `processing_log`,
 #'   `validation`, `artifacts` and `sanitized`; and `zeros_as_missing` when a lipid or metab zero was read as missing. A refusal is an `omics_import_invalid` error (trx:
@@ -525,12 +573,28 @@ importOmicsTables <- function(request, config) {
             paste(validation$errors, collapse = "; "), suffix), rules$refusal_class)
     }
     zeros <- NULL
+    negative <- NULL
+    negative_handling <- NULL
     if (isTRUE(rules$zero_is_missing)) {
+        # KIT-326 (VAL-754): "missing" (the default) sets a negative cell to missing and names the features; "refuse" refuses
+        # the import and names them.
+        negative_handling <- if (identical(request$negative_handling, "refuse")) "refuse" else "missing"
         missing <- omicsImportZerosAsMissing(assays, sample_columns)
         if (length(missing$negative)) {
-            omicsImportAbort(paste0(import$refusal_prefix, ": ", paste(sprintf(
-                "Assay '%s' has %d negative value(s) in its sample columns; intensities must be zero or positive",
-                names(missing$negative), missing$negative), collapse = "; ")), rules$refusal_class)
+            features <- omicsImportNegativeFeatures(assays, sample_columns, id_col)
+            if (identical(negative_handling, "refuse")) {
+                omicsImportAbort(paste0(import$refusal_prefix, ": ", paste(sprintf(
+                    "Assay '%s' has %d negative value(s) in its sample columns; intensities must be zero or positive (features: %s)",
+                    names(missing$negative), missing$negative,
+                    vapply(names(missing$negative), \(name) omicsImportNegativeFeatureText(features[[name]]), "")),
+                    collapse = "; ")), rules$refusal_class)
+            }
+            missing$assays <- omicsImportNegativeToMissing(missing$assays, sample_columns)
+            negative <- list(cells = missing$negative, features = features[names(missing$negative)])
+            validation$warnings <- c(validation$warnings, sprintf(
+                "Assay '%s': %d negative value(s) set to missing in %d feature(s): %s", names(missing$negative),
+                missing$negative, lengths(negative$features),
+                vapply(names(missing$negative), \(name) omicsImportNegativeFeatureText(features[[name]]), "")))
         }
         assays <- missing$assays
         zeros <- missing$zeros
@@ -541,7 +605,7 @@ importOmicsTables <- function(request, config) {
     }
     data_format <- if (custom) "custom" else request$detected_format
     column_mapping <- buildOmicsImportColumnMapping(import$id_mapping_key, id_col, annotation_col,
-        sample_columns, request$is_pattern)
+        sample_columns, request$is_pattern, request$is_flag_col, if (isTRUE(rules$zero_is_missing)) request$negative_handling)
     source_files <- list(assay1 = request$assay1_file,
         assay2 = if (omicsImportSecondAssayCounts(assay2_file, assay2_name)) assay2_file)
     artifacts <- writeOmicsImportArtifacts(assays, column_mapping, request$experiment_paths,
@@ -553,5 +617,10 @@ importOmicsTables <- function(request, config) {
         validation = validation, artifacts = artifacts, sanitized = sanitized$sanitized)
     # KIT-118 M3: the zero counts by assay, present only when a zero was read as missing.
     if (length(zeros)) result$zeros_as_missing <- zeros
+    # KIT-326 (VAL-754): the negative cells set to missing, by assay, and the features named; in the processing log too.
+    if (length(negative)) {
+        result$negative_as_missing <- negative
+        result$processing_log$negative_intensities <- c(list(handling = negative_handling), negative)
+    }
     result
 }

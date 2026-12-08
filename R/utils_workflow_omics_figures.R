@@ -298,7 +298,9 @@ omicsNormCompositeFromFiles <- function(plotFiles, ncol = 3, rowLabels = NULL, c
         logger::log_info("[generateCompositeFromFiles] Combining plot sections...")
         combined_plot <- patchwork::wrap_plots(plot_sections, ncol = 1) + patchwork::plot_layout(heights = height_values)
         plot_width <- 4 + (ncol * 3)
-        plot_height <- 4 + (length(height_values) * 2)
+        # KIT-326: the height follows the cells' shape (the images are about 3 wide by 2 high), so a row is no taller than its
+        # image and the figure has no empty bands. DRAFT: layout only, no wording.
+        plot_height <- (plot_width / ncol) * 0.7 * sum(height_values)
         rm(plot_sections)
         gc()
         list(plot = combined_plot, width = plot_width, height = plot_height)

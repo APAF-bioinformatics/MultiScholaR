@@ -18,7 +18,10 @@ encodeWorkflowRecordValue <- function(value) {
         out <- list(type = typeof(value), value = if (is.factor(value)) as.integer(value) else as.vector(unclass(value)))
         if (!is.null(names(value))) out$names <- names(value)
         if (is.factor(value)) out$levels <- levels(value)
-        extra <- setdiff(class(value), c(class(as.vector(unclass(value))), "factor"))
+        # KIT-326: a matrix or array is recorded with its dimensions, not with the class "matrix" alone, which cannot be set
+        # on a plain vector (the decoder failed on every RUV-III factor matrix, which the study parameters then showed as an error).
+        if (!is.null(dim(value))) out$dim <- as.integer(dim(value))
+        extra <- setdiff(class(value), c(class(as.vector(unclass(value))), "factor", if (!is.null(dim(value))) c("matrix", "array")))
         if (!is.factor(value) && length(extra) && !identical(class(value), class(as.vector(unclass(value)))))
             out$class <- class(value)
         out$length <- length(value)
@@ -54,6 +57,7 @@ decodeWorkflowRecordValue <- function(encoded) {
     if (length(value) != (encoded$length %||% length(value))) value <- rep_len(value, encoded$length)
     if (!is.null(encoded$levels)) value <- factor(unlist(encoded$levels)[value], levels = unlist(encoded$levels))
     if (!is.null(encoded$names)) names(value) <- unlist(encoded$names)
+    if (!is.null(encoded$dim)) dim(value) <- as.integer(unlist(encoded$dim))
     if (!is.null(encoded$class)) class(value) <- unlist(encoded$class)
     value
 }

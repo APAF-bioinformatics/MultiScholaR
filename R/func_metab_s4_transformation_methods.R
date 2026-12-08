@@ -311,6 +311,12 @@ setMethod(
             "median" = stats::median
         )
 
+        # KIT-326: an import that declared the table's own internal-standard flag column (`is_internal_standard`) names the
+        # standards by it, per assay, as a manual selection would; the pattern stays for tables without one.
+        if (is.null(itsd_feature_ids)) {
+            flagged <- metabInternalStandardIdsFromFlag(theObject)
+            if (length(flagged)) itsd_feature_ids <- flagged
+        }
         # Determine ITSD selection mode
         use_manual_itsd <- !is.null(itsd_feature_ids) && is.list(itsd_feature_ids) && length(itsd_feature_ids) > 0
         if (use_manual_itsd) {
@@ -927,3 +933,21 @@ setMethod(
         return(theObject)
     }
 )
+
+
+#' The internal standards a table's own flag column names (KIT-326): per assay, the ids of the rows whose flag column
+#' (`args$internal_standard_flag_column`, set by an import that declared one) is TRUE.
+#' @param theObject A `MetaboliteAssayData`.
+#' @return A named list of id vectors, one per assay that has a flagged row; empty when no flag column is declared.
+#' @noRd
+metabInternalStandardIdsFromFlag <- function(theObject) {
+    flag <- theObject@args$internal_standard_flag_column
+    if (!is.character(flag) || length(flag) != 1L || is.na(flag)) return(list())
+    id_col <- theObject@metabolite_id_column
+    ids <- lapply(theObject@metabolite_data, function(assay) {
+        if (!all(c(flag, id_col) %in% names(assay))) return(character())
+        on <- as.character(assay[[flag]]) %in% c("TRUE", "true", "T", "1")
+        as.character(assay[[id_col]][on])
+    })
+    Filter(length, ids)
+}
