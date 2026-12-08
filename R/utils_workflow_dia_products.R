@@ -1260,7 +1260,8 @@ publishDIAReferenceNormalization <- function(manager, settings, run, workflow, n
             post_qc(saved$normalized)
             if (!skipped) {
                 ruv_qc(saved$final)
-                summary <- withDIAProteinProgressIds(manager, saved$final, readDIAProteinProgress(manager, saved$final))
+                summary <- withDIAProteinProgressIds(manager, saved$final, readDIAProteinProgress(manager, saved$final),
+                    step = "11_RUV_filtered")
                 directories <- stats::setNames(list(list(time_dir = staged$time_dir,
                     publication_graphs_dir = paths$publication_graphs_dir)),
                     paste(omic_type, experiment_label, sep = "_"))
@@ -1306,7 +1307,7 @@ publishDIAReferenceNormalization <- function(manager, settings, run, workflow, n
 #' @param summary A `DIAFilteringSummary` of a protein step.
 #' @return `summary` with `protein_ids`; unchanged when the ids cannot be read.
 #' @noRd
-withDIAProteinProgressIds <- function(manager, reference, summary) {
+withDIAProteinProgressIds <- function(manager, reference, summary, step = NA_character_) {
     if (!inherits(summary, "DIAFilteringSummary") || !isTRUE(summary$is_protein_quant)) return(summary)
     tryCatch({
         spec <- readDIAStateMetadata(manager, reference)$data
@@ -1318,7 +1319,11 @@ withDIAProteinProgressIds <- function(manager, reference, summary) {
             paste0("SELECT DISTINCT ", key, " FROM read_parquet(?)"), params = list(scope$path))[[1L]])
         summary
     }, error = function(e) {
-        message("   [progress] the protein ids of the step could not be read (", conditionMessage(e), "); earlier peptide totals are carried")
+        # KIT-329: a failure is logged with the step named, never swallowed; the display then carries the earlier peptide totals.
+        text <- sprintf("filtering progress, step '%s': the retained protein ids could not be read (%s); the earlier peptide totals are carried forward",
+            step, conditionMessage(e))
+        logger::log_warn(text)
+        message("   [progress] ", text)
         summary
     })
 }
@@ -2287,7 +2292,8 @@ publishDIAReferenceCorrelation <- function(manager, run, workflow, norm_data, pa
     # lost from 260 characters on Windows and the publication stayed pending (the enrichment lane's second session, run 46601191430).
     display <- publishDIAActionOutputs(manager, accepted, "correlation",
         paths[c("protein_qc_dir", "time_dir")], function(staging) withWorkflowShortStaging(staging, function(staged) {
-            summary <- withDIAProteinProgressIds(manager, final, readDIAProteinProgress(manager, final)) # KIT-329
+            summary <- withDIAProteinProgressIds(manager, final, readDIAProteinProgress(manager, final),
+                step = "correlation_filtered") # KIT-329
             directories <- stats::setNames(list(list(time_dir = staged$time_dir,
                 publication_graphs_dir = paths$publication_graphs_dir)),
                 paste(omic_type, experiment_label, sep = "_"))

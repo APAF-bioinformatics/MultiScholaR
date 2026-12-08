@@ -4,12 +4,13 @@
 
 ### Bug fixes
 
- * DRAFT WORDING FOR THE OWNER (KIT-329, VAL-790 to VAL-795). Proteomics: a DIA-NN 1.6 report whose protein groups read
+ * DRAFT WORDING FOR THE OWNER (KIT-329, VAL-790 to VAL-795). Proteomics: a report (DIA-NN or OpenSWATH style) whose protein groups read
    "1/sp|P37108|SRP14_HUMAN" can be imported with "Mixed species FASTA" ticked (the organisms are counted from the
    accessions) and its protein accessions are cleaned as for other reports. The volcano plot shows the raw p-value on
    its vertical axis, so strong proteins no longer pile up on one height. A PCA axis shows at most 100% of the
    variance. On the DIA with limpa route the peptide totals in the filtering figures follow the proteins that a
-   step removes. Choosing the peptide intensity tab no longer raises an error before its fields exist.
+   step removes; where one accession is shared by several groups, the peptide total is an upper bound, and the
+   per-run peptide counts are carried forward unchanged from the last peptide step. Choosing the peptide intensity tab no longer raises an error before its fields exist.
 
  * DRAFT WORDING FOR THE OWNER (KIT-237 R2). Transcriptomics: the count table is now read in full when it is opened, so
    the file is released at once. Before, Windows kept the file locked while the application held the table, and a

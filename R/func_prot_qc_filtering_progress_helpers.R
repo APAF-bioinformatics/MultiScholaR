@@ -300,15 +300,16 @@ updateProteinFiltering <- function(data, step_name,
         retained_ids <- if (saved_summary) data$protein_ids else NULL
         if (length(retained_ids) && is.data.frame(carried_table) && nrow(carried_table)) {
           carried_keys <- as.character(carried_table$Protein.Ids)
-          keep <- carried_keys %in% retained_ids
-          if (!any(keep)) {
-            # The peptide-level accession cleanup (DIA with limpa) re-keys the peptides by one accession per group; a
-            # peptide row stays when its accession is an entry of a retained group (a shared accession can keep a row
-            # of a removed group, so the total is an upper bound there).
-            entries <- unlist(strsplit(normaliseProteinGroupText(retained_ids), ";", fixed = TRUE))
-            entries <- entries[!startsWith(entries, "REV__")]
-            keep <- vapply(strsplit(carried_keys, ";", fixed = TRUE), \(k) any(k %in% entries), logical(1))
-          }
+          cleanKey <- function(x) normalizeUniprotAccession(x, remove_isoform = TRUE)
+          # Decided per row: a row stays when its key is a retained group (isoform suffixes stripped on both sides) or,
+          # after the peptide-level accession cleanup (DIA with limpa) re-keyed the peptides by one accession per group,
+          # when its accession is an entry of a retained group (a shared accession can keep a row of a removed group,
+          # so the total is an upper bound there).
+          entries <- unlist(strsplit(normaliseProteinGroupText(retained_ids), ";", fixed = TRUE))
+          entries <- unique(cleanKey(entries[!startsWith(entries, "REV__")]))
+          direct <- carried_keys %in% retained_ids | cleanKey(carried_keys) %in% cleanKey(retained_ids)
+          via_entries <- vapply(strsplit(carried_keys, ";", fixed = TRUE), \(k) any(cleanKey(k) %in% entries), logical(1))
+          keep <- direct | via_entries
           if (any(keep)) {
             carried_table <- carried_table[keep, , drop = FALSE]
             carried_total <- sum(carried_table$n_peptides)

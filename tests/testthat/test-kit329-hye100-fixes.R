@@ -37,6 +37,10 @@ test_that("(KIT-329 T1b) the organism count matches a mixed-species FASTA to the
     expect_false(any(is.na(distribution$taxon_id) & distribution$organism_name != "[Unmatched/Unknown]"))
     # the import check that stops an import whose FASTA holds none of the proteins does not stop this one
     expect_false(protImportFastaLacksDataProteins(mapping, kit329Groups))
+    # F12: an all-decoy group, or a decoy accession in a plain list, is not counted for any input
+    withDecoys <- c(kit329Groups, "1/reverse_sp|Q9Y2X3|NOP58_HUMAN", "REV__P37108;P05091")
+    again <- kit329Quiet(analyzeOrganismDistribution(withDecoys, mapping))
+    expect_identical(stats::setNames(again$protein_count, again$organism_name), counted)
 })
 
 test_that("(KIT-329 T1c) the accession cleanup picks each group's accession, not the group text; decoys are left out", {
@@ -150,6 +154,59 @@ test_that("(KIT-329 T4) a protein step that removes proteins removes their pepti
     summary$protein_ids <- NULL
     kit329Quiet(updateProteinFiltering(summary, "12_next", progress_owner = owner))
     expect_identical(owner$filtering_progress@total_peptides, c(10, 7, 7, 7))
+})
+
+test_that("(KIT-329 T4b) progress ids are matched per row: direct, isoform-stripped or by entry, nothing silently dropped", {
+    carried <- function(keys, n) methods::new("FilteringProgress", steps = "2_qval_filtered", proteins = length(keys),
+        total_peptides = sum(n), peptides_per_protein = list(data.frame(Protein.Ids = keys, n_peptides = n,
+            stringsAsFactors = FALSE)), proteins_per_run = list(data.frame(Run = "r1", n_proteins = length(keys))),
+        peptides_per_run = list(data.frame(Run = "r1", n_peptides = sum(n))))
+    summary <- function(ids) structure(list(is_protein_quant = TRUE, proteins = length(ids), proteins_per_run =
+        data.frame(Run = "r1", n_proteins = length(ids)), protein_ids = ids, total_peptides = NA_integer_,
+        peptides_per_protein = data.frame(), peptides_per_run = data.frame()), class = "DIAFilteringSummary")
+    run <- function(keys, n, ids) {
+        owner <- new.env()
+        owner$filtering_progress <- carried(keys, n)
+        kit329Quiet(updateProteinFiltering(summary(ids), "11_peptide_count_filtered", progress_owner = owner))
+        owner$filtering_progress
+    }
+    # mixed: one group matches exactly, one differs by an isoform suffix, one is keyed by an entry of a shared group;
+    # nothing is removed, so the total is carried exactly (all-or-nothing matching dropped the last two)
+    kept <- run(c("P11111", "P22222", "P33333"), c(5, 3, 2), c("P11111", "P22222-2", "P33333;P44444"))
+    expect_identical(kept@total_peptides, c(10, 10))
+    expect_identical(kept@peptides_per_protein[[2L]]$Protein.Ids, c("P11111", "P22222", "P33333"))
+    # the same with a group removed: the total is reduced by exactly its peptides
+    less <- run(c("P11111", "P22222", "P33333"), c(5, 3, 2), c("P11111", "P33333;P44444"))
+    expect_identical(less@total_peptides, c(10, 7))
+    # nothing matches: carried unchanged
+    none <- run(c("P11111", "P22222"), c(5, 3), "Z99999")
+    expect_identical(none@total_peptides, c(8, 8))
+})
+
+test_that("(KIT-329 F9) a failed read of the retained protein ids is logged with the step named, not swallowed", {
+    summary <- structure(list(is_protein_quant = TRUE, protein_ids = NULL), class = "DIAFilteringSummary")
+    messages <- character()
+    result <- withCallingHandlers(
+        suppressWarnings(withDIAProteinProgressIds("not a manager", list(), summary, step = "11_peptide_count_filtered")),
+        message = function(m) { messages <<- c(messages, conditionMessage(m)); invokeRestart("muffleMessage") })
+    expect_identical(result, summary)
+    expect_true(any(grepl("11_peptide_count_filtered", messages, fixed = TRUE)))
+    expect_true(any(grepl("could not be read", messages, fixed = TRUE)))
+})
+
+test_that("(KIT-329 F2) the enrichment organism filter reads the HYE report shape and drops decoy-only groups", {
+    table <- data.frame(Protein.Group = c("2/sp|P1|A_HUMAN/reverse_sp|P2|B_HUMAN", "1/sp|P3|C_ECOLI",
+        "1/reverse_sp|P1|A_HUMAN"), logFC = c(1, 2, 3), stringsAsFactors = FALSE)
+    mapping <- data.frame(uniprot_acc = c("P1", "P2", "P3"), taxon_id = c("9606", "9606", "83333"),
+        stringsAsFactors = FALSE)
+    methods::setClass("kit329IdStub", representation(protein_id_column = "character"))
+    withr::defer(methods::removeClass("kit329IdStub"))
+    stub <- methods::new("kit329IdStub", protein_id_column = "Protein.Group")
+    holder <- methods::new("da_results_for_enrichment", contrasts = tibble::tibble(contrast = "c1"),
+        da_data = list(c1 = table), design_matrix = data.frame(sample = "S1", stringsAsFactors = FALSE))
+    kept <- applyProtEnrichOrganismFilter(holder, mapping, "9606", currentS4Object = stub,
+        catFn = function(...) invisible(NULL))$daResultsForEnrichment@da_data$c1
+    expect_identical(kept$Protein.Group, "2/sp|P1|A_HUMAN/reverse_sp|P2|B_HUMAN")
 })
 
 test_that("(KIT-329 T5) the peptide intensity preview waits for an input the browser has not sent, and still names a bad one", {
