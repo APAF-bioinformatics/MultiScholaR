@@ -3370,7 +3370,9 @@ publishWorkflowProteinResult <- function(owner, paths, result) {
     grDevices::pdf(NULL)
     device <- grDevices::dev.cur()
     on.exit(if (device %in% grDevices::dev.list()) grDevices::dev.off(device))
-    arguments <- list(data = display$filteringSummary, step_name = entry$step_label,
+    # KIT-329: the proteins the step holds are put on the copy shown; the saved summary is unchanged.
+    arguments <- list(data = withDIAProteinProgressIds(manager, display$stateReference, display$filteringSummary),
+        step_name = entry$step_label,
         omic_type = publication$omic_type, experiment_label = publication$experiment_label,
         return_grid = TRUE, overwrite = TRUE, project_dirs = publication$directories,
         progress_owner = new.env(parent = emptyenv()))
