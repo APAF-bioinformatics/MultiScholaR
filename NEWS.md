@@ -2,6 +2,13 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+### Bug fixes
+
+ * DRAFT WORDING FOR THE OWNER (KIT-237 R2). Transcriptomics: the count table is now read in full when it is opened, so
+   the file is released at once. Before, Windows kept the file locked while the application held the table, and a
+   replaced file of the same name could not be read. The values are unchanged. Saving a design before any data are
+   imported now shows the "no samples assigned" message instead of ending the session.
+
 ## MultiScholaR 0.9.2 (date set at the tag)
 
 ### New features
