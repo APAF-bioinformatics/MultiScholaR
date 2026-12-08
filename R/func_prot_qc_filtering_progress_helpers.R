@@ -306,7 +306,8 @@ updateProteinFiltering <- function(data, step_name,
             # peptide row stays when its accession is an entry of a retained group (a shared accession can keep a row
             # of a removed group, so the total is an upper bound there).
             entries <- unlist(strsplit(normaliseProteinGroupText(retained_ids), ";", fixed = TRUE))
-            keep <- carried_keys %in% entries[!startsWith(entries, "REV__")]
+            entries <- entries[!startsWith(entries, "REV__")]
+            keep <- vapply(strsplit(carried_keys, ";", fixed = TRUE), \(k) any(k %in% entries), logical(1))
           }
           if (any(keep)) {
             carried_table <- carried_table[keep, , drop = FALSE]

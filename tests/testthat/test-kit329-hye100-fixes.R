@@ -92,6 +92,25 @@ test_that("(KIT-329 T2) the proteomics volcano is drawn at the raw p-value heigh
     expect_equal(line, -log10(max(data$raw_pvalue[data$fdr_qvalue < 0.05])))
 })
 
+test_that("(KIT-329 T2b) the written contrast volcano is drawn at the raw p-value height, with the adjusted call kept", {
+    raw_p <- c(1e-14, 1e-13, 1e-12, 1e-9, 0.01, 0.2, 0.6)
+    q <- c(3e-12, 3e-12, 3e-12, 3e-12, 0.02, 0.4, 0.7)       # the running minimum ties the strongest proteins
+    table <- data.frame(log2FC = c(3, -3, 3.2, 2.9, 0.1, 0.0, -0.1), raw_pvalue = raw_p, fdr_qvalue = q) |>
+        dplyr::mutate(lqm = -log10(fdr_qvalue), label = ifelse(fdr_qvalue < 0.05, "Significant", "Not sig."),
+            colour = factor(ifelse(fdr_qvalue < 0.05, "purple", "black"), levels = c("black", "purple")))
+    plot <- plotProtVolcanoAtPValue(table, "A-B", log_fc_column = "log2FC", fdr_column = "fdr_qvalue", q_val_thresh = 0.05)
+    expect_equal(plot$data$lqm, -log10(raw_p))
+    expect_identical(length(unique(plot$data$lqm)), 7L)
+    expect_identical(as.character(plot$data$label), table$label)
+    hline <- plot$layers[[which(vapply(plot$layers, \(l) inherits(l$geom, "GeomHline"), NA))]]
+    intercept <- hline$data$yintercept %||% hline$geom_params$yintercept
+    expect_equal(intercept, -log10(0.01))
+    # without a raw p-value column the plot is as before
+    old <- plotProtVolcanoAtPValue(table[setdiff(names(table), "raw_pvalue")], "A-B", log_fc_column = "log2FC",
+        fdr_column = "fdr_qvalue", q_val_thresh = 0.05)
+    expect_equal(old$data$lqm, -log10(q))
+})
+
 test_that("(KIT-329 T3) a PCA axis never reports more than 100% of the variance", {
     expect_identical(formatPcaPercentExplained(1.02), 100)
     expect_identical(formatPcaPercentExplained(0.994), 99)

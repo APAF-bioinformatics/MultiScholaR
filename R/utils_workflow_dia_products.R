@@ -1310,14 +1310,17 @@ withDIAProteinProgressIds <- function(manager, reference, summary) {
     if (!inherits(summary, "DIAFilteringSummary") || !isTRUE(summary$is_protein_quant)) return(summary)
     tryCatch({
         spec <- readDIAStateMetadata(manager, reference)$data
-        scope <- newWorkflowTableReadScope(manager$.context$store, spec$components$protein_quant_table, reader = "arrow")
+        scope <- newWorkflowTableReadScope(manager$.context$store, spec$components$protein_quant_table)
         on.exit(releaseWorkflowTableReadScope(scope), add = TRUE)
         assertWorkflowPhysicalTableScope(scope)
         key <- as.character(DBI::dbQuoteIdentifier(scope$connection, spec$slots$protein_id_column))
         summary$protein_ids <- as.character(DBI::dbGetQuery(scope$connection,
             paste0("SELECT DISTINCT ", key, " FROM read_parquet(?)"), params = list(scope$path))[[1L]])
         summary
-    }, error = function(e) summary)
+    }, error = function(e) {
+        message("   [progress] the protein ids of the step could not be read (", conditionMessage(e), "); earlier peptide totals are carried")
+        summary
+    })
 }
 
 #' Count the accepted protein display population with projected columns.
