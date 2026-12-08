@@ -12,18 +12,22 @@
    stops the import by default. It is set to missing, and the notice names the features and the number of values. The
    import offers the other choice, refusing the import, which now also names the features. The choice is kept with the
    import's column mapping.
- * DRAFT WORDING FOR THE OWNER (KIT-326). Metabolomics: a MetaboLights table (metabolite, metabolite_identification,
-   is_internal_standard, then the runs) is recognised at import and its columns are filled in. Its own
-   `is_internal_standard` column now decides which rows are internal standards, so standards whose identification is
-   "unknown" are used for normalisation and no longer appear as results.
- * DRAFT WORDING FOR THE OWNER (KIT-326). Metabolomics: the study parameters no longer show an internal error line for
-   the RUV factors, and the session summary reports the RUV-III k that was applied instead of "RUV skipped". The
+ * DRAFT WORDING FOR THE OWNER (KIT-326). Metabolomics: a metabolite table with the columns metabolite,
+   metabolite_identification and is_internal_standard, then the runs (the layout of the sepsis data's extracted tables) is
+   recognised at import and its columns are filled in. Its own `is_internal_standard` column now decides which rows are
+   internal standards, so standards whose identification is "unknown" are used for normalisation and in the internal
+   standards tab, and no longer appear as results. An assay of such a table without any flagged row, and tables without
+   the column, keep the pattern.
+ * DRAFT WORDING FOR THE OWNER (KIT-326). Metabolomics and lipidomics: the study parameters no longer show an internal
+   error line for the RUV factors (records written before this change still show it), and the session summary reports
+   the RUV-III k that was applied instead of "RUV skipped". Metabolomics: the
    differential abundance tables carry `estimate_status`, which says why a feature has no fold change (no measured value
    in a group); no estimate changes. The Duplicates tab states that only the ID column is checked.
  * DRAFT WORDING FOR THE OWNER (KIT-326). Transcriptomics: the volcano plot no longer draws fold-change lines, because
    significance is decided by the FDR alone; the calls are unchanged. Publishing results no longer reports the
-   canonical-correlation files as missing when the RUV design that writes them was not used, and no empty
-   `Pathway_enrichment_results_<omic>.xlsx` is written when there is no enrichment. The metabolomics and lipidomics
+   canonical-correlation files as missing when the RUV design that writes them was not used. For every omic, including
+   proteomics, no empty `Pathway_enrichment_results_<omic>.xlsx` is written when there is no enrichment (a proteomics
+   project without enrichment results no longer gets that workbook). The metabolomics and lipidomics
    composite QC figure shows the pre-normalisation RLE panel on its own scale and has no empty bands.
 
 ## MultiScholaR 0.9.2 (date set at the tag)

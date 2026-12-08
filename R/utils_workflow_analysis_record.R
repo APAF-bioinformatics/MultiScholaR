@@ -21,6 +21,9 @@ encodeWorkflowRecordValue <- function(value) {
         # KIT-326: a matrix or array is recorded with its dimensions, not with the class "matrix" alone, which cannot be set
         # on a plain vector (the decoder failed on every RUV-III factor matrix, which the study parameters then showed as an error).
         if (!is.null(dim(value))) out$dim <- as.integer(dim(value))
+        if (!is.null(dim(value)) && !is.null(dimnames(value))) {
+            out$dimnames <- lapply(dimnames(value), function(x) if (is.null(x)) list() else as.character(x))
+        }
         extra <- setdiff(class(value), c(class(as.vector(unclass(value))), "factor", if (!is.null(dim(value))) c("matrix", "array")))
         if (!is.factor(value) && length(extra) && !identical(class(value), class(as.vector(unclass(value)))))
             out$class <- class(value)
@@ -58,7 +61,12 @@ decodeWorkflowRecordValue <- function(encoded) {
     if (!is.null(encoded$levels)) value <- factor(unlist(encoded$levels)[value], levels = unlist(encoded$levels))
     if (!is.null(encoded$names)) names(value) <- unlist(encoded$names)
     if (!is.null(encoded$dim)) dim(value) <- as.integer(unlist(encoded$dim))
-    if (!is.null(encoded$class)) class(value) <- unlist(encoded$class)
+    if (!is.null(encoded$dimnames)) {
+        dimnames(value) <- lapply(unname(encoded$dimnames), function(x) if (length(x)) as.character(unlist(x)))
+    }
+    # A record written before KIT-326 holds the class "matrix" or "array" with no dimensions; it decodes as the plain vector.
+    if (!is.null(encoded$class) && is.null(encoded$dim)) encoded$class <- setdiff(unlist(encoded$class), c("matrix", "array"))
+    if (length(encoded$class)) class(value) <- unlist(encoded$class)
     value
 }
 

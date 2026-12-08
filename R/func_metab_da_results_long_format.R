@@ -140,8 +140,15 @@ addMetabDaEstimateStatus <- function(da_results_long, intensity_long, metabolite
     if (length(none)) {
         measured <- tapply(!is.na(intensity_long$intensity),
             list(as.character(intensity_long[[metabolite_id_col]]), as.character(intensity_long[[group_id_col]])), any)
-        status[none] <- vapply(as.character(da_results_long[[metabolite_id_col]][none]), function(id) {
+        # Only the groups the row's comparison uses can be the reason (the comparison's own two groups when they parse).
+        compared <- if (all(c("numerator", "denominator") %in% names(da_results_long))) {
+            sub(paste0("^", group_id_col), "", as.character(unlist(da_results_long[none, c("numerator", "denominator")], use.names = FALSE)))
+        }
+        pairs <- if (!is.null(compared)) split(compared, rep(seq_along(none), 2L)) else NULL
+        status[none] <- vapply(seq_along(none), function(i) {
+            id <- as.character(da_results_long[[metabolite_id_col]][none[[i]]])
             groups <- if (id %in% rownames(measured)) colnames(measured)[!measured[id, ] %in% TRUE] else character()
+            if (!is.null(pairs) && any(pairs[[i]] %in% colnames(measured))) groups <- intersect(groups, pairs[[i]])
             if (length(groups)) paste("not estimated: no measured value in group", paste(groups, collapse = ", "))
             else "not estimated: too few measured values to fit the model"
         }, character(1), USE.NAMES = FALSE)

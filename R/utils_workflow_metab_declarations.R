@@ -225,6 +225,8 @@ metabDesignObject <- function(results, columnMapping) {
     # declared one; the normalisation uses it before any pattern.
     flag <- columnMapping$is_flag_col
     if (is.character(flag) && length(flag) == 1L && !is.na(flag) && nzchar(flag)) args$internal_standard_flag_column <- flag
+    # The design save keeps only the id, annotation and sample columns, so the import resolved the flagged ids per assay.
+    if (is.list(columnMapping$is_flag_ids) && length(columnMapping$is_flag_ids)) args$internal_standard_ids <- columnMapping$is_flag_ids
     # KIT-326 (VAL-754): the import's negative-intensity handling travels with the object, into the record's design step.
     if (is.character(columnMapping$negative_handling)) args$negative_handling <- columnMapping$negative_handling
     createMetaboliteAssayData(metabolite_data = results$data_cln, design_matrix = results$design_matrix,

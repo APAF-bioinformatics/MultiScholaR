@@ -441,7 +441,7 @@ omicsImportNegativeToMissing <- function(assays, sample_columns) {
 #' `metabolite_id_col` for metab).
 #' @noRd
 buildOmicsImportColumnMapping <- function(id_key, id_col, annotation_col, sample_columns,
-                                          is_pattern, is_flag_col = NULL, negative_handling = NULL) {
+                                          is_pattern, is_flag_col = NULL, negative_handling = NULL, is_flag_ids = NULL) {
     mapping <- stats::setNames(list(id_col,
         if (omicsImportScalarString(annotation_col)) annotation_col else NULL,
         sample_columns,
@@ -450,7 +450,22 @@ buildOmicsImportColumnMapping <- function(id_key, id_col, annotation_col, sample
     # KIT-326: the table's own internal-standard flag column, when the import declares one; the negative-intensity handling.
     if (omicsImportScalarString(is_flag_col)) mapping$is_flag_col <- is_flag_col
     if (omicsImportScalarString(negative_handling)) mapping$negative_handling <- negative_handling
+    if (omicsImportScalarString(is_flag_col) && length(is_flag_ids)) mapping$is_flag_ids <- is_flag_ids
     mapping
+}
+
+#' KIT-326: the ids the table's own internal-standard flag column marks TRUE, per assay (assays without one are left out);
+#' resolved at import because the design save keeps only the id, annotation and sample columns.
+#' @return A named list of id vectors; empty without a flag column.
+#' @noRd
+omicsImportFlaggedIds <- function(assays, id_col, is_flag_col) {
+    if (!omicsImportScalarString(is_flag_col)) return(list())
+    ids <- lapply(assays, function(assay) {
+        if (!all(c(is_flag_col, id_col) %in% names(assay))) return(character())
+        on <- as.character(assay[[is_flag_col]]) %in% c("TRUE", "true", "T", "1")
+        as.character(assay[[id_col]][on])
+    })
+    Filter(length, ids)
 }
 
 #' I11. The import's source artifacts in `experiment_paths$source_dir`: each assay as
@@ -578,7 +593,13 @@ importOmicsTables <- function(request, config) {
     if (isTRUE(rules$zero_is_missing)) {
         # KIT-326 (VAL-754): "missing" (the default) sets a negative cell to missing and names the features; "refuse" refuses
         # the import and names them.
-        negative_handling <- if (identical(request$negative_handling, "refuse")) "refuse" else "missing"
+        negative_handling <- if (is.null(request$negative_handling)) "missing" else {
+            if (!is.character(request$negative_handling) || length(request$negative_handling) != 1L ||
+                !request$negative_handling %in% c("missing", "refuse")) {
+                omicsImportAbort(paste0(import$refusal_prefix, ": negative_handling must be \"missing\" or \"refuse\""), rules$refusal_class)
+            }
+            request$negative_handling
+        }
         missing <- omicsImportZerosAsMissing(assays, sample_columns)
         if (length(missing$negative)) {
             features <- omicsImportNegativeFeatures(assays, sample_columns, id_col)
@@ -605,7 +626,8 @@ importOmicsTables <- function(request, config) {
     }
     data_format <- if (custom) "custom" else request$detected_format
     column_mapping <- buildOmicsImportColumnMapping(import$id_mapping_key, id_col, annotation_col,
-        sample_columns, request$is_pattern, request$is_flag_col, if (isTRUE(rules$zero_is_missing)) request$negative_handling)
+        sample_columns, request$is_pattern, request$is_flag_col, negative_handling,
+        omicsImportFlaggedIds(assays, id_col, request$is_flag_col))
     source_files <- list(assay1 = request$assay1_file,
         assay2 = if (omicsImportSecondAssayCounts(assay2_file, assay2_name)) assay2_file)
     artifacts <- writeOmicsImportArtifacts(assays, column_mapping, request$experiment_paths,

@@ -311,16 +311,16 @@ setMethod(
             "median" = stats::median
         )
 
-        # KIT-326: an import that declared the table's own internal-standard flag column (`is_internal_standard`) names the
-        # standards by it, per assay, as a manual selection would; the pattern stays for tables without one.
-        if (is.null(itsd_feature_ids)) {
-            flagged <- metabInternalStandardIdsFromFlag(theObject)
-            if (length(flagged)) itsd_feature_ids <- flagged
-        }
+        # KIT-326: an import that declared the table's own internal-standard flag column (`is_internal_standard`) named the
+        # standards per assay at import (`args$internal_standard_ids`); an assay with flagged rows uses them as a manual
+        # selection would, an assay without any uses the pattern, as does a table without a flag column.
+        flagged <- if (is.null(itsd_feature_ids)) metabInternalStandardIdsFromFlag(theObject) else list()
         # Determine ITSD selection mode
         use_manual_itsd <- !is.null(itsd_feature_ids) && is.list(itsd_feature_ids) && length(itsd_feature_ids) > 0
         if (use_manual_itsd) {
             message(sprintf("Applying Internal Standard (ITSD) normalization using MANUAL feature selection and '%s' aggregation.", tolower(itsd_aggregation)))
+        } else if (length(flagged)) {
+            message(sprintf("Applying Internal Standard (ITSD) normalization using the table's internal-standard flag column and '%s' aggregation.", tolower(itsd_aggregation)))
         } else {
             message(sprintf("Applying Internal Standard (ITSD) normalization using REGEX pattern and '%s' aggregation.", tolower(itsd_aggregation)))
         }
@@ -331,6 +331,7 @@ setMethod(
         design_matrix <- methods::slot(theObject, "design_matrix")
         sample_id_col <- methods::slot(theObject, "sample_id")
         itsd_regex <- methods::slot(theObject, "internal_standard_regex")
+        regex_usable <- is.character(itsd_regex) && length(itsd_regex) == 1L && !is.na(itsd_regex) && nzchar(itsd_regex)
         annotation_col <- methods::slot(theObject, "annotation_id_column") # Default ITSD column
 
         # Set default for itsd_pattern_columns if NULL (only relevant for regex mode)
@@ -343,7 +344,7 @@ setMethod(
             }
 
             # Validate regex is available for regex mode
-            if (is.null(itsd_regex) || itsd_regex == "") {
+            if (!regex_usable && !length(flagged)) {
                 stop("The `internal_standard_regex` slot is empty and no manual itsd_feature_ids provided. Cannot identify ITSDs.")
             }
         }
@@ -432,7 +433,15 @@ setMethod(
             # --- Validate ITSD Identification Prerequisites ---
             # Only check pattern columns if using regex mode
             actual_itsd_cols <- NULL
-            if (!use_manual_itsd) {
+            assay_itsd_ids <- if (use_manual_itsd) itsd_feature_ids[[assay_index_name]] else flagged[[assay_index_name]]
+            ids_mode <- use_manual_itsd || length(assay_itsd_ids) > 0
+            if (!ids_mode) {
+                if (!regex_usable) {
+                    notApplied("no_pattern_column", sprintf(
+                        "Assay '%s': No ITSD pattern and no flagged internal standards. Cannot identify ITSDs. Skipping normalization.",
+                        assay_index_name))
+                    return(assay_tibble)
+                }
                 # Check if *any* of the itsd_pattern_columns exist
                 if (!any(itsd_pattern_columns %in% colnames(assay_tibble))) {
                     notApplied("no_pattern_column", sprintf(
@@ -469,9 +478,8 @@ setMethod(
             }
 
             # --- Identify ITSD Rows ---
-            if (use_manual_itsd) {
-                # Manual mode: use provided feature IDs for this assay
-                assay_itsd_ids <- itsd_feature_ids[[assay_index_name]]
+            if (ids_mode) {
+                # Manual mode (or the table's flagged standards): use the feature IDs for this assay
                 if (is.null(assay_itsd_ids) || length(assay_itsd_ids) == 0) {
                     notApplied("no_standard_selected", sprintf("Assay '%s': No manual ITSD features provided in itsd_feature_ids. Skipping normalization.", assay_index_name))
                     return(assay_tibble)
@@ -936,18 +944,12 @@ setMethod(
 
 
 #' The internal standards a table's own flag column names (KIT-326): per assay, the ids of the rows whose flag column
-#' (`args$internal_standard_flag_column`, set by an import that declared one) is TRUE.
+#' (`args$internal_standard_flag_column`, set by an import that declared one) is TRUE, resolved at import into
+#' `args$internal_standard_ids`.
 #' @param theObject A `MetaboliteAssayData`.
 #' @return A named list of id vectors, one per assay that has a flagged row; empty when no flag column is declared.
 #' @noRd
 metabInternalStandardIdsFromFlag <- function(theObject) {
-    flag <- theObject@args$internal_standard_flag_column
-    if (!is.character(flag) || length(flag) != 1L || is.na(flag)) return(list())
-    id_col <- theObject@metabolite_id_column
-    ids <- lapply(theObject@metabolite_data, function(assay) {
-        if (!all(c(flag, id_col) %in% names(assay))) return(character())
-        on <- as.character(assay[[flag]]) %in% c("TRUE", "true", "T", "1")
-        as.character(assay[[id_col]][on])
-    })
-    Filter(length, ids)
+    ids <- omicsItsdFlaggedIds(theObject)
+    ids[names(ids) %in% names(theObject@metabolite_data)]
 }

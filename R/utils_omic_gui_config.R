@@ -3255,7 +3255,7 @@ omicGuiMetabImport <- function() {
         status_modes = omicGuiFeatureStatusModes(),
         # display:46-52, :264
         format_labels = c(msdial = "MS-DIAL", progenesis = "Progenesis QI", xcms = "XCMS",
-            compound_discoverer = "Compound Discoverer", metabolights_maf = "MetaboLights MAF table"),
+            compound_discoverer = "Compound Discoverer", metabolights_maf = "Metabolite table with an internal-standard flag column"),
         validation_noun = "Metabolites",
         # A second assay counts only with both a file and a name (processing:24-29); the path rule
         # runs in the validation (:137-138) and the duplicate message lists the names (:29).
