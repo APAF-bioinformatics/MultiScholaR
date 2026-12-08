@@ -1,0 +1,43 @@
+{
+  "requested_by": "KIT-325 merge-integration run (coordinator-approved 2026-12-09): head 6d92ab50 (staging 3a0b184c merged, test-only stub fix included) against base 3a0b184c; the named files plus the 17 files of run 48090032279 and test-prot-07d; R CMD check on",
+  "label": "KIT-325 merge integration",
+  "package_commit": "6d92ab50b37388b630ebb111155a595c31b09c54",
+  "base_commit": "3a0b184cb67625df21ec9dbfe0a75630d9bd60df",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R",
+    "test-kit325-da-significance-method.R",
+    "test-workflow-saved-da.R",
+    "test-omic-enrich-module.R",
+    "test-prot-annotation-uniprot-empty.R",
+    "test-prot-07d-da-model-stats-shared.R",
+    "test-protein-da-golden-master.R",
+    "test-prot-07b-da-handlers-compat.R",
+    "test-kit204-prot-da-not-tested.R",
+    "test-kit220-da-threshold-consumers.R",
+    "test-kit205-enrichment-background.R",
+    "test-general-volcano-glimma-direct-shared.R",
+    "test-kit218-da-wrapper-tail.R",
+    "test-lipid-07-s4-da-plot-methods.R",
+    "test-metab-02l-da-volcano-plot-characterization.R",
+    "test-module-ci-prot-da.R",
+    "test-prot-07-da-analysis.R",
+    "test-prot-da-compat-shared.R",
+    "test-prot-07c-da-results-output-shared.R",
+    "test-omics-da-list-routing.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-omic-da-module.R": 90,
+    "test-workflow-saved-da.R": 90,
+    "test-omic-enrich-module.R": 90
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
