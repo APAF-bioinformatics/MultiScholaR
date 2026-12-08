@@ -1,0 +1,27 @@
+{
+  "requested_by": "KIT-326 refreeze, resubmitted: first request kit326-refreeze-7d18ac06 failed in plan (base_commit empty); metab and lipid gui-entry oracles, state hashes changed by negative_handling on the S4 args",
+  "label": "KIT-326 refreeze 2",
+  "package_commit": "7d18ac06459602c343b4bc6873f7871dc9f52cf7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/kit326-refreeze.R",
+      "args": [],
+      "env": {},
+      "out": "kit326-out",
+      "out_pattern": "\\.json$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
