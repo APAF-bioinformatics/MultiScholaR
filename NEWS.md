@@ -7,7 +7,7 @@
  * DRAFT WORDING FOR THE OWNER (KIT-324, VAL-716 to VAL-718). Proteins that UniProt does not annotate (for example
    RefSeq WP_ accessions) now take their gene name from the gene recorded for that accession in the project's FASTA
    file (one gene per accession; an accession with none stays blank), in the results tables, volcano labels and
-   report. This applies when UniProt annotated at least some of the proteins. The Benjamini-Hochberg column
+   report, also when UniProt annotated none of the proteins (the saved UniProt annotation and enrichment are not changed by this). The Benjamini-Hochberg column
    (fdr_value_bh_adjustment) is now written beside fdr_qvalue in the DIA, DIA with limpa, LFQ and TMT results tables.
    study_parameters.txt states the quantity analysed (by route), the protein counts after QC and RUV and the
    accession clean-up counts of the run, no longer prints an empty RUV percentage search, and on the limpa route omits
