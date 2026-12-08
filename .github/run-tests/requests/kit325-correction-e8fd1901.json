@@ -1,0 +1,58 @@
+{
+  "requested_by": "KIT-325 (VAL-714) correction run: head e8fd1901 versus base 2ff94454, oracles explained by the BH default re-recorded, report/enrichment/replay/per-route tests added; the script writes the frozen DA-tab captures for the hashed oracles",
+  "label": "KIT-325 correction run: targeted, dependents, enrichment, capture dump",
+  "package_commit": "e8fd190190cff74f2d84198538a4901324f3d7af",
+  "base_commit": "2ff9445499f633478c13af7b92f218644933e43c",
+  "tools_ref": "",
+  "tests": [
+    "test-kit325-da-significance-method.R",
+    "test-omic-da-module.R",
+    "test-omic-gui-config.R",
+    "test-kit220-da-threshold-consumers.R",
+    "test-kit268-bh-fallback-notice.R",
+    "test-kit249-prot-da-qvalue-fallback.R",
+    "test-kit204-prot-da-not-tested.R",
+    "test-kit200-prot-da-no-value-proteins.R",
+    "test-kit236-report-sentences.R",
+    "test-workflow-saved-da.R",
+    "test-workflow-operations.R",
+    "test-workflow-analysis-record.R",
+    "test-workflow-saved-consumers.R",
+    "test-lipid-02-da-core-helpers.R",
+    "test-module-ci-prot-da.R",
+    "test-module-ci-lipid-da.R",
+    "test-module-ci-metab-da.R",
+    "test-kit309-lipid-metab-app-route.R",
+    "test-enrichment-significance.R",
+    "test-general-enrichment-shared.R",
+    "test-kit205-enrichment-background.R",
+    "test-kit208-gprofiler-identifiers.R",
+    "test-go-propagation.R",
+    "test-reference-mapping-enrichment.R",
+    "test-multiomics-enrich-shared.R",
+    "test-prot-11-enrichment-module-contracts.R",
+    "test-omic-enrich-module.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-omic-da-module.R": 90,
+    "test-workflow-saved-da.R": 90
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [
+    {
+      "path": "tools/kit325-record-oracles.R",
+      "args": ["kit325-oracles"],
+      "env": {},
+      "out": "kit325-oracles",
+      "out_pattern": "\\.R$",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
