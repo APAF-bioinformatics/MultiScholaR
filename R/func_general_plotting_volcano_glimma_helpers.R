@@ -737,7 +737,7 @@ plotVolcano <- function(
     panel_of <- if (length(panel_keys)) do.call(paste, c(unname(as.list(selected_data[panel_keys])), sep = "\r")) else rep("", nrow(selected_data))
     first_row <- !duplicated(panel_of)
     threshold_lines <- selected_data[first_row, panel_keys, drop = FALSE]
-    threshold_lines$yintercept <- vapply(panel_of[first_row], function(key) {
+    threshold_lines$yintercept <- vapply(unname(panel_of[first_row]), function(key) {
       rows <- panel_of == key
       volcanoRawPThresholdHeight(selected_data[[raw_p_column]][rows], selected_data[[adjusted_column]][rows], q_val_thresh)
     }, numeric(1))
