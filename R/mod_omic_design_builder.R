@@ -135,6 +135,7 @@ omicsDesignBuilderTabs <- function(ns) {
             shiny::selectInput(ns("factor2_select"), "Select Factor 2:", choices = c("")),
             shiny::selectInput(ns("factor3_select"), "Select Factor 3:", choices = c("")),
             shiny::uiOutput(ns("replicate_inputs")),
+            omicsDesignReplicateNameControl(ns),
             shiny::actionButton(ns("assign_metadata"), "Assign"),
             omicsDesignBatchControls(ns)),
         shiny::tabPanel("Technical Replicates",
@@ -668,10 +669,22 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
     })
     shiny::observeEvent(input$assign_metadata, {
         shiny::req(input$selected_runs, input$factor1_select)
+        fromNames <- isTRUE(input$replicate_from_names)
+        # KIT-337: numbers taken from the names are never guessed; names without them are refused with the reason.
+        if (fromNames && is.null(omicsDesignReplicateNumbersFromNames(input$selected_runs))) {
+            shiny::showNotification(omicsDesignReplicateNamesRefusalText(), type = "error")
+            return(invisible(NULL))
+        }
         updatedDesignMatrix <- adapter$assign_metadata(state$design_matrix(), input$selected_runs,
-            input$factor1_select, input$factor2_select, input$factor3_select, input$replicate_start)
+            input$factor1_select, input$factor2_select, input$factor3_select, input$replicate_start, fromNames)
         state$design_matrix(updatedDesignMatrix)
         state$groups(listOmicsDesignAssignedGroups(updatedDesignMatrix))
+        # KIT-337 (VAL-826): a warning only, never a refusal; no number changes.
+        if (!fromNames) {
+            gapWarning <- omicsDesignReplicateGapWarning(input$selected_runs, updatedDesignMatrix$replicates[
+                match(input$selected_runs, updatedDesignMatrix$Run)])
+            if (!is.null(gapWarning)) shiny::showNotification(gapWarning, type = "warning", duration = NULL)
+        }
     })
     shiny::observeEvent(input$assign_batch, {
         shiny::req(input$selected_runs)

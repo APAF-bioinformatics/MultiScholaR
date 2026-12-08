@@ -8,13 +8,13 @@
 #' @return The design matrix.
 #' @noRd
 applyProtDesignMetadataAssignment <- function(designMatrix, selectedRuns, factor1Selection, factor2Selection = NULL,
-                                              factor3Selection = NULL, replicateStart = NULL) {
-    replicateNumbers <- if (!is.null(replicateStart) && !is.na(replicateStart)) {
-        seq.int(replicateStart, length.out = length(selectedRuns))
-    } else {
-        NA_integer_
+                                              factor3Selection = NULL, replicateStart = NULL, replicateFromNames = FALSE) {
+    consecutive <- function(runs, start) {
+        if (!is.null(start) && !is.na(start)) seq.int(start, length.out = length(runs)) else NA_integer_
     }
     selected <- which(designMatrix$Run %in% selectedRuns)
+    replicateNumbers <- resolveOmicsDesignReplicateNumbers(designMatrix, selected, selectedRuns, replicateStart,
+        replicateFromNames, consecutive)
     designMatrix$factor1[selected] <- factor1Selection
     designMatrix$factor2[selected] <- factor2Selection
     designMatrix$factor3[selected] <- if (!is.null(factor3Selection) && factor3Selection != "") {

@@ -129,6 +129,7 @@ mod_prot_design_builder_ui <- function(id) {
                             testid(shiny::selectInput(ns("factor2_select"), "Select Factor 2:", choices = c("")), "prot-design-factor2"),
                             testid(shiny::selectInput(ns("factor3_select"), "Select Factor 3:", choices = c("")), "prot-design-factor3"),
                             shiny::uiOutput(ns("replicate_inputs")),
+                            omicsDesignReplicateNameControl(ns),
                             testid(
                                 shiny::actionButton(ns("assign_metadata"), "Assign"),
                                 "prot-design-assign-metadata"

@@ -37,6 +37,19 @@
    it. The Intensity Cutoff Percentile slider now starts at 1%, the value the shipped settings use (it started at 10%), so
    an untouched default is recorded as the default and no longer as "user_set". The two help lines beside the slider
    describe the new rule. Records made before this change replay with the earlier rule (marker intensity_filter_share).
+ * DRAFT WORDING FOR THE OWNER (KIT-337, VAL-826). The design builder (all four omics) numbers the samples assigned to a
+   group one after another from the starting number, so a group with replicates 1, 2, 3, 5, 6 (4 absent) is labelled 1
+   to 5, and the blocking labels that follow from the replicate number are then wrong (sepsis S. aureus RNA, VAL-755).
+   This is now flagged, not fixed: positional numbering stays the default and no number changes. When the selected
+   sample names each end in a number after the same text (bare run ids such as 50476 count) and those numbers skip a
+   value, Assign shows a warning that names the gap and the numbers given, with three remedies: the new box "Take the
+   replicate numbers from the sample names" (off by default; each sample takes the number at the end of its own name,
+   Sera_5 is replicate 5, and names that are not the same text followed by different numbers are refused with a
+   message; bare run ids are refused, since a run id is not a replicate number); assigning the samples on each side of
+   the gap in two steps with a starting number each; or importing a design that declares the numbers. No warning is
+   shown when the numbers are consecutive or the names carry no trailing number. The later technical-replicate step
+   still renumbers each group 1 to m (VAL-205), so a gap does not survive it. With the box off the numbering is as
+   before, so designs numbered 1 to n in order are unchanged.
  * DRAFT WORDING FOR THE OWNER (KIT-324, VAL-716 to VAL-718). Proteins that UniProt does not annotate (for example
    RefSeq WP_ accessions) now take their gene name from the gene recorded for that accession in the project's FASTA
    file (one gene per accession; an accession with none stays blank), in the results tables, volcano labels and
