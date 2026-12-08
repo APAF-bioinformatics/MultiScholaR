@@ -83,3 +83,18 @@ for (omic in c("lipidomics", "metabolomics")) {
     expect_identical(workflowParameterProvenance(mapping, 10, readWorkflowShippedDefaults()), "user_set")
   })
 }
+
+test_that("KIT-335: only experimental groups qualify a feature: a contaminant high in Blank only is removed", {
+  groups <- c(rep("A", 3L), rep("B", 3L), rep("Blank", 3L))
+  values <- rbind(
+    contaminant = c(10, 10, 10, 10, 10, 10, 1000, 1000, 1000),
+    one_group = c(10, 10, 10, 1000, 1000, 1000, 10, 10, 10),
+    everywhere = rep(1000, 9L))
+  keep <- omicsIntensityFilterKeep(values, groups, 100, 0.5, 1L, 1L)
+  expect_identical(unname(keep), c(FALSE, TRUE, TRUE))
+  for (label in c("QC", "qc_pool", "Process blank")) {
+    expect_false(unname(omicsIntensityFilterKeep(values, sub("Blank", label, groups), 100, 0.5, 1L, 1L)[[1L]]), info = label)
+  }
+  # With no experimental group left the whole-table share applies, as before.
+  expect_identical(unname(omicsIntensityFilterKeep(values, rep("Blank", 9L), 100, 0.5, 1L, 1L)), c(TRUE, FALSE, TRUE))
+})

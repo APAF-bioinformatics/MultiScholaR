@@ -264,8 +264,8 @@ omicQcConcentrationHints <- function(config, manager, max_bytes = CONCENTRATION_
 omicQcConcentrationHintUi <- function(assays, percentile) {
     if (!length(assays)) return(NULL)
     shiny::p(class = "text-muted", sprintf(paste("The values in %s are mostly small, over a wide range. The intensity",
-        "filter's cutoff is a percentile of this table's own values (currently %s%%), so a compound that is low in most",
-        "samples is removed, even if it is well measured. Check the filter's result before you continue. You can lower",
+        "filter's cutoff is a percentile of this table's own values (currently %s%%), so a compound that is low in every",
+        "group is removed, even if it is well measured. Check the filter's result before you continue. You can lower",
         "the percentile, or raise the share of samples allowed below it; a compound that is below the cutoff in every",
         "sample is removed at any share, and only a lower percentile keeps it."), paste(assays, collapse = ", "), percentile))
 }
@@ -292,7 +292,7 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
             seen$assays <- omicQcConcentrationHints(config, manager)
             seen$reference <- reference
         }
-        omicQcConcentrationHintUi(seen$assays, input$intensity_cutoff_percentile %||% 10L)
+        omicQcConcentrationHintUi(seen$assays, input$intensity_cutoff_percentile %||% 1L)
     })
 
     apply_after_start <- qcClickAfterStart(input, "apply_filter")

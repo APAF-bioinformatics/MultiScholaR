@@ -1230,8 +1230,10 @@ omicGuiFeatureQcTexts <- function(noun, class) {
     c(intensity_heading = paste(capitalised, "Intensity Filter Parameters"),
         intensity_help = sprintf(paste("Filter %s based on intensity thresholds. %ss with low intensities",
             "across many samples will be removed."), plural, capitalised),
-        intensity_proportion_help = sprintf(paste("Remove %s where this proportion of samples are below the",
-            "intensity threshold (default: 0.5)"), plural),
+        # KIT-335 (VAL-822), DRAFT wording for the owner: the share is judged within each experimental group.
+        intensity_proportion_help = sprintf(paste("Keep a %s when, in at least one group, fewer than this proportion of",
+            "that group's samples are below the intensity threshold (default: 0.5). A %s that is low in every group is",
+            "removed."), noun, noun),
         # KIT-217 (drafts W-1 to W-7 of the ticket's 5.4, for the owner's wording pass, VAL-41): the per-group count of
         # missing values; the figures in the second help are the simulation's (KIT-217 measurement M, 4.5).
         intensity_missing_heading = "Missing values",
@@ -1252,9 +1254,11 @@ omicGuiFeatureQcTexts <- function(noun, class) {
             "68 %%. A %s with no value in any sample is always removed. An assay with no value at all is left unchanged,",
             "and its differential analysis is refused."), noun, noun, plural, plural, noun),
         intensity_low_heading = "Low intensity",
-        intensity_share_help = paste("This share counts values below the threshold among all samples, pools included. A",
-            "missing value is not counted as below the threshold here, but its sample still counts in the total; the",
-            "settings above deal with missing values."),
+        # KIT-335 (VAL-822), DRAFT wording for the owner.
+        intensity_share_help = sprintf(paste("The share is counted within each group of the design. Samples in groups",
+            "named like \"pool\", \"QC\" or \"blank\", and samples without a group, are left out. A missing value is not",
+            "counted as below the threshold, but its sample still counts in its group's total. A group where the %s has",
+            "no value does not keep it; the settings above deal with missing values."), noun),
         intensity_original_label = sprintf("Original %s:", plural),
         intensity_working = sprintf("Applying %s intensity filter...", noun),
         intensity_result_heading = paste(capitalised, "Intensity Filter Applied Successfully"),

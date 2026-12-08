@@ -27,7 +27,7 @@ lipidIntensityFilteringHelper(
 
 \item{sample_columns}{Optional. The sample columns to count. Without it, every numeric column other than the identifier column is taken as a sample: pass the design's samples when the table holds other numeric columns (retention time, m/z, scores).}
 
-\item{group_labels}{Optional. The group of each sample column, in the same order as \code{sample_columns}. A lipid is kept only if at least \code{min_groups} groups each have a value (not missing) in at least \code{min_values_per_group} of their samples (in every sample, if the group is smaller). Groups named like "pool" and samples without a group are not counted as groups. Without it, only lipids with no value in any sample are removed, with a warning.}
+\item{group_labels}{Optional. The group of each sample column, in the same order as \code{sample_columns}. A lipid is kept only if at least \code{min_groups} groups each have a value (not missing) in at least \code{min_values_per_group} of their samples (in every sample, if the group is smaller). Groups named like "pool" and samples without a group are not counted as groups. With \code{group_labels}, the proportion is judged within each experimental group (not named like \"pool\", \"QC\" or \"blank\"): a feature is kept when, in at least one such group, fewer than the proportion of that group's samples are below the threshold (a group with no value for the feature cannot keep it). Without it, the proportion is taken over all sample columns. Without it, only lipids with no value in any sample are removed, with a warning.}
 
 \item{min_values_per_group}{Values required per group (a whole number of at least 1; default 2). Used with \code{group_labels}.}
 

@@ -429,8 +429,11 @@ for (name in names(k202T1)) {
     root_b <- withr::local_tempdir()
     a <- k202Replay(k202ReplayOwner(root_a, object, proportion, earlier = TRUE), root_a, object)
     b <- k202Replay(k202ReplayOwner(root_b, object, proportion, earlier = FALSE), root_b, object)
-    # Non-vacuity: the two rules give different filtered states on this table.
-    expect_false(identical(a$kept, b$kept))
+    # Non-vacuity: the two rules give different filtered states on the lipid table. On the metabolite table they cannot
+    # (KIT-335): the earlier rule counts the id column (threshold 4.9, every feature kept at any proportion) and the
+    # group-aware rule keeps every feature (Metab_001 and Metab_002 are low in the control group only), so both keep 1:8;
+    # the markers below tell the two records apart there.
+    if (identical(name, "lipid_msdial")) expect_false(identical(a$kept, b$kept)) else expect_identical(a$kept, b$kept)
     expect_identical(a$mismatches, character())
     expect_identical(b$mismatches, character())
     expect_null(k202Marker(a$record, a$state))
@@ -465,7 +468,8 @@ test_that("KIT-202 T6 (v): a managed intensity filter step records the marker", 
 # ---- T7: the metabolomics workbook's shape ---------------------------------------------------------------------------
 
 test_that("KIT-202 T7: retention time, m/z and the id kept by the workbook are not counted", {
-  # Head: threshold 16,410 over the 32 sample values; Metab_001 and Metab_002 are below in 2 of 4 and removed at 0.25.
+  # Head: threshold 16,410 over the 32 sample values; Metab_001 and Metab_002 are below in 2 of 4 samples, which removed
+  # them at 0.25 before KIT-335; the share is now judged per group (control 2 of 2 below, treatment 0 of 2), so they are kept.
   # Base (hand-computed): 56 counted values, threshold 2.725; features 1 and 2 have id and retention time below
   # (share 2/7), removed; features 3 and 4 one of 7.
   out <- k202Method(k202Object("workbook"), 10, 0.25)
