@@ -1,0 +1,20 @@
+{
+ "requested_by": "KIT-324 fail-on-old proof: new test file on the base 600f4b8ca only (throwaway branch kit-324-failproof, not for merge); expected to fail",
+ "label": "KIT-324 failproof",
+ "package_commit": "35bb8cd3e974719ab45a3285a41553ca38ff7858",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-kit324-sepsis-limpa-path.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
