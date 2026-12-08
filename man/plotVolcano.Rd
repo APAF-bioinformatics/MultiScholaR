@@ -9,7 +9,8 @@ plotVolcano(
   log_q_value_column = lqm,
   log_fc_column = logFC,
   q_val_thresh = 0.05,
-  formula_string = "analysis_type ~ comparison"
+  formula_string = "analysis_type ~ comparison",
+  y_label = "-log10 q-value"
 )
 }
 \arguments{
@@ -22,6 +23,8 @@ plotVolcano(
 \item{q_val_thresh}{A numerical value specifying the q-value threshold for statistically significant proteins.}
 
 \item{formula_string}{The formula string used in the facet_grid command for the ggplot scatter plot.}
+
+\item{y_label}{The y-axis label (default "-log10 q-value"; KIT-325 callers name the method that decided).}
 }
 \description{
 Draw the volcano plot.

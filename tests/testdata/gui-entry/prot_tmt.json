@@ -1,9 +1,9 @@
 {
   "lane": "prot_tmt",
-  "source_sha": "7d54db4262256caa2a4404bc17aa2343e0cdcdc8",
+  "source_sha": "c6b6b9d7fd49a7e933d09592bb1f702fc126affc",
   "load_mode": "load_all",
   "r_version": "R version 4.6.1 (2026-06-24)",
-  "frozen": "2026-12-07",
+  "frozen": "2026-12-08",
   "steps": {
     "import_refusal": {
       "step": "import_refusal",
@@ -356,7 +356,7 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "protein_s4_initial": "d713d2434879314a81f8fc909ed75e68c78450e50c8e5cc512ca09831cffbeb1"
+        "protein_s4_initial": "06e46856b4f5f70800471de553d7c289e499c27449bd0b5b7a4058a1a4db3367"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -484,8 +484,8 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "protein_s4_initial": "d713d2434879314a81f8fc909ed75e68c78450e50c8e5cc512ca09831cffbeb1",
-        "protein_accession_cleaned": "a711bfdf5e52aaac004ba4094b7c0569f32cb9a8e463e17941f83ac6ee91cdaa"
+        "protein_s4_initial": "06e46856b4f5f70800471de553d7c289e499c27449bd0b5b7a4058a1a4db3367",
+        "protein_accession_cleaned": "8ec539a786f09cbcea48e6401d7afb6ada0dc28287fc72840ee952838e671e0e"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -625,8 +625,8 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "protein_s4_initial": "d713d2434879314a81f8fc909ed75e68c78450e50c8e5cc512ca09831cffbeb1",
-        "protein_accession_cleaned": "a711bfdf5e52aaac004ba4094b7c0569f32cb9a8e463e17941f83ac6ee91cdaa"
+        "protein_s4_initial": "06e46856b4f5f70800471de553d7c289e499c27449bd0b5b7a4058a1a4db3367",
+        "protein_accession_cleaned": "8ec539a786f09cbcea48e6401d7afb6ada0dc28287fc72840ee952838e671e0e"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -772,9 +772,9 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "protein_s4_initial": "d713d2434879314a81f8fc909ed75e68c78450e50c8e5cc512ca09831cffbeb1",
-        "protein_accession_cleaned": "a711bfdf5e52aaac004ba4094b7c0569f32cb9a8e463e17941f83ac6ee91cdaa",
-        "protein_intensity_filtered": "c34f0a5645e1f9fe05ae73eb95b0c214d4d0fe68bcf49d3cf7d12c935548e38e"
+        "protein_s4_initial": "06e46856b4f5f70800471de553d7c289e499c27449bd0b5b7a4058a1a4db3367",
+        "protein_accession_cleaned": "8ec539a786f09cbcea48e6401d7afb6ada0dc28287fc72840ee952838e671e0e",
+        "protein_intensity_filtered": "ebdff72d4bdee6ccf4c68059d650e6687d0ee932466c4124d8e62bae60d5f804"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -929,10 +929,10 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "protein_s4_initial": "d713d2434879314a81f8fc909ed75e68c78450e50c8e5cc512ca09831cffbeb1",
-        "protein_accession_cleaned": "a711bfdf5e52aaac004ba4094b7c0569f32cb9a8e463e17941f83ac6ee91cdaa",
-        "protein_intensity_filtered": "c34f0a5645e1f9fe05ae73eb95b0c214d4d0fe68bcf49d3cf7d12c935548e38e",
-        "duplicates_removed": "f252d0cd0b3800456fffedea3d5671295462d8077a6541cb06ce8fee3a70f4e2"
+        "protein_s4_initial": "06e46856b4f5f70800471de553d7c289e499c27449bd0b5b7a4058a1a4db3367",
+        "protein_accession_cleaned": "8ec539a786f09cbcea48e6401d7afb6ada0dc28287fc72840ee952838e671e0e",
+        "protein_intensity_filtered": "ebdff72d4bdee6ccf4c68059d650e6687d0ee932466c4124d8e62bae60d5f804",
+        "duplicates_removed": "6079af30755f799841f83aaf9fcaaa1fd40ce6092b4135bdbfdc9d2b3d3eedca"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -1101,11 +1101,11 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "protein_s4_initial": "d713d2434879314a81f8fc909ed75e68c78450e50c8e5cc512ca09831cffbeb1",
-        "protein_accession_cleaned": "a711bfdf5e52aaac004ba4094b7c0569f32cb9a8e463e17941f83ac6ee91cdaa",
-        "protein_intensity_filtered": "c34f0a5645e1f9fe05ae73eb95b0c214d4d0fe68bcf49d3cf7d12c935548e38e",
-        "duplicates_removed": "f252d0cd0b3800456fffedea3d5671295462d8077a6541cb06ce8fee3a70f4e2",
-        "protein_replicate_filtered": "7937ec5df8d65500dd503616f57cdd9d52b9f2c47cdc8036893d6bb1cc3b1bb5"
+        "protein_s4_initial": "06e46856b4f5f70800471de553d7c289e499c27449bd0b5b7a4058a1a4db3367",
+        "protein_accession_cleaned": "8ec539a786f09cbcea48e6401d7afb6ada0dc28287fc72840ee952838e671e0e",
+        "protein_intensity_filtered": "ebdff72d4bdee6ccf4c68059d650e6687d0ee932466c4124d8e62bae60d5f804",
+        "duplicates_removed": "6079af30755f799841f83aaf9fcaaa1fd40ce6092b4135bdbfdc9d2b3d3eedca",
+        "protein_replicate_filtered": "5d797a19ae080b254c248bedccf6ef1750260c43953cfe04b8d5a2588c583f35"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -1290,11 +1290,11 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "protein_s4_initial": "d713d2434879314a81f8fc909ed75e68c78450e50c8e5cc512ca09831cffbeb1",
-        "protein_accession_cleaned": "a711bfdf5e52aaac004ba4094b7c0569f32cb9a8e463e17941f83ac6ee91cdaa",
-        "protein_intensity_filtered": "c34f0a5645e1f9fe05ae73eb95b0c214d4d0fe68bcf49d3cf7d12c935548e38e",
-        "duplicates_removed": "f252d0cd0b3800456fffedea3d5671295462d8077a6541cb06ce8fee3a70f4e2",
-        "protein_replicate_filtered": "7937ec5df8d65500dd503616f57cdd9d52b9f2c47cdc8036893d6bb1cc3b1bb5"
+        "protein_s4_initial": "06e46856b4f5f70800471de553d7c289e499c27449bd0b5b7a4058a1a4db3367",
+        "protein_accession_cleaned": "8ec539a786f09cbcea48e6401d7afb6ada0dc28287fc72840ee952838e671e0e",
+        "protein_intensity_filtered": "ebdff72d4bdee6ccf4c68059d650e6687d0ee932466c4124d8e62bae60d5f804",
+        "duplicates_removed": "6079af30755f799841f83aaf9fcaaa1fd40ce6092b4135bdbfdc9d2b3d3eedca",
+        "protein_replicate_filtered": "5d797a19ae080b254c248bedccf6ef1750260c43953cfe04b8d5a2588c583f35"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -1484,11 +1484,11 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "protein_s4_initial": "d713d2434879314a81f8fc909ed75e68c78450e50c8e5cc512ca09831cffbeb1",
-        "protein_accession_cleaned": "a711bfdf5e52aaac004ba4094b7c0569f32cb9a8e463e17941f83ac6ee91cdaa",
-        "protein_intensity_filtered": "c34f0a5645e1f9fe05ae73eb95b0c214d4d0fe68bcf49d3cf7d12c935548e38e",
-        "duplicates_removed": "f252d0cd0b3800456fffedea3d5671295462d8077a6541cb06ce8fee3a70f4e2",
-        "protein_replicate_filtered": "7937ec5df8d65500dd503616f57cdd9d52b9f2c47cdc8036893d6bb1cc3b1bb5"
+        "protein_s4_initial": "06e46856b4f5f70800471de553d7c289e499c27449bd0b5b7a4058a1a4db3367",
+        "protein_accession_cleaned": "8ec539a786f09cbcea48e6401d7afb6ada0dc28287fc72840ee952838e671e0e",
+        "protein_intensity_filtered": "ebdff72d4bdee6ccf4c68059d650e6687d0ee932466c4124d8e62bae60d5f804",
+        "duplicates_removed": "6079af30755f799841f83aaf9fcaaa1fd40ce6092b4135bdbfdc9d2b3d3eedca",
+        "protein_replicate_filtered": "5d797a19ae080b254c248bedccf6ef1750260c43953cfe04b8d5a2588c583f35"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -1681,12 +1681,12 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "protein_s4_initial": "d713d2434879314a81f8fc909ed75e68c78450e50c8e5cc512ca09831cffbeb1",
-        "protein_accession_cleaned": "a711bfdf5e52aaac004ba4094b7c0569f32cb9a8e463e17941f83ac6ee91cdaa",
-        "protein_intensity_filtered": "c34f0a5645e1f9fe05ae73eb95b0c214d4d0fe68bcf49d3cf7d12c935548e38e",
-        "duplicates_removed": "f252d0cd0b3800456fffedea3d5671295462d8077a6541cb06ce8fee3a70f4e2",
-        "protein_replicate_filtered": "7937ec5df8d65500dd503616f57cdd9d52b9f2c47cdc8036893d6bb1cc3b1bb5",
-        "normalized": "c2eac50138f2913da020ca60831b3e458c35d8badf9ffc6a5efd60a9ef2f081e"
+        "protein_s4_initial": "06e46856b4f5f70800471de553d7c289e499c27449bd0b5b7a4058a1a4db3367",
+        "protein_accession_cleaned": "8ec539a786f09cbcea48e6401d7afb6ada0dc28287fc72840ee952838e671e0e",
+        "protein_intensity_filtered": "ebdff72d4bdee6ccf4c68059d650e6687d0ee932466c4124d8e62bae60d5f804",
+        "duplicates_removed": "6079af30755f799841f83aaf9fcaaa1fd40ce6092b4135bdbfdc9d2b3d3eedca",
+        "protein_replicate_filtered": "5d797a19ae080b254c248bedccf6ef1750260c43953cfe04b8d5a2588c583f35",
+        "normalized": "4b1c47b46ac8234fcdbbe8a4ceec110fc71abb73724da51d703d60ba0766cf8d"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -1885,13 +1885,13 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "protein_s4_initial": "d713d2434879314a81f8fc909ed75e68c78450e50c8e5cc512ca09831cffbeb1",
-        "protein_accession_cleaned": "a711bfdf5e52aaac004ba4094b7c0569f32cb9a8e463e17941f83ac6ee91cdaa",
-        "protein_intensity_filtered": "c34f0a5645e1f9fe05ae73eb95b0c214d4d0fe68bcf49d3cf7d12c935548e38e",
-        "duplicates_removed": "f252d0cd0b3800456fffedea3d5671295462d8077a6541cb06ce8fee3a70f4e2",
-        "protein_replicate_filtered": "7937ec5df8d65500dd503616f57cdd9d52b9f2c47cdc8036893d6bb1cc3b1bb5",
-        "normalized": "c2eac50138f2913da020ca60831b3e458c35d8badf9ffc6a5efd60a9ef2f081e",
-        "correlation_filtered": "ba595749c742529dffa16da7e74634232545a6405e3b9403d35384e8eb3706da"
+        "protein_s4_initial": "06e46856b4f5f70800471de553d7c289e499c27449bd0b5b7a4058a1a4db3367",
+        "protein_accession_cleaned": "8ec539a786f09cbcea48e6401d7afb6ada0dc28287fc72840ee952838e671e0e",
+        "protein_intensity_filtered": "ebdff72d4bdee6ccf4c68059d650e6687d0ee932466c4124d8e62bae60d5f804",
+        "duplicates_removed": "6079af30755f799841f83aaf9fcaaa1fd40ce6092b4135bdbfdc9d2b3d3eedca",
+        "protein_replicate_filtered": "5d797a19ae080b254c248bedccf6ef1750260c43953cfe04b8d5a2588c583f35",
+        "normalized": "4b1c47b46ac8234fcdbbe8a4ceec110fc71abb73724da51d703d60ba0766cf8d",
+        "correlation_filtered": "9b38bf28f632267b74a01b83977e7e8fe51f6998da33e9997f479e2a35eeb9e3"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -2106,13 +2106,13 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "protein_s4_initial": "d713d2434879314a81f8fc909ed75e68c78450e50c8e5cc512ca09831cffbeb1",
-        "protein_accession_cleaned": "a711bfdf5e52aaac004ba4094b7c0569f32cb9a8e463e17941f83ac6ee91cdaa",
-        "protein_intensity_filtered": "c34f0a5645e1f9fe05ae73eb95b0c214d4d0fe68bcf49d3cf7d12c935548e38e",
-        "duplicates_removed": "f252d0cd0b3800456fffedea3d5671295462d8077a6541cb06ce8fee3a70f4e2",
-        "protein_replicate_filtered": "7937ec5df8d65500dd503616f57cdd9d52b9f2c47cdc8036893d6bb1cc3b1bb5",
-        "normalized": "c2eac50138f2913da020ca60831b3e458c35d8badf9ffc6a5efd60a9ef2f081e",
-        "correlation_filtered": "ba595749c742529dffa16da7e74634232545a6405e3b9403d35384e8eb3706da"
+        "protein_s4_initial": "06e46856b4f5f70800471de553d7c289e499c27449bd0b5b7a4058a1a4db3367",
+        "protein_accession_cleaned": "8ec539a786f09cbcea48e6401d7afb6ada0dc28287fc72840ee952838e671e0e",
+        "protein_intensity_filtered": "ebdff72d4bdee6ccf4c68059d650e6687d0ee932466c4124d8e62bae60d5f804",
+        "duplicates_removed": "6079af30755f799841f83aaf9fcaaa1fd40ce6092b4135bdbfdc9d2b3d3eedca",
+        "protein_replicate_filtered": "5d797a19ae080b254c248bedccf6ef1750260c43953cfe04b8d5a2588c583f35",
+        "normalized": "4b1c47b46ac8234fcdbbe8a4ceec110fc71abb73724da51d703d60ba0766cf8d",
+        "correlation_filtered": "9b38bf28f632267b74a01b83977e7e8fe51f6998da33e9997f479e2a35eeb9e3"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -2332,13 +2332,13 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "protein_s4_initial": "d713d2434879314a81f8fc909ed75e68c78450e50c8e5cc512ca09831cffbeb1",
-        "protein_accession_cleaned": "a711bfdf5e52aaac004ba4094b7c0569f32cb9a8e463e17941f83ac6ee91cdaa",
-        "protein_intensity_filtered": "c34f0a5645e1f9fe05ae73eb95b0c214d4d0fe68bcf49d3cf7d12c935548e38e",
-        "duplicates_removed": "f252d0cd0b3800456fffedea3d5671295462d8077a6541cb06ce8fee3a70f4e2",
-        "protein_replicate_filtered": "7937ec5df8d65500dd503616f57cdd9d52b9f2c47cdc8036893d6bb1cc3b1bb5",
-        "normalized": "c2eac50138f2913da020ca60831b3e458c35d8badf9ffc6a5efd60a9ef2f081e",
-        "correlation_filtered": "ba595749c742529dffa16da7e74634232545a6405e3b9403d35384e8eb3706da"
+        "protein_s4_initial": "06e46856b4f5f70800471de553d7c289e499c27449bd0b5b7a4058a1a4db3367",
+        "protein_accession_cleaned": "8ec539a786f09cbcea48e6401d7afb6ada0dc28287fc72840ee952838e671e0e",
+        "protein_intensity_filtered": "ebdff72d4bdee6ccf4c68059d650e6687d0ee932466c4124d8e62bae60d5f804",
+        "duplicates_removed": "6079af30755f799841f83aaf9fcaaa1fd40ce6092b4135bdbfdc9d2b3d3eedca",
+        "protein_replicate_filtered": "5d797a19ae080b254c248bedccf6ef1750260c43953cfe04b8d5a2588c583f35",
+        "normalized": "4b1c47b46ac8234fcdbbe8a4ceec110fc71abb73724da51d703d60ba0766cf8d",
+        "correlation_filtered": "9b38bf28f632267b74a01b83977e7e8fe51f6998da33e9997f479e2a35eeb9e3"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -2559,13 +2559,13 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "protein_s4_initial": "d713d2434879314a81f8fc909ed75e68c78450e50c8e5cc512ca09831cffbeb1",
-        "protein_accession_cleaned": "a711bfdf5e52aaac004ba4094b7c0569f32cb9a8e463e17941f83ac6ee91cdaa",
-        "protein_intensity_filtered": "c34f0a5645e1f9fe05ae73eb95b0c214d4d0fe68bcf49d3cf7d12c935548e38e",
-        "duplicates_removed": "f252d0cd0b3800456fffedea3d5671295462d8077a6541cb06ce8fee3a70f4e2",
-        "protein_replicate_filtered": "7937ec5df8d65500dd503616f57cdd9d52b9f2c47cdc8036893d6bb1cc3b1bb5",
-        "normalized": "c2eac50138f2913da020ca60831b3e458c35d8badf9ffc6a5efd60a9ef2f081e",
-        "correlation_filtered": "8a10a9e71eadd5f7ef1f55116734f32e789a895b3d07f655473f9b5c61b698c2"
+        "protein_s4_initial": "06e46856b4f5f70800471de553d7c289e499c27449bd0b5b7a4058a1a4db3367",
+        "protein_accession_cleaned": "8ec539a786f09cbcea48e6401d7afb6ada0dc28287fc72840ee952838e671e0e",
+        "protein_intensity_filtered": "ebdff72d4bdee6ccf4c68059d650e6687d0ee932466c4124d8e62bae60d5f804",
+        "duplicates_removed": "6079af30755f799841f83aaf9fcaaa1fd40ce6092b4135bdbfdc9d2b3d3eedca",
+        "protein_replicate_filtered": "5d797a19ae080b254c248bedccf6ef1750260c43953cfe04b8d5a2588c583f35",
+        "normalized": "4b1c47b46ac8234fcdbbe8a4ceec110fc71abb73724da51d703d60ba0766cf8d",
+        "correlation_filtered": "6c0aa670bf370fba2f90d643294f34009fa511e46b597b73e67503d543545bc7"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -2667,7 +2667,7 @@
         },
         "results/proteomics/cache/aa_seq_tbl.RDS": "<present>",
         "results/proteomics/cache/uniprot_annotations/uniprot_annotations.RDS": "<present>",
-        "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv": "14b448de07ba71205665a22688291e6abc58a3645d788d58c8fc947a257f847f",
+        "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv": "00f71c38ecc5faca64a16c7da9788492b52525a3e7a1b7cb764ba221350bdaf1",
         "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.xlsx": "<present>",
         "results/proteomics/protein_qc/normalised_results_cln_with_replicates.tsv": "45b584923e8475e067a65317c5cbc4170a7f85f9ea841c0a513acc8310d1c3b2",
         "results/proteomics/protein_qc/normalized_protein_matrix_pre_ruv.tsv": "45b584923e8475e067a65317c5cbc4170a7f85f9ea841c0a513acc8310d1c3b2",
@@ -2686,7 +2686,7 @@
         "results/proteomics/publication_graphs/Interactive_Volcano_Plots/KO_vs_WT.html": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.png": "<present>",
-        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "b97525834257addb14a3fd17d6e534d149b685906c0a47048b8bc6f4ff7caf1c",
+        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "058b47c9a8a03288db570d2a4af513212a955ca8ff8ca9e4c24e882193c26a30",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.xlsx": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/groupKO-groupWT.pdf": "<present>",
@@ -2806,13 +2806,13 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "protein_s4_initial": "d713d2434879314a81f8fc909ed75e68c78450e50c8e5cc512ca09831cffbeb1",
-        "protein_accession_cleaned": "a711bfdf5e52aaac004ba4094b7c0569f32cb9a8e463e17941f83ac6ee91cdaa",
-        "protein_intensity_filtered": "c34f0a5645e1f9fe05ae73eb95b0c214d4d0fe68bcf49d3cf7d12c935548e38e",
-        "duplicates_removed": "f252d0cd0b3800456fffedea3d5671295462d8077a6541cb06ce8fee3a70f4e2",
-        "protein_replicate_filtered": "7937ec5df8d65500dd503616f57cdd9d52b9f2c47cdc8036893d6bb1cc3b1bb5",
-        "normalized": "c2eac50138f2913da020ca60831b3e458c35d8badf9ffc6a5efd60a9ef2f081e",
-        "correlation_filtered": "8a10a9e71eadd5f7ef1f55116734f32e789a895b3d07f655473f9b5c61b698c2"
+        "protein_s4_initial": "06e46856b4f5f70800471de553d7c289e499c27449bd0b5b7a4058a1a4db3367",
+        "protein_accession_cleaned": "8ec539a786f09cbcea48e6401d7afb6ada0dc28287fc72840ee952838e671e0e",
+        "protein_intensity_filtered": "ebdff72d4bdee6ccf4c68059d650e6687d0ee932466c4124d8e62bae60d5f804",
+        "duplicates_removed": "6079af30755f799841f83aaf9fcaaa1fd40ce6092b4135bdbfdc9d2b3d3eedca",
+        "protein_replicate_filtered": "5d797a19ae080b254c248bedccf6ef1750260c43953cfe04b8d5a2588c583f35",
+        "normalized": "4b1c47b46ac8234fcdbbe8a4ceec110fc71abb73724da51d703d60ba0766cf8d",
+        "correlation_filtered": "6c0aa670bf370fba2f90d643294f34009fa511e46b597b73e67503d543545bc7"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -2914,7 +2914,7 @@
         },
         "results/proteomics/cache/aa_seq_tbl.RDS": "<present>",
         "results/proteomics/cache/uniprot_annotations/uniprot_annotations.RDS": "<present>",
-        "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv": "14b448de07ba71205665a22688291e6abc58a3645d788d58c8fc947a257f847f",
+        "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv": "00f71c38ecc5faca64a16c7da9788492b52525a3e7a1b7cb764ba221350bdaf1",
         "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.xlsx": "<present>",
         "results/proteomics/protein_qc/normalised_results_cln_with_replicates.tsv": "45b584923e8475e067a65317c5cbc4170a7f85f9ea841c0a513acc8310d1c3b2",
         "results/proteomics/protein_qc/normalized_protein_matrix_pre_ruv.tsv": "45b584923e8475e067a65317c5cbc4170a7f85f9ea841c0a513acc8310d1c3b2",
@@ -2933,7 +2933,7 @@
         "results/proteomics/publication_graphs/Interactive_Volcano_Plots/KO_vs_WT.html": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.png": "<present>",
-        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "b97525834257addb14a3fd17d6e534d149b685906c0a47048b8bc6f4ff7caf1c",
+        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "058b47c9a8a03288db570d2a4af513212a955ca8ff8ca9e4c24e882193c26a30",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.xlsx": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/groupKO-groupWT.pdf": "<present>",
@@ -3054,13 +3054,13 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "protein_s4_initial": "d713d2434879314a81f8fc909ed75e68c78450e50c8e5cc512ca09831cffbeb1",
-        "protein_accession_cleaned": "a711bfdf5e52aaac004ba4094b7c0569f32cb9a8e463e17941f83ac6ee91cdaa",
-        "protein_intensity_filtered": "c34f0a5645e1f9fe05ae73eb95b0c214d4d0fe68bcf49d3cf7d12c935548e38e",
-        "duplicates_removed": "f252d0cd0b3800456fffedea3d5671295462d8077a6541cb06ce8fee3a70f4e2",
-        "protein_replicate_filtered": "7937ec5df8d65500dd503616f57cdd9d52b9f2c47cdc8036893d6bb1cc3b1bb5",
-        "normalized": "c2eac50138f2913da020ca60831b3e458c35d8badf9ffc6a5efd60a9ef2f081e",
-        "correlation_filtered": "8a10a9e71eadd5f7ef1f55116734f32e789a895b3d07f655473f9b5c61b698c2"
+        "protein_s4_initial": "06e46856b4f5f70800471de553d7c289e499c27449bd0b5b7a4058a1a4db3367",
+        "protein_accession_cleaned": "8ec539a786f09cbcea48e6401d7afb6ada0dc28287fc72840ee952838e671e0e",
+        "protein_intensity_filtered": "ebdff72d4bdee6ccf4c68059d650e6687d0ee932466c4124d8e62bae60d5f804",
+        "duplicates_removed": "6079af30755f799841f83aaf9fcaaa1fd40ce6092b4135bdbfdc9d2b3d3eedca",
+        "protein_replicate_filtered": "5d797a19ae080b254c248bedccf6ef1750260c43953cfe04b8d5a2588c583f35",
+        "normalized": "4b1c47b46ac8234fcdbbe8a4ceec110fc71abb73724da51d703d60ba0766cf8d",
+        "correlation_filtered": "6c0aa670bf370fba2f90d643294f34009fa511e46b597b73e67503d543545bc7"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -3166,7 +3166,7 @@
         "integration/proteomics/samples.parquet": "<present>",
         "results/proteomics/cache/aa_seq_tbl.RDS": "<present>",
         "results/proteomics/cache/uniprot_annotations/uniprot_annotations.RDS": "<present>",
-        "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv": "14b448de07ba71205665a22688291e6abc58a3645d788d58c8fc947a257f847f",
+        "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv": "00f71c38ecc5faca64a16c7da9788492b52525a3e7a1b7cb764ba221350bdaf1",
         "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.xlsx": "<present>",
         "results/proteomics/protein_qc/normalised_results_cln_with_replicates.tsv": "45b584923e8475e067a65317c5cbc4170a7f85f9ea841c0a513acc8310d1c3b2",
         "results/proteomics/protein_qc/normalized_protein_matrix_pre_ruv.tsv": "45b584923e8475e067a65317c5cbc4170a7f85f9ea841c0a513acc8310d1c3b2",
@@ -3185,7 +3185,7 @@
         "results/proteomics/publication_graphs/Interactive_Volcano_Plots/KO_vs_WT.html": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.png": "<present>",
-        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "b97525834257addb14a3fd17d6e534d149b685906c0a47048b8bc6f4ff7caf1c",
+        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "058b47c9a8a03288db570d2a4af513212a955ca8ff8ca9e4c24e882193c26a30",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.xlsx": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/groupKO-groupWT.pdf": "<present>",
@@ -3307,13 +3307,13 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "protein_s4_initial": "d713d2434879314a81f8fc909ed75e68c78450e50c8e5cc512ca09831cffbeb1",
-        "protein_accession_cleaned": "a711bfdf5e52aaac004ba4094b7c0569f32cb9a8e463e17941f83ac6ee91cdaa",
-        "protein_intensity_filtered": "c34f0a5645e1f9fe05ae73eb95b0c214d4d0fe68bcf49d3cf7d12c935548e38e",
-        "duplicates_removed": "f252d0cd0b3800456fffedea3d5671295462d8077a6541cb06ce8fee3a70f4e2",
-        "protein_replicate_filtered": "7937ec5df8d65500dd503616f57cdd9d52b9f2c47cdc8036893d6bb1cc3b1bb5",
-        "normalized": "c2eac50138f2913da020ca60831b3e458c35d8badf9ffc6a5efd60a9ef2f081e",
-        "correlation_filtered": "8a10a9e71eadd5f7ef1f55116734f32e789a895b3d07f655473f9b5c61b698c2"
+        "protein_s4_initial": "06e46856b4f5f70800471de553d7c289e499c27449bd0b5b7a4058a1a4db3367",
+        "protein_accession_cleaned": "8ec539a786f09cbcea48e6401d7afb6ada0dc28287fc72840ee952838e671e0e",
+        "protein_intensity_filtered": "ebdff72d4bdee6ccf4c68059d650e6687d0ee932466c4124d8e62bae60d5f804",
+        "duplicates_removed": "6079af30755f799841f83aaf9fcaaa1fd40ce6092b4135bdbfdc9d2b3d3eedca",
+        "protein_replicate_filtered": "5d797a19ae080b254c248bedccf6ef1750260c43953cfe04b8d5a2588c583f35",
+        "normalized": "4b1c47b46ac8234fcdbbe8a4ceec110fc71abb73724da51d703d60ba0766cf8d",
+        "correlation_filtered": "6c0aa670bf370fba2f90d643294f34009fa511e46b597b73e67503d543545bc7"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -3420,7 +3420,7 @@
         "integration/proteomics/samples.parquet": "<present>",
         "results/proteomics/cache/aa_seq_tbl.RDS": "<present>",
         "results/proteomics/cache/uniprot_annotations/uniprot_annotations.RDS": "<present>",
-        "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv": "14b448de07ba71205665a22688291e6abc58a3645d788d58c8fc947a257f847f",
+        "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv": "00f71c38ecc5faca64a16c7da9788492b52525a3e7a1b7cb764ba221350bdaf1",
         "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.xlsx": "<present>",
         "results/proteomics/protein_qc/normalised_results_cln_with_replicates.tsv": "45b584923e8475e067a65317c5cbc4170a7f85f9ea841c0a513acc8310d1c3b2",
         "results/proteomics/protein_qc/normalized_protein_matrix_pre_ruv.tsv": "45b584923e8475e067a65317c5cbc4170a7f85f9ea841c0a513acc8310d1c3b2",
@@ -3439,7 +3439,7 @@
         "results/proteomics/publication_graphs/Interactive_Volcano_Plots/KO_vs_WT.html": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.png": "<present>",
-        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "b97525834257addb14a3fd17d6e534d149b685906c0a47048b8bc6f4ff7caf1c",
+        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "058b47c9a8a03288db570d2a4af513212a955ca8ff8ca9e4c24e882193c26a30",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.xlsx": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/groupKO-groupWT.pdf": "<present>",
@@ -3507,14 +3507,14 @@
         "results_summary/proteomics/Publication_figures/Interactive_Volcano_Plots/KO_vs_WT.html": "<present>",
         "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf": "<present>",
         "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.png": "<present>",
-        "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "b97525834257addb14a3fd17d6e534d149b685906c0a47048b8bc6f4ff7caf1c",
+        "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "058b47c9a8a03288db570d2a4af513212a955ca8ff8ca9e4c24e882193c26a30",
         "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.xlsx": "<present>",
         "results_summary/proteomics/Publication_figures/Volcano_Plots/all_volcano_plots_combined.pdf": "<present>",
         "results_summary/proteomics/Publication_figures/Volcano_Plots/groupKO-groupWT.pdf": "<present>",
         "results_summary/proteomics/Publication_figures/Volcano_Plots/groupKO-groupWT.png": "<present>",
         "results_summary/proteomics/Publication_tables/DA_results_proteomics.xlsx": "<present>",
         "results_summary/proteomics/Publication_tables/Pathway_enrichment_results_proteomics.xlsx": "<present>",
-        "results_summary/proteomics/Publication_tables/da_proteomics_num_sig_da_molecules.tab": "b97525834257addb14a3fd17d6e534d149b685906c0a47048b8bc6f4ff7caf1c",
+        "results_summary/proteomics/Publication_tables/da_proteomics_num_sig_da_molecules.tab": "058b47c9a8a03288db570d2a4af513212a955ca8ff8ca9e4c24e882193c26a30",
         "results_summary/proteomics/Publication_tables/filtered_session.msdia.tar": "<present>",
         "results_summary/proteomics/Publication_tables/normalised_results.tsv": "45b584923e8475e067a65317c5cbc4170a7f85f9ea841c0a513acc8310d1c3b2",
         "results_summary/proteomics/QC_figures/12_correlation_filtered_combined_plots.png": "<present>",
@@ -3576,13 +3576,13 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "protein_s4_initial": "d713d2434879314a81f8fc909ed75e68c78450e50c8e5cc512ca09831cffbeb1",
-        "protein_accession_cleaned": "a711bfdf5e52aaac004ba4094b7c0569f32cb9a8e463e17941f83ac6ee91cdaa",
-        "protein_intensity_filtered": "c34f0a5645e1f9fe05ae73eb95b0c214d4d0fe68bcf49d3cf7d12c935548e38e",
-        "duplicates_removed": "f252d0cd0b3800456fffedea3d5671295462d8077a6541cb06ce8fee3a70f4e2",
-        "protein_replicate_filtered": "7937ec5df8d65500dd503616f57cdd9d52b9f2c47cdc8036893d6bb1cc3b1bb5",
-        "normalized": "c2eac50138f2913da020ca60831b3e458c35d8badf9ffc6a5efd60a9ef2f081e",
-        "correlation_filtered": "8a10a9e71eadd5f7ef1f55116734f32e789a895b3d07f655473f9b5c61b698c2"
+        "protein_s4_initial": "06e46856b4f5f70800471de553d7c289e499c27449bd0b5b7a4058a1a4db3367",
+        "protein_accession_cleaned": "8ec539a786f09cbcea48e6401d7afb6ada0dc28287fc72840ee952838e671e0e",
+        "protein_intensity_filtered": "ebdff72d4bdee6ccf4c68059d650e6687d0ee932466c4124d8e62bae60d5f804",
+        "duplicates_removed": "6079af30755f799841f83aaf9fcaaa1fd40ce6092b4135bdbfdc9d2b3d3eedca",
+        "protein_replicate_filtered": "5d797a19ae080b254c248bedccf6ef1750260c43953cfe04b8d5a2588c583f35",
+        "normalized": "4b1c47b46ac8234fcdbbe8a4ceec110fc71abb73724da51d703d60ba0766cf8d",
+        "correlation_filtered": "6c0aa670bf370fba2f90d643294f34009fa511e46b597b73e67503d543545bc7"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -3690,7 +3690,7 @@
         "integration/proteomics/samples.parquet": "<present>",
         "results/proteomics/cache/aa_seq_tbl.RDS": "<present>",
         "results/proteomics/cache/uniprot_annotations/uniprot_annotations.RDS": "<present>",
-        "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv": "14b448de07ba71205665a22688291e6abc58a3645d788d58c8fc947a257f847f",
+        "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv": "00f71c38ecc5faca64a16c7da9788492b52525a3e7a1b7cb764ba221350bdaf1",
         "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.xlsx": "<present>",
         "results/proteomics/protein_qc/normalised_results_cln_with_replicates.tsv": "45b584923e8475e067a65317c5cbc4170a7f85f9ea841c0a513acc8310d1c3b2",
         "results/proteomics/protein_qc/normalized_protein_matrix_pre_ruv.tsv": "45b584923e8475e067a65317c5cbc4170a7f85f9ea841c0a513acc8310d1c3b2",
@@ -3709,7 +3709,7 @@
         "results/proteomics/publication_graphs/Interactive_Volcano_Plots/KO_vs_WT.html": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.png": "<present>",
-        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "b97525834257addb14a3fd17d6e534d149b685906c0a47048b8bc6f4ff7caf1c",
+        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "058b47c9a8a03288db570d2a4af513212a955ca8ff8ca9e4c24e882193c26a30",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.xlsx": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/groupKO-groupWT.pdf": "<present>",
@@ -3777,14 +3777,14 @@
         "results_summary/proteomics/Publication_figures/Interactive_Volcano_Plots/KO_vs_WT.html": "<present>",
         "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf": "<present>",
         "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.png": "<present>",
-        "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "b97525834257addb14a3fd17d6e534d149b685906c0a47048b8bc6f4ff7caf1c",
+        "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "058b47c9a8a03288db570d2a4af513212a955ca8ff8ca9e4c24e882193c26a30",
         "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.xlsx": "<present>",
         "results_summary/proteomics/Publication_figures/Volcano_Plots/all_volcano_plots_combined.pdf": "<present>",
         "results_summary/proteomics/Publication_figures/Volcano_Plots/groupKO-groupWT.pdf": "<present>",
         "results_summary/proteomics/Publication_figures/Volcano_Plots/groupKO-groupWT.png": "<present>",
         "results_summary/proteomics/Publication_tables/DA_results_proteomics.xlsx": "<present>",
         "results_summary/proteomics/Publication_tables/Pathway_enrichment_results_proteomics.xlsx": "<present>",
-        "results_summary/proteomics/Publication_tables/da_proteomics_num_sig_da_molecules.tab": "b97525834257addb14a3fd17d6e534d149b685906c0a47048b8bc6f4ff7caf1c",
+        "results_summary/proteomics/Publication_tables/da_proteomics_num_sig_da_molecules.tab": "058b47c9a8a03288db570d2a4af513212a955ca8ff8ca9e4c24e882193c26a30",
         "results_summary/proteomics/Publication_tables/filtered_session.msdia.tar": "<present>",
         "results_summary/proteomics/Publication_tables/normalised_results.tsv": "45b584923e8475e067a65317c5cbc4170a7f85f9ea841c0a513acc8310d1c3b2",
         "results_summary/proteomics/QC_figures/12_correlation_filtered_combined_plots.png": "<present>",
@@ -3855,13 +3855,13 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "protein_s4_initial": "d713d2434879314a81f8fc909ed75e68c78450e50c8e5cc512ca09831cffbeb1",
-        "protein_accession_cleaned": "a711bfdf5e52aaac004ba4094b7c0569f32cb9a8e463e17941f83ac6ee91cdaa",
-        "protein_intensity_filtered": "c34f0a5645e1f9fe05ae73eb95b0c214d4d0fe68bcf49d3cf7d12c935548e38e",
-        "duplicates_removed": "f252d0cd0b3800456fffedea3d5671295462d8077a6541cb06ce8fee3a70f4e2",
-        "protein_replicate_filtered": "7937ec5df8d65500dd503616f57cdd9d52b9f2c47cdc8036893d6bb1cc3b1bb5",
-        "normalized": "c2eac50138f2913da020ca60831b3e458c35d8badf9ffc6a5efd60a9ef2f081e",
-        "correlation_filtered": "8a10a9e71eadd5f7ef1f55116734f32e789a895b3d07f655473f9b5c61b698c2"
+        "protein_s4_initial": "06e46856b4f5f70800471de553d7c289e499c27449bd0b5b7a4058a1a4db3367",
+        "protein_accession_cleaned": "8ec539a786f09cbcea48e6401d7afb6ada0dc28287fc72840ee952838e671e0e",
+        "protein_intensity_filtered": "ebdff72d4bdee6ccf4c68059d650e6687d0ee932466c4124d8e62bae60d5f804",
+        "duplicates_removed": "6079af30755f799841f83aaf9fcaaa1fd40ce6092b4135bdbfdc9d2b3d3eedca",
+        "protein_replicate_filtered": "5d797a19ae080b254c248bedccf6ef1750260c43953cfe04b8d5a2588c583f35",
+        "normalized": "4b1c47b46ac8234fcdbbe8a4ceec110fc71abb73724da51d703d60ba0766cf8d",
+        "correlation_filtered": "6c0aa670bf370fba2f90d643294f34009fa511e46b597b73e67503d543545bc7"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -3969,7 +3969,7 @@
         "integration/proteomics/samples.parquet": "<present>",
         "results/proteomics/cache/aa_seq_tbl.RDS": "<present>",
         "results/proteomics/cache/uniprot_annotations/uniprot_annotations.RDS": "<present>",
-        "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv": "14b448de07ba71205665a22688291e6abc58a3645d788d58c8fc947a257f847f",
+        "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv": "00f71c38ecc5faca64a16c7da9788492b52525a3e7a1b7cb764ba221350bdaf1",
         "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.xlsx": "<present>",
         "results/proteomics/protein_qc/normalised_results_cln_with_replicates.tsv": "45b584923e8475e067a65317c5cbc4170a7f85f9ea841c0a513acc8310d1c3b2",
         "results/proteomics/protein_qc/normalized_protein_matrix_pre_ruv.tsv": "45b584923e8475e067a65317c5cbc4170a7f85f9ea841c0a513acc8310d1c3b2",
@@ -3988,7 +3988,7 @@
         "results/proteomics/publication_graphs/Interactive_Volcano_Plots/KO_vs_WT.html": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.png": "<present>",
-        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "b97525834257addb14a3fd17d6e534d149b685906c0a47048b8bc6f4ff7caf1c",
+        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "058b47c9a8a03288db570d2a4af513212a955ca8ff8ca9e4c24e882193c26a30",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.xlsx": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/groupKO-groupWT.pdf": "<present>",
@@ -4056,14 +4056,14 @@
         "results_summary/proteomics/Publication_figures/Interactive_Volcano_Plots/KO_vs_WT.html": "<present>",
         "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf": "<present>",
         "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.png": "<present>",
-        "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "b97525834257addb14a3fd17d6e534d149b685906c0a47048b8bc6f4ff7caf1c",
+        "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "058b47c9a8a03288db570d2a4af513212a955ca8ff8ca9e4c24e882193c26a30",
         "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.xlsx": "<present>",
         "results_summary/proteomics/Publication_figures/Volcano_Plots/all_volcano_plots_combined.pdf": "<present>",
         "results_summary/proteomics/Publication_figures/Volcano_Plots/groupKO-groupWT.pdf": "<present>",
         "results_summary/proteomics/Publication_figures/Volcano_Plots/groupKO-groupWT.png": "<present>",
         "results_summary/proteomics/Publication_tables/DA_results_proteomics.xlsx": "<present>",
         "results_summary/proteomics/Publication_tables/Pathway_enrichment_results_proteomics.xlsx": "<present>",
-        "results_summary/proteomics/Publication_tables/da_proteomics_num_sig_da_molecules.tab": "b97525834257addb14a3fd17d6e534d149b685906c0a47048b8bc6f4ff7caf1c",
+        "results_summary/proteomics/Publication_tables/da_proteomics_num_sig_da_molecules.tab": "058b47c9a8a03288db570d2a4af513212a955ca8ff8ca9e4c24e882193c26a30",
         "results_summary/proteomics/Publication_tables/filtered_session.msdia.tar": "<present>",
         "results_summary/proteomics/Publication_tables/normalised_results.tsv": "45b584923e8475e067a65317c5cbc4170a7f85f9ea841c0a513acc8310d1c3b2",
         "results_summary/proteomics/QC_figures/12_correlation_filtered_combined_plots.png": "<present>",

@@ -175,7 +175,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
 
                 # Show notification to user
                 shiny::showNotification(
-                  sprintf("UniProt annotations loaded: %d protein annotations available for enrichment analysis", nrow(uniprot_dat_cln)),
+                  sprintf("Protein annotations loaded for %d proteins (UniProt, and FASTA gene names where UniProt gave none).", nrow(uniprot_dat_cln)),
                   type = "message",
                   duration = 5
                 )
@@ -307,6 +307,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
               shiny::updateSelectInput(session, name, choices = choices)
             shiny::updateTextAreaInput(session, "formula_string", value = results$parameters$formula)
             shiny::updateNumericInput(session, "da_q_val_thresh", value = results$parameters$qvalue)
+            shiny::updateSelectInput(session, "da_significance_method", selected = daResultsSignificanceMethod(results))
             shiny::updateNumericInput(session, "treat_lfc_cutoff", value = results$parameters$lfc)
             } else {
               da_data$da_results_list <- NULL

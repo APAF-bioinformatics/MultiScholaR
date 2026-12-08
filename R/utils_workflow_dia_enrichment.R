@@ -402,6 +402,8 @@ applyProtEnrichOrganismFilter <- function(daResultsForEnrichment,
     })
     names(filteredDeData) <- names(daResultsForEnrichment@da_data)
 
+    # KIT-325: the replaced list keeps the column that decided significance
+    attr(filteredDeData, "significance_column") <- attr(daResultsForEnrichment@da_data, "significance_column", exact = TRUE)
     daResultsForEnrichment@da_data <- filteredDeData
 
   }
@@ -616,7 +618,7 @@ invalidateProtAnnotations <- function(workflowData, experimentPaths) {
 #' @noRd
 fetchProtDaAnnotations <- function(workflowData, daData, experimentPaths) {
   annotations <- workflowData$uniprot_dat_cln
-  if (!is.null(annotations) || !isTRUE(workflowData$uniprot_annotation_removed)) return(annotations)
+  if (!is.null(annotations) || !isTRUE(workflowData$uniprot_annotation_removed)) return(protDaDisplayAnnotations(annotations, workflowData))
   tryCatch({
     manager <- workflowData$state_manager
     source <- daData$current_s4_object
@@ -631,11 +633,11 @@ fetchProtDaAnnotations <- function(workflowData, daData, experimentPaths) {
     resolveProtEnrichUniprotAnnotations(workflowData, experimentPaths, currentS4Object = object,
       organismTaxid = workflowData$taxon_id)
     if (!is.null(workflowData$uniprot_dat_cln)) workflowData$uniprot_annotation_removed <- NULL
-    workflowData$uniprot_dat_cln
+    protDaDisplayAnnotations(workflowData$uniprot_dat_cln, workflowData)
   }, error = function(e) {
     shiny::showNotification(paste("The protein annotation for the new organism could not be fetched:",
       conditionMessage(e), "The differential analysis runs with accessions instead of gene names."),
       type = "warning", duration = 10)
-    NULL
+    protDaDisplayAnnotations(NULL, workflowData)
   })
 }

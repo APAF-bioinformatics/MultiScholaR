@@ -316,17 +316,20 @@ omicsDaCoreExportCalls <- function(omic) {
 #' W1 (b)'s files of the run step (lipid_main, metab_main) under `da_output/` and `publication_graphs/`: the tables
 #' by digest, every other file present.
 omicsDaCoreExportFiles <- function(omic) {
+    # KIT-325 (VAL-714): the digests are of the tables made with Benjamini-Hochberg deciding (the `significant` call is made on
+    # `fdr_value_bh`, not `fdr_qvalue`; no column is added to the long table) and the NumSig table, which now names the
+    # method; the same cause as the re-frozen gui-entry lanes.
     noun <- if (identical(omic, "lipid")) "lipids" else "metabolites"
     tables <- if (identical(omic, "lipid")) {
-        c(gcms_KO = "074f019210bb05e4db534de339e88fba7e321a2f2e9b0d50bb503d7d5bb8eb98",
-            gcms_RES = "8597e926b23cddc4514ddec594433c871289662093c37c5f845074adafcdc8e3",
-            posmode_KO = "3ef61cc44f484ab6f9f7c6a1fef40960ffe082360f5bed58ddbff740cdbcdd23",
-            posmode_RES = "c10aa8e923a83d86c58b8e06db8c79d9917eeb185799fdb802622f5286c9e7e8")
+        c(gcms_KO = "7c5d4512ed93e003a23a40f57eaeeed5ef2fa6d0d543878f367205ef95a86450",
+            gcms_RES = "e466d918f4639d78b1bc2c92a5c5bff839fcb0405f9398d982853e60cbe07d2b",
+            posmode_KO = "54f7af3c363c994b020e2388c8125a414b7dc524e018a3ade24118bcc9334ed2",
+            posmode_RES = "2471fe40a150922d6dc9a11592dd91147c8ca6c2b0c59f2f13b7fd143d78af73")
     } else {
-        c(gcms_KO = "8182dd547c4ecf1bfcd64eede3d2ca7fed28796be30db143270b4e1938b81f4a",
-            gcms_RES = "751ac64ceb5f2d1bb8602c40f16806d39341ff1e4c25cdf5b9e31fb66604cfce",
-            posmode_KO = "cc3b4d6c4323e14b01e7caa7f564239f0dccf2816bee6c3c4d191ad2d90b273b",
-            posmode_RES = "b557e8c011c4f6809ca4d940a91686b44fdc3ed0b2af331174826e78ff3dcb7b")
+        c(gcms_KO = "283b25f78840de662e13c9788e8df30dd063736f3fc85cbbf2235c0553377006",
+            gcms_RES = "9e6fa0c71c06464a0ab036903ca2b0e610f347b6b896e7b029d251fd6b5ef9b2",
+            posmode_KO = "950dc57151b27d87faff835175f0bc73c05245f7cd7511e4e11add66b1169470",
+            posmode_RES = "853e1ab07b3ac91dce6db28372c077827c2e03f91d7e95e6f33181abc92b03d0")
     }
     files <- character()
     for (assay in c("gcms", "posmode")) for (contrast in c("KO", "RES")) {
@@ -340,7 +343,7 @@ omicsDaCoreExportFiles <- function(omic) {
     }
     files[[sprintf("publication_graphs/NumSigDeMolecules/%s_num_sig_barplot.png", noun)]] <- "<present>"
     files[[sprintf("publication_graphs/NumSigDeMolecules/%s_num_sig_de_molecules.tab", noun)]] <-
-        "8f71c903c55fce63217e453cb22b8c226feafc2b66441ceb7ae717bb60d84627"
+        "2a211249359a5c2ddab4229bf55df4a978c9aa567c350df4d91d097d2e47f34b"
     files[[sprintf("publication_graphs/NumSigDeMolecules/%s_num_sig_de_molecules.xlsx", noun)]] <- "<present>"
     files[["publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf"]] <- "<present>"
     for (assay in c("gcms", "posmode")) for (contrast in c("KO", "RES")) for (ext in c("pdf", "png")) {
