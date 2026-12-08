@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-325 merge checkpoint, run 2 of 2 (coordinator-approved 2026-12-09): full suite, one process per file, head b0f8e15b against base 3a0b184c, R CMD check on",
+  "label": "KIT-325 full suite checkpoint",
+  "package_commit": "b0f8e15b921b6e23a353bb944624b2c084a76b94",
+  "base_commit": "3a0b184cb67625df21ec9dbfe0a75630d9bd60df",
+  "tools_ref": "",
+  "tests": "all",
+  "shards": 20,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
