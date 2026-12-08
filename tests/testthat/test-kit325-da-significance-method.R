@@ -106,7 +106,8 @@ kit325Da <- function(object, ...) {
 # The number of proteins called up by the table's own column.
 kit325Up <- function(value, column) {
     table <- as.data.frame(value$contrasts_results_table)
-    sum(table$log2FC > 0 & table[[column]] < 0.05, na.rm = TRUE)
+    fold <- table$log2FC %||% table$logFC
+    sum(fold > 0 & table[[column]] < 0.05, na.rm = TRUE)
 }
 
 kit325Counted <- function(value) {

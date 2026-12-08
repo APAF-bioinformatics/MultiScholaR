@@ -813,7 +813,7 @@ FormatGOEnrichment <- function(numbers) {
 
   if (is_clusterprofiler || is_gprofiler) {
     # KIT-173 (B15): the cutoffs the kernel applies (log2FC > up, log2FC < -down, among DA q-values below the cutoff).
-    lfc_text <- if (up_lfc_val > 0 || abs(down_lfc_val) > 0) glue::glue("• Up-regulated proteins were those with a log2 fold-change above {up_lfc_val} and down-regulated proteins those below -{abs(down_lfc_val)}, among proteins with a differential-abundance {q_noun} below {q_val_cutoff_val}.") else glue::glue("• Up- and down-regulated proteins were those with a positive or negative log2 fold-change among proteins with a differential-abundance {q_noun} below {q_val_cutoff_val}; no fold-change cutoff was applied.")
+    lfc_text <- if (up_lfc_val > 0 || abs(down_lfc_val) > 0) glue::glue("• Up-regulated proteins were those with a log2 fold-change above {up_lfc_val} and down-regulated proteins those below -{abs(down_lfc_val)}, among proteins with a differential-abundance {get0('q_noun', ifnotfound = 'q-value')} below {q_val_cutoff_val}.") else glue::glue("• Up- and down-regulated proteins were those with a positive or negative log2 fold-change among proteins with a differential-abundance {get0('q_noun', ifnotfound = 'q-value')} below {q_val_cutoff_val}; no fold-change cutoff was applied.")
   }
   if (is_clusterprofiler) {
     # KIT-173 (D3, D7): the route's sets, family, significance flag and background, as the run recorded them.
