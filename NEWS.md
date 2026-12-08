@@ -10,8 +10,8 @@
    imported now shows the "no samples assigned" message instead of ending the session.
  * DRAFT WORDING FOR THE OWNER (KIT-326, VAL-754). Metabolomics and lipidomics import: a negative intensity no longer
    stops the import by default. It is set to missing, and the notice names the features and the number of values. The
-   import offers the other choice, refusing the import, which now also names the features. The choice is kept with the
-   import's column mapping.
+   import offers the other choice, refusing the import, which now also names the features. The choice is recorded with the
+   import's column mapping when the import names it, which every import from the screen does.
  * DRAFT WORDING FOR THE OWNER (KIT-326). Metabolomics: a metabolite table with the columns metabolite,
    metabolite_identification and is_internal_standard, then the runs (the layout of the sepsis data's extracted tables) is
    recognised at import and its columns are filled in. Its own `is_internal_standard` column now decides which rows are
