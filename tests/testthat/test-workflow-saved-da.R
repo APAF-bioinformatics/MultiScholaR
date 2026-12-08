@@ -1063,7 +1063,6 @@ savedDaW1Frozen <- function() list(
         provenance = "25fda8778949dd0cf7a79409fbc976e93c89159d1a72b0f1c16813b9135237d1",
         pending = "8f9426728496b00bd37ddc156ba8bb201a18d60efb3bd5611d4b79c39e27ae8c",
         record = "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        fdr = NULL,
         files = "8ab794fecc83e91d92f2fee89cd8fdc808bd44a3e8c693472e90be9cbf830156",
         publication = NA,
         display = c(da_results_list = "71557d1c8bac9bbe", analysis_complete = NA, current_s4_object = "ef589a55dde8f4b1", 
@@ -1139,7 +1138,8 @@ savedDaW1Frozen <- function() list(
             ),
         error = NA_character_,
         calls = c(runSavedOperation = 1L, commitDIAReferenceState = 1L, saveDIAStateValue = 9L, publishDIAActionOutputs = 1L
-            )),
+            ))
+)
 
 test_that("KIT-112 W1 (a): the DIA DA clicks in process give the recorded states, products, fits, manifest, record, files and display", {
     skip_if_not_installed("Glimma")

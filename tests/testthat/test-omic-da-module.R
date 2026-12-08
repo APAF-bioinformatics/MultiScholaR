@@ -3974,7 +3974,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
         errors = character(0),
         download = c(
             file = "proteomics_da_results_<DATE>.csv",
-            sha256 = "6c7fee22aac004ca5cc6cb450af207fb98e9e4906249f220ac303d32b535a89f")))
+            sha256 = "6bc260620155fb9d3405260a47aab5bfbde8951b2927df38a585acdccf758975")))
 
 omicDaW1Frozen[["prot_invalid_preflight"]] <- list(
     open = list(
