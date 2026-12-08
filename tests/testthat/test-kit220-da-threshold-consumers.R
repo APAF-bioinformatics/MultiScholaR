@@ -243,8 +243,10 @@ test_that("KIT-220 T-T1: the transcriptomics publication draws, counts and lists
     for (name in volcanoes) {
         plot <- get(name, envir = run$figures)
         hline <- which(vapply(plot$layers, function(layer) inherits(layer$geom, "GeomHline"), logical(1)))
-        expect_equal(ggplot2::layer_data(plot, hline[[1L]])$yintercept, -log10(t), info = name)
         data <- plot$data
+        # KIT-333 (VAL-820): the height is -log10 of the raw p-value; the line stands at the largest raw p-value the
+        # FDR threshold calls significant
+        expect_equal(ggplot2::layer_data(plot, hline[[1L]])$yintercept, -log10(max(data$PValue[data$FDR < t])), info = name)
         expected <- ifelse(data$FDR < t & data$logFC > 0, "Upregulated", ifelse(data$FDR < t & data$logFC < 0,
             "Downregulated", "Not Significant"))
         expect_identical(as.character(data$significance), expected, info = name)

@@ -79,7 +79,7 @@ test_that("MCI-031.3 the volcanoes: the static one is the notebook's on FDR (BH)
   contrast <- unique(out$da$da_genes_long$comparison)[[1L]]
   plot <- trx$views$static_volcano$plot(out$da, contrast, "counts", 0.05, 1)
   expect_s3_class(plot, "ggplot")
-  expect_match(rlang::as_label(plot$mapping$y), "FDR", fixed = TRUE)
+  expect_equal(plot$data$height, -log10(plot$data$PValue)) # KIT-333 (VAL-820): raw p-value height; colours and the line follow FDR
   results <- withWorkflowStateScope(fixture$owner, function() {
     manifest <- resolveWorkflowStateValue(fixture$owner$.context, fixture$owner$.context$snapshot$da_results)
     r <- readWorkflowOmicsDaResults(transcriptomicsDeclarationBinding, fixture$owner, manifest)

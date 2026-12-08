@@ -76,7 +76,7 @@ test_that("(KIT-333 T1c) the PCA plot labels carry the share computed directly, 
 
 kit333VolcanoLong <- function(extra = list()) {
     raw <- 10^-seq(12, 0.5, length.out = 20)
-    adjusted <- stats::p.adjust(raw, "BH")
+    adjusted <- pmax(stats::p.adjust(raw, "BH"), 1e-6) # the strongest ties, as an adjusted value does
     do.call(data.frame, c(list(comparison = "groupB-groupA", friendly_name = "groupB-groupA = B vs A",
         logFC = rep(c(1.5, -1.5), 10), raw_pvalue = raw, fdr_qvalue = adjusted,
         significant = ifelse(adjusted < 0.05, ifelse(rep(c(1.5, -1.5), 10) > 0, "Up", "Down"), "NS"),

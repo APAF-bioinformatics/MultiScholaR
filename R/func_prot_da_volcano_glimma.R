@@ -233,7 +233,7 @@ generateProtDAVolcanoPlotGlimma <- function(
 
   # Quantitative identity is the declared key; accessions remain annotations.
   plot_data <- plot_data |>
-    dplyr::filter(!is.infinite(negLog10FDR), !is.na(negLog10FDR), !is.na(logFC)) |>
+    dplyr::filter(!is.infinite(negLog10FDR), !is.na(negLog10FDR), !is.na(FDR), !is.na(logFC)) |>
     dplyr::filter(!is.na(.data[[args_row_id]]), .data[[args_row_id]] != "") |>
     dplyr::distinct(.data[[args_row_id]], .keep_all = TRUE)
 

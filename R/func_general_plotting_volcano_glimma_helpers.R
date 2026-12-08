@@ -367,7 +367,7 @@ getGlimmaVolcanoProteomics <- function(
       negLog10FDR = if ("raw_pvalue" %in% names(volcano_plot_tab)) volcanoRawPHeight(raw_pvalue) else -log10(FDR),
       logFC = !!sym(log2fc_column)
     ) |>
-    dplyr::filter(!is.infinite(negLog10FDR), !is.na(negLog10FDR), !is.na(logFC))
+    dplyr::filter(!is.infinite(negLog10FDR), !is.na(negLog10FDR), !is.na(FDR), !is.na(logFC))
 
   if (nrow(plot_data) == 0) return(NULL)
   
