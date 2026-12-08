@@ -343,7 +343,7 @@ test_that("KIT-204 N6: on complete values the summary is today's five lines with
     long <- k204Long(fixture, manifest, "B.vs.A")
     significant <- !is.na(long$fdr_qvalue) & long$fdr_qvalue < 0.05
     expected <- paste(sprintf("Total genes: %d", nrow(long)),
-        sprintf("Significant (q < %.3f): %d", 0.05, sum(significant)),
+        sprintf("Significant (adjusted p-value (BH) < %.3f): %d", 0.05, sum(significant)),
         sprintf("Up-regulated: %d", sum(significant & long$log2FC > 0, na.rm = TRUE)),
         sprintf("Down-regulated: %d", sum(significant & long$log2FC < 0, na.rm = TRUE)),
         sprintf(k204NotTestedLine, 0L), sprintf("Fold-change cutoff: %.2f", 0), sep = "\n")
