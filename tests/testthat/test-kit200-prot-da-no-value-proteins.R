@@ -529,7 +529,8 @@ kit200ProtStore <- function(object, env = parent.frame()) {
 
 kit200ProtDa <- function(manager, state) {
     spec <- readDIAStateMetadata(manager, state)$data
-    step <- list(formula = "~ 0 + group", qvalue = 0.05, lfc = 0, weights = NA, contrast = "a=grouptreated-groupcontrol",
+    step <- list(formula = "~ 0 + group", qvalue = 0.05, lfc = 0, weights = NA, significance_method = "storey",
+        contrast = "a=grouptreated-groupcontrol",
         annotations = spec$components$protein_id_table$entity_id, name = "a", comparison = "a")
     run <- computeDIAReferenceDaContrast(manager, state, step, "iq")$run
     as.data.frame(materializeDIATable(manager$.context, run$value$tables$contrasts_results_table))

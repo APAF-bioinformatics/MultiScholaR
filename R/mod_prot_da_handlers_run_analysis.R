@@ -2,6 +2,8 @@
 # A112-03 had shown one sentence without names). `manifest$results` is named by contrast; `manifest$contrasts` maps each
 # to its friendly name.
 warnDaQvalueFallback <- function(manifest) {
+  # KIT-325 (VAL-714): the notice applies only when Storey's q-value decides; under the default the fallback changed no call.
+  if (!identical(daResultsSignificanceMethod(manifest), "storey")) return(invisible(NULL))
   fell_back <- names(Filter(function(result) length(result$qvalue_warnings) > 0L, manifest$results))
   if (length(fell_back)) {
     notifyDaQvalueFallback(daQvalueFallbackNames(fell_back, manifest$contrasts), NA_character_)
@@ -77,7 +79,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
         # KIT-277: after an organism Save removed the annotation, the new organism's is fetched here.
         annotations <- fetchProtDaAnnotations(workflow_data, da_data, experiment_paths)
         settings <- list(formula_string = input$formula_string, da_q_val_thresh = input$da_q_val_thresh,
-          treat_lfc_cutoff = input$treat_lfc_cutoff)
+          treat_lfc_cutoff = input$treat_lfc_cutoff, da_significance_method = daSignificanceMethod(input$da_significance_method))
         managed <- !is.null(workflowSessionApplication(session))
         publication <- function() managed_step$apply(list(annotations =
           if (is.data.frame(annotations) && nrow(annotations))

@@ -865,7 +865,8 @@ uniprotAnnotationSentence <- function(outcome) {
 uniprotAnnotationNotice <- function(outcome) {
   reason <- outcome$reason %||% ""
   consequence <- if (identical(reason, "incomplete")) {
-    "The analysis can continue. The proteins not looked up have no gene names and are left out of enrichment."
+    paste("The analysis can continue. The proteins not looked up have no UniProt annotation; their gene names come from",
+      "the FASTA file where it has them. Enrichment that uses UniProt's GO terms leaves them out.")
   } else {
     paste("The analysis can continue. Without annotation the results tables have no gene names, plots are labelled",
       "with accessions, and enrichment cannot be run.")

@@ -172,7 +172,7 @@ test_that("KIT-220 T-PAR (proteomics): at 0.01, the tab's counts (box = the run'
     text <- diaDaSummaryStatsView(list(da_proteins_long = long), unique(long$comparison)[[1L]], t, 0)
     table <- utils::read.delim(kit220Publish(object, result, t, withr::local_tempdir()), check.names = FALSE)
     published <- kit220TableCounts(table)
-    expect_match(text, sprintf("Significant (q < 0.010): %d", sum(published)), fixed = TRUE)
+    expect_match(text, sprintf("Significant (q-value (Storey) < 0.010): %d", sum(published)), fixed = TRUE)
     expect_match(text, sprintf("Up-regulated: %d", published[["up"]]), fixed = TRUE)
     expect_match(text, sprintf("Down-regulated: %d", published[["down"]]), fixed = TRUE)
 })

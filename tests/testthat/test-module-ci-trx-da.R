@@ -101,5 +101,5 @@ test_that("MCI-031.4 the DA tab under the transcriptomics profile names the mode
     "trx-da-results-tabs", "de-formula_display")) expect_match(html, text, fixed = TRUE)
   expect_false(grepl("Q-value|q-value|TREAT|\\blimma\\b|Heatmap|Load Filtered Session", html))
   lipid <- htmltools::renderTags(mod_lipid_da_ui("de"))$html
-  for (text in c("Q-value Threshold:", "Heatmap", "lipid-da-run", "Load Filtered Session")) expect_match(lipid, text, fixed = TRUE)
+  for (text in c("FDR threshold:", "Heatmap", "lipid-da-run", "Load Filtered Session")) expect_match(lipid, text, fixed = TRUE)
 })

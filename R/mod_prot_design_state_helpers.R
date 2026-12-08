@@ -47,7 +47,8 @@ completeProtDesignPostCheckpoint <- function(
       taxonId = workflowData$taxon_id,
       resultsDir = experimentPaths$results_dir,
       sourceDir = experimentPaths$source_dir,
-      progressCallback = progressUpdater
+      progressCallback = progressUpdater,
+      fastaTable = workflowData$aa_seq_tbl_final
     )
 
     workflowData$uniprot_dat_cln <- uniprotDatCln

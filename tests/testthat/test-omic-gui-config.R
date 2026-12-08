@@ -1255,7 +1255,7 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
     numbers <- list(value = 0.05, min = 0.001, max = 0.2, step = 0.005)
     for (da in configs) expect_identical(da$threshold[names(numbers)], numbers)
     for (da in configs) expect_identical(da$lfc[c("value", "min", "max", "step")], list(value = 0, min = 0, max = 2, step = 0.1))
-    expect_identical(c(lipid$threshold$label, metab$threshold$label, prot$threshold$label), rep("Q-value Threshold:", 3))
+    expect_identical(c(lipid$threshold$label, metab$threshold$label, prot$threshold$label), rep("FDR threshold:", 3))
     expect_identical(c(lipid$lfc$label, metab$lfc$label, prot$lfc$label), rep("Log Fold-Change Cutoff:", 3))
     expect_identical(trx$threshold$label, "FDR (BH) threshold:")
     expect_identical(trx$lfc$label, "Fold-change line (display only; no test):")
