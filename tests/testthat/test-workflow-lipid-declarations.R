@@ -239,15 +239,17 @@ test_that("KIT-031: the lipid journey on the owner commits every state with its 
     old_prepared <- harness$kitPrepareReplayProject(file.path(old_copy, substring(store_root, nchar(fixture$source_dir) + 2L)),
         c("initial", "lipid_raw_data_s4"), api)
     replayed <- NULL
+    # The replay closes its store when it ends, so the replayed table is read inside the step callback.
     suppressWarnings(suppressMessages(replayWorkflowAnalysisRecord(old_record, old_prepared, inputs, fixture$paths, withr::local_tempdir(),
         on_step = function(step, manager) {
-            if (isSavedWorkflowReference(manager$.context$snapshot$da_results)) replayed <<- list(manager = manager,
-                manifest = resolveWorkflowStateValue(manager$.context, manager$.context$snapshot$da_results))
+            if (!isSavedWorkflowReference(manager$.context$snapshot$da_results)) return(invisible(NULL))
+            manifest <- resolveWorkflowStateValue(manager$.context, manager$.context$snapshot$da_results)
+            replayed <<- list(manifest = manifest, long = materializeWorkflowTable(manager$.context,
+                manifest$results[["groupKO-groupWT"]]$assays$LCMS_Pos$tables$da_lipids_long))
         })))
     expect_false(is.null(replayed))
     expect_identical(replayed$manifest$parameters$significance_method, "storey")
-    old_long <- materializeWorkflowTable(replayed$manager$.context,
-        replayed$manifest$results[["groupKO-groupWT"]]$assays$LCMS_Pos$tables$da_lipids_long)
+    old_long <- replayed$long
     expect_true("fdr_qvalue" %in% names(old_long))
     expect_identical(old_long$significant, ifelse(old_long$fdr_qvalue < 0.05 & abs(old_long$logFC) >= 0,
         ifelse(old_long$logFC > 0, "Up", "Down"), "NS"))
