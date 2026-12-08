@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-327 implementer, parts A and B: fail-first pair of the new test file (base 1222d5f4 = branch point 05c90bc65 plus the file) against head 0a6920b4, with the touched KIT-316 files and three dependents of the RUV QC tab; priced about 5 core-h",
+  "label": "KIT-327 A+B fail-first pair, base+file 1222d5f4 vs head 0a6920b4",
+  "package_commit": "0a6920b4e7c4270c7ae3d096a805945e0f33c414",
+  "base_commit": "1222d5f46f5c3c2e8fe3fc245516a4467c1d7746",
+  "tools_ref": "",
+  "tests": [
+    "test-kit327-ruv-factors-design.R",
+    "test-kit316-ruv-diagnostics-panel.R",
+    "test-kit316-ruv-diagnostics.R",
+    "test-omic-norm-ruv-design.R",
+    "test-trx-norm-module.R",
+    "test-omic-norm-module.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
