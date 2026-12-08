@@ -235,7 +235,7 @@ daResidualDfEntries <- function(model) {
 #'   omic's features in words (`proteins`, `genes`, `lipids`, `metabolites`).
 #' @return A character vector.
 #' @noRd
-daResidualDfLines <- function(entry, texts, features) {
+daResidualDfLines <- function(entry, texts, features, batch = TRUE) {
     number <- function(value, type = "count") formatRuvDiagnosticNumber(as.numeric(value), type)
     if (!identical(entry$status, "ok")) return(sprintf(texts[["da_df_not_computable"]], as.character(entry$reason %||% "unknown")))
     amount <- function(role) sum(as.numeric(entry$terms$parameters[entry$terms$role == role]))
@@ -256,7 +256,25 @@ daResidualDfLines <- function(entry, texts, features) {
             if (deciding == 1) "is" else "are", feature, number(deciding), number(range[[1L]], "ratio"),
             number(range[[2L]]), features)
     }
-    c(itemised, units, warning)
+    c(itemised, units, warning, if (isTRUE(batch)) daResidualDfBatchLines(entry$batch_tracking, texts))
+}
+
+#' Warning 2 (VAL-813): one sentence per factor whose association with the batch in the model is above the reference
+#' taken at level 1 - 0.05/k. Never acts on the run. Empty without a record of the tracking.
+#' @param tracking The record's `batch_tracking` (in memory or read back from JSON). @param texts As `daResidualDfLines`.
+#' @noRd
+daResidualDfBatchLines <- function(tracking, texts) {
+    if (is.null(tracking)) return(character())
+    association <- as.numeric(unlist(tracking$associations))
+    reference <- as.numeric(tracking$reference)
+    k <- as.integer(tracking$k)
+    if (!length(association) || length(reference) != 1L || is.na(reference) || is.na(k) || k < 1L) return(character())
+    followed <- which(!is.na(association) & association > reference)
+    if (!length(followed)) return(character())
+    rate <- 100 * (1 - (1 - DA_RESIDUAL_DF_BATCH_FAMILY_RATE / k)^k)
+    vapply(followed, function(j) sprintf(texts[["da_df_batch_followed"]], formatRuvDiagnosticNumber(j, "count"),
+        formatRuvDiagnosticNumber(association[[j]], "ratio"), formatRuvDiagnosticNumber(reference, "ratio"),
+        formatRuvDiagnosticNumber(k, "count"), formatRuvDiagnosticNumber(rate / 100, "percent")), character(1L))
 }
 
 #' The report paragraph of the DA model's residual degrees of freedom (all seven templates, one call each): empty for a
@@ -284,4 +302,100 @@ daResidualDfReportParagraph <- function(source_dir, features) {
     if (is.null(model)) return("")
     text <- daResidualDfReportText(model, omicGuiRuvTexts(features), features)
     if (nzchar(text)) paste0("\n\n", text) else ""
+}
+
+# KIT-331 (VAL-814, owner 2026-12-09): a model with no residual degree of freedom is not refused at DA time. The fold
+# changes are kept and the statistics are missing. These three helpers are the one place that builds that result.
+
+#' Does a limma fit leave no residual degree of freedom (design level)?
+#' @param fit An `MArrayLM` that holds its model matrix as `design` (and `ruv_removed_k` when RUV factors were removed).
+#' @return `TRUE` when samples minus the rank of the model matrix minus the removed factors is 0 or below.
+#' @noRd
+daFitHasNoResidualDf <- function(fit) {
+    x <- fit$design
+    if (!is.matrix(x) || !nrow(x) || !ncol(x)) return(FALSE)
+    k <- suppressWarnings(as.integer(fit$ruv_removed_k %||% 0L))
+    if (length(k) != 1L || is.na(k)) k <- 0L
+    nrow(x) - qr(x)$rank - k <= 0L
+}
+
+#' The moderated-fit stand-in of a model with no residual degree of freedom: no t, p or log-odds.
+#' @param fit The contrasted `MArrayLM`.
+#' @return The fit with missing `t`, `p.value`, `lods` and `s2.post`, flagged `no_test`.
+#' @noRd
+daNoTestModeratedFit <- function(fit) {
+    blank <- matrix(NA_real_, nrow(fit$coefficients), ncol(fit$coefficients), dimnames = dimnames(fit$coefficients))
+    fit$t <- blank
+    fit$p.value <- blank
+    fit$lods <- blank
+    fit$no_test <- TRUE
+    fit
+}
+
+#' One contrast's table when nothing can be tested: the fold change and the mean kept, the statistics missing.
+#' @param fit A `daNoTestModeratedFit`.
+#' @param coef The contrast (name or position).
+#' @param treat `TRUE` for the TREAT layout, which has no `B` column.
+#' @return A data frame with the `topTable` columns.
+#' @noRd
+daNoTestTable <- function(fit, coef, treat = FALSE) {
+    lfc <- fit$coefficients[, coef]
+    mean_value <- fit$ruv_amean_observed %||% fit$Amean
+    if (is.null(mean_value)) mean_value <- rep(NA_real_, length(lfc))
+    out <- data.frame(logFC = as.numeric(lfc), AveExpr = as.numeric(mean_value), t = NA_real_, P.Value = NA_real_,
+        adj.P.Val = NA_real_, row.names = rownames(fit$coefficients))
+    if (!isTRUE(treat)) out$B <- NA_real_
+    out
+}
+
+# KIT-331 Part B: the lines as tags (DA tab, design tab, RUV tab). Drafts for the owner (VAL-41/VAL-816).
+
+#' The residual-df lines of one or more records as tags: the itemised sentence (and the units' line) as plain text, the
+#' warnings (W1, W0, W2) in the existing `ruv-design-warning` alert.
+#' @param entries Named list of normalised entries (`daResidualDfEntries`). @param texts,features As `daResidualDfLines`.
+#' @param batch Whether warning 2 is included (it is shown only under the RUV design gate).
+#' @param lead A sentence put before each plain line (the planned lines say "before the run"), or NULL.
+#' @return A tag, or NULL without entries.
+#' @noRd
+daResidualDfTags <- function(entries, texts, features, batch = FALSE, lead = NULL) {
+    if (!length(entries)) return(NULL)
+    several <- length(entries) > 1L
+    blocks <- lapply(names(entries), function(name) {
+        entry <- entries[[name]]
+        lines <- daResidualDfLines(entry, texts, features, batch = batch)
+        plain <- if (identical(entry$status, "ok")) 1L + as.integer(!is.null(entry$residual_df_units)) else length(lines)
+        prefix <- if (several) paste0(name, ": ")
+        lapply(seq_along(lines), function(i) {
+            text <- paste0(prefix, if (i <= plain && i == 1L) lead, lines[[i]])
+            if (i <= plain) shiny::tags$p(text) else
+                shiny::tags$p(class = "ruv-design-warning", role = "alert", shiny::tags$strong(text))
+        })
+    })
+    shiny::tags$div(class = "da-residual-df", `aria-live` = "polite", unlist(blocks, recursive = FALSE))
+}
+
+#' The planned count as tags for a design and a formula, with k factors to come (design tab: k = 0).
+#' @param design The design table. @param formula The formula text. @param features The omic's features in words.
+#' @param k,group_column,batch_column As `daModelResidualDfPlanned`. @param lead A sentence before the line.
+#' @return A tag, or NULL without a design or formula.
+#' @noRd
+daPlannedResidualDfTags <- function(design, formula, features, k = 0L, group_column = "group", batch_column = NULL, lead = NULL,
+                                    assay = "all") {
+    if (!is.data.frame(design) || !nrow(design) || !is.character(formula) || length(formula) != 1L || !nzchar(trimws(formula))) {
+        return(NULL)
+    }
+    entry <- daModelResidualDfPlanned(design, formula, k, group_column, batch_column)
+    daResidualDfTags(stats::setNames(list(entry), assay), omicGuiRuvTexts(features), features, batch = FALSE, lead = lead)
+}
+
+#' The DA tab's lines of the residual degrees of freedom of the run in the head's record (an ungated slot; warning 2 is
+#' added only under the RUV design gate). NULL before a run, without a session owner, or for a record from before KIT-331.
+#' @param manager The bus's state manager. @param omic The tab's omic.
+#' @noRd
+omicDaResidualDfTags <- function(manager, omic = NULL) {
+    if (!inherits(manager, "DIAStateAdapter")) return(NULL)
+    record <- tryCatch(buildWorkflowAnalysisRecord(manager), error = function(error) NULL)
+    entries <- daResidualDfEntries(record$analyses$differential_abundance$model)
+    features <- omicsDesignControlListFeatures(omic %||% "")
+    daResidualDfTags(entries, omicGuiRuvTexts(features), features, batch = omicGuiRuvDesignEnabled(omic))
 }

@@ -162,7 +162,9 @@ omicsDesignBuilderTabs <- function(ns) {
         shiny::tabPanel("Formula",
             shiny::h4("Model Formula"),
             shiny::textInput(ns("formula_string"), "Formula:", value = "~ 0 + group"),
-            shiny::helpText("Default: '~ 0 + group' creates groupX-groupY contrast format for limma.")),
+            shiny::helpText("Default: '~ 0 + group' creates groupX-groupY contrast format for limma."),
+            # KIT-331 (VAL-810): the residual degrees of freedom of the formula as typed, before any unwanted-variation factor
+            shiny::uiOutput(ns("residual_df_line"))),
         shiny::tabPanel("Settings",
             shiny::h4("Session Management"),
             shiny::p("Reset options allow you to revert changes made during this session."),
@@ -606,6 +608,16 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
     })
     output$contrast_factors_info <- shiny::renderText({
         formatOmicsDesignContrastFactorsInfo(input$formula_string, builderTexts)
+    })
+    # KIT-331 (VAL-810): the residual degrees of freedom of the formula as typed and the design table, before any
+    # unwanted-variation factors; not transcriptomics (its tab does not use the formula). A draft wording (VAL-816).
+    output$residual_df_line <- shiny::renderUI({
+        omic <- config$shell$omic_type
+        shiny::req(!identical(omic, "transcriptomics"))
+        design <- state$design_matrix()
+        shiny::req(is.data.frame(design), nzchar(input$formula_string %||% ""))
+        daPlannedResidualDfTags(design, input$formula_string, omicsDesignControlListFeatures(omic),
+            group_column = config$design$group_column %||% "group", lead = omicGuiRuvTexts("features")[["da_df_planned_lead"]])
     })
     output$available_factors_display <- shiny::renderUI({
         currentFactors <- state$factors()

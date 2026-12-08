@@ -1,6 +1,6 @@
 # KIT-331 (VAL-810) Parts A and C: the residual degrees of freedom of the differential model, recorded for all four omics
-# and stated in the report. Synthetic data only. Nothing here asserts a refusal: the new code never stops a fit, and the
-# existing stops at 0 residual df are not touched (OQ-1, owner gate; T4 is not written).
+# and stated in the report. Synthetic data only. The new code never stops a fit; a model with no residual degree of
+# freedom reports the fold changes and tests nothing (T4, VAL-814).
 
 # the record's terms as a table (the record holds plain row lists)
 kit331Terms <- function(record) daResidualDfEntries(list(da_residual_df = record))[[1L]]$terms
@@ -303,7 +303,7 @@ test_that("T8 the report text is the same on the built record and on the record 
     expect_match(low, "Residual degrees of freedom of the differential model: 1. 12 samples, minus 11 fitted values: 2 for the groups, 4 for the unwanted-variation factors, 5 for batch, 0 for other terms.", fixed = TRUE)
     expect_match(low, "Only 1 residual degree of freedom is left. The variance of each protein is then poorly known: with 1 the true variance can lie anywhere from 0.20 to 1,018 times the estimate (95 % range)", fixed = TRUE)
     expect_match(daResidualDfReportText(list(da_residual_df = cases$none), kit331Texts(), "proteins"),
-        "The model fits 2 values to 2 samples, so nothing is left to estimate the spread of the data and no test can be run for this model.", fixed = TRUE)
+        "The model fits 2 values to 2 samples, so nothing is left to estimate the spread of the data. The fold changes are reported and no test is run for this model.", fixed = TRUE)
     expect_false(grepl("Only", daResidualDfReportText(list(da_residual_df = cases$ok), kit331Texts(), "proteins")))
     expect_identical(daResidualDfReportText(list(model = "limma"), kit331Texts(), "proteins"), "")
     # the words are the same for two different values of one level, with the numbers masked
@@ -360,4 +360,111 @@ test_that("G the new code is read by no pre-selection, availability rule or refu
         expect_false(grepl("residual_df|ResidualDf", body), info = name)
     }
     expect_identical(DA_RESIDUAL_DF_WARN_BELOW, 4L)
+})
+
+test_that("T4 no residual degree of freedom: fold changes kept, statistics missing, in the lipid and metabolite kernels (VAL-814)", {
+    skip_if_not_installed("limma")
+    set.seed(3314L)
+    data <- matrix(stats::rnorm(12), nrow = 6L, dimnames = list(sprintf("f%d", 1:6), c("S1", "S2")))
+    design <- data.frame(Run = c("S1", "S2"), group = c("A", "B"), stringsAsFactors = FALSE)
+    fits <- list(lipid = fitLipidDaAssayModel(data, design, "~ 0 + group", "Run"), metabolite = fitMetabDaAssayModel(data, design, "~ 0 + group", "Run"))
+    expect_true(daFitHasNoResidualDf(fits$lipid))
+    for (treat in list(NA, 0.5)) {
+        applied <- list(lipid = kit331Quiet(applyLipidDaContrasts(fits$lipid, "groupB-groupA", treat)),
+            metabolite = kit331Quiet(applyMetabDaContrasts(fits$metabolite, "groupB-groupA", treat)))
+        for (name in names(applied)) {
+            table <- applied[[name]]$results[["groupB-groupA"]]
+            expect_identical(nrow(table), 6L, info = name)
+            expect_equal(table$logFC, unname(data[rownames(table), "S2"] - data[rownames(table), "S1"]), info = name)
+            expect_false(anyNA(table$AveExpr), info = name)
+            expect_true(all(is.na(table$P.Value)), info = name)
+            expect_true(all(is.na(table$fdr_qvalue)) && all(is.na(table$fdr_value_bh)), info = name)
+        }
+    }
+    record <- omicsDaResidualDfRecord(fits$lipid, design, "~ 0 + group", "Run")
+    expect_identical(record$level, "none")
+    # a design with a degree of freedom left is tested as before (guard)
+    more <- matrix(stats::rnorm(36), nrow = 6L, dimnames = list(sprintf("f%d", 1:6), sprintf("S%d", 1:6)))
+    more_design <- data.frame(Run = colnames(more), group = rep(c("A", "B"), each = 3L), stringsAsFactors = FALSE)
+    fit <- fitLipidDaAssayModel(more, more_design, "~ 0 + group", "Run")
+    expect_false(daFitHasNoResidualDf(fit))
+    expect_false(anyNA(kit331Quiet(applyLipidDaContrasts(fit, "groupB-groupA"))$results[["groupB-groupA"]]$P.Value))
+})
+
+test_that("T4 transcriptomics: a model with no residual degree of freedom keeps the log2 fold changes, tests nothing (VAL-814)", {
+    skip_if_not_installed("edgeR")
+    set.seed(3315L)
+    counts <- matrix(stats::rpois(120L, 50), nrow = 30L, dimnames = list(sprintf("g%02d", 1:30), sprintf("S%d", 1:4)))
+    pdata <- data.frame(group = c("A", "A", "B", "B"), W_1 = c(-1, 1, -1, 1), W_2 = c(1, 1, -1, -2), row.names = colnames(counts))
+    fit <- kit331Quiet(trxDaFit(counts, pdata, "~ 0 + group + W_1 + W_2"))
+    expect_true(isTRUE(fit$no_test))
+    applied <- trxDaApply(fit, "BvsA = groupB - groupA")
+    table <- applied$results[[1L]]$top_table
+    expect_identical(rownames(table), rownames(counts))
+    expect_false(anyNA(table$logFC))
+    expect_true(all(is.na(table$PValue)) && all(is.na(table$FDR)))
+    formatted <- trxDaFormat(applied$results[[1L]], "BvsA = groupB - groupA", "all", "BvsA", data.frame(GeneID = rownames(counts), GeneName = rownames(counts)),
+        NULL, NULL, NULL, NULL, 0.05, 0)
+    expect_true(all(formatted$significant == "NS"))
+    expect_true(daFitHasNoResidualDf(fit))
+})
+
+test_that("T5 warning 2: a factor whose batch association is above the reference at level 1 - 0.05/k, never at the reference", {
+    texts <- omicGuiRuvTexts("proteins")
+    tracking <- list(k = 4L, reference = 0.93, associations = c(0.5, 0.95, 0.93, 0.1))
+    lines <- daResidualDfBatchLines(tracking, texts)
+    expect_length(lines, 1L)
+    expect_match(lines, "Batch is in the model, and unwanted-variation factor 2 follows it closely: its association with batch is 0.95.", fixed = TRUE)
+    expect_match(lines, "above 0.93 for any of the 4 factors (at most 4.9 in 100)", fixed = TRUE)
+    expect_length(daResidualDfBatchLines(list(k = 4L, reference = 0.93, associations = c(0.5, 0.2, 0.93, 0.1)), texts), 0L)
+    expect_length(daResidualDfBatchLines(NULL, texts), 0L)
+    # the stored tracking reads the same after a JSON round trip (numbers as lists)
+    expect_identical(daResidualDfBatchLines(jsonlite::fromJSON(jsonlite::toJSON(tracking, auto_unbox = TRUE), simplifyVector = FALSE), texts), lines)
+    # the stored level and reference are those of 3.4
+    record <- daModelResidualDf(kit331Layout(), kit331Formula, "group", "batch")
+    expect_equal(record$batch_tracking$level, 1 - 0.05 / 4)
+})
+
+test_that("T6 the lines as tags: the df as plain text, the warnings in the alert; the plan before any factor and at the run's k", {
+    layout <- kit331Layout()
+    low <- daModelResidualDf(layout, kit331Formula, "group", "batch")
+    ok <- daModelResidualDf(layout, "~ 0 + group", "group", "batch")
+    html <- function(entry, batch = FALSE) as.character(daResidualDfTags(list(all = entry), omicGuiRuvTexts("proteins"), "proteins", batch = batch))
+    expect_false(grepl("ruv-design-warning", html(ok), fixed = TRUE))
+    expect_match(html(ok), "Residual degrees of freedom of the differential model: 10.", fixed = TRUE)
+    expect_match(html(low), "ruv-design-warning", fixed = TRUE)
+    expect_match(html(low), "Only 1 residual degree of freedom is left.", fixed = TRUE)
+    # the design tab: the plan for the formula as typed, before any factor (k = 0 reads correctly)
+    plan <- as.character(daPlannedResidualDfTags(layout, "~ 0 + group + batch", "lipids", batch_column = "batch", lead = omicGuiRuvTexts("lipids")[["da_df_planned_lead"]]))
+    expect_match(plan, "Before any unwanted-variation factors are added: Residual degrees of freedom of the differential model: 5. 12 samples, minus 7 fitted values: 2 for the groups, 0 for the unwanted-variation factors, 5 for batch, 0 for other terms.", fixed = TRUE)
+    expect_false(grepl("ruv-design-warning", plan, fixed = TRUE))
+    expect_null(daPlannedResidualDfTags(layout, "", "lipids"))
+    # no residual degree of freedom at k = 0: the words do not ask for fewer factors that are not there
+    none <- as.character(daPlannedResidualDfTags(layout[c(1L, 7L), ], "~ 0 + group", "lipids"))
+    expect_match(none, "The fold changes are reported and no test is run for this model.", fixed = TRUE)
+    # the RUV tab: the run's k and the batch the option puts in the model, on the head's design
+    result <- list(design = "batch_in_model", legacy = FALSE, assays = list(all = list(applied = TRUE, k = 4L)))
+    head_design <- list(design = layout, group_column = "group")
+    tab <- as.character(omicNormRuvPlannedDfTags(result, head_design, omicGuiRuvTexts("features")))
+    expect_match(tab, "Residual degrees of freedom of the differential model: 1. 12 samples, minus 11 fitted values: 2 for the groups, 4 for the unwanted-variation factors, 5 for batch, 0 for other terms.", fixed = TRUE)
+    expect_match(tab, "Only 1 residual degree of freedom is left.", fixed = TRUE)
+    expect_null(omicNormRuvPlannedDfTags(result, NULL, omicGuiRuvTexts("features")))
+    expect_null(omicNormRuvPlannedDfTags(modifyList(result, list(legacy = TRUE)), head_design, omicGuiRuvTexts("features")))
+    zero <- omicNormRuvPlannedDfTags(list(design = "groups_all_features", legacy = FALSE, assays = list(all = list(applied = TRUE, k = 0L))),
+        head_design, omicGuiRuvTexts("features"))
+    expect_match(as.character(zero), "0 for the unwanted-variation factors", fixed = TRUE)
+    # the slots exist beside the formula boxes and the run button, ungated
+    expect_match(paste(as.character(mod_prot_design_builder_ui("d")), collapse = ""), 'id="d-residual_df_line"', fixed = TRUE)
+    expect_match(paste(as.character(mod_lipid_da_ui("da")), collapse = ""), 'id="da-da_residual_df_lines"', fixed = TRUE)
+})
+
+test_that("T7 every printed number goes through the one formatter and the words of a level do not change with the numbers", {
+    texts <- omicGuiRuvTexts("genes")
+    mask <- function(x) gsub("[0-9][0-9,.]*", "#", x)
+    layout <- kit331Layout()
+    two <- daModelResidualDf(layout[c(1:5, 7:11), ], "~ 0 + group + W1 + W2 + W3 + W4 + W1:W2 + W1:W3", "group")
+    three <- daModelResidualDf(layout, "~ 0 + group + W1 + W2 + W3 + W4 + W1:W2 + W1:W3 + W1:W4", "group")
+    expect_identical(two$level, three$level)
+    expect_identical(mask(daResidualDfLines(two, texts, "genes")[-1L]), mask(daResidualDfLines(three, texts, "genes")[-1L]))
+    expect_true(all(c("da_df_batch_followed", "da_df_planned_lead", "da_df_planned_lead_run") %in% names(texts)))
 })

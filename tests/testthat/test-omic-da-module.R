@@ -154,7 +154,7 @@ omicDaW1FrozenUi <- list(
             "de-volcano_assay", "de-volcano_contrast", "de-volcano_glimma_container",
             "de-volcano_interactive"),
         outputs = c(
-            "de-cluster_summary", "de-contrasts_display", "de-da_results_table", "de-da_status",
+            "de-cluster_summary", "de-contrasts_display", "de-da_residual_df_lines", "de-da_results_table", "de-da_status",
             "de-da_summary_stats", "de-heatmap_manual_save_warning", "de-heatmap_plot",
             "de-ruv_association_warning", "de-volcano_glimma", "de-volcano_static"),
         testids = c(
@@ -228,7 +228,7 @@ omicDaW1FrozenUi <- list(
             "de-volcano_assay", "de-volcano_contrast", "de-volcano_glimma_container",
             "de-volcano_interactive"),
         outputs = c(
-            "de-cluster_summary", "de-contrasts_display", "de-da_results_table", "de-da_status",
+            "de-cluster_summary", "de-contrasts_display", "de-da_residual_df_lines", "de-da_results_table", "de-da_status",
             "de-da_summary_stats", "de-heatmap_manual_save_warning", "de-heatmap_plot",
             "de-ruv_association_warning", "de-volcano_glimma", "de-volcano_static"),
         testids = c(
@@ -297,7 +297,7 @@ omicDaW1FrozenUi <- list(
             "de-treat_lfc_cutoff", "de-volcano_assay", "de-volcano_contrast", "de-volcano_glimma_container",
             "de-volcano_interactive"),
         outputs = c(
-            "de-contrasts_display", "de-da_results_table", "de-da_status", "de-da_summary_stats",
+            "de-contrasts_display", "de-da_residual_df_lines", "de-da_results_table", "de-da_status", "de-da_summary_stats",
             "de-formula_display", "de-ruv_association_warning", "de-volcano_glimma", "de-volcano_static"),
         testids = c("trx-da-download", "trx-da-results-tabs", "trx-da-run"),
         tabs = c("Volcano Plot", "DA Results Table"),
@@ -346,7 +346,7 @@ omicDaW1FrozenUi <- list(
             "differential_expression-volcano_show_labels"),
         outputs = c(
             "differential_expression-cluster_summary", "differential_expression-contrasts_display",
-            "differential_expression-da_results_table", "differential_expression-da_status",
+            "differential_expression-da_residual_df_lines", "differential_expression-da_results_table", "differential_expression-da_status",
             "differential_expression-da_summary_stats", "differential_expression-heatmap_plot",
             "differential_expression-ruv_association_warning", "differential_expression-volcano_glimma",
             "differential_expression-volcano_plot_static"),

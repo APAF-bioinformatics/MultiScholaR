@@ -506,7 +506,7 @@ findOmicsRuvUnobservedGroups <- function(expr_matrix, design_matrix, sample_id_c
 #' is the data the simulator's arms 7 and 8 were scored on. With W in the model the DA forms each comparison's standard
 #' error exactly per feature (`runOmicsRuvFactorsDaKernel`, decision M29); limma's contrast step alone would form it
 #' from the full design's correlations, approximately for a feature with missing values. An assay without factors (k = 0 or refused) keeps the design and the formula. A model that leaves no residual degree
-#' of freedom on the assay's samples stops with class `omics_ruv_no_residual_df`.
+#' of freedom on the assay's samples is not refused (KIT-331, VAL-814): the DA reports the fold changes and tests nothing.
 #' @param expr_matrix Feature-by-sample matrix of uncorrected values.
 #' @param design_matrix,formula_string,sample_id_col As the DA kernel reads them.
 #' @param group_col The design's group column, for `not_observed`; NULL lists nothing.
@@ -572,18 +572,15 @@ applyOmicsRuvFactorsToDaInput <- function(expr_matrix, design_matrix, formula_st
     common <- intersect(colnames(expr_matrix), rownames(x))
     x <- x[common, , drop = FALSE]
     # Audit F2: the kernel's bound on k counts the replicate sets; the fitted model can hold more (covariates).
+    # KIT-331 (VAL-814): a model that leaves no residual degree of freedom is not refused here: the DA reports the fold
+    # changes and tests nothing.
     residual_df <- nrow(x) - qr(x)$rank
-    if (residual_df < 1L) {
-        rlang::abort(sprintf(paste("assay '%s': the model '%s' with the RUV factors leaves no residual degree of freedom",
-            "(%d samples, rank %d); use fewer factors or a smaller model"), assay_name, formula_string, nrow(x), nrow(x) - residual_df),
-            class = "omics_ruv_no_residual_df", call = NULL)
-    }
     # Decision M28: with declared technical replicates the biological units carry the test (the block), so the model needs
     # a residual degree of freedom between the units too.
     technical <- if (!is.null(group_col) && !is.null(technical_replicate_id))
         resolveProtTechnicalReplicateBlock(model_design[common, , drop = FALSE], group_col, technical_replicate_id)
     unit_df <- if (isTRUE(technical$technical)) ruvUnitResidualDf(x, technical$block) else NA_integer_
-    if (!is.na(unit_df) && unit_df < 1L) {
+    if (residual_df >= 1L && !is.na(unit_df) && unit_df < 1L) {
         rlang::abort(sprintf(paste("assay '%s': the model '%s' with the RUV factors leaves no residual degree of freedom between",
             "the biological units: the design has technical replicates, so its %d units, not its %d injections, carry the test;",
             "use fewer factors (at most %d with this formula) or a smaller model"), assay_name, formula_string,

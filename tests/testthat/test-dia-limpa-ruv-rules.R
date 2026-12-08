@@ -637,7 +637,7 @@ limpaRuvDaWithFormula <- function(state, formula_string) {
         args_row_id = "Protein.Ids", qvalue_column = "fdr_qvalue", raw_pvalue_column = "raw_pvalue")
 }
 
-test_that("the DA refuses, naming k, a model that leaves no residual degree of freedom (audit F4)", {
+test_that("a model that leaves no residual degree of freedom reports the fold changes and tests nothing (audit F4; KIT-331, VAL-814)", {
     skip_if_not_installed("limpa")
     engine <- utils::tail(limpaRuvEngines(), 1L)
     case <- limpaRuvCase(engine, seed = 101L)
@@ -655,12 +655,16 @@ test_that("the DA refuses, naming k, a model that leaves no residual degree of f
     # a batch covariate of the user's formula beside the factors: 13 columns, then 12, on 12 samples
     for (k in c(9L, 8L)) {
         state <- if (k == 9L) at_limit else with_k(k)
-        refusal <- NULL
-        limpaRuvQuiet(refusal <- tryCatch(limpaRuvDaWithFormula(state, "~ 0 + group + batch"), error = \(e) e))
-        expect_s3_class(refusal, "omics_ruv_no_residual_df")
-        expect_match(conditionMessage(refusal), sprintf("k = %d", k), fixed = TRUE)
-        expect_match(conditionMessage(refusal), "12 samples", fixed = TRUE)
+        no_test <- limpaRuvQuiet(limpaRuvDaWithFormula(state, "~ 0 + group + batch"))
+        table <- no_test$contrasts_results$results[[1L]]
+        expect_false(anyNA(table$logFC))
+        expect_true(all(is.na(table$raw_pvalue)))
+        expect_true(all(is.na(table$fdr_qvalue)))
+        expect_lte(no_test$da_model$da_residual_df$residual_df, 0L)
+        expect_identical(no_test$da_model$da_residual_df$level, "none")
     }
+    # a design with a degree of freedom left raises nothing new and tests as before (guard)
+    expect_false(anyNA(limpaRuvQuiet(limpaRuvDaWithFormula(at_limit, "~ 0 + group"))$contrasts_results$results[[1L]]$raw_pvalue))
     # with room left the same formula runs
     result <- limpaRuvQuiet(limpaRuvDaWithFormula(with_k(2L), "~ 0 + group + batch"))
     expect_identical(result$da_model$formula_used, "~ 0 + group + batch + W1 + W2")

@@ -43,7 +43,9 @@ fitLipidDaAssayModel <- function(data, design_matrix, formula_string, sample_id_
     replicate <- resolveProtTechnicalReplicateBlock(as.data.frame(dm)[common_samples, , drop = FALSE], group_id, technical_replicate_id)
     refuseNoBiologicalReplication(replicate, as.data.frame(dm)[common_samples, group_id])
     correlation <- NA_real_
-    if (isTRUE(replicate$technical)) {
+    # KIT-331 (VAL-814): with no residual degree of freedom the correlation cannot be estimated; the model is fitted
+    # without the block and the DA reports the fold changes only.
+    if (isTRUE(replicate$technical) && nrow(design_m) - qr(design_m)$rank - as.integer(ruv_removed_k %||% 0L) > 0L) {
         correlation <- limma::duplicateCorrelation(data_subset, design = design_m, block = replicate$block)$consensus.correlation
         if (length(correlation) != 1L || !is.finite(correlation)) {
             rlang::abort(sprintf(paste("the correlation between technical replicates of one biological unit could not be",
@@ -122,8 +124,10 @@ applyLipidDaContrasts <- function(fit, contrast_strings, treat_lfc_cutoff = NA, 
     # KIT-196: a feature with no value in any fitted sample has no mean (Amean NaN), so limma's empirical-Bayes step
     # cannot use it (the trend covariate; limma 3.68.4 fitFDistUnequalDF1.R:17). It carries no information and is not
     # tested: it leaves the moderation here and is returned as a row without statistics in every contrast table.
-    without_values <- if (!is.null(cfit$Amean)) rownames(cfit$coefficients)[is.na(cfit$Amean)] else character()
-    if (length(without_values) == nrow(cfit$coefficients)) {
+    # KIT-331 (VAL-814): a model with no residual degree of freedom keeps the fold changes and tests nothing.
+    no_df <- daFitHasNoResidualDf(fit)
+    without_values <- if (no_df) character() else if (!is.null(cfit$Amean)) rownames(cfit$coefficients)[is.na(cfit$Amean)] else character()
+    if (!no_df && length(without_values) == nrow(cfit$coefficients)) {
         rlang::abort("no feature has a value in any sample, so nothing can be tested", class = "omics_da_no_observed_features")
     }
     if (length(without_values)) {
@@ -131,13 +135,22 @@ applyLipidDaContrasts <- function(fit, contrast_strings, treat_lfc_cutoff = NA, 
         cfit <- cfit[!is.na(cfit$Amean), ]
     }
 
-    logger::log_info("   Running eBayes...")
-    eb.fit <- limma::eBayes(cfit, trend = eBayes_trend, robust = eBayes_robust)
+    if (no_df) {
+        logger::log_warn("   The model has no residual degree of freedom: fold changes are reported and nothing is tested")
+        eb.fit <- daNoTestModeratedFit(cfit)
+    } else {
+        logger::log_info("   Running eBayes...")
+        eb.fit <- limma::eBayes(cfit, trend = eBayes_trend, robust = eBayes_robust)
+    }
 
     # Run treat or standard analysis
     qvalue_failures <- list()
 
-    if (!is.na(treat_lfc_cutoff) && treat_lfc_cutoff > 0) {
+    if (no_df) {
+        t.fit <- eb.fit
+        treat_layout <- !is.na(treat_lfc_cutoff) && treat_lfc_cutoff > 0
+        extract_fn <- function(fit, coef) daNoTestTable(fit, coef, treat = treat_layout)
+    } else if (!is.na(treat_lfc_cutoff) && treat_lfc_cutoff > 0) {
         logger::log_info("   Running TREAT analysis with LFC cutoff...")
         # KIT-201 (VAL-127, VAL-131): limma's treat() re-estimates the prior itself (trend and robust FALSE by default);
         # it takes the moderated test's settings, except while a DA made before that change replays.

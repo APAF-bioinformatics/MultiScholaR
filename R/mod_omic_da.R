@@ -122,6 +122,12 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
             omicDaRuvAssociationTags(omicDaRuvAssociationLines(workflowData$state_manager, omicType))
         })
     }
+    # KIT-331 (VAL-810): the residual degrees of freedom of the run, in an ungated slot (a formula with covariates has a
+    # df without any RUV); warning 2 inside it only with the gate on.
+    output$da_residual_df_lines <- shiny::renderUI({
+        workflowData$state_update_trigger
+        omicDaResidualDfTags(workflowData$state_manager, omicType)
+    })
     if (isTRUE(da$views$heatmap$save_note)) {
         output$heatmap_manual_save_warning <- shiny::renderUI(omicDaHeatmapSaveNote(tab$analysis_complete))
     }

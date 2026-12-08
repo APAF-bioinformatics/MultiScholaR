@@ -1916,11 +1916,20 @@ omicGuiRuvTexts <- function(features) {
         # 1 to 3 left: the df, degree(s), is/are, the feature, the df, the 95 % range (low, high), the features.
         da_df_low = paste("Only %s residual %s of freedom %s left. The variance of each %s is then poorly known: with %s",
             "the true variance can lie anywhere from %s to %s times the estimate (95 %% range), so the test has little",
-            "power to detect differences and leans on the spread shared across all %s. Fewer unwanted-variation factors or",
-            "batch terms, or more samples, leave more."),
+            "power to detect differences and leans on the spread shared across all %s. Fewer model terms (unwanted-variation",
+            "factors, batch or covariates) or more samples leave more."),
         # none left: the fitted values, the samples.
-        da_df_none = paste("The model fits %s values to %s samples, so nothing is left to estimate the spread of the data",
-            "and no test can be run for this model. Use fewer unwanted-variation factors or batch terms, or a smaller formula."),
+        da_df_none = paste("The model fits %s values to %s samples, so nothing is left to estimate the spread of the data.",
+            "The fold changes are reported and no test is run for this model. Use fewer model terms (unwanted-variation",
+            "factors, batch or covariates) or a smaller formula."),
+        # Design tab and RUV tab: the count before the run says what it counts.
+        da_df_planned_lead = "Before any unwanted-variation factors are added: ",
+        da_df_planned_lead_run = "With the factors of this run and the groups as the model (the differential tab gives the final count): ",
+        # Warning 2 (VAL-813): factor, its association with batch, the reference, k, the rate in 100 (closed form).
+        da_df_batch_followed = paste("Batch is in the model, and unwanted-variation factor %s follows it closely: its association",
+            "with batch is %s. Chance alone would rarely give a value above %s for any of the %s factors (at most %s in 100).",
+            "The batch term and this factor then describe much of the same variation, and the model spends residual degrees of",
+            "freedom on both."),
         da_df_units = paste("With technical replicates the test is carried by %s biological units, so the residual degrees",
             "of freedom counted between them are %s."),
         da_df_not_computable = "The residual degrees of freedom could not be counted for this model (%s).")

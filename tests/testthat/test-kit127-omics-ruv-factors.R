@@ -445,7 +445,7 @@ kit127DesignFixture <- function(groups, n_per, p = 40L, seed = 1127L, patterns =
 }
 kit127Contrasts <- function(x) data.frame(contrasts = x, friendly_names = x, stringsAsFactors = FALSE)
 
-test_that("F2: a model with no residual degree of freedom once W is added stops the DA, and never returns an empty table", {
+test_that("F2: a model with no residual degree of freedom once W is added keeps the fold changes and tests nothing (KIT-331, VAL-814)", {
     skip_if_not_installed("ruv")
     fx <- kit127DesignFixture(c("A", "B"), 4L)
     object <- kit127Lipid(list(pos = fx$y), fx$design)
@@ -454,10 +454,17 @@ test_that("F2: a model with no residual degree of freedom once W is added stops 
     expect_identical(run$factors$pos$status, "ok")
     plain <- kit127Quiet(runLipidsDA(object, kit127Contrasts("groupB-groupA"), "~ 0 + group", 0.05, 0, TRUE, TRUE, ruv_factors = run$factors))
     expect_identical(nrow(plain$da_lipids_long), nrow(fx$y))
-    expect_error(kit127Quiet(runLipidsDA(object, kit127Contrasts("groupB-groupA"), "~ 0 + group + batch", 0.05, 0, TRUE, TRUE,
-        ruv_factors = run$factors)), class = "omics_ruv_no_residual_df")
-    expect_error(kit127Quiet(runMetabolitesDA(kit127Metab(list(pos = fx$y), fx$design), kit127Contrasts("groupB-groupA"),
-        "~ 0 + group + batch", 0.05, 0, TRUE, TRUE, ruv_factors = run$factors)), class = "omics_ruv_no_residual_df")
+    no_test <- list(
+        lipid = kit127Quiet(runLipidsDA(object, kit127Contrasts("groupB-groupA"), "~ 0 + group + batch", 0.05, 0, TRUE, TRUE,
+            ruv_factors = run$factors))$da_lipids_long,
+        metabolite = kit127Quiet(runMetabolitesDA(kit127Metab(list(pos = fx$y), fx$design), kit127Contrasts("groupB-groupA"),
+            "~ 0 + group + batch", 0.05, 0, TRUE, TRUE, ruv_factors = run$factors))$da_metabolites_long)
+    for (name in names(no_test)) {
+        expect_identical(nrow(no_test[[name]]), nrow(fx$y), info = name)
+        expect_false(anyNA(no_test[[name]]$logFC), info = name)
+        expect_true(all(is.na(no_test[[name]]$P.Value)), info = name)
+        expect_true(all(is.na(no_test[[name]]$fdr_qvalue)), info = name)
+    }
     # one factor fewer leaves a degree of freedom: the covariate formula is fitted
     run4 <- kit127Quiet(runOmicsRuvFactors(object, "groups_all_features", 4L, "user"))
     covariate <- kit127Quiet(runLipidsDA(object, kit127Contrasts("groupB-groupA"), "~ 0 + group + batch", 0.05, 0, TRUE, TRUE,

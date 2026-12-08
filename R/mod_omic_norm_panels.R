@@ -625,7 +625,10 @@ registerOmicNormRuvDesignOutputs <- function(output, normData, design, slots = 1
     # count of the identifiers read from it under the box.
     output$ruv_control_list_readonly <- shiny::renderUI(omicNormControlListReadonlyTag(workflowData$ruv_control_list, texts))
     output$ruv_control_list_count <- shiny::renderUI(omicNormControlListCountTag(workflowData$ruv_control_list, texts))
-    output$ruv_design_summary <- shiny::renderUI(omicNormRuvResultTags(normData$ruv_design_result, presets, texts))
+    output$ruv_design_summary <- shiny::renderUI({
+        workflowData$state_update_trigger
+        omicNormRuvResultTags(normData$ruv_design_result, presets, texts, omicNormRuvHeadDesign(workflowData$state_manager))
+    })
     # KIT-129 fifth pass item 5: the RUV QC tab's column of the check, from the same recorded values
     output$ruv_design_association_table <- shiny::renderTable({
         rows <- omicNormRuvAssociationRows(normData$ruv_design_result, texts)
@@ -667,7 +670,7 @@ registerOmicNormRuvDesignOutputs <- function(output, normData, design, slots = 1
 #' @param texts The table's texts.
 #' @return A tag, or NULL.
 #' @noRd
-omicNormRuvResultTags <- function(result, presets, texts) {
+omicNormRuvResultTags <- function(result, presets, texts, head_design = NULL, features = "features") {
     if (is.null(result)) return(NULL)
     line <- \(...) shiny::tags$p(...)
     text <- \(key) if (checkmate::test_string(key) && key %in% names(texts)) texts[[key]]
@@ -732,7 +735,43 @@ omicNormRuvResultTags <- function(result, presets, texts) {
         if (!is.na(result$seed %||% NA) && result$k_rule %in% c("num_sv_be", "user")) line(texts[["result_seed"]], result$seed),
         association_lines,
         correlation_lines,
+        omicNormRuvPlannedDfTags(result, head_design, texts, features),
         if (isTRUE(result$legacy)) line(texts[["association_legacy"]]))
+}
+
+#' KIT-331 (VAL-810): what the differential model will have left with the run's k factors (and the declared batch, when
+#' the option puts it in the model): the planned count, per assay, from the head's design with the groups as the model.
+#' The first model, not the DA tab's formula (the DA tab shows the run's own count). NULL without a design, a legacy run,
+#' or an assay without factors.
+#' @param result The run's result. @param head_design `omicNormRuvHeadDesign`'s value, or NULL.
+#' @param texts,features As `daResidualDfLines`.
+#' @noRd
+omicNormRuvPlannedDfTags <- function(result, head_design, texts, features = "features") {
+    if (is.null(head_design) || isTRUE(result$legacy) || identical(result$design, "none")) return(NULL)
+    batch_in_model <- identical(result$design, "batch_in_model")
+    entries <- lapply(result$assays, function(assay) {
+        if (!isTRUE(assay$applied)) return(NULL)
+        formula <- paste("~ 0 +", head_design$group_column, if (batch_in_model) "+ batch")
+        daModelResidualDfPlanned(head_design$design, formula, assay$k, head_design$group_column,
+            if (batch_in_model) "batch")
+    })
+    entries <- Filter(Negate(is.null), entries)
+    if (!length(entries)) return(NULL)
+    names(entries) <- names(result$assays)[vapply(result$assays, function(assay) isTRUE(assay$applied), NA)]
+    daResidualDfTags(entries, texts, features, batch = FALSE, lead = texts[["da_df_planned_lead_run"]])
+}
+
+#' The head state's design table and group column, for the planned count of the RUV tab; NULL when it cannot be read.
+#' @noRd
+omicNormRuvHeadDesign <- function(manager) {
+    if (!inherits(manager, "DIAStateAdapter")) return(NULL)
+    tryCatch(withWorkflowStateScope(manager, function() {
+        reference <- getWorkflowStateReference(manager)
+        if (is.null(reference)) return(NULL)
+        spec <- readWorkflowStateMetadata(manager, reference)$data
+        list(design = as.data.frame(materializeWorkflowTable(manager$.context, spec$components$design_matrix)),
+            group_column = spec$slots$group_id %||% "group")
+    }), error = function(error) NULL)
 }
 
 #' The joint check of the estimated factors against the groups in the panel's words (KIT-313 3.2; DRAFT wording, the owner's,

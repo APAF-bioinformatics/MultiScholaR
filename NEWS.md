@@ -7,8 +7,10 @@
  * DRAFT WORDING FOR THE OWNER (KIT-331, VAL-810). The analysis record now holds the residual degrees of freedom of the
    differential model (`da_residual_df`: samples, fitted values itemised by groups, unwanted-variation factors, batch and
    other terms, the level, and for a model with batch and factors the batch association of each factor), in all four
-   omics, and the report states it with a warning when fewer than 4 remain. Nothing is refused on account of it, and no
-   test result changes.
+   omics, and the report states it with a warning when fewer than 4 remain; the design, normalisation and differential
+   tabs show it too. A model that leaves no residual degree of freedom is no longer refused when the differential
+   analysis runs: the fold changes are reported, every statistic is missing and the warning says why (VAL-814).
+   No test result of a model with a residual degree of freedom changes.
 
 ### Bug fixes
 

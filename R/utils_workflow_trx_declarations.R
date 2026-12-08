@@ -707,6 +707,14 @@ trxDaFit <- function(counts, pdata, formula) {
     dge_final <- edgeR::DGEList(counts = counts, group = pdata$group)
     dge_final <- edgeR::calcNormFactors(dge_final, method = "TMM")
     design_final <- trxDaModelMatrix(pdata, formula)
+    # KIT-331 (VAL-814): with no residual degree of freedom there is no dispersion and no test. The fold changes come
+    # from the Poisson fit (dispersion 0; for a model of group means alone the maximum-likelihood coefficients are the
+    # group means of the normalised counts, whatever the dispersion), and nothing is tested.
+    if (daFitHasNoResidualDf(list(design = design_final))) {
+        poisson_fit <- edgeR::glmFit(dge_final, design_final, dispersion = 0)
+        return(list(no_test = TRUE, design = design_final, coefficients = poisson_fit$coefficients,
+            logCPM = as.numeric(edgeR::aveLogCPM(dge_final, dispersion = 0)), genes = rownames(counts)))
+    }
     dge_final <- edgeR::estimateDisp(dge_final, design_final, robust = TRUE)
     edgeR::glmQLFit(dge_final, design_final, robust = TRUE)
 }
@@ -716,6 +724,13 @@ trxDaFit <- function(counts, pdata, formula) {
 trxDaApply <- function(fit, contrast_entry) {
     parsed <- trxParseContrastEntry(contrast_entry)
     contrasts_matrix <- trxContrastMatrix(parsed, fit$design)
+    if (isTRUE(fit$no_test)) {
+        # KIT-331 (VAL-814): the fold change (log2) and the mean are kept; the statistics are missing.
+        top_genes <- data.frame(logFC = as.numeric(fit$coefficients %*% contrasts_matrix[, parsed$name]) / log(2),
+            logCPM = fit$logCPM, F = NA_real_, PValue = NA_real_, FDR = NA_real_, row.names = fit$genes)
+        return(list(results = stats::setNames(list(list(top_table = top_genes, qlf = NULL, contrasts_matrix = contrasts_matrix)), contrast_entry),
+            fit.eb = NULL, qvalue_warnings = list()))
+    }
     lrt <- edgeR::glmQLFTest(fit, contrast = contrasts_matrix[, parsed$name])
     top_genes <- edgeR::topTags(lrt, n = Inf, sort.by = "PValue")$table
     list(results = stats::setNames(list(list(top_table = top_genes, qlf = lrt, contrasts_matrix = contrasts_matrix)), contrast_entry),
@@ -740,7 +755,7 @@ trxDaPreflight <- function(object, contrasts, formula) {
 trxDaFormat <- function(results, contrast, assay, friendly_name, annotation_info, expr_matrix, design, sample_id, group_id, qvalue, lfc) {
     table <- trxAnnotateDe(results$top_table, annotation_info, friendly_name)$de_annotated
     table$comparison <- friendly_name
-    table$significant <- ifelse(table$FDR < qvalue, ifelse(table$logFC > 0, "Up", "Down"), "NS")
+    table$significant <- ifelse(!is.na(table$FDR) & table$FDR < qvalue, ifelse(table$logFC > 0, "Up", "Down"), "NS")
     table
 }
 
@@ -1304,7 +1319,7 @@ trxIntegrationInputCorrection <- function(manager, state, export, samples, techn
 #' @noRd
 trxVolcanoWidget <- function(da_results_list, selected_contrast, selected_assay, da_q_val_thresh = 0.05) {
     entry <- da_results_list$contrasts_results[[selected_assay]]$results[[selected_contrast]]
-    if (is.null(entry)) return(NULL)
+    if (is.null(entry) || is.null(entry$qlf)) return(NULL) # KIT-331: a model with no residual degree of freedom has no test
     name <- trxParseContrastEntry(selected_contrast)$name
     object <- da_results_list$theObject
     de <- trxAnnotateDe(entry$top_table, object@count_data[[1L]], name, object@gene_id_column, object@annotation_id_column,

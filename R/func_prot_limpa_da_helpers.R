@@ -69,8 +69,10 @@ dpcDaContrastMatrix <- function(contrast_strings, design_matrix) {
 #' @return The value of `convertDpcDAToStandardFormat`.
 #' @noRd
 moderateDpcDaContrastFit <- function(contrast_fit, contrast_strings, eBayes_trend, eBayes_robust) {
+  # KIT-331 (VAL-814): a model with no residual degree of freedom keeps the fold changes and tests nothing.
+  no_df <- daFitHasNoResidualDf(contrast_fit)
   # Apply empirical Bayes
-  eb_fit <- limma::eBayes(contrast_fit, trend = eBayes_trend, robust = eBayes_robust)
+  eb_fit <- if (no_df) daNoTestModeratedFit(contrast_fit) else limma::eBayes(contrast_fit, trend = eBayes_trend, robust = eBayes_robust)
 
   # Extract results for each contrast
   results_list <- list()
@@ -89,7 +91,7 @@ moderateDpcDaContrastFit <- function(contrast_fit, contrast_strings, eBayes_tren
     }
 
     # Get results for this contrast using limma::topTable
-    contrast_results <- limma::topTable(
+    contrast_results <- if (no_df) daNoTestTable(eb_fit, i) else limma::topTable(
       eb_fit,
       coef = i,
       number = Inf,

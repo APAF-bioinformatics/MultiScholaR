@@ -355,18 +355,13 @@ setMethod(
       # KIT-129 (audit F4): the fit needs a residual degree of freedom in the model that is fitted (the formula's
       # terms and the RUV factors; the technical-replicate block is a correlation, not a column). The k limit of the
       # RUV step knows the groups only, so a covariate of the formula can leave none.
+      # KIT-331 (VAL-814): a model that leaves none is no longer refused: the fold changes are reported and nothing is tested.
       residual_df <- nrow(design_for_dpcde) - qr(design_for_dpcde)$rank
-      if (residual_df < 1L) {
-        cli::cli_abort(c(paste0("the DA model leaves no residual degree of freedom with k = {length(w_terms)} RUV factor{?s}: ",
-          "{nrow(design_for_dpcde)} samples, {ncol(design_for_dpcde)} model columns ",
-          "({ncol(design_for_dpcde) - length(w_terms)} from the formula {.val {formula_string}})"),
-          i = "use fewer RUV factors or fewer terms in the formula"),
-          class = "omics_ruv_no_residual_df", call = NULL)
-      }
+      no_df <- residual_df < 1L
       # Decision M28: on a design with declared technical replicates the biological units carry the test; a state of the
       # declared RUV rules (KIT-129 W3) needs a residual degree of freedom between the units. Today's sweep is not checked.
       unit_df <- ruvUnitResidualDf(design_for_dpcde, block)
-      if (length(w_terms) && !is.null(theObject@args$ruvCovariates$ruv_k_rule) && !is.na(unit_df) && unit_df < 1L) {
+      if (!no_df && length(w_terms) && !is.null(theObject@args$ruvCovariates$ruv_k_rule) && !is.na(unit_df) && unit_df < 1L) {
         cli::cli_abort(c(paste0("the DA model leaves no residual degree of freedom between the biological units with k = ",
           "{length(w_terms)} RUV factor{?s}: the design has technical replicates, so the {length(unique(block))} units, not the ",
           "{nrow(design_for_dpcde)} injections, carry the test, and at most {length(w_terms) + unit_df - 1L} factor{?s} fit beside ",
@@ -375,7 +370,9 @@ setMethod(
           class = "omics_ruv_no_residual_df", call = NULL)
       }
       dpcDEFn <- limpa::dpcDE
-      dpc_fit <- dpcDEFn(elist, design_for_dpcde, plot = FALSE, block = block)
+      # With no residual degree of freedom limpa's fit has nothing to estimate the variance from: the weighted least
+      # squares fit (the EList carries the DPC weights) gives the fold changes.
+      dpc_fit <- if (no_df) limma::lmFit(elist, design_for_dpcde) else dpcDEFn(elist, design_for_dpcde, plot = FALSE, block = block)
       # KIT-303 (VAL-501, VAL-492, VAL-500): limpa's correction mode (the EList corrected by RUV-III, no W in the design) is the
       # legacy test on corrected values: the removed factors are taken from the residual degrees of freedom and the variance
       # is rescaled; refused when the formula has terms outside RUV's replicate sets; not adjusted with technical replicates
@@ -388,7 +385,8 @@ setMethod(
           replicate_structure = theObject@args$ruvCovariates$replicate_structure %||% NA_character_)
         limpa_adjustment$not_tested <- character()
         if (limpa_adjustment$k_apply > 0L) {
-          dpc_fit <- ruvAdjustFitForRemovedFactors(dpc_fit, limpa_adjustment$k_apply, drop = TRUE)
+          dpc_fit <- ruvAdjustFitForRemovedFactors(dpc_fit, limpa_adjustment$k_apply,
+            drop = !(nrow(design_for_dpcde) - qr(design_for_dpcde)$rank - limpa_adjustment$k_apply < 1L))
           limpa_adjustment$not_tested <- dpc_fit$ruv_not_tested
           if (length(limpa_adjustment$not_tested)) {
             message(sprintf("   differentialAbundanceAnalysisHelper: %d proteins have too few degrees of freedom left after RUV to be tested; they are listed as not tested.",
@@ -406,7 +404,7 @@ setMethod(
       # Decision M29: a state of the declared RUV rules with factors in the model forms each comparison's standard
       # error exactly (dpcDE fits with per-observation weights); today's covariates and no RUV are as before. KIT-320: so
       # does a state that declares the batch alone in the model (`ruv_batch_se`).
-      contrasts_results <- if ((length(w_terms) > 0L || identical(theObject@args$ruvCovariates[["ruv_batch_se", exact = TRUE]], "exact_per_comparison")) &&
+      contrasts_results <- if (!no_df && (length(w_terms) > 0L || identical(theObject@args$ruvCovariates[["ruv_batch_se", exact = TRUE]], "exact_per_comparison")) &&
           !is.null(theObject@args$ruvCovariates$ruv_k_rule)) {
         moderateDpcDaContrastFit(ruvExactContrastsFit(dpc_fit, dpcDaContrastMatrix(contrast_strings_to_use, design_for_dpcde),
           design_for_dpcde, \(design) dpcDEFn(elist, design, plot = FALSE, block = block)), contrast_strings_to_use,

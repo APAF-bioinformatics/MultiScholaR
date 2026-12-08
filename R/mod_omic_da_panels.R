@@ -112,6 +112,7 @@ omicDaFeatureLayout <- function(da) {
         node("h5", "Available Contrasts"), node("verbatimTextOutput", id = "contrasts_display"),
         node("helpText", "Contrasts defined in design matrix"), node("hr")), load,
         # KIT-129 fifth pass item 5: the factor-tied-to-groups warning above the run button, with the gate on only
+        list(node("uiOutput", id = "da_residual_df_lines")),
         if (omicGuiRuvDesignEnabled(da$ruv_omic)) list(node("uiOutput", id = "ruv_association_warning")), list(
         node("actionButton", "Run DA Analysis", class = "btn-primary", width = "100%", icon = "play", id = "run_da_analysis",
             testid = da$testids[["run"]]),
@@ -480,6 +481,7 @@ omicDaPluginLayout <- function(da) {
             id = "load_filtered_session", testid = da$testids[["load_session"]]),
         node("helpText", "Load the latest session, a portable native DIA archive, or a historical RDS session."), node("br")),
         # KIT-129 fifth pass item 5: the factor-tied-to-groups warning above the run button, with the gate on only
+        list(node("uiOutput", id = "da_residual_df_lines")),
         if (omicGuiRuvDesignEnabled(da$ruv_omic)) list(node("uiOutput", id = "ruv_association_warning")), list(
         node("actionButton", "Run DA Analysis", class = "btn-primary", width = "100%", icon = "play", id = "run_da_analysis",
             testid = da$testids[["run"]]),
