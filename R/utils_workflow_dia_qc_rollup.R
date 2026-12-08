@@ -1103,7 +1103,6 @@ finishDIAProteinAction <- function(workflow, result, field, publish = TRUE) {
     object <- result[[field]]
     summary <- structure(list(is_protein_quant = TRUE,
         proteins = countUniqueProteins(object), proteins_per_run = countProteinsPerRun(object),
-        protein_ids = unique(as.character(object@protein_quant_table[[.proteinCleanupActiveKey(object)]])), # KIT-329
         total_peptides = NA_integer_, peptides_per_protein = data.frame(),
         peptides_per_run = data.frame()), class = "DIAFilteringSummary")
     result[[field]] <- NULL
@@ -1212,6 +1211,7 @@ publishDIAProteinProgress <- function(result, step_name, omic_type, experiment_l
         omic_type = omic_type, experiment_label = experiment_label, return_grid = TRUE, overwrite = TRUE)
     if (is.null(result$stateReference)) return(do.call(render_fn, arguments))
     manager <- getDIAActiveManager()
+    arguments$data <- withDIAProteinProgressIds(manager, result$stateReference, arguments$data) # KIT-329
     # KIT-023: the owner's experiment paths, never the global `project_dirs`.
     key <- paste(omic_type, experiment_label, sep = "_")
     directories <- stats::setNames(list(manager$.context$experiment_paths), key)
