@@ -12,7 +12,7 @@
     eBayes_robust = NULL,
     args_group_pattern = NULL,
     args_row_id = NULL,
-    qvalue_column = "fdr_qvalue",
+    qvalue_column = NULL,
     raw_pvalue_column = "raw_pvalue"
   ) {
     # KIT-126 audit F-02: this entry point tests the object's own table; a factors-in-the-model object is refused.
@@ -50,7 +50,9 @@
     eBayes_robust <- checkParamsObjectFunctionSimplify(theObject, "eBayes_robust", TRUE)
     args_group_pattern <- checkParamsObjectFunctionSimplify(theObject, "args_group_pattern", "(\\d+)")
     args_row_id <- checkParamsObjectFunctionSimplify(theObject, "args_row_id", "uniprot_acc")
-
+    # KIT-325 (VAL-714): the column that decides significance (the caller's own, else the object's setting, else BH)
+    qvalue_column <- qvalue_column %||%
+      daSignificanceColumn(theObject@args[["deAnalysisParameters"]][["da_significance_method"]])
 
     message(sprintf("   differentialAbundanceAnalysisHelper: formula_string = %s", formula_string))
     message(sprintf("   differentialAbundanceAnalysisHelper: group_id = %s", group_id))
@@ -300,7 +302,8 @@
       log_q_value_column = lqm,
       log_fc_column = log2FC,
       q_val_thresh = as.double(da_q_val_thresh),
-      formula_string = "analysis_type ~ comparison"
+      formula_string = "analysis_type ~ comparison",
+      y_label = daVolcanoYLabel(qvalue_column)
     )
 
     return_list$volplot_plot <- volplot_plot
@@ -312,7 +315,8 @@
     num_sig_de_molecules <- printCountDaGenesTable(
       list_of_da_tables = list(nested_list_for_count),
       list_of_descriptions = list("RUV applied"),
-      formula_string = "analysis_type ~ comparison"
+      formula_string = "analysis_type ~ comparison",
+      q_value_column = !!rlang::sym(qvalue_column)
     )
 
     return_list$num_sig_de_molecules_first_go <- num_sig_de_molecules
@@ -344,7 +348,8 @@
         id_cols = c(!!sym(args_row_id)),
         names_from = c(comparison),
         names_sep = ":",
-        values_from = c(log2FC, !!sym(qvalue_column), !!sym(raw_pvalue_column))
+        values_from = c(log2FC, dplyr::any_of(unique(c("fdr_qvalue", qvalue_column, "fdr_value_bh_adjustment"))),
+          !!sym(raw_pvalue_column))
       ) |>
       left_join(counts_table_to_use, by = join_by(!!sym(args_row_id) == !!sym(theObject@protein_id_column))) |>
       left_join(theObject@protein_id_table, by = join_by(!!sym(args_row_id) == !!sym(theObject@protein_id_column))) |>

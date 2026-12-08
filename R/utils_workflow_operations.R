@@ -509,7 +509,8 @@ workflowOperationDefaults <- local({
         `pearson-skip` = list(), # KIT-248: no parameters (the fixed constant skipped = TRUE)
         `DA-contrast-output` = list(formula = key("deAnalysisParameters", "formula_string"),
             qvalue = key("deAnalysisParameters", "de_q_val_thresh"), lfc = key("deAnalysisParameters", "treat_lfc_cutoff"),
-            weights = "no_shipped_default", contrast = "input", annotations = "input"),
+            weights = "no_shipped_default", contrast = "input", annotations = "input",
+            significance_method = key("deAnalysisParameters", "da_significance_method")), # KIT-325
         da_publication = list(annotations = "input"),
         enrichment = list(taxon_id = "input", up_cutoff = "no_shipped_default", down_cutoff = "no_shipped_default", q_cutoff = "no_shipped_default",
             exclude_iea = "no_shipped_default", correction_method = "no_shipped_default", protein_id_column = "input",
@@ -536,10 +537,10 @@ workflowOperationDefaults <- local({
         lipid_pearson_selection = list(pairs = "input", min_pearson_correlation_threshold = "no_shipped_default"),
         lipid_da_output = list(formula = key("deAnalysisParameters", "formula_string"),
             qvalue = key("deAnalysisParameters", "de_q_val_thresh"), lfc = key("deAnalysisParameters", "treat_lfc_cutoff"),
-            contrasts = "input"),
+            contrasts = "input", significance_method = key("deAnalysisParameters", "da_significance_method")),
         lipid_da_contrast = list(formula = key("deAnalysisParameters", "formula_string"),
             qvalue = key("deAnalysisParameters", "de_q_val_thresh"), lfc = key("deAnalysisParameters", "treat_lfc_cutoff"),
-            contrast = "input", friendly_name = "input"),
+            contrast = "input", friendly_name = "input", significance_method = key("deAnalysisParameters", "da_significance_method")),
         # KIT-032: the metabolomics declarations; `config.ini` ships the intensity filter's section.
         metab_intensity_filter = list(
             metabolites_intensity_cutoff_percentile = key("metaboliteIntensityFiltering", "metabolites_intensity_cutoff_percentile"),
@@ -560,10 +561,10 @@ workflowOperationDefaults <- local({
         metab_pearson_selection = list(pairs = "input", min_pearson_correlation_threshold = "no_shipped_default"),
         metab_da_output = list(formula = key("deAnalysisParameters", "formula_string"),
             qvalue = key("deAnalysisParameters", "de_q_val_thresh"), lfc = key("deAnalysisParameters", "treat_lfc_cutoff"),
-            contrasts = "input"),
+            contrasts = "input", significance_method = key("deAnalysisParameters", "da_significance_method")),
         metab_da_contrast = list(formula = key("deAnalysisParameters", "formula_string"),
             qvalue = key("deAnalysisParameters", "de_q_val_thresh"), lfc = key("deAnalysisParameters", "treat_lfc_cutoff"),
-            contrast = "input", friendly_name = "input"),
+            contrast = "input", friendly_name = "input", significance_method = key("deAnalysisParameters", "da_significance_method")),
         # KIT-095: the transcriptomics declarations. `config.ini` is not edited and its legacy transcriptomics sections are
         # not reused: the notebook's values are the module's defaults (`no_shipped_default`); the products a step depends
         # on and the realised DA formula are taken from earlier steps (`input`).
@@ -637,8 +638,10 @@ workflowParameterLabels <- local({
             ruv_k = "Number of unwanted factors k (requested)", grouping = "RUV grouping variable"),
         `pearson-pairs` = list(group = "Correlation grouping variable", tech_rep_remove_regex = "Pattern of samples excluded from correlation"),
         `pearson-selection` = list(pairs = "Sample-pair correlations (input)", threshold = "Minimum Pearson correlation to keep a sample"),
-        `DA-contrast-output` = list(formula = "Model formula", qvalue = "Differential abundance q-value threshold",
-            lfc = "Log fold-change cutoff (treat)", weights = "Observation weights", contrast = "Contrast (input)", annotations = "Annotations (input)"),
+        # KIT-325 (VAL-714): the threshold and significance_method labels are DRAFT WORDING FOR THE OWNER.
+        `DA-contrast-output` = list(formula = "Model formula", qvalue = "Differential abundance significance threshold",
+            lfc = "Log fold-change cutoff (treat)", weights = "Observation weights", contrast = "Contrast (input)", annotations = "Annotations (input)",
+            significance_method = "What decides significance (Benjamini-Hochberg adjusted p-value or Storey q-value)"),
         da_publication = list(annotations = "Annotations (input)"),
         enrichment = list(taxon_id = "Taxon id", up_cutoff = "Up-regulation cutoff", down_cutoff = "Down-regulation cutoff",
             q_cutoff = "Enrichment cutoff (differential-abundance q-value of the listed proteins; significance value of a term)",
@@ -667,10 +670,14 @@ workflowParameterLabels <- local({
         lipid_pearson_pairs = list(correlation_group = "Correlation grouping variable"),
         lipid_pearson_selection = list(pairs = "Sample-pair correlations (input)",
             min_pearson_correlation_threshold = "Minimum Pearson correlation to keep a sample"),
-        lipid_da_output = list(formula = "Model formula", qvalue = "Differential abundance q-value threshold",
-            lfc = "Log fold-change cutoff (treat)", contrasts = "Contrasts (input)"),
-        lipid_da_contrast = list(formula = "Model formula", qvalue = "Differential abundance q-value threshold",
-            lfc = "Log fold-change cutoff (treat)", contrast = "Contrast (input)", friendly_name = "Contrast name (input)"),
+        # KIT-325 (VAL-714): the threshold and significance_method labels are DRAFT WORDING FOR THE OWNER.
+        lipid_da_output = list(formula = "Model formula", qvalue = "Differential abundance significance threshold",
+            lfc = "Log fold-change cutoff (treat)", contrasts = "Contrasts (input)",
+            significance_method = "What decides significance (Benjamini-Hochberg adjusted p-value or Storey q-value)"),
+        # KIT-325 (VAL-714): the threshold and significance_method labels are DRAFT WORDING FOR THE OWNER.
+        lipid_da_contrast = list(formula = "Model formula", qvalue = "Differential abundance significance threshold",
+            lfc = "Log fold-change cutoff (treat)", contrast = "Contrast (input)", friendly_name = "Contrast name (input)",
+            significance_method = "What decides significance (Benjamini-Hochberg adjusted p-value or Storey q-value)"),
         # KIT-032: the metabolomics declarations.
         metab_intensity_filter = list(metabolites_intensity_cutoff_percentile = "Intensity cutoff percentile (per assay)",
             metabolites_proportion_of_samples_below_cutoff = "Maximum proportion of samples below the cutoff",
@@ -690,10 +697,14 @@ workflowParameterLabels <- local({
         metab_pearson_pairs = list(correlation_group = "Correlation grouping variable"),
         metab_pearson_selection = list(pairs = "Sample-pair correlations (input)",
             min_pearson_correlation_threshold = "Minimum Pearson correlation to keep a sample"),
-        metab_da_output = list(formula = "Model formula", qvalue = "Differential abundance q-value threshold",
-            lfc = "Log fold-change cutoff (treat)", contrasts = "Contrasts (input)"),
-        metab_da_contrast = list(formula = "Model formula", qvalue = "Differential abundance q-value threshold",
-            lfc = "Log fold-change cutoff (treat)", contrast = "Contrast (input)", friendly_name = "Contrast name (input)"),
+        # KIT-325 (VAL-714): the threshold and significance_method labels are DRAFT WORDING FOR THE OWNER.
+        metab_da_output = list(formula = "Model formula", qvalue = "Differential abundance significance threshold",
+            lfc = "Log fold-change cutoff (treat)", contrasts = "Contrasts (input)",
+            significance_method = "What decides significance (Benjamini-Hochberg adjusted p-value or Storey q-value)"),
+        # KIT-325 (VAL-714): the threshold and significance_method labels are DRAFT WORDING FOR THE OWNER.
+        metab_da_contrast = list(formula = "Model formula", qvalue = "Differential abundance significance threshold",
+            lfc = "Log fold-change cutoff (treat)", contrast = "Contrast (input)", friendly_name = "Contrast name (input)",
+            significance_method = "What decides significance (Benjamini-Hochberg adjusted p-value or Storey q-value)"),
         # KIT-095: the transcriptomics declarations.
         trx_expression_filter = list(), trx_qc_finalize = list(), trx_reset = list(), trx_tmm_logcpm = list(),
         trx_ruv_grid = list(logcpm = "TMM logCPM (input)", ruv_mode = "RUV mode (automatic or manual)",

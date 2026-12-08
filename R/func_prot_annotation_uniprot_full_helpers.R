@@ -358,6 +358,53 @@ getUniprotAnnotationsFull <- function(data_tbl,
   })
 }
 
+#' Fill the gene names UniProt did not give from the FASTA `GN=` field of each accession (KIT-324).
+#' @description An accession UniProt has no gene name for (RefSeq `WP_` accessions, or a blank value) takes the `GN=`
+#'   gene of its own FASTA record. Each accession gets its own gene (no gene is matched to an accession by position);
+#'   an accession whose FASTA record has no `GN=` stays blank. Gene names UniProt gave stay as they are.
+#' @param annotations The UniProt annotation table (`Entry`, `gene_names`, ...).
+#' @param identifiers The protein identifiers of the data (character; groups may list accessions joined by `;`), or
+#'   NULL for every accession of the FASTA table.
+#' @param fasta The FASTA table (`aa_seq_tbl_final`: `database_id`, `gene_name`), or NULL.
+#' @return The annotation table with a row for each filled accession that it did not list; its attributes are kept.
+#' @noRd
+fillAnnotationGeneNamesFromFasta <- function(annotations, identifiers, fasta) {
+  if (!is.data.frame(fasta) || !all(c("database_id", "gene_name") %in% names(fasta))) return(annotations)
+  if (is.null(identifiers)) identifiers <- as.character(fasta$database_id)
+  accessions <- unique(trimws(unlist(strsplit(as.character(identifiers), ";", fixed = TRUE))))
+  accessions <- accessions[!is.na(accessions) & nzchar(accessions)]
+  gene <- trimws(as.character(fasta$gene_name[match(accessions, as.character(fasta$database_id))]))
+  known <- !is.na(gene) & nzchar(gene)
+  pairs <- data.frame(Entry = accessions[known], gene_names = gene[known], stringsAsFactors = FALSE)
+  if (!nrow(pairs)) return(annotations)
+  if (!"gene_names" %in% names(annotations)) annotations$gene_names <- rep(NA_character_, nrow(annotations))
+  annotations$gene_names <- as.character(annotations$gene_names)
+  entry <- as.character(annotations$Entry)
+  blank <- is.na(annotations$gene_names) | !nzchar(annotations$gene_names)
+  at <- match(entry, pairs$Entry)
+  fill_existing <- blank & !is.na(at)
+  annotations$gene_names[fill_existing] <- pairs$gene_names[at[fill_existing]]
+  added <- pairs[!pairs$Entry %in% entry, , drop = FALSE]
+  kept <- attributes(annotations)
+  if (nrow(added)) annotations <- dplyr::bind_rows(annotations, added)
+  for (name in setdiff(names(kept), c("names", "row.names", "class"))) attr(annotations, name) <- kept[[name]]
+  annotations
+}
+
+#' The annotation the differential analysis publishes with (KIT-324, VAL-716): the project's UniProt table, with the FASTA
+#' `GN=` gene of every accession that has no gene name in it, including when UniProt gave no row. A copy for the
+#' results tables and plots only: the project's `uniprot_dat_cln` (and so the saved file and enrichment) is not changed.
+#' @param annotations The project's annotation table, or NULL.
+#' @param workflow The workflow bus; its `aa_seq_tbl_final` is the FASTA table.
+#' @return The table to publish with; `annotations` unchanged when there is no FASTA table or no gene to add.
+#' @noRd
+protDaDisplayAnnotations <- function(annotations, workflow) {
+  fasta <- workflow$aa_seq_tbl_final
+  if (!is.data.frame(fasta)) return(annotations)
+  filled <- fillAnnotationGeneNamesFromFasta(annotations %||% createEmptyUniprotTable(), NULL, fasta)
+  if (is.null(annotations) && !nrow(filled)) NULL else filled
+}
+
 #' The design step's UniProt annotation (KIT-103 W3), without its GUI.
 #' @description The cache directory, the retrieval and the scripts-directory copy that
 #'   `completeProtDesignPostCheckpoint` ran inline; its modal, progress messages and notifications stay there.
@@ -368,10 +415,11 @@ getUniprotAnnotationsFull <- function(data_tbl,
 #' @param resultsDir Experiment results directory, or NULL for the session's temporary cache.
 #' @param sourceDir Experiment scripts directory, or NULL to skip the `uniprot_dat_cln.RDS` copy.
 #' @param progressCallback Optional `function(current, total)`.
+#' @param fastaTable Optional FASTA table (`aa_seq_tbl_final`); its `GN=` genes fill the names UniProt did not give.
 #' @return The UniProt annotation table.
 #' @noRd
 retrieveProtDesignUniprotAnnotations <- function(manager, dataCln, proteinColumn, taxonId,
-    resultsDir = NULL, sourceDir = NULL, progressCallback = NULL) {
+    resultsDir = NULL, sourceDir = NULL, progressCallback = NULL, fastaTable = NULL) {
     # KIT-175: an error before any request is recorded as `not_attempted` and re-raised, message unchanged.
     notAttempted <- function(e, detail) {
         recordUniprotOutcome(NA_character_, "not_queried", sprintf("not queried: annotation was not attempted (%s)", detail))
@@ -430,6 +478,12 @@ retrieveProtDesignUniprotAnnotations <- function(manager, dataCln, proteinColumn
     }
 
     # KIT-115 (A101-09): an empty table is a failed retrieval (F-28) and is not written as the project's annotations.
+    # KIT-324 (VAL-716): only a table UniProt itself filled gets the FASTA gene names, after that test, so that a
+    # retrieval that gave nothing stays empty (it is retried and enrichment refuses it).
+    if (nrow(uniprotDatCln) > 0 && is.data.frame(fastaTable)) {
+        uniprotDatCln <- fillAnnotationGeneNamesFromFasta(uniprotDatCln,
+            readDIAAnnotationIdentifiers(manager, dataCln, proteinColumn)[[proteinColumn]], fastaTable)
+    }
     if (!is.null(sourceDir) && nrow(uniprotDatCln) > 0) {
         scriptsUniprotPath <- file.path(sourceDir, "uniprot_dat_cln.RDS")
         tryCatch({

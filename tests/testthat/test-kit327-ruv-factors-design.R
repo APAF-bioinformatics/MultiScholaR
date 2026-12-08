@@ -938,3 +938,388 @@ test_that("G guard: no pre-selection, availability rule, warning or refusal read
         expect_false(name %in% callers, info = name)
     }
 })
+
+# ---- T6, T7 and the run without factors (parts C and D; VAL-774, VAL-821): the figure's file, the composite's row, the
+# composite's identity and the own-files lists, per route. Each cell reads the functions the route's publication and
+# worker call. The figure's value is made by a reader of its own per route (the factors, the design rows and the
+# recorded check); the cells hold it equal to D6 of the after-stage product on every drawn element.
+
+k327Drawn <- c("status", "k", "factors", "design", "design_values", "limit", "scores", "group")
+k327Sha <- function(path) digest::digest(file = path, algo = "sha256")
+k327Image <- function(path, height = 20L, width = 30L, shade = 0.5) {
+    dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+    png::writePNG(array(shade, c(height, width, 3L)), path)
+    path
+}
+# The file a writer leaves equals the one writer applied to the product's D6, and has the size function's size.
+k327ExpectFile <- function(path, d6, texts, info) {
+    expect_true(file.exists(path), info = info)
+    reference <- withr::local_tempfile(fileext = ".png")
+    expect_identical(writeRuvFactorsDesignFigure(d6, texts, reference), reference, info = info)
+    expect_identical(k327Sha(path), k327Sha(reference), info = info)
+    size <- ruvFactorsDesignSize(d6)
+    pixels <- dim(png::readPNG(path, native = TRUE))
+    expect_lte(abs(pixels[[1L]] - size$height * size$dpi), 1, label = paste(info, "height in pixels"))
+    expect_lte(abs(pixels[[2L]] - size$width * size$dpi), 1, label = paste(info, "width in pixels"))
+}
+k327ProtStageImages <- function(qc) {
+    for (stage in c("pre_norm", "post_norm", "ruv_corrected")) for (kind in c("pca", "density", "rle", "correlation")) {
+        k327Image(file.path(qc, sprintf("%s_%s.png", stage, kind)))
+    }
+    invisible(qc)
+}
+# T5.1's run
+k327ClassicParameters <- function() list(norm_method = "quantile", ruv_mode = "manual", auto_percentage_min = NULL, auto_percentage_max = NULL,
+    separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = 50, ruv_k = 1, grouping = "group",
+    ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_seed = NULL)
+k327ClassicRun <- function(parameters, technical = TRUE, env = parent.frame()) {
+    manager <- newDIAStateAdapter(newWorkflowEntityStore(withr::local_tempdir(.local_envir = env), "kit-327-classic-files", "DIA"),
+        WorkflowState$new(audit_enabled = FALSE))
+    withr::defer(closeDIAStateAdapter(manager), envir = env)
+    manager$.context$reference_states <- TRUE
+    setDIAStepProvenance(manager, "design_builder")
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    if (!technical) object@design_matrix$tech_rep_group <- as.character(object@design_matrix$Run)
+    manager$saveState("protein_replicate_filtered", object, list(), "source")
+    start <- getWorkflowStateReference(manager)
+    run <- k327Quiet(withDIAStateScope(manager, function() {
+        run <- computeDIAReferenceNormalization(manager, start, parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
+        commitWorkflowReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+        run
+    }))
+    list(manager = manager, run = run)
+}
+
+test_that("T6 proteomics composite: the factor figure is one row across the full width (panel n) at its own shape, every other row keeps its height, and without it the layout is as before", {
+    qc <- k327ProtStageImages(withr::local_tempdir())
+    quiet <- function(...) NULL
+    before <- resolveProtNormCompositeFigureInputs("manual", qc)
+    expect_identical(names(before), c("ncol", "plotFiles", "rowLabels", "columnLabels"))
+    built_before <- generateProtNormCompositeFromFiles(before$plotFiles, before$ncol, before$rowLabels, before$columnLabels, messageFn = quiet)
+    expect_equal(c(built_before$width, built_before$height), c(13, 26))
+    weights_before <- built_before$plot$patches$layout$heights
+    expect_equal(weights_before, c(0.2, rep(c(0.1, 1), 4L), 0.1, 0.75))
+    # an empty list of full-width rows is the call of before
+    built_empty <- generateProtNormCompositeFromFiles(before$plotFiles, before$ncol, before$rowLabels, before$columnLabels, messageFn = quiet,
+        fullRows = list())
+    expect_equal(built_empty[c("width", "height")], built_before[c("width", "height")])
+    expect_equal(built_empty$plot$patches$layout$heights, weights_before)
+
+    factors <- k327Image(file.path(qc, "ruv_factors_design.png"), height = 60L, width = 130L)
+    inputs <- resolveProtNormCompositeFigureInputs("manual", qc)
+    expect_identical(inputs[names(before)], before)
+    expect_identical(inputs$fullRows, list(ruv_factors_design = list(file = factors, label = "n)")))
+    built <- generateProtNormCompositeFromFiles(inputs$plotFiles, inputs$ncol, inputs$rowLabels, inputs$columnLabels, messageFn = quiet,
+        fullRows = inputs$fullRows)
+    image_height <- 13 * 60 / 130
+    expect_equal(built$width, 13)
+    expect_equal(built$height, 26 + 0.1 * 26 / sum(weights_before) + image_height)
+    weights <- built$plot$patches$layout$heights
+    expect_identical(length(weights), length(weights_before) + 2L)
+    inches <- weights / sum(weights) * built$height
+    # every row of before keeps its height in inches (the old formula would shrink each by about a tenth)
+    expect_equal(inches[seq_along(weights_before)], weights_before / sum(weights_before) * 26, tolerance = 1e-9)
+    # the new row is as high as the image at the figure's width
+    expect_equal(inches[[length(inches)]], image_height, tolerance = 1e-9)
+
+    # no row without a RUV column, without a folder, or without the file
+    expect_null(resolveProtNormCompositeFigureInputs("skip", qc)$fullRows)
+    expect_null(resolveProtNormCompositeFigureInputs("manual", NULL)$fullRows)
+    # DIA with limpa: panel n also where the layout has no panel m (no canonical-correlation image)
+    limpa <- resolveDiaLimpaCompositeFigureInputs("covariates", qc, "none")
+    expect_null(limpa$rowLabels$cancor)
+    expect_identical(limpa$fullRows, list(ruv_factors_design = list(file = factors, label = "n)")))
+    expect_null(resolveDiaLimpaCompositeFigureInputs("skip", qc, "none")$fullRows)
+
+    # the generator is called as before for a layout without the row, and with the row where there is one
+    calls <- list()
+    record <- function(...) {
+        calls[[length(calls) + 1L]] <<- names(list(...))
+        NULL
+    }
+    generateProtNormCompositeQcFigure("manual", qc, "proteomics", generateCompositeFn = record, messageFn = quiet)
+    generateProtNormCompositeQcFigure("skip", qc, "proteomics", generateCompositeFn = record, messageFn = quiet)
+    expect_identical(calls, list(c("plotFiles", "ncol", "rowLabels", "columnLabels", "fullRows"), c("plotFiles", "ncol", "rowLabels", "columnLabels")))
+
+    # the list of replaced panels names panel n when the factor figure is a placeholder
+    k327Image(file.path(qc, "proteomics_composite_QC_figure.png"))
+    expect_null(writeProtNormCompositePlaceholders("manual", qc, "proteomics"))
+    writeLines("the figure could not be drawn", paste0(factors, ".placeholder"))
+    listed <- writeProtNormCompositePlaceholders("manual", qc, "proteomics")
+    expect_identical(readLines(listed), "n\truv_factors_design")
+})
+
+test_that("T6.1 classic proteomics: the figure's value equals the product's D6, its file is that value drawn, and the composite's identity follows the file", {
+    skip_if_not_installed("sva")
+    fixture <- k327ClassicRun(k327ClassicParameters())
+    manager <- fixture$manager
+    saved <- fixture$run$value
+    d6 <- k327ProtRequest(manager)$assays$proteins$d6
+    expect_identical(d6$status, "ok")
+    figure <- withDIAStateScope(manager, function() diaRuvFactorsDesignValue(manager, saved))
+    expect_equal(figure[k327Drawn], d6[k327Drawn])
+    texts <- omicNormRuvRunTable("proteomics")$texts
+    qc <- k327ProtStageImages(withr::local_tempdir())
+    path <- drawDiaRuvFactorsDesignFigure(qc, function() figure, texts)
+    expect_identical(path, file.path(qc, "ruv_factors_design.png"))
+    k327ExpectFile(path, d6, texts, "classic")
+    expect_false(file.exists(paste0(path, ".placeholder")))
+
+    # the identity of the composite: equal for equal factor figures, different for different ones, and without the
+    # figure what it was before (the stage images alone)
+    identities <- function(mode = "manual") withDIAStateScope(manager, function() diaCompositeFigureIdentities(manager, fixture$run$reference,
+        mode, qc))
+    with_figure <- identities()
+    expect_identical(identities(), with_figure)
+    skip_with <- identities("skip")
+    kept <- withr::local_tempfile(fileext = ".png")
+    file.copy(path, kept)
+    k327Image(path, height = 60L, width = 130L)
+    other_figure <- identities()
+    expect_false(identical(other_figure$png, with_figure$png))
+    file.copy(kept, path, overwrite = TRUE)
+    expect_identical(identities(), with_figure)
+    unlink(path)
+    without <- identities()
+    expect_false(identical(without$png, with_figure$png))
+    expect_identical(identities("skip"), skip_with)
+    stages <- sort(list.files(qc, pattern = "^(pre_norm|post_norm|ruv_corrected)_(pca|density|rle|correlation)[.]png$"), method = "radix")
+    images <- stats::setNames(vapply(file.path(qc, stages), k327Sha, ""), stages)
+    expect_identical(without$png, newSavedWorkflowScientificIdentity(fixture$run$reference$entity_id, "dia-composite-qc-figure-v1",
+        digest::digest(list(ruv_mode = "manual", images = images), algo = "sha256"), "png", manager$.context$software))
+
+    # a value that is not drawn leaves no file and no marker of that name
+    k327Image(path)
+    writeLines("stale", paste0(path, ".placeholder"))
+    expect_null(drawDiaRuvFactorsDesignFigure(qc, function() list(status = "no_terms"), texts))
+    expect_false(any(file.exists(paste0(path, c("", ".placeholder")))))
+    # a reader that fails costs the figure only
+    expect_null(k327Quiet(drawDiaRuvFactorsDesignFigure(qc, function() stop("unreadable"), texts)))
+    expect_false(file.exists(path))
+})
+
+test_that("T6.2 DIA with limpa: the figure's value equals the product's D6 under a declared rule and in correction mode, and its file is that value drawn", {
+    skip_if_not_installed("sva")
+    skip_if_not_installed("limpa")
+    texts <- omicNormRuvRunTable("proteomics", "DIA_LIMPA")$texts
+    for (route in c("declared", "correction")) {
+        fixture <- k327LimpaStore()
+        manager <- fixture$manager
+        parameters <- if (identical(route, "declared")) {
+            ids <- sort(as.character(fixture$quantified@protein_quant_table[[fixture$quantified@protein_id_column]]))
+            resolveDIARuvCovariatesParameters(list(), "group", ruv_control_rule = "supplied_list",
+                ruv_control_ids = ids[seq(1L, length(ids), by = 2L)], ruv_k_rule = "user", ruv_k = 1)
+        } else {
+            resolveDIARuvCovariatesParameters(list(), "group", "correction")
+        }
+        run <- k327LimpaRun(manager, parameters)
+        d6 <- k327ProtRequest(manager)$assays$proteins$d6
+        expect_identical(d6$status, "ok", info = route)
+        figure <- withDIAStateScope(manager, function() diaLimpaRuvFactorsDesignValue(manager, run$value))
+        expect_equal(figure[k327Drawn], d6[k327Drawn], info = route)
+        qc <- withr::local_tempdir()
+        path <- drawDiaRuvFactorsDesignFigure(qc, function() figure, texts)
+        k327ExpectFile(path, d6, texts, paste("limpa", route))
+        if (identical(route, "declared")) {
+            # a product without factors has no figure
+            none <- withDIAStateScope(manager, function() diaLimpaRuvFactorsDesignValue(manager, list(W = matrix(0, 12L, 0L))))
+            expect_identical(none, list(status = "no_terms"))
+        }
+    }
+})
+
+test_that("T6.3 transcriptomics: the composite action writes the factor figure and stacks it below the grid; a run without factors writes the grid alone", {
+    texts <- omicNormRuvRunTable("transcriptomics")$texts
+    binding <- omicsDeclarationBindings()$transcriptomics
+    ratio <- function(path) {
+        pixels <- dim(png::readPNG(path, native = TRUE))
+        pixels[[1L]] / pixels[[2L]]
+    }
+    for (route in c("declared", "none")) {
+        fixture <- k327TrxOwner()
+        owner <- fixture$owner
+        k327Quiet(runTrxReferenceRuvs(owner, NULL, list(), design_parameters = if (identical(route, "declared")) {
+            trxRuvDesignParameters("groups_all_features", 2L, "user")
+        } else {
+            trxRuvDesignParameters("none")
+        }))
+        corrected <- getWorkflowStateReference(owner)
+        d6 <- k327OmicsRequest(binding, owner, "trx_ruv_diagnostics")$assays$genes$d6
+        figure <- withWorkflowStateScope(owner, function() trxRuvFactorsDesignValue(owner, readWorkflowOmicsState(binding, owner, corrected),
+            trxStateRuvs(owner, corrected)))
+        display <- k327Quiet(runWorkflowOmicsPublicationInProcess(binding, owner, "trx_composite_figure",
+            list(figure = "normalization_comparison"), fixture$paths))
+        expect_true(isTRUE(display$saved), info = paste(route, display$message))
+        graphs <- fixture$paths$publication_graphs_dir
+        grid <- file.path(graphs, "normalization_comparison_grid.png")
+        factors <- file.path(graphs, "ruv_factors_design.png")
+        expect_true(file.exists(grid), info = route)
+        if (identical(route, "declared")) {
+            expect_identical(d6$status, "ok")
+            expect_equal(figure[k327Drawn], d6[k327Drawn])
+            k327ExpectFile(factors, d6, texts, "transcriptomics")
+            expect_equal(ratio(grid), (9 + ruvFactorsDesignSize(d6)$height) / 15, tolerance = 0.01)
+            # each of the two figures is placed whole: the drawn table holds the upper figure's title and caption and the
+            # factor figure's title (read from the drawn table, not from the object)
+            upper <- ggplot2::ggplot() + ggplot2::labs(title = "The grid's title", caption = "Top Row: PCA Plots. Bottom Row: RLE Plots.")
+            stacked <- patchwork::wrap_plots(list(patchwork::wrap_elements(full = upper),
+                patchwork::wrap_elements(full = plotRuvFactorsDesign(d6, texts))), ncol = 1L, heights = c(9, ruvFactorsDesignSize(d6)$height))
+            labels <- function(grob) c(if (is.character(grob$label)) grob$label,
+                unlist(lapply(c(unclass(grob$grobs), unclass(grob$children)), labels)))
+            drawn <- labels(patchwork::patchworkGrob(stacked))
+            for (text in c("The grid's title", "Top Row: PCA Plots. Bottom Row: RLE Plots.", texts[["factors_design_title"]])) {
+                expect_true(any(grepl(text, drawn, fixed = TRUE)), info = text)
+            }
+        } else {
+            # VAL-821: a run without factors says so in the tab and writes no figure and no third row
+            expect_identical(d6, list(status = "no_terms"))
+            expect_identical(figure, list(status = "no_terms"))
+            expect_false(file.exists(factors))
+            expect_equal(ratio(grid), 9 / 15, tolerance = 0.01)
+            expect_identical(ruvFactorsDesignSentences(d6, texts), unname(texts[["factors_design_no_factor"]]))
+        }
+    }
+    expect_true("ruv_factors_design.png" %in% basename(omicNormOwnFiles(binding, list(publication_graphs_dir = "graphs"))))
+})
+
+test_that("T6.4 lipidomics and metabolomics: one file per assay with factors, equal to the product's D6 drawn; each assay's row is directly below its own rows", {
+    skip_if_not_installed("sva")
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    cases <- list(lipidomics = list(object = k327LipidObject(), owner = lipidDeclarationsOwner, operation = "lipid_ruv_diagnostics",
+        assays = c("pos", "neg")),
+        metabolomics = list(object = k327MetabObject(c("LCMS_Pos", "GCMS")), owner = metabDeclarationsOwner,
+            operation = "metab_ruv_diagnostics", assays = c("LCMS_Pos", "GCMS")))
+    for (omic in names(cases)) {
+        case <- cases[[omic]]
+        fixture <- case$owner(withr::local_tempdir(), object = case$object)
+        owner <- fixture$owner
+        withr::defer(closeDIAStateAdapter(owner))
+        binding <- omicsDeclarationBindings()[[omic]]
+        texts <- omicNormRuvRunTable(omic)$texts
+        k327Quiet(runWorkflowOmicsReferenceRuv(binding, owner, list(ruv_design = "groups_all_features", ruv_grouping_variable = "group",
+            ruv_k = 1L, ruv_k_rule = "user", ruv_k_seed = NULL), fixture$workflow$config_list))
+        state <- readWorkflowOmicsState(binding, owner, getWorkflowStateReference(owner))
+        after <- k327OmicsRequest(binding, owner, case$operation)
+        values <- omicsRuvFactorsDesignValues(state, omic)
+        expect_identical(names(values), case$assays, info = omic)
+        qc <- withr::local_tempdir()
+        # only the RUV-corrected stage writes the figures
+        expect_identical(writeOmicsRuvFactorsDesignFigures(state, qc, "post_norm", omic), character())
+        expect_identical(list.files(qc), character(), info = omic)
+        written <- writeOmicsRuvFactorsDesignFigures(state, qc, "ruv_corrected", omic)
+        safe <- gsub("[^A-Za-z0-9]", "_", tolower(case$assays))
+        expect_identical(written, file.path(qc, paste0(safe, "_ruv_factors_design.png")), info = omic)
+        for (assay in case$assays) {
+            d6 <- after$assays[[assay]]$d6
+            expect_equal(values[[assay]][k327Drawn], d6[k327Drawn], info = paste(omic, assay))
+            k327ExpectFile(file.path(qc, ruvFactorsDesignFileName(assay)), d6, texts, paste(omic, assay))
+        }
+        # the own-files list of the tab names each assay's figure
+        own <- omicNormOwnFiles(binding, stats::setNames(list(qc), binding$qc_dir_role), case$assays)
+        expect_true(all(written %in% own), info = omic)
+        # a state of an option that keeps no factors has no figure, and a value that is not drawn removes an earlier file
+        undeclared <- state
+        undeclared@args$ruvFactorsDeclaration <- NULL
+        expect_identical(omicsRuvFactorsDesignValues(undeclared, omic), list(), info = omic)
+        expect_null(writeRuvFactorsDesignFigure(list(status = "no_terms"), texts, written[[1L]]))
+        expect_false(file.exists(written[[1L]]), info = omic)
+
+        # the composite's layout: with both files, each assay's row directly below its own four rows
+        k327Image(written[[1L]], height = 60L, width = 130L)
+        for (name in safe) for (stage in c("pre_norm", "post_norm", "ruv_corrected")) for (kind in c("pca", "density", "rle", "correlation")) {
+            k327Image(file.path(qc, sprintf("%s_%s_%s.png", name, stage, kind)))
+        }
+        captured <- NULL
+        layout <- writeWorkflowOmicsNormComposite(qc, case$assays, "manual", omic, generateCompositeFn = function(...) {
+            captured <<- list(...)
+            NULL
+        })
+        expect_identical(names(layout$fullRows), paste0(safe, "_ruv_factors_design"), info = omic)
+        expect_identical(unname(vapply(layout$fullRows, function(row) row$after, "")), paste0(safe, "_correlation"), info = omic)
+        expect_identical(unname(vapply(layout$fullRows, function(row) row$file, "")), written, info = omic)
+        expect_identical(captured$fullRows, layout$fullRows, info = omic)
+        first <- png::readPNG(written[[1L]], native = TRUE)
+        second <- png::readPNG(written[[2L]], native = TRUE)
+        built <- k327Quiet(omicsNormCompositeFromFiles(layout$allPlotFiles, 3, layout$allRowLabels, layout$columnLabels, fullRows = layout$fullRows))
+        weights <- built$plot$patches$layout$heights
+        row <- function(pixels) 3 * dim(pixels)[[1L]] / dim(pixels)[[2L]] / 0.7
+        expect_equal(weights, c(0.2, rep(c(0.1, 1), 4L), 0.1, row(first), rep(c(0.1, 1), 4L), 0.1, row(second)), info = omic)
+        expect_equal(built$height, (13 / 3) * 0.7 * sum(weights), info = omic)
+        # a full-width row is as high as its image at the figure's width; a stage row is as high as before
+        expect_equal(row(first) / sum(weights) * built$height, 13 * 60 / 130, info = omic)
+        # without the files: the call, the layout and the size of before
+        unlink(written)
+        captured <- NULL
+        plain <- writeWorkflowOmicsNormComposite(qc, case$assays, "manual", omic, generateCompositeFn = function(...) {
+            captured <<- list(...)
+            NULL
+        })
+        expect_null(plain$fullRows, info = omic)
+        expect_identical(length(captured), 4L, info = omic)
+        expect_identical(plain[c("allPlotFiles", "allRowLabels", "columnLabels")], layout[c("allPlotFiles", "allRowLabels", "columnLabels")], info = omic)
+        built_plain <- k327Quiet(omicsNormCompositeFromFiles(plain$allPlotFiles, 3, plain$allRowLabels, plain$columnLabels))
+        expect_equal(built_plain$plot$patches$layout$heights, c(0.2, rep(c(0.1, 1), 8L)), info = omic)
+        expect_equal(built_plain$height, (13 / 3) * 0.7 * 9, info = omic)
+        # no RUV column: no row, whatever the folder holds
+        k327Image(file.path(qc, ruvFactorsDesignFileName(case$assays[[1L]])))
+        expect_null(writeWorkflowOmicsNormComposite(qc, case$assays, "skip", omic, generateCompositeFn = function(...) NULL)$fullRows, info = omic)
+    }
+})
+
+test_that("T7 a later run removes the figure of an earlier one: the own-files lists of every route name it, with its marker on proteomics", {
+    plant <- function(dir) {
+        files <- file.path(dir, paste0("ruv_factors_design.png", c("", ".placeholder")))
+        k327Image(files[[1L]])
+        writeLines("note", files[[2L]])
+        files
+    }
+    # classic proteomics: a normalisation removes it, a correlation step does not
+    qc <- withr::local_tempdir()
+    files <- plant(qc)
+    k327Quiet(removeProtNormOwnFiles(list(protein_qc_dir = qc), "correlation"))
+    expect_true(all(file.exists(files)))
+    k327Quiet(removeProtNormOwnFiles(list(protein_qc_dir = qc), "normalization"))
+    expect_false(any(file.exists(files)))
+    # DIA with limpa: a RUV covariates run removes it when it starts
+    files <- plant(qc)
+    k327Quiet(removeDiaLimpaRuvMarkers(list(protein_qc_dir = qc)))
+    expect_false(any(file.exists(files)))
+    # DIA with limpa: a table that no longer carries the RUV result (a correlation filter after a RUV step, Skip RUV)
+    # loses it, and the figure rebuilt with two columns has no such row
+    files <- plant(qc)
+    source <- withr::local_tempdir()
+    saveRDS(list(), file.path(source, "ruv_optimization_results.RDS"))
+    k327Quiet(removeProtNormLeftoverRuvResults(list(source_dir = source, protein_qc_dir = qc)))
+    expect_false(any(file.exists(c(files, file.path(source, "ruv_optimization_results.RDS")))))
+    expect_null(resolveDiaLimpaCompositeFigureInputs("skip", qc, "none")$fullRows)
+    # as before for paths without a QC folder or without any folder
+    saveRDS(list(), file.path(source, "ruv_optimization_results.RDS"))
+    k327Quiet(removeProtNormLeftoverRuvResults(list(source_dir = source)))
+    expect_false(file.exists(file.path(source, "ruv_optimization_results.RDS")))
+    expect_identical(removeProtNormLeftoverRuvResults(list()), character())
+    # the session export lists the figure
+    expect_true(any(grepl("ruvFactorsDesignFileName()", deparse(collectDIANativeGuiFiles), fixed = TRUE)))
+})
+
+test_that("VAL-821 a classic run without RUV factors: the tab says no factor was estimated; no figure, no marker and no composite row", {
+    skip_if_not_installed("sva")
+    skip_if_not_installed("limma")
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    parameters <- list(norm_method = "quantile", ruv_mode = "skip", auto_percentage_min = NULL, auto_percentage_max = NULL,
+        separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = 50, ruv_k = 1, grouping = "group",
+        ruv_design = "none", ruv_k_rule = NULL, ruv_k_seed = NULL)
+    # the run of KIT-316's T13 (a design without technical replicates)
+    fixture <- k327ClassicRun(parameters, technical = FALSE)
+    manager <- fixture$manager
+    texts <- omicNormRuvRunTable("proteomics")$texts
+    d6 <- k327ProtRequest(manager)$assays$proteins$d6
+    expect_identical(d6, list(status = "no_terms"))
+    expect_identical(ruvFactorsDesignSentences(d6, texts), unname(texts[["factors_design_no_factor"]]))
+    expect_identical(withDIAStateScope(manager, function() diaRuvFactorsDesignValue(manager, fixture$run$value)), list(status = "no_terms"))
+    qc <- k327ProtStageImages(withr::local_tempdir())
+    expect_null(drawDiaRuvFactorsDesignFigure(qc, function() d6, texts))
+    expect_false(any(file.exists(file.path(qc, paste0("ruv_factors_design.png", c("", ".placeholder"))))))
+    expect_null(resolveProtNormCompositeFigureInputs(parameters$ruv_mode, qc)$fullRows)
+    expect_null(writeRuvFactorsDesignFigure(d6, texts, file.path(qc, "ruv_factors_design.png")))
+})

@@ -606,7 +606,8 @@ test_that("KIT-175 T4: the design step's notice names the reason, stays until cl
     expect_false(any(vapply(notices, function(note) grepl("retrieved successfully", note$text, fixed = TRUE), NA)))
     expect_identical(notices[[length(notices)]]$text, paste("Protein annotation is incomplete: 1 of 2 requests to",
         "UniProt failed (status 503), so 25 of 50 proteins were not looked up. The analysis can continue. The proteins",
-        "not looked up have no gene names and are left out of enrichment. To try again, save the design again."))
+        "not looked up have no UniProt annotation; their gene names come from the FASTA file where it has them.",
+        "Enrichment that uses UniProt's GO terms leaves them out. To try again, save the design again."))
 })
 
 # --- T5 downstream ---------------------------------------------------------------------------------------------------

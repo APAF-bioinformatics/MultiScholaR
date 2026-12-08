@@ -605,13 +605,15 @@ getGlimmaVolcanoPhosphoproteomics <- function(
 #' @param log_fc_column The name of the column representing the log fold-change.
 #' @param q_val_thresh A numerical value specifying the q-value threshold for statistically significant proteins.
 #' @param formula_string The formula string used in the facet_grid command for the ggplot scatter plot.
+#' @param y_label The y-axis label (default "-log10 q-value"; KIT-325 callers name the method that decided).
 #' @export
 plotVolcano <- function(
   selected_data,
   log_q_value_column = lqm,
   log_fc_column = logFC,
   q_val_thresh = 0.05,
-  formula_string = "analysis_type ~ comparison"
+  formula_string = "analysis_type ~ comparison",
+  y_label = "-log10 q-value"
 ) {
   volplot_gg.all <- selected_data |>
     ggplot(aes(y = {{ log_q_value_column }}, x = {{ log_fc_column }})) +
@@ -639,7 +641,7 @@ plotVolcano <- function(
     geom_hline(yintercept = -log10(q_val_thresh)) +
     theme_bw() +
     xlab("Log fold changes") +
-    ylab("-log10 q-value") +
+    ylab(y_label) +
     theme(legend.position = "none")
 
   volplot_gg.plot <- volplot_gg.all

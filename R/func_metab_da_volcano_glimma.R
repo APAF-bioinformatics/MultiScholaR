@@ -47,6 +47,8 @@ generateMetabDAVolcanoPlotGlimma <- function(
 
     # Get data
     da_metabolites_long <- da_results_list$da_metabolites_long
+    # KIT-325 (VAL-714): the column that decided the run's significance (results that record none were decided by Storey's q-value)
+    fdr_col <- daSignificanceColumn(daResultsSignificanceMethod(da_results_list), "fdr_value_bh")
     contrasts_results <- da_results_list$contrasts_results
 
 
@@ -151,12 +153,12 @@ generateMetabDAVolcanoPlotGlimma <- function(
     # Prepare volcano plot annotation table with Inf/NaN protection.
     # Zero FDR values stand in at a tenth of the smallest positive FDR; when no positive FDR exists
     # the floor is .Machine$double.xmin (KIT-069, roar BUG-17: min(numeric(0)) is Inf and dropped every row).
-    positive_fdr <- contrast_data$fdr_qvalue[is.finite(contrast_data$fdr_qvalue) & contrast_data$fdr_qvalue > 0]
+    positive_fdr <- contrast_data[[fdr_col]][is.finite(contrast_data[[fdr_col]]) & contrast_data[[fdr_col]] > 0]
     zero_fdr_floor <- if (length(positive_fdr) > 0) min(positive_fdr) * 0.1 else .Machine$double.xmin
     volcano_tab <- contrast_data |>
         dplyr::mutate(
             # Protect against zero FDR causing Inf in -log10
-            fdr_safe = ifelse(fdr_qvalue == 0, zero_fdr_floor, fdr_qvalue),
+            fdr_safe = ifelse(.data[[fdr_col]] == 0, zero_fdr_floor, .data[[fdr_col]]),
             # Handle NA FDR
             fdr_safe = ifelse(is.na(fdr_safe), 1e-10, fdr_safe),
             lqm = -log10(fdr_safe),
@@ -184,7 +186,7 @@ generateMetabDAVolcanoPlotGlimma <- function(
             assay,
             logFC = logFC_safe,
             raw_pvalue,
-            fdr_qvalue,
+            dplyr::any_of(unique(c("fdr_qvalue", fdr_col))),
             lqm,
             label,
             significant
@@ -237,7 +239,7 @@ generateMetabDAVolcanoPlotGlimma <- function(
     # 2. Sanitize the annotation dataframe to prevent D3.js / DataTables crashing
     # Convert to character, replace NAs with empty strings, and rename columns to avoid dots
     clean_anno <- volcano_tab |>
-        dplyr::select(-any_of(c("logFC", "raw_pvalue", "fdr_qvalue", "lqm", "label", "significant", "log2FC", "negLog10FDR"))) |>
+        dplyr::select(-any_of(c("logFC", "raw_pvalue", "fdr_qvalue", fdr_col, "lqm", "label", "significant", "log2FC", "negLog10FDR"))) |>
         dplyr::rename_with(~ gsub("[\\. ]", "_", .)) |>
         dplyr::mutate(dplyr::across(everything(), as.character)) |>
         dplyr::mutate(dplyr::across(everything(), ~ ifelse(is.na(.), "", .))) |>
