@@ -130,8 +130,8 @@ test_that("KIT-315 T3 (VAL-643): groups_all_features is pre-selected (technical_
     kit315Unset()
     for (omic in kit315Omics) {
         html <- kit315Html(kit315Ui(omic))
-        # the Recommended badge is on screen (VAL-643); the legacy radio does not offer a second Skip
-        expect_true(grepl("ruv-design-tier-recommended", html, fixed = TRUE), info = omic)
+        # no Recommended badge is on screen (KIT-334, F-12); the legacy radio does not offer a second Skip
+        expect_false(grepl("ruv-design-tier-recommended", html, fixed = TRUE), info = omic)
         expect_false(grepl('name="norm-ruv_mode" value="skip"', html, fixed = TRUE), info = omic)
         expect_identical(kit315Defaults(omic)[["ruv_mode"]], "automatic", info = omic)
         # Automatic and Manual stay under `legacy`
@@ -428,11 +428,11 @@ test_that("KIT-315 T7: proteomics and transcriptomics keep their defaults, tiers
     for (omic in c("proteomics", "transcriptomics")) {
         design <- omicGuiConfig(omic)$norm$ruv_design
         expect_null(design$skip_design, info = omic)
-        expect_null(design$hidden_tier_labels, info = omic)
+        expect_identical(design$hidden_tier_labels, "recommended", info = omic)
         expect_identical(design$tiers[["recommended"]], "Recommended", info = omic)
     }
     expect_identical(omicsUiInputDefaults(mod_prot_norm_ui("norm"))[["norm-ruv_design"]], "none")
-    expect_match(kit315Html(mod_prot_norm_ui("norm")), "ruv-design-tier-recommended", fixed = TRUE)
+    expect_no_match(kit315Html(mod_prot_norm_ui("norm")), "ruv-design-tier-recommended", fixed = TRUE)
     expect_identical(omicsUiInputDefaults(mod_omic_norm_ui("norm", omicGuiConfig("transcriptomics")$norm))[["norm-ruv_design"]],
         "none")
 })

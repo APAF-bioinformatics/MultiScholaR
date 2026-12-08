@@ -3,10 +3,6 @@
 # through the compute halves the tab uses in process and the managed worker uses (`workflowRequestOperation`), selected
 # by the unified parameters; saved products name the design and the DA method; today's declarations are untouched.
 
-# KIT-334 (VAL-821): this file pins the declared design groups_all_features to the earlier rule (every gene a control, the
-# simulator arm 7); the current rule (empirical controls) is tested in test-kit334-no-ruv-default.R.
-withr::local_options(list(MultiScholaR.trx_ruv_empirical_controls = "all_features"), .local_envir = testthat::teardown_env())
-
 kit129Quiet <- function(expr) {
     value <- NULL
     utils::capture.output(value <- suppressWarnings(suppressMessages(expr)))

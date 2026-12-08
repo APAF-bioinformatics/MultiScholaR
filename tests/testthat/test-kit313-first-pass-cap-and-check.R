@@ -3,10 +3,6 @@
 # domain, and the table of limits is empty until the validation run), the replay markers of the earlier rule, the text.
 # Each test fails on base by value (the functions or the behaviour are absent there) except the guards, marked.
 
-# KIT-334 (VAL-821): this file pins the declared design groups_all_features to the earlier rule (every gene a control, the
-# simulator arm 7); the current rule (empirical controls) is tested in test-kit334-no-ruv-default.R.
-withr::local_options(list(MultiScholaR.trx_ruv_empirical_controls = "all_features"), .local_envir = testthat::teardown_env())
-
 kit313Quiet <- function(expr) suppressWarnings(suppressMessages(expr))
 
 # The earlier rules' own expressions, as they stood on base, for the bit-for-bit comparison at the share 0.75.

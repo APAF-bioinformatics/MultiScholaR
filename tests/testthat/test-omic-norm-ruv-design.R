@@ -768,7 +768,7 @@ test_that("(fourth pass item 2) each omic's tab builds the run path's request fr
     expect_identical(trx(ruv_design = "none")$design, trxRuvDesignParameters("none"))
 })
 
-test_that("(fourth pass item 2) on a design with technical replicates the panel re-shows its options (lipidomics: technical_replicates is selected, VAL-643) and refuses a closed one", {
+test_that("(fourth pass item 2) on a design with technical replicates the panel re-shows its options (lipidomics: none stays selected, KIT-334) and refuses a closed one", {
     withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
     updates <- list()
     notices <- list()
@@ -790,14 +790,14 @@ test_that("(fourth pass item 2) on a design with technical replicates the panel 
         head$technical <- TRUE
         bus$state_update_trigger <- 1
         session$flushReact()
-        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "technical_replicates"))
+        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "none"))
         shown <- vapply(updates[[1L]]$names, as.character, "")
         expect_match(shown[[1L]], htmltools::htmlEscape(paste("Not available:", table$texts[["technical_replicates_declared"]])),
             fixed = TRUE)
         expect_false(grepl("Not available", shown[[2L]], fixed = TRUE))
         updates <<- list()
         session$setInputs(ruv_design = "groups_all_features")
-        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "technical_replicates"))
+        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "none"))
         expect_identical(notices[[1L]], paste(table$texts[["not_available"]], table$texts[["technical_replicates_declared"]]))
         # the same state again: nothing is shown again
         updates <<- list()

@@ -1328,9 +1328,11 @@ omicGuiFeatureNorm <- function(prefix, noun, export, itsd_table, skip_correlatio
             run = paste0(prefix, "-norm-run"), export = paste0(prefix, "-norm-export-session")),
         skip_correlation_flags = skip_correlation_flags, final_pca = final_pca,
         managed_correlation_notify = managed_correlation_notify,
-        # KIT-315 (VAL-561): the declared `none` is the single Skip entry. KIT-334 (VAL-821): `none` is pre-selected; `groups_all_features` carries the "Recommended" label, as in proteomics and transcriptomics (the label was hidden under VAL-575, OQ-2).
+        # KIT-315 (VAL-561): the declared `none` is the single Skip entry. KIT-334 (VAL-821, F-12): `none` is pre-selected and no
+        # option carries the "Recommended" badge (the default is the recommendation).
         ruv_design = omicGuiRuvDesign(prefix, list(features = omicGuiRuvTableFeature(tolower(noun))),
-            omic = c(lipid = "lipidomics", metab = "metabolomics")[[prefix]], skip_design = "none"))
+            omic = c(lipid = "lipidomics", metab = "metabolomics")[[prefix]], skip_design = "none",
+            hidden_tier_labels = "recommended"))
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -1922,10 +1924,7 @@ omicGuiRuvTexts <- function(features) {
 omicGuiRuvRecordTexts <- function() {
     c(section = "Unwanted variation (RUV)",
         approach = "Approach",
-        design_groups_all_features = "all features as controls, the experimental groups as replicates (recommended)",
-        # KIT-334 (VAL-821), DRAFT wording: transcriptomics, where this design takes the genes that changed least as its controls.
-        design_groups_all_features_empirical = paste("controls chosen from the data: the genes that changed least in a first test of",
-            "the groups, the experimental groups as replicates"),
+        design_groups_all_features = "all features as controls, the experimental groups as replicates",
         design_technical_replicates = "all features as controls, the declared technical replicates as replicates",
         design_supplied_controls = "a supplied list of control features, the experimental groups as replicates",
         design_first_pass_nulls = "controls chosen from the data: the features that changed least in a first test of the groups",
@@ -2222,18 +2221,13 @@ omicGuiRuvTableDiaLimpa <- function() {
 omicGuiRuvTableTrx <- function() {
     cell <- omicGuiRuvCells()
     omicGuiRuvTable("genes", c(replicates = "RUVSeq's RUVs", controls = "RUVSeq's RUVg", first_pass = "RUVSeq's RUVs"), list(
-        # KIT-334 (VAL-821): the controls are the genes that changed least in a first test of the groups, no longer all genes;
-        # the figures of KIT-124 arms 31 and 34 were measured with all genes as controls, so the row carries none (DRAFT wording).
-        groups_all_features = list(status = "pending",
-            label = "Estimate from the genes that change least, within your groups",
-            description = paste("Samples of the same group are treated as replicates of each other, and the genes that changed",
-                "least between the groups in a first test are used to estimate the unwanted variation (RUVSeq's RUVs)."),
-            tooltip = paste("RUVSeq's RUVs with the experimental groups as replicate sets and the genes that changed least in a",
-                "first test of the groups as negative controls."),
-            note = paste("Not yet checked on our simulations with these controls. The figures we measured earlier were for all",
-                "genes as controls, which this approach no longer uses."),
-            source = paste("KIT-334 (VAL-821): the least changed genes as controls; the figures of KIT-124 S3 arms 31 and 34",
-                "(all genes as controls) no longer describe it")),
+        groups_all_features = list(status = "measured", fdp = 0.055, fdp_where = cell[["c2"]], power = 0.77,
+            # VAL-511 item 21 (the owner's sentence, verbatim).
+            note = paste("The general-purpose choice. In simulation it matched an analysis given the true unwanted factor",
+                "(5.2% false discoveries with unwanted variation tied to the groups at a correlation of 0.6), except with",
+                "3 samples per group and three unwanted factors, where it reported no differences."),
+            source = paste("KIT-129 1c; KIT-124 S3 arm 31 (scored/exact-gha; the shipped arm 34 identical, confirmation round",
+                "Part 1): worst cell C2 0.055, power C0 0.77; arm 34 stress S3 0.052 (scored/confirm-gha)")),
         technical_replicates = list(status = "unavailable",
             unavailable = paste("the technical replicates of a biological sample are added together into one set",
                 "of counts before the analysis (edgeR User's Guide, section 4.9.1), so none are left for RUV to",
@@ -2333,8 +2327,7 @@ omicGuiRuvTableFeature <- function(features) {
             source = paste("KIT-129 1d; KIT-124 S4 arm 3 (scored/confirm-gha): worst cell C2 0.557, C0 0.470, power C0",
                 "0.42; controls positional (random rows) before KIT-190")),
         # KIT-315 (VAL-561): in lipidomics and metabolomics this row is the single Skip entry; the run maps it to today's
-        # legacy Skip request. KIT-334 (VAL-821): it is pre-selected again in every omic (VAL-643 (3) had moved the selection to `groups_all_features`, as in proteomics and
-        # transcriptomics, VAL-559); its label is "Skip RUV" (draft wording for the owner, VAL-41); the figures are those
+        # legacy Skip request. KIT-334 (VAL-821): it is pre-selected again in every omic (VAL-643 (3) had moved the selection to `groups_all_features`); its label is "Skip RUV" (draft wording for the owner, VAL-41); the figures are those
         # measured for no RUV.
         none = list(status = "measured", fdp = 0.059, fdp_where = cell[["c7"]], power = 0.003,
             label = "Skip RUV",
@@ -2507,7 +2500,7 @@ omicGuiProteomicsNorm <- function() {
             route_tables = c(DIA_LIMPA = "dia_limpa"),
             # KIT-129 1 ("Conditions of use still open"): until the stress cells of these two simulators are scored.
             conditions = "The figures above come from simulations with up to 25% missing values and 6 or more samples per group.",
-            omic = "proteomics"))
+            omic = "proteomics", hidden_tier_labels = "recommended"))
 }
 
 #' The proteomics Summary & Export tab at 5be34ee5 (mod_prot_summary_*.R; KIT-108 D1): the module id and test ids (the
@@ -3440,7 +3433,8 @@ omicGuiTrxNorm <- function() {
         assay_names = "counts", image_stem = "trx", stage_prefixes = c(pre_norm = "raw", post_norm = "tmm", ruv_corrected = "ruvs"),
         output_assay_slots = 2L,
         testids = c(ruv_mode = "trx-norm-ruv-mode", run = "trx-norm-run", reset = "trx-norm-reset"),
-        ruv_design = omicGuiRuvDesign("trx", list(genes = omicGuiRuvTableTrx()), omic = "transcriptomics"))
+        ruv_design = omicGuiRuvDesign("trx", list(genes = omicGuiRuvTableTrx()), omic = "transcriptomics",
+            hidden_tier_labels = "recommended"))
 }
 
 #' The trx QC tab: at b423b764 the lipid QC orchestrator and finalise under the transcriptomics profile's QC

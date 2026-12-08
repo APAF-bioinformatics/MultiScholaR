@@ -13,19 +13,14 @@
    `plotVolcanoS4` and `plotNumSigDiffExpBarPlot` methods, `printCountDaGenesTable`, `countStatDaGenes`) keep their Storey
    defaults unless given the column; the output functions take the column from the results they are given. Transcriptomics is unchanged.
 
-### Bug fixes
-
  * DRAFT WORDING FOR THE OWNER (KIT-334, VAL-821). No removal of unwanted variation (RUV) is now the default in every omic
    (proteomics on every route, lipidomics, metabolomics, transcriptomics): the normalisation tab opens on "no RUV", the
    differential analysis fits the model of your experimental design alone, and the tab and the result of a run say that no RUV
-   was applied and that RUV is available. Every RUV approach stays offered and unchanged when you choose it (RUV-III, RUVs, the
-   supplied controls, the first-pass controls, the approach of earlier versions, the batch options), with one exception: in
-   transcriptomics the approach "Estimate from the genes that change least, within your groups" (RUVSeq's RUVs) now takes as
-   its controls the genes that changed least in a first test of the groups (the 75% of genes outside the 25% most changed, the
-   share of the first-pass approach) instead of all genes, because all genes as controls shrank fold changes and lowered the
-   agreement with the protein fold changes in the sepsis comparison. Saved projects and analysis records keep the RUV setting
-   they used, and a transcriptomics record made before replays with every gene as a control. The figures shown for that
-   approach in the tab are withdrawn until it is simulated again.
+   was applied and that RUV is available. No RUV option carries the "Recommended" badge any more. Every RUV approach stays
+   offered and computes exactly as before when you choose it. A control list entered in the design tab still selects the
+   supplied-controls approach. Saved projects and analysis records keep the RUV setting they used.
+
+### Bug fixes
 
  * DRAFT WORDING FOR THE OWNER (KIT-324, VAL-716 to VAL-718). Proteins that UniProt does not annotate (for example
    RefSeq WP_ accessions) now take their gene name from the gene recorded for that accession in the project's FASTA

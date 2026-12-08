@@ -1,5 +1,5 @@
-# KIT-334 (VAL-821): no RUV is the default DA fit in every omic; every RUV option stays offered; transcriptomics RUVs takes empirical
-# negative controls; a record made before replays with the RUV setting it used.
+# KIT-334 (VAL-821): no RUV is the default DA fit in every omic; every RUV option stays offered and unchanged. The transcriptomics
+# control set is NOT changed (the empirical-controls part was reverted 2026-12-09, F-03); a record made with RUV replays with RUV.
 
 kit334Quiet <- function(expr) {
     value <- NULL
@@ -19,6 +19,7 @@ test_that("KIT-334 T1: every omic and route pre-selects `none`, whatever the tec
         for (technical in c(FALSE, TRUE)) expect_identical(omicNormRuvMarkTable(table, technical = technical)$selected, "none", info = name)
         expect_true(all(c("groups_all_features", "supplied_controls", "first_pass_nulls", "legacy", "none") %in% ids), info = name)
         expect_identical(table$recommended, "groups_all_features", info = name)
+        # no option carries the Recommended badge (F-12)
         # a supplied control list still selects the design that list is for
         expect_identical(omicNormRuvMarkTable(table, technical = FALSE, controls = TRUE)$selected, "supplied_controls", info = name)
     }
@@ -27,7 +28,9 @@ test_that("KIT-334 T1: every omic and route pre-selects `none`, whatever the tec
     for (name in names(uis)) {
         expect_identical(omicsUiInputDefaults(uis[[name]])[["norm-ruv_design"]], "none", info = name)
         # the app says so (draft wording)
-        expect_match(as.character(htmltools::renderTags(uis[[name]])$html), "By default no RUV is applied", fixed = TRUE, info = name)
+        html <- as.character(htmltools::renderTags(uis[[name]])$html)
+        expect_match(html, "By default no RUV is applied", fixed = TRUE, info = name)
+        expect_false(grepl("ruv-design-tier-recommended", html, fixed = TRUE), info = name)
     }
 })
 
@@ -37,54 +40,6 @@ test_that("KIT-334 T2: the result of a run with no RUV says that no RUV was appl
     html <- as.character(omicNormRuvResultTags(omicNormRuvDesignResult("none", NA, NA, NA, list()), omicNormRuvPresets(design), table$texts))
     expect_match(html, "No RUV was applied", fixed = TRUE)
     expect_match(html, "RUV is available", fixed = TRUE)
-})
-
-kit334TrxData <- function(genes = 400L, per_group = 6L, seed = 334L) {
-    withr::local_seed(seed)
-    group <- factor(rep(c("A", "B"), each = per_group))
-    n <- length(group)
-    de <- seq_len(round(0.2 * genes))
-    mu <- matrix(500, genes, n)
-    mu[de, group == "B"] <- 500 * 4
-    counts <- matrix(as.double(stats::rnbinom(genes * n, mu = mu, size = 20)), genes, n)
-    dimnames(counts) <- list(sprintf("g%04d", seq_len(genes)), sprintf("R%02d", seq_len(n)))
-    list(counts = counts, design = data.frame(Run = colnames(counts), group = group, stringsAsFactors = FALSE), de = rownames(counts)[de])
-}
-
-test_that("KIT-334 T3: transcriptomics groups_all_features takes the genes that changed least as controls; the earlier rule is the marker's", {
-    skip_if_not_installed("edgeR")
-    d <- kit334TrxData()
-    for (design in c("groups_all_features", "groups_all_features_batch")) {
-        current <- kit334Quiet(trxRuvDesignControls(d$counts, d$design, design))
-        expect_identical(current$control_rule, RUV_FIRST_PASS_RULE, info = design)
-        expect_identical(current$method, "RUVs", info = design)
-        expect_length(current$control_genes, nrow(d$counts) - ceiling(0.25 * nrow(d$counts)))
-        expect_lt(sum(current$control_genes %in% d$de), 0.25 * length(d$de))
-        earlier <- withr::with_options(list(MultiScholaR.trx_ruv_empirical_controls = "all_features"),
-            kit334Quiet(trxRuvDesignControls(d$counts, d$design, design)))
-        expect_identical(earlier$control_rule, "all_features", info = design)
-        expect_identical(earlier$control_genes, rownames(d$counts), info = design)
-        expect_identical(earlier$method, "RUVs", info = design)
-    }
-    # the same set as the first-pass design at the omic's default share (0.75, no floor); that design is unchanged
-    explicit <- kit334Quiet(trxRuvDesignControls(d$counts, d$design, "first_pass_nulls", first_pass_share = 0.75, first_pass_min = 0L))
-    expect_identical(explicit$control_genes, kit334Quiet(trxRuvDesignControls(d$counts, d$design, "groups_all_features"))$control_genes)
-    expect_identical(kit334Quiet(trxRuvDesignControls(d$counts, d$design, "none"))$control_genes, character())
-})
-
-test_that("KIT-334 T4: the empirical-controls rule is a replay marker: a step recorded without it replays with every gene", {
-    marker <- workflowReplayRuleMarkers$trx_ruv_empirical_controls
-    expect_identical(c(marker$current, marker$earlier), c("least_changed", "all_features"))
-    expect_identical(workflowReplayRule(list(parameters = list()), "trx_ruv_empirical_controls"), "all_features")
-    entry <- list(name = "trx_ruv_empirical_controls", source = "fixed", value = encodeWorkflowRecordValue("least_changed"))
-    expect_identical(workflowReplayRule(list(parameters = list(entry)), "trx_ruv_empirical_controls"), "least_changed")
-    declaration <- trxRuvGridOperation(omicsDeclarationBindings()[["transcriptomics"]], "declared")
-    expect_identical(declaration$fixed$trx_ruv_empirical_controls, "least_changed")
-    expect_identical(workflowReplayRuleOptions(list(parameters = list()), declaration)[["MultiScholaR.trx_ruv_empirical_controls"]], "all_features")
-    expect_identical(workflowReplayRuleOptions(list(parameters = list(entry)), declaration)[["MultiScholaR.trx_ruv_empirical_controls"]],
-        "least_changed")
-    # the record's words for the design that took the least changed genes
-    expect_match(omicGuiRuvRecordTexts()[["design_groups_all_features_empirical"]], "changed least", fixed = TRUE)
 })
 
 # Replay of a record made before the change (RUV on): the same journey as test-kit313-replay-091-records.R, with a RUV design chosen
@@ -141,4 +96,31 @@ test_that("KIT-334 T5: a record made with RUV on replays with that RUV setting, 
     expect_true(isTRUE(unlist(step$outcomes$ruv_applied)))
     shown <- Filter(function(p) identical(p$name, "ruv_design"), step$parameters)
     expect_identical(decodeWorkflowRecordValue(shown[[1L]]$value), "groups_all_features")
+})
+
+# F-06: transcriptomics. A record made with RUV on (declared groups_all_features, the computation of the base) replays with RUV: the
+# same states, the design and the factors it recorded, not the new default `none`. The fixture and replay helpers are those of
+# test-kit318-trx-legacy-estimation.R (its function definitions are read from that file).
+local({
+    for (expression in parse(testthat::test_path("test-kit318-trx-legacy-estimation.R"))) {
+        if (is.call(expression) && identical(expression[[1L]], as.name("<-")) && is.call(expression[[3L]]) &&
+            identical(expression[[3L]][[1L]], as.name("function"))) eval(expression, globalenv())
+    }
+})
+
+test_that("KIT-334 T6: a transcriptomics record made with RUV (groups_all_features) replays with RUV, not with the new default", {
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    fixture <- kit318Fixture()
+    run <- kit318Quiet(runTrxReferenceRuvs(fixture$owner, NULL, list(),
+        design_parameters = trxRuvDesignParameters("groups_all_features", 2L, "user")))
+    out <- kit318SaveReplay(fixture)
+    expect_identical(out$replay$states, unlist(fixture$owner$.context$snapshot$state_history))
+    expect_identical(as.character(out$replay$mismatches), character())
+    step <- Filter(function(step) identical(step$operation, "trx_ruvs"), out$record$steps)[[1L]]
+    expect_identical(unlist(step$outcomes$ruv_design), "groups_all_features")
+    expect_identical(unlist(step$outcomes$ruv_control_rule), "all_features")
+    expect_identical(as.integer(unlist(step$outcomes$ruv_k)), 2L)
+    expect_true(isTRUE(unlist(step$outcomes$ruv_applied)))
+    # every gene is a control, exactly as on base
+    expect_identical(length(run$grid$value$control_genes), nrow(kit318Inputs(fixture$owner)$counts))
 })

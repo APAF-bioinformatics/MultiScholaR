@@ -131,9 +131,9 @@ test_that("T5 a change only in the batch options keeps a still-available choice;
   expect_identical(key(none)[c("name", "closed", "selected")], key(open)[c("name", "closed", "selected")])
   expect_identical(omicNormRuvChoiceKept(open, "supplied_controls"), "supplied_controls")
   expect_identical(omicNormRuvChoiceKept(open, "batch_in_model"), "batch_in_model")
-  expect_identical(omicNormRuvChoiceKept(closed, "batch_in_model"), "groups_all_features")
-  expect_identical(omicNormRuvChoiceKept(none, "batch_in_model"), "groups_all_features")
-  expect_identical(omicNormRuvChoiceKept(open, NULL), "groups_all_features")
+  expect_identical(omicNormRuvChoiceKept(closed, "batch_in_model"), "none")
+  expect_identical(omicNormRuvChoiceKept(none, "batch_in_model"), "none")
+  expect_identical(omicNormRuvChoiceKept(open, NULL), "none")
   # A technical-replicate change moves the non-batch part of the key: the default is re-applied as before.
   technical <- omicNormRuvMarkTable(table, technical = TRUE, batch = kit314Declaration("estimable"))
   expect_false(identical(key(open)[c("name", "closed", "selected")], key(technical)[c("name", "closed", "selected")]))
