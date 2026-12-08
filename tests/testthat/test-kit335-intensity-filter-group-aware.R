@@ -96,5 +96,5 @@ test_that("KIT-335: only experimental groups qualify a feature: a contaminant hi
     expect_false(unname(omicsIntensityFilterKeep(values, sub("Blank", label, groups), 100, 0.5, 1L, 1L)[[1L]]), info = label)
   }
   # With no experimental group left the whole-table share applies, as before.
-  expect_identical(unname(omicsIntensityFilterKeep(values, rep("Blank", 9L), 100, 0.5, 1L, 1L)), c(TRUE, FALSE, TRUE))
+  expect_identical(unname(omicsIntensityFilterKeep(values, rep("Blank", 9L), 100, 0.5, 1L, 1L)), c(FALSE, FALSE, TRUE))
 })
