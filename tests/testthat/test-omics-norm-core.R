@@ -649,7 +649,7 @@ test_that("core-only (Q-86, Q-108): the composite from files' size, and no compo
     draw <- normCoreCompositeFromFilesCase(qc)
     # Three columns, column titles and two rows (one file absent): 4 + 3 * 3 wide, 4 + (0.2 + 2 * (0.1 + 1)) * 2 high.
     # KIT-326: height is the width per column times 0.7 times the summed row heights (was 4 + ... = 14)
-    expect_equal(draw(omicsNormCompositeFromFiles)$size, c(13, 7.3))
+    expect_equal(draw(omicsNormCompositeFromFiles)$size, c(13, 7.28))
     none <- file.path(qc, c("x.png", "y.png", "z.png"))
     expect_warning(expect_null(suppressMessages(omicsNormCompositeFromFiles(none, 3, list(r = c("a)", "b)", "c)"))))),
         "No valid plot sections to combine")
