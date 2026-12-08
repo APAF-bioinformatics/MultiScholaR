@@ -1,0 +1,65 @@
+{
+  "requested_by": "KIT-325 checkpoint, run 1 of 2 (coordinator-approved 2026-12-09): freeze-dump of the four gui-entry lanes on c6b6b9d7 plus test-module-ci-trx-da.R; nothing applied by the run",
+  "label": "KIT-325 gui-entry lane dumps",
+  "package_commit": "c6b6b9d7fd49a7e933d09592bb1f702fc126affc",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-module-ci-trx-da.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-gui-proteomics",
+        "test-gui-entry-proteomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "out": "out-gui-proteomics",
+      "out_pattern": "\\.(json|txt|tsv)$",
+      "timeout_minutes": 120
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-gui-lipidomics",
+        "test-gui-entry-lipidomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "out": "out-gui-lipidomics",
+      "out_pattern": "\\.(json|txt|tsv)$",
+      "timeout_minutes": 120
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-gui-metabolomics",
+        "test-gui-entry-metabolomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "out": "out-gui-metabolomics",
+      "out_pattern": "\\.(json|txt|tsv)$",
+      "timeout_minutes": 120
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-gui-transcriptomics",
+        "test-gui-entry-transcriptomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "out": "out-gui-transcriptomics",
+      "out_pattern": "\\.(json|txt|tsv)$",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
