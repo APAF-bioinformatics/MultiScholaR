@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-335 correction run (the one allowed): the files that moved in run 48149706965, re-frozen gui-entry lanes, plus the KIT-073/094 fixture generator (candidates self-checked on the runner); nothing applied",
+  "label": "KIT-335 kit-335 3d8f2bad correction",
+  "package_commit": "3d8f2badce8fec944206ace56fb70768ae079f8d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-kit202-intensity-filter-samples.R",
+    "test-kit217-intensity-filter-missing.R",
+    "test-kit335-intensity-filter-group-aware.R",
+    "test-omic-qc-module.R",
+    "test-omics-qc-core.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/gen-fixtures.R",
+      "args": [
+        "out-fixtures"
+      ],
+      "env": {},
+      "out": "out-fixtures",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
