@@ -60,7 +60,8 @@ test_that("KIT-078: every omics compute declaration runs from a frozen request t
     # Every declaration the registry puts on the role is covered above; the store steps refuse dispatch.
     expect_setequal(Filter(function(name) identical(workflowActionSpec(name)$omic_type, omic) && identical(workflowActionSpec(name)$compute, "omics") &&
       !is.null(workflowActionSpec(name)$declaration), workflowOperationNames()), c(vapply(steps, `[[`, "", "operation"),
-      paste0(binding$prefix, c("_pearson_pairs", "_pearson_selection", "_da_contrast"))))
+      paste0(binding$prefix, c("_pearson_pairs", "_pearson_selection", "_da_contrast", "_sample_removal"))))
+    # KIT-341: the sample removal is a user-chosen step, so it is not in the fixture journey; test-kit341-sample-qc.R runs it.
     for (name in paste0(binding$prefix, c("_qc_finalize", "_norm_complete", "_reset", "_da_output")))
       expect_error(assertWorkflowOperationDispatchable(name), class = "workflow_execution_unsupported")
   }
