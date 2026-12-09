@@ -30,8 +30,8 @@ test_that("KIT-304 T1: classic proteomics and transcriptomics tabs pre-select gr
 test_that("KIT-304 T1b: on DIA with limpa the inner RUV-mode radio is hidden and the table pre-selects groups_all_features (M6: technical replicates)", {
     kit304Unset()
     table <- omicNormRuvRunTable("proteomics", "DIA_LIMPA")
-    expect_identical(table$selected, "none")
-    expect_identical(omicNormRuvMarkTable(table, technical = FALSE)$selected, "none")
+    expect_identical(table$selected, "groups_all_features")
+    expect_identical(omicNormRuvMarkTable(table, technical = FALSE)$selected, "groups_all_features")
     hidden <- character()
     shown <- character()
     updates <- list()

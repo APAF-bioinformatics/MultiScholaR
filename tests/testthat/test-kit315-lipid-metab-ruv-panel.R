@@ -422,7 +422,7 @@ test_that("KIT-315 T7: proteomics and transcriptomics keep their defaults, tiers
     kit315Unset()
     expect_identical(omicNormRuvRunTable("proteomics", "LFQ")$selected, "none")
     expect_identical(omicNormRuvRunTable("proteomics", "LFQ")$recommended, "groups_all_features")
-    expect_identical(omicNormRuvRunTable("proteomics", "DIA_LIMPA")$selected, "none")
+    expect_identical(omicNormRuvRunTable("proteomics", "DIA_LIMPA")$selected, "groups_all_features")
     expect_identical(omicNormRuvRunTable("transcriptomics")$selected, "none")
     expect_identical(omicNormRuvRunTable("transcriptomics")$recommended, "groups_all_features")
     for (omic in c("proteomics", "transcriptomics")) {
