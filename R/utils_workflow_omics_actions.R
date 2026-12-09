@@ -35,8 +35,6 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
         done <- run$done
         run$actions <- NULL
         if (is.function(done)) done()
-        # M18: the working pop-up goes when the last action ends and nothing else is running or waiting.
-        if (!length(run$queued) && is.null(shiny::isolate(step$active()))) shiny::removeNotification(paste0(omic_type, "_action_working"))
         # A tab's own sequence (`done` starting the next) comes before a click that waited.
         advance()
     }

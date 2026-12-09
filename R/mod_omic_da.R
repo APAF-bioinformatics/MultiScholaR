@@ -199,8 +199,7 @@ registerOmicDaVolcanoGlimmaOutput <- function(output, input, tab, workflowData, 
     output$volcano_glimma <- shiny::renderUI({
         shiny::req(isTRUE(input$volcano_interactive))
         omicDaVolcanoGlimmaUi(tab$da_results_list, input$volcano_contrast, input$volcano_assay, input$da_q_val_thresh,
-            omicDaVolcanoPageFactory(workflowData, experimentPaths, da, binding),
-            assays = unique(tab$da_results_list[[binding$long_table]]$assay))
+            omicDaVolcanoPageFactory(workflowData, experimentPaths, da, binding))
     })
     invisible(output)
 }

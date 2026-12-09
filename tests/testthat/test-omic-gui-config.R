@@ -713,7 +713,7 @@ test_that("the qc group holds today's values per omic", {
         duplicates = "metab_dup_resolve_working", itsd = "is_analysis_working"))
     expect_identical(qc$lipidomics$texts[["intensity_total"]], "Total: %d -> %d lipids (removed %d)")
     expect_identical(qc$metabolomics$texts[["intensity_success"]],
-        "Intensity filter applied: %d metabolites retained")
+        "Intensity filter applied: kept %d of %d metabolites")
     expect_identical(qc$metabolomics$texts[["duplicates_none"]],
         "All metabolite IDs are unique. No resolution needed.")
     expect_identical(qc$lipidomics$texts[["finalize_no_assays"]],
