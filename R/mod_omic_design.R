@@ -390,8 +390,8 @@ buildOmicsDesignImportModal <- function(ns, config, testMode = is_test_mode()) {
         shinyFiles::shinyDirButton(ns("import_dir"), "Select Folder", "Choose a directory")
     }
     shiny::modalDialog(title = "Import Existing Design Matrix",
-        shiny::p("Select the folder containing 'design_matrix.tab', assay data files, and optionally 'contrast_strings.tab'."),
-        shiny::helpText("Required files: design_matrix.tab, assay_manifest.txt, data_cln_*.tab files"),
+        # KIT-342 (M23): one statement of the required files (the import needs the first three); DRAFT wording.
+        shiny::p("Choose the folder of a design saved earlier by MultiScholaR. It must contain design_matrix.tab, assay_manifest.txt and the data_cln_*.tab files; contrast_strings.tab is optional."),
         dirChooser,
         shiny::verbatimTextOutput(ns("import_dir_path"), placeholder = TRUE),
         footer = shiny::tagList(shiny::modalButton("Cancel"), omicsDesignTestid(
