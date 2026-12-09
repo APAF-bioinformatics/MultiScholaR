@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-340 the one correction run after the audit: head f24adb4f vs the branch point; own tests plus the audit's list; check on",
+  "label": "KIT-340 kit-340 f24adb4f vs testbuild2-1209 d25aee23 (correction after audit)",
+  "package_commit": "f24adb4f05c1770f045df5bfa018c77aa6c9efc8",
+  "base_commit": "d25aee23edb0e31d82a430e0c9d0137616ed29ea",
+  "tools_ref": "",
+  "tests": [
+    "test-kit340-metab-ux.R",
+    "test-omic-gui-config.R",
+    "test-kit327-ruv-factors-design.R",
+    "test-omic-enrich-module.R",
+    "test-workflow-omics-application-reads.R",
+    "test-omics-da-core.R",
+    "test-omic-qc-module.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
