@@ -313,7 +313,7 @@ omicDaW1FrozenUi <- list(
             `de-volcano_assay` = "Select Assay:", `de-volcano_contrast` = "Select Contrast:",
             `de-volcano_interactive` = "Interactive Plot (Glimma)"),
         help = c(
-            "\n        Each gene's counts are compared between your groups with the edgeR quasi-likelihood test, and the\n        false discovery rate is adjusted by the Benjamini-Hochberg method. The model has one average per group, plus the\n        unwanted factors from the normalisation when it added them. No test is applied to the size of the fold change.\n      ",
+            "\n        Each gene's counts are compared between your groups with the edgeR quasi-likelihood test, and the\n        false discovery rate is adjusted by the Benjamini-Hochberg method. The model has one average per group, plus the\n        unwanted factors from the normalisation when it added them, and the batch when your design adjusts for one.\n        No test is applied to the size of the fold change.\n      ",
             "Contrasts defined in design matrix"),
         choices = list(
             `de-table_assay` = "All=All selected",

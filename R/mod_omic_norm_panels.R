@@ -441,7 +441,8 @@ omicNormRuvDesignSection <- function(ns, norm) {
         } else shiny::helpText("When an approach that removes unwanted variation is applied, the corrected values are used for the",
             "plots, the exported tables and the multi-omics integration; with no RUV nothing is corrected. The approach",
             "decides what the differential test uses: with the approaches that estimate factors from your data or your",
-            "controls, the test is run on the uncorrected values with the estimated factors included as covariates."),
+            "controls, the test is run on the uncorrected values with the estimated factors included as covariates, except an",
+            "approach of earlier versions whose description says the values are corrected first."),
         # KIT-129 fourth pass item 2: the supplied list, read by the run under that design.
         shiny::conditionalPanel(condition = "input.ruv_design == 'supplied_controls'", ns = ns,
             # KIT-312 (section C): the list is entered once, in the design tab; here it is shown, not edited.
