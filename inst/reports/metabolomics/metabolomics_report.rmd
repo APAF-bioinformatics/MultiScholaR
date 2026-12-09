@@ -920,6 +920,8 @@ FormatDEDetails <- function(numbers) {
   contrast_text <- ReportContrastList(numbers)
   block_text <- ReportBlockClause(numbers)
   fdr_text <- ReportFdrSentence(numbers)
+  # KIT-331 (VAL-810): the residual degrees of freedom of the DA model, from the analysis record (a paragraph, or nothing for a record without it)
+  residual_df_text <- MultiScholaR:::daResidualDfReportParagraph(get0("report_source_dir", ifnotfound = NULL), "metabolites")
   # KIT-236 (I01): under the declared RUV design the uncorrected values were tested with each assay's factors in the
   # model; (I06) the p-values are TREAT's at a fold-change threshold; (I09) a comparison whose test failed is named.
   declared <- numbers$report_facts$ruv_declared
@@ -943,7 +945,7 @@ Differential abundance of metabolites was tested separately within each assay, {
 for the comparisons defined in the contrast table{contrast_text}. The 'limma' R package (Ritchie et al., 2015) was
 used. A linear model was fitted using the formula {formula_text} with the 'lmFit' function, and {pvalue_text}.{block_text}{failure_text}
 {trend_robust_text} {fdr_text}
-{treat_desc} {significance_text}{outputs_text}",
+{treat_desc} {significance_text}{outputs_text}{residual_df_text}",
     .trim = FALSE
   )
 }

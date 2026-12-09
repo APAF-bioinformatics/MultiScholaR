@@ -190,7 +190,9 @@ mod_prot_design_builder_ui <- function(id) {
                             shiny::h4("Model Formula"),
                             shiny::textInput(ns("formula_string"), "Formula:",
                                 value = "" # Will be populated by server
-                            )
+                            ),
+                            # KIT-331 (VAL-810): the residual degrees of freedom of the formula as typed
+                            shiny::uiOutput(ns("residual_df_line"))
                         ),
 
                         # Settings tab for global operations

@@ -355,32 +355,27 @@ setMethod(
       }
       replicate <- resolveProtTechnicalReplicateBlock(theObject@design_matrix[samples_in_model, , drop = FALSE],
         theObject@group_id, theObject@technical_replicate_id)
-      refuseNoBiologicalReplication(replicate, theObject@design_matrix[samples_in_model, theObject@group_id]) # KIT-128 K128-1
+      no_replication <- identical(replicate$reason, "spanned_by_design") # KIT-331: no test (VAL-814)
       block <- if (isTRUE(replicate$technical)) replicate$block else NULL
       # KIT-129 (audit F4): the fit needs a residual degree of freedom in the model that is fitted (the formula's
       # terms and the RUV factors; the technical-replicate block is a correlation, not a column). The k limit of the
       # RUV step knows the groups only, so a covariate of the formula can leave none.
+      # KIT-331 (VAL-814): a model that leaves none is no longer refused: the fold changes are reported and nothing is tested.
       residual_df <- nrow(design_for_dpcde) - qr(design_for_dpcde)$rank
-      if (residual_df < 1L) {
-        cli::cli_abort(c(paste0("the DA model leaves no residual degree of freedom with k = {length(w_terms)} RUV factor{?s}: ",
-          "{nrow(design_for_dpcde)} samples, {ncol(design_for_dpcde)} model columns ",
-          "({ncol(design_for_dpcde) - length(w_terms)} from the formula {.val {formula_string}})"),
-          i = "use fewer RUV factors or fewer terms in the formula"),
-          class = "omics_ruv_no_residual_df", call = NULL)
-      }
+      no_df <- residual_df < 1L || no_replication
       # Decision M28: on a design with declared technical replicates the biological units carry the test; a state of the
       # declared RUV rules (KIT-129 W3) needs a residual degree of freedom between the units. Today's sweep is not checked.
       unit_df <- ruvUnitResidualDf(design_for_dpcde, block)
-      if (length(w_terms) && !is.null(theObject@args$ruvCovariates$ruv_k_rule) && !is.na(unit_df) && unit_df < 1L) {
-        cli::cli_abort(c(paste0("the DA model leaves no residual degree of freedom between the biological units with k = ",
-          "{length(w_terms)} RUV factor{?s}: the design has technical replicates, so the {length(unique(block))} units, not the ",
-          "{nrow(design_for_dpcde)} injections, carry the test, and at most {length(w_terms) + unit_df - 1L} factor{?s} fit beside ",
-          "the formula {.val {formula_string}}"),
-          i = "use fewer RUV factors or fewer terms in the formula"),
-          class = "omics_ruv_no_residual_df", call = NULL)
-      }
+      # KIT-331 (VAL-814, owner 2026-12-09: never refuse): no residual degree of freedom between the units is the no-test
+      # result too; the technical replicates are never treated as independent samples.
+      unit_no_df <- !no_df && length(w_terms) > 0L && !is.null(theObject@args$ruvCovariates$ruv_k_rule) &&
+        !is.na(unit_df) && unit_df < 1L
+      no_df <- no_df || unit_no_df
       dpcDEFn <- limpa::dpcDE
-      dpc_fit <- dpcDEFn(elist, design_for_dpcde, plot = FALSE, block = block)
+      # With no residual degree of freedom limpa's fit has nothing to estimate the variance from: the weighted least
+      # squares fit (the EList carries the DPC weights) gives the fold changes.
+      dpc_fit <- if (no_df) limma::lmFit(elist, design_for_dpcde) else dpcDEFn(elist, design_for_dpcde, plot = FALSE, block = block)
+      if (unit_no_df || no_replication) dpc_fit$da_no_test <- TRUE
       # KIT-303 (VAL-501, VAL-492, VAL-500): limpa's correction mode (the EList corrected by RUV-III, no W in the design) is the
       # legacy test on corrected values: the removed factors are taken from the residual degrees of freedom and the variance
       # is rescaled; refused when the formula has terms outside RUV's replicate sets; not adjusted with technical replicates
@@ -393,7 +388,8 @@ setMethod(
           replicate_structure = theObject@args$ruvCovariates$replicate_structure %||% NA_character_)
         limpa_adjustment$not_tested <- character()
         if (limpa_adjustment$k_apply > 0L) {
-          dpc_fit <- ruvAdjustFitForRemovedFactors(dpc_fit, limpa_adjustment$k_apply, drop = TRUE)
+          dpc_fit <- ruvAdjustFitForRemovedFactors(dpc_fit, limpa_adjustment$k_apply,
+            drop = !(nrow(design_for_dpcde) - qr(design_for_dpcde)$rank - limpa_adjustment$k_apply < 1L))
           limpa_adjustment$not_tested <- dpc_fit$ruv_not_tested
           if (length(limpa_adjustment$not_tested)) {
             message(sprintf("   differentialAbundanceAnalysisHelper: %d proteins have too few degrees of freedom left after RUV to be tested; they are listed as not tested.",
@@ -411,7 +407,7 @@ setMethod(
       # Decision M29: a state of the declared RUV rules with factors in the model forms each comparison's standard
       # error exactly (dpcDE fits with per-observation weights); today's covariates and no RUV are as before. KIT-320: so
       # does a state that declares the batch alone in the model (`ruv_batch_se`).
-      contrasts_results <- if ((length(w_terms) > 0L || identical(theObject@args$ruvCovariates[["ruv_batch_se", exact = TRUE]], "exact_per_comparison")) &&
+      contrasts_results <- if (!no_df && (length(w_terms) > 0L || identical(theObject@args$ruvCovariates[["ruv_batch_se", exact = TRUE]], "exact_per_comparison")) &&
           !is.null(theObject@args$ruvCovariates$ruv_k_rule)) {
         moderateDpcDaContrastFit(ruvExactContrastsFit(dpc_fit, dpcDaContrastMatrix(contrast_strings_to_use, design_for_dpcde),
           design_for_dpcde, \(design) dpcDEFn(elist, design, plot = FALSE, block = block)), contrast_strings_to_use,
@@ -429,14 +425,22 @@ setMethod(
         table$log_intensity <- NULL # derived from AveExpr by the significance step, as for the limma tables
         # KIT-309 (C-3, VAL-499): the proteins the correction left without a residual degree of freedom were taken out of the
         # fit (`drop = TRUE`); they are rows without statistics, as on every other legacy route
-        appendProtDaUntestedRows(table, limpa_adjustment$not_tested)
+        appendProtDaUntestedRows(table, setdiff(limpa_adjustment$not_tested, rownames(table)))
       })
       if (length(limpa_adjustment$not_tested)) contrasts_results$features_without_values <- limpa_adjustment$not_tested
       da_model <- list(model = "dpcDE", formula_used = formula_used, w_terms = w_terms, k = length(w_terms), ruv_mode = ruv_mode,
-        block_reason = replicate$reason, uses_duplicate_correlation = isTRUE(replicate$technical),
+        block_reason = replicate$reason, uses_duplicate_correlation = isTRUE(replicate$technical) && !no_df,
         treat_applied = FALSE, treat_lfc_cutoff_requested = as.double(treat_lfc_cutoff))
       if (length(batch_lost)) da_model$batch_not_estimable <- list(count = length(batch_lost),
         reason = "batch not estimable for this feature", not_tested = batch_lost)
+      # KIT-331 (VAL-810): the residual degrees of freedom of this model, itemised; the correction mode's removed factors
+      # leave the df as they do in the test (`ruvAdjustFitForRemovedFactors`). A record only: nothing here stops the DA.
+      da_model$da_residual_df <- daModelResidualDf(theObject@design_matrix, formula_used, theObject@group_id, batch_column,
+        removed_k = limpa_adjustment$k_apply, technical_replicate_id = theObject@technical_replicate_id,
+        samples = samples_in_model)
+      # what this route did: no test where the samples (or, with factors and the declared rule, the units) have no df
+      if (identical(da_model$da_residual_df$status, "ok")) da_model$da_residual_df$no_test <- no_df ||
+        isTRUE(da_model$da_residual_df$residual_df <= 0L)
       if (limpa_adjustment$k_recorded > 0L) {
         limpa_adjustment$not_tested_by_ruv <- limpa_adjustment$not_tested # VAL-531: every one is a protein the correction left no degree of freedom
         da_model$ruv_df_adjustment <- limpa_adjustment[c("status", "k_apply", "k_recorded", "note", "caveat", "not_tested", "not_tested_by_ruv")]
@@ -495,6 +499,11 @@ setMethod(
       da_model$batch_not_estimable <- list(count = length(contrasts_results$features_batch_not_estimable),
         reason = "batch not estimable for this feature", not_tested = contrasts_results$features_batch_not_estimable)
     }
+    # KIT-331 (VAL-810): the residual degrees of freedom of the model the classic route fitted (the legacy route's removed
+    # factors leave the df, VAL-499), from the same design and formula; a record only.
+    da_model$da_residual_df <- daModelResidualDf(theObject@design_matrix, formula_string, theObject@group_id,
+      ruv_model$declaration$ruv_batch_column, removed_k = ruv_adjustment$k_apply,
+      technical_replicate_id = theObject@technical_replicate_id, samples = colnames(protein_quant_matrix))
     # KIT-201 (D3): the legacy test records the TREAT moderation it ran under (the replay rule marker); the declared
     # designs' and limpa's records carry none (their TREAT already had the settings, or there is no TREAT step).
     if (is.null(ruv_model)) {

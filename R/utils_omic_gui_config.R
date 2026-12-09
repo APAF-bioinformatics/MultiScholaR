@@ -1992,6 +1992,44 @@ omicGuiRuvTexts <- function(features) {
         factors_design_omic_transcriptomics = "transcriptomics",
         factors_design_omic_lipidomics = "lipidomics",
         factors_design_omic_metabolomics = "metabolomics",
+        # KIT-331 (VAL-810): the residual degrees of freedom of the differential model. DRAFTS for the owner (VAL-41); one
+        # template per sentence, only numbers and names are filled in (`daResidualDfLines`). Itemised line: the df, the
+        # samples, the fitted values, then the groups, the factors, the batch, other terms (their names).
+        da_df_itemised = paste("Residual degrees of freedom of the differential model: %s. %s samples, minus %s fitted",
+            "values: %s for the groups, %s for the unwanted-variation factors, %s for batch, %s for other terms."),
+        # 1 to 3 left: the df, degree(s), is/are, the feature, the df, the 95 % range (low, high), the features.
+        da_df_low = paste("Only %s residual %s of freedom %s left. The variance of each %s is then poorly known: with %s",
+            "the true variance can lie anywhere from %s to %s times the estimate (95 %% range), so the test has little",
+            "power to detect differences and leans on the spread shared across all %s. Fewer model terms (unwanted-variation",
+            "factors, batch or covariates) or more samples leave more."),
+        # none left: the fitted values, the samples.
+        da_df_none = paste("The model fits %s values to %s samples, so nothing is left to estimate the spread of the data.",
+            "The fold changes are reported and no test is run for this model. Use fewer model terms (unwanted-variation",
+            "factors, batch or covariates) or a smaller formula."),
+        # Design tab and RUV tab: the count before the run says what it counts.
+        da_df_planned_lead = "Before any unwanted-variation factors are added: ",
+        da_df_planned_lead_run = "With the factors of this run and the groups as the model (the differential tab gives the final count): ",
+        # Warning 2 (VAL-813): factor, its association with batch, the reference, k, the rate in 100 (closed form).
+        da_df_batch_followed = paste("Batch is in the model, and unwanted-variation factor %s follows it closely: its association",
+            "with batch is %s. Chance alone would rarely give a value above %s for any of the %s factors (at most %s in 100).",
+            "The batch term and this factor then describe much of the same variation, and the model spends residual degrees of",
+            "freedom on both."),
+        # none left between the biological units (technical replicates): the samples, the units.
+        da_df_none_units = paste("The %s samples are technical replicates of only %s biological units, so nothing is left",
+            "between the units to estimate the spread of the data. The fold changes are reported and no test is run for this",
+            "model; the replicates are not treated as independent samples. Use fewer model terms (unwanted-variation factors,",
+            "batch or covariates) or a smaller formula."),
+        # every group is one biological unit measured several times (no test, replicates never independent).
+        da_df_none_replication = paste("Every group is one biological sample measured several times, so there is no biological",
+            "replicate to test against. The fold changes are reported and no test is run for this model; the replicates are not",
+            "treated as independent samples. Each group needs at least two biological units."),
+        # no residual df between the units, but the model was tested as before (no unwanted-variation factors in it).
+        da_df_units_tested = paste("The %s samples are technical replicates of only %s biological units, so nothing is left",
+            "between the units to estimate the spread of the data. This model was tested as before, with the replicates as",
+            "a block, so its p-values should be read with caution."),
+        da_df_units = paste("With technical replicates the test is carried by %s biological units, so the residual degrees",
+            "of freedom counted between them are %s."),
+        da_df_not_computable = "The residual degrees of freedom could not be counted for this model (%s).",
         vapply(stats::setNames(nm = paste0("factors_design_approach_", names(approaches))),
             \(key) approaches[[sub("factors_design_approach_", "", key, fixed = TRUE)]]$label, character(1)))
 }

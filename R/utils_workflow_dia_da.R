@@ -311,7 +311,6 @@ fitDIAExecutionBaseModel <- function(data, design_m, design, samples, formula, w
     # KIT-035: the block from the declaration (the same string as the group_replicates block it replaces, so the
     # base-fit identity of an existing store is unchanged).
     replicate <- resolveProtTechnicalReplicateBlock(selected_design, group_id, technical_replicate_id)
-    refuseNoBiologicalReplication(replicate, selected_design[[group_id]]) # KIT-128 K128-1
     block <- replicate$block
     # KIT-129 integration item 2: `ruv` names the RUV design of the fitted data (today's constant by default, so the
     # base-fit identity of an existing store is unchanged).
@@ -328,7 +327,8 @@ fitDIAExecutionBaseModel <- function(data, design_m, design, samples, formula, w
             feature_ids = value$feature_ids, sample_ids = value$sample_ids,
             design_columns = value$design_columns, block = block,
             group_id = group_id, technical_replicate_id = technical_replicate_id, block_reason = replicate$reason,
-            uses_duplicate_correlation = isTRUE(replicate$technical),
+            # KIT-331 (audit R-1): the flag the stored fit recorded (a design with no unit df stores none, NA correlation)
+            uses_duplicate_correlation = isTRUE(hit$reference$metadata$factors$uses_duplicate_correlation),
             consensus_correlation = hit$reference$metadata$factors$consensus_correlation))
     }
     fit <- fitProtDaBaseModel(data, design_m, design, samples, group_id = group_id,

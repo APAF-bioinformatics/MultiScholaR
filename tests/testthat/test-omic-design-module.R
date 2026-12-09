@@ -45,7 +45,7 @@ omicDesignFrozen <- list(
     reset_modal = "f574bf2d9c160d7d1771a6585a794a64cdf82ab7b3383bc0c6c23e4edb564fc4",
     outputs = c("assays_preview", "builder-available_factors_display", "builder-contrast_factors_info",
         "builder-data_table", "builder-defined_contrasts_display", "builder-range_preview",
-        "builder-removed_samples_display", "builder-replicate_inputs", "builder-tech_rep_summary",
+        "builder-removed_samples_display", "builder-replicate_inputs", "builder-residual_df_line", "builder-tech_rep_summary",
         "contrasts_preview", "data_available", "design_matrix_exists", "design_matrix_preview", "import_dir_path",
         "ruv_control_list_count"),
     # KIT-103 W5: the metab design files at de2d891c.

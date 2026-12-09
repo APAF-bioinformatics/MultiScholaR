@@ -233,10 +233,16 @@ fitProtDaBaseModel <- function(data_subset, design_m, design_matrix,
   # design is standard lmFit with the reason recorded, never duplicateCorrelation with a zeroed correlation.
   design_subset <- design_matrix[samples_in_model, , drop = FALSE]
   replicate <- resolveProtTechnicalReplicateBlock(design_subset, group_id, technical_replicate_id)
-  refuseNoBiologicalReplication(replicate, design_subset[[group_id]]) # KIT-128 K128-1
+  # KIT-331 (VAL-814, owner: never refuse): every group one biological unit is the no-test result, the replicates never
+  # taken as independent samples
+  no_replication <- identical(replicate$reason, "spanned_by_design")
   block <- replicate$block
   duplicate_correlation <- NULL
-  uses_duplicate_correlation <- isTRUE(replicate$technical)
+  # KIT-331 (VAL-814): with no residual degree of freedom the correlation cannot be estimated; the model is fitted
+  # without the block and the DA reports the fold changes only.
+  unit_no_df <- isTRUE(replicate$technical) && daUnitsHaveNoResidualDf(design_m, block)
+  uses_duplicate_correlation <- isTRUE(replicate$technical) && !unit_no_df &&
+    nrow(design_m) - qr(design_m)$rank - as.integer(ruv_removed_k %||% 0L) > 0L
   if (uses_duplicate_correlation) {
     messageFn("   runTestsContrasts: Detected technical replicates. Calculating duplicateCorrelation...")
     messageFn(sprintf(
@@ -269,6 +275,7 @@ fitProtDaBaseModel <- function(data_subset, design_m, design_matrix,
     counterFn("lmFit")
     fit <- lmFitFn(data_subset, design = design_m)
   }
+  if (unit_no_df || no_replication) fit$da_no_test <- TRUE # KIT-331: no residual df between the units; nothing is tested
   # KIT-303 (VAL-499): the legacy route's factors removed by RUV-III-C are taken from the residual degrees of freedom and
   # the variance is rescaled (0: nothing is changed)
   if (ruv_removed_k > 0L) {
@@ -314,7 +321,9 @@ applyProtDaContrastModel <- function(base_fit_artifact, contrast_matrix,
   # information and is not tested: it leaves the moderation here, so the other proteins are moderated exactly as in data
   # that never held it, and it is returned as a row without statistics in every contrast table. A logical index, so a
   # matrix without row names is handled too (KIT-196 audit I06).
-  empty <- if (is.null(contrasted_fit$Amean)) logical(nrow(contrasted_fit$coefficients)) else is.na(contrasted_fit$Amean)
+  # KIT-331 (VAL-814): a model with no residual degree of freedom keeps the fold changes and tests nothing.
+  no_df <- daFitHasNoResidualDf(base_fit_artifact$fit)
+  empty <- if (no_df || is.null(contrasted_fit$Amean)) logical(nrow(contrasted_fit$coefficients)) else is.na(contrasted_fit$Amean)
   if (all(empty)) {
     rlang::abort("no feature has a value in any sample, so nothing can be tested", class = "omics_da_no_observed_features")
   }
@@ -329,13 +338,18 @@ applyProtDaContrastModel <- function(base_fit_artifact, contrast_matrix,
     messageFn(sprintf("   runTestsContrasts: %d protein(s) with no value in any sample, or no residual degree of freedom left after the RUV adjustment, are not tested", sum(empty)))
     contrasted_fit <- contrasted_fit[!empty, ]
   }
-  messageFn("   runTestsContrasts: Running eBayes...")
-  counterFn("eBayes")
-  moderated_fit <- eBayesFn(contrasted_fit, trend = eBayes_trend,
-    robust = eBayes_robust)
+  if (no_df) {
+    messageFn("   runTestsContrasts: the model has no residual degree of freedom: fold changes are reported and nothing is tested")
+    moderated_fit <- daNoTestModeratedFit(contrasted_fit)
+  } else {
+    messageFn("   runTestsContrasts: Running eBayes...")
+    counterFn("eBayes")
+    moderated_fit <- eBayesFn(contrasted_fit, trend = eBayes_trend,
+      robust = eBayes_robust)
+  }
   treat_applied <- !is.na(treat_lfc_cutoff)
   public_fit <- moderated_fit
-  if (treat_applied) {
+  if (treat_applied && !no_df) {
     messageFn("   runTestsContrasts: Running treat analysis...")
     counterFn("treat")
     public_fit <- treatFn(moderated_fit, lfc = as.double(treat_lfc_cutoff))
@@ -348,6 +362,8 @@ applyProtDaContrastModel <- function(base_fit_artifact, contrast_matrix,
     eBayes_trend = eBayes_trend, eBayes_robust = eBayes_robust)
   # KIT-200: present only when some protein had no value, so an analysis without one is unchanged.
   if (length(without_values)) artifact$features_without_values <- without_values
+  # KIT-331: present only when the model leaves no residual degree of freedom.
+  if (no_df) artifact$no_test <- TRUE
   artifact
 }
 
@@ -443,7 +459,9 @@ buildProtDaResultTables <- function(contrast_artifact, contrast_strings,
   masks <- vector("list", length(contrast_strings))
   for (index in seq_along(contrast_strings)) {
     contrast <- contrast_strings[[index]]
-    if (isTRUE(contrast_artifact$treat_applied)) {
+    if (isTRUE(contrast_artifact$no_test)) {
+      table <- daNoTestTable(contrast_artifact$public_fit, contrast, treat = isTRUE(contrast_artifact$treat_applied))
+    } else if (isTRUE(contrast_artifact$treat_applied)) {
       counterFn("topTreat")
       table <- topTreatFn(contrast_artifact$public_fit, coef = contrast, n = Inf)
     } else {
