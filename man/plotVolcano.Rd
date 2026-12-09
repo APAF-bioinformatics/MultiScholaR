@@ -10,7 +10,9 @@ plotVolcano(
   log_fc_column = logFC,
   q_val_thresh = 0.05,
   formula_string = "analysis_type ~ comparison",
-  y_label = "-log10 q-value"
+  y_label = "-log10 q-value",
+  raw_p_column = NULL,
+  adjusted_column = NULL
 )
 }
 \arguments{
@@ -25,6 +27,11 @@ plotVolcano(
 \item{formula_string}{The formula string used in the facet_grid command for the ggplot scatter plot.}
 
 \item{y_label}{The y-axis label (default "-log10 q-value"; KIT-325 callers name the method that decided).}
+
+\item{raw_p_column, adjusted_column}{Names (text) of the raw p-value column and of the adjusted column that decided
+significance. When both are columns of \code{selected_data} the height is \code{-log10} of the raw p-value and each panel's
+line stands at the largest raw p-value the adjusted column calls significant (KIT-333, VAL-820); the colours
+come from \code{selected_data} as before. Without them the plot is drawn as before.}
 }
 \description{
 Draw the volcano plot.

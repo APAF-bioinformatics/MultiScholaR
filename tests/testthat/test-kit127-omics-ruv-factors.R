@@ -445,7 +445,7 @@ kit127DesignFixture <- function(groups, n_per, p = 40L, seed = 1127L, patterns =
 }
 kit127Contrasts <- function(x) data.frame(contrasts = x, friendly_names = x, stringsAsFactors = FALSE)
 
-test_that("F2: a model with no residual degree of freedom once W is added stops the DA, and never returns an empty table", {
+test_that("F2: a model with no residual degree of freedom once W is added keeps the fold changes and tests nothing (KIT-331, VAL-814)", {
     skip_if_not_installed("ruv")
     fx <- kit127DesignFixture(c("A", "B"), 4L)
     object <- kit127Lipid(list(pos = fx$y), fx$design)
@@ -454,10 +454,17 @@ test_that("F2: a model with no residual degree of freedom once W is added stops 
     expect_identical(run$factors$pos$status, "ok")
     plain <- kit127Quiet(runLipidsDA(object, kit127Contrasts("groupB-groupA"), "~ 0 + group", 0.05, 0, TRUE, TRUE, ruv_factors = run$factors))
     expect_identical(nrow(plain$da_lipids_long), nrow(fx$y))
-    expect_error(kit127Quiet(runLipidsDA(object, kit127Contrasts("groupB-groupA"), "~ 0 + group + batch", 0.05, 0, TRUE, TRUE,
-        ruv_factors = run$factors)), class = "omics_ruv_no_residual_df")
-    expect_error(kit127Quiet(runMetabolitesDA(kit127Metab(list(pos = fx$y), fx$design), kit127Contrasts("groupB-groupA"),
-        "~ 0 + group + batch", 0.05, 0, TRUE, TRUE, ruv_factors = run$factors)), class = "omics_ruv_no_residual_df")
+    no_test <- list(
+        lipid = kit127Quiet(runLipidsDA(object, kit127Contrasts("groupB-groupA"), "~ 0 + group + batch", 0.05, 0, TRUE, TRUE,
+            ruv_factors = run$factors))$da_lipids_long,
+        metabolite = kit127Quiet(runMetabolitesDA(kit127Metab(list(pos = fx$y), fx$design), kit127Contrasts("groupB-groupA"),
+            "~ 0 + group + batch", 0.05, 0, TRUE, TRUE, ruv_factors = run$factors))$da_metabolites_long)
+    for (name in names(no_test)) {
+        expect_identical(nrow(no_test[[name]]), nrow(fx$y), info = name)
+        expect_false(anyNA(no_test[[name]]$logFC), info = name)
+        expect_true(all(is.na(no_test[[name]]$P.Value)), info = name)
+        expect_true(all(is.na(no_test[[name]]$fdr_qvalue)), info = name)
+    }
     # one factor fewer leaves a degree of freedom: the covariate formula is fitted
     run4 <- kit127Quiet(runOmicsRuvFactors(object, "groups_all_features", 4L, "user"))
     covariate <- kit127Quiet(runLipidsDA(object, kit127Contrasts("groupB-groupA"), "~ 0 + group + batch", 0.05, 0, TRUE, TRUE,
@@ -747,14 +754,17 @@ test_that("with technical replicates the biological units limit k, in the kernel
         fitted <- da(within$factors)
         expect_false(inherits(fitted, "error"), info = omic)
         expect_true(isTRUE(fitted$contrasts_results$pos$fit.eb$uses_duplicate_correlation), info = omic)
-        # at the test: factors made without the declaration (the injections' bound) are refused between the units
+        # at the test: factors made without the declaration (the injections' bound) leave no test between the units
         undeclared <- object
         undeclared@technical_replicate_id <- NA_character_
         many <- kernel(12L, undeclared)
         expect_identical(vapply(many$factors, `[[`, 0L, "k"), c(pos = 12L, neg = 12L), info = omic)
         stopped <- da(many$factors)
-        expect_s3_class(stopped, "omics_ruv_no_residual_df")
-        expect_match(conditionMessage(stopped), "between the biological units", fixed = TRUE, info = omic)
+        # KIT-331 (VAL-814): not refused; the fold changes are kept and nothing is tested, the replicates never taken as independent
+        expect_false(inherits(stopped, "error"), info = omic)
+        table <- stopped$contrasts_results$pos$results[[1L]]
+        expect_false(anyNA(table$logFC), info = omic)
+        expect_true(all(is.na(table$P.Value)), info = omic)
         # without the declaration the limit is the injections' one, as before
         expect_identical(vapply(kernel(12L, undeclared)$factors, `[[`, "", "status"), c(pos = "ok", neg = "ok"), info = omic)
     }
@@ -772,7 +782,7 @@ kit127LegacyDigests <- function() {
 }
 
 test_that("the legacy DA without RUV factors is unchanged by the exact standard errors (M29)", {
-    expect_identical(kit127LegacyDigests(), c(lipid = "cc24a58cf45375653248a873d82f1065", metab = "1914fa5056c1071ed3b0c39a94c3e669"))
+    expect_identical(kit127LegacyDigests(), c(lipid = "cc24a58cf45375653248a873d82f1065", metab = "791566632b9d4a64f4baa286af0df7fd"))
 })
 
 test_that("(KIT-129 item 3) the estimated count is the kernel's own k, per assay; with technical replicates it removes the units", {

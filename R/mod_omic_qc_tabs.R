@@ -86,6 +86,11 @@ omicQcHeadMetadata <- function(workflow_data, config) {
 # The intensity filter.
 # ------------------------------------------------------------------------------------------------
 
+#' KIT-344 (M09): the QC figure's height. Lipidomics and metabolomics (`finalize_per_assay`) draw the 4-row grid of filtering
+#' plots, which needs 1200 px; the other omics draw one plot at 600 px.
+#' @noRd
+omicQcFilterPlotHeight <- function(config) if (isTRUE(config$qc$finalize_per_assay)) "1200px" else "600px"
+
 #' The intensity filter sub-tab's UI (mod_lipid_qc_intensity.R:37-102).
 #' @param id Module id (`intensity`).
 #' @param config An omic GUI configuration.
@@ -110,8 +115,8 @@ mod_omic_qc_intensity_ui <- function(id, config) {
             shiny::uiOutput(ns("concentration_hint")),
             shiny::h5(texts[["intensity_low_heading"]]),
             shiny::sliderInput(ns("intensity_cutoff_percentile"), "Intensity Cutoff Percentile (%)", min = 1, max = 50,
-                value = 10, step = 1),
-            shiny::helpText("Intensities below this percentile are considered 'low' (default: 10%)"),
+                value = 1, step = 1),
+            shiny::helpText("Intensities below this percentile are considered 'low' (default: 1%)"),
             shiny::sliderInput(ns("proportion_below_cutoff"), "Max Proportion of Samples Below Threshold", min = 0.1,
                 max = 1.0, value = 0.5, step = 0.05),
             shiny::helpText(texts[["intensity_proportion_help"]]),
@@ -126,7 +131,7 @@ mod_omic_qc_intensity_ui <- function(id, config) {
             shiny::br(),
             shiny::uiOutput(ns("assay_results_tabs")),
             shiny::br(),
-            shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = "600px", width = "100%")))))
+            shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = omicQcFilterPlotHeight(config), width = "100%")))))
 }
 
 #' The intensity filter sub-tab's server (mod_lipid_qc_intensity.R:113-148).
@@ -148,13 +153,25 @@ omicQcIntensityAssayTabsUi <- function(stats, ns, texts) {
     row <- function(label, value) shiny::tags$tr(shiny::tags$td(shiny::strong(label)), shiny::tags$td(value))
     tabs <- lapply(seq_len(nrow(stats)), function(i) {
         shiny::tabPanel(stats$Assay[i], shiny::br(), shiny::tags$table(class = "table table-striped table-condensed",
-            style = "width: auto;", shiny::tags$tbody(
+            # M06: dark text on a light ground in every row, whatever the app theme sets for stripes.
+            style = paste("width: auto; color: #212529; background-color: #ffffff;",
+                "--bs-table-color: #212529; --bs-table-bg: #ffffff; --bs-table-striped-color: #212529;",
+                "--bs-table-striped-bg: #f2f2f2;"), shiny::tags$tbody(
                 row(texts[["intensity_original_label"]], stats$Original[i]),
                 row("After filtering:", stats$Filtered[i]),
                 row("Removed:", stats$Removed[i]),
                 row("Percent retained:", paste0(stats$Percent_Retained[i], "%")))))
     })
     do.call(shiny::tabsetPanel, c(list(id = ns("assay_stats_tabs")), tabs))
+}
+
+#' The intensity filter's pop-up: the count kept of the total, and with several assays each assay's (M05; draft wording).
+#' @param stats The per-assay counts (`Assay`, `Original`, `Filtered`).
+#' @noRd
+omicQcIntensitySuccessText <- function(stats, texts) {
+    text <- sprintf(texts[["intensity_success"]], sum(stats$Filtered), sum(stats$Original))
+    if (nrow(stats) < 2L) return(text)
+    paste0(text, " (", paste(sprintf("%s: %d of %d", stats$Assay, stats$Filtered, stats$Original), collapse = "; "), ")")
 }
 
 #' The intensity filter's results text (mod_lipid_qc_intensity_server_helpers.R:197-223).
@@ -169,7 +186,7 @@ omicQcIntensityText <- function(stats, percentile, proportion, texts, prefix) {
                 stats$Removed[i], stats$Percent_Retained[i])
         }, character(1)), collapse = "\n"),
         "", sprintf(texts[["intensity_total"]], sum(stats$Original), sum(stats$Filtered), sum(stats$Removed)),
-        "", sprintf("State saved as: '%s_intensity_filtered'", prefix), sep = "\n")
+        "", "Step saved: intensity filter.", sep = "\n")
 }
 
 # KIT-319 (VAL-596, VAL-601, VAL-603): the concentration hint. Frozen before its test request, not calibrated on real
@@ -264,8 +281,8 @@ omicQcConcentrationHints <- function(config, manager, max_bytes = CONCENTRATION_
 omicQcConcentrationHintUi <- function(assays, percentile) {
     if (!length(assays)) return(NULL)
     shiny::p(class = "text-muted", sprintf(paste("The values in %s are mostly small, over a wide range. The intensity",
-        "filter's cutoff is a percentile of this table's own values (currently %s%%), so a compound that is low in most",
-        "samples is removed, even if it is well measured. Check the filter's result before you continue. You can lower",
+        "filter's cutoff is a percentile of this table's own values (currently %s%%), so a compound that is low in every",
+        "group is removed, even if it is well measured. Check the filter's result before you continue. You can lower",
         "the percentile, or raise the share of samples allowed below it; a compound that is below the cutoff in every",
         "sample is removed at any share, and only a lower percentile keeps it."), paste(assays, collapse = ", "), percentile))
 }
@@ -292,7 +309,7 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
             seen$assays <- omicQcConcentrationHints(config, manager)
             seen$reference <- reference
         }
-        omicQcConcentrationHintUi(seen$assays, input$intensity_cutoff_percentile %||% 10L)
+        omicQcConcentrationHintUi(seen$assays, input$intensity_cutoff_percentile %||% 1L)
     })
 
     apply_after_start <- qcClickAfterStart(input, "apply_filter")
@@ -324,7 +341,7 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
                 logger::log_info(paste(paste0(toupper(substr(noun, 1L, 1L)), substring(noun, 2L)),
                     "intensity filter applied: removed", sum(table$Removed), paste0(noun, "s")))
                 shiny::removeNotification(working)
-                shiny::showNotification(sprintf(texts[["intensity_success"]], sum(table$Filtered)), type = "message")
+                shiny::showNotification(omicQcIntensitySuccessText(table, texts), type = "message")
             }
             runWorkflowOmicsQcAction(binding, workflow_data, omicsIntensityFilterStep(binding, percentile, proportion,
                 min_values_per_group = min_values_per_group, min_groups = min_groups_required,
@@ -361,7 +378,11 @@ mod_omic_qc_duplicates_ui <- function(id, config) {
     ns <- shiny::NS(id)
     shiny::tabPanel(omicQcTabTitle(config, "omic_qc_duplicates"), shiny::br(), shiny::fluidRow(
         shiny::column(4, shiny::wellPanel(
-            shiny::h4("Duplicate Feature Resolution"),
+            # KIT-341: the transcriptomics heading names genes (the config's noun); the other omics keep "Feature".
+            shiny::h4(if (identical(config$binding$binding$omic_type, "transcriptomics")) {
+                noun <- config$binding$binding$feature_noun
+                sprintf("Duplicate %s%s Resolution", toupper(substr(noun, 1L, 1L)), substring(noun, 2L))
+            } else "Duplicate Feature Resolution"),
             shiny::p(config$qc$texts[["duplicates_help"]]),
             shiny::hr(),
             shiny::h5("Detection Summary"),
@@ -379,7 +400,7 @@ mod_omic_qc_duplicates_ui <- function(id, config) {
             shiny::br(),
             shiny::uiOutput(ns("duplicate_tables")),
             shiny::br(),
-            shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = "600px", width = "100%")))))
+            shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = omicQcFilterPlotHeight(config), width = "100%")))))
 }
 
 #' The duplicate resolution sub-tab's server (mod_lipid_qc_duplicates.R:124-134).
@@ -444,14 +465,15 @@ omicQcDuplicateTablesUi <- function(duplicates, ns, texts) {
 omicQcDuplicatesText <- function(resolved, prefix) {
     removed <- sum(vapply(resolved, function(stat) stat$removed, numeric(1)))
     paste("Duplicate Resolution Complete", "==============================",
-        "Rule: the row measured in the most design samples (a missing value or 0 is not measured), then the highest average of its measured values",
+        if (identical(prefix, "trx")) "Rule: the row with the highest mean count across the design's samples (the first of equal rows)" else
+            "Rule: the row measured in the most design samples (a missing value or 0 is not measured), then the highest average of its measured values",
         "", "Per-Assay Results:",
         paste(vapply(names(resolved), function(assay) {
             stat <- resolved[[assay]]
             sprintf("  %s: %d -> %d rows (removed %d duplicates)", assay, stat$original, stat$resolved, stat$removed)
         }, character(1)), collapse = "\n"),
         "", sprintf("Total duplicate rows removed: %d", removed),
-        "", sprintf("State saved as: '%s_duplicates_resolved'", prefix), sep = "\n")
+        "", "Step saved: duplicates resolved.", sep = "\n")
 }
 
 #' The duplicate resolution sub-tab inside its module session: Detect (the core's detection on the id column), the
@@ -485,7 +507,12 @@ registerOmicQcDuplicates <- function(input, output, session, workflow_data, omic
         })
     })
 
-    output$duplicate_summary <- shiny::renderUI(omicQcDuplicateSummaryUi(duplicates()))
+    # KIT-344 (M13): after Resolve the tables are cleared, but the summary says what was done, not "click Detect".
+    output$duplicate_summary <- shiny::renderUI(if (is.null(duplicates()) && !is.null(resolved())) {
+        removed <- sum(vapply(resolved(), function(stat) stat$removed, numeric(1)))
+        shiny::p(shiny::icon("check-circle", style = "color: green"),
+            sprintf(" Duplicates resolved: %d duplicate rows removed.", removed))
+    } else omicQcDuplicateSummaryUi(duplicates()))
     output$duplicate_tables <- shiny::renderUI(omicQcDuplicateTablesUi(duplicates(), session$ns, texts))
     shiny::observe({
         found <- duplicates()
@@ -564,7 +591,7 @@ mod_omic_qc_itsd_ui <- function(id, config) {
             shiny::hr(),
             shiny::actionButton(ns("analyze_is"), "Analyze Internal Standards", class = "btn-primary", width = "100%"),
             shiny::hr(),
-            shiny::h5("IS Detection Summary"),
+            shiny::h5("Internal Standards Found"),
             shiny::uiOutput(ns("is_summary")))),
         shiny::column(8,
             shiny::verbatimTextOutput(ns("is_results")),
@@ -689,7 +716,7 @@ mod_omic_qc_finalize_ui <- function(id, config) {
         shiny::fluidRow(shiny::column(12,
             shiny::verbatimTextOutput(ns("finalize_results")),
             shiny::br(),
-            shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = "600px", width = "100%")))))
+            shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = omicQcFilterPlotHeight(config), width = "100%")))))
 }
 
 #' The finalise sub-tab's server (mod_lipid_qc_s4.R:597-656).
@@ -699,6 +726,19 @@ mod_omic_qc_finalize_server <- function(id, workflow_data, omic_type, experiment
     shiny::moduleServer(id, function(input, output, session) {
         registerOmicQcFinalize(input, output, workflow_data, omic_type, config)
     })
+}
+
+#' The step names of the processing history in plain words; a name not listed is shown as it is.
+#' @noRd
+omicQcStepLabel <- function(names) {
+    labels <- c("^initial$" = "Data imported", "_raw_data_s4$" = "Data imported and design saved",
+        "_intensity_filtered$" = "Intensity filter applied", "_expression_filtered$" = "Expression filter applied",
+        "_duplicates_resolved$" = "Duplicates resolved", "_qc_complete$" = "Quality control finished",
+        "_samples_removed$" = "Samples removed (your choice)")
+    vapply(names, function(name) {
+        hit <- vapply(names(labels), function(pattern) grepl(pattern, name), logical(1))
+        if (any(hit)) unname(labels[[which(hit)[[1L]]]]) else name
+    }, character(1), USE.NAMES = FALSE)
 }
 
 #' The processing history, the head marked (mod_lipid_qc_s4.R:95-123).
@@ -711,7 +751,7 @@ omicQcStateHistoryUi <- function(history) {
         current <- i == length(history)
         shiny::tags$li(shiny::icon(if (current) "arrow-right" else "check",
             style = paste("color:", if (current) "blue" else "green")),
-            shiny::tags$span(sprintf(" %d. %s", i, history[i]), style = if (current) "font-weight: bold;" else ""),
+            shiny::tags$span(sprintf(" %d. %s", i, omicQcStepLabel(history[i])), style = if (current) "font-weight: bold;" else ""),
             if (current) shiny::tags$span(" (current)", style = "color: blue;") else NULL)
     })
     shiny::tags$ol(items, style = "list-style: none; padding-left: 0;")
@@ -818,6 +858,8 @@ registerOmicQcFinalizeSummary <- function(output, workflow_data, config) {
     if (!isTRUE(config$qc$finalize_per_assay)) {
         output$data_summary <- shiny::renderUI({
             shiny::req(workflow_data$state_manager)
+            workflow_data$tab_status # M01: read again once the QC is finalised, and at every head change
+            workflow_data$state_update_trigger
             meta <- tryCatch(config$binding$read_metadata(workflow_data$state_manager), error = function(e) NULL)
             omicQcMetadataSummaryUi(meta, config)
         })
@@ -825,6 +867,8 @@ registerOmicQcFinalizeSummary <- function(output, workflow_data, config) {
     }
     output$data_summary <- shiny::renderUI({
         shiny::req(workflow_data$state_manager)
+        workflow_data$tab_status # M01: read again once the QC is finalised, and at every head change
+        workflow_data$state_update_trigger
         # KIT-082: the design, column names and id column; no assay table.
         shell <- tryCatch(readWorkflowOmicsShell(binding, workflow_data$state_manager, measures = "features"),
             error = function(e) NULL)
@@ -832,6 +876,8 @@ registerOmicQcFinalizeSummary <- function(output, workflow_data, config) {
     })
     output$assay_stats_table <- DT::renderDT({
         shiny::req(workflow_data$state_manager)
+        workflow_data$tab_status # M01
+        workflow_data$state_update_trigger
         # KIT-082: counted a page at a time from the store.
         shell <- tryCatch(readWorkflowOmicsShell(binding, workflow_data$state_manager, measures = c("features", "missing")),
             error = function(e) NULL)
@@ -854,8 +900,8 @@ omicQcFinalizeText <- function(total, n_assays, history, config) {
         sprintf(config$qc$texts[["finalize_total"]], total),
         if (!is.null(n_assays)) sprintf("Number of assays: %d", n_assays),
         sprintf("Processing steps completed: %d", length(history)), "", "Processing History:",
-        paste(sprintf("  %d. %s", seq_along(history), history), collapse = "\n"), "",
-        sprintf("State saved as: '%s_qc_complete'", config$binding$binding$prefix), "",
+        paste(sprintf("  %d. %s", seq_along(history), omicQcStepLabel(history)), collapse = "\n"), "",
+        "Step saved: quality control finished.", "",
         "You can now proceed to the Normalization tab."), collapse = "\n")
 }
 

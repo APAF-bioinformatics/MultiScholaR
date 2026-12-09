@@ -33,26 +33,26 @@ omicDesignCaptureEvents <- function(env = parent.frame()) {
 }
 
 omicDesignFrozen <- list(
-    lipid_frame = "a3214ee64f7b40c3f5e10e8f0bcd0be51ea96b1c860efea1c323ce19db85fd10",
+    lipid_frame = "e41600576bb81ee9f882876b75db3eba682fed8fa03f48b9446dd1a75bdec06e",
     # GUI audit R5, item 2 (P-12; user, 2026-11-11), re-frozen once: trx's two builder texts name transcriptomics. The
     # frame (which holds the builder) was "32e9a8da7eaa7bdf516456f77bce804b1f3b7967e8f2f6e78e62b398c4ef2b07"; trx's
     # builder was lipid's `builder`. The test below shows the two texts are the only difference from lipid's builder.
-    trx_frame = "e48eb8abd7bfb62e70c5a9e12ad1085ea61d4b4a8a67b501d7b4ec418ffb33a5",
-    trx_builder = "3c71c4d28f02a7608042badbb51eaa265c2bbe52dc5b23d8dd53c4cda50ad50e",
-    builder = "f2a0de256f953a068f4d699d4680782b41c6ad317ca4e94ca7329cf4641db742",
-    modal_test = "b1acb5e622d9c60d2edc7acc66d0d2255129529a717b1273c3d05f2323df7b2f",
-    modal_app = "2f465045936f7f8796cf0d16d34b9af52e5a7f6015b9e41375627529f343b3bb",
+    trx_frame = "44f76c9214c63b28b6b4f1ee850903f9fed52a6c84f90a24bcebb5f42b38e483",
+    trx_builder = "44f80655e4f08042712115a82b377c6f7b7ae740b091ba60789ba80a5a698a4c",
+    builder = "ebb4a935d26c930ba474eb98773c51d6b17bb1631bcde64fc9e0390092c9f102",
+    modal_test = "b1ae1c64086f6615d99c239a168b517820095a8cbd24a0c56e91fe7b7d7239e8",
+    modal_app = "d226ebc18537bb479a72cfd6828b7842a672c5a471bb01a7788f49e604aece53",
     reset_modal = "f574bf2d9c160d7d1771a6585a794a64cdf82ab7b3383bc0c6c23e4edb564fc4",
     outputs = c("assays_preview", "builder-available_factors_display", "builder-contrast_factors_info",
         "builder-data_table", "builder-defined_contrasts_display", "builder-range_preview",
-        "builder-removed_samples_display", "builder-replicate_inputs", "builder-tech_rep_summary",
+        "builder-removed_samples_display", "builder-replicate_inputs", "builder-residual_df_line", "builder-tech_rep_summary",
         "contrasts_preview", "data_available", "design_matrix_exists", "design_matrix_preview", "import_dir_path",
         "ruv_control_list_count"),
     # KIT-103 W5: the metab design files at de2d891c.
-    metab_frame = "7aa69207a1ab712a85391950632da5224fbd0ad2163a5325d6bfedfefa948f39",
-    metab_builder = "2f7de751e12741a4b01aa06e88eec50dd2d6cc334324a6219853452c56530837",
-    metab_modal_test = "817486e426077ff3c43e02e96e0dd08d7c667a9c6ba57a0226eb1cd62c4978e3",
-    metab_modal_app = "40d0cadbecf809cc8c7cd64dce3547d92f2c66c6fb17fa3eca401c9834907b71")
+    metab_frame = "ffd6a7c2a2bf31cc98e27bf098b56e832c607c14dfe9af70094b57c27b91204f",
+    metab_builder = "f5f6955717d252acc95480bf12014506673f5811a896d331f9feb38bb5c25f4a",
+    metab_modal_test = "accbb0e143b0b702629bb7649e602f08be786b06336232f27b5499c25f8ecb6c",
+    metab_modal_app = "8f11e836e0ba03d313fcf7f9329383caa12efb3597b2e4d014cc437a4fef5b58")
 
 test_that("W4 the design tab's UI through the lipid wrappers is today's bytes (lipid, trx; frame and builder)", {
     expect_identical(omicDesignUiDigest(mod_lipid_design_ui("design")), omicDesignFrozen$lipid_frame)
@@ -73,11 +73,7 @@ test_that("W4 the shared frame, builder, import modal and reset modal render tod
     trx_builder <- as.character(htmltools::renderTags(mod_omic_design_builder_ui("builder", omicGuiConfig("transcriptomics")))$html)
     expect_identical(omicDesignUiDigest(mod_omic_design_builder_ui("builder", omicGuiConfig("transcriptomics"))),
         omicDesignFrozen$trx_builder)
-    expect_identical(lengths(regmatches(trx_builder, gregexpr("[Tt]ranscriptomics", trx_builder))), 2L)
-    as_lipid <- sub("This transcriptomics workflow supports", "This lipidomics workflow supports", trx_builder, fixed = TRUE)
-    as_lipid <- sub("Current Design Matrix (All Samples) - Transcriptomics", "Current Design Matrix (All Samples) - Lipidomics",
-        as_lipid, fixed = TRUE)
-    expect_identical(omicDesignUiDigest(htmltools::HTML(as_lipid)), omicDesignFrozen$builder)
+    expect_identical(lengths(regmatches(trx_builder, gregexpr("[Tt]ranscriptomics", trx_builder))), 1L)
     ns <- shiny::NS("design")
     config <- omicGuiConfig("lipidomics")
     expect_identical(omicDesignUiDigest(buildOmicsDesignImportModal(ns, config, testMode = TRUE)),

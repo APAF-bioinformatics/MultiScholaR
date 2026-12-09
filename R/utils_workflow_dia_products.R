@@ -1260,7 +1260,8 @@ publishDIAReferenceNormalization <- function(manager, settings, run, workflow, n
             post_qc(saved$normalized)
             if (!skipped) {
                 ruv_qc(saved$final)
-                summary <- readDIAProteinProgress(manager, saved$final)
+                summary <- withDIAProteinProgressIds(manager, saved$final, readDIAProteinProgress(manager, saved$final),
+                    step = "11_RUV_filtered")
                 directories <- stats::setNames(list(list(time_dir = staged$time_dir,
                     publication_graphs_dir = paths$publication_graphs_dir)),
                     paste(omic_type, experiment_label, sep = "_"))
@@ -1276,6 +1277,9 @@ publishDIAReferenceNormalization <- function(manager, settings, run, workflow, n
                     "ruv_corrected_cancor.png", 8, 6, function() ggplot2::ggsave(
                     file.path(staged$protein_qc_dir, "ruv_corrected_cancor.png"),
                     saved$ruv_result$best_cancor_plot, width = 8, height = 6, dpi = 150))
+                # KIT-327: the figure of the RUV factors against the design, beside it
+                drawDiaRuvFactorsDesignFigure(staged$protein_qc_dir, function() diaRuvFactorsDesignValue(manager, saved),
+                    omicNormRuvRunTable("proteomics")$texts)
             }
             # KIT-122: on a managed session the worker built the composite from these staged images and saved its files
             # (`saveWorkflowDiaCompositeFigure`); their bytes are written here. Not found saved (no runner, or other
@@ -1296,6 +1300,35 @@ publishDIAReferenceNormalization <- function(manager, settings, run, workflow, n
     norm_data$normalization_complete <- TRUE
     finalizeProtNormWorkflowState(norm_data)
     TRUE
+}
+
+#' The accepted proteins' ids, added to a protein progress summary for the figure only (KIT-329).
+#' @description The saved summary (a recorded product with a frozen identity) is not changed; the ids are put on the
+#'   copy handed to `updateProteinFiltering`, so the peptide totals of the earlier step can follow the proteins a step
+#'   keeps.
+#' @param manager,reference Current owner and accepted checkpoint.
+#' @param summary A `DIAFilteringSummary` of a protein step.
+#' @return `summary` with `protein_ids`; unchanged when the ids cannot be read.
+#' @noRd
+withDIAProteinProgressIds <- function(manager, reference, summary, step = NA_character_) {
+    if (!inherits(summary, "DIAFilteringSummary") || !isTRUE(summary$is_protein_quant)) return(summary)
+    tryCatch({
+        spec <- readDIAStateMetadata(manager, reference)$data
+        scope <- newWorkflowTableReadScope(manager$.context$store, spec$components$protein_quant_table)
+        on.exit(releaseWorkflowTableReadScope(scope), add = TRUE)
+        assertWorkflowPhysicalTableScope(scope)
+        key <- as.character(DBI::dbQuoteIdentifier(scope$connection, spec$slots$protein_id_column))
+        summary$protein_ids <- as.character(DBI::dbGetQuery(scope$connection,
+            paste0("SELECT DISTINCT ", key, " FROM read_parquet(?)"), params = list(scope$path))[[1L]])
+        summary
+    }, error = function(e) {
+        # KIT-329: a failure is logged with the step named, never swallowed; the display then carries the earlier peptide totals.
+        text <- sprintf("filtering progress, step '%s': the retained protein ids could not be read (%s); the earlier peptide totals are carried forward",
+            step, conditionMessage(e))
+        logger::log_warn(text)
+        message("   [progress] ", text)
+        summary
+    })
 }
 
 #' Count the accepted protein display population with projected columns.
@@ -2067,6 +2100,9 @@ publishDIAReferenceRuvCovariates <- function(manager, settings, run, workflow, n
                 "ruv_covariates_cancor.png", 8, 6, function() ggplot2::ggsave(
                 file.path(staged$protein_qc_dir, "ruv_covariates_cancor.png"),
                 saved$ruv_result$best_cancor_plot, width = 8, height = 6, dpi = 150))
+            # KIT-327: the figure of the RUV factors against the design, beside it
+            drawDiaRuvFactorsDesignFigure(staged$protein_qc_dir, function() diaLimpaRuvFactorsDesignValue(manager, saved),
+                omicNormRuvRunTable("proteomics", "DIA_LIMPA")$texts)
             ruv_qc(saved$adjusted)
             list(completed = TRUE, qc_paths = norm_data$qc_plot_paths, staged_qc_dir = staged$protein_qc_dir)
         }, "the RUV covariates' files could not be copied into the project's staging folder"), identity = list(product = product$entity_id, color = settings$color_variable,
@@ -2262,7 +2298,8 @@ publishDIAReferenceCorrelation <- function(manager, run, workflow, norm_data, pa
     # lost from 260 characters on Windows and the publication stayed pending (the enrichment lane's second session, run 46601191430).
     display <- publishDIAActionOutputs(manager, accepted, "correlation",
         paths[c("protein_qc_dir", "time_dir")], function(staging) withWorkflowShortStaging(staging, function(staged) {
-            summary <- readDIAProteinProgress(manager, final)
+            summary <- withDIAProteinProgressIds(manager, final, readDIAProteinProgress(manager, final),
+                step = "correlation_filtered") # KIT-329
             directories <- stats::setNames(list(list(time_dir = staged$time_dir,
                 publication_graphs_dir = paths$publication_graphs_dir)),
                 paste(omic_type, experiment_label, sep = "_"))
@@ -2455,14 +2492,33 @@ diaRuvDiagnosticsRunInputs <- function(manager, source) {
     inputs <- ruvDiagnosticsObjectInputs(entered)
     assay <- inputs$assays$proteins
     assay$estimate <- value$ruv_result$k_estimate
-    if (legacy) {
-        assay$run <- list(legacy = TRUE)
-        inputs$assays$proteins <- assay
-        return(inputs)
-    }
     runs <- colnames(assay$values)
     final_design <- as.data.frame(object@design_matrix)
     final_runs <- as.character(final_design[[object@sample_id]])
+    # KIT-327: the ids of the run's setting, for D6's limit. A limpa product that names no control rule, in either mode,
+    # is the approach of earlier versions (`diaRuvDesignResult`); its design id is the record's
+    # (`workflowRecordRuvDesignOutcomes`).
+    setting <- if (limpa) {
+        list(omic = "dia_limpa", ruv_k_rule = value$ruv_k_rule, earlier_approach = is.null(value$ruv_control_rule),
+            ruv_design = value$parameters$ruv_design %||% switch(value$ruv_control_rule %||% "", supplied_list = "supplied_controls",
+                first_pass_drop_top_25 = , first_pass_least_changed = "first_pass_nulls",
+                all_features = if (identical(value$replicate_structure, "technical_replicates")) "technical_replicates" else
+                    "groups_all_features", NULL))
+    } else {
+        list(omic = "proteomics", ruv_design = declared$ruv_design, ruv_k_rule = value$ruv_result$ruv_k_rule, earlier_approach = FALSE)
+    }
+    if (legacy) {
+        assay$run <- list(legacy = TRUE)
+        # KIT-327 (F-04): DIA with limpa in correction mode keeps its factors in the product; D6 reads them, and D7
+        # and D8 stay as they are (the test reads corrected values). The step records no check on this path.
+        kept <- if (limpa && is.matrix(value$W) && ncol(value$W) > 0L) value$W
+        if (!is.null(kept) && is.null(rownames(kept)) && nrow(kept) == length(final_runs)) rownames(kept) <- final_runs
+        if (!is.null(kept) && all(runs %in% rownames(kept))) {
+            assay$run <- list(legacy = TRUE, terms = kept[runs, , drop = FALSE], setting = setting)
+        }
+        inputs$assays$proteins <- assay
+        return(inputs)
+    }
     W <- if (limpa) value$W else {
         columns <- grep("^W[0-9]+$", names(final_design), value = TRUE)
         if (length(columns)) as.matrix(final_design[, columns, drop = FALSE])
@@ -2515,7 +2571,9 @@ diaRuvDiagnosticsRunInputs <- function(manager, source) {
         association_factors = unlist(value$ruv_result[["ruv_group_association"]][["ruv_group_association_factors"]]),
         first_pass_check = !is.null(value$ruv_result[["ruv_first_pass"]]),
         # KIT-314's batch designs: the test carries the declared batch as a model term, which D7 describes
-        batch_in_model = !is.null(object@args$ruvCovariates$ruv_batch_column))
+        batch_in_model = !is.null(object@args$ruvCovariates$ruv_batch_column),
+        # KIT-327: the whole recorded check (none on limpa's sweep path) and the setting's ids, for D6's limit
+        association = value$ruv_result[["ruv_group_association"]], setting = setting)
     inputs$assays$proteins <- assay
     inputs
 }
@@ -2605,11 +2663,89 @@ diaCompositeFigureMediaTypes <- c(png = "image/png", pdf = "application/pdf", rd
 diaCompositeFigureIdentities <- function(manager, product, ruv_mode, qc_dir) {
     files <- sort(list.files(qc_dir, pattern = "^(pre_norm|post_norm|ruv_corrected)_(pca|density|rle|correlation)[.]png$"),
         method = "radix")
+    # KIT-327: with the figure of the RUV factors against the design, when it is there (a row of the composite). Without
+    # it the identities are those of before.
+    if (!identical(ruv_mode, "skip") && file.exists(file.path(qc_dir, ruvFactorsDesignFileName()))) {
+        files <- c(files, ruvFactorsDesignFileName())
+    }
     images <- stats::setNames(vapply(file.path(qc_dir, files), function(file) digest::digest(file = file, algo = "sha256"), ""),
         files)
     parameters <- digest::digest(list(ruv_mode = ruv_mode, images = images), algo = "sha256")
     lapply(stats::setNames(nm = names(diaCompositeFigureMediaTypes)), function(kind) newSavedWorkflowScientificIdentity(
         product$entity_id, "dia-composite-qc-figure-v1", parameters, kind, manager$.context$software))
+}
+
+#' KIT-327 (3.5): classic proteomics, D6 of a normalisation run for the figure of the factors against the design, from
+#' the saved product: the final state's design (the factors are its columns `W1..Wk`), the declared design and the
+#' recorded check, as `diaRuvDiagnosticsRunInputs` reads them (the design table only; no matrix). A run of the option of
+#' earlier versions keeps no factors.
+#' @param manager The session owner. @param saved The normalisation product's value.
+#' @return D6's value.
+#' @noRd
+diaRuvFactorsDesignValue <- function(manager, saved) {
+    final <- readWorkflowExecutionComponents(manager, saved$final, fields = "design_matrix")
+    declared <- final@args$ruvCovariates
+    if (is.null(declared)) return(list(status = "legacy_option"))
+    design <- as.data.frame(final@design_matrix)
+    columns <- grep("^W[0-9]+$", names(design), value = TRUE)
+    W <- if (length(columns)) {
+        as.matrix(design[, columns, drop = FALSE])
+    }
+    if (!is.null(W)) rownames(W) <- as.character(design[[final@sample_id]])
+    check <- saved$ruv_result[["ruv_group_association"]]
+    ruvFactorsDesignValue(W, design, final@group_id, final@sample_id, final@technical_replicate_id, association = check,
+        setting = list(omic = "proteomics", ruv_design = declared$ruv_design, ruv_k_rule = saved$ruv_result$ruv_k_rule,
+            earlier_approach = FALSE),
+        association_factors = unlist(check[["ruv_group_association_factors"]]),
+        first_pass_check = !is.null(saved$ruv_result[["ruv_first_pass"]]))
+}
+
+#' KIT-327 (3.5): DIA with limpa, D6 of a RUV covariates run (either mode) for the figure, from the saved product: its
+#' factors `W`, the design of the state the step entered (`correlation_filtered`) and the recorded check, as
+#' `diaRuvDiagnosticsRunInputs` reads them (the design table only).
+#' @param manager The session owner. @param saved The RUV covariates product's value.
+#' @return D6's value.
+#' @noRd
+diaLimpaRuvFactorsDesignValue <- function(manager, saved) {
+    entered <- readWorkflowExecutionComponents(manager, getWorkflowStateReference(manager, "correlation_filtered"),
+        fields = "design_matrix")
+    design <- as.data.frame(entered@design_matrix)
+    W <- if (is.matrix(saved$W) && ncol(saved$W) > 0L) saved$W
+    samples <- as.character(design[[entered@sample_id]])
+    if (!is.null(W) && is.null(rownames(W)) && nrow(W) == nrow(design)) rownames(W) <- samples
+    # the samples in the design's order, the order of the matrix the after stage reads (`ruvDiagnosticsObjectInputs`)
+    if (!is.null(W)) W <- W[samples[samples %in% rownames(W)], , drop = FALSE]
+    check <- saved$ruv_result[["ruv_group_association"]]
+    ruvFactorsDesignValue(W, design, entered@group_id, entered@sample_id, entered@technical_replicate_id, association = check,
+        setting = list(omic = "dia_limpa", ruv_k_rule = saved$ruv_k_rule, earlier_approach = is.null(saved$ruv_control_rule),
+            ruv_design = saved$parameters$ruv_design %||% switch(saved$ruv_control_rule %||% "", supplied_list = "supplied_controls",
+                first_pass_drop_top_25 = , first_pass_least_changed = "first_pass_nulls",
+                all_features = if (identical(saved$replicate_structure, "technical_replicates")) "technical_replicates" else
+                    "groups_all_features", NULL)),
+        association_factors = unlist(check[["ruv_group_association_factors"]]),
+        first_pass_check = !is.null(saved$ruv_result[["ruv_first_pass"]]))
+}
+
+#' KIT-327 (3.5): proteomics, write `ruv_factors_design.png` into a QC folder through `drawProtNormQcFigure` (KIT-259's
+#' placeholder rule for a figure that cannot be drawn). A run without a figure (no factor, factors not kept, one group)
+#' writes nothing and leaves no file or marker of that name there.
+#' @param qc_dir The folder. @param value `function()` giving D6's value. @param texts The texts table.
+#' @param signal As `drawProtNormQcFigure`.
+#' @return The path written, or NULL.
+#' @noRd
+drawDiaRuvFactorsDesignFigure <- function(qc_dir, value, texts, signal = TRUE) {
+    name <- ruvFactorsDesignFileName()
+    d6 <- tryCatch(value(), error = function(e) {
+        logger::log_warn(paste("The RUV factors could not be read for their figure against the design:", conditionMessage(e)))
+        NULL
+    })
+    if (!identical(d6$status, "ok")) {
+        unlink(file.path(qc_dir, paste0(name, c("", ".placeholder"))))
+        return(NULL)
+    }
+    size <- ruvFactorsDesignSize(d6)
+    drawProtNormQcFigure(qc_dir, name, size$width, size$height, function() writeRuvFactorsDesignFigure(d6, texts, file.path(qc_dir, name)),
+        signal = signal)
 }
 
 #' Whether a composite QC figure's file is saved under `identity`, without reading it.
@@ -2654,6 +2790,10 @@ saveWorkflowDiaCompositeFigure <- function(manager, request, aesthetics) {
             saveProtNormQcPlotArtifact(directory, paste0(stage, "_", kind, ".png"), plot, width = size[[1L]], height = size[[2L]])
         }, signal = FALSE)
     }
+    # KIT-327: the figure of the RUV factors against the design, drawn from the saved product as the publication draws
+    # it, before the identity is taken (its content is part of it)
+    if (!skipped) drawDiaRuvFactorsDesignFigure(directory, function() diaRuvFactorsDesignValue(manager, saved),
+        omicNormRuvRunTable("proteomics")$texts, signal = FALSE)
     identities <- diaCompositeFigureIdentities(manager, product, parameters$ruv_mode, directory)
     absent <- names(identities)[!vapply(identities, function(identity) diaCompositeFigureSaved(manager, identity), NA)]
     if (!length(absent)) return(invisible(NULL))
@@ -2702,7 +2842,11 @@ saveWorkflowDiaLimpaCompositeFigure <- function(manager, request) {
     on.exit(unlink(directory, recursive = TRUE), add = TRUE)
     stages <- list.files(published, pattern = "^(pre_norm|post_norm|ruv_corrected)_(pca|density|rle|correlation)[.]png$", full.names = TRUE)
     cancor <- file.path(published, "ruv_covariates_cancor.png")
-    file.copy(c(stages, if (file.exists(cancor)) cancor), directory)
+    # KIT-327: with the figure of the RUV factors against the design (a row of the layouts with a RUV column, and part
+    # of the identity)
+    factors <- file.path(published, ruvFactorsDesignFileName())
+    file.copy(c(stages, if (file.exists(cancor)) cancor,
+        if (!identical(parameters$ruv_mode, "skip") && file.exists(factors)) factors), directory)
     layout <- diaLimpaCompositeLayoutString(parameters$ruv_mode, parameters$norm_method, directory)
     identities <- diaCompositeFigureIdentities(manager, source, layout, directory)
     absent <- names(identities)[!vapply(identities, function(identity) diaCompositeFigureSaved(manager, identity), NA)]

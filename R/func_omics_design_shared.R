@@ -587,6 +587,88 @@ buildOmicsDesignReplicateNumbers <- function(selectedRuns, replicateStart) {
     NA_integer_
 }
 
+#' KIT-337. The replicate numbers a set of sample names declare: the number at the end of each name, when every name
+#' is the same text followed by a different whole number of at least 1 (`Sera_5`, `Sera_6` give 5 and 6). NULL when
+#' any name does not fit, so that nothing is guessed. The numbers follow the order of `runs`.
+#' @noRd
+omicsDesignReplicateNumbersFromNames <- function(runs) {
+    runs <- as.character(runs)
+    if (length(runs) == 0L || anyNA(runs)) return(NULL)
+    parts <- regmatches(runs, regexec("^(.*[^0-9])([0-9]+)$", runs))
+    if (any(lengths(parts) != 3L)) return(NULL)
+    stems <- vapply(parts, function(part) part[[2L]], character(1))
+    numbers <- as.numeric(vapply(parts, function(part) part[[3L]], character(1)))
+    if (length(unique(stems)) != 1L || anyDuplicated(numbers) > 0L || any(numbers < 1) ||
+        any(numbers > .Machine$integer.max)) {
+        return(NULL)
+    }
+    as.integer(numbers)
+}
+
+#' KIT-337. DRAFT wording: the refusal when "take the replicate numbers from the sample names" is ticked and the names
+#' of the selected samples do not carry them.
+#' @noRd
+omicsDesignReplicateNamesRefusalText <- function() {
+    paste0("The replicate numbers were not assigned: the selected sample names must all be the same text followed by a ",
+        "different number (for example Sera_5 and Sera_6). Untick the box to number the samples from the starting ",
+        "number, or rename the samples.")
+}
+
+#' KIT-337. DRAFT wording: the box beside the starting replicate number. Off by default, so the numbering one after
+#' another from the starting number stays as it was.
+#' @noRd
+omicsDesignReplicateNameControl <- function(ns) {
+    shiny::checkboxInput(ns("replicate_from_names"),
+        "Take the replicate numbers from the sample names (Sera_5 is replicate 5) instead of the starting number",
+        value = FALSE)
+}
+
+#' KIT-337 (VAL-826). The warning for an Assign that numbers by position while the names skip a number: every selected
+#' name is the same text (possibly none: bare run ids) followed by a different whole number, and the sorted numbers
+#' are not consecutive. NULL (no warning) when the numbers are consecutive, when any name carries no trailing number,
+#' or when the texts differ or a number repeats. Display only: it changes no number.
+#' @param runs The selected sample names.
+#' @param assigned The replicate numbers the Assign gave them, in the order of `runs`.
+#' @noRd
+omicsDesignReplicateGapWarning <- function(runs, assigned) {
+    runs <- as.character(runs)
+    parts <- regmatches(runs, regexec("^(.*?)([0-9]+)$", runs))
+    if (length(runs) < 2L || anyNA(runs) || any(lengths(parts) != 3L)) return(NULL)
+    stems <- vapply(parts, function(part) part[[2L]], character(1))
+    numbers <- as.numeric(vapply(parts, function(part) part[[3L]], character(1)))
+    if (length(unique(stems)) != 1L || anyDuplicated(numbers) > 0L) return(NULL)
+    ordered <- sort(unique(numbers))
+    gap_at <- which(diff(ordered) > 1)
+    if (length(gap_at) == 0L) return(NULL)
+    # Only the first 6 missing numbers are built, so a long trailing number never makes a huge range.
+    missing <- numeric()
+    for (i in gap_at) {
+        missing <- c(missing, ordered[[i]] + seq_len(min(ordered[[i + 1L]] - ordered[[i]] - 1, 6L)))
+        if (length(missing) > 5L) break
+    }
+    shown <- format(utils::head(missing, 5L), scientific = FALSE, trim = TRUE)
+    paste0("The sample names skip a number: ", paste(format(sort(numbers), scientific = FALSE, trim = TRUE),
+        collapse = ", "), " has no ", paste(shown, collapse = ", "), if (length(missing) > 5L) ", ..." else "",
+        ". The samples were numbered ", paste(assigned[order(numbers)], collapse = ", "),
+        " one after another from the starting number, so these replicate numbers do not follow the names. To keep ",
+        "the numbers of the names, tick \"Take the replicate numbers from the sample names\" (only possible when ",
+        "the names are the same text followed by a number); or assign the samples before and after the gap in two ",
+        "steps, each with its own starting number; or import a design that declares the replicate numbers.")
+}
+
+#' KIT-337. The replicate numbers of an assignment, in the order of the design's selected rows: from the sample names
+#' when asked (stop when the names do not carry them), else consecutive from the start (`buildOmicsDesignReplicateNumbers`).
+#' @noRd
+resolveOmicsDesignReplicateNumbers <- function(designMatrix, selected, selectedRuns, replicateStart, fromNames = FALSE,
+                                               consecutive = buildOmicsDesignReplicateNumbers) {
+    if (!isTRUE(fromNames)) return(consecutive(selectedRuns, replicateStart))
+    numbers <- omicsDesignReplicateNumbersFromNames(designMatrix$Run[selected])
+    if (is.null(numbers)) {
+        cli::cli_abort(omicsDesignReplicateNamesRefusalText(), class = "omics_design_replicate_names_refused")
+    }
+    numbers
+}
+
 #' C4. The group name: the chosen factor levels joined by `_`, NA when none.
 #' @noRd
 buildOmicsDesignGroupName <- function(factor1Selection, factor2Selection = NULL, factor3Selection = NULL) {
@@ -608,7 +690,7 @@ listOmicsDesignAssignedGroups <- function(designMatrix) {
 #' C4. Assign factor levels, group and replicate numbers to the selected runs.
 #' @noRd
 applyOmicsDesignMetadataAssignment <- function(designMatrix, selectedRuns, factor1Selection, factor2Selection = NULL,
-                                               factor3Selection = NULL, replicateStart = NULL) {
+                                               factor3Selection = NULL, replicateStart = NULL, replicateFromNames = FALSE) {
     selected <- which(designMatrix$Run %in% selectedRuns)
     designMatrix$factor1[selected] <- factor1Selection
     designMatrix$factor2[selected] <- factor2Selection
@@ -617,7 +699,10 @@ applyOmicsDesignMetadataAssignment <- function(designMatrix, selectedRuns, facto
     } else {
         NA_character_
     }
-    designMatrix$replicates[selected] <- buildOmicsDesignReplicateNumbers(selectedRuns, replicateStart)
+    numbers <- resolveOmicsDesignReplicateNumbers(designMatrix, selected, selectedRuns, replicateStart,
+        replicateFromNames)
+    # KIT-337: the positional path gives the start's type (a double from the GUI); the names path matches it.
+    designMatrix$replicates[selected] <- if (isTRUE(replicateFromNames)) as.numeric(numbers) else numbers
     designMatrix$group[selected] <- buildOmicsDesignGroupName(factor1Selection, factor2Selection, factor3Selection)
     # KIT-222 (OD-1): a new assignment ends the runs' technical-replicate marking.
     if ("tech_reps" %in% names(designMatrix)) designMatrix$tech_reps[selected] <- NA

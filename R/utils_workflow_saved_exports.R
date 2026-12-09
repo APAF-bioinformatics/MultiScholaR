@@ -165,6 +165,10 @@ collectWorkflowOmicsNormSession <- function(binding, workflowData, normData, inp
     # KIT-312 (ticket 3.3, audit I-03): the design tab's supplied RUV control list is saved with the session (only when
     # there is one, so a session without a list is the list it was).
     if (length(workflowData$ruv_control_list)) session$ruv_control_list <- workflowData$ruv_control_list
+    # KIT-326: the k a RUV-III run with a declared design removed, per assay (that run leaves `ruv_optimization_results` empty, so
+    # the export summary read "RUV skipped or not applied" after a correction). Only when there is one.
+    applied <- Filter(function(assay) isTRUE(assay$applied), normData$ruv_design_result$assays)
+    if (length(applied)) session$ruv_design_applied <- lapply(applied, function(assay) list(k = assay$k))
     session
 }
 
@@ -200,6 +204,28 @@ omicsItsdSummaryText <- function(sessionData) {
         reason <- outcome$reason[[assay]] %||% ""
         sprintf("%s no (%s)", assay, if (reason %in% names(reasons)) reasons[[reason]] else reason)
     }, character(1)), collapse = "; ")
+}
+
+#' The session summary's RUV lines (KIT-326): the optimisation's per assay, then the k of a declared-design run for an
+#' assay it does not cover; "skipped or not applied" only when neither exists.
+#' @param sessionData The session list.
+#' @noRd
+omicsRuvSessionSummaryLines <- function(sessionData) {
+    lines <- ""
+    for (assay_name in names(sessionData$ruv_optimization_results)) {
+        result <- sessionData$ruv_optimization_results[[assay_name]]
+        if (!is.null(result) && isTRUE(result$success)) {
+            # KIT-190 I01: the k removed, with the k found where the cap reduced it.
+            lines <- paste0(lines, omicsRuvExportSummaryLine(assay_name, result))
+        }
+    }
+    for (assay_name in names(sessionData$ruv_design_applied)) {
+        if (!assay_name %in% names(sessionData$ruv_optimization_results)) {
+            lines <- paste0(lines, sprintf("\n  %s: k=%d (RUV-III applied)", assay_name,
+                as.integer(sessionData$ruv_design_applied[[assay_name]]$k)))
+        }
+    }
+    if (lines == "") "\n  (RUV skipped or not applied)" else lines
 }
 
 #' The normalisation export's files under the owner's publication request (KIT-105 W2, from `saveLipidNormExportArtifacts`
@@ -252,15 +278,7 @@ saveWorkflowOmicsNormSessionArtifacts <- function(binding, sessionData, sourceDi
     })
 
     step(0.2, "Creating summary...")
-    ruv_summary_lines <- ""
-    for (assay_name in names(sessionData$ruv_optimization_results)) {
-        result <- sessionData$ruv_optimization_results[[assay_name]]
-        if (!is.null(result) && isTRUE(result$success)) {
-            # KIT-190 I01: the k removed, with the k found where the cap reduced it.
-            ruv_summary_lines <- paste0(ruv_summary_lines, omicsRuvExportSummaryLine(assay_name, result))
-        }
-    }
-    if (ruv_summary_lines == "") ruv_summary_lines <- "\n  (RUV skipped or not applied)"
+    ruv_summary_lines <- omicsRuvSessionSummaryLines(sessionData)
     feature_summary_lines <- ""
     for (assay_name in names(sessionData$feature_counts)) {
         counts <- sessionData$feature_counts[[assay_name]]

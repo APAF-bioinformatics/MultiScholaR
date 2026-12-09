@@ -746,6 +746,11 @@ variation across samples.")
     "Whether RUV-III batch correction was applied is not recorded for this analysis."
   }
 
+  # KIT-341 (DRAFT wording): the samples the analyst removed in the sample quality check, from the study parameters'
+  # section "Sample removal" (nothing for an analysis without a removal, whose text is unchanged)
+  removal_text <- if (is.character(numbers$sample_removal_methods) && length(numbers$sample_removal_methods) == 1L &&
+      nzchar(numbers$sample_removal_methods)) paste0("\n\nSample Removal\n", numbers$sample_removal_methods) else ""
+
   glue::glue("
 METHOD DETAILS
 
@@ -755,7 +760,7 @@ Multi-Assay Data Structure
 {assay_text}
 
 Data Preprocessing and Normalization
-{log_text}{zeros_text}
+{log_text}{zeros_text}{removal_text}
 
 ITSD Normalization
 {itsd_text}
@@ -782,10 +787,33 @@ Test conditions, deviations from the method and critical reagent details: [to be
 ```
 
 ```{r Result Section, echo=FALSE}
+# KIT-327 (VAL-775; DRAFT wording): the rows of Figure 1 that show the estimated unwanted factors against the study
+# design. The normalisation run writes one such figure per assay it estimated and kept factors for, and Copy carries
+# them beside the combined figure (`<assay>_ruv_factors_design.png` in the QC figures folder). The texts describe what
+# the rows show and draw no conclusion. No such file: both texts are empty and the report is as before.
+FormatRuvFactorsDesignRow <- function(qc_figures_dir = get0("report_qc_figures_dir", ifnotfound = NULL)) {
+  if (is.null(qc_figures_dir) || !length(list.files(qc_figures_dir, pattern = "_ruv_factors_design\\.png$"))) {
+    return(list(clause = "", paragraph = ""))
+  }
+  list(clause = paste0("; below each assay's rows, where unwanted factors were estimated for it, one row across the full width shows ",
+      "those factors against the study design"),
+    paragraph = paste0("\n\nThe row across the full width below an assay's rows in Figure 1 shows the unwanted factors estimated for that assay ",
+      "in this analysis against the study design. ",
+      "Left: the value of each factor in each sample, by group. Middle: how strongly each factor follows ",
+      "the groups, from 0 to 1; a line marks the detection limit where one was checked in simulation for ",
+      "the approach used, and no line is drawn where none was. Right: how strongly each factor follows each ",
+      "column of the design, such as batch or replicate number; the dashed line in a column is the value ",
+      "that a factor unrelated to that column stays below 95 times in 100. A factor that follows the groups ",
+      "can mean that unwanted variation is mixed up with the groups, or that the factor has picked up real ",
+      "differences between the groups; these numbers cannot tell the two apart. The figure describes the ",
+      "data and changed no result."))
+}
+
 FormatResults <- function(correlation_data,
                           figures_dir = file.path(results_dir, "lipid_qc"),
                           ruv_applied = TRUE, numbers = NULL) {
   ruv_state <- if (isTRUE(ruv_applied)) TRUE else if (isFALSE(ruv_applied)) FALSE else NA # KIT-227: NA = not recorded
+  factors_row <- FormatRuvFactorsDesignRow() # KIT-327
   # KIT-236 (D1, D2, F5): the caption describes the panels and the stages that were run, without panel letters (they
   # run assay by assay) and without a conclusion; when the composite figure was not written, it says so.
   if (!is.na(ruv_state)) {
@@ -797,7 +825,7 @@ FormatResults <- function(correlation_data,
       if (itsd_found) " before internal-standard normalisation" else if (log_applied) " before log2 transformation" else ""
     method_words <- ReportNormalisationWords(numbers$normalisation_method, facts$normalisation_recorded %||% TRUE)
     stages <- if (isTRUE(ruv_state)) {
-      paste0("after ", method_words, " (centre); after RUVIII-C correction (right).")
+      paste0("after ", method_words, " (centre); after RUVIII-C correction (right)", factors_row$clause, ".")
     } else {
       paste0("after ", method_words, " (right). RUV-III correction was not applied to this dataset.")
     }
@@ -807,7 +835,8 @@ FormatResults <- function(correlation_data,
       "correlation) and one column per stage: after filtering, on the intensities", before, " (left); ", stages,
       " Whether technical variation was reduced and biological signal kept is for the analyst to judge from these ",
       "panels; this report draws no conclusion from them.")
-    return(paste0("\nQuality Control\n\nQuality Control Analysis\n", caption, " "))
+    return(paste0("\nQuality Control\n\nQuality Control Analysis\n", caption, " ",
+      if (isTRUE(ruv_state) && !isFALSE(composite)) factors_row$paragraph))
   }
   if (is.na(ruv_state)) {
     # KIT-227: RUV not recorded: the figure's column layout is not known, so no stages are named.
@@ -820,7 +849,7 @@ correction was applied is not recorded for this analysis.
 • Principal component analysis (PCA) to visualize sample clustering
 • Box plots of the samples' scores on the first two principal components of every lipid with at least two values, a separate analysis from the PCA panels, which use the tenth of the lipids with the largest ratio of standard deviation to mean
 • Relative log-expression (RLE) plots to detect systematic biases
-• Pearson correlation matrices to evaluate replicate consistency ",
+• Pearson correlation matrices to evaluate replicate consistency {factors_row$paragraph}",
       .trim = FALSE
     )
   }
@@ -909,6 +938,8 @@ FormatDEDetails <- function(numbers) {
   contrast_text <- ReportContrastList(numbers)
   block_text <- ReportBlockClause(numbers)
   fdr_text <- ReportFdrSentence(numbers)
+  # KIT-331 (VAL-810): the residual degrees of freedom of the DA model, from the analysis record (a paragraph, or nothing for a record without it)
+  residual_df_text <- MultiScholaR:::daResidualDfReportParagraph(get0("report_source_dir", ifnotfound = NULL), "lipids")
   # KIT-236 (I01): under the declared RUV design the uncorrected values were tested with each assay's factors in the
   # model; (I06) the p-values are TREAT's at a fold-change threshold; (I09) a comparison whose test failed is named.
   declared <- numbers$report_facts$ruv_declared
@@ -932,7 +963,7 @@ Differential abundance of lipids was tested separately within each assay, {matri
 for the comparisons defined in the contrast table{contrast_text}. The 'limma' R package (Ritchie et al., 2015) was
 used. A linear model was fitted using the formula {formula_text} with the 'lmFit' function, and {pvalue_text}.{block_text}{failure_text}
 {trend_robust_text} {fdr_text}
-{treat_desc} {significance_text}{outputs_text}",
+{treat_desc} {significance_text}{outputs_text}{residual_df_text}",
     .trim = FALSE
   )
 }
@@ -1419,6 +1450,9 @@ AnalyzeSamples <- function(design_matrix, study_params) {
       # "Unwanted variation (RUV)" (absent for today's design, whose text is unchanged)
       ruv_design_methods <- safe_extract(study_params, c("Unwanted variation (RUV)", "Methods text"), NULL)
       if (is.character(ruv_design_methods) && length(ruv_design_methods) == 1L && nzchar(ruv_design_methods)) final_numbers$ruv_design_methods <- ruv_design_methods
+      # KIT-341: the methods sentence for the samples the analyst removed (absent when none)
+      sample_removal_methods <- safe_extract(study_params, c("Sample removal", "Methods text"), NULL)
+      if (is.character(sample_removal_methods) && length(sample_removal_methods) == 1L && nzchar(sample_removal_methods)) final_numbers$sample_removal_methods <- sample_removal_methods
 
       list(numbers = final_numbers, table = group_summary)
     },

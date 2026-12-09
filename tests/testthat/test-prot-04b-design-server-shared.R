@@ -221,8 +221,8 @@ w6ProtDesignOwner <- function(label, rows, envir = parent.frame()) {
 }
 
 w6ProtDesignFrozen <- list(
-  frame = "eb3b7677939993d1071d5366e87186b7f72f38181caa18ddeee4b64480172288",
-  builder = "6e5270e8272ae7c0034c40bfc06fb2030a5f3688b408442211bb8a1c02b281f5",
+  frame = "b41bce0ea349aabf078aead1336994673cfcd0a0e78ee9cc1b1bee2135626d5b",
+  builder = "31b5a571e46377e2872afe03576f9c420e7be1858037f89b4ef6d424920e38b8",
   reset_modal = "569915cfbc737a3809925106609beeb062c0915cfc8bed7714d405199dcc2b7c",
   import_modal = "7b79b991cc614fcaed0e891ef3ad51deaf48b34ac022c9e02522a384c62ba5ee",
   processing_modal = "9ad0b3a27c566f3d714fe0c2f02153b20664ec93a92c7f64e1c0228502167270",
@@ -232,7 +232,7 @@ w6ProtDesignFrozen <- list(
   saved_config = "c36b9360aa43c39a08e22b919202b1a8",
   frame_outputs = c("builder-available_factors_display", "builder-contrast_factors_info", "builder-data_table",
     "builder-defined_contrasts_display", "builder-range_preview", "builder-removed_samples_display",
-    "builder-replicate_inputs", "builder-tech_rep_summary", "contrasts_preview", "data_available",
+    "builder-replicate_inputs", "builder-residual_df_line", "builder-tech_rep_summary", "contrasts_preview", "data_available",
     "design_matrix_exists", "design_matrix_preview", "fasta_detection_status", "import_dir_path",
     "ruv_control_list_count"))
 

@@ -76,7 +76,7 @@ mod_omic_summary_ui <- function(id, config) {
                             paste0(tp, "-summary-copy-publication")
                         ),
                         shiny::br(), shiny::br(),
-                        shiny::verbatimTextOutput(ns("copy_status"))
+                        omicSummaryWrappedText(shiny::verbatimTextOutput(ns("copy_status")))
                     )
                 )
             ),
@@ -135,13 +135,15 @@ mod_omic_summary_ui <- function(id, config) {
                 shiny::column(12,
                     shiny::wellPanel(
                         shiny::h4("Session Summary"),
-                        shiny::verbatimTextOutput(ns("session_summary")),
+                        omicSummaryWrappedText(shiny::verbatimTextOutput(ns("session_summary"))),
                         shiny::br(),
                         testid(
                             shiny::actionButton(ns("export_session_state"), "Export Session State (.RDS)",
                                                class = "btn-secondary", icon = shiny::icon("download")),
                             paste0(tp, "-summary-export-state")
-                        )
+                        ),
+                        # KIT-339 (T17): the export's result stays on screen (DRAFT wording; set by the handler)
+                        omicSummaryWrappedText(shiny::verbatimTextOutput(ns("export_state_status")))
                     )
                 )
             )
@@ -233,11 +235,21 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     })
 
     shiny::observeEvent(input$export_session_state, {
-        shiny::req(input$experiment_label)
-        writeWorkflowSummarySessionState(config, workflowData, projectDirs, omicType, input$experiment_label,
+        if (!nzchar(input$experiment_label %||% "")) {
+            output$export_state_status <- shiny::renderText("Enter an experiment label before exporting the session state.")
+            return(invisible(NULL))
+        }
+        message <- NULL
+        saved <- writeWorkflowSummarySessionState(config, workflowData, projectDirs, omicType, input$experiment_label,
             input$description, values = list(workflow_args_saved = values$workflow_args_saved,
                 files_copied = values$files_copied, report_generated = values$report_generated,
-                report_path = values$report_path), notify = omicSummaryNotify)
+                report_path = values$report_path), notify = function(text, type, duration) {
+                if (identical(type, "error")) message <<- text
+                omicSummaryNotify(text, type, duration)
+            })
+        text <- if (is.null(saved)) message %||% "The session state was not saved." else
+            paste("Session state saved to:", saved)
+        output$export_state_status <- shiny::renderText(text)
     })
 
     output$session_summary <- shiny::renderText({
@@ -281,8 +293,8 @@ omicSummarySave <- function(output, values, label, description, projectDirs, omi
                     "\nDescription:", description,
                     "\nTimestamp:", Sys.time(),
                     "\nFile:", saved$studyParamsFile,
-                    "\nSource: Final S4 object @args + config_list",
-                    "\nIntegration Object:", saved$integrationFile,
+                    "\nSource: the settings of your final analysis",
+                    "\nIntegration file:", saved$integrationFile,
                     "\nStatus: Parameters saved [OK]"
                 )
             })
@@ -303,20 +315,49 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
         return(invisible(copied))
     }
     values$files_copied <- TRUE
+    values$files_copied_status <- omicSummaryCopyStatusWord(copied)
     output$copy_status <- shiny::renderText(omicSummaryCopyStatusText(copied))
     output$session_summary <- shiny::renderText({
         paste(
             "Workflow args created for:", label,
             "\nDescription:", description,
             "\nTimestamp:", Sys.time(),
-            if (length(copied$failed) > 0L) {
-                "\nStatus: Arguments saved [OK], Files copied [FAIL: combined results workbook]"
-            } else {
-                "\nStatus: Arguments saved [OK], Files copied [OK]"
-            }
+            paste0("\nStatus: Arguments saved [OK], ", omicSummaryCopyStatusWord(copied))
         )
     })
     invisible(copied)
+}
+
+#' KIT-339 (T05): the files that could not be copied, counted and named (DRAFT wording).
+#' @param optional The copy's `optional` records (`display_name`).
+#' @return A string.
+#' @noRd
+omicSummaryNotCopiedText <- function(optional) {
+    # a record without a display name is named by its file or step (`source`, `path`, `type`)
+    names <- vapply(optional, function(failure) {
+        label <- failure$display_name %||% basename(as.character(failure$source %||% failure$path %||% "")[1L])
+        if (!nzchar(label)) label <- as.character(failure$type %||% "a file")[1L]
+        as.character(label)[1L]
+    }, character(1))
+    sprintf("%d %s could not be copied: %s.", length(names), if (length(names) == 1L) "file" else "files",
+        paste(names, collapse = "; "))
+}
+
+#' KIT-339 (T05): the copy's part of the session summary's status line: OK, a warning with the count of files not
+#' copied, or the failed workbook.
+#' @param copied As `omicSummaryCopyStatusText`'s.
+#' @return A string.
+#' @noRd
+omicSummaryCopyStatusWord <- function(copied) {
+    if (length(copied$failed) > 0L) return("Files copied [FAIL: combined results workbook]")
+    if (length(copied$optional) > 0L) return(sprintf("Files copied [WARNING: %d not copied]", length(copied$optional)))
+    "Files copied [OK]"
+}
+
+#' KIT-339 (T05): an output that wraps its text instead of cutting it off at the card's edge.
+#' @noRd
+omicSummaryWrappedText <- function(output) {
+    shiny::tagAppendAttributes(output, style = "white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;")
 }
 
 #' The copy status line: a failed combined results workbook (A108-04) first, then optional missing artifacts, else
@@ -330,7 +371,8 @@ omicSummaryCopyStatusText <- function(copied) {
             workflowSummaryWorkbookFailureText(copied$failed), "[FAIL]"))
     }
     if (length(copied$optional) > 0L) {
-        "Files copied to publication directory with optional missing artifacts [WARNING]"
+        # KIT-339 (T05): the count and the names of the files that were not copied (DRAFT wording).
+        paste0(omicSummaryNotCopiedText(copied$optional), " The other files were copied. [WARNING]")
     } else {
         "Files copied to publication directory successfully [OK]"
     }
@@ -356,7 +398,7 @@ omicSummaryReport <- function(output, values, label, description, projectDirs, o
             "Workflow args created for:", label,
             "\nDescription:", description,
             "\nTimestamp:", Sys.time(),
-            "\nStatus: Arguments saved [OK], Files copied [OK], Report generated [OK]",
+            paste0("\nStatus: Arguments saved [OK], ", values$files_copied_status %||% "Files copied [OK]", ", Report generated [OK]"),
             "\nReport location:", report$path
         )
     })

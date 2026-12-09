@@ -183,7 +183,8 @@ test_that("KIT-306 T6 (guard): a request that succeeds first time changes nothin
 
 test_that("KIT-306 T7 (guard): a refusal before the request (correlation not done) and a failure after the result is in are not failures", {
   bus <- k306Bus()
-  k306Press(bus, correlation = FALSE)
+  # KIT-345 (P02): a refusal with a RUV design selected is a failure (test-kit345); with the design none it is not.
+  k306Press(bus, correlation = FALSE, choice = function(...) list(ruv_design = "none"))
   expect_false(isTRUE(bus$ruv_run_failed))
   expect_identical(bus$tab_status$normalization, "complete")
   k306Press(bus, ran = k306Commits, audit = function(...) stop("audit trail could not be written"))

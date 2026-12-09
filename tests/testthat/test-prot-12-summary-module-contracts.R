@@ -358,7 +358,7 @@ test_that("ensureProtSummaryReportTemplate copies the packaged template into the
   expect_true(file.exists(templateInfo$reportTemplatePath))
   expect_identical(readLines(templateInfo$reportTemplatePath), "---")
   expect_identical(length(notifications), 1L)
-  expect_identical(notifications[[1]]$message, "TMT_report.rmd template copied from package")
+  expect_identical(notifications[[1]]$message, "A copy of the TMT_report.rmd report template was added to your project.")
   expect_identical(notifications[[1]]$type, "message")
   expect_true(any(grepl("Template copied from package to:", logs, fixed = TRUE)))
   expect_true(any(grepl(
@@ -1009,7 +1009,7 @@ test_that("completeProtSummaryWorkflowArgsSave preserves the save success shell"
     file.path(integrationDir, "proteomics_summary-demo_final_s4.RDS")
   )
   expect_identical(length(recorded$notifications), 2L)
-  expect_identical(recorded$notifications[[1]]$message, "Saved Integration S4 Object")
+  expect_identical(recorded$notifications[[1]]$message, "Saved the analysis file for combining with other omics.")
   expect_identical(recorded$notifications[[1]]$type, "message")
   expect_identical(recorded$notifications[[2]]$message, "Study parameters saved successfully")
   expect_identical(recorded$notifications[[2]]$type, "message")
@@ -1023,7 +1023,7 @@ test_that("completeProtSummaryWorkflowArgsSave preserves the save success shell"
   )
   expect_match(
     output$session_summary,
-    "Integration Object: proteomics_summary-demo_final_s4.RDS",
+    "Integration file: proteomics_summary-demo_final_s4.RDS",
     fixed = TRUE
   )
   expect_match(

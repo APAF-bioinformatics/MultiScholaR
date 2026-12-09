@@ -92,7 +92,7 @@ test_that("metabolomics summary template-status seam preserves current status te
 
   expect_identical(
     output$template_status,
-    "[WARNING] Report template will be downloaded when generating report"
+    "[WARNING] The report template is not in your project yet; it will be added when you create the report."
   )
 
   writeLines(
@@ -576,7 +576,7 @@ test_that("metabolomics summary save-workflow observer shell preserves S4 export
     captured$notifications,
     list(
       list(
-        message = "Saved Integration S4 Object",
+        message = "Saved the analysis file for combining with other omics.",
         type = "message",
         duration = NULL
       ),
@@ -593,8 +593,8 @@ test_that("metabolomics summary save-workflow observer shell preserves S4 export
           "\nDescription:", "summary export description",
           "\nTimestamp:", fixed_time,
           "\nFile:", "/tmp/metab-summary-source/study_parameters.txt",
-          "\nSource: Final S4 object @args + config_list",
-          "\nIntegration Object:", "metabolomics_Metab Session_final_s4.RDS",
+          "\nSource: the settings of your final analysis",
+          "\nIntegration file:", "metabolomics_Metab Session_final_s4.RDS",
           "\nStatus: Parameters saved [OK]")
   )
   expect_false(exists("config_list", envir = global_env, inherits = FALSE))
@@ -1133,7 +1133,7 @@ test_that("metabolomics summary generate-report observer shell preserves package
     captured$notifications,
     list(
       list(
-        message = "metabolomics_report.rmd template copied from package",
+        message = "A copy of the metabolomics_report.rmd report template was added to your project.",
         type = "message",
         duration = NULL
       ),

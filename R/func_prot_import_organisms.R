@@ -132,9 +132,11 @@ analyzeOrganismDistribution <- function(protein_ids, organism_mapping) {
   
   # Handle protein groups (semicolon-separated IDs)
   # Extract all unique accessions from protein groups
-  all_accessions <- unique(unlist(stringr::str_split(protein_ids, ";")))
+  # KIT-329: a DIA-NN 1.6 group ("N/sp|ACC|NAME/...") is read as its accessions; decoy entries are not proteins and
+  # are not counted (the accession cleanup leaves them out of a group's accession in the same way).
+  all_accessions <- unique(unlist(stringr::str_split(normaliseProteinGroupText(protein_ids), ";")))
   all_accessions <- trimws(all_accessions)
-  all_accessions <- all_accessions[all_accessions != ""]
+  all_accessions <- all_accessions[all_accessions != "" & !startsWith(all_accessions, "REV__")]
   
   log_info(sprintf("Expanded to %d unique accessions", length(all_accessions)))
   
@@ -262,7 +264,7 @@ filterProtImportDataToOrganism <- function(
   original_count <- nrow(table)
 
   filterByOrganism <- function(proteinIds) {
-    ids <- unlist(strsplit(as.character(proteinIds), ";"))
+    ids <- unlist(strsplit(normaliseProteinGroupText(as.character(proteinIds)), ";")) # KIT-329
     ids_clean <- cleanAcc(trimws(ids))
     any(ids_clean %in% organism_proteins_clean)
   }

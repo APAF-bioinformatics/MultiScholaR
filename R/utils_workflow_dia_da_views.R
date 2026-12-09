@@ -177,6 +177,16 @@ diaDaClusterSummaryView <- function(treeCutMethod, rowClusters) {
     })
 }
 
+#' The DIA results table's number format (display only).
+#' @noRd
+diaDaFormatTable <- function(widget, shown) {
+    # KIT-339 (T01): the fold change to 4 decimals as before; p and adjusted p to 3 significant digits (display only; 4
+    # decimals showed 0.0000 for small values).
+    widget |>
+        DT::formatRound(columns = intersect("log2FC", shown), digits = 4) |>
+        DT::formatSignif(columns = intersect(c("raw_pvalue", "fdr_qvalue", "fdr_value_bh_adjustment"), shown), digits = 3)
+}
+
 #' The results table (mod_prot_da_render_table.R:6-99 at fe97aac1). KIT-024: on the native session it is paged
 #' server-side from the store (the significance selection applied in the read); `pager` holds the reader and the
 #' selection's row count for the table's filter.
@@ -203,8 +213,7 @@ diaDaResultsTableView <- function(daResultsList, tableContrast, tableSignificanc
                     offset = offset, limit = limit, manager = manager)$data
                 return(DT::datatable(first$data, options = diaDisplayTableOptions(page_length, scrollX = TRUE,
                     dom = "Bfrtip", buttons = c("copy", "csv", "excel")), extensions = "Buttons", rownames = FALSE) |>
-                    DT::formatRound(columns = intersect(c("log2FC", "raw_pvalue", "fdr_qvalue", "fdr_value_bh_adjustment"),
-                        names(first$data)), digits = 4))
+                    diaDaFormatTable(names(first$data)))
             }
             # Get DA results from the new format
             if (!is.null(daResultsList$da_proteins_long)) {
@@ -264,8 +273,7 @@ diaDaResultsTableView <- function(daResultsList, tableContrast, tableSignificanc
                         ),
                         extensions = "Buttons"
                     ) |>
-                        DT::formatRound(columns = intersect(c("log2FC", "raw_pvalue", "fdr_qvalue", "fdr_value_bh_adjustment"),
-                            names(current_results)), digits = 4)
+                        diaDaFormatTable(names(current_results))
                 } else {
                     # No results for this contrast
                     DT::datatable(data.frame(Message = "No results available for selected contrast"))
@@ -314,7 +322,7 @@ diaDaSummaryStatsView <- function(daResultsList, tableContrast, daQValThresh, lf
                 note <- if (!is.null(run_lfc) && !isTRUE(all.equal(as.numeric(run_lfc), as.numeric(lfcCutoff))))
                     sprintf(paste("The fold-change cutoff box (%.2f) differs from the cutoff the analysis ran at (%.2f);",
                         "the interactive volcano plot uses the analysis's cutoff."), lfcCutoff, as.numeric(run_lfc))
-                return(paste(c(sprintf("Total genes: %d", counts$total),
+                return(paste(c(sprintf("Total proteins: %d", counts$total),
                     sprintf("Significant (%s < %.3f): %d", decided_label, daQValThresh, counts$significant),
                     sprintf("Up-regulated: %d", counts$up), sprintf("Down-regulated: %d", counts$down),
                     # KIT-309 (VAL-531): the rows without a p-value split by reason; the two sum to `not_tested`; the second line
@@ -346,7 +354,7 @@ diaDaSummaryStatsView <- function(daResultsList, tableContrast, daQValThresh, lf
                         if (by_ruv > 0L) sprintf("Not tested (%s): %d", diaDaRuvReason(daResultsList$da_model$model), by_ruv))
 
                     paste(c(
-                        sprintf("Total genes: %d", total_genes),
+                        sprintf("Total proteins: %d", total_genes),
                         sprintf("Significant (%s < %.3f): %d", decided_label, daQValThresh, significant),
                         sprintf("Up-regulated: %d", up_reg),
                         sprintf("Down-regulated: %d", down_reg),

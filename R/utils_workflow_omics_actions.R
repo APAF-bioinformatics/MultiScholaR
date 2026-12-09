@@ -476,7 +476,7 @@ runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, setti
                     hydrateSavedWorkflowEntity(manager$.context$store, result$value$optimisation)$value, result$value)
             # KIT-190 I01: the cap's notice and the Manual warning reach the tab.
             omicsRuvReportNotices(result$value, addLog, function(text) shiny::showNotification(text, type = "warning"))
-            addLog(paste("RUV optimization complete. Best k per assay:",
+            addLog(paste("RUV finished. Unwanted factors removed per assay:",
                 paste(names(result$value$best_k), "=", unlist(result$value$best_k), collapse = ", ")))
             normData$ruv_corrected_obj <- result$stateReference
             normData$ruv_complete <- TRUE
@@ -662,7 +662,7 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
             normData$ruv_optimization_results <- omicsRuvAnnotateResults(ruv$optimisation, ruv$value)
             # KIT-190 I01: the cap's notice and the Manual warning reach the tab through its notification.
             omicsRuvReportNotices(ruv$value, addLog, function(text) notify(text, type = "warning"))
-            addLog(paste("RUV optimization complete. Best k per assay:",
+            addLog(paste("RUV finished. Unwanted factors removed per assay:",
                 paste(names(ruv$value$best_k), "=", unlist(ruv$value$best_k), collapse = ", ")))
             normData$ruv_corrected_obj <- ruv$reference
             normData$ruv_complete <- TRUE
@@ -792,10 +792,13 @@ runWorkflowOmicsManagedDa <- function(binding, runner, manager, source, settings
 
 #' The tab's report of a worker's DA export, in the words of the in-process write (`list(status, success, message)`).
 #' @noRd
-reportWorkflowOmicsDaExport <- function(export, notify = shiny::showNotification, logInfo = logger::log_info, logWarn = logger::log_warn) {
+reportWorkflowOmicsDaExport <- function(export, notify = shiny::showNotification, logInfo = logger::log_info, logWarn = logger::log_warn,
+    heatmaps = TRUE) {
     if (isTRUE(export$success)) {
         logInfo("   All DA results written to disk successfully")
-        notify("DA results saved to disk (tables, volcano plots, heatmaps)", type = "message", duration = 5)
+        # M03: lipidomics and metabolomics write their heatmaps with the results; transcriptomics does not (draft wording).
+        notify(if (isTRUE(heatmaps)) "DA results saved to disk (tables, volcano plots, heatmaps)" else
+            "DA results saved to disk (tables and volcano plots)", type = "message", duration = 5)
         return(list(status = "completed", success = TRUE))
     }
     message <- export$message %||% "the export reported no success"

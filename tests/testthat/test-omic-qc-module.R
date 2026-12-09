@@ -156,42 +156,43 @@ omicQcFrozen <- list(
         metab_qc = "9801a70d58115260973dd9941aec919c4d32a9885bf3416127b823c27acc354d",
         trx_qc = "f7ee1eae6db0e81466ff1cfd1aefe1742af4385c90b5bc867d65d9b36d6e2d3d",
         prot_qc = "d63c209d7d09e7c861a4fb8d8ce551dba62601f4a438acf37cd6026a71c38e28"),
-    # The tabset the server renders into `dynamic_qc_tabs`.
-    tabs = c(lipid_qc = "566d393da571d2738b88d566b5defa262d699409ac37d733e168034acf27938c",
-        metab_qc = "cce011dfe8e1a04ff349d964b7092f14d389b94ff9ae1f79f8bf896a91086aee",
-        trx_qc = "9d6924956f5e70f8076fdebdb31e9ea728df900fe36cfd527760ead918d7bfc1",
+    # The tabset the server renders into `dynamic_qc_tabs`. KIT-335 (VAL-822): lipid_qc and metab_qc (and the two intensity
+    # sub-tabs below) re-frozen from the runner (48149706965, then 48168435746 after the help text rewrite): the percentile slider starts at 1, the two help lines describe the group-aware share.
+    tabs = c(lipid_qc = "16310c394d8a9228df081ef94ee48dc78021797c058a03049e89011e69a68821",
+        metab_qc = "eb95f2d0d55e1e04bab58f5e0cf2032497da58d414b62c8b25e4b72dca1b07ba",
+        trx_qc = "788f7435c573dd3d2988918f1a81ae89a9f2edfaabb054137e925ee17e2d5696",
         prot_DIA = "e6ab558147e708c43cc5390bb011b04825410fec3c46d9b662c007534f4e4f12",
         # KIT-116 P-02 (08e9b25e): the DIA_LIMPA normalisation choices labelled "approximate on limpa", with one line of
         # help; re-frozen at KIT-109 (the file passes at 08e9b25e~1 and fails at 08e9b25e by these two digests only).
-        prot_DIA_LIMPA = "e61f42bfb37301ba6c76b6a8d38ca59b89780e89b2b5069caf3c17bb162cf064",
+        prot_DIA_LIMPA = "c3fc49c4999d65988695a97fd40f4e7bc625ec8e99cc596bd081328452fce3ce",
         prot_TMT = "5ed98cbf2aa8794a9c0595f9cb6cbdebc498a78a3f2e3edb8e5fc728e71cf5c1",
         prot_LFQ = "5ed98cbf2aa8794a9c0595f9cb6cbdebc498a78a3f2e3edb8e5fc728e71cf5c1"),
     # The exported sub-tab and group UIs.
-    subtabs = c(lipid_intensity = "66088d0fd8825aaf9f10dd2babaae5319903f5cd88c3b04ce15a02124161b6f5",
-        lipid_duplicates = "db88499eac9db087a11f0a75070c72103eecb8bc8c82cdbc4db8dd6851df1fba",
-        lipid_itsd = "f214992241d651fb815bef303869e5c20e5fc2c0c7286a7f92f4302d66dafcbe",
-        lipid_finalize = "e21323fc516e940694e91f0bcf69329625e0b6d90a405ae41826bc8cf61a1054",
-        metab_intensity = "b1dbe853d49001e5bd46c78273363dc913687a2275dfa861cad9e9c591a43890",
-        metab_duplicates = "f04872eaf58d8b04a39d97d1cfe6f1b091bef7c58fcfca9b2e50af9795679253",
-        metab_itsd = "786265276d71b4fdbcf44f1e6ec9369d661bceeb481a2dcc107223af71aaf9a1",
-        metab_finalize = "e21323fc516e940694e91f0bcf69329625e0b6d90a405ae41826bc8cf61a1054",
-        trx_filter = "64458a3f45faf1d137e7266f450cfb17cc235ae8bc04f6f5a97bbd0a897ba162",
+    subtabs = c(lipid_intensity = "60dc957de7d39f2508c7276aa773dd586f124d96b9566d8819b3e74293481fea",
+        lipid_duplicates = "c88cc0cdacba66e19b7e6457d0223b520c7f8745b60312cf1f06640b2271de02",
+        lipid_itsd = "170b43b378bba78675dc709af69a3e2c9b681d2009cf5204ace141219eb06a3c",
+        lipid_finalize = "28a729156715813ad043c3e60dc493ec8166fc6020baec8ea344be89622367ee",
+        metab_intensity = "3afecf76423a999e25cd4202bf4d5db8340731849fbc6fdeb22360940651e083",
+        metab_duplicates = "66efd831f2ccd79b8c23087be763115fd43f0fbfae068f187ead5173a36e722c",
+        metab_itsd = "61e1573dea276708607283f90aa59e24b65875df19c1505efb0d4f4baee18eee",
+        metab_finalize = "28a729156715813ad043c3e60dc493ec8166fc6020baec8ea344be89622367ee",
+        trx_filter = "41e56b422ecce7e338b13b551a8eb01f1ddf6df8f293c789d4fc1ce0f3db5e08",
         trx_finalize = "bb5978191704f746d821032c894afaee695f9b6f0dc17319ba9ead806e0ae0b8",
         prot_peptide_DIA = "0754b131dad654c76c6f02cf822f907b42f3cdf209e37938257f9cb236220b67",
-        prot_peptide_DIA_LIMPA = "0e907c496b7023350eacd8c7ff8c08010d70cc53ce332a3fee123117e65c6528",
+        prot_peptide_DIA_LIMPA = "8cf8af4c2aff6815caa6c599ca8e5dfdcb916056a399fc39ef487eaaa8dcd024",
         prot_protein_DIA = "ba5bb664e5285bf271e53cf0c0f0fe143bad6c4424c636e5cb089f9068888645",
         prot_protein_DIA_LIMPA = "867a7906fedbf87c8df88320a631a6ba9517485b2bf3d77eed2fc7a1ef819c93", # P-02, as above
         prot_protein_TMT = "468bc63dac91d5aa5c9f90b0efb0a6190896c90bb47a16b568ca7d3a7efb63b8",
         prot_protein_LFQ = "468bc63dac91d5aa5c9f90b0efb0a6190896c90bb47a16b568ca7d3a7efb63b8"),
     # The namespaced ids and test ids in the rendered tabset.
-    ids = c(lipid_qc = "aa0154ea4e82a530988eb90c33f39b19ebd1a33f8deac8d0427bd7377808fd5b",
-        metab_qc = "2d3df2356f027e91fad9a7ac40c7e1cf10f39cd8eb46666d2a000c9f03dfc264",
-        trx_qc = "93a1d79e1e11b35de297b8f2267709e871709bd1cacb5081c727744a719208a2",
+    ids = c(lipid_qc = "5054cfbe096760518e45ca8d2c09b73d885adb9efdb7b946d5e90447685af6c5",
+        metab_qc = "5dde5e558f4818a2fa18005b438758bb72199a41228532d3032e76be9e9255f7",
+        trx_qc = "ac1ad5e3a2ff8a4e82b07c6a4e641a2082c4099cf059cc10bcf0e8841f176301",
         prot_DIA = "718c024732fed8dc11f1cbd664da539ef3a8a82ad922103dda44001888f46aa1",
         prot_DIA_LIMPA = "b78791ba561d4441ad8cefc91881f4e1734c55b9a29bc95fb233c0b4a938a252",
         prot_TMT = "4952ee03c41953bfa964e2d2f9510234b55749561dc0fa41fe7d7facf584737c",
         prot_LFQ = "4952ee03c41953bfa964e2d2f9510234b55749561dc0fa41fe7d7facf584737c"),
-    id_counts = c(lipid_qc = 34L, metab_qc = 34L, trx_qc = 14L, prot_DIA = 94L, prot_DIA_LIMPA = 47L,
+    id_counts = c(lipid_qc = 43L, metab_qc = 43L, trx_qc = 40L, prot_DIA = 94L, prot_DIA_LIMPA = 47L,
         prot_TMT = 39L, prot_LFQ = 39L),
     # The outputs the tab's server and its started sub-modules register (proteomics' start on the
     # design's trigger only).
@@ -200,15 +201,22 @@ omicQcFrozen <- list(
             "qc-duplicates-filter_plot", "qc-dynamic_qc_tabs", "qc-intensity-assay_results_tabs",
             "qc-intensity-concentration_hint", "qc-intensity-filter_plot", "qc-itsd-cv_plot", "qc-itsd-intensity_plot", "qc-itsd-is_summary",
             "qc-itsd-is_viz_tabs", "qc-s4_finalize-assay_stats_table", "qc-s4_finalize-data_summary",
-            "qc-s4_finalize-filter_plot", "qc-s4_finalize-state_history"),
+            "qc-s4_finalize-filter_plot", "qc-s4_finalize-state_history", "qc-samples-flag_notice",
+            "qc-samples-sample_heatmap", "qc-samples-sample_table"),
         metab_qc = c("qc-duplicates-duplicate_summary", "qc-duplicates-duplicate_tables",
             "qc-duplicates-filter_plot", "qc-dynamic_qc_tabs", "qc-intensity-assay_results_tabs",
             "qc-intensity-concentration_hint", "qc-intensity-filter_plot", "qc-itsd-cv_plot", "qc-itsd-intensity_plot", "qc-itsd-is_summary",
             "qc-itsd-is_viz_tabs", "qc-s4_finalize-assay_stats_table", "qc-s4_finalize-data_summary",
-            "qc-s4_finalize-filter_plot", "qc-s4_finalize-state_history"),
-        trx_qc = c("qc-dynamic_qc_tabs", "qc-filter-filter_plot", "qc-filter-raw_pca", "qc-filter-raw_rle",
-            "qc-filter-sample_metrics", "qc-s4_finalize-data_summary", "qc-s4_finalize-filter_plot",
-            "qc-s4_finalize-state_history"),
+            "qc-s4_finalize-filter_plot", "qc-s4_finalize-state_history", "qc-samples-flag_notice",
+            "qc-samples-sample_heatmap", "qc-samples-sample_table"),
+        trx_qc = c("qc-compare-compare_note", "qc-compare-density_after", "qc-compare-density_before",
+            "qc-compare-pca_after", "qc-compare-pca_before", "qc-compare-rle_after",
+            "qc-compare-rle_before", "qc-compare-step_choice", "qc-duplicates-duplicate_summary",
+            "qc-duplicates-duplicate_tables", "qc-duplicates-filter_plot", "qc-dynamic_qc_tabs",
+            "qc-filter-filter_plot", "qc-filter-filter_results", "qc-filter-raw_pca",
+            "qc-filter-raw_rle", "qc-filter-sample_metrics", "qc-s4_finalize-data_summary",
+            "qc-s4_finalize-filter_plot", "qc-s4_finalize-state_history", "qc-samples-flag_notice",
+            "qc-samples-sample_heatmap", "qc-samples-sample_table"),
         prot_DIA = "qc-dynamic_qc_tabs", prot_DIA_LIMPA = "qc-dynamic_qc_tabs", prot_TMT = "qc-dynamic_qc_tabs",
         prot_LFQ = "qc-dynamic_qc_tabs"))
 
@@ -487,7 +495,7 @@ test_that("W5 the shared finalise's one-table summary and text are trx's today (
     meta <- readWorkflowOmicsMetadata(transcriptomicsDeclarationBinding, fixture$owner)
     history <- fixture$owner$getHistory()
     expect_identical(sha(omicQcFinalizeText(sum(meta$assay_rows), NULL, history, config)),
-        "068f1028210d199b0ee99687b5ca511234bdf96ead9ad8d3dc6553ce4c2cb179")
+        "6da8d3610c6a264caa56d78e4778173c272d8c45b003cc3792610b3eb987d804")
 })
 
 test_that("W5 lipid's QC copies are deleted; its exports are wrappers over the shared shell and sub-tabs", {

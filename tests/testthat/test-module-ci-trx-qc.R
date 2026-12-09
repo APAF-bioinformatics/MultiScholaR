@@ -47,7 +47,7 @@ test_that("MCI-028.1 in process the filter commits trx_expression_filtered and t
   # The counts at each step, the zero-variance step included, are the kernel's.
   expect_identical(out$shown$counts, list(before = nrow(before$counts), after_filter_by_expr = sum(kernel$keep_expr),
     after_zero_variance = sum(kernel$keep_var)))
-  expect_match(out$filter_text, "Zero-variance", fixed = TRUE)
+  expect_match(out$filter_text, "same count in every sample", fixed = TRUE)
   filtered <- trxAssayInputs(withWorkflowStateScope(owner, function() readTrxWorkflowState(owner, "trx_expression_filtered")))
   expect_identical(out$shown$metrics, trxFilteringMetrics(withWorkflowStateScope(owner, function() readTrxWorkflowState(owner, "trx_expression_filtered"))))
   expect_identical(names(out$shown$metrics$library_size), colnames(filtered$counts))
@@ -55,7 +55,7 @@ test_that("MCI-028.1 in process the filter commits trx_expression_filtered and t
   expect_identical(out$shown$stats$pca, trxPcaStats(raw, trxFigureDesign(filtered)))
   expect_identical(out$shown$stats$rle, trxRleStats(raw, trxFigureDesign(filtered)))
   expect_s3_class(trxQcFilteringFigure(out$shown$counts, out$shown$metrics), "ggplot")
-  expect_match(out$finalize_text, "trx_qc_complete", fixed = TRUE)
+  expect_match(out$finalize_text, "Quality control finished", fixed = TRUE)
   expect_true(validateWorkflowAnalysisRecord(buildWorkflowAnalysisRecord(owner))$valid)
 })
 
@@ -106,7 +106,8 @@ test_that("MCI-028.4 the QC tab under the transcriptomics profile: the filter an
   expect_match(tabs, "Finalize QC", fixed = TRUE)
   expect_match(tabs, "qc-filter-apply_filter", fixed = TRUE)
   expect_match(tabs, "qc-s4_finalize-finalize_qc", fixed = TRUE)
-  expect_false(grepl("Intensity Filter|Internal Standard|Duplicate", tabs))
+  # KIT-341: the shared duplicates and sample tabs and the before-and-after tab join the filter; no intensity filter or ITSD tab.
+  expect_false(grepl("Intensity Filter|Internal Standard", tabs))
   # The finalise shows no per-assay table for the one count table.
   expect_false(grepl("assay_stats_table", tabs, fixed = TRUE))
 })

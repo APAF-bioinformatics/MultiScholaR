@@ -102,10 +102,11 @@ test_that("every omic carries the preset table: every design once, in four tiers
         # KIT-129 fourth pass item 2 (decision M2): the recommended design is the selected one (the section is shown only
         # with its gate on).
         # KIT-315 (VAL-561), VAL-643 (3): lipidomics and metabolomics pre-select groups_all_features like the other omics.
-        expect_identical(tables[[name]]$selected, "groups_all_features", info = name)
+        # VAL-832: DIA with limpa keeps groups_all_features (technical_replicates with technical replicates); the others open on none.
+        expect_identical(tables[[name]]$selected, if (name == "proteomics.dia_limpa") "groups_all_features" else "none", info = name)
         expect_identical(tables[[name]]$recommended, "groups_all_features", info = name)
         expect_identical(tables[[name]]$selected_with_technical_replicates,
-            if (startsWith(name, "transcriptomics")) NULL else "technical_replicates", info = name)
+            if (startsWith(name, "transcriptomics")) NULL else if (name == "proteomics.dia_limpa") "technical_replicates" else "none", info = name)
         for (option in options) {
             for (field in c("label", "description", "tooltip", "note", "source")) {
                 expect_true(nzchar(option[[field]]), info = paste(name, option$id, field))
@@ -431,10 +432,12 @@ test_that("with the gate on each omic's tab shows every design with its figure a
         expect_identical(setdiff(off_ids, ids), character(), info = omic)
         expect_identical(sort(setdiff(grep("-label$", ids, invert = TRUE, value = TRUE), off_ids)),
             # (fifth pass items 4, 5) the separation plot per assay row where the omic has several; the check's table; (KIT-308) the count line under the control list box; (KIT-312) the box is read only and an output, the list is entered in the design tab
-            sort(c("ruv_design", "ruv_k_rule", "ruv_k_user", "ruv_k_seed", "ruv_control_list_readonly", "ruv_control_list_count", "ruv_design_summary",
+            sort(c("ruv_design", "ruv_k_rule", "ruv_k_user", "ruv_k_seed", "ruv_control_list_readonly", "ruv_control_list_count", "ruv_default_note", "ruv_design_summary",
                 "ruv_design_association_table", if (length(slots) > 1L) sub("estimate", "separation", slots) else "ruv_k_separation_plot",
                 # (KIT-316) the RUV diagnostics, one static slot per assay row
-                slots, sub("ruv_k_estimate", "ruv_diag", slots))), info = omic)
+                slots, sub("ruv_k_estimate", "ruv_diag", slots),
+                # (KIT-327) the figure of the factors against the design and its sentences, one static slot per assay row
+                sub("ruv_k_estimate", "ruv_factors_design", slots), sub("ruv_k_estimate", "ruv_factors_design_text", slots))), info = omic)
     }
 })
 
@@ -599,8 +602,8 @@ test_that("(fourth pass item 2) only the options a route's run path takes can be
             expect_identical(names(closed) %||% character(), names(expected) %||% character(), info = paste(name, technical))
             expect_identical(unname(unlist(closed)) %||% character(), unname(marked$texts[expected]), info = paste(name, technical))
             # the recommended design, or the technical-replicate design where the design declares them (not trx)
-            expect_identical(marked$selected, if (technical && !startsWith(name, "transcriptomics")) "technical_replicates" else
-                "groups_all_features", info = paste(name, technical))
+            expect_identical(marked$selected, if (name != "proteomics.dia_limpa") "none" else if (technical) "technical_replicates" else "groups_all_features",
+                info = paste(name, technical))
         }
     }
     # transcriptomics: technical replicates disabled with the table's reason (M6, U3); (fifth pass item 4) the separation
@@ -769,7 +772,7 @@ test_that("(fourth pass item 2) each omic's tab builds the run path's request fr
     expect_identical(trx(ruv_design = "none")$design, trxRuvDesignParameters("none"))
 })
 
-test_that("(fourth pass item 2) on a design with technical replicates the panel re-shows its options (lipidomics: technical_replicates is selected, VAL-643) and refuses a closed one", {
+test_that("(fourth pass item 2) on a design with technical replicates the panel re-shows its options (lipidomics: none stays selected, KIT-334) and refuses a closed one", {
     withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
     updates <- list()
     notices <- list()
@@ -791,14 +794,14 @@ test_that("(fourth pass item 2) on a design with technical replicates the panel 
         head$technical <- TRUE
         bus$state_update_trigger <- 1
         session$flushReact()
-        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "technical_replicates"))
+        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "none"))
         shown <- vapply(updates[[1L]]$names, as.character, "")
         expect_match(shown[[1L]], htmltools::htmlEscape(paste("Not available:", table$texts[["technical_replicates_declared"]])),
             fixed = TRUE)
         expect_false(grepl("Not available", shown[[2L]], fixed = TRUE))
         updates <<- list()
         session$setInputs(ruv_design = "groups_all_features")
-        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "technical_replicates"))
+        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "none"))
         expect_identical(notices[[1L]], paste(table$texts[["not_available"]], table$texts[["technical_replicates_declared"]]))
         # the same state again: nothing is shown again
         updates <<- list()

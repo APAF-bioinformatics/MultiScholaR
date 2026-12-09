@@ -127,8 +127,18 @@ for (route in c("DIA", "LFQ", "TMT")) {
         expect_identical(kit325Counted(old), kit325Up(old, "fdr_qvalue"))
         # the faceted volcano's axis names the method that decided (audit R-3)
         yLabel <- function(value) tryCatch(ggplot2::get_labs(value$volplot_plot)$y, error = function(e) value$volplot_plot$labels$y)
-        expect_identical(yLabel(default), "-log10 adjusted p-value (BH)")
-        expect_identical(yLabel(old), "-log10 q-value")
+        # KIT-333 (VAL-820): the height is -log10 of the raw p-value; the line stands at the largest raw p-value that the
+        # deciding column calls significant (BH by default, Storey when asked), so it differs between the two
+        expect_match(paste(deparse(yLabel(default)), collapse = ""), "italic(p)", fixed = TRUE)
+        yLine <- function(value) {
+            plot <- value$volplot_plot
+            layer <- plot$layers[[which(vapply(plot$layers, function(l) inherits(l$geom, "GeomHline"), NA))[[1L]]]]
+            layer$data$yintercept
+        }
+        table <- as.data.frame(default$contrasts_results_table)
+        expect_equal(yLine(default), -log10(max(table$raw_pvalue[table$fdr_value_bh_adjustment < 0.05])))
+        expect_equal(yLine(old), -log10(max(table$raw_pvalue[table$fdr_qvalue < 0.05])))
+        expect_equal(default$volplot_plot$data$lqm, -log10(default$volplot_plot$data$raw_pvalue))
         stored <- kit325Da(kit325Object(route, list(deAnalysisParameters = list(da_significance_method = "storey"))))
         expect_identical(stored$da_significance_method, "storey")
         expect_identical(kit325Counted(stored), kit325Counted(old))
@@ -234,8 +244,8 @@ test_that("KIT-325 F-03: the scripted wrapper's output carries the column output
     expect_identical(default_column, "fdr_qvalue")
     expect_true(default_column %in% names(value$de_proteins_long))
     # end to end: the paired output function runs on the wrapper's result (it stopped with "column not found" under a BH default)
-    # The Glimma writer itself has an unrelated gene-names defect when every protein has counts (not touched here); a
-    # stand-in reads the two columns the real writer reads from the table, so a missing column still stops the run.
+    # A stand-in reads the two columns the real writer reads from the table, so a missing column still stops the run
+    # without needing Glimma or pandoc (the writer itself is tested in test-kit332-glimma-gene-names.R).
     glimma_calls <- 0L
     testthat::local_mocked_bindings(getGlimmaVolcanoProteomics = function(volcano_plot_tab, fdr_column, log2fc_column, ...) {
         glimma_calls <<- glimma_calls + 1L

@@ -25,6 +25,7 @@ metabolomicsDeclarationBinding <- list(
         "metabolites_min_values_per_group", "metabolites_min_groups"),
     intensity_threshold = "min_metabolite_intensity_threshold",
     step_labels = c(metab_intensity_filter = "2_Intensity_Filtered", metab_duplicate_resolution = "3_Duplicates_Resolved",
+        metab_sample_removal = "3a_Samples_Removed",
         metab_qc_finalize = "4_QC_Complete", metab_itsd_normalisation = "5_ITSD_Normalised", metab_log2 = "6_Log2",
         metab_between_sample_normalisation = "7_Normalised", metab_ruv = "8_RUV_Corrected",
         metab_pearson_selection = "9_Correlation_Filtered", metab_norm_complete = "9_Normalisation_Complete",
@@ -32,7 +33,7 @@ metabolomicsDeclarationBinding <- list(
     # KIT-094: the steps the shared core registers, runs, replays and records for this omic.
     steps = omicsRouteSteps,
     # KIT-078: the declarations on the worker's `omics` role.
-    worker_steps = c("metab_intensity_filter", "metab_duplicate_resolution", "metab_itsd_normalisation", "metab_log2",
+    worker_steps = c("metab_intensity_filter", "metab_duplicate_resolution", "metab_sample_removal", "metab_itsd_normalisation", "metab_log2",
         "metab_between_sample_normalisation", "metab_ruv", "metab_pearson_pairs", "metab_pearson_selection", "metab_da_contrast"),
     # KIT-089: the intensity filter defaults to `partitioned` (user, 2026-11-06, on KIT-084's synthetic pairs: exact, peak
     # .77 and .81 of `whole`). KIT-100: log2 too (user, 2026-11-07, parity with proteomics: exact, peak .954 of `whole` in
@@ -102,7 +103,12 @@ metabolomicsDeclarationBinding <- list(
     })),
     # KIT-078: what the worker reads from the matrix for the step's figures and files.
     qc_dir_role = "metabolite_qc_dir",
-    qc_plots = function(...) generateMetabQcPlots(...),
+    # KIT-327: with the RUV-corrected stage's images, each assay's figure of the factors against the design
+    qc_plots = function(theObject, experiment_paths, stage, ...) {
+        drawn <- generateMetabQcPlots(theObject = theObject, experiment_paths = experiment_paths, stage = stage, ...)
+        writeOmicsRuvFactorsDesignFigures(theObject, experiment_paths$metabolite_qc_dir, stage, "metabolomics")
+        drawn
+    },
     composite_figure = function(qc_dir, output_dir, assay_names, ruv_mode) writeWorkflowOmicsNormComposite(qc_dir, assay_names, ruv_mode, "metabolomics",
         output_dir = output_dir),
     filtering_metrics = function(object) computeMetabFilteringMetrics(object),
@@ -222,11 +228,20 @@ metabDesignObject <- function(results, columnMapping) {
     if (is.null(annotation) || is.na(annotation) || !nzchar(annotation)) annotation <- NA_character_
     pattern <- columnMapping$is_pattern
     if (is.null(pattern) || is.na(pattern)) pattern <- NA_character_
+    args <- results$config_list
+    # KIT-326: the import's own internal-standard flag column (a MetaboLights MAF table's `is_internal_standard`), when it
+    # declared one; the normalisation uses it before any pattern.
+    flag <- columnMapping$is_flag_col
+    if (is.character(flag) && length(flag) == 1L && !is.na(flag) && nzchar(flag)) args$internal_standard_flag_column <- flag
+    # The design save keeps only the id, annotation and sample columns, so the import resolved the flagged ids per assay.
+    if (is.list(columnMapping$is_flag_ids) && length(columnMapping$is_flag_ids)) args$internal_standard_ids <- columnMapping$is_flag_ids
+    # KIT-326 (VAL-754): the import's negative-intensity handling travels with the object, into the record's design step.
+    if (is.character(columnMapping$negative_handling)) args$negative_handling <- columnMapping$negative_handling
     createMetaboliteAssayData(metabolite_data = results$data_cln, design_matrix = results$design_matrix,
         metabolite_id_column = columnMapping$metabolite_id_col,
         annotation_id_column = annotation, sample_id = "Run", group_id = "group",
         technical_replicate_id = "tech_rep_group", database_identifier_type = "Unknown",
-        internal_standard_regex = pattern, args = results$config_list)
+        internal_standard_regex = pattern, args = args)
 }
 
 #' @noRd

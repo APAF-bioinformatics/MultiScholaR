@@ -138,7 +138,8 @@ getUniprotAnnotationsFull <- function(data_tbl,
   for (group in raw_protein_groups) {
     if (!is.na(group) && group != "") {
       # Split by semicolon
-      individual_proteins <- strsplit(group, ";")[[1]]
+      individual_proteins <- strsplit(normaliseProteinGroupText(group), ";")[[1]] # KIT-329: "N/sp|ACC|NAME/..." groups
+      individual_proteins <- individual_proteins[!startsWith(individual_proteins, "REV__")]
       # Clean up (remove whitespace, empty strings)
       individual_proteins <- trimws(individual_proteins)
       individual_proteins <- individual_proteins[individual_proteins != "" & !is.na(individual_proteins)]
@@ -371,7 +372,7 @@ getUniprotAnnotationsFull <- function(data_tbl,
 fillAnnotationGeneNamesFromFasta <- function(annotations, identifiers, fasta) {
   if (!is.data.frame(fasta) || !all(c("database_id", "gene_name") %in% names(fasta))) return(annotations)
   if (is.null(identifiers)) identifiers <- as.character(fasta$database_id)
-  accessions <- unique(trimws(unlist(strsplit(as.character(identifiers), ";", fixed = TRUE))))
+  accessions <- unique(trimws(unlist(strsplit(normaliseProteinGroupText(as.character(identifiers)), ";", fixed = TRUE))))
   accessions <- accessions[!is.na(accessions) & nzchar(accessions)]
   gene <- trimws(as.character(fasta$gene_name[match(accessions, as.character(fasta$database_id))]))
   known <- !is.na(gene) & nzchar(gene)

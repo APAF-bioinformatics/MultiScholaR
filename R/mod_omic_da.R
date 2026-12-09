@@ -78,7 +78,8 @@ omicDaRuvAssociationLines <- function(manager, omic = NULL) {
     if (!length(steps)) return(character())
     outcomes <- steps[[length(steps)]]$outcomes
     texts <- omicGuiRuvTexts("features")
-    flagged <- function(check) if (identical(check$ruv_group_association_outcome, "detectable")) omicNormRuvAssociationText(check, texts)
+    flagged <- function(check) if (ruvAssociationIsAssociated(check$ruv_group_association_outcome, check$ruv_group_association,
+        check$ruv_group_association_reference)) omicNormRuvAssociationText(check, texts)
     # KIT-313: the joint check of the factors against the groups, where it warned (the design first_pass_nulls only)
     joint <- function(check) if (isTRUE(check$ruv_design_correlation_outcome %in% c("warning", "refusal"))) omicNormRuvDesignCorrelationText(check)
     joint_single <- joint(outcomes[ruvDesignCorrelationFieldNames()])
@@ -122,6 +123,12 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
             omicDaRuvAssociationTags(omicDaRuvAssociationLines(workflowData$state_manager, omicType))
         })
     }
+    # KIT-331 (VAL-810): the residual degrees of freedom of the run, in an ungated slot (a formula with covariates has a
+    # df without any RUV); warning 2 inside it only with the gate on.
+    output$da_residual_df_lines <- shiny::renderUI({
+        workflowData$state_update_trigger
+        omicDaResidualDfTags(workflowData$state_manager, omicType)
+    })
     if (isTRUE(da$views$heatmap$save_note)) {
         output$heatmap_manual_save_warning <- shiny::renderUI(omicDaHeatmapSaveNote(tab$analysis_complete))
     }
@@ -357,7 +364,7 @@ omicDaFallbackHeadNormalised <- function(workflowData, binding) {
 #' @noRd
 omicDaLoadedStateRefused <- function(binding, state) {
     isTRUE(binding$omic_type %in% c("lipidomics", "metabolomics")) && is.character(state) && length(state) == 1L &&
-        state %in% paste0(binding$prefix, c("_raw_data_s4", "_intensity_filtered", "_duplicates_resolved", "_qc_complete", "_reset",
+        state %in% paste0(binding$prefix, c("_raw_data_s4", "_intensity_filtered", "_duplicates_resolved", "_samples_removed", "_qc_complete", "_reset",
             "_itsd_norm", "_log2"))
 }
 
@@ -396,7 +403,7 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
     first <- isTRUE(da$preflight_first)
     refused <- if (first) omicDaPreflight(workflowData, current, contrasts, settings, da, binding, running = FALSE)
     if (!is.null(refused)) return(invisible(refused))
-    shiny::showNotification("Running differential expression analysis...", id = "da_running", duration = NULL)
+    shiny::showNotification(omicDaRunningText(da), id = "da_running", duration = NULL)
     refused <- if (!first) omicDaPreflight(workflowData, current, contrasts, settings, da, binding, running = TRUE)
     if (!is.null(refused)) return(invisible(refused))
     executeOmicDaRun(tab, workflowData, session, experimentPaths, settings, contrasts, da, binding)
@@ -482,7 +489,7 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     status[[da$status_key]] <- "complete"
     workflowData$tab_status <- status
     shiny::removeNotification("da_running")
-    shiny::showNotification("Differential expression analysis complete!", type = "message", duration = 5)
+    shiny::showNotification(omicDaCompleteText(da), type = "message", duration = 5)
     # KIT-268 (VAL-312): the comparisons whose q-values fell back to Benjamini-Hochberg, by assay; none for transcriptomics.
     # KIT-325 (VAL-714): the notice applies only when Storey's q-value decides; with Benjamini-Hochberg deciding, the
     # fallback of the q-value column changes no call.
@@ -493,7 +500,7 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     logger::log_info("   DA analysis completed successfully")
     # KIT-076: a failed contrast fails alone; the run says so instead of a table that is silently missing.
     if (length(results$failed_contrasts) > 0) {
-        shiny::showNotification(sprintf("DA failed for: %s", paste(names(results$failed_contrasts), collapse = ", ")),
+        shiny::showNotification(sprintf("%s failed for: %s", omicDaTerm(da, TRUE), paste(names(results$failed_contrasts), collapse = ", ")),
             type = "warning", duration = NULL)
     }
     choices <- list()
@@ -516,11 +523,24 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
             tableAssayChoices = c("All", unique(long$assay)))
     }
     logger::log_info("   Writing DA results to disk...")
-    export <- if (!is.null(export)) reportWorkflowOmicsDaExport(export) else exportOmicDaInProcess(workflowData, experimentPaths, da, binding)
+    export <- if (!is.null(export)) reportWorkflowOmicsDaExport(export, heatmaps = omicDaSavesHeatmaps(da)) else exportOmicDaInProcess(workflowData, experimentPaths, da, binding)
     # KIT-243 (part D): the publication completed on either path, so its marker is cleared.
     if (identical(export$status, "completed")) clearWorkflowDaPublicationPending(experimentPaths)
     invisible(c(choices, list(export = export)))
 }
+
+#' The completion pop-up's words, in the omic's own term (`omicDaTerm()`).
+#' @noRd
+omicDaCompleteText <- function(da) sprintf("%s analysis complete!", omicDaTerm(da, TRUE))
+
+#' The running pop-up's words, in the omic's own term (`omicDaTerm()`).
+#' @noRd
+omicDaRunningText <- function(da) sprintf("Running %s analysis...", omicDaTerm(da))
+
+#' Whether the omic's DA export writes heatmaps with the results: the omics with a heatmap tab do (lipidomics,
+#' metabolomics: `Heatmaps/` and the combined PDF); transcriptomics, with no heatmap tab, does not.
+#' @noRd
+omicDaSavesHeatmaps <- function(da) "heatmap" %in% names(da$tabs)
 
 #' The in-process export (D4): the binding's `<prefix>_da_publication` run here on the head, reported as the worker's.
 #' Unset output directories skip it (mod_lipid_da_analysis_helpers.R:347-349 at 2269a45f).
@@ -537,7 +557,7 @@ exportOmicDaInProcess <- function(workflowData, experimentPaths, da, binding) {
             list(), experimentPaths)
     }, error = function(e) list(success = FALSE, message = conditionMessage(e)))
     if (is.function(da$run$export_report)) display <- da$run$export_report(display)
-    reportWorkflowOmicsDaExport(display, shiny::showNotification)
+    reportWorkflowOmicsDaExport(display, shiny::showNotification, heatmaps = omicDaSavesHeatmaps(da))
 }
 
 # ------------------------------------------------------------------------------------------------

@@ -13,8 +13,116 @@
    `plotVolcanoS4` and `plotNumSigDiffExpBarPlot` methods, `printCountDaGenesTable`, `countStatDaGenes`) keep their Storey
    defaults unless given the column; the output functions take the column from the results they are given. Transcriptomics is unchanged.
 
+ * DRAFT WORDING FOR THE OWNER (KIT-334, VAL-821). No removal of unwanted variation (RUV) is now the default in every omic
+   (proteomics on every route except DIA with limpa, lipidomics, metabolomics, transcriptomics): the normalisation tab opens on "no RUV", the
+   differential analysis fits the model of your experimental design alone, and the tab and the result of a run say that no RUV
+   was applied and that RUV is available. No RUV option carries the "Recommended" badge any more. Every RUV approach stays
+   offered and computes exactly as before when you choose it. A control list entered in the design tab still selects the
+   supplied-controls approach. Saved projects and analysis records keep the RUV setting they used. Exception: DIA with limpa
+   keeps RUV with the group design (all proteins as controls) as its default, because in simulation analysis without RUV did
+   not hold the 5% false discovery target there (VAL-832).
+
+### New features
+
+ * DRAFT WORDING FOR THE OWNER (KIT-341, VAL-834). Quality control of transcriptomics, metabolomics and lipidomics has a
+   "Sample Quality" tab: for each sample the library size (counts only), the genes or features detected and the
+   share of zero or missing values, a heat map of how closely the samples correlate, and a flag on samples whose correlation with
+   the others is unusually low. The flag is only a hint: nothing is removed unless you choose samples and press the button; the
+   removal is recorded, replays, takes the samples out of the design for every later step, and Revert undoes it. Transcriptomics
+   quality control also has the duplicate-gene step (the row with the highest mean count is kept for a repeated gene ID, and the
+   number resolved is shown) and a "Before and After" tab with PCA, RLE and density plots around each QC step. After the
+   expression filter the tab keeps a result line with the number of genes kept of the total and why genes were removed.
+
+ * DRAFT WORDING FOR THE OWNER (KIT-327, VAL-770 to VAL-775, VAL-778 to VAL-780). Normalisation, all omics: after a run
+   that estimates unwanted factors, one figure shows the factors against your design: each factor's values by group, how
+   strongly each factor follows your groups (with the detection limit where one was checked for the approach), and how
+   strongly it follows every column of the design, such as batch or replicate number, beside the value expected by
+   chance. The figure is in the RUV QC tab, in a file of its own (`ruv_factors_design.png`; one per assay in lipidomics
+   and metabolomics), as one more row of the composite QC figure, in the results summary and in the report, which
+   describes it in one paragraph. It describes the data and changes no result. A run that estimates no factor says so in
+   the tab and has no such file, row or paragraph. With the row, the proteomics composite figure is taller, so the
+   report draws the panels of its Figure 1 smaller.
+ * DRAFT WORDING FOR THE OWNER (KIT-331, VAL-810). The analysis record now holds the residual degrees of freedom of the
+   differential model (`da_residual_df`: samples, fitted values itemised by groups, unwanted-variation factors, batch and
+   other terms, the level, and for a model with batch and factors the batch association of each factor), in all four
+   omics, and the report states it with a warning when fewer than 4 remain; the design tab (formula as typed), the
+   normalisation tab (planned count) and the differential tab show it too. A model that leaves no residual degree of
+   freedom, in the samples or between the biological units of a design with technical replicates, or a design whose
+   every group is one biological unit, is no longer refused when the differential analysis runs: the fold changes are
+   reported, every statistic is missing and the warning says why (VAL-814). The technical replicates are never treated
+   as independent samples. No test result of a model that was tested changes.
+
 ### Bug fixes
 
+ * DRAFT WORDING FOR THE OWNER (KIT-339, KIT-342, KIT-343; with the KIT-340, 341, 344 and 345 entries around it, the
+   interface fixes of the sepsis screen walks). Display and wording only; no result, threshold or default changes. Tables show
+   p-values and adjusted p-values to three significant figures; the transcriptomics import speaks of genes; the packaged app
+   accepts uploads up to 20 GB; the sidebar leaves only the opened page active; the import file chooser, the unrecognised-format
+   notice and the statement of required files are corrected; "Missing values" reads "Missing or zero values"; help texts, pop-ups
+   and logs no longer name internal objects, and say "expression" or "abundance" for the omic in question.
+ * DRAFT WORDING FOR THE OWNER (KIT-340, VAL-833). Metabolomics and lipidomics screens: the QC "Current Data Summary" is read again
+   after Finalize QC (it kept the counts from before filtering); the intensity-filter pop-up gives the count kept of the total, per
+   assay; its result table is readable; the differential analysis pop-ups say "abundance" for lipidomics, metabolomics and
+   proteomics and "expression" for transcriptomics; the pop-up after the export names heatmaps only for the omics that write them
+   (lipidomics, metabolomics), and the heatmap note says the default heatmaps are saved with the results; long
+   correlation-filter results wrap; the interactive volcano banner no longer names an assay the project may not have. The RUV
+   statement that a factor is "associated with your groups" is made only above both the detection limit and the 95-in-100 value
+   of the largest of k factors unrelated to the groups (display only). The sanitize-sample-names option has a help line (still
+   on by default).
+ * DRAFT WORDING FOR THE OWNER (KIT-345, VAL-835). Proteomics fixes from a screenshot review. On DIA with limpa, the
+   differential analysis now refuses to run while a RUV design other than none is selected and the current data has no
+   RUV-III result: when "Compute RUV-III Covariates" was never pressed, when the correlation filter was applied again
+   after RUV, or in a session restored before RUV. The message says to press the button or choose No RUV; the button
+   waits while the filter runs. The analysis computation is unchanged. While the organism boxes are untouched, the
+   import takes the organism from the FASTA file when all entries name the same `OX=` taxon (this changes annotation and
+   enrichment for such imports, correctly) and otherwise keeps Homo sapiens (9606) with a visible warning; the
+   enrichment tab takes the mapped organism's taxon; an enrichment with no terms is shown as a warning. The DPC-Quant
+   missing-values figure now colours its two stages. Smaller wording and display fixes: the limpa normalisation tab says
+   the between-sample normalisation is the one chosen at protein QC, the UniProt annotation notice, the STRING-DB
+   placeholder tab hidden, the reference-mapping summary, "Total proteins", the Glimma table showing each identifier
+   once, a note when the accession cleanup changed nothing.
+
+ * DRAFT WORDING FOR THE OWNER (KIT-333, VAL-820 items 2 and 3, VAL-825). PCA plots (all four omics) show the share of
+   variance the component explains, worked out over the measured values only; with missing values the earlier
+   figure was too large (a benchmark data set showed 102%), and the 100% cap added for it is removed. The components
+   themselves are unchanged. Every volcano plot the app draws (proteomics, metabolomics, lipidomics, transcriptomics; static and
+   interactive) now has -log10 of the raw p-value on its vertical axis; the colours, the significant calls and the
+   threshold line still follow the adjusted p-value that decided significance (Benjamini-Hochberg by default, or
+   Storey's q-value). Axis titles are drafts.
+ * DRAFT WORDING FOR THE OWNER (KIT-329, VAL-790 to VAL-795). Proteomics: a report (DIA-NN or OpenSWATH style) whose protein groups read
+   "1/sp|P37108|SRP14_HUMAN" can be imported with "Mixed species FASTA" ticked (the organisms are counted from the
+   accessions) and its protein accessions are cleaned as for other reports. The volcano plot shows the raw p-value on
+   its vertical axis, so strong proteins no longer pile up on one height. On the DIA and DIA with limpa routes the peptide totals in the filtering figures follow the proteins that a
+   step removes; where one accession is shared by several groups, the peptide total is an upper bound, and the
+   per-run peptide counts are carried forward unchanged from the last peptide step. Choosing the peptide intensity tab no longer raises an error before its fields exist.
+
+ * DRAFT WORDING FOR THE OWNER (KIT-332). The scripted proteomics analysis now writes its interactive volcano plots
+   (the `Interactive_Volcano_Plots` folder). Since March 2026 the writer stopped with an error whenever every plotted
+   protein had counts, so the folder stayed empty; the app's own interactive volcano was not affected. No result or
+   table changes.
+ * DRAFT WORDING FOR THE OWNER (KIT-335, VAL-822). The lipidomics and metabolomics intensity filter now keeps a feature
+   when, in at least one experimental group, fewer than the set share of that group's samples are below the intensity
+   cutoff (50% by default; a sample with no value is not counted as below but still counts in its group's total),
+   instead of counting all samples together. A feature present in one group only, for example cholesterol in the serum
+   samples but not in the RPMI medium samples, is no longer removed for being low in exactly half of all samples; a
+   feature low in every group is still removed. Only experimental groups count: groups named like "pool", "QC" or "blank",
+   and samples without a group, are left out of the share, and a group where the feature has no value at all does not keep
+   it. The Intensity Cutoff Percentile slider now starts at 1%, the value the shipped settings use (it started at 10%), so
+   an untouched default is recorded as the default and no longer as "user_set". The two help lines beside the slider
+   describe the new rule. Records made before this change replay with the earlier rule (marker intensity_filter_share).
+ * DRAFT WORDING FOR THE OWNER (KIT-337, VAL-826). The design builder (all four omics) numbers the samples assigned to a
+   group one after another from the starting number, so a group with replicates 1, 2, 3, 5, 6 (4 absent) is labelled 1
+   to 5, and the blocking labels that follow from the replicate number are then wrong (sepsis S. aureus RNA, VAL-755).
+   This is now flagged, not fixed: positional numbering stays the default and no number changes. When the selected
+   sample names each end in a number after the same text (bare run ids such as 50476 count) and those numbers skip a
+   value, Assign shows a warning that names the gap and the numbers given, with three remedies: the new box "Take the
+   replicate numbers from the sample names" (off by default; each sample takes the number at the end of its own name,
+   Sera_5 is replicate 5, and names that are not the same text followed by different numbers are refused with a
+   message; bare run ids are refused, since a run id is not a replicate number); assigning the samples on each side of
+   the gap in two steps with a starting number each; or importing a design that declares the numbers. No warning is
+   shown when the numbers are consecutive or the names carry no trailing number. The later technical-replicate step
+   still renumbers each group 1 to m (VAL-205), so a gap does not survive it. With the box off the numbering is as
+   before, so designs numbered 1 to n in order are unchanged.
  * DRAFT WORDING FOR THE OWNER (KIT-324, VAL-716 to VAL-718). Proteins that UniProt does not annotate (for example
    RefSeq WP_ accessions) now take their gene name from the gene recorded for that accession in the project's FASTA
    file (one gene per accession; an accession with none stays blank), in the results tables, volcano labels and
@@ -32,6 +140,37 @@
    the file is released at once. Before, Windows kept the file locked while the application held the table, and a
    replaced file of the same name could not be read. The values are unchanged. Saving a design before any data are
    imported now shows the "no samples assigned" message instead of ending the session.
+ * DRAFT WORDING FOR THE OWNER (KIT-326, VAL-754). Metabolomics and lipidomics import: a negative intensity no longer
+   stops the import by default. It is set to missing, and the notice names the features and the number of values. The
+   import offers the other choice, refusing the import, which now also names the features. The choice is recorded with the
+   import's column mapping when the import names it, which every import from the screen does.
+ * DRAFT WORDING FOR THE OWNER (KIT-326). Metabolomics: a metabolite table with the columns metabolite,
+   metabolite_identification and is_internal_standard, then the runs (the layout of the sepsis data's extracted tables) is
+   recognised at import and its columns are filled in. Its own `is_internal_standard` column now decides which rows are
+   internal standards, so standards whose identification is "unknown" are used for normalisation and in the internal
+   standards tab, and no longer appear as results. An assay of such a table without any flagged row, and tables without
+   the column, keep the pattern.
+ * DRAFT WORDING FOR THE OWNER (KIT-326). Metabolomics and lipidomics: the study parameters no longer show an internal
+   error line for the RUV factors (records written before this change still show it), and the session summary reports
+   the RUV-III k that was applied instead of "RUV skipped". Metabolomics: the
+   differential abundance tables carry `estimate_status`, which says why a feature has no fold change (no measured value
+   in a group); no estimate changes. The Duplicates tab states that only the ID column is checked.
+ * DRAFT WORDING FOR THE OWNER (KIT-326). Transcriptomics: the volcano plot no longer draws fold-change lines, because
+   significance is decided by the FDR alone; the calls are unchanged. Publishing results no longer reports the
+   canonical-correlation files as missing when the RUV design that writes them was not used. For every omic, including
+   proteomics, no empty `Pathway_enrichment_results_<omic>.xlsx` is written when there is no enrichment (a proteomics
+   project without enrichment results no longer gets that workbook). The metabolomics and lipidomics
+   composite QC figure shows the pre-normalisation RLE panel on its own scale and has no empty bands.
+ * DRAFT WORDING FOR THE OWNER (KIT-344). Plot and diagnostics display, no computed value changes: the interactive
+   transcriptomics volcano (and the metabolomics and lipidomics ones) label the axis "-log10 p-value" and "log2 fold change", show
+   the adjusted p-value and one gene name column; the QC plot grids of metabolomics and lipidomics name the steps "Imported",
+   "After intensity filter", "After duplicates", "Final" and are taller; a normalisation plot that is not there shows a plain note (not yet run, could not be drawn, not produced for
+   this route, no assay in the row) instead of a broken image; the tab that showed PC1/PC2 box plots under the name "Density" is named for them; the first
+   RLE panel of metabolomics and lipidomics (before normalisation) is drawn on log2 values, for display only (the data and the
+   saved normalisation outputs are unchanged), and says so; the normalisation QC thumbnails are taller;
+   the long RUV diagnostics scroll inside a box and the guide to reading the figures is a disclosure; the RUV QC tab shows one
+   sentence, not empty panels, when no control-gene search was run; after Resolve the duplicate summary says what was resolved;
+   long status lines wrap; the RUV "effect on comparisons" plot no longer cuts off a single mark.
 
 ## MultiScholaR 0.9.2 (date set at the tag)
 

@@ -222,7 +222,7 @@ omicsSummaryCoreDaRefused <- c("lipid_main", "lipid_variants", "lipid_github_fal
 omicsSummaryCoreExpected <- function(case, step, field) {
     frozen <- omicSummaryW1Frozen[[case]][[step]][[field]]
     if (identical(c(case, step, field), c("trx_main", "save_before_export", "notes"))) {
-        frozen <- setdiff(frozen, "[message 5 -] Saved Integration S4 Object")
+        frozen <- setdiff(frozen, "[message 5 -] Saved the analysis file for combining with other omics.")
     }
     if (case %in% omicsSummaryCoreDaRefused && step %in% c("report", "report_fallback", "report_bundle_fails") &&
         identical(field, "notes")) {
@@ -264,8 +264,8 @@ test_that("(W3, comparison side) the start commit's handlers give the core entri
                 expected <- old[[step]][[field]]
                 # F108-03: the start commit's handler showed the notice after a refused write.
                 if (identical(c(case, step, field), c("trx_main", "save_before_export", "notes"))) {
-                    expect_true("[message 5 -] Saved Integration S4 Object" %in% expected)
-                    expected <- setdiff(expected, "[message 5 -] Saved Integration S4 Object")
+                    expect_true("[message 5 -] Saved the analysis file for combining with other omics." %in% expected)
+                    expected <- setdiff(expected, "[message 5 -] Saved the analysis file for combining with other omics.")
                 }
                 expect_identical(core$captures[[step]][[field]], expected, info = paste(case, step, field))
             }
@@ -428,13 +428,13 @@ test_that("(R5 item 5, A108-04) copyToResultsSummary returns a workbook save tha
     of_type <- function(type) Filter(function(failure) identical(failure$type, type), failures)
     saves <- of_type("workbook_save")
     expect_identical(vapply(saves, function(failure) basename(failure$path), ""),
-        c("DA_results_metabolomics.xlsx", "Pathway_enrichment_results_metabolomics.xlsx"))
+        "DA_results_metabolomics.xlsx")  # KIT-326: no enrichment tables here, so no enrichment workbook is attempted
     expect_identical(vapply(saves, `[[`, "", "error"),
-        c("cannot write DA_results_metabolomics.xlsx", "cannot write Pathway_enrichment_results_metabolomics.xlsx"))
+        "cannot write DA_results_metabolomics.xlsx")
     reads <- of_type("da_excel_read")
     expect_identical(lapply(reads, `[[`, "source"), list(unreadable))
     expect_true(any(grepl("Failed to save DA results workbook", warned, fixed = TRUE)))
-    expect_true(any(grepl("Failed to save Enrichment results workbook", warned, fixed = TRUE)))
+    expect_false(any(grepl("Failed to save Enrichment results workbook", warned, fixed = TRUE)))
     expect_false(file.exists(file.path(paths$results_summary_dir, "Publication_tables", "DA_results_metabolomics.xlsx")))
 })
 
@@ -466,7 +466,7 @@ test_that("(R5 item 5, A108-04) the copy reports a failed combined workbook for 
     expect_identical(omicSummaryCopyStatusText(list(failed = list(), optional = list())),
         "Files copied to publication directory successfully [OK]")
     expect_identical(omicSummaryCopyStatusText(list(failed = list(), optional = list(optional))),
-        "Files copied to publication directory with optional missing artifacts [WARNING]")
+        "1 file could not be copied: Heatmaps. The other files were copied. [WARNING]")
 })
 
 # ------------------------------------------------------------------------------------------------
@@ -539,7 +539,7 @@ test_that("(W3) the report ensures its template in order: the project's copy, th
     expect_identical(out$templateSource, "package")
     expect_true(file.exists(file.path(dirs$lipidomics$source_dir, "lipidomics_report.rmd")))
     expect_identical(notes$progress, c("0.2 Checking for lipidomics_report.rmd template...", "0.5 Rendering report..."))
-    expect_identical(notes$shown, c("[message 5] lipidomics_report.rmd template copied from package",
+    expect_identical(notes$shown, c("[message 5] A copy of the lipidomics_report.rmd report template was added to your project.",
         "[message 5] Report generated successfully!"))
     # The project's copy: no check.
     notes <- omicsSummaryCoreNotes()
@@ -612,7 +612,7 @@ test_that("(W3, F108-03) a save the integration gate refuses shows the gate's wa
             notify = notes$notify, done = function(value) saved <<- value, failed = function(error) stop(error),
             createWorkflowArgsFn = args, writeAnalysisRecordFn = record)
         if (accepted) {
-            expect_identical(notes$shown, c("[message 5] Saved Integration S4 Object", "[message 5] Study parameters saved successfully"))
+            expect_identical(notes$shown, c("[message 5] Saved the analysis file for combining with other omics.", "[message 5] Study parameters saved successfully"))
             expect_identical(saved$integrationFile, "transcriptomics_normalized_data.tsv")
             expect_identical(written, file.path(paths$integration_dir, "transcriptomics_normalized_data.tsv"))
         } else {

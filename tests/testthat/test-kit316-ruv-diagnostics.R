@@ -56,6 +56,9 @@ kit316HandF <- function(y, labels) {
 # T1: the diagnostic scale.
 # ------------------------------------------------------------------------------------------------------------------
 
+# KIT-327: D6's elements as KIT-316 defined them (the product's D6 also holds `design`, `design_values` and `limit`).
+kit316D6 <- function(d6) d6[setdiff(names(d6), c("design", "design_values", "limit"))]
+
 test_that("T1 log2 values: each sample's median is exactly 0 and a per-sample offset changes nothing", {
     set.seed(31601)
     x <- kit316Names(matrix(sample(seq(80, 240) / 8, 60 * 7, replace = TRUE), 60, 7))
@@ -892,7 +895,7 @@ test_that("T7 after a run of a batch design D7 describes the batch in the model,
     estimate <- list(null_shares = matrix(0.1, 200L, 3L))
     both <- computeRuvDiagnosticsOfRun("cheap", utils::modifyList(run, list(terms = w, all_features = TRUE, estimate = estimate,
         association_factors = 0.321)), design, "group")
-    expect_identical(both$d6, ruvDiagD6(w, s8$group, s8$batch, omicBatchDeclaration(design, "group"), recorded = 0.321))
+    expect_identical(kit316D6(both$d6), kit316D6(ruvDiagD6(w, s8$group, s8$batch, omicBatchDeclaration(design, "group"), recorded = 0.321)))
     expect_identical(both$d6$k, 1L)
     joined <- ruvDiagD7(values, s8$group, cbind(w, indicators), random_reference = FALSE)
     expect_identical(both$d7[c("q", "batch_in_model", "k")], list(q = 2L, batch_in_model = TRUE, k = 1L))
@@ -1010,8 +1013,8 @@ test_that("T7 D6: statuses for a legacy option, a run without a factor and a des
         first_pass_check = TRUE)
     cheap <- computeRuvDiagnosticsOfRun("cheap", run, design, "group")
     expect_identical(names(cheap), c("d6", "d7"))
-    expect_identical(cheap$d6, ruvDiagD6(w, s8$group, s8$batch, omicBatchDeclaration(design, "group"), recorded = 0.321,
-        first_pass_check = TRUE))
+    expect_identical(kit316D6(cheap$d6), kit316D6(ruvDiagD6(w, s8$group, s8$batch, omicBatchDeclaration(design, "group"), recorded = 0.321,
+        first_pass_check = TRUE)))
     expect_identical(cheap$d6$factors$group, 0.321)
     # the samples without a group are left out of the factors as they are of the design
     design$group[[12L]] <- NA_character_

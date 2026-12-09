@@ -659,6 +659,46 @@ app_ui <- function(request) {
             grid-row: 1 / span 4;
           }
         }
+
+        /* KIT-344 (DRAFT wording): long status lines wrap instead of being cut off (M13, M20) */
+        pre.shiny-text-output {
+          white-space: pre-wrap;
+          word-break: break-word;
+        }
+        /* KIT-344 (T16, DRAFT wording): a plot that is not there shows a plain note, not a broken image with its file name */
+        .shiny-image-output img[alt^='Plot not generated yet'],
+        .shiny-image-output img[alt^='Plot could not be drawn'],
+        .shiny-image-output img[alt^='Plot not produced for this route'],
+        .shiny-image-output img[alt='Assay not detected yet'],
+        .shiny-image-output img[alt='QC directory not configured'],
+        .shiny-image-output img[alt='RUVIII export not run yet'] {
+          display: none;
+        }
+        .shiny-image-output:has(img[alt^='Plot not generated yet'])::before,
+        .shiny-image-output:has(img[alt^='Plot could not be drawn'])::before,
+        .shiny-image-output:has(img[alt^='Plot not produced for this route'])::before,
+        .shiny-image-output:has(img[alt='Assay not detected yet'])::before,
+        .shiny-image-output:has(img[alt='QC directory not configured'])::before,
+        .shiny-image-output:has(img[alt='RUVIII export not run yet'])::before {
+          color: #8a94a6;
+          font-style: italic;
+        }
+        .shiny-image-output:has(img[alt^='Plot not generated yet'])::before {
+          content: 'This plot appears after you run normalisation.';
+        }
+        .shiny-image-output:has(img[alt^='Plot could not be drawn'])::before,
+        .shiny-image-output:has(img[alt='QC directory not configured'])::before {
+          content: 'This plot could not be drawn.';
+        }
+        .shiny-image-output:has(img[alt^='Plot not produced for this route'])::before {
+          content: 'Not produced for this route.';
+        }
+        .shiny-image-output:has(img[alt='Assay not detected yet'])::before {
+          content: 'No assay in this row.';
+        }
+        .shiny-image-output:has(img[alt='RUVIII export not run yet'])::before {
+          content: 'This figure appears after you run the RUVIII export.';
+        }
       "))
       ),
       shinydashboard::tabItems(
@@ -782,6 +822,22 @@ app_ui <- function(request) {
 
       # App-level state digest for test automation; NULL uses identity NS (no module prefix)
       test_mode_digest_ui(NULL),
+
+      # KIT-342 (T13): the omic's menu entry and workflow page are rendered inside uiOutput wrappers, so Bootstrap's tab
+      # switch never deactivates the Home page or Home entry, and the sidebar's own padding rule does not reach the entry.
+      shiny::tags$style(shiny::HTML("
+        #dynamic_menu > li > a { display: block; position: relative; padding: 12px 5px 12px 15px; }
+        #dynamic_menu > li > a > .fa, #dynamic_menu > li > a > .fas { width: 20px; }
+      ")),
+      shiny::tags$script(shiny::HTML("
+        $(document).on('show.bs.tab', '.sidebar-menu a[data-toggle=\"tab\"]', function(e) {
+          var link = $(e.target);
+          var value = link.attr('data-value');
+          $('.sidebar-menu li').not(link.closest('li')).removeClass('active');
+          // only the dashboard's own pages (shiny-tab-*), never the nested step tabs
+          $('.tab-pane[id^=\"shiny-tab-\"]').not('#shiny-tab-' + value).removeClass('active');
+        });
+      ")),
 
       # JavaScript for handling omics selection - use shiny:: prefix
       # KIT-138: the selection script as it is; with the integration gate on, Integration is selectable.

@@ -169,6 +169,16 @@ kit095WithoutTranscriptomics <- function(current, expected) {
         testthat::expect_true("significance_method" %in% recorded, info = omic)
         stripped$records[[omic]]$da$parameters <- stripped$records[[omic]]$da$parameters[recorded != "significance_method"]
     }
+    # KIT-341: the user-chosen sample removal is a new step of both omics; named here, checked to be new, taken out.
+    for (omic in c("lipidomics", "metabolomics")) {
+        removal <- paste0(if (identical(omic, "lipidomics")) "lipid" else "metab", "_sample_removal")
+        for (part in c("steps", "registry")) {
+            value <- stripped[[part]][[omic]]
+            testthat::expect_true(removal %in% c(names(value), as.character(unlist(value, use.names = FALSE))), info = paste(part, omic))
+            if (removal %in% names(value)) value[[removal]] <- NULL else value <- value[as.character(value) != removal]
+            stripped[[part]][[omic]] <- value
+        }
+    }
     stripped$steps$transcriptomics <- NULL
     stripped$registry$transcriptomics <- NULL
     for (set in names(stripped$types)) {

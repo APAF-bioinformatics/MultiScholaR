@@ -173,23 +173,31 @@ TRX_SIGNIFICANCE_COLOURS <- c("Upregulated" = "#EF4444", "Downregulated" = "#3B8
 #' The notebook's volcano (rmd:597-628): the top 20 significant genes by FDR labelled.
 #' @param de_df trxAnnotateDe's `de_annotated`.
 #' @param title The contrast name.
+#' @param lfc_lines NULL (the default), or a fold-change cutoff to draw as dotted lines at plus and minus that value.
+#'   KIT-326: the calls are made on the FDR alone (`trxSignificance`), so no line is drawn unless a cutoff is part of
+#'   the call; the notebook's lines at 1 are only reproduced by the KIT-040 reference test (`lfc_lines = 1`).
 #' @return A figure (`plot`, `layers`, `data`).
 #' @noRd
-trxVolcano <- function(de_df, title, fdr_thresh = 0.05, top_n = 20) {
+trxVolcano <- function(de_df, title, fdr_thresh = 0.05, top_n = 20, lfc_lines = NULL) {
     df <- trxSignificance(de_df, fdr_thresh)
+    # KIT-333 (VAL-820): the height is -log10 of the raw p-value (`PValue`); colours, the call and the line come from FDR.
+    raw_height <- "PValue" %in% names(df)
+    df$height <- if (raw_height) volcanoRawPHeight(df$PValue) else -log10(df$FDR)
+    line_height <- if (raw_height) volcanoRawPThresholdHeight(df$PValue, df$FDR, fdr_thresh) else -log10(fdr_thresh)
+    y_label <- if (raw_height) expression(-Log[10] ~ (italic(p) ~ value)) else expression(-Log[10] ~ (FDR ~ (BH)))
     labels_df <- df |>
         dplyr::filter(significance != "Not Significant") |>
         dplyr::arrange(FDR) |>
         utils::head(top_n)
-    p <- ggplot2::ggplot(df, ggplot2::aes(x = logFC, y = -log10(FDR), color = significance)) +
+    p <- ggplot2::ggplot(df, ggplot2::aes(x = logFC, y = height, color = significance)) +
         ggplot2::geom_point(alpha = 0.6, size = 1.6) +
         ggplot2::scale_color_manual(values = TRX_SIGNIFICANCE_COLOURS) +
-        ggplot2::geom_hline(yintercept = -log10(fdr_thresh), linetype = "dashed", color = "black") +
-        ggplot2::geom_vline(xintercept = c(-1, 1), linetype = "dotted", color = "grey40") +
+        ggplot2::geom_hline(yintercept = line_height, linetype = "dashed", color = "black") +
+        (if (!is.null(lfc_lines)) ggplot2::geom_vline(xintercept = c(-lfc_lines, lfc_lines), linetype = "dotted", color = "grey40")) +
         ggrepel::geom_text_repel(data = labels_df, ggplot2::aes(label = DisplaySymbol), size = 3.2, max.overlaps = 25) +
         ggplot2::labs(title = paste("Volcano Plot:", title),
             subtitle = sprintf("Highlighted top %d significant genes by FDR (BH)", nrow(labels_df)),
-            x = expression(Log[2] ~ Fold ~ Change), y = expression(-Log[10] ~ (FDR ~ (BH))), color = "Significance") +
+            x = expression(Log[2] ~ Fold ~ Change), y = y_label, color = "Significance") +
         ggplot2::theme_bw(base_size = 11) +
         ggplot2::theme(legend.position = "bottom")
     trxFigure(p)

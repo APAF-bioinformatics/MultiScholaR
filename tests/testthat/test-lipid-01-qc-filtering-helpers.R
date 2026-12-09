@@ -747,7 +747,7 @@ test_that("lipid intensity module observers preserve apply and revert contracts"
     expect_match(output_env$filter_results, "Total: 4 -> 2 lipids (removed 2)", fixed = TRUE)
     expect_true(any(grepl("Lipid intensity filter applied: removed 2 lipids", info_messages, fixed = TRUE)))
     expect_identical(removed_notifications, "lipid_intensity_filter_working")
-    expect_identical(notifications[[2]]$message, "Intensity filter applied: 2 lipids retained")
+    expect_identical(notifications[[2]]$message, "Intensity filter applied: kept 2 of 4 lipids (AssayA: 1 of 2; AssayB: 1 of 2)")
 
     # KIT-075: the revert selects the state by reference; the stand-in manager answers the selection.
     testthat::local_mocked_bindings(selectWorkflowStateReference = function(manager, state_name) manager$revertToState(state_name),

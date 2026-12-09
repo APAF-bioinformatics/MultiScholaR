@@ -32,18 +32,18 @@ protNormCoreBodyDigests <- c(
     saveProtNormCorrelationResults = "4b3a2391cea3ffa07f61d865eb60a872402a4862ec1ceee9970862c49348a58c",
     saveProtNormExportMetadataFiles = "51b26cb0b588270032a2f22f98350dbfebf324eed5b5ab76745daae45bab28f3",
     buildProtNormExportSummaryContent = "6d9f6dfae03215a14af70506e13000499f519a2338c57414cb109e0461d9f1c9",
-    generateProtNormCompositeQcFigure = "e8a3c81e06f2ee660b1b48e365ce5025e23503c1b746ef070093375ec0547df7",
+    generateProtNormCompositeQcFigure = "53de966907828f2f8b54114e23d8df72509b18ecf400b4b1bcc667d055b8b37e",
     finalizeProtNormWorkflowState = "6348516fc7f8f3adfef0c9250aa6e92a616a0a9d6a5710992b1ed49bb8f93f89",
     buildProtNormManualRuvResult = "f83b5129eee4bae937f4c2462d229c187fa87d93326f25ec12058108ede24595",
-    resolveProtNormCompositeFigureInputs = "9771a4bee6c40b1fb647d38cfe944b4cbd5d2c664f200b6cb17c25d56e736944",
-    generateProtNormCompositeFromFiles = "1ad17f33d5ed25d7928653b7c6636e80a99594dd02bba89987ecdced9b4ce72e",
+    resolveProtNormCompositeFigureInputs = "e23983f95bcc53747f829cb9a58f46c5f54d4d883db9f509b5299516f1eb00a8",
+    generateProtNormCompositeFromFiles = "3e1ea6e19c0e47b7c680a36782791d7862593697e3cbb1a4c1d6d9c786bae8c6",
     buildProtNormTitlePlot = "5993ca10f9e4080ef7ec0b14dfb4de7e56628c532ca0a2eda8b726b83441c538",
     buildProtNormLabelPlot = "3f45f763cb05b83ed873e523c33d019800e5719c06c1cbf6b771b98d8fa9bf69",
     loadProtNormImageAsPlot = "6b9882f8594382fdabaf741c05fad43452517a5a37fdd07cad65b2a87e02e7ff",
     # Re-pinned by the GUI audit (P-35, 2026-11-11): pressed again on the tab's own RUV state, the pass-through keeps the
     # input it designated before (was 63aea4d3...); the only change to this definition. Re-pinned by KIT-244 (VAL-246;
     # VAL-220 (1)): pressed again at the correlation result too (was fe852d7a...); value from run 45591340671's dump.
-    runDIAReferenceLimpaNormalisationPassThrough = "e991f0d2aa83d45b4ee1df5484793a1ea60118e7ae59123401f5548d79293f79"
+    runDIAReferenceLimpaNormalisationPassThrough = "956612b1dae1dcf3fbf1780b4ca343e1e65849868e38a3c2b738c429b2ca5345"
 )
 
 # Recorded at aa79fe3f (before W3) through the core callers on the fixtures below.
@@ -59,7 +59,7 @@ protNormCoreOutputDigests <- c(
     # with R1 alone (9e8db5a7) all eight are.
     normalization_manual = "e741aaed67b4371eb675644924c46bc2bdd7bccf0a9b9b407b9121398ef5a05c",
     correlation = "a5d707779c1311d65a32a6664cc56a94d569796b78dc878fdde1de292a956bf2",
-    pass_through = "a3404c776393eccafb2ae0d79a09ac75c11d798b1284b669917ccc532f993312",
+    pass_through = "68675c8adcc8002b98967526924cc466c7d9749e9c7002442012677021826d41",
     legacy_restore = "79679191afcc5b1fe9a0d8bd84c611b8cfc94aa241abc2e93c89860adf817916",
     summary_archive = "cb4e0787fc2fb873b79f7c8858e6ac8671948894b85310e72583f1bed5289e41",
     lipid_ruv = "0921c3d1d2dae12528e3b3690680e84dc1d9749fea2226a419aeade1b11390f6",
@@ -888,7 +888,7 @@ protNormW1Frozen <- function() list(
             "output/dia-protein-qc-output:cd86962aeac07d34"),
         provenance = "6e837d3f32936d322b3dd4ad1c760ed4787fe604d95a9756e548c62de8cf673e",
         record = "c17e2e54cb3e8c297bf339be2953f61e96cd285782d860d98a1532971f309ab4",
-        files = "6c52f9ea998fe553278ce2e32f74ea48fd867871f1531f24b63832511d1d8906",
+        files = "35acb94d26273f7c3e8398892b27b25675aefe52c35c6d0e4008b4829e3fe514",
         norm_state = "b96da60e80358c6c48f5d739503b941f1eddff6ece33a4e6a43a124b262324a4",
         norm_fields = c(best_k = "a7b8541c0f557ee0", control_genes_index = "1c497b478576b300", correlation_filtered_obj = "bf340ee5648557ff", 
             correlation_threshold = "acf06dd9ce0cc864", correlation_vector = "395f760e43d30337", filtering_summary_text = "1ba7030e9325c39d", 
@@ -923,7 +923,7 @@ protNormW1Frozen <- function() list(
             "output/dia-protein-qc-output:cd86962aeac07d34"),
         provenance = "6e837d3f32936d322b3dd4ad1c760ed4787fe604d95a9756e548c62de8cf673e",
         record = "c17e2e54cb3e8c297bf339be2953f61e96cd285782d860d98a1532971f309ab4",
-        files = "6c52f9ea998fe553278ce2e32f74ea48fd867871f1531f24b63832511d1d8906",
+        files = "35acb94d26273f7c3e8398892b27b25675aefe52c35c6d0e4008b4829e3fe514",
         norm_state = "b96da60e80358c6c48f5d739503b941f1eddff6ece33a4e6a43a124b262324a4",
         norm_fields = c(best_k = "a7b8541c0f557ee0", control_genes_index = "1c497b478576b300", correlation_filtered_obj = "bf340ee5648557ff", 
             correlation_threshold = "acf06dd9ce0cc864", correlation_vector = "395f760e43d30337", filtering_summary_text = "1ba7030e9325c39d", 
@@ -1016,7 +1016,7 @@ protNormW1Frozen <- function() list(
             "output/dia-protein-qc-output:cd86962aeac07d34"),
         provenance = "835c1768cd7a38f8c071d32316a61c2b513c62bcb83862af160830e4b52d8f84",
         record = "0652d9da5c515292078296ba1705e4dbea65d0e25b31bbf01391129fc8081805",
-        files = "6c52f9ea998fe553278ce2e32f74ea48fd867871f1531f24b63832511d1d8906",
+        files = "35acb94d26273f7c3e8398892b27b25675aefe52c35c6d0e4008b4829e3fe514",
         norm_state = "8557d939c138b59baf4252df43c5b3c5e71cba0acdc964bd95ac955229e57668",
         norm_fields = c(best_k = "a7b8541c0f557ee0", control_genes_index = "1c497b478576b300", correlation_filtered_obj = "f4802c60a4990536", 
             correlation_threshold = "acf06dd9ce0cc864", correlation_vector = "395f760e43d30337", filtering_summary_text = "1ba7030e9325c39d", 
@@ -1051,7 +1051,7 @@ protNormW1Frozen <- function() list(
             "output/dia-protein-qc-output:cd86962aeac07d34"),
         provenance = "835c1768cd7a38f8c071d32316a61c2b513c62bcb83862af160830e4b52d8f84",
         record = "0652d9da5c515292078296ba1705e4dbea65d0e25b31bbf01391129fc8081805",
-        files = "6c52f9ea998fe553278ce2e32f74ea48fd867871f1531f24b63832511d1d8906",
+        files = "35acb94d26273f7c3e8398892b27b25675aefe52c35c6d0e4008b4829e3fe514",
         norm_state = "8557d939c138b59baf4252df43c5b3c5e71cba0acdc964bd95ac955229e57668",
         norm_fields = c(best_k = "a7b8541c0f557ee0", control_genes_index = "1c497b478576b300", correlation_filtered_obj = "f4802c60a4990536", 
             correlation_threshold = "acf06dd9ce0cc864", correlation_vector = "395f760e43d30337", filtering_summary_text = "1ba7030e9325c39d", 

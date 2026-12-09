@@ -1255,14 +1255,16 @@ test_that("(fourth pass item 5) the RUV QC tab shows the legacy grid's frame onl
         config = omicGuiConfig("transcriptomics")$norm), {
         html <- function() paste(as.character(output$ruv_qc_ui$html), collapse = "")
         session$flushReact()
-        expect_match(html(), "Assay: counts", fixed = TRUE)
+        # KIT-344 T06: where no grid exists the tab shows one sentence (the legacy frame needs optimisation results).
+        expect_match(html(), "These plots appear here after a run that searches for control features.", fixed = TRUE)
         omicNormSetRuvDesignResult(session$returned, omicNormRuvDesignResult("groups_all_features", "user", 7L, "group",
             list(all = list(k = 1L, applied = TRUE))))
         session$flushReact()
         expect_false(grepl("Assay: counts", html(), fixed = TRUE))
+        expect_match(html(), "No search for control features was run, so there is nothing to show here.", fixed = TRUE)
         omicNormSetRuvDesignResult(session$returned, omicNormRuvLegacyResult())
         session$flushReact()
-        expect_match(html(), "Assay: counts", fixed = TRUE)
+        expect_match(html(), "These plots appear here after a run that searches for control features.", fixed = TRUE)
     })))
 })
 

@@ -28,8 +28,16 @@ trxDaModelText <- function(workflowData) {
         realised <- trxRealisedFormula(manager, getWorkflowStateReference(manager))
         if (grepl("W_", realised, fixed = TRUE) || trxDaStateHasRuvsStep(manager, getWorkflowStateReference(manager))) realised
     }), error = function(error) NULL)
-    if (is.null(formula)) return("Run the normalisation (RUVs) first; the formula is realised from its design.")
-    paste(c(paste("Formula:", formula), "Fit: glmQLFit(robust = TRUE)", "Test: QL F-test (glmQLFTest)", "Adjustment: BH (FDR)"), collapse = "\n")
+    if (is.null(formula)) return("Run the normalisation first; the model is built from its design.")
+    terms <- trimws(strsplit(sub("^~ 0 \\+ ", "", formula), "+", fixed = TRUE)[[1L]])
+    factors <- sum(grepl("^W_[0-9]+$", terms))
+    batch <- setdiff(terms, c("group", terms[grepl("^W_[0-9]+$", terms)]))
+    adjusted <- c(if (factors > 0L) sprintf("%d unwanted factor%s", factors, if (factors == 1L) "" else "s"),
+        if (length(batch)) "the batch")
+    sentence <- paste0("Each gene's counts are compared between groups",
+        if (length(adjusted)) paste0(", adjusting for ", paste(adjusted, collapse = " and ")), ".")
+    paste(c(sentence, paste("Model:", formula), "Test: edgeR quasi-likelihood F-test",
+        "False discovery rate: Benjamini-Hochberg"), collapse = "\n")
 }
 
 #' Whether a state's record carries the RUVs step's product (`trx_ruvs_science`), which only the normalisation's commit
@@ -69,7 +77,8 @@ trxDaContrastEntry <- function(workflowData, name) {
     if (length(hit)) hit[[1L]] else name
 }
 
-#' The static volcano of one contrast: KIT-093's renderer (the notebook's): y is -log10 FDR (BH), significance FDR (BH) <
+#' The static volcano of one contrast: KIT-093's renderer (the notebook's) at KIT-333: y is -log10 of the raw p-value, the colours and the
+#' line follow FDR (BH) <
 #' threshold; the +-1 logFC lines are decorative.
 #' @noRd
 trxDaStaticVolcano <- function(da_results_list, selected_contrast, selected_assay = NULL, da_q_val_thresh = 0.05, lfc_threshold = 1, ...) {

@@ -342,7 +342,7 @@ test_that("an object without the declaration is tested exactly as today", {
         ruv_removed_k = 1L)
     expect_identical(result$contrasts_results, today)
     # KIT-201 (VAL-131, D3): the legacy route records the TREAT moderation it ran under (the replay rule marker).
-    expect_identical(result$da_model[setdiff(names(result$da_model), "ruv_df_adjustment")], list(model = "limma", formula_used = "~ 0 + group", w_terms = character(), k = 0L,
+    expect_identical(result$da_model[setdiff(names(result$da_model), c("ruv_df_adjustment", "da_residual_df"))], list(model = "limma", formula_used = "~ 0 + group", w_terms = character(), k = 0L,
         ruv_mode = "none", treat_applied = FALSE, treat_lfc_cutoff_requested = 0, treat_moderation = "as_main_test"))
     # no declaration of the design: W columns and a DIA_LIMPA state's declaration (`ruv_mode` with no `ruv_design`)
     # select nothing, and the object is tested as today
@@ -574,7 +574,7 @@ test_that("through the operations the DA table is arm 7 on every protein of the 
     }
 })
 
-test_that("the DA refuses a model with no residual degree of freedom at test time (audit F-04)", {
+test_that("a model with no residual degree of freedom at test time reports the fold changes and tests nothing (audit F-04; KIT-331, VAL-814)", {
     fixture <- ruvModelFixture(proteins = 120L, per_group = 3L)
     state <- ruvModelPackageState(fixture, 3L)$state # k_max = 6 - 2 - 1: one residual degree of freedom, groups only
     expect_identical(resolveProtRuvModelInput(state, "~ 0 + group")$formula_used, "~ 0 + group + W1 + W2 + W3")
@@ -582,13 +582,20 @@ test_that("the DA refuses a model with no residual degree of freedom at test tim
     fewer <- state
     fewer@design_matrix <- fewer@design_matrix[-1L, ]
     fewer@protein_quant_table$run_001 <- NULL
-    expect_error(resolveProtRuvModelInput(fewer, "~ 0 + group"), "no residual degree of freedom", class = "omics_ruv_no_residual_df")
-    expect_error(ruvModelDa(fewer), class = "omics_ruv_no_residual_df")
+    expect_no_error(resolveProtRuvModelInput(fewer, "~ 0 + group"))
+    expectNoTest <- function(result) {
+        table <- result$contrasts_results$results[[1L]]
+        expect_false(anyNA(table$logFC))
+        expect_true(all(is.na(table$raw_pvalue)))
+        expect_true(all(is.na(table$fdr_qvalue)))
+        expect_lte(result$da_model$da_residual_df$residual_df, 0L)
+    }
+    expectNoTest(ruvModelDa(fewer))
     # a covariate in the formula
     with_batch <- state
     with_batch@design_matrix$batch <- rep(c("b1", "b2", "b1"), 2L)
-    expect_error(resolveProtRuvModelInput(with_batch, "~ 0 + group + batch"), class = "omics_ruv_no_residual_df")
-    expect_error(ruvModelDa(with_batch, "~ 0 + group + batch"), class = "omics_ruv_no_residual_df")
+    expect_no_error(resolveProtRuvModelInput(with_batch, "~ 0 + group + batch"))
+    expectNoTest(ruvModelDa(with_batch, "~ 0 + group + batch"))
     # the same covariate with a factor fewer leaves one: accepted
     two <- ruvModelPackageState(fixture, 2L)$state
     two@design_matrix$batch <- rep(c("b1", "b2", "b1"), 2L)
@@ -821,9 +828,13 @@ test_that("with technical replicates the biological units limit k, in the kernel
     # at the test: k = 5 fits beside the groups; a covariate between units leaves no unit-level degree of freedom
     state <- ruvModelPackageState(fixture, 5L)$state
     expect_gt(nrow(ruvModelDa(state)$contrasts_results$results[[1L]]), 0L)
-    covariate <- tryCatch(ruvModelDa(state, "~ 0 + group + batch"), error = function(e) e)
-    expect_s3_class(covariate, "omics_ruv_no_residual_df")
-    expect_match(conditionMessage(covariate), "biological units", fixed = TRUE)
+    # KIT-331 (VAL-814): not refused; the fold changes are kept, nothing is tested, the replicates are not taken as independent
+    covariate <- ruvModelDa(state, "~ 0 + group + batch")
+    table <- covariate$contrasts_results$results[[1L]]
+    expect_false(anyNA(table$logFC))
+    expect_true(all(is.na(table$raw_pvalue)) && all(is.na(table$fdr_qvalue)))
+    expect_identical(covariate$da_model$da_residual_df$level, "none")
+    expect_lte(covariate$da_model$da_residual_df$residual_df_units, 0L)
     # without the declaration the injections' limit is as before
     undeclared <- ruvModelObject(fixture$x, fixture$design, technical = NA_character_)
     expect_identical(computeProtRuvModelFactors(undeclared, ruv_k = 12L, ruv_k_rule = "user")$k_max, 13L)

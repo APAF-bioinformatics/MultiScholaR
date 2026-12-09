@@ -171,12 +171,15 @@ app_server <- function(input, output, session) {
             shiny::column(
               3,
               if (requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()) {
+                # KIT-339 (T11): `shinyDirButton` returns a tag list, so the id went on as visible text; it goes on a wrapper.
                 testid(
-                  shinyFiles::shinyDirButton("browse_dir",
-                    "Browse...",
-                    "Select Project Output Directory",
-                    icon = shiny::icon("folder-open"),
-                    style = "width: 100%; margin-top: 25px;"
+                  shiny::tags$div(
+                    shinyFiles::shinyDirButton("browse_dir",
+                      "Browse...",
+                      "Select Project Output Directory",
+                      icon = shiny::icon("folder-open"),
+                      style = "width: 100%; margin-top: 25px;"
+                    )
                   ),
                   "btn-browse-dir"
                 )

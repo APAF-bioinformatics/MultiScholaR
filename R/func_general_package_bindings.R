@@ -14,7 +14,7 @@ NULL
 
 # Symbols evaluated inside dplyr, tidyr, ggplot2, and Shiny data masks.
 utils::globalVariables(c(
-  ".", ".impute_design_order", ".impute_excluded", ".impute_group", ".impute_group_size", ".impute_peptide",
+  ".", "height", "yintercept", ".impute_design_order", ".impute_excluded", ".impute_group", ".impute_group_size", ".impute_peptide",
   ".impute_protein", ".impute_quantity", ".impute_run", ".impute_source_order", ".new_itsd_id", ".original_row_id",
   ".peptide_feature_key", "abs_factor1", "Abundance", "acc_order_id", "accession", "adj.P.Val",
   "adjusted_min_reps", "All", "analysis_type", "Analysis_Type", "annot_id_list", "annotation",

@@ -379,7 +379,10 @@ applyProtEnrichOrganismFilter <- function(daResultsForEnrichment,
         originalCount <- nrow(contrastData)
 
         keepRows <- vapply(contrastData[[proteinIdCol]], function(proteinIds) {
-          ids <- unlist(strsplit(as.character(proteinIds), ";"))
+          # KIT-329: count-prefixed group text is read as its accessions; decoy (REV__) entries are not proteins, so an
+          # all-decoy group has no accession and is not kept.
+          ids <- unlist(strsplit(normaliseProteinGroupText(as.character(proteinIds)), ";"))
+          ids <- ids[!startsWith(ids, "REV__")]
           idsClean <- cleanAccFn(trimws(ids))
           any(idsClean %in% targetProteinsClean) || any(ids %in% targetProteins)
         }, logical(1))

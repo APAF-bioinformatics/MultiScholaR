@@ -362,10 +362,13 @@ test_that("the design group holds today's values per omic", {
     expect_identical(design$transcriptomics$matrix_heading,
         "Current Design Matrix (All Samples) - Transcriptomics")
     expect_identical(design$transcriptomics$multi_assay_note,
-        "<b>Multi-Assay Note:</b> This transcriptomics workflow supports multiple assays ")
+        paste("<b>Note:</b> The design below applies to every sample in your count table: the sample assignments,",
+            "factors and contrasts are the same for all genes."))
     expect_identical(design$lipidomics$matrix_heading, "Current Design Matrix (All Samples) - Lipidomics")
     expect_identical(design$lipidomics$multi_assay_note,
-        "<b>Multi-Assay Note:</b> This lipidomics workflow supports multiple assays ")
+        paste0("<b>Multi-Assay Note:</b> This lipidomics workflow supports multiple assays ",
+            " (e.g., LCMS_Pos, LCMS_Neg, GCMS). All assays share the SAME design matrix - ",
+            " sample assignments, factors, and contrasts apply uniformly across all assays."))
     expect_identical(design$proteomics$no_data_text, paste(" Please complete the 'Setup & Import'",
         "step first. The builder will appear here once data is available."))
     expect_identical(design$lipidomics$no_data_text,
@@ -633,13 +636,17 @@ test_that("the qc group holds today's values per omic", {
     # One unnamed group of flat tabs for lipid, metab and trx; the sub-tab module ids, titles and
     # components; the omic's one route.
     feature_tabs <- list(
+        # KIT-341: the sample quality tab joins the lipid and metab tabs; the trx tabs gain the duplicate, sample and
+        # before-and-after tabs.
         lipidomics = c(intensity = "Intensity Filter", duplicates = "Duplicate Resolution",
-            itsd = "Internal Standards", s4_finalize = "Finalize QC"),
+            itsd = "Internal Standards", samples = "Sample Quality", s4_finalize = "Finalize QC"),
         metabolomics = c(intensity = "Intensity Filter", duplicates = "Duplicate Resolution",
-            itsd = "Internal Standards", s4_finalize = "Finalize QC"),
-        transcriptomics = c(filter = "Expression Filter", s4_finalize = "Finalize QC"))
-    components <- list(lipidomics = c("omic_qc_intensity", "omic_qc_duplicates", "omic_qc_itsd",
-        "omic_qc_finalize"), transcriptomics = c("trx_qc_filter", "omic_qc_finalize"))
+            itsd = "Internal Standards", samples = "Sample Quality", s4_finalize = "Finalize QC"),
+        transcriptomics = c(filter = "Expression Filter", duplicates = "Duplicate Genes", samples = "Sample Quality",
+            compare = "Before and After", s4_finalize = "Finalize QC"))
+    components <- list(lipidomics = c("omic_qc_intensity", "omic_qc_duplicates", "omic_qc_itsd", "omic_qc_samples",
+        "omic_qc_finalize"), transcriptomics = c("trx_qc_filter", "omic_qc_duplicates", "omic_qc_samples", "trx_qc_compare",
+        "omic_qc_finalize"))
     components$metabolomics <- components$lipidomics
     for (omic in names(feature_tabs)) {
         groups <- qc[[omic]]$groups
@@ -713,7 +720,7 @@ test_that("the qc group holds today's values per omic", {
         duplicates = "metab_dup_resolve_working", itsd = "is_analysis_working"))
     expect_identical(qc$lipidomics$texts[["intensity_total"]], "Total: %d -> %d lipids (removed %d)")
     expect_identical(qc$metabolomics$texts[["intensity_success"]],
-        "Intensity filter applied: %d metabolites retained")
+        "Intensity filter applied: kept %d of %d metabolites")
     expect_identical(qc$metabolomics$texts[["duplicates_none"]],
         "All metabolite IDs are unique. No resolution needed.")
     expect_identical(qc$lipidomics$texts[["finalize_no_assays"]],
@@ -1094,8 +1101,13 @@ test_that("KIT-110 W3: trx's norm group holds today's trx tab values (mod_trx_no
     expect_identical(norm$stage_labels, c("Raw logCPM", "TMM logCPM", "RUVs-corrected logCPM (display only)"))
     expect_identical(norm$assay_slots, 1L)
     expect_identical(norm$ruv_heading, "RUVs Control Selection (canonical correlation)")
-    expect_identical(norm$ruv_help, paste("The CCA panels and the grid of percentages: the controls are inferred negative",
-        "controls (the least significant genes in a preliminary group GLM)."))
+    # KIT-339 (T04): DRAFT help that names every option's control genes
+    expect_identical(norm$ruv_help, paste("Which genes estimate the unwanted variation depends on the option chosen above. 'Estimate from all",
+        "genes' (within your groups or within your technical replicates) uses every gene and picks no control genes.",
+        "'Estimate from your own list of control genes' uses only the genes you listed. 'Estimate from control genes chosen",
+        "from the data' uses the genes that changed least between your groups in a first test. The approach of earlier",
+        "versions also uses the genes that differ least between the groups in a first test (the CCA panels and the grid of",
+        "percentages belong to it)."))
     # D4: trx's own handlers, the core's.
     expect_identical(norm$run, list(managed = runTrxNormManaged, in_process = runTrxNormInProcess,
         settings = trxNormGridParameters, handler = runTrxNormalisation))
@@ -1245,9 +1257,9 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
     # The model: the formula input (lipid, metab, proteomics), or trx's model shown with its realised formula.
     for (da in list(lipid, metab)) {
         expect_identical(da$model, list(editable = TRUE, label = "Model Formula:", default = "~ 0 + group",
-            help = "Formula fetched from S4 object @args if available"))
+            help = "Model formula from your design, if one was saved."))
     }
-    expect_identical(prot$model$help, "Formula fetched from S4 object @args")
+    expect_identical(prot$model$help, "Model formula from your design, if one was saved.")
     expect_false(trx$model$editable)
     expect_identical(trx$model[c("heading", "output")], list(heading = "Model", output = "formula_display"))
     expect_identical(trx$model$formula, trxRealisedFormula)
@@ -1283,7 +1295,7 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
     expect_null(trx$nouns)
     # The tabs, the assay and table-filter rules.
     expect_identical(lipid$tabs, c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "DA Results Table"))
-    expect_identical(trx$tabs, c(volcano = "Volcano Plot", table = "DA Results Table"))
+    expect_identical(trx$tabs, c(volcano = "Volcano Plot", table = "Results Table"))
     expect_identical(vapply(configs, `[[`, "", "assays"),
         c(proteomics = "none", lipidomics = "multi", metabolomics = "multi", transcriptomics = "single"))
     expect_identical(vapply(configs, `[[`, "", "table_filter"),
@@ -1354,7 +1366,7 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
             status_waiting = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
             contrasts_none = "No contrasts defined.\nLoad a filtered session or define contrasts in the design tab."))
     }
-    expect_identical(trx$texts[c("status_ready", "status_waiting")], rep("Ready. The DA runs on the normalised (RUVs) state.", 2) |>
+    expect_identical(trx$texts[c("status_ready", "status_waiting")], rep("Ready. The analysis runs on the normalised counts.", 2) |>
         stats::setNames(c("status_ready", "status_waiting")))
     expect_identical(prot$texts, c(status_waiting = "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
         contrasts_none = "No contrasts available.\nComplete normalization and\ncorrelation filtering first."))
@@ -1727,12 +1739,12 @@ test_that("KIT-108 W1 (D1, D4): the summary group holds each omic's Summary & Ex
     step <- trx$export_steps[[1L]]
     expect_identical(step[c("id", "title", "help", "choice", "button", "status", "figure", "operation")], list(
         id = "ruviii_export", title = "RUVIII Integration Export",
-        help = c("RUVIII (ruv::RUVIII) on the TMM logCPM, with the RUVs inferred negative controls and k, for the",
-            "integration export only: the DA results are not changed. M is the replicate structure: the group (the notebook),",
-            "or the design's technical replicates when it has them."),
-        choice = list(output = "ruviii_m_ui", input = "ruviii_m_source", label = "Replicate structure M:",
+        help = c("Exports a table with the unwanted variation removed. The integration file for combining with other omics needs",
+            "it; it is also used for plots and other tools. The differential expression results are not changed by it. The",
+            "replicates it uses are the samples of each group, or the design's technical replicates when it has them."),
+        choice = list(output = "ruviii_m_ui", input = "ruviii_m_source", label = "Replicates used:",
             selected = "group", unavailable = c("Technical replicates: not available; the design has no technical",
-                "replicates (trx_ruviii_replicates_invalid)."), choices = trxRuviiiMChoices,
+                "replicates."), choices = trxRuviiiMChoices,
             available = trxHeadHasTechnicalReplicates),
         button = list(input = "run_ruviii_export", label = "Run RUVIII Export", testid = "trx-summary-ruviii-export",
             icon = "play", class = "btn-primary"),
@@ -2085,7 +2097,7 @@ test_that("KIT-120 W2: proteomics' norm group holds its tab's values (mod_prot_n
         `normalization-color_variable` = "group", `normalization-k_penalty_weight` = 0.5,
         `normalization-min_pearson_correlation_threshold` = 0.5, `normalization-norm_method` = "cyclicloess",
         # KIT-304: the design section is on by default for proteomics, so its four inputs render with their defaults.
-        `normalization-ruv_design` = "groups_all_features",
+        `normalization-ruv_design` = "none",
         `normalization-ruv_grouping_variable` = "group", `normalization-ruv_k_rule` = "num_sv_be",
         `normalization-ruv_k_seed` = 20261118, `normalization-ruv_k_user` = NA_real_, `normalization-ruv_mode` = "automatic",
         `normalization-ruv_percentage` = 5, `normalization-separation_metric` = "max_difference",

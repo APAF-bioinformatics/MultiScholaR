@@ -37,6 +37,10 @@ run_app <- function(
   if (isTRUE(test_mode)) {
     options(multischolar.test_mode = TRUE) # KIT-064 (roar BUG-22): intentional for the process's lifetime; the harness's test mode
   }
+  # KIT-342 (P-A): Shiny's 5 MB upload limit refuses a real DIA-NN report (49 MB or more); the user's own setting wins.
+  if (is.null(getOption("shiny.maxRequestSize"))) {
+    options(shiny.maxRequestSize = 20 * 1024^3)
+  }
   # Set up resource path for static files in inst/shiny/www before UI renders
   # Handle both development (pkgload) and installed package scenarios
   shiny_resource_path <- system.file("shiny/www", package = "MultiScholaR")

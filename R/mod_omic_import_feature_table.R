@@ -28,6 +28,22 @@
 # The preview.
 # ------------------------------------------------------------------------------------------------
 
+#' The input as shinyFiles reads it, with the dialog's folder path flattened to one character vector.
+#' KIT-342 (T12): the dialog showed the path as R list text and a typed path gave "Folder does not exist",
+#' which fits a path that reaches shinyFiles as a nested list; unlisting it gives the vector it expects.
+#' @noRd
+omicImportFlatModalInput <- function(input) {
+    structure(list(source = input), class = "omicImportFlatModalInput")
+}
+
+#' @export
+#' @noRd
+`[[.omicImportFlatModalInput` <- function(x, i, ...) {
+    value <- .subset2(x, "source")[[i]]
+    if (is.list(value) && !is.null(value$path)) value$path <- as.character(unlist(value$path, use.names = FALSE))
+    value
+}
+
 #' The preview of a first assay file, by the configuration's preview (`config$import$preview`).
 #' @param path The assay file.
 #' @param config An omic GUI configuration (`omicGuiConfig()`).
@@ -169,17 +185,29 @@ omicImportAuxInputs <- function(ns, import) {
                 shiny::checkboxInput(ns("sanitize_names"), "Sanitize Sample Names", value = TRUE),
                 import, "sanitize_names"
             ),
-            shiny::helpText(paste("Clean sample IDs (e.g., '123-Sample!' -> 'x123_sample') for better",
-                "compatibility with downstream analysis."))
+            # M11 (owner 2026-12-09; draft wording): the default stays on.
+            shiny::helpText(paste("Sample names are tidied so the analysis can use them: letters become lower case, spaces and",
+                "punctuation become _, and names that start with a number get an x in front (50913 becomes x50913).",
+                "Untick to keep names exactly as imported."))
         ),
         is_pattern = shiny::tagList(
             omicImportTestid(
-                shiny::textInput(ns("is_pattern"), "Internal Standard Pattern (Regex)", value = "",
+                shiny::textInput(ns("is_pattern"), "Internal Standard Pattern (advanced)", value = "",
                     placeholder = "e.g., ^IS_|_d[0-9]+$|ISTD"),
                 import, "is_pattern"
             ),
             # KIT-260 (OD-2 (b)): what a match does, where it is matched, and that the match is case-sensitive.
             shiny::helpText(omicGuiItsdTexts()[["import_help"]])
+        ),
+        # KIT-326 (VAL-754): what happens to a negative intensity. DRAFT wording for the owner.
+        negative_handling = shiny::tagList(
+            shiny::radioButtons(ns("negative_handling"), "Negative intensities",
+                choices = c("Set them to missing and list the features" = "missing",
+                    "Refuse the import and list the features" = "refuse"),
+                selected = "missing"),
+            shiny::helpText(paste("An intensity below zero cannot be a measurement. By default the value is treated as",
+                "not detected (missing) and the notice names the features and the number of values; the other choice",
+                "stops the import so the file can be corrected."))
         )
     )
     unname(inputs[import$aux_inputs])
@@ -218,7 +246,7 @@ omicImportMappingSection <- function(ns, import) {
                         placeholder = import$annotation_custom_placeholder),
                     shiny::uiOutput(ns("annotation_status_custom")))),
                 omicImportFormatPanel(ns, TRUE,
-                    shiny::textInput(ns("sample_cols_pattern"), "Sample Column Pattern (Regex)", value = "",
+                    shiny::textInput(ns("sample_cols_pattern"), "Sample Column Pattern (advanced)", value = "",
                         placeholder = "e.g., ^Sample_|_Rep[0-9]+$"),
                     shiny::helpText("Leave blank to auto-detect numeric columns as samples")),
                 omicImportAuxInputs(ns, import),
@@ -248,9 +276,14 @@ omicImportMappingSection <- function(ns, import) {
 #' @param labels `config$import$format_labels`; a format without one is "Unknown".
 #' @noRd
 omicImportFormatStatus <- function(detected_format, format_confidence, labels) {
+    # KIT-342 (M10): an unrecognised file is a notice, not a red failure beside "Validation Passed"; DRAFT wording.
+    if (!(detected_format %in% names(labels))) {
+        return(shiny::tags$div(class = "alert alert-warning",
+            "File format not recognised automatically; columns are matched using the format you selected."))
+    }
     confidence_pct <- round(format_confidence * 100)
     color_class <- if (confidence_pct >= 70) "success" else if (confidence_pct >= 40) "warning" else "danger"
-    label <- if (detected_format %in% names(labels)) labels[[detected_format]] else "Unknown"
+    label <- labels[[detected_format]]
     shiny::tags$div(
         class = paste("alert", paste0("alert-", color_class)),
         shiny::tags$strong("Detected format: "),
@@ -300,15 +333,23 @@ omicImportColumnPreviewText <- function(columns, max_columns = Inf) {
 #' The first assay's mapping validation, passed (with the omic's feature count and any warnings) or
 #' failed (with its errors).
 #' @noRd
-omicImportValidationSummary <- function(validation, import) {
+omicImportValidationSummary <- function(validation, import, second = NULL) {
     if (validation$valid) {
+        # KIT-342 (M10): the second assay is checked too and named; DRAFT wording. With one assay the lines are as before.
+        counts <- shiny::tags$li(sprintf("%s: %d", import$validation_noun, validation$summary[[import$count_key]]))
+        if (!is.null(second)) {
+            counts <- lapply(list(second$first, second), function(one) shiny::tags$li(sprintf("%s, %s: %d%s",
+                one$name, tolower(import$validation_noun), one$validation$summary[[import$count_key]],
+                if (identical(one$name, second$name)) " (preview check)" else "")))
+        }
         return(shiny::tagList(
             shiny::tags$div(class = "alert alert-success", shiny::icon("check-circle"),
                 shiny::tags$strong(" Validation Passed")),
             shiny::tags$ul(
-                shiny::tags$li(sprintf("%s: %d", import$validation_noun, validation$summary[[import$count_key]])),
+                counts,
                 shiny::tags$li(sprintf("Samples: %d", validation$summary$n_samples)),
-                shiny::tags$li(sprintf("Missing values: %.1f%%", validation$summary$pct_missing))
+                # KIT-342 (T24): the figure counts empty and zero cells (func_*_import_detection.R), not only missing ones.
+                shiny::tags$li(sprintf("Missing or zero values: %.1f%%", validation$summary$pct_missing))
             ),
             if (length(validation$warnings) > 0) {
                 shiny::tags$div(class = "alert alert-warning", shiny::icon("exclamation-triangle"), " Warnings:",
@@ -322,7 +363,7 @@ omicImportValidationSummary <- function(validation, import) {
 
 #' The completed import's line: format, assays and samples; NULL before the import completes.
 #' @noRd
-omicImportStatusDisplay <- function(workflow_data) {
+omicImportStatusDisplay <- function(workflow_data, labels = NULL) {
     if (!identical(workflow_data$tab_status$setup_import, "complete")) return(NULL)
     log_info <- workflow_data$processing_log$setup_import
     shiny::tags$div(
@@ -330,8 +371,10 @@ omicImportStatusDisplay <- function(workflow_data) {
         shiny::icon("check-circle"),
         shiny::tags$strong(" Import Complete"),
         shiny::tags$br(),
-        sprintf("Format: %s | Assays: %d | Samples: %d", toupper(log_info$detected_format), log_info$n_assays,
-            log_info$n_samples)
+        # KIT-342 (T34): the format's own label ("Count table"), not its internal code; DRAFT wording from the label.
+        sprintf("Format: %s | Assays: %d | Samples: %d",
+            if (log_info$detected_format %in% names(labels)) labels[[log_info$detected_format]] else toupper(log_info$detected_format),
+            log_info$n_assays, log_info$n_samples)
     )
 }
 
@@ -365,6 +408,15 @@ processOmicImportFeatureTable <- function(workflow_data, request, config, comple
                 names(payload$zeros_as_missing), payload$zeros_as_missing)
             logInfo(paste(zero_notice, collapse = " "))
             showNotification(paste(zero_notice, collapse = " "), type = "warning", duration = 10)
+        }
+        # KIT-326 (VAL-754): the negative values set to missing, with the features named (draft wording for the owner).
+        if (length(payload$negative_as_missing)) {
+            negative_notice <- sprintf("Assay '%s': %d negative value(s) set to missing in %d feature(s): %s.",
+                names(payload$negative_as_missing$cells), payload$negative_as_missing$cells,
+                lengths(payload$negative_as_missing$features),
+                vapply(payload$negative_as_missing$features, omicsImportNegativeFeatureText, ""))
+            logInfo(paste(negative_notice, collapse = " "))
+            showNotification(paste(negative_notice, collapse = " "), type = "warning", duration = 20)
         }
         commitOmicImportFeatureTable(workflow_data, payload, config, logInfo)
         removeNotification(working)
@@ -418,7 +470,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     ids <- import$inputs
     outputs <- import$outputs
     local_data <- shiny::reactiveValues(assay1_file = NULL, assay1_data = NULL, assay1_import_result = NULL,
-        assay2_file = NULL, detected_format = NULL, format_confidence = NULL, all_headers = NULL)
+        assay2_file = NULL, assay2_data = NULL, assay2_import_result = NULL, detected_format = NULL, format_confidence = NULL, all_headers = NULL)
     slots <- if (isTRUE(import$second_assay)) c("assay1", "assay2") else "assay1"
 
     load_preview <- function() {
@@ -445,10 +497,23 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             shiny::showNotification(message, type = "error")
         })
     }
+    # KIT-342 (M10): the second assay is read for the check only; the import itself reads the file as before.
+    load_second_preview <- function() {
+        tryCatch({
+            preview <- omicImportFeatureTablePreview(local_data$assay2_file, config)
+            local_data$assay2_data <- preview$assay_data
+            local_data$assay2_import_result <- preview$import_result
+        }, error = function(error) {
+            local_data$assay2_data <- NULL
+            logger::log_warn(paste("Could not read assay 2 for the check:", conditionMessage(error)))
+        })
+    }
     select_file <- function(slot, path) {
+        # KIT-342 (T33): the file list's root "/" gave "//home/..."; a Windows path is left as it is.
+        if (identical(.Platform$OS.type, "unix")) path <- sub("^/{2,}", "/", path)
         local_data[[paste0(slot, "_file")]] <- path
         output[[paste0(slot, "_path")]] <- shiny::renderText(path)
-        if (identical(slot, "assay1")) load_preview()
+        if (identical(slot, "assay1")) load_preview() else load_second_preview()
     }
 
     if (omicImportUsesShinyFiles()) {
@@ -456,7 +521,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         for (slot in slots) local({
             slot <- slot
             file_id <- paste0(slot, "_file")
-            shinyFiles::shinyFileChoose(input, file_id, roots = volumes, session = session,
+            shinyFiles::shinyFileChoose(omicImportFlatModalInput(input), file_id, roots = volumes, session = session,
                 filetypes = c("tsv", "tab", "txt", "csv", "xlsx", "parquet"))
             shiny::observeEvent(input[[file_id]], {
                 chosen <- input[[file_id]]
@@ -525,10 +590,26 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     output$validation_summary <- shiny::renderUI({
         shiny::req(local_data$assay1_data)
         shiny::req(id_col())
-        omicImportValidationSummary(import$validate_mapping(local_data$assay1_data, id_col(), sample_columns()),
-            import)
+        first <- import$validate_mapping(local_data$assay1_data, id_col(), sample_columns())
+        second <- NULL
+        if (isTRUE(import$second_assay) && !is.null(local_data$assay2_data) && isTRUE(nzchar(input$assay2_name))) {
+            second_samples <- resolveOmicsImportSampleColumns(local_data$assay2_data, input$vendor_format,
+                input$sample_cols_pattern, local_data$assay2_import_result,
+                if (isTRUE(input$exclude_norm)) OMICS_IMPORT_NORMALISED_COLUMNS)
+            second <- list(name = input$assay2_name,
+                validation = import$validate_mapping(local_data$assay2_data, id_col(), second_samples),
+                first = list(name = input$assay1_name, validation = first))
+            # KIT-342 (F4): the check reads assay 2 through the preview with assay 1's ID column, not through the
+            # import's reader; a problem there is a warning that does not turn the card red. DRAFT wording.
+            if (!isTRUE(second$validation$valid)) {
+                first$warnings <- c(first$warnings, paste0("Preview check of ", second$name, ": ",
+                    paste(second$validation$errors, collapse = "; "), " The import itself is not blocked."))
+                second <- NULL
+            }
+        }
+        omicImportValidationSummary(first, import, second)
     })
-    output$import_status <- shiny::renderUI(omicImportStatusDisplay(workflow_data))
+    output$import_status <- shiny::renderUI(omicImportStatusDisplay(workflow_data, import$format_labels))
 
     shiny::observeEvent(input$process_import, {
         shiny::req(local_data$assay1_data)
@@ -538,7 +619,8 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             assay2_name = input$assay2_name, vendor_format = input$vendor_format,
             detected_format = local_data$detected_format, id_col = id_col(), annotation_col = annotation_col(),
             sample_columns = sample_columns(), sanitize_names = input$sanitize_names, is_pattern = input$is_pattern,
-            experiment_paths = experiment_paths)
+            experiment_paths = experiment_paths, negative_handling = input$negative_handling,
+            is_flag_col = local_data$assay1_import_result$is_flag_col)
         processOmicImportFeatureTable(workflow_data, request, config, complete)
     })
     invisible(NULL)

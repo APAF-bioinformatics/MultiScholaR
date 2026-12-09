@@ -292,7 +292,7 @@ test_that("registerLipidIntensityApplyFilterObserver keeps the apply-filter work
     expect_match(output_env$filter_results, "AssayA: 2 -> 1", fixed = TRUE)
     expect_match(output_env$filter_results, "AssayB: 2 -> 1", fixed = TRUE)
     expect_match(output_env$filter_results, "Total: 4 -> 2 lipids (removed 2)", fixed = TRUE)
-    expect_match(output_env$filter_results, "State saved as: 'lipid_intensity_filtered'", fixed = TRUE)
+    expect_match(output_env$filter_results, "Step saved: intensity filter.", fixed = TRUE)
     expect_true(any(grepl(
         "Applying lipid intensity filter: percentile = 10 , proportion = 0.5",
         info_messages,
@@ -312,7 +312,7 @@ test_that("registerLipidIntensityApplyFilterObserver keeps the apply-filter work
         duration = NULL
     ))
     expect_identical(notifications[[2]], list(
-        message = "Intensity filter applied: 2 lipids retained",
+        message = "Intensity filter applied: kept 2 of 4 lipids (AssayA: 1 of 2; AssayB: 1 of 2)",
         type = "message",
         id = NULL,
         duration = NULL

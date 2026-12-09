@@ -707,6 +707,14 @@ trxDaFit <- function(counts, pdata, formula) {
     dge_final <- edgeR::DGEList(counts = counts, group = pdata$group)
     dge_final <- edgeR::calcNormFactors(dge_final, method = "TMM")
     design_final <- trxDaModelMatrix(pdata, formula)
+    # KIT-331 (VAL-814): with no residual degree of freedom there is no dispersion and no test. The fold changes come
+    # from the Poisson fit (dispersion 0; for a model of group means alone the maximum-likelihood coefficients are the
+    # group means of the normalised counts, whatever the dispersion), and nothing is tested.
+    if (daFitHasNoResidualDf(list(design = design_final))) {
+        poisson_fit <- edgeR::glmFit(dge_final, design_final, dispersion = 0)
+        return(list(no_test = TRUE, design = design_final, coefficients = poisson_fit$coefficients,
+            logCPM = as.numeric(edgeR::aveLogCPM(dge_final, dispersion = 0)), genes = rownames(counts)))
+    }
     dge_final <- edgeR::estimateDisp(dge_final, design_final, robust = TRUE)
     edgeR::glmQLFit(dge_final, design_final, robust = TRUE)
 }
@@ -716,6 +724,13 @@ trxDaFit <- function(counts, pdata, formula) {
 trxDaApply <- function(fit, contrast_entry) {
     parsed <- trxParseContrastEntry(contrast_entry)
     contrasts_matrix <- trxContrastMatrix(parsed, fit$design)
+    if (isTRUE(fit$no_test)) {
+        # KIT-331 (VAL-814): the fold change (log2) and the mean are kept; the statistics are missing.
+        top_genes <- data.frame(logFC = as.numeric(fit$coefficients %*% contrasts_matrix[, parsed$name]) / log(2),
+            logCPM = fit$logCPM, F = NA_real_, PValue = NA_real_, FDR = NA_real_, row.names = fit$genes)
+        return(list(results = stats::setNames(list(list(top_table = top_genes, qlf = NULL, contrasts_matrix = contrasts_matrix)), contrast_entry),
+            fit.eb = NULL, qvalue_warnings = list()))
+    }
     lrt <- edgeR::glmQLFTest(fit, contrast = contrasts_matrix[, parsed$name])
     top_genes <- edgeR::topTags(lrt, n = Inf, sort.by = "PValue")$table
     list(results = stats::setNames(list(list(top_table = top_genes, qlf = lrt, contrasts_matrix = contrasts_matrix)), contrast_entry),
@@ -740,7 +755,7 @@ trxDaPreflight <- function(object, contrasts, formula) {
 trxDaFormat <- function(results, contrast, assay, friendly_name, annotation_info, expr_matrix, design, sample_id, group_id, qvalue, lfc) {
     table <- trxAnnotateDe(results$top_table, annotation_info, friendly_name)$de_annotated
     table$comparison <- friendly_name
-    table$significant <- ifelse(table$FDR < qvalue, ifelse(table$logFC > 0, "Up", "Down"), "NS")
+    table$significant <- ifelse(!is.na(table$FDR) & table$FDR < qvalue, ifelse(table$logFC > 0, "Up", "Down"), "NS")
     table
 }
 
@@ -841,7 +856,8 @@ acceptTrxRuviiiExport <- function(manager, source, run) {
 #' The transcriptomics steps (the binding's `steps`, KIT-094), in registry order.
 #' @noRd
 trxRouteSteps <- function(binding) {
-    list(trxExpressionFilterOperation(binding), omicsStoreOperation(binding, "trx_qc_finalize"), trxTmmLogCpmOperation(binding),
+    list(trxExpressionFilterOperation(binding), trxDuplicateResolutionOperation(binding), omicsSampleRemovalOperation(binding),
+        omicsStoreOperation(binding, "trx_qc_finalize"), trxTmmLogCpmOperation(binding),
         trxRuvGridOperation(binding), trxRuvsOperation(binding), omicsDaContrastOperation(binding), trxRuviiiExportOperation(binding),
         omicsStoreOperation(binding, "trx_reset"))
 }
@@ -850,6 +866,7 @@ trxRouteSteps <- function(binding) {
 #' filter's gene counts, the RUV outcomes, and the RUVIII export's M source, k and control count.
 #' @noRd
 trxRouteRecordOutcomes <- function(binding, context, operation, record, outcomes) {
+    outcomes <- omicsSampleRemovalRecordOutcomes(binding, operation, record, outcomes) # KIT-341
     product <- record$data$products[[paste0(operation, "_science")]]
     if (!isSavedWorkflowReference(product)) return(outcomes)
     value <- tryCatch(hydrateSavedWorkflowEntity(context$store, product)$value, error = function(error) NULL)
@@ -893,6 +910,13 @@ trxRouteReplay <- local({
         expression_filter = function(binding, manager, step, parameters, config, description) {
             runTrxReferenceExpressionFilter(manager, config, description, state_name = step$state,
                 protected_features = parameters[["protected_features", exact = TRUE]])
+        },
+        duplicate_resolution = function(binding, manager, step, parameters, config, description) {
+            runWorkflowOmicsReferenceDuplicateResolution(binding, manager, config, description, state_name = step$state, hydrate = FALSE)
+        },
+        sample_removal = function(binding, manager, step, parameters, config, description) {
+            runWorkflowOmicsReferenceSampleRemoval(binding, manager, parameters$samples, config, description, state_name = step$state,
+                hydrate = FALSE)
         },
         qc_finalize = store_step,
         reset = store_step,
@@ -1041,15 +1065,37 @@ computeWorkflowTrxQcFiguresAction <- function(manager, request, variant) {
 #' @noRd
 computeWorkflowTrxCompositeFigureAction <- function(manager, request, variant) {
     trxPublicationResult(manager, request, function(source) {
-        x <- trxAssayInputs(readWorkflowOmicsState(transcriptomicsDeclarationBinding, manager, source))
+        object <- readWorkflowOmicsState(transcriptomicsDeclarationBinding, manager, source)
+        x <- trxAssayInputs(object)
         stage <- function(name) trxStageMatrix(manager, source, name, x)
         graphs <- omicsStagedPublicationDir(request, "publication_graphs_dir")
         if (identical(request$parameters$figure, "ruviii_before_and_after")) {
             grid <- trxRuviiiGrid(stage("tmm"), t(stage("ruviii")), trxFigureDesign(x))
             trxSaveFigure(grid$grid$plot, graphs, "ruviii_before_and_after", 11, 8)
         } else {
-            grid <- trxNormStageGrid(stage("raw"), stage("tmm"), stage("ruvs"), trxFigureDesign(x), trxStateRuvs(manager, source)$k)
-            trxSaveFigure(grid$grid$plot, graphs, "normalization_comparison_grid", 15, 9)
+            ruvs <- trxStateRuvs(manager, source)
+            grid <- trxNormStageGrid(stage("raw"), stage("tmm"), stage("ruvs"), trxFigureDesign(x), ruvs$k)
+            # KIT-327: the figure of the RUV factors against the design, as its own file and, where there is one, below
+            # the grid: each is placed as one whole element, so the grid keeps its title and caption and the factor
+            # figure its own. Without a factor (or on a failure of the figure) the grid is saved as before.
+            factors <- tryCatch({
+                d6 <- trxRuvFactorsDesignValue(manager, object, ruvs)
+                texts <- omicNormRuvRunTable("transcriptomics")$texts
+                if (!is.null(writeRuvFactorsDesignFigure(d6, texts, file.path(graphs, ruvFactorsDesignFileName())))) {
+                    list(plot = plotRuvFactorsDesign(d6, texts), height = ruvFactorsDesignSize(d6)$height)
+                }
+            }, error = function(e) {
+                logger::log_warn(paste("The figure of the RUV factors against the design could not be drawn:", conditionMessage(e)))
+                unlink(file.path(graphs, ruvFactorsDesignFileName()))
+                NULL
+            })
+            if (is.null(factors)) {
+                trxSaveFigure(grid$grid$plot, graphs, "normalization_comparison_grid", 15, 9)
+            } else {
+                stacked <- patchwork::wrap_plots(list(patchwork::wrap_elements(full = grid$grid$plot),
+                    patchwork::wrap_elements(full = factors$plot)), ncol = 1L, heights = c(9, factors$height))
+                trxSaveFigure(stacked, graphs, "normalization_comparison_grid", 15, 9 + factors$height)
+            }
         }
         list(saved = TRUE)
     })
@@ -1301,17 +1347,18 @@ trxIntegrationInputCorrection <- function(manager, state, export, samples, techn
 #' with the annotation aligned to its order. A failure is the page action's recorded message.
 #' KIT-220 (VAL-191 (1)): the status is Glimma's documented default (`edgeR::decideTests.DGEExact`, BH) at the given
 #' threshold, not at its fixed 0.05.
+#' KIT-344 (T23): the table shows the gene id and one name column (DisplaySymbol, not GeneName as well) and the adjusted p-value, with readable labels.
 #' @noRd
 trxVolcanoWidget <- function(da_results_list, selected_contrast, selected_assay, da_q_val_thresh = 0.05) {
     entry <- da_results_list$contrasts_results[[selected_assay]]$results[[selected_contrast]]
-    if (is.null(entry)) return(NULL)
+    if (is.null(entry) || is.null(entry$qlf)) return(NULL) # KIT-331: a model with no residual degree of freedom has no test
     name <- trxParseContrastEntry(selected_contrast)$name
     object <- da_results_list$theObject
     de <- trxAnnotateDe(entry$top_table, object@count_data[[1L]], name, object@gene_id_column, object@annotation_id_column,
         fdr_thresh = da_q_val_thresh)$de_annotated
     inputs <- trxGlimmaInputs(de, entry$qlf, name)
-    Glimma::glimmaVolcano(entry$qlf, main = inputs$main, anno = inputs$anno, display.columns = inputs$display_columns,
-        status = edgeR::decideTests.DGEExact(entry$qlf, adjust.method = "BH", p.value = da_q_val_thresh))
+    glimmaReadableLabels(Glimma::glimmaVolcano(entry$qlf, main = inputs$main, anno = inputs$anno, display.columns = c("DisplaySymbol", "AdjPValue"),
+        status = edgeR::decideTests.DGEExact(entry$qlf, adjust.method = "BH", p.value = da_q_val_thresh)))
 }
 
 #' The tab's final PCA (the binding's `final_pca`) on the RUVs display matrix.
@@ -1378,9 +1425,31 @@ trxRuvDiagnosticsRunInputs <- function(binding, manager, source) {
         # D6: this step's outcomes keep the largest per-factor value of UVR-070 only, so D6 calls UVR-070's function on W
         first_pass_check = "ruv_design_correlation" %in% names(ruvs$outcomes),
         # KIT-314's batch designs: the test carries the declared batch as a model term, which D7 describes
-        batch_in_model = !is.null(declared$batch_column))
-    list(scale = "tmm_log_cpm", group_column = object@group_id, assays = list(genes = list(values = log_cpm, design = rows,
+        batch_in_model = !is.null(declared$batch_column),
+        # KIT-327: the recorded check (the declared designs only; the earlier RUV grid records none) and the setting's
+        # ids, for D6's limit. A grid without a declared design is the approach of earlier versions (`trxRuvDesignResult`).
+        association = if (!is.null(ruvs$outcomes$ruv_group_association_outcome)) ruvs$outcomes[ruvGroupAssociationRecordFields],
+        setting = list(omic = "transcriptomics", ruv_design = declared$id, ruv_k_rule = declared$k_rule,
+            earlier_approach = is.null(declared)))
+    list(scale = "tmm_log_cpm", group_column = object@group_id, sample_column = object@sample_id,
+        technical_replicate_column = object@technical_replicate_id, assays = list(genes = list(values = log_cpm, design = rows,
         units = if (isTRUE(technical$technical)) technical$block, offset = 0, estimate = grid$k_estimate, run = run)))
+}
+
+#' KIT-327 (3.5): D6 of a RUVs state for the figure of the factors against the design, from the step's factors, the
+#' state's design rows and the recorded check only, as `trxRuvDiagnosticsRunInputs` reads them (no matrix).
+#' @param manager The state manager. @param object The RUVs state's object. @param ruvs Its product value (`trxStateRuvs`).
+#' @return D6's value.
+#' @noRd
+trxRuvFactorsDesignValue <- function(manager, object, ruvs) {
+    if (is.null(ruvs$W) || NCOL(ruvs$W) == 0L) return(list(status = "no_terms"))
+    declared <- trxProductValue(manager, ruvs$grid)[["ruv_design", exact = TRUE]]
+    W <- as.matrix(ruvs$W)
+    ruvFactorsDesignValue(W, object@design_matrix, object@group_id, object@sample_id, object@technical_replicate_id,
+        association = if (!is.null(ruvs$outcomes$ruv_group_association_outcome)) ruvs$outcomes[ruvGroupAssociationRecordFields],
+        setting = list(omic = "transcriptomics", ruv_design = declared$id, ruv_k_rule = declared$k_rule,
+            earlier_approach = is.null(declared)),
+        first_pass_check = "ruv_design_correlation" %in% names(ruvs$outcomes))
 }
 
 #' The worker's publication operations of the transcriptomics route (the binding's `publications`).
@@ -1404,20 +1473,23 @@ transcriptomicsDeclarationBinding <- list(
     id_slot = "gene_id_column", fields = transcriptomicsOperationFields, merge = transcriptomicsPartitionMerge,
     design_field = "design_matrix", feature_noun = "gene", long_table = "da_genes_long", design_input_prefix = "trx_counts_",
     step_scope = "the transcriptomics step", da_scope = "the transcriptomics DA",
-    step_labels = c(trx_expression_filter = "2_Expression_Filtered", trx_qc_finalize = "3_QC_Complete", trx_ruvs = "4_RUVs",
+    step_labels = c(trx_expression_filter = "2_Expression_Filtered", trx_duplicate_resolution = "2a_Duplicates_Resolved",
+        trx_sample_removal = "2b_Samples_Removed", trx_qc_finalize = "3_QC_Complete", trx_ruvs = "4_RUVs",
         trx_reset = "0_Reset"),
     steps = trxRouteSteps,
-    worker_steps = c("trx_expression_filter", "trx_tmm_logcpm", "trx_ruv_grid", "trx_ruvs", "trx_da_contrast", "trx_ruviii_export"),
+    worker_steps = c("trx_expression_filter", "trx_duplicate_resolution", "trx_sample_removal", "trx_tmm_logcpm", "trx_ruv_grid", "trx_ruvs", "trx_da_contrast", "trx_ruviii_export"),
     # KIT-100: the filter and TMM/logCPM default to `partitioned` (user, 2026-11-07, on KIT-099's large pairs: exact, peak
     # .941 and .979 of `whole`); every other step to `whole`.
     default_variants = c(trx_expression_filter = "partitioned", trx_tmm_logcpm = "partitioned"),
     publications = trxRoutePublications,
-    filtering_steps = "trx_expression_filter",
+    filtering_steps = c("trx_expression_filter", "trx_duplicate_resolution"),
     native_steps = "trx_da_contrast",
     dependency_parameters = c("logcpm", "grid"),
     replay = trxRouteReplay,
     record_outcomes = trxRouteRecordOutcomes,
     read_template = trxReadTemplate,
+    # KIT-341: the duplicate gene IDs, read from the ID column only (the shell read would build a zero-row count table).
+    detect_duplicates = trxDetectDuplicates,
     # The shared DA declaration's edgeR QL settings, design, halves and model record (decision 2).
     da_fixed = list(model = "edgeR_QL", dispersion_robust = TRUE, fit_robust = TRUE, adjust = "BH", treat = FALSE),
     da_design = trxDaDesign,

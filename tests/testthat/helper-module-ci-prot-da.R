@@ -510,6 +510,11 @@ module_ci_prot_da_render_mocks <- function(captured = new.env(parent = emptyenv(
       table$format_round <- list(columns = columns, digits = digits)
       table
     },
+    # KIT-339 T01: the table widget also formats p-values with formatSignif; recorded, the mock returned unchanged.
+    formatSignif = function(table, columns, digits, ...) {
+      table$format_signif <- list(columns = columns, digits = digits)
+      table
+    },
     .package = "DT",
     .env = .local_envir
   )

@@ -1,3 +1,48 @@
+#' Share of variance each component explains, over the observed cells (KIT-333, VAL-820)
+#' @description With missing cells the stored proportion of `pcaWithMissing` (and of mixOmics, which it reproduces) divides
+#'   the component's variance, summed over every sample's score (a missing cell counts as 0 in the projection), by a total
+#'   summed over the observed cells only. The two sums run over different values, so the ratio can pass 1 (HYE100: 102%).
+#'   Here the numerator and the denominator are taken over the same cells. The share of component h is the fall in the sum
+#'   of squares of the observed cells of the centred matrix when the rank-one fit `t_h w_h'` is removed, divided by the sum
+#'   of squares of all observed cells. This is the quantity NIPALS minimises (a least-squares fit over the observed cells,
+#'   each score the regression of the sample's observed cells on the loading), so the shares are never negative and add up
+#'   to at most 1. With no missing cell it equals the stored proportion. The components and the stored proportions are not
+#'   changed.
+#' @param pca.res The result of `pcaWithMissing` or `mixOmics::pca` (fields `X`, `loadings$X`, `prop_expl_var$X`).
+#' @return Named numeric vector of proportions (0 to 1), one per component.
+#' @noRd
+pcaShareOfVariance <- function(pca.res) {
+  stored <- pca.res$prop_expl_var$X
+  centred <- pca.res$X
+  loadings <- pca.res$loadings$X
+  if (is.null(centred) || is.null(loadings) || !anyNA(centred)) {
+    return(stored)
+  }
+  observed <- !is.na(centred)
+  observed_01 <- observed * 1
+  residual <- centred
+  total <- sum(centred^2, na.rm = TRUE)
+  shares <- stats::setNames(numeric(ncol(loadings)), names(stored)[seq_len(ncol(loadings))])
+  for (h in seq_len(ncol(loadings))) {
+    w <- loadings[, h]
+    residual_0 <- residual
+    residual_0[!observed] <- 0
+    t <- drop(residual_0 %*% w) / drop(observed_01 %*% w^2)
+    before <- sum(residual^2, na.rm = TRUE)
+    residual <- residual - tcrossprod(t, w)
+    shares[h] <- (before - sum(residual^2, na.rm = TRUE)) / total
+  }
+  shares
+}
+
+#' The percentage of variance a component explains, as an axis label number
+#' @param proportion Proportion explained (0 to 1).
+#' @return Whole percent.
+#' @noRd
+formatPcaPercentExplained <- function(proportion) {
+  round(proportion * 100, 0)
+}
+
 # ----------------------------------------------------------------------------
 # plotPcaHelper
 # ----------------------------------------------------------------------------
@@ -206,7 +251,7 @@ plotPcaHelper <- function(data,
     padded_scores[, seq_len(available_components)] <- raw_scores[, seq_len(available_components), drop = FALSE]
   }
 
-  raw_explained_variance <- as.numeric(pca.res$prop_expl_var$X)
+  raw_explained_variance <- as.numeric(pcaShareOfVariance(pca.res))
   explained_variance <- stats::setNames(rep(0, length(component_names)), component_names)
   available_variances <- min(length(raw_explained_variance), length(component_names))
   if (available_variances > 0L) {
@@ -278,8 +323,8 @@ plotPcaHelper <- function(data,
 
   output <- base_plot +
     geom_point(size = 3) +
-    xlab(paste("PC1 (", round(proportion_explained$X[["PC1"]] * 100, 0), "% of ", cv_percent_label, " CV)", sep = "")) +
-    ylab(paste("PC2 (", round(proportion_explained$X[["PC2"]] * 100, 0), "% of ", cv_percent_label, " CV)", sep = "")) +
+    xlab(paste("PC1 (", formatPcaPercentExplained(proportion_explained$X[["PC1"]]), "% of ", cv_percent_label, " CV)", sep = "")) +
+    ylab(paste("PC2 (", formatPcaPercentExplained(proportion_explained$X[["PC2"]]), "% of ", cv_percent_label, " CV)", sep = "")) +
     labs(title = title) +
     theme(legend.title = element_blank()) +
     scale_x_continuous(labels = function(x) format(x, scientific = FALSE, digits = 3)) +
@@ -383,7 +428,7 @@ plotPcaListHelper <- function(data,
 
 
   pca.res <- pcaWithMissing(t(as.matrix(data_filtered)), ncomp = ncomp)
-  proportion_explained <- pca.res$prop_expl_var
+  proportion_explained <- list(X = pcaShareOfVariance(pca.res)) # KIT-333: numerator and denominator over the same cells
 
   temp_tbl <- pca.res$variates$X |>
     as.data.frame() |>
@@ -400,8 +445,8 @@ plotPcaListHelper <- function(data,
       output <- temp_tbl |>
         ggplot(aes(PC1, PC2, col = !!sym(grouping_variable))) +
         geom_point() +
-        xlab(paste("PC1 (", round(proportion_explained$X[["PC1"]] * 100, 0), "%)", sep = "")) +
-        ylab(paste("PC2 (", round(proportion_explained$X[["PC2"]] * 100, 0), "%)", sep = "")) +
+        xlab(paste("PC1 (", formatPcaPercentExplained(proportion_explained$X[["PC1"]]), "%)", sep = "")) +
+        ylab(paste("PC2 (", formatPcaPercentExplained(proportion_explained$X[["PC2"]]), "%)", sep = "")) +
         labs(title = title) +
         theme(legend.title = element_blank())
     } else {
@@ -409,8 +454,8 @@ plotPcaListHelper <- function(data,
         ggplot(aes(PC1, PC2, col = !!sym(grouping_variable), label = !!sym(label_column))) +
         geom_point() +
         geom_text_repel(size = geom.text.size, show.legend = FALSE) +
-        xlab(paste("PC1 (", round(proportion_explained$X[["PC1"]] * 100, 0), "%)", sep = "")) +
-        ylab(paste("PC2 (", round(proportion_explained$X[["PC2"]] * 100, 0), "%)", sep = "")) +
+        xlab(paste("PC1 (", formatPcaPercentExplained(proportion_explained$X[["PC1"]]), "%)", sep = "")) +
+        ylab(paste("PC2 (", formatPcaPercentExplained(proportion_explained$X[["PC2"]]), "%)", sep = "")) +
         labs(title = title) +
         theme(legend.title = element_blank())
     }
@@ -441,12 +486,13 @@ plotPcaGgpairs <- function(
   pca.res <- pcaWithMissing(t(as.matrix(data_matrix)), ncomp = ncomp)
 
 
+  share_of_variance <- pcaShareOfVariance(pca.res) # KIT-333: once, not once per component
   pca_prop_explained_helper <- function(pca_obj, comp_idx) {
-    proportion_explained <- pca.res$prop_expl_var
+    proportion_explained <- list(X = share_of_variance)
 
     pc_label <- paste0("PC", comp_idx)
 
-    perc_label <- paste(paste0(pc_label, " ("), round(proportion_explained$X[[pc_label]] * 100, 0), "%)", sep = "")
+    perc_label <- paste(paste0(pc_label, " ("), formatPcaPercentExplained(proportion_explained$X[[pc_label]]), "%)", sep = "")
 
     perc_label
   }
@@ -479,6 +525,29 @@ plotPcaGgpairs <- function(
 # ----------------------------------------------------------------------------
 # plotRleHelper
 # ----------------------------------------------------------------------------
+#' A copy of a metabolomics or lipidomics object whose sample values are log2 of the stored ones, for the RLE display only
+#' (KIT-344, M16; coordinator decision 2026-12-09, ledger VAL-836). RLE is defined on the log scale, and these omics log2 only
+#' in the normalisation step, so their pre-normalisation panel would otherwise be a difference of raw intensities. The stored
+#' object is not changed; a value that is not positive or not finite becomes missing. An object already marked as log
+#' transformed is returned as it is.
+#' @param object A MetaboliteAssayData or LipidomicsAssayData.
+#' @param data_slot,id_slot The names of its assay list and id column slots.
+#' @return The object copy.
+#' @noRd
+rleLog2DisplayObject <- function(object, data_slot, id_slot) {
+  if (isTRUE(object@args$log_transformed)) return(object)
+  design_samples <- as.character(object@design_matrix[[object@sample_id]])
+  id <- methods::slot(object, id_slot)
+  methods::slot(object, data_slot) <- lapply(methods::slot(object, data_slot), function(assay) {
+    for (column in intersect(setdiff(colnames(assay), id), design_samples)) {
+      values <- suppressWarnings(as.numeric(assay[[column]]))
+      assay[[column]] <- ifelse(is.finite(values) & values > 0, log2(values), NA_real_)
+    }
+    assay
+  })
+  object
+}
+
 #' @title Plot RLE
 #' @export
 #' @param Y  Rows = Samples, Columns = Proteins or Peptides

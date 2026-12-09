@@ -50,6 +50,9 @@ model <- da$model %||% list()
 export <- if (no_ruv) NULL else record$analyses$trx_ruviii_export
 fdr_threshold <- overlay$s4_de_q_val_thresh %||% 0.05
 value <- function(x, digits = 4) if (is.null(x)) "not recorded" else if (is.numeric(x)) format(round(x, digits)) else as.character(x)
+# KIT-327 (VAL-775; DRAFT wording): the normalisation figure has the estimated unwanted factors against the study design
+# below the grid exactly when the run wrote that figure, which Copy carries to the QC figures folder.
+factors_design <- !no_ruv && file.exists(summary_file("QC_figures", "ruv_factors_design.png"))
 show_figure <- function(path) if (file.exists(path)) knitr::include_graphics(path) else cat("Figure not available:", basename(path), "\n")
 ```
 
@@ -58,6 +61,11 @@ show_figure <- function(path) if (file.exists(path)) knitr::include_graphics(pat
 ## Filtering and normalisation
 
 Genes were filtered with edgeR's filterByExpr on the TMM-scaled library sizes of the design's groups, and genes with zero variance across the samples were removed (`r value(filter_outcomes$genes_before)` genes before filtering, `r value(filter_outcomes$genes_after_filter_by_expr)` after filterByExpr, `r value(filter_outcomes$genes_after_zero_variance)` retained). TMM normalisation factors were computed with edgeR and log2 counts per million (prior count 2) were derived for the figures.
+
+```{r removal-text, results = "asis"}
+# KIT-341 (DRAFT wording): the samples the analyst removed in the sample quality check; nothing for a run without a removal.
+if (is.character(overlay$sample_removal_methods) && nzchar(overlay$sample_removal_methods)) cat(overlay$sample_removal_methods, "\n\n")
+```
 
 ## `r if (no_ruv) "Unwanted variation" else "Unwanted variation (RUVs)"`
 
@@ -113,6 +121,11 @@ if (!no_ruv && identical(overlay$ruv_mode %||% ruv$ruv_mode, "manual")) {
 
 Differential expression was tested with the edgeR quasi-likelihood F-test: dispersions were estimated with estimateDisp (robust = TRUE), the model was fitted with glmQLFit (robust = TRUE), and each contrast was tested with glmQLFTest on that one fit. The realised model formula was `r value(model$formula_used %||% overlay$s4_formula_string)`. P-values were adjusted with the Benjamini-Hochberg method, and genes with a false discovery rate (FDR, BH) below `r value(fdr_threshold)` were called significant. No fold-change threshold was tested; fold-change lines in the figures are visual guides.
 
+```{r residual-df-text, results = "asis"}
+# KIT-331 (VAL-810): the residual degrees of freedom of the differential model, from the analysis record.
+cat(MultiScholaR:::daResidualDfReportParagraph(report_source_dir, "genes"), "\n")
+```
+
 ## Integration export (RUVIII)
 
 ```{r ruviii-text, results = "asis"}
@@ -133,8 +146,20 @@ if (is.null(export)) {
 show_figure(summary_file("Publication_figures", "canonical_correlation_panels.png"))
 ```
 
-```{r stage-grid, fig.cap = if (no_ruv) "PCA and RLE of the raw and TMM logCPM; no correction for unwanted variation was applied, so the third column shows the TMM logCPM again." else "PCA and RLE of the raw, TMM and RUVs-corrected logCPM (the last for display only)."}
+```{r stage-grid, fig.cap = if (no_ruv) "PCA and RLE of the raw and TMM logCPM; no correction for unwanted variation was applied, so the third column shows the TMM logCPM again." else paste0("PCA and RLE of the raw, TMM and RUVs-corrected logCPM (the last for display only)", if (factors_design) "; below them, the estimated unwanted factors against the study design", ".")}
 show_figure(summary_file("QC_figures", "normalization_comparison_grid.png"))
+```
+
+```{r factors-design, results = "asis", eval = factors_design}
+cat(paste0("Below the PCA and RLE plots, the figure above shows the unwanted factors estimated in this analysis against the study design. ",
+  "Left: the value of each factor in each sample, by group. Middle: how strongly each factor follows ",
+  "the groups, from 0 to 1; a line marks the detection limit where one was checked in simulation for ",
+  "the approach used, and no line is drawn where none was. Right: how strongly each factor follows each ",
+  "column of the design, such as batch or replicate number; the dashed line in a column is the value ",
+  "that a factor unrelated to that column stays below 95 times in 100. A factor that follows the groups ",
+  "can mean that unwanted variation is mixed up with the groups, or that the factor has picked up real ",
+  "differences between the groups; these numbers cannot tell the two apart. The figure describes the ",
+  "data and changed no result.", "\n"))
 ```
 
 ## Differential expression
@@ -150,8 +175,9 @@ for (path in tables) {
 ```
 
 ```{r volcanoes, results = "asis"}
+# DRAFT WORDING FOR THE OWNER (KIT-333): the caption names the raw p-value axis
 for (path in list.files(summary_file("Publication_figures", "Volcano_Plots"), pattern = "\\.png$", full.names = TRUE)) {
-  cat(sprintf("![Volcano plot (-log10 FDR (BH)): %s](%s)\n\n", sub("^volcano_plot_(.*)\\.png$", "\\1", basename(path)), path))
+  cat(sprintf("![Volcano plot (-log10 p-value; colours and dashed line at FDR (BH) below the threshold): %s](%s)\n\n", sub("^volcano_plot_(.*)\\.png$", "\\1", basename(path)), path))
 }
 for (path in list.files(summary_file("Publication_figures", "NumSigDeMolecules"), pattern = "\\.png$", full.names = TRUE)) {
   cat(sprintf("![Significance summary: %s](%s)\n\n", sub("^summary_barplot_(.*)\\.png$", "\\1", basename(path)), path))

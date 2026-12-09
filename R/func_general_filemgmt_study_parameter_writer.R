@@ -686,6 +686,8 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     # KIT-129 sixth pass item 4: a new RUV design's fields in words, once, beside the RUV sections (no line for today's
     # design: the file is then as before).
     output_lines <- c(output_lines, workflowRuvDesignStudyLines(analysis_record))
+    # KIT-341: the samples the analyst removed in the sample quality check (no line when none).
+    output_lines <- c(output_lines, workflowSampleRemovalStudyLines(analysis_record))
 
     output_lines <- c(output_lines, studyParameterQuantityLines(workflow_type))
 

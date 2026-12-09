@@ -70,6 +70,20 @@ omicDaRenderNode <- function(ns, node) {
     tag
 }
 
+#' One text of an omic's `da$texts`, or the default when the omic does not set it.
+#' @noRd
+omicDaText <- function(da, name, default) {
+    if (name %in% names(da$texts)) da$texts[[name]] else default
+}
+
+#' The name of the analysis in the omic's own words, from its config (`da$texts[["title"]]`): "differential abundance" or,
+#' for transcriptomics, "differential expression"; capitalised for the start of a sentence.
+#' @noRd
+omicDaTerm <- function(da, capital = FALSE) {
+    term <- sub(" Analysis$", "", omicDaText(da, "title", "Differential Abundance"))
+    if (capital) paste0(toupper(substring(term, 1L, 1L)), tolower(substring(term, 2L))) else tolower(term)
+}
+
 #' The layout of an omic's DA tab: the feature omics' (lipid, metab, trx) from their `da` group; an omic whose group
 #' has plugins (proteomics) its own.
 #' @param da The omic's `da` group.
@@ -104,18 +118,19 @@ omicDaFeatureLayout <- function(da) {
     load <- if ("load_session" %in% names(da$testids)) {
         list(node("actionButton", "Load Filtered Session", class = "btn-info", width = "100%", icon = "upload",
             id = "load_filtered_session", testid = da$testids[["load_session"]]),
-            node("helpText", "Load previously exported filtered data for DA analysis"), node("br"), node("br"))
+            node("helpText", "Load the data you exported after normalisation, to start the differential analysis."), node("br"), node("br"))
     }
-    sidebar <- c(list(node("h4", "Differential Abundance Analysis")), model_nodes, list(node("hr"),
+    sidebar <- c(list(node("h4", omicDaText(da, "title", "Differential Abundance Analysis"))), model_nodes, list(node("hr"),
         node("h5", "Analysis Parameters"), numeric("da_q_val_thresh", da$threshold)), omicDaSignificanceChoiceNodes(da),
         list(numeric("treat_lfc_cutoff", da$lfc),
         node("hr"),
         node("h5", "Available Contrasts"), node("verbatimTextOutput", id = "contrasts_display"),
         node("helpText", "Contrasts defined in design matrix"), node("hr")), load,
         # KIT-129 fifth pass item 5: the factor-tied-to-groups warning above the run button, with the gate on only
+        list(node("uiOutput", id = "da_residual_df_lines")),
         if (omicGuiRuvDesignEnabled(da$ruv_omic)) list(node("uiOutput", id = "ruv_association_warning")), list(
-        node("actionButton", "Run DA Analysis", class = "btn-primary", width = "100%", icon = "play", id = "run_da_analysis",
-            testid = da$testids[["run"]]),
+        node("actionButton", omicDaText(da, "run_button", paste("Run", omicDaText(da, "title", "Differential Abundance"))), class = "btn-primary", width = "100%",
+            icon = "play", id = "run_da_analysis", testid = da$testids[["run"]]),
         node("br"), node("br"),
         node("downloadButton", "Download All Results", class = "btn-success", style = "width: 100%;",
             id = "download_da_results", testid = da$testids[["download"]]),
@@ -165,7 +180,7 @@ omicDaFeatureVolcanoTab <- function(da) {
             list(4, omicDaSelect("volcano_assay", "Select Assay:", c("Combined"), width = "100%")),
             list(4, node("checkboxInput", "Interactive Plot (Glimma)", value = TRUE, id = "volcano_interactive"))),
         node("conditionalPanel", condition = "input.volcano_interactive == true", children = list(
-            node("div", style = "height: 600px; background-color: white; border-radius: 8px; padding: 10px;",
+            node("div", style = "height: 600px; max-width: 100%; overflow: auto; background-color: white; border-radius: 8px; padding: 10px;",
                 ns_id = "volcano_glimma_container", children = list(node("htmlOutput", id = "volcano_glimma"))))),
         node("conditionalPanel", condition = "input.volcano_interactive == false", children = list(
             node("plotOutput", height = "600px", id = static, resizable = TRUE)))))
@@ -353,12 +368,12 @@ omicDaMethodDisplay <- function(da, results, longTable) {
 #' significance and fold change, cut to the row limit, the group's columns shown (the significance column under its
 #' label when the group has one).
 #' @param columns The group's `columns` (`id`, `label`, `fold_change`, `pvalue`, `significance`, `significance_label`).
-#' @param datatableFactory,formatRoundFactory,formatStyleFactory,styleEqualFactory The widget's DT functions.
+#' @param datatableFactory,formatRoundFactory,formatStyleFactory,styleEqualFactory,formatSignifFactory The widget's DT functions.
 #' @return The widget, or NULL when no row is left.
 #' @noRd
 omicDaTableWidget <- function(daResults, selectedContrast, selectedAssay, tableSignificance, daQValThresh, lfcThreshold, tableMaxRows,
     columns, tableFilter = "all_only", datatableFactory = DT::datatable, formatRoundFactory = DT::formatRound,
-    formatStyleFactory = DT::formatStyle, styleEqualFactory = DT::styleEqual) {
+    formatStyleFactory = DT::formatStyle, styleEqualFactory = DT::styleEqual, formatSignifFactory = DT::formatSignif) {
     if (is.null(daResults) || nrow(daResults) == 0) return(NULL)
     significance <- columns$significance
     fold <- columns$fold_change
@@ -381,8 +396,10 @@ omicDaTableWidget <- function(daResults, selectedContrast, selectedAssay, tableS
     if (!is.null(columns$significance_label)) args$colnames <- ifelse(shown == significance, columns$significance_label, shown)
     do.call(datatableFactory, args) |>
         formatRoundFactory(columns = fold, digits = 3) |>
-        formatRoundFactory(columns = intersect(c(columns$pvalue, significance, columns$also_show), shown), digits = 6) |>
-        formatStyleFactory("significant", backgroundColor = styleEqualFactory(c("Up", "Down", "NS"), c("#ffcccc", "#cce5ff", "white")))
+        # KIT-339 (T01): p and adjusted p to 3 significant digits (display only; 6 decimals showed 0.000000 for small values).
+        formatSignifFactory(columns = intersect(c(columns$pvalue, significance, columns$also_show), shown), digits = 3) |>
+        # KIT-339 (T22): white text on fills dark enough for it, in the dark and the light theme (pale fills hid the text).
+        formatStyleFactory("significant", color = "white", backgroundColor = styleEqualFactory(c("Up", "Down", "NS"), c("#b02a37", "#1f5fa8", "#5c636a")))
 }
 
 #' The static volcano of a contrast and an assay (mod_lipid_da_display_helpers.R:121-140 at 2269a45f).
@@ -401,9 +418,10 @@ omicDaStaticVolcano <- function(daResultsList, selectedContrast, selectedAssay, 
 omicDaVolcanoGlimmaUi <- function(daResultsList, selectedContrast, selectedAssay, daQValThresh, widgetFactory) {
     shiny::req(daResultsList, selectedContrast)
     if (is.null(selectedAssay) || identical(selectedAssay, "Combined")) {
+        # M21 (draft wording): no example assay the project may not have.
         return(shiny::div(class = "alert alert-info", style = "margin: 20px;", shiny::icon("info-circle"),
-            shiny::tags$strong(" Combined View: "), "Interactive Glimma plots require a single assay selection. ",
-            "Please select a specific assay (e.g., LCMS_Pos) or uncheck 'Interactive Plot' to use the static volcano plot for combined view."))
+            shiny::tags$strong(" Combined View: "), "The interactive plot shows one assay at a time. ",
+            "Please select a specific assay above, or untick 'Interactive Plot' to see all assays in the static volcano plot."))
     }
     tryCatch({
         widget <- widgetFactory(da_results_list = daResultsList, selected_contrast = selectedContrast,
@@ -424,8 +442,8 @@ omicDaHeatmapSaveNote <- function(analysisComplete) {
     if (!isTRUE(analysisComplete)) return(NULL)
     shiny::div(class = "alert alert-info", style = "margin-bottom: 15px; padding: 10px; border-left: 5px solid #17a2b8;",
         shiny::icon("info-circle"), shiny::tags$b(" Note: "),
-        "Heatmaps are NOT saved automatically during analysis. Please navigate to the ", shiny::tags$b("Heatmap"),
-        " tab and use the ", shiny::tags$b("Save Heatmap"), " button to save your specific clustering configuration and image.")
+        "The default heatmaps are saved with the results. To save a heatmap with your own clustering settings, open the ",
+        shiny::tags$b("Heatmap"), " tab and use the ", shiny::tags$b("Save Heatmap"), " button.")
 }
 
 #' The heatmap of a contrast and an assay (mod_lipid_da_display_helpers.R:142-200 at 2269a45f): the group's kernel, its
@@ -518,6 +536,7 @@ omicDaPluginLayout <- function(da) {
             id = "load_filtered_session", testid = da$testids[["load_session"]]),
         node("helpText", "Load the latest session, a portable native DIA archive, or a historical RDS session."), node("br")),
         # KIT-129 fifth pass item 5: the factor-tied-to-groups warning above the run button, with the gate on only
+        list(node("uiOutput", id = "da_residual_df_lines")),
         if (omicGuiRuvDesignEnabled(da$ruv_omic)) list(node("uiOutput", id = "ruv_association_warning")), list(
         node("actionButton", "Run DA Analysis", class = "btn-primary", width = "100%", icon = "play", id = "run_da_analysis",
             testid = da$testids[["run"]]),
@@ -542,7 +561,7 @@ omicDaPluginVolcanoTab <- function(da) {
             list(6, node("checkboxInput", "Interactive Plot (Glimma)", value = TRUE, id = "volcano_interactive"))),
         node("hr"),
         node("conditionalPanel", condition = "input.volcano_interactive == true", children = list(
-            node("div", style = "height: 600px; background-color: white; border-radius: 8px; padding: 10px;",
+            node("div", style = "height: 600px; max-width: 100%; overflow: auto; background-color: white; border-radius: 8px; padding: 10px;",
                 ns_id = "volcano_glimma_container", children = list(node("htmlOutput", id = "volcano_glimma"))))),
         node("conditionalPanel", condition = "input.volcano_interactive == false", children = list(
             # KIT-101 F-02: the static renderer's label inputs, at the defaults it applies when absent.

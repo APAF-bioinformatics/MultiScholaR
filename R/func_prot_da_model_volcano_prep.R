@@ -11,6 +11,8 @@
 #' @param fdr_threshold The FDR threshold for the volcano plot.
 #' @param fdr_column The name of the column representing the FDR value (tidyverse style).
 #' @param log2FC_column The name of the column representing the log fold-change (tidyverse style).
+#' @param raw_pvalue_column Name (text) of the raw p-value column; carried through when present (KIT-333), so the
+#'   caller can draw the height from it. The `lqm` column here stays the adjusted height.
 #' @return A table with the following columns:
 #' label  The label of the significant proteins.
 #' log2FC The log2 fold-change of the significant proteins.
@@ -31,7 +33,8 @@ prepareDataForVolcanoPlot <- function(
   number_of_genes = 3000,
   fdr_threshold = 0.05,
   fdr_column = q.mod,
-  log2FC_column = log2FC
+  log2FC_column = log2FC,
+  raw_pvalue_column = "raw_pvalue"
 ) {
   temp_col_name <- as_string(as_name(enquo(protein_id_column)))
 
@@ -42,7 +45,7 @@ prepareDataForVolcanoPlot <- function(
   if (is_metabolite_data) {
     message("   Processing metabolite data (no UniProt ID mapping)...")
     proteomics_volcano_tbl <- input_table |>
-      dplyr::select({{ protein_id_column }}, {{ fdr_column }}, {{ log2FC_column }}) |>
+      dplyr::select({{ protein_id_column }}, {{ fdr_column }}, {{ log2FC_column }}, dplyr::any_of(raw_pvalue_column)) |>
       mutate(
         colour = case_when(
           {{ fdr_column }} < fdr_threshold & {{ log2FC_column }} > 0 ~ "red",
@@ -83,7 +86,7 @@ prepareDataForVolcanoPlot <- function(
         str_split(x, ":")[[1]][1]
       })) |>
       dplyr::relocate(uniprot_acc_first, .after = temp_col_name) |>
-      dplyr::select(uniprot_acc_first, {{ fdr_column }}, {{ log2FC_column }}) |>
+      dplyr::select(uniprot_acc_first, {{ fdr_column }}, {{ log2FC_column }}, dplyr::any_of(raw_pvalue_column)) |>
       left_join(uniprot_table,
         by = join_by(uniprot_acc_first == {{ uniprot_protein_id_column }})
       ) |>

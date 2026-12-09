@@ -64,6 +64,11 @@ buildProtImportDataSummaryUi <- function(dataTbl, setupImportLog, organismPendin
     paste("Organism:", summaryInfo$organism, "(taxon:", summaryInfo$taxon_id, ")")
   }
   listItems <- append(listItems, list(shiny::tags$li(organismLine)))
+  # KIT-345 (VAL-835; DRAFT): the organism is the unchecked default.
+  if (!isTRUE(organismPending) && identical(summaryInfo$organism_source, "default") && isTRUE(as.numeric(summaryInfo$taxon_id) == 9606)) {
+    listItems <- append(listItems, list(shiny::tags$li(
+      class = "text-warning", style = "font-weight: bold;", PROT_IMPORT_ORGANISM_DEFAULT_WARNING)))
+  }
 
   shiny::tags$div(
     class = "well",
@@ -98,7 +103,7 @@ buildProtImportFormatDetectionUi <- function(detectedFormat, formatConfidence) {
     formatDisplay,
     shiny::tags$br(),
     shiny::tags$small(
-      paste0("Confidence: ", round(formatConfidence * 100), "%")
+      paste0("Confidence: ", round(min(formatConfidence, 1) * 100), "%") # KIT-345 (P20): never above 100%
     )
   )
 }

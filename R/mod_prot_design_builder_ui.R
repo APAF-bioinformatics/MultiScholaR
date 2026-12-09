@@ -129,6 +129,7 @@ mod_prot_design_builder_ui <- function(id) {
                             testid(shiny::selectInput(ns("factor2_select"), "Select Factor 2:", choices = c("")), "prot-design-factor2"),
                             testid(shiny::selectInput(ns("factor3_select"), "Select Factor 3:", choices = c("")), "prot-design-factor3"),
                             shiny::uiOutput(ns("replicate_inputs")),
+                            omicsDesignReplicateNameControl(ns),
                             testid(
                                 shiny::actionButton(ns("assign_metadata"), "Assign"),
                                 "prot-design-assign-metadata"
@@ -189,7 +190,9 @@ mod_prot_design_builder_ui <- function(id) {
                             shiny::h4("Model Formula"),
                             shiny::textInput(ns("formula_string"), "Formula:",
                                 value = "" # Will be populated by server
-                            )
+                            ),
+                            # KIT-331 (VAL-810): the residual degrees of freedom of the formula as typed
+                            shiny::uiOutput(ns("residual_df_line"))
                         ),
 
                         # Settings tab for global operations
