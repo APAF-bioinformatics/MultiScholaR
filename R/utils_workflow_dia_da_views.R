@@ -322,7 +322,7 @@ diaDaSummaryStatsView <- function(daResultsList, tableContrast, daQValThresh, lf
                 note <- if (!is.null(run_lfc) && !isTRUE(all.equal(as.numeric(run_lfc), as.numeric(lfcCutoff))))
                     sprintf(paste("The fold-change cutoff box (%.2f) differs from the cutoff the analysis ran at (%.2f);",
                         "the interactive volcano plot uses the analysis's cutoff."), lfcCutoff, as.numeric(run_lfc))
-                return(paste(c(sprintf("Total genes: %d", counts$total),
+                return(paste(c(sprintf("Total proteins: %d", counts$total),
                     sprintf("Significant (%s < %.3f): %d", decided_label, daQValThresh, counts$significant),
                     sprintf("Up-regulated: %d", counts$up), sprintf("Down-regulated: %d", counts$down),
                     # KIT-309 (VAL-531): the rows without a p-value split by reason; the two sum to `not_tested`; the second line
@@ -354,7 +354,7 @@ diaDaSummaryStatsView <- function(daResultsList, tableContrast, daQValThresh, lf
                         if (by_ruv > 0L) sprintf("Not tested (%s): %d", diaDaRuvReason(daResultsList$da_model$model), by_ruv))
 
                     paste(c(
-                        sprintf("Total genes: %d", total_genes),
+                        sprintf("Total proteins: %d", total_genes),
                         sprintf("Significant (%s < %.3f): %d", decided_label, daQValThresh, significant),
                         sprintf("Up-regulated: %d", up_reg),
                         sprintf("Down-regulated: %d", down_reg),

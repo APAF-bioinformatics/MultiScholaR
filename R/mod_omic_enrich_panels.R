@@ -40,14 +40,27 @@ formatProtEnrichStatusText <- function(analysisComplete,
                                        gprofilerResults = NULL,
                                        clusterprofilerResults = NULL,
                                        stringdbResults = NULL,
-                                       significanceRule = NULL) {
+                                       significanceRule = NULL,
+                                       notTested = NULL,
+                                       noList = NULL) {
   if (isTRUE(analysisComplete)) {
     gprofilerCount <- if (!is.null(gprofilerResults)) nrow(gprofilerResults) else 0
     clusterprofilerCount <- if (!is.null(clusterprofilerResults)) nrow(clusterprofilerResults) else 0
     stringdbCount <- if (!is.null(stringdbResults)) nrow(stringdbResults) else 0
 
+    # KIT-345 (P01; DRAFT): a finished run with no terms is a warning, not an [OK].
+    header <- if (gprofilerCount + clusterprofilerCount == 0) {
+      # Nothing tested: both directions have no list or were not tested; the organism is named only when terms were looked for.
+      nothing_tested <- length(selectedContrast) == 1L && length(protEnrichDirectionNotes(notTested, noList, selectedContrast,
+        c(up = "up", down = "down"))) == 2L
+      if (nothing_tested) {
+        "[WARNING] The analysis finished but nothing was tested: no protein list could be formed for this comparison. See the notes in the result tabs."
+      } else {
+        "[WARNING] The analysis finished and found no enrichment terms among the proteins tested. Check that the organism below matches your data."
+      }
+    } else "[OK] Analysis Complete"
     return(paste(
-      "[OK] Analysis Complete\n",
+      paste0(header, "\n"),
       sprintf("Method: %s\n", methodInfo$method),
       sprintf("Contrast: %s\n", selectedContrast),
       sprintf("Up log2FC cutoff: %.1f\n", upCutoff),
@@ -259,6 +272,21 @@ formatProtEnrichStringDbSummaryText <- function(stringdbResults) {
   )
 }
 
+#' The text of an empty results tab once a run has finished (KIT-345, P08; DRAFT): names the method that did produce results,
+#' or says the run found no terms. NULL before a run (the tab's own "Run analysis first").
+#' @param tab The tab's reactive values.
+#' @param which The tab's service, "gprofiler2" or "clusterprofiler".
+#' @noRd
+omicEnrichEmptyTabMessage <- function(tab, which) {
+  if (!isTRUE(tab$analysis_complete)) return(NULL)
+  other <- if (identical(which, "gprofiler2")) tab$clusterprofiler_results else tab$gprofiler_results
+  other_name <- if (identical(which, "gprofiler2")) "clusterProfiler" else "g:Profiler"
+  if (is.data.frame(other) && nrow(other) > 0) {
+    return(sprintf("This run used %s, so this tab is empty. The results are in the %s tab.", other_name, other_name))
+  }
+  "The analysis finished and found no enrichment terms."
+}
+
 #' Resolve a render-helper argument that may be a zero-argument accessor (KIT-064, roar BUG-08).
 #' @param value A value, or a function of no arguments returning it (a reactive read).
 #' @return The value.
@@ -273,7 +301,8 @@ renderProtEnrichGprofilerResultsTable <- function(gprofilerResults,
                                                   datatableFn = DT::datatable,
                                                   formatRoundFn = DT::formatRound,
                                                   catFn = cat,
-                                                  gprofilerResultsTable = NULL) {
+                                                  gprofilerResultsTable = NULL,
+                                                  emptyMessage = NULL) {
   pager <- new.env(parent = emptyenv())
   renderDtFn({
     # KIT-064 (roar BUG-08): the arguments may be zero-argument accessors of reactive values; they are read here,
@@ -285,7 +314,7 @@ renderProtEnrichGprofilerResultsTable <- function(gprofilerResults,
     pager$read <- NULL
     if (is.null(gprofilerResultsNow) || nrow(gprofilerResultsNow) == 0) {
       return(datatableFn(data.frame(
-        Message = "No gprofiler2 results available. Run analysis first."
+        Message = protEnrichRenderValue(emptyMessage) %||% "No gprofiler2 results available. Run analysis first."
       )))
     }
 
@@ -484,7 +513,8 @@ renderProtEnrichClusterProfilerResultsTable <- function(clusterprofilerResults,
                                                         datatableFn = DT::datatable,
                                                         formatRoundFn = DT::formatRound,
                                                         catFn = cat,
-                                                        clusterprofilerResultsTable = NULL) {
+                                                        clusterprofilerResultsTable = NULL,
+                                                        emptyMessage = NULL) {
   pager <- new.env(parent = emptyenv())
   renderDtFn({
     # KIT-064 (roar BUG-08): the arguments may be zero-argument accessors of reactive values; they are read here,
@@ -496,7 +526,7 @@ renderProtEnrichClusterProfilerResultsTable <- function(clusterprofilerResults,
     pager$read <- NULL
     if (is.null(clusterprofilerResultsNow) || nrow(clusterprofilerResultsNow) == 0) {
       return(datatableFn(data.frame(
-        Message = "No clusterProfileR results available. Run analysis first."
+        Message = protEnrichRenderValue(emptyMessage) %||% "No clusterProfileR results available. Run analysis first."
       )))
     }
 

@@ -3168,7 +3168,7 @@ test_that("registerProtNormServerObservers wires the observer shell through help
 
   # KIT-122 (audit F8): one plain observer, the DIA_LIMPA route's RUV modes; the design's choices are the frame's
   # registration, and the registrar takes no updater for them (its observer ran a no-op on the frame).
-  expect_equal(calls$observe, 1)
+  expect_equal(calls$observe, 2) # KIT-345: the RUV selection observer joins the one
   expect_false("updateDesignDrivenChoicesFn" %in% names(formals(registerProtNormServerObservers)))
   expect_equal(calls$tab_entry$selectedTab, "normalization")
   expect_equal(calls$regenerate$normData, "norm_data")

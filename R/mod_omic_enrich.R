@@ -234,10 +234,10 @@ omicEnrichServiceTab <- function(service, ns) {
           
           shiny::div(
             style = "background-color: #e8f4fd; padding: 10px; border-radius: 5px; margin-bottom: 15px;",
-            shiny::h5("gprofiler2 Enrichment", style = "color: #2c5282; margin-top: 0;"),
+            shiny::h5("gprofiler2 Enrichment", style = "color: #2c5282 !important; margin-top: 0;"),
             shiny::p("Comprehensive functional enrichment using gprofiler2 for well-supported model organisms. 
                      Includes GO terms, KEGG pathways, Reactome pathways, and more.", 
-                     style = "margin-bottom: 0; color: #2c5282;")
+                     style = "margin-bottom: 0; color: #2c5282 !important;")
           ),
           
           # gprofiler2 results display
@@ -300,10 +300,10 @@ omicEnrichServiceTab <- function(service, ns) {
           
           shiny::div(
             style = "background-color: #f0fff4; padding: 10px; border-radius: 5px; margin-bottom: 15px;",
-            shiny::h5("clusterProfileR Enrichment", style = "color: #22543d; margin-top: 0;"),
+            shiny::h5("clusterProfileR Enrichment", style = "color: #22543d !important; margin-top: 0;"),
             shiny::p("Custom enrichment analysis using UniProt GO annotations via clusterProfileR. 
                      Ideal for organisms not supported by gprofiler2.", 
-                     style = "margin-bottom: 0; color: #22543d;")
+                     style = "margin-bottom: 0; color: #22543d !important;")
           ),
           
           # clusterProfileR results display
@@ -371,10 +371,10 @@ omicEnrichServiceTab <- function(service, ns) {
           
           shiny::div(
             style = "background-color: #fef5e7; padding: 10px; border-radius: 5px; margin-bottom: 15px;",
-            shiny::h5("STRING-DB Network Analysis", style = "color: #744210; margin-top: 0;"),
+            shiny::h5("STRING-DB Network Analysis", style = "color: #744210 !important; margin-top: 0;"),
             shiny::p("Protein-protein interaction network enrichment using STRING database. 
                      Identifies functional networks and interaction clusters.", 
-                     style = "margin-bottom: 0; color: #744210;")
+                     style = "margin-bottom: 0; color: #744210 !important;")
           ),
           
           # STRING-DB results display
@@ -489,6 +489,10 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   supported <- shiny::reactive(config[["organism"]]$supported())
   method <- createProtEnrichCurrentAnalysisMethodReactive(input = input, enrichmentData = tab,
     supportedOrganismsFn = supported, resolveAnalysisMethodFn = config[["organism"]]$method)
+
+  # KIT-345 (P07): the STRING-DB tab is a placeholder; it is hidden until it works.
+  if (is.function(session$onFlushed)) session$onFlushed(function() tryCatch(shiny::hideTab("enrichment_method_tabs", "stringdb", session = session),
+    error = function(e) NULL), once = TRUE)
 
   registerOmicEnrichBusObservers(session, workflowData, config)
   registerOmicEnrichSelectedContrastObserver(input, tab, workflowData, config, ran)
@@ -741,7 +745,8 @@ registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = fu
       qCutoff = used$q_cutoff %||% input$q_cutoff,
       gprofilerResults = tab$gprofiler_results, clusterprofilerResults = tab$clusterprofiler_results,
       stringdbResults = tab$stringdb_results,
-      significanceRule = used$significance_rule %||% "qvalue") # KIT-203: the run's rule, never the selector's
+      significanceRule = used$significance_rule %||% "qvalue",
+      notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list) # KIT-203: the run's rule, never the selector's
   })
   invisible(output)
 }
@@ -755,7 +760,8 @@ registerOmicEnrichResultOutputs <- function(output, input, tab, workflowData, co
     output$gprofiler_results_table <- renderProtEnrichGprofilerResultsTable(
       gprofilerResults = function() tab$gprofiler_results,
       directionFilter = function() input$gprofiler_direction_filter,
-      gprofilerResultsTable = function() tab$gprofiler_results_table)
+      gprofilerResultsTable = function() tab$gprofiler_results_table,
+      emptyMessage = function() omicEnrichEmptyTabMessage(tab, "gprofiler2"))
     output$gprofiler_summary_stats <- shiny::renderText(formatProtEnrichGprofilerSummaryText(
       gprofilerResults = tab$gprofiler_results, directionFilter = input$gprofiler_direction_filter,
       notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list,
@@ -765,7 +771,8 @@ registerOmicEnrichResultOutputs <- function(output, input, tab, workflowData, co
     output$clusterprofiler_results_table <- renderProtEnrichClusterProfilerResultsTable(
       clusterprofilerResults = function() tab$clusterprofiler_results,
       directionFilter = function() input$clusterprofiler_direction_filter,
-      clusterprofilerResultsTable = function() tab$clusterprofiler_results_table)
+      clusterprofilerResultsTable = function() tab$clusterprofiler_results_table,
+      emptyMessage = function() omicEnrichEmptyTabMessage(tab, "clusterprofiler"))
     output$clusterprofiler_summary_stats <- shiny::renderText(formatProtEnrichClusterProfilerSummaryText(
       clusterprofilerResults = tab$clusterprofiler_results, directionFilter = input$clusterprofiler_direction_filter,
       notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list,

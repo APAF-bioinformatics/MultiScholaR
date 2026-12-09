@@ -63,6 +63,19 @@
    statement that a factor is "associated with your groups" is made only above both the detection limit and the 95-in-100 value
    of the largest of k factors unrelated to the groups (display only). The sanitize-sample-names option has a help line (still
    on by default).
+ * DRAFT WORDING FOR THE OWNER (KIT-345, VAL-835). Proteomics fixes from a screenshot review. On DIA with limpa, the
+   differential analysis now refuses to run while a RUV design other than none is selected and the current data has no
+   RUV-III result: when "Compute RUV-III Covariates" was never pressed, when the correlation filter was applied again
+   after RUV, or in a session restored before RUV. The message says to press the button or choose No RUV; the button
+   waits while the filter runs. The analysis computation is unchanged. While the organism boxes are untouched, the
+   import takes the organism from the FASTA file when all entries name the same `OX=` taxon (this changes annotation and
+   enrichment for such imports, correctly) and otherwise keeps Homo sapiens (9606) with a visible warning; the
+   enrichment tab takes the mapped organism's taxon; an enrichment with no terms is shown as a warning. The DPC-Quant
+   missing-values figure now colours its two stages. Smaller wording and display fixes: the limpa normalisation tab says
+   the between-sample normalisation is the one chosen at protein QC, the UniProt annotation notice, the STRING-DB
+   placeholder tab hidden, the reference-mapping summary, "Total proteins", the Glimma table showing each identifier
+   once, a note when the accession cleanup changed nothing.
+
  * DRAFT WORDING FOR THE OWNER (KIT-333, VAL-820 items 2 and 3, VAL-825). PCA plots (all four omics) show the share of
    variance the component explains, worked out over the measured values only; with missing values the earlier
    figure was too large (a benchmark data set showed 102%), and the 100% cap added for it is removed. The components

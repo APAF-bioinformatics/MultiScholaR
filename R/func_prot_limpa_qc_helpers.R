@@ -521,10 +521,8 @@ generateLimpaQCPlots <- function(after_object,
             y = paste("Number of Missing", data_type),
             x = "Sample"
           ) +
-          ggplot2::scale_fill_manual(values = c(
-            "Before limpa" = "#E74C3C",
-            "After limpa" = "#3498DB"
-          ))
+          # KIT-345 (P12): the colours follow the stage labels the data carries (before first), not fixed names.
+          ggplot2::scale_fill_manual(values = stats::setNames(c("#E74C3C", "#3498DB"), unique(missing_data$Stage)[1:2]))
       } else {
         missing_plot <- ggplot2::ggplot() +
           ggplot2::annotate("text",
