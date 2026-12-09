@@ -53,21 +53,29 @@ omicsSampleQcMeasures <- function(inputs) {
     table
 }
 
-#' The sample-sample Pearson correlation on the log2 scale: log2(count + 1) for read counts; log2 of the positive
-#' intensities otherwise (a missing value or 0 is not used). The assays are stacked, so a sample's correlation uses
-#' every assay; each pair uses the features measured in both samples.
+#' The sample-sample Pearson correlation, one matrix per assay. Read counts: log2 counts per million
+#' (`edgeR::cpm(log = TRUE, prior.count = 2)`) of the genes with a count above 0 in at least one sample. Intensities: log2
+#' of the positive values (a missing value or 0 is not used). Each pair of samples uses the features measured in both.
 #' @param inputs `omicsSampleQcInputs()`.
-#' @return A samples-by-samples matrix (NA where a pair has too few shared values).
+#' @return A named list with one samples-by-samples matrix per assay (NA where a pair has too few shared values).
 #' @noRd
 omicsSampleQcCorrelation <- function(inputs) {
-    logged <- lapply(inputs$matrices, function(values) {
-        if (inputs$counts) return(log2(values + 1))
-        values[!is.na(values) & values <= 0] <- NA_real_
-        log2(values)
+    lapply(inputs$matrices, function(values) {
+        samples <- colnames(values)
+        empty <- matrix(NA_real_, length(samples), length(samples), dimnames = list(samples, samples))
+        if (inputs$counts) {
+            values <- values[rowSums(values > 0, na.rm = TRUE) > 0, , drop = FALSE]
+            usable <- colSums(values, na.rm = TRUE) > 0
+            if (!nrow(values) || sum(usable) < 2L) return(empty)
+            logged <- matrix(NA_real_, nrow(values), length(samples), dimnames = list(NULL, samples))
+            logged[, usable] <- edgeR::cpm(values[, usable, drop = FALSE], log = TRUE, prior.count = 2)
+        } else {
+            values[!is.na(values) & values <= 0] <- NA_real_
+            logged <- log2(values)
+            if (!nrow(logged)) return(empty)
+        }
+        suppressWarnings(stats::cor(logged, use = "pairwise.complete.obs"))
     })
-    combined <- do.call(rbind, unname(logged))
-    if (!nrow(combined)) return(matrix(NA_real_, ncol(combined), ncol(combined), dimnames = list(colnames(combined), colnames(combined))))
-    suppressWarnings(stats::cor(combined, use = "pairwise.complete.obs"))
 }
 
 #' The outlier flag: a sample is flagged when its median correlation with the other samples is below the Tukey lower
@@ -93,8 +101,26 @@ omicsSampleQcOutliers <- function(correlation) {
     list(median_correlation = medians, fence = fence, flagged = samples[!is.na(medians) & !is.na(fence) & medians < fence])
 }
 
-#' What the sample tab shows for a state: the measures with the median correlation and the flag, the correlation matrix
-#' and the outlier result.
+#' The outlier flag over the assays: each assay has its own medians and fence, and a sample is flagged when it is an
+#' outlier in any assay; the assays it is flagged in are named.
+#' @param correlations `omicsSampleQcCorrelation()`.
+#' @return `list(median_correlation, fence, flagged, flagged_assays, per_assay)`: the medians (a matrix, samples by
+#'   assay), the fence per assay, the flagged samples, the assays each is flagged in, and each assay's own result.
+#' @noRd
+omicsSampleQcFlags <- function(correlations) {
+    per_assay <- lapply(correlations, omicsSampleQcOutliers)
+    samples <- colnames(correlations[[1L]])
+    medians <- vapply(per_assay, function(one) unname(one$median_correlation[samples]), numeric(length(samples)))
+    medians <- matrix(medians, length(samples), length(per_assay), dimnames = list(samples, names(per_assay)))
+    flagged_assays <- lapply(stats::setNames(samples, samples), function(sample)
+        names(per_assay)[vapply(per_assay, function(one) sample %in% one$flagged, logical(1))])
+    flagged_assays <- flagged_assays[lengths(flagged_assays) > 0L]
+    list(median_correlation = medians, fence = vapply(per_assay, function(one) one$fence, numeric(1)),
+        flagged = samples[samples %in% names(flagged_assays)], flagged_assays = flagged_assays, per_assay = per_assay)
+}
+
+#' What the sample tab shows for a state: the measures with the median correlation (per assay) and the flag, the
+#' correlation matrices and the outlier result.
 #' @param binding The omic's declaration binding.
 #' @param object The omic's state.
 #' @return `list(table, correlation, groups, outliers)`.
@@ -102,36 +128,48 @@ omicsSampleQcOutliers <- function(correlation) {
 omicsSampleQcSummary <- function(binding, object) {
     inputs <- omicsSampleQcInputs(binding, object)
     correlation <- omicsSampleQcCorrelation(inputs)
-    outliers <- omicsSampleQcOutliers(correlation)
+    outliers <- omicsSampleQcFlags(correlation)
     table <- omicsSampleQcMeasures(inputs)
-    table[["Median correlation"]] <- round(unname(outliers$median_correlation[table$Sample]), 3)
-    table[["Flagged"]] <- ifelse(table$Sample %in% outliers$flagged, "Yes", "")
+    several <- length(correlation) > 1L
+    for (assay in names(correlation)) {
+        table[[paste0("Median correlation", if (several) paste0(" (", assay, ")") else "")]] <-
+            round(unname(outliers$median_correlation[table$Sample, assay]), 3)
+    }
+    table[["Flagged"]] <- vapply(table$Sample, function(sample) {
+        assays <- outliers$flagged_assays[[sample]]
+        if (!length(assays)) "" else if (several) sprintf("Yes (%s)", paste(assays, collapse = ", ")) else "Yes"
+    }, "")
     list(table = table, correlation = correlation, groups = inputs$groups, outliers = outliers)
 }
 
 #' The sample-sample correlation as a heat map, the samples ordered by group and labelled with it.
-#' @param correlation `omicsSampleQcCorrelation()`.
+#' @param correlation `omicsSampleQcCorrelation()` (one panel per assay when there are several).
 #' @param groups The samples' groups, named by sample.
 #' @return A ggplot.
 #' @noRd
 omicsSampleQcHeatmap <- function(correlation, groups) {
-    samples <- colnames(correlation)
+    if (is.matrix(correlation)) correlation <- list(correlation)
+    samples <- colnames(correlation[[1L]])
     group <- ifelse(is.na(groups[samples]), "no group", groups[samples])
     ordered <- samples[order(group, samples)]
     labels <- paste0(ordered, " [", ifelse(is.na(groups[ordered]), "no group", groups[ordered]), "]")
     grid <- expand.grid(x = seq_along(ordered), y = seq_along(ordered))
-    long <- data.frame(x = factor(labels[grid$x], levels = labels), y = factor(labels[grid$y], levels = rev(labels)),
-        correlation = correlation[cbind(ordered[grid$x], ordered[grid$y])])
-    ggplot2::ggplot(long, ggplot2::aes(x = .data$x, y = .data$y, fill = .data$correlation)) + ggplot2::geom_tile() +
+    long <- do.call(rbind, lapply(seq_along(correlation), function(i) data.frame(assay = names(correlation)[[i]] %||% "",
+        x = factor(labels[grid$x], levels = labels), y = factor(labels[grid$y], levels = rev(labels)),
+        correlation = correlation[[i]][cbind(ordered[grid$x], ordered[grid$y])])))
+    plot <- ggplot2::ggplot(long, ggplot2::aes(x = .data$x, y = .data$y, fill = .data$correlation)) + ggplot2::geom_tile() +
         ggplot2::scale_fill_viridis_c(name = "Correlation", na.value = "grey85") +
         ggplot2::labs(x = NULL, y = NULL, title = "Sample-to-sample correlation (log2 scale)") + ggplot2::theme_bw() +
         ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 90, hjust = 1, vjust = 0.5))
+    if (length(correlation) > 1L) plot <- plot + ggplot2::facet_wrap(ggplot2::vars(.data$assay))
+    plot
 }
 
 #' Remove the chosen samples from every assay and from the design.
 #' Refused (class `omics_sample_removal_invalid`) when no sample is chosen, a sample is not in the design, no sample would
 #' stay, or a group would be left with no sample (its comparisons could not be made). The removal is recorded in
-#' `args$sample_removals`.
+#' `args$sample_removals` (the sample, named, with its group) and the last call's in `args$sample_removal_last`.
+#' A transcriptomics removal is also refused when a group would keep fewer than two samples (KIT-128).
 #' @param binding The omic's declaration binding.
 #' @param object The omic's state.
 #' @param samples The samples to remove.
@@ -146,11 +184,19 @@ omicsSampleRemovalApply <- function(binding, object, samples) {
     unknown <- setdiff(samples, present)
     if (length(unknown)) refuse(sprintf("These samples are not in the design: %s.", paste(unknown, collapse = ", ")))
     if (!length(setdiff(present, samples))) refuse("At least one sample must stay.")
+    groups <- if (object@group_id %in% names(design)) as.character(design[[object@group_id]]) else rep(NA_character_, length(present))
     if (object@group_id %in% names(design)) {
-        groups <- as.character(design[[object@group_id]])
         emptied <- setdiff(unique(groups[!is.na(groups)]), unique(groups[!present %in% samples & !is.na(groups)]))
         if (length(emptied)) refuse(sprintf("Removing these samples would leave no sample in the group %s, and its comparisons could not be made.",
             paste(emptied, collapse = ", ")))
+        # KIT-128 (trxDesignCheck): the transcriptomics design needs two biological units in every group (RUVs and RUVIII need
+        # replicates); a transcriptomics state has one sample per unit, because the design step sums technical replicates.
+        if (identical(binding$omic_type, "transcriptomics")) {
+            left <- table(groups[!present %in% samples & !is.na(groups)])
+            small <- names(left)[left < 2L & names(left) %in% unique(groups[present %in% samples])]
+            if (length(small)) refuse(sprintf("Removing these samples would leave fewer than two samples in the group %s; the analysis needs at least two in every group.",
+                paste(small, collapse = ", ")))
+        }
     }
     methods::slot(object, binding$data_slot) <- lapply(methods::slot(object, binding$data_slot), function(table) {
         table[, setdiff(names(table), samples), drop = FALSE]
@@ -158,7 +204,11 @@ omicsSampleRemovalApply <- function(binding, object, samples) {
     kept <- design[!present %in% samples, , drop = FALSE]
     rownames(kept) <- NULL
     object@design_matrix <- kept
-    object@args$sample_removals <- sort(unique(c(as.character(object@args$sample_removals), samples)))
+    # The record names each removed sample with its group (the methods text states them).
+    removed_groups <- stats::setNames(ifelse(is.na(groups[match(samples, present)]), "", groups[match(samples, present)]), samples)
+    object@args$sample_removal_last <- removed_groups
+    previous <- object@args$sample_removals
+    object@args$sample_removals <- c(previous[setdiff(names(previous), samples)], removed_groups)
     object
 }
 
@@ -192,4 +242,21 @@ omicsSampleRemovalStep <- function(binding, samples, description = NULL, state_n
 runWorkflowOmicsReferenceSampleRemoval <- function(binding, manager, samples, config, description = NULL, state_name = NULL,
     hydrate = FALSE) {
     runWorkflowOmicsReferenceStep(manager, omicsSampleRemovalStep(binding, samples, description, state_name), config, hydrate = hydrate)
+}
+
+#' The sample removal step's realised outcomes for the record: the samples this removal took out and their groups, in the
+#' same order (the methods text states them). Nothing for another step.
+#' @param binding The omic's binding.
+#' @param operation The step's operation.
+#' @param record The state's record.
+#' @param outcomes The outcomes every step has.
+#' @noRd
+omicsSampleRemovalRecordOutcomes <- function(binding, operation, record, outcomes) {
+    if (!identical(operation, paste0(binding$prefix, "_sample_removal"))) return(outcomes)
+    last <- record$data$slots$args$sample_removal_last
+    if (length(last)) {
+        outcomes$sample_removal_samples <- as.character(names(last))
+        outcomes$sample_removal_groups <- as.character(unname(last))
+    }
+    outcomes
 }

@@ -746,6 +746,11 @@ variation across samples.")
     "Whether RUV-III batch correction was applied is not recorded for this analysis."
   }
 
+  # KIT-341 (DRAFT wording): the samples the analyst removed in the sample quality check, from the study parameters'
+  # section "Sample removal" (nothing for an analysis without a removal, whose text is unchanged)
+  removal_text <- if (is.character(numbers$sample_removal_methods) && length(numbers$sample_removal_methods) == 1L &&
+      nzchar(numbers$sample_removal_methods)) paste0("\n\nSample Removal\n", numbers$sample_removal_methods) else ""
+
   glue::glue("
 METHOD DETAILS
 
@@ -755,7 +760,7 @@ Multi-Assay Data Structure
 {assay_text}
 
 Data Preprocessing and Normalization
-{log_text}{zeros_text}
+{log_text}{zeros_text}{removal_text}
 
 ITSD Normalization
 {itsd_text}
@@ -1443,6 +1448,9 @@ AnalyzeSamples <- function(design_matrix, study_params) {
       # "Unwanted variation (RUV)" (absent for today's design, whose text is unchanged)
       ruv_design_methods <- safe_extract(study_params, c("Unwanted variation (RUV)", "Methods text"), NULL)
       if (is.character(ruv_design_methods) && length(ruv_design_methods) == 1L && nzchar(ruv_design_methods)) final_numbers$ruv_design_methods <- ruv_design_methods
+      # KIT-341: the methods sentence for the samples the analyst removed (absent when none)
+      sample_removal_methods <- safe_extract(study_params, c("Sample removal", "Methods text"), NULL)
+      if (is.character(sample_removal_methods) && length(sample_removal_methods) == 1L && nzchar(sample_removal_methods)) final_numbers$sample_removal_methods <- sample_removal_methods
 
       list(numbers = final_numbers, table = group_summary)
     },

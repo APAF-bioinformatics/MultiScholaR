@@ -2337,6 +2337,7 @@ omicsRoutePublications <- list(c("qc_figures", "computeWorkflowOmicsQcFiguresAct
 #' @return `outcomes`, with the step's own.
 #' @noRd
 omicsRouteRecordOutcomes <- function(binding, context, operation, record, outcomes) {
+    outcomes <- omicsSampleRemovalRecordOutcomes(binding, operation, record, outcomes) # KIT-341
     if (identical(operation, paste0(binding$prefix, "_ruv"))) {
         product <- record$data$products[[paste0(operation, "_science")]]
         saved <- if (isSavedWorkflowReference(product)) tryCatch({

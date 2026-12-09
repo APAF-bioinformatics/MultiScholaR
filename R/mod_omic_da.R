@@ -357,7 +357,7 @@ omicDaFallbackHeadNormalised <- function(workflowData, binding) {
 #' @noRd
 omicDaLoadedStateRefused <- function(binding, state) {
     isTRUE(binding$omic_type %in% c("lipidomics", "metabolomics")) && is.character(state) && length(state) == 1L &&
-        state %in% paste0(binding$prefix, c("_raw_data_s4", "_intensity_filtered", "_duplicates_resolved", "_qc_complete", "_reset",
+        state %in% paste0(binding$prefix, c("_raw_data_s4", "_intensity_filtered", "_duplicates_resolved", "_samples_removed", "_qc_complete", "_reset",
             "_itsd_norm", "_log2"))
 }
 

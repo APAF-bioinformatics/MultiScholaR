@@ -17,7 +17,11 @@ mod_omic_qc_samples_ui <- function(id, config) {
                 "those of the other samples."),
             shiny::helpText("A sample is flagged when its median correlation with the other samples is below the lower fence",
                 "(first quartile minus 1.5 times the interquartile range) of all samples' median correlations. A flag is only a hint:",
-                "nothing is removed unless you choose it. At least 4 samples are needed for the flag."),
+                "nothing is removed unless you choose it. At least 4 samples are needed for the flag.",
+                if (identical(config$binding$binding$omic_type, "transcriptomics"))
+                    paste("The correlation is calculated on log2 counts per million of the genes that have a count in at least one sample.")
+                else paste("The correlation is calculated on log2 values, separately for each assay; a sample is flagged if it is an outlier",
+                    "in any assay, and the assay is named.")),
             shiny::hr(),
             shiny::actionButton(ns("check_samples"), "Check Samples", class = "btn-info", width = "100%"),
             shiny::br(), shiny::br(),
@@ -45,15 +49,21 @@ mod_omic_qc_samples_server <- function(id, workflow_data, omic_type, experiment_
     })
 }
 
-#' The notice above the table: the flagged samples and the cutoff, or why there is no flag.
-#' @param outliers `omicsSampleQcOutliers()`.
+#' The notice above the table: the flagged samples and the cutoff, or why there is no flag. With several assays the
+#' cutoff is per assay and each flagged sample names the assays it is flagged in.
+#' @param outliers `omicsSampleQcFlags()`.
 #' @noRd
 omicQcSamplesFlagText <- function(outliers) {
-    if (is.na(outliers$fence)) return("The outlier flag needs at least 4 samples with a correlation; none is flagged.")
-    cutoff <- format(round(outliers$fence, 3), nsmall = 3)
+    fence <- outliers$fence
+    if (all(is.na(fence))) return("The outlier flag needs at least 4 samples with a correlation; none is flagged.")
+    several <- length(fence) > 1L
+    shown <- format(round(fence, 3), nsmall = 3)
+    cutoff <- if (several) paste(sprintf("%s %s", names(fence), shown), collapse = "; ") else shown
     if (!length(outliers$flagged)) return(sprintf("No sample is flagged (cutoff: median correlation %s).", cutoff))
+    named <- vapply(outliers$flagged, function(sample) if (several) sprintf("%s (in %s)", sample,
+        paste(outliers$flagged_assays[[sample]], collapse = ", ")) else sample, "")
     sprintf("Flagged as possible outliers: %s (median correlation below %s). This is only a flag; nothing is removed unless you choose it.",
-        paste(outliers$flagged, collapse = ", "), cutoff)
+        paste(named, collapse = ", "), cutoff)
 }
 
 #' The removal's result text.
@@ -73,6 +83,8 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
     refresh <- function() {
         tryCatch({
             omicQcHeadMetadata(workflow_data, config)
+            # The check runs before normalisation: on a normalised (log-transformed) head it would log the data again.
+            assertOmicQcHeadNotNormalised(binding, workflow_data$state_manager)
             object <- readWorkflowOmicsState(binding, workflow_data$state_manager)
             shiny::req(object)
             summary <- omicsSampleQcSummary(binding, object)
@@ -135,8 +147,10 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
     })
     output$sample_table <- DT::renderDT({
         shiny::req(shown())
-        DT::formatStyle(DT::datatable(shown()$table, rownames = FALSE, options = list(pageLength = 15, scrollX = TRUE),
-            class = "compact stripe"), "Flagged", target = "row", backgroundColor = DT::styleEqual("Yes", "#fff3cd"))
+        table <- DT::datatable(shown()$table, rownames = FALSE, options = list(pageLength = 15, scrollX = TRUE), class = "compact stripe")
+        flagged <- unique(shown()$table$Flagged[nzchar(shown()$table$Flagged)])
+        if (!length(flagged)) return(table)
+        DT::formatStyle(table, "Flagged", target = "row", backgroundColor = DT::styleEqual(flagged, rep("#fff3cd", length(flagged))))
     })
     output$sample_heatmap <- shiny::renderPlot({
         shiny::req(shown())

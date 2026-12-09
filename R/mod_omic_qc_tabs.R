@@ -361,7 +361,11 @@ mod_omic_qc_duplicates_ui <- function(id, config) {
     ns <- shiny::NS(id)
     shiny::tabPanel(omicQcTabTitle(config, "omic_qc_duplicates"), shiny::br(), shiny::fluidRow(
         shiny::column(4, shiny::wellPanel(
-            shiny::h4("Duplicate Feature Resolution"),
+            # KIT-341: the transcriptomics heading names genes (the config's noun); the other omics keep "Feature".
+            shiny::h4(if (identical(config$binding$binding$omic_type, "transcriptomics")) {
+                noun <- config$binding$binding$feature_noun
+                sprintf("Duplicate %s%s Resolution", toupper(substr(noun, 1L, 1L)), substring(noun, 2L))
+            } else "Duplicate Feature Resolution"),
             shiny::p(config$qc$texts[["duplicates_help"]]),
             shiny::hr(),
             shiny::h5("Detection Summary"),

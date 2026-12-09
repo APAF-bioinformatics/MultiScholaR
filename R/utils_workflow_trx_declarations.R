@@ -851,6 +851,7 @@ trxRouteSteps <- function(binding) {
 #' filter's gene counts, the RUV outcomes, and the RUVIII export's M source, k and control count.
 #' @noRd
 trxRouteRecordOutcomes <- function(binding, context, operation, record, outcomes) {
+    outcomes <- omicsSampleRemovalRecordOutcomes(binding, operation, record, outcomes) # KIT-341
     product <- record$data$products[[paste0(operation, "_science")]]
     if (!isSavedWorkflowReference(product)) return(outcomes)
     value <- tryCatch(hydrateSavedWorkflowEntity(context$store, product)$value, error = function(error) NULL)

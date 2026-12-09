@@ -400,6 +400,49 @@ workflowRuvDesignStudyLines <- function(record) {
     c(heading, strrep("-", nchar(heading)), sprintf("* %s: %s", summary$rows$field, summary$rows$value), "")
 }
 
+#' The samples the analyst removed in the sample quality check (KIT-341, VAL-834), in words: one row per removed sample
+#' (the step, the sample and its group) and one methods sentence. DRAFT wording; the owner sets the final text.
+#' @param record An analysis record (as built, or read from JSON).
+#' @return NULL for a record without a sample removal; else `list(rows, methods)`.
+#' @noRd
+workflowSampleRemovalSummary <- function(record) {
+    steps <- Filter(function(step) isTRUE(grepl("_sample_removal$", step$operation %||% "")), record$steps)
+    if (!length(steps)) return(NULL)
+    rows <- list()
+    sentences <- character()
+    for (step in steps) {
+        samples <- as.character(unlist(step$outcomes$sample_removal_samples))
+        if (!length(samples)) {
+            hit <- Filter(function(parameter) identical(parameter$name, "samples"), step$parameters)
+            samples <- if (length(hit)) as.character(unlist(decodeWorkflowRecordValue(hit[[1L]]$value))) else character()
+        }
+        if (!length(samples)) next
+        groups <- as.character(unlist(step$outcomes$sample_removal_groups))
+        if (length(groups) != length(samples)) groups <- rep("", length(samples))
+        label <- as.character(step$step_label %||% step$state %||% "")
+        for (i in seq_along(samples)) rows[[length(rows) + 1L]] <- list(step = label, sample = samples[[i]], group = groups[[i]])
+        named <- ifelse(nzchar(groups), sprintf("%s (group %s)", samples, groups), samples)
+        sentences <- c(sentences, sprintf("At the sample quality check (step %s) the analyst removed %d sample(s) before normalisation, namely %s.",
+            label, length(samples), paste(named, collapse = ", ")))
+    }
+    if (!length(rows)) return(NULL)
+    list(rows = data.frame(step = vapply(rows, `[[`, "", "step"), sample = vapply(rows, `[[`, "", "sample"),
+        group = vapply(rows, `[[`, "", "group"), stringsAsFactors = FALSE), methods = paste(sentences, collapse = " "))
+}
+
+#' The saved study parameters' section for the removed samples (KIT-341): "Sample removal:" with the samples and the methods
+#' sentence. No line for a record without a removal (the file is then as before, byte for byte).
+#' @param record An analysis record, or NULL.
+#' @return A character vector.
+#' @noRd
+workflowSampleRemovalStudyLines <- function(record) {
+    summary <- if (!is.null(record)) workflowSampleRemovalSummary(record)
+    if (is.null(summary)) return(character())
+    named <- ifelse(nzchar(summary$rows$group), sprintf("%s (group %s)", summary$rows$sample, summary$rows$group), summary$rows$sample)
+    c("Sample removal:", strrep("-", nchar("Sample removal:")), sprintf("* Samples removed: %s", paste(named, collapse = ", ")),
+        sprintf("* Methods text: %s", summary$methods), "")
+}
+
 #' Read the shipped `config.ini` as strings, section by key.
 #' @noRd
 readWorkflowShippedDefaults <- function(path = system.file("config", "config.ini", package = "MultiScholaR")) {
@@ -1595,6 +1638,9 @@ workflowAnalysisRecordTables <- function(record) {
     # KIT-129 sixth pass item 6: a new RUV design in words, as the study parameters state it (none for today's design).
     ruv <- workflowRuvDesignSummary(record)
     if (!is.null(ruv)) out$ruv_design <- ruv$rows
+    # KIT-341: the samples the analyst removed (no sheet for a record without a removal).
+    removal <- workflowSampleRemovalSummary(record)
+    if (!is.null(removal)) out$sample_removal <- removal$rows
     # KIT-316: the RUV choice diagnostics the record holds (no sheet for a record without the section).
     diagnostics <- workflowRuvDiagnosticsRows(record)
     if (!is.null(diagnostics)) out$ruv_diagnostics <- diagnostics
@@ -1615,7 +1661,7 @@ workflowAnalysisRecordTables <- function(record) {
 writeWorkflowAnalysisRecordWorkbook <- function(record, path) {
     tables <- workflowAnalysisRecordTables(record)
     openxlsx::write.xlsx(tables[intersect(c("software", "inputs", "design", "parameters", "external_resources", "steps", "analyses",
-        "packages", "ruv_design", "ruv_diagnostics", "psm_rollup", INTEGRATION_RECORD_SHEETS, INTEGRATION_RECORD_EVIDENCE_SHEET), names(tables))], path,
+        "packages", "ruv_design", "sample_removal", "ruv_diagnostics", "psm_rollup", INTEGRATION_RECORD_SHEETS, INTEGRATION_RECORD_EVIDENCE_SHEET), names(tables))], path,
         overwrite = TRUE)
     invisible(path)
 }
@@ -1832,6 +1878,9 @@ workflowRecordReportParameters <- function(record_path, params, study_params = l
             shown <- c(shown, sprintf("%s = %s", variable, paste(format(params[[variable]]), collapse = ", ")))
         }
     }
+    # KIT-341: the methods sentence for the samples the analyst removed (none for a record without a removal).
+    removal <- workflowSampleRemovalSummary(record)
+    if (!is.null(removal)) params$sample_removal_methods <- removal$methods
     params$record_present <- TRUE
     params$record_defaults_note <- if (length(shown)) paste0(" Parameter not recorded; default shown: ", paste(shown, collapse = "; "), ".") else ""
     params

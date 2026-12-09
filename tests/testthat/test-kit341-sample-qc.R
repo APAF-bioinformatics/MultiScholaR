@@ -53,15 +53,41 @@ test_that("KIT-341 the outlier flag is the Tukey lower fence of the samples' med
   expect_identical(few$flagged, character())
 })
 
-test_that("KIT-341 the correlation uses log2 values and the summary flags only; nothing is removed by it", {
+test_that("KIT-341 the summary flags only; nothing is removed by it, and the correlation is per assay", {
   skip_if_not(workflowOwnerCapable())
   object <- metabDeclarationsObject()
   summary <- omicsSampleQcSummary(metabolomicsDeclarationBinding, object)
   expect_identical(summary$table$Sample, object@design_matrix$Run)
-  expect_true(all(c("Median correlation", "Flagged") %in% names(summary$table)))
-  expect_identical(dim(summary$correlation), c(24L, 24L))
+  expect_identical(length(summary$correlation), length(object@metabolite_data))
+  expect_true(all(c("Flagged") %in% names(summary$table)))
+  expect_true(any(grepl("^Median correlation", names(summary$table))))
+  expect_identical(dim(summary$correlation[[1L]]), c(24L, 24L))
   expect_s3_class(omicsSampleQcHeatmap(summary$correlation, summary$groups), "ggplot")
   expect_identical(object@design_matrix$Run, metabDeclarationsObject()@design_matrix$Run)
+})
+
+test_that("KIT-341 the flag is computed per assay: a sample is flagged if it is an outlier in any assay, and the assay is named", {
+  odd <- kit341Correlation(5L, 0.5)
+  fine <- kit341Correlation(5L, 0.95)
+  flags <- omicsSampleQcFlags(list(pos = fine, neg = odd))
+  expect_identical(flags$flagged, "s6")
+  expect_identical(flags$flagged_assays$s6, "neg")
+  expect_identical(names(flags$fence), c("pos", "neg"))
+  expect_identical(dim(flags$median_correlation), c(6L, 2L))
+  expect_match(omicQcSamplesFlagText(flags), "s6 (in neg)", fixed = TRUE)
+  expect_identical(omicsSampleQcFlags(list(pos = fine, neg = fine))$flagged, character())
+  expect_match(omicQcSamplesFlagText(omicsSampleQcFlags(list(a = kit341Correlation(2L, 0.1)))), "at least 4 samples")
+})
+
+test_that("KIT-341 the transcriptomics correlation is on log2 counts per million of the genes with a count in some sample", {
+  skip_if_not_installed("edgeR")
+  set.seed(1)
+  counts <- matrix(rpois(60L, 20), 10L, 6L, dimnames = list(NULL, paste0("s", 1:6)))
+  counts[1:2, ] <- 0
+  inputs <- list(matrices = list(counts = counts), samples = colnames(counts), groups = stats::setNames(rep(c("a", "b"), 3L), colnames(counts)),
+    counts = TRUE, noun = "gene")
+  expected <- stats::cor(edgeR::cpm(counts[-(1:2), ], log = TRUE, prior.count = 2))
+  expect_equal(omicsSampleQcCorrelation(inputs)$counts, expected)
 })
 
 test_that("KIT-341 the removal takes the samples out of every assay and the design, and refuses what cannot be compared", {
@@ -70,7 +96,8 @@ test_that("KIT-341 the removal takes the samples out of every assay and the desi
   expect_false(any(c("WT_2_1", "KO_3_2") %in% removed@design_matrix$Run))
   expect_identical(nrow(removed@design_matrix), 22L)
   for (assay in removed@metabolite_data) expect_false(any(c("WT_2_1", "KO_3_2") %in% names(assay)))
-  expect_identical(removed@args$sample_removals, c("KO_3_2", "WT_2_1"))
+  expect_identical(names(removed@args$sample_removals), c("KO_3_2", "WT_2_1"))
+  expect_identical(unname(removed@args$sample_removals), as.character(object@design_matrix$group[match(c("KO_3_2", "WT_2_1"), object@design_matrix$Run)]))
   expect_error(omicsSampleRemovalApply(metabolomicsDeclarationBinding, object, character()), class = "omics_sample_removal_invalid")
   expect_error(omicsSampleRemovalApply(metabolomicsDeclarationBinding, object, "nope"), class = "omics_sample_removal_invalid")
   expect_error(omicsSampleRemovalApply(metabolomicsDeclarationBinding, object, object@design_matrix$Run),
@@ -222,4 +249,114 @@ test_that("KIT-341 the before-and-after figures read the state before and after 
   expect_identical(length(unique(figures$before$density$Run)), 12L)
   expect_identical(length(unique(figures$after$density$Run)), 11L)
   expect_s3_class(trxDensityPlot(figures$after$density, "Density: after"), "ggplot")
+})
+
+test_that("KIT-341 a transcriptomics removal is refused when a group would keep fewer than two samples (KIT-128)", {
+  skip_if_not(workflowOwnerCapable())
+  object <- trxDeclarationsOwner(withr::local_tempdir(), module_ci_trx_corpus())$object
+  design <- object@design_matrix
+  group <- names(which.max(table(design$group)))
+  members <- design$Run[design$group == group]
+  expect_gte(length(members), 3L)
+  # One sample fewer keeps the group at two or more (allowed), all but one leaves a single sample (refused).
+  expect_silent(omicsSampleRemovalApply(transcriptomicsDeclarationBinding, object, members[[1L]]))
+  expect_error(omicsSampleRemovalApply(transcriptomicsDeclarationBinding, object, members[-1L]), "fewer than two samples",
+    class = "omics_sample_removal_invalid")
+  # Metabolomics and lipidomics keep their own rule (a group is refused only when emptied).
+  metab <- metabDeclarationsObject()
+  ko <- metab@design_matrix$Run[metab@design_matrix$group == "KO"]
+  expect_silent(omicsSampleRemovalApply(metabolomicsDeclarationBinding, metab, ko[-1L]))
+})
+
+test_that("KIT-341 the record, the study parameters and the workbook state the samples the analyst removed, and stay silent otherwise", {
+  skip_if_not(workflowOwnerCapable())
+  fixture <- metabDeclarationsOwner(withr::local_tempdir())
+  owner <- fixture$owner
+  withr::defer(closeDIAStateAdapter(owner))
+  expect_null(workflowSampleRemovalSummary(buildWorkflowAnalysisRecord(owner)))
+  expect_identical(workflowSampleRemovalStudyLines(buildWorkflowAnalysisRecord(owner)), character())
+  kit341Quiet(runWorkflowOmicsReferenceSampleRemoval(metabolomicsDeclarationBinding, owner, c("WT_2_1", "KO_3_2"), fixture$workflow$config_list))
+  record <- buildWorkflowAnalysisRecord(owner)
+  summary <- workflowSampleRemovalSummary(record)
+  expect_identical(summary$rows$sample, c("KO_3_2", "WT_2_1"))
+  expect_identical(summary$rows$group, c("KO", "WT"))
+  expect_identical(unique(summary$rows$step), "3a_Samples_Removed")
+  expect_match(summary$methods, "At the sample quality check (step 3a_Samples_Removed) the analyst removed 2 sample(s) before normalisation, namely KO_3_2 (group KO), WT_2_1 (group WT).",
+    fixed = TRUE)
+  lines <- workflowSampleRemovalStudyLines(record)
+  expect_identical(lines[[1L]], "Sample removal:")
+  expect_true(any(startsWith(lines, "* Methods text: At the sample quality check")))
+  expect_identical(workflowAnalysisRecordTables(record)$sample_removal$sample, c("KO_3_2", "WT_2_1"))
+})
+
+test_that("KIT-341 the sample check refuses a normalised head; the step names and the DA loader know the removal state", {
+  skip_if_not(workflowOwnerCapable())
+  fixture <- metabDeclarationsOwner(withr::local_tempdir())
+  owner <- fixture$owner
+  withr::defer(closeDIAStateAdapter(owner))
+  out <- new.env(parent = emptyenv())
+  out$read <- 0L
+  testthat::local_mocked_bindings(
+    assertOmicQcHeadNotNormalised = function(binding, manager) rlang::abort("quality-control steps cannot be applied to a table that has already been normalised.",
+      class = "omic_qc_input_normalised"),
+    omicsSampleQcSummary = function(binding, object) { out$read <- out$read + 1L; stop("the normalised head must not be read") },
+    .package = "MultiScholaR")
+  kit341Quiet(shiny::testServer(mod_omic_qc_samples_server, args = list(workflow_data = fixture$workflow, omic_type = "metabolomics",
+    experiment_label = "kit341", config = omicGuiConfig("metabolomics")), {
+      session$setInputs(check_samples = 1L)
+      session$flushReact()
+    }))
+  expect_identical(out$read, 0L)
+  expect_match(omicNormStepName(metabolomicsDeclarationBinding, "metab_samples_removed"), "Sample Quality", fixed = TRUE)
+  expect_true(omicDaLoadedStateRefused(metabolomicsDeclarationBinding, "metab_samples_removed"))
+})
+
+test_that("KIT-341 the transcriptomics duplicate heading names genes", {
+  html <- htmltools::renderTags(omicQcTabsetUi(shiny::NS("qc"), omicGuiConfig("transcriptomics"), "TRANSCRIPTOMICS"))$html
+  expect_match(html, "Duplicate Gene Resolution", fixed = TRUE)
+  html <- htmltools::renderTags(omicQcTabsetUi(shiny::NS("qc"), omicGuiConfig("metabolomics"), "METABOLOMICS"))$html
+  expect_match(html, "Duplicate Feature Resolution", fixed = TRUE)
+})
+
+test_that("KIT-341 the new steps complete through the worker's entry point (lipid, metab sample removal; trx duplicates and sample removal)", {
+  skip_if_not(workflowOwnerCapable())
+  testthat::local_mocked_bindings(workflowExecutionBuildIdentity = function() strrep("f", 64),
+    finishWorkflowExecutionJob = function(owner, status) { owner$job <- NULL; list(status = status) }, .package = "MultiScholaR")
+  heads <- function(owner, binding) withWorkflowStateScope(owner, function() readWorkflowOmicsState(binding, owner))
+  fixtures <- omicsWorkerFixtures(withr::local_tempdir())
+  for (omic in names(fixtures)) {
+    fixture <- fixtures[[omic]]$fixture
+    binding <- fixtures[[omic]]$binding
+    withr::defer(closeDIAStateAdapter(fixture$owner))
+    controller <- omicsWorkerController(fixture)
+    design <- heads(fixture$owner, binding)@design_matrix
+    sample <- design$Run[design$group == names(which.max(table(design$group)))][[1L]]
+    step <- omicsSampleRemovalStep(binding, sample)
+    done <- suppressWarnings(suppressMessages(omicsWorkerAction(fixture, controller, step$operation, step$parameters,
+      list(state_name = step$state_name, config = fixture$workflow$config_list, description = step$description))))
+    expect_identical(done$acceptance, "complete", info = omic)
+    expect_false(sample %in% heads(fixture$owner, binding)@design_matrix$Run, info = omic)
+    expect_true(validateWorkflowAnalysisRecord(buildWorkflowAnalysisRecord(fixture$owner))$valid, info = omic)
+  }
+  dir <- withr::local_tempdir()
+  file.copy(list.files(module_ci_trx_corpus(), full.names = TRUE), dir)
+  counts <- utils::read.delim(file.path(dir, "counts.tsv"), check.names = FALSE, stringsAsFactors = FALSE)
+  counts$GeneID[[3L]] <- counts$GeneID[[2L]]
+  utils::write.table(counts, file.path(dir, "counts.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+  fixture <- trxDeclarationsOwner(withr::local_tempdir(), dir)
+  withr::defer(closeDIAStateAdapter(fixture$owner))
+  binding <- transcriptomicsDeclarationBinding
+  controller <- omicsWorkerController(fixture)
+  rows <- function() nrow(heads(fixture$owner, binding)@count_data[[1L]])
+  before <- rows()
+  done <- suppressWarnings(suppressMessages(omicsWorkerAction(fixture, controller, "trx_duplicate_resolution", list(),
+    list(state_name = "trx_duplicates_resolved", config = list(), description = "kit341 duplicates"))))
+  expect_identical(done$acceptance, "complete")
+  expect_identical(rows(), before - 1L)
+  step <- omicsSampleRemovalStep(binding, "RPMI_01_r1")
+  done <- suppressWarnings(suppressMessages(omicsWorkerAction(fixture, controller, step$operation, step$parameters,
+    list(state_name = step$state_name, config = list(), description = step$description))))
+  expect_identical(done$acceptance, "complete")
+  expect_false("RPMI_01_r1" %in% names(heads(fixture$owner, binding)@count_data[[1L]]))
+  expect_identical(unlist(fixture$owner$getHistory()), c("initial", "trx_raw_data_s4", "trx_duplicates_resolved", "trx_samples_removed"))
 })
