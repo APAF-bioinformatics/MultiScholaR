@@ -312,7 +312,7 @@ test_that("registerLipidIntensityApplyFilterObserver keeps the apply-filter work
         duration = NULL
     ))
     expect_identical(notifications[[2]], list(
-        message = "Intensity filter applied: 2 lipids retained",
+        message = "Intensity filter applied: kept 2 of 4 lipids (AssayA: 1 of 2; AssayB: 1 of 2)",
         type = "message",
         id = NULL,
         duration = NULL

@@ -78,7 +78,8 @@ omicDaRuvAssociationLines <- function(manager, omic = NULL) {
     if (!length(steps)) return(character())
     outcomes <- steps[[length(steps)]]$outcomes
     texts <- omicGuiRuvTexts("features")
-    flagged <- function(check) if (identical(check$ruv_group_association_outcome, "detectable")) omicNormRuvAssociationText(check, texts)
+    flagged <- function(check) if (ruvAssociationIsAssociated(check$ruv_group_association_outcome, check$ruv_group_association,
+        check$ruv_group_association_reference)) omicNormRuvAssociationText(check, texts)
     # KIT-313: the joint check of the factors against the groups, where it warned (the design first_pass_nulls only)
     joint <- function(check) if (isTRUE(check$ruv_design_correlation_outcome %in% c("warning", "refusal"))) omicNormRuvDesignCorrelationText(check)
     joint_single <- joint(outcomes[ruvDesignCorrelationFieldNames()])
@@ -198,7 +199,8 @@ registerOmicDaVolcanoGlimmaOutput <- function(output, input, tab, workflowData, 
     output$volcano_glimma <- shiny::renderUI({
         shiny::req(isTRUE(input$volcano_interactive))
         omicDaVolcanoGlimmaUi(tab$da_results_list, input$volcano_contrast, input$volcano_assay, input$da_q_val_thresh,
-            omicDaVolcanoPageFactory(workflowData, experimentPaths, da, binding))
+            omicDaVolcanoPageFactory(workflowData, experimentPaths, da, binding),
+            assays = unique(tab$da_results_list[[binding$long_table]]$assay))
     })
     invisible(output)
 }
@@ -482,7 +484,7 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     status[[da$status_key]] <- "complete"
     workflowData$tab_status <- status
     shiny::removeNotification("da_running")
-    shiny::showNotification("Differential expression analysis complete!", type = "message", duration = 5)
+    shiny::showNotification(omicDaCompleteText(binding$omic_type), type = "message", duration = 5)
     # KIT-268 (VAL-312): the comparisons whose q-values fell back to Benjamini-Hochberg, by assay; none for transcriptomics.
     # KIT-325 (VAL-714): the notice applies only when Storey's q-value decides; with Benjamini-Hochberg deciding, the
     # fallback of the q-value column changes no call.
@@ -520,6 +522,13 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     # KIT-243 (part D): the publication completed on either path, so its marker is cleared.
     if (identical(export$status, "completed")) clearWorkflowDaPublicationPending(experimentPaths)
     invisible(c(choices, list(export = export)))
+}
+
+#' The completion pop-up's words: metabolite and lipid abundances are not "expression" (M03; draft wording).
+#' @noRd
+omicDaCompleteText <- function(omic_type) {
+    if (isTRUE(omic_type %in% c("lipidomics", "metabolomics"))) "Differential abundance analysis complete!" else
+        "Differential expression analysis complete!"
 }
 
 #' The in-process export (D4): the binding's `<prefix>_da_publication` run here on the head, reported as the worker's.

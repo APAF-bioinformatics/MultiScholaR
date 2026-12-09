@@ -220,7 +220,7 @@ test_that("KIT-186 T6: the scripted path and replay of a none run: the formula c
 # and T6 fails at an expectation: the tab's last notification is the save warning and the publication's display is
 # `saved = FALSE` (ticket section 9).
 
-trxExportSaved <- "DA results saved to disk (tables, volcano plots, heatmaps)"
+trxExportSaved <- "DA results saved to disk (tables and volcano plots). Heatmaps are saved from the Heatmap tab."
 trxExportWarning <- "Warning: Could not save results to disk: non-numeric argument to mathematical function"
 
 #' The last three notifications as "[type] message".

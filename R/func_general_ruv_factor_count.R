@@ -581,7 +581,8 @@ ruvGroupAssociationCheck <- function(W, group, omic, ruv_design, ruv_k_rule, k =
     out <- list(ruv_group_association = NA_real_, ruv_group_association_factors = numeric(), ruv_group_association_threshold = NA_real_,
         ruv_group_association_flag = NA, ruv_group_association_outcome = "no_factors", ruv_group_association_source = NA_character_,
         ruv_group_association_basis = NA_character_, ruv_group_association_fdp_0 = NA_real_, ruv_group_association_fdp_03 = NA_real_,
-        ruv_group_association_fdp_06 = NA_real_, ruv_group_association_uncorrected_06 = NA_real_)
+        ruv_group_association_fdp_06 = NA_real_, ruv_group_association_uncorrected_06 = NA_real_,
+        ruv_group_association_reference = NA_real_)
     if (is.null(W) || !NCOL(W)) return(out)
     if (length(group) != NROW(W) || anyNA(group)) {
         out$ruv_group_association_outcome <- "not_computed"
@@ -614,6 +615,11 @@ ruvGroupAssociationCheck <- function(W, group, omic, ruv_design, ruv_k_rule, k =
     out$ruv_group_association_threshold <- row$threshold
     out$ruv_group_association_flag <- out$ruv_group_association > row$threshold
     out$ruv_group_association_outcome <- if (out$ruv_group_association_flag) "detectable" else "not_detectable"
+    # VAL-833: the value a factor unrelated to the groups stays under in 95 of 100 (the diagnostics' reference); kept for the
+    # wording only: it decides no outcome.
+    if (out$ruv_group_association_flag) {
+        out$ruv_group_association_reference <- ruvDesignCorrelationReference(group, 1L, draws = RUV_DIAGNOSTICS_REFERENCE_DRAWS, level = 0.95)
+    }
     out$ruv_group_association_source <- sprintf("%s (simulator %s, arm %d; set on run %s, validated on run %s)", row$source,
         row$simulator, row$arm, row$setting_run, row$validation_run)
     consequences <- ruvGroupAssociationConsequences()
@@ -639,7 +645,20 @@ ruvFactorGroups <- function(W, design, sample_id, group_id) {
 #' @noRd
 ruvGroupAssociationRecordFields <- c("ruv_group_association", "ruv_group_association_threshold", "ruv_group_association_flag",
     "ruv_group_association_outcome", "ruv_group_association_source", "ruv_group_association_basis", "ruv_group_association_fdp_0",
-    "ruv_group_association_fdp_03", "ruv_group_association_fdp_06", "ruv_group_association_uncorrected_06")
+    "ruv_group_association_fdp_03", "ruv_group_association_fdp_06", "ruv_group_association_uncorrected_06",
+    "ruv_group_association_reference")
+
+#' Whether a recorded check is above both its detection limit and the 95-in-100 value of a factor unrelated to the groups
+#' (VAL-833). A record without the reference (earlier runs) keeps the detection-limit verdict.
+#' @param outcome,value,reference The recorded outcome, largest association and reference (any may be NULL or NA).
+#' @noRd
+ruvAssociationIsAssociated <- function(outcome, value, reference = NULL) {
+    if (!identical(outcome, "detectable")) return(FALSE)
+    reference <- suppressWarnings(as.numeric(unlist(reference, use.names = FALSE)))
+    value <- suppressWarnings(as.numeric(unlist(value, use.names = FALSE)))
+    if (length(reference) != 1L || is.na(reference) || length(value) != 1L || is.na(value)) return(TRUE)
+    value > reference
+}
 
 #' The new designs' record fields, one set in every omic (KIT-129 sixth pass item 4, W8, ticket section 1e): the design,
 #' the replicate structure and its column, the k rule, the typed k, the applied k, the estimated number with its seed and

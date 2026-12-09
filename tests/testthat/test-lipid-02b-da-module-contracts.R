@@ -2331,13 +2331,13 @@ test_that("finalizeLipidDaRunAnalysisSuccess keeps the success/update and disk-w
     expect_identical(removed_ids, "da_running")
     expect_identical(notifications, list(
         list(
-            message = "Differential expression analysis complete!",
+            message = "Differential abundance analysis complete!",
             type = "message",
             duration = 5,
             id = NULL
         ),
         list(
-            message = "DA results saved to disk (tables, volcano plots, heatmaps)",
+            message = "DA results saved to disk (tables and volcano plots). Heatmaps are saved from the Heatmap tab.",
             type = "message",
             duration = 5,
             id = NULL
@@ -2458,7 +2458,7 @@ test_that("finalizeLipidDaRunAnalysisSuccess keeps the disk-write warning contra
     expect_identical(update_calls, list())
     expect_identical(notifications, list(
         list(
-            message = "Differential expression analysis complete!",
+            message = "Differential abundance analysis complete!",
             type = "message",
             duration = 5,
             id = NULL

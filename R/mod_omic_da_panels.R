@@ -398,12 +398,20 @@ omicDaStaticVolcano <- function(daResultsList, selectedContrast, selectedAssay, 
 #' "Combined" (no page is asked for), the page, or a message when the page is absent or failed.
 #' @param widgetFactory The page factory (`function(da_results_list, selected_contrast, selected_assay, da_q_val_thresh)`).
 #' @noRd
-omicDaVolcanoGlimmaUi <- function(daResultsList, selectedContrast, selectedAssay, daQValThresh, widgetFactory) {
+omicDaVolcanoGlimmaUi <- function(daResultsList, selectedContrast, selectedAssay, daQValThresh, widgetFactory, assays = NULL) {
     shiny::req(daResultsList, selectedContrast)
+    note <- NULL
+    # M21 (draft wording): "Combined" has no interactive plot; the first assay of the project is shown, and the note says so.
+    # An assay is never named unless the results hold it.
+    if ((is.null(selectedAssay) || identical(selectedAssay, "Combined")) && length(assays)) {
+        selectedAssay <- as.character(assays)[[1L]]
+        note <- shiny::div(class = "alert alert-info", style = "margin: 10px;", shiny::icon("info-circle"),
+            sprintf(" The interactive plot shows one assay at a time: showing %s. Choose another assay above to see it.", selectedAssay))
+    }
     if (is.null(selectedAssay) || identical(selectedAssay, "Combined")) {
         return(shiny::div(class = "alert alert-info", style = "margin: 20px;", shiny::icon("info-circle"),
             shiny::tags$strong(" Combined View: "), "Interactive Glimma plots require a single assay selection. ",
-            "Please select a specific assay (e.g., LCMS_Pos) or uncheck 'Interactive Plot' to use the static volcano plot for combined view."))
+            "Please select a specific assay or uncheck 'Interactive Plot' to use the static volcano plot for combined view."))
     }
     tryCatch({
         widget <- widgetFactory(da_results_list = daResultsList, selected_contrast = selectedContrast,
@@ -411,7 +419,7 @@ omicDaVolcanoGlimmaUi <- function(daResultsList, selectedContrast, selectedAssay
         if (is.null(widget)) {
             return(shiny::div(class = "alert alert-warning", "Could not generate Glimma plot. Try the static plot option."))
         }
-        widget
+        if (is.null(note)) widget else shiny::tagList(note, widget)
     }, error = function(e) {
         logger::log_error(sprintf("Glimma error: %s", conditionMessage(e)))
         shiny::div(class = "alert alert-danger", sprintf("Error generating plot: %s", conditionMessage(e)))

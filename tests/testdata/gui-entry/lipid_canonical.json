@@ -670,7 +670,7 @@
         },
         {
           "type": "message",
-          "message": "Intensity filter applied: 20 lipids retained"
+          "message": "Intensity filter applied: kept 20 of 20 lipids (LCMS_Pos: 10 of 10; LCMS_Neg: 10 of 10)"
         }
       ]
     },
@@ -2661,11 +2661,11 @@
         },
         {
           "type": "message",
-          "message": "Differential expression analysis complete!"
+          "message": "Differential abundance analysis complete!"
         },
         {
           "type": "message",
-          "message": "DA results saved to disk (tables, volcano plots, heatmaps)"
+          "message": "DA results saved to disk (tables and volcano plots). Heatmaps are saved from the Heatmap tab."
         }
       ]
     },

@@ -387,7 +387,7 @@ test_that("(W2, D4) the in-process DA publication makes W1 (b)'s export calls, f
         expect_identical(vapply(acc$calls, guiEntryMask, "", USE.NAMES = FALSE), omicsDaCoreExportCalls(omic), info = omic)
         expect_identical(omicsDaCoreFiles(file.path(fixture$root, "core"), fixture$root), omicsDaCoreExportFiles(omic),
             info = omic)
-        expect_identical(omicsDaCoreNotice(display), "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)",
+        expect_identical(omicsDaCoreNotice(display), "[message 5 -] DA results saved to disk (tables and volcano plots). Heatmaps are saved from the Heatmap tab.",
             info = omic)
     }
 })
@@ -424,7 +424,7 @@ test_that("(W2, D4; comparison side) lipid: the in-process publication equals th
             da_output_dir = paths$da_output_dir, publication_graphs_dir = paths$publication_graphs_dir,
             da_q_val_thresh = 0.05, lfc_threshold = 0, heatmap_top_n = 50, heatmap_clustering = "both",
             heatmap_color_scheme = "RdBu")
-        if (isTRUE(written)) notify("DA results saved to disk (tables, volcano plots, heatmaps)", type = "message", duration = 5)
+        if (isTRUE(written)) notify("DA results saved to disk (tables and volcano plots). Heatmaps are saved from the Heatmap tab.", type = "message", duration = 5)
     })
 })
 

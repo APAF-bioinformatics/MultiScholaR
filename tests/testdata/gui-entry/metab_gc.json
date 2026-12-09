@@ -657,7 +657,7 @@
         },
         {
           "type": "message",
-          "message": "Intensity filter applied: 3 metabolites retained"
+          "message": "Intensity filter applied: kept 3 of 3 metabolites"
         }
       ]
     },
@@ -2553,11 +2553,11 @@
         },
         {
           "type": "message",
-          "message": "Differential expression analysis complete!"
+          "message": "Differential abundance analysis complete!"
         },
         {
           "type": "message",
-          "message": "DA results saved to disk (tables, volcano plots, heatmaps)"
+          "message": "DA results saved to disk (tables and volcano plots). Heatmaps are saved from the Heatmap tab."
         }
       ]
     },

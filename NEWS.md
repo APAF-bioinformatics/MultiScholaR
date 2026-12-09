@@ -36,6 +36,13 @@
 
 ### Bug fixes
 
+ * DRAFT WORDING FOR THE OWNER (KIT-340, VAL-833). Metabolomics and lipidomics screens: the QC "Current Data Summary" is read again
+   after Finalize QC (it kept the counts from before filtering); the intensity-filter pop-up gives the count kept of the total, per
+   assay; its result table is readable; the differential analysis pop-ups no longer say heatmaps were saved and no longer say
+   "expression" for metabolites and lipids; long correlation-filter results wrap; the interactive volcano shows the first assay
+   instead of naming one the project does not have; the working pop-up is cleared when the last step ends. The RUV statement
+   that a factor is "associated with your groups" is made only above both the detection limit and the 95-in-100 value of a
+   factor unrelated to the groups (display only). The sanitize-sample-names option has a help line (still on by default).
  * DRAFT WORDING FOR THE OWNER (KIT-333, VAL-820 items 2 and 3, VAL-825). PCA plots (all four omics) show the share of
    variance the component explains, worked out over the measured values only; with missing values the earlier
    figure was too large (a benchmark data set showed 102%), and the 100% cap added for it is removed. The components

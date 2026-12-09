@@ -1263,7 +1263,8 @@ omicGuiFeatureQcTexts <- function(noun, class) {
         intensity_working = sprintf("Applying %s intensity filter...", noun),
         intensity_result_heading = paste(capitalised, "Intensity Filter Applied Successfully"),
         intensity_total = sprintf("Total: %%d -> %%d %s (removed %%d)", plural),
-        intensity_success = sprintf("Intensity filter applied: %%d %s retained", plural),
+        # M05 (draft wording): kept of the total, then each assay (several assays only).
+        intensity_success = sprintf("Intensity filter applied: kept %%d of %%d %s", plural),
         intensity_error = sprintf("Error applying %s intensity filter:", noun),
         duplicates_help = sprintf(paste("Identify and resolve duplicate %s IDs within each assay. When an ID appears more than",
             "once, one row is kept: the row measured in the most of the design's samples; among rows measured in equally many,",
@@ -1747,6 +1748,11 @@ omicGuiRuvTexts <- function(features) {
         association_detectable = paste("An estimated unwanted factor is associated with your groups (%s; values above %s",
             "are detectable for this approach). In simulation, this approach's false discovery proportion at a 5%% target",
             "was %s with no association, %s at 0.3 and %s at 0.6. Without correction it was %s at 0.6."),
+        # VAL-833 (draft wording, the owner's): above the detection limit but not above what a factor unrelated to the groups
+        # reaches in 95 of 100: the largest association, the detection limit, the 95-in-100 value.
+        association_within_range = paste("The largest association of an estimated unwanted factor with your groups (%s) is",
+            "above the detection limit for this approach (%s) but within the range expected for a factor unrelated to your",
+            "groups (at most %s in 95 of 100)."),
         # not detectable: the largest association, then the detection limit.
         association_not_detectable = paste("No association between the estimated unwanted factors and your groups was",
             "detectable (largest %s; detection limit %s)."),

@@ -1393,7 +1393,7 @@
         },
         {
           "type": "message",
-          "message": "DA results saved to disk (tables, volcano plots, heatmaps)"
+          "message": "DA results saved to disk (tables and volcano plots). Heatmaps are saved from the Heatmap tab."
         }
       ]
     },

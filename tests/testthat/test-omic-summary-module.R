@@ -2481,8 +2481,8 @@ omicSummaryW1Frozen[["trx_main"]] <- list(
             template_status = "[WARNING] Report template will be downloaded when generating report"),
         notes = c(
             "[default NULL da_running] Running differential expression analysis...", "remove da_running",
-            "[message 5 -] Differential expression analysis complete!",
-            "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)"),
+            "[message 5 -] Differential abundance analysis complete!",
+            "[message 5 -] DA results saved to disk (tables and volcano plots). Heatmaps are saved from the Heatmap tab."),
         updates = c(
             "de-volcano_contrast: Sera_vs_RPMI -> Sera_vs_RPMI",
             "de-heatmap_contrast: Sera_vs_RPMI -> Sera_vs_RPMI",
@@ -2835,7 +2835,7 @@ omicSummaryW1Frozen[["trx_technical"]] <- list(
         notes = c(
             "[default NULL da_running] Running differential expression analysis...", "remove da_running",
             "[message 5 -] Differential expression analysis complete!",
-            "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)"),
+            "[message 5 -] DA results saved to disk (tables and volcano plots). Heatmaps are saved from the Heatmap tab."),
         updates = c(
             "de-volcano_contrast: Sera_vs_RPMI -> Sera_vs_RPMI",
             "de-heatmap_contrast: Sera_vs_RPMI -> Sera_vs_RPMI",
@@ -2994,7 +2994,7 @@ omicSummaryW1Frozen[["trx_managed"]] <- list(
             "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",
             "remove transcriptomics_action_working", "remove da_running",
             "[message 5 -] Differential expression analysis complete!",
-            "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)"),
+            "[message 5 -] DA results saved to disk (tables and volcano plots). Heatmaps are saved from the Heatmap tab."),
         updates = c(
             "de-volcano_contrast: Sera_vs_RPMI -> Sera_vs_RPMI",
             "de-heatmap_contrast: Sera_vs_RPMI -> Sera_vs_RPMI",

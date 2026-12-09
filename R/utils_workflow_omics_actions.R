@@ -35,6 +35,8 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
         done <- run$done
         run$actions <- NULL
         if (is.function(done)) done()
+        # M18: the working pop-up goes when the last action ends and nothing else is running or waiting.
+        if (!length(run$queued) && is.null(shiny::isolate(step$active()))) shiny::removeNotification(paste0(omic_type, "_action_working"))
         # A tab's own sequence (`done` starting the next) comes before a click that waited.
         advance()
     }
@@ -795,7 +797,7 @@ runWorkflowOmicsManagedDa <- function(binding, runner, manager, source, settings
 reportWorkflowOmicsDaExport <- function(export, notify = shiny::showNotification, logInfo = logger::log_info, logWarn = logger::log_warn) {
     if (isTRUE(export$success)) {
         logInfo("   All DA results written to disk successfully")
-        notify("DA results saved to disk (tables, volcano plots, heatmaps)", type = "message", duration = 5)
+        notify("DA results saved to disk (tables and volcano plots). Heatmaps are saved from the Heatmap tab.", type = "message", duration = 5)
         return(list(status = "completed", success = TRUE))
     }
     message <- export$message %||% "the export reported no success"
