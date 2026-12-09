@@ -1,0 +1,25 @@
+{
+  "requested_by": "KIT-334 VAL-832 (DIA with limpa keeps groups_all_features); base vs head, check off",
+  "label": "KIT-334 kit-334 2e0760a0 vs staging c6e5881f",
+  "package_commit": "2e0760a0f07ffb1ee7c356706d1ec198719d0161",
+  "base_commit": "c6e5881ff4f260d9d3dfc37e5c9693123d88b301",
+  "tools_ref": "",
+  "tests": [
+    "test-kit334-no-ruv-default.R",
+    "test-omic-norm-module.R",
+    "test-omic-norm-ruv-design.R",
+    "test-kit316-ruv-diagnostics-panel.R",
+    "test-gui-entry-proteomics.R",
+    "test-prot-norm-core.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
