@@ -1041,15 +1041,37 @@ computeWorkflowTrxQcFiguresAction <- function(manager, request, variant) {
 #' @noRd
 computeWorkflowTrxCompositeFigureAction <- function(manager, request, variant) {
     trxPublicationResult(manager, request, function(source) {
-        x <- trxAssayInputs(readWorkflowOmicsState(transcriptomicsDeclarationBinding, manager, source))
+        object <- readWorkflowOmicsState(transcriptomicsDeclarationBinding, manager, source)
+        x <- trxAssayInputs(object)
         stage <- function(name) trxStageMatrix(manager, source, name, x)
         graphs <- omicsStagedPublicationDir(request, "publication_graphs_dir")
         if (identical(request$parameters$figure, "ruviii_before_and_after")) {
             grid <- trxRuviiiGrid(stage("tmm"), t(stage("ruviii")), trxFigureDesign(x))
             trxSaveFigure(grid$grid$plot, graphs, "ruviii_before_and_after", 11, 8)
         } else {
-            grid <- trxNormStageGrid(stage("raw"), stage("tmm"), stage("ruvs"), trxFigureDesign(x), trxStateRuvs(manager, source)$k)
-            trxSaveFigure(grid$grid$plot, graphs, "normalization_comparison_grid", 15, 9)
+            ruvs <- trxStateRuvs(manager, source)
+            grid <- trxNormStageGrid(stage("raw"), stage("tmm"), stage("ruvs"), trxFigureDesign(x), ruvs$k)
+            # KIT-327: the figure of the RUV factors against the design, as its own file and, where there is one, below
+            # the grid: each is placed as one whole element, so the grid keeps its title and caption and the factor
+            # figure its own. Without a factor (or on a failure of the figure) the grid is saved as before.
+            factors <- tryCatch({
+                d6 <- trxRuvFactorsDesignValue(manager, object, ruvs)
+                texts <- omicNormRuvRunTable("transcriptomics")$texts
+                if (!is.null(writeRuvFactorsDesignFigure(d6, texts, file.path(graphs, ruvFactorsDesignFileName())))) {
+                    list(plot = plotRuvFactorsDesign(d6, texts), height = ruvFactorsDesignSize(d6)$height)
+                }
+            }, error = function(e) {
+                logger::log_warn(paste("The figure of the RUV factors against the design could not be drawn:", conditionMessage(e)))
+                unlink(file.path(graphs, ruvFactorsDesignFileName()))
+                NULL
+            })
+            if (is.null(factors)) {
+                trxSaveFigure(grid$grid$plot, graphs, "normalization_comparison_grid", 15, 9)
+            } else {
+                stacked <- patchwork::wrap_plots(list(patchwork::wrap_elements(full = grid$grid$plot),
+                    patchwork::wrap_elements(full = factors$plot)), ncol = 1L, heights = c(9, factors$height))
+                trxSaveFigure(stacked, graphs, "normalization_comparison_grid", 15, 9 + factors$height)
+            }
         }
         list(saved = TRUE)
     })
@@ -1378,9 +1400,31 @@ trxRuvDiagnosticsRunInputs <- function(binding, manager, source) {
         # D6: this step's outcomes keep the largest per-factor value of UVR-070 only, so D6 calls UVR-070's function on W
         first_pass_check = "ruv_design_correlation" %in% names(ruvs$outcomes),
         # KIT-314's batch designs: the test carries the declared batch as a model term, which D7 describes
-        batch_in_model = !is.null(declared$batch_column))
-    list(scale = "tmm_log_cpm", group_column = object@group_id, assays = list(genes = list(values = log_cpm, design = rows,
+        batch_in_model = !is.null(declared$batch_column),
+        # KIT-327: the recorded check (the declared designs only; the earlier RUV grid records none) and the setting's
+        # ids, for D6's limit. A grid without a declared design is the approach of earlier versions (`trxRuvDesignResult`).
+        association = if (!is.null(ruvs$outcomes$ruv_group_association_outcome)) ruvs$outcomes[ruvGroupAssociationRecordFields],
+        setting = list(omic = "transcriptomics", ruv_design = declared$id, ruv_k_rule = declared$k_rule,
+            earlier_approach = is.null(declared)))
+    list(scale = "tmm_log_cpm", group_column = object@group_id, sample_column = object@sample_id,
+        technical_replicate_column = object@technical_replicate_id, assays = list(genes = list(values = log_cpm, design = rows,
         units = if (isTRUE(technical$technical)) technical$block, offset = 0, estimate = grid$k_estimate, run = run)))
+}
+
+#' KIT-327 (3.5): D6 of a RUVs state for the figure of the factors against the design, from the step's factors, the
+#' state's design rows and the recorded check only, as `trxRuvDiagnosticsRunInputs` reads them (no matrix).
+#' @param manager The state manager. @param object The RUVs state's object. @param ruvs Its product value (`trxStateRuvs`).
+#' @return D6's value.
+#' @noRd
+trxRuvFactorsDesignValue <- function(manager, object, ruvs) {
+    if (is.null(ruvs$W) || NCOL(ruvs$W) == 0L) return(list(status = "no_terms"))
+    declared <- trxProductValue(manager, ruvs$grid)[["ruv_design", exact = TRUE]]
+    W <- as.matrix(ruvs$W)
+    ruvFactorsDesignValue(W, object@design_matrix, object@group_id, object@sample_id, object@technical_replicate_id,
+        association = if (!is.null(ruvs$outcomes$ruv_group_association_outcome)) ruvs$outcomes[ruvGroupAssociationRecordFields],
+        setting = list(omic = "transcriptomics", ruv_design = declared$id, ruv_k_rule = declared$k_rule,
+            earlier_approach = is.null(declared)),
+        first_pass_check = "ruv_design_correlation" %in% names(ruvs$outcomes))
 }
 
 #' The worker's publication operations of the transcriptomics route (the binding's `publications`).

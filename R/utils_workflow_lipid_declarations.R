@@ -114,7 +114,12 @@ lipidomicsDeclarationBinding <- list(
     duplicate_value = function(before, after, without_samples) list(counts = list(before = before, after = after)),
     # KIT-078: what the worker reads from the matrix for the step's figures and files.
     qc_dir_role = "lipid_qc_dir",
-    qc_plots = function(...) generateLipidQcPlots(...),
+    # KIT-327: with the RUV-corrected stage's images, each assay's figure of the factors against the design
+    qc_plots = function(theObject, experiment_paths, stage, ...) {
+        drawn <- generateLipidQcPlots(theObject = theObject, experiment_paths = experiment_paths, stage = stage, ...)
+        writeOmicsRuvFactorsDesignFigures(theObject, experiment_paths$lipid_qc_dir, stage, "lipidomics")
+        drawn
+    },
     composite_figure = function(qc_dir, output_dir, assay_names, ruv_mode) writeWorkflowOmicsNormComposite(qc_dir, assay_names, ruv_mode, "lipidomics",
         output_dir = output_dir),
     filtering_metrics = function(object) computeLipidFilteringMetrics(object),

@@ -20,6 +20,18 @@
    offered and computes exactly as before when you choose it. A control list entered in the design tab still selects the
    supplied-controls approach. Saved projects and analysis records keep the RUV setting they used.
 
+### New features
+
+ * DRAFT WORDING FOR THE OWNER (KIT-327, VAL-770 to VAL-775, VAL-778 to VAL-780). Normalisation, all omics: after a run
+   that estimates unwanted factors, one figure shows the factors against your design: each factor's values by group, how
+   strongly each factor follows your groups (with the detection limit where one was checked for the approach), and how
+   strongly it follows every column of the design, such as batch or replicate number, beside the value expected by
+   chance. The figure is in the RUV QC tab, in a file of its own (`ruv_factors_design.png`; one per assay in lipidomics
+   and metabolomics), as one more row of the composite QC figure, in the results summary and in the report, which
+   describes it in one paragraph. It describes the data and changes no result. A run that estimates no factor says so in
+   the tab and has no such file, row or paragraph. With the row, the proteomics composite figure is taller, so the
+   report draws the panels of its Figure 1 smaller.
+
 ### Bug fixes
 
  * DRAFT WORDING FOR THE OWNER (KIT-333, VAL-820 items 2 and 3, VAL-825). PCA plots (all four omics) show the share of

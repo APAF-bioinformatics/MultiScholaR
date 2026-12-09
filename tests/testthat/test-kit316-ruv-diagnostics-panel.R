@@ -33,6 +33,9 @@ kit316NumericLeaves <- function(x) {
     sort(unname(leaves[is.finite(leaves)]))
 }
 
+# KIT-327: D6's elements as KIT-316 defined them (the product's D6 also holds `design`, `design_values` and `limit`).
+kit316D6 <- function(d6) d6[setdiff(names(d6), c("design", "design_values", "limit"))]
+
 kit316AfterInputs <- function(seed = 31631, strength = 1, legacy = FALSE, technical = FALSE) {
     inputs <- kit316PanelInputs(seed, strength, technical)
     values <- inputs$assays$proteins$values
@@ -42,7 +45,8 @@ kit316AfterInputs <- function(seed = 31631, strength = 1, legacy = FALSE, techni
     replicate_matrix <- outer(inputs$assays$proteins$design$group, c("A", "B"), "==") * 1
     dimnames(replicate_matrix) <- list(colnames(values), c("A", "B"))
     complete <- values[rowSums(is.na(values)) == 0L, , drop = FALSE]
-    inputs$assays$proteins$run <- list(legacy = legacy, terms = factors, test_values = values[61:300, ], all_features = FALSE,
+    # KIT-327: a legacy option that keeps no factors carries none (one that keeps them has D6: test-kit327-ruv-factors-design.R)
+    inputs$assays$proteins$run <- list(legacy = legacy, terms = if (!legacy) factors, test_values = values[61:300, ], all_features = FALSE,
         supplied = TRUE, k = 1L, ruv_values = values, kernel = ruvDiagD8Kernel(complete, replicate_matrix, 1L))
     inputs
 }
@@ -83,8 +87,8 @@ test_that("the product after a run holds D2, D5, D6 and D7 on the matrix as it i
     expect_identical(cheap$scale, list(name = "as_normalised", version = "1", offset = NA_real_))
     run <- inputs$assays$proteins$run
     expect_identical(cheap$assays$proteins$d7, ruvDiagD7(run$test_values, inputs$assays$proteins$design$group, run$terms))
-    expect_identical(cheap$assays$proteins$d6, ruvDiagD6(run$terms, inputs$assays$proteins$design$group,
-        inputs$assays$proteins$design$batch, omicBatchDeclaration(inputs$assays$proteins$design, "group")))
+    expect_identical(kit316D6(cheap$assays$proteins$d6), kit316D6(ruvDiagD6(run$terms, inputs$assays$proteins$design$group,
+        inputs$assays$proteins$design$batch, omicBatchDeclaration(inputs$assays$proteins$design, "group"))))
     expect_identical(cheap$assays$proteins$d6$status, "ok")
     expect_identical(cheap$assays$proteins$d2, ruvDiagD2(inputs$assays$proteins$values, inputs$assays$proteins$design$group,
         inputs$assays$proteins$design$batch, omicBatchDeclaration(inputs$assays$proteins$design, "group")))
@@ -321,7 +325,9 @@ test_that("T14 D6: one sentence per factor, the batch when declared, the joint v
     # the plot: every sample of every factor, one panel per factor, coloured by the batch only when one is declared
     expect_true(ruvDiagnosticHasPlot("d6", d6))
     expect_false(ruvDiagnosticHasPlot("d6", list(status = "no_terms")))
-    built <- ggplot2::ggplot_build(plotRuvDiagnostic("d6", list(value = d6), texts))
+    # KIT-327: the diagnostic's plot is the figure of the factors against the design, whose first panel is this drawing
+    expect_s3_class(plotRuvDiagnostic("d6", list(value = d6), texts), "patchwork")
+    built <- ggplot2::ggplot_build(plotRuvDiagD6(d6, texts))
     expect_identical(nrow(built$data[[1L]]), 24L)
     expect_identical(length(unique(built$data[[1L]]$PANEL)), 2L)
     expect_identical(length(unique(built$data[[1L]]$colour)), 2L)

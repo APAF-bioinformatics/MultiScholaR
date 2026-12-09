@@ -102,7 +102,12 @@ metabolomicsDeclarationBinding <- list(
     })),
     # KIT-078: what the worker reads from the matrix for the step's figures and files.
     qc_dir_role = "metabolite_qc_dir",
-    qc_plots = function(...) generateMetabQcPlots(...),
+    # KIT-327: with the RUV-corrected stage's images, each assay's figure of the factors against the design
+    qc_plots = function(theObject, experiment_paths, stage, ...) {
+        drawn <- generateMetabQcPlots(theObject = theObject, experiment_paths = experiment_paths, stage = stage, ...)
+        writeOmicsRuvFactorsDesignFigures(theObject, experiment_paths$metabolite_qc_dir, stage, "metabolomics")
+        drawn
+    },
     composite_figure = function(qc_dir, output_dir, assay_names, ruv_mode) writeWorkflowOmicsNormComposite(qc_dir, assay_names, ruv_mode, "metabolomics",
         output_dir = output_dir),
     filtering_metrics = function(object) computeMetabFilteringMetrics(object),

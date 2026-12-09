@@ -50,6 +50,9 @@ model <- da$model %||% list()
 export <- if (no_ruv) NULL else record$analyses$trx_ruviii_export
 fdr_threshold <- overlay$s4_de_q_val_thresh %||% 0.05
 value <- function(x, digits = 4) if (is.null(x)) "not recorded" else if (is.numeric(x)) format(round(x, digits)) else as.character(x)
+# KIT-327 (VAL-775; DRAFT wording): the normalisation figure has the estimated unwanted factors against the study design
+# below the grid exactly when the run wrote that figure, which Copy carries to the QC figures folder.
+factors_design <- !no_ruv && file.exists(summary_file("QC_figures", "ruv_factors_design.png"))
 show_figure <- function(path) if (file.exists(path)) knitr::include_graphics(path) else cat("Figure not available:", basename(path), "\n")
 ```
 
@@ -133,8 +136,20 @@ if (is.null(export)) {
 show_figure(summary_file("Publication_figures", "canonical_correlation_panels.png"))
 ```
 
-```{r stage-grid, fig.cap = if (no_ruv) "PCA and RLE of the raw and TMM logCPM; no correction for unwanted variation was applied, so the third column shows the TMM logCPM again." else "PCA and RLE of the raw, TMM and RUVs-corrected logCPM (the last for display only)."}
+```{r stage-grid, fig.cap = if (no_ruv) "PCA and RLE of the raw and TMM logCPM; no correction for unwanted variation was applied, so the third column shows the TMM logCPM again." else paste0("PCA and RLE of the raw, TMM and RUVs-corrected logCPM (the last for display only)", if (factors_design) "; below them, the estimated unwanted factors against the study design", ".")}
 show_figure(summary_file("QC_figures", "normalization_comparison_grid.png"))
+```
+
+```{r factors-design, results = "asis", eval = factors_design}
+cat(paste0("Below the PCA and RLE plots, the figure above shows the unwanted factors estimated in this analysis against the study design. ",
+  "Left: the value of each factor in each sample, by group. Middle: how strongly each factor follows ",
+  "the groups, from 0 to 1; a line marks the detection limit where one was checked in simulation for ",
+  "the approach used, and no line is drawn where none was. Right: how strongly each factor follows each ",
+  "column of the design, such as batch or replicate number; the dashed line in a column is the value ",
+  "that a factor unrelated to that column stays below 95 times in 100. A factor that follows the groups ",
+  "can mean that unwanted variation is mixed up with the groups, or that the factor has picked up real ",
+  "differences between the groups; these numbers cannot tell the two apart. The figure describes the ",
+  "data and changed no result.", "\n"))
 ```
 
 ## Differential expression

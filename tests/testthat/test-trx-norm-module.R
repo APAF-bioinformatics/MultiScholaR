@@ -252,6 +252,7 @@ trxNormW1Case <- function(case) {
 # The frozen captures, per case (the dump's entries, pasted).
 # TRX_NORM_W1_FROZEN_START
 trxNormW1Frozen <- list()
+
 trxNormW1Frozen[["automatic_reset"]] <- list(
     run = list(
         outputs = c(
@@ -269,8 +270,9 @@ trxNormW1Frozen[["automatic_reset"]] <- list(
             "ruv_control_list_count", "ruv_control_list_readonly", "ruv_design_association_table",
             "ruv_design_summary", "ruv_diag_assay1", "ruv_diag_d2_assay1", "ruv_diag_d3_assay1",
             "ruv_diag_d3_batch_assay1", "ruv_diag_d4_assay1", "ruv_diag_d5_assay1", "ruv_diag_d6_assay1",
-            "ruv_diag_d7_assay1", "ruv_diag_d8_assay1", "ruv_k_estimate_assay1", "ruv_k_separation_plot",
-            "ruv_qc_ui", "ruv_summary_counts", "ruv_table_counts"),
+            "ruv_diag_d7_assay1", "ruv_diag_d8_assay1", "ruv_factors_design_assay1",
+            "ruv_factors_design_text_assay1", "ruv_k_estimate_assay1", "ruv_k_separation_plot", "ruv_qc_ui",
+            "ruv_summary_counts", "ruv_table_counts"),
         values = c(
             assay1_label_correlation = "Assay: counts", assay1_label_density = "Assay: counts",
             assay1_label_pca = "Assay: counts", assay1_label_rle = "Assay: counts",
@@ -305,12 +307,15 @@ trxNormW1Frozen[["automatic_reset"]] <- list(
             ruv_control_list_readonly = "<ui> cabb35aac21d2000b88d10273b6a13b4f3e491543dcc39dc9d38a32f70ae3362",
             ruv_design_association_table = "<req>",
             ruv_design_summary = "<ui> 5bd4d85ef06371416eed8dca311e7ba62831c74035417cc9718aa96cfe5c6a03",
-            ruv_diag_assay1 = "<ui> e6b4b92ccf53312527f5bd37c461c0765a7f4c3ef4675c4c37da7c91e31e534b",
+            ruv_diag_assay1 = "<ui> b9ce7f3e3bc0cc466597176975b03d8393e8754412e7056d104acd8e9a93ff28",
             ruv_diag_d2_assay1 = "<req>", ruv_diag_d3_assay1 = "<req>", ruv_diag_d3_batch_assay1 = "<req>",
             ruv_diag_d4_assay1 = "<req>", ruv_diag_d5_assay1 = "<req>",
             ruv_diag_d6_assay1 = "<plot> alt=Factor 1 against your groups: 0.039 (a factor unrelated to your groups: at most 0.580 in 95 of 100). Factor 2 against your groups: 0.013 (a factor unrelated to your groups: at most 0.580 in 95 of 100). All 2 factors together: 0.041 (unrelated factors: at most 0.697).",
             ruv_diag_d7_assay1 = "<plot> alt=Sera - RPMI: with the factors in the statistical model the standard error of a typical gene's fold change, before the test's variance moderation, changes by a factor of 0.85: noise 0.85, overlap with this comparison 1.00 (each the median of 187 genes; the three need not multiply exactly). Random factors of the same number give an overlap of at most 1.39 in 95 of 100. For 0 genes the overlap on the samples where the gene was measured is above 2, for 0 above 5, for 0 above 10; 0 can no longer be compared. 0 fold changes differ by more than 1.00 log2 between the two models. Unrelated factors leave the noise number at about 1.00. A factor below 1 does not show that false discoveries fall. Computed on log-CPM by least squares; the test itself uses a count model, for which this number was not checked.",
-            ruv_diag_d8_assay1 = "<req>", ruv_k_estimate_assay1 = "<req>", ruv_k_separation_plot = "<req>",
+            ruv_diag_d8_assay1 = "<req>",
+            ruv_factors_design_assay1 = "<plot> alt=Estimated factors against your design No detection limit exists for the approach of earlier versions: the association of its factors with your groups does not show this condition, so it is not checked. Factor 1: group 0.039; replicates 0.566. Factor 2: group 0.013; replicates 0.530. replicates: unrelated factor: up to 0.698.",
+            ruv_factors_design_text_assay1 = "<ui> 7299344375b1e6b3d8457232a5bf65089f0bfa312c854cf13a0287a3308fbd0e",
+            ruv_k_estimate_assay1 = "<req>", ruv_k_separation_plot = "<req>",
             ruv_qc_ui = "<ui> 26fd2510633d7e5170d56cbcca2c6655538f7c1b659d4b7e17b3b86cb7f6c558",
             ruv_summary_counts = "Best k: 2\nBest %: 10\nSeparation: 0.9892\nControls: 18",
             ruv_table_counts = "<text> 0eda554b452587f838480abb09185d552be1615fa89824563914bbc78b7e4f0c"),
@@ -340,7 +345,7 @@ trxNormW1Frozen[["automatic_reset"]] <- list(
         publication_files = c(
             "canonical_correlation_optimization_summary.xlsx", "canonical_correlation_panels.pdf",
             "canonical_correlation_panels.png", "filtering_qc", "normalization_comparison_grid.pdf",
-            "normalization_comparison_grid.png"),
+            "normalization_comparison_grid.png", "ruv_factors_design.png"),
         operations = NULL),
     reset = list(
         outputs = c(
@@ -358,8 +363,9 @@ trxNormW1Frozen[["automatic_reset"]] <- list(
             "ruv_control_list_count", "ruv_control_list_readonly", "ruv_design_association_table",
             "ruv_design_summary", "ruv_diag_assay1", "ruv_diag_d2_assay1", "ruv_diag_d3_assay1",
             "ruv_diag_d3_batch_assay1", "ruv_diag_d4_assay1", "ruv_diag_d5_assay1", "ruv_diag_d6_assay1",
-            "ruv_diag_d7_assay1", "ruv_diag_d8_assay1", "ruv_k_estimate_assay1", "ruv_k_separation_plot",
-            "ruv_qc_ui", "ruv_summary_counts", "ruv_table_counts"),
+            "ruv_diag_d7_assay1", "ruv_diag_d8_assay1", "ruv_factors_design_assay1",
+            "ruv_factors_design_text_assay1", "ruv_k_estimate_assay1", "ruv_k_separation_plot", "ruv_qc_ui",
+            "ruv_summary_counts", "ruv_table_counts"),
         values = c(
             assay1_label_correlation = "Assay: counts", assay1_label_density = "Assay: counts",
             assay1_label_pca = "Assay: counts", assay1_label_rle = "Assay: counts",
@@ -394,12 +400,15 @@ trxNormW1Frozen[["automatic_reset"]] <- list(
             ruv_control_list_readonly = "<ui> cabb35aac21d2000b88d10273b6a13b4f3e491543dcc39dc9d38a32f70ae3362",
             ruv_design_association_table = "<req>",
             ruv_design_summary = "<ui> 5bd4d85ef06371416eed8dca311e7ba62831c74035417cc9718aa96cfe5c6a03",
-            ruv_diag_assay1 = "<ui> e6b4b92ccf53312527f5bd37c461c0765a7f4c3ef4675c4c37da7c91e31e534b",
+            ruv_diag_assay1 = "<ui> b9ce7f3e3bc0cc466597176975b03d8393e8754412e7056d104acd8e9a93ff28",
             ruv_diag_d2_assay1 = "<req>", ruv_diag_d3_assay1 = "<req>", ruv_diag_d3_batch_assay1 = "<req>",
             ruv_diag_d4_assay1 = "<req>", ruv_diag_d5_assay1 = "<req>",
             ruv_diag_d6_assay1 = "<plot> alt=Factor 1 against your groups: 0.039 (a factor unrelated to your groups: at most 0.580 in 95 of 100). Factor 2 against your groups: 0.013 (a factor unrelated to your groups: at most 0.580 in 95 of 100). All 2 factors together: 0.041 (unrelated factors: at most 0.697).",
             ruv_diag_d7_assay1 = "<plot> alt=Sera - RPMI: with the factors in the statistical model the standard error of a typical gene's fold change, before the test's variance moderation, changes by a factor of 0.85: noise 0.85, overlap with this comparison 1.00 (each the median of 187 genes; the three need not multiply exactly). Random factors of the same number give an overlap of at most 1.39 in 95 of 100. For 0 genes the overlap on the samples where the gene was measured is above 2, for 0 above 5, for 0 above 10; 0 can no longer be compared. 0 fold changes differ by more than 1.00 log2 between the two models. Unrelated factors leave the noise number at about 1.00. A factor below 1 does not show that false discoveries fall. Computed on log-CPM by least squares; the test itself uses a count model, for which this number was not checked.",
-            ruv_diag_d8_assay1 = "<req>", ruv_k_estimate_assay1 = "<req>", ruv_k_separation_plot = "<req>",
+            ruv_diag_d8_assay1 = "<req>",
+            ruv_factors_design_assay1 = "<plot> alt=Estimated factors against your design No detection limit exists for the approach of earlier versions: the association of its factors with your groups does not show this condition, so it is not checked. Factor 1: group 0.039; replicates 0.566. Factor 2: group 0.013; replicates 0.530. replicates: unrelated factor: up to 0.698.",
+            ruv_factors_design_text_assay1 = "<ui> 7299344375b1e6b3d8457232a5bf65089f0bfa312c854cf13a0287a3308fbd0e",
+            ruv_k_estimate_assay1 = "<req>", ruv_k_separation_plot = "<req>",
             ruv_qc_ui = "<ui> 26fd2510633d7e5170d56cbcca2c6655538f7c1b659d4b7e17b3b86cb7f6c558",
             ruv_summary_counts = "Not yet computed",
             ruv_table_counts = "{\"x\":null,\"evals\":[],\"jsHooks\":[],\"deps\":[{\"name\":\"jquery\",\"version\":\"3.6.0\",\"src\":{\"href\":\"jquery-3.6.0\"},\"meta\":null,\"script\":\"jquery-3.6.0.min.js\",\"stylesheet\":null,\"head\":null,\"attachment\":null,\"all_files\":true},{\"name\":\"dt-core\",\"version\":\"1.13.6\",\"src\":{\"href\":\"dt-core-1.13.6\"},\"meta\":null,\"script\":\"js/jquery.dataTables.min.js\",\"stylesheet\":[\"css/jquery.dataTables.min.css\",\"css/jquery.dataTables.extra.css\"],\"head\":null,\"attachment\":null,\"package\":null,\"all_files\":false},{\"name\":\"crosstalk\",\"version\":\"1.2.2\",\"src\":{\"href\":\"crosstalk-1.2.2\"},\"meta\":null,\"script\":\"js/crosstalk.min.js\",\"stylesheet\":\"css/crosstalk.min.css\",\"head\":null,\"attachment\":null,\"all_files\":true}]}"),
@@ -424,7 +433,7 @@ trxNormW1Frozen[["automatic_reset"]] <- list(
         publication_files = c(
             "canonical_correlation_optimization_summary.xlsx", "canonical_correlation_panels.pdf",
             "canonical_correlation_panels.png", "filtering_qc", "normalization_comparison_grid.pdf",
-            "normalization_comparison_grid.png"),
+            "normalization_comparison_grid.png", "ruv_factors_design.png"),
         operations = NULL))
 
 trxNormW1Frozen[["manual"]] <- list(
@@ -444,8 +453,9 @@ trxNormW1Frozen[["manual"]] <- list(
             "ruv_control_list_count", "ruv_control_list_readonly", "ruv_design_association_table",
             "ruv_design_summary", "ruv_diag_assay1", "ruv_diag_d2_assay1", "ruv_diag_d3_assay1",
             "ruv_diag_d3_batch_assay1", "ruv_diag_d4_assay1", "ruv_diag_d5_assay1", "ruv_diag_d6_assay1",
-            "ruv_diag_d7_assay1", "ruv_diag_d8_assay1", "ruv_k_estimate_assay1", "ruv_k_separation_plot",
-            "ruv_qc_ui", "ruv_summary_counts", "ruv_table_counts"),
+            "ruv_diag_d7_assay1", "ruv_diag_d8_assay1", "ruv_factors_design_assay1",
+            "ruv_factors_design_text_assay1", "ruv_k_estimate_assay1", "ruv_k_separation_plot", "ruv_qc_ui",
+            "ruv_summary_counts", "ruv_table_counts"),
         values = c(
             assay1_label_correlation = "Assay: counts", assay1_label_density = "Assay: counts",
             assay1_label_pca = "Assay: counts", assay1_label_rle = "Assay: counts",
@@ -480,12 +490,15 @@ trxNormW1Frozen[["manual"]] <- list(
             ruv_control_list_readonly = "<ui> cabb35aac21d2000b88d10273b6a13b4f3e491543dcc39dc9d38a32f70ae3362",
             ruv_design_association_table = "<req>",
             ruv_design_summary = "<ui> 5bd4d85ef06371416eed8dca311e7ba62831c74035417cc9718aa96cfe5c6a03",
-            ruv_diag_assay1 = "<ui> e6b4b92ccf53312527f5bd37c461c0765a7f4c3ef4675c4c37da7c91e31e534b",
+            ruv_diag_assay1 = "<ui> b9ce7f3e3bc0cc466597176975b03d8393e8754412e7056d104acd8e9a93ff28",
             ruv_diag_d2_assay1 = "<req>", ruv_diag_d3_assay1 = "<req>", ruv_diag_d3_batch_assay1 = "<req>",
             ruv_diag_d4_assay1 = "<req>", ruv_diag_d5_assay1 = "<req>",
             ruv_diag_d6_assay1 = "<plot> alt=Factor 1 against your groups: 0.039 (a factor unrelated to your groups: at most 0.580 in 95 of 100). Factor 2 against your groups: 0.013 (a factor unrelated to your groups: at most 0.580 in 95 of 100). All 2 factors together: 0.041 (unrelated factors: at most 0.697).",
             ruv_diag_d7_assay1 = "<plot> alt=Sera - RPMI: with the factors in the statistical model the standard error of a typical gene's fold change, before the test's variance moderation, changes by a factor of 0.85: noise 0.85, overlap with this comparison 1.00 (each the median of 187 genes; the three need not multiply exactly). Random factors of the same number give an overlap of at most 1.39 in 95 of 100. For 0 genes the overlap on the samples where the gene was measured is above 2, for 0 above 5, for 0 above 10; 0 can no longer be compared. 0 fold changes differ by more than 1.00 log2 between the two models. Unrelated factors leave the noise number at about 1.00. A factor below 1 does not show that false discoveries fall. Computed on log-CPM by least squares; the test itself uses a count model, for which this number was not checked.",
-            ruv_diag_d8_assay1 = "<req>", ruv_k_estimate_assay1 = "<req>", ruv_k_separation_plot = "<req>",
+            ruv_diag_d8_assay1 = "<req>",
+            ruv_factors_design_assay1 = "<plot> alt=Estimated factors against your design No detection limit exists for the approach of earlier versions: the association of its factors with your groups does not show this condition, so it is not checked. Factor 1: group 0.039; replicates 0.566. Factor 2: group 0.013; replicates 0.530. replicates: unrelated factor: up to 0.698.",
+            ruv_factors_design_text_assay1 = "<ui> 7299344375b1e6b3d8457232a5bf65089f0bfa312c854cf13a0287a3308fbd0e",
+            ruv_k_estimate_assay1 = "<req>", ruv_k_separation_plot = "<req>",
             ruv_qc_ui = "<ui> 26fd2510633d7e5170d56cbcca2c6655538f7c1b659d4b7e17b3b86cb7f6c558",
             ruv_summary_counts = "Best k: 2\nBest %: 10\nSeparation: 0.9892\nControls: 18",
             ruv_table_counts = "<text> 0eda554b452587f838480abb09185d552be1615fa89824563914bbc78b7e4f0c"),
@@ -515,7 +528,7 @@ trxNormW1Frozen[["manual"]] <- list(
         publication_files = c(
             "canonical_correlation_optimization_summary.xlsx", "canonical_correlation_panels.pdf",
             "canonical_correlation_panels.png", "filtering_qc", "normalization_comparison_grid.pdf",
-            "normalization_comparison_grid.png"),
+            "normalization_comparison_grid.png", "ruv_factors_design.png"),
         operations = NULL))
 
 trxNormW1Frozen[["reset_refused"]] <- list(
@@ -535,8 +548,8 @@ trxNormW1Frozen[["reset_refused"]] <- list(
             "ruv_control_list_count", "ruv_control_list_readonly", "ruv_design_association_table",
             "ruv_design_summary", "ruv_diag_assay1", "ruv_diag_d2_assay1", "ruv_diag_d3_assay1",
             "ruv_diag_d3_batch_assay1", "ruv_diag_d4_assay1", "ruv_diag_d5_assay1", "ruv_diag_d6_assay1",
-            "ruv_diag_d7_assay1", "ruv_diag_d8_assay1", "ruv_k_estimate_assay1", "ruv_k_separation_plot",
-            "ruv_qc_ui"),
+            "ruv_diag_d7_assay1", "ruv_diag_d8_assay1", "ruv_factors_design_assay1",
+            "ruv_factors_design_text_assay1", "ruv_k_estimate_assay1", "ruv_k_separation_plot", "ruv_qc_ui"),
         values = c(
             assay1_label_correlation = "Assay: counts", assay1_label_density = "Assay: counts",
             assay1_label_pca = "Assay: counts", assay1_label_rle = "Assay: counts",
@@ -572,7 +585,8 @@ trxNormW1Frozen[["reset_refused"]] <- list(
             ruv_design_association_table = "<req>", ruv_design_summary = "<NULL>", ruv_diag_assay1 = "<NULL>",
             ruv_diag_d2_assay1 = "<req>", ruv_diag_d3_assay1 = "<req>", ruv_diag_d3_batch_assay1 = "<req>",
             ruv_diag_d4_assay1 = "<req>", ruv_diag_d5_assay1 = "<req>", ruv_diag_d6_assay1 = "<req>",
-            ruv_diag_d7_assay1 = "<req>", ruv_diag_d8_assay1 = "<req>", ruv_k_estimate_assay1 = "<req>",
+            ruv_diag_d7_assay1 = "<req>", ruv_diag_d8_assay1 = "<req>", ruv_factors_design_assay1 = "<req>",
+            ruv_factors_design_text_assay1 = "<NULL>", ruv_k_estimate_assay1 = "<req>",
             ruv_k_separation_plot = "<req>",
             ruv_qc_ui = "<ui> 26fd2510633d7e5170d56cbcca2c6655538f7c1b659d4b7e17b3b86cb7f6c558"),
         norm = c(
@@ -607,8 +621,8 @@ trxNormW1Frozen[["reset_refused"]] <- list(
             "ruv_control_list_count", "ruv_control_list_readonly", "ruv_design_association_table",
             "ruv_design_summary", "ruv_diag_assay1", "ruv_diag_d2_assay1", "ruv_diag_d3_assay1",
             "ruv_diag_d3_batch_assay1", "ruv_diag_d4_assay1", "ruv_diag_d5_assay1", "ruv_diag_d6_assay1",
-            "ruv_diag_d7_assay1", "ruv_diag_d8_assay1", "ruv_k_estimate_assay1", "ruv_k_separation_plot",
-            "ruv_qc_ui"),
+            "ruv_diag_d7_assay1", "ruv_diag_d8_assay1", "ruv_factors_design_assay1",
+            "ruv_factors_design_text_assay1", "ruv_k_estimate_assay1", "ruv_k_separation_plot", "ruv_qc_ui"),
         values = c(
             assay1_label_correlation = "Assay: counts", assay1_label_density = "Assay: counts",
             assay1_label_pca = "Assay: counts", assay1_label_rle = "Assay: counts",
@@ -644,7 +658,8 @@ trxNormW1Frozen[["reset_refused"]] <- list(
             ruv_design_association_table = "<req>", ruv_design_summary = "<NULL>", ruv_diag_assay1 = "<NULL>",
             ruv_diag_d2_assay1 = "<req>", ruv_diag_d3_assay1 = "<req>", ruv_diag_d3_batch_assay1 = "<req>",
             ruv_diag_d4_assay1 = "<req>", ruv_diag_d5_assay1 = "<req>", ruv_diag_d6_assay1 = "<req>",
-            ruv_diag_d7_assay1 = "<req>", ruv_diag_d8_assay1 = "<req>", ruv_k_estimate_assay1 = "<req>",
+            ruv_diag_d7_assay1 = "<req>", ruv_diag_d8_assay1 = "<req>", ruv_factors_design_assay1 = "<req>",
+            ruv_factors_design_text_assay1 = "<NULL>", ruv_k_estimate_assay1 = "<req>",
             ruv_k_separation_plot = "<req>",
             ruv_qc_ui = "<ui> 26fd2510633d7e5170d56cbcca2c6655538f7c1b659d4b7e17b3b86cb7f6c558"),
         norm = c(
@@ -683,8 +698,9 @@ trxNormW1Frozen[["managed"]] <- list(
             "ruv_control_list_count", "ruv_control_list_readonly", "ruv_design_association_table",
             "ruv_design_summary", "ruv_diag_assay1", "ruv_diag_d2_assay1", "ruv_diag_d3_assay1",
             "ruv_diag_d3_batch_assay1", "ruv_diag_d4_assay1", "ruv_diag_d5_assay1", "ruv_diag_d6_assay1",
-            "ruv_diag_d7_assay1", "ruv_diag_d8_assay1", "ruv_k_estimate_assay1", "ruv_k_separation_plot",
-            "ruv_qc_ui", "ruv_summary_counts", "ruv_table_counts"),
+            "ruv_diag_d7_assay1", "ruv_diag_d8_assay1", "ruv_factors_design_assay1",
+            "ruv_factors_design_text_assay1", "ruv_k_estimate_assay1", "ruv_k_separation_plot", "ruv_qc_ui",
+            "ruv_summary_counts", "ruv_table_counts"),
         values = c(
             assay1_label_correlation = "Assay: counts", assay1_label_density = "Assay: counts",
             assay1_label_pca = "Assay: counts", assay1_label_rle = "Assay: counts",
@@ -719,14 +735,17 @@ trxNormW1Frozen[["managed"]] <- list(
             ruv_control_list_readonly = "<ui> cabb35aac21d2000b88d10273b6a13b4f3e491543dcc39dc9d38a32f70ae3362",
             ruv_design_association_table = "<req>",
             ruv_design_summary = "<ui> 5bd4d85ef06371416eed8dca311e7ba62831c74035417cc9718aa96cfe5c6a03",
-            ruv_diag_assay1 = "<ui> 0757e128436d4f9aef4bc81bc161d2b189debec264148815c1f674967ec4260c",
+            ruv_diag_assay1 = "<ui> 64ebc702280a751ef2b23682faa94941ee91bbe4c2c04ca277c6f51107d0069d",
             ruv_diag_d2_assay1 = "<req>",
             ruv_diag_d3_assay1 = "<plot> alt=After your groups are removed, the run's rule counts 3 patterns. In simulated data with no hidden pattern, this count found a pattern in 41 % of runs instead of about 5 %, so read it as an upper bound. Pattern 1 holds 34.9 % of the remaining variation (shuffled data: 16.1 % on average); in 0 of 200 shuffles the pattern in this place was at least this large. Pattern 2 holds 26.1 % of the remaining variation (shuffled data: 13.9 % on average); in 0 of 200 shuffles the pattern in this place was at least this large. Pattern 3 holds 13.6 % of the remaining variation (shuffled data: 12.4 % on average); in 3 of 200 shuffles the pattern in this place was at least this large. A pattern is counted when at most 20 of 200 shuffles reach it and every pattern before it was counted. If the counted patterns joined the statistical model, as the approach that uses all genes as controls adds them, the noise of a typical gene would change by a factor of 0.65 (the same number of patterns in shuffled data: 0.91). For Sera - RPMI the overlap with the comparison would be 1.02. These two numbers are approximate here: the run estimates its factors on another scale of the counts. 187 genes measured in every sample; seed 20261118. This shows how much variation there is beyond your groups. It does not show its cause, or whether removing it lowers false discoveries. Patterns taken from the data lower the noise number even in shuffled data.",
             ruv_diag_d3_batch_assay1 = "<req>", ruv_diag_d4_assay1 = "<plot> alt=",
             ruv_diag_d5_assay1 = "<req>",
             ruv_diag_d6_assay1 = "<plot> alt=Factor 1 against your groups: 0.039 (a factor unrelated to your groups: at most 0.580 in 95 of 100). Factor 2 against your groups: 0.013 (a factor unrelated to your groups: at most 0.580 in 95 of 100). All 2 factors together: 0.041 (unrelated factors: at most 0.697).",
             ruv_diag_d7_assay1 = "<plot> alt=Sera - RPMI: with the factors in the statistical model the standard error of a typical gene's fold change, before the test's variance moderation, changes by a factor of 0.85: noise 0.85, overlap with this comparison 1.00 (each the median of 187 genes; the three need not multiply exactly). Random factors of the same number give an overlap of at most 1.39 in 95 of 100. For 0 genes the overlap on the samples where the gene was measured is above 2, for 0 above 5, for 0 above 10; 0 can no longer be compared. 0 fold changes differ by more than 1.00 log2 between the two models. Unrelated factors leave the noise number at about 1.00. A factor below 1 does not show that false discoveries fall. Computed on log-CPM by least squares; the test itself uses a count model, for which this number was not checked.",
-            ruv_diag_d8_assay1 = "<req>", ruv_k_estimate_assay1 = "<req>", ruv_k_separation_plot = "<req>",
+            ruv_diag_d8_assay1 = "<req>",
+            ruv_factors_design_assay1 = "<plot> alt=Estimated factors against your design No detection limit exists for the approach of earlier versions: the association of its factors with your groups does not show this condition, so it is not checked. Factor 1: group 0.039; replicates 0.566. Factor 2: group 0.013; replicates 0.530. replicates: unrelated factor: up to 0.698.",
+            ruv_factors_design_text_assay1 = "<ui> 7299344375b1e6b3d8457232a5bf65089f0bfa312c854cf13a0287a3308fbd0e",
+            ruv_k_estimate_assay1 = "<req>", ruv_k_separation_plot = "<req>",
             ruv_qc_ui = "<ui> 26fd2510633d7e5170d56cbcca2c6655538f7c1b659d4b7e17b3b86cb7f6c558",
             ruv_summary_counts = "Best k: 2\nBest %: 10\nSeparation: 0.9892\nControls: 18",
             ruv_table_counts = "<text> 0eda554b452587f838480abb09185d552be1615fa89824563914bbc78b7e4f0c"),
@@ -768,7 +787,7 @@ trxNormW1Frozen[["managed"]] <- list(
         publication_files = c(
             "canonical_correlation_optimization_summary.xlsx", "canonical_correlation_panels.pdf",
             "canonical_correlation_panels.png", "filtering_qc", "normalization_comparison_grid.pdf",
-            "normalization_comparison_grid.png"),
+            "normalization_comparison_grid.png", "ruv_factors_design.png"),
         operations = c(
             "trx_qc_figures", "trx_tmm_logcpm", "trx_ruv_grid", "trx_ruvs", "trx_qc_figures",
             "trx_qc_figures", "trx_ruv_publication", "trx_composite_figure", "trx_ruv_diagnostics",
@@ -791,8 +810,8 @@ trxNormW1Frozen[["managed_refused"]] <- list(
             "ruv_control_list_count", "ruv_control_list_readonly", "ruv_design_association_table",
             "ruv_design_summary", "ruv_diag_assay1", "ruv_diag_d2_assay1", "ruv_diag_d3_assay1",
             "ruv_diag_d3_batch_assay1", "ruv_diag_d4_assay1", "ruv_diag_d5_assay1", "ruv_diag_d6_assay1",
-            "ruv_diag_d7_assay1", "ruv_diag_d8_assay1", "ruv_k_estimate_assay1", "ruv_k_separation_plot",
-            "ruv_qc_ui"),
+            "ruv_diag_d7_assay1", "ruv_diag_d8_assay1", "ruv_factors_design_assay1",
+            "ruv_factors_design_text_assay1", "ruv_k_estimate_assay1", "ruv_k_separation_plot", "ruv_qc_ui"),
         values = c(
             assay1_label_correlation = "Assay: counts", assay1_label_density = "Assay: counts",
             assay1_label_pca = "Assay: counts", assay1_label_rle = "Assay: counts",
@@ -828,7 +847,8 @@ trxNormW1Frozen[["managed_refused"]] <- list(
             ruv_design_association_table = "<req>", ruv_design_summary = "<NULL>", ruv_diag_assay1 = "<NULL>",
             ruv_diag_d2_assay1 = "<req>", ruv_diag_d3_assay1 = "<req>", ruv_diag_d3_batch_assay1 = "<req>",
             ruv_diag_d4_assay1 = "<req>", ruv_diag_d5_assay1 = "<req>", ruv_diag_d6_assay1 = "<req>",
-            ruv_diag_d7_assay1 = "<req>", ruv_diag_d8_assay1 = "<req>", ruv_k_estimate_assay1 = "<req>",
+            ruv_diag_d7_assay1 = "<req>", ruv_diag_d8_assay1 = "<req>", ruv_factors_design_assay1 = "<req>",
+            ruv_factors_design_text_assay1 = "<NULL>", ruv_k_estimate_assay1 = "<req>",
             ruv_k_separation_plot = "<req>",
             ruv_qc_ui = "<ui> 26fd2510633d7e5170d56cbcca2c6655538f7c1b659d4b7e17b3b86cb7f6c558"),
         norm = c(
@@ -873,8 +893,8 @@ trxNormW1Frozen[["managed_refused_then_run"]] <- list(
             "ruv_control_list_count", "ruv_control_list_readonly", "ruv_design_association_table",
             "ruv_design_summary", "ruv_diag_assay1", "ruv_diag_d2_assay1", "ruv_diag_d3_assay1",
             "ruv_diag_d3_batch_assay1", "ruv_diag_d4_assay1", "ruv_diag_d5_assay1", "ruv_diag_d6_assay1",
-            "ruv_diag_d7_assay1", "ruv_diag_d8_assay1", "ruv_k_estimate_assay1", "ruv_k_separation_plot",
-            "ruv_qc_ui"),
+            "ruv_diag_d7_assay1", "ruv_diag_d8_assay1", "ruv_factors_design_assay1",
+            "ruv_factors_design_text_assay1", "ruv_k_estimate_assay1", "ruv_k_separation_plot", "ruv_qc_ui"),
         values = c(
             assay1_label_correlation = "Assay: counts", assay1_label_density = "Assay: counts",
             assay1_label_pca = "Assay: counts", assay1_label_rle = "Assay: counts",
@@ -910,7 +930,8 @@ trxNormW1Frozen[["managed_refused_then_run"]] <- list(
             ruv_design_association_table = "<req>", ruv_design_summary = "<NULL>", ruv_diag_assay1 = "<NULL>",
             ruv_diag_d2_assay1 = "<req>", ruv_diag_d3_assay1 = "<req>", ruv_diag_d3_batch_assay1 = "<req>",
             ruv_diag_d4_assay1 = "<req>", ruv_diag_d5_assay1 = "<req>", ruv_diag_d6_assay1 = "<req>",
-            ruv_diag_d7_assay1 = "<req>", ruv_diag_d8_assay1 = "<req>", ruv_k_estimate_assay1 = "<req>",
+            ruv_diag_d7_assay1 = "<req>", ruv_diag_d8_assay1 = "<req>", ruv_factors_design_assay1 = "<req>",
+            ruv_factors_design_text_assay1 = "<NULL>", ruv_k_estimate_assay1 = "<req>",
             ruv_k_separation_plot = "<req>",
             ruv_qc_ui = "<ui> 26fd2510633d7e5170d56cbcca2c6655538f7c1b659d4b7e17b3b86cb7f6c558"),
         norm = c(
@@ -953,8 +974,9 @@ trxNormW1Frozen[["managed_refused_then_run"]] <- list(
             "ruv_control_list_count", "ruv_control_list_readonly", "ruv_design_association_table",
             "ruv_design_summary", "ruv_diag_assay1", "ruv_diag_d2_assay1", "ruv_diag_d3_assay1",
             "ruv_diag_d3_batch_assay1", "ruv_diag_d4_assay1", "ruv_diag_d5_assay1", "ruv_diag_d6_assay1",
-            "ruv_diag_d7_assay1", "ruv_diag_d8_assay1", "ruv_k_estimate_assay1", "ruv_k_separation_plot",
-            "ruv_qc_ui", "ruv_summary_counts", "ruv_table_counts"),
+            "ruv_diag_d7_assay1", "ruv_diag_d8_assay1", "ruv_factors_design_assay1",
+            "ruv_factors_design_text_assay1", "ruv_k_estimate_assay1", "ruv_k_separation_plot", "ruv_qc_ui",
+            "ruv_summary_counts", "ruv_table_counts"),
         values = c(
             assay1_label_correlation = "Assay: counts", assay1_label_density = "Assay: counts",
             assay1_label_pca = "Assay: counts", assay1_label_rle = "Assay: counts",
@@ -989,14 +1011,17 @@ trxNormW1Frozen[["managed_refused_then_run"]] <- list(
             ruv_control_list_readonly = "<ui> cabb35aac21d2000b88d10273b6a13b4f3e491543dcc39dc9d38a32f70ae3362",
             ruv_design_association_table = "<req>",
             ruv_design_summary = "<ui> 5bd4d85ef06371416eed8dca311e7ba62831c74035417cc9718aa96cfe5c6a03",
-            ruv_diag_assay1 = "<ui> 0757e128436d4f9aef4bc81bc161d2b189debec264148815c1f674967ec4260c",
+            ruv_diag_assay1 = "<ui> 64ebc702280a751ef2b23682faa94941ee91bbe4c2c04ca277c6f51107d0069d",
             ruv_diag_d2_assay1 = "<req>",
             ruv_diag_d3_assay1 = "<plot> alt=After your groups are removed, the run's rule counts 3 patterns. In simulated data with no hidden pattern, this count found a pattern in 41 % of runs instead of about 5 %, so read it as an upper bound. Pattern 1 holds 34.9 % of the remaining variation (shuffled data: 16.1 % on average); in 0 of 200 shuffles the pattern in this place was at least this large. Pattern 2 holds 26.1 % of the remaining variation (shuffled data: 13.9 % on average); in 0 of 200 shuffles the pattern in this place was at least this large. Pattern 3 holds 13.6 % of the remaining variation (shuffled data: 12.4 % on average); in 3 of 200 shuffles the pattern in this place was at least this large. A pattern is counted when at most 20 of 200 shuffles reach it and every pattern before it was counted. If the counted patterns joined the statistical model, as the approach that uses all genes as controls adds them, the noise of a typical gene would change by a factor of 0.65 (the same number of patterns in shuffled data: 0.91). For Sera - RPMI the overlap with the comparison would be 1.02. These two numbers are approximate here: the run estimates its factors on another scale of the counts. 187 genes measured in every sample; seed 20261118. This shows how much variation there is beyond your groups. It does not show its cause, or whether removing it lowers false discoveries. Patterns taken from the data lower the noise number even in shuffled data.",
             ruv_diag_d3_batch_assay1 = "<req>", ruv_diag_d4_assay1 = "<plot> alt=",
             ruv_diag_d5_assay1 = "<req>",
             ruv_diag_d6_assay1 = "<plot> alt=Factor 1 against your groups: 0.039 (a factor unrelated to your groups: at most 0.580 in 95 of 100). Factor 2 against your groups: 0.013 (a factor unrelated to your groups: at most 0.580 in 95 of 100). All 2 factors together: 0.041 (unrelated factors: at most 0.697).",
             ruv_diag_d7_assay1 = "<plot> alt=Sera - RPMI: with the factors in the statistical model the standard error of a typical gene's fold change, before the test's variance moderation, changes by a factor of 0.85: noise 0.85, overlap with this comparison 1.00 (each the median of 187 genes; the three need not multiply exactly). Random factors of the same number give an overlap of at most 1.39 in 95 of 100. For 0 genes the overlap on the samples where the gene was measured is above 2, for 0 above 5, for 0 above 10; 0 can no longer be compared. 0 fold changes differ by more than 1.00 log2 between the two models. Unrelated factors leave the noise number at about 1.00. A factor below 1 does not show that false discoveries fall. Computed on log-CPM by least squares; the test itself uses a count model, for which this number was not checked.",
-            ruv_diag_d8_assay1 = "<req>", ruv_k_estimate_assay1 = "<req>", ruv_k_separation_plot = "<req>",
+            ruv_diag_d8_assay1 = "<req>",
+            ruv_factors_design_assay1 = "<plot> alt=Estimated factors against your design No detection limit exists for the approach of earlier versions: the association of its factors with your groups does not show this condition, so it is not checked. Factor 1: group 0.039; replicates 0.566. Factor 2: group 0.013; replicates 0.530. replicates: unrelated factor: up to 0.698.",
+            ruv_factors_design_text_assay1 = "<ui> 7299344375b1e6b3d8457232a5bf65089f0bfa312c854cf13a0287a3308fbd0e",
+            ruv_k_estimate_assay1 = "<req>", ruv_k_separation_plot = "<req>",
             ruv_qc_ui = "<ui> 26fd2510633d7e5170d56cbcca2c6655538f7c1b659d4b7e17b3b86cb7f6c558",
             ruv_summary_counts = "Best k: 2\nBest %: 10\nSeparation: 0.9892\nControls: 18",
             ruv_table_counts = "<text> 0eda554b452587f838480abb09185d552be1615fa89824563914bbc78b7e4f0c"),
@@ -1038,7 +1063,7 @@ trxNormW1Frozen[["managed_refused_then_run"]] <- list(
         publication_files = c(
             "canonical_correlation_optimization_summary.xlsx", "canonical_correlation_panels.pdf",
             "canonical_correlation_panels.png", "filtering_qc", "normalization_comparison_grid.pdf",
-            "normalization_comparison_grid.png"),
+            "normalization_comparison_grid.png", "ruv_factors_design.png"),
         operations = c(
             "trx_qc_figures", "trx_tmm_logcpm", "trx_ruv_grid", "trx_ruvs", "trx_qc_figures",
             "trx_qc_figures", "trx_ruv_publication", "trx_composite_figure", "trx_ruv_diagnostics",

@@ -3164,7 +3164,10 @@ omicsRuvDiagnosticsRunInputs <- function(binding, manager, source) {
             association_factors = unlist(record[["ruv_group_association"]][["ruv_group_association_factors"]]),
             first_pass_check = !is.null(record[["ruv_first_pass"]]),
             # KIT-314's batch designs: the test carries the declared batch as a model term, which D7 describes
-            batch_in_model = !is.null(declaration$ruv_batch_column))
+            batch_in_model = !is.null(declaration$ruv_batch_column),
+            # KIT-327: the whole recorded check of the assay and the setting's ids, for D6's limit
+            association = record[["ruv_group_association"]],
+            setting = list(omic = binding$omic_type, ruv_design = design, ruv_k_rule = declaration$ruv_k_rule, earlier_approach = FALSE))
         assay
     })
     inputs

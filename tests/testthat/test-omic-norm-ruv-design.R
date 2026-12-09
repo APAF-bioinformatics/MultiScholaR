@@ -434,7 +434,9 @@ test_that("with the gate on each omic's tab shows every design with its figure a
             sort(c("ruv_design", "ruv_k_rule", "ruv_k_user", "ruv_k_seed", "ruv_control_list_readonly", "ruv_control_list_count", "ruv_design_summary",
                 "ruv_design_association_table", if (length(slots) > 1L) sub("estimate", "separation", slots) else "ruv_k_separation_plot",
                 # (KIT-316) the RUV diagnostics, one static slot per assay row
-                slots, sub("ruv_k_estimate", "ruv_diag", slots))), info = omic)
+                slots, sub("ruv_k_estimate", "ruv_diag", slots),
+                # (KIT-327) the figure of the factors against the design and its sentences, one static slot per assay row
+                sub("ruv_k_estimate", "ruv_factors_design", slots), sub("ruv_k_estimate", "ruv_factors_design_text", slots))), info = omic)
     }
 })
 
