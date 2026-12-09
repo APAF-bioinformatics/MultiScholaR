@@ -141,7 +141,7 @@ omicNormFrozenUi <- list(
             "lipid-norm-export-session", "lipid-norm-method", "lipid-norm-run", "lipid-norm-ruv-design",
             "lipid-norm-ruv-mode"),
         tabs = c(
-            "ITSD Selection", "RUV QC", "PCA", "Density", "RLE", "Correlation", "Correlation Filtering",
+            "ITSD Selection", "RUV QC", "PCA", "PC1/PC2 box plots", "RLE", "Correlation", "Correlation Filtering",
             "Log")),
     metab = list(
         html = "04d6e1f48ebcc2696052b119c02654244fc3d044d4f40638b7cf41f163d76afb",
@@ -179,7 +179,7 @@ omicNormFrozenUi <- list(
             "metab-norm-export-session", "metab-norm-method", "metab-norm-run", "metab-norm-ruv-design",
             "metab-norm-ruv-mode"),
         tabs = c(
-            "ITSD Selection", "RUV QC", "PCA", "Density", "RLE", "Correlation", "Correlation Filtering",
+            "ITSD Selection", "RUV QC", "PCA", "PC1/PC2 box plots", "RLE", "Correlation", "Correlation Filtering",
             "Log")),
     trx = list(
         html = "2ebb1554c89657e193401b593ad8e244eea3a88e10d000e96be740e6fcd29b8b",
@@ -1993,7 +1993,7 @@ test_that("KIT-120 W3: the frame's UI under a group with its own texts, S4 downl
     titles <- unlist(regmatches(html, gregexpr('data-value="[^"]+"', html)))
     # (each title is on its tab link and on its pane)
     expect_identical(unique(sub('"$', "", sub('^data-value="', "", titles))),
-        c("RUV QC", "PCA", "Density", "RLE", "Correlation", "Post-Normalisation QC", "Correlation Filtering"))
+        c("RUV QC", "PCA", "PC1/PC2 box plots", "RLE", "Correlation", "Post-Normalisation QC", "Correlation Filtering"))
     # The omic's own texts, each once; the library's texts they replace are absent.
     for (text in c("Method for between-sample normalization (default: Cyclic Loess)", "GROUPING HELP", "AUTOMATIC HELP", "RANGE HELP",
         "METRIC HELP", "PENALTY HELP", "ADAPTIVE HELP", "MANUAL K HELP", "SKIP HELP", "SKIP ALTERNATIVE HELP",

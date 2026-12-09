@@ -659,6 +659,31 @@ app_ui <- function(request) {
             grid-row: 1 / span 4;
           }
         }
+
+        /* KIT-344 (DRAFT wording): long status lines wrap instead of being cut off (M13, M20) */
+        pre.shiny-text-output {
+          white-space: pre-wrap;
+          word-break: break-word;
+        }
+        /* KIT-344 (T16): a plot that does not exist yet shows a plain note, not a broken image with its file name */
+        .shiny-image-output img[alt^='Plot not generated yet'],
+        .shiny-image-output img[alt='Assay not detected yet'],
+        .shiny-image-output img[alt='QC directory not configured'],
+        .shiny-image-output img[alt='RUVIII export not run yet'] {
+          display: none;
+        }
+        .shiny-image-output:has(img[alt^='Plot not generated yet'])::before,
+        .shiny-image-output:has(img[alt='Assay not detected yet'])::before,
+        .shiny-image-output:has(img[alt='QC directory not configured'])::before {
+          content: 'This plot appears after you run normalisation.';
+          color: #8a94a6;
+          font-style: italic;
+        }
+        .shiny-image-output:has(img[alt='RUVIII export not run yet'])::before {
+          content: 'This figure appears after you run the RUVIII export.';
+          color: #8a94a6;
+          font-style: italic;
+        }
       "))
       ),
       shinydashboard::tabItems(

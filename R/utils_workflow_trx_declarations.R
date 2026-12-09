@@ -1323,6 +1323,7 @@ trxIntegrationInputCorrection <- function(manager, state, export, samples, techn
 #' with the annotation aligned to its order. A failure is the page action's recorded message.
 #' KIT-220 (VAL-191 (1)): the status is Glimma's documented default (`edgeR::decideTests.DGEExact`, BH) at the given
 #' threshold, not at its fixed 0.05.
+#' KIT-344 (T23): the table shows the gene id and one name column (DisplaySymbol, not GeneName as well) and the adjusted p-value, with readable labels.
 #' @noRd
 trxVolcanoWidget <- function(da_results_list, selected_contrast, selected_assay, da_q_val_thresh = 0.05) {
     entry <- da_results_list$contrasts_results[[selected_assay]]$results[[selected_contrast]]
@@ -1332,8 +1333,8 @@ trxVolcanoWidget <- function(da_results_list, selected_contrast, selected_assay,
     de <- trxAnnotateDe(entry$top_table, object@count_data[[1L]], name, object@gene_id_column, object@annotation_id_column,
         fdr_thresh = da_q_val_thresh)$de_annotated
     inputs <- trxGlimmaInputs(de, entry$qlf, name)
-    Glimma::glimmaVolcano(entry$qlf, main = inputs$main, anno = inputs$anno, display.columns = inputs$display_columns,
-        status = edgeR::decideTests.DGEExact(entry$qlf, adjust.method = "BH", p.value = da_q_val_thresh))
+    glimmaReadableLabels(Glimma::glimmaVolcano(entry$qlf, main = inputs$main, anno = inputs$anno, display.columns = c("DisplaySymbol", "AdjPValue"),
+        status = edgeR::decideTests.DGEExact(entry$qlf, adjust.method = "BH", p.value = da_q_val_thresh)))
 }
 
 #' The tab's final PCA (the binding's `final_pca`) on the RUVs display matrix.

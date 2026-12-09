@@ -283,6 +283,7 @@ generateMetabDAVolcanoPlotGlimma <- function(
 
             # CRITICAL: Inject CSS fix to re-unify the split DataTables layout
             css_fix <- "<style> .dataTables_wrapper { overflow-x: auto !important; } .dataTables_scroll { display: table !important; width: auto !important; min-width: 100% !important; } .dataTables_scrollHead, .dataTables_scrollBody, .dataTables_scrollHeadInner, .dataTables_scrollHeadInner > table, .dataTables_scrollBody > table { display: contents !important; } .dataTables_scrollBody thead { display: none !important; } .dataTable th, .dataTable td { white-space: nowrap !important; } </style>"
+            glimma_widget <- glimmaReadableLabels(glimma_widget) # KIT-344 (T23)
             glimma_widget <- htmlwidgets::prependContent(glimma_widget, htmltools::HTML(css_fix))
             if (missing_drawn_at_zero) {
                 glimma_widget <- htmlwidgets::prependContent(glimma_widget,
