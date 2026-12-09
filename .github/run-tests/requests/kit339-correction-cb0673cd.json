@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-339 correction run (the one allowed): new tests, gui-config help, summary-core status, DIA DA views; no oracle re-freeze (integrator)",
+  "label": "KIT-339 kit-339 cb0673cd correction vs testbuild2-1209 d25aee23",
+  "package_commit": "cb0673cdf57f68e03f74cc70c547d98d6943c8da",
+  "base_commit": "d25aee23edb0e31d82a430e0c9d0137616ed29ea",
+  "tools_ref": "",
+  "tests": [
+    "test-kit339-ux-quick-fixes.R",
+    "test-omic-gui-config.R",
+    "test-omics-summary-core.R",
+    "test-workflow-dia-products.R",
+    "test-prot-da-render-direct-shared.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
