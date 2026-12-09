@@ -276,6 +276,7 @@ test_that("MCI-016.4 render matrix covers combined/per-assay filters, plots, tab
     tableFilter = config$da$table_filter,
     datatableFactory = rows,
     formatRoundFactory = rows,
+    formatSignifFactory = rows,
     formatStyleFactory = rows,
     styleEqualFactory = function(...) NULL
   )
@@ -360,6 +361,7 @@ test_that("MCI-016.4 render matrix covers combined/per-assay filters, plots, tab
     tableFilter = config$da$table_filter,
     datatableFactory = rows,
     formatRoundFactory = rows,
+    formatSignifFactory = rows,
     formatStyleFactory = rows,
     styleEqualFactory = function(...) NULL
   )

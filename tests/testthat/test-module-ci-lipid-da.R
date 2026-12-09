@@ -257,6 +257,7 @@ test_that("MCI-022.4 render matrix covers combined/per-assay filters, plots, tab
     columns = config$da$columns,
     datatableFactory = function(data, ...) data,
     formatRoundFactory = function(widget, ...) widget,
+    formatSignifFactory = function(widget, ...) widget,
     formatStyleFactory = function(widget, ...) widget,
     styleEqualFactory = function(...) NULL
   )
