@@ -486,6 +486,8 @@ plotRuvDiagD7 <- function(d7, texts) {
     pairs$log2_product <- log2(pairs$product)
     ggplot2::ggplot(pairs, ggplot2::aes(x = .data$log2_product, y = .data$label)) +
         ggplot2::geom_vline(xintercept = 0, linetype = "dashed") + ggplot2::geom_point(size = 3) +
+        # KIT-344 (M30): a symmetric axis around the no-change line, so a lone mark is not cut off at the edge.
+        ggplot2::expand_limits(x = c(-1, 1) * max(0.1, 1.3 * abs(pairs$log2_product))) +
         ggplot2::scale_x_continuous(labels = function(x) formatC(2^x, format = "f", digits = 2)) +
         ggplot2::labs(x = texts[["diag_axis_product"]], y = NULL) + ggplot2::theme_minimal()
 }

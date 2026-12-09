@@ -153,7 +153,7 @@ test_that("(KIT-333 T2c) the interactive metabolomics and lipidomics volcanoes p
             widget <- kit333Quiet(generateMetabDAVolcanoPlotGlimma(inputs, "B_vs_A", "Assay1"))
         }
         expect_s3_class(widget, "glimmaXY")
-        expect_equal(sort(widget$x$data$table$negLog10PValue), sort(signif(-log10(long$raw_pvalue), 4)), info = omic)
+        expect_equal(sort(widget$x$data$table[["-log10 p-value"]]), sort(signif(-log10(long$raw_pvalue), 4)), info = omic)
     }
 })
 

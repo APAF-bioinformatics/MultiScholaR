@@ -124,6 +124,16 @@
    proteomics, no empty `Pathway_enrichment_results_<omic>.xlsx` is written when there is no enrichment (a proteomics
    project without enrichment results no longer gets that workbook). The metabolomics and lipidomics
    composite QC figure shows the pre-normalisation RLE panel on its own scale and has no empty bands.
+ * DRAFT WORDING FOR THE OWNER (KIT-344). Plot and diagnostics display, no computed value changes: the interactive
+   transcriptomics volcano (and the metabolomics and lipidomics ones) label the axis "-log10 p-value" and "log2 fold change", show
+   the adjusted p-value and one gene name column; the QC plot grids of metabolomics and lipidomics name the steps "Imported",
+   "After intensity filter", "After duplicates", "Final" and are taller; a normalisation plot that is not there shows a plain note (not yet run, could not be drawn, not produced for
+   this route, no assay in the row) instead of a broken image; the tab that showed PC1/PC2 box plots under the name "Density" is named for them; the first
+   RLE panel of metabolomics and lipidomics (before normalisation) is drawn on log2 values, for display only (the data and the
+   saved normalisation outputs are unchanged), and says so; the normalisation QC thumbnails are taller;
+   the long RUV diagnostics scroll inside a box and the guide to reading the figures is a disclosure; the RUV QC tab shows one
+   sentence, not empty panels, when no control-gene search was run; after Resolve the duplicate summary says what was resolved;
+   long status lines wrap; the RUV "effect on comparisons" plot no longer cuts off a single mark.
 
 ## MultiScholaR 0.9.2 (date set at the tag)
 

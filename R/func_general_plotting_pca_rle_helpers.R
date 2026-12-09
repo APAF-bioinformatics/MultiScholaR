@@ -525,6 +525,29 @@ plotPcaGgpairs <- function(
 # ----------------------------------------------------------------------------
 # plotRleHelper
 # ----------------------------------------------------------------------------
+#' A copy of a metabolomics or lipidomics object whose sample values are log2 of the stored ones, for the RLE display only
+#' (KIT-344, M16; coordinator decision 2026-12-09, ledger VAL-836). RLE is defined on the log scale, and these omics log2 only
+#' in the normalisation step, so their pre-normalisation panel would otherwise be a difference of raw intensities. The stored
+#' object is not changed; a value that is not positive or not finite becomes missing. An object already marked as log
+#' transformed is returned as it is.
+#' @param object A MetaboliteAssayData or LipidomicsAssayData.
+#' @param data_slot,id_slot The names of its assay list and id column slots.
+#' @return The object copy.
+#' @noRd
+rleLog2DisplayObject <- function(object, data_slot, id_slot) {
+  if (isTRUE(object@args$log_transformed)) return(object)
+  design_samples <- as.character(object@design_matrix[[object@sample_id]])
+  id <- methods::slot(object, id_slot)
+  methods::slot(object, data_slot) <- lapply(methods::slot(object, data_slot), function(assay) {
+    for (column in intersect(setdiff(colnames(assay), id), design_samples)) {
+      values <- suppressWarnings(as.numeric(assay[[column]]))
+      assay[[column]] <- ifelse(is.finite(values) & values > 0, log2(values), NA_real_)
+    }
+    assay
+  })
+  object
+}
+
 #' @title Plot RLE
 #' @export
 #' @param Y  Rows = Samples, Columns = Proteins or Peptides

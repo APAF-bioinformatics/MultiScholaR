@@ -783,3 +783,32 @@ plotVolcano <- function(
 
   volplot_gg.plot
 }
+
+# ----------------------------------------------------------------------------
+# glimmaReadableLabels
+# ----------------------------------------------------------------------------
+#' Readable axis and column labels for a Glimma volcano widget (KIT-344, T23; DRAFT wording for the owner).
+#'
+#' Glimma uses the axis names as the table's column names. This renames them on the finished widget: the axis titles and
+#' the table headers change, the plotted values do not. The status legend ("downReg", "nonDE", "upReg") is fixed inside
+#' Glimma's script and is not renamed.
+#' @param widget A Glimma XY htmlwidget.
+#' @return The widget.
+#' @noRd
+glimmaReadableLabels <- function(widget) {
+    if (!is.list(widget)) return(widget)
+    data <- widget$x$data
+    if (is.null(data) || !is.data.frame(data$table)) return(widget)
+    labels <- c(negLog10PValue = "-log10 p-value", negLog10FDR = "-log10 FDR", logFC = "log2 fold change",
+        log2FC = "log2 fold change", AdjPValue = "Adjusted p-value (BH)", DisplaySymbol = "Gene name")
+    rename <- function(x) {
+        if (!is.character(x)) return(x)
+        hit <- x %in% names(labels)
+        x[hit] <- unname(labels[x[hit]])
+        x
+    }
+    names(data$table) <- rename(names(data$table))
+    for (field in c("x", "y", "cols", "annoCols")) data[[field]] <- rename(data[[field]])
+    widget$x$data <- data
+    widget
+}

@@ -115,8 +115,11 @@ generateMetabQcPlots <- function(
             writeWorkflowOmicsFigure(path, render, "metabolomics",
                 content = list(assay = assay_list[[assay_name]], design = theObject@design_matrix),
                 figure = tools::file_path_sans_ext(basename(path)), assay = assay_name, type = type,
-                parameters = list(stage = stage, grouping_variable = grouping_variable, shape_variable = shape_variable,
-                    font_size = font_size), width = width, height = height, dpi = 150)
+                # KIT-344 (VAL-836): the stored pre-normalisation RLE picture is drawn on log2 values; the parameter keeps an
+                # older raw-scale picture from being reused.
+                parameters = c(list(stage = stage, grouping_variable = grouping_variable, shape_variable = shape_variable,
+                    font_size = font_size), if (identical(type, "rle") && identical(stage, "post_filter")) list(rle_scale = "log2")),
+                width = width, height = height, dpi = 150)
         }
         logger::log_info(paste("Generating QC plots for assay:", assay_name))
 
@@ -157,12 +160,12 @@ generateMetabQcPlots <- function(
         # --- RLE Plot ---
         tryCatch({
             rle_path <- write_figure(file.path(qc_dir, sprintf("%s_%s_rle.png", safe_name, stage_prefix)), "rle", 10, 6, function(path) {
+                # KIT-344 (M16, VAL-836): the pre-normalisation panel is drawn on log2 values (display only), so every panel
+                # is a log-scale RLE and the -6..6 axis fits them all (KIT-326 had dropped the limit for the raw scale).
                 rle_plots <- plotRle(
-                    theObject
+                    if (identical(stage, "post_filter")) rleLog2DisplayObject(theObject, "metabolite_data", "metabolite_id_column") else theObject
                     , grouping_variable = grouping_variable
-                    # KIT-326: the pre-normalisation panel is on the raw intensity scale, which a -6..6 axis clips out of
-                    # view; only the log2 stages keep it.
-                    , yaxis_limit = if (identical(stage, "post_filter")) NULL else c(-6, 6)
+                    , yaxis_limit = c(-6, 6)
                 )
 
                 rle_plot <- if (is.list(rle_plots) && assay_name %in% names(rle_plots)) {

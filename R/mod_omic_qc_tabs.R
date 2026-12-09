@@ -86,6 +86,11 @@ omicQcHeadMetadata <- function(workflow_data, config) {
 # The intensity filter.
 # ------------------------------------------------------------------------------------------------
 
+#' KIT-344 (M09): the QC figure's height. Lipidomics and metabolomics (`finalize_per_assay`) draw the 4-row grid of filtering
+#' plots, which needs 1200 px; the other omics draw one plot at 600 px.
+#' @noRd
+omicQcFilterPlotHeight <- function(config) if (isTRUE(config$qc$finalize_per_assay)) "1200px" else "600px"
+
 #' The intensity filter sub-tab's UI (mod_lipid_qc_intensity.R:37-102).
 #' @param id Module id (`intensity`).
 #' @param config An omic GUI configuration.
@@ -126,7 +131,7 @@ mod_omic_qc_intensity_ui <- function(id, config) {
             shiny::br(),
             shiny::uiOutput(ns("assay_results_tabs")),
             shiny::br(),
-            shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = "600px", width = "100%")))))
+            shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = omicQcFilterPlotHeight(config), width = "100%")))))
 }
 
 #' The intensity filter sub-tab's server (mod_lipid_qc_intensity.R:113-148).
@@ -391,7 +396,7 @@ mod_omic_qc_duplicates_ui <- function(id, config) {
             shiny::br(),
             shiny::uiOutput(ns("duplicate_tables")),
             shiny::br(),
-            shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = "600px", width = "100%")))))
+            shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = omicQcFilterPlotHeight(config), width = "100%")))))
 }
 
 #' The duplicate resolution sub-tab's server (mod_lipid_qc_duplicates.R:124-134).
@@ -497,7 +502,12 @@ registerOmicQcDuplicates <- function(input, output, session, workflow_data, omic
         })
     })
 
-    output$duplicate_summary <- shiny::renderUI(omicQcDuplicateSummaryUi(duplicates()))
+    # KIT-344 (M13): after Resolve the tables are cleared, but the summary says what was done, not "click Detect".
+    output$duplicate_summary <- shiny::renderUI(if (is.null(duplicates()) && !is.null(resolved())) {
+        removed <- sum(vapply(resolved(), function(stat) stat$removed, numeric(1)))
+        shiny::p(shiny::icon("check-circle", style = "color: green"),
+            sprintf(" Duplicates resolved: %d duplicate rows removed.", removed))
+    } else omicQcDuplicateSummaryUi(duplicates()))
     output$duplicate_tables <- shiny::renderUI(omicQcDuplicateTablesUi(duplicates(), session$ns, texts))
     shiny::observe({
         found <- duplicates()
@@ -701,7 +711,7 @@ mod_omic_qc_finalize_ui <- function(id, config) {
         shiny::fluidRow(shiny::column(12,
             shiny::verbatimTextOutput(ns("finalize_results")),
             shiny::br(),
-            shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = "600px", width = "100%")))))
+            shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = omicQcFilterPlotHeight(config), width = "100%")))))
 }
 
 #' The finalise sub-tab's server (mod_lipid_qc_s4.R:597-656).

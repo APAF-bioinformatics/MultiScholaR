@@ -421,7 +421,9 @@ omicNormRuvDesignSection <- function(ns, norm) {
             "as a small number of factors so that it does not distort the differential analysis."),
         shiny::uiOutput(ns("ruv_default_note")),
         omicNormRuvDesignRadio(ns, design, design$tables[[1L]]),
-        shiny::helpText(shiny::tags$strong("How to read the figures."), "They were measured in simulation, not on your",
+        # KIT-344 (M14): the long reading guide is a disclosure (DRAFT wording; the text itself is KIT-343's).
+        shiny::tags$details(class = "ruv-read-figures", shiny::tags$summary("Show how to read the figures"),
+            shiny::helpText(shiny::tags$strong("How to read the figures."), "They were measured in simulation, not on your",
             "data. False discoveries: the average share of the features reported as different that are not, at a 5%",
             "false discovery rate (FDR) threshold, so 5% is the target; shown for the worst scenario tested that",
             "contained real differences. Power: the share of real differences found, in the reference scenario (6",
@@ -429,7 +431,7 @@ omicNormRuvDesignSection <- function(ns, norm) {
             "the approach's pre-selected rule for the number of factors (k); where the other rule was also measured,",
             "its figure is on the line beneath. \"Tied to the groups\": the",
             "unwanted variation differs between the groups, for example when most of one group was run in the same",
-            "batch."),
+            "batch.")),
         if (!is.null(design$conditions)) shiny::helpText(design$conditions),
         # KIT-315 (audit F-05): with a Skip entry (lipidomics, metabolomics) the sentence names Skip and no hidden tier (draft wording for the owner).
         if (length(design$skip_design)) {
@@ -449,7 +451,9 @@ omicNormRuvDesignSection <- function(ns, norm) {
             shiny::uiOutput(ns("ruv_control_list_count"))),
         shiny::uiOutput(ns("ruv_design_summary")),
         # KIT-316: what the data show, beside the choice (R/mod_omic_norm_ruv_diagnostics.R).
-        omicNormRuvDiagnosticsSection(ns, design, norm$assay_slots),
+        # KIT-344 (M14): the long diagnostics scroll inside a box instead of running the page to thousands of pixels.
+        shiny::div(class = "ruv-diagnostics-scroll", style = "max-height: 700px; overflow-y: auto; padding-right: 8px;",
+            omicNormRuvDiagnosticsSection(ns, design, norm$assay_slots)),
         omicNormRuvKSection(ns, design),
         shiny::conditionalPanel(condition = omicNormRuvJsIn("ruv_design", legacy), ns = ns, class = "ruv-design-today",
             omicNormRuvToday(ns, omicNormRuvWithoutSkipMode(norm, design))))
@@ -1218,7 +1222,7 @@ omicNormStageRows <- function(ns, kind, labels, assays, assayLabels = TRUE) {
         if (assayLabels) shiny::fluidRow(shiny::column(12, shiny::h5(shiny::textOutput(ns(sprintf("assay%d_label_%s", n, kind))), style = "margin-bottom: 5px;"))),
         shiny::fluidRow(lapply(seq_along(stages), function(i) shiny::column(4,
             shiny::tags$small(labels[[i]], style = "display: block; text-align: center;"),
-            shinyjqui::jqui_resizable(shiny::imageOutput(ns(sprintf("%s_%s_assay%d", kind, stages[[i]], n)), height = "300px")))))))
+            shinyjqui::jqui_resizable(shiny::imageOutput(ns(sprintf("%s_%s_assay%d", kind, stages[[i]], n)), height = "400px")))))))
     if (length(rows) > 1L) rows <- c(rows[1L], unlist(lapply(rows[-1L], function(row) list(shiny::hr(), row)), recursive = FALSE))
     shiny::tagList(rows)
 }
@@ -1229,8 +1233,14 @@ omicNormStageRows <- function(ns, kind, labels, assays, assayLabels = TRUE) {
 #' @noRd
 omicNormQcTabset <- function(ns, view) {
     assays <- seq_len(view$assay_slots)
-    figure <- function(title, icon, kind) shiny::tabPanel(title, icon = shiny::icon(icon), shiny::br(),
-        omicNormStageRows(ns, kind, view$stage_labels, assays, !isFALSE(view$assay_labels)))
+    # KIT-344 (M16, DRAFT wording, VAL-836): lipid and metabolomics (the omics with the ITSD tab) log2 only in the normalisation
+    # step; their first RLE panel is drawn on log2 values for display, and the caption says so.
+    figure <- function(title, icon, kind) {
+        labels <- view$stage_labels
+        if (identical(kind, "rle") && "itsd" %in% view$plot_tabs) labels[1L] <- paste(labels[1L], "(shown on the log2 scale)")
+        shiny::tabPanel(title, icon = shiny::icon(icon), shiny::br(),
+            omicNormStageRows(ns, kind, labels, assays, !isFALSE(view$assay_labels)))
+    }
     centred <- function(title, icon, heading, help, ...) shiny::tabPanel(title, icon = shiny::icon(icon), shiny::br(),
         shiny::fluidRow(shiny::column(12, shiny::h5(heading, style = "text-align: center;"), shiny::helpText(help), shiny::hr(), ...)))
     tabs <- list(
@@ -1241,7 +1251,7 @@ omicNormQcTabset <- function(ns, view) {
             if (isTRUE(view$ruv_single_result)) omicNormRuvSingleResult(ns) else shiny::uiOutput(ns("ruv_qc_ui")),
             omicNormRuvKDiagnosticSlots(ns, view)),
         pca = figure("PCA", "project-diagram", "pca"),
-        density = figure("Density", "chart-area", "density"),
+        density = figure("PC1/PC2 box plots", "chart-area", "density"),
         rle = figure("RLE", "chart-bar", "rle"),
         correlation = figure("Correlation", "th", "correlation"),
         # KIT-120: the filtering-progression figure and text, filled by the omic's server (proteomics).
@@ -1359,7 +1369,17 @@ omicNormQcImageRenderer <- function(normData, experimentPaths,
             qc_dir <- experimentPaths[[qcDirKey]]
             if (is.null(qc_dir)) return(list(src = "", alt = "QC directory not configured"))
             img_path <- file.path(qc_dir, filename)
-            if (!file.exists(img_path)) return(list(src = "", alt = paste("Plot not generated yet:", filename)))
+            if (!file.exists(img_path)) {
+                # KIT-344 (M1): before the run the plot is to come; after it, a RUV stage that was not run (Skip RUV keeps the normalised object as the corrected one) is not produced
+                # for the route, and any other missing plot failed to draw. The app's styles turn each alt into a plain note.
+                # Proteomics keeps the two objects under `normalized_protein_obj` and `ruv_normalized_obj`.
+                post <- normData$post_norm_obj %||% normData$normalized_protein_obj
+                ruv <- normData$ruv_corrected_obj %||% normData$ruv_normalized_obj
+                reason <- if (!isTRUE(normData$normalization_complete)) "Plot not generated yet:"
+                    else if (grepl("^ruv", stagePrefix) && !is.null(post) && identical(ruv, post)) "Plot not produced for this route:"
+                    else "Plot could not be drawn:"
+                return(list(src = "", alt = paste(reason, filename)))
+            }
             list(src = img_path, contentType = "image/png", width = "100%", height = "auto", alt = paste(plotType, "-", assay_name))
         }, deleteFile = FALSE)
     }
@@ -1433,7 +1453,12 @@ omicNormRuvQcUiRenderer <- function(normData, ns) {
             # KIT-129 fourth pass item 5: after a new design's run (set under the gate only) there is no sweep or grid
             # to show; the RUV design section's outputs show what the run did.
             result <- normData$ruv_design_result
-            if (!is.null(result) && !isTRUE(result$legacy)) return(NULL)
+            # KIT-344 (T06, DRAFT wording): the panels only where they exist; otherwise one sentence.
+            if (!is.null(result) && !isTRUE(result$legacy)) return(shiny::p(
+                "No search for control features was run, so there is nothing to show here."))
+            if (!any(vapply(normData$assay_names, function(name) !is.null(normData$ruv_optimization_results[[name]]), logical(1)))) {
+                return(shiny::p("These plots appear here after a run that searches for control features."))
+            }
             shiny::tagList(purrr::map(normData$assay_names, function(assay_name) {
                 safe_name <- gsub("[^A-Za-z0-9]", "_", tolower(assay_name))
                 shiny::tagList(

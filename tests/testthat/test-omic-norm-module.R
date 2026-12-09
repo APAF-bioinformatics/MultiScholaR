@@ -141,7 +141,7 @@ omicNormFrozenUi <- list(
             "lipid-norm-export-session", "lipid-norm-method", "lipid-norm-run", "lipid-norm-ruv-design",
             "lipid-norm-ruv-mode"),
         tabs = c(
-            "ITSD Selection", "RUV QC", "PCA", "Density", "RLE", "Correlation", "Correlation Filtering",
+            "ITSD Selection", "RUV QC", "PCA", "PC1/PC2 box plots", "RLE", "Correlation", "Correlation Filtering",
             "Log")),
     metab = list(
         html = "6db0146bece5eb9a51b97dccafa61f0c31f1ad7ad547c1f3ba60c74faf47e2f9",
@@ -179,7 +179,7 @@ omicNormFrozenUi <- list(
             "metab-norm-export-session", "metab-norm-method", "metab-norm-run", "metab-norm-ruv-design",
             "metab-norm-ruv-mode"),
         tabs = c(
-            "ITSD Selection", "RUV QC", "PCA", "Density", "RLE", "Correlation", "Correlation Filtering",
+            "ITSD Selection", "RUV QC", "PCA", "PC1/PC2 box plots", "RLE", "Correlation", "Correlation Filtering",
             "Log")),
     trx = list(
         html = "7066ac6e3d99bd7ccbcc7e70085ac978e9d01968bc590cf291f265535afbb288",
@@ -1649,7 +1649,8 @@ omicNormSlotMismatches <- function(capture) {
         ok <- if (file %in% capture$qc_files) {
             file %in% strsplit(sub(" alt=.*$", "", shown), "|", fixed = TRUE)[[1L]] &&
                 identical(sub("^.* alt=", "", shown), paste(parts[[2L]], "-", assay))
-        } else identical(shown, paste("<none> Plot not generated yet:", file))
+        } else any(vapply(c("Plot not generated yet:", "Plot could not be drawn:", "Plot not produced for this route:"),
+            function(reason) identical(shown, paste("<none>", reason, file)), logical(1))) # KIT-344: the alt names the reason
         if (!ok) bad <- c(bad, sprintf("%s shows '%s', not %s", id, shown, file))
     }
     for (id in omicNormLabelIds) {
@@ -1993,7 +1994,7 @@ test_that("KIT-120 W3: the frame's UI under a group with its own texts, S4 downl
     titles <- unlist(regmatches(html, gregexpr('data-value="[^"]+"', html)))
     # (each title is on its tab link and on its pane)
     expect_identical(unique(sub('"$', "", sub('^data-value="', "", titles))),
-        c("RUV QC", "PCA", "Density", "RLE", "Correlation", "Post-Normalisation QC", "Correlation Filtering"))
+        c("RUV QC", "PCA", "PC1/PC2 box plots", "RLE", "Correlation", "Post-Normalisation QC", "Correlation Filtering"))
     # The omic's own texts, each once; the library's texts they replace are absent.
     for (text in c("Method for between-sample normalization (default: Cyclic Loess)", "GROUPING HELP", "AUTOMATIC HELP", "RANGE HELP",
         "METRIC HELP", "PENALTY HELP", "ADAPTIVE HELP", "MANUAL K HELP", "SKIP HELP", "SKIP ALTERNATIVE HELP",
