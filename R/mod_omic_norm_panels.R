@@ -585,7 +585,14 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
     })
     # VAL-832: the sentence on the default follows the route's table (DIA with limpa opens on RUV, the others on no RUV).
     if (!is.null(output)) {
-        output$ruv_default_note <- shiny::renderUI(shiny::helpText(shown_table()$table$texts[["default_none"]]))
+        # The sentence is shown only while it is true of the pre-selection: with a supplied control list it is not
+        # shown on any route, and with technical replicates pre-selected only where a sentence for that exists.
+        output$ruv_default_note <- shiny::renderUI({
+            table <- shown_table()$table
+            text <- switch(as.character(table$selected), technical_replicates = table$texts[["default_technical_replicates"]],
+                supplied_controls = NULL, table$texts[["default_none"]])
+            if (is.null(text)) NULL else shiny::helpText(text)
+        })
     }
     shown <- shiny::reactiveVal(omicNormRuvAvailabilityKey(names(design$tables)[[1L]],
         omicNormRuvMarkTable(design$tables[[1L]], technical = FALSE)))

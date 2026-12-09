@@ -2281,6 +2281,9 @@ omicGuiRuvTableDiaLimpa <- function() {
     # VAL-832 (owner, 2026-12-09), DRAFT wording for the owner (VAL-41): DIA with limpa keeps RUV with the groups' design by default.
     table$texts[["default_none"]] <- paste("In DIA with limpa, RUV with your groups' design and all proteins as controls is applied by",
         "default: in simulation, analysis without RUV did not keep false discoveries at the 5% target when unwanted variation was present.")
+    table$texts[["default_technical_replicates"]] <- paste("In DIA with limpa, RUV with your technical replicates as controls is applied",
+        "by default: in simulation, analysis without RUV did not keep false discoveries at the 5% target when unwanted variation",
+        "was present.")
     table
 }
 
