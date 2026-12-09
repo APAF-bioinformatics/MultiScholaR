@@ -2694,7 +2694,7 @@ omicGuiProteomicsDa <- function() {
             significance = "fdr_qvalue"),
         summary = list(noun = "genes", significance_label = "q"),
         nouns = c(top_n = "Top N Genes:", scaling = "Row (gene) scaling", labels = "Show Gene Labels",
-            label_top = "Label Top Proteins", cluster = "proteins"),
+            label_top = "Label Top Proteins", cluster = "proteins", analysis = "abundance"),
         tabs = c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "DA Results Table"),
         assays = "none", table_filter = "store_page",
         views = list(
@@ -2968,7 +2968,7 @@ omicGuiLipidDa <- function() {
             significance = "fdr_qvalue"),
         # KIT-172: the count of rows not tested because a compared group has no observed value.
         summary = list(noun = "lipids", significance_label = "Q", not_tested = TRUE),
-        nouns = c(top_n = "Top N Lipids:", scaling = "Row (lipid) scaling", labels = "Show Lipid Labels", cluster = "lipids"),
+        nouns = c(top_n = "Top N Lipids:", scaling = "Row (lipid) scaling", labels = "Show Lipid Labels", cluster = "lipids", analysis = "abundance"),
         table_filter = "all_only",
         static_volcano = generateLipidDAVolcanoStatic,
         heatmap = list(kernel = generateLipidDAHeatmap, labels_argument = "show_lipid_names", save_prefix = "lipid_"),
@@ -3186,7 +3186,7 @@ omicGuiMetabDa <- function() {
         # KIT-172: the count of rows not tested because a compared group has no observed value.
         summary = list(noun = "metabolites", significance_label = "Q", not_tested = TRUE),
         nouns = c(top_n = "Top N Metabolites:", scaling = "Row (metabolite) scaling", labels = "Show Metabolite Labels",
-            cluster = "metabolites"),
+            cluster = "metabolites", analysis = "abundance"),
         table_filter = "all_or_combined",
         static_volcano = generateMetabDAVolcanoStatic,
         heatmap = list(kernel = generateMetabDAHeatmap, labels_argument = "show_metabolite_names", save_prefix = "metab_"),

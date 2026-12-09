@@ -483,7 +483,7 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     status[[da$status_key]] <- "complete"
     workflowData$tab_status <- status
     shiny::removeNotification("da_running")
-    shiny::showNotification(omicDaCompleteText(binding$omic_type), type = "message", duration = 5)
+    shiny::showNotification(omicDaCompleteText(da), type = "message", duration = 5)
     # KIT-268 (VAL-312): the comparisons whose q-values fell back to Benjamini-Hochberg, by assay; none for transcriptomics.
     # KIT-325 (VAL-714): the notice applies only when Storey's q-value decides; with Benjamini-Hochberg deciding, the
     # fallback of the q-value column changes no call.
@@ -523,11 +523,11 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     invisible(c(choices, list(export = export)))
 }
 
-#' The completion pop-up's words: metabolite and lipid abundances are not "expression" (M03; draft wording).
+#' The completion pop-up's words: the analysis noun comes from the omic's configuration (`da$nouns[["analysis"]]`:
+#' "abundance" for lipidomics and metabolomics, "expression" for transcriptomics; M03, draft wording).
 #' @noRd
-omicDaCompleteText <- function(omic_type) {
-    if (isTRUE(omic_type %in% c("lipidomics", "metabolomics"))) "Differential abundance analysis complete!" else
-        "Differential expression analysis complete!"
+omicDaCompleteText <- function(da) {
+    sprintf("Differential %s analysis complete!", da$nouns[["analysis"]] %||% "expression")
 }
 
 #' The in-process export (D4): the binding's `<prefix>_da_publication` run here on the head, reported as the worker's.

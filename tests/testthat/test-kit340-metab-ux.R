@@ -13,9 +13,9 @@ test_that("M03: the export pop-up does not claim heatmaps; lipid and metabolite 
     reportWorkflowOmicsDaExport(list(success = TRUE), notify = function(text, ...) seen <<- text, logInfo = function(...) NULL)
     expect_false(grepl("heatmaps)", seen, fixed = TRUE))
     expect_match(seen, "Heatmaps are saved from the Heatmap tab", fixed = TRUE)
-    expect_identical(omicDaCompleteText("metabolomics"), "Differential abundance analysis complete!")
-    expect_identical(omicDaCompleteText("lipidomics"), "Differential abundance analysis complete!")
-    expect_identical(omicDaCompleteText("transcriptomics"), "Differential expression analysis complete!")
+    expect_identical(omicDaCompleteText(omicGuiConfig("metabolomics")$da), "Differential abundance analysis complete!")
+    expect_identical(omicDaCompleteText(omicGuiConfig("lipidomics")$da), "Differential abundance analysis complete!")
+    expect_identical(omicDaCompleteText(omicGuiConfig("transcriptomics")$da), "Differential expression analysis complete!")
 })
 
 test_that("M04: the summary and column labels follow the method that decided significance", {
