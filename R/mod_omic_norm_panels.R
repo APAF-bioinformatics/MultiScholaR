@@ -419,7 +419,7 @@ omicNormRuvDesignSection <- function(ns, norm) {
         shiny::helpText("Unwanted variation is variation between samples that comes from the measurement rather than",
             "the biology, such as batch, run order or sample handling. RUV (Remove Unwanted Variation) estimates it",
             "as a small number of factors so that it does not distort the differential analysis."),
-        shiny::helpText(design$tables[[1L]]$texts[["default_none"]]),
+        shiny::uiOutput(ns("ruv_default_note")),
         omicNormRuvDesignRadio(ns, design, design$tables[[1L]]),
         shiny::helpText(shiny::tags$strong("How to read the figures."), "They were measured in simulation, not on your",
             "data. False discoveries: the average share of the features reported as different that are not, at a 5%",
@@ -582,6 +582,10 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
             batch = omicNormRuvHeadBatchDeclaration(workflowData$state_manager),
             controls = length(workflowData$ruv_control_list) > 0L))
     })
+    # VAL-832: the sentence on the default follows the route's table (DIA with limpa opens on RUV, the others on no RUV).
+    if (!is.null(output)) {
+        output$ruv_default_note <- shiny::renderUI(shiny::helpText(shown_table()$table$texts[["default_none"]]))
+    }
     shown <- shiny::reactiveVal(omicNormRuvAvailabilityKey(names(design$tables)[[1L]],
         omicNormRuvMarkTable(design$tables[[1L]], technical = FALSE)))
     shiny::observe({
