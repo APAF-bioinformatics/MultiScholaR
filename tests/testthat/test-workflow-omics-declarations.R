@@ -63,7 +63,19 @@ test_that("KIT-073: the omics declarations and their journeys equal the frozen d
     expect_identical(current[[omic]]$correlations, frozen[[omic]]$correlations, info = omic)
     # KIT-076: the manifest is v2 and `fit.eb` moved per contrast; the tables, the counts and the warnings are the frozen ones.
     products <- setdiff(names(frozen[[omic]]$da$results), "contrasts_results")
-    expect_identical(current[[omic]]$da$results[products], frozen[[omic]]$da$results[products], info = omic)
+    # KIT-326: the metabolomics DA tables carry an `estimate_status` column the frozen dump does not have; counted, then
+    # taken out of every table for the comparison.
+    stripped <- 0L
+    stripEstimateStatus <- function(x) {
+      if (is.data.frame(x)) {
+        if ("estimate_status" %in% names(x)) stripped <<- stripped + 1L
+        x$estimate_status <- NULL
+        x
+      } else if (is.list(x)) lapply(x, stripEstimateStatus) else x
+    }
+    results <- stripEstimateStatus(current[[omic]]$da$results[products])
+    if (identical(omic, "metabolomics")) expect_gt(stripped, 0L)
+    expect_identical(results, frozen[[omic]]$da$results[products], info = omic)
   }
 })
 
