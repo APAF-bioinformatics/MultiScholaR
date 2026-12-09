@@ -39,7 +39,7 @@ mod_integration_results_ui <- function(id) {
         # KIT-239 (INT-28): the limitations of the model, with this model's own numbers.
         testid(shiny::uiOutput(ns("limitations")), "integration-results-limitations"),
         shiny::h4(texts[["variance_heading"]]),
-        shiny::p(texts[["variance_intro"]]),
+        shiny::p(texts[["variance_intro"]], texts[["variance_not_additive"]]),
         testid(shiny::plotOutput(ns("variance_plot"), height = "420px"), "integration-results-variance-plot"),
         testid(shiny::tableOutput(ns("variance_table")), "integration-results-variance-table"),
         shiny::h5(texts[["variance_total_heading"]]),
@@ -210,7 +210,9 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
                     integrationElboText(rank$below_best), integrationElboText(rank$range))),
                 # r1.5 (VAL-252): the rank's basis.
                 if (!is.null(rank)) shiny::p(texts[["stability_elbo_slack"]]),
-                shiny::p(texts[["stability_limit"]]))
+                shiny::p(texts[["stability_limit"]]),
+                # KIT-348 (E4): what the agreement across seeds does and does not show.
+                shiny::p(integrationStabilityStatement(value$stability, texts)))
         })
         output$stability_table <- shiny::renderTable({
             value <- results()
@@ -247,7 +249,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             shiny::req(usable(value))
             table <- value$factor_values
             for (name in value$factors) table[[name]] <- round(table[[name]], 3)
-            names(table)[1:2] <- unname(texts[c("col_sample", "col_group")])
+            names(table)[1:3] <- unname(texts[c("col_sample", "col_group", "col_views_missing")])
             DT::datatable(table, rownames = FALSE, selection = "none", options = list(pageLength = 25))
         })
         output$weights_intro <- shiny::renderUI({

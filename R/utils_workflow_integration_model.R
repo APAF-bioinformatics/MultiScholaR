@@ -1263,13 +1263,39 @@ integrationMofaOverallLevelWarning <- function(views, factors, center) {
         means <- colMeans(m, na.rm = TRUE)
         abs(suppressWarnings(stats::cor(means, factors[colnames(m), , drop = FALSE], use = "pairwise.complete.obs")))[1L, ]
     }, numeric(ncol(factors)))
-    r <- matrix(r, nrow = ncol(factors))
+    r <- matrix(r, nrow = ncol(factors), dimnames = list(NULL, names(views)))
     flagged <- which(rowSums(r > 0.75) > 0)
     if (!length(flagged)) return(NULL)
     # MOFA2 1.22.0's wording (QC.R), so that the Results tab reads it as it read MOFA2's own warning.
-    sprintf(paste("Factor(s) %s are strongly correlated with the average expression of features for at least one of",
+    text <- sprintf(paste("Factor(s) %s are strongly correlated with the average expression of features for at least one of",
         "your omics. Such factors appear when there are differences in the total 'levels' between your samples,",
         "*sometimes* because of poor normalisation in the preprocessing steps."), paste(flagged, collapse = ", "))
+    # KIT-348 (E7): which data set triggered it, as MultiScholaR's own sentence after MOFA2's (read by
+    # `integrationOverallLevelDataSets()`): "Factor 1 in <data set> (r 0.78)", one item per factor and data set.
+    items <- unlist(lapply(flagged, function(k) {
+        views_over <- which(r[k, ] > 0.75)
+        sprintf("Factor %d in %s (r %.2f)", k, names(views)[views_over], r[k, views_over])
+    }))
+    paste0(text, " Data sets over the limit: ", paste(items, collapse = "; "), ".")
+}
+
+#' The data sets that triggered the overall-level warning, per factor (KIT-348, E7), read from the sentence
+#' `integrationMofaOverallLevelWarning` adds to MOFA2's text.
+#' @param message The warning's text.
+#' @return `data.frame(factor, view, r)` (factor as `Factor<k>`); no rows for a warning without the sentence (a model
+#'   trained before KIT-348, or MOFA2's own warning).
+#' @noRd
+integrationOverallLevelDataSets <- function(message) {
+    empty <- data.frame(factor = character(), view = character(), r = numeric(), stringsAsFactors = FALSE)
+    at <- regexpr("Data sets over the limit: ", message, fixed = TRUE)
+    if (at < 0L) return(empty)
+    tail <- sub("\\.$", "", substring(message, at + attr(at, "match.length")))
+    items <- strsplit(tail, "; ", fixed = TRUE)[[1L]]
+    hit <- regmatches(items, regexec("^Factor ([0-9]+) in (.*) \\(r ([0-9.]+)\\)$", items))
+    hit <- Filter(length, hit)
+    if (!length(hit)) return(empty)
+    data.frame(factor = paste0("Factor", vapply(hit, `[[`, "", 2L)), view = vapply(hit, `[[`, "", 3L),
+        r = as.numeric(vapply(hit, `[[`, "", 4L)), stringsAsFactors = FALSE)
 }
 
 #' Train MOFA2 as the proven lane does (KIT-060 status 2026-11-19, run 44423980807): `create_mofa` on the views,
@@ -1287,7 +1313,19 @@ integrationMofaOverallLevelWarning <- function(views, factors, center) {
 integrationTrainMofa <- function(views, options) {
     # KIT-151 (INT-17): pinned before MOFA2 starts Python, when nothing has started it yet.
     integrationPinMathsLibrary()
-    object <- MOFA2::create_mofa(views)
+    # KIT-348 (E3): MOFA2's messages and warnings are kept from the preparation step too (it warns of too few samples
+    # per data set there), not only from the training call.
+    messages <- character()
+    keepMessages <- function(expr) withCallingHandlers(expr,
+        message = function(m) {
+            messages <<- c(messages, trimws(conditionMessage(m)))
+            invokeRestart("muffleMessage")
+        },
+        warning = function(w) {
+            messages <<- c(messages, paste("WARNING:", trimws(conditionMessage(w))))
+            invokeRestart("muffleWarning")
+        })
+    object <- keepMessages(MOFA2::create_mofa(views))
     data_options <- MOFA2::get_default_data_options(object)
     data_options$scale_views <- options$scale_views
     data_options$center_groups <- options$center_groups
@@ -1300,24 +1338,14 @@ integrationTrainMofa <- function(views, options) {
     training_options$maxiter <- options$maxiter
     training_options$convergence_mode <- options$convergence_mode
     training_options$verbose <- FALSE
-    object <- MOFA2::prepare_mofa(object, data_options = data_options, model_options = model_options,
-        training_options = training_options)
+    object <- keepMessages(MOFA2::prepare_mofa(object, data_options = data_options, model_options = model_options,
+        training_options = training_options))
     reclaimWorkflowMemory()
     outfile <- tempfile("integration-mofa-", fileext = ".hdf5")
     on.exit(unlink(outfile), add = TRUE)
     # Kept, not dropped: MOFA2's messages and warnings are returned with the model. KIT-063: they include the checks
     # MOFA2 makes when `run_mofa` loads the trained model, for the Results tab.
-    messages <- character()
-    model <- withCallingHandlers(
-        MOFA2::run_mofa(object, outfile = outfile, save_data = FALSE, use_basilisk = FALSE),
-        message = function(m) {
-            messages <<- c(messages, trimws(conditionMessage(m)))
-            invokeRestart("muffleMessage")
-        },
-        warning = function(w) {
-            messages <<- c(messages, paste("WARNING:", trimws(conditionMessage(w))))
-            invokeRestart("muffleWarning")
-        })
+    model <- keepMessages(MOFA2::run_mofa(object, outfile = outfile, save_data = FALSE, use_basilisk = FALSE))
     object <- NULL
     reclaimWorkflowMemory()
     if (any(grepl("Setting use_basilisk = TRUE", messages, fixed = TRUE))) {

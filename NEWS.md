@@ -22,6 +22,22 @@
    keeps RUV with the group design (all proteins as controls) as its default, because in simulation analysis without RUV did
    not hold the 5% false discovery target there (VAL-832).
 
+ * DRAFT WORDING FOR THE OWNER (KIT-348, VAL-850, VAL-851). Output defects of the integration module found by the sepsis
+   deep dive; no computation changes. The record's `sample_match.tsv` now lists every run in the model with its biological
+   sample (omic, run, biological sample), and the report shows the same table, so a shift of runs between omics can be
+   seen. MOFA2's warnings from the preparation step (for example too few samples) are kept with the model, in the record
+   and in the report's notes. The agreement of the factors across seeds is no longer presented as stability: MOFA2 starts
+   from a principal component analysis, so the seeds gave the identical model, and the Results tab, `factor_stability.tsv`
+   and the report say so. A sample that lacks a data set is marked in `factor_values.tsv`, in the factor plots and maps
+   (a ring) and in the factor-against-group table, which also says per factor how much of it rests on data sets a sample
+   lacks. Proteins are named by gene (`reference_gene`, with a product where the feature table has one) in the tables and
+   plots, and display names are unique across and within data sets. The overall-level note names the data set and no
+   longer says "rather than biology" of a factor that is associated with the groups. The report says that per-factor
+   shares do not add up to the total and that dividing each data set by its standard deviation changes nothing under
+   per-feature scaling. The model input is written to `mofa/inputs` (one file per data set) when results are saved, and an
+   integration project no longer creates the three empty summary folders (`QC_figures`, `Publication_figures`,
+   `Publication_tables`).
+
 ### New features
 
  * DRAFT WORDING FOR THE OWNER (KIT-341, VAL-834). Quality control of transcriptomics, metabolomics and lipidomics has a

@@ -445,7 +445,10 @@ test_that("KIT-148: MOFA2's overall-level check is applied to the views with MOF
     expect_match(warning, "^Factor\\(s\\) 2 are strongly correlated with the average expression of features")
     advisory <- integrationModelAdvisories(list(messages = paste("WARNING:", warning)))
     expect_identical(advisory[[1L]]$kind, "overall_level")
-    expect_identical(advisory[[1L]]$sentence, sprintf(integrationGuiTexts()[["advisory_overall_level"]], "Factor2"))
+    # KIT-348 (E7): the data set that triggered it is named (b is not).
+    expect_match(warning, "Data sets over the limit: Factor 2 in a \\(r 0\\.[0-9]+\\)\\.$")
+    expect_identical(advisory[[1L]]$sentence, sprintf(integrationGuiTexts()[["advisory_overall_level"]], "Factor2",
+        sprintf(integrationGuiTexts()[["advisory_in_data_sets"]], "a")))
     # The samples are matched by the factors' names, not their positions; without centring the data are as given.
     expect_identical(integrationMofaOverallLevelWarning(views, factors[rev(samples), ], center = TRUE), warning)
     expect_identical(integrationMofaOverallLevelWarning(views, factors, center = FALSE), warning)

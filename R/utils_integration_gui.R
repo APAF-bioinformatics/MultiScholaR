@@ -297,11 +297,12 @@ integrationGuiTexts <- function() {
         # Methods paragraph (`integrationScalingEvidenceText`).
         help_scaling = paste("Each selected feature is scaled to mean 0 and standard deviation 1, after the features are",
             "chosen (the choice uses the values as saved).", integrationScalingEvidenceText()),
-        # KIT-151 (audit SCI-12): what scale_views does.
+        # KIT-151 (audit SCI-12): what scale_views does. KIT-348 (E8): its last sentence, a DRAFT for the owner.
         param_scale_views = "Divide each data set by its overall standard deviation",
         help_scale_views = paste("Each data set is divided by one number, the standard deviation of all its values, so that",
             "data sets measured on different scales become comparable. It does not balance data sets with different",
-            "numbers of features; the feature selection does that."),
+            "numbers of features; the feature selection does that. It has no effect when each feature is scaled to mean",
+            "0 and standard deviation 1, which is the default."),
         param_center_groups = "Centre each feature on its mean",
         help_center_groups = paste("Required unless each feature is scaled to mean 0 and standard deviation 1, which",
             "centres it already."),
@@ -395,25 +396,43 @@ integrationGuiTexts <- function() {
             "is recorded as set by you."),
         advisories_heading = "Notes from the model",
         # %s: the factors (Factor1, Factor2).
-        advisory_overall_level = paste("%s rises and falls with each sample's overall level in at least one data set.",
-            "Such a factor often reflects differences in overall level between samples, for example from normalisation,",
-            "rather than biology. Read it with care."),
-        advisory_other = "MOFA2 gave a warning while training; its text is under Technical detail.",
+        # KIT-348 (E3, E7); DRAFT wording for the owner. %s: the factors; %s: where (`advisory_in_data_sets`).
+        advisory_in_data_sets = "the data set(s) %s",
+        advisory_in_a_data_set = "at least one data set",
+        advisory_overall_level = paste("%s rises and falls with each sample's overall level in %s. Such a factor often",
+            "reflects differences in overall level between samples, for example from normalisation, rather than biology.",
+            "Read it with care."),
+        advisory_overall_level_group = paste("%s rises and falls with each sample's overall level in %s, and the factor is",
+            "also associated with the groups of your design. Here the overall level may itself differ between the groups,",
+            "so this does not by itself mean that the factor is not biological. Read it with care."),
+        # %s: the warning's text (from the preparation or the training of the model).
+        advisory_other = "MOFA2 gave this warning while preparing or training the model: %s",
         variance_heading = "Variance explained",
         variance_intro = paste("The percentage of the variation of each data set's selected features (the features given",
             "to the model, not all features measured) that each factor explains. A factor that explains variation in data",
             "sets of different omics is shared across those omics; one that explains variation in only one data set is",
             "specific to it. Two data sets of one omic (for example positive and negative mode) measure related",
             "molecules, so a factor active in both is not by itself shared across omics."),
+        # KIT-348 (E8); DRAFT wording for the owner.
+        variance_not_additive = paste("Each factor's share is worked out on its own, so the shares of the factors in one",
+            "data set do not add up to the total for that data set: factors that overlap can add up to more, and the",
+            "total is the one to quote."),
         variance_total_heading = "All factors together, per data set (its selected features)",
         # KIT-151 (INT-14): each factor's agreement across the training seeds.
-        stability_heading = "How stable each factor is across training seeds",
+        stability_heading = "Agreement of each factor across training seeds",
         # %d: models; %s: the seeds; %d: the seed of the results shown.
         stability_intro = paste("The model was trained %d times, each from a different random seed (%s); the results",
             "shown are those of seed %d. For each factor: its agreement with the most similar factor of each other model,",
             "that is the correlation of the two factors' values across the biological samples (sign ignored), each factor",
-            "paired with one factor only, the most similar pair first. Near 1, the factor is found whatever the seed; well",
-            "below 1, it depends on the seed, so read it with care."),
+            "paired with one factor only, the most similar pair first."),
+        # KIT-348 (E4); DRAFT wording for the owner. %s: the lowest agreement over all factors and models.
+        stability_identical = paste("MOFA2 starts its training from a principal component analysis of the data, not from",
+            "random values, so every seed gave the identical model (the lowest agreement of any factor was %s). Agreement",
+            "across seeds is therefore not a measure of how stable the factors are, and it does not show that a factor is",
+            "supported by the samples."),
+        stability_differs = paste("Agreement across seeds shows only whether training reaches the same solution from",
+            "different starting points. It does not show that a factor is supported by the samples: another sample set",
+            "could give other factors."),
         stability_single = paste("The model was trained from one seed only, so how stable the factors are across seeds",
             "was not measured."),
         # KIT-240 (VAL-221 (1)). %d: the rank, the seeds; %s: the distance below the highest final ELBO, the range of the
@@ -514,6 +533,12 @@ integrationGuiTexts <- function() {
         # The Model tab, after training.
         model_limits_pointer = "Read the limitations of this model on the Results tab before drawing conclusions from it.",
         col_samples_tested = "Samples",
+        # KIT-348 (E5); DRAFT wording for the owner.
+        col_views_missing = "Data sets without this sample",
+        col_samples_lacking = "Samples missing a data set",
+        col_share_lacking = "Most of the factor's variation resting on data sets a sample lacks (%)",
+        plot_view_present = "measured in every data set",
+        plot_view_missing = "missing from a data set (its value comes from the other data sets)",
         col_groups_n = "Groups",
         col_group_r2 = "Variation between groups (%)",
         col_f = "F",

@@ -230,27 +230,139 @@ integrationFactorAssociation <- function(values, factors, tested = TRUE, adjust 
 
 #' MOFA2's own warnings, kept with the model (`integrationTrainMofa`'s `messages`, prefix "WARNING:"), in plain words
 #' (KIT-063). The warning that factors follow each sample's overall level ("strongly correlated with the average
-#' expression of features", earlier "with the total number of expressed features") is named with its factors; any other warning is said to exist, its text as the detail.
+#' expression of features", earlier "with the total number of expressed features") is named with its factors, and
+#' (KIT-348, E7) with the data set that triggered it when the model's text says so; a factor the module itself reports
+#' as associated with the groups (`association`: adjusted p-value below 0.05) gets the sentence that says its overall
+#' level may differ between the groups, not the one that puts it down to normalisation. Any other warning (from the
+#' preparation or the training, KIT-348 E3) is said to exist with its text.
 #' @param value The model's product.
 #' @param texts `integrationGuiTexts()`.
+#' @param association NULL, or `integrationFactorAssociation()`'s table (or the record's), for the group test.
 #' @return A list of `list(kind, sentence, detail)`.
 #' @noRd
-integrationModelAdvisories <- function(value, texts = integrationGuiTexts()) {
+integrationModelAdvisories <- function(value, texts = integrationGuiTexts(), association = NULL) {
     raw <- as.character(value$messages %||% character())
     raw <- unique(trimws(sub("^WARNING:\\s*", "", raw[startsWith(raw, "WARNING:")])))
     raw <- raw[nzchar(raw)]
-    lapply(raw, function(message) {
+    associated <- character()
+    if (is.data.frame(association) && all(c("factor", "p_adjusted") %in% names(association))) {
+        associated <- as.character(association$factor)[!is.na(association$p_adjusted) & association$p_adjusted < 0.05]
+    }
+    out <- list()
+    for (message in raw) {
         # MOFA2 1.22.0's wording is "strongly correlated with the average expression of features" (MOFA2 lane run
         # 44616769378); earlier releases said "the total number of expressed features".
         if (grepl("correlated with the (average expression of features|total number of expressed features)", message)) {
             listed <- regmatches(message, regexpr("Factor\\(s\\)\\s*[0-9][0-9, ]*", message))
             numbers <- if (length(listed)) regmatches(listed, gregexpr("[0-9]+", listed))[[1L]] else character()
-            factors <- if (length(numbers)) paste(paste0("Factor", numbers), collapse = ", ") else "?"
-            return(list(kind = "overall_level", sentence = sprintf(texts[["advisory_overall_level"]], factors),
-                detail = message))
+            factors <- if (length(numbers)) paste0("Factor", numbers) else character()
+            found <- integrationOverallLevelDataSets(message)
+            where <- function(these) {
+                views <- unique(found$view[found$factor %in% these])
+                if (length(views)) sprintf(texts[["advisory_in_data_sets"]], paste(views, collapse = ", ")) else
+                    texts[["advisory_in_a_data_set"]]
+            }
+            group <- intersect(factors, associated)
+            other <- setdiff(factors, associated)
+            if (!length(factors)) other <- "?"
+            if (length(other)) out[[length(out) + 1L]] <- list(kind = "overall_level",
+                sentence = sprintf(texts[["advisory_overall_level"]], paste(other, collapse = ", "), where(other)), detail = message)
+            if (length(group)) out[[length(out) + 1L]] <- list(kind = "overall_level_group",
+                sentence = sprintf(texts[["advisory_overall_level_group"]], paste(group, collapse = ", "), where(group)),
+                detail = message)
+            next
         }
-        list(kind = "other", sentence = texts[["advisory_other"]], detail = message)
+        out[[length(out) + 1L]] <- list(kind = "other", sentence = sprintf(texts[["advisory_other"]], message), detail = message)
+    }
+    out
+}
+
+#' The data sets each biological sample lacks (KIT-348, E5), from the aligned sample table (`<view>_runs` is empty where
+#' the sample has no run in that data set). A sample missing from a data set has a value on every factor all the same:
+#' it comes from the model's prior and the other data sets, not from measurements.
+#' @param samples The model product's `samples`.
+#' @param ids The biological samples to describe, in the order wanted.
+#' @param views The model's data sets.
+#' @return A named list by sample of character vectors (empty for a sample measured in every data set).
+#' @noRd
+integrationMissingViews <- function(samples, ids, views) {
+    samples <- integrationRecordFrame(samples)
+    at <- match(ids, as.character(samples$biological_sample))
+    missing <- lapply(views, function(view) {
+        runs <- as.character(samples[[paste0(view, "_runs")]])[at]
+        is.na(runs) | !nzchar(runs)
     })
+    stats::setNames(lapply(seq_along(ids), function(i) views[vapply(missing, function(m) isTRUE(m[[i]]), logical(1))]), ids)
+}
+
+#' Per factor, how much of it rests on the data sets a sample lacks (KIT-348, E5): the number of samples lacking at
+#' least one data set, and the largest share, over those samples, of the factor's explained variation (the sum over the
+#' data sets of its per-data-set share) that lies in the data sets the sample lacks, in percent. A factor made of one
+#' data set (94 percent RNA, say) has a value for a sample without that data set that is not measured.
+#' @param missing `integrationMissingViews()`'s value.
+#' @param variance The model's `variance_explained` (`factor`, `view`, `r2_percent`), every factor.
+#' @param factors The factors.
+#' @return `data.frame(factor, samples_lacking, share_lacking_percent)`.
+#' @noRd
+integrationLackingShares <- function(missing, variance, factors) {
+    lacking <- Filter(length, missing)
+    do.call(rbind, lapply(factors, function(name) {
+        r2 <- variance[variance$factor == name, , drop = FALSE]
+        total <- sum(r2$r2_percent, na.rm = TRUE)
+        share <- vapply(lacking, function(views) sum(r2$r2_percent[r2$view %in% views], na.rm = TRUE), numeric(1))
+        data.frame(factor = name, samples_lacking = length(lacking),
+            share_lacking_percent = if (length(lacking) && total > 0) 100 * max(share) / total else NA_real_,
+            stringsAsFactors = FALSE)
+    }))
+}
+
+#' The words that say what the agreement across seeds shows (KIT-348, E4). MOFA2 starts from a principal component
+#' analysis, so seeds that give the identical model (the lowest agreement 1 to six decimals) say nothing about
+#' stability. This is the one place where the statement is made: the measure that replaces the seeds (KIT-349) is
+#' reported beside it, and this statement is then the seeds' caveat only.
+#' @param stability `value$seeds$stability` (`factor`, `agreement_lowest`, ...), or NULL.
+#' @param texts The wording table that holds `stability_identical` and `stability_differs`.
+#' @return One sentence.
+#' @noRd
+integrationStabilityStatement <- function(stability, texts = integrationGuiTexts()) {
+    lowest <- suppressWarnings(min(as.numeric(integrationRecordFrame(stability)$agreement_lowest), na.rm = TRUE))
+    if (is.finite(lowest) && lowest >= 1 - 1e-6) sprintf(texts[["stability_identical"]], sprintf("%.3f", lowest)) else
+        texts[["stability_differs"]]
+}
+
+#' The display names of one data set's features (KIT-348, E6): a protein's gene name (`reference_gene`, where the
+#' reference mapping gave one) with its product when the feature table has one (`product`), else the name the omic
+#' saved; an RNA feature's symbol is already the omic's saved name.
+#' @param features The data set's feature table.
+#' @param ids The feature ids wanted.
+#' @return A character vector, the feature id where no name exists.
+#' @noRd
+integrationFeatureDisplay <- function(features, ids) {
+    ids <- as.character(ids)
+    if (is.null(features)) return(ids)
+    at <- match(ids, as.character(features$feature_id))
+    column <- function(name) if (name %in% names(features)) as.character(features[[name]])[at] else rep(NA_character_, length(ids))
+    usable <- function(x) !is.na(x) & nzchar(trimws(x)) & !trimws(x) %in% "NA"
+    saved <- column("display_name")
+    gene <- column("reference_gene")
+    product <- column("product")
+    out <- ifelse(usable(gene), trimws(gene), ifelse(usable(saved), saved, ids))
+    ifelse(usable(gene) & usable(product), sprintf("%s (%s)", out, trimws(product)), out)
+}
+
+#' Make display names unique across the model's data sets and within each (KIT-348, E6). A name met in more than one
+#' data set takes the data set after it (`name [data set]`); one still repeated inside a data set (duplicate or
+#' "unknown" names) takes its feature id (`name (id)`).
+#' @param names Character vector of display names.
+#' @param view,feature_id The data set and feature id of each name.
+#' @return The names, made unique where they were not.
+#' @noRd
+integrationUniqueDisplay <- function(names, view, feature_id) {
+    across <- vapply(split(view, names), function(v) length(unique(v)) > 1L, logical(1))
+    shared <- unname(across[names])
+    out <- ifelse(shared, sprintf("%s [%s]", names, view), names)
+    again <- duplicated(paste(view, out)) | duplicated(paste(view, out), fromLast = TRUE)
+    ifelse(again, sprintf("%s (%s)", out, feature_id), out)
 }
 
 #' The standard results of a trained model (KIT-063), each a pure read of its saved product: (1) the variance each
@@ -284,8 +396,11 @@ integrationResults <- function(value, object, parameters = list(), texts = integ
     total <- value$variance_total[c("view", "r2_percent")]
     # (2) Factor values with the design, and each factor's relation to the group.
     samples <- value$samples
+    missing_views <- integrationMissingViews(samples, as.character(value$factors$biological_sample), views)
     factor_values <- data.frame(biological_sample = value$factors$biological_sample,
         group = as.character(samples[[p$design_covariate]][match(value$factors$biological_sample, samples$biological_sample)]),
+        # KIT-348 (E5): the data sets the sample lacks; its values on the factors made of them are not measured.
+        views_missing = vapply(missing_views, paste, "", collapse = ", "),
         value$factors[factors], check.names = FALSE, stringsAsFactors = FALSE)
     # KIT-153: the claim limit follows the matrix the model used (its `input_matrix`).
     if (!length(model_parameters)) model_parameters <- manager$.context$snapshot$exports[[INTEGRATION_MODEL_OPERATION]]$parameters
@@ -294,16 +409,19 @@ integrationResults <- function(value, object, parameters = list(), texts = integ
     # KIT-151 (INT-20): every factor tested and adjusted together; the factors shown kept.
     association <- integrationFactorAssociation(factor_values, factors, tested = !any(corrected), adjust = p$p_adjust_method,
         shown = shown, test = p$association_test)
+    # KIT-348 (E5): per factor, the samples lacking a data set and how much of the factor rests on what they lack.
+    lacking <- integrationLackingShares(missing_views, value$variance_explained, factors)
+    association <- cbind(association, lacking[match(association$factor, lacking$factor), c("samples_lacking", "share_lacking_percent")])
+    rownames(association) <- NULL
     # (3) Weights with display names, scaled and ranked per factor and data set. KIT-152: each data set's feature order
     # (the weights' rows, which are the aligned values' rows) is kept to find the top features' rows.
     feature_rows <- list()
+    shown_names <- list()
     weights <- do.call(rbind, lapply(views, function(view) {
         w <- integrationModelViewTable(manager, value, "weights", view)
         feature_rows[[view]] <<- w$feature_id
-        features <- object@features[[view]]
-        display <- if (!is.null(features) && "display_name" %in% names(features))
-            as.character(features$display_name[match(w$feature_id, as.character(features$feature_id))]) else rep(NA_character_, nrow(w))
-        display[is.na(display) | !nzchar(display)] <- w$feature_id[is.na(display) | !nzchar(display)]
+        display <- integrationFeatureDisplay(object@features[[view]], w$feature_id)
+        shown_names[[view]] <<- data.frame(view = view, feature_id = w$feature_id, display_name = display, stringsAsFactors = FALSE)
         do.call(rbind, lapply(shown, function(name) {
             x <- w[[name]]
             largest <- max(abs(x), na.rm = TRUE)
@@ -313,6 +431,11 @@ integrationResults <- function(value, object, parameters = list(), texts = integ
                 weight_scaled = if (is.finite(largest) && largest > 0) x / largest else 0, stringsAsFactors = FALSE)
         }))
     }))
+    # KIT-348 (E6): names unique across the data sets, and within each.
+    names_all <- do.call(rbind, shown_names)
+    names_all$display_name <- integrationUniqueDisplay(names_all$display_name, names_all$view, names_all$feature_id)
+    weights$display_name <- names_all$display_name[match(paste(weights$view, weights$feature_id),
+        paste(names_all$view, names_all$feature_id))]
     weights <- weights[order(match(weights$factor, shown), match(weights$view, views), weights$rank, method = "radix"), ,
         drop = FALSE]
     rownames(weights) <- NULL
@@ -338,7 +461,7 @@ integrationResults <- function(value, object, parameters = list(), texts = integ
     }
     list(parameters = p, factors = factors, shown = shown, views = views, variance = variance, variance_total = total,
         factor_values = factor_values, association = association, weights = weights, top_weights = top,
-        correlation = correlation, advisories = integrationModelAdvisories(value, texts), notes = value$notes,
+        correlation = correlation, advisories = integrationModelAdvisories(value, texts, association), notes = value$notes,
         shared_samples = value$shared_samples,
         claim = list(group_corrected = names(corrected)[corrected], corrections = corrections,
             uncorrected = identical(input_matrix, "uncorrected")),
@@ -524,8 +647,8 @@ integrationFactorMap <- function(factor_values, factors, method = c("umap", "tsn
     }
     list(settings = settings, notes = notes,
         coordinates = data.frame(biological_sample = factor_values$biological_sample[complete],
-            group = factor_values$group[complete], map_1 = unname(xy[, 1L]), map_2 = unname(xy[, 2L]),
-            stringsAsFactors = FALSE))
+            group = factor_values$group[complete], views_missing = factor_values$views_missing[complete],
+            map_1 = unname(xy[, 1L]), map_2 = unname(xy[, 2L]), stringsAsFactors = FALSE))
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -566,17 +689,36 @@ integrationPlotVarianceTotal <- function(results, texts = integrationGuiTexts())
 integrationPlotFactorsByGroup <- function(results, texts = integrationGuiTexts()) {
     values <- results$factor_values
     data <- do.call(rbind, lapply(results$shown, function(name) data.frame(factor = name, group = values$group,
-        value = values[[name]], stringsAsFactors = FALSE)))
+        value = values[[name]], lacks = integrationLacksView(values), stringsAsFactors = FALSE)))
     data <- data[!is.na(data$value), , drop = FALSE]
     data$group[is.na(data$group)] <- ""
     data$factor <- factor(data$factor, levels = results$shown)
     ggplot2::ggplot(data, ggplot2::aes(x = .data$group, y = .data$value, colour = .data$group)) +
         ggplot2::geom_boxplot(outlier.shape = NA) +
-        ggplot2::geom_point(position = ggplot2::position_jitter(width = 0.15, height = 0, seed = 1L)) +
+        ggplot2::geom_point(ggplot2::aes(shape = .data$lacks),
+            position = ggplot2::position_jitter(width = 0.15, height = 0, seed = 1L)) +
+        integrationLacksShape(data$lacks, texts) +
+        ggplot2::guides(colour = "none") +
         ggplot2::facet_wrap(ggplot2::vars(.data$factor), scales = "free_y") +
         ggplot2::labs(x = texts[["plot_group"]], y = texts[["plot_factor_value"]]) +
         ggplot2::theme_bw() +
-        ggplot2::theme(legend.position = "none")
+        ggplot2::theme(legend.position = "bottom")
+}
+
+#' KIT-348 (E5): whether each row of the factor values is a sample missing from at least one data set.
+#' @noRd
+integrationLacksView <- function(values) {
+    if (is.null(values$views_missing)) return(rep(FALSE, nrow(values)))
+    !is.na(values$views_missing) & nzchar(values$views_missing)
+}
+
+#' KIT-348 (E5): the point shape that marks the samples missing a data set (a ring, not a filled point), with its legend
+#' only when some sample is missing one.
+#' @noRd
+integrationLacksShape <- function(lacks, texts = integrationGuiTexts()) {
+    ggplot2::scale_shape_manual(values = c(`FALSE` = 16, `TRUE` = 1), name = NULL,
+        labels = c(`FALSE` = texts[["plot_view_present"]], `TRUE` = texts[["plot_view_missing"]]),
+        guide = if (any(lacks)) "legend" else "none", drop = FALSE)
 }
 
 #' The `top_features` largest weights of one factor in one data set, labelled with the features' display names (a
@@ -630,11 +772,12 @@ integrationPlotFactorPairs <- function(results, texts = integrationGuiTexts()) {
     pairs <- utils::combn(shown, 2L)
     data <- do.call(rbind, lapply(seq_len(ncol(pairs)), function(k) data.frame(x_factor = pairs[1L, k],
         y_factor = pairs[2L, k], x = values[[pairs[1L, k]]], y = values[[pairs[2L, k]]], group = values$group,
-        stringsAsFactors = FALSE)))
+        lacks = integrationLacksView(values), stringsAsFactors = FALSE)))
     data$x_factor <- factor(data$x_factor, levels = shown)
     data$y_factor <- factor(data$y_factor, levels = shown)
-    ggplot2::ggplot(data, ggplot2::aes(x = .data$x, y = .data$y, colour = .data$group)) +
+    ggplot2::ggplot(data, ggplot2::aes(x = .data$x, y = .data$y, colour = .data$group, shape = .data$lacks)) +
         ggplot2::geom_point(size = 2) +
+        integrationLacksShape(data$lacks, texts) +
         ggplot2::facet_grid(ggplot2::vars(.data$y_factor), ggplot2::vars(.data$x_factor), scales = "free") +
         ggplot2::labs(x = texts[["plot_factor_value"]], y = texts[["plot_factor_value"]], colour = texts[["plot_group"]]) +
         ggplot2::theme_bw()
@@ -715,8 +858,10 @@ integrationPlotFactorMap <- function(results, method, texts = integrationGuiText
     details <- if (method == "umap") sprintf(texts[["map_settings_umap"]], as.integer(s$n_neighbors), as.integer(s$seed)) else
         sprintf(texts[["map_settings_tsne"]], format(s$perplexity), as.integer(s$seed))
     caution <- paste(strwrap(paste(integrationMapCaution(results, s$samples, method, texts), collapse = " "), 110L), collapse = "\n")
-    ggplot2::ggplot(map$coordinates, ggplot2::aes(x = .data$map_1, y = .data$map_2, colour = .data$group)) +
+    lacks <- integrationLacksView(map$coordinates)
+    ggplot2::ggplot(map$coordinates, ggplot2::aes(x = .data$map_1, y = .data$map_2, colour = .data$group, shape = lacks)) +
         ggplot2::geom_point(size = 2.5) +
+        integrationLacksShape(lacks, texts) +
         ggplot2::labs(x = sprintf(texts[["plot_map_axis"]], name, 1L), y = sprintf(texts[["plot_map_axis"]], name, 2L),
             colour = texts[["plot_group"]], title = sprintf(texts[["plot_map_title"]], name, as.integer(s$factors),
                 as.integer(s$samples), details), caption = caution) +
@@ -759,20 +904,27 @@ integrationResultsAssociationTable <- function(results, texts = integrationGuiTe
     p <- function(x) ifelse(a$status == "tested", ifelse(is.na(x), "", format.pval(x, digits = 3)),
         ifelse(a$status == "not_tested", texts[["cell_not_tested"]], texts[["cell_cannot_test"]]))
     # KIT-151 (plan item E): the Kruskal-Wallis test's own effect size, statistic and degrees of freedom.
+    # KIT-348 (E5): the samples lacking a data set, and how much of the factor rests on what they lack.
+    lacking <- function(table) {
+        if (!"samples_lacking" %in% names(a)) return(table)
+        table[[texts[["col_samples_lacking"]]]] <- a$samples_lacking
+        table[[texts[["col_share_lacking"]]]] <- number(a$share_lacking_percent, "%.0f")
+        table
+    }
     if (identical(results$parameters$association_test, "kruskal_wallis")) {
         table <- data.frame(a$factor, a$samples, a$groups, number(a$epsilon_squared_percent, "%.1f"),
             number(a$h_statistic, "%.2f"), ifelse(is.na(a$df_group), "", sprintf("%d", a$df_group)), p(a$p_value),
             p(a$p_adjusted), stringsAsFactors = FALSE)
         names(table) <- unname(texts[c("col_factor", "col_samples_tested", "col_groups_n", "col_epsilon2", "col_h", "col_df",
             "col_p", "col_p_adjusted")])
-        return(table)
+        return(lacking(table))
     }
     table <- data.frame(a$factor, a$samples, a$groups, number(a$r2_percent, "%.1f"), number(a$f_statistic, "%.2f"),
         ifelse(is.na(a$df_group), "", sprintf("%d, %d", a$df_group, a$df_residual)), p(a$p_value), p(a$p_adjusted),
         stringsAsFactors = FALSE)
     names(table) <- unname(texts[c("col_factor", "col_samples_tested", "col_groups_n", "col_group_r2", "col_f", "col_df",
         "col_p", "col_p_adjusted")])
-    table
+    lacking(table)
 }
 
 #' The top features of one factor in one data set.
@@ -880,10 +1032,12 @@ integrationLimitationsText <- function(facts, texts = integrationGuiTexts()) {
 #' `mofa_tables_dir`, figures in `mofa_plots_dir` in the table's format and size; every file checked
 #' (`checkWorkflowFigureFiles`: a figure the device did not write stops the save by name).
 #' @param results `integrationResults()`'s value.
-#' @param staged The staged folders by role (`mofa_tables_dir`, `mofa_plots_dir`).
+#' @param staged The staged folders by role (`mofa_tables_dir`, `mofa_plots_dir`, `mofa_inputs_dir`).
+#' @param writeInputs NULL, or `function(directory, weights)` writing the model input's files there and returning their paths
+#'   (`integrationModelInputWriter()`).
 #' @return The display: the files written, by role.
 #' @noRd
-integrationWriteResults <- function(results, staged, texts = integrationGuiTexts()) {
+integrationWriteResults <- function(results, staged, texts = integrationGuiTexts(), writeInputs = NULL) {
     p <- results$parameters
     write <- function(table, name) {
         path <- file.path(staged$mofa_tables_dir, name)
@@ -902,7 +1056,9 @@ integrationWriteResults <- function(results, staged, texts = integrationGuiTexts
         # KIT-152: the top features' values (the scatter's and, before display centring, the heatmap's).
         write(results$feature_values, "top_feature_values.tsv"),
         # KIT-151 (INT-14): each factor's agreement across the training seeds.
-        if (!is.null(results$stability)) write(results$stability, "factor_stability.tsv"))
+        # KIT-348 (E4): with the sentence that says what the agreement shows (identical seeds say nothing of stability).
+        if (!is.null(results$stability)) write(cbind(results$stability, note = integrationStabilityStatement(results$stability,
+            texts)), "factor_stability.tsv"))
     maps <- Filter(function(map) is.null(map$refusal), results$maps)
     for (method in names(maps)) tables <- c(tables, write(maps[[method]]$coordinates, sprintf("map_%s.tsv", method)))
     if (length(maps)) {
@@ -934,8 +1090,35 @@ integrationWriteResults <- function(results, staged, texts = integrationGuiTexts
             save(integrationPlotTopFeatureHeatmap(results, factor, view, texts), sprintf("top_features_heatmap_%s_%s", factor, view)))
     }
     for (method in names(maps)) figures <- c(figures, save(integrationPlotFactorMap(results, method, texts), paste0("map_", method)))
-    checkWorkflowFigureFiles(c(tables, figures), "the integration results' files were not written")
-    list(completed = TRUE, tables = basename(tables), figures = basename(figures))
+    # KIT-348 (E9): the values handed to MOFA2, per data set, so that the selection can be checked against them.
+    inputs <- if (is.function(writeInputs)) writeInputs(staged$mofa_inputs_dir, results$weights)
+    checkWorkflowFigureFiles(c(tables, figures, inputs), "the integration results' files were not written")
+    list(completed = TRUE, tables = basename(tables), figures = basename(figures), inputs = basename(inputs))
+}
+
+#' The writer of the model's input (KIT-348, E9): one tab-separated file per data set, `model_input_<data set>.tsv`, the
+#' values handed to MOFA2 (before it centres and scales them; the scale is the one the Results tab names): one row per
+#' model feature with its id and display name, one column per biological sample. One data set is read at a time.
+#' @param manager The owner of the store that holds the model.
+#' @param model_reference The model product's reference.
+#' @return `function(directory, weights)` writing the files and returning their paths; `weights` is
+#'   `integrationResults()`'s table, for the display names.
+#' @noRd
+integrationModelInputWriter <- function(manager, model_reference) {
+    function(directory, weights) {
+        value <- hydrateSavedWorkflowEntity(manager$.context$store, model_reference)$value
+        views <- unique(value$variance_explained$view)
+        unlist(lapply(views, function(view) {
+            table <- integrationModelViewTable(manager, value, "aligned_values", view)
+            names_in <- weights[weights$view == view & !duplicated(weights$feature_id), c("feature_id", "display_name")]
+            table <- data.frame(feature_id = table$feature_id,
+                display_name = names_in$display_name[match(table$feature_id, names_in$feature_id)],
+                table[setdiff(names(table), "feature_id")], check.names = FALSE, stringsAsFactors = FALSE)
+            path <- file.path(directory, sprintf("model_input_%s.tsv", gsub("[^A-Za-z0-9_-]", "_", view)))
+            utils::write.table(table, path, sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
+            path
+        }), use.names = FALSE)
+    }
 }
 
 #' Save a trained model's results to the project (KIT-063) through the owner's action-output publication: staged under
@@ -952,7 +1135,9 @@ integrationSaveResults <- function(manager, model_reference, results, paths, tex
     # KIT-152: a map chosen but refused for its settings stops the save with its sentence; nothing is saved without it.
     for (map in results$maps) if (!is.null(map$refusal)) integrationGuiRefuse(map$refusal, "integration_map_invalid")
     destinations <- list(mofa_tables_dir = paths$mofa_tables_dir %||% file.path(paths$results_dir, "mofa", "tables"),
-        mofa_plots_dir = paths$mofa_plots_dir %||% file.path(paths$results_dir, "mofa", "plots"))
+        mofa_plots_dir = paths$mofa_plots_dir %||% file.path(paths$results_dir, "mofa", "plots"),
+        # KIT-348 (E9): the model input.
+        mofa_inputs_dir = paths$mofa_inputs_dir %||% file.path(paths$results_dir, "mofa", "inputs"))
     for (dir in destinations) dir.create(dir, recursive = TRUE, showWarnings = FALSE)
     identity <- digest::digest(list(schema = "multischolar.integration_results.v1", model = model_reference$entity_id,
         parameters = results$parameters), algo = "sha256")
@@ -962,7 +1147,8 @@ integrationSaveResults <- function(manager, model_reference, results, paths, tex
             manager$.context$experiment_paths <- list(source_dir = paths$source_dir)
         }
         publishWorkflowActionOutputs(manager, getWorkflowStateReference(manager), INTEGRATION_RESULTS_LABEL, destinations,
-            function(staging) withWorkflowShortStaging(staging, function(staged) integrationWriteResults(results, staged, texts),
+            function(staging) withWorkflowShortStaging(staging, function(staged) integrationWriteResults(results, staged, texts,
+                integrationModelInputWriter(manager, model_reference)),
                 "the integration results could not be copied into the project's staging folder"),
             identity = identity)
     })

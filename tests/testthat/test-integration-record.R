@@ -301,9 +301,12 @@ test_that("KIT-142: the record, workbook, study parameters and report are saved 
     expect_identical(readBin(saved$files[[5L]], "raw", 16L), as.raw(1:3))
     export <- journey$manager$.context$snapshot$exports$integration_mofa_model
     match <- utils::read.delim(saved$files[[6L]], colClasses = "character", stringsAsFactors = FALSE)
-    expect_identical(as.list(match), export$parameters$sample_match_table)
-    expect_identical(nrow(match), journey$runs_moved)
-    expect_identical(digest::digest(as.list(match), algo = "sha256"), export$parameters$sample_match)
+    # KIT-348 (E2): the file holds every run in the model with its biological sample (not the upload alone), so that a
+    # shift of runs between omics is visible; it is the table the report shows.
+    expect_identical(names(match), c("omic", "run", "biological_sample"))
+    expect_gte(nrow(match), journey$runs_moved)
+    expect_identical(as.list(match), as.list(integrationRecordRunMatch(read))[c("omic", "run", "biological_sample")])
+    expect_false(anyDuplicated(match) > 0L)
     expect_identical(saved$methods, integrationMethodsText(read))
     expect_identical(readLines(saved$files[[3L]]), integrationStudyParameterLines(read))
     expect_identical(readLines(saved$files[[4L]])[[2L]], saved$methods)

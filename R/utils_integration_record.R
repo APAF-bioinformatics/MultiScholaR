@@ -48,6 +48,12 @@ integrationRecordTexts <- function() {
         section_inputs = "Data sets combined",
         section_matching = "Sample matching",
         section_samples = "Biological samples in the model",
+        # KIT-348 (E2); DRAFT wording for the owner.
+        section_run_match = "Run behind each biological sample, per omic",
+        run_match_intro = paste("Every run that entered the model and the biological sample it was given. Check that a run",
+            "number counted up in one omic is the same biological sample as in the others."),
+        col_run = "Run",
+        col_biological_sample = "Biological sample",
         section_settings = "Settings",
         section_model = "The trained model",
         section_variance = "Variance explained in each data set's selected features (all factors together)",
@@ -169,6 +175,9 @@ integrationRecordTexts <- function() {
         methods_model = paste("The model was asked for %d factors (convergence mode %s, at most %d training rounds, seed",
             "%d; each data set divided by its overall standard deviation: %s; features centred: %s). Variance explained",
             "refers to the selected features of each data set, not to every feature measured."),
+        # KIT-348 (E8); DRAFT wording for the owner.
+        methods_scale_views_no_effect = paste("Because each feature was scaled to mean 0 and standard deviation 1,",
+            "dividing each data set by its overall standard deviation changed nothing."),
         # %d: rounds, factors kept, samples, samples in every data set.
         methods_trained_settled = paste("Training settled after %d rounds, stopped by its convergence rule, and kept %d",
             "factors; %d biological samples entered the model, %d of them measured in every data set."),
@@ -786,7 +795,8 @@ integrationRecordAnalysis <- function(manager, analysis, export) {
             status = integrationParameterStatus(name, results$parameters[[name]], results_spec, results$factors),
             settled_by = results_spec[[name]]$settled_by %||% NA_character_))
     }
-    advisories <- lapply(integrationModelAdvisories(value, gui), function(advisory) advisory[c("kind", "sentence", "detail")])
+    advisories <- lapply(integrationModelAdvisories(value, gui, if (!is.null(results)) results$association),
+        function(advisory) advisory[c("kind", "sentence", "detail")])
     if (length(value$notes)) advisories <- c(advisories, list(list(kind = "few_samples",
         sentence = sprintf(integrationRecordTexts()[["note_few_samples"]], as.integer(value$shared_samples),
             INTEGRATION_FEW_SAMPLES), detail = paste(value$notes, collapse = " "))))
@@ -1036,6 +1046,7 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
         sprintf(texts[["methods_model"]], as.integer(p("num_factors")), as.character(p("convergence_mode")),
             as.integer(p("maxiter")), as.integer(p("seed")), if (isTRUE(p("scale_views"))) texts[["yes"]] else texts[["no"]],
             if (isTRUE(p("center_groups"))) texts[["yes"]] else texts[["no"]]),
+        if (isTRUE(p("scale_views")) && identical(p("scaling"), "feature_zscore")) texts[["methods_scale_views_no_effect"]],
         if (isTRUE(as.logical(s(model$converged)))) sprintf(texts[["methods_trained_settled"]], as.integer(s(model$iterations)),
             as.integer(s(model$factors_kept)), nrow(integrationRecordFrame(m$samples)), as.integer(s(m$shared_samples))) else
             sprintf(texts[["methods_trained_not_settled"]], as.integer(s(model$maxiter)), as.integer(s(model$factors_kept)),
@@ -1053,7 +1064,9 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
     if (length(seeds) > 1L && nrow(stability)) {
         sentences <- c(sentences, sprintf(texts[["methods_seeds"]], length(seeds), seeds[[1L]], seeds[[length(seeds)]],
             seeds[[1L]], paste(sprintf("%s %.3f", stability$factor, as.numeric(stability$agreement_lowest)), collapse = ", ")),
-            texts[["methods_seeds_limit"]])
+            texts[["methods_seeds_limit"]],
+            # KIT-348 (E4): what the agreement across seeds does and does not show.
+            integrationStabilityStatement(stability, integrationGuiTexts()))
     } else if (length(seeds) == 1L) {
         sentences <- c(sentences, sprintf(texts[["methods_seeds_single"]], seeds[[1L]]))
     }
@@ -1209,11 +1222,39 @@ renderIntegrationReport <- function(record_path, output_dir, format = c("docx", 
         params = list(record_path = record_path), envir = new.env(parent = globalenv()), quiet = TRUE)
 }
 
+#' The run behind each biological sample in each omic (KIT-348, E2), from the record's aligned sample table
+#' (`<data set>_runs`, the runs of a sample joined by ";"): one row per omic, run and biological sample. It is the
+#' effective match, whether it came from the saved names or from an uploaded table, so a run counted up differently in
+#' one omic is seen as a different biological sample beside the others.
+#' @param record An analysis record.
+#' @return `data.frame(omic, run, biological_sample)`, no rows for a record without the model.
+#' @noRd
+integrationRecordRunMatch <- function(record) {
+    block <- integrationRecordAnalysisOf(record)$integration
+    empty <- data.frame(omic = character(), run = character(), biological_sample = character(), stringsAsFactors = FALSE)
+    if (is.null(block) || !isTRUE(integrationRecordScalar(block$complete))) return(empty)
+    samples <- integrationRecordFrame(block$matching$samples)
+    rows <- lapply(block$inputs, function(input) {
+        omic <- as.character(integrationRecordScalar(input$omic))
+        do.call(rbind, c(list(empty), lapply(as.character(unlist(input$views_in_model)), function(view) {
+            runs <- as.character(samples[[paste0(view, "_runs")]])
+            runs[is.na(runs)] <- ""
+            split <- strsplit(runs, ";", fixed = TRUE)
+            data.frame(omic = omic, run = unlist(split), biological_sample = rep(as.character(samples$biological_sample), lengths(split)),
+                stringsAsFactors = FALSE)
+        })))
+    })
+    out <- do.call(rbind, c(list(empty), rows))
+    out <- out[nzchar(out$run) & !duplicated(out), , drop = FALSE]
+    rownames(out) <- NULL
+    out
+}
+
 #' Save the integration's record and report into a folder (KIT-142): `analysis_record.json`, the record's workbook
 #' (`analysis_record.xlsx`, with the integration sheets), `study_parameters.txt` and the rendered report; KIT-148: with
 #' them the model file MOFA2 wrote (`model.hdf5`, the trained model without the training data; its SHA-256 is the
-#' record's) and the uploaded sample match (`sample_match.tsv`: the runs it gives another biological sample, `omic`,
-#' `run`, `biological_sample`; the header alone when none was uploaded). Everything is
+#' record's) and the run match (`sample_match.tsv`, KIT-348: every run in the model with its biological sample, `omic`,
+#' `run`, `biological_sample`, whether from the saved names or from an uploaded table). Everything is
 #' written in a short temporary folder and copied into `directory` with every file checked
 #' (`withWorkflowShortFigureFolder`, KIT-052): a path too long for Windows, or a file the renderer did not write, stops
 #' the save by name instead of losing the file silently.
@@ -1232,9 +1273,7 @@ integrationWriteRecordBundle <- function(manager, directory, format = "docx", re
     }
     export <- manager$.context$snapshot$exports[[INTEGRATION_MODEL_OPERATION]]
     value <- withWorkflowStateScope(manager, function() hydrateSavedWorkflowEntity(manager$.context$store, export$reference)$value)
-    match <- export$parameters$sample_match_table
-    match <- if (is.null(match)) data.frame(omic = character(), run = character(), biological_sample = character()) else
-        data.frame(omic = match$omic, run = match$run, biological_sample = match$biological_sample, stringsAsFactors = FALSE)
+    match <- integrationRecordRunMatch(record)
     dir.create(directory, recursive = TRUE, showWarnings = FALSE)
     out <- withWorkflowShortFigureFolder(directory, function(scratch) {
         writeBin(integrationModelFileBytes(manager, value), file.path(scratch, "model.hdf5"))
