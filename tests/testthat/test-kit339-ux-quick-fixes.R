@@ -3,12 +3,12 @@
 test_that("T01: p and adjusted p are formatted to 3 significant digits and the stored values are unchanged", {
   columns <- omicGuiConfig("transcriptomics")$da$columns
   long <- data.frame(GeneID = c("g1", "g2"), comparison = "A_vs_B", assay = "All", logFC = c(2, -2),
-    PValue = c(2.3141e-9, 0.04), FDR = c(4.6e-8, 0.08), significant = c("Up", "NS"), stringsAsFactors = FALSE)
+    PValue = c(2.3141e-9, 0.04), FDR = c(4.6e-8, 0.08), significant = c("Up", "NS"), friendly_name = "A_vs_B", stringsAsFactors = FALSE)
   widget <- omicDaTableWidget(long, "A_vs_B", "All", "all", 0.05, 0, 100, columns = columns)
   expect_identical(widget$x$data[[columns$pvalue]], long$PValue)
-  rendered <- paste(deparse(widget$x$options$columnDefs), collapse = "")
-  expect_match(rendered, "toPrecision(3)", fixed = TRUE)
-  expect_false(grepl("toFixed(6)", rendered, fixed = TRUE))
+  rendered <- paste(unlist(widget$x$options), collapse = " ")
+  expect_match(rendered, "DTWidget.formatSignif(data, 3,", fixed = TRUE)
+  expect_false(grepl("formatRound(data, 6", rendered, fixed = TRUE))
 })
 
 test_that("T02: the transcriptomics import has its own noun, count key, notification id and assay-name messages", {

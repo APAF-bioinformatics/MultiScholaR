@@ -1094,8 +1094,10 @@ test_that("KIT-110 W3: trx's norm group holds today's trx tab values (mod_trx_no
     expect_identical(norm$stage_labels, c("Raw logCPM", "TMM logCPM", "RUVs-corrected logCPM (display only)"))
     expect_identical(norm$assay_slots, 1L)
     expect_identical(norm$ruv_heading, "RUVs Control Selection (canonical correlation)")
-    expect_identical(norm$ruv_help, paste("The CCA panels and the grid of percentages: the controls are inferred negative",
-        "controls (the least significant genes in a preliminary group GLM)."))
+    # KIT-339 (T04): DRAFT help that names the all-genes option
+    expect_identical(norm$ruv_help, paste("DRAFT: Which genes estimate the unwanted variation depends on the option chosen above. With 'Estimate",
+        "from all genes', every gene is used and no control genes are picked. With the earlier approach, the controls are",
+        "the genes that differ least between the groups in a first test (the CCA panels and the grid of percentages)."))
     # D4: trx's own handlers, the core's.
     expect_identical(norm$run, list(managed = runTrxNormManaged, in_process = runTrxNormInProcess,
         settings = trxNormGridParameters, handler = runTrxNormalisation))
