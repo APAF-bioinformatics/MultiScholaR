@@ -86,3 +86,20 @@ test_that("M1: a missing RUV-corrected plot after a Skip RUV run is 'not produce
     expect_match(alt(TRUE, TRUE, "post_norm"), "^Plot could not be drawn:")
     expect_match(alt(FALSE, TRUE, "ruv_corrected"), "^Plot not generated yet:")
 })
+
+test_that("M1: the same note on the proteomics field names (normalized_protein_obj, ruv_normalized_obj)", {
+    dir <- withr::local_tempdir()
+    alt <- function(ruv_same) {
+        result <- NULL
+        shiny::testServer(function(input, output, session) {
+            normData <- shiny::reactiveValues(plot_refresh_trigger = 0L, assay_names = "protein", normalization_complete = TRUE,
+                ruv_complete = TRUE, normalized_protein_obj = list(1), ruv_normalized_obj = if (ruv_same) list(1) else list(2))
+            output$image <- omicNormQcImageRenderer(normData, list(qc = dir), qcDirKey = "qc")(1L, "pca", "ruv_corrected")
+        }, {
+            result <<- output$image$alt
+        })
+        result
+    }
+    expect_match(alt(TRUE), "^Plot not produced for this route:")
+    expect_match(alt(FALSE), "^Plot could not be drawn:")
+})
