@@ -333,7 +333,12 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
 #' @return A string.
 #' @noRd
 omicSummaryNotCopiedText <- function(optional) {
-    names <- vapply(optional, function(failure) as.character(failure$display_name %||% "?")[1L], character(1))
+    # a record without a display name is named by its file or step (`source`, `path`, `type`)
+    names <- vapply(optional, function(failure) {
+        label <- failure$display_name %||% basename(as.character(failure$source %||% failure$path %||% "")[1L])
+        if (!nzchar(label)) label <- as.character(failure$type %||% "a file")[1L]
+        as.character(label)[1L]
+    }, character(1))
     sprintf("%d %s could not be copied: %s.", length(names), if (length(names) == 1L) "file" else "files",
         paste(names, collapse = "; "))
 }

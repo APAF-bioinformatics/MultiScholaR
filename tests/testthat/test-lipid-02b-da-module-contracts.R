@@ -2748,8 +2748,8 @@ test_that("buildLipidDaResultsTableWidget keeps filtering and DT formatting stab
             widget$signifCalls <- c(widget$signifCalls, list(list(columns = columns, digits = digits)))
             widget
         },
-        formatStyleFactory = function(widget, columns, backgroundColor) {
-            widget$styleCall <- list(columns = columns, backgroundColor = backgroundColor)
+        formatStyleFactory = function(widget, columns, color, backgroundColor) {
+            widget$styleCall <- list(columns = columns, color = color, backgroundColor = backgroundColor)
             widget
         },
         styleEqualFactory = function(levels, values) {

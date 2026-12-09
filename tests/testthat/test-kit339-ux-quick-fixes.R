@@ -39,3 +39,26 @@ test_that("T05: files that were not copied give a warning with the count and the
   expect_identical(omicSummaryCopyStatusWord(list(failed = list(), optional = list())), "Files copied [OK]")
   expect_match(omicSummaryCopyStatusText(list(failed = list(), optional = list(list(display_name = "X")))), "1 file could not", fixed = TRUE)
 })
+
+test_that("T05: a failure record without a display name is named by its file or type, not '?'", {
+  text <- omicSummaryNotCopiedText(list(list(type = "file", source = "/a/b/plots.png"), list(type = "ruv_delivery")))
+  expect_match(text, "plots.png; ruv_delivery", fixed = TRUE)
+  expect_false(grepl("?", text, fixed = TRUE))
+})
+
+test_that("T01 (DIA proteomics): p and adjusted p to 3 significant digits, fold change to 4 decimals", {
+  data <- data.frame(Protein.Ids = "P1", log2FC = 1.23456, raw_pvalue = 2.3e-9, fdr_qvalue = 4e-8)
+  widget <- diaDaFormatTable(DT::datatable(data, rownames = FALSE), names(data))
+  rendered <- paste(unlist(widget$x$options), collapse = " ")
+  expect_match(rendered, "DTWidget.formatSignif(data, 3,", fixed = TRUE)
+  expect_match(rendered, "DTWidget.formatRound(data, 4,", fixed = TRUE)
+  expect_identical(widget$x$data$raw_pvalue, data$raw_pvalue)
+})
+
+test_that("T22: the significant column sets white text on its fills", {
+  columns <- omicGuiConfig("transcriptomics")$da$columns
+  long <- data.frame(GeneID = "g1", comparison = "A_vs_B", assay = "All", logFC = 2, PValue = 1e-9, FDR = 1e-8,
+    significant = "Up", friendly_name = "A_vs_B", stringsAsFactors = FALSE)
+  widget <- omicDaTableWidget(long, "A_vs_B", "All", "all", 0.05, 0, 100, columns = columns)
+  expect_match(paste(unlist(widget$x$options), collapse = " "), "'color':'white'", fixed = TRUE)
+})

@@ -177,6 +177,16 @@ diaDaClusterSummaryView <- function(treeCutMethod, rowClusters) {
     })
 }
 
+#' The DIA results table's number format (display only).
+#' @noRd
+diaDaFormatTable <- function(widget, shown) {
+    # KIT-339 (T01): the fold change to 4 decimals as before; p and adjusted p to 3 significant digits (display only; 4
+    # decimals showed 0.0000 for small values).
+    widget |>
+        DT::formatRound(columns = intersect("log2FC", shown), digits = 4) |>
+        DT::formatSignif(columns = intersect(c("raw_pvalue", "fdr_qvalue", "fdr_value_bh_adjustment"), shown), digits = 3)
+}
+
 #' The results table (mod_prot_da_render_table.R:6-99 at fe97aac1). KIT-024: on the native session it is paged
 #' server-side from the store (the significance selection applied in the read); `pager` holds the reader and the
 #' selection's row count for the table's filter.
@@ -203,8 +213,7 @@ diaDaResultsTableView <- function(daResultsList, tableContrast, tableSignificanc
                     offset = offset, limit = limit, manager = manager)$data
                 return(DT::datatable(first$data, options = diaDisplayTableOptions(page_length, scrollX = TRUE,
                     dom = "Bfrtip", buttons = c("copy", "csv", "excel")), extensions = "Buttons", rownames = FALSE) |>
-                    DT::formatRound(columns = intersect(c("log2FC", "raw_pvalue", "fdr_qvalue", "fdr_value_bh_adjustment"),
-                        names(first$data)), digits = 4))
+                    diaDaFormatTable(names(first$data)))
             }
             # Get DA results from the new format
             if (!is.null(daResultsList$da_proteins_long)) {
@@ -264,8 +273,7 @@ diaDaResultsTableView <- function(daResultsList, tableContrast, tableSignificanc
                         ),
                         extensions = "Buttons"
                     ) |>
-                        DT::formatRound(columns = intersect(c("log2FC", "raw_pvalue", "fdr_qvalue", "fdr_value_bh_adjustment"),
-                            names(current_results)), digits = 4)
+                        diaDaFormatTable(names(current_results))
                 } else {
                     # No results for this contrast
                     DT::datatable(data.frame(Message = "No results available for selected contrast"))

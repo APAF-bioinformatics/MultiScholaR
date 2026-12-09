@@ -3516,10 +3516,13 @@ omicGuiTrxNorm <- function() {
         plot_tabs = c("ruv", "pca", "rle", "log"),
         stage_labels = c("Raw logCPM", "TMM logCPM", "RUVs-corrected logCPM (display only)"), assay_slots = 1L,
         ruv_heading = "RUVs Control Selection (canonical correlation)",
-        # KIT-339 (T04): DRAFT. The all-genes option uses every gene; only the earlier approach picks the least significant.
-        ruv_help = paste("DRAFT: Which genes estimate the unwanted variation depends on the option chosen above. With 'Estimate",
-            "from all genes', every gene is used and no control genes are picked. With the earlier approach, the controls are",
-            "the genes that differ least between the groups in a first test (the CCA panels and the grid of percentages)."),
+        # KIT-339 (T04): DRAFT wording (the owner sets the final text; recorded in the ticket). One sentence per option.
+        ruv_help = paste("Which genes estimate the unwanted variation depends on the option chosen above. 'Estimate from all",
+            "genes' (within your groups or within your technical replicates) uses every gene and picks no control genes.",
+            "'Estimate from your own list of control genes' uses only the genes you listed. 'Estimate from control genes chosen",
+            "from the data' uses the genes that changed least between your groups in a first test. The approach of earlier",
+            "versions also uses the genes that differ least between the groups in a first test (the CCA panels and the grid of",
+            "percentages belong to it)."),
         run = list(managed = runTrxNormManaged, in_process = runTrxNormInProcess, settings = trxNormGridParameters,
             handler = runTrxNormalisation),
         reset = resetTrxNormalisation,

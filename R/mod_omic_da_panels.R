@@ -383,8 +383,8 @@ omicDaTableWidget <- function(daResults, selectedContrast, selectedAssay, tableS
         formatRoundFactory(columns = fold, digits = 3) |>
         # KIT-339 (T01): p and adjusted p to 3 significant digits (display only; 6 decimals showed 0.000000 for small values).
         formatSignifFactory(columns = intersect(c(columns$pvalue, significance, columns$also_show), shown), digits = 3) |>
-        # KIT-339 (T22): the text is white on the dark theme, so the fills are dark enough for it (pale fills hid it).
-        formatStyleFactory("significant", backgroundColor = styleEqualFactory(c("Up", "Down", "NS"), c("#b02a37", "#1f5fa8", "#5c636a")))
+        # KIT-339 (T22): white text on fills dark enough for it, in the dark and the light theme (pale fills hid the text).
+        formatStyleFactory("significant", color = "white", backgroundColor = styleEqualFactory(c("Up", "Down", "NS"), c("#b02a37", "#1f5fa8", "#5c636a")))
 }
 
 #' The static volcano of a contrast and an assay (mod_lipid_da_display_helpers.R:121-140 at 2269a45f).
