@@ -1139,7 +1139,7 @@ savedDaW1Frozen <- function() list(
             ),
         error = NA_character_,
         calls = c(runSavedOperation = 1L, commitDIAReferenceState = 1L, saveDIAStateValue = 9L, publishDIAActionOutputs = 1L
-            )),
+            ))
 )
 
 test_that("KIT-112 W1 (a): the DIA DA clicks in process give the recorded states, products, fits, manifest, record, files and display", {
