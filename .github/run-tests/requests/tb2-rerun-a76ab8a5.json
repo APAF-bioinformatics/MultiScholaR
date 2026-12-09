@@ -1,0 +1,26 @@
+{
+  "requested_by": "testbuild2-1209 oracle-verification rerun of test-prot-norm-core.R only (coordinator go): KIT-345 P05 pins from the runner's own values; head a76ab8a5 vs base v0.9-staging c6e5881f; check on",
+  "label": "testbuild2-1209 prot-norm-core rerun",
+  "package_commit": "a76ab8a57e88a20e927f65ea54a1a54de0c6c4a7",
+  "base_commit": "c6e5881ff4f260d9d3dfc37e5c9693123d88b301",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-norm-core.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {
+    "test-gui-entry-lipidomics.R": 120,
+    "test-gui-entry-metabolomics.R": 120,
+    "test-gui-entry-proteomics.R": 120,
+    "test-gui-entry-transcriptomics.R": 120,
+    "test-kit247-design-resave.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
