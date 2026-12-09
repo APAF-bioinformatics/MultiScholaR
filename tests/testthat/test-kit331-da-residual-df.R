@@ -303,7 +303,7 @@ test_that("T8 the report text is the same on the built record and on the record 
     expect_match(low, "Residual degrees of freedom of the differential model: 1. 12 samples, minus 11 fitted values: 2 for the groups, 4 for the unwanted-variation factors, 5 for batch, 0 for other terms.", fixed = TRUE)
     expect_match(low, "Only 1 residual degree of freedom is left. The variance of each protein is then poorly known: with 1 the true variance can lie anywhere from 0.20 to 1,018 times the estimate (95 % range)", fixed = TRUE)
     expect_match(daResidualDfReportText(list(da_residual_df = cases$none), kit331Texts(), "proteins"),
-        "The model fits 2 values to 2 samples, so nothing is left to estimate the spread of the data. The fold changes are reported and no test is run for this model.", fixed = TRUE)
+        "Each of the 2 samples is the only one of its group, so nothing is left to estimate the spread of the data. The fold changes are reported and no test is run. To test a difference, each group needs more than one sample.", fixed = TRUE)
     expect_false(grepl("Only", daResidualDfReportText(list(da_residual_df = cases$ok), kit331Texts(), "proteins")))
     expect_identical(daResidualDfReportText(list(model = "limma"), kit331Texts(), "proteins"), "")
     # the words are the same for two different values of one level, with the numbers masked
@@ -441,7 +441,7 @@ test_that("T6 the lines as tags: the df as plain text, the warnings in the alert
     expect_null(daPlannedResidualDfTags(layout, "", "lipids"))
     # no residual degree of freedom at k = 0: the words do not ask for fewer factors that are not there
     none <- as.character(daPlannedResidualDfTags(layout[c(1L, 7L), ], "~ 0 + group", "lipids"))
-    expect_match(none, "The fold changes are reported and no test is run for this model.", fixed = TRUE)
+    expect_match(none, "The fold changes are reported and no test is run.", fixed = TRUE)
     # the RUV tab: the run's k and the batch the option puts in the model, on the head's design
     result <- list(design = "batch_in_model", legacy = FALSE, assays = list(all = list(applied = TRUE, k = 4L)))
     head_design <- list(design = layout, group_id = "group") # the field the app's `omicNormRuvHeadDesign` returns

@@ -529,8 +529,9 @@ test_that("the trx design values equal the transcriptomics profile's eight desig
     # func_trx_design.R functions, W2, wired by W7).
     design <- omicGuiConfig("transcriptomics")$design
     frozen <- list(help = paste("Samples are matched to the count columns by sample name only, in the counts file's",
-            "order; there is no positional mapping. Each group needs at least two samples. The order in which you add",
-            "the factor levels is the group level order the analysis uses."),
+            "order; there is no positional mapping. A group may have a single sample: its fold changes are then",
+            "reported, but a difference can only be tested when some group has several samples.",
+            "The order in which you add the factor levels is the group level order the analysis uses."),
         run_order = identity, group_levels = trxDesignGroupLevels, validate = trxDesignCheck,
         build_object = trxDesignObject, record_provenance = recordTrxDesignProvenance, state_name = "trx_raw_data_s4",
         state_description = "Initial TranscriptomicsAssayData S4 object created after design matrix")
