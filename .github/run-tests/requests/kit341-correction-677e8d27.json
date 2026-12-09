@@ -1,0 +1,36 @@
+{
+  "requested_by": "KIT-341 agent: the one correction run (oracle re-freeze and expectation updates from run 48201030275), head 677e8d27 vs d25aee23",
+  "label": "kit-341 correction",
+  "package_commit": "677e8d27975b50d95c21eb5d2810a8574464816d",
+  "base_commit": "d25aee23edb0e31d82a430e0c9d0137616ed29ea",
+  "tools_ref": "",
+  "tests": [
+    "test-kit341-sample-qc.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-omic-gui-config.R",
+    "test-omic-qc-module.R",
+    "test-module-ci-trx-qc.R",
+    "test-workflow-lipid-declarations.R",
+    "test-workflow-metab-declarations.R",
+    "test-workflow-omics-binding-steps.R",
+    "test-workflow-omics-declarations.R",
+    "test-workflow-omics-worker.R",
+    "test-workflow-operation-registry.R",
+    "test-workflow-trx-declarations.R",
+    "test-workflow-partitions.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
