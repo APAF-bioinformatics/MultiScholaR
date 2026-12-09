@@ -2089,14 +2089,14 @@ test_that("prepareLipidDaRunAnalysisContext keeps the state-resolution and runni
     expect_identical(result$currentS4, resolved_s4)
     expect_identical(result$contrastsTbl, workflow_data$contrasts_tbl)
     expect_identical(result$runningNotification, list(
-        message = "Running differential expression analysis...",
+        message = "Running differential abundance analysis...",
         id = "da_running",
         duration = NULL
     ))
     expect_identical(info_messages, "=== RUN DA ANALYSIS BUTTON CLICKED ===")
     expect_length(notifications, 1)
     expect_identical(notifications[[1]], list(
-        message = "Running differential expression analysis...",
+        message = "Running differential abundance analysis...",
         type = NULL,
         duration = NULL,
         id = "da_running"
@@ -2331,7 +2331,7 @@ test_that("finalizeLipidDaRunAnalysisSuccess keeps the success/update and disk-w
     expect_identical(removed_ids, "da_running")
     expect_identical(notifications, list(
         list(
-            message = "Differential expression analysis complete!",
+            message = "Differential abundance analysis complete!",
             type = "message",
             duration = 5,
             id = NULL
@@ -2458,7 +2458,7 @@ test_that("finalizeLipidDaRunAnalysisSuccess keeps the disk-write warning contra
     expect_identical(update_calls, list())
     expect_identical(notifications, list(
         list(
-            message = "Differential expression analysis complete!",
+            message = "Differential abundance analysis complete!",
             type = "message",
             duration = 5,
             id = NULL

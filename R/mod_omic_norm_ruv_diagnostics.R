@@ -120,7 +120,8 @@ ruvDiagnosticSentences <- function(id, d, texts, context = list()) {
                 label <- gsub("_", " ", name, fixed = TRUE)
                 if (!identical(column$status, "ok")) {
                     missing <- identical(column$reason_code, "missing_values")
-                    return(sprintf(texts[[if (missing) "diag_d4_missing" else "diag_d4_constant"]], label))
+                    subject <- sub("^(.)", "\\U\\1", sub("^factor ?([0-9]+)$", "Factor \\1", label), perl = TRUE)
+                    return(sprintf(texts[[if (missing) "diag_d4_missing" else "diag_d4_constant"]], subject))
                 }
                 items <- sprintf(texts[["diag_d4_item"]], percent(column$shares), count(seq_along(column$shares)))
                 c(sprintf(texts[["diag_d4"]], label, paste(items, collapse = "; ")),

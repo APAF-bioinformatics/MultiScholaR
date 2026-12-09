@@ -1250,7 +1250,7 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
         expect_identical(da$model, list(editable = TRUE, label = "Model Formula:", default = "~ 0 + group",
             help = "Model formula from your design, if one was saved."))
     }
-    expect_identical(prot$model$help, "Formula fetched from S4 object @args")
+    expect_identical(prot$model$help, "Model formula from your design, if one was saved.")
     expect_false(trx$model$editable)
     expect_identical(trx$model[c("heading", "output")], list(heading = "Model", output = "formula_display"))
     expect_identical(trx$model$formula, trxRealisedFormula)

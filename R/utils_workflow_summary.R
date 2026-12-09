@@ -911,7 +911,7 @@ runWorkflowSummaryExportStep <- function(step, workflowData, experimentPaths, ch
 #' The M sources the export offers: the group, and the technical replicates only when the design has them.
 #' @noRd
 trxRuviiiMChoices <- function(has_replicates) {
-    choices <- c(`Group (the notebook)` = "group")
+    choices <- c(`Group` = "group")
     if (isTRUE(has_replicates)) choices <- c(choices, `Technical replicates` = "technical_replicate")
     choices
 }

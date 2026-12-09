@@ -73,11 +73,7 @@ test_that("W4 the shared frame, builder, import modal and reset modal render tod
     trx_builder <- as.character(htmltools::renderTags(mod_omic_design_builder_ui("builder", omicGuiConfig("transcriptomics")))$html)
     expect_identical(omicDesignUiDigest(mod_omic_design_builder_ui("builder", omicGuiConfig("transcriptomics"))),
         omicDesignFrozen$trx_builder)
-    expect_identical(lengths(regmatches(trx_builder, gregexpr("[Tt]ranscriptomics", trx_builder))), 2L)
-    as_lipid <- sub("This transcriptomics workflow supports", "This lipidomics workflow supports", trx_builder, fixed = TRUE)
-    as_lipid <- sub("Current Design Matrix (All Samples) - Transcriptomics", "Current Design Matrix (All Samples) - Lipidomics",
-        as_lipid, fixed = TRUE)
-    expect_identical(omicDesignUiDigest(htmltools::HTML(as_lipid)), omicDesignFrozen$builder)
+    expect_identical(lengths(regmatches(trx_builder, gregexpr("[Tt]ranscriptomics", trx_builder))), 1L)
     ns <- shiny::NS("design")
     config <- omicGuiConfig("lipidomics")
     expect_identical(omicDesignUiDigest(buildOmicsDesignImportModal(ns, config, testMode = TRUE)),

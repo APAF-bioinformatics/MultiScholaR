@@ -396,7 +396,7 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
     first <- isTRUE(da$preflight_first)
     refused <- if (first) omicDaPreflight(workflowData, current, contrasts, settings, da, binding, running = FALSE)
     if (!is.null(refused)) return(invisible(refused))
-    shiny::showNotification("Running differential expression analysis...", id = "da_running", duration = NULL)
+    shiny::showNotification(sprintf("Running %s analysis...", omicDaTerm(da)), id = "da_running", duration = NULL)
     refused <- if (!first) omicDaPreflight(workflowData, current, contrasts, settings, da, binding, running = TRUE)
     if (!is.null(refused)) return(invisible(refused))
     executeOmicDaRun(tab, workflowData, session, experimentPaths, settings, contrasts, da, binding)
@@ -482,7 +482,7 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     status[[da$status_key]] <- "complete"
     workflowData$tab_status <- status
     shiny::removeNotification("da_running")
-    shiny::showNotification("Differential expression analysis complete!", type = "message", duration = 5)
+    shiny::showNotification(sprintf("%s analysis complete!", omicDaTerm(da, TRUE)), type = "message", duration = 5)
     # KIT-268 (VAL-312): the comparisons whose q-values fell back to Benjamini-Hochberg, by assay; none for transcriptomics.
     # KIT-325 (VAL-714): the notice applies only when Storey's q-value decides; with Benjamini-Hochberg deciding, the
     # fallback of the q-value column changes no call.
@@ -493,7 +493,7 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     logger::log_info("   DA analysis completed successfully")
     # KIT-076: a failed contrast fails alone; the run says so instead of a table that is silently missing.
     if (length(results$failed_contrasts) > 0) {
-        shiny::showNotification(sprintf("DA failed for: %s", paste(names(results$failed_contrasts), collapse = ", ")),
+        shiny::showNotification(sprintf("%s failed for: %s", omicDaTerm(da, TRUE), paste(names(results$failed_contrasts), collapse = ", ")),
             type = "warning", duration = NULL)
     }
     choices <- list()

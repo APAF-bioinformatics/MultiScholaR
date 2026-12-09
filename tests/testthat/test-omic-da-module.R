@@ -177,7 +177,7 @@ omicDaW1FrozenUi <- list(
         help = c(
             "Model formula from your design, if one was saved.",
             "Both columns are always reported. Storey's q-value can call more features than the Benjamini-Hochberg adjusted p-value when many features change.",
-            "Contrasts defined in design matrix", "Load previously exported filtered data for DA analysis"),
+            "Contrasts defined in design matrix", "Load the data you exported after normalisation, to start the differential analysis."),
         choices = list(
             `de-da_significance_method` = c("bh=Benjamini-Hochberg adjusted p-value selected", "storey=Storey q-value"),
             `de-heatmap_assay` = "Combined=Combined selected",
@@ -253,7 +253,7 @@ omicDaW1FrozenUi <- list(
         help = c(
             "Model formula from your design, if one was saved.",
             "Both columns are always reported. Storey's q-value can call more features than the Benjamini-Hochberg adjusted p-value when many features change.",
-            "Contrasts defined in design matrix", "Load previously exported filtered data for DA analysis"),
+            "Contrasts defined in design matrix", "Load the data you exported after normalisation, to start the differential analysis."),
         choices = list(
             `de-da_significance_method` = c("bh=Benjamini-Hochberg adjusted p-value selected", "storey=Storey q-value"),
             `de-heatmap_assay` = "Combined=Combined selected",
@@ -384,7 +384,7 @@ omicDaW1FrozenUi <- list(
             `differential_expression-volcano_label_top_n` = "Number of Labels:",
             `differential_expression-volcano_show_labels` = "Label Top Proteins"),
         help = c(
-            "Formula fetched from S4 object @args",
+            "Model formula from your design, if one was saved.",
             "Both columns are always reported. Storey's q-value can call more features than the Benjamini-Hochberg adjusted p-value when many features change.",
             "Contrasts defined in design matrix",
             "Load the latest session, a portable native DIA archive, or a historical RDS session."),
@@ -1257,7 +1257,7 @@ omicDaW1Frozen[["lipid_invalid_preflight"]] <- list(
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = character(0),
         notes = c(
-            "[default NULL da_running] Running differential expression analysis...", "remove da_running",
+            "[default NULL da_running] Running differential abundance analysis...", "remove da_running",
             "[error 5 -] Lipidomics DA contrast 'groupMISSING-groupWT' references terms absent from the model matrix: groupMISSING"),
         updates = character(0),
         tab_status = c(
@@ -1376,8 +1376,8 @@ omicDaW1Frozen[["lipid_main"]] <- list(
             "generateLipidDAHeatmap(selected_contrast=KO_vs_WT, selected_assay=Combined, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_lipid_names=FALSE, da_q_val_thresh=0.05, tree_cut_method=none, n_clusters=4, cut_height=10, min_cluster_size=5) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 8x8 <HEX>"),
         notes = c(
-            "[default NULL da_running] Running differential expression analysis...", "remove da_running",
-            "[message 5 -] Differential expression analysis complete!",
+            "[default NULL da_running] Running differential abundance analysis...", "remove da_running",
+            "[message 5 -] Differential abundance analysis complete!",
             "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)"),
         updates = c(
             "de-volcano_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
@@ -1809,8 +1809,8 @@ omicDaW1Frozen[["lipid_no_friendly"]] <- list(
             "generateLipidDAHeatmap(selected_contrast=groupRES-groupWT, selected_assay=GCMS, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_lipid_names=FALSE, da_q_val_thresh=0.05) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 16x8 <HEX>"),
         notes = c(
-            "[default NULL da_running] Running differential expression analysis...", "remove da_running",
-            "[message 5 -] Differential expression analysis complete!",
+            "[default NULL da_running] Running differential abundance analysis...", "remove da_running",
+            "[message 5 -] Differential abundance analysis complete!",
             "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)"),
         updates = c(
             "de-volcano_contrast: groupKO-groupWT|groupRES-groupWT -> groupKO-groupWT",
@@ -2224,8 +2224,8 @@ omicDaW1Frozen[["metab_main"]] <- list(
             "generateMetabDAHeatmap(selected_contrast=KO_vs_WT, selected_assay=Combined, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_metabolite_names=FALSE, da_q_val_thresh=0.05, tree_cut_method=none, n_clusters=4, cut_height=10, min_cluster_size=5) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 8x8 <HEX>"),
         notes = c(
-            "[default NULL da_running] Running differential expression analysis...", "remove da_running",
-            "[message 5 -] Differential expression analysis complete!",
+            "[default NULL da_running] Running differential abundance analysis...", "remove da_running",
+            "[message 5 -] Differential abundance analysis complete!",
             "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)"),
         updates = c(
             "de-volcano_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
@@ -2658,8 +2658,8 @@ omicDaW1Frozen[["metab_no_friendly"]] <- list(
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 16x8 <HEX>",
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 8x8 <HEX>"),
         notes = c(
-            "[default NULL da_running] Running differential expression analysis...", "remove da_running",
-            "[message 5 -] Differential expression analysis complete!",
+            "[default NULL da_running] Running differential abundance analysis...", "remove da_running",
+            "[message 5 -] Differential abundance analysis complete!",
             "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)"),
         updates = c(
             "de-volcano_contrast: groupKO-groupWT|groupRES-groupWT -> groupKO-groupWT",
@@ -2794,7 +2794,7 @@ omicDaW1Frozen[["trx_refusals"]] <- list(
             contrasts_display = "Sera_vs_RPMI", da_results_table = "<req>",
             da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
             download_da_results = "<download>",
-            formula_display = "Run the normalisation (RUVs) first; the formula is realised from its design.",
+            formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = character(0),
         notes = "[error 5 -] Run the normalisation first: the differential analysis runs on the normalised data.",
@@ -2826,7 +2826,7 @@ omicDaW1Frozen[["trx_refusals"]] <- list(
             contrasts_display = "Sera_vs_RPMI", da_results_table = "<req>",
             da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
             download_da_results = "<download>",
-            formula_display = "Run the normalisation (RUVs) first; the formula is realised from its design.",
+            formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = "DT::datatable(rownames=FALSE) -> data.frame 6x6 <HEX>",
         notes = "[message 5 -] Normalization complete! Proceeding to DE analysis.",
@@ -2871,7 +2871,7 @@ omicDaW1Frozen[["trx_refusals"]] <- list(
             contrasts_display = "Sera_vs_RPMI", da_results_table = "<req>",
             da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
             download_da_results = "<download>",
-            formula_display = "Run the normalisation (RUVs) first; the formula is realised from its design.",
+            formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = character(0),
         notes = "[error 5 -] No contrasts defined. Please define contrasts in the design tab.",
@@ -2892,7 +2892,7 @@ omicDaW1Frozen[["trx_refusals"]] <- list(
             contrasts_display = "Sera_vs_RPMI", da_results_table = "<req>",
             da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
             download_da_results = "<download>",
-            formula_display = "Run the normalisation (RUVs) first; the formula is realised from its design.",
+            formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = character(0),
         notes = c(
@@ -2939,7 +2939,7 @@ omicDaW1Frozen[["trx_main"]] <- list(
             contrasts_display = "Sera_vs_RPMI", da_results_table = "<req>",
             da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
             download_da_results = "<download>",
-            formula_display = "Run the normalisation (RUVs) first; the formula is realised from its design.",
+            formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = "DT::datatable(rownames=FALSE) -> data.frame 6x6 <HEX>",
         notes = "[message 5 -] Normalization complete! Proceeding to DE analysis.",
@@ -2989,7 +2989,7 @@ omicDaW1Frozen[["trx_main"]] <- list(
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 187\nSignificant (FDR (BH) < 0.050): 36 (19.3%)\n  Up-regulated: 13\n  Down-regulated: 23",
             download_da_results = "<download>",
-            formula_display = "Run the normalisation (RUVs) first; the formula is realised from its design.",
+            formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
         calls = c(
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 36x6 <HEX>",
@@ -3061,7 +3061,7 @@ omicDaW1Frozen[["trx_main"]] <- list(
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 187\nSignificant (FDR (BH) < 0.050): 36 (19.3%)\n  Up-regulated: 13\n  Down-regulated: 23",
             download_da_results = "<download>",
-            formula_display = "Run the normalisation (RUVs) first; the formula is realised from its design.",
+            formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
         calls = c(
             "trxDaStaticVolcano(selected_contrast=Sera_vs_RPMI, selected_assay=counts, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
@@ -3118,7 +3118,7 @@ omicDaW1Frozen[["trx_main"]] <- list(
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 187\nSignificant (FDR (BH) < 0.050): 36 (19.3%)\n  Up-regulated: 13\n  Down-regulated: 23",
             download_da_results = "<download>",
-            formula_display = "Run the normalisation (RUVs) first; the formula is realised from its design.",
+            formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
         calls = "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 23x6 <HEX>",
         notes = character(0),
@@ -3141,7 +3141,7 @@ omicDaW1Frozen[["trx_main"]] <- list(
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 187\nSignificant (FDR (BH) < 0.050): 36 (19.3%)\n  Up-regulated: 13\n  Down-regulated: 23",
             download_da_results = "<download>",
-            formula_display = "Run the normalisation (RUVs) first; the formula is realised from its design.",
+            formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
         calls = "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 5x6 <HEX>",
         notes = character(0),
@@ -3164,7 +3164,7 @@ omicDaW1Frozen[["trx_main"]] <- list(
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 0\nSignificant (FDR (BH) < 0.050): 0 (0.0%)\n  Up-regulated: 0\n  Down-regulated: 0",
             download_da_results = "<download>",
-            formula_display = "Run the normalisation (RUVs) first; the formula is realised from its design.",
+            formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
         calls = "DT::datatable() -> <NULL>",
         notes = character(0),
@@ -3187,7 +3187,7 @@ omicDaW1Frozen[["trx_main"]] <- list(
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 0\nSignificant (FDR (BH) < 0.050): 0 (0.0%)\n  Up-regulated: 0\n  Down-regulated: 0",
             download_da_results = "<download>",
-            formula_display = "Run the normalisation (RUVs) first; the formula is realised from its design.",
+            formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
         calls = character(0),
         notes = character(0),
@@ -4157,7 +4157,7 @@ omicDaW1Frozen[["lipid_managed"]] <- list(
             "generateLipidDAHeatmap(selected_contrast=KO_vs_WT, selected_assay=Combined, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_lipid_names=FALSE, da_q_val_thresh=0.05, tree_cut_method=none, n_clusters=4, cut_height=10, min_cluster_size=5) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 8x8 <HEX>"),
         notes = c(
-            "[default NULL da_running] Running differential expression analysis...",
+            "[default NULL da_running] Running differential abundance analysis...",
             "[default NULL lipidomics_action_working] Applying lipidomics step ...",
             "remove lipidomics_action_working",
             "[default NULL lipidomics_action_working] Applying lipidomics step ...",
@@ -4166,7 +4166,7 @@ omicDaW1Frozen[["lipid_managed"]] <- list(
             "remove lipidomics_action_working",
             "[default NULL lipidomics_action_working] Applying lipidomics step ...",
             "remove lipidomics_action_working", "remove da_running",
-            "[message 5 -] Differential expression analysis complete!",
+            "[message 5 -] Differential abundance analysis complete!",
             "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)"),
         updates = c(
             "de-volcano_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
@@ -4323,7 +4323,7 @@ omicDaW1Frozen[["metab_managed"]] <- list(
             "generateMetabDAHeatmap(selected_contrast=KO_vs_WT, selected_assay=Combined, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_metabolite_names=FALSE, da_q_val_thresh=0.05, tree_cut_method=none, n_clusters=4, cut_height=10, min_cluster_size=5) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 8x8 <HEX>"),
         notes = c(
-            "[default NULL da_running] Running differential expression analysis...",
+            "[default NULL da_running] Running differential abundance analysis...",
             "[default NULL metabolomics_action_working] Applying metabolomics step ...",
             "remove metabolomics_action_working",
             "[default NULL metabolomics_action_working] Applying metabolomics step ...",
@@ -4332,7 +4332,7 @@ omicDaW1Frozen[["metab_managed"]] <- list(
             "remove metabolomics_action_working",
             "[default NULL metabolomics_action_working] Applying metabolomics step ...",
             "remove metabolomics_action_working", "remove da_running",
-            "[message 5 -] Differential expression analysis complete!",
+            "[message 5 -] Differential abundance analysis complete!",
             "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)"),
         updates = c(
             "de-volcano_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
@@ -4469,7 +4469,7 @@ omicDaW1Frozen[["trx_managed"]] <- list(
             contrasts_display = "Sera_vs_RPMI", da_results_table = "<req>",
             da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
             download_da_results = "<download>",
-            formula_display = "Run the normalisation (RUVs) first; the formula is realised from its design.",
+            formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = "DT::datatable(rownames=FALSE) -> data.frame 6x6 <HEX>",
         notes = c(
@@ -4543,7 +4543,7 @@ omicDaW1Frozen[["trx_managed"]] <- list(
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 187\nSignificant (FDR (BH) < 0.050): 36 (19.3%)\n  Up-regulated: 13\n  Down-regulated: 23",
             download_da_results = "<download>",
-            formula_display = "Run the normalisation (RUVs) first; the formula is realised from its design.",
+            formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
         calls = c(
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 36x6 <HEX>",
@@ -4624,7 +4624,7 @@ omicDaW1Frozen[["trx_managed"]] <- list(
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 187\nSignificant (FDR (BH) < 0.050): 36 (19.3%)\n  Up-regulated: 13\n  Down-regulated: 23",
             download_da_results = "<download>",
-            formula_display = "Run the normalisation (RUVs) first; the formula is realised from its design.",
+            formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
         calls = c(
             "trxDaStaticVolcano(selected_contrast=Sera_vs_RPMI, selected_assay=counts, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",

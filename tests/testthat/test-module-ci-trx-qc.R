@@ -47,7 +47,7 @@ test_that("MCI-028.1 in process the filter commits trx_expression_filtered and t
   # The counts at each step, the zero-variance step included, are the kernel's.
   expect_identical(out$shown$counts, list(before = nrow(before$counts), after_filter_by_expr = sum(kernel$keep_expr),
     after_zero_variance = sum(kernel$keep_var)))
-  expect_match(out$filter_text, "Zero-variance", fixed = TRUE)
+  expect_match(out$filter_text, "same count in every sample", fixed = TRUE)
   filtered <- trxAssayInputs(withWorkflowStateScope(owner, function() readTrxWorkflowState(owner, "trx_expression_filtered")))
   expect_identical(out$shown$metrics, trxFilteringMetrics(withWorkflowStateScope(owner, function() readTrxWorkflowState(owner, "trx_expression_filtered"))))
   expect_identical(names(out$shown$metrics$library_size), colnames(filtered$counts))
@@ -55,7 +55,7 @@ test_that("MCI-028.1 in process the filter commits trx_expression_filtered and t
   expect_identical(out$shown$stats$pca, trxPcaStats(raw, trxFigureDesign(filtered)))
   expect_identical(out$shown$stats$rle, trxRleStats(raw, trxFigureDesign(filtered)))
   expect_s3_class(trxQcFilteringFigure(out$shown$counts, out$shown$metrics), "ggplot")
-  expect_match(out$finalize_text, "trx_qc_complete", fixed = TRUE)
+  expect_match(out$finalize_text, "Quality control finished", fixed = TRUE)
   expect_true(validateWorkflowAnalysisRecord(buildWorkflowAnalysisRecord(owner))$valid)
 })
 

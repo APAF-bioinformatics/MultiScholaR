@@ -28,12 +28,16 @@ trxDaModelText <- function(workflowData) {
         realised <- trxRealisedFormula(manager, getWorkflowStateReference(manager))
         if (grepl("W_", realised, fixed = TRUE) || trxDaStateHasRuvsStep(manager, getWorkflowStateReference(manager))) realised
     }), error = function(error) NULL)
-    if (is.null(formula)) return("Run the normalisation (RUVs) first; the formula is realised from its design.")
-    factors <- lengths(regmatches(formula, gregexpr("W_[0-9]+", formula)))
-    model <- if (factors == 0L) "Model: each gene's counts compared between groups." else
-        sprintf("Model: each gene's counts compared between groups, adjusting for %d unwanted factor%s.", factors,
-            if (factors == 1L) "" else "s")
-    paste(c(model, "Test: edgeR quasi-likelihood F-test", "False discovery rate: Benjamini-Hochberg"), collapse = "\n")
+    if (is.null(formula)) return("Run the normalisation first; the model is built from its design.")
+    terms <- trimws(strsplit(sub("^~ 0 \\+ ", "", formula), "+", fixed = TRUE)[[1L]])
+    factors <- sum(grepl("^W_[0-9]+$", terms))
+    batch <- setdiff(terms, c("group", terms[grepl("^W_[0-9]+$", terms)]))
+    adjusted <- c(if (factors > 0L) sprintf("%d unwanted factor%s", factors, if (factors == 1L) "" else "s"),
+        if (length(batch)) "the batch")
+    sentence <- paste0("Each gene's counts are compared between groups",
+        if (length(adjusted)) paste0(", adjusting for ", paste(adjusted, collapse = " and ")), ".")
+    paste(c(sentence, paste("Model:", formula), "Test: edgeR quasi-likelihood F-test",
+        "False discovery rate: Benjamini-Hochberg"), collapse = "\n")
 }
 
 #' Whether a state's record carries the RUVs step's product (`trx_ruvs_science`), which only the normalisation's commit

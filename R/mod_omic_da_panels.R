@@ -76,6 +76,14 @@ omicDaText <- function(da, name, default) {
     if (name %in% names(da$texts)) da$texts[[name]] else default
 }
 
+#' The name of the analysis in the omic's own words, from its config (`da$texts[["title"]]`): "differential abundance" or,
+#' for transcriptomics, "differential expression"; capitalised for the start of a sentence.
+#' @noRd
+omicDaTerm <- function(da, capital = FALSE) {
+    term <- sub(" Analysis$", "", omicDaText(da, "title", "Differential Abundance"))
+    if (capital) paste0(toupper(substring(term, 1L, 1L)), tolower(substring(term, 2L))) else tolower(term)
+}
+
 #' The layout of an omic's DA tab: the feature omics' (lipid, metab, trx) from their `da` group; an omic whose group
 #' has plugins (proteomics) its own.
 #' @param da The omic's `da` group.
@@ -120,7 +128,7 @@ omicDaFeatureLayout <- function(da) {
         node("helpText", "Contrasts defined in design matrix"), node("hr")), load,
         # KIT-129 fifth pass item 5: the factor-tied-to-groups warning above the run button, with the gate on only
         if (omicGuiRuvDesignEnabled(da$ruv_omic)) list(node("uiOutput", id = "ruv_association_warning")), list(
-        node("actionButton", omicDaText(da, "run_button", "Run DA Analysis"), class = "btn-primary", width = "100%",
+        node("actionButton", omicDaText(da, "run_button", paste("Run", omicDaText(da, "title", "Differential Abundance"))), class = "btn-primary", width = "100%",
             icon = "play", id = "run_da_analysis", testid = da$testids[["run"]]),
         node("br"), node("br"),
         node("downloadButton", "Download All Results", class = "btn-success", style = "width: 100%;",

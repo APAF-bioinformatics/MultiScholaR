@@ -26,7 +26,7 @@ test_that("(KIT-312 C1) the design tab of every omic has the control list box; t
         design_html <- kit312GuiHtml(mod_omic_design_ui("d", config))
         expect_match(design_html, 'id="d-ruv_control_list"', fixed = TRUE, info = omic)
         expect_match(design_html, "Control features for RUV (optional)", fixed = TRUE, info = omic)
-        expect_match(design_html, "are not tested for differential abundance", fixed = TRUE, info = omic)
+        expect_match(design_html, if (identical(omic, "transcriptomics")) "are not tested for differential expression" else "are not tested for differential abundance", fixed = TRUE, info = omic)
         norm_html <- kit312GuiHtml(mod_omic_norm_ui("norm", config$norm))
         expect_false(grepl('id="norm-ruv_control_list"', norm_html, fixed = TRUE), info = omic)
         expect_match(norm_html, 'id="norm-ruv_control_list_readonly"', fixed = TRUE, info = omic)

@@ -3132,7 +3132,7 @@
         "proteomics_workflow-quality_control-protein_qc-replicate_filter-protein_replicate_filter_plot": "<plot> alt=Protein replicate filtering summary",
         "proteomics_workflow-quality_control-protein_qc-replicate_filter-protein_replicate_filter_results": "Protein Replicate Filter Applied Successfully\n ============================================\n Proteins remaining: 400\n Grouping variable: group\n Parallel cores used: 1\n Output file: remove_proteins_with_only_one_rep.tsv\n State saved as: 'protein_replicate_filtered'\n \nProtein filtering pipeline complete!",
         "proteomics_workflow-session_summary-report_ready": "<error> unused arguments (self, name)",
-        "proteomics_workflow-session_summary-session_summary": "Study parameters created for: prot_tmt \nDescription: KIT-101 entry-point lane \nTimestamp: <TIME> \nFile: <ROOT>/project/prot_tmt/scripts/proteomics/study_parameters.txt \nSource: the settings of your final analysis \nIntegration file: proteomics/integration_input.json \nStatus: Parameters saved [OK]",
+        "proteomics_workflow-session_summary-session_summary": "Study parameters created for: prot_tmt \nDescription: KIT-101 entry-point lane \nTimestamp: <TIME> \nFile: <ROOT>/project/prot_tmt/scripts/proteomics/study_parameters.txt \nSource: Final S4 object @args + config_list \nIntegration Object: proteomics/integration_input.json \nStatus: Parameters saved [OK]",
         "proteomics_workflow-session_summary-template_status": "[WARNING] Report templates will be downloaded when generating report",
         "proteomics_workflow-setup_import-data_summary": "<ui> 85a6945c41ec45caf2a425c414c42069f832f0a582e894748321672e5dbf11b6",
         "proteomics_workflow-setup_import-format_detection": "<ui> 2b41a447e2e899036e9cd2bbbeef96e64c367df865adb2d37da94a91e577b0dc",
@@ -3818,7 +3818,7 @@
       "notifications": [
         {
           "type": "message",
-          "message": "A copy of the TMT_report.rmd report template was added to your project."
+          "message": "TMT_report.rmd template copied from package"
         },
         {
           "type": "message",

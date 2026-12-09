@@ -2160,12 +2160,12 @@ test_that("metabolomics DA run-analysis shell preserves success-path state, noti
     captured_notifications,
     list(
       list(
-        "Running differential expression analysis...",
+        "Running differential abundance analysis...",
         id = "da_running",
         duration = NULL
       ),
       list(
-        "Differential expression analysis complete!",
+        "Differential abundance analysis complete!",
         type = "message",
         duration = 5
       )
@@ -2232,7 +2232,7 @@ test_that("metabolomics DA run-analysis shell preserves error-path notification 
     captured_notifications,
     list(
       list(
-        "Running differential expression analysis...",
+        "Running differential abundance analysis...",
         id = "da_running",
         duration = NULL
       ),

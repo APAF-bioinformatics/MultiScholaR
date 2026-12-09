@@ -435,13 +435,13 @@ omicNormRuvDesignSection <- function(ns, norm) {
         if (length(design$skip_design)) {
             shiny::helpText("Unless you choose Skip RUV, the corrected values are still calculated and used for the",
                 "plots, the exported tables and the multi-omics integration; with Skip RUV nothing is corrected. The",
-                "approach decides what the differential test uses: with the approaches that estimate factors from your data",
-                "or your controls, the test is run on the uncorrected values with the",
-                "estimated factors included as covariates.")
-        } else shiny::helpText("Whichever approach you choose, the corrected values are still calculated and used for the",
-            "plots, the exported tables and the multi-omics integration. The approach decides what the differential",
-            "test uses: in the recommended approach and those valid with conditions, the test is run on the",
-            "uncorrected values with the estimated factors included as covariates."),
+                "approach decides what the differential test uses: with every approach except Approach of earlier versions,",
+                "the test is run on the uncorrected values with the estimated factors included as covariates; Approach of",
+                "earlier versions tests the corrected values.")
+        } else shiny::helpText("When an approach that removes unwanted variation is applied, the corrected values are used for the",
+            "plots, the exported tables and the multi-omics integration; with no RUV nothing is corrected. The approach",
+            "decides what the differential test uses: with the approaches that estimate factors from your data or your",
+            "controls, the test is run on the uncorrected values with the estimated factors included as covariates."),
         # KIT-129 fourth pass item 2: the supplied list, read by the run under that design.
         shiny::conditionalPanel(condition = "input.ruv_design == 'supplied_controls'", ns = ns,
             # KIT-312 (section C): the list is entered once, in the design tab; here it is shown, not edited.

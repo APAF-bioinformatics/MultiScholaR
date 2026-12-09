@@ -1684,7 +1684,7 @@ omicGuiRuvTexts <- function(features) {
         # KIT-312 (section C, DRAFT wording for the owner, VAL-41): the list is entered once, in the design tab; the
         # normalisation tab shows it read-only.
         control_list_design = "Control features for RUV (optional)",
-        control_list_help = if (identical(features, "genes")) paste("Genes you list here are kept through the expression filter so",
+        control_list_help = if (identical(features, "genes")) paste("Genes you list here are kept through the expression filter (a gene with the same count in every sample is still removed) so",
             "that RUV can use them as controls, and are not tested for differential expression. While a list is entered, the",
             "expression filter keeps it, and RUV runs only with the supplied controls approach: any other approach is refused",
             "until you clear the list and run the quality control again. Changing the list and saving the design again sets",
@@ -1730,7 +1730,7 @@ omicGuiRuvTexts <- function(features) {
         result_k_estimate = "estimated number for comparison:",
         result_k_estimate_none = "the estimated number could not be computed:",
         result_sets_group = "Replicates used: the samples of each group.",
-        result_sets_technical_replicates = "Replicate sets: your technical replicates (the measurements of each biological sample).",
+        result_sets_technical_replicates = "Replicates used: your technical replicates (the measurements of each biological sample).",
         result_not_applied = "Unwanted variation was not removed:",
         result_seed = "Starting value of the random draws behind the estimated number (seed):",
         result_assay = "Assay",
@@ -1864,8 +1864,8 @@ omicGuiRuvTexts <- function(features) {
         diag_timed_out = "Not computed: it took longer than %s s.",
         diag_d4 = "The %s accounts for %s, after the groups.",
         diag_d4_item = "%s %% of pattern %s",
-        diag_d4_missing = "The %s has missing values, so it cannot be compared with your groups.",
-        diag_d4_constant = "The %s cannot be compared with your groups: it has the same value for every sample in a group.",
+        diag_d4_missing = "%s has missing values, so it cannot be compared with your groups.",
+        diag_d4_constant = "%s cannot be compared with your groups: it has the same value for every sample in a group.",
         diag_d4_colour = "Colour the samples by",
         diag_d5 = sprintf(paste("%%s of your %%s control %s (%%s %%%%) differ between the groups at p < 0.05; one control does so 5",
             "times in 100 by chance."), features),
@@ -1899,7 +1899,7 @@ omicGuiRuvTexts <- function(features) {
             feature),
         diag_d7_counts = sprintf(paste("Overlap with your comparison, on the samples where the %s was measured: above 2 for %%s %s,",
             "above 5 for %%s, above 10 for %%s; %%s can no longer be compared."), feature, features),
-        diag_d7_moved = "%s fold changes differ by more than %s (log2 scale) between the model with the factors and the model without them.",
+        diag_d7_moved = "%s fold changes differ by more than %s (log2 scale) between the model with these terms and the model without them.",
         diag_d7_reference = "Random factors of the same number give an overlap of at most %s in 95 of 100.",
         diag_d7_noise = "Unrelated factors leave the noise factor at about 1.00.",
         diag_d7_noise_shuffled = "Patterns taken from the data lower it even in shuffled data (%s here).",
@@ -2689,7 +2689,7 @@ omicGuiProteomicsDa <- function() {
         testids = c(load_session = "prot-da-load-session", run = "prot-da-run", download = "prot-da-download",
             results_tabs = "prot-da-results-tabs"),
         model = list(editable = TRUE, label = "Model Formula:", default = "~ 0 + group",
-            help = "Formula fetched from S4 object @args"),
+            help = "Model formula from your design, if one was saved."),
         # KIT-325 (VAL-714): the label no longer names one method; DRAFT WORDING FOR THE OWNER.
         threshold = list(label = "FDR threshold:", value = 0.05, min = 0.001, max = 0.2, step = 0.005),
         significance_choice = TRUE,
@@ -3423,9 +3423,9 @@ omicGuiTrxSummary <- function() {
 #' @noRd
 omicGuiTrxRuviiiExportStep <- function() {
     list(id = "ruviii_export", title = "RUVIII Integration Export",
-        help = c("Exports a table with the unwanted variation removed, for plots and other tools only. The differential",
-            "expression results are not changed by it. The replicates it uses are the samples of each group, or the design's",
-            "technical replicates when it has them."),
+        help = c("Exports a table with the unwanted variation removed. The integration file for combining with other omics needs",
+            "it; it is also used for plots and other tools. The differential expression results are not changed by it. The",
+            "replicates it uses are the samples of each group, or the design's technical replicates when it has them."),
         choice = list(output = "ruviii_m_ui", input = "ruviii_m_source", label = "Replicates used:",
             selected = "group", unavailable = c("Technical replicates: not available; the design has no technical",
                 "replicates."), choices = trxRuviiiMChoices,
@@ -3460,7 +3460,8 @@ omicGuiTrxDa <- function() {
         model = list(editable = FALSE, heading = "Model", output = "formula_display",
             help = c("Each gene's counts are compared between your groups with the edgeR quasi-likelihood test, and the",
                 "false discovery rate is adjusted by the Benjamini-Hochberg method. The model has one average per group, plus the",
-                "unwanted factors from the normalisation when it added them. No test is applied to the size of the fold change."),
+                "unwanted factors from the normalisation when it added them, and the batch when your design adjusts for one.",
+                "No test is applied to the size of the fold change."),
             formula = trxRealisedFormula, text = trxDaModelText),
         threshold = list(label = "FDR (BH) threshold:", value = 0.05, min = 0.001, max = 0.2, step = 0.005),
         lfc = list(label = "Fold-change line (display only; no test):", value = 0, min = 0, max = 2, step = 0.1,
@@ -3482,7 +3483,7 @@ omicGuiTrxDa <- function() {
         texts = c(title = "Differential Expression", run_button = "Run Differential Expression",
             status_ready = "Ready. The analysis runs on the normalised counts.",
             status_waiting = "Ready. The analysis runs on the normalised counts.",
-            contrasts_none = "No contrasts defined.\nLoad a filtered session or define contrasts in the design tab."),
+            contrasts_none = "No contrasts defined.\nDefine contrasts in the design tab."),
         download = list(stem = "transcriptomics_da_results_", extension = "csv"))
 }
 
