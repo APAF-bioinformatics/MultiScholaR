@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-331 correction pass (one): test-workflow-saved-da.R only, trailing comma left by the re-freeze script in savedDaW1Frozen (instrument defect, no result); about 1 core-h",
+  "label": "KIT-331 final3 212e3f57",
+  "package_commit": "212e3f5703ebf2e90b130c2f4fa49eb56e9e796f",
+  "base_commit": "1626b11b45ef284e4c8bd8fd7933f440cc39a933",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-saved-da.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 60,
+    "test-omic-da-module.R": 60,
+    "test-omic-enrich-module.R": 60
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
