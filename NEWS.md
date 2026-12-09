@@ -54,6 +54,12 @@
 
 ### Bug fixes
 
+ * DRAFT WORDING FOR THE OWNER (KIT-339, KIT-342, KIT-343; with the KIT-340, 341, 344 and 345 entries around it, the
+   interface fixes of the sepsis screen walks). Display and wording only; no result, threshold or default changes. Tables show
+   p-values and adjusted p-values to three significant figures; the transcriptomics import speaks of genes; the packaged app
+   accepts uploads up to 20 GB; the sidebar leaves only the opened page active; the import file chooser, the unrecognised-format
+   notice and the statement of required files are corrected; "Missing values" reads "Missing or zero values"; help texts, pop-ups
+   and logs no longer name internal objects, and say "expression" or "abundance" for the omic in question.
  * DRAFT WORDING FOR THE OWNER (KIT-340, VAL-833). Metabolomics and lipidomics screens: the QC "Current Data Summary" is read again
    after Finalize QC (it kept the counts from before filtering); the intensity-filter pop-up gives the count kept of the total, per
    assay; its result table is readable; the differential analysis pop-ups say "abundance" for lipidomics, metabolomics and
