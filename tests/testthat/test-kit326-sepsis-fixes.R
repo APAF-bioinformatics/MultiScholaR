@@ -259,7 +259,7 @@ test_that("KIT-326 (9): the transcriptomics copy list leaves out the canonical-c
 
 # ---- 8b. the pre-normalisation RLE axis ---------------------------------------------------------------------------------
 
-test_that("KIT-326 (8): the pre-normalisation RLE panel is not clipped to the log2 axis; the log2 stages keep it", {
+test_that("KIT-326 (8): every RLE panel keeps the log2 axis (the pre-normalisation panel is drawn on log2 values, KIT-344)", {
     limits <- list()
     testthat::local_mocked_bindings(
         plotRle = function(theObject, grouping_variable, yaxis_limit = c(), ...) {
@@ -275,7 +275,8 @@ test_that("KIT-326 (8): the pre-normalisation RLE panel is not clipped to the lo
     for (stage in c("post_filter", "post_norm")) {
         suppressMessages(generateMetabQcPlots(object, paths, stage = stage))
     }
-    expect_null(limits[[1L]])
+    # KIT-344 (VAL-836): the pre-normalisation panel is drawn on log2 values, so every stage keeps the axis.
+    expect_identical(limits[[1L]], c(-6, 6))
     expect_identical(limits[[2L]], c(-6, 6))
 })
 
