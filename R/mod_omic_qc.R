@@ -97,9 +97,9 @@ omicQcComponents <- function() {
         list(ui = paste0("mod_", stem, "_ui"), server = paste0("mod_", stem, "_server"), call = call,
             route_arg = route_arg)
     }
-    shared <- c("omic_qc_intensity", "omic_qc_duplicates", "omic_qc_itsd", "omic_qc_finalize")
+    shared <- c("omic_qc_intensity", "omic_qc_duplicates", "omic_qc_itsd", "omic_qc_samples", "omic_qc_finalize")
     components <- c(stats::setNames(lapply(shared, pair, "shared"), shared),
-        list(trx_qc_filter = pair("trx_qc_filter", "plugin"),
+        list(trx_qc_filter = pair("trx_qc_filter", "plugin"), trx_qc_compare = pair("trx_qc_compare", "plugin"),
             prot_qc_peptide = pair("prot_qc_peptide", "group", "workflowType"),
             prot_qc_protein = pair("prot_qc_protein", "group", "workflow_type")))
     stems <- unique(unlist(lapply(omicGuiProteomicsQc()$groups, function(group) {

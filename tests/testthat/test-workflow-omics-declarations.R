@@ -19,7 +19,9 @@ test_that("KIT-073: the omics declarations and their journeys equal the frozen d
     prefix <- if (identical(omic, "lipidomics")) "lipid" else "metab"
     current$registry[[omic]][paste0(prefix, c("_qc_figures", "_composite_figure", "_da_publication",
       # KIT-082: what the tabs read from the whole matrix outside their steps.
-      "_da_tab_results", "_filtering_metrics", "_final_pca", "_volcano_page", "_session_export", "_integration_export"))] <- NULL
+      "_da_tab_results", "_filtering_metrics", "_final_pca", "_volcano_page", "_session_export", "_integration_export",
+      # KIT-341: the user-chosen sample removal.
+      "_sample_removal"))] <- NULL
     # KIT-079: three steps gain a partitioned variant, `whole` staying the default; KIT-089: except the intensity filter;
     # KIT-100: and log2.
     for (step in paste0(prefix, c("_intensity_filter", "_log2", "_duplicate_resolution"))) {

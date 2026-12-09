@@ -378,7 +378,11 @@ mod_omic_qc_duplicates_ui <- function(id, config) {
     ns <- shiny::NS(id)
     shiny::tabPanel(omicQcTabTitle(config, "omic_qc_duplicates"), shiny::br(), shiny::fluidRow(
         shiny::column(4, shiny::wellPanel(
-            shiny::h4("Duplicate Feature Resolution"),
+            # KIT-341: the transcriptomics heading names genes (the config's noun); the other omics keep "Feature".
+            shiny::h4(if (identical(config$binding$binding$omic_type, "transcriptomics")) {
+                noun <- config$binding$binding$feature_noun
+                sprintf("Duplicate %s%s Resolution", toupper(substr(noun, 1L, 1L)), substring(noun, 2L))
+            } else "Duplicate Feature Resolution"),
             shiny::p(config$qc$texts[["duplicates_help"]]),
             shiny::hr(),
             shiny::h5("Detection Summary"),
@@ -461,7 +465,8 @@ omicQcDuplicateTablesUi <- function(duplicates, ns, texts) {
 omicQcDuplicatesText <- function(resolved, prefix) {
     removed <- sum(vapply(resolved, function(stat) stat$removed, numeric(1)))
     paste("Duplicate Resolution Complete", "==============================",
-        "Rule: the row measured in the most design samples (a missing value or 0 is not measured), then the highest average of its measured values",
+        if (identical(prefix, "trx")) "Rule: the row with the highest mean count across the design's samples (the first of equal rows)" else
+            "Rule: the row measured in the most design samples (a missing value or 0 is not measured), then the highest average of its measured values",
         "", "Per-Assay Results:",
         paste(vapply(names(resolved), function(assay) {
             stat <- resolved[[assay]]
@@ -728,7 +733,8 @@ mod_omic_qc_finalize_server <- function(id, workflow_data, omic_type, experiment
 omicQcStepLabel <- function(names) {
     labels <- c("^initial$" = "Data imported", "_raw_data_s4$" = "Data imported and design saved",
         "_intensity_filtered$" = "Intensity filter applied", "_expression_filtered$" = "Expression filter applied",
-        "_duplicates_resolved$" = "Duplicates resolved", "_qc_complete$" = "Quality control finished")
+        "_duplicates_resolved$" = "Duplicates resolved", "_qc_complete$" = "Quality control finished",
+        "_samples_removed$" = "Samples removed (your choice)")
     vapply(names, function(name) {
         hit <- vapply(names(labels), function(pattern) grepl(pattern, name), logical(1))
         if (any(hit)) unname(labels[[which(hit)[[1L]]]]) else name

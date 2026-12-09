@@ -106,7 +106,8 @@ test_that("MCI-028.4 the QC tab under the transcriptomics profile: the filter an
   expect_match(tabs, "Finalize QC", fixed = TRUE)
   expect_match(tabs, "qc-filter-apply_filter", fixed = TRUE)
   expect_match(tabs, "qc-s4_finalize-finalize_qc", fixed = TRUE)
-  expect_false(grepl("Intensity Filter|Internal Standard|Duplicate", tabs))
+  # KIT-341: the shared duplicates and sample tabs and the before-and-after tab join the filter; no intensity filter or ITSD tab.
+  expect_false(grepl("Intensity Filter|Internal Standard", tabs))
   # The finalise shows no per-assay table for the one count table.
   expect_false(grepl("assay_stats_table", tabs, fixed = TRUE))
 })

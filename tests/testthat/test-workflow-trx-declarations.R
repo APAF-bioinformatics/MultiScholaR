@@ -293,7 +293,7 @@ test_that("KIT-095: every trx worker step and publication operation completes th
   expect_identical(unlist(owner$getHistory()), c("initial", "trx_raw_data_s4", "trx_expression_filtered", "trx_qc_complete", "trx_ruvs"))
   expect_true(validateWorkflowAnalysisRecord(buildWorkflowAnalysisRecord(owner))$valid)
   # Every compute declaration on the omics role was run above; the store steps refuse dispatch.
-  ran <- c("trx_expression_filter", "trx_tmm_logcpm", "trx_ruv_grid", "trx_ruvs", "trx_da_contrast", "trx_ruviii_export")
+  ran <- c("trx_expression_filter", "trx_duplicate_resolution", "trx_sample_removal", "trx_tmm_logcpm", "trx_ruv_grid", "trx_ruvs", "trx_da_contrast", "trx_ruviii_export")
   expect_setequal(Filter(function(name) identical(workflowActionSpec(name)$omic_type, "transcriptomics") && identical(workflowActionSpec(name)$compute, "omics") &&
     !is.null(workflowActionSpec(name)$declaration), workflowOperationNames()), ran)
   for (name in c("trx_qc_finalize", "trx_reset")) expect_error(assertWorkflowOperationDispatchable(name), class = "workflow_execution_unsupported")
@@ -379,12 +379,12 @@ test_that("KIT-095: every trx worker step and publication operation completes th
 test_that("KIT-095: the registry shape of the transcriptomics binding, and every wrapper refuses a manager that is not the owner", {
   binding <- transcriptomicsDeclarationBinding
   expect_identical(omicsDeclarationBindings()$transcriptomics, binding)
-  steps <- c("trx_expression_filter", "trx_qc_finalize", "trx_tmm_logcpm", "trx_ruv_grid", "trx_ruvs", "trx_da_contrast", "trx_ruviii_export", "trx_reset")
+  steps <- c("trx_expression_filter", "trx_duplicate_resolution", "trx_sample_removal", "trx_qc_finalize", "trx_tmm_logcpm", "trx_ruv_grid", "trx_ruvs", "trx_da_contrast", "trx_ruviii_export", "trx_reset")
   publications <- paste0("trx_", c("filtering_metrics", "ruv_publication", "qc_figures", "composite_figure", "da_publication", "da_tab_results",
     "final_pca", "volcano_page", "session_export", "integration_export", "ruv_diagnostics"))
   names <- Filter(function(name) identical(workflowOperationEntry(name)$omic_type, "transcriptomics"), workflowOperationNames())
   expect_setequal(names, c(steps, publications))
-  worker <- c("trx_expression_filter", "trx_tmm_logcpm", "trx_ruv_grid", "trx_ruvs", "trx_da_contrast", "trx_ruviii_export")
+  worker <- c("trx_expression_filter", "trx_duplicate_resolution", "trx_sample_removal", "trx_tmm_logcpm", "trx_ruv_grid", "trx_ruvs", "trx_da_contrast", "trx_ruviii_export")
   for (name in names) {
     entry <- workflowOperationEntry(name)
     expect_identical(entry$input_class, "TranscriptomicsAssayData", info = name)
@@ -397,7 +397,7 @@ test_that("KIT-095: the registry shape of the transcriptomics binding, and every
     expect_setequal(names(workflowParameterLabels[[name]]) %||% character(), entry$parameters)
   }
   expect_identical(vapply(steps, function(name) workflowOperationEntry(name)$step_label %||% NA_character_, ""),
-    c(trx_expression_filter = "2_Expression_Filtered", trx_qc_finalize = "3_QC_Complete", trx_tmm_logcpm = NA, trx_ruv_grid = NA,
+    c(trx_expression_filter = "2_Expression_Filtered", trx_duplicate_resolution = "2a_Duplicates_Resolved", trx_sample_removal = "2b_Samples_Removed", trx_qc_finalize = "3_QC_Complete", trx_tmm_logcpm = NA, trx_ruv_grid = NA,
       trx_ruvs = "4_RUVs", trx_da_contrast = NA, trx_ruviii_export = NA, trx_reset = "0_Reset"))
   expect_identical(workflowOperationEntry("trx_ruv_grid")$parameters, c("logcpm", "ruv_mode", "percentage_min", "percentage_max",
     "percentage_step", "k_penalty_weight", "manual_k", "manual_percentage"))
@@ -405,7 +405,7 @@ test_that("KIT-095: the registry shape of the transcriptomics binding, and every
   expect_identical(workflowOperationEntry("trx_da_contrast")$declaration$fixed$model, "edgeR_QL")
   expect_null(workflowOperationEntry("trx_da_contrast")$declaration$fixed$eBayes_trend)
   expect_identical(binding[c("dependency_parameters", "native_steps", "filtering_steps", "design_input_prefix", "qc_dir_role")],
-    list(dependency_parameters = c("logcpm", "grid"), native_steps = "trx_da_contrast", filtering_steps = "trx_expression_filter",
+    list(dependency_parameters = c("logcpm", "grid"), native_steps = "trx_da_contrast", filtering_steps = c("trx_expression_filter", "trx_duplicate_resolution"),
       design_input_prefix = "trx_counts_", qc_dir_role = "gene_qc_dir"))
   output <- workflowOutputDeclaration("trx.da_results.v2")
   expect_identical(output[c("operation", "long_table", "identifies", "version")],

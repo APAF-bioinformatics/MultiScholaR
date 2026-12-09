@@ -60,7 +60,12 @@ trxQcRawStats <- function(object) {
 #' The filter's result text: the genes at each step, the zero-variance step named.
 #' @noRd
 trxQcFilterText <- function(counts) {
-    paste("Expression Filter Applied", "=========================", "Genes with too few counts removed (edgeR expression filter, library sizes scaled), then genes with the same count in every sample removed",
+    # KIT-341 (UX-T08), DRAFT wording for the owner: the lasting result in plain numbers.
+    count <- function(x) format(x, big.mark = ",", trim = TRUE)
+    kept <- sprintf("Kept %s of %s genes (%s removed: %s too low to test, %s with the same value in every sample).",
+        count(counts$after_zero_variance), count(counts$before), count(counts$before - counts$after_zero_variance),
+        count(counts$before - counts$after_filter_by_expr), count(counts$after_filter_by_expr - counts$after_zero_variance))
+    paste("Expression Filter Applied", "=========================", kept, "", "Genes with too few counts removed (edgeR expression filter, library sizes scaled), then genes with the same count in every sample removed",
         "", sprintf("Genes before filtering: %d", counts$before), sprintf("After the low-count filter: %d", counts$after_filter_by_expr),
         sprintf("After removing genes with the same count in every sample: %d", counts$after_zero_variance), "", "Step saved: expression filter.", sep = "\n")
 }

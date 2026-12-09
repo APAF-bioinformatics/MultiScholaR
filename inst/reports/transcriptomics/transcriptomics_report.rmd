@@ -62,6 +62,11 @@ show_figure <- function(path) if (file.exists(path)) knitr::include_graphics(pat
 
 Genes were filtered with edgeR's filterByExpr on the TMM-scaled library sizes of the design's groups, and genes with zero variance across the samples were removed (`r value(filter_outcomes$genes_before)` genes before filtering, `r value(filter_outcomes$genes_after_filter_by_expr)` after filterByExpr, `r value(filter_outcomes$genes_after_zero_variance)` retained). TMM normalisation factors were computed with edgeR and log2 counts per million (prior count 2) were derived for the figures.
 
+```{r removal-text, results = "asis"}
+# KIT-341 (DRAFT wording): the samples the analyst removed in the sample quality check; nothing for a run without a removal.
+if (is.character(overlay$sample_removal_methods) && nzchar(overlay$sample_removal_methods)) cat(overlay$sample_removal_methods, "\n\n")
+```
+
 ## `r if (no_ruv) "Unwanted variation" else "Unwanted variation (RUVs)"`
 
 ```{r ruv-text, results = "asis"}

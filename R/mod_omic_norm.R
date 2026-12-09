@@ -1116,7 +1116,7 @@ omicNormPreNormalisationStep <- function(binding, manager) {
 #' @noRd
 omicNormStepName <- function(binding, state) {
     titles <- c(raw_data_s4 = "the design step (before quality control)", intensity_filtered = "Intensity Filter",
-        duplicates_resolved = "Duplicate Resolution", qc_complete = "Finalize QC", expression_filtered = "Expression Filter",
+        duplicates_resolved = "Duplicate Resolution", samples_removed = "Sample Quality", qc_complete = "Finalize QC", expression_filtered = "Expression Filter",
         reset = "the table saved by Reset to Pre-Normalization")
     own <- paste0(binding$prefix, "_")
     suffix <- if (startsWith(state, own)) substring(state, nchar(own) + 1L) else ""

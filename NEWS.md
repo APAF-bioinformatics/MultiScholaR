@@ -24,6 +24,15 @@
 
 ### New features
 
+ * DRAFT WORDING FOR THE OWNER (KIT-341, VAL-834). Quality control of transcriptomics, metabolomics and lipidomics has a
+   "Sample Quality" tab: for each sample the library size (counts only), the genes or features detected and the
+   share of zero or missing values, a heat map of how closely the samples correlate, and a flag on samples whose correlation with
+   the others is unusually low. The flag is only a hint: nothing is removed unless you choose samples and press the button; the
+   removal is recorded, replays, takes the samples out of the design for every later step, and Revert undoes it. Transcriptomics
+   quality control also has the duplicate-gene step (the row with the highest mean count is kept for a repeated gene ID, and the
+   number resolved is shown) and a "Before and After" tab with PCA, RLE and density plots around each QC step. After the
+   expression filter the tab keeps a result line with the number of genes kept of the total and why genes were removed.
+
  * DRAFT WORDING FOR THE OWNER (KIT-327, VAL-770 to VAL-775, VAL-778 to VAL-780). Normalisation, all omics: after a run
    that estimates unwanted factors, one figure shows the factors against your design: each factor's values by group, how
    strongly each factor follows your groups (with the detection limit where one was checked for the approach), and how

@@ -40,7 +40,7 @@ mod_trx_qc_filter_ui <- function(id) {
             shiny::hr(),
             shiny::div(testid(shiny::actionButton(ns("apply_filter"), "Apply Filter", class = "btn-primary", width = "48%"), "trx-qc-apply-filter"),
                 shiny::actionButton(ns("revert_filter"), "Revert", class = "btn-warning", width = "48%", style = "margin-left: 4%")))),
-        shiny::column(8, shiny::verbatimTextOutput(ns("filter_results")), DT::DTOutput(ns("sample_metrics")), shiny::br(),
+        shiny::column(8, shiny::verbatimTextOutput(ns("filter_results")), shiny::textOutput(ns("revert_note")), DT::DTOutput(ns("sample_metrics")), shiny::br(),
             shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = "600px", width = "100%")),
             shiny::fluidRow(shiny::column(6, shiny::plotOutput(ns("raw_pca"), height = "400px")),
                 shiny::column(6, shiny::plotOutput(ns("raw_rle"), height = "400px"))))))
@@ -53,7 +53,7 @@ runTrxQcExpressionFilter <- function(workflowData, shown, output) {
     manager <- workflowData$state_manager
     finish <- function(counts, metrics, stats) {
         shown(list(counts = counts, metrics = metrics, stats = stats))
-        output$filter_results <- shiny::renderText(trxQcFilterText(counts))
+        output$revert_note <- shiny::renderText("")
         shiny::showNotification(sprintf("Expression filter applied: %d genes retained", counts$after_zero_variance), type = "message")
     }
     # KIT-194: no QC step on a normalised table (7.2); the refusal's text alone (trxConditionText would append its class).
@@ -129,8 +129,14 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
             runTrxQcExpressionFilter(workflow_data, shown, output)
         })
         # The shared revert (mod_omic_qc.R): the previous state selected, the display cleared.
-        registerOmicQcRevertObserver(input, output, "revert_filter", workflow_data, "filter_results",
-            function() shown(NULL), "Reverted lipid intensity filter to")
+        # KIT-341 (UX-T08): the result text is a standing output of what the tab holds (as the table and figures are), not
+        # assigned when the filter finishes; the revert's note has its own output.
+        output$filter_results <- shiny::renderText({
+            shiny::req(shown()$counts)
+            trxQcFilterText(shown()$counts)
+        })
+        registerOmicQcRevertObserver(input, output, "revert_filter", workflow_data, "revert_note",
+            function() shown(NULL), "Reverted the expression filter to")
         output$sample_metrics <- DT::renderDT({
             shiny::req(shown()$metrics)
             DT::datatable(trxQcMetricsTable(shown()$metrics), options = list(dom = "tp", pageLength = 12), rownames = FALSE)

@@ -25,6 +25,7 @@ metabolomicsDeclarationBinding <- list(
         "metabolites_min_values_per_group", "metabolites_min_groups"),
     intensity_threshold = "min_metabolite_intensity_threshold",
     step_labels = c(metab_intensity_filter = "2_Intensity_Filtered", metab_duplicate_resolution = "3_Duplicates_Resolved",
+        metab_sample_removal = "3a_Samples_Removed",
         metab_qc_finalize = "4_QC_Complete", metab_itsd_normalisation = "5_ITSD_Normalised", metab_log2 = "6_Log2",
         metab_between_sample_normalisation = "7_Normalised", metab_ruv = "8_RUV_Corrected",
         metab_pearson_selection = "9_Correlation_Filtered", metab_norm_complete = "9_Normalisation_Complete",
@@ -32,7 +33,7 @@ metabolomicsDeclarationBinding <- list(
     # KIT-094: the steps the shared core registers, runs, replays and records for this omic.
     steps = omicsRouteSteps,
     # KIT-078: the declarations on the worker's `omics` role.
-    worker_steps = c("metab_intensity_filter", "metab_duplicate_resolution", "metab_itsd_normalisation", "metab_log2",
+    worker_steps = c("metab_intensity_filter", "metab_duplicate_resolution", "metab_sample_removal", "metab_itsd_normalisation", "metab_log2",
         "metab_between_sample_normalisation", "metab_ruv", "metab_pearson_pairs", "metab_pearson_selection", "metab_da_contrast"),
     # KIT-089: the intensity filter defaults to `partitioned` (user, 2026-11-06, on KIT-084's synthetic pairs: exact, peak
     # .77 and .81 of `whole`). KIT-100: log2 too (user, 2026-11-07, parity with proteomics: exact, peak .954 of `whole` in
