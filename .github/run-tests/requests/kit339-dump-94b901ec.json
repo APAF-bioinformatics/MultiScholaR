@@ -1,0 +1,91 @@
+{
+  "requested_by": "KIT-339 correction run (the one allowed): dumps of the DA, summary and gui-entry oracles at head, plus the hand-fixed tests",
+  "label": "KIT-339 kit-339 94b901ec oracle dump",
+  "package_commit": "94b901ec7852adb66801e2796533d7aa2c142b66",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit339-ux-quick-fixes.R",
+    "test-omic-gui-config.R",
+    "test-omics-summary-core.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-gui-lipidomics",
+        "test-gui-entry-lipidomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "out": "out-gui-lipidomics",
+      "out_pattern": "\\.(json|txt|tsv|dump)$",
+      "timeout_minutes": 120
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-gui-metabolomics",
+        "test-gui-entry-metabolomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "out": "out-gui-metabolomics",
+      "out_pattern": "\\.(json|txt|tsv|dump)$",
+      "timeout_minutes": 120
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-gui-proteomics",
+        "test-gui-entry-proteomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "out": "out-gui-proteomics",
+      "out_pattern": "\\.(json|txt|tsv|dump)$",
+      "timeout_minutes": 120
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-gui-transcriptomics",
+        "test-gui-entry-transcriptomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "out": "out-gui-transcriptomics",
+      "out_pattern": "\\.(json|txt|tsv|dump)$",
+      "timeout_minutes": 120
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-da-module",
+        "test-omic-da-module.R",
+        "MULTISCHOLAR_KIT106_W1_DUMP"
+      ],
+      "out": "out-da-module",
+      "out_pattern": "\\.(json|txt|tsv|dump)$",
+      "timeout_minutes": 120
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-summary-module",
+        "test-omic-summary-module.R",
+        "MULTISCHOLAR_KIT108_W1_DUMP"
+      ],
+      "out": "out-summary-module",
+      "out_pattern": "\\.(json|txt|tsv|dump)$",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
