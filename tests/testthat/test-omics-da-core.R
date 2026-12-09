@@ -326,10 +326,10 @@ omicsDaCoreExportFiles <- function(omic) {
             posmode_KO = "54f7af3c363c994b020e2388c8125a414b7dc524e018a3ade24118bcc9334ed2",
             posmode_RES = "2471fe40a150922d6dc9a11592dd91147c8ca6c2b0c59f2f13b7fd143d78af73")
     } else {
-        c(gcms_KO = "283b25f78840de662e13c9788e8df30dd063736f3fc85cbbf2235c0553377006",
-            gcms_RES = "9e6fa0c71c06464a0ab036903ca2b0e610f347b6b896e7b029d251fd6b5ef9b2",
-            posmode_KO = "950dc57151b27d87faff835175f0bc73c05245f7cd7511e4e11add66b1169470",
-            posmode_RES = "853e1ab07b3ac91dce6db28372c077827c2e03f91d7e95e6f33181abc92b03d0")
+        c(gcms_KO = "e0cf0e391382b0735f583b77ddcdab4a3197cc3fc3b9e705edb064b090aa23b9",
+            gcms_RES = "db9cf3d47e2444075addf031e530a37b2ecb23445f2912c9fa879d2e5e4da410",
+            posmode_KO = "22f90293efc486675564c95d75ef7057603f6dda1667a8ab41cc213c4adc27ec",
+            posmode_RES = "d156e90bc4aec74fc5223fba0cd5b9b7ed7825b78de4337fd01c0419d5aa9622")
     }
     files <- character()
     for (assay in c("gcms", "posmode")) for (contrast in c("KO", "RES")) {
