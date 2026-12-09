@@ -60,9 +60,9 @@ trxQcRawStats <- function(object) {
 #' The filter's result text: the genes at each step, the zero-variance step named.
 #' @noRd
 trxQcFilterText <- function(counts) {
-    paste("Expression Filter Applied", "=========================", "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed",
-        "", sprintf("Genes before filtering: %d", counts$before), sprintf("After filterByExpr: %d", counts$after_filter_by_expr),
-        sprintf("After the Zero-variance step: %d", counts$after_zero_variance), "", "State saved as: 'trx_expression_filtered'", sep = "\n")
+    paste("Expression Filter Applied", "=========================", "Genes with too few counts removed (edgeR expression filter, library sizes scaled), then genes with the same count in every sample removed",
+        "", sprintf("Genes before filtering: %d", counts$before), sprintf("After the low-count filter: %d", counts$after_filter_by_expr),
+        sprintf("After removing genes with the same count in every sample: %d", counts$after_zero_variance), "", "Step saved: expression filter.", sep = "\n")
 }
 
 #' The per-run metrics table: library size and genes detected.
@@ -78,7 +78,7 @@ trxQcMetricsTable <- function(metrics) {
 #' @noRd
 trxQcFilteringFigure <- function(counts, metrics) {
     panel <- function(name, x, value) data.frame(panel = name, x = x, value = as.numeric(value), stringsAsFactors = FALSE)
-    rows <- rbind(if (!is.null(counts)) panel("Genes retained by step", c("Before", "filterByExpr", "Zero variance"), unlist(counts)),
+    rows <- rbind(if (!is.null(counts)) panel("Genes retained by step", c("Before", "Low-count filter", "Same count in every sample"), unlist(counts)),
         panel("Library size per run", names(metrics$library_size), metrics$library_size),
         panel("Genes detected per run", names(metrics$detected_genes), metrics$detected_genes))
     rows$x <- factor(rows$x, levels = unique(rows$x))

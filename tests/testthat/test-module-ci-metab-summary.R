@@ -43,7 +43,7 @@ test_that("MCI-017.1 summary parameters roundtrip for LC, GC, and LC+GC branches
     expect_equal(saved_object@args$globalParameters$report_template, "metabolomics_report.rmd", info = branch_name)
     expect_equal(saved_object@args$normalization$normalisation_method, config$normalization_method, info = branch_name)
     expect_equal(saved_object@args$daAnalysisParameters$q_cutoff, config$da_q_cutoff, info = branch_name)
-    expect_true("Saved Integration S4 Object" %in% notifications, info = branch_name)
+    expect_true("Saved the analysis file for combining with other omics." %in% notifications, info = branch_name)
 
     study_text <- paste(readLines(result$studyParamsFile, warn = FALSE), collapse = "\n")
     expect_match(study_text, "Assay Information", info = branch_name)

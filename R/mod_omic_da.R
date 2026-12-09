@@ -494,7 +494,7 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     logger::log_info("   DA analysis completed successfully")
     # KIT-076: a failed contrast fails alone; the run says so instead of a table that is silently missing.
     if (length(results$failed_contrasts) > 0) {
-        shiny::showNotification(sprintf("DA failed for: %s", paste(names(results$failed_contrasts), collapse = ", ")),
+        shiny::showNotification(sprintf("%s failed for: %s", omicDaTerm(da, TRUE), paste(names(results$failed_contrasts), collapse = ", ")),
             type = "warning", duration = NULL)
     }
     choices <- list()
@@ -523,18 +523,13 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     invisible(c(choices, list(export = export)))
 }
 
-#' The analysis noun of the omic's configuration (`da$nouns[["analysis"]]`: "abundance" for lipidomics, metabolomics and
-#' proteomics; absent for transcriptomics, which is "expression"). M03, draft wording.
+#' The completion pop-up's words, in the omic's own term (`omicDaTerm()`).
 #' @noRd
-omicDaAnalysisNoun <- function(da) da$nouns[["analysis"]] %||% "expression"
+omicDaCompleteText <- function(da) sprintf("%s analysis complete!", omicDaTerm(da, TRUE))
 
-#' The completion pop-up's words.
+#' The running pop-up's words, in the omic's own term (`omicDaTerm()`).
 #' @noRd
-omicDaCompleteText <- function(da) sprintf("Differential %s analysis complete!", omicDaAnalysisNoun(da))
-
-#' The running pop-up's words.
-#' @noRd
-omicDaRunningText <- function(da) sprintf("Running differential %s analysis...", omicDaAnalysisNoun(da))
+omicDaRunningText <- function(da) sprintf("Running %s analysis...", omicDaTerm(da))
 
 #' Whether the omic's DA export writes heatmaps with the results: the omics with a heatmap tab do (lipidomics,
 #' metabolomics: `Heatmaps/` and the combined PDF); transcriptomics, with no heatmap tab, does not.

@@ -362,10 +362,13 @@ test_that("the design group holds today's values per omic", {
     expect_identical(design$transcriptomics$matrix_heading,
         "Current Design Matrix (All Samples) - Transcriptomics")
     expect_identical(design$transcriptomics$multi_assay_note,
-        "<b>Multi-Assay Note:</b> This transcriptomics workflow supports multiple assays ")
+        paste("<b>Note:</b> The design below applies to every sample in your count table: the sample assignments,",
+            "factors and contrasts are the same for all genes."))
     expect_identical(design$lipidomics$matrix_heading, "Current Design Matrix (All Samples) - Lipidomics")
     expect_identical(design$lipidomics$multi_assay_note,
-        "<b>Multi-Assay Note:</b> This lipidomics workflow supports multiple assays ")
+        paste0("<b>Multi-Assay Note:</b> This lipidomics workflow supports multiple assays ",
+            " (e.g., LCMS_Pos, LCMS_Neg, GCMS). All assays share the SAME design matrix - ",
+            " sample assignments, factors, and contrasts apply uniformly across all assays."))
     expect_identical(design$proteomics$no_data_text, paste(" Please complete the 'Setup & Import'",
         "step first. The builder will appear here once data is available."))
     expect_identical(design$lipidomics$no_data_text,
@@ -1250,9 +1253,9 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
     # The model: the formula input (lipid, metab, proteomics), or trx's model shown with its realised formula.
     for (da in list(lipid, metab)) {
         expect_identical(da$model, list(editable = TRUE, label = "Model Formula:", default = "~ 0 + group",
-            help = "Formula fetched from S4 object @args if available"))
+            help = "Model formula from your design, if one was saved."))
     }
-    expect_identical(prot$model$help, "Formula fetched from S4 object @args")
+    expect_identical(prot$model$help, "Model formula from your design, if one was saved.")
     expect_false(trx$model$editable)
     expect_identical(trx$model[c("heading", "output")], list(heading = "Model", output = "formula_display"))
     expect_identical(trx$model$formula, trxRealisedFormula)
@@ -1280,15 +1283,15 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
         metabolomics = list(noun = "metabolites", significance_label = "Q", not_tested = TRUE),
         transcriptomics = list(noun = "genes", significance_label = "FDR (BH)")))
     expect_identical(lipid$nouns, c(top_n = "Top N Lipids:", scaling = "Row (lipid) scaling", labels = "Show Lipid Labels",
-        cluster = "lipids", analysis = "abundance"))
+        cluster = "lipids"))
     expect_identical(metab$nouns, c(top_n = "Top N Metabolites:", scaling = "Row (metabolite) scaling",
-        labels = "Show Metabolite Labels", cluster = "metabolites", analysis = "abundance"))
+        labels = "Show Metabolite Labels", cluster = "metabolites"))
     expect_identical(prot$nouns, c(top_n = "Top N Genes:", scaling = "Row (gene) scaling", labels = "Show Gene Labels",
-        label_top = "Label Top Proteins", cluster = "proteins", analysis = "abundance"))
+        label_top = "Label Top Proteins", cluster = "proteins"))
     expect_null(trx$nouns)
     # The tabs, the assay and table-filter rules.
     expect_identical(lipid$tabs, c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "DA Results Table"))
-    expect_identical(trx$tabs, c(volcano = "Volcano Plot", table = "DA Results Table"))
+    expect_identical(trx$tabs, c(volcano = "Volcano Plot", table = "Results Table"))
     expect_identical(vapply(configs, `[[`, "", "assays"),
         c(proteomics = "none", lipidomics = "multi", metabolomics = "multi", transcriptomics = "single"))
     expect_identical(vapply(configs, `[[`, "", "table_filter"),
@@ -1359,7 +1362,7 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
             status_waiting = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
             contrasts_none = "No contrasts defined.\nLoad a filtered session or define contrasts in the design tab."))
     }
-    expect_identical(trx$texts[c("status_ready", "status_waiting")], rep("Ready. The DA runs on the normalised (RUVs) state.", 2) |>
+    expect_identical(trx$texts[c("status_ready", "status_waiting")], rep("Ready. The analysis runs on the normalised counts.", 2) |>
         stats::setNames(c("status_ready", "status_waiting")))
     expect_identical(prot$texts, c(status_waiting = "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
         contrasts_none = "No contrasts available.\nComplete normalization and\ncorrelation filtering first."))
@@ -1732,12 +1735,12 @@ test_that("KIT-108 W1 (D1, D4): the summary group holds each omic's Summary & Ex
     step <- trx$export_steps[[1L]]
     expect_identical(step[c("id", "title", "help", "choice", "button", "status", "figure", "operation")], list(
         id = "ruviii_export", title = "RUVIII Integration Export",
-        help = c("RUVIII (ruv::RUVIII) on the TMM logCPM, with the RUVs inferred negative controls and k, for the",
-            "integration export only: the DA results are not changed. M is the replicate structure: the group (the notebook),",
-            "or the design's technical replicates when it has them."),
-        choice = list(output = "ruviii_m_ui", input = "ruviii_m_source", label = "Replicate structure M:",
+        help = c("Exports a table with the unwanted variation removed. The integration file for combining with other omics needs",
+            "it; it is also used for plots and other tools. The differential expression results are not changed by it. The",
+            "replicates it uses are the samples of each group, or the design's technical replicates when it has them."),
+        choice = list(output = "ruviii_m_ui", input = "ruviii_m_source", label = "Replicates used:",
             selected = "group", unavailable = c("Technical replicates: not available; the design has no technical",
-                "replicates (trx_ruviii_replicates_invalid)."), choices = trxRuviiiMChoices,
+                "replicates."), choices = trxRuviiiMChoices,
             available = trxHeadHasTechnicalReplicates),
         button = list(input = "run_ruviii_export", label = "Run RUVIII Export", testid = "trx-summary-ruviii-export",
             icon = "play", class = "btn-primary"),

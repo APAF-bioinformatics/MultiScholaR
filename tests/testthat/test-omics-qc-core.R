@@ -482,7 +482,7 @@ test_that("trx's QC figure functions are in func_trx_qc_plots.R, text-identical 
     module <- if (file.exists(module_file)) definitions("mod_trx_qc_filter.R") else list()
     for (name in intersect(moved, names(module))) expect_identical(core[[name]], module[[name]], info = name)
     counts <- list(before = 10L, after_filter_by_expr = 8L, after_zero_variance = 7L)
-    expect_match(trxQcFilterText(counts), "After the Zero-variance step: 7", fixed = TRUE)
+    expect_match(trxQcFilterText(counts), "After removing genes with the same count in every sample: 7", fixed = TRUE)
     metrics <- list(library_size = c(R1 = 100, R2 = 200), detected_genes = c(R1 = 5L, R2 = 6L))
     expect_identical(names(trxQcMetricsTable(metrics)), c("Run", "Library size", "Genes detected"))
     expect_s3_class(trxQcFilteringFigure(counts, metrics), "ggplot")

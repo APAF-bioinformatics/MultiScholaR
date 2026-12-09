@@ -476,7 +476,7 @@ runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, setti
                     hydrateSavedWorkflowEntity(manager$.context$store, result$value$optimisation)$value, result$value)
             # KIT-190 I01: the cap's notice and the Manual warning reach the tab.
             omicsRuvReportNotices(result$value, addLog, function(text) shiny::showNotification(text, type = "warning"))
-            addLog(paste("RUV optimization complete. Best k per assay:",
+            addLog(paste("RUV finished. Unwanted factors removed per assay:",
                 paste(names(result$value$best_k), "=", unlist(result$value$best_k), collapse = ", ")))
             normData$ruv_corrected_obj <- result$stateReference
             normData$ruv_complete <- TRUE
@@ -662,7 +662,7 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
             normData$ruv_optimization_results <- omicsRuvAnnotateResults(ruv$optimisation, ruv$value)
             # KIT-190 I01: the cap's notice and the Manual warning reach the tab through its notification.
             omicsRuvReportNotices(ruv$value, addLog, function(text) notify(text, type = "warning"))
-            addLog(paste("RUV optimization complete. Best k per assay:",
+            addLog(paste("RUV finished. Unwanted factors removed per assay:",
                 paste(names(ruv$value$best_k), "=", unlist(ruv$value$best_k), collapse = ", ")))
             normData$ruv_corrected_obj <- ruv$reference
             normData$ruv_complete <- TRUE
