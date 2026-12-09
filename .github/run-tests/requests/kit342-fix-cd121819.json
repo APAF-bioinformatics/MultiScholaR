@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-342 correction run: test-kit342-app-shell only; head cd121819 vs base d25aee23; check off",
+  "label": "KIT-342 correction verify",
+  "package_commit": "cd12181903a58f1451e3010095affc4d41890165",
+  "base_commit": "d25aee23edb0e31d82a430e0c9d0137616ed29ea",
+  "tools_ref": "",
+  "tests": [
+    "test-kit342-app-shell.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
