@@ -1896,7 +1896,9 @@ test_that("KIT-110 W3 (D3): the frame registers each omic's outputs: lipid's and
             # KIT-312 (control list), KIT-129 (RUV design panel, k estimate and separation), KIT-316 (diagnostics D1 to D8)
             "ruv_control_list_count", "ruv_control_list_readonly", "ruv_design_association_table", "ruv_design_summary",
             "ruv_diag_assay1", paste0(c("ruv_diag_d2", "ruv_diag_d3", "ruv_diag_d3_batch", "ruv_diag_d4", "ruv_diag_d5",
-                "ruv_diag_d6", "ruv_diag_d7", "ruv_diag_d8"), "_assay1"), "ruv_k_estimate_assay1", "ruv_k_separation_plot"))))
+                "ruv_diag_d6", "ruv_diag_d7", "ruv_diag_d8"), "_assay1"), "ruv_k_estimate_assay1", "ruv_k_separation_plot",
+            # KIT-327 (the factors against the study design: figure and sentence)
+            "ruv_factors_design_assay1", "ruv_factors_design_text_assay1"))))
 })
 
 test_that("KIT-110 W3 (D4): the frame calls an omic's own run and reset handlers with its settings and callbacks (fails before)", {
