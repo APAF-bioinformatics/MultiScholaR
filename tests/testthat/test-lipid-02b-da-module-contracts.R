@@ -2733,7 +2733,7 @@ test_that("buildLipidDaResultsTableWidget keeps filtering and DT formatting stab
             )
 
             structure(
-                list(data = data, roundCalls = list(), styleCall = NULL),
+                list(data = data, roundCalls = list(), signifCalls = list(), styleCall = NULL),
                 class = "mock_dt"
             )
         },
@@ -2744,8 +2744,12 @@ test_that("buildLipidDaResultsTableWidget keeps filtering and DT formatting stab
             )
             widget
         },
-        formatStyleFactory = function(widget, columns, backgroundColor) {
-            widget$styleCall <- list(columns = columns, backgroundColor = backgroundColor)
+        formatSignifFactory = function(widget, columns, digits) {
+            widget$signifCalls <- c(widget$signifCalls, list(list(columns = columns, digits = digits)))
+            widget
+        },
+        formatStyleFactory = function(widget, columns, color, backgroundColor) {
+            widget$styleCall <- list(columns = columns, color = color, backgroundColor = backgroundColor)
             widget
         },
         styleEqualFactory = function(levels, values) {
@@ -2768,18 +2772,19 @@ test_that("buildLipidDaResultsTableWidget keeps filtering and DT formatting stab
     expect_identical(datatable_calls$extensions, "Buttons")
     expect_identical(datatable_calls$rownames, FALSE)
     expect_identical(datatable_calls$filter, "top")
-    expect_length(table_widget$roundCalls, 2)
+    expect_length(table_widget$roundCalls, 1)
     expect_identical(
         table_widget$roundCalls[[1]],
         list(columns = "logFC", digits = 3)
     )
+    # KIT-339 (T01): p and adjusted p are shown to 3 significant digits, not rounded to 6 decimals
     expect_identical(
-        table_widget$roundCalls[[2]],
-        list(columns = c("raw_pvalue", "fdr_qvalue"), digits = 6)
+        table_widget$signifCalls[[1]],
+        list(columns = c("raw_pvalue", "fdr_qvalue"), digits = 3)
     )
     expect_identical(table_widget$styleCall$columns, "significant")
     expect_identical(style_equal_calls$levels, c("Up", "Down", "NS"))
-    expect_identical(style_equal_calls$values, c("#ffcccc", "#cce5ff", "white"))
+    expect_identical(style_equal_calls$values, c("#b02a37", "#1f5fa8", "#5c636a"))
     expect_identical(table_widget$styleCall$backgroundColor, style_equal_calls)
 })
 

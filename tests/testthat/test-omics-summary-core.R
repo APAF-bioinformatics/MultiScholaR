@@ -466,7 +466,7 @@ test_that("(R5 item 5, A108-04) the copy reports a failed combined workbook for 
     expect_identical(omicSummaryCopyStatusText(list(failed = list(), optional = list())),
         "Files copied to publication directory successfully [OK]")
     expect_identical(omicSummaryCopyStatusText(list(failed = list(), optional = list(optional))),
-        "Files copied to publication directory with optional missing artifacts [WARNING]")
+        "1 file could not be copied: Heatmaps. The other files were copied. [WARNING]")
 })
 
 # ------------------------------------------------------------------------------------------------

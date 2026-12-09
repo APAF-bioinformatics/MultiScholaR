@@ -2466,6 +2466,27 @@ omicGuiLipidAssayNames <- function() {
             duplicate = "Duplicate lipidomics assay names are not allowed"))
 }
 
+#' KIT-339 (T02): the assay-name rule of the transcriptomics import: the lipid rule with transcriptomics wording
+#' (DRAFT messages).
+#' @noRd
+omicGuiTrxAssayNames <- function() {
+    rule <- omicGuiLipidAssayNames()
+    rule$messages <- c(required = "Primary transcriptomics assay name is required",
+        path = "Assay names must not contain path separators",
+        pair = "Second transcriptomics assay requires both a file and an assay name",
+        duplicate = "Duplicate transcriptomics assay names are not allowed")
+    rule
+}
+
+#' KIT-339 (T02): the count table's mapping validation: the lipid one, with the feature count also under `n_genes` (the
+#' key the transcriptomics import's check reads; `n_lipids` is kept for the readers of the summary).
+#' @noRd
+validateTrxCountMapping <- function(data, id_column, sample_columns) {
+    validation <- validateLipidColumnMapping(data, id_column, sample_columns)
+    if (!is.null(validation$summary$n_lipids)) validation$summary$n_genes <- validation$summary$n_lipids
+    validation
+}
+
 #' The lipid panel's column ids (lipid `ui`:167, :188, :176, :196); trx renders them too.
 #' @noRd
 omicGuiLipidColumnIds <- function() {
@@ -3498,8 +3519,13 @@ omicGuiTrxNorm <- function() {
         plot_tabs = c("ruv", "pca", "rle", "log"),
         stage_labels = c("Raw logCPM", "TMM logCPM", "RUVs-corrected logCPM (display only)"), assay_slots = 1L,
         ruv_heading = "RUVs Control Selection (canonical correlation)",
-        ruv_help = paste("The CCA panels and the grid of percentages: the controls are inferred negative controls (the least",
-            "significant genes in a preliminary group GLM)."),
+        # KIT-339 (T04): DRAFT wording (the owner sets the final text; recorded in the ticket). One sentence per option.
+        ruv_help = paste("Which genes estimate the unwanted variation depends on the option chosen above. 'Estimate from all",
+            "genes' (within your groups or within your technical replicates) uses every gene and picks no control genes.",
+            "'Estimate from your own list of control genes' uses only the genes you listed. 'Estimate from control genes chosen",
+            "from the data' uses the genes that changed least between your groups in a first test. The approach of earlier",
+            "versions also uses the genes that differ least between the groups in a first test (the CCA panels and the grid of",
+            "percentages belong to it)."),
         run = list(managed = runTrxNormManaged, in_process = runTrxNormInProcess, settings = trxNormGridParameters,
             handler = runTrxNormalisation),
         reset = resetTrxNormalisation,
@@ -3609,17 +3635,17 @@ omicGuiTrxImport <- function() {
         # ui:113; trxDesignObject reads `lipid_id_col` (trx:195); ui:255
         second_assay = FALSE, id_mapping_key = "lipid_id_col", aux_inputs = character(),
         # output:5; trx:117
-        validate_mapping = validateLipidColumnMapping,
+        validate_mapping = validateTrxCountMapping,
         # ui:96, :110-111, :171, :213, :336
         testids = c(vendor_format = "trx-import-format", assay1_name = "trx-import-assay1-name",
             assay1_file = "trx-import-assay1-file", id_col = "trx-import-id-col",
             annotation_col = "trx-import-annotation-col", process = "trx-import-process"),
         status_modes = omicGuiFeatureStatusModes(),
         # processing:11, :153
-        format_labels = c(trx_counts = "Count table"), validation_noun = "Lipids",
-        assay_names = omicGuiLipidAssayNames(),
+        format_labels = c(trx_counts = "Count table"), validation_noun = "Genes",
+        assay_names = omicGuiTrxAssayNames(),
         # processing:646; trx:119, :144; processing:296, :721
-        notification_id = "lipid_import_working", refusal_prefix = "Invalid transcriptomics import",
-        summary_file = "transcriptomics_import_summary.tsv", count_key = "n_lipids",
+        notification_id = "trx_import_working", refusal_prefix = "Invalid transcriptomics import",
+        summary_file = "transcriptomics_import_summary.tsv", count_key = "n_genes",
         success_text = "Data imported successfully!"))
 }

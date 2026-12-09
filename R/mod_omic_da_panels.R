@@ -165,7 +165,7 @@ omicDaFeatureVolcanoTab <- function(da) {
             list(4, omicDaSelect("volcano_assay", "Select Assay:", c("Combined"), width = "100%")),
             list(4, node("checkboxInput", "Interactive Plot (Glimma)", value = TRUE, id = "volcano_interactive"))),
         node("conditionalPanel", condition = "input.volcano_interactive == true", children = list(
-            node("div", style = "height: 600px; background-color: white; border-radius: 8px; padding: 10px;",
+            node("div", style = "height: 600px; max-width: 100%; overflow: auto; background-color: white; border-radius: 8px; padding: 10px;",
                 ns_id = "volcano_glimma_container", children = list(node("htmlOutput", id = "volcano_glimma"))))),
         node("conditionalPanel", condition = "input.volcano_interactive == false", children = list(
             node("plotOutput", height = "600px", id = static, resizable = TRUE)))))
@@ -353,12 +353,12 @@ omicDaMethodDisplay <- function(da, results, longTable) {
 #' significance and fold change, cut to the row limit, the group's columns shown (the significance column under its
 #' label when the group has one).
 #' @param columns The group's `columns` (`id`, `label`, `fold_change`, `pvalue`, `significance`, `significance_label`).
-#' @param datatableFactory,formatRoundFactory,formatStyleFactory,styleEqualFactory The widget's DT functions.
+#' @param datatableFactory,formatRoundFactory,formatStyleFactory,styleEqualFactory,formatSignifFactory The widget's DT functions.
 #' @return The widget, or NULL when no row is left.
 #' @noRd
 omicDaTableWidget <- function(daResults, selectedContrast, selectedAssay, tableSignificance, daQValThresh, lfcThreshold, tableMaxRows,
     columns, tableFilter = "all_only", datatableFactory = DT::datatable, formatRoundFactory = DT::formatRound,
-    formatStyleFactory = DT::formatStyle, styleEqualFactory = DT::styleEqual) {
+    formatStyleFactory = DT::formatStyle, styleEqualFactory = DT::styleEqual, formatSignifFactory = DT::formatSignif) {
     if (is.null(daResults) || nrow(daResults) == 0) return(NULL)
     significance <- columns$significance
     fold <- columns$fold_change
@@ -381,8 +381,10 @@ omicDaTableWidget <- function(daResults, selectedContrast, selectedAssay, tableS
     if (!is.null(columns$significance_label)) args$colnames <- ifelse(shown == significance, columns$significance_label, shown)
     do.call(datatableFactory, args) |>
         formatRoundFactory(columns = fold, digits = 3) |>
-        formatRoundFactory(columns = intersect(c(columns$pvalue, significance, columns$also_show), shown), digits = 6) |>
-        formatStyleFactory("significant", backgroundColor = styleEqualFactory(c("Up", "Down", "NS"), c("#ffcccc", "#cce5ff", "white")))
+        # KIT-339 (T01): p and adjusted p to 3 significant digits (display only; 6 decimals showed 0.000000 for small values).
+        formatSignifFactory(columns = intersect(c(columns$pvalue, significance, columns$also_show), shown), digits = 3) |>
+        # KIT-339 (T22): white text on fills dark enough for it, in the dark and the light theme (pale fills hid the text).
+        formatStyleFactory("significant", color = "white", backgroundColor = styleEqualFactory(c("Up", "Down", "NS"), c("#b02a37", "#1f5fa8", "#5c636a")))
 }
 
 #' The static volcano of a contrast and an assay (mod_lipid_da_display_helpers.R:121-140 at 2269a45f).
@@ -542,7 +544,7 @@ omicDaPluginVolcanoTab <- function(da) {
             list(6, node("checkboxInput", "Interactive Plot (Glimma)", value = TRUE, id = "volcano_interactive"))),
         node("hr"),
         node("conditionalPanel", condition = "input.volcano_interactive == true", children = list(
-            node("div", style = "height: 600px; background-color: white; border-radius: 8px; padding: 10px;",
+            node("div", style = "height: 600px; max-width: 100%; overflow: auto; background-color: white; border-radius: 8px; padding: 10px;",
                 ns_id = "volcano_glimma_container", children = list(node("htmlOutput", id = "volcano_glimma"))))),
         node("conditionalPanel", condition = "input.volcano_interactive == false", children = list(
             # KIT-101 F-02: the static renderer's label inputs, at the defaults it applies when absent.
