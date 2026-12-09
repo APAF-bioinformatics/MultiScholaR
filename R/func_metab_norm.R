@@ -115,8 +115,11 @@ generateMetabQcPlots <- function(
             writeWorkflowOmicsFigure(path, render, "metabolomics",
                 content = list(assay = assay_list[[assay_name]], design = theObject@design_matrix),
                 figure = tools::file_path_sans_ext(basename(path)), assay = assay_name, type = type,
-                parameters = list(stage = stage, grouping_variable = grouping_variable, shape_variable = shape_variable,
-                    font_size = font_size), width = width, height = height, dpi = 150)
+                # KIT-344 (VAL-836): the stored pre-normalisation RLE picture is drawn on log2 values; the parameter keeps an
+                # older raw-scale picture from being reused.
+                parameters = c(list(stage = stage, grouping_variable = grouping_variable, shape_variable = shape_variable,
+                    font_size = font_size), if (identical(type, "rle") && identical(stage, "post_filter")) list(rle_scale = "log2")),
+                width = width, height = height, dpi = 150)
         }
         logger::log_info(paste("Generating QC plots for assay:", assay_name))
 

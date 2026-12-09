@@ -1359,10 +1359,11 @@ omicNormQcImageRenderer <- function(normData, experimentPaths,
             if (is.null(qc_dir)) return(list(src = "", alt = "QC directory not configured"))
             img_path <- file.path(qc_dir, filename)
             if (!file.exists(img_path)) {
-                # KIT-344 (M1): before the run the plot is to come; after it, a RUV stage that was not run is not produced for
-                # the route, and any other missing plot failed to draw. The app's styles turn each alt into a plain note.
+                # KIT-344 (M1): before the run the plot is to come; after it, a RUV stage that was not run (Skip RUV keeps the normalised object as the corrected one) is not produced
+                # for the route, and any other missing plot failed to draw. The app's styles turn each alt into a plain note.
                 reason <- if (!isTRUE(normData$normalization_complete)) "Plot not generated yet:"
-                    else if (grepl("^ruv", stagePrefix) && !isTRUE(normData$ruv_complete)) "Plot not produced for this route:"
+                    else if (grepl("^ruv", stagePrefix) && !is.null(normData$post_norm_obj) &&
+                        identical(normData$ruv_corrected_obj, normData$post_norm_obj)) "Plot not produced for this route:"
                     else "Plot could not be drawn:"
                 return(list(src = "", alt = paste(reason, filename)))
             }

@@ -67,3 +67,22 @@ test_that("M16: the pre-normalisation RLE is drawn on log2 values; the stored ob
     object@metabolite_data$Assay1 <- raw
     expect_true(is.na(rleLog2DisplayObject(object, "metabolite_data", "metabolite_id_column")@metabolite_data$Assay1$s2[1L]))
 })
+
+test_that("M1: a missing RUV-corrected plot after a Skip RUV run is 'not produced for this route', not a failure", {
+    dir <- withr::local_tempdir()
+    alt <- function(normalised, ruv_corrected_same, stage) {
+        result <- NULL
+        shiny::testServer(function(input, output, session) {
+            normData <- shiny::reactiveValues(plot_refresh_trigger = 0L, assay_names = "A", normalization_complete = normalised,
+                ruv_complete = normalised, post_norm_obj = list(1), ruv_corrected_obj = if (ruv_corrected_same) list(1) else list(2))
+            output$image <- omicNormQcImageRenderer(normData, list(qc = dir), qcDirKey = "qc")(1L, "pca", stage)
+        }, {
+            result <<- output$image$alt
+        })
+        result
+    }
+    expect_match(alt(TRUE, TRUE, "ruv_corrected"), "^Plot not produced for this route:")
+    expect_match(alt(TRUE, FALSE, "ruv_corrected"), "^Plot could not be drawn:")
+    expect_match(alt(TRUE, TRUE, "post_norm"), "^Plot could not be drawn:")
+    expect_match(alt(FALSE, TRUE, "ruv_corrected"), "^Plot not generated yet:")
+})
