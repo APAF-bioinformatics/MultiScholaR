@@ -745,7 +745,8 @@ registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = fu
       qCutoff = used$q_cutoff %||% input$q_cutoff,
       gprofilerResults = tab$gprofiler_results, clusterprofilerResults = tab$clusterprofiler_results,
       stringdbResults = tab$stringdb_results,
-      significanceRule = used$significance_rule %||% "qvalue") # KIT-203: the run's rule, never the selector's
+      significanceRule = used$significance_rule %||% "qvalue",
+      notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list) # KIT-203: the run's rule, never the selector's
   })
   invisible(output)
 }

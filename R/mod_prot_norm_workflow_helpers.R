@@ -166,6 +166,23 @@ protNormRuvFailedTexts <- function() list(
   da = paste0("The differential analysis cannot run yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
     "Go back to the normalisation tab and compute the RUV-III covariates again, or choose Skip RUV to go on without the correction."))
 
+#' Whether the differential analysis must wait for the RUV-III result (KIT-345, P02; VAL-832): on DIA with limpa a RUV design other
+#' than none is selected (published on the bus by the normalisation tab) and the current state is not a RUV state, which covers a
+#' button never pressed, a correlation filter applied again after RUV, and a restored session. FALSE when nothing is published.
+#' @noRd
+protNormRuvPendingForDa <- function(workflowData) {
+  if (!(is.list(workflowData) || is.environment(workflowData) || inherits(workflowData, "reactivevalues"))) return(FALSE)
+  if (!isTRUE(shiny::isolate(workflowData$ruv_correction_selected))) return(FALSE)
+  manager <- shiny::isolate(workflowData$state_manager)
+  if (!identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA")) return(FALSE)
+  !isTRUE(tryCatch(manager$current_state, error = function(e) NULL) %in% c("ruv_covariates", "ruv_corrected"))
+}
+
+#' The refusal of the differential analysis while the RUV-III result is missing (KIT-345; DRAFT).
+#' @noRd
+protNormRuvPendingText <- function() paste0("Differential analysis needs the RUV-III covariates for the current data: press ",
+  "'Compute RUV-III Covariates' on the Normalization tab, or choose 'No RUV'.")
+
 #' Whether a RUV covariates request stands failed (KIT-306); read outside a reactive context too.
 #' @noRd
 protNormRuvFailed <- function(workflowData) {
@@ -589,7 +606,7 @@ buildProtNormCompletionNotification <- function(ruvMode) {
     return("Normalisation stage ready (DIA with limpa). RUV-III has not run yet: apply or skip the correlation filter, then press \"Compute RUV-III Covariates\".")
   }
   if (ruvMode == "correction") { # KIT-056
-    return("Normalisation stage ready (DIA with limpa). RUV-III has not run yet: apply or skip the correlation filter, then press \"Compute RUV-III Covariates\".")
+    return("Normalisation stage ready (DIA with limpa). The RUV-III correction has not run yet: apply or skip the correlation filter, then press \"Compute RUV-III Covariates\" to run the RUV-III correction of the quantified matrix.")
   }
   if (ruvMode == "skip") {
     return("Normalization completed (RUV skipped)! Check the 'Post-Normalisation QC' tab for filtering summary, then proceed to 'Correlation Filtering' tab for the final step.")

@@ -193,8 +193,7 @@ diaDaResultsTableView <- function(daResultsList, tableContrast, tableSignificanc
                 significance <- tableSignificance %||% "all"
                 qvalue <- daQValThresh
                 lfc <- lfcCutoff
-                # KIT-345 (P11): 25 rows a page; the other pages are read on demand, so "Max Rows" no longer sets one huge page.
-                page_length <- 25L
+                page_length <- as.integer(tableMaxRows %||% 25L)
                 # The owner is resolved here, in the render; the page requests run outside any reactive domain.
                 manager <- getDIAActiveManager()
                 first <- readDIAResultPage(manifest, contrast, significance, qvalue, lfc, limit = max(1L, min(page_length, 10000L)),

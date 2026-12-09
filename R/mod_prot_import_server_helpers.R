@@ -281,6 +281,22 @@ registerProtImportObservers <- function(
     )
   })
 
+  # KIT-345 (VAL-835): whether the user has edited the organism boxes; the app's own updates (`app`) do not count.
+  organism_state <- new.env(parent = emptyenv())
+  organism_state$touched <- FALSE
+  organism_state$app_taxon <- NULL
+  organism_state$app_name <- NULL
+  observeEventFn(input$taxon_id, {
+    if (!is.null(organism_state$app_taxon) && identical(as.numeric(input$taxon_id), organism_state$app_taxon)) {
+      organism_state$app_taxon <- NULL
+    } else organism_state$touched <- TRUE
+  }, ignoreInit = TRUE)
+  observeEventFn(input$organism_name, {
+    if (!is.null(organism_state$app_name) && identical(input$organism_name, organism_state$app_name)) {
+      organism_state$app_name <- NULL
+    } else organism_state$touched <- TRUE
+  }, ignoreInit = TRUE)
+
   # KIT-302 (VAL-593): the import is one function with two triggers. The Import button passes no roll-up options, so a
   # PSM export is refused by the reader; only the confirmation box's button passes the confirmed options.
   runImport <- function(psmRollup = NULL) {
@@ -288,10 +304,19 @@ registerProtImportObservers <- function(
     fasta_path <- fastaPathReactive()
     format <- activeFormatReactive()
     # KIT-345 (VAL-835): the organism boxes still at their default take the FASTA's unanimous OX= taxon.
-    organism <- resolveProtImportOrganism(input$taxon_id, input$organism_name, fasta_path, input$mixed_species_fasta)
-    if (identical(organism$source, "fasta")) {
-      shiny::updateNumericInput(session, "taxon_id", value = organism$taxon_id)
-      shiny::updateTextInput(session, "organism_name", value = organism$organism_name)
+    organism <- resolveProtImportOrganism(input$taxon_id, input$organism_name, fasta_path, input$mixed_species_fasta,
+      touched = organism_state$touched, inferredBefore = isTRUE(organism_state$inferred))
+    organism_state$inferred <- identical(organism$source, "fasta")
+    # The app's own updates are remembered so that their echo is not taken for the user's edit.
+    if (organism$source %in% c("fasta", "default") && inherits(session, c("ShinySession", "session_proxy", "MockShinySession"))) {
+      if (!identical(as.numeric(input$taxon_id), as.numeric(organism$taxon_id))) {
+        organism_state$app_taxon <- as.numeric(organism$taxon_id)
+        shiny::updateNumericInput(session, "taxon_id", value = organism$taxon_id)
+      }
+      if (!identical(input$organism_name, organism$organism_name)) {
+        organism_state$app_name <- organism$organism_name
+        shiny::updateTextInput(session, "organism_name", value = organism$organism_name)
+      }
     }
 
     startProcessingFn(

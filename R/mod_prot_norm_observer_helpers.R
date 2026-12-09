@@ -83,11 +83,12 @@ registerProtNormServerObservers <- function(
     if (omicGuiRuvDesignEnabled("proteomics")) {
       if (identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA")) hideFn(id = "ruv_mode") else showFn(id = "ruv_mode")
     }
-    # KIT-345 (P05; DRAFT): on the limpa route the method choice is not used (limpa's DPC-Quant normalises), so it is disabled and says so.
+    # KIT-345 (P05; DRAFT): on the limpa route the method is the one chosen at protein QC, so the selector is disabled and says which.
     if (!is.null(shiny::getDefaultReactiveDomain())) tryCatch({
       limpa <- identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA")
+      method <- if (limpa) tryCatch(diaLimpaNormMethod(manager), error = function(e) "none") else NULL
       shiny::updateSelectInput(session, "norm_method", label = if (limpa)
-        "Normalization Method: not used on this route, limpa's DPC-Quant normalises the data" else "Normalization Method:")
+        sprintf("On this route the between-sample normalisation is the one chosen at protein QC: %s.", method) else "Normalization Method:")
       if (limpa) shinyjs::disable("norm_method") else shinyjs::enable("norm_method")
     }, error = function(e) NULL)
     if (identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA") &&
@@ -110,6 +111,14 @@ registerProtNormServerObservers <- function(
       shiny::br(), shiny::br(),
       shiny::tagAppendAttributes(shiny::verbatimTextOutput(ns("ruv_covariates_summary")),
         style = "white-space: pre-wrap; word-wrap: break-word;"))
+  })
+
+  # KIT-345 (P02): the selected RUV choice is published on the bus for the differential analysis' gate.
+  observeFn({
+    input$ruv_design; input$ruv_mode; workflowData$ruv_control_list; workflowData$state_update_trigger
+    limpa <- identical(tryCatch(workflowData$state_manager$workflow_type, error = function(e) NULL), "DIA_LIMPA")
+    selected <- limpa && protNormRuvDesignSelected(input, workflowData)
+    if (!identical(shiny::isolate(workflowData$ruv_correction_selected), selected)) workflowData$ruv_correction_selected <- selected
   })
 
   # KIT-345 (P06): the RUV covariates button waits while a managed proteomics step (the correlation filter) runs.

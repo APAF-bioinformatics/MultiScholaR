@@ -40,7 +40,9 @@ formatProtEnrichStatusText <- function(analysisComplete,
                                        gprofilerResults = NULL,
                                        clusterprofilerResults = NULL,
                                        stringdbResults = NULL,
-                                       significanceRule = NULL) {
+                                       significanceRule = NULL,
+                                       notTested = NULL,
+                                       noList = NULL) {
   if (isTRUE(analysisComplete)) {
     gprofilerCount <- if (!is.null(gprofilerResults)) nrow(gprofilerResults) else 0
     clusterprofilerCount <- if (!is.null(clusterprofilerResults)) nrow(clusterprofilerResults) else 0
@@ -48,7 +50,14 @@ formatProtEnrichStatusText <- function(analysisComplete,
 
     # KIT-345 (P01; DRAFT): a finished run with no terms is a warning, not an [OK].
     header <- if (gprofilerCount + clusterprofilerCount == 0) {
-      paste0("[WARNING] The analysis finished but found no enrichment terms. Check that the organism below matches your data.")
+      # Nothing tested: both directions have no list or were not tested; the organism is named only when terms were looked for.
+      nothing_tested <- length(selectedContrast) == 1L && length(protEnrichDirectionNotes(notTested, noList, selectedContrast,
+        c(up = "up", down = "down"))) == 2L
+      if (nothing_tested) {
+        "[WARNING] The analysis finished but nothing was tested: no protein list could be formed for this comparison. See the notes in the result tabs."
+      } else {
+        "[WARNING] The analysis finished and found no enrichment terms among the proteins tested. Check that the organism below matches your data."
+      }
     } else "[OK] Analysis Complete"
     return(paste(
       paste0(header, "\n"),

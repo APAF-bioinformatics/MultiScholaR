@@ -56,13 +56,21 @@ test_that("KIT-345 P01/P03: the FASTA's OX= taxon is inferred when unanimous onl
   expect_null(inferProtImportFastaOrganism(file.path(tempdir(), "no-such.fasta")))
 })
 
-test_that("KIT-345 P01/P03: the organism boxes at their default take the FASTA's; a typed value or a mixed import is kept", {
+test_that("KIT-345 P01/P03: untouched organism boxes take the FASTA's taxon each import; a touched value or a mixed import is kept", {
   fasta <- k345Fasta(">sp|P1|A A OS=Escherichia coli OX=562 GN=a PE=1 SV=1")
-  expect_identical(resolveProtImportOrganism(9606, "Homo sapiens", fasta)$taxon_id, 562L)
-  expect_identical(resolveProtImportOrganism(9606, "Homo sapiens", fasta)$source, "fasta")
-  expect_identical(resolveProtImportOrganism(10090, "Mus musculus", fasta)$taxon_id, 10090)
+  got <- resolveProtImportOrganism(9606, "Homo sapiens", fasta)
+  expect_identical(got$taxon_id, 562L)
+  expect_identical(got$source, "fasta")
+  # touched by the user: kept, also when it is exactly the default
+  expect_identical(resolveProtImportOrganism(10090, "Mus musculus", fasta, touched = TRUE)$taxon_id, 10090)
+  expect_identical(resolveProtImportOrganism(9606, "Homo sapiens", fasta, touched = TRUE)$source, "user")
   expect_identical(resolveProtImportOrganism(9606, "Homo sapiens", fasta, mixedSpecies = TRUE)$source, "mixed")
+  # a second import with another FASTA re-infers while untouched; one without OX= goes back to the default
+  other <- k345Fasta(">sp|P2|B B OS=Mus musculus OX=10090 GN=b PE=1 SV=1")
+  expect_identical(resolveProtImportOrganism(562, "Escherichia coli", other, inferredBefore = TRUE)$taxon_id, 10090L)
   none <- k345Fasta(">ref|WP_1| x")
+  back <- resolveProtImportOrganism(562, "Escherichia coli", none, inferredBefore = TRUE)
+  expect_identical(c(back$taxon_id, back$source), c("9606", "default"))
   expect_identical(resolveProtImportOrganism(9606, "Homo sapiens", none)$source, "default")
 })
 
@@ -97,4 +105,31 @@ test_that("KIT-345 P22: an accession cleanup that changed nothing says so", {
   expect_match(notifyPeptideAccessionNoChange(same, function(...) NULL), "No change: every peptide already had one protein accession (393 proteins).", fixed = TRUE)
   changed <- "Protein groups before / after: 393 / 390\nPeptide rows before / after: 6851 / 6800\n"
   expect_null(notifyPeptideAccessionNoChange(changed, function(...) NULL))
+})
+
+test_that("KIT-345 F-01: the differential analysis waits for the RUV-III result of the current data when a design is selected", {
+  bus <- function(selected, state, type = "DIA_LIMPA") list2env(list(ruv_correction_selected = selected,
+    state_manager = list(workflow_type = type, current_state = state)))
+  # button never pressed (head: correlation filter), and the filter applied again after RUV (also correlation_filtered)
+  expect_true(protNormRuvPendingForDa(bus(TRUE, "correlation_filtered")))
+  # a restored session at a RUV head is current; one restored before RUV is not
+  expect_false(protNormRuvPendingForDa(bus(TRUE, "ruv_covariates")))
+  expect_false(protNormRuvPendingForDa(bus(TRUE, "ruv_corrected")))
+  expect_true(protNormRuvPendingForDa(bus(TRUE, "normalised")))
+  # design none, nothing published, another route
+  expect_false(protNormRuvPendingForDa(bus(FALSE, "correlation_filtered")))
+  expect_false(protNormRuvPendingForDa(list2env(list(state_manager = list(workflow_type = "DIA_LIMPA", current_state = "x")))))
+  expect_false(protNormRuvPendingForDa(bus(TRUE, "correlation_filtered", type = "DIA")))
+  expect_match(protNormRuvPendingText(), "press 'Compute RUV-III Covariates' on the Normalization tab, or choose 'No RUV'", fixed = TRUE)
+})
+
+test_that("KIT-345 F-05: the zero-term warning says nothing was tested when nothing was", {
+  method <- list(method = "gprofiler2", species_name = "Homo sapiens")
+  tested <- formatProtEnrichStatusText(TRUE, method, "A_vs_B", 0, 0, 0.05, gprofilerResults = data.frame())
+  expect_match(tested, "among the proteins tested", fixed = TRUE)
+  expect_match(tested, "organism", fixed = TRUE)
+  none <- data.frame(comparison = "A_vs_B", direction = c("up", "down"))
+  empty <- formatProtEnrichStatusText(TRUE, method, "A_vs_B", 0, 0, 0.05, gprofilerResults = data.frame(), noList = none)
+  expect_match(empty, "nothing was tested", fixed = TRUE)
+  expect_false(grepl("organism", strsplit(empty, "\n")[[1L]][1L], fixed = TRUE))
 })
