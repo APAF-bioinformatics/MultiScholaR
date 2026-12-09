@@ -157,7 +157,7 @@ test_that("KIT-076: the DA tabs warn about a failed contrast, and say nothing wh
       session = NULL, experimentPaths = list(), da = lipid$da, binding = lipid$binding$binding))
     warnings
   }
-  expect_identical(lipid_warnings(list(da_lipids_long = long, failed_contrasts = failed)), list("DA failed for: groupC-groupA"))
+  expect_identical(lipid_warnings(list(da_lipids_long = long, failed_contrasts = failed)), list("Differential abundance failed for: groupC-groupA"))
   expect_length(lipid_warnings(list(da_lipids_long = long, failed_contrasts = list())), 0L)
 
   # KIT-106 W4: metab's completion is the shared DA frame's too, under its configuration.
@@ -171,7 +171,7 @@ test_that("KIT-076: the DA tabs warn about a failed contrast, and say nothing wh
       session = NULL, experimentPaths = list(), da = metab$da, binding = metab$binding$binding))
     warnings
   }
-  expect_identical(metab_warnings(list(da_metabolites_long = long, failed_contrasts = failed)), list("DA failed for: groupC-groupA"))
+  expect_identical(metab_warnings(list(da_metabolites_long = long, failed_contrasts = failed)), list("Differential abundance failed for: groupC-groupA"))
   expect_length(metab_warnings(list(da_metabolites_long = long, failed_contrasts = list())), 0L)
 })
 

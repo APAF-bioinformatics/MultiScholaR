@@ -4679,8 +4679,9 @@ omicDaW1Notes <- function(case, step) omicDaW1Case(case)$captures[[step]]$notes
 
 test_that("(c) the refusal order: metab refuses an invalid preflight before the running notice, lipid after it; no data and no contrasts come first for lipid, metab and trx", {
     running <- "[default NULL da_running] Running differential expression analysis..."
+    running_abundance <- "[default NULL da_running] Running differential abundance analysis..."
     lipid <- omicDaW1Notes("lipid_invalid_preflight", "run_invalid")
-    expect_identical(lipid, c(running, "remove da_running",
+    expect_identical(lipid, c(running_abundance, "remove da_running",
         "[error 5 -] Lipidomics DA contrast 'groupMISSING-groupWT' references terms absent from the model matrix: groupMISSING"))
     expect_identical(omicDaW1Notes("metab_invalid_preflight", "run_invalid"),
         "[error 5 -] Metabolomics DA contrast 'groupMISSING-groupWT' references terms absent from the model matrix: groupMISSING")

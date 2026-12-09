@@ -259,7 +259,7 @@ omicSummaryW1FrozenUi <- list(
         placeholders = c(`summary-experiment_label` = "e.g., my_transcriptomics_analysis"),
         conditions = c(
             "output[&#39;summary-report_ready&#39;]", "input[&#39;summary-enable_github&#39;]"),
-        help = "\n          Exports a table with the unwanted variation removed, for plots and other tools only. The differential\n          expression results are not changed by it. The replicates it uses are the samples of each group, or the design's\n          technical replicates when it has them.\n        ",
+        help = "\n          Exports a table with the unwanted variation removed. The integration file for combining with other omics needs\n          it; it is also used for plots and other tools. The differential expression results are not changed by it. The\n          replicates it uses are the samples of each group, or the design's technical replicates when it has them.\n        ",
         defaults = c(
             `summary-enable_github` = "FALSE", `summary-experiment_label` = "", `summary-github_email` = "",
             `summary-github_org` = "", `summary-github_username` = "", `summary-project_id` = "")))

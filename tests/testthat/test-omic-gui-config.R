@@ -1730,9 +1730,9 @@ test_that("KIT-108 W1 (D1, D4): the summary group holds each omic's Summary & Ex
     step <- trx$export_steps[[1L]]
     expect_identical(step[c("id", "title", "help", "choice", "button", "status", "figure", "operation")], list(
         id = "ruviii_export", title = "RUVIII Integration Export",
-        help = c("Exports a table with the unwanted variation removed, for plots and other tools only. The differential",
-            "expression results are not changed by it. The replicates it uses are the samples of each group, or the design's",
-            "technical replicates when it has them."),
+        help = c("Exports a table with the unwanted variation removed. The integration file for combining with other omics needs",
+            "it; it is also used for plots and other tools. The differential expression results are not changed by it. The",
+            "replicates it uses are the samples of each group, or the design's technical replicates when it has them."),
         choice = list(output = "ruviii_m_ui", input = "ruviii_m_source", label = "Replicates used:",
             selected = "group", unavailable = c("Technical replicates: not available; the design has no technical",
                 "replicates."), choices = trxRuviiiMChoices,
