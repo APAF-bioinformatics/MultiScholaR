@@ -66,3 +66,71 @@ test_that("the differential model of one sample per group reports fold changes a
   expect_false(anyNA(table$logFC))
   expect_true(all(is.na(table$PValue)) && all(is.na(table$FDR)))
 })
+
+# F1: every group one unit sequenced twice (`spanned_by_design`) is summed to one sample per group, so it is a design with
+# no replication: RUV none and a differential model with no test.
+test_that("a design of one biological unit per group, sequenced twice, is summed and has no replication", {
+  skip_if_not_installed("edgeR")
+  set.seed(3463L)
+  design <- data.frame(Run = c("A_1", "A_2", "B_1", "B_2"), group = c("A", "A", "B", "B"),
+    tech_rep_group = c("A_u", "A_u", "B_u", "B_u"), stringsAsFactors = FALSE)
+  counts <- matrix(stats::rpois(80L * 4L, 100), 80L, 4L, dimnames = list(sprintf("G%02d", 1:80), design$Run))
+  table <- cbind(data.frame(GeneID = rownames(counts), GeneName = rownames(counts), stringsAsFactors = FALSE), as.data.frame(counts))
+  object <- trxDesignObject(list(data_cln = list(counts = table), design_matrix = design, group_levels = c("A", "B")),
+    list(lipid_id_col = "GeneID", annotation_col = "GeneName"))
+  x <- trxAssayInputs(object)
+  expect_identical(colnames(x$counts), c("A_u", "B_u"))
+  expect_equal(unname(x$counts[, "A_u"]), unname(counts[, "A_1"] + counts[, "A_2"]))
+  expect_true(trxDesignHasNoReplication(x$design))
+  pdata <- data.frame(Run = x$design$Run, group = factor(x$design$group), row.names = x$design$Run)
+  fit <- kit346Quiet(trxDaFit(x$counts, pdata, "~ 0 + group"))
+  expect_true(isTRUE(fit$no_test))
+  table <- trxDaApply(fit, "BvsA = groupB - groupA")$results[[1L]]$top_table
+  expect_true(all(is.na(table$F)) && all(is.na(table$PValue)) && all(is.na(table$FDR)))
+})
+
+# F2: the run handler forces the declared none for a design with one sample per group, and leaves any other design alone.
+test_that("runTrxNormalisation replaces the RUV choice by none for one sample per group, and only then", {
+  run_with <- function(design) {
+    seen <- new.env()
+    seen$log <- character()
+    run <- list(managed = NULL, in_process = function(binding, manager, settings, ...) seen$settings <- settings)
+    testthat::local_mocked_bindings(omicNormApplyRunStart = function(...) TRUE, getWorkflowStateReference = function(...) "ref",
+      readWorkflowOmicsMetadata = function(...) list(design_matrix = design), workflowOmicsManagedActions = function(...) NULL)
+    chosen <- list(ruv_mode = "automatic", ruv_design = "groups_all_features", ruv_k = NA_integer_, ruv_k_rule = "num_sv_be",
+      ruv_k_seed = 1L)
+    runTrxNormalisation(run, list(omic_type = "transcriptomics"), "manager", chosen, new.env(), list(), list(),
+      function(text) seen$log <- c(seen$log, text), function(...) NULL, function(...) NULL)
+    seen
+  }
+  singleton <- run_with(kit346Design(c(A = 1L, B = 1L)))
+  expect_identical(singleton$settings$ruv_design, "none")
+  expect_false("ruv_k_rule" %in% names(singleton$settings))
+  expect_true(any(grepl("Every group has one sample", singleton$log, fixed = TRUE)))
+  expect_false(any(grepl("and RUVs", singleton$log, fixed = TRUE)))
+  replicated <- run_with(kit346Design(c(A = 2L, B = 1L)))
+  expect_identical(replicated$settings$ruv_design, "groups_all_features")
+  expect_true(any(grepl("and RUVs", replicated$log, fixed = TRUE)))
+})
+
+# F4: the recorded reason of the forced none says why; the user's own none on a replicated design keeps its reason.
+test_that("the recorded reason of none says that no group had replicates", {
+  design <- kit346Design(c(A = 1L, B = 1L))
+  counts <- matrix(1L, 5L, 2L, dimnames = list(sprintf("g%d", 1:5), design$Run))
+  choice <- trxChooseRuvDesign(list(counts = counts, design = design), trxNoReplicationSettings(list()))
+  expect_match(choice$ruv_design$reason, "every group has one sample", fixed = TRUE)
+  replicated <- kit346Design(c(A = 2L, B = 2L))
+  counts <- matrix(1L, 5L, 4L, dimnames = list(sprintf("g%d", 1:5), replicated$Run))
+  choice <- trxChooseRuvDesign(list(counts = counts, design = replicated), trxNoReplicationSettings(list()))
+  expect_identical(choice$ruv_design$reason, "the design none: no correction for unwanted variation")
+})
+
+# F5: the warning of a model with no residual degree of freedom and one sample per group asks for more samples.
+test_that("W0 for one sample per group asks for more samples, not fewer model terms", {
+  texts <- omicGuiRuvTexts("genes")
+  entry <- list(status = "ok", samples = 2L, parameters = 2L, removed_k = 0L, residual_df = 0L, level = "none", no_test = TRUE,
+    terms = data.frame(term = "group", role = "groups", parameters = 2L, stringsAsFactors = FALSE))
+  lines <- daResidualDfLines(entry, texts, "genes", batch = FALSE)
+  expect_true(any(grepl("more than one sample", lines, fixed = TRUE)))
+  expect_false(any(grepl("fewer model terms", lines, fixed = TRUE)))
+})
