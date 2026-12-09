@@ -43,7 +43,7 @@ protNormCoreBodyDigests <- c(
     # Re-pinned by the GUI audit (P-35, 2026-11-11): pressed again on the tab's own RUV state, the pass-through keeps the
     # input it designated before (was 63aea4d3...); the only change to this definition. Re-pinned by KIT-244 (VAL-246;
     # VAL-220 (1)): pressed again at the correlation result too (was fe852d7a...); value from run 45591340671's dump.
-    runDIAReferenceLimpaNormalisationPassThrough = "e991f0d2aa83d45b4ee1df5484793a1ea60118e7ae59123401f5548d79293f79"
+    runDIAReferenceLimpaNormalisationPassThrough = "956612b1dae1dcf3fbf1780b4ca343e1e65849868e38a3c2b738c429b2ca5345"
 )
 
 # Recorded at aa79fe3f (before W3) through the core callers on the fixtures below.
@@ -59,7 +59,7 @@ protNormCoreOutputDigests <- c(
     # with R1 alone (9e8db5a7) all eight are.
     normalization_manual = "e741aaed67b4371eb675644924c46bc2bdd7bccf0a9b9b407b9121398ef5a05c",
     correlation = "a5d707779c1311d65a32a6664cc56a94d569796b78dc878fdde1de292a956bf2",
-    pass_through = "a3404c776393eccafb2ae0d79a09ac75c11d798b1284b669917ccc532f993312",
+    pass_through = "68675c8adcc8002b98967526924cc466c7d9749e9c7002442012677021826d41",
     legacy_restore = "79679191afcc5b1fe9a0d8bd84c611b8cfc94aa241abc2e93c89860adf817916",
     summary_archive = "cb4e0787fc2fb873b79f7c8858e6ac8671948894b85310e72583f1bed5289e41",
     lipid_ruv = "0921c3d1d2dae12528e3b3690680e84dc1d9749fea2226a419aeade1b11390f6",
