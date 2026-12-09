@@ -524,7 +524,7 @@ workflowOperationDefaults <- local({
             lipids_proportion_of_samples_below_cutoff = "no_shipped_default",
             # KIT-217: the per-group count's settings (the module's and the method's defaults 2 and 1 apply).
             lipids_min_values_per_group = "no_shipped_default", lipids_min_groups = "no_shipped_default"),
-        lipid_duplicate_resolution = list(),
+        lipid_duplicate_resolution = list(), lipid_sample_removal = list(samples = "input"),
         lipid_qc_finalize = list(), lipid_norm_complete = list(), lipid_reset = list(),
         lipid_itsd_normalisation = list(itsd_aggregation = "no_shipped_default", itsd_feature_ids = "input"),
         lipid_log2 = list(offset = "no_shipped_default"),
@@ -548,7 +548,7 @@ workflowOperationDefaults <- local({
             # KIT-217: the per-group count's settings, shipped in the same section (2 and 1).
             metabolites_min_values_per_group = key("metaboliteIntensityFiltering", "metabolites_min_values_per_group"),
             metabolites_min_groups = key("metaboliteIntensityFiltering", "metabolites_min_groups")),
-        metab_duplicate_resolution = list(),
+        metab_duplicate_resolution = list(), metab_sample_removal = list(samples = "input"),
         metab_qc_finalize = list(), metab_norm_complete = list(), metab_reset = list(),
         metab_itsd_normalisation = list(itsd_aggregation = "no_shipped_default", itsd_feature_ids = "input"),
         metab_log2 = list(offset = "no_shipped_default"),
@@ -568,7 +568,8 @@ workflowOperationDefaults <- local({
         # KIT-095: the transcriptomics declarations. `config.ini` is not edited and its legacy transcriptomics sections are
         # not reused: the notebook's values are the module's defaults (`no_shipped_default`); the products a step depends
         # on and the realised DA formula are taken from earlier steps (`input`).
-        trx_expression_filter = list(), trx_qc_finalize = list(), trx_reset = list(), trx_tmm_logcpm = list(),
+        trx_expression_filter = list(), trx_duplicate_resolution = list(), trx_sample_removal = list(samples = "input"),
+        trx_qc_finalize = list(), trx_reset = list(), trx_tmm_logcpm = list(),
         trx_ruv_grid = list(logcpm = "input", ruv_mode = "no_shipped_default", percentage_min = "no_shipped_default",
             percentage_max = "no_shipped_default", percentage_step = "no_shipped_default", k_penalty_weight = "no_shipped_default",
             manual_k = "no_shipped_default", manual_percentage = "no_shipped_default"),
@@ -656,7 +657,7 @@ workflowParameterLabels <- local({
             lipids_proportion_of_samples_below_cutoff = "Maximum proportion of samples below the cutoff",
             lipids_min_values_per_group = "Values required per group (missing values)",
             lipids_min_groups = "Groups required (missing values)"),
-        lipid_duplicate_resolution = list(),
+        lipid_duplicate_resolution = list(), lipid_sample_removal = list(samples = "Samples removed (your choice)"),
         lipid_qc_finalize = list(), lipid_norm_complete = list(), lipid_reset = list(),
         lipid_itsd_normalisation = list(itsd_aggregation = "Internal-standard aggregation (sum, mean or median)",
             itsd_feature_ids = "Internal-standard features selected per assay (input)"),
@@ -683,7 +684,7 @@ workflowParameterLabels <- local({
             metabolites_proportion_of_samples_below_cutoff = "Maximum proportion of samples below the cutoff",
             metabolites_min_values_per_group = "Values required per group (missing values)",
             metabolites_min_groups = "Groups required (missing values)"),
-        metab_duplicate_resolution = list(),
+        metab_duplicate_resolution = list(), metab_sample_removal = list(samples = "Samples removed (your choice)"),
         metab_qc_finalize = list(), metab_norm_complete = list(), metab_reset = list(),
         metab_itsd_normalisation = list(itsd_aggregation = "Internal-standard aggregation (sum, mean or median)",
             itsd_feature_ids = "Internal-standard features selected per assay (input)"),
@@ -706,7 +707,9 @@ workflowParameterLabels <- local({
             lfc = "Log fold-change cutoff (treat)", contrast = "Contrast (input)", friendly_name = "Contrast name (input)",
             significance_method = "What decides significance (Benjamini-Hochberg adjusted p-value or Storey q-value)"),
         # KIT-095: the transcriptomics declarations.
-        trx_expression_filter = list(), trx_qc_finalize = list(), trx_reset = list(), trx_tmm_logcpm = list(),
+        trx_expression_filter = list(), trx_duplicate_resolution = list(),
+        trx_sample_removal = list(samples = "Samples removed (your choice)"),
+        trx_qc_finalize = list(), trx_reset = list(), trx_tmm_logcpm = list(),
         trx_ruv_grid = list(logcpm = "TMM logCPM (input)", ruv_mode = "RUV mode (automatic or manual)",
             percentage_min = "Negative-control percentage grid, minimum", percentage_max = "Negative-control percentage grid, maximum",
             percentage_step = "Negative-control percentage grid, step", k_penalty_weight = "Penalty weight on k",

@@ -841,7 +841,8 @@ acceptTrxRuviiiExport <- function(manager, source, run) {
 #' The transcriptomics steps (the binding's `steps`, KIT-094), in registry order.
 #' @noRd
 trxRouteSteps <- function(binding) {
-    list(trxExpressionFilterOperation(binding), omicsStoreOperation(binding, "trx_qc_finalize"), trxTmmLogCpmOperation(binding),
+    list(trxExpressionFilterOperation(binding), trxDuplicateResolutionOperation(binding), omicsSampleRemovalOperation(binding),
+        omicsStoreOperation(binding, "trx_qc_finalize"), trxTmmLogCpmOperation(binding),
         trxRuvGridOperation(binding), trxRuvsOperation(binding), omicsDaContrastOperation(binding), trxRuviiiExportOperation(binding),
         omicsStoreOperation(binding, "trx_reset"))
 }
@@ -893,6 +894,13 @@ trxRouteReplay <- local({
         expression_filter = function(binding, manager, step, parameters, config, description) {
             runTrxReferenceExpressionFilter(manager, config, description, state_name = step$state,
                 protected_features = parameters[["protected_features", exact = TRUE]])
+        },
+        duplicate_resolution = function(binding, manager, step, parameters, config, description) {
+            runWorkflowOmicsReferenceDuplicateResolution(binding, manager, config, description, state_name = step$state, hydrate = FALSE)
+        },
+        sample_removal = function(binding, manager, step, parameters, config, description) {
+            runWorkflowOmicsReferenceSampleRemoval(binding, manager, parameters$samples, config, description, state_name = step$state,
+                hydrate = FALSE)
         },
         qc_finalize = store_step,
         reset = store_step,
@@ -1448,20 +1456,23 @@ transcriptomicsDeclarationBinding <- list(
     id_slot = "gene_id_column", fields = transcriptomicsOperationFields, merge = transcriptomicsPartitionMerge,
     design_field = "design_matrix", feature_noun = "gene", long_table = "da_genes_long", design_input_prefix = "trx_counts_",
     step_scope = "the transcriptomics step", da_scope = "the transcriptomics DA",
-    step_labels = c(trx_expression_filter = "2_Expression_Filtered", trx_qc_finalize = "3_QC_Complete", trx_ruvs = "4_RUVs",
+    step_labels = c(trx_expression_filter = "2_Expression_Filtered", trx_duplicate_resolution = "2a_Duplicates_Resolved",
+        trx_sample_removal = "2b_Samples_Removed", trx_qc_finalize = "3_QC_Complete", trx_ruvs = "4_RUVs",
         trx_reset = "0_Reset"),
     steps = trxRouteSteps,
-    worker_steps = c("trx_expression_filter", "trx_tmm_logcpm", "trx_ruv_grid", "trx_ruvs", "trx_da_contrast", "trx_ruviii_export"),
+    worker_steps = c("trx_expression_filter", "trx_duplicate_resolution", "trx_sample_removal", "trx_tmm_logcpm", "trx_ruv_grid", "trx_ruvs", "trx_da_contrast", "trx_ruviii_export"),
     # KIT-100: the filter and TMM/logCPM default to `partitioned` (user, 2026-11-07, on KIT-099's large pairs: exact, peak
     # .941 and .979 of `whole`); every other step to `whole`.
     default_variants = c(trx_expression_filter = "partitioned", trx_tmm_logcpm = "partitioned"),
     publications = trxRoutePublications,
-    filtering_steps = "trx_expression_filter",
+    filtering_steps = c("trx_expression_filter", "trx_duplicate_resolution"),
     native_steps = "trx_da_contrast",
     dependency_parameters = c("logcpm", "grid"),
     replay = trxRouteReplay,
     record_outcomes = trxRouteRecordOutcomes,
     read_template = trxReadTemplate,
+    # KIT-341: the duplicate gene IDs, read from the ID column only (the shell read would build a zero-row count table).
+    detect_duplicates = trxDetectDuplicates,
     # The shared DA declaration's edgeR QL settings, design, halves and model record (decision 2).
     da_fixed = list(model = "edgeR_QL", dispersion_robust = TRUE, fit_robust = TRUE, adjust = "BH", treat = FALSE),
     da_design = trxDaDesign,

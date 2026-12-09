@@ -60,7 +60,12 @@ trxQcRawStats <- function(object) {
 #' The filter's result text: the genes at each step, the zero-variance step named.
 #' @noRd
 trxQcFilterText <- function(counts) {
-    paste("Expression Filter Applied", "=========================", "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed",
+    # KIT-341 (UX-T08), DRAFT wording for the owner: the lasting result in plain numbers.
+    count <- function(x) format(x, big.mark = ",", trim = TRUE)
+    kept <- sprintf("Kept %s of %s genes (%s removed: %s too low to test, %s with the same value in every sample).",
+        count(counts$after_zero_variance), count(counts$before), count(counts$before - counts$after_zero_variance),
+        count(counts$before - counts$after_filter_by_expr), count(counts$after_filter_by_expr - counts$after_zero_variance))
+    paste("Expression Filter Applied", "=========================", kept, "", "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed",
         "", sprintf("Genes before filtering: %d", counts$before), sprintf("After filterByExpr: %d", counts$after_filter_by_expr),
         sprintf("After the Zero-variance step: %d", counts$after_zero_variance), "", "State saved as: 'trx_expression_filtered'", sep = "\n")
 }

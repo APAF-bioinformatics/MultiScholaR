@@ -62,6 +62,8 @@ findDuplicateFeatureIDs <- function(theObject) {
         return(findLipidDuplicateFeatureIDs(theObject))
     } else if (inherits(theObject, "MetaboliteAssayData")) {
         return(findMetabDuplicateFeatureIDs(theObject))
+    } else if (inherits(theObject, "TranscriptomicsAssayData")) {
+        return(findTrxDuplicateGeneIDs(theObject))
     } else {
         stop("findDuplicateFeatureIDs: Unsupported object type: ", class(theObject))
     }
@@ -245,6 +247,7 @@ omicsQcCountsTable <- function(counts) {
 #' @noRd
 detectWorkflowOmicsDuplicates <- function(binding, manager) {
     shiny::req(manager)
+    if (is.function(binding$detect_duplicates)) return(binding$detect_duplicates(binding, manager)) # KIT-341: transcriptomics
     ids <- readWorkflowOmicsIds(binding, manager)
     shiny::req(ids)
     if (!inherits(ids, binding$class)) stop(sprintf("Current state is not a %s object", binding$class))

@@ -2286,7 +2286,7 @@ writeWorkflowOmicsDaDownload <- function(binding, manager, manifest, columns, fi
 #' @noRd
 omicsRouteSteps <- function(binding) {
     prefix <- binding$prefix
-    list(omicsIntensityFilterOperation(binding), omicsDuplicateResolutionOperation(binding),
+    list(omicsIntensityFilterOperation(binding), omicsDuplicateResolutionOperation(binding), omicsSampleRemovalOperation(binding),
         omicsStoreOperation(binding, paste0(prefix, "_qc_finalize")), omicsItsdNormalisationOperation(binding),
         omicsLog2Operation(binding), omicsBetweenSampleNormalisationOperation(binding), omicsRuvOperation(binding),
         omicsPearsonPairsOperation(binding), omicsPearsonSelectionOperation(binding),
@@ -2759,7 +2759,9 @@ omicsIntensityFilterStep <- function(binding, percentile, proportion, descriptio
 omicsDuplicateResolutionStep <- function(binding, description = NULL, state_name = NULL) {
     list(operation = paste0(binding$prefix, "_duplicate_resolution"), parameters = list(),
         state_name = state_name %||% paste0(binding$prefix, "_duplicates_resolved"),
-        description = description %||% sprintf("Resolved duplicate %s features: kept the row measured in the most design samples, then the highest average of its measured values", binding$feature_noun))
+        description = description %||% if (identical(binding$omic_type, "transcriptomics")) {
+            "Resolved duplicate gene rows: kept the row with the highest mean count across the design's samples"
+        } else sprintf("Resolved duplicate %s features: kept the row measured in the most design samples, then the highest average of its measured values", binding$feature_noun))
 }
 
 #' @noRd
@@ -3694,6 +3696,10 @@ omicsRouteReplay <- local({
         },
         duplicate_resolution = function(binding, manager, step, parameters, config, description) {
             runWorkflowOmicsReferenceDuplicateResolution(binding, manager, config, description, state_name = step$state, hydrate = FALSE)
+        },
+        sample_removal = function(binding, manager, step, parameters, config, description) {
+            runWorkflowOmicsReferenceSampleRemoval(binding, manager, parameters$samples, config, description, state_name = step$state,
+                hydrate = FALSE)
         },
         qc_finalize = store_step,
         norm_complete = store_step,
