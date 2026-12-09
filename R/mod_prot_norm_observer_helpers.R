@@ -86,7 +86,7 @@ registerProtNormServerObservers <- function(
     # KIT-345 (P05; DRAFT): on the limpa route the method is the one chosen at protein QC, so the selector is disabled and says which.
     if (!is.null(shiny::getDefaultReactiveDomain())) tryCatch({
       limpa <- identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA")
-      method <- if (limpa) tryCatch(diaLimpaNormMethod(manager), error = function(e) "none") else NULL
+      method <- if (limpa) tryCatch(diaLimpaNormMethodName(diaLimpaNormMethod(manager)), error = function(e) "none") else NULL
       shiny::updateSelectInput(session, "norm_method", label = if (limpa)
         sprintf("On this route the between-sample normalisation is the one chosen at protein QC: %s.", method) else "Normalization Method:")
       if (limpa) shinyjs::disable("norm_method") else shinyjs::enable("norm_method")
@@ -117,7 +117,8 @@ registerProtNormServerObservers <- function(
   observeFn({
     input$ruv_design; input$ruv_mode; workflowData$ruv_control_list; workflowData$state_update_trigger
     limpa <- identical(tryCatch(workflowData$state_manager$workflow_type, error = function(e) NULL), "DIA_LIMPA")
-    selected <- limpa && protNormRuvDesignSelected(input, workflowData)
+    # From the chosen design itself, not from whether it is valid: a design that cannot run yet still needs its RUV-III result.
+    selected <- limpa && (if (!is.null(input$ruv_design)) !identical(input$ruv_design, "none") else !identical(input$ruv_mode, "skip"))
     if (!identical(shiny::isolate(workflowData$ruv_correction_selected), selected)) workflowData$ruv_correction_selected <- selected
   })
 

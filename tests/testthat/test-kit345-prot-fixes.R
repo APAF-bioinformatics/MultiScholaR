@@ -133,3 +133,61 @@ test_that("KIT-345 F-05: the zero-term warning says nothing was tested when noth
   expect_match(empty, "nothing was tested", fixed = TRUE)
   expect_false(grepl("organism", strsplit(empty, "\n")[[1L]][1L], fixed = TRUE))
 })
+
+test_that("KIT-345 R-2: the boxes' first values are not edits; a later edit is", {
+  state <- new.env()
+  state$touched <- FALSE
+  state$app_taxon <- NULL
+  state$app_name <- NULL
+  module <- function(id) shiny::moduleServer(id, function(input, output, session) {
+    registerProtImportOrganismTouched(input, state)
+    NULL
+  })
+  fasta <- k345Fasta(">sp|P1|A A OS=Escherichia coli OX=562 GN=a PE=1 SV=1")
+  shiny::testServer(module, {
+    session$setInputs(taxon_id = 9606, organism_name = "Homo sapiens")
+    expect_false(state$touched)
+    expect_identical(resolveProtImportOrganism(9606, "Homo sapiens", fasta, touched = state$touched)$source, "fasta")
+    session$setInputs(taxon_id = 10090)
+    expect_true(state$touched)
+  })
+})
+
+test_that("KIT-345 R-3: the DA run refuses while a RUV design is selected and the head has no RUV-III result", {
+  run <- function(selected, state) {
+    notes <- character()
+    ran <- 0L
+    testthat::local_mocked_bindings(
+      showNotification = function(ui, action = NULL, duration = 5, closeButton = TRUE, id = NULL,
+                                  type = c("default", "message", "warning", "error"), session = NULL) {
+        notes <<- c(notes, paste(type[[1L]], ui)); invisible(id)
+      },
+      removeNotification = function(id, session = NULL) invisible(id), .package = "shiny")
+    testthat::local_mocked_bindings(
+      installWorkflowManagedStep = function(...) list(apply = function(...) stop("no managed step in process")),
+      workflowSessionApplication = function(session) NULL,
+      getDIAActiveManager = function() NULL,
+      withDIAStateScope = function(manager, operation) operation(),
+      runDIAReferenceDaAnalysis = function(settings, da_data, workflow_data, experiment_paths, contrasts, annotations, publish) {
+        ran <<- ran + 1L
+        list(contrasts = data.frame(friendly_names = "B_vs_A"), results = list(list(qvalue_warnings = NULL)))
+      }, .package = "MultiScholaR")
+    da_data <- shiny::reactiveValues(current_s4_object = list(entity_id = "in-process"))
+    workflow_data <- shiny::reactiveValues(contrasts_tbl = data.frame(contrasts = "groupB-groupA"), uniprot_dat_cln = NULL,
+      ruv_correction_selected = selected, state_manager = list(workflow_type = "DIA_LIMPA", current_state = state))
+    module <- function(id) shiny::moduleServer(id, function(input, output, session) {
+      da_server_run_analysis_handler(input, output, session, session$ns, da_data, workflow_data, list())
+      da_data
+    })
+    utils::capture.output(shiny::testServer(module, {
+      session$setInputs(formula_string = "~ 0 + group", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0)
+      session$setInputs(run_da_analysis = 1)
+    }))
+    list(ran = ran, notes = notes)
+  }
+  refused <- run(TRUE, "correlation_filtered")
+  expect_identical(refused$ran, 0L)
+  expect_true(paste("error", protNormRuvPendingText()) %in% refused$notes)
+  expect_identical(run(TRUE, "ruv_covariates")$ran, 1L)
+  expect_identical(run(FALSE, "correlation_filtered")$ran, 1L)
+})

@@ -286,16 +286,7 @@ registerProtImportObservers <- function(
   organism_state$touched <- FALSE
   organism_state$app_taxon <- NULL
   organism_state$app_name <- NULL
-  observeEventFn(input$taxon_id, {
-    if (!is.null(organism_state$app_taxon) && identical(as.numeric(input$taxon_id), organism_state$app_taxon)) {
-      organism_state$app_taxon <- NULL
-    } else organism_state$touched <- TRUE
-  }, ignoreInit = TRUE)
-  observeEventFn(input$organism_name, {
-    if (!is.null(organism_state$app_name) && identical(input$organism_name, organism_state$app_name)) {
-      organism_state$app_name <- NULL
-    } else organism_state$touched <- TRUE
-  }, ignoreInit = TRUE)
+  registerProtImportOrganismTouched(input, organism_state, observeEventFn)
 
   # KIT-302 (VAL-593): the import is one function with two triggers. The Import button passes no roll-up options, so a
   # PSM export is refused by the reader; only the confirmation box's button passes the confirmed options.
@@ -547,4 +538,26 @@ recordProtImportPsmRollup <- function(localData, rollup, sourceDir, logInfo = lo
     logInfo(paste("PSM roll-up counts written to", path))
   }
   invisible(rollup)
+}
+
+#' Tracks whether the user has edited the organism boxes (KIT-345, VAL-835). Each box's first value (the render's own, arriving after
+#' this server started) and the app's own updates are not edits.
+#' @param organism_state Environment with `touched`, `app_taxon`, `app_name`.
+#' @noRd
+registerProtImportOrganismTouched <- function(input, organism_state, observeEventFn = shiny::observeEvent) {
+  seen <- character()
+  first <- function(box) if (box %in% seen) FALSE else { seen <<- c(seen, box); TRUE }
+  observeEventFn(input$taxon_id, {
+    if (first("taxon_id")) return(invisible(NULL))
+    if (!is.null(organism_state$app_taxon) && identical(as.numeric(input$taxon_id), organism_state$app_taxon)) {
+      organism_state$app_taxon <- NULL
+    } else organism_state$touched <- TRUE
+  }, ignoreInit = FALSE)
+  observeEventFn(input$organism_name, {
+    if (first("organism_name")) return(invisible(NULL))
+    if (!is.null(organism_state$app_name) && identical(input$organism_name, organism_state$app_name)) {
+      organism_state$app_name <- NULL
+    } else organism_state$touched <- TRUE
+  }, ignoreInit = FALSE)
+  invisible(NULL)
 }
