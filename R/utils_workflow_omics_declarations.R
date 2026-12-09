@@ -3356,7 +3356,7 @@ computeWorkflowOmicsVolcanoPageAction <- function(manager, request, variant) {
     manifest_reference <- context$snapshot$da_results
     if (is.null(manifest_reference)) cli::cli_abort("no accepted DA manifest", class = "workflow_execution_invalid")
     identity <- newSavedWorkflowScientificIdentity(manifest_reference$entity_id, "omics-volcano-page",
-        digest::digest(list(parameters$contrast, parameters$assay, as.numeric(parameters$qvalue)), algo = "sha256"), "omics-volcano-page-v1", context$software)
+        digest::digest(list(parameters$contrast, parameters$assay, as.numeric(parameters$qvalue)), algo = "sha256"), "omics-volcano-page-v2", context$software)
     hit <- resolveSavedWorkflowEntity(context$store, "rendered_asset", identity, hydrate = FALSE)
     if (identical(hit$status, "hit")) {
         rootWorkflowProduct(manager, hit$reference, list(source))

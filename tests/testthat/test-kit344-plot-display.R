@@ -25,8 +25,8 @@ test_that("M15 and M16: the density tab is named for its box plots; the raw-scal
     metab <- html("metabolomics")
     expect_match(metab, "PC1/PC2 box plots", fixed = TRUE)
     expect_false(grepl(">Density<", metab, fixed = TRUE))
-    expect_match(metab, "Post-Filtering (raw scale, before log2)", fixed = TRUE)
-    expect_false(grepl("raw scale, before log2", html("proteomics"), fixed = TRUE))
+    expect_match(metab, "Post-Filtering (shown on the log2 scale)", fixed = TRUE)
+    expect_false(grepl("shown on the log2 scale", html("proteomics"), fixed = TRUE))
 })
 
 test_that("M30: the RUV effect plot keeps a lone mark away from the axis edge", {
@@ -37,10 +37,33 @@ test_that("M30: the RUV effect plot keeps a lone mark away from the axis edge", 
     expect_lt(range[[1L]], -0.1)
 })
 
-test_that("T16, M13, M20: the app styles hold the empty-plot note and the wrapping rule", {
-    ui <- tryCatch(as.character(app_ui(NULL)), error = function(e) NULL)
-    skip_if(is.null(ui), "app_ui is not buildable here")
-    expect_match(ui, "Plot not generated yet", fixed = TRUE)
-    expect_match(ui, "This plot appears after you run normalisation.", fixed = TRUE)
-    expect_match(ui, "pre.shiny-text-output", fixed = TRUE)
+test_that("T16, M13, M20: the app's styles (the head) hold the empty-plot notes and the wrapping rule", {
+    page <- tryCatch(htmltools::renderTags(app_ui(NULL)), error = function(e) NULL)
+    skip_if(is.null(page), "app_ui is not buildable here")
+    css <- paste(c(page$head, page$html), collapse = "\n")
+    expect_match(css, "img[alt^='Plot not generated yet']", fixed = TRUE)
+    for (note in c("This plot appears after you run normalisation.", "This plot could not be drawn.",
+        "Not produced for this route.", "No assay in this row.", "This figure appears after you run the RUVIII export."))
+        expect_match(css, note, fixed = TRUE, info = note)
+    expect_match(css, "pre.shiny-text-output", fixed = TRUE)
+})
+
+test_that("M16: the pre-normalisation RLE is drawn on log2 values; the stored object is unchanged", {
+    ids <- c("m1", "m2", "m3", "m4", "m5")
+    raw <- data.frame(metabolite_id = ids, s1 = c(100, 200, 400, 800, 1600), s2 = c(120, 180, 500, 700, 1500),
+        s3 = c(90, 260, 380, 900, 1700), s4 = c(150, 210, 420, 640, 1400))
+    design <- data.frame(Run = paste0("s", 1:4), group = c("A", "A", "B", "B"))
+    object <- methods::new("MetaboliteAssayData", metabolite_data = list(Assay1 = raw), design_matrix = design,
+        sample_id = "Run", group_id = "group", metabolite_id_column = "metabolite_id", annotation_id_column = "metabolite_id")
+    shown <- rleLog2DisplayObject(object, "metabolite_data", "metabolite_id_column")
+    expect_equal(shown@metabolite_data$Assay1$s1, log2(raw$s1))
+    expect_identical(object@metabolite_data$Assay1, raw)
+    expected <- log2(as.matrix(raw[, paste0("s", 1:4)]))
+    expected <- expected - apply(expected, 1L, stats::median)
+    plot <- suppressMessages(plotRle(shown, grouping_variable = "group", yaxis_limit = c(-6, 6)))$Assay1
+    expect_equal(sort(plot$data$middle), sort(apply(expected, 2L, stats::median)), ignore_attr = TRUE)
+    # a non-positive value becomes missing, not -Inf
+    raw$s2[1L] <- 0
+    object@metabolite_data$Assay1 <- raw
+    expect_true(is.na(rleLog2DisplayObject(object, "metabolite_data", "metabolite_id_column")@metabolite_data$Assay1$s2[1L]))
 })

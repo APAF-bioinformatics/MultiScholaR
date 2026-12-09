@@ -1224,11 +1224,11 @@ omicNormStageRows <- function(ns, kind, labels, assays, assayLabels = TRUE) {
 #' @noRd
 omicNormQcTabset <- function(ns, view) {
     assays <- seq_len(view$assay_slots)
-    # KIT-344 (M16, DRAFT wording): lipid and metabolomics (the omics with the ITSD tab) filter on the raw intensity scale and
-    # take the log after it, so the first RLE panel is on the raw scale; the caption says so.
+    # KIT-344 (M16, DRAFT wording, VAL-836): lipid and metabolomics (the omics with the ITSD tab) log2 only in the normalisation
+    # step; their first RLE panel is drawn on log2 values for display, and the caption says so.
     figure <- function(title, icon, kind) {
         labels <- view$stage_labels
-        if (identical(kind, "rle") && "itsd" %in% view$plot_tabs) labels[1L] <- paste(labels[1L], "(raw scale, before log2)")
+        if (identical(kind, "rle") && "itsd" %in% view$plot_tabs) labels[1L] <- paste(labels[1L], "(shown on the log2 scale)")
         shiny::tabPanel(title, icon = shiny::icon(icon), shiny::br(),
             omicNormStageRows(ns, kind, labels, assays, !isFALSE(view$assay_labels)))
     }
@@ -1358,7 +1358,14 @@ omicNormQcImageRenderer <- function(normData, experimentPaths,
             qc_dir <- experimentPaths[[qcDirKey]]
             if (is.null(qc_dir)) return(list(src = "", alt = "QC directory not configured"))
             img_path <- file.path(qc_dir, filename)
-            if (!file.exists(img_path)) return(list(src = "", alt = paste("Plot not generated yet:", filename)))
+            if (!file.exists(img_path)) {
+                # KIT-344 (M1): before the run the plot is to come; after it, a RUV stage that was not run is not produced for
+                # the route, and any other missing plot failed to draw. The app's styles turn each alt into a plain note.
+                reason <- if (!isTRUE(normData$normalization_complete)) "Plot not generated yet:"
+                    else if (grepl("^ruv", stagePrefix) && !isTRUE(normData$ruv_complete)) "Plot not produced for this route:"
+                    else "Plot could not be drawn:"
+                return(list(src = "", alt = paste(reason, filename)))
+            }
             list(src = img_path, contentType = "image/png", width = "100%", height = "auto", alt = paste(plotType, "-", assay_name))
         }, deleteFile = FALSE)
     }
@@ -1434,9 +1441,9 @@ omicNormRuvQcUiRenderer <- function(normData, ns) {
             result <- normData$ruv_design_result
             # KIT-344 (T06, DRAFT wording): the panels only where they exist; otherwise one sentence.
             if (!is.null(result) && !isTRUE(result$legacy)) return(shiny::p(
-                "This run used the declared RUV design, so no control-gene search was run and there are no canonical correlation panels to show."))
+                "No search for control features was run, so there is nothing to show here."))
             if (!any(vapply(normData$assay_names, function(name) !is.null(normData$ruv_optimization_results[[name]]), logical(1)))) {
-                return(shiny::p("The canonical correlation panels appear here after a run that searches for control genes."))
+                return(shiny::p("These plots appear here after a run that searches for control features."))
             }
             shiny::tagList(purrr::map(normData$assay_names, function(assay_name) {
                 safe_name <- gsub("[^A-Za-z0-9]", "_", tolower(assay_name))

@@ -157,12 +157,12 @@ generateMetabQcPlots <- function(
         # --- RLE Plot ---
         tryCatch({
             rle_path <- write_figure(file.path(qc_dir, sprintf("%s_%s_rle.png", safe_name, stage_prefix)), "rle", 10, 6, function(path) {
+                # KIT-344 (M16, VAL-836): the pre-normalisation panel is drawn on log2 values (display only), so every panel
+                # is a log-scale RLE and the -6..6 axis fits them all (KIT-326 had dropped the limit for the raw scale).
                 rle_plots <- plotRle(
-                    theObject
+                    if (identical(stage, "post_filter")) rleLog2DisplayObject(theObject, "metabolite_data", "metabolite_id_column") else theObject
                     , grouping_variable = grouping_variable
-                    # KIT-326: the pre-normalisation panel is on the raw intensity scale, which a -6..6 axis clips out of
-                    # view; only the log2 stages keep it.
-                    , yaxis_limit = if (identical(stage, "post_filter")) NULL else c(-6, 6)
+                    , yaxis_limit = c(-6, 6)
                 )
 
                 rle_plot <- if (is.list(rle_plots) && assay_name %in% names(rle_plots)) {

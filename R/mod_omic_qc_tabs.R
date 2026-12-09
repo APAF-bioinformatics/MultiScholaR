@@ -86,6 +86,11 @@ omicQcHeadMetadata <- function(workflow_data, config) {
 # The intensity filter.
 # ------------------------------------------------------------------------------------------------
 
+#' KIT-344 (M09): the QC figure's height. Lipidomics and metabolomics (`finalize_per_assay`) draw the 4-row grid of filtering
+#' plots, which needs 1200 px; the other omics draw one plot at 600 px.
+#' @noRd
+omicQcFilterPlotHeight <- function(config) if (isTRUE(config$qc$finalize_per_assay)) "1200px" else "600px"
+
 #' The intensity filter sub-tab's UI (mod_lipid_qc_intensity.R:37-102).
 #' @param id Module id (`intensity`).
 #' @param config An omic GUI configuration.
@@ -126,7 +131,7 @@ mod_omic_qc_intensity_ui <- function(id, config) {
             shiny::br(),
             shiny::uiOutput(ns("assay_results_tabs")),
             shiny::br(),
-            shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = "1200px", width = "100%")))))
+            shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = omicQcFilterPlotHeight(config), width = "100%")))))
 }
 
 #' The intensity filter sub-tab's server (mod_lipid_qc_intensity.R:113-148).
@@ -379,7 +384,7 @@ mod_omic_qc_duplicates_ui <- function(id, config) {
             shiny::br(),
             shiny::uiOutput(ns("duplicate_tables")),
             shiny::br(),
-            shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = "1200px", width = "100%")))))
+            shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = omicQcFilterPlotHeight(config), width = "100%")))))
 }
 
 #' The duplicate resolution sub-tab's server (mod_lipid_qc_duplicates.R:124-134).
@@ -694,7 +699,7 @@ mod_omic_qc_finalize_ui <- function(id, config) {
         shiny::fluidRow(shiny::column(12,
             shiny::verbatimTextOutput(ns("finalize_results")),
             shiny::br(),
-            shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = "1200px", width = "100%")))))
+            shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = omicQcFilterPlotHeight(config), width = "100%")))))
 }
 
 #' The finalise sub-tab's server (mod_lipid_qc_s4.R:597-656).

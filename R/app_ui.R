@@ -665,24 +665,39 @@ app_ui <- function(request) {
           white-space: pre-wrap;
           word-break: break-word;
         }
-        /* KIT-344 (T16): a plot that does not exist yet shows a plain note, not a broken image with its file name */
+        /* KIT-344 (T16, DRAFT wording): a plot that is not there shows a plain note, not a broken image with its file name */
         .shiny-image-output img[alt^='Plot not generated yet'],
+        .shiny-image-output img[alt^='Plot could not be drawn'],
+        .shiny-image-output img[alt^='Plot not produced for this route'],
         .shiny-image-output img[alt='Assay not detected yet'],
         .shiny-image-output img[alt='QC directory not configured'],
         .shiny-image-output img[alt='RUVIII export not run yet'] {
           display: none;
         }
         .shiny-image-output:has(img[alt^='Plot not generated yet'])::before,
+        .shiny-image-output:has(img[alt^='Plot could not be drawn'])::before,
+        .shiny-image-output:has(img[alt^='Plot not produced for this route'])::before,
         .shiny-image-output:has(img[alt='Assay not detected yet'])::before,
-        .shiny-image-output:has(img[alt='QC directory not configured'])::before {
-          content: 'This plot appears after you run normalisation.';
+        .shiny-image-output:has(img[alt='QC directory not configured'])::before,
+        .shiny-image-output:has(img[alt='RUVIII export not run yet'])::before {
           color: #8a94a6;
           font-style: italic;
         }
+        .shiny-image-output:has(img[alt^='Plot not generated yet'])::before {
+          content: 'This plot appears after you run normalisation.';
+        }
+        .shiny-image-output:has(img[alt^='Plot could not be drawn'])::before,
+        .shiny-image-output:has(img[alt='QC directory not configured'])::before {
+          content: 'This plot could not be drawn.';
+        }
+        .shiny-image-output:has(img[alt^='Plot not produced for this route'])::before {
+          content: 'Not produced for this route.';
+        }
+        .shiny-image-output:has(img[alt='Assay not detected yet'])::before {
+          content: 'No assay in this row.';
+        }
         .shiny-image-output:has(img[alt='RUVIII export not run yet'])::before {
           content: 'This figure appears after you run the RUVIII export.';
-          color: #8a94a6;
-          font-style: italic;
         }
       "))
       ),
