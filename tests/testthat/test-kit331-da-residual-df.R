@@ -490,6 +490,34 @@ test_that("T4 every group one biological unit (Q-1): flagged, no test, fold chan
         "Every group is one biological sample measured several times", fixed = TRUE)
 })
 
+test_that("T4 audit R-1: a reused base fit of a design with no unit df is not given the duplicate-correlation flag the design never earned (the refit takes no NA correlation)", {
+    skip_if_not_installed("limma")
+    set.seed(3317L)
+    data <- matrix(stats::rnorm(36), nrow = 6L, dimnames = list(sprintf("f%d", 1:6), sprintf("S%d", 1:6)))
+    design <- data.frame(Run = colnames(data), group = rep(c("A", "B"), each = 3L), replicates = rep(c("A_1", "B_1"), each = 3L),
+        stringsAsFactors = FALSE)
+    rownames(design) <- design$Run
+    design_m <- stats::model.matrix(~ 0 + group, design)
+    stored <- fitProtDaBaseModel(data, design_m, design, rownames(design_m))
+    expect_false(isTRUE(stored$uses_duplicate_correlation))
+    expect_true(is.na(stored$consensus_correlation))
+    manager <- list(.context = list(store = NULL, software = NULL))
+    reference <- list(metadata = list(factors = stored[c("group_id", "technical_replicate_id", "block_reason",
+        "uses_duplicate_correlation", "consensus_correlation")]))
+    testthat::local_mocked_bindings(
+        getDIAActiveManager = function(...) manager, usesDIAReferenceStates = function(...) TRUE,
+        newWorkflowDiaBaseFitIdentity = function(...) "identity",
+        findSavedWorkflowEntities = function(...) list(status = "hit", matches = list(list(metadata = list(factors = list())))),
+        resolveSavedWorkflowEntity = function(...) list(status = "hit", reference = reference,
+            value = list(fit = stored$fit, feature_ids = stored$feature_ids, sample_ids = stored$sample_ids,
+                design_columns = stored$design_columns)),
+        .package = "MultiScholaR")
+    manager$.context$da_reference_execution <- TRUE
+    reused <- fitDIAExecutionBaseModel(data, design_m, design, rownames(design_m), "~ 0 + group", NA)
+    expect_false(isTRUE(reused$uses_duplicate_correlation))
+    expect_true(is.na(reused$consensus_correlation))
+})
+
 test_that("T4 correction mode with no df left (B-2): every feature is listed as not tested but no feature is added twice", {
     skip_if_not_installed("limma")
     set.seed(3317L)

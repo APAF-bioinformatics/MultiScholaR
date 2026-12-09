@@ -439,7 +439,8 @@ setMethod(
         removed_k = limpa_adjustment$k_apply, technical_replicate_id = theObject@technical_replicate_id,
         samples = samples_in_model)
       # what this route did: no test where the samples (or, with factors and the declared rule, the units) have no df
-      if (identical(da_model$da_residual_df$status, "ok")) da_model$da_residual_df$no_test <- no_df
+      if (identical(da_model$da_residual_df$status, "ok")) da_model$da_residual_df$no_test <- no_df ||
+        isTRUE(da_model$da_residual_df$residual_df <= 0L)
       if (limpa_adjustment$k_recorded > 0L) {
         limpa_adjustment$not_tested_by_ruv <- limpa_adjustment$not_tested # VAL-531: every one is a protein the correction left no degree of freedom
         da_model$ruv_df_adjustment <- limpa_adjustment[c("status", "k_apply", "k_recorded", "note", "caveat", "not_tested", "not_tested_by_ruv")]
