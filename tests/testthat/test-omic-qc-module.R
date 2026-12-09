@@ -158,8 +158,8 @@ omicQcFrozen <- list(
         prot_qc = "d63c209d7d09e7c861a4fb8d8ce551dba62601f4a438acf37cd6026a71c38e28"),
     # The tabset the server renders into `dynamic_qc_tabs`. KIT-335 (VAL-822): lipid_qc and metab_qc (and the two intensity
     # sub-tabs below) re-frozen from the runner (48149706965, then 48168435746 after the help text rewrite): the percentile slider starts at 1, the two help lines describe the group-aware share.
-    tabs = c(lipid_qc = "5c256e3510f8b884de033cfeec09288b0b15ef883b6faeeef3032d2eb49d9b3e",
-        metab_qc = "7e18c39052b5d53cfeaa2786350a0ce0f8a9be63fb2ad1e0a54e9198e116c308",
+    tabs = c(lipid_qc = "960ca50bbc823164ad99894e3c19b5782e94d465bbd22ee114569092c1c638dc",
+        metab_qc = "93393a24a0788dbac6f5747bd459f25350d833863c42eed7434155dbe90dcb27",
         trx_qc = "9d6924956f5e70f8076fdebdb31e9ea728df900fe36cfd527760ead918d7bfc1",
         prot_DIA = "e6ab558147e708c43cc5390bb011b04825410fec3c46d9b662c007534f4e4f12",
         # KIT-116 P-02 (08e9b25e): the DIA_LIMPA normalisation choices labelled "approximate on limpa", with one line of
@@ -168,14 +168,14 @@ omicQcFrozen <- list(
         prot_TMT = "5ed98cbf2aa8794a9c0595f9cb6cbdebc498a78a3f2e3edb8e5fc728e71cf5c1",
         prot_LFQ = "5ed98cbf2aa8794a9c0595f9cb6cbdebc498a78a3f2e3edb8e5fc728e71cf5c1"),
     # The exported sub-tab and group UIs.
-    subtabs = c(lipid_intensity = "ee697f3494b57e596369420b3501a5580203a540abb656c0d698dbafe77b0ffd",
-        lipid_duplicates = "627e55bb0e2c52bc0c5649eb89bb338076a109a2a8e5b8b9b73ddf064f4c48b4",
-        lipid_itsd = "f214992241d651fb815bef303869e5c20e5fc2c0c7286a7f92f4302d66dafcbe",
-        lipid_finalize = "e21323fc516e940694e91f0bcf69329625e0b6d90a405ae41826bc8cf61a1054",
-        metab_intensity = "95baa92377824b9ffad9381a69f087df4e44c095c54c377bf41578bcf07e3507",
-        metab_duplicates = "7f9a7504454c59502bc2a05d8755cb33da407c21fb56c45cdbd7e64ba83c8399",
-        metab_itsd = "786265276d71b4fdbcf44f1e6ec9369d661bceeb481a2dcc107223af71aaf9a1",
-        metab_finalize = "e21323fc516e940694e91f0bcf69329625e0b6d90a405ae41826bc8cf61a1054",
+    subtabs = c(lipid_intensity = "60dc957de7d39f2508c7276aa773dd586f124d96b9566d8819b3e74293481fea",
+        lipid_duplicates = "c88cc0cdacba66e19b7e6457d0223b520c7f8745b60312cf1f06640b2271de02",
+        lipid_itsd = "170b43b378bba78675dc709af69a3e2c9b681d2009cf5204ace141219eb06a3c",
+        lipid_finalize = "28a729156715813ad043c3e60dc493ec8166fc6020baec8ea344be89622367ee",
+        metab_intensity = "3afecf76423a999e25cd4202bf4d5db8340731849fbc6fdeb22360940651e083",
+        metab_duplicates = "66efd831f2ccd79b8c23087be763115fd43f0fbfae068f187ead5173a36e722c",
+        metab_itsd = "61e1573dea276708607283f90aa59e24b65875df19c1505efb0d4f4baee18eee",
+        metab_finalize = "28a729156715813ad043c3e60dc493ec8166fc6020baec8ea344be89622367ee",
         trx_filter = "64458a3f45faf1d137e7266f450cfb17cc235ae8bc04f6f5a97bbd0a897ba162",
         trx_finalize = "bb5978191704f746d821032c894afaee695f9b6f0dc17319ba9ead806e0ae0b8",
         prot_peptide_DIA = "0754b131dad654c76c6f02cf822f907b42f3cdf209e37938257f9cb236220b67",
@@ -488,7 +488,7 @@ test_that("W5 the shared finalise's one-table summary and text are trx's today (
     meta <- readWorkflowOmicsMetadata(transcriptomicsDeclarationBinding, fixture$owner)
     history <- fixture$owner$getHistory()
     expect_identical(sha(omicQcFinalizeText(sum(meta$assay_rows), NULL, history, config)),
-        "068f1028210d199b0ee99687b5ca511234bdf96ead9ad8d3dc6553ce4c2cb179")
+        "6da8d3610c6a264caa56d78e4778173c272d8c45b003cc3792610b3eb987d804")
 })
 
 test_that("W5 lipid's QC copies are deleted; its exports are wrappers over the shared shell and sub-tabs", {

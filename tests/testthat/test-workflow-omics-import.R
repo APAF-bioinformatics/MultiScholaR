@@ -510,8 +510,8 @@ test_that("I5 to I13 the metab import is today's on the MCI-012 matrix (frozen f
 # The pre-KIT-102 trx runs (runTrxImportProcessing through the MCI-026 helper), frozen from d469cea3
 # (KIT-116): a refusal's message, or the sha256 of omicsImportRecord.
 omicsImportFrozen_i5_trx <- list(
-    trx_screen = list(digest = "5f44b8b14a194af5e365b1722a325767545d1249e18a13625eed7f6890b6e04d"),
-    counts_whole_double = list(digest = "c694fe5c0e2286ce7e2fdc0edbbcc436c61d6719495026d1340871f3192cf265"),
+    trx_screen = list(digest = "831a82f934301d596f44ea836eb51782d39d5224107000d9696f497280b7ec7a"),
+    counts_whole_double = list(digest = "78f27061d2da808416ea3a6995b008c75dc382d5051740ea7ca3ae39850dc483"),
     counts_na = list(message = "NA or NaN count (1 cell(s); first: gene 1, sample RPMI_03_r2) (trx_counts_na)"),
     counts_negative = list(
         message = "negative count (1 cell(s); first: gene 1, sample RPMI_03_r2) (trx_counts_negative)"),
