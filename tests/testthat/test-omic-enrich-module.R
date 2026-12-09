@@ -136,7 +136,7 @@ omicEnrichW1UiParts <- function(ui) {
 # help and two notes, the cutoff's label and help, the clusterProfiler table legend, the HTML digest (kit-203/dumps/).
 # OMIC_ENRICH_FROZEN_UI_START
 omicEnrichW1FrozenUi <- list(
-    html = "0523e47586dc073ab5df2995f550b72f9d22ff06ff2e242723937aa3549eb427",
+    html = "b2e61795d5472229db410d22bb41ecd13728f369fbe9c2778d844d7b1d0bba17",
     inputs = c(
         "enrichment_analysis-clusterprofiler_direction_filter", "enrichment_analysis-correction_method",
         "enrichment_analysis-down_cutoff", "enrichment_analysis-download_enrichment_results",

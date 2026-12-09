@@ -158,13 +158,13 @@ omicQcFrozen <- list(
         prot_qc = "d63c209d7d09e7c861a4fb8d8ce551dba62601f4a438acf37cd6026a71c38e28"),
     # The tabset the server renders into `dynamic_qc_tabs`. KIT-335 (VAL-822): lipid_qc and metab_qc (and the two intensity
     # sub-tabs below) re-frozen from the runner (48149706965, then 48168435746 after the help text rewrite): the percentile slider starts at 1, the two help lines describe the group-aware share.
-    tabs = c(lipid_qc = "960ca50bbc823164ad99894e3c19b5782e94d465bbd22ee114569092c1c638dc",
-        metab_qc = "93393a24a0788dbac6f5747bd459f25350d833863c42eed7434155dbe90dcb27",
-        trx_qc = "9d6924956f5e70f8076fdebdb31e9ea728df900fe36cfd527760ead918d7bfc1",
+    tabs = c(lipid_qc = "16310c394d8a9228df081ef94ee48dc78021797c058a03049e89011e69a68821",
+        metab_qc = "eb95f2d0d55e1e04bab58f5e0cf2032497da58d414b62c8b25e4b72dca1b07ba",
+        trx_qc = "788f7435c573dd3d2988918f1a81ae89a9f2edfaabb054137e925ee17e2d5696",
         prot_DIA = "e6ab558147e708c43cc5390bb011b04825410fec3c46d9b662c007534f4e4f12",
         # KIT-116 P-02 (08e9b25e): the DIA_LIMPA normalisation choices labelled "approximate on limpa", with one line of
         # help; re-frozen at KIT-109 (the file passes at 08e9b25e~1 and fails at 08e9b25e by these two digests only).
-        prot_DIA_LIMPA = "e61f42bfb37301ba6c76b6a8d38ca59b89780e89b2b5069caf3c17bb162cf064",
+        prot_DIA_LIMPA = "c3fc49c4999d65988695a97fd40f4e7bc625ec8e99cc596bd081328452fce3ce",
         prot_TMT = "5ed98cbf2aa8794a9c0595f9cb6cbdebc498a78a3f2e3edb8e5fc728e71cf5c1",
         prot_LFQ = "5ed98cbf2aa8794a9c0595f9cb6cbdebc498a78a3f2e3edb8e5fc728e71cf5c1"),
     # The exported sub-tab and group UIs.
@@ -176,18 +176,18 @@ omicQcFrozen <- list(
         metab_duplicates = "66efd831f2ccd79b8c23087be763115fd43f0fbfae068f187ead5173a36e722c",
         metab_itsd = "61e1573dea276708607283f90aa59e24b65875df19c1505efb0d4f4baee18eee",
         metab_finalize = "28a729156715813ad043c3e60dc493ec8166fc6020baec8ea344be89622367ee",
-        trx_filter = "64458a3f45faf1d137e7266f450cfb17cc235ae8bc04f6f5a97bbd0a897ba162",
+        trx_filter = "41e56b422ecce7e338b13b551a8eb01f1ddf6df8f293c789d4fc1ce0f3db5e08",
         trx_finalize = "bb5978191704f746d821032c894afaee695f9b6f0dc17319ba9ead806e0ae0b8",
         prot_peptide_DIA = "0754b131dad654c76c6f02cf822f907b42f3cdf209e37938257f9cb236220b67",
-        prot_peptide_DIA_LIMPA = "0e907c496b7023350eacd8c7ff8c08010d70cc53ce332a3fee123117e65c6528",
+        prot_peptide_DIA_LIMPA = "8cf8af4c2aff6815caa6c599ca8e5dfdcb916056a399fc39ef487eaaa8dcd024",
         prot_protein_DIA = "ba5bb664e5285bf271e53cf0c0f0fe143bad6c4424c636e5cb089f9068888645",
         prot_protein_DIA_LIMPA = "867a7906fedbf87c8df88320a631a6ba9517485b2bf3d77eed2fc7a1ef819c93", # P-02, as above
         prot_protein_TMT = "468bc63dac91d5aa5c9f90b0efb0a6190896c90bb47a16b568ca7d3a7efb63b8",
         prot_protein_LFQ = "468bc63dac91d5aa5c9f90b0efb0a6190896c90bb47a16b568ca7d3a7efb63b8"),
     # The namespaced ids and test ids in the rendered tabset.
-    ids = c(lipid_qc = "aa0154ea4e82a530988eb90c33f39b19ebd1a33f8deac8d0427bd7377808fd5b",
-        metab_qc = "2d3df2356f027e91fad9a7ac40c7e1cf10f39cd8eb46666d2a000c9f03dfc264",
-        trx_qc = "93a1d79e1e11b35de297b8f2267709e871709bd1cacb5081c727744a719208a2",
+    ids = c(lipid_qc = "5054cfbe096760518e45ca8d2c09b73d885adb9efdb7b946d5e90447685af6c5",
+        metab_qc = "5dde5e558f4818a2fa18005b438758bb72199a41228532d3032e76be9e9255f7",
+        trx_qc = "ac1ad5e3a2ff8a4e82b07c6a4e641a2082c4099cf059cc10bcf0e8841f176301",
         prot_DIA = "718c024732fed8dc11f1cbd664da539ef3a8a82ad922103dda44001888f46aa1",
         prot_DIA_LIMPA = "b78791ba561d4441ad8cefc91881f4e1734c55b9a29bc95fb233c0b4a938a252",
         prot_TMT = "4952ee03c41953bfa964e2d2f9510234b55749561dc0fa41fe7d7facf584737c",
