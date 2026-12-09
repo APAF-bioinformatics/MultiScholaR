@@ -209,15 +209,20 @@ test_that("KIT-063: MOFA2's warnings are shown in plain words; D10 withholds the
     texts <- integrationGuiTexts()
     results <- integrationResults(fixture$run$value, fixture$object, manager = fixture$manager)
     kinds <- vapply(results$advisories, `[[`, "", "kind")
-    expect_identical(kinds, c("overall_level", "other"))
-    expect_identical(results$advisories[[1L]]$sentence, sprintf(texts[["advisory_overall_level"]], "Factor2"))
+    # KIT-348 (E7): a factor the module reports as associated with the groups does not get the "rather than biology" advice.
+    two <- results$association[results$association$factor == "Factor2", ]
+    grouped <- isTRUE(two$p_adjusted < 0.05)
+    expect_identical(kinds, c(if (grouped) "overall_level_group" else "overall_level", "other"))
+    expect_identical(results$advisories[[1L]]$sentence, sprintf(texts[[if (grouped) "advisory_overall_level_group" else
+        "advisory_overall_level"]], "Factor2", texts[["advisory_in_a_data_set"]]))
     expect_match(results$advisories[[1L]]$detail, "average expression of features", fixed = TRUE)
     # The wording of earlier MOFA2 releases, and two factors named.
     earlier <- integrationModelAdvisories(list(messages = paste("WARNING: Factor(s) 2, 4 are strongly correlated with the",
         "total number of expressed features for at least one of your omics.")), texts)
     expect_identical(earlier[[1L]]$kind, "overall_level")
-    expect_identical(earlier[[1L]]$sentence, sprintf(texts[["advisory_overall_level"]], "Factor2, Factor4"))
-    expect_identical(results$advisories[[2L]]$sentence, texts[["advisory_other"]])
+    expect_identical(earlier[[1L]]$sentence, sprintf(texts[["advisory_overall_level"]], "Factor2, Factor4",
+        texts[["advisory_in_a_data_set"]]))
+    expect_identical(results$advisories[[2L]]$sentence, sprintf(texts[["advisory_other"]], "something else"))
     # The corpus is normalised, not corrected: the factors are descriptive, the p-values given. KIT-153: the model took
     # the uncorrected matrices (the default), and the caution says that unwanted variation was not removed.
     expect_identical(results$claim$group_corrected, character())
@@ -279,7 +284,8 @@ test_that("KIT-063: the Results tab shows the latest model's results, saves them
         expect_match(output$results_status$html, "Results of the model trained at", fixed = TRUE)
         advisories <- gsub("&#39;", "'", output$advisories$html, fixed = TRUE)
         expect_match(advisories, texts[["advisories_heading"]], fixed = TRUE)
-        expect_match(advisories, sprintf(texts[["advisory_overall_level"]], "Factor2"), fixed = TRUE)
+        expect_match(advisories, sprintf(texts[[if (isTRUE(results$association$p_adjusted[results$association$factor == "Factor2"] < 0.05))
+            "advisory_overall_level_group" else "advisory_overall_level"]], "Factor2", texts[["advisory_in_a_data_set"]]), fixed = TRUE)
         expect_match(output$claim$html, texts[["claim_descriptive"]], fixed = TRUE)
         expect_match(output$association_intro$html, texts[["padjust_BH"]], fixed = TRUE)
         expect_match(output$association_table, sprintf("%.1f", results$association$r2_percent[[2L]]), fixed = TRUE)
@@ -298,6 +304,18 @@ test_that("KIT-063: the Results tab shows the latest model's results, saves them
         tables <- file.path(paths$mofa_tables_dir, saved$tables)
         figures <- file.path(paths$mofa_plots_dir, saved$figures)
         expect_true(all(file.size(c(tables, figures)) > 0))
+        # KIT-348 (E9): the model input, one file per data set, is written to mofa/inputs.
+        inputs <- file.path(paths$results_dir, "mofa", "inputs", saved$inputs)
+        expect_identical(sort(saved$inputs), sort(sprintf("model_input_%s.tsv", results$views)))
+        expect_true(all(file.size(inputs) > 0))
+        first <- utils::read.delim(inputs[[1L]], check.names = FALSE, stringsAsFactors = FALSE)
+        expect_identical(names(first)[1:2], c("feature_id", "display_name"))
+        expect_setequal(names(first)[-(1:2)][names(first)[-(1:2)] %in% results$factor_values$biological_sample],
+            names(first)[-(1:2)])
+        # KIT-348 (E5): the sample missing from a data set is marked in the saved factor values and the association table.
+        written <- utils::read.delim(file.path(paths$mofa_tables_dir, "factor_values.tsv"), stringsAsFactors = FALSE)
+        expect_true(all(c("views_missing") %in% names(written)))
+        expect_true(any(nzchar(written$views_missing)))
         expect_true(all(c("variance_explained.tsv", "factor_group_association.tsv", "top_weights.tsv", "weights.tsv",
             "factor_values.tsv", "factor_correlation.tsv", "model_warnings.tsv") %in% saved$tables))
         # KIT-152: with the pair plot and, per factor and data set, the top features' scatter and heatmap (no map chosen).
