@@ -169,7 +169,7 @@ omicsSampleQcHeatmap <- function(correlation, groups) {
 #' Refused (class `omics_sample_removal_invalid`) when no sample is chosen, a sample is not in the design, no sample would
 #' stay, or a group would be left with no sample (its comparisons could not be made). The removal is recorded in
 #' `args$sample_removals` (the sample, named, with its group) and the last call's in `args$sample_removal_last`.
-#' A transcriptomics removal is also refused when a group would keep fewer than two samples (KIT-128).
+#' A group emptied by the removal is refused; a group left with one sample is not (KIT-346, VAL-838).
 #' @param binding The omic's declaration binding.
 #' @param object The omic's state.
 #' @param samples The samples to remove.
