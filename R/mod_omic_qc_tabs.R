@@ -830,7 +830,8 @@ registerOmicQcFinalizeSummary <- function(output, workflow_data, config) {
     if (!isTRUE(config$qc$finalize_per_assay)) {
         output$data_summary <- shiny::renderUI({
             shiny::req(workflow_data$state_manager)
-            workflow_data$tab_status # M01: read again once the QC is finalised
+            workflow_data$tab_status # M01: read again once the QC is finalised, and at every head change
+            workflow_data$state_update_trigger
             meta <- tryCatch(config$binding$read_metadata(workflow_data$state_manager), error = function(e) NULL)
             omicQcMetadataSummaryUi(meta, config)
         })
@@ -838,7 +839,8 @@ registerOmicQcFinalizeSummary <- function(output, workflow_data, config) {
     }
     output$data_summary <- shiny::renderUI({
         shiny::req(workflow_data$state_manager)
-        workflow_data$tab_status # M01: read again once the QC is finalised, so the counts are those after the QC
+        workflow_data$tab_status # M01: read again once the QC is finalised, and at every head change
+        workflow_data$state_update_trigger
         # KIT-082: the design, column names and id column; no assay table.
         shell <- tryCatch(readWorkflowOmicsShell(binding, workflow_data$state_manager, measures = "features"),
             error = function(e) NULL)
@@ -847,6 +849,7 @@ registerOmicQcFinalizeSummary <- function(output, workflow_data, config) {
     output$assay_stats_table <- DT::renderDT({
         shiny::req(workflow_data$state_manager)
         workflow_data$tab_status # M01
+        workflow_data$state_update_trigger
         # KIT-082: counted a page at a time from the store.
         shell <- tryCatch(readWorkflowOmicsShell(binding, workflow_data$state_manager, measures = c("features", "missing")),
             error = function(e) NULL)

@@ -170,8 +170,9 @@ omicImportAuxInputs <- function(ns, import) {
                 import, "sanitize_names"
             ),
             # M11 (owner 2026-12-09; draft wording): the default stays on.
-            shiny::helpText(paste("Sample names that start with a number get an x in front (50913 becomes x50913), because R",
-                "cannot use names starting with a digit. Untick only if your names already start with a letter."))
+            shiny::helpText(paste("Sample names are tidied so the analysis can use them: letters become lower case, spaces and",
+                "punctuation become _, and names that start with a number get an x in front (50913 becomes x50913).",
+                "Untick to keep names exactly as imported."))
         ),
         is_pattern = shiny::tagList(
             omicImportTestid(

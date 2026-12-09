@@ -615,10 +615,10 @@ ruvGroupAssociationCheck <- function(W, group, omic, ruv_design, ruv_k_rule, k =
     out$ruv_group_association_threshold <- row$threshold
     out$ruv_group_association_flag <- out$ruv_group_association > row$threshold
     out$ruv_group_association_outcome <- if (out$ruv_group_association_flag) "detectable" else "not_detectable"
-    # VAL-833: the value a factor unrelated to the groups stays under in 95 of 100 (the diagnostics' reference); kept for the
-    # wording only: it decides no outcome.
+    # VAL-833: the value the largest of k factors unrelated to the groups stays under in 95 of 100 (k = 1: the diagnostics'
+    # reference); kept for the wording only: it decides no outcome.
     if (out$ruv_group_association_flag) {
-        out$ruv_group_association_reference <- ruvDesignCorrelationReference(group, 1L, draws = RUV_DIAGNOSTICS_REFERENCE_DRAWS, level = 0.95)
+        out$ruv_group_association_reference <- ruvMaxFactorAssociationReference(group, NCOL(W), draws = RUV_DIAGNOSTICS_REFERENCE_DRAWS, level = 0.95)
     }
     out$ruv_group_association_source <- sprintf("%s (simulator %s, arm %d; set on run %s, validated on run %s)", row$source,
         row$simulator, row$arm, row$setting_run, row$validation_run)

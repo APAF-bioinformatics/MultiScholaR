@@ -8,14 +8,25 @@ test_that("M05: the intensity pop-up gives the count kept of the total, and each
     expect_identical(omicQcIntensitySuccessText(two[1L, ], texts), "Intensity filter applied: kept 109 of 118 metabolites")
 })
 
-test_that("M03: the export pop-up does not claim heatmaps; lipid and metabolite abundances are not 'expression'", {
-    seen <- NULL
-    reportWorkflowOmicsDaExport(list(success = TRUE), notify = function(text, ...) seen <<- text, logInfo = function(...) NULL)
-    expect_false(grepl("heatmaps)", seen, fixed = TRUE))
-    expect_match(seen, "Heatmaps are saved from the Heatmap tab", fixed = TRUE)
-    expect_identical(omicDaCompleteText(omicGuiConfig("metabolomics")$da), "Differential abundance analysis complete!")
-    expect_identical(omicDaCompleteText(omicGuiConfig("lipidomics")$da), "Differential abundance analysis complete!")
-    expect_identical(omicDaCompleteText(omicGuiConfig("transcriptomics")$da), "Differential expression analysis complete!")
+test_that("M03: the export pop-up is true for the omic; the analysis noun comes from the omic's configuration", {
+    pop <- function(heatmaps) {
+        seen <- NULL
+        reportWorkflowOmicsDaExport(list(success = TRUE), notify = function(text, ...) seen <<- text, logInfo = function(...) NULL,
+            heatmaps = heatmaps)
+        seen
+    }
+    expect_identical(pop(TRUE), "DA results saved to disk (tables, volcano plots, heatmaps)")
+    expect_identical(pop(FALSE), "DA results saved to disk (tables and volcano plots)")
+    da <- function(omic) omicGuiConfig(omic)$da
+    expect_true(omicDaSavesHeatmaps(da("metabolomics")))
+    expect_true(omicDaSavesHeatmaps(da("lipidomics")))
+    expect_false(omicDaSavesHeatmaps(da("transcriptomics")))
+    expect_identical(omicDaCompleteText(da("metabolomics")), "Differential abundance analysis complete!")
+    expect_identical(omicDaCompleteText(da("lipidomics")), "Differential abundance analysis complete!")
+    expect_identical(omicDaCompleteText(da("transcriptomics")), "Differential expression analysis complete!")
+    expect_identical(omicDaRunningText(da("metabolomics")), "Running differential abundance analysis...")
+    expect_identical(omicDaRunningText(da("transcriptomics")), "Running differential expression analysis...")
+    expect_match(paste(as.character(omicDaHeatmapSaveNote(TRUE)), collapse = ""), "default heatmaps are saved with the results", fixed = TRUE)
 })
 
 test_that("M04: the summary and column labels follow the method that decided significance", {
@@ -42,6 +53,10 @@ test_that("M01: the finalise summary reads the state again once the QC is finali
         session$flushReact()
         second <- output$data_summary
         expect_false(identical(first, second))
+        # a re-finalise sets the same status; the head change still refreshes it
+        workflow_data$state_update_trigger <- Sys.time()
+        session$flushReact()
+        expect_false(identical(second, output$data_summary))
     })
 })
 
@@ -56,8 +71,30 @@ test_that("VAL-833: a factor is 'associated' only above both the detection limit
         ruv_group_association_fdp_0 = 0.05, ruv_group_association_fdp_03 = 0.06, ruv_group_association_fdp_06 = 0.07,
         ruv_group_association_uncorrected_06 = 0.5)
     within <- omicNormRuvAssociationText(check, texts)
-    expect_match(within, "within the range expected for a factor unrelated to your groups", fixed = TRUE)
+    expect_match(within, "within the range expected when no estimated factor is related to your groups", fixed = TRUE)
     expect_false(grepl("is associated with your groups", within, fixed = TRUE))
     check$ruv_group_association <- 0.7
     expect_match(omicNormRuvAssociationText(check, texts), "is associated with your groups", fixed = TRUE)
+})
+
+test_that("M21: the Combined banner names no assay; a chosen assay builds the plot", {
+    ui <- omicDaVolcanoGlimmaUi(list(x = 1), "A-B", "Combined", 0.05, function(...) stop("not asked"))
+    html <- as.character(ui)
+    expect_match(html, "one assay at a time", fixed = TRUE)
+    expect_false(grepl("LCMS_Pos", html, fixed = TRUE))
+    built <- omicDaVolcanoGlimmaUi(list(x = 1), "A-B", "GCMS", 0.05, function(selected_assay, ...) paste("plot", selected_assay))
+    expect_identical(built, "plot GCMS")
+})
+
+test_that("VAL-833: the reference is the 95-in-100 value of the largest of k unrelated factors; k = 1 is the single-factor value", {
+    group <- rep(c("a", "b", "c"), each = 4)
+    one <- ruvMaxFactorAssociationReference(group, 1L, draws = 200L)
+    expect_identical(one, ruvDesignCorrelationReference(group, 1L, draws = 200L, level = 0.95))
+    three <- ruvMaxFactorAssociationReference(group, 3L, draws = 200L)
+    expect_gt(three, one)
+    expect_lte(three, 1)
+    set.seed(1)
+    before <- .Random.seed
+    ruvMaxFactorAssociationReference(group, 3L, draws = 20L)
+    expect_identical(.Random.seed, before)
 })

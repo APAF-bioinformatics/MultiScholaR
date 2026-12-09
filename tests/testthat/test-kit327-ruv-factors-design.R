@@ -865,7 +865,7 @@ test_that("G guard: the check's record fields, its thresholds and the panel's ex
     expect_identical(ruvGroupAssociationRecordFields, c("ruv_group_association", "ruv_group_association_threshold", "ruv_group_association_flag",
         "ruv_group_association_outcome", "ruv_group_association_source", "ruv_group_association_basis", "ruv_group_association_fdp_0",
         "ruv_group_association_fdp_03", "ruv_group_association_fdp_06", "ruv_group_association_uncorrected_06",
-        "ruv_group_association_reference"))
+        "ruv_group_association_reference")) # VAL-833 (KIT-340): the reference beside the check, for the wording only
     thresholds <- ruvGroupAssociationThresholds()
     expect_identical(thresholds[c("omic", "ruv_design", "ruv_k_rule", "threshold")], data.frame(
         omic = c("proteomics", "proteomics", "proteomics", "transcriptomics", "lipidomics", "metabolomics", "lipidomics", "metabolomics"),

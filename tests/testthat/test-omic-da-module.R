@@ -1377,8 +1377,8 @@ omicDaW1Frozen[["lipid_main"]] <- list(
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 8x8 <HEX>"),
         notes = c(
             "[default NULL da_running] Running differential expression analysis...", "remove da_running",
-            "[message 5 -] Differential abundance analysis complete!",
-            "[message 5 -] DA results saved to disk (tables and volcano plots). Heatmaps are saved from the Heatmap tab."),
+            "[message 5 -] Differential expression analysis complete!",
+            "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)"),
         updates = c(
             "de-volcano_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
             "de-heatmap_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
@@ -1810,8 +1810,8 @@ omicDaW1Frozen[["lipid_no_friendly"]] <- list(
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 16x8 <HEX>"),
         notes = c(
             "[default NULL da_running] Running differential expression analysis...", "remove da_running",
-            "[message 5 -] Differential abundance analysis complete!",
-            "[message 5 -] DA results saved to disk (tables and volcano plots). Heatmaps are saved from the Heatmap tab."),
+            "[message 5 -] Differential expression analysis complete!",
+            "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)"),
         updates = c(
             "de-volcano_contrast: groupKO-groupWT|groupRES-groupWT -> groupKO-groupWT",
             "de-heatmap_contrast: groupKO-groupWT|groupRES-groupWT -> groupKO-groupWT",
@@ -2225,8 +2225,8 @@ omicDaW1Frozen[["metab_main"]] <- list(
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 8x8 <HEX>"),
         notes = c(
             "[default NULL da_running] Running differential expression analysis...", "remove da_running",
-            "[message 5 -] Differential abundance analysis complete!",
-            "[message 5 -] DA results saved to disk (tables and volcano plots). Heatmaps are saved from the Heatmap tab."),
+            "[message 5 -] Differential expression analysis complete!",
+            "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)"),
         updates = c(
             "de-volcano_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
             "de-heatmap_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
@@ -2659,8 +2659,8 @@ omicDaW1Frozen[["metab_no_friendly"]] <- list(
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 8x8 <HEX>"),
         notes = c(
             "[default NULL da_running] Running differential expression analysis...", "remove da_running",
-            "[message 5 -] Differential abundance analysis complete!",
-            "[message 5 -] DA results saved to disk (tables and volcano plots). Heatmaps are saved from the Heatmap tab."),
+            "[message 5 -] Differential expression analysis complete!",
+            "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)"),
         updates = c(
             "de-volcano_contrast: groupKO-groupWT|groupRES-groupWT -> groupKO-groupWT",
             "de-heatmap_contrast: groupKO-groupWT|groupRES-groupWT -> groupKO-groupWT",
@@ -2998,7 +2998,7 @@ omicDaW1Frozen[["trx_main"]] <- list(
         notes = c(
             "[default NULL da_running] Running differential expression analysis...", "remove da_running",
             "[message 5 -] Differential expression analysis complete!",
-            "[message 5 -] DA results saved to disk (tables and volcano plots). Heatmaps are saved from the Heatmap tab."),
+            "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)"),
         updates = c(
             "de-volcano_contrast: Sera_vs_RPMI -> Sera_vs_RPMI",
             "de-heatmap_contrast: Sera_vs_RPMI -> Sera_vs_RPMI",
@@ -4166,8 +4166,8 @@ omicDaW1Frozen[["lipid_managed"]] <- list(
             "remove lipidomics_action_working",
             "[default NULL lipidomics_action_working] Applying lipidomics step ...",
             "remove lipidomics_action_working", "remove da_running",
-            "[message 5 -] Differential abundance analysis complete!",
-            "[message 5 -] DA results saved to disk (tables and volcano plots). Heatmaps are saved from the Heatmap tab."),
+            "[message 5 -] Differential expression analysis complete!",
+            "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)"),
         updates = c(
             "de-volcano_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
             "de-heatmap_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
@@ -4332,8 +4332,8 @@ omicDaW1Frozen[["metab_managed"]] <- list(
             "remove metabolomics_action_working",
             "[default NULL metabolomics_action_working] Applying metabolomics step ...",
             "remove metabolomics_action_working", "remove da_running",
-            "[message 5 -] Differential abundance analysis complete!",
-            "[message 5 -] DA results saved to disk (tables and volcano plots). Heatmaps are saved from the Heatmap tab."),
+            "[message 5 -] Differential expression analysis complete!",
+            "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)"),
         updates = c(
             "de-volcano_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
             "de-heatmap_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
@@ -4558,7 +4558,7 @@ omicDaW1Frozen[["trx_managed"]] <- list(
             "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",
             "remove transcriptomics_action_working", "remove da_running",
             "[message 5 -] Differential expression analysis complete!",
-            "[message 5 -] DA results saved to disk (tables and volcano plots). Heatmaps are saved from the Heatmap tab.",
+            "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)",
             "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",
             "remove transcriptomics_action_working"),
         updates = c(

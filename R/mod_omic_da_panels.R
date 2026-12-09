@@ -425,8 +425,8 @@ omicDaHeatmapSaveNote <- function(analysisComplete) {
     if (!isTRUE(analysisComplete)) return(NULL)
     shiny::div(class = "alert alert-info", style = "margin-bottom: 15px; padding: 10px; border-left: 5px solid #17a2b8;",
         shiny::icon("info-circle"), shiny::tags$b(" Note: "),
-        "Heatmaps are NOT saved automatically during analysis. Please navigate to the ", shiny::tags$b("Heatmap"),
-        " tab and use the ", shiny::tags$b("Save Heatmap"), " button to save your specific clustering configuration and image.")
+        "The default heatmaps are saved with the results. To save a heatmap with your own clustering settings, open the ",
+        shiny::tags$b("Heatmap"), " tab and use the ", shiny::tags$b("Save Heatmap"), " button.")
 }
 
 #' The heatmap of a contrast and an assay (mod_lipid_da_display_helpers.R:142-200 at 2269a45f): the group's kernel, its

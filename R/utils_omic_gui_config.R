@@ -1751,8 +1751,8 @@ omicGuiRuvTexts <- function(features) {
         # VAL-833 (draft wording, the owner's): above the detection limit but not above what a factor unrelated to the groups
         # reaches in 95 of 100: the largest association, the detection limit, the 95-in-100 value.
         association_within_range = paste("The largest association of an estimated unwanted factor with your groups (%s) is",
-            "above the detection limit for this approach (%s) but within the range expected for a factor unrelated to your",
-            "groups (at most %s in 95 of 100)."),
+            "above the detection limit for this approach (%s) but within the range expected when no estimated factor is related to",
+            "your groups (the largest of the unrelated factors stays at or under %s in 95 of 100)."),
         # not detectable: the largest association, then the detection limit.
         association_not_detectable = paste("No association between the estimated unwanted factors and your groups was",
             "detectable (largest %s; detection limit %s)."),

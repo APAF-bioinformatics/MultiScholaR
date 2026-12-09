@@ -2165,7 +2165,7 @@ test_that("metabolomics DA run-analysis shell preserves success-path state, noti
         duration = NULL
       ),
       list(
-        "Differential abundance analysis complete!",
+        "Differential expression analysis complete!",
         type = "message",
         duration = 5
       )
@@ -2821,7 +2821,7 @@ test_that("metabolomics DA results-disk seam preserves success, skip, and warnin
   expect_identical(
     captured_notifications[[1]],
     list(
-      "DA results saved to disk (tables and volcano plots). Heatmaps are saved from the Heatmap tab.",
+      "DA results saved to disk (tables, volcano plots, heatmaps)",
       type = "message",
       duration = 5
     )
