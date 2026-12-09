@@ -185,8 +185,10 @@ omicImportAuxInputs <- function(ns, import) {
                 shiny::checkboxInput(ns("sanitize_names"), "Sanitize Sample Names", value = TRUE),
                 import, "sanitize_names"
             ),
-            shiny::helpText(paste("Clean sample IDs (e.g., '123-Sample!' -> 'x123_sample') for better",
-                "compatibility with downstream analysis."))
+            # M11 (owner 2026-12-09; draft wording): the default stays on.
+            shiny::helpText(paste("Sample names are tidied so the analysis can use them: letters become lower case, spaces and",
+                "punctuation become _, and names that start with a number get an x in front (50913 becomes x50913).",
+                "Untick to keep names exactly as imported."))
         ),
         is_pattern = shiny::tagList(
             omicImportTestid(

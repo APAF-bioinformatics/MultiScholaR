@@ -196,6 +196,32 @@ ruvDesignCorrelationReference <- function(group, k, draws = 2000L, level = 0.95)
     unname(stats::quantile(drawn, level, type = 7))
 }
 
+#' The value that the largest of k factors unrelated to the groups stays under in `level` of draws (VAL-833): each draw is
+#' k random factors (as `ruvDesignCorrelationReference` draws them), each factor's association with the groups is its
+#' own multiple correlation with the group indicators, and the draw's value is the largest of the k. For k = 1 this is
+#' `ruvDesignCorrelationReference(group, 1)`. Same seed and RNG restore.
+#' @param group The group of each sample. @param k The number of factors. @param draws,level As the reference's.
+#' @noRd
+ruvMaxFactorAssociationReference <- function(group, k, draws = 2000L, level = 0.95) {
+    if (k <= 1L) return(ruvDesignCorrelationReference(group, 1L, draws = draws, level = level))
+    group <- factor(group)
+    n <- length(group)
+    design <- ruvOrthonormalBasis(ruvGroupIndicators(group))
+    if (!ncol(design) || k + ncol(design) >= n) return(1)
+    had_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+    old_seed <- if (had_seed) get(".Random.seed", envir = globalenv(), inherits = FALSE)
+    on.exit({
+        if (had_seed) assign(".Random.seed", old_seed, envir = globalenv()) else if (exists(".Random.seed", envir = globalenv(),
+            inherits = FALSE)) rm(".Random.seed", envir = globalenv())
+    }, add = TRUE)
+    set.seed(RUV_DESIGN_REFERENCE_SEED, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
+    drawn <- vapply(seq_len(draws), function(i) {
+        random <- ruvOrthonormalBasis(scale(matrix(stats::rnorm(n * k), n, k), center = TRUE, scale = FALSE))
+        min(1, max(sqrt(rowSums(crossprod(random, design)^2))))
+    }, numeric(1L))
+    unname(stats::quantile(drawn, level, type = 7))
+}
+
 #' The limits of the joint check, one row per stratum (KIT-313 3.2): the cells of samples per group, groups and k the
 #' RUV simulators produced, per omic and estimator, with the bounds set on the setting runs and the outcome of the
 #' acceptance runs. Set by KIT-313 section 5 on the shipped share (0.75) only (VAL-631 (2), VAL-636, confirmed by the owner,

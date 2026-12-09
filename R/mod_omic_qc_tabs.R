@@ -148,13 +148,25 @@ omicQcIntensityAssayTabsUi <- function(stats, ns, texts) {
     row <- function(label, value) shiny::tags$tr(shiny::tags$td(shiny::strong(label)), shiny::tags$td(value))
     tabs <- lapply(seq_len(nrow(stats)), function(i) {
         shiny::tabPanel(stats$Assay[i], shiny::br(), shiny::tags$table(class = "table table-striped table-condensed",
-            style = "width: auto;", shiny::tags$tbody(
+            # M06: dark text on a light ground in every row, whatever the app theme sets for stripes.
+            style = paste("width: auto; color: #212529; background-color: #ffffff;",
+                "--bs-table-color: #212529; --bs-table-bg: #ffffff; --bs-table-striped-color: #212529;",
+                "--bs-table-striped-bg: #f2f2f2;"), shiny::tags$tbody(
                 row(texts[["intensity_original_label"]], stats$Original[i]),
                 row("After filtering:", stats$Filtered[i]),
                 row("Removed:", stats$Removed[i]),
                 row("Percent retained:", paste0(stats$Percent_Retained[i], "%")))))
     })
     do.call(shiny::tabsetPanel, c(list(id = ns("assay_stats_tabs")), tabs))
+}
+
+#' The intensity filter's pop-up: the count kept of the total, and with several assays each assay's (M05; draft wording).
+#' @param stats The per-assay counts (`Assay`, `Original`, `Filtered`).
+#' @noRd
+omicQcIntensitySuccessText <- function(stats, texts) {
+    text <- sprintf(texts[["intensity_success"]], sum(stats$Filtered), sum(stats$Original))
+    if (nrow(stats) < 2L) return(text)
+    paste0(text, " (", paste(sprintf("%s: %d of %d", stats$Assay, stats$Filtered, stats$Original), collapse = "; "), ")")
 }
 
 #' The intensity filter's results text (mod_lipid_qc_intensity_server_helpers.R:197-223).
@@ -324,7 +336,7 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
                 logger::log_info(paste(paste0(toupper(substr(noun, 1L, 1L)), substring(noun, 2L)),
                     "intensity filter applied: removed", sum(table$Removed), paste0(noun, "s")))
                 shiny::removeNotification(working)
-                shiny::showNotification(sprintf(texts[["intensity_success"]], sum(table$Filtered)), type = "message")
+                shiny::showNotification(omicQcIntensitySuccessText(table, texts), type = "message")
             }
             runWorkflowOmicsQcAction(binding, workflow_data, omicsIntensityFilterStep(binding, percentile, proportion,
                 min_values_per_group = min_values_per_group, min_groups = min_groups_required,
@@ -818,6 +830,8 @@ registerOmicQcFinalizeSummary <- function(output, workflow_data, config) {
     if (!isTRUE(config$qc$finalize_per_assay)) {
         output$data_summary <- shiny::renderUI({
             shiny::req(workflow_data$state_manager)
+            workflow_data$tab_status # M01: read again once the QC is finalised, and at every head change
+            workflow_data$state_update_trigger
             meta <- tryCatch(config$binding$read_metadata(workflow_data$state_manager), error = function(e) NULL)
             omicQcMetadataSummaryUi(meta, config)
         })
@@ -825,6 +839,8 @@ registerOmicQcFinalizeSummary <- function(output, workflow_data, config) {
     }
     output$data_summary <- shiny::renderUI({
         shiny::req(workflow_data$state_manager)
+        workflow_data$tab_status # M01: read again once the QC is finalised, and at every head change
+        workflow_data$state_update_trigger
         # KIT-082: the design, column names and id column; no assay table.
         shell <- tryCatch(readWorkflowOmicsShell(binding, workflow_data$state_manager, measures = "features"),
             error = function(e) NULL)
@@ -832,6 +848,8 @@ registerOmicQcFinalizeSummary <- function(output, workflow_data, config) {
     })
     output$assay_stats_table <- DT::renderDT({
         shiny::req(workflow_data$state_manager)
+        workflow_data$tab_status # M01
+        workflow_data$state_update_trigger
         # KIT-082: counted a page at a time from the store.
         shell <- tryCatch(readWorkflowOmicsShell(binding, workflow_data$state_manager, measures = c("features", "missing")),
             error = function(e) NULL)

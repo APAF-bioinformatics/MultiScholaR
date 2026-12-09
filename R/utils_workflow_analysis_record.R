@@ -371,10 +371,12 @@ workflowRuvDesignSummary <- function(record) {
         sentence <- if (identical(one(o$ruv_method), "RUVg")) do.call(sprintf, c(list(t[["methods_applied_ruvg"]], method, control_words), tail)) else
             do.call(sprintf, c(list(t[["methods_applied"]], method, word("sets_", o$ruv_replicate_structure) %||% t[["sets_group"]], control_words), tail))
         detected <- if (length(assays)) {
-            hits <- Filter(function(assay) identical(one(o$ruv_group_association_outcome_per_assay[[assay]]), "detectable"), assays)
+            hits <- Filter(function(assay) ruvAssociationIsAssociated(one(o$ruv_group_association_outcome_per_assay[[assay]]),
+                one(o$ruv_group_association_per_assay[[assay]]), o$ruv_group_association_reference_per_assay[[assay]]), assays)
             if (length(hits)) list(value = max(unlist(o$ruv_group_association_per_assay[hits])),
                 limit = one(o$ruv_group_association_threshold_per_assay[[hits[[1L]]]]))
-        } else if (identical(one(o$ruv_group_association_outcome), "detectable")) {
+        } else if (ruvAssociationIsAssociated(one(o$ruv_group_association_outcome), one(o$ruv_group_association),
+            o$ruv_group_association_reference)) {
             list(value = one(o$ruv_group_association), limit = one(o$ruv_group_association_threshold))
         }
         paste(c(sentence, if (!is.null(kept) && kept > 0) sprintf(t[["methods_kept"]], kept),

@@ -720,7 +720,7 @@ omicNormRuvResultTags <- function(result, presets, texts) {
         words <- omicNormRuvAssociationText(a, texts, result$route)
         if (is.null(words)) return(NULL)
         prefix <- if (several) paste(texts[["result_assay"]], name, "-") else NULL
-        if (identical(a$ruv_group_association_outcome, "detectable")) {
+        if (ruvAssociationIsAssociated(a$ruv_group_association_outcome, a$ruv_group_association, a$ruv_group_association_reference)) {
             return(shiny::tags$p(class = "ruv-design-warning", role = "alert", shiny::tags$strong(paste(c(prefix, words), collapse = " "))))
         }
         line(paste(c(prefix, words), collapse = " "))
@@ -783,7 +783,9 @@ omicNormRuvAssociationText <- function(a, texts, route = NA_character_) {
     }
     typed <- if (identical(a$ruv_group_association_basis, "typed_k_equals_estimated_number")) texts[["association_typed_k_equals"]]
     words <- switch(a$ruv_group_association_outcome %||% "",
-        detectable = sprintf(texts[["association_detectable"]], value, limit, percent("ruv_group_association_fdp_0"),
+        detectable = if (!ruvAssociationIsAssociated("detectable", a$ruv_group_association, a$ruv_group_association_reference)) {
+            sprintf(texts[["association_within_range"]], value, limit, sprintf("%.3f", a$ruv_group_association_reference))
+        } else sprintf(texts[["association_detectable"]], value, limit, percent("ruv_group_association_fdp_0"),
             percent("ruv_group_association_fdp_03"), percent("ruv_group_association_fdp_06"),
             percent("ruv_group_association_uncorrected_06")),
         not_detectable = sprintf(texts[["association_not_detectable"]], value, limit),
@@ -1286,7 +1288,9 @@ omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
             shiny::helpText("Bypass sample filtering and proceed directly to DE"),
             shiny::br(), shiny::br(),
             shiny::h5("Filter Results"),
-            shiny::verbatimTextOutput(ns("correlation_filter_summary")),
+            # M18: long lines wrap instead of being cut off at the right.
+            shiny::tagAppendAttributes(shiny::verbatimTextOutput(ns("correlation_filter_summary")),
+                style = "white-space: pre-wrap; overflow-wrap: anywhere;"),
             # KIT-120: an omic's own panel under the summary (`norm$correlation_slot`; proteomics' DIA_LIMPA covariates).
             if (!is.null(slot)) shiny::uiOutput(ns(slot)))),
         shiny::column(8,

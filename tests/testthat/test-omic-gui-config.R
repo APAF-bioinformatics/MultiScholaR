@@ -713,7 +713,7 @@ test_that("the qc group holds today's values per omic", {
         duplicates = "metab_dup_resolve_working", itsd = "is_analysis_working"))
     expect_identical(qc$lipidomics$texts[["intensity_total"]], "Total: %d -> %d lipids (removed %d)")
     expect_identical(qc$metabolomics$texts[["intensity_success"]],
-        "Intensity filter applied: %d metabolites retained")
+        "Intensity filter applied: kept %d of %d metabolites")
     expect_identical(qc$metabolomics$texts[["duplicates_none"]],
         "All metabolite IDs are unique. No resolution needed.")
     expect_identical(qc$lipidomics$texts[["finalize_no_assays"]],
@@ -1280,11 +1280,11 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
         metabolomics = list(noun = "metabolites", significance_label = "Q", not_tested = TRUE),
         transcriptomics = list(noun = "genes", significance_label = "FDR (BH)")))
     expect_identical(lipid$nouns, c(top_n = "Top N Lipids:", scaling = "Row (lipid) scaling", labels = "Show Lipid Labels",
-        cluster = "lipids"))
+        cluster = "lipids", analysis = "abundance"))
     expect_identical(metab$nouns, c(top_n = "Top N Metabolites:", scaling = "Row (metabolite) scaling",
-        labels = "Show Metabolite Labels", cluster = "metabolites"))
+        labels = "Show Metabolite Labels", cluster = "metabolites", analysis = "abundance"))
     expect_identical(prot$nouns, c(top_n = "Top N Genes:", scaling = "Row (gene) scaling", labels = "Show Gene Labels",
-        label_top = "Label Top Proteins", cluster = "proteins"))
+        label_top = "Label Top Proteins", cluster = "proteins", analysis = "abundance"))
     expect_null(trx$nouns)
     # The tabs, the assay and table-filter rules.
     expect_identical(lipid$tabs, c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "DA Results Table"))

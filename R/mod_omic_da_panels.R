@@ -403,9 +403,10 @@ omicDaStaticVolcano <- function(daResultsList, selectedContrast, selectedAssay, 
 omicDaVolcanoGlimmaUi <- function(daResultsList, selectedContrast, selectedAssay, daQValThresh, widgetFactory) {
     shiny::req(daResultsList, selectedContrast)
     if (is.null(selectedAssay) || identical(selectedAssay, "Combined")) {
+        # M21 (draft wording): no example assay the project may not have.
         return(shiny::div(class = "alert alert-info", style = "margin: 20px;", shiny::icon("info-circle"),
-            shiny::tags$strong(" Combined View: "), "Interactive Glimma plots require a single assay selection. ",
-            "Please select a specific assay (e.g., LCMS_Pos) or uncheck 'Interactive Plot' to use the static volcano plot for combined view."))
+            shiny::tags$strong(" Combined View: "), "The interactive plot shows one assay at a time. ",
+            "Please select a specific assay above, or untick 'Interactive Plot' to see all assays in the static volcano plot."))
     }
     tryCatch({
         widget <- widgetFactory(da_results_list = daResultsList, selected_contrast = selectedContrast,
@@ -426,8 +427,8 @@ omicDaHeatmapSaveNote <- function(analysisComplete) {
     if (!isTRUE(analysisComplete)) return(NULL)
     shiny::div(class = "alert alert-info", style = "margin-bottom: 15px; padding: 10px; border-left: 5px solid #17a2b8;",
         shiny::icon("info-circle"), shiny::tags$b(" Note: "),
-        "Heatmaps are NOT saved automatically during analysis. Please navigate to the ", shiny::tags$b("Heatmap"),
-        " tab and use the ", shiny::tags$b("Save Heatmap"), " button to save your specific clustering configuration and image.")
+        "The default heatmaps are saved with the results. To save a heatmap with your own clustering settings, open the ",
+        shiny::tags$b("Heatmap"), " tab and use the ", shiny::tags$b("Save Heatmap"), " button.")
 }
 
 #' The heatmap of a contrast and an assay (mod_lipid_da_display_helpers.R:142-200 at 2269a45f): the group's kernel, its

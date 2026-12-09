@@ -1263,7 +1263,8 @@ omicGuiFeatureQcTexts <- function(noun, class) {
         intensity_working = sprintf("Applying %s intensity filter...", noun),
         intensity_result_heading = paste(capitalised, "Intensity Filter Applied Successfully"),
         intensity_total = sprintf("Total: %%d -> %%d %s (removed %%d)", plural),
-        intensity_success = sprintf("Intensity filter applied: %%d %s retained", plural),
+        # M05 (draft wording): kept of the total, then each assay (several assays only).
+        intensity_success = sprintf("Intensity filter applied: kept %%d of %%d %s", plural),
         intensity_error = sprintf("Error applying %s intensity filter:", noun),
         duplicates_help = sprintf(paste("Identify and resolve duplicate %s IDs within each assay. When an ID appears more than",
             "once, one row is kept: the row measured in the most of the design's samples; among rows measured in equally many,",
@@ -1747,6 +1748,11 @@ omicGuiRuvTexts <- function(features) {
         association_detectable = paste("An estimated unwanted factor is associated with your groups (%s; values above %s",
             "are detectable for this approach). In simulation, this approach's false discovery proportion at a 5%% target",
             "was %s with no association, %s at 0.3 and %s at 0.6. Without correction it was %s at 0.6."),
+        # VAL-833 (draft wording, the owner's): above the detection limit but not above what a factor unrelated to the groups
+        # reaches in 95 of 100: the largest association, the detection limit, the 95-in-100 value.
+        association_within_range = paste("The largest association of an estimated unwanted factor with your groups (%s) is",
+            "above the detection limit for this approach (%s) but within the range expected when no estimated factor is related to",
+            "your groups (the largest of the unrelated factors stays at or under %s in 95 of 100)."),
         # not detectable: the largest association, then the detection limit.
         association_not_detectable = paste("No association between the estimated unwanted factors and your groups was",
             "detectable (largest %s; detection limit %s)."),
@@ -2712,7 +2718,7 @@ omicGuiProteomicsDa <- function() {
             significance = "fdr_qvalue"),
         summary = list(noun = "genes", significance_label = "q"),
         nouns = c(top_n = "Top N Genes:", scaling = "Row (gene) scaling", labels = "Show Gene Labels",
-            label_top = "Label Top Proteins", cluster = "proteins"),
+            label_top = "Label Top Proteins", cluster = "proteins", analysis = "abundance"),
         tabs = c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "DA Results Table"),
         assays = "none", table_filter = "store_page",
         views = list(
@@ -2986,7 +2992,7 @@ omicGuiLipidDa <- function() {
             significance = "fdr_qvalue"),
         # KIT-172: the count of rows not tested because a compared group has no observed value.
         summary = list(noun = "lipids", significance_label = "Q", not_tested = TRUE),
-        nouns = c(top_n = "Top N Lipids:", scaling = "Row (lipid) scaling", labels = "Show Lipid Labels", cluster = "lipids"),
+        nouns = c(top_n = "Top N Lipids:", scaling = "Row (lipid) scaling", labels = "Show Lipid Labels", cluster = "lipids", analysis = "abundance"),
         table_filter = "all_only",
         static_volcano = generateLipidDAVolcanoStatic,
         heatmap = list(kernel = generateLipidDAHeatmap, labels_argument = "show_lipid_names", save_prefix = "lipid_"),
@@ -3204,7 +3210,7 @@ omicGuiMetabDa <- function() {
         # KIT-172: the count of rows not tested because a compared group has no observed value.
         summary = list(noun = "metabolites", significance_label = "Q", not_tested = TRUE),
         nouns = c(top_n = "Top N Metabolites:", scaling = "Row (metabolite) scaling", labels = "Show Metabolite Labels",
-            cluster = "metabolites"),
+            cluster = "metabolites", analysis = "abundance"),
         table_filter = "all_or_combined",
         static_volcano = generateMetabDAVolcanoStatic,
         heatmap = list(kernel = generateMetabDAHeatmap, labels_argument = "show_metabolite_names", save_prefix = "metab_"),
