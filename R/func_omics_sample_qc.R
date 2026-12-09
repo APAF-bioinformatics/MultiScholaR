@@ -189,14 +189,8 @@ omicsSampleRemovalApply <- function(binding, object, samples) {
         emptied <- setdiff(unique(groups[!is.na(groups)]), unique(groups[!present %in% samples & !is.na(groups)]))
         if (length(emptied)) refuse(sprintf("Removing these samples would leave no sample in the group %s, and its comparisons could not be made.",
             paste(emptied, collapse = ", ")))
-        # KIT-128 (trxDesignCheck): the transcriptomics design needs two biological units in every group (RUVs and RUVIII need
-        # replicates); a transcriptomics state has one sample per unit, because the design step sums technical replicates.
-        if (identical(binding$omic_type, "transcriptomics")) {
-            left <- table(groups[!present %in% samples & !is.na(groups)])
-            small <- names(left)[left < 2L & names(left) %in% unique(groups[present %in% samples])]
-            if (length(small)) refuse(sprintf("Removing these samples would leave fewer than two samples in the group %s; the analysis needs at least two in every group.",
-                paste(small, collapse = ", ")))
-        }
+        # KIT-346 (VAL-838): a group left with one sample is allowed in every omic, as the design step allows it; only an emptied
+        # group is refused. (The design step sums technical replicates per unit, and every design in which each group is one unit.)
     }
     methods::slot(object, binding$data_slot) <- lapply(methods::slot(object, binding$data_slot), function(table) {
         table[, setdiff(names(table), samples), drop = FALSE]

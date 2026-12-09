@@ -251,16 +251,17 @@ test_that("KIT-341 the before-and-after figures read the state before and after 
   expect_s3_class(trxDensityPlot(figures$after$density, "Density: after"), "ggplot")
 })
 
-test_that("KIT-341 a transcriptomics removal is refused when a group would keep fewer than two samples (KIT-128)", {
+test_that("KIT-341 a transcriptomics removal leaving a group with one sample is allowed, one that empties a group is refused (KIT-346, VAL-838)", {
   skip_if_not(workflowOwnerCapable())
   object <- trxDeclarationsOwner(withr::local_tempdir(), module_ci_trx_corpus())$object
   design <- object@design_matrix
   group <- names(which.max(table(design$group)))
   members <- design$Run[design$group == group]
   expect_gte(length(members), 3L)
-  # One sample fewer keeps the group at two or more (allowed), all but one leaves a single sample (refused).
+  # One sample fewer and all but one (a single sample left) are allowed; removing every member empties the group (refused).
   expect_silent(omicsSampleRemovalApply(transcriptomicsDeclarationBinding, object, members[[1L]]))
-  expect_error(omicsSampleRemovalApply(transcriptomicsDeclarationBinding, object, members[-1L]), "fewer than two samples",
+  expect_silent(omicsSampleRemovalApply(transcriptomicsDeclarationBinding, object, members[-1L]))
+  expect_error(omicsSampleRemovalApply(transcriptomicsDeclarationBinding, object, members), "no sample in the group",
     class = "omics_sample_removal_invalid")
   # Metabolomics and lipidomics keep their own rule (a group is refused only when emptied).
   metab <- metabDeclarationsObject()
