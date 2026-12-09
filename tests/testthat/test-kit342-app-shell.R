@@ -29,7 +29,7 @@ test_that("M10/T24: the check names both assays and the zero-or-missing figure",
   html <- html_of(omicImportValidationSummary(one(118L), import,
     second = list(name = "LCMS", validation = one(170L), first = list(name = "GCMS", validation = one(118L)))))
   expect_match(html, "GCMS, metabolites: 118", fixed = TRUE)
-  expect_match(html, "LCMS, metabolites: 170", fixed = TRUE)
+  expect_match(html, "LCMS, metabolites: 170 (preview check)", fixed = TRUE)
   expect_match(html, "Missing or zero values: 0.8%", fixed = TRUE)
   expect_no_match(html_of(omicImportValidationSummary(one(118L), import)), "Missing values:", fixed = TRUE)
 })
@@ -61,4 +61,6 @@ test_that("T13: the shell switches Home and the workflow pages together", {
   html <- html_of(app_ui(NULL))
   expect_match(html, "show.bs.tab", fixed = TRUE)
   expect_match(html, "#dynamic_menu > li > a", fixed = TRUE)
+  expect_match(html, "shiny-tab-", fixed = TRUE)
+  expect_no_match(html, ".tab-content .tab-pane", fixed = TRUE)
 })

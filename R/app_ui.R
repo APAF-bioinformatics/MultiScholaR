@@ -794,8 +794,8 @@ app_ui <- function(request) {
           var link = $(e.target);
           var value = link.attr('data-value');
           $('.sidebar-menu li').not(link.closest('li')).removeClass('active');
-          $('.tab-content .tab-pane').filter(function() { return $(this).attr('data-value') !== value; })
-            .removeClass('active');
+          // only the dashboard's own pages (shiny-tab-*), never the nested step tabs
+          $('.tab-pane[id^=\"shiny-tab-\"]').not('#shiny-tab-' + value).removeClass('active');
         });
       ")),
 

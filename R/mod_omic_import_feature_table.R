@@ -277,7 +277,7 @@ omicImportFormatStatus <- function(detected_format, format_confidence, labels) {
     # KIT-342 (M10): an unrecognised file is a notice, not a red failure beside "Validation Passed"; DRAFT wording.
     if (!(detected_format %in% names(labels))) {
         return(shiny::tags$div(class = "alert alert-warning",
-            "File format not recognised automatically; the format you selected is used."))
+            "File format not recognised automatically; columns are matched using the format you selected."))
     }
     confidence_pct <- round(format_confidence * 100)
     color_class <- if (confidence_pct >= 70) "success" else if (confidence_pct >= 40) "warning" else "danger"
@@ -336,8 +336,9 @@ omicImportValidationSummary <- function(validation, import, second = NULL) {
         # KIT-342 (M10): the second assay is checked too and named; DRAFT wording. With one assay the lines are as before.
         counts <- shiny::tags$li(sprintf("%s: %d", import$validation_noun, validation$summary[[import$count_key]]))
         if (!is.null(second)) {
-            counts <- lapply(list(second$first, second), function(one) shiny::tags$li(sprintf("%s, %s: %d",
-                one$name, tolower(import$validation_noun), one$validation$summary[[import$count_key]])))
+            counts <- lapply(list(second$first, second), function(one) shiny::tags$li(sprintf("%s, %s: %d%s",
+                one$name, tolower(import$validation_noun), one$validation$summary[[import$count_key]],
+                if (identical(one$name, second$name)) " (preview check)" else "")))
         }
         return(shiny::tagList(
             shiny::tags$div(class = "alert alert-success", shiny::icon("check-circle"),
@@ -589,16 +590,18 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         shiny::req(id_col())
         first <- import$validate_mapping(local_data$assay1_data, id_col(), sample_columns())
         second <- NULL
-        if (isTRUE(import$second_assay) && !is.null(local_data$assay2_data) && nzchar(input$assay2_name)) {
+        if (isTRUE(import$second_assay) && !is.null(local_data$assay2_data) && isTRUE(nzchar(input$assay2_name))) {
             second_samples <- resolveOmicsImportSampleColumns(local_data$assay2_data, input$vendor_format,
                 input$sample_cols_pattern, local_data$assay2_import_result,
                 if (isTRUE(input$exclude_norm)) OMICS_IMPORT_NORMALISED_COLUMNS)
             second <- list(name = input$assay2_name,
                 validation = import$validate_mapping(local_data$assay2_data, id_col(), second_samples),
                 first = list(name = input$assay1_name, validation = first))
+            # KIT-342 (F4): the check reads assay 2 through the preview with assay 1's ID column, not through the
+            # import's reader; a problem there is a warning that does not turn the card red. DRAFT wording.
             if (!isTRUE(second$validation$valid)) {
-                first$valid <- FALSE
-                first$errors <- c(first$errors, paste0(second$name, ": ", second$validation$errors))
+                first$warnings <- c(first$warnings, paste0("Preview check of ", second$name, ": ",
+                    paste(second$validation$errors, collapse = "; "), " The import itself is not blocked."))
                 second <- NULL
             }
         }
