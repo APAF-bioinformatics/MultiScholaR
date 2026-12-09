@@ -78,7 +78,12 @@ runProtNormRuvCovariatesObserver <- function(input, output, workflowData, normDa
   # count; the Skip branch resets it); a failure then settles the marker by the head (`settleProtNormRuvRequest`).
   requested <- FALSE
   tryCatch({
-    if (!isTRUE(normData$correlation_filtering_complete)) stop("apply or skip the correlation filter first")
+    if (!isTRUE(normData$correlation_filtering_complete)) {
+      # KIT-345 (P02): a refused press with a RUV design other than none selected leaves the tab unfinished too, so the
+      # differential analysis cannot run without the RUV factors the user chose.
+      requested <- protNormRuvDesignSelected(input, workflowData)
+      stop("apply or skip the correlation filter first: it is still running or has not been applied. Then press \"Compute RUV-III Covariates\" again.")
+    }
     requested <- TRUE
     # KIT-129 fourth pass item 2: with the gate on, the RUV design section's choice gives the mode and the rules.
     choice <- omicNormRuvDesignChoice(omicNormRuvInput(input, workflowData), omicNormRuvRunTable("proteomics", "DIA_LIMPA"), "proteomics")
@@ -132,6 +137,17 @@ runProtNormRuvCovariatesObserver <- function(input, output, workflowData, normDa
     settleProtNormRuvRequest(workflowData, requested)
     reportProtNormRuvCovariatesError(e, output, renderTextFn, showNotificationFn, messageFn, workflowData)
   })
+}
+
+#' Whether a RUV correction (any design but none, and not the Skip mode) is selected on the DIA with limpa tab (KIT-345, P02);
+#' FALSE when the selection cannot be read.
+#' @noRd
+protNormRuvDesignSelected <- function(input, workflowData) {
+  tryCatch({
+    choice <- omicNormRuvDesignChoice(omicNormRuvInput(input, workflowData), omicNormRuvRunTable("proteomics", "DIA_LIMPA"), "proteomics")
+    mode <- protNormDiaRuvDesignMode(choice) %||% input$ruv_mode %||% "covariates"
+    !identical(mode, "skip")
+  }, error = function(e) FALSE)
 }
 
 #' The texts of a failed RUV covariates request on the DIA with limpa route (KIT-306, VAL-498; DRAFTS for the owner's
@@ -569,10 +585,11 @@ dispatchProtNormRuvCovariates <- function(runner, settings, workflowData, normDa
 
 buildProtNormCompletionNotification <- function(ruvMode) {
   if (ruvMode == "covariates") {
-    return("Normalisation stage ready (DIA with limpa). Apply or skip the correlation filter; the RUV-III covariates are computed after it.")
+    # KIT-345 (P05; DRAFT): RUV has not run at this step.
+    return("Normalisation stage ready (DIA with limpa). RUV-III has not run yet: apply or skip the correlation filter, then press \"Compute RUV-III Covariates\".")
   }
   if (ruvMode == "correction") { # KIT-056
-    return("Normalisation stage ready (DIA with limpa). Apply or skip the correlation filter; the RUV-III correction of the quantified matrix runs after it.")
+    return("Normalisation stage ready (DIA with limpa). RUV-III has not run yet: apply or skip the correlation filter, then press \"Compute RUV-III Covariates\".")
   }
   if (ruvMode == "skip") {
     return("Normalization completed (RUV skipped)! Check the 'Post-Normalisation QC' tab for filtering summary, then proceed to 'Correlation Filtering' tab for the final step.")

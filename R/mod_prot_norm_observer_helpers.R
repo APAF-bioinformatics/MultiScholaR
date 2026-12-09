@@ -83,6 +83,13 @@ registerProtNormServerObservers <- function(
     if (omicGuiRuvDesignEnabled("proteomics")) {
       if (identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA")) hideFn(id = "ruv_mode") else showFn(id = "ruv_mode")
     }
+    # KIT-345 (P05; DRAFT): on the limpa route the method choice is not used (limpa's DPC-Quant normalises), so it is disabled and says so.
+    if (!is.null(shiny::getDefaultReactiveDomain())) tryCatch({
+      limpa <- identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA")
+      shiny::updateSelectInput(session, "norm_method", label = if (limpa)
+        "Normalization Method: not used on this route, limpa's DPC-Quant normalises the data" else "Normalization Method:")
+      if (limpa) shinyjs::disable("norm_method") else shinyjs::enable("norm_method")
+    }, error = function(e) NULL)
     if (identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA") &&
         !(shiny::isolate(input$ruv_mode) %||% "") %in% c("covariates", "correction", "skip")) { # KIT-056: correction
       updateRadioButtonsFn(session, "ruv_mode", choices = protNormRuvModeChoices("DIA_LIMPA"), selected = "covariates")
@@ -101,8 +108,21 @@ registerProtNormServerObservers <- function(
       shiny::helpText("With the earlier-versions option, a search over control proteins chooses the number of factors and the controls. In covariates mode the factors go into the test and your values are left unchanged; in correction mode they are subtracted from your values before the test."),
       shiny::actionButton(ns("apply_ruv_covariates"), "Compute RUV-III Covariates", class = "btn-primary", width = "100%", icon = shiny::icon("play")),
       shiny::br(), shiny::br(),
-      shiny::verbatimTextOutput(ns("ruv_covariates_summary")))
+      shiny::tagAppendAttributes(shiny::verbatimTextOutput(ns("ruv_covariates_summary")),
+        style = "white-space: pre-wrap; word-wrap: break-word;"))
   })
+
+  # KIT-345 (P06): the RUV covariates button waits while a managed proteomics step (the correlation filter) runs.
+  runner <- workflowOmicsManagedActions("proteomics")
+  if (!is.null(runner) && is.function(runner$step$active)) {
+    shown_idle <- TRUE
+    observeFn({
+      idle <- is.null(runner$step$active())
+      if (identical(idle, shown_idle)) return()
+      shown_idle <<- idle
+      if (!is.null(shiny::getDefaultReactiveDomain())) shinyjs::toggleState("apply_ruv_covariates", condition = idle)
+    })
+  }
 
   observeEventFn(input$apply_ruv_covariates, {
     runRuvCovariatesObserverFn(

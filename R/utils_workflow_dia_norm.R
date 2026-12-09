@@ -793,7 +793,7 @@ runDIAReferenceLimpaNormalisationPassThrough <- function(settings, workflow, nor
     post_qc(source)
     norm_data$normalization_complete <- TRUE
     norm_data$filtering_summary_text <- paste0(
-      "DIA with limpa: between-sample normalisation (", diaStateHistory(manager) |> (\(h) if ("protein_normalised" %in% h) "applied in the protein QC stage" else "not run")(),
+      "DIA with limpa: between-sample normalisation (", diaStateHistory(manager) |> (\(h) if ("protein_normalised" %in% h) "applied in the protein QC stage" else "done by limpa's DPC-Quant; no further method was chosen")(),
       ") and the peptide count filter are protein QC steps; RUV-III factors are computed as covariates after the correlation filter.")
     TRUE
   })

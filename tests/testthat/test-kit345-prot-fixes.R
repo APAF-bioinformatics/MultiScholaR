@@ -1,0 +1,100 @@
+# KIT-345: proteomics fixes from the screenshot review. Each row fails on the base by value.
+
+k345Quiet <- function(code) suppressWarnings(suppressMessages(code))
+
+k345Press <- function(bus, choice, correlation = FALSE) {
+  testthat::local_mocked_bindings(
+    omicNormRuvDesignChoice = choice,
+    workflowOmicsManagedActions = function(...) NULL,
+    runDIAReferenceRuvCovariates = function(...) stop("must not run"),
+    protNormLimpaRebuildAtCorrelation = function(manager) FALSE
+  )
+  output <- new.env()
+  notes <- list()
+  k345Quiet(runProtNormRuvCovariatesObserver(list(ruv_mode = "covariates"), output, bus,
+    list2env(list(correlation_filtering_complete = correlation)), list(), "proteomics", "k345", function(reference) NULL,
+    function() "group", renderTextFn = function(text) text,
+    showNotificationFn = function(message, ...) invisible(NULL), messageFn = function(...) NULL))
+  output
+}
+
+k345Bus <- function() list2env(list(state_manager = list(workflow_type = "DIA_LIMPA"), design_matrix = data.frame(),
+  tab_status = list(normalization = "complete", differential_expression = "pending")))
+
+test_that("KIT-345 P02: a refused RUV press (filter still running) with a RUV design selected closes the differential analysis", {
+  bus <- k345Bus()
+  output <- k345Press(bus, function(...) list(ruv_design = "groups_all_features", legacy = FALSE))
+  expect_true(isTRUE(bus$ruv_run_failed))
+  expect_identical(bus$tab_status$differential_expression, "disabled")
+  expect_match(output$ruv_covariates_summary, "apply or skip the correlation filter first", fixed = TRUE)
+  expect_true(protNormRuvFailed(bus))
+})
+
+test_that("KIT-345 P02 (guard): with the design none, a refused press is not a failure", {
+  bus <- k345Bus()
+  k345Press(bus, function(...) list(ruv_design = "none", legacy = FALSE))
+  expect_false(isTRUE(bus$ruv_run_failed))
+  expect_identical(bus$tab_status$differential_expression, "pending")
+})
+
+k345Fasta <- function(headers) {
+  path <- tempfile(fileext = ".fasta")
+  writeLines(unlist(lapply(headers, function(h) c(h, "MKV"))), path)
+  path
+}
+
+test_that("KIT-345 P01/P03: the FASTA's OX= taxon is inferred when unanimous only", {
+  ecoli <- "OS=Escherichia coli (strain K12) OX=83333 GN=abc PE=1 SV=1"
+  one <- k345Fasta(c(paste0(">sp|P1|A_ECOLI A ", ecoli), paste0(">tr|P2|B_ECOLI B ", ecoli)))
+  got <- inferProtImportFastaOrganism(one)
+  expect_identical(got$taxon_id, 83333L)
+  expect_identical(got$organism_name, "Escherichia coli (strain K12)")
+  mixed <- k345Fasta(c(paste0(">sp|P1|A A ", ecoli), ">sp|P3|C C OS=Homo sapiens OX=9606 GN=x PE=1 SV=1"))
+  expect_null(inferProtImportFastaOrganism(mixed))
+  absent <- k345Fasta(c(">ref|WP_000001.1| hypothetical protein", paste0(">sp|P1|A A ", ecoli)))
+  expect_null(inferProtImportFastaOrganism(absent))
+  expect_null(inferProtImportFastaOrganism(file.path(tempdir(), "no-such.fasta")))
+})
+
+test_that("KIT-345 P01/P03: the organism boxes at their default take the FASTA's; a typed value or a mixed import is kept", {
+  fasta <- k345Fasta(">sp|P1|A A OS=Escherichia coli OX=562 GN=a PE=1 SV=1")
+  expect_identical(resolveProtImportOrganism(9606, "Homo sapiens", fasta)$taxon_id, 562L)
+  expect_identical(resolveProtImportOrganism(9606, "Homo sapiens", fasta)$source, "fasta")
+  expect_identical(resolveProtImportOrganism(10090, "Mus musculus", fasta)$taxon_id, 10090)
+  expect_identical(resolveProtImportOrganism(9606, "Homo sapiens", fasta, mixedSpecies = TRUE)$source, "mixed")
+  none <- k345Fasta(">ref|WP_1| x")
+  expect_identical(resolveProtImportOrganism(9606, "Homo sapiens", none)$source, "default")
+})
+
+test_that("KIT-345 P01/P03: the summary warns while the organism is the unchecked default", {
+  log <- list(detected_format = "diann", data_type = "peptide", n_rows = 10, n_runs = 2, n_proteins = 3, n_peptides = 5,
+    organism = "Homo sapiens", taxon_id = 9606, organism_source = "default")
+  html <- as.character(buildProtImportDataSummaryUi(data.frame(a = 1), log))
+  expect_match(html, "Organism is set to Homo sapiens (9606): check it matches your data", fixed = TRUE)
+  log$organism_source <- "fasta"
+  expect_false(grepl("check it matches your data", as.character(buildProtImportDataSummaryUi(data.frame(a = 1), log)), fixed = TRUE))
+})
+
+test_that("KIT-345 P01: a finished enrichment with zero terms is a warning, not OK", {
+  text <- formatProtEnrichStatusText(TRUE, list(method = "gprofiler2", species_name = "Homo sapiens"), "A_vs_B", 0, 0, 0.05,
+    gprofilerResults = data.frame())
+  expect_match(text, "[WARNING]", fixed = TRUE)
+  expect_false(grepl("[OK] Analysis Complete", text, fixed = TRUE))
+  ok <- formatProtEnrichStatusText(TRUE, list(method = "gprofiler2", species_name = "Homo sapiens"), "A_vs_B", 0, 0, 0.05,
+    gprofilerResults = data.frame(term = "go:1"))
+  expect_match(ok, "[OK] Analysis Complete", fixed = TRUE)
+})
+
+test_that("KIT-345 P08: an empty results tab names the method that ran", {
+  tab <- list(analysis_complete = TRUE, gprofiler_results = data.frame(term = "go:1"), clusterprofiler_results = NULL)
+  expect_match(omicEnrichEmptyTabMessage(tab, "clusterprofiler"), "This run used g:Profiler", fixed = TRUE)
+  expect_match(omicEnrichEmptyTabMessage(list(analysis_complete = TRUE), "gprofiler2"), "no enrichment terms", fixed = TRUE)
+  expect_null(omicEnrichEmptyTabMessage(list(analysis_complete = FALSE), "gprofiler2"))
+})
+
+test_that("KIT-345 P22: an accession cleanup that changed nothing says so", {
+  same <- paste0("Protein groups before / after: 393 / 393\nPeptide rows before / after: 6851 / 6851\n")
+  expect_match(notifyPeptideAccessionNoChange(same, function(...) NULL), "No change: every peptide already had one protein accession (393 proteins).", fixed = TRUE)
+  changed <- "Protein groups before / after: 393 / 390\nPeptide rows before / after: 6851 / 6800\n"
+  expect_null(notifyPeptideAccessionNoChange(changed, function(...) NULL))
+})

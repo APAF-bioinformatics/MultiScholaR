@@ -130,3 +130,41 @@ handleProtImportShinyFileSelection <- function(
     }
   )
 }
+
+#' The organism every entry of a FASTA file names (KIT-345, P01/P03; VAL-835): the UniProt header's `OX=` taxon when all
+#' entries carry the same one, with the `OS=` name when there is one. NULL when the file has no header with `OX=`, when
+#' some entry has none, when the taxa differ, or when the file cannot be read.
+#' @param fastaPath Path of the FASTA file.
+#' @param readLinesFn Reader of the file's lines.
+#' @return `list(taxon_id, organism_name)` or NULL.
+#' @noRd
+inferProtImportFastaOrganism <- function(fastaPath, readLinesFn = readLines) {
+  if (!is.character(fastaPath) || length(fastaPath) != 1L || is.na(fastaPath) || !nzchar(fastaPath)) return(NULL)
+  headers <- tryCatch(grep("^>", readLinesFn(fastaPath, warn = FALSE), value = TRUE), error = function(e) character())
+  if (!length(headers)) return(NULL)
+  has_ox <- grepl("[[:space:]]OX=[0-9]+", headers)
+  if (!all(has_ox)) return(NULL)
+  taxa <- unique(sub("^.*[[:space:]]OX=([0-9]+).*$", "\\1", headers))
+  if (length(taxa) != 1L) return(NULL)
+  has_os <- grepl("[[:space:]]OS=.+[[:space:]]OX=", headers)
+  names_os <- unique(sub("^.*[[:space:]]OS=(.+?)[[:space:]]+OX=.*$", "\\1", headers[has_os], perl = TRUE))
+  list(taxon_id = as.integer(taxa), organism_name = if (length(names_os)) names_os[[1L]] else paste("Taxon", taxa))
+}
+
+#' The organism an import uses (KIT-345, P01/P03; VAL-835). While the boxes still hold the Homo sapiens (9606) default, a FASTA
+#' whose entries all carry one `OX=` taxon sets both; otherwise 9606 stays and `source` is "default", which the import summary
+#' warns about. A value the user changed, or a mixed-species import (the organism is chosen afterwards), is kept.
+#' @return `list(taxon_id, organism_name, source)`, source one of "user", "mixed", "fasta", "default".
+#' @noRd
+resolveProtImportOrganism <- function(taxonId, organismName, fastaPath, mixedSpecies = FALSE, inferFn = inferProtImportFastaOrganism) {
+  if (isTRUE(mixedSpecies)) return(list(taxon_id = taxonId, organism_name = organismName, source = "mixed"))
+  is_default <- isTRUE(as.numeric(taxonId) == 9606) && identical(organismName, "Homo sapiens")
+  if (!is_default) return(list(taxon_id = taxonId, organism_name = organismName, source = "user"))
+  inferred <- inferFn(fastaPath)
+  if (!is.null(inferred)) return(list(taxon_id = inferred$taxon_id, organism_name = inferred$organism_name, source = "fasta"))
+  list(taxon_id = taxonId, organism_name = organismName, source = "default")
+}
+
+#' The warning of the import summary while the organism is the unchecked Homo sapiens default (KIT-345; DRAFT).
+#' @noRd
+PROT_IMPORT_ORGANISM_DEFAULT_WARNING <- "Organism is set to Homo sapiens (9606): check it matches your data"

@@ -1279,7 +1279,8 @@ omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
             shiny::helpText("Bypass sample filtering and proceed directly to DE"),
             shiny::br(), shiny::br(),
             shiny::h5("Filter Results"),
-            shiny::verbatimTextOutput(ns("correlation_filter_summary")),
+            shiny::tagAppendAttributes(shiny::verbatimTextOutput(ns("correlation_filter_summary")),
+                style = "white-space: pre-wrap; word-wrap: break-word;"),
             # KIT-120: an omic's own panel under the summary (`norm$correlation_slot`; proteomics' DIA_LIMPA covariates).
             if (!is.null(slot)) shiny::uiOutput(ns(slot)))),
         shiny::column(8,

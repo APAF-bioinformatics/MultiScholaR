@@ -36,6 +36,16 @@
 
 ### Bug fixes
 
+ * DRAFT WORDING FOR THE OWNER (KIT-345, VAL-835). Proteomics fixes from a screenshot review. On DIA with limpa, the
+   differential analysis now refuses to run when a RUV design is selected but the RUV-III covariates were not computed
+   (a press refused while the correlation filter was still running used to leave the analysis free to run without RUV);
+   the button waits while the filter runs. The import takes the organism from the FASTA file when all entries name the
+   same `OX=` taxon, otherwise keeps Homo sapiens (9606) with a visible warning; the enrichment tab takes the mapped
+   organism's taxon; an enrichment with no terms is shown as a warning. The DPC-Quant missing-values figure now colours
+   its two stages. Smaller wording and display fixes: the limpa normalisation tab, the UniProt annotation notice, the
+   STRING-DB placeholder tab hidden, the reference-mapping summary, the DA table paged 25 rows at a time, the Glimma
+   table showing each identifier once, a note when the accession cleanup changed nothing.
+
  * DRAFT WORDING FOR THE OWNER (KIT-333, VAL-820 items 2 and 3, VAL-825). PCA plots (all four omics) show the share of
    variance the component explains, worked out over the measured values only; with missing values the earlier
    figure was too large (a benchmark data set showed 102%), and the 100% cap added for it is removed. The components

@@ -287,6 +287,12 @@ registerProtImportObservers <- function(
     search_results_path <- searchResultsPathReactive()
     fasta_path <- fastaPathReactive()
     format <- activeFormatReactive()
+    # KIT-345 (VAL-835): the organism boxes still at their default take the FASTA's unanimous OX= taxon.
+    organism <- resolveProtImportOrganism(input$taxon_id, input$organism_name, fasta_path, input$mixed_species_fasta)
+    if (identical(organism$source, "fasta")) {
+      shiny::updateNumericInput(session, "taxon_id", value = organism$taxon_id)
+      shiny::updateTextInput(session, "organism_name", value = organism$organism_name)
+    }
 
     startProcessingFn(
       searchResultsPath = search_results_path,
@@ -336,7 +342,7 @@ registerProtImportObservers <- function(
           dataImportResult = data_import_result,
           format = format,
           fastaPath = fasta_path,
-          organismName = input$organism_name,
+          organismName = organism$organism_name,
           experimentPaths = experimentPaths,
           sanitizeNames = input$sanitize_names,
           updateStatus = updateStatusFn,
@@ -360,7 +366,7 @@ registerProtImportObservers <- function(
           observeDIAOwnerBoundary(manager$.context, "import_table_released_before_fasta")
           updateStatusFn("Processing FASTA file...")
           processFastaDataFn(workflowData = workflowData, fastaPath = fasta_path,
-            organismName = input$organism_name, experimentPaths = experimentPaths,
+            organismName = organism$organism_name, experimentPaths = experimentPaths,
             processFasta = processFastaFn, logInfo = logInfo, logWarn = logWarn)
         }
 
@@ -381,8 +387,8 @@ registerProtImportObservers <- function(
           analyzeDistribution = analyzeDistributionFn,
           buildSelectionModal = buildSelectionModalFn,
           showModal = showModalFn,
-          organismName = input$organism_name,
-          taxonId = input$taxon_id
+          organismName = organism$organism_name,
+          taxonId = organism$taxon_id
         )
 
         loadConfigurationResourcesFn(
@@ -419,13 +425,16 @@ registerProtImportObservers <- function(
           fastaPath = fasta_path,
           searchResultsStandard = input$search_results_standard,
           fastaFileStandard = input$fasta_file_standard,
-          taxonId = input$taxon_id,
-          organismName = input$organism_name,
+          taxonId = organism$taxon_id,
+          organismName = organism$organism_name,
           mixedSpeciesFasta = input$mixed_species_fasta,
           resolveFilename = resolveFilenameFn,
           finalizeSetupState = finalizeSetupStateFn,
           logInfo = logInfo
         )
+
+        # KIT-345: where the organism came from, for the import summary's warning.
+        tryCatch(workflowData$processing_log$setup_import$organism_source <- organism$source, error = function(e) NULL)
 
         completeDIAInputFiles(workflowData$state_manager)
         finalizeProcessingFn(
