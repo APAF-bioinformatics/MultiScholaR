@@ -4533,7 +4533,7 @@
         "proteomics_workflow-quality_control-protein_qc-peptide_count-peptide_count_plot": "<plot> alt=Peptide count filter summary",
         "proteomics_workflow-quality_control-protein_qc-peptide_count-peptide_count_results": "Peptide Count Filter Applied Successfully\n =========================================\n Proteins remaining: 393 (removed 0)\n Min unique peptides per protein: 1\n Min peptidoforms per protein: 2\n Quantified EList rows: 393\n State saved as: 'peptide_count_filtered'",
         "proteomics_workflow-session_summary-report_ready": "<error> unused arguments (self, name)",
-        "proteomics_workflow-session_summary-session_summary": "Study parameters created for: prot_dia_limpa \nDescription: KIT-101 entry-point lane \nTimestamp: <TIME> \nFile: <ROOT>/project/prot_dia_limpa/scripts/proteomics/study_parameters.txt \nSource: Final S4 object @args + config_list \nIntegration Object: proteomics/integration_input.json \nStatus: Parameters saved [OK]",
+        "proteomics_workflow-session_summary-session_summary": "Study parameters created for: prot_dia_limpa \nDescription: KIT-101 entry-point lane \nTimestamp: <TIME> \nFile: <ROOT>/project/prot_dia_limpa/scripts/proteomics/study_parameters.txt \nSource: the settings of your final analysis \nIntegration file: proteomics/integration_input.json \nStatus: Parameters saved [OK]",
         "proteomics_workflow-session_summary-template_status": "[WARNING] Report templates will be downloaded when generating report",
         "proteomics_workflow-setup_import-data_summary": "<ui> ee9176e24de82dca823872d29a73751e9a6f58fac286e12e82c5cf787f89b3de",
         "proteomics_workflow-setup_import-format_detection": "<ui> a4f68788be8aeac58a2c8fc0bbd6df1f480dd8021ad3a18eaa5bb01e99ad073d",
@@ -5419,7 +5419,7 @@
       "notifications": [
         {
           "type": "message",
-          "message": "DIANN_limpa_report.rmd template copied from package"
+          "message": "A copy of the DIANN_limpa_report.rmd report template was added to your project."
         },
         {
           "type": "message",

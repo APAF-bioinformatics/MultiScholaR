@@ -101,7 +101,7 @@
         "lipidomics_workflow-qc-dynamic_qc_tabs": "<ui> cad1d8f92f42359590ee64331b64043582f314138d01051ff5f390decaeda4f8",
         "lipidomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "lipidomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "lipidomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "lipidomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "lipidomics_workflow-workflow_progress": "<ui> 46262e4e7a9bd0f111a96a668c078c7d83a79031f9bb5c0fea2bf6219fa1a39c"
       },
       "artifacts": {
@@ -221,7 +221,7 @@
         "lipidomics_workflow-qc-dynamic_qc_tabs": "<ui> cad1d8f92f42359590ee64331b64043582f314138d01051ff5f390decaeda4f8",
         "lipidomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "lipidomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "lipidomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "lipidomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "lipidomics_workflow-workflow_progress": "<ui> e51da5beccc72bc5c6cc73ca4bb582e81f6bd2fc9b18aed56f0a5c00257605d8"
       },
       "artifacts": {
@@ -343,7 +343,7 @@
         "lipidomics_workflow-qc-dynamic_qc_tabs": "<ui> cad1d8f92f42359590ee64331b64043582f314138d01051ff5f390decaeda4f8",
         "lipidomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "lipidomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "lipidomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "lipidomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "lipidomics_workflow-workflow_progress": "<ui> e51da5beccc72bc5c6cc73ca4bb582e81f6bd2fc9b18aed56f0a5c00257605d8"
       },
       "artifacts": {
@@ -484,7 +484,7 @@
         "lipidomics_workflow-qc-s4_finalize-state_history": "<ui> 0821d45eb70c6da50a27e9259409dd32e0bd888d88d182ad950ea838f7f2c3db",
         "lipidomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "lipidomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "lipidomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "lipidomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "lipidomics_workflow-workflow_progress": "<ui> 60587ab7bcec9ff3f5c827446ec9b1d5fc95a6cc8bc3655c875d929479f9b04b"
       },
       "artifacts": {
@@ -621,7 +621,7 @@
         "lipidomics_workflow-qc-intensity-assay_results_tabs": "<ui> 895c61810fba64f15126cc43925748c4650df8eccbbf92b2756c688de300cbb0",
         "lipidomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "lipidomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nState saved as: 'lipid_intensity_filtered'",
+        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nStep saved: intensity filter.",
         "lipidomics_workflow-qc-itsd-cv_plot": "<req>",
         "lipidomics_workflow-qc-itsd-intensity_plot": "<req>",
         "lipidomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -632,7 +632,7 @@
         "lipidomics_workflow-qc-s4_finalize-state_history": "<ui> 0821d45eb70c6da50a27e9259409dd32e0bd888d88d182ad950ea838f7f2c3db",
         "lipidomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "lipidomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "lipidomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "lipidomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "lipidomics_workflow-workflow_progress": "<ui> 60587ab7bcec9ff3f5c827446ec9b1d5fc95a6cc8bc3655c875d929479f9b04b"
       },
       "artifacts": {
@@ -783,7 +783,7 @@
         "lipidomics_workflow-qc-intensity-assay_results_tabs": "<ui> 895c61810fba64f15126cc43925748c4650df8eccbbf92b2756c688de300cbb0",
         "lipidomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "lipidomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nState saved as: 'lipid_intensity_filtered'",
+        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nStep saved: intensity filter.",
         "lipidomics_workflow-qc-itsd-cv_plot": "<req>",
         "lipidomics_workflow-qc-itsd-intensity_plot": "<req>",
         "lipidomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -794,7 +794,7 @@
         "lipidomics_workflow-qc-s4_finalize-state_history": "<ui> 0821d45eb70c6da50a27e9259409dd32e0bd888d88d182ad950ea838f7f2c3db",
         "lipidomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "lipidomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "lipidomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "lipidomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "lipidomics_workflow-workflow_progress": "<ui> 60587ab7bcec9ff3f5c827446ec9b1d5fc95a6cc8bc3655c875d929479f9b04b"
       },
       "artifacts": {
@@ -957,7 +957,7 @@
         "lipidomics_workflow-qc-intensity-assay_results_tabs": "<ui> 895c61810fba64f15126cc43925748c4650df8eccbbf92b2756c688de300cbb0",
         "lipidomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "lipidomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nState saved as: 'lipid_intensity_filtered'",
+        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nStep saved: intensity filter.",
         "lipidomics_workflow-qc-itsd-cv_plot": "<req>",
         "lipidomics_workflow-qc-itsd-intensity_plot": "<req>",
         "lipidomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -968,7 +968,7 @@
         "lipidomics_workflow-qc-s4_finalize-state_history": "<ui> 0821d45eb70c6da50a27e9259409dd32e0bd888d88d182ad950ea838f7f2c3db",
         "lipidomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "lipidomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "lipidomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "lipidomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "lipidomics_workflow-workflow_progress": "<ui> 60587ab7bcec9ff3f5c827446ec9b1d5fc95a6cc8bc3655c875d929479f9b04b"
       },
       "artifacts": {
@@ -1134,7 +1134,7 @@
         "lipidomics_workflow-qc-intensity-assay_results_tabs": "<ui> 895c61810fba64f15126cc43925748c4650df8eccbbf92b2756c688de300cbb0",
         "lipidomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "lipidomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nState saved as: 'lipid_intensity_filtered'",
+        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nStep saved: intensity filter.",
         "lipidomics_workflow-qc-itsd-cv_plot": "<req>",
         "lipidomics_workflow-qc-itsd-intensity_plot": "<req>",
         "lipidomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -1146,7 +1146,7 @@
         "lipidomics_workflow-qc-s4_finalize-state_history": "<ui> 0821d45eb70c6da50a27e9259409dd32e0bd888d88d182ad950ea838f7f2c3db",
         "lipidomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "lipidomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "lipidomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "lipidomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "lipidomics_workflow-workflow_progress": "<ui> be59ecaa15ca47ad6b99ee5c4ae9d797f133826d6b23ee0f3d3627698ba39294"
       },
       "artifacts": {
@@ -1310,7 +1310,7 @@
         "lipidomics_workflow-qc-intensity-assay_results_tabs": "<ui> 895c61810fba64f15126cc43925748c4650df8eccbbf92b2756c688de300cbb0",
         "lipidomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "lipidomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nState saved as: 'lipid_intensity_filtered'",
+        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nStep saved: intensity filter.",
         "lipidomics_workflow-qc-itsd-cv_plot": "<req>",
         "lipidomics_workflow-qc-itsd-intensity_plot": "<req>",
         "lipidomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -1322,7 +1322,7 @@
         "lipidomics_workflow-qc-s4_finalize-state_history": "<ui> 0821d45eb70c6da50a27e9259409dd32e0bd888d88d182ad950ea838f7f2c3db",
         "lipidomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "lipidomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "lipidomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "lipidomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "lipidomics_workflow-workflow_progress": "<ui> be59ecaa15ca47ad6b99ee5c4ae9d797f133826d6b23ee0f3d3627698ba39294"
       },
       "artifacts": {
@@ -1493,7 +1493,7 @@
         "lipidomics_workflow-qc-intensity-assay_results_tabs": "<ui> 895c61810fba64f15126cc43925748c4650df8eccbbf92b2756c688de300cbb0",
         "lipidomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "lipidomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nState saved as: 'lipid_intensity_filtered'",
+        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nStep saved: intensity filter.",
         "lipidomics_workflow-qc-itsd-cv_plot": "<req>",
         "lipidomics_workflow-qc-itsd-intensity_plot": "<req>",
         "lipidomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -1505,7 +1505,7 @@
         "lipidomics_workflow-qc-s4_finalize-state_history": "<ui> 0821d45eb70c6da50a27e9259409dd32e0bd888d88d182ad950ea838f7f2c3db",
         "lipidomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "lipidomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "lipidomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "lipidomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "lipidomics_workflow-workflow_progress": "<ui> be59ecaa15ca47ad6b99ee5c4ae9d797f133826d6b23ee0f3d3627698ba39294"
       },
       "artifacts": {
@@ -1690,7 +1690,7 @@
         "lipidomics_workflow-qc-intensity-assay_results_tabs": "<ui> 895c61810fba64f15126cc43925748c4650df8eccbbf92b2756c688de300cbb0",
         "lipidomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "lipidomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nState saved as: 'lipid_intensity_filtered'",
+        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nStep saved: intensity filter.",
         "lipidomics_workflow-qc-itsd-cv_plot": "<req>",
         "lipidomics_workflow-qc-itsd-intensity_plot": "<req>",
         "lipidomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -1702,7 +1702,7 @@
         "lipidomics_workflow-qc-s4_finalize-state_history": "<ui> 0821d45eb70c6da50a27e9259409dd32e0bd888d88d182ad950ea838f7f2c3db",
         "lipidomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "lipidomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "lipidomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "lipidomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "lipidomics_workflow-workflow_progress": "<ui> be59ecaa15ca47ad6b99ee5c4ae9d797f133826d6b23ee0f3d3627698ba39294"
       },
       "artifacts": {
@@ -1902,7 +1902,7 @@
         "lipidomics_workflow-qc-intensity-assay_results_tabs": "<ui> 895c61810fba64f15126cc43925748c4650df8eccbbf92b2756c688de300cbb0",
         "lipidomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "lipidomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nState saved as: 'lipid_intensity_filtered'",
+        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nStep saved: intensity filter.",
         "lipidomics_workflow-qc-itsd-cv_plot": "<req>",
         "lipidomics_workflow-qc-itsd-intensity_plot": "<req>",
         "lipidomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -1914,7 +1914,7 @@
         "lipidomics_workflow-qc-s4_finalize-state_history": "<ui> 0821d45eb70c6da50a27e9259409dd32e0bd888d88d182ad950ea838f7f2c3db",
         "lipidomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "lipidomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "lipidomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "lipidomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "lipidomics_workflow-workflow_progress": "<ui> 6f8079ca6843c41e6572b37c7d4452f88405ce4e1041c669be30aedf0a4b3513"
       },
       "artifacts": {
@@ -2116,7 +2116,7 @@
         "lipidomics_workflow-qc-intensity-assay_results_tabs": "<ui> 895c61810fba64f15126cc43925748c4650df8eccbbf92b2756c688de300cbb0",
         "lipidomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "lipidomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nState saved as: 'lipid_intensity_filtered'",
+        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nStep saved: intensity filter.",
         "lipidomics_workflow-qc-itsd-cv_plot": "<req>",
         "lipidomics_workflow-qc-itsd-intensity_plot": "<req>",
         "lipidomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -2128,7 +2128,7 @@
         "lipidomics_workflow-qc-s4_finalize-state_history": "<ui> 0821d45eb70c6da50a27e9259409dd32e0bd888d88d182ad950ea838f7f2c3db",
         "lipidomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "lipidomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "lipidomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "lipidomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "lipidomics_workflow-workflow_progress": "<ui> 6f8079ca6843c41e6572b37c7d4452f88405ce4e1041c669be30aedf0a4b3513"
       },
       "artifacts": {
@@ -2330,7 +2330,7 @@
         "lipidomics_workflow-qc-intensity-assay_results_tabs": "<ui> 895c61810fba64f15126cc43925748c4650df8eccbbf92b2756c688de300cbb0",
         "lipidomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "lipidomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nState saved as: 'lipid_intensity_filtered'",
+        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nStep saved: intensity filter.",
         "lipidomics_workflow-qc-itsd-cv_plot": "<req>",
         "lipidomics_workflow-qc-itsd-intensity_plot": "<req>",
         "lipidomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -2342,7 +2342,7 @@
         "lipidomics_workflow-qc-s4_finalize-state_history": "<ui> 0821d45eb70c6da50a27e9259409dd32e0bd888d88d182ad950ea838f7f2c3db",
         "lipidomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "lipidomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "lipidomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "lipidomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "lipidomics_workflow-workflow_progress": "<ui> 6f8079ca6843c41e6572b37c7d4452f88405ce4e1041c669be30aedf0a4b3513"
       },
       "artifacts": {
@@ -2548,7 +2548,7 @@
         "lipidomics_workflow-qc-intensity-assay_results_tabs": "<ui> 895c61810fba64f15126cc43925748c4650df8eccbbf92b2756c688de300cbb0",
         "lipidomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "lipidomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nState saved as: 'lipid_intensity_filtered'",
+        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nStep saved: intensity filter.",
         "lipidomics_workflow-qc-itsd-cv_plot": "<req>",
         "lipidomics_workflow-qc-itsd-intensity_plot": "<req>",
         "lipidomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -2560,7 +2560,7 @@
         "lipidomics_workflow-qc-s4_finalize-state_history": "<ui> 0821d45eb70c6da50a27e9259409dd32e0bd888d88d182ad950ea838f7f2c3db",
         "lipidomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "lipidomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "lipidomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "lipidomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "lipidomics_workflow-workflow_progress": "<ui> b7d6e42ad8395c74bb20044b93ec087ed5aa5a34585f4ec81f7a4ff50f666340"
       },
       "artifacts": {
@@ -2790,7 +2790,7 @@
         "lipidomics_workflow-qc-intensity-assay_results_tabs": "<ui> 895c61810fba64f15126cc43925748c4650df8eccbbf92b2756c688de300cbb0",
         "lipidomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "lipidomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nState saved as: 'lipid_intensity_filtered'",
+        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nStep saved: intensity filter.",
         "lipidomics_workflow-qc-itsd-cv_plot": "<req>",
         "lipidomics_workflow-qc-itsd-intensity_plot": "<req>",
         "lipidomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -2802,7 +2802,7 @@
         "lipidomics_workflow-qc-s4_finalize-state_history": "<ui> 0821d45eb70c6da50a27e9259409dd32e0bd888d88d182ad950ea838f7f2c3db",
         "lipidomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "lipidomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "lipidomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "lipidomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "lipidomics_workflow-workflow_progress": "<ui> b7d6e42ad8395c74bb20044b93ec087ed5aa5a34585f4ec81f7a4ff50f666340"
       },
       "artifacts": {
@@ -3029,7 +3029,7 @@
         "lipidomics_workflow-qc-intensity-assay_results_tabs": "<ui> 895c61810fba64f15126cc43925748c4650df8eccbbf92b2756c688de300cbb0",
         "lipidomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "lipidomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nState saved as: 'lipid_intensity_filtered'",
+        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nStep saved: intensity filter.",
         "lipidomics_workflow-qc-itsd-cv_plot": "<req>",
         "lipidomics_workflow-qc-itsd-intensity_plot": "<req>",
         "lipidomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -3040,8 +3040,8 @@
         "lipidomics_workflow-qc-s4_finalize-finalize_results": "QC Finalization Complete\n========================\n\nTotal lipids retained: 20\nNumber of assays: 2\nProcessing steps completed: 5\n\nProcessing History:\n  1. initial\n  2. lipid_raw_data_s4\n  3. lipid_intensity_filtered\n  4. lipid_duplicates_resolved\n  5. lipid_qc_complete\n\nState saved as: 'lipid_qc_complete'\n\nYou can now proceed to the Normalization tab.",
         "lipidomics_workflow-qc-s4_finalize-state_history": "<ui> 0821d45eb70c6da50a27e9259409dd32e0bd888d88d182ad950ea838f7f2c3db",
         "lipidomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
-        "lipidomics_workflow-summary-session_summary": "Study parameters created for: lipid_canonical \nDescription: KIT-101 entry-point lane \nTimestamp: <TIME> \nFile: <ROOT>/project/lipid_canonical/scripts/lipidomics/study_parameters.txt \nSource: Final S4 object @args + config_list \nIntegration Object: lipidomics_lipid_canonical_final_s4.RDS \nStatus: Parameters saved [OK]",
-        "lipidomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "lipidomics_workflow-summary-session_summary": "Study parameters created for: lipid_canonical \nDescription: KIT-101 entry-point lane \nTimestamp: <TIME> \nFile: <ROOT>/project/lipid_canonical/scripts/lipidomics/study_parameters.txt \nSource: the settings of your final analysis \nIntegration file: lipidomics_lipid_canonical_final_s4.RDS \nStatus: Parameters saved [OK]",
+        "lipidomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "lipidomics_workflow-workflow_progress": "<ui> b7d6e42ad8395c74bb20044b93ec087ed5aa5a34585f4ec81f7a4ff50f666340"
       },
       "artifacts": {
@@ -3147,7 +3147,7 @@
       "notifications": [
         {
           "type": "message",
-          "message": "Saved Integration S4 Object"
+          "message": "Saved the analysis file for combining with other omics."
         },
         {
           "type": "message",
@@ -3276,7 +3276,7 @@
         "lipidomics_workflow-qc-intensity-assay_results_tabs": "<ui> 895c61810fba64f15126cc43925748c4650df8eccbbf92b2756c688de300cbb0",
         "lipidomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "lipidomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nState saved as: 'lipid_intensity_filtered'",
+        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nStep saved: intensity filter.",
         "lipidomics_workflow-qc-itsd-cv_plot": "<req>",
         "lipidomics_workflow-qc-itsd-intensity_plot": "<req>",
         "lipidomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -3289,7 +3289,7 @@
         "lipidomics_workflow-summary-copy_status": "Files copied to publication directory successfully [OK]",
         "lipidomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "lipidomics_workflow-summary-session_summary": "Workflow args created for: lipid_canonical \nDescription: KIT-101 entry-point lane \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK]",
-        "lipidomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "lipidomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "lipidomics_workflow-workflow_progress": "<ui> b7d6e42ad8395c74bb20044b93ec087ed5aa5a34585f4ec81f7a4ff50f666340"
       },
       "artifacts": {
@@ -3554,7 +3554,7 @@
         "lipidomics_workflow-qc-intensity-assay_results_tabs": "<ui> 895c61810fba64f15126cc43925748c4650df8eccbbf92b2756c688de300cbb0",
         "lipidomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "lipidomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nState saved as: 'lipid_intensity_filtered'",
+        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nStep saved: intensity filter.",
         "lipidomics_workflow-qc-itsd-cv_plot": "<req>",
         "lipidomics_workflow-qc-itsd-intensity_plot": "<req>",
         "lipidomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -3568,7 +3568,7 @@
         "lipidomics_workflow-summary-download_report": "<download>",
         "lipidomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "lipidomics_workflow-summary-session_summary": "Workflow args created for: lipid_canonical \nDescription: KIT-101 entry-point lane \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK], Report generated [OK] \nReport location: <ROOT>/project/lipid_canonical/results_summary/lipidomics/lipidomics_report_lipidomics_lipid_canonical.docx",
-        "lipidomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "lipidomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "lipidomics_workflow-workflow_progress": "<ui> b7d6e42ad8395c74bb20044b93ec087ed5aa5a34585f4ec81f7a4ff50f666340"
       },
       "artifacts": {
@@ -3714,7 +3714,7 @@
       "notifications": [
         {
           "type": "message",
-          "message": "lipidomics_report.rmd template copied from package"
+          "message": "A copy of the lipidomics_report.rmd report template was added to your project."
         },
         {
           "type": "message",
@@ -3843,7 +3843,7 @@
         "lipidomics_workflow-qc-intensity-assay_results_tabs": "<ui> 895c61810fba64f15126cc43925748c4650df8eccbbf92b2756c688de300cbb0",
         "lipidomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "lipidomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nState saved as: 'lipid_intensity_filtered'",
+        "lipidomics_workflow-qc-intensity-filter_results": "Lipid Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 10 -> 10 (removed 0, 100.0% retained)\n  LCMS_Neg: 10 -> 10 (removed 0, 100.0% retained)\n\nTotal: 20 -> 20 lipids (removed 0)\n\nStep saved: intensity filter.",
         "lipidomics_workflow-qc-itsd-cv_plot": "<req>",
         "lipidomics_workflow-qc-itsd-intensity_plot": "<req>",
         "lipidomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -3857,7 +3857,7 @@
         "lipidomics_workflow-summary-download_report": "<download>",
         "lipidomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "lipidomics_workflow-summary-session_summary": "Workflow args created for: lipid_canonical \nDescription: KIT-101 entry-point lane \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK], Report generated [OK] \nReport location: <ROOT>/project/lipid_canonical/results_summary/lipidomics/lipidomics_report_lipidomics_lipid_canonical.docx",
-        "lipidomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "lipidomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "lipidomics_workflow-workflow_progress": "<ui> b7d6e42ad8395c74bb20044b93ec087ed5aa5a34585f4ec81f7a4ff50f666340"
       },
       "artifacts": {

@@ -634,7 +634,7 @@ test_that("metabolomics QC S4 finalize-results seam preserves retained-count and
     result_text,
     "Processing History:\n  1\\. raw_import\n  2\\. qc_filtering\n  3\\. metab_qc_complete"
   )
-  expect_match(result_text, "State saved as: 'metab_qc_complete'", fixed = TRUE)
+  expect_match(result_text, "Step saved: quality control finished.", fixed = TRUE)
   expect_match(
     result_text,
     "You can now proceed to the Normalization tab.",

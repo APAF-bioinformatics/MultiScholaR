@@ -62,7 +62,7 @@ test_that("KIT-186 T1 T2: design none, in process and managed: the DA runs on ~ 
     expect_identical(da$source_state, "trx_ruvs")
     expect_identical(fixture$workflow$tab_status$differential_analysis, "complete")
     expect_identical(trxNoRuvNotes(out), character())
-    expect_true(startsWith(trxDaModelText(fixture$workflow), "Formula: ~ 0 + group\n"))
+    expect_true(startsWith(trxDaModelText(fixture$workflow), "Model: each gene's counts compared between groups.\n"))
     expect_false(is.null(out$da))
     top <- trxNoRuvTop(out)
     expected <- trxNoRuvEdgeRTable(owner)
@@ -160,7 +160,7 @@ test_that("KIT-186 T5: a RUV head (today's grid, gate off) takes today's branch"
     expect_identical(out$errors, character())
     expect_identical(owner$current_state, "trx_ruvs")
     expect_identical(trxDaReadMetadata(fixture$workflow), readWorkflowOmicsMetadata(transcriptomicsDeclarationBinding, owner))
-    expect_true(startsWith(trxDaModelText(fixture$workflow), "Formula: ~ 0 + group + W_1"))
+    expect_true(startsWith(trxDaModelText(fixture$workflow), "Model: each gene's counts compared between groups, adjusting for 1 unwanted factor"))
 })
 
 test_that("KIT-186 T6: the scripted path and replay of a none run: the formula check passes and the DA replays exactly", {

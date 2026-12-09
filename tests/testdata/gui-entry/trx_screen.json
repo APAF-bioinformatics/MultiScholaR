@@ -97,7 +97,7 @@
         "transcriptomics_workflow-summary-ruviii_m_ui": "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb",
         "transcriptomics_workflow-summary-ruviii_status": "Not run yet.",
         "transcriptomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "transcriptomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "transcriptomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "transcriptomics_workflow-workflow_progress": "<ui> 46262e4e7a9bd0f111a96a668c078c7d83a79031f9bb5c0fea2bf6219fa1a39c"
       },
       "artifacts": {
@@ -213,7 +213,7 @@
         "transcriptomics_workflow-summary-ruviii_m_ui": "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb",
         "transcriptomics_workflow-summary-ruviii_status": "Not run yet.",
         "transcriptomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "transcriptomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "transcriptomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "transcriptomics_workflow-workflow_progress": "<ui> e51da5beccc72bc5c6cc73ca4bb582e81f6bd2fc9b18aed56f0a5c00257605d8"
       },
       "artifacts": {
@@ -329,7 +329,7 @@
         "transcriptomics_workflow-summary-ruviii_m_ui": "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb",
         "transcriptomics_workflow-summary-ruviii_status": "Not run yet.",
         "transcriptomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "transcriptomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "transcriptomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "transcriptomics_workflow-workflow_progress": "<ui> e51da5beccc72bc5c6cc73ca4bb582e81f6bd2fc9b18aed56f0a5c00257605d8"
       },
       "artifacts": {
@@ -457,7 +457,7 @@
         "transcriptomics_workflow-summary-ruviii_m_ui": "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb",
         "transcriptomics_workflow-summary-ruviii_status": "Not run yet.",
         "transcriptomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "transcriptomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "transcriptomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "transcriptomics_workflow-workflow_progress": "<ui> 60587ab7bcec9ff3f5c827446ec9b1d5fc95a6cc8bc3655c875d929479f9b04b"
       },
       "artifacts": {
@@ -608,7 +608,7 @@
         "transcriptomics_workflow-norm-ruv_qc_ui": "<ui> e599c69c6b4a86c376664d9f29cf88e1b7ffcdc2f81f50291813007009dbfb0c",
         "transcriptomics_workflow-qc-dynamic_qc_tabs": "<ui> cad1d8f92f42359590ee64331b64043582f314138d01051ff5f390decaeda4f8",
         "transcriptomics_workflow-qc-filter-filter_plot": "<plot> alt=Plot object",
-        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nState saved as: 'trx_expression_filtered'",
+        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nStep saved: expression filter.",
         "transcriptomics_workflow-qc-filter-raw_pca": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-raw_rle": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-sample_metrics": "<text> de9e40d477a0385f038dd036b3675e3860ed5f60cfc4b7fd5195d5bcc9253afc",
@@ -620,7 +620,7 @@
         "transcriptomics_workflow-summary-ruviii_m_ui": "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb",
         "transcriptomics_workflow-summary-ruviii_status": "Not run yet.",
         "transcriptomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "transcriptomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "transcriptomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "transcriptomics_workflow-workflow_progress": "<ui> 60587ab7bcec9ff3f5c827446ec9b1d5fc95a6cc8bc3655c875d929479f9b04b"
       },
       "artifacts": {
@@ -743,7 +743,7 @@
         "transcriptomics_workflow-norm-ruv_qc_ui": "<ui> e599c69c6b4a86c376664d9f29cf88e1b7ffcdc2f81f50291813007009dbfb0c",
         "transcriptomics_workflow-qc-dynamic_qc_tabs": "<ui> cad1d8f92f42359590ee64331b64043582f314138d01051ff5f390decaeda4f8",
         "transcriptomics_workflow-qc-filter-filter_plot": "<plot> alt=Plot object",
-        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nState saved as: 'trx_expression_filtered'",
+        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nStep saved: expression filter.",
         "transcriptomics_workflow-qc-filter-raw_pca": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-raw_rle": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-sample_metrics": "<text> de9e40d477a0385f038dd036b3675e3860ed5f60cfc4b7fd5195d5bcc9253afc",
@@ -756,7 +756,7 @@
         "transcriptomics_workflow-summary-ruviii_m_ui": "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb",
         "transcriptomics_workflow-summary-ruviii_status": "Not run yet.",
         "transcriptomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "transcriptomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "transcriptomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "transcriptomics_workflow-workflow_progress": "<ui> be59ecaa15ca47ad6b99ee5c4ae9d797f133826d6b23ee0f3d3627698ba39294"
       },
       "artifacts": {
@@ -879,7 +879,7 @@
         "transcriptomics_workflow-norm-ruv_qc_ui": "<ui> e599c69c6b4a86c376664d9f29cf88e1b7ffcdc2f81f50291813007009dbfb0c",
         "transcriptomics_workflow-qc-dynamic_qc_tabs": "<ui> cad1d8f92f42359590ee64331b64043582f314138d01051ff5f390decaeda4f8",
         "transcriptomics_workflow-qc-filter-filter_plot": "<plot> alt=Plot object",
-        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nState saved as: 'trx_expression_filtered'",
+        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nStep saved: expression filter.",
         "transcriptomics_workflow-qc-filter-raw_pca": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-raw_rle": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-sample_metrics": "<text> de9e40d477a0385f038dd036b3675e3860ed5f60cfc4b7fd5195d5bcc9253afc",
@@ -892,7 +892,7 @@
         "transcriptomics_workflow-summary-ruviii_m_ui": "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb",
         "transcriptomics_workflow-summary-ruviii_status": "Not run yet.",
         "transcriptomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "transcriptomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "transcriptomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "transcriptomics_workflow-workflow_progress": "<ui> be59ecaa15ca47ad6b99ee5c4ae9d797f133826d6b23ee0f3d3627698ba39294"
       },
       "artifacts": {
@@ -1020,7 +1020,7 @@
         "transcriptomics_workflow-norm-ruv_qc_ui": "<ui> e599c69c6b4a86c376664d9f29cf88e1b7ffcdc2f81f50291813007009dbfb0c",
         "transcriptomics_workflow-qc-dynamic_qc_tabs": "<ui> cad1d8f92f42359590ee64331b64043582f314138d01051ff5f390decaeda4f8",
         "transcriptomics_workflow-qc-filter-filter_plot": "<plot> alt=Plot object",
-        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nState saved as: 'trx_expression_filtered'",
+        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nStep saved: expression filter.",
         "transcriptomics_workflow-qc-filter-raw_pca": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-raw_rle": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-sample_metrics": "<text> de9e40d477a0385f038dd036b3675e3860ed5f60cfc4b7fd5195d5bcc9253afc",
@@ -1033,7 +1033,7 @@
         "transcriptomics_workflow-summary-ruviii_m_ui": "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb",
         "transcriptomics_workflow-summary-ruviii_status": "Not run yet.",
         "transcriptomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "transcriptomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "transcriptomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "transcriptomics_workflow-workflow_progress": "<ui> be59ecaa15ca47ad6b99ee5c4ae9d797f133826d6b23ee0f3d3627698ba39294"
       },
       "artifacts": {
@@ -1167,7 +1167,7 @@
         "transcriptomics_workflow-norm-ruv_table_counts": "<text> 0eda554b452587f838480abb09185d552be1615fa89824563914bbc78b7e4f0c",
         "transcriptomics_workflow-qc-dynamic_qc_tabs": "<ui> cad1d8f92f42359590ee64331b64043582f314138d01051ff5f390decaeda4f8",
         "transcriptomics_workflow-qc-filter-filter_plot": "<plot> alt=Plot object",
-        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nState saved as: 'trx_expression_filtered'",
+        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nStep saved: expression filter.",
         "transcriptomics_workflow-qc-filter-raw_pca": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-raw_rle": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-sample_metrics": "<text> de9e40d477a0385f038dd036b3675e3860ed5f60cfc4b7fd5195d5bcc9253afc",
@@ -1180,7 +1180,7 @@
         "transcriptomics_workflow-summary-ruviii_m_ui": "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb",
         "transcriptomics_workflow-summary-ruviii_status": "Not run yet.",
         "transcriptomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "transcriptomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "transcriptomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "transcriptomics_workflow-workflow_progress": "<ui> 6f8079ca6843c41e6572b37c7d4452f88405ce4e1041c669be30aedf0a4b3513"
       },
       "artifacts": {
@@ -1323,7 +1323,7 @@
         "transcriptomics_workflow-norm-ruv_table_counts": "<text> 0eda554b452587f838480abb09185d552be1615fa89824563914bbc78b7e4f0c",
         "transcriptomics_workflow-qc-dynamic_qc_tabs": "<ui> cad1d8f92f42359590ee64331b64043582f314138d01051ff5f390decaeda4f8",
         "transcriptomics_workflow-qc-filter-filter_plot": "<plot> alt=Plot object",
-        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nState saved as: 'trx_expression_filtered'",
+        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nStep saved: expression filter.",
         "transcriptomics_workflow-qc-filter-raw_pca": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-raw_rle": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-sample_metrics": "<text> de9e40d477a0385f038dd036b3675e3860ed5f60cfc4b7fd5195d5bcc9253afc",
@@ -1336,7 +1336,7 @@
         "transcriptomics_workflow-summary-ruviii_m_ui": "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb",
         "transcriptomics_workflow-summary-ruviii_status": "Not run yet.",
         "transcriptomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "transcriptomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "transcriptomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "transcriptomics_workflow-workflow_progress": "<ui> b7d6e42ad8395c74bb20044b93ec087ed5aa5a34585f4ec81f7a4ff50f666340"
       },
       "artifacts": {
@@ -1498,7 +1498,7 @@
         "transcriptomics_workflow-norm-ruv_table_counts": "<text> 0eda554b452587f838480abb09185d552be1615fa89824563914bbc78b7e4f0c",
         "transcriptomics_workflow-qc-dynamic_qc_tabs": "<ui> cad1d8f92f42359590ee64331b64043582f314138d01051ff5f390decaeda4f8",
         "transcriptomics_workflow-qc-filter-filter_plot": "<plot> alt=Plot object",
-        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nState saved as: 'trx_expression_filtered'",
+        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nStep saved: expression filter.",
         "transcriptomics_workflow-qc-filter-raw_pca": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-raw_rle": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-sample_metrics": "<text> de9e40d477a0385f038dd036b3675e3860ed5f60cfc4b7fd5195d5bcc9253afc",
@@ -1511,7 +1511,7 @@
         "transcriptomics_workflow-summary-ruviii_m_ui": "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb",
         "transcriptomics_workflow-summary-ruviii_status": "Not run yet.",
         "transcriptomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "transcriptomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "transcriptomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "transcriptomics_workflow-workflow_progress": "<ui> b7d6e42ad8395c74bb20044b93ec087ed5aa5a34585f4ec81f7a4ff50f666340"
       },
       "artifacts": {
@@ -1670,7 +1670,7 @@
         "transcriptomics_workflow-norm-ruv_table_counts": "<text> 0eda554b452587f838480abb09185d552be1615fa89824563914bbc78b7e4f0c",
         "transcriptomics_workflow-qc-dynamic_qc_tabs": "<ui> cad1d8f92f42359590ee64331b64043582f314138d01051ff5f390decaeda4f8",
         "transcriptomics_workflow-qc-filter-filter_plot": "<plot> alt=Plot object",
-        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nState saved as: 'trx_expression_filtered'",
+        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nStep saved: expression filter.",
         "transcriptomics_workflow-qc-filter-raw_pca": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-raw_rle": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-sample_metrics": "<text> de9e40d477a0385f038dd036b3675e3860ed5f60cfc4b7fd5195d5bcc9253afc",
@@ -1683,7 +1683,7 @@
         "transcriptomics_workflow-summary-ruviii_m_ui": "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb",
         "transcriptomics_workflow-summary-ruviii_status": "RUVIII export complete (integration only; DA results unchanged).\nM = group\nk = 2, 20 inferred negative controls",
         "transcriptomics_workflow-summary-session_summary": "Ready to save workflow parameters and generate report",
-        "transcriptomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "transcriptomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "transcriptomics_workflow-workflow_progress": "<ui> b7d6e42ad8395c74bb20044b93ec087ed5aa5a34585f4ec81f7a4ff50f666340"
       },
       "artifacts": {
@@ -1837,7 +1837,7 @@
         "transcriptomics_workflow-norm-ruv_table_counts": "<text> 0eda554b452587f838480abb09185d552be1615fa89824563914bbc78b7e4f0c",
         "transcriptomics_workflow-qc-dynamic_qc_tabs": "<ui> cad1d8f92f42359590ee64331b64043582f314138d01051ff5f390decaeda4f8",
         "transcriptomics_workflow-qc-filter-filter_plot": "<plot> alt=Plot object",
-        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nState saved as: 'trx_expression_filtered'",
+        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nStep saved: expression filter.",
         "transcriptomics_workflow-qc-filter-raw_pca": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-raw_rle": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-sample_metrics": "<text> de9e40d477a0385f038dd036b3675e3860ed5f60cfc4b7fd5195d5bcc9253afc",
@@ -1849,8 +1849,8 @@
         "transcriptomics_workflow-summary-ruviii_before_after": "<plot> alt=RUVIII before and after",
         "transcriptomics_workflow-summary-ruviii_m_ui": "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb",
         "transcriptomics_workflow-summary-ruviii_status": "RUVIII export complete (integration only; DA results unchanged).\nM = group\nk = 2, 20 inferred negative controls",
-        "transcriptomics_workflow-summary-session_summary": "Study parameters created for: trx_screen \nDescription: KIT-101 entry-point lane \nTimestamp: <TIME> \nFile: <ROOT>/project/trx_screen/scripts/transcriptomics/study_parameters.txt \nSource: Final S4 object @args + config_list \nIntegration Object: transcriptomics_normalized_data.tsv \nStatus: Parameters saved [OK]",
-        "transcriptomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "transcriptomics_workflow-summary-session_summary": "Study parameters created for: trx_screen \nDescription: KIT-101 entry-point lane \nTimestamp: <TIME> \nFile: <ROOT>/project/trx_screen/scripts/transcriptomics/study_parameters.txt \nSource: the settings of your final analysis \nIntegration file: transcriptomics_normalized_data.tsv \nStatus: Parameters saved [OK]",
+        "transcriptomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "transcriptomics_workflow-workflow_progress": "<ui> b7d6e42ad8395c74bb20044b93ec087ed5aa5a34585f4ec81f7a4ff50f666340"
       },
       "artifacts": {
@@ -1913,7 +1913,7 @@
       "notifications": [
         {
           "type": "message",
-          "message": "Saved Integration S4 Object"
+          "message": "Saved the analysis file for combining with other omics."
         },
         {
           "type": "message",
@@ -2022,7 +2022,7 @@
         "transcriptomics_workflow-norm-ruv_table_counts": "<text> 0eda554b452587f838480abb09185d552be1615fa89824563914bbc78b7e4f0c",
         "transcriptomics_workflow-qc-dynamic_qc_tabs": "<ui> cad1d8f92f42359590ee64331b64043582f314138d01051ff5f390decaeda4f8",
         "transcriptomics_workflow-qc-filter-filter_plot": "<plot> alt=Plot object",
-        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nState saved as: 'trx_expression_filtered'",
+        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nStep saved: expression filter.",
         "transcriptomics_workflow-qc-filter-raw_pca": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-raw_rle": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-sample_metrics": "<text> de9e40d477a0385f038dd036b3675e3860ed5f60cfc4b7fd5195d5bcc9253afc",
@@ -2036,7 +2036,7 @@
         "transcriptomics_workflow-summary-ruviii_m_ui": "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb",
         "transcriptomics_workflow-summary-ruviii_status": "RUVIII export complete (integration only; DA results unchanged).\nM = group\nk = 2, 20 inferred negative controls",
         "transcriptomics_workflow-summary-session_summary": "Workflow args created for: trx_screen \nDescription: KIT-101 entry-point lane \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK]",
-        "transcriptomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "transcriptomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "transcriptomics_workflow-workflow_progress": "<ui> b7d6e42ad8395c74bb20044b93ec087ed5aa5a34585f4ec81f7a4ff50f666340"
       },
       "artifacts": {
@@ -2222,7 +2222,7 @@
         "transcriptomics_workflow-norm-ruv_table_counts": "<text> 0eda554b452587f838480abb09185d552be1615fa89824563914bbc78b7e4f0c",
         "transcriptomics_workflow-qc-dynamic_qc_tabs": "<ui> cad1d8f92f42359590ee64331b64043582f314138d01051ff5f390decaeda4f8",
         "transcriptomics_workflow-qc-filter-filter_plot": "<plot> alt=Plot object",
-        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nState saved as: 'trx_expression_filtered'",
+        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nStep saved: expression filter.",
         "transcriptomics_workflow-qc-filter-raw_pca": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-raw_rle": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-sample_metrics": "<text> de9e40d477a0385f038dd036b3675e3860ed5f60cfc4b7fd5195d5bcc9253afc",
@@ -2237,7 +2237,7 @@
         "transcriptomics_workflow-summary-ruviii_m_ui": "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb",
         "transcriptomics_workflow-summary-ruviii_status": "RUVIII export complete (integration only; DA results unchanged).\nM = group\nk = 2, 20 inferred negative controls",
         "transcriptomics_workflow-summary-session_summary": "Workflow args created for: trx_screen \nDescription: KIT-101 entry-point lane \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK], Report generated [OK] \nReport location: <ROOT>/project/trx_screen/results_summary/transcriptomics/transcriptomics_report_transcriptomics_trx_screen.docx",
-        "transcriptomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "transcriptomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "transcriptomics_workflow-workflow_progress": "<ui> b7d6e42ad8395c74bb20044b93ec087ed5aa5a34585f4ec81f7a4ff50f666340"
       },
       "artifacts": {
@@ -2323,7 +2323,7 @@
       "notifications": [
         {
           "type": "message",
-          "message": "transcriptomics_report.rmd template copied from package"
+          "message": "A copy of the transcriptomics_report.rmd report template was added to your project."
         },
         {
           "type": "message",
@@ -2432,7 +2432,7 @@
         "transcriptomics_workflow-norm-ruv_table_counts": "<text> 0eda554b452587f838480abb09185d552be1615fa89824563914bbc78b7e4f0c",
         "transcriptomics_workflow-qc-dynamic_qc_tabs": "<ui> cad1d8f92f42359590ee64331b64043582f314138d01051ff5f390decaeda4f8",
         "transcriptomics_workflow-qc-filter-filter_plot": "<plot> alt=Plot object",
-        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nState saved as: 'trx_expression_filtered'",
+        "transcriptomics_workflow-qc-filter-filter_results": "Expression Filter Applied\n=========================\nfilterByExpr on TMM-scaled library sizes, then zero-variance genes removed\n\nGenes before filtering: 300\nAfter filterByExpr: 207\nAfter the Zero-variance step: 206\n\nStep saved: expression filter.",
         "transcriptomics_workflow-qc-filter-raw_pca": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-raw_rle": "<plot> alt=Plot object",
         "transcriptomics_workflow-qc-filter-sample_metrics": "<text> de9e40d477a0385f038dd036b3675e3860ed5f60cfc4b7fd5195d5bcc9253afc",
@@ -2447,7 +2447,7 @@
         "transcriptomics_workflow-summary-ruviii_m_ui": "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb",
         "transcriptomics_workflow-summary-ruviii_status": "RUVIII export complete (integration only; DA results unchanged).\nM = group\nk = 2, 20 inferred negative controls",
         "transcriptomics_workflow-summary-session_summary": "Workflow args created for: trx_screen \nDescription: KIT-101 entry-point lane \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK], Report generated [OK] \nReport location: <ROOT>/project/trx_screen/results_summary/transcriptomics/transcriptomics_report_transcriptomics_trx_screen.docx",
-        "transcriptomics_workflow-summary-template_status": "[WARNING] Report template will be downloaded when generating report",
+        "transcriptomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
         "transcriptomics_workflow-workflow_progress": "<ui> b7d6e42ad8395c74bb20044b93ec087ed5aa5a34585f4ec81f7a4ff50f666340"
       },
       "artifacts": {

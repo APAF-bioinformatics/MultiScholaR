@@ -30,7 +30,7 @@ test_that("buildLipidSummaryTemplateStatus keeps template status text stable", {
             projectDirs = project_dirs,
             omicType = "lipidomics"
         ),
-        "[WARNING] Report template will be downloaded when generating report"
+        "[WARNING] The report template is not in your project yet; it will be added when you create the report."
     )
 
     template_path <- file.path(template_dir, "lipidomics_report.rmd")
@@ -295,7 +295,7 @@ test_that("handleLipidSummarySaveWorkflowArgs keeps success side effects stable"
     expect_identical(
         notifications,
         list(
-            list(message = "Saved Integration S4 Object", type = "message", duration = NULL),
+            list(message = "Saved the analysis file for combining with other omics.", type = "message", duration = NULL),
             list(message = "Study parameters saved successfully", type = "message", duration = NULL)
         )
     )

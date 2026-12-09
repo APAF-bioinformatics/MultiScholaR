@@ -175,7 +175,7 @@ omicDaW1FrozenUi <- list(
             `de-volcano_assay` = "Select Assay:", `de-volcano_contrast` = "Select Contrast:",
             `de-volcano_interactive` = "Interactive Plot (Glimma)"),
         help = c(
-            "Formula fetched from S4 object @args if available",
+            "Model formula from your design, if one was saved.",
             "Both columns are always reported. Storey's q-value can call more features than the Benjamini-Hochberg adjusted p-value when many features change.",
             "Contrasts defined in design matrix", "Load previously exported filtered data for DA analysis"),
         choices = list(
@@ -251,7 +251,7 @@ omicDaW1FrozenUi <- list(
             `de-volcano_assay` = "Select Assay:", `de-volcano_contrast` = "Select Contrast:",
             `de-volcano_interactive` = "Interactive Plot (Glimma)"),
         help = c(
-            "Formula fetched from S4 object @args if available",
+            "Model formula from your design, if one was saved.",
             "Both columns are always reported. Storey's q-value can call more features than the Benjamini-Hochberg adjusted p-value when many features change.",
             "Contrasts defined in design matrix", "Load previously exported filtered data for DA analysis"),
         choices = list(
@@ -304,7 +304,7 @@ omicDaW1FrozenUi <- list(
             "de-contrasts_display", "de-da_results_table", "de-da_status", "de-da_summary_stats",
             "de-formula_display", "de-ruv_association_warning", "de-volcano_glimma", "de-volcano_static"),
         testids = c("trx-da-download", "trx-da-results-tabs", "trx-da-run"),
-        tabs = c("Volcano Plot", "DA Results Table"),
+        tabs = c("Volcano Plot", "Results Table"),
         labels = c(
             `de-da_q_val_thresh` = "FDR (BH) threshold:", `de-table_assay` = "Select Assay:",
             `de-table_contrast` = "Select Contrast:", `de-table_max_rows` = "Max Rows:",
@@ -313,7 +313,7 @@ omicDaW1FrozenUi <- list(
             `de-volcano_assay` = "Select Assay:", `de-volcano_contrast` = "Select Contrast:",
             `de-volcano_interactive` = "Interactive Plot (Glimma)"),
         help = c(
-            "\n        edgeR quasi-likelihood: estimateDisp and glmQLFit(robust = TRUE), then glmQLFTest per contrast on the\n        one fit; Benjamini-Hochberg FDR. The formula is realised from the design: ~ 0 + group, plus the RUV factors\n        W_1..W_k as covariates when the normalisation added them. No fold-change test is applied.\n      ",
+            "\n        Each gene's counts are compared between your groups with the edgeR quasi-likelihood test, and the\n        false discovery rate is adjusted by the Benjamini-Hochberg method. The model has one average per group, plus the\n        unwanted factors from the normalisation when it added them. No test is applied to the size of the fold change.\n      ",
             "Contrasts defined in design matrix"),
         choices = list(
             `de-table_assay` = "All=All selected",
@@ -2792,7 +2792,7 @@ omicDaW1Frozen[["trx_refusals"]] <- list(
             "formula_display", "ruv_association_warning", "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_results_table = "<req>",
-            da_status = "Ready. The DA runs on the normalised (RUVs) state.", da_summary_stats = "<req>",
+            da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
             download_da_results = "<download>",
             formula_display = "Run the normalisation (RUVs) first; the formula is realised from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2824,7 +2824,7 @@ omicDaW1Frozen[["trx_refusals"]] <- list(
             "formula_display", "ruv_association_warning", "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_results_table = "<req>",
-            da_status = "Ready. The DA runs on the normalised (RUVs) state.", da_summary_stats = "<req>",
+            da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
             download_da_results = "<download>",
             formula_display = "Run the normalisation (RUVs) first; the formula is realised from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2869,7 +2869,7 @@ omicDaW1Frozen[["trx_refusals"]] <- list(
             "formula_display", "ruv_association_warning", "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_results_table = "<req>",
-            da_status = "Ready. The DA runs on the normalised (RUVs) state.", da_summary_stats = "<req>",
+            da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
             download_da_results = "<download>",
             formula_display = "Run the normalisation (RUVs) first; the formula is realised from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2890,7 +2890,7 @@ omicDaW1Frozen[["trx_refusals"]] <- list(
             "formula_display", "ruv_association_warning", "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_results_table = "<req>",
-            da_status = "Ready. The DA runs on the normalised (RUVs) state.", da_summary_stats = "<req>",
+            da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
             download_da_results = "<download>",
             formula_display = "Run the normalisation (RUVs) first; the formula is realised from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2937,7 +2937,7 @@ omicDaW1Frozen[["trx_main"]] <- list(
             "formula_display", "ruv_association_warning", "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_results_table = "<req>",
-            da_status = "Ready. The DA runs on the normalised (RUVs) state.", da_summary_stats = "<req>",
+            da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
             download_da_results = "<download>",
             formula_display = "Run the normalisation (RUVs) first; the formula is realised from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -4467,7 +4467,7 @@ omicDaW1Frozen[["trx_managed"]] <- list(
             "formula_display", "ruv_association_warning", "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_results_table = "<req>",
-            da_status = "Ready. The DA runs on the normalised (RUVs) state.", da_summary_stats = "<req>",
+            da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
             download_da_results = "<download>",
             formula_display = "Run the normalisation (RUVs) first; the formula is realised from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),

@@ -29,7 +29,11 @@ trxDaModelText <- function(workflowData) {
         if (grepl("W_", realised, fixed = TRUE) || trxDaStateHasRuvsStep(manager, getWorkflowStateReference(manager))) realised
     }), error = function(error) NULL)
     if (is.null(formula)) return("Run the normalisation (RUVs) first; the formula is realised from its design.")
-    paste(c(paste("Formula:", formula), "Fit: glmQLFit(robust = TRUE)", "Test: QL F-test (glmQLFTest)", "Adjustment: BH (FDR)"), collapse = "\n")
+    factors <- lengths(regmatches(formula, gregexpr("W_[0-9]+", formula)))
+    model <- if (factors == 0L) "Model: each gene's counts compared between groups." else
+        sprintf("Model: each gene's counts compared between groups, adjusting for %d unwanted factor%s.", factors,
+            if (factors == 1L) "" else "s")
+    paste(c(model, "Test: edgeR quasi-likelihood F-test", "False discovery rate: Benjamini-Hochberg"), collapse = "\n")
 }
 
 #' Whether a state's record carries the RUVs step's product (`trx_ruvs_science`), which only the normalisation's commit

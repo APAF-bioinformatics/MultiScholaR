@@ -226,8 +226,8 @@ plotRuvFactorCount <- function(estimate, max_components = 15L) {
         ggplot2::labs(x = "Component of the residuals (groups removed)", y = "Share of residual variance",
             title = "Number of unwanted factors: estimated count",
             subtitle = sprintf("Estimated number of factors: %d", estimate$k),
-            caption = sprintf(paste0("sva::num.sv, method \"be\": a component is counted while at most %s%% of %d ",
-                "permutations reach its share.\n%d features observed in every sample; seed %d."),
+            caption = sprintf(paste0("Permutation method of Buja and Eyuboglu: a component is counted while at most %s%% of %d ",
+                "permutations reach its share.\n%d features measured in every sample; random start value (seed) %d."),
                 format(100 * estimate$p_threshold), estimate$permutations, estimate$features_used, estimate$seed)) +
         ggplot2::theme_bw() +
         ggplot2::theme(legend.position = "bottom")

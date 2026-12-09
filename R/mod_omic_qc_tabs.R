@@ -169,7 +169,7 @@ omicQcIntensityText <- function(stats, percentile, proportion, texts, prefix) {
                 stats$Removed[i], stats$Percent_Retained[i])
         }, character(1)), collapse = "\n"),
         "", sprintf(texts[["intensity_total"]], sum(stats$Original), sum(stats$Filtered), sum(stats$Removed)),
-        "", sprintf("State saved as: '%s_intensity_filtered'", prefix), sep = "\n")
+        "", "Step saved: intensity filter.", sep = "\n")
 }
 
 # KIT-319 (VAL-596, VAL-601, VAL-603): the concentration hint. Frozen before its test request, not calibrated on real
@@ -451,7 +451,7 @@ omicQcDuplicatesText <- function(resolved, prefix) {
             sprintf("  %s: %d -> %d rows (removed %d duplicates)", assay, stat$original, stat$resolved, stat$removed)
         }, character(1)), collapse = "\n"),
         "", sprintf("Total duplicate rows removed: %d", removed),
-        "", sprintf("State saved as: '%s_duplicates_resolved'", prefix), sep = "\n")
+        "", "Step saved: duplicates resolved.", sep = "\n")
 }
 
 #' The duplicate resolution sub-tab inside its module session: Detect (the core's detection on the id column), the
@@ -564,7 +564,7 @@ mod_omic_qc_itsd_ui <- function(id, config) {
             shiny::hr(),
             shiny::actionButton(ns("analyze_is"), "Analyze Internal Standards", class = "btn-primary", width = "100%"),
             shiny::hr(),
-            shiny::h5("IS Detection Summary"),
+            shiny::h5("Internal Standards Found"),
             shiny::uiOutput(ns("is_summary")))),
         shiny::column(8,
             shiny::verbatimTextOutput(ns("is_results")),
@@ -701,6 +701,18 @@ mod_omic_qc_finalize_server <- function(id, workflow_data, omic_type, experiment
     })
 }
 
+#' The step names of the processing history in plain words; a name not listed is shown as it is.
+#' @noRd
+omicQcStepLabel <- function(names) {
+    labels <- c("^initial$" = "Data imported", "_raw_data_s4$" = "Data imported and design saved",
+        "_intensity_filtered$" = "Intensity filter applied", "_expression_filtered$" = "Expression filter applied",
+        "_duplicates_resolved$" = "Duplicates resolved", "_qc_complete$" = "Quality control finished")
+    vapply(names, function(name) {
+        hit <- vapply(names(labels), function(pattern) grepl(pattern, name), logical(1))
+        if (any(hit)) unname(labels[[which(hit)[[1L]]]]) else name
+    }, character(1), USE.NAMES = FALSE)
+}
+
 #' The processing history, the head marked (mod_lipid_qc_s4.R:95-123).
 #' @noRd
 omicQcStateHistoryUi <- function(history) {
@@ -711,7 +723,7 @@ omicQcStateHistoryUi <- function(history) {
         current <- i == length(history)
         shiny::tags$li(shiny::icon(if (current) "arrow-right" else "check",
             style = paste("color:", if (current) "blue" else "green")),
-            shiny::tags$span(sprintf(" %d. %s", i, history[i]), style = if (current) "font-weight: bold;" else ""),
+            shiny::tags$span(sprintf(" %d. %s", i, omicQcStepLabel(history[i])), style = if (current) "font-weight: bold;" else ""),
             if (current) shiny::tags$span(" (current)", style = "color: blue;") else NULL)
     })
     shiny::tags$ol(items, style = "list-style: none; padding-left: 0;")
@@ -854,8 +866,8 @@ omicQcFinalizeText <- function(total, n_assays, history, config) {
         sprintf(config$qc$texts[["finalize_total"]], total),
         if (!is.null(n_assays)) sprintf("Number of assays: %d", n_assays),
         sprintf("Processing steps completed: %d", length(history)), "", "Processing History:",
-        paste(sprintf("  %d. %s", seq_along(history), history), collapse = "\n"), "",
-        sprintf("State saved as: '%s_qc_complete'", config$binding$binding$prefix), "",
+        paste(sprintf("  %d. %s", seq_along(history), omicQcStepLabel(history)), collapse = "\n"), "",
+        "Step saved: quality control finished.", "",
         "You can now proceed to the Normalization tab."), collapse = "\n")
 }
 

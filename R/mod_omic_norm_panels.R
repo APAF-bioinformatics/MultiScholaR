@@ -436,7 +436,7 @@ omicNormRuvDesignSection <- function(ns, norm) {
             shiny::helpText("Unless you choose Skip RUV, the corrected values are still calculated and used for the",
                 "plots, the exported tables and the multi-omics integration; with Skip RUV nothing is corrected. The",
                 "approach decides what the differential test uses: with the approaches that estimate factors from your data",
-                "or your controls (all except Automatic and Manual), the test is run on the uncorrected values with the",
+                "or your controls, the test is run on the uncorrected values with the",
                 "estimated factors included as covariates.")
         } else shiny::helpText("Whichever approach you choose, the corrected values are still calculated and used for the",
             "plots, the exported tables and the multi-omics integration. The approach decides what the differential",

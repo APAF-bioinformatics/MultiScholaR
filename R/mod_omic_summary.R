@@ -281,8 +281,8 @@ omicSummarySave <- function(output, values, label, description, projectDirs, omi
                     "\nDescription:", description,
                     "\nTimestamp:", Sys.time(),
                     "\nFile:", saved$studyParamsFile,
-                    "\nSource: Final S4 object @args + config_list",
-                    "\nIntegration Object:", saved$integrationFile,
+                    "\nSource: the settings of your final analysis",
+                    "\nIntegration file:", saved$integrationFile,
                     "\nStatus: Parameters saved [OK]"
                 )
             })

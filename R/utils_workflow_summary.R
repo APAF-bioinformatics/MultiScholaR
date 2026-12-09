@@ -505,7 +505,7 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
                 # notice is its own (proteomics': the native archive's, or the S4 RDS's).
                 if (!isFALSE(written)) {
                     notify(if (is.character(written)) written else
-                        workflowSummaryText(config, "integration_saved", "Saved Integration S4 Object"), "message", 5)
+                        workflowSummaryText(config, "integration_saved", "Saved the analysis file for combining with other omics."), "message", 5)
                 }
                 # KIT-228: no new input (the gate, a writer with no source, or a worker that wrote none): the earlier one
                 # was removed at the start; a writer that reported TRUE is judged by its manifest.
@@ -768,7 +768,7 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
                 packageFile <- system.file("reports", report$dir, template, package = "MultiScholaR")
                 if (file.exists(packageFile) && packageFile != "") {
                     file.copy(packageFile, templatePath)
-                    notify(paste(template, "template copied from package"), "message", 5)
+                    notify(paste("A copy of the", template, "report template was added to your project."), "message", 5)
                     "package"
                 } else {
                     url <- paste0("https://raw.githubusercontent.com/APAF-bioinformatics/MultiScholaR/main/inst/reports/",
@@ -857,7 +857,7 @@ workflowSummaryTemplateStatus <- function(config, projectDirs, omicType) {
     if (!omicType %in% names(projectDirs)) return("[WARNING] Project directories not available")
     template <- file.path(projectDirs[[omicType]]$base_dir, "scripts", omicType, config$report$template)
     if (file.exists(template)) sprintf("Template: %s Report [OK]", config$report$label) else
-        "[WARNING] Report template will be downloaded when generating report"
+        "[WARNING] The report template is not in your project yet; it will be added when you create the report."
 }
 
 #' Run an export step (D4; trx's RUVIII export, `runTrxRuviiiExport` at 5be34ee5 made generic over the step). On the

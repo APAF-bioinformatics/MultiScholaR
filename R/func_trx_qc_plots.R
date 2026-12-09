@@ -62,7 +62,7 @@ trxQcRawStats <- function(object) {
 trxQcFilterText <- function(counts) {
     paste("Expression Filter Applied", "=========================", "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed",
         "", sprintf("Genes before filtering: %d", counts$before), sprintf("After filterByExpr: %d", counts$after_filter_by_expr),
-        sprintf("After the Zero-variance step: %d", counts$after_zero_variance), "", "State saved as: 'trx_expression_filtered'", sep = "\n")
+        sprintf("After the Zero-variance step: %d", counts$after_zero_variance), "", "Step saved: expression filter.", sep = "\n")
 }
 
 #' The per-run metrics table: library size and genes detected.

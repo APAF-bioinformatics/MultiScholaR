@@ -251,7 +251,7 @@ test_that("metabolomics QC S4 finalize helpers preserve persistence and completi
     history = c("import_complete", "duplicates_resolved")
   )
   expect_match(result_text, "QC Finalization Complete", fixed = TRUE)
-  expect_match(result_text, "State saved as: 'metab_qc_complete'", fixed = TRUE)
+  expect_match(result_text, "Step saved: quality control finished.", fixed = TRUE)
 })
 
 test_that("metabolomics QC S4 render helpers preserve render-path behavior", {
