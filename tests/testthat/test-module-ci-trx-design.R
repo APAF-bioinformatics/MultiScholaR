@@ -1,6 +1,6 @@
 # KIT-096 MCI-027: the transcriptomics design, the lipid design builder and its commit under the transcriptomics profile.
 # Runs are matched to count columns by name only and keep the counts file's order; KIT-093's design validation runs at
-# save, with at least two runs per group; the level order entered is recorded; technical replicates are committed.
+# save (a group of one run is accepted, KIT-346); the level order entered is recorded; technical replicates are committed.
 
 trxDesignStateObject <- function(owner) withWorkflowStateScope(owner, function() readTrxWorkflowState(owner))
 
@@ -137,7 +137,13 @@ test_that("MCI-027.3 mismatched, unassigned, duplicate, unknown-level and empty 
   partial <- design[design$Run != design$Run[[1L]], ]
   fixture <- fresh()
   refused(fixture, module_ci_trx_build_design(fixture, partial, c("RPMI", "Sera"), technical = FALSE), "trx_design_runs_extra")
-  # KIT-346 (VAL-837): a group of one run is no longer refused (see test-kit346-trx-no-replication.R).
+  # KIT-346 (VAL-837): a group of one run is accepted through the GUI commit.
+  single <- design
+  single$group[single$Run == single$Run[single$group == "RPMI"][[1L]]] <- "Solo"
+  fixture <- fresh()
+  module_ci_trx_commit(fixture, module_ci_trx_build_design(fixture, single, c("RPMI", "Sera", "Solo"), technical = FALSE))
+  object <- trxDesignStateObject(fixture$workflow$state_manager)
+  expect_identical(sum(as.character(object@design_matrix$group) == "Solo"), 1L)
 })
 
 test_that("MCI-027.3 removed runs leave the design and the counts; three groups are accepted with their order", {

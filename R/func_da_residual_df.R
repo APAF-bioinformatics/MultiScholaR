@@ -269,6 +269,8 @@ daResidualDfLines <- function(entry, texts, features, batch = TRUE) {
         sprintf(texts[["da_df_units_tested"]], number(entry$samples), number(entry$units))
     } else if (identical(entry$level, "none") && df > 0 && !is.null(entry$residual_df_units)) {
         sprintf(texts[["da_df_none_units"]], number(entry$samples), number(entry$units))
+    } else if (identical(entry$level, "none") && df <= 0 && amount("groups") >= entry$samples) {
+        sprintf(texts[["da_df_none_samples"]], number(entry$samples))
     } else if (identical(entry$level, "none")) {
         sprintf(texts[["da_df_none"]], number(entry$samples - df), number(entry$samples))
     } else if (identical(entry$level, "low")) {

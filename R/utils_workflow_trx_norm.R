@@ -183,12 +183,14 @@ runTrxNormalisation <- function(run, binding, manager, settings, normData, confi
     }
     normData$post_filter_obj <- getWorkflowStateReference(manager)
     # KIT-346 (VAL-837): one sample in every group leaves nothing for RUVs to compare; the run goes on without it.
-    if (trxDesignHasNoReplication(readWorkflowOmicsMetadata(transcriptomicsDeclarationBinding, manager, normData$post_filter_obj)$design_matrix)) {
+    no_replication <- trxDesignHasNoReplication(readWorkflowOmicsMetadata(transcriptomicsDeclarationBinding, manager, normData$post_filter_obj)$design_matrix)
+    if (no_replication) {
         settings <- trxNoReplicationSettings(settings)
         addLog(paste("Every group has one sample, so no correction for unwanted variation is run: it needs several samples",
             "of a group to compare. The differential tab reports fold changes only."))
     }
-    addLog(sprintf("Running TMM, the RUV grid (%s) and RUVs", settings$ruv_mode))
+    addLog(if (no_replication) "Running TMM and the normalisation, without a correction for unwanted variation"
+        else sprintf("Running TMM, the RUV grid (%s) and RUVs", settings$ruv_mode))
     failed <- function(error) {
         message <- paste("Normalization error:", trxConditionText(error))
         addLog(message)

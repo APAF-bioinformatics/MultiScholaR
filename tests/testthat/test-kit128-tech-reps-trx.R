@@ -101,7 +101,7 @@ test_that("KIT-128: the design check accepts a group of one biological unit", {
   # Two units per group pass, as two libraries per group without technical replicates do.
   design <- kit128TrxDesign()[c(1L, 2L, 3L, 4L, 9L, 10L, 11L, 12L), ]
   expect_true(trxDesignCheck(list(design_matrix = design, group_levels = c("A", "B")), list(sample_columns = design$Run))$valid)
-  # K128-1: every group is one unit sequenced twice (the rule's `spanned_by_design`): one unit per group, accepted (KIT-346).
+  # K128-1: every group is one unit sequenced twice (the rule's `spanned_by_design`): one unit per group, accepted and summed to one sample per group (KIT-346; see test-kit346-trx-no-replication.R).
   one_each <- kit128TrxDesign()[c(1L, 2L, 9L, 10L), ]
   check <- trxDesignCheck(list(design_matrix = one_each, group_levels = c("A", "B")), list(sample_columns = one_each$Run))
   expect_true(check$valid)

@@ -545,6 +545,9 @@ trxChooseRuvDesign <- function(x, parameters, k_record = NULL, log_cpm = NULL, b
     applied <- k > 0L
     reason <- if (identical(ruv_design, "batch_in_model")) {
         "the design batch_in_model: the batch is in the model, no factors"
+    } else if (none && trxDesignHasNoReplication(x$design)) {
+        # KIT-346: why a design with one sample per group is never corrected (recorded as the not-applied reason)
+        "no correction for unwanted variation was run: every group has one sample, so there is nothing to estimate it from"
     } else if (none) {
         "the design none: no correction for unwanted variation"
     } else if (!applied) {

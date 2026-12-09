@@ -7,7 +7,10 @@
  * DRAFT WORDING FOR THE OWNER (KIT-346, VAL-837). Transcriptomics no longer refuses a design in which a group has one sample.
    When every group has one sample the run reports the fold changes only (every statistic and p-value is missing and no
    gene is called significant), with the same plain warning as the other omics, and the correction for unwanted variation
-   is not run (it needs several samples of a group to compare). Designs with replicates are unchanged.
+   is not run (it needs several samples of a group to compare). Designs in which every group has replicates are
+   unchanged. A design with some groups of one sample and others of several was refused before; it is now analysed, the
+   single-sample group's comparisons are tested with the spread estimated from the other groups, and the gene filter
+   keeps genes expressed in a group of one sample.
  * DRAFT WORDING FOR THE OWNER (KIT-325, VAL-730, VAL-731). In the differential analysis of every proteomics route,
    lipidomics and metabolomics, Benjamini-Hochberg adjusted p-values now decide which features are called significant
    (threshold unchanged at 0.05); before, Storey's q-value did. Both columns are written side by side, and the volcano

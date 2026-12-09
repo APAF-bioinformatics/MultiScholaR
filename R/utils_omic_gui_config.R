@@ -2006,6 +2006,10 @@ omicGuiRuvTexts <- function(features) {
         da_df_none = paste("The model fits %s values to %s samples, so nothing is left to estimate the spread of the data.",
             "The fold changes are reported and no test is run for this model. Use fewer model terms (unwanted-variation",
             "factors, batch or covariates) or a smaller formula."),
+        # none left and every group is one sample (KIT-346): only more samples help. DRAFT.
+        da_df_none_samples = paste("Each of the %s samples is the only one of its group, so nothing is left to estimate the",
+            "spread of the data. The fold changes are reported and no test is run. To test a difference, each group needs",
+            "more than one sample."),
         # Design tab and RUV tab: the count before the run says what it counts.
         da_df_planned_lead = "Before any unwanted-variation factors are added: ",
         da_df_planned_lead_run = "With the factors of this run and the groups as the model (the differential tab gives the final count): ",
@@ -3651,7 +3655,8 @@ omicGuiTrxDesign <- function() {
     design <- c(omicGuiFeatureDesign("trx", "transcriptomics", "transcriptomics", "lipid_id_col"), list(
         # mod_transcriptomics.R:36-38
         help = paste("Samples are matched to the count columns by sample name only, in the counts",
-            "file's order; there is no positional mapping. Each group needs at least two samples.",
+            "file's order; there is no positional mapping. A group may have a single sample: its fold changes are then",
+            "reported, but a difference can only be tested when some group has several samples.",
             "The order in which you add the factor levels is the group level order the analysis",
             "uses."),
         # mod_transcriptomics.R:39-41

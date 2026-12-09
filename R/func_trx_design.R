@@ -105,7 +105,8 @@ trxDesignAlignment <- function(shell) {
 #' Sum the technical replicates of a design per biological unit (KIT-128, decisions D1 and D2): the documented
 #' treatment of library-level technical replicates for the edgeR quasi-likelihood test, which takes no block (edgeR
 #' User's Guide 4.9.1, limma User's Guide 18.2.5: `sumTechReps` before filtering, normalisation and the fit). The rule
-#' is proteomics' (`resolveProtTechnicalReplicateBlock`): a design it does not call technical is returned unchanged.
+#' is proteomics' (`resolveProtTechnicalReplicateBlock`): a design it does not call technical is returned unchanged, except
+#' one in which every group is one unit (`spanned_by_design`, KIT-346).
 #' @param count_data The builder's count tables (one table: id columns and one column per run).
 #' @param design The builder's design (`Run`, `group` and the technical replicate column).
 #' @param technical_replicate_id The design column naming each run's biological unit.
@@ -115,7 +116,11 @@ trxDesignAlignment <- function(shell) {
 #' @noRd
 trxSumTechnicalReplicates <- function(count_data, design, technical_replicate_id = "tech_rep_group") {
     replicate <- resolveProtTechnicalReplicateBlock(as.data.frame(design), "group", technical_replicate_id)
-    if (!isTRUE(replicate$technical)) return(list(count_data = count_data, design = design, summed = NULL))
+    # KIT-346 (F1): a design whose every group is one biological unit sequenced several times (`spanned_by_design`) is summed
+    # too, so each group is one sample and the later steps see no replication (before KIT-346 this design was refused).
+    if (!isTRUE(replicate$technical) && !identical(replicate$reason, "spanned_by_design")) {
+        return(list(count_data = count_data, design = design, summed = NULL))
+    }
     requireOptionalPackage("edgeR", "summing the technical replicates")
     runs <- as.character(design$Run)
     units <- unique(replicate$block)
