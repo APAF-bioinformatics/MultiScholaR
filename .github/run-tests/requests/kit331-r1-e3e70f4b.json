@@ -2,7 +2,7 @@
   "requested_by": "KIT-331 R-1 test (owner-authorised): test-kit331-da-residual-df.R only, base 212e3f57 vs new head, check off; about 1 core-h",
   "label": "KIT-331 R-1 test",
   "package_commit": "e3e70f4b09f8be4e9cfe6ebcf33930cb538c7b9a",
-  "base_commit": "212e3f5703ebf2e90b130c2f4fa49eb56e9e796f",
+  "base_commit": "af84cd60a66ca11e606076d30a6dc8e4d840c34c",
   "tools_ref": "",
   "tests": [
     "test-kit331-da-residual-df.R"
