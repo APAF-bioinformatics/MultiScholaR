@@ -175,8 +175,9 @@ daModelResidualDf <- function(design, formula, group_column = "group", batch_col
         batch_labels <- if (!is.null(batch_column) && batch_column %in% names(design)) {
             as.character(design[rownames(x), batch_column])
         }
-        daModelResidualDfMatrix(x, term_labels, group_column, batch_column, factor_pattern, removed_k, units,
+        record <- daModelResidualDfMatrix(x, term_labels, group_column, batch_column, factor_pattern, removed_k, units,
             batch_labels, planned_k, no_replication)
+        daRecordSingleSampleGroups(record, design, rownames(x), group_column, units)
     }, error = function(e) daResidualDfNotComputable(conditionMessage(e)))
 }
 
@@ -191,6 +192,21 @@ daModelResidualDfPlanned <- function(design, formula, k, group_column = "group",
                                      technical_replicate_id = NULL, samples = NULL) {
     daModelResidualDf(design, formula, group_column, batch_column, factor_pattern, removed_k, technical_replicate_id,
         samples, planned_k = max(0L, as.integer(k)))
+}
+
+#' KIT-346 (VAL-839): a design with groups of one sample beside groups of several is tested, the single-sample groups'
+#' variability borrowed from the others. The record names those groups (`single_sample_groups`) so the DA tab and the report
+#' say so; only for a tested model without technical-replicate units and a design that is mixed. No statistic changes.
+#' @param record The `da_residual_df` list. @param design The design table. @param rows The fitted samples (row names).
+#' @param group_column The group column. @param units The technical-replicate blocks, or NULL.
+#' @return The record, with the field when it applies.
+#' @noRd
+daRecordSingleSampleGroups <- function(record, design, rows, group_column, units = NULL) {
+    if (!identical(record$status, "ok") || !is.null(units) || isTRUE(record$no_test) || is.null(group_column) ||
+        !group_column %in% names(design)) return(record)
+    sizes <- table(as.character(design[rows, group_column]))
+    if (any(sizes == 1L) && any(sizes > 1L)) record$single_sample_groups <- as.list(names(sizes)[sizes == 1L])
+    record
 }
 
 #' The record of an omics fit's own matrix (lipidomics, metabolomics, transcriptomics: the shared per-contrast kernel):
@@ -220,13 +236,7 @@ omicsDaResidualDfRecord <- function(fit, design, formula_string, sample_id, grou
         }
         record <- daModelResidualDfMatrix(x, term_labels, group_id %||% "group", batch_column, DA_RESIDUAL_DF_FACTOR_PATTERN,
             removed_k, units, batch_labels, no_replication = no_replication)
-        # KIT-346 (VAL-839): a design with groups of one sample beside groups of several is tested, the single-sample
-        # group's variability borrowed from the others; the record names those groups so the DA tab and the report say so.
-        if (identical(record$status, "ok") && is.null(units) && !isTRUE(record$no_test) && !is.null(group_id) && group_id %in% names(design)) {
-            sizes <- table(as.character(design[rownames(x), group_id]))
-            if (any(sizes == 1L) && any(sizes > 1L)) record$single_sample_groups <- as.list(names(sizes)[sizes == 1L])
-        }
-        record
+        daRecordSingleSampleGroups(record, design, rownames(x), group_id, units)
     }, error = function(e) daResidualDfNotComputable(conditionMessage(e)))
 }
 

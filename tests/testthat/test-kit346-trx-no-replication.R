@@ -159,3 +159,27 @@ test_that("a mixed design is tested and says that the single-sample group's vari
   fit <- kit346Quiet(trxDaFit(counts, pdata, "~ 0 + group"))
   expect_null(omicsDaResidualDfRecord(fit, pdata, "~ 0 + group", "Run", "group")$single_sample_groups)
 })
+
+# VAL-839 parity: the proteomics record (`daModelResidualDf`) names the single-sample groups of a tested mixed design,
+# and only then; the sentence is the same one the other omics show.
+test_that("the proteomics residual-df record names the single-sample groups of a tested mixed design", {
+  design <- kit346Design(c(A = 1L, B = 3L))
+  rownames(design) <- design$Run
+  record <- daModelResidualDf(design, "~ 0 + group", "group")
+  expect_identical(record$status, "ok")
+  expect_false(isTRUE(record$no_test))
+  expect_identical(unlist(record$single_sample_groups), "A")
+  lines <- daResidualDfLines(record, omicGuiRuvTexts("proteins"), "proteins", batch = FALSE)
+  expect_true(any(grepl("borrowed from the groups with several samples", lines, fixed = TRUE)))
+  # replicated, all singletons (no test) and technical-replicate designs carry no such field
+  replicated <- kit346Design(c(A = 2L, B = 3L))
+  rownames(replicated) <- replicated$Run
+  expect_null(daModelResidualDf(replicated, "~ 0 + group", "group")$single_sample_groups)
+  singles <- kit346Design(c(A = 1L, B = 1L))
+  rownames(singles) <- singles$Run
+  expect_null(daModelResidualDf(singles, "~ 0 + group", "group")$single_sample_groups)
+  technical <- kit346Design(c(A = 1L, B = 4L))
+  technical$tech_rep_group <- c("A_u", paste0("B_", c(1, 1, 2, 2)))
+  rownames(technical) <- technical$Run
+  expect_null(daModelResidualDf(technical, "~ 0 + group", "group", technical_replicate_id = "tech_rep_group")$single_sample_groups)
+})

@@ -189,8 +189,8 @@ omicsSampleRemovalApply <- function(binding, object, samples) {
         emptied <- setdiff(unique(groups[!is.na(groups)]), unique(groups[!present %in% samples & !is.na(groups)]))
         if (length(emptied)) refuse(sprintf("Removing these samples would leave no sample in the group %s, and its comparisons could not be made.",
             paste(emptied, collapse = ", ")))
-        # KIT-346 (VAL-838): a group left with one sample is allowed in every omic, as the design step allows it; only an emptied
-        # group is refused. (The design step sums technical replicates per unit, and every design in which each group is one unit.)
+        # KIT-346 (VAL-838): a group left with one sample is allowed in every omic, as the design step allows it; only an
+        # emptied group is refused.
     }
     methods::slot(object, binding$data_slot) <- lapply(methods::slot(object, binding$data_slot), function(table) {
         table[, setdiff(names(table), samples), drop = FALSE]
