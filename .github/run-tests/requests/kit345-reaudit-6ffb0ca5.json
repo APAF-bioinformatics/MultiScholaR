@@ -1,0 +1,38 @@
+{
+  "requested_by": "KIT-345 re-audit fixes R-1..R-4: head vs d25aee23, check off",
+  "label": "KIT-345 re-audit 6ffb0ca5 vs d25aee23",
+  "package_commit": "6ffb0ca5aab70cec95c2f3cbaf34ae1500013605",
+  "base_commit": "d25aee23edb0e31d82a430e0c9d0137616ed29ea",
+  "tools_ref": "",
+  "tests": [
+    "test-kit250-organism-dialog.R",
+    "test-kit265-organism-routes.R",
+    "test-kit302-psm-import.R",
+    "test-kit306-limpa-ruv-failed-stops.R",
+    "test-kit345-prot-fixes.R",
+    "test-prot-01-import.R",
+    "test-prot-01b-import-detection-characterization.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-prot-01d-import-module-characterization.R",
+    "test-prot-05b-norm-module-contracts.R",
+    "test-prot-05c-norm-module-seams.R",
+    "test-prot-05d-norm-module-characterization.R",
+    "test-prot-import-core.R",
+    "test-prot-import-maxquant-direct-shared.R",
+    "test-prot-import-quantity-text.R",
+    "test-prot-import-tmt-direct-shared.R",
+    "test-reference-mapping-gui.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
