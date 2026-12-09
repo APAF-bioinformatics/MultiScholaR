@@ -1555,7 +1555,10 @@ trxRunProduct <- function(manager, operation, source, parameters, dependencies =
 #' @noRd
 trxNormRuvRequest <- function(settings) {
     design <- settings[["ruv_design", exact = TRUE]]
-    if (!omicGuiRuvDesignEnabled("transcriptomics") || !is.character(design) || identical(design, "legacy")) return(list(grid = settings, design = NULL))
+    # KIT-346: the declared `none` of a design with one sample per group is taken whatever the panel option says.
+    if (!is.character(design) || identical(design, "legacy") || (!omicGuiRuvDesignEnabled("transcriptomics") && !identical(design, "none"))) {
+        return(list(grid = settings, design = NULL))
+    }
     canonical <- trxCanonicalRuvDesignParameters(settings)
     list(grid = NULL, design = canonical[c(trxRuvDesignParameterNames, intersect("ruv_batch_column", names(canonical)))])
 }

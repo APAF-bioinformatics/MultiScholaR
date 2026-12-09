@@ -66,25 +66,15 @@ trxConditionText <- function(error) {
 }
 
 #' KIT-093's design validation at save, by name only, against every imported count column except the runs the user
-#' removed (an unassigned run is a count column outside the design), with at least two runs per group (RUVs and RUVIII
-#' need replicates). Returns the lipid preflight's shape.
+#' removed (an unassigned run is a count column outside the design). KIT-346 (VAL-837): a group of one sample is not
+#' refused; with no residual degree of freedom the differential tab reports fold changes only (KIT-331) and the RUV
+#' step is not run (`trxDesignHasNoReplication`). Returns the lipid preflight's shape.
 #' @noRd
 trxDesignCheck <- function(results, columnMapping) {
     runs <- setdiff(columnMapping$sample_columns, results$excluded_runs)
     tryCatch({
         levels <- results$group_levels %||% trxDesignGroupLevels(results$design_matrix, character())
-        checked <- validateTrxDesign(runs, results$design_matrix, levels)
-        # KIT-128: a group's samples are its biological units whenever the declared column repeats a unit: technical
-        # replicates are summed per unit at the design step (`trxSumTechnicalReplicates`), and a design whose every group
-        # is one unit (`spanned_by_design`) has one sample per group, which is refused below.
-        replicate <- resolveProtTechnicalReplicateBlock(as.data.frame(checked$design), "group", "tech_rep_group")
-        units <- replicate$reason %in% c("technical_replicates", "spanned_by_design")
-        sizes <- table(if (units) checked$group[!duplicated(replicate$block)] else checked$group)
-        small <- names(sizes)[sizes < 2L]
-        if (length(small)) {
-            trxAbort(sprintf("group(s) with fewer than two samples: %s", paste(small, collapse = ", ")),
-                c("trx_design_group_singleton", "trx_design_invalid", "trx_error"))
-        }
+        validateTrxDesign(runs, results$design_matrix, levels)
         list(valid = TRUE, errors = character())
     }, trx_error = function(error) list(valid = FALSE, errors = trxConditionText(error)))
 }

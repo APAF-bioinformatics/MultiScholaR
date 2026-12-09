@@ -43,6 +43,28 @@ trxNormGridParameters <- function(input) {
         ruv_batch_column = choice$ruv_batch_column))
 }
 
+#' Whether every group of a design holds one sample (KIT-346, VAL-837): nothing is left to estimate unwanted variation
+#' from (RUVs compares the samples of a group) or to test with (no residual degree of freedom). Technical replicates are
+#' summed per biological unit at the design step, so the design read here has one row per unit.
+#' @param design A design with a `group` column.
+#' @return One logical.
+#' @noRd
+trxDesignHasNoReplication <- function(design) {
+    groups <- as.character(design$group)
+    length(groups) > 0L && max(table(groups[!is.na(groups)])) < 2L
+}
+
+#' The tab's settings for a design with one sample per group (KIT-346, VAL-837): the declared design `none`, whatever was
+#' chosen, so no factor is estimated and the run does not stop. The batch options and the legacy search go with it.
+#' @param settings The grid's parameters.
+#' @return The settings with the RUV choice replaced by `none`.
+#' @noRd
+trxNoReplicationSettings <- function(settings) {
+    settings[c(trxRuvDesignParameterNames, "ruv_batch_column")] <- NULL
+    settings$ruv_design <- "none"
+    settings
+}
+
 #' What the lipid RUV QC renderers show for the one count table, from the grid product: the CCA panels, k, percentage,
 #' separation, the number of inferred controls and the grid table. No count is held.
 #' @noRd
@@ -160,6 +182,12 @@ runTrxNormalisation <- function(run, binding, manager, settings, normData, confi
         return(invisible(FALSE))
     }
     normData$post_filter_obj <- getWorkflowStateReference(manager)
+    # KIT-346 (VAL-837): one sample in every group leaves nothing for RUVs to compare; the run goes on without it.
+    if (trxDesignHasNoReplication(readWorkflowOmicsMetadata(transcriptomicsDeclarationBinding, manager, normData$post_filter_obj)$design_matrix)) {
+        settings <- trxNoReplicationSettings(settings)
+        addLog(paste("Every group has one sample, so no correction for unwanted variation is run: it needs several samples",
+            "of a group to compare. The differential tab reports fold changes only."))
+    }
     addLog(sprintf("Running TMM, the RUV grid (%s) and RUVs", settings$ruv_mode))
     failed <- function(error) {
         message <- paste("Normalization error:", trxConditionText(error))

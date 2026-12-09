@@ -91,21 +91,20 @@ test_that("KIT-128: null rate at 0.05 on duplicated libraries through the route'
   expect_lte(bound, 0.075, label = sprintf("null rate %.4f, its 97.5%% upper bound %.4f", mean(p < 0.05), bound))
 })
 
-test_that("KIT-128: the design check counts a group's biological units, not its libraries", {
+test_that("KIT-128: the design check accepts a group of one biological unit", {
   design <- kit128TrxDesign()
   # Group A is one unit sequenced twice; group B keeps two units of two libraries.
   design <- design[c(1L, 2L, 9L, 10L, 11L, 12L), ]
   check <- trxDesignCheck(list(design_matrix = design, group_levels = c("A", "B")), list(sample_columns = design$Run))
-  expect_false(check$valid)
-  expect_match(check$errors, "trx_design_group_singleton", fixed = TRUE)
+  # KIT-346 (VAL-837): a group of one unit is not refused; the differential tab reports fold changes only.
+  expect_true(check$valid)
   # Two units per group pass, as two libraries per group without technical replicates do.
   design <- kit128TrxDesign()[c(1L, 2L, 3L, 4L, 9L, 10L, 11L, 12L), ]
   expect_true(trxDesignCheck(list(design_matrix = design, group_levels = c("A", "B")), list(sample_columns = design$Run))$valid)
-  # K128-1: every group is one unit sequenced twice (the rule's `spanned_by_design`): one unit per group, refused.
+  # K128-1: every group is one unit sequenced twice (the rule's `spanned_by_design`): one unit per group, accepted (KIT-346).
   one_each <- kit128TrxDesign()[c(1L, 2L, 9L, 10L), ]
   check <- trxDesignCheck(list(design_matrix = one_each, group_levels = c("A", "B")), list(sample_columns = one_each$Run))
-  expect_false(check$valid)
-  expect_match(check$errors, "trx_design_group_singleton", fixed = TRUE)
+  expect_true(check$valid)
   unique_runs <- kit128TrxDesign("unique")[c(1L, 2L, 9L, 10L), ]
   expect_true(trxDesignCheck(list(design_matrix = unique_runs, group_levels = c("A", "B")), list(sample_columns = unique_runs$Run))$valid)
 })

@@ -102,7 +102,7 @@ test_that("MCI-027.2 the design commit's state and provenance are those of KIT-0
   expect_identical(names(inputs(gui)), c("trx_counts_1", "design_file"))
 })
 
-test_that("MCI-027.3 mismatched, unassigned, duplicate, unknown-level, empty and single-run groups are refused by class", {
+test_that("MCI-027.3 mismatched, unassigned, duplicate, unknown-level and empty groups are refused by class", {
   skip_if_not(workflowOwnerCapable())
   design <- module_ci_trx_corpus_design()
   fresh <- function() {
@@ -137,11 +137,7 @@ test_that("MCI-027.3 mismatched, unassigned, duplicate, unknown-level, empty and
   partial <- design[design$Run != design$Run[[1L]], ]
   fixture <- fresh()
   refused(fixture, module_ci_trx_build_design(fixture, partial, c("RPMI", "Sera"), technical = FALSE), "trx_design_runs_extra")
-  # A group of one run.
-  single <- design
-  single$group[single$Run == single$Run[single$group == "RPMI"][[1L]]] <- "Solo"
-  fixture <- fresh()
-  refused(fixture, module_ci_trx_build_design(fixture, single, c("RPMI", "Sera", "Solo"), technical = FALSE), "trx_design_group_singleton")
+  # KIT-346 (VAL-837): a group of one run is no longer refused (see test-kit346-trx-no-replication.R).
 })
 
 test_that("MCI-027.3 removed runs leave the design and the counts; three groups are accepted with their order", {
