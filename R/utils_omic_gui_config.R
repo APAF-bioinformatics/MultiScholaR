@@ -2006,6 +2006,10 @@ omicGuiRuvTexts <- function(features) {
         da_df_none = paste("The model fits %s values to %s samples, so nothing is left to estimate the spread of the data.",
             "The fold changes are reported and no test is run for this model. Use fewer model terms (unwanted-variation",
             "factors, batch or covariates) or a smaller formula."),
+        # a group of one sample beside groups of several, still tested (KIT-346, VAL-839): the group(s). DRAFT.
+        da_df_single_sample = paste("Only one sample is available for the group(s) %s. Comparisons with them are tested, but",
+            "the variability of these groups is borrowed from the groups with several samples, which assumes that they vary",
+            "like the others; the data cannot check this for a single sample."),
         # none left and every group is one sample (KIT-346): only more samples help. DRAFT.
         da_df_none_samples = paste("Each of the %s samples is the only one of its group, so nothing is left to estimate the",
             "spread of the data. The fold changes are reported and no test is run. To test a difference, each group needs",

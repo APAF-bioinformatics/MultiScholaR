@@ -134,3 +134,28 @@ test_that("W0 for one sample per group asks for more samples, not fewer model te
   expect_true(any(grepl("more than one sample", lines, fixed = TRUE)))
   expect_false(any(grepl("fewer model terms", lines, fixed = TRUE)))
 })
+
+# Q2 (VAL-839): a mixed design is still tested, and the record, the DA tab's lines and the report say that the variability
+# of the single-sample group is borrowed from the others.
+test_that("a mixed design is tested and says that the single-sample group's variability is borrowed", {
+  skip_if_not_installed("edgeR")
+  set.seed(3464L)
+  design <- kit346Design(c(A = 1L, B = 3L))
+  counts <- matrix(stats::rnbinom(100L * 4L, mu = 100, size = 20), 100L, 4L, dimnames = list(sprintf("g%03d", 1:100), design$Run))
+  pdata <- data.frame(Run = design$Run, group = factor(design$group), row.names = design$Run)
+  fit <- kit346Quiet(trxDaFit(counts, pdata, "~ 0 + group"))
+  expect_false(isTRUE(fit$no_test))
+  table <- trxDaApply(fit, "BvsA = groupB - groupA")$results[[1L]]$top_table
+  expect_false(all(is.na(table$PValue)))
+  record <- omicsDaResidualDfRecord(fit, pdata, "~ 0 + group", "Run", "group")
+  expect_identical(unlist(record$single_sample_groups), "A")
+  lines <- daResidualDfLines(record, omicGuiRuvTexts("genes"), "genes", batch = FALSE)
+  expect_true(any(grepl("borrowed from the groups with several samples", lines, fixed = TRUE)))
+  expect_true(any(grepl("group(s) A", lines, fixed = TRUE)))
+  # a replicated design carries no such field
+  replicated <- kit346Design(c(A = 2L, B = 3L))
+  counts <- matrix(stats::rnbinom(100L * 5L, mu = 100, size = 20), 100L, 5L, dimnames = list(sprintf("g%03d", 1:100), replicated$Run))
+  pdata <- data.frame(Run = replicated$Run, group = factor(replicated$group), row.names = replicated$Run)
+  fit <- kit346Quiet(trxDaFit(counts, pdata, "~ 0 + group"))
+  expect_null(omicsDaResidualDfRecord(fit, pdata, "~ 0 + group", "Run", "group")$single_sample_groups)
+})

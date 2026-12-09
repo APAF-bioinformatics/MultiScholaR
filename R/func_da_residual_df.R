@@ -218,8 +218,15 @@ omicsDaResidualDfRecord <- function(fit, design, formula_string, sample_id, grou
         batch_labels <- if (!is.null(batch_column) && batch_column %in% names(design)) {
             trimws(as.character(design[rownames(x), batch_column]))
         }
-        daModelResidualDfMatrix(x, term_labels, group_id %||% "group", batch_column, DA_RESIDUAL_DF_FACTOR_PATTERN,
+        record <- daModelResidualDfMatrix(x, term_labels, group_id %||% "group", batch_column, DA_RESIDUAL_DF_FACTOR_PATTERN,
             removed_k, units, batch_labels, no_replication = no_replication)
+        # KIT-346 (VAL-839): a design with groups of one sample beside groups of several is tested, the single-sample
+        # group's variability borrowed from the others; the record names those groups so the DA tab and the report say so.
+        if (identical(record$status, "ok") && is.null(units) && !isTRUE(record$no_test) && !is.null(group_id) && group_id %in% names(design)) {
+            sizes <- table(as.character(design[rownames(x), group_id]))
+            if (any(sizes == 1L) && any(sizes > 1L)) record$single_sample_groups <- as.list(names(sizes)[sizes == 1L])
+        }
+        record
     }, error = function(e) daResidualDfNotComputable(conditionMessage(e)))
 }
 
@@ -278,7 +285,9 @@ daResidualDfLines <- function(entry, texts, features, batch = TRUE) {
             if (deciding == 1) "is" else "are", feature, number(deciding), number(range[[1L]], "ratio"),
             number(range[[2L]]), features)
     }
-    c(itemised, units, warning, if (isTRUE(batch)) daResidualDfBatchLines(entry$batch_tracking, texts))
+    single <- if (length(entry$single_sample_groups)) sprintf(texts[["da_df_single_sample"]],
+        paste(unlist(entry$single_sample_groups), collapse = ", "))
+    c(itemised, units, warning, single, if (isTRUE(batch)) daResidualDfBatchLines(entry$batch_tracking, texts))
 }
 
 #' Warning 2 (VAL-813): one sentence per factor whose association with the batch in the model is above the reference
