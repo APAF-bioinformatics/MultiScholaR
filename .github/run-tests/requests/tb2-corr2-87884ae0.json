@@ -1,0 +1,34 @@
+{
+  "requested_by": "testbuild2-1209 the one correction run (coordinator): the affected files of final run 48246084105 plus the files sourcing helper-module-ci-prot-da.R; check on; head 87884ae0 vs base v0.9-staging c6e5881f",
+  "label": "testbuild2-1209 correction run",
+  "package_commit": "87884ae0acca0911828f37dcf1fda04da1b10e14",
+  "base_commit": "c6e5881ff4f260d9d3dfc37e5c9693123d88b301",
+  "tools_ref": "",
+  "tests": [
+    "test-kit127-omics-ruv-factors.R",
+    "test-kit129-run-path.R",
+    "test-kit314-batch-options.R",
+    "test-module-ci-prot-da.R",
+    "test-omic-da-module.R",
+    "test-omic-qc-module.R",
+    "test-omics-da-core.R",
+    "test-omics-module-globals.R",
+    "test-prot-norm-core.R"
+  ],
+  "shards": 9,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {
+    "test-gui-entry-lipidomics.R": 120,
+    "test-gui-entry-metabolomics.R": 120,
+    "test-gui-entry-proteomics.R": 120,
+    "test-gui-entry-transcriptomics.R": 120,
+    "test-kit247-design-resave.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
