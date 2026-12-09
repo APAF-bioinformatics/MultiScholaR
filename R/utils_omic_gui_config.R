@@ -2206,7 +2206,7 @@ omicGuiRuvTableClassic <- function() {
 #' @noRd
 omicGuiRuvTableDiaLimpa <- function() {
     cell <- omicGuiRuvCells()
-    omicGuiRuvTable("proteins", c(replicates = "RUV-III", controls = "RUV-III"), list(
+    table <- omicGuiRuvTable("proteins", c(replicates = "RUV-III", controls = "RUV-III"), list(
         groups_all_features = list(status = "measured", fdp = 0.056, fdp_where = cell[["c6"]], power = 0.91,
             # The user's answer U2: on a design with technical replicates the groups are selectable in classic
             # proteomics only.
@@ -2276,7 +2276,12 @@ omicGuiRuvTableDiaLimpa <- function() {
             note = paste("In DIA with limpa, false discoveries do not stay at the 5% target when unwanted variation",
                 "is present: 15% of simulated data sets had more than 10% false discoveries; 6.5% false discoveries",
                 "in the reference scenario."),
-            source = "KIT-129 1b; KIT-124 S2 arm 1 (the shipped arm 37 identical, confirmation round Part 1): worst cell C5 0.191, C0 0.065, power C0 0.56")))
+            source = "KIT-129 1b; KIT-124 S2 arm 1 (the shipped arm 37 identical, confirmation round Part 1): worst cell C5 0.191, C0 0.065, power C0 0.56")),
+        selected = "groups_all_features", selected_with_technical_replicates = "technical_replicates")
+    # VAL-832 (owner, 2026-12-09), DRAFT wording for the owner (VAL-41): DIA with limpa keeps RUV with the groups' design by default.
+    table$texts[["default_none"]] <- paste("In DIA with limpa, RUV with your groups' design and all proteins as controls is applied by",
+        "default: in simulation, analysis without RUV did not keep false discoveries at the 5% target when unwanted variation was present.")
+    table
 }
 
 #' Transcriptomics: ticket section 1c, simulator S3. Technical replicates are summed into samples at the design

@@ -7,7 +7,8 @@ kit334Quiet <- function(expr) {
     value
 }
 
-test_that("KIT-334 T1: every omic and route pre-selects `none`, whatever the technical replicates, and still offers every design", {
+# VAL-832 (owner, 2026-12-09): DIA with limpa keeps RUV with the groups' design as its default; every other omic and route opens on none.
+test_that("KIT-334 T1: every omic and route but DIA with limpa pre-selects `none` (DIA with limpa keeps `groups_all_features`), and every design is offered", {
     withr::local_options(list(MultiScholaR.ruv_design_panel = NULL))
     tables <- list(lipidomics = omicNormRuvRunTable("lipidomics"), metabolomics = omicNormRuvRunTable("metabolomics"),
         proteomics = omicNormRuvRunTable("proteomics", "LFQ"), dia_limpa = omicNormRuvRunTable("proteomics", "DIA_LIMPA"),
@@ -15,8 +16,17 @@ test_that("KIT-334 T1: every omic and route pre-selects `none`, whatever the tec
     for (name in names(tables)) {
         table <- tables[[name]]
         ids <- vapply(table$options, `[[`, "", "id")
-        expect_identical(table$selected, "none", info = name)
-        for (technical in c(FALSE, TRUE)) expect_identical(omicNormRuvMarkTable(table, technical = technical)$selected, "none", info = name)
+        if (identical(name, "dia_limpa")) {
+            expect_identical(table$selected, "groups_all_features")
+            expect_identical(omicNormRuvMarkTable(table, technical = FALSE)$selected, "groups_all_features")
+            expect_identical(omicNormRuvMarkTable(table, technical = TRUE)$selected, "technical_replicates")
+            expect_false(grepl("By default no RUV is applied", table$texts[["default_none"]], fixed = TRUE))
+            expect_match(table$texts[["default_none"]], "RUV with your groups' design and all proteins as controls is applied by default", fixed = TRUE)
+        } else {
+            expect_identical(table$selected, "none", info = name)
+            for (technical in c(FALSE, TRUE)) expect_identical(omicNormRuvMarkTable(table, technical = technical)$selected, "none", info = name)
+            expect_match(table$texts[["default_none"]], "By default no RUV is applied", fixed = TRUE, info = name)
+        }
         expect_true(all(c("groups_all_features", "supplied_controls", "first_pass_nulls", "legacy", "none") %in% ids), info = name)
         expect_identical(table$recommended, "groups_all_features", info = name)
         # no option carries the Recommended badge (F-12)
@@ -26,10 +36,10 @@ test_that("KIT-334 T1: every omic and route pre-selects `none`, whatever the tec
     uis <- list(prot = mod_prot_norm_ui("norm"), lipid = mod_lipid_norm_ui("norm"), metab = mod_metab_norm_ui("norm"),
         trx = mod_omic_norm_ui("norm", omicGuiConfig("transcriptomics")$norm))
     for (name in names(uis)) {
+        # the route-dependent sentence on the default is a server-side output (`ruv_default_note`)
         expect_identical(omicsUiInputDefaults(uis[[name]])[["norm-ruv_design"]], "none", info = name)
-        # the app says so (draft wording)
         html <- as.character(htmltools::renderTags(uis[[name]])$html)
-        expect_match(html, "By default no RUV is applied", fixed = TRUE, info = name)
+        expect_match(html, "ruv_default_note", fixed = TRUE, info = name)
         expect_false(grepl("ruv-design-tier-recommended", html, fixed = TRUE), info = name)
     }
 })
