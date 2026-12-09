@@ -33,15 +33,15 @@ omicDesignCaptureEvents <- function(env = parent.frame()) {
 }
 
 omicDesignFrozen <- list(
-    lipid_frame = "70ee78a0dae8be95c323e24b081219a194583daf002eee2bc28f7bf66b5d2b7d",
+    lipid_frame = "e41600576bb81ee9f882876b75db3eba682fed8fa03f48b9446dd1a75bdec06e",
     # GUI audit R5, item 2 (P-12; user, 2026-11-11), re-frozen once: trx's two builder texts name transcriptomics. The
     # frame (which holds the builder) was "32e9a8da7eaa7bdf516456f77bce804b1f3b7967e8f2f6e78e62b398c4ef2b07"; trx's
     # builder was lipid's `builder`. The test below shows the two texts are the only difference from lipid's builder.
-    trx_frame = "b566f9b6d19d17b946762278fafd4f806a1f63b51b9436438b3d78d69071d767",
-    trx_builder = "419d7132e7a2a83b5d5a64a791cf0aef2ee7ce23d79b01bec4cc4f00be657eac",
-    builder = "9a53f08a90b1533450d3c28c3785b0036e3e207c31c19bed58a21c9f019c4dcb",
-    modal_test = "b1acb5e622d9c60d2edc7acc66d0d2255129529a717b1273c3d05f2323df7b2f",
-    modal_app = "2f465045936f7f8796cf0d16d34b9af52e5a7f6015b9e41375627529f343b3bb",
+    trx_frame = "44f76c9214c63b28b6b4f1ee850903f9fed52a6c84f90a24bcebb5f42b38e483",
+    trx_builder = "44f80655e4f08042712115a82b377c6f7b7ae740b091ba60789ba80a5a698a4c",
+    builder = "ebb4a935d26c930ba474eb98773c51d6b17bb1631bcde64fc9e0390092c9f102",
+    modal_test = "b1ae1c64086f6615d99c239a168b517820095a8cbd24a0c56e91fe7b7d7239e8",
+    modal_app = "d226ebc18537bb479a72cfd6828b7842a672c5a471bb01a7788f49e604aece53",
     reset_modal = "f574bf2d9c160d7d1771a6585a794a64cdf82ab7b3383bc0c6c23e4edb564fc4",
     outputs = c("assays_preview", "builder-available_factors_display", "builder-contrast_factors_info",
         "builder-data_table", "builder-defined_contrasts_display", "builder-range_preview",
@@ -49,10 +49,10 @@ omicDesignFrozen <- list(
         "contrasts_preview", "data_available", "design_matrix_exists", "design_matrix_preview", "import_dir_path",
         "ruv_control_list_count"),
     # KIT-103 W5: the metab design files at de2d891c.
-    metab_frame = "0771ffbfdfbaf4a1a7a2ea9ec2b23e5bf0d2f3f48f1d3e16efd01f804e4d80cb",
-    metab_builder = "a6867cfbb3a5cfa8556a9016b6e304737aa63d4731120694fd693fef2aa52f0e",
-    metab_modal_test = "817486e426077ff3c43e02e96e0dd08d7c667a9c6ba57a0226eb1cd62c4978e3",
-    metab_modal_app = "40d0cadbecf809cc8c7cd64dce3547d92f2c66c6fb17fa3eca401c9834907b71")
+    metab_frame = "ffd6a7c2a2bf31cc98e27bf098b56e832c607c14dfe9af70094b57c27b91204f",
+    metab_builder = "f5f6955717d252acc95480bf12014506673f5811a896d331f9feb38bb5c25f4a",
+    metab_modal_test = "accbb0e143b0b702629bb7649e602f08be786b06336232f27b5499c25f8ecb6c",
+    metab_modal_app = "8f11e836e0ba03d313fcf7f9329383caa12efb3597b2e4d014cc437a4fef5b58")
 
 test_that("W4 the design tab's UI through the lipid wrappers is today's bytes (lipid, trx; frame and builder)", {
     expect_identical(omicDesignUiDigest(mod_lipid_design_ui("design")), omicDesignFrozen$lipid_frame)

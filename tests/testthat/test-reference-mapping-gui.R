@@ -41,7 +41,7 @@ test_that("the import's mapping step stores the mapping and reports counts, iden
     expect_true(done$ok)
     expect_false(is.null(readReferenceMapping(manager)))
     text <- referenceMappingSummaryText(done$result)
-    expect_true(any(grepl("one_to_one: 60", text, fixed = TRUE)))
+    expect_true(any(grepl("Matched one to one: 60", text, fixed = TRUE)))
     expect_true(any(grepl("Median identity", text, fixed = TRUE)))
     expect_true(any(grepl(referenceMappingTexts$applicability, text, fixed = TRUE)))
     expect_identical(referenceMappingTaxon(manager), "301447")

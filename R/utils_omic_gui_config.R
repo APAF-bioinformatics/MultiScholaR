@@ -1216,6 +1216,7 @@ omicGuiFeatureQcGroups <- function(route) {
         omicGuiQcTab("intensity", "Intensity Filter", "omic_qc_intensity", route),
         omicGuiQcTab("duplicates", "Duplicate Resolution", "omic_qc_duplicates", route),
         omicGuiQcTab("itsd", "Internal Standards", "omic_qc_itsd", route),
+        omicGuiQcTab("samples", "Sample Quality", "omic_qc_samples", route), # KIT-341
         omicGuiQcTab("s4_finalize", "Finalize QC", "omic_qc_finalize", route))))
 }
 
@@ -3612,6 +3613,10 @@ omicGuiTrxQc <- function() {
         # mod_trx_qc_filter.R:179-180, the titles at :77 and mod_lipid_qc_s4.R:43
         groups = list(list(id = NULL, title = NULL, component = NULL, tabs = list(
             omicGuiQcTab("filter", "Expression Filter", "trx_qc_filter", "TRANSCRIPTOMICS"),
+            # KIT-341: the shared duplicates and sample tabs, and the before-and-after figures of the QC steps.
+            omicGuiQcTab("duplicates", "Duplicate Genes", "omic_qc_duplicates", "TRANSCRIPTOMICS"),
+            omicGuiQcTab("samples", "Sample Quality", "omic_qc_samples", "TRANSCRIPTOMICS"),
+            omicGuiQcTab("compare", "Before and After", "trx_qc_compare", "TRANSCRIPTOMICS"),
             omicGuiQcTab("s4_finalize", "Finalize QC", "omic_qc_finalize", "TRANSCRIPTOMICS")))),
         # The lipid orchestrator's class check under the profile (mod_lipid_qc.R:151-158).
         auto_init = TRUE, complete_state = NULL, itsd = NULL,
@@ -3643,11 +3648,16 @@ omicGuiTrxQc <- function() {
         # normalisation (mod_lipid_qc_s4.R:420-436); one table, no per-assay table (:75).
         finalize_zero_rows = TRUE, finalize_opens_norm = TRUE, finalize_per_assay = FALSE,
         # mod_trx_qc_filter.R:202-203, :212, :227 (one refusal for both checks)
-        texts = c(finalize_total_label = "Total Genes:", finalize_id_label = "Gene ID Column:",
+        # KIT-341: DRAFT wording for the owner (the duplicates tab).
+        texts = c(duplicates_help = paste("Find gene IDs that appear on more than one row of the count table and keep one row for each.",
+            "The row kept is the one with the highest mean count across the design's samples; if rows are equal, the first one in the table.",
+            "Only the gene ID is compared: rows with the same gene name but different IDs are different genes and are all kept."),
+            duplicates_none = "All gene IDs are unique. Nothing to resolve.",
+            finalize_total_label = "Total Genes:", finalize_id_label = "Gene ID Column:",
             finalize_total = "Total genes retained: %d",
             finalize_no_assays = "Current TranscriptomicsAssayData object has no genes or no design rows to finalize.",
             finalize_no_design = "Current TranscriptomicsAssayData object has no genes or no design rows to finalize."),
-        notification_ids = stats::setNames(character(), character()))
+        notification_ids = c(duplicates = "trx_dup_resolve_working"))
 }
 
 #' The trx design tab: at 3c657c14 the lipid frame and builder under the transcriptomics profile's design

@@ -348,6 +348,11 @@ generateProtDAVolcanoPlotGlimma <- function(
     clean_anno <- clean_anno |> dplyr::relocate(Protein_Ids)
   }
 
+  # KIT-345 (P17): each identifier appears once; the accession's helper copy goes, and a gene_name that only repeats the
+  # accession (no gene name known) is left out. Display only: the plotted values are untouched.
+  clean_anno <- clean_anno[, setdiff(names(clean_anno), "best_uniprot_acc_base"), drop = FALSE]
+  clean_anno <- clean_anno[, !duplicated(as.list(clean_anno)), drop = FALSE]
+
   # Sync counts_mat rows to plot_data exactly
   if (!is.null(counts_mat)) {
     counts_mat <- counts_mat[as.character(plot_data[[args_row_id]]), , drop = FALSE]

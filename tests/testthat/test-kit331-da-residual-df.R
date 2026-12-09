@@ -490,18 +490,20 @@ test_that("T4 every group one biological unit (Q-1): flagged, no test, fold chan
         "Every group is one biological sample measured several times", fixed = TRUE)
 })
 
-test_that("T4 audit R-1: a reused base fit of a design with no unit df is not given the duplicate-correlation flag the design never earned (the refit takes no NA correlation)", {
-    skip_if_not_installed("limma")
+# audit R-1: 8 runs, groups A and B, units A_1, A_2, B_1, B_2 with two runs each (real technical replicates). With the two
+# W columns the units have 0 df (4 units, 4 unit-mean columns) and the samples 4; without them the units have 2.
+kit331ReuseBase <- function(with_w) {
     set.seed(3317L)
-    data <- matrix(stats::rnorm(36), nrow = 6L, dimnames = list(sprintf("f%d", 1:6), sprintf("S%d", 1:6)))
-    design <- data.frame(Run = colnames(data), group = rep(c("A", "B"), each = 3L), replicates = rep(c("A_1", "B_1"), each = 3L),
+    runs <- sprintf("S%d", 1:8)
+    data <- matrix(stats::rnorm(40L * 8L), nrow = 40L, dimnames = list(sprintf("f%02d", 1:40), runs))
+    design <- data.frame(Run = runs, group = rep(c("A", "B"), each = 4L), replicates = rep(c("A_1", "A_2", "B_1", "B_2"), each = 2L),
         stringsAsFactors = FALSE)
-    rownames(design) <- design$Run
+    rownames(design) <- runs
     design_m <- stats::model.matrix(~ 0 + group, design)
-    stored <- fitProtDaBaseModel(data, design_m, design, rownames(design_m))
-    expect_false(isTRUE(stored$uses_duplicate_correlation))
-    expect_true(is.na(stored$consensus_correlation))
-    manager <- list(.context = list(store = NULL, software = NULL))
+    if (with_w) design_m <- cbind(design_m, W1 = stats::rnorm(8L), W2 = stats::rnorm(8L))
+    stored <- kit331Quiet(fitProtDaBaseModel(data, design_m, design, rownames(design_m)))
+    manager <- new.env()
+    manager$.context <- list(store = NULL, software = NULL, da_reference_execution = TRUE)
     reference <- list(metadata = list(factors = stored[c("group_id", "technical_replicate_id", "block_reason",
         "uses_duplicate_correlation", "consensus_correlation")]))
     testthat::local_mocked_bindings(
@@ -512,10 +514,25 @@ test_that("T4 audit R-1: a reused base fit of a design with no unit df is not gi
             value = list(fit = stored$fit, feature_ids = stored$feature_ids, sample_ids = stored$sample_ids,
                 design_columns = stored$design_columns)),
         .package = "MultiScholaR")
-    manager$.context$da_reference_execution <- TRUE
-    reused <- fitDIAExecutionBaseModel(data, design_m, design, rownames(design_m), "~ 0 + group", NA)
-    expect_false(isTRUE(reused$uses_duplicate_correlation))
-    expect_true(is.na(reused$consensus_correlation))
+    list(stored = stored, reused = kit331Quiet(fitDIAExecutionBaseModel(data, design_m, design, rownames(design_m), "~ 0 + group", NA)))
+}
+
+test_that("T4 audit R-1: a reused base fit of technical replicates with no unit df is given no duplicate-correlation flag", {
+    skip_if_not_installed("limma")
+    fit <- kit331ReuseBase(with_w = TRUE)
+    expect_false(isTRUE(fit$stored$uses_duplicate_correlation))
+    expect_true(is.na(fit$stored$consensus_correlation))
+    expect_false(isTRUE(fit$reused$uses_duplicate_correlation))
+    expect_true(is.na(fit$reused$consensus_correlation))
+})
+
+test_that("T4 audit R-1 control: with unit df left the stored flag is TRUE with a finite correlation, and the reused fit gives both unchanged", {
+    skip_if_not_installed("limma")
+    fit <- kit331ReuseBase(with_w = FALSE)
+    expect_true(isTRUE(fit$stored$uses_duplicate_correlation))
+    expect_true(is.finite(fit$stored$consensus_correlation))
+    expect_true(isTRUE(fit$reused$uses_duplicate_correlation))
+    expect_identical(fit$reused$consensus_correlation, fit$stored$consensus_correlation)
 })
 
 test_that("T4 correction mode with no df left (B-2): every feature is listed as not tested but no feature is added twice", {

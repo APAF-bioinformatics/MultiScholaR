@@ -826,7 +826,8 @@ uniprotAnnotationSentence <- function(outcome) {
       paste("Protein annotation could not be requested at this step: it has no protein identifiers to look up.",
         "Save the design again to retrieve the annotation.")
     } else {
-      sprintf("Protein annotation was not requested: none of the %s protein identifiers is a UniProt accession.",
+      # KIT-345 (P04; DRAFT): not "requested" (it was not the user's choice), and the consequence is stated below.
+      sprintf("UniProt annotation was not retrieved: none of the %s protein identifiers is a UniProt accession.",
         format(outcome$requested))
     },
     incomplete = {
@@ -864,7 +865,10 @@ uniprotAnnotationSentence <- function(outcome) {
 #' @noRd
 uniprotAnnotationNotice <- function(outcome) {
   reason <- outcome$reason %||% ""
-  consequence <- if (identical(reason, "incomplete")) {
+  consequence <- if (identical(reason, "no_uniprot_accessions") && !identical(as.integer(outcome$requested %||% NA), 0L)) {
+    paste("The analysis can continue. The results tables have no UniProt gene names and plots are labelled with",
+      "accessions. Enrichment can still run if the proteins are mapped to a reference organism on the import screen.")
+  } else if (identical(reason, "incomplete")) {
     paste("The analysis can continue. The proteins not looked up have no UniProt annotation; their gene names come from",
       "the FASTA file where it has them. Enrichment that uses UniProt's GO terms leaves them out.")
   } else {

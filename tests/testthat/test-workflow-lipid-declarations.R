@@ -7,7 +7,7 @@
 library(testthat)
 
 test_that("KIT-031: the lipidomics declarations are registered with the units, merges and statistics of the step map", {
-    units <- c(lipid_intensity_filter = "row", lipid_duplicate_resolution = "feature_group", lipid_qc_finalize = "store",
+    units <- c(lipid_intensity_filter = "row", lipid_duplicate_resolution = "feature_group", lipid_sample_removal = "whole_matrix", lipid_qc_finalize = "store",
         lipid_itsd_normalisation = "complete_sample", lipid_log2 = "row", lipid_between_sample_normalisation = "whole_matrix",
         lipid_ruv = "whole_matrix", lipid_pearson_pairs = "whole_matrix", lipid_pearson_selection = "whole_matrix",
         lipid_norm_complete = "store", lipid_reset = "store", lipid_da_output = "whole_matrix", lipid_da_contrast = "whole_matrix")
@@ -23,7 +23,7 @@ test_that("KIT-031: the lipidomics declarations are registered with the units, m
         entry <- workflowActionSpec(name)
         # KIT-078: the compute steps run on the worker's `omics` role; the store steps and the v1 DA stay in process.
         # KIT-094: the nine worker steps by name, not read from the binding.
-        worker <- name %in% c("lipid_intensity_filter", "lipid_duplicate_resolution", "lipid_itsd_normalisation", "lipid_log2",
+        worker <- name %in% c("lipid_intensity_filter", "lipid_duplicate_resolution", "lipid_sample_removal", "lipid_itsd_normalisation", "lipid_log2",
             "lipid_between_sample_normalisation", "lipid_ruv", "lipid_pearson_pairs", "lipid_pearson_selection", "lipid_da_contrast")
         expect_identical(entry$compute, if (worker) "omics" else "in_process", info = name)
         expect_identical(entry$omic_type, "lipidomics", info = name)

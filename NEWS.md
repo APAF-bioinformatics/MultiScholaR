@@ -31,6 +31,15 @@
 
 ### New features
 
+ * DRAFT WORDING FOR THE OWNER (KIT-341, VAL-834). Quality control of transcriptomics, metabolomics and lipidomics has a
+   "Sample Quality" tab: for each sample the library size (counts only), the genes or features detected and the
+   share of zero or missing values, a heat map of how closely the samples correlate, and a flag on samples whose correlation with
+   the others is unusually low. The flag is only a hint: nothing is removed unless you choose samples and press the button; the
+   removal is recorded, replays, takes the samples out of the design for every later step, and Revert undoes it. Transcriptomics
+   quality control also has the duplicate-gene step (the row with the highest mean count is kept for a repeated gene ID, and the
+   number resolved is shown) and a "Before and After" tab with PCA, RLE and density plots around each QC step. After the
+   expression filter the tab keeps a result line with the number of genes kept of the total and why genes were removed.
+
  * DRAFT WORDING FOR THE OWNER (KIT-327, VAL-770 to VAL-775, VAL-778 to VAL-780). Normalisation, all omics: after a run
    that estimates unwanted factors, one figure shows the factors against your design: each factor's values by group, how
    strongly each factor follows your groups (with the detection limit where one was checked for the approach), and how
@@ -52,6 +61,12 @@
 
 ### Bug fixes
 
+ * DRAFT WORDING FOR THE OWNER (KIT-339, KIT-342, KIT-343; with the KIT-340, 341, 344 and 345 entries around it, the
+   interface fixes of the sepsis screen walks). Display and wording only; no result, threshold or default changes. Tables show
+   p-values and adjusted p-values to three significant figures; the transcriptomics import speaks of genes; the packaged app
+   accepts uploads up to 20 GB; the sidebar leaves only the opened page active; the import file chooser, the unrecognised-format
+   notice and the statement of required files are corrected; "Missing values" reads "Missing or zero values"; help texts, pop-ups
+   and logs no longer name internal objects, and say "expression" or "abundance" for the omic in question.
  * DRAFT WORDING FOR THE OWNER (KIT-340, VAL-833). Metabolomics and lipidomics screens: the QC "Current Data Summary" is read again
    after Finalize QC (it kept the counts from before filtering); the intensity-filter pop-up gives the count kept of the total, per
    assay; its result table is readable; the differential analysis pop-ups say "abundance" for lipidomics, metabolomics and
@@ -61,6 +76,19 @@
    statement that a factor is "associated with your groups" is made only above both the detection limit and the 95-in-100 value
    of the largest of k factors unrelated to the groups (display only). The sanitize-sample-names option has a help line (still
    on by default).
+ * DRAFT WORDING FOR THE OWNER (KIT-345, VAL-835). Proteomics fixes from a screenshot review. On DIA with limpa, the
+   differential analysis now refuses to run while a RUV design other than none is selected and the current data has no
+   RUV-III result: when "Compute RUV-III Covariates" was never pressed, when the correlation filter was applied again
+   after RUV, or in a session restored before RUV. The message says to press the button or choose No RUV; the button
+   waits while the filter runs. The analysis computation is unchanged. While the organism boxes are untouched, the
+   import takes the organism from the FASTA file when all entries name the same `OX=` taxon (this changes annotation and
+   enrichment for such imports, correctly) and otherwise keeps Homo sapiens (9606) with a visible warning; the
+   enrichment tab takes the mapped organism's taxon; an enrichment with no terms is shown as a warning. The DPC-Quant
+   missing-values figure now colours its two stages. Smaller wording and display fixes: the limpa normalisation tab says
+   the between-sample normalisation is the one chosen at protein QC, the UniProt annotation notice, the STRING-DB
+   placeholder tab hidden, the reference-mapping summary, "Total proteins", the Glimma table showing each identifier
+   once, a note when the accession cleanup changed nothing.
+
  * DRAFT WORDING FOR THE OWNER (KIT-333, VAL-820 items 2 and 3, VAL-825). PCA plots (all four omics) show the share of
    variance the component explains, worked out over the measured values only; with missing values the earlier
    figure was too large (a benchmark data set showed 102%), and the 100% cap added for it is removed. The components

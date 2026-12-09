@@ -636,13 +636,17 @@ test_that("the qc group holds today's values per omic", {
     # One unnamed group of flat tabs for lipid, metab and trx; the sub-tab module ids, titles and
     # components; the omic's one route.
     feature_tabs <- list(
+        # KIT-341: the sample quality tab joins the lipid and metab tabs; the trx tabs gain the duplicate, sample and
+        # before-and-after tabs.
         lipidomics = c(intensity = "Intensity Filter", duplicates = "Duplicate Resolution",
-            itsd = "Internal Standards", s4_finalize = "Finalize QC"),
+            itsd = "Internal Standards", samples = "Sample Quality", s4_finalize = "Finalize QC"),
         metabolomics = c(intensity = "Intensity Filter", duplicates = "Duplicate Resolution",
-            itsd = "Internal Standards", s4_finalize = "Finalize QC"),
-        transcriptomics = c(filter = "Expression Filter", s4_finalize = "Finalize QC"))
-    components <- list(lipidomics = c("omic_qc_intensity", "omic_qc_duplicates", "omic_qc_itsd",
-        "omic_qc_finalize"), transcriptomics = c("trx_qc_filter", "omic_qc_finalize"))
+            itsd = "Internal Standards", samples = "Sample Quality", s4_finalize = "Finalize QC"),
+        transcriptomics = c(filter = "Expression Filter", duplicates = "Duplicate Genes", samples = "Sample Quality",
+            compare = "Before and After", s4_finalize = "Finalize QC"))
+    components <- list(lipidomics = c("omic_qc_intensity", "omic_qc_duplicates", "omic_qc_itsd", "omic_qc_samples",
+        "omic_qc_finalize"), transcriptomics = c("trx_qc_filter", "omic_qc_duplicates", "omic_qc_samples", "trx_qc_compare",
+        "omic_qc_finalize"))
     components$metabolomics <- components$lipidomics
     for (omic in names(feature_tabs)) {
         groups <- qc[[omic]]$groups

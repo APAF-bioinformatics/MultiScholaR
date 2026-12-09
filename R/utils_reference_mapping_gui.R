@@ -68,6 +68,8 @@ referenceMappingImportServer <- function(input, output, session, workflow_data, 
             shiny::showNotification(done$message, type = "error", duration = NULL)
             return(invisible(NULL))
         }
+        # KIT-345 (P01): the enrichment tab takes the mapped organism's taxon as soon as a mapping exists.
+        workflow_data$reference_mapping_done <- Sys.time()
         summary(c(if (!is.null(done$mapping_result %||% (if (!transcriptomics) done$result)))
             referenceMappingSummaryText(done$mapping_result %||% done$result),
             if (transcriptomics) referenceGenesSummaryText(done$result)))
@@ -151,14 +153,22 @@ runReferenceGenesImport <- function(manager, annotation, mapping_table = NULL) {
 #' @noRd
 referenceMappingSummaryText <- function(result) {
     total <- max(1L, result$counts$strain_proteins)
+    # KIT-345 (P09; DRAFT wording): plain names for the statuses, the counts out of the FASTA entries, and a one-line verdict.
+    labels <- c(no_hit = "No match found", below_threshold = "Match too weak to use", tie = "Tied best matches",
+        one_to_one = "Matched one to one", many_to_one = "Several strain proteins share one reference protein",
+        one_way = "Matched in one direction only")
     statuses <- vapply(referenceMappingStatuses, function(s) {
         n <- result$counts$by_status[[s]] %||% 0L
-        sprintf("%s: %d (%.1f%%)", s, n, 100 * n / total)
+        sprintf("%s: %s (%.1f%%)", labels[[s]], format(n, big.mark = ","), 100 * n / total)
     }, character(1))
     identity <- result$identity_summary
-    c(sprintf("Reference: %s (UniProt release %s)", result$provenance$reference_name %||% "",
+    matched <- result$counts$by_status[["one_to_one"]] %||% 0L
+    reference <- result$provenance$reference_name %||% "the reference"
+    c(sprintf("%s of %s strain proteins (%.1f%%) have a one-to-one match in %s.", format(matched, big.mark = ","),
+            format(result$counts$strain_proteins, big.mark = ","), 100 * matched / total, reference),
+        sprintf("Reference: %s (UniProt release %s)", result$provenance$reference_name %||% "",
             result$provenance$reference_release %||% ""),
-        sprintf("Strain proteins: %d", result$counts$strain_proteins), unname(statuses),
+        sprintf("Entries in the strain FASTA file: %s", format(result$counts$strain_proteins, big.mark = ",")), unname(statuses),
         sprintf("Median identity of the one-to-one pairs: %.1f%% (5th percentile %.1f%%; below 40%%: %.1f%%)",
             identity$median, identity$p05, 100 * identity$share_below_40),
         if (isTRUE(identity$caution)) sprintf(referenceMappingTexts$identity_caution, identity$median),
@@ -232,7 +242,8 @@ registerReferenceMappingEnrichOutputs <- function(input, output, session, workfl
             table <- if (length(rows)) do.call(rbind, rows) else data.frame(contrast = character(), protein_group = character())
             utils::write.table(table, file, sep = "\t", quote = FALSE, row.names = FALSE)
         })
-    shiny::observeEvent(input$id_source, {
+    # KIT-345 (P01/VAL-835): also when a mapping is made while "reference" is already selected (the default).
+    shiny::observeEvent(list(input$id_source, workflowData$reference_mapping_done), {
         if (!identical(input$id_source, "reference")) return(invisible(NULL))
         taxon <- referenceMappingTaxon(workflowData$state_manager)
         if (!is.null(taxon)) shiny::updateTextInput(session, "organism_taxid", value = taxon)

@@ -25,6 +25,7 @@ lipidomicsDeclarationBinding <- list(
         "lipids_min_values_per_group", "lipids_min_groups"),
     intensity_threshold = "min_lipid_intensity_threshold",
     step_labels = c(lipid_intensity_filter = "2_Intensity_Filtered", lipid_duplicate_resolution = "3_Duplicates_Resolved",
+        lipid_sample_removal = "3a_Samples_Removed",
         lipid_qc_finalize = "4_QC_Complete", lipid_itsd_normalisation = "5_ITSD_Normalised", lipid_log2 = "6_Log2",
         lipid_between_sample_normalisation = "7_Normalised", lipid_ruv = "8_RUV_Corrected",
         lipid_pearson_selection = "9_Correlation_Filtered", lipid_norm_complete = "9_Normalisation_Complete",
@@ -32,7 +33,7 @@ lipidomicsDeclarationBinding <- list(
     # KIT-094: the steps the shared core registers, runs, replays and records for this omic.
     steps = omicsRouteSteps,
     # KIT-078: the declarations on the worker's `omics` role.
-    worker_steps = c("lipid_intensity_filter", "lipid_duplicate_resolution", "lipid_itsd_normalisation", "lipid_log2",
+    worker_steps = c("lipid_intensity_filter", "lipid_duplicate_resolution", "lipid_sample_removal", "lipid_itsd_normalisation", "lipid_log2",
         "lipid_between_sample_normalisation", "lipid_ruv", "lipid_pearson_pairs", "lipid_pearson_selection", "lipid_da_contrast"),
     # KIT-089: the intensity filter defaults to `partitioned` (user, 2026-11-06, on KIT-084's synthetic pairs: exact, peak
     # .77 and .81 of `whole`). KIT-100: log2 too (user, 2026-11-07, parity with proteomics: exact, peak .925 of `whole` in
