@@ -1,0 +1,263 @@
+name: KIT-347 human multi-omics benchmark (Overmyer 2021)
+
+# Run-only workflow on branch kit-347 (ticket tickets/kit/KIT-347.md, revision 3). Dispatch by hand:
+#   gh workflow run kit347-benchmark.yml --ref kit-347 -f mode=lifecycle
+#   gh workflow run kit347-benchmark.yml --ref kit-347 -f mode=counted -f stage=freeze     (after the lifecycle audit)
+#   gh workflow run kit347-benchmark.yml --ref kit-347 -f mode=counted -f stage=matrix     (after the pair table is committed)
+# mode lifecycle: n = 12, every ome, one integration, a deliberately failing step, the 1 GiB control; not counted.
+# mode counted, stage freeze: full n per ome (primary and batch arms), four sizes, a repeated size, full integration; writes
+#   pairs.tsv (the scored (set, view) pairs, from term ids and sizes only). The coordinator commits it before the matrix.
+# mode counted, stage matrix: the replication curve, the nulls and the integration curve; refuses without the frozen pairs.
+# Structure after k150-measure.yml (KIT-150): the KIT-134 snapshot library (R 4.6.1, MultiScholaR from this checkout), the
+# MOFA2 closure and the bundle's Python for integration jobs, one measured job per matrix row.
+# Rules: the token goes only to the library action; no cache of anything built with it; only the public input files are
+# cached (every byte checked by sha256); the upload holds aggregate tables only (no per-patient data); nothing token-like.
+# STRING_API_KEY: counted runs stop at the first job without it; the lifecycle run continues with STRING marked skipped.
+# A job that reaches its limit is a mechanics failure with results kept: the unfinished units are listed in
+# unfinished-units.txt and are re-dispatched as a split job (VAL-54); counts are never cut.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "lifecycle or counted"
+        required: true
+        default: lifecycle
+        type: choice
+        options: [lifecycle, counted]
+      stage:
+        description: "counted only: freeze or matrix"
+        required: false
+        default: freeze
+        type: choice
+        options: [freeze, matrix]
+      chunk:
+        description: "draws per job (curve and null)"
+        required: false
+        default: "50"
+      only:
+        description: "run only the jobs whose name contains this text (split re-dispatch); empty = all"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kit347-${{ github.ref }}-${{ inputs.mode }}-${{ inputs.stage }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-22.04
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+    env:
+      STRING_API_KEY: ${{ secrets.STRING_API_KEY }}
+      MODE: ${{ inputs.mode }}
+      STAGE: ${{ inputs.stage }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+      - name: STRING key (counted runs stop here without it)
+        run: |
+          if [ -z "$STRING_API_KEY" ]; then
+            if [ "$MODE" = counted ]; then
+              echo "::error::The repository secret STRING_API_KEY is not set. A counted run scores the STRING-ranked views and stops here rather than skipping them. Add the secret, then dispatch again."
+              exit 1
+            fi
+            echo "::warning::STRING_API_KEY is not set: the lifecycle run continues with the STRING views marked skipped."
+          fi
+      - name: Frozen pairs (matrix stage)
+        if: ${{ inputs.mode == 'counted' && inputs.stage == 'matrix' }}
+        run: |
+          test -s docs/qa/workflow-execution/kit/kit-347/frozen/pairs.tsv || { echo "::error::frozen/pairs.tsv is not committed, run the freeze stage first"; exit 1; }
+      - name: R for the plan (distribution packages)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest
+      - id: plan
+        env:
+          CHUNK: ${{ inputs.chunk }}
+          ONLY: ${{ inputs.only }}
+        run: |
+          Rscript docs/qa/workflow-execution/kit/kit-347/plan.R --mode "$MODE" --stage "$STAGE" --out "$RUNNER_TEMP/plan" --chunk "$CHUNK"
+          jq -c --arg only "$ONLY" '[.[] | select($only == "" or (.name | contains($only)))]' "$RUNNER_TEMP/plan/jobs.json" > "$RUNNER_TEMP/plan/selected.json"
+          echo "jobs=$(cat "$RUNNER_TEMP/plan/selected.json")" >> "$GITHUB_OUTPUT"
+          jq -r '.[] | "\(.name)\t\(.units_n) units\t\(.timeout) min"' "$RUNNER_TEMP/plan/selected.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan
+          path: ${{ runner.temp }}/plan
+          retention-days: 30
+
+  run:
+    name: ${{ matrix.job.name }}
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    env:
+      STRING_API_KEY: ${{ secrets.STRING_API_KEY }}
+      MODE: ${{ inputs.mode }}
+      STAGE: ${{ inputs.stage }}
+      KIT: docs/qa/workflow-execution/kit/kit-347
+    steps:
+      - name: Job start
+        run: echo "JOB_STARTED=$(date +%s)" | tee -a "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+
+      - name: Versions from the distributable workflow; paths; the runner
+        run: |
+          for key in R_VERSION PBS_RELEASE PBS_PYTHON; do
+            value="$(sed -n "s/^  $key: \"\(.*\)\"$/\1/p" .github/workflows/distributable.yml)"
+            test -n "$value" || { echo "::error::$key not found in distributable.yml"; exit 1; }
+            echo "$key=$value" | tee -a "$GITHUB_ENV"
+          done
+          {
+            echo "BUNDLE=$RUNNER_TEMP/bundle"
+            echo "OUT=$RUNNER_TEMP/evidence"
+            echo "RES=$RUNNER_TEMP/result"
+            echo "WORK=$RUNNER_TEMP/work"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/result/measure" "$RUNNER_TEMP/work"
+          {
+            echo "image: ${ImageOS:-?} ${ImageVersion:-?}"
+            echo "nproc: $(nproc)"
+            grep -E '^(MemTotal|SwapTotal)' /proc/meminfo
+            lscpu | grep -E '^(Model name|CPU\(s\))'
+            echo "commit: $GITHUB_SHA"
+            echo "job: ${{ matrix.job.name }}"
+          } | tee "$RUNNER_TEMP/result/runner.txt"
+
+      - name: R 4.6.1, the KIT-134 library, the internal packages and MultiScholaR from this checkout (no cache)
+        uses: ./.github/actions/snapshot-library
+        with:
+          token: ${{ secrets.DEPS_READ_TOKEN }}
+          extra-packages: "any::DBI any::RSQLite any::data.table any::digest any::withr any::testthat any::pkgload"
+
+      - name: MOFA2's closure and the bundle's Python (integration jobs only)
+        if: ${{ contains(matrix.job.name, 'int') }}
+        run: |
+          set -o pipefail
+          R_LIBS="$MSR_TOOLS_LIB" /opt/R/4.6.1/bin/Rscript --vanilla .github/kit347/install-mofa-library.R plan . "$OUT"
+          bash packaging/linux/build.sh sysreqs
+          R_LIBS="$MSR_TOOLS_LIB" /opt/R/4.6.1/bin/Rscript --vanilla .github/kit347/install-mofa-library.R install . "$OUT" 2>&1 | tail -n 20
+          bash packaging/linux/build.sh python
+          mkdir -p "$BUNDLE/bin"
+          install -m 0755 packaging/linux/Rscript "$BUNDLE/bin/Rscript"
+          ln -s "/opt/R/$R_VERSION/lib/R" "$BUNDLE/R"
+          sudo apt-get install -y -qq pandoc
+
+      - name: msrval (the harness of KIT-159, installed from this checkout)
+        run: |
+          mkdir -p "$RUNNER_TEMP/val-lib"
+          R CMD INSTALL --library="$RUNNER_TEMP/val-lib" docs/qa/workflow-execution/kit/kit-159/harness/msrval > "$RUNNER_TEMP/msrval.log" 2>&1 || { tail -n 20 "$RUNNER_TEMP/msrval.log"; exit 1; }
+
+      - name: Public inputs (cached; every byte verified by sha256 in step 0)
+        id: inputs-key
+        run: echo "key=k347-inputs-v1-$(sha256sum $KIT/inputs.tsv | cut -c1-32)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: inputs-cache
+        with:
+          path: ${{ runner.temp }}/work/raw
+          key: ${{ steps.inputs-key.outputs.key }}
+
+      - name: Step 0 (fetch, sha256, sample key, joins, analysis set, import tables)
+        run: |
+          mkdir -p "$RES/step0"
+          Rscript --vanilla "$KIT/step0.R" --work "$WORK" --out "$RES/step0" --inputs "$KIT/inputs.tsv" 2>&1 | tee "$RES/step0/console.log"
+      - uses: actions/cache/save@v4
+        if: ${{ steps.inputs-cache.outputs.cache-hit != 'true' && !cancelled() }}
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/work/raw
+          key: ${{ steps.inputs-key.outputs.key }}
+
+      - name: The job's units
+        env:
+          LIFECYCLE: ${{ inputs.mode == 'lifecycle' }}
+          CHUNK: ${{ inputs.chunk }}
+        run: |
+          Rscript --vanilla "$KIT/plan.R" --mode "$MODE" --stage "$STAGE" --out "$RUNNER_TEMP/plan" --chunk "$CHUNK" > /dev/null
+          cp "$RUNNER_TEMP/plan/${{ matrix.job.units }}" "$RES/units.tsv"
+
+      - name: Measure (driver in process; 1 s process-tree sampler beside it)
+        env:
+          JOB: ${{ matrix.job.name }}
+          LIMIT_MIN: ${{ matrix.job.timeout }}
+          LIFECYCLE: ${{ inputs.mode == 'lifecycle' }}
+          RSCRIPT_CMD: ${{ contains(matrix.job.name, 'int') && format('{0}/bundle/bin/Rscript', runner.temp) || '/opt/R/4.6.1/bin/Rscript' }}
+        run: |
+          set +e
+          python3 -I "$KIT/sampler.py" "$RES/driver.pid" "$RES/measure/current-step.txt" "$RES/measure/tree.tsv" 1 &
+          SAMPLER=$!
+          timeout --kill-after=60 $(( LIMIT_MIN * 60 )) "$RSCRIPT_CMD" --vanilla "$KIT/run-job.R" --work "$WORK" --out "$RES" \
+            --units "$RES/units.tsv" --job "$JOB" --pkg-root "$GITHUB_WORKSPACE" --val-lib "$RUNNER_TEMP/val-lib" --lifecycle "$LIFECYCLE" \
+            2>&1 | tee "$RES/driver-console.log"
+          status=${PIPESTATUS[0]}
+          echo "driver exit $status after $(( $(date +%s) - JOB_STARTED )) s from job start" | tee "$RES/driver-exit.txt"
+          wait $SAMPLER
+          if [ "$status" = 124 ]; then
+            # mechanics failure with results kept: the units with no status row are re-dispatched as a split job
+            cut -f1 "$RES/units.tsv" | tail -n +2 | grep -vxFf <(cut -f1 "$RES/units-status.tsv" 2>/dev/null | tail -n +2) > "$RES/unfinished-units.txt" || true
+            echo "::warning::job hit its limit; unfinished units listed in unfinished-units.txt (split and re-dispatch, VAL-54)"
+          fi
+          exit 0
+
+      - name: Nothing token-like in the upload; per-patient data and internal package files withheld
+        if: ${{ always() }}
+        run: |
+          rm -rf "$RES/cells" "$RES/driver.pid"
+          if grep -rlE 'ghp_|github_pat_|gho_|Bearer |STRING_API_KEY=[A-Za-z0-9]' "$RES"; then echo "::error::token-like text in the result"; exit 1; fi
+          grep -rlE 'fast_duckdb|fast_limpa_dpc|fastduckdb|fastlimpadpc' "$RES" | while read -r f; do rm -f "$f"; echo "withheld: ${f#"$RES"/}" | tee -a "$RES/withheld.txt"; done
+          grep -rlE '^P[0-9]{3}\s' "$RES" --include='*.tsv' | while read -r f; do rm -f "$f"; echo "withheld (patient rows): ${f#"$RES"/}" | tee -a "$RES/withheld.txt"; done
+          du -sh "$RES"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: k347-${{ matrix.job.name }}
+          path: ${{ runner.temp }}/result
+          retention-days: 30
+
+  summary:
+    name: Summary
+    needs: [plan, run]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: k347-*
+          path: ${{ runner.temp }}/jobs
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest
+      - name: Decision tables (lifecycle instrument check, freeze pairs, matrix gates and curves)
+        env:
+          MODE: ${{ inputs.mode }}
+          STAGE: ${{ inputs.stage }}
+        run: |
+          KIT=docs/qa/workflow-execution/kit/kit-347
+          mkdir -p "$RUNNER_TEMP/summary"
+          Rscript "$KIT/lifecycle-check.R" --in "$RUNNER_TEMP/jobs" --out "$RUNNER_TEMP/summary" || true
+          if [ "$MODE" = counted ] && [ "$STAGE" = freeze ]; then Rscript "$KIT/aggregate.R" freeze --in "$RUNNER_TEMP/jobs" --out "$RUNNER_TEMP/summary" || true; fi
+          pairs=""; [ -s "$KIT/frozen/pairs.tsv" ] && pairs="--pairs $KIT/frozen/pairs.tsv"
+          Rscript "$KIT/aggregate.R" report --in "$RUNNER_TEMP/jobs" --out "$RUNNER_TEMP/summary" $pairs || true
+          for f in "$RUNNER_TEMP"/summary/*.tsv; do echo "### $(basename "$f")" >> "$GITHUB_STEP_SUMMARY"; head -n 30 "$f" | sed 's/\t/ | /g' >> "$GITHUB_STEP_SUMMARY"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: summary
+          path: ${{ runner.temp }}/summary
+          retention-days: 30
