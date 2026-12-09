@@ -783,6 +783,22 @@ app_ui <- function(request) {
       # App-level state digest for test automation; NULL uses identity NS (no module prefix)
       test_mode_digest_ui(NULL),
 
+      # KIT-342 (T13): the omic's menu entry and workflow page are rendered inside uiOutput wrappers, so Bootstrap's tab
+      # switch never deactivates the Home page or Home entry, and the sidebar's own padding rule does not reach the entry.
+      shiny::tags$style(shiny::HTML("
+        #dynamic_menu > li > a { display: block; position: relative; padding: 12px 5px 12px 15px; }
+        #dynamic_menu > li > a > .fa, #dynamic_menu > li > a > .fas { width: 20px; }
+      ")),
+      shiny::tags$script(shiny::HTML("
+        $(document).on('show.bs.tab', '.sidebar-menu a[data-toggle=\"tab\"]', function(e) {
+          var link = $(e.target);
+          var value = link.attr('data-value');
+          $('.sidebar-menu li').not(link.closest('li')).removeClass('active');
+          // only the dashboard's own pages (shiny-tab-*), never the nested step tabs
+          $('.tab-pane[id^=\"shiny-tab-\"]').not('#shiny-tab-' + value).removeClass('active');
+        });
+      ")),
+
       # JavaScript for handling omics selection - use shiny:: prefix
       # KIT-138: the selection script as it is; with the integration gate on, Integration is selectable.
       shiny::tags$script(shiny::HTML(integrationHomeScript("
