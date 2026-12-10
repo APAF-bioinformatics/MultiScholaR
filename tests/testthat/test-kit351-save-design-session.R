@@ -104,10 +104,10 @@ test_that("D2 a caught proteomics save error removes the Processing modal", {
     validateOmicsDesignContrasts = function(...) list(valid = TRUE),
     persistProtDesignBuilderArtifacts = function(...) stop("disk write failed")
   )
-  saved <- runProtDesignBuilderSaveFlow(
+  saved <- shiny::withReactiveDomain(shiny::MockShinySession$new(), runProtDesignBuilderSaveFlow(
     results = list(design_matrix = data.frame(Run = "S1"), config_list = list(), contrasts_tbl = NULL),
     workflowData = NULL, experimentPaths = list(source_dir = source_dir), session = NULL
-  )
+  ))
   expect_false(saved)
   expect_identical(seen$modals_removed, 1L)
   expect_identical(seen$types, "error")
@@ -115,7 +115,6 @@ test_that("D2 a caught proteomics save error removes the Processing modal", {
 })
 
 test_that("D3 a project folder changed after the proteomics server has started is refused", {
-  package_ns <- asNamespace("MultiScholaR")
   seen <- kit351Seen()
   setup_calls <- 0L
   base_a <- withr::local_tempdir()
@@ -124,7 +123,7 @@ test_that("D3 a project folder changed after the proteomics server has started i
     tab_status = list(setup_import = "pending"), state_manager = list(workflow_type = "LFQ"),
     active_tab = function() "setup", processing_log = list()
   )
-  localNamespaceBindings(package_ns, list(
+  testthat::local_mocked_bindings(
     setup_shiny_logger = function() invisible(NULL),
     setupDirectories = function(base_dir, omic_types, label = NULL, force = FALSE, reuse_existing = FALSE) {
       setup_calls <<- setup_calls + 1L
@@ -134,7 +133,7 @@ test_that("D3 a project folder changed after the proteomics server has started i
     },
     mod_proteomics_ui = function(id) shiny::div(id = id),
     mod_proteomics_server = function(...) workflow_data
-  ))
+  )
   kit351MockUi(seen)
   withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
     session$setInputs(selected_omics = "proteomics")
