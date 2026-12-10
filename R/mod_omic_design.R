@@ -517,7 +517,8 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
     check <- checkOmicsDesignImportFiles(importPath)
     if (isTRUE(check$design_only)) {
         # KIT-350: a design file without saved analysis data is applied to the data imported in this session.
-        shiny::removeModal()
+        # The dialog stays open when there is no data to apply it to, as it does for any other missing file.
+        if (checkFirst && !is.null(omicsDesignSessionData(workflowData, config))) shiny::removeModal()
         return(runOmicsDesignOnlyImport(workflowData, experimentPaths, importPath, qcTrigger, config, session,
             designFileName))
     }

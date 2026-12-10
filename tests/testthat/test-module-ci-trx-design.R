@@ -167,7 +167,7 @@ test_that("MCI-027.3 removed runs leave the design and the counts; three groups 
 test_that("MCI-027.4 the design tab under the transcriptomics profile: the shared builder ids, matching by name stated", {
   html <- htmltools::renderTags(mod_omic_design_ui("design", omicGuiConfig("transcriptomics")))$html
   expect_match(html, "by sample name", fixed = TRUE)
-  expect_false(grepl("design-show_import_modal", html, fixed = TRUE))
+  expect_true(grepl("design-show_import_modal", html, fixed = TRUE))  # KIT-350: transcriptomics has Import Existing Design
   expect_false(grepl("Multi-Assay Workflow", html, fixed = TRUE))
   for (id in c("main_tabs", "new_factor", "add_factor", "selected_runs", "factor1_select", "assign_metadata", "save_results")) {
     expect_match(html, sprintf("id=\"design-builder-%s\"", id), fixed = TRUE)

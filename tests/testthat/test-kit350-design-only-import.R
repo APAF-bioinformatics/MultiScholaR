@@ -120,8 +120,9 @@ test_that("KIT-350: a metabolomics design file alone is committed as a hand-buil
     seen <- kit350Events()
     s <- kit350MetabSetup()
     config <- omicGuiConfig("metabolomics")
-    result <- shiny::withReactiveDomain(omicsOwnerSession(),
-        runOmicsDesignOnlyImport(s$workflow, s$paths, s$folder, NULL, config, omicsOwnerSession()))
+    session <- shiny::MockShinySession$new()
+    result <- shiny::withReactiveDomain(session,
+        runOmicsDesignOnlyImport(s$workflow, s$paths, s$folder, NULL, config, session))
     expect_true(result$ok)
     expect_identical(as.character(s$workflow$design_matrix$Run), as.character(s$payload$design_matrix$Run))
     expect_identical(as.character(s$workflow$design_matrix$group), as.character(s$payload$design_matrix$group))
@@ -185,8 +186,9 @@ test_that("KIT-350: with no data imported the import asks for the data first; se
     expect_identical(asked$candidates, c("design_A_matrix.tab", "design_B_matrix.tab"))
     expect_identical(seen$modals, 1L)
     expect_null(s2$workflow$design_matrix)
-    chosen <- runOmicsDesignOnlyImport(s2$workflow, s2$paths, folder, NULL, config, omicsOwnerSession(),
-        designFileName = "design_B_matrix.tab")
+    session <- shiny::MockShinySession$new()
+    chosen <- shiny::withReactiveDomain(session, runOmicsDesignOnlyImport(s2$workflow, s2$paths, folder, NULL, config,
+        session, designFileName = "design_B_matrix.tab"))
     expect_true(chosen$ok)
     expect_identical(basename(chosen$design_file), "design_B_matrix.tab")
 })
@@ -224,6 +226,9 @@ test_that("KIT-350: a proteomics design file alone commits the builder's state: 
     withDIAStateScope(manager, function() {
         registerDIAInputFiles(manager, c(spectronaut_report = report, fasta = fasta))
         imported <- suppressMessages(importSpectronautData(report))
+        # The design builder works on a "Run" column (as the DIA-NN, FragPipe and TMT imports name it).
+        names(imported$data)[names(imported$data) == "R.FileName"] <- "Run"
+        imported$column_mapping$run_col <- "Run"
         applyProtImportResultToWorkflow(workflow, imported, "spectronaut", fasta, sanitizeNames = TRUE,
             logInfo = function(...) NULL, showNotification = function(...) NULL)
         completeDIAInputFiles(manager)

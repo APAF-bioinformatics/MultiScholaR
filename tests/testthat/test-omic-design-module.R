@@ -37,12 +37,12 @@ omicDesignFrozen <- list(
     # GUI audit R5, item 2 (P-12; user, 2026-11-11), re-frozen once: trx's two builder texts name transcriptomics. The
     # frame (which holds the builder) was "32e9a8da7eaa7bdf516456f77bce804b1f3b7967e8f2f6e78e62b398c4ef2b07"; trx's
     # builder was lipid's `builder`. The test below shows the two texts are the only difference from lipid's builder.
-    trx_frame = "44f76c9214c63b28b6b4f1ee850903f9fed52a6c84f90a24bcebb5f42b38e483",
+    trx_frame = "bae8af3836a44aaf7b5f43a82b945719e7cc28b3fa8c55ba7680fd819ee67685",
     trx_builder = "44f80655e4f08042712115a82b377c6f7b7ae740b091ba60789ba80a5a698a4c",
     builder = "ebb4a935d26c930ba474eb98773c51d6b17bb1631bcde64fc9e0390092c9f102",
-    # KIT-350: the import modal's sentence names the design-file-only import (digests from the runner actuals, run 48451943456).
-    modal_test = "bd8a23d9f8ab3e085ddd4e57f98cb2aca0ab9588b699a83acf27fa816568740c",
-    modal_app = "76b586af296d4a0ec52d2c4fb3933a62ea12486bb5540b8f28222c27803a8c1a",
+    # KIT-350: the import modal's sentence names the design-file-only import (digests from the runner actuals, run 48463537857).
+    modal_test = "bd1c000f934e977f700bf69aac3725252509dc2c495d8b9d669334ffed0bc4be",
+    modal_app = "137b3b2b3da9e0bc7224fdf9080f02b6e651b11daab8a3a7c48748d530269818",
     reset_modal = "f574bf2d9c160d7d1771a6585a794a64cdf82ab7b3383bc0c6c23e4edb564fc4",
     outputs = c("assays_preview", "builder-available_factors_display", "builder-contrast_factors_info",
         "builder-data_table", "builder-defined_contrasts_display", "builder-range_preview",
@@ -52,8 +52,8 @@ omicDesignFrozen <- list(
     # KIT-103 W5: the metab design files at de2d891c.
     metab_frame = "ffd6a7c2a2bf31cc98e27bf098b56e832c607c14dfe9af70094b57c27b91204f",
     metab_builder = "f5f6955717d252acc95480bf12014506673f5811a896d331f9feb38bb5c25f4a",
-    metab_modal_test = "5461728f8854982e975c8fd1445aeb1969af0a150d0e74c7916c478c6e8f5700",
-    metab_modal_app = "8777612ad85c49cec5db9d3d414bd95e15ef1b7efa5f2876bb4fb71b2d74ab55")
+    metab_modal_test = "0d134fe74226ff30c545796c8068c77487a5843db1ee47b27602d426738ff7b6",
+    metab_modal_app = "8356c58873cbbbe2817c03b88875aec461f07d77e4d4a36a30ad983694c408fc")
 
 test_that("W4 the design tab's UI through the lipid wrappers is today's bytes (lipid, trx; frame and builder)", {
     expect_identical(omicDesignUiDigest(mod_lipid_design_ui("design")), omicDesignFrozen$lipid_frame)
@@ -275,7 +275,7 @@ test_that("W4 the shared import (MCI-019.4's path): the bus, the texts in order,
     shiny::withReactiveDomain(omicsOwnerSession(), runOmicsDesignImport(workflow, list(source_dir = empty), empty,
         NULL, config))
     expect_identical(seen$events, c("remove_modal",
-        "note[error|10|]: Import failed: 'design_matrix.tab' not found in the selected directory."))
+        "note[error|10|]: The selected folder has no design file. It needs design_matrix.tab, or another file whose name starts with 'design' and ends in '.tab'."))
     expect_null(workflow$design_matrix)
 })
 
@@ -392,9 +392,10 @@ test_that("W5 the metab import checks its files before closing the modal (P-11),
     writeLines("Run\tgroup", file.path(design_only, "design_matrix.tab"))
     payload <- module_ci_metab_design_payload(layout = "lc_pair")
     cases <- list(
-        list(dir = empty, text = "Import failed: 'design_matrix.tab' not found in the selected directory."),
-        list(dir = design_only, text = paste("This folder has a design file but no saved analysis data.",
-            "Import your data first (Import Data tab), then import the design file again.")))
+        list(dir = empty, events = paste0("note[error|10|]: ", "The selected folder has no design file. It needs design_matrix.tab, or another file whose name starts with 'design' and ends in '.tab'.")),
+        list(dir = design_only, events = c("remove_note: importing_design", paste0("note[error|15|]: ",
+            "This folder has a design file but no saved analysis data, and no data has been imported in this session. ",
+            "Import your data first (Setup & Import tab), then import the design file again."))))
     for (case in cases) {
         workflow <- module_ci_metab_design_workflow(payload)
         # KIT-350: a design file alone is applied to the session's data; the message below is for a session without data.
@@ -405,7 +406,7 @@ test_that("W5 the metab import checks its files before closing the modal (P-11),
             session$setInputs(import_dir = case$dir)
             session$setInputs(confirm_import = 1L)
         })
-        expect_identical(seen$events, paste0("note[error|10|]: ", case$text))
+        expect_identical(seen$events, case$events)
         expect_null(workflow$design_matrix)
     }
 })

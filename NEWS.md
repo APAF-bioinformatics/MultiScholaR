@@ -56,11 +56,15 @@
 
  * DRAFT WORDING FOR THE OWNER (KIT-350). Import Existing Design now accepts a folder that holds only the design file
    (design_matrix.tab, with contrast_strings.tab if you have one) and applies it to the data you have already imported; before,
-   the folder also had to hold data saved earlier by the app, so a design prepared elsewhere could not be used the first time
-   (all four omics). The design's sample names must be those of the imported data, as written or after the same name cleaning the
-   import applies (lower case, characters replaced; "Sanitize Sample Names"); if any differ the import is refused and
-   the differing names are listed (up to 10 per side). A design saved by the app is imported as before. Without imported data,
-   the import asks you to import your data first.
+   the folder also had to hold data saved earlier by the app, so a design prepared elsewhere could not be used the first time.
+   This now works in proteomics, lipidomics, metabolomics and transcriptomics (transcriptomics gains the Import Existing Design
+   button). If the folder has no design_matrix.tab, or several files whose names start with "design" and end in ".tab", you
+   choose which file to use. The design's sample names must be those of the imported data, as written or after the same name
+   cleaning the import applies (each name cleaned on its own: lower case, characters replaced; "Sanitize Sample Names"); if
+   they differ, or two names become the same after cleaning, the import is refused and the differing names are listed (up to
+   10 per side). The imported design is saved as a design built in the app would be (batch, technical replicates and factor
+   columns included; the project files are written). A design saved by the app is imported as before. Without imported
+   data, the import asks you to import your data first.
 
  * DRAFT WORDING FOR THE OWNER (KIT-339, KIT-342, KIT-343; with the KIT-340, 341, 344 and 345 entries around it, the
    interface fixes of the sepsis screen walks). Display and wording only; no result, threshold or default changes. Tables show
