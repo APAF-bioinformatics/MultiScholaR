@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-351 agent: K351-07 live UniProt smoke, one request of 100 accessions through directUniprotDownload, with and without the organism term; head 1b69eb08, no base",
+  "label": "kit-351 live UniProt smoke 1b69eb08",
+  "package_commit": "1b69eb0857de5b0de079f6d0c0eee09ea8fd5610",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/testing/kit351-uniprot-smoke.R",
+      "args": [],
+      "env": {},
+      "out": "kit351-smoke-out",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
