@@ -33,6 +33,9 @@
    Design: the removed samples stay removed and the group order is the saved one. Before, the folder was refused with
    "count column(s) not in the design". A count column that is in neither the design nor the removed samples is still refused.
    No result changes.
+ * KIT-358. The same for lipidomics and metabolomics: a project saved after you removed samples in the design builder is no
+   longer refused for the removed samples' columns (when saving, or when reopening with Import Existing Design). A sample
+   column that is still in the saved data but not in the design is still refused. No result changes.
 
 ### Changes to results
 

@@ -390,6 +390,13 @@ validateOmicsDesignDaPreflight <- function(designMatrix, assayList, rules, contr
 #' @param omic_type `lipidomics` or `metabolomics`.
 #' @noRd
 validateOmicsDesignSave <- function(results, columnMapping, omic_type) {
+    # KIT-358 (as KIT-354): a run the builder removed is still in the mapping but no longer in the design or the saved
+    # tables. It is not a missing column. A column that is still in the tables but not in the design stays refused.
+    if (length(columnMapping$sample_columns)) {
+        tableColumns <- unique(unlist(lapply(results$data_cln, names), use.names = FALSE))
+        mapped <- as.character(columnMapping$sample_columns)
+        columnMapping$sample_columns <- mapped[mapped %in% c(as.character(results$design_matrix$Run), tableColumns)]
+    }
     validateOmicsDesignDaPreflight(designMatrix = results$design_matrix, assayList = results$data_cln,
         rules = omicsDesignRules(omic_type), contrastsTbl = results$contrasts_tbl,
         formulaString = resolveOmicsDesignFormula(results$config_list), columnMapping = columnMapping,
