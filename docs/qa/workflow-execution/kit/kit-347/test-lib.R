@@ -36,7 +36,7 @@ if (length(pub) == 2L && requireNamespace("RSQLite", quietly = TRUE)) {
 
 # draws
 set.seed(1)
-pool <- data.frame(patient = sprintf("P%03d", 1:100), icu = rep(0:1, each = 50),
+pool <- data.frame(patient = sprintf("p%03d", 1:100), icu = rep(0:1, each = 50),
     sex = c(rep(c("male", "female"), c(29, 21)), rep(c("male", "female"), c(33, 17))), stringsAsFactors = FALSE)
 for (n in c(3L, 6L, 10L, 20L)) {
     d <- k347_draw(pool, n, 11L)
@@ -68,6 +68,45 @@ terms <- data.frame(set = c("A", "B", "C"), term_size_in_background = c(9L, 4L, 
 sr <- k347_size_rule(c("A", "B", "C", "D"), "protein", terms)
 check("size rule: >= 5 scored, < 5 not, absent not scored", identical(sr$scored, c(TRUE, FALSE, TRUE, FALSE)))
 check("size rule: absent pair is reported 'not scored'", grepl("not scored", sr$reason[[4L]]) && grepl("4 measured", sr$reason[[2L]]))
+check("size rule: a membership table without the size column stops (no default size)", inherits(try(k347_size_rule("A", "protein", data.frame(set = "A")), silent = TRUE), "try-error"))
+check("patient key is lower case (the lipid and metabolite imports sanitise names)", identical(k347_patient_key(c(1L, 25L, 100L)), c("p001", "p025", "p100")) && all(grepl("^p[0-9]{3}$", k347_patient_key(1:100))))
+
+# gate statistic: Benjamini-Hochberg from p, within contrast and assay (F13)
+p <- c(0.001, 0.02, 0.04, 0.5, 0.0009, 0.8)
+bh <- k347_bh_by(p, c("c", "c", "c", "c", "d", "d"), c("a", "a", "a", "a", "a", "a"))
+check("BH within contrast: 4 tests of c", all.equal(bh[1:4], stats::p.adjust(p[1:4], "BH")) && all.equal(bh[5:6], stats::p.adjust(p[5:6], "BH")))
+# recovery rule and orientation
+check("recovered: directional needs the direction", identical(k347_recovered(c(0.01, 0.01, 0.2), c("up", "down", "up"), "up"), c(TRUE, FALSE, FALSE)))
+check("recovered: nondirectional takes either", identical(k347_recovered(c(0.01, 0.01), c("up", "down"), "nondirectional"), c(TRUE, TRUE)))
+check("direction: STRING words top/bottom, flipped by a negative orientation", identical(k347_direction_icu(c("top", "bottom"), 1), c("up", "down")) && identical(k347_direction_icu(c("top", "bottom"), -1), c("down", "up")))
+check("direction: camera Up/Down and enrichment_score sign", identical(k347_direction_icu(c("Up", "Down", "1.5", "-2"), 1), c("up", "down", "up", "down")))
+check("direction: 'both ends' never recovers a directional target", identical(k347_direction_icu("both ends", -1), "both") && !k347_recovered(0.001, "both", "up"))
+check("direction: unreadable value stops", inherits(try(k347_direction_icu("sideways", 1), silent = TRUE), "try-error"))
+check("direction: unknown orientation is reported, not guessed", identical(k347_direction_icu("top", NA_real_), "unoriented"))
+# the engines' own column names (F04, F15): STRING, camera, g:Profiler
+str <- data.frame(term = c("hsa04610", "GO:0006953", "HSA-1"), false_discovery_rate = c(0.001, 0.2, 0.01), direction = c("top", "bottom", "top"), stringsAsFactors = FALSE)
+r <- k347_enrich_rows(str, "string")
+check("STRING rows: false_discovery_rate, keys, ranked by it", identical(r$key[1:2], c("KEGG:04610", NA)) || identical(r$key[[1L]], "KEGG:04610"))
+check("STRING rows: rank 1 is the smallest FDR", r$rank[r$p_adjusted == min(r$p_adjusted)] == 1L && all(r$n_terms == 3L))
+cam <- data.frame(ID = c("path:hsa00380", "R-HSA-114608"), Description = c("a", "b"), setSize = c(30, 12), Direction = c("Up", "Down"), p.adjust = c(0.03, 0.4), stringsAsFactors = FALSE)
+rc <- k347_enrich_rows(cam, "camera")
+check("camera rows: ID, p.adjust, Direction, setSize (case as the app writes them)", identical(rc$key, c("KEGG:00380", "REAC:114608")) && identical(rc$size, c(30, 12)) && identical(rc$direction_raw, c("Up", "Down")))
+gp <- data.frame(term_id = "KEGG:04610", p_value = 0.01, term_size = 50L, stringsAsFactors = FALSE)
+check("g:Profiler rows: term_id and p_value", identical(k347_enrich_rows(gp, "gprofiler")$key, "KEGG:04610"))
+check("a missing column stops, no tolerant matching", inherits(try(k347_enrich_rows(data.frame(term = "x", fdr = 0.1), "string"), silent = TRUE), "try-error"))
+check("STRING without direction and enrichment_score stops", inherits(try(k347_enrich_rows(data.frame(term = "x", false_discovery_rate = 0.1), "string"), silent = TRUE), "try-error"))
+# recovery of one pair, and the gates
+rows <- data.frame(key = c("KEGG:04610", "KEGG:04610", "GO:1"), p_adjusted = c(0.01, 0.01, 0.01), direction_icu = c("down", "up", "up"), rank = c(5L, 2L, 1L), n_terms = 9L)
+check("recovery: the matching direction row, best rank 2", with(k347_recovery(rows, "KEGG:04610", "up"), recovered && best_rank == 2L))
+check("recovery: wrong direction only is not recovered", !k347_recovery(rows[1, ], "KEGG:04610", "up")$recovered)
+check("recovery: absent key is present = FALSE and not recovered", with(k347_recovery(rows, "KEGG:99999", "up"), !present && !recovered))
+check("recovery: a decoy is flagged when significant in either direction", k347_recovery(rows[1, ], "KEGG:04610", "none")$recovered)
+rec <- data.frame(view = rep("protein", 4), engine = "e", role = "target", scored = c(TRUE, TRUE, TRUE, FALSE), recovered = c(TRUE, FALSE, TRUE, FALSE), stringsAsFactors = FALSE)
+check("correctness gate: 2 of 3 scored recovered is PASS; the unscored one does not count", k347_gate_correctness(rec)$verdict == "PASS" && k347_gate_correctness(rec)$n_scored == 3L)
+rec$recovered[3] <- FALSE
+check("correctness gate: 1 of 3 is FAIL", k347_gate_correctness(rec)$verdict == "FAIL")
+check("correctness gate: no scored target is NO GATE and an empty table is safe", grepl("NO GATE", k347_gate_correctness(transform(rec, scored = FALSE))$verdict) && nrow(k347_gate_correctness(rec[0, ])) == 0L)
+check("integration gate", k347_gate_integration(transform(rec, recovered = c(TRUE, FALSE, FALSE, FALSE)), TRUE) == "PASS" && grepl("^FAIL", k347_gate_integration(rec, FALSE)) && k347_gate_integration(transform(rec, recovered = FALSE), TRUE) == "FAIL")
 
 # term keys across engines
 check("term keys agree across engines", identical(k347_term_key(c("KEGG:04610", "hsa04610", "path:hsa04610", "REAC:R-HSA-6798695", "HSA-6798695", "R-HSA-6798695", "GO:0006953", "x")),
@@ -80,7 +119,7 @@ check("targets: owner-approved directions (platelet down; acute-phase protein on
 check("age band cut-points", identical(k347_age_band(c(30, 49.9, 50, 64, 65, 90)), c("lt50", "lt50", "50to64", "50to64", "ge65", "ge65")))
 
 # recorder: a failing step is recorded and re-raised; the row survives
-tmp <- file.path(Sys.getenv("RUNNER_TEMP", tempdir()), "k347-test-rec")
+tmp <- file.path(Sys.getenv("RUNNER_TEMP", tempdir()), "k347-test-rec"); unlink(tmp, recursive = TRUE)   # repeatable in one folder
 rec <- k347_recorder(tmp, "t")
 k347_step(rec, "ok_step", function() { x <- numeric(2^24); Sys.sleep(0.2); 1 })
 r <- try(k347_step(rec, "bad_step", function() stop("deliberate")), silent = TRUE)

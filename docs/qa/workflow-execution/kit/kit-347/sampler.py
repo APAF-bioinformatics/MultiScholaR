@@ -2,7 +2,7 @@
 """KIT-347 sidecar: resident memory (RSS) of a process and all its descendants, once a second.
 
 Usage: python3 -I sampler.py <pid file> <label file> <out tsv> [interval seconds]
-Waits for the pid file (the driver writes its own pid), then samples until that process is gone. The label file holds
+Waits for the pid file (the driver writes its own pid; 300 s at most, then a `no_pid_file` row and exit 2), then samples until that process is gone. The label file holds
 the driver's current step ("<context>|<step>" or "idle"); each row carries it, so the tree peak of a step is the maximum
 of its rows. Rows: t_utc, label, tree_rss_mib, n_procs, root_rss_mib. Standard library only.
 """
@@ -50,7 +50,14 @@ def tree(rows, root):
 
 def main():
     pid_file, label_file, out, interval = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4]) if len(sys.argv) > 4 else 1.0
+    # F07: a driver that dies before it writes its pid (a failed library load) must not hold the job to its limit
+    deadline = time.time() + float(os.environ.get("K347_PID_DEADLINE", "300"))
     while not os.path.exists(pid_file):
+        if time.time() > deadline:
+            with open(out, "w") as o:
+                o.write("t_utc\tlabel\ttree_rss_mib\tn_procs\troot_rss_mib\n")
+                o.write(f"{datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.%f')[:-3]}Z\tno_pid_file\t0\t0\t0\n")
+            sys.exit(2)
         time.sleep(0.2)
     time.sleep(0.2)
     with open(pid_file) as f:

@@ -3,17 +3,21 @@
 # step by step, and, for integration units, through the exported integration API.
 #
 # Rscript run-job.R --work <dir> --out <dir> --units <tsv> --job <name> --pkg-root <package checkout> --val-lib <msrval library>
-#                   [--lifecycle true]
+#                   [--lifecycle true] [--fresh true]
 #
-# Units table columns: unit (id), kind (full | draw | perm | integration), n (per group; 0 = all 50), index, arm
-# (primary | batch), enrich (true | false), omes (comma list; one ome, or all four for an integration unit).
-# Everything runs in process (not in the managed worker). Per-step figures include the memory earlier steps left resident.
+# Units table columns: unit (id), kind (full | draw | perm | integration | integration_perm), n (per group; 0 = all 50), index,
+# arm (primary | batch), enrich (true | false), omes (comma list; one ome, or all four for an integration unit).
+# Everything runs in process (not in the managed worker). Per-step figures include the memory earlier steps left resident;
+# with --fresh true every unit runs in its own R process (a child of this one, so the 1 s tree sampler still sees it).
 here <- dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[[1L]]))
 source(file.path(here, "lib.R"))
 a <- k347_args()
+child_run <- identical(a$child, "true")
+fresh <- identical(a$fresh, "true") && !child_run
+if (!child_run) writeLines(as.character(Sys.getpid()), file.path(a$out, "driver.pid"))   # the sampler waits for this file
 .libPaths(c(a[["val-lib"]], .libPaths()))
 suppressPackageStartupMessages({library(msrval); library(MultiScholaR)})
-writeLines(as.character(Sys.getpid()), file.path(a$out, "driver.pid"))   # the sampler waits for this file
+ns <- asNamespace("MultiScholaR")
 rec <- k347_recorder(file.path(a$out, "measure"), a$job)
 lifecycle <- identical(a$lifecycle, "true")
 units <- k347_read_tsv(a$units)
@@ -21,19 +25,28 @@ samples <- k347_read_tsv(file.path(a$work, "derived", "samples.tsv"))
 targets <- k347_read_tsv(file.path(here, "targets.tsv"))
 helpers <- msrval::valGuiHelpers(a[["pkg-root"]])
 CELL_ROOT <- file.path(a$work, "cells")
+NO_PROXY_ENV <- c(http_proxy = NA, https_proxy = NA, HTTP_PROXY = NA, HTTPS_PROXY = NA, no_proxy = NA, NO_PROXY = NA)
 
 OMES <- list(
     proteomics = list(route = "prot_lfq", tool = "maxquant", assays = NULL),
     transcriptomics = list(route = "trx_screen", tool = "trx_counts", assays = NULL),
     lipidomics = list(route = "lipid_canonical", tool = "custom", assays = "LCMS"),
     metabolomics = list(route = "metab_gc", tool = "custom", assays = "GCMS"))
+# The lipid panel names its custom id input lipid_id_col_custom (F01); the metabolite panel metabolite_id_col_custom.
 IMPORT_VALUES <- list(
-    lipidomics = list(`import-metabolite_id_col_custom` = "Feature.Name", `import-annotation_col_custom` = "Lipid.Class",
-        `import-sample_cols_pattern` = "^P[0-9]{3}$", `import-is_pattern` = "^ITSD_NONE$"),
+    lipidomics = list(`import-lipid_id_col_custom` = "Feature.Name", `import-annotation_col_custom` = "Lipid.Class",
+        `import-sample_cols_pattern` = "^p[0-9]{3}$", `import-is_pattern` = "^ITSD_NONE$"),
     metabolomics = list(`import-metabolite_id_col_custom` = "Feature.Name", `import-annotation_col_custom` = "KEGG",
-        `import-sample_cols_pattern` = "^P[0-9]{3}$", `import-is_pattern` = "^ITSD_NONE$"))
+        `import-sample_cols_pattern` = "^p[0-9]{3}$", `import-is_pattern` = "^ITSD_NONE$"))
+
+append_tsv <- function(x, name) k347_write_tsv(if (file.exists(file.path(a$out, name))) rbind(k347_read_tsv(file.path(a$out, name)), x) else x, file.path(a$out, name))
 
 # --- the unit's patients and labels ---------------------------------------------------------------------------------
+unit_seed <- function(u) {
+    switch(u$kind, perm = k347_unit_seed("perm", u$n, u$index), draw = k347_unit_seed("draw", u$n, u$index),
+        integration = k347_unit_seed("integration_draw", u$n, u$index), integration_perm = k347_unit_seed("integration_perm", u$n, u$index),
+        NA_integer_)
+}
 unit_samples <- function(u) {
     s <- samples
     if (u$kind == "perm") {          # full n: labels permuted among all 100 patients, inside the sex strata
@@ -51,12 +64,12 @@ unit_samples <- function(u) {
 unit_files <- function(ome, s, dir) {
     dir.create(dir, recursive = TRUE, showWarnings = FALSE)
     d <- file.path(a$work, "derived")
-    keep_patient <- function(cols) cols[!grepl("^P[0-9]{3}$", cols) | cols %in% s$patient]
+    keep_patient <- function(cols) cols[!grepl("^p[0-9]{3}$", cols) | cols %in% s$patient]
     switch(ome,
         proteomics = {
             pg <- data.table::fread(file.path(d, "prot_pg.txt"), sep = "\t", data.table = FALSE, check.names = FALSE, na.strings = "")
-            suffix <- sub("^.* (P[0-9]{3})$", "\\1", names(pg))
-            pg <- pg[, !(grepl(" P[0-9]{3}$", names(pg)) & !suffix %in% s$patient), drop = FALSE]
+            suffix <- sub("^.* (p[0-9]{3})$", "\\1", names(pg))
+            pg <- pg[, !(grepl(" p[0-9]{3}$", names(pg)) & !suffix %in% s$patient), drop = FALSE]
             f <- file.path(dir, "proteinGroups.txt")
             data.table::fwrite(pg, f, sep = "\t", quote = FALSE, na = "")
             list(search_results = f, fasta = file.path(d, "proteome.fasta"))
@@ -74,6 +87,23 @@ unit_files <- function(ome, s, dir) {
             data.table::fwrite(x[, keep_patient(names(x))], f, sep = "\t", quote = FALSE, na = "")
             list(assay1 = f)
         })
+}
+
+# --- the UniProt annotation cache (proteomics): recorded once per work folder, outside the cell (F08) --------------------
+# msrval closes the cell's proxies, so the design step cannot retrieve; every KIT-159 proteomics cell passes a cache.
+uniprot_cache_file <- function() {
+    dir <- file.path(a$work, "uniprot-cache"); f <- file.path(dir, "uniprot_annotations.RDS")
+    if (file.exists(f)) return(f)
+    k347_set_context(rec, "setup")
+    k347_step(rec, "uniprot_cache", function() k347_online(rec, function() {
+        pg <- data.table::fread(file.path(a$work, "derived", "prot_pg.txt"), sep = "\t", data.table = FALSE, check.names = FALSE, na.strings = "")
+        col <- grep("^Protein IDs$|^Protein\\.IDs$", names(pg), value = TRUE)[[1L]]
+        acc <- unique(trimws(unlist(strsplit(pg[[col]], ";", fixed = TRUE))))
+        r <- msrval::valRecordUniprotCache(data.frame(Protein.IDs = acc[nzchar(acc)]), "Protein.IDs", 9606L, dir)
+        k347_write_tsv(data.frame(accessions = length(acc), rows = nrow(r$table), release = r$release, release_source = r$release_source,
+            sha256 = r$sha256), file.path(a$out, "uniprot-cache.tsv"))
+    }))
+    f
 }
 
 # --- the design: ICU / nonICU through the builder; the optional batch through "Assign batch" -------------------------
@@ -104,6 +134,86 @@ k347_design_actions <- function(batch_column) {
     }
 }
 
+# --- g:Profiler membership (F12): every annotated set among the measured features, no outcome read ---------------------
+# One call with query = background = the tested gene names, significant = FALSE, user_threshold = 1; `intersection_size`
+# is then the number of measured members of the set. Written to membership-<view>.tsv (term ids and sizes only).
+run_membership <- function(ids, view, tag) {
+    ids <- unique(ids[!is.na(ids) & nzchar(ids)])
+    if (!length(ids)) k347_stop("membership: no gene names for the ", view, " view")
+    excl <- tryCatch(isTRUE(ns$omicGuiConfig("proteomics")$enrichment$exclude_iea), error = function(e) FALSE)
+    r <- k347_step(rec, paste0("membership:", view), function() k347_online(rec, function()
+        withr::with_envvar(NO_PROXY_ENV, gprofiler2::gost(query = ids, organism = "hsapiens", ordered_query = FALSE,
+            sources = c("GO:BP", "GO:MF", "GO:CC", "KEGG", "REAC"), user_threshold = 1, correction_method = "fdr",
+            exclude_iea = excl, domain_scope = "custom", custom_bg = ids, significant = FALSE, evcodes = FALSE))))
+    if (is.null(r) || is.null(r$result) || !nrow(r$result)) k347_stop("membership: g:Profiler returned no sets for the ", view, " view")
+    m <- data.frame(set = k347_term_key(r$result$term_id), term_size_in_background = as.integer(r$result$intersection_size),
+        source = r$result$source, stringsAsFactors = FALSE)
+    m <- m[!is.na(m$set), , drop = FALSE]
+    m <- m[order(-m$term_size_in_background), ]; m <- m[!duplicated(m$set), ]
+    k347_write_tsv(cbind(tag = tag, view = view, n_background = length(ids), m), file.path(a$out, paste0("membership-", view, ".tsv")))
+    invisible(m)
+}
+
+# --- what the app held after the cell: the saved design, the formula and the RUV design DA ran with (F06) ----------------
+read_back <- function(ctx, ome, tag, arm) {
+    wd <- ctx$workflow_data
+    got <- function(f) tryCatch(shiny::isolate(f()), error = function(e) NULL)
+    dm <- got(function() wd$design_matrix)
+    formula <- got(function() wd$config_list$deAnalysisParameters$formula_string)
+    ct <- got(function() wd$contrasts_tbl)
+    vals <- ctx$inputs$values
+    ruv_ids <- names(vals)[grepl("ruv_design|ruv_mode", names(vals))]
+    field <- c("design_columns", "design_rows", "formula", "contrasts", "ruv_inputs")
+    value <- c(if (is.data.frame(dm)) paste(names(dm), collapse = ";") else "unreadable",
+        if (is.data.frame(dm)) as.character(nrow(dm)) else "unreadable",
+        if (length(formula)) as.character(formula[[1L]]) else "unreadable",
+        if (is.data.frame(ct)) paste(ct$full_format, collapse = ";") else "unreadable",
+        if (length(ruv_ids)) paste(paste0(ruv_ids, "=", vapply(vals[ruv_ids], function(v) paste(as.character(v), collapse = ","), "")), collapse = ";") else "none")
+    append_tsv(data.frame(unit = tag, ome = ome, arm = arm, field = field, value = value, stringsAsFactors = FALSE), "design-record.tsv")
+}
+
+# --- proteomics per-omic enrichment through the app's own entry point (F03) --------------------------------------------
+# runWorkflowEnrichment: the significance column of the DA tab (BH by default since KIT-325), the gene-name id rule for
+# g:Profiler, the annotation refusal and the organism filter (off, as in the app's default). The cell closes the proxies;
+# the call is made inside the cell's session, so they are cleared for it.
+prot_on_complete <- function(ctx, tag, u) {
+    wd <- ctx$workflow_data
+    read_back(ctx, "proteomics", tag, u$arm)
+    out <- list(terms = NULL)
+    if (identical(u$enrich, "true") || u$kind == "full") {
+        config <- ns$omicGuiConfig("proteomics")$enrichment
+        manifest <- shiny::isolate(wd$da_analysis_results_list)
+        sel <- shiny::isolate(wd$contrasts_tbl)$friendly_names[[1L]]
+        parameters <- list(selected_contrast = sel, organism_taxid = as.character(config$taxon$default), up_cutoff = config$cutoffs$up$value,
+            down_cutoff = config$cutoffs$down$value, q_cutoff = config$cutoffs$q$value, correction_method = config$correction$selected,
+            enable_organism_filter = FALSE)
+        run <- k347_step(rec, "proteomics:enrichment", function() k347_online(rec, function()
+            withr::with_envvar(NO_PROXY_ENV, shiny::isolate(ns$runWorkflowEnrichment(wd, config, manifest, parameters, ctx$paths,
+                refuse_missing_da = TRUE)))), reraise = FALSE)
+        if (!is.null(run)) {
+            er <- run$results
+            rows <- list()
+            for (cn in names(er@enrichment_data)) for (dir in c("up", "down")) {
+                t <- tryCatch(MultiScholaR::getEnrichmentResult(er, cn, dir), error = function(e) NULL)
+                tt <- if (is.list(t)) t$result else NULL
+                if (is.data.frame(tt) && nrow(tt)) {
+                    r <- k347_enrich_rows(tt, "gprofiler")
+                    rows[[length(rows) + 1L]] <- cbind(tag = tag, contrast = cn, direction = dir, r)
+                }
+            }
+            out$terms <- if (length(rows)) do.call(rbind, rows)
+            append_tsv(data.frame(unit = tag, status = "ran", lists_with_terms = length(rows), lists_not_tested = length(run$not_tested %||% character())), "prot-enrichment-status.tsv")
+        } else append_tsv(data.frame(unit = tag, status = "did_not_run", lists_with_terms = NA_integer_, lists_not_tested = NA_integer_), "prot-enrichment-status.tsv")
+    }
+    if (u$kind == "full") {
+        files <- list.files(ctx$paths$da_output_dir, "_long_annot\\.tsv$", full.names = TRUE)
+        if (!length(files)) k347_stop("no annotated DA table to take the measured gene names from")
+        bg <- unique(unlist(lapply(files, function(f) { x <- k347_read_tsv(f); if (!"gene_name" %in% names(x)) k347_stop("DA table without gene_name"); ns$stripEnrichmentIdSuffix(x[["gene_name"]]) })))
+        run_membership(bg, "proteomics", tag)
+    }
+    out
+}
+
 # --- one ome of one unit through the route, every step measured -----------------------------------------------------
 run_ome <- function(ome, u, s, tag, summary = FALSE) {
     spec <- OMES[[ome]]
@@ -118,68 +228,77 @@ run_ome <- function(ome, u, s, tag, summary = FALSE) {
     script <- msrval::valActionScript(spec$route, assays = spec$assays, import_tool = spec$tool,
         import_values = IMPORT_VALUES[[ome]] %||% list(), contrasts = list(c("ICU", "nonICU")),
         summary = if (summary) list(label = paste0("k347_", tag), description = "KIT-347 benchmark unit") else NULL)
+    if (ome == "lipidomics") {   # msrval's structural pattern for the import step does not list the lipid id input (F01)
+        old <- script$steps[[1L]]$structural
+        script$steps[[1L]]$structural <- sub("metabolite_id_col_custom|", "metabolite_id_col_custom|lipid_id_col_custom|", old, fixed = TRUE)
+        if (identical(old, script$steps[[1L]]$structural)) k347_stop("the structural pattern of the import step did not change")
+    }
     script$steps <- lapply(script$steps, function(st) {
         run <- st$run; id <- st$id
         st$run <- function(api) k347_step(rec, paste0(ome, ":", id), function() run(api))
         st
     })
+    # the batch arm names the shipped route for a declared batch: the RUV design option batch_in_model (VAL-559/560); the
+    # primary arm is the shipped default (no batch declared)
+    arm <- if (!is.null(batch_col)) list(id = "ruv_batch_in_model", kind = "workflow", builder = "design", design = "batch_in_model") else msrval::valArmShipped()
     k347_set_context(rec, tag)
-    res <- msrval::valRunWorkflow(script, files, design, helpers = h, pkg_root = a[["pkg-root"]], work_dir = wd,
+    complete <- if (ome == "proteomics") function(ctx) prot_on_complete(ctx, tag, u) else function(ctx) { read_back(ctx, ome, tag, u$arm); NULL }
+    res <- msrval::valRunWorkflow(script, files, design, arm = arm, helpers = h, pkg_root = a[["pkg-root"]], work_dir = wd,
         tables_dir = file.path(wd, "tables"), project = TRUE, seed = k347_unit_seed("full", 0L, 1L),
-        on_complete = if (ome == "proteomics") function(ctx) shiny::isolate(ctx$workflow_data$da_analysis_results_list) else NULL)
+        uniprot_cache = if (ome == "proteomics") uniprot_cache_file(), on_complete = complete)
     res$wd <- wd
-    res$design_columns <- names(design)
+    if (!is.null(res$hook) && !identical(res$hook$status, "ok")) append_tsv(data.frame(unit = tag, ome = ome, hook = res$hook$status, class = res$hook$class %||% NA), "hook-errors.tsv")
     res
 }
 
 da_summary <- function(res, ome, unit) {
     f <- file.path(res$wd, "tables", "da.tsv")
     if (!identical(res$exit, "completed") || !file.exists(f)) {
-        return(data.frame(unit = unit, ome = ome, exit = res$exit, n_tested = NA, n_bh_sig = NA, share_p05 = NA, top20 = NA))
+        return(data.frame(unit = unit, ome = ome, exit = res$exit, n_tested = NA, n_bh_sig = NA, n_s_own_sig = NA, share_p05 = NA, top20 = NA))
     }
     da <- k347_read_tsv(f)
     ok <- is.finite(da$p)
+    # the declared gate statistic: Benjamini-Hochberg within contrast and assay (F13); msrval's s_own is Storey's q for three omes
+    bh <- k347_bh_by(da$p[ok], da$contrast[ok], da$assay[ok])
     top <- da$feature_id[ok][order(da$p[ok])][seq_len(min(20L, sum(ok)))]
-    data.frame(unit = unit, ome = ome, exit = res$exit, n_tested = sum(ok), n_bh_sig = sum(da$s_own[ok] < K347$alpha, na.rm = TRUE),
-        share_p05 = mean(da$p[ok] < K347$alpha), top20 = paste(top, collapse = ";"))
-}
-
-append_tsv <- function(x, name) k347_write_tsv(if (file.exists(file.path(a$out, name))) rbind(k347_read_tsv(file.path(a$out, name)), x) else x, file.path(a$out, name))
-
-# --- proteomics per-omic enrichment (g:Profiler through the app's engine; spaced, outside the cell's closed proxies) --------
-prot_enrichment <- function(res, tag) {
-    obj <- res$value
-    da_obj <- if (methods::is(obj, "S4") && "da_data" %in% methods::slotNames(obj)) obj else
-        Filter(function(x) methods::is(x, "S4") && "da_data" %in% methods::slotNames(x), as.list(obj))[[1L]]
-    first <- da_obj@da_data[[1L]]
-    id_col <- intersect(c("Protein.IDs", "Protein.ID", "uniprot_acc", "Protein.Ids"), names(first))[[1L]]
-    pathway_dir <- file.path(res$wd, "pathways"); dir.create(pathway_dir, recursive = TRUE, showWarnings = FALSE)
-    er <- k347_online(rec, function() MultiScholaR::processEnrichments(da_results = da_obj, taxon_id = 9606, up_cutoff = 0,
-        down_cutoff = 0, q_cutoff = 0.05, pathway_dir = pathway_dir, protein_id_column = id_col,
-        contrast_names = names(da_obj@da_data)))
-    rows <- list()
-    for (cn in names(da_obj@da_data)) for (dir in c("up", "down")) {
-        t <- tryCatch(MultiScholaR::getEnrichmentResult(er, cn, dir), error = function(e) NULL)
-        if (is.data.frame(t) && nrow(t)) {
-            t$key <- k347_term_key(t$term_id %||% t$term_name)
-            t <- t[order(t$p_value), ]; t$rank <- seq_len(nrow(t))
-            rows[[length(rows) + 1L]] <- data.frame(tag = tag, contrast = cn, direction = dir, key = t$key, term_size = t$term_size %||% NA,
-                p_adjusted = t$p_value, rank = t$rank, n_terms = nrow(t))
-        }
-    }
-    if (length(rows)) do.call(rbind, rows) else NULL
+    data.frame(unit = unit, ome = ome, exit = res$exit, n_tested = sum(ok), n_bh_sig = sum(bh < K347$alpha),
+        n_s_own_sig = sum(da$s_own[ok] < K347$alpha, na.rm = TRUE), share_p05 = mean(da$p[ok] < K347$alpha), top20 = paste(top, collapse = ";"))
 }
 
 # --- the instrument controls (lifecycle only) ---------------------------------------------------------------------------
 controls <- function() {
     k347_set_context(rec, "control")
+    k347_step(rec, "control_idle_before", function() Sys.sleep(1.5))
     k347_step(rec, "control_alloc_1gib_and_child", function() {
-        child <- system2("python3", c("-I", "-c", shQuote("import time; x = bytearray(256 * 2**20); x[::4096] = b'1' * len(x[::4096]); time.sleep(4)")), wait = FALSE)
+        # processx: the child stays in R's process tree (system2(wait = FALSE) detaches it through a shell; F02)
+        child <- processx::process$new("python3", c("-I", "-c", "import time; x = bytearray(256 * 2**20); x[::4096] = b'1' * len(x[::4096]); time.sleep(4)"))
         x <- numeric(2^27); x[seq(1L, length(x), 512L)] <- 1   # 1 GiB, touched
         Sys.sleep(4); rm(x); invisible(gc())
+        child$wait(10000); if (child$is_alive()) child$kill()
     })
     k347_step(rec, "control_failing_step", function() stop("deliberate failure of the lifecycle control"), reraise = FALSE)
     k347_step(rec, "control_idle", function() Sys.sleep(1.5))
+    k347_step(rec, "control_online_spaced", function() { k347_online(rec, function() 1); k347_online(rec, function() 2) })
+}
+
+# --- downloads of the KEGG and Reactome tables: once per job, spaced, recorded (F19, F23, F27) -----------------------------
+orig_download <- get("integrationEnrichmentDownload", envir = ns)
+download_cache <- new.env()
+memo_download <- function(url, timeout_seconds = 300) {
+    if (!is.null(download_cache[[url]])) return(download_cache[[url]])
+    body <- k347_online(rec, function() orig_download(url, timeout_seconds))
+    download_cache[[url]] <- body
+    append_tsv(data.frame(url = url, bytes = length(body), sha256 = digest::digest(body, algo = "sha256", serialize = FALSE),
+        at_utc = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")), "service-downloads.tsv")
+    body
+}
+
+flat <- function(x, prefix = "") {
+    if (!is.list(x) || is.null(names(x))) return(NULL)
+    unlist(lapply(names(x), function(n) {
+        v <- x[[n]]
+        if (is.list(v)) flat(v, paste0(prefix, n, ".")) else if (is.atomic(v) && length(v) == 1L && !is.na(v)) stats::setNames(as.character(v), paste0(prefix, n))
+    }))
 }
 
 # --- integration of one unit ------------------------------------------------------------------------------------------
@@ -194,6 +313,8 @@ run_integration <- function(u, s, tag) {
         file.copy(list.files(src, full.names = TRUE), file.path(proj, "integration"), recursive = TRUE)
     }
     k347_set_context(rec, tag)
+    project <- NULL
+    on.exit(if (!is.null(project)) try(integrationCloseProject(project), silent = TRUE), add = TRUE)
     inputs <- k347_step(rec, "int:find_inputs", function() integrationFindInputs(proj))
     k347_write_tsv(inputs$omics, file.path(a$out, "integration", paste0(tag, "-omics.tsv")))
     project <- k347_step(rec, "int:open_project", function() integrationOpenProject(inputs, store_root = file.path(CELL_ROOT, tag, "store")))
@@ -201,61 +322,72 @@ run_integration <- function(u, s, tag) {
     confirmed <- k347_step(rec, "int:confirm_match", function() integrationConfirmMatch(project, match))
     model <- k347_step(rec, "int:train_model", function() integrationTrainModel(project, confirmed, overrides = list()))
     results <- k347_step(rec, "int:results", function() integrationGetResults(project, model))
-    k347_write_tsv(results$tables$association, file.path(a$out, "integration", paste0(tag, "-association.tsv")))
-    # factor sign: the factor's relation to ICU is fixed before any direction is read (N6)
+    assoc <- results$results$association   # raw table: factor, p_value, p_adjusted, status (the display table has formatted text)
+    k347_write_tsv(assoc, file.path(a$out, "integration", paste0(tag, "-association.tsv")))
+    if (identical(u$kind, "integration_perm")) return(list(status = "completed"))   # the MOFA2 null reads the association only (F26)
+    # factor orientation (N6, F14): the factor's relation to ICU, then the app's own direction sign (largest absolute
+    # weight over the views positive), as the enrichment ranks features against sign * factor
     fv <- results$results$factor_values
-    if (is.data.frame(fv) && "group" %in% names(fv)) {
-        fcols <- setdiff(names(fv), c("sample", "biological_sample", "group", "sample_id"))
-        fcols <- fcols[vapply(fv[fcols], is.numeric, logical(1))]
-        ori <- data.frame(factor = fcols, sign_icu = vapply(fcols, function(f) sign(mean(fv[[f]][fv$group == "ICU"], na.rm = TRUE) - mean(fv[[f]][fv$group == "nonICU"], na.rm = TRUE)), numeric(1)))
-        k347_write_tsv(ori, file.path(a$out, "integration", paste0(tag, "-orientation.tsv")))
-    }
+    w <- results$results$weights
+    fcols <- setdiff(names(fv), c("biological_sample", "group"))
+    fcols <- fcols[vapply(fv[fcols], is.numeric, logical(1))]
+    ori <- do.call(rbind, lapply(fcols, function(f) {
+        raw <- sign(mean(fv[[f]][fv$group == "ICU"], na.rm = TRUE) - mean(fv[[f]][fv$group == "nonICU"], na.rm = TRUE))
+        wf <- w[w$factor == f & is.finite(w$weight), , drop = FALSE]
+        dsign <- if (nrow(wf)) (if (wf$weight[which.max(abs(wf$weight))] < 0) -1 else 1) else NA_real_
+        data.frame(factor = f, sign_icu_raw = raw, direction_sign = dsign, orientation = raw * dsign)
+    }))
+    k347_write_tsv(ori, file.path(a$out, "integration", paste0(tag, "-orientation.tsv")))
     key <- Sys.getenv("STRING_API_KEY")
     if (!nzchar(key) && !lifecycle) k347_stop("STRING_API_KEY is not set")
-    assoc <- results$tables$association
-    shown <- assoc$factor[order(assoc$p_value)][seq_len(min(3L, nrow(assoc)))]
     id_cols <- list(); for (v in inputs$views$view[grepl("^metabolomics", inputs$views$view)]) id_cols[[v]] <- "KEGG"
-    for (f in unique(c(results$factor, shown))) {
+    enrich <- unique(c(results$factor, assoc$factor[which(assoc$p_adjusted < K347$alpha)]))   # every associated factor, plus the app's own
+    tkeys <- targets$term_key
+    for (f in enrich) {
         enr <- k347_step(rec, paste0("int:enrich:", f), function() k347_online(rec, function()
             integrationEnrichFactor(project, results, factor = f, api_key = if (nzchar(key)) key else NULL, id_columns = id_cols)),
             reraise = FALSE)
-        if (is.list(enr)) {
-            writeLines(enr$skipped, file.path(a$out, "integration", paste0(tag, "-", f, "-skipped.txt")))
-            for (nm in names(enr$enrichments)) {
-                t <- enr$enrichments[[nm]]$terms
-                if (is.data.frame(t)) {
-                    t$key <- k347_term_key(t[[intersect(c("term_id", "term", "id", "term_name"), names(t))[[1L]]]])
-                    k347_write_tsv(t[!is.na(t$key) & t$key %in% k347_term_key(targets$term_key), , drop = FALSE],
-                        file.path(a$out, "integration", paste0(tag, "-", f, "-", gsub("[^A-Za-z0-9]+", "_", nm), "-targets.tsv")))
-                    k347_write_tsv(cbind(data.frame(key = t$key, n_terms = nrow(t)), t[, grepl("size|count|members|^n_", names(t), ignore.case = TRUE) & !grepl("p_?val|adj|fdr", names(t), ignore.case = TRUE), drop = FALSE]), file.path(a$out, "integration", paste0(tag, "-", f, "-", gsub("[^A-Za-z0-9]+", "_", nm), "-terms.tsv")))
-                }
+        if (!is.list(enr)) next
+        writeLines(if (length(enr$skipped)) enr$skipped else "none", file.path(a$out, "integration", paste0(tag, "-", f, "-skipped.txt")))
+        for (nm in names(enr$enrichments)) {
+            t <- enr$enrichments[[nm]]$terms
+            if (!is.data.frame(t)) next
+            engine <- if (grepl(" string$", nm)) "string" else "camera"
+            rows <- k347_enrich_rows(t, engine)
+            slug <- gsub("[^A-Za-z0-9]+", "_", nm)
+            k347_write_tsv(cbind(tag = tag, factor = f, set = nm, engine = engine, rows[!is.na(rows$key) & rows$key %in% tkeys, , drop = FALSE]),
+                file.path(a$out, "integration", paste0(tag, "-", f, "-", slug, "-targets.tsv")))
+            if (engine == "camera") {   # membership: every tested set with its size, no p-value (F12)
+                k347_write_tsv(data.frame(set = nm, key = rows$key, size = rows$size)[!is.na(rows$key), ],
+                    file.path(a$out, "integration", paste0(tag, "-", f, "-", slug, "-sizes.tsv")))
             }
+            v <- flat(enr$enrichments[[nm]]$summary)
+            if (length(v)) append_tsv(data.frame(unit = tag, factor = f, set = nm, field = names(v), value = unname(v)), "service-versions.tsv")
+            vocab <- if (engine == "string" && "direction" %in% names(t)) unique(as.character(t$direction)) else if (engine == "camera") unique(as.character(t$Direction)) else NULL
+            if (length(vocab)) append_tsv(data.frame(unit = tag, engine = engine, values = paste(sort(vocab), collapse = ";")), "direction-vocabulary.tsv")
         }
     }
-    integrationCloseProject(project)
     list(status = "completed")
 }
 
 # --- the loop -------------------------------------------------------------------------------------------------------------
-dir.create(file.path(a$out, "integration"), recursive = TRUE, showWarnings = FALSE)
-if (lifecycle) controls()
-for (i in seq_len(nrow(units))) {
-    u <- as.list(units[i, ])
-    u$n <- as.integer(u$n); u$index <- as.integer(u$index)
+run_unit <- function(u) {
     tag <- u$unit
     s <- unit_samples(u)
+    append_tsv(data.frame(unit = tag, kind = u$kind, n = u$n, index = u$index, seed = unit_seed(u)), "unit-seeds.tsv")
     done <- tryCatch({
         if (u$kind %in% c("integration", "integration_perm")) run_integration(u, s, tag) else {
             ome <- u$omes
             res <- run_ome(ome, u, s, tag)
             append_tsv(da_summary(res, ome, tag), "unit-results.tsv")
             k347_write_tsv(res$steps, file.path(a$out, "steps-app", paste0(tag, ".tsv")))
-            if (u$kind == "full" || identical(u$enrich, "true")) {
-                if (ome == "proteomics" && identical(res$exit, "completed")) {
-                    en <- prot_enrichment(res, tag); if (!is.null(en)) append_tsv(en, "prot-enrichment-terms.tsv")
+            if (identical(res$exit, "completed")) {
+                if (ome == "proteomics" && is.data.frame(res$value$terms)) append_tsv(res$value$terms, "prot-enrichment-terms.tsv")
+                if (ome == "transcriptomics" && u$kind == "full") {
+                    da <- k347_read_tsv(file.path(res$wd, "tables", "da.tsv"))
+                    run_membership(unique(da$feature_id[is.finite(da$p)]), "transcriptomics", tag)
                 }
-                if (u$kind == "full" && file.exists(file.path(res$wd, "tables", "da.tsv")))
-                    file.copy(file.path(res$wd, "tables", "da.tsv"), file.path(a$out, paste0("da-", tag, ".tsv")))
+                if (u$kind == "full") file.copy(file.path(res$wd, "tables", "da.tsv"), file.path(a$out, paste0("da-", tag, ".tsv")))
             }
             list(status = res$exit)
         }
@@ -263,4 +395,34 @@ for (i in seq_len(nrow(units))) {
     append_tsv(data.frame(unit = tag, kind = u$kind, n = u$n, index = u$index, arm = u$arm, status = done$status), "units-status.tsv")
     unlink(file.path(CELL_ROOT, tag), recursive = TRUE)   # per-sample derived data never stays or leaves the runner
 }
-cat("job finished\n")
+
+main <- function() {
+    dir.create(file.path(a$out, "integration"), recursive = TRUE, showWarnings = FALSE)
+    if (lifecycle && !child_run) controls()
+    for (i in seq_len(nrow(units))) {
+        if (fresh) {   # one R process per unit: the step figures carry nothing the earlier units left resident (F22)
+            one <- file.path(a$work, paste0("unit-", i, ".tsv")); k347_write_tsv(units[i, , drop = FALSE], one)
+            args <- unlist(lapply(setdiff(names(a), c("units", "fresh", "child")), function(n) c(paste0("--", n), a[[n]])))
+            processx::run(file.path(R.home("bin"), "Rscript"), c("--vanilla", file.path(here, "run-job.R"), args, "--units", one, "--fresh", "false", "--child", "true"),
+                echo = TRUE, error_on_status = FALSE)
+        } else {
+            u <- as.list(units[i, ]); u$n <- as.integer(u$n); u$index <- as.integer(u$index)
+            run_unit(u)
+        }
+    }
+    if (!child_run) {   # mean pairwise overlap of the 100 draws per n (from the planner's seeds; no patient list leaves the runner)
+        k347_write_tsv(do.call(rbind, lapply(c(3L, 6L, 10L, 20L), function(n) data.frame(n_group = n, draws = 100L,
+            mean_pairwise_overlap = k347_mean_overlap(lapply(1:100, function(i) k347_draw(samples, n, k347_unit_seed("draw", n, i))))))),
+            file.path(a$out, "overlap.tsv"))
+    }
+    if (!child_run) {   # the manifest: versions of everything the run used (F23)
+        dir.create(file.path(a$out, "manifest"), recursive = TRUE, showWarnings = FALSE)
+        writeLines(utils::capture.output(print(utils::sessionInfo())), file.path(a$out, "manifest", "sessionInfo.txt"))
+        pk <- utils::installed.packages(.libPaths())[, c("Package", "Version", "LibPath")]
+        k347_write_tsv(as.data.frame(pk), file.path(a$out, "manifest", "installed-packages.tsv"))
+        k347_write_tsv(data.frame(key = c("base_seed", "gate_level", "alpha", "min_set_size"), value = c(K347$base_seed, K347$gate_level, K347$alpha, K347$min_set_size)),
+            file.path(a$out, "manifest", "constants.tsv"))
+    }
+    cat("job finished\n")
+}
+testthat::with_mocked_bindings(main(), integrationEnrichmentDownload = memo_download, .package = "MultiScholaR")

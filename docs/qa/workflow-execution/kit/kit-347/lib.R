@@ -52,7 +52,8 @@ k347_geo_label <- function(column) {
         as.integer(x[[3L]])) else NA_character_, character(1))
 }
 
-k347_patient_key <- function(sample_id) sprintf("P%03d", as.integer(sample_id))
+# lower case: the lipid and metabolite imports sanitise sample names to lower case (F11), so P001 would not match p001 across omes
+k347_patient_key <- function(sample_id) sprintf("p%03d", as.integer(sample_id))
 
 k347_age_band <- function(age) {
     as.character(cut(as.numeric(age), K347$age_breaks, labels = K347$age_labels, right = FALSE))
@@ -139,15 +140,16 @@ k347_share_summary <- function(shares, n_features) {
 
 # --- Size rule (N7) ------------------------------------------------------------------------------------------------
 
-#' The scored (set, view) pairs. `terms` is the engine's own term table of one view, from the features that entered the
-#' test at full n: columns set, term_size_in_background (members measured). Sets absent from the table were dropped by the
-#' engine and are "not scored" (never "not recovered"). Reads no p-value.
+#' The scored (set, view) pairs. `terms` is a FULL membership table of one view (every annotated set, not only the
+#' significant ones; F12): columns set, term_size_in_background (members among the measured features). Sets absent from it
+#' are "not scored" (never "not recovered"). Reads no p-value and no outcome; a table without the size column stops.
 k347_size_rule <- function(sets, view, terms, min_size = K347$min_set_size) {
+    if (!all(c("set", "term_size_in_background") %in% names(terms))) k347_stop("size rule: the membership table needs the columns set and term_size_in_background")
     got <- terms$term_size_in_background[match(sets, terms$set)]
     data.frame(set = sets, view = view, members_measured = got,
         scored = !is.na(got) & got >= min_size,
-        reason = ifelse(is.na(got), "not in the engine's term table (not scored)",
-            ifelse(got >= min_size, "scored", sprintf("%d measured members < %d (not scored)", got, min_size))),
+        reason = ifelse(is.na(got), "not in the annotation of the measured features (not scored)",
+            ifelse(got >= min_size, "scored", sprintf("%d measured members < %d (not scored)", as.integer(got), min_size))),
         stringsAsFactors = FALSE)
 }
 
@@ -250,4 +252,95 @@ k347_term_key <- function(id) {
     reac <- grepl("^(REAC:)?(R-)?HSA-[0-9]+$", id, ignore.case = TRUE) | grepl("^REAC:[0-9]+$", id)
     out[reac] <- paste0("REAC:", sub("^.*[^0-9]", "", id[reac]))
     out
+}
+
+# --- Scoring helpers (decision rule, section 6) --------------------------------------------------------------------------
+
+#' Benjamini-Hochberg adjusted p-values within each (contrast, assay): the declared gate statistic, not msrval's `s_own`
+#' (Storey's q-value for proteomics, lipids and metabolites; F13).
+k347_bh_by <- function(p, contrast, assay) {
+    ave(p, paste(contrast, assay, sep = "\r"), FUN = function(x) stats::p.adjust(x, "BH"))
+}
+
+#' Is a term recovered: adjusted p < 0.05 and, for a directional target, in the expected direction ("up" = higher in ICU).
+k347_recovered <- function(p_adjusted, direction_icu, expected, alpha = K347$alpha) {
+    sig <- !is.na(p_adjusted) & p_adjusted < alpha
+    if (identical(expected, "nondirectional")) return(sig)
+    if (!expected %in% c("up", "down")) k347_stop("no recovery rule for expected = ", expected)
+    sig & !is.na(direction_icu) & direction_icu == expected
+}
+
+#' Direction of an enrichment row relative to ICU. `raw` is the engine's own direction word or score (STRING: "top" or
+#' "bottom", else the sign of enrichment_score; camera: "Up" or "Down"; "both ends" is "both" and never recovers a
+#' directional target); `orientation` is +1 when a high factor value, after the app's own direction sign, means higher in
+#' ICU and -1 otherwise. Stops on a value it cannot read (no silent default).
+k347_direction_icu <- function(raw, orientation) {
+    if (is.na(orientation)) return(rep("unoriented", length(raw)))
+    r <- tolower(trimws(as.character(raw)))
+    d <- ifelse(r %in% c("up", "top"), "up", ifelse(r %in% c("down", "bottom"), "down", ifelse(r %in% c("both", "both ends"), "both", NA_character_)))
+    num <- suppressWarnings(as.numeric(r))
+    fill <- is.na(d) & !is.na(num)
+    d[fill] <- ifelse(num[fill] > 0, "up", "down")
+    if (anyNA(d)) k347_stop("an enrichment direction could not be read: ", paste(utils::head(unique(raw[is.na(d)]), 3L), collapse = ", "))
+    if (orientation < 0) d <- ifelse(d == "up", "down", ifelse(d == "down", "up", d))
+    d
+}
+
+#' The rows of one enrichment term table in one shape, by the engine's own column names (no tolerant matching: a missing
+#' column stops). engine: "string" (term, false_discovery_rate, direction or enrichment_score), "camera" (KEGG and
+#' Reactome over-representation: ID, p.adjust, Direction, setSize) or "gprofiler" (term_id, p_value, term_size).
+#' @return data.frame(key, p_adjusted, direction_raw, size, rank, n_terms), ordered by p_adjusted.
+k347_enrich_rows <- function(t, engine) {
+    spec <- switch(engine,
+        string = c(id = "term", p = "false_discovery_rate"),
+        camera = c(id = "ID", p = "p.adjust", dir = "Direction", size = "setSize"),
+        gprofiler = c(id = "term_id", p = "p_value", size = "term_size"),
+        k347_stop("unknown enrichment engine ", engine))
+    need <- setdiff(spec[c("id", "p")], names(t))
+    if (length(need)) k347_stop(engine, " term table lacks the column(s) ", paste(need, collapse = ", "), "; it has ", paste(names(t), collapse = ", "))
+    dir_raw <- if (engine == "camera") { if (!"Direction" %in% names(t)) k347_stop("camera term table lacks Direction"); t[["Direction"]] }
+        else if (engine == "string") { if ("direction" %in% names(t)) t[["direction"]] else if ("enrichment_score" %in% names(t)) t[["enrichment_score"]] else k347_stop("STRING term table lacks direction and enrichment_score") }
+        else rep(NA_character_, nrow(t))
+    size <- if (!is.na(spec["size"]) && spec[["size"]] %in% names(t)) as.numeric(t[[spec[["size"]]]]) else rep(NA_real_, nrow(t))
+    out <- data.frame(key = k347_term_key(t[[spec[["id"]]]]), p_adjusted = as.numeric(t[[spec[["p"]]]]), direction_raw = as.character(dir_raw),
+        size = size, stringsAsFactors = FALSE)
+    out <- out[order(out$p_adjusted), , drop = FALSE]
+    out$rank <- seq_len(nrow(out)); out$n_terms <- nrow(out)
+    out
+}
+
+#' Recovery of one (key, expected direction) among the enrichment rows of one unit and view: `rows` has key, p_adjusted,
+#' direction_icu ("up"/"down" in ICU space, "both", "unoriented", or NA) and rank. An absent key is "not recovered" (the
+#' pair was scored by the frozen size rule before any p-value was read). A decoy (expected "none") is "flagged" when it is
+#' significant in either direction.
+k347_recovery <- function(rows, key, expected) {
+    r <- rows[!is.na(rows$key) & rows$key == key, , drop = FALSE]
+    mode <- if (expected %in% c("none", "nondirectional")) "nondirectional" else expected
+    hit <- k347_recovered(r$p_adjusted, r$direction_icu, mode)
+    data.frame(present = nrow(r) > 0L, recovered = any(hit), best_rank = if (any(hit)) min(r$rank[hit]) else NA_integer_,
+        n_terms = if (nrow(r)) r$n_terms[[1L]] else NA_integer_)
+}
+
+#' The correctness gate per view and engine: PASS if at least half of the scored targets are recovered; a view with no
+#' scored target has no gate. `rec` has view, engine, role, scored, recovered (one row per scored-or-not pair).
+k347_gate_correctness <- function(rec) {
+    sub <- rec[rec$role == "target", , drop = FALSE]
+    keys <- unique(sub[c("view", "engine")])
+    if (!nrow(keys)) return(data.frame(view = character(), engine = character(), n_targets = integer(), n_scored = integer(),
+        n_recovered = integer(), verdict = character()))
+    do.call(rbind, lapply(seq_len(nrow(keys)), function(i) {
+        g <- sub[sub$view == keys$view[[i]] & sub$engine == keys$engine[[i]], , drop = FALSE]
+        sc <- g[g$scored, , drop = FALSE]
+        data.frame(view = keys$view[[i]], engine = keys$engine[[i]], n_targets = nrow(g), n_scored = nrow(sc), n_recovered = sum(sc$recovered),
+            verdict = if (!nrow(sc)) "NO GATE (no scored target)" else if (sum(sc$recovered) / nrow(sc) >= 0.5) "PASS" else "FAIL")
+    }))
+}
+
+#' The integration gate: PASS if a factor associated with ICU at BH < 0.05 has an enrichment that recovers at least one
+#' scored target. `rec` has the integration pairs' scored and recovered (restricted to associated factors by the caller).
+k347_gate_integration <- function(rec, any_associated) {
+    if (!isTRUE(any_associated)) return("FAIL (no factor associated with ICU at BH < 0.05)")
+    sc <- rec[rec$role == "target" & rec$scored, , drop = FALSE]
+    if (!nrow(sc)) return("NO GATE (no scored target)")
+    if (any(sc$recovered)) "PASS" else "FAIL"
 }

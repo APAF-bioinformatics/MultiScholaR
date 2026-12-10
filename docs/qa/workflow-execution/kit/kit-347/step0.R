@@ -15,11 +15,28 @@ report <- list()
 note <- function(check, value, detail = "") report[[length(report) + 1L]] <<- data.frame(check = check, value = as.character(value), detail = detail)
 
 # --- 1. fetch and hash ---------------------------------------------------------------------------------------------
+# A download goes to <file>.part, is checked against the server's Content-Length when it states one, and only then renamed;
+# a failed or short download leaves nothing behind (F21), so nothing partial is ever hashed, cached or reused.
+k347_fetch <- function(url, dest) {
+    part <- paste0(dest, ".part"); unlink(part)
+    head <- suppressWarnings(system2("curl", c("-sIL", "--max-time", "120", shQuote(url)), stdout = TRUE, stderr = FALSE))
+    status <- system2("curl", c("-fsS", "--retry", "3", "--max-time", "1800", "-o", shQuote(part), shQuote(url)))
+    want <- suppressWarnings(as.numeric(sub("^[Cc]ontent-[Ll]ength:\\s*([0-9]+).*$", "\\1", grep("^[Cc]ontent-[Ll]ength:", head, value = TRUE))))
+    want <- if (length(want)) want[[length(want)]] else NA_real_
+    if (status != 0L || !file.exists(part) || (is.finite(want) && file.size(part) != want)) {
+        unlink(part)
+        k347_stop("fetch of ", url, " failed (curl ", status, if (is.finite(want)) paste0(", expected ", want, " bytes") else "", ")")
+    }
+    file.rename(part, dest)
+    list(last_modified = sub("^[Ll]ast-[Mm]odified:\\s*", "", trimws(utils::tail(grep("^[Ll]ast-[Mm]odified:", head, value = TRUE), 1L))))
+}
+versions <- list()
 hashes <- do.call(rbind, lapply(seq_len(nrow(inputs)), function(i) {
     f <- file.path(work, "raw", basename(utils::URLdecode(inputs$url[[i]])))
+    unlink(paste0(f, ".part"))
     if (!file.exists(f) && !identical(a$fetch, "false")) {
-        status <- system2("curl", c("-fsS", "--retry", "3", "--max-time", "1800", "-o", shQuote(f), shQuote(inputs$url[[i]])))
-        if (status != 0L) k347_stop("fetch of ", inputs$id[[i]], " failed (curl ", status, ")")
+        meta <- k347_fetch(inputs$url[[i]], f)
+        versions[[inputs$id[[i]]]] <<- meta$last_modified
     }
     if (!file.exists(f)) k347_stop(inputs$id[[i]], " is not in ", file.path(work, "raw"))
     sha <- k347_sha256(f)
@@ -30,6 +47,15 @@ hashes <- do.call(rbind, lapply(seq_len(nrow(inputs)), function(i) {
     data.frame(id = inputs$id[[i]], file = basename(f), bytes = file.size(f), sha256 = sha, pinned = frozen)
 }))
 k347_write_tsv(hashes, file.path(out, "input-hashes.tsv"))
+# the FASTA's provenance (F20): the server's Last-Modified (kept beside the cached bytes, so a counted run that restores the
+# cache still reports the lifecycle download's date) and UniProt's release date file
+ver_file <- file.path(work, "raw", "versions.tsv")
+if (length(versions)) k347_write_tsv(data.frame(id = names(versions), last_modified = unlist(versions)), ver_file)
+if (file.exists(ver_file)) k347_write_tsv(k347_read_tsv(ver_file), file.path(out, "input-last-modified.tsv"))
+reldate <- file.path(work, "raw", "reldate.txt")
+if (!file.exists(reldate) && !identical(a$fetch, "false")) try(system2("curl", c("-fsS", "--max-time", "60", "-o", shQuote(reldate), "https://ftp.uniprot.org/pub/databases/uniprot/current_release/reldate.txt")), silent = TRUE)
+if (file.exists(reldate)) file.copy(reldate, file.path(out, "uniprot-reldate.txt"), overwrite = TRUE)
+if (identical(a[["fetch-only"]], "true")) { cat("fetched and hashed\n"); quit(status = 0L) }
 path <- function(id) file.path(work, "raw", basename(utils::URLdecode(inputs$url[inputs$id == id])))
 
 # --- 2. SQLite: sample key and clinical table ------------------------------------------------------------------------
@@ -80,6 +106,7 @@ if (anyNA(geo_label)) k347_stop("RNA: a count column is not C<n> or NC<n>: ", pa
 rna_sample <- clin$sample_id[match(geo_label, clin$Sample_label)]
 if (anyNA(rna_sample)) k347_stop("RNA: ", sum(is.na(rna_sample)), " count columns have no Sample_label")
 note("RNA: GEO columns joined to Sample_label", length(geo_cols), "126 expected")
+if (length(geo_cols) != 126L) k347_stop("RNA: ", length(geo_cols), " GEO columns joined to Sample_label, 126 expected")
 # the join check that is not an outcome (M2): sex, ICU and age of the series-matrix titles against the SQLite
 sm <- readLines(gzfile(path("geo_matrix")))
 titles <- strsplit(sub("^!Sample_title\t", "", grep("^!Sample_title", sm, value = TRUE)), "\t")[[1L]]
@@ -148,7 +175,7 @@ has <- !is.na(suffixes)
 renamed[has] <- mapply(function(col, e) paste0(substr(col, 1L, nchar(col) - nchar(e)),
     key_of(prot_map$sample_id[prot_map$experiment == e])), names(pg)[has], suffixes[has], USE.NAMES = FALSE)
 names(pg) <- renamed
-n_lfq <- sum(grepl("^LFQ intensity P[0-9]{3}$", names(pg)))
+n_lfq <- sum(grepl("^LFQ intensity p[0-9]{3}$", names(pg)))
 if (n_lfq != 100L) k347_stop("proteomics: ", n_lfq, " LFQ columns after the renaming, 100 expected")
 note("proteomics: LFQ columns in the derived table", n_lfq)
 note("proteomics: protein groups in the file", nrow(pg))
