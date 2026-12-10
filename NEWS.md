@@ -54,6 +54,10 @@
 
 ### Bug fixes
 
+ * DRAFT WORDING FOR THE OWNER (KIT-351). An error while saving the design (Save Design, every omic) no longer ends the
+   session: a message names the error, the "Processing Design Matrix" window closes, and the app stays usable. The project
+   folder can no longer be changed once an analysis has started; the app says so and asks for a restart to use another folder,
+   instead of continuing to save to the first folder. No result, threshold or default changes.
  * DRAFT WORDING FOR THE OWNER (KIT-339, KIT-342, KIT-343; with the KIT-340, 341, 344 and 345 entries around it, the
    interface fixes of the sepsis screen walks). Display and wording only; no result, threshold or default changes. Tables show
    p-values and adjusted p-values to three significant figures; the transcriptomics import speaks of genes; the packaged app

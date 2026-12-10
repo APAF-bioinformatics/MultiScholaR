@@ -462,6 +462,22 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
     })
 }
 
+#' KIT-351 (D1, D2). Runs a save step so that an error cannot end the session: the error is logged, any open
+#' modal removed and a notification shows the message. A silent condition (`req()`, `validate()`) passes through.
+#' The wording is a DRAFT (the owner sets the final text).
+#' @param operation The save step, a function of no arguments.
+#' @noRd
+runOmicsDesignGuardedSave <- function(operation) {
+    tryCatch(operation(), error = function(e) {
+        if (inherits(e, c("shiny.silent.error", "validation"))) stop(e)
+        msg <- paste("The design could not be saved:", conditionMessage(e))
+        logger::log_error(paste("Error saving design matrix results:", conditionMessage(e)))
+        shiny::removeModal()
+        shiny::showNotification(msg, type = "error", duration = NULL)
+        invisible(NULL)
+    })
+}
+
 #' The builder's observers and outputs, created in today's order: the initial state, the sample
 #' and factor dropdowns, the design table, the summaries, the adjacent outputs, the rename,
 #' metadata, technical-replicate, contrast and removal edits, the reset and the save.
@@ -488,7 +504,7 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
         shiny::removeModal()
         shiny::showNotification(paste("Reset of", scope, "completed."), type = "message")
     })
-    shiny::observeEvent(input$save_results, adapter$scope(function() {
+    shiny::observeEvent(input$save_results, adapter$scope(function() runOmicsDesignGuardedSave(function() {
         # KIT-314: a batch entered for some samples only is refused, naming the samples without one.
         unbatched <- omicsDesignBatchMissingRuns(state$design_matrix(), state$removed_samples())
         if (length(unbatched) > 0) {
@@ -508,7 +524,7 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
         }
         setResult(finalResult)
         shiny::showNotification(builderTexts[["save_success"]], type = "message", duration = 5)
-    }))
+    })))
     invisible(NULL)
 }
 

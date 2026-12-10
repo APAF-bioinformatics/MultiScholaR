@@ -217,7 +217,10 @@ omicsDesignServerPlugins <- function(config) {
                 shiny::observeEvent(builder_results(), {
                     results <- builder_results()
                     shiny::req(results)
-                    runOmicsDesignCommit(results, workflow_data, experiment_paths, qc_trigger, config)
+                    # KIT-351 (D1): an error in the commit is shown and logged; it does not end the session.
+                    runOmicsDesignGuardedSave(function() {
+                        runOmicsDesignCommit(results, workflow_data, experiment_paths, qc_trigger, config)
+                    })
                 }, ignoreNULL = TRUE)
             },
             # Proteomics' own commit, on the result's reference (KIT-075/082).
@@ -323,7 +326,12 @@ runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTr
             shiny::removeModal()
             NULL
         },
-        omics_design_save_failed = function(e) omicsDesignSaveFailed(e$message))
+        omics_design_save_failed = function(e) omicsDesignSaveFailed(e$message),
+        # KIT-351 (D1, D2): any other error removes the modal and shows the message; the session stays alive.
+        error = function(e) {
+            if (inherits(e, c("shiny.silent.error", "validation"))) stop(e)
+            omicsDesignSaveFailed(conditionMessage(e))
+        })
     if (is.null(committed)) return(invisible(NULL))
     rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
         workflowData$config_list, workflowData$ruv_control_list)

@@ -252,8 +252,24 @@ app_server <- function(input, output, session) {
       return()
     }
 
+    # KIT-351 (D3): an omic's server keeps the folder it started with, so a different folder is refused
+    # once any omic workflow has started. The wording is a DRAFT (the owner sets the final text).
+    new_base_dir <- file.path(input$project_dir, input$experiment_label)
+    if (length(values$initialized_omics) > 0L && !is.null(values$project_base_dir) &&
+      !identical(normalizePath(new_base_dir, mustWork = FALSE), normalizePath(values$project_base_dir, mustWork = FALSE))) {
+      showNotification(
+        paste0(
+          "The project folder cannot be changed after an analysis has started. This session keeps saving to ",
+          values$project_base_dir, ". To use a different folder, close and restart the app."
+        ),
+        type = "error",
+        duration = NULL
+      )
+      return()
+    }
+
     values$experiment_label <- input$experiment_label
-    values$project_base_dir <- file.path(input$project_dir, input$experiment_label)
+    values$project_base_dir <- new_base_dir
 
     # Check if the final experiment directory already exists
     if (dir.exists(values$project_base_dir)) {

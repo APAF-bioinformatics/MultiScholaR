@@ -121,6 +121,8 @@ runProtDesignBuilderSaveFlow <- function(
   }, error = function(e) {
     msg <- paste("Error saving design matrix results:", e$message)
     logger::log_error(msg)
+    # KIT-351 (D2): the processing modal is closed with the error shown.
+    shiny::removeModal()
     shiny::showNotification(msg, type = "error", duration = 15)
     FALSE
   })
@@ -155,7 +157,7 @@ runProtDesignBuilderObserverShell <- function(
     }
   }
 
-  commit <- function(cut) {
+  commit <- function(cut) runOmicsDesignGuardedSave(function() {
     showProcessingModal()
     logInfo("Received results from design matrix builder module. Now saving to workflow and disk.")
 
@@ -176,7 +178,7 @@ runProtDesignBuilderObserverShell <- function(
         qcTrigger = qcTrigger
       )
     }
-  }
+  })
   # KIT-247 (VAL-239, OD-1 (D)): compared before the bus is hydrated; a changed design over later steps asks first.
   manager <- workflowData$state_manager
   if (!inherits(manager, "DIAStateAdapter")) return(commit(FALSE))
@@ -261,13 +263,14 @@ registerProtDesignBuilderResultsObserver <- function(
     results <- builderResultsRv()
     reqFn(results)
 
-    runBuilderObserverShell(
+    # KIT-351 (D1): an error in the commit is shown and logged; it does not end the session.
+    runOmicsDesignGuardedSave(function() runBuilderObserverShell(
       results = results,
       workflowData = workflowData,
       experimentPaths = experimentPaths,
       session = session,
       qcTrigger = qcTrigger
-    )
+    ))
     })
   }, ignoreNULL = TRUE)
 }
