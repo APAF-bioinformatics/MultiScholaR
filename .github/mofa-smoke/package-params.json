@@ -1,15 +1,8 @@
 {
-  "label": "k349-final",
-  "package_commit": "afee26ab834a39e59a19a1767f266edd87f82546",
+  "label": "k349-life",
+  "package_commit": "37fcb7e8d966cc4f50871eabf5fe0736aac7c93e",
   "tests": [
-    "test-kit349-integration-support.R",
-    "test-integration-mofa-model.R",
-    "test-integration-model-tab-mofa.R",
-    "test-integration-partitioned-mofa.R",
-    "test-integration-record-mofa.R",
-    "test-integration-results-mofa.R",
-    "test-integration-outputs-mofa.R",
-    "test-integration-enrichment-mofa.R"
+    "test-kit349-worker-lifecycle.R"
   ],
   "record": false,
   "runs": 1
