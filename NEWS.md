@@ -57,7 +57,11 @@
  * DRAFT WORDING FOR THE OWNER (KIT-351). An error while saving the design (Save Design, every omic) no longer ends the
    session: a message names the error, the "Processing Design Matrix" window closes, and the app stays usable. The project
    folder can no longer be changed once an analysis has started; the app says so and asks for a restart to use another folder,
-   instead of continuing to save to the first folder. No result, threshold or default changes.
+   instead of continuing to save to the first folder. With "Mixed species FASTA" on, the UniProt annotation after Save Design
+   now covers the accessions of every organism in the FASTA, not only the selected one (VAL-857; in the tester's HYE100 data
+   2,999 of 6,442 were annotated before). Single-species imports are unchanged. The lookup is also faster: up to 100 accessions
+   per request and a shorter pause between requests, with the same entries in the result and the same retry on busy or failing
+   responses.
  * DRAFT WORDING FOR THE OWNER (KIT-339, KIT-342, KIT-343; with the KIT-340, 341, 344 and 345 entries around it, the
    interface fixes of the sepsis screen walks). Display and wording only; no result, threshold or default changes. Tables show
    p-values and adjusted p-values to three significant figures; the transcriptomics import speaks of genes; the packaged app

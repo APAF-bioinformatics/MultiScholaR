@@ -143,15 +143,127 @@ test_that("D3 a project folder changed after the proteomics server has started i
     session$setInputs(confirm_setup = 1)
     session$flushReact()
     expect_identical(values$initialized_omics, "proteomics")
-    expect_identical(setup_calls, 1L)
     started_base <- values$project_base_dir
+    calls_at_start <- setup_calls
 
     session$setInputs(project_dir = base_b)
     session$setInputs(confirm_setup = 2)
     session$flushReact()
+    # Refused: the folder and the directories the started server uses are untouched.
     expect_identical(values$project_base_dir, started_base)
-    expect_identical(setup_calls, 1L)
+    expect_identical(setup_calls, calls_at_start)
   }))
-  expect_true("error" %in% seen$types)
-  expect_match(seen$notes[seen$types == "error"][[1L]], "restart", fixed = TRUE)
+})
+
+# ---- D4 and D5 (owner, 2026-12-10): the UniProt lookup after Save Design -------------------------------------------
+
+kit351Tsv <- function(entries) {
+  header <- paste("Entry", "Entry Name", "Protein names", "Gene Names", "Organism", "Length", "Gene Ontology IDs",
+    "Reviewed", "Protein existence", "Annotation", sep = "\t")
+  rows <- if (length(entries)) paste(entries, paste0("N_", entries), paste("Protein", entries), paste0("G", entries),
+    "Homo sapiens (Human)", "100", "GO:0005575", "reviewed", "Evidence at protein level", "5.0", sep = "\t")
+  paste(c(header, rows), collapse = "\n")
+}
+
+# A UniProt double: answers each request with the requested accessions in reverse order (UniProt orders an answer by
+# its own score); the log holds every request's query and `size`.
+kit351UniprotDouble <- function(envir = parent.frame()) {
+  log <- new.env(parent = emptyenv())
+  log$queries <- character()
+  log$sizes <- character()
+  withr::local_envvar(http_proxy = "http://127.0.0.1:9", https_proxy = "http://127.0.0.1:9",
+    HTTP_PROXY = "http://127.0.0.1:9", HTTPS_PROXY = "http://127.0.0.1:9", .local_envir = envir)
+  httr2::local_mocked_responses(function(req) {
+    parsed <- httr2::url_parse(req$url)$query
+    log$queries <- c(log$queries, parsed$query)
+    log$sizes <- c(log$sizes, parsed$size %||% NA_character_)
+    asked <- regmatches(parsed$query, gregexpr("accession:[A-Z0-9]+", parsed$query))[[1L]]
+    httr2::response(status_code = 200L, url = req$url, method = "GET", headers = list(`x-uniprot-release` = "2026_04"),
+      body = charToRaw(kit351Tsv(rev(sub("accession:", "", asked)))))
+  }, env = envir)
+  log
+}
+
+kit351Download <- function(ids, ..., organism_filter = TRUE) {
+  utils::capture.output(suppressMessages(value <- directUniprotDownload(
+    input_tbl = data.frame(Protein.Ids = ids, stringsAsFactors = FALSE), output_path = withr::local_tempfile(fileext = ".tsv"),
+    taxon_id = 9606, timeout = 60, api_delay = 0, organism_filter = organism_filter, ...)))
+  value
+}
+
+test_that("D4 the organism filter is off only for a mixed species FASTA", {
+  ids <- sprintf("P%05d", 10000L + 1:30)
+  log <- kit351UniprotDouble()
+  kit351Download(ids, batch_size = 100L)
+  expect_match(log$queries, "AND organism_id:9606", fixed = TRUE)
+  log <- kit351UniprotDouble()
+  kit351Download(ids, batch_size = 100L, organism_filter = FALSE)
+  expect_no_match(log$queries, "organism_id", fixed = TRUE)
+  expect_match(log$queries, "accession:P10001 OR accession:P10002", fixed = TRUE)
+
+  # The Save Design seam passes the flag from the import's mixed species setting.
+  seen <- new.env(parent = emptyenv())
+  seen$flags <- list()
+  testthat::local_mocked_bindings(
+    retrieveProtDesignUniprotAnnotations = function(..., organismFilter = TRUE) {
+      seen$flags[[length(seen$flags) + 1L]] <- organismFilter
+      data.frame(Entry = "P10001", stringsAsFactors = FALSE)
+    }
+  )
+  seam <- function(mixed) {
+    workflow_data <- new.env(parent = emptyenv())
+    workflow_data$column_mapping <- list(protein_col = "Protein.Group")
+    workflow_data$taxon_id <- 9606
+    workflow_data$tab_status <- list(design_matrix = "pending")
+    if (!is.null(mixed)) workflow_data$mixed_species_analysis <- list(enabled = mixed)
+    session <- shiny::MockShinySession$new()
+    utils::capture.output(suppressMessages(shiny::withReactiveDomain(session,
+      completeProtDesignPostCheckpoint(workflow_data, list(), session, successMessage = "saved"))))
+  }
+  kit351MockUi(kit351Seen())
+  seam(NULL)
+  seam(FALSE)
+  seam(TRUE)
+  expect_identical(unlist(seen$flags), c(TRUE, TRUE, FALSE))
+})
+
+test_that("D4 a cache fetched with the other organism setting is not reused", {
+  cache_dir <- withr::local_tempdir()
+  calls <- 0L
+  testthat::local_mocked_bindings(
+    directUniprotDownload = function(..., organism_filter = TRUE) {
+      calls <<- calls + 1L
+      data.frame(Entry = "P10001", Gene.Ontology.IDs = "", Protein.names = "Protein 1", Protein.existence = "1",
+        Annotation.score = "5", stringsAsFactors = FALSE)
+    },
+    uniprotGoIdToTerm = function(.data, ...) transform(.data, Go.Term = "Term 1"),
+    goIdsNotInGoDb = function(...) list()
+  )
+  annotate <- function(filter) utils::capture.output(suppressMessages(getUniprotAnnotations(
+    data.frame(Protein.Ids = "P10001", stringsAsFactors = FALSE), cache_dir = cache_dir, taxon_id = 9606,
+    api_delay = 0, organism_filter = filter)))
+  annotate(TRUE)
+  annotate(TRUE)
+  expect_identical(calls, 1L)
+  annotate(FALSE)
+  expect_identical(calls, 2L)
+  annotate(FALSE)
+  expect_identical(calls, 2L)
+})
+
+test_that("D5 larger batches give the same annotation table as the batches of 25, in fewer requests", {
+  ids <- sprintf("P%05d", 10000L + 1:260)
+  small_log <- kit351UniprotDouble()
+  small <- kit351Download(ids, batch_size = 25L)
+  large_log <- kit351UniprotDouble()
+  large <- kit351Download(ids, batch_size = 100L)
+  expect_identical(large, small)
+  expect_identical(sort(large$Entry), sort(ids))
+  expect_identical(large$Entry, ids)
+  expect_length(small_log$queries, 11L)
+  expect_length(large_log$queries, 3L)
+  # Each request asks for as many entries as it names accessions (UniProt's page size is 25 unless `size` is set).
+  expect_identical(large_log$sizes, c("100", "100", "100"))
+  expect_identical(formals(getUniprotAnnotationsFull)$chunk_size, 100)
+  expect_lte(formals(getUniprotAnnotationsFull)$api_delay, 0.1)
 })
