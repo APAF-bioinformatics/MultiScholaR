@@ -31,6 +31,7 @@ jobs:
       variants: ${{ steps.p.outputs.variants }}
       observe: ${{ steps.p.outputs.observe }}
       hard: ${{ steps.p.outputs.hard }}
+      data_run: ${{ steps.p.outputs.data_run }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,9 +43,11 @@ jobs:
           jq -e '(.variants | type == "array" and length >= 1 and all(IN("network", "sleep600")))
             and (.observe_minutes_after_save | type == "number") and (.hard_limit_minutes_after_save | type == "number")' "$f" > /dev/null
           { echo "variants=$(jq -c .variants "$f")"; echo "observe=$(jq -r .observe_minutes_after_save "$f")"
-            echo "hard=$(jq -r .hard_limit_minutes_after_save "$f")"; } | tee -a "$GITHUB_OUTPUT"
+            echo "hard=$(jq -r .hard_limit_minutes_after_save "$f")"; echo "data_run=$(jq -r '.data_run_id // ""' "$f")"; } | tee -a "$GITHUB_OUTPUT"
 
   data:
+    needs: plan
+    if: needs.plan.outputs.data_run == ''
     runs-on: ubuntu-22.04
     timeout-minutes: 40
     steps:
@@ -65,6 +68,10 @@ jobs:
   repro:
     name: repro ${{ matrix.variant }}
     needs: [plan, data]
+    if: always() && needs.plan.result == 'success' && (needs.data.result == 'success' || needs.data.result == 'skipped')
+    permissions:
+      contents: read
+      actions: read
     strategy:
       fail-fast: false
       matrix:
@@ -85,9 +92,12 @@ jobs:
         with:
           name: hr6-data
           path: ${{ runner.temp }}/hr6
+          run-id: ${{ needs.plan.outputs.data_run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Start the application as the shell does, then drive it
         env:
           HANG_VARIANT: ${{ matrix.variant }}
+          NOT_CRAN: "true"
           MSR_LAUNCHER_PROBE: '{"launcher":"process","reason":"hang-repro: as the tester (win32: no systemd)"}'
           OBSERVE: ${{ needs.plan.outputs.observe }}
           HARD: ${{ needs.plan.outputs.hard }}

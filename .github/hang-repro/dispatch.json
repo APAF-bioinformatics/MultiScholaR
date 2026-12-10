@@ -1,6 +1,7 @@
 {
-  "label": "hang-repro-2",
+  "label": "hang-repro-3",
   "variants": ["network", "sleep600"],
   "observe_minutes_after_save": 15,
-  "hard_limit_minutes_after_save": 70
+  "hard_limit_minutes_after_save": 70,
+  "data_run_id": "48465736864"
 }
