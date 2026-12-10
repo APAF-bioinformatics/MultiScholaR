@@ -1271,10 +1271,10 @@ integrationMofaOverallLevelWarning <- function(views, factors, center) {
         "your omics. Such factors appear when there are differences in the total 'levels' between your samples,",
         "*sometimes* because of poor normalisation in the preprocessing steps."), paste(flagged, collapse = ", "))
     # KIT-348 (E7): which data set triggered it, as MultiScholaR's own sentence after MOFA2's (read by
-    # `integrationOverallLevelDataSets()`): "Factor 1 in <data set> (r 0.78)", one item per factor and data set.
+    # `integrationOverallLevelDataSets()`): "Factor 1 in <data set> (absolute r 0.78)", one item per factor and data set.
     items <- unlist(lapply(flagged, function(k) {
         views_over <- which(r[k, ] > 0.75)
-        sprintf("Factor %d in %s (r %.2f)", k, names(views)[views_over], r[k, views_over])
+        sprintf("Factor %d in %s (absolute r %.2f)", k, names(views)[views_over], r[k, views_over])
     }))
     paste0(text, " Data sets over the limit: ", paste(items, collapse = "; "), ".")
 }
@@ -1291,7 +1291,7 @@ integrationOverallLevelDataSets <- function(message) {
     if (at < 0L) return(empty)
     tail <- sub("\\.$", "", substring(message, at + attr(at, "match.length")))
     items <- strsplit(tail, "; ", fixed = TRUE)[[1L]]
-    hit <- regmatches(items, regexec("^Factor ([0-9]+) in (.*) \\(r ([0-9.]+)\\)$", items))
+    hit <- regmatches(items, regexec("^Factor ([0-9]+) in (.*) \\(absolute r ([0-9.]+)\\)$", items))
     hit <- Filter(length, hit)
     if (!length(hit)) return(empty)
     data.frame(factor = paste0("Factor", vapply(hit, `[[`, "", 2L)), view = vapply(hit, `[[`, "", 3L),

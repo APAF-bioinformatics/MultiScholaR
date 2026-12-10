@@ -210,11 +210,10 @@ test_that("KIT-063: MOFA2's warnings are shown in plain words; D10 withholds the
     results <- integrationResults(fixture$run$value, fixture$object, manager = fixture$manager)
     kinds <- vapply(results$advisories, `[[`, "", "kind")
     # KIT-348 (E7): a factor the module reports as associated with the groups does not get the "rather than biology" advice.
-    two <- results$association[results$association$factor == "Factor2", ]
-    grouped <- isTRUE(two$p_adjusted < 0.05)
-    expect_identical(kinds, c(if (grouped) "overall_level_group" else "overall_level", "other"))
-    expect_identical(results$advisories[[1L]]$sentence, sprintf(texts[[if (grouped) "advisory_overall_level_group" else
-        "advisory_overall_level"]], "Factor2", texts[["advisory_in_a_data_set"]]))
+    # The fixture's Factor2 is the planted Z2, not the group (matched Z1 = Factor1), so it keeps the plain advice.
+    expect_identical(kinds, c("overall_level", "other"))
+    expect_identical(results$advisories[[1L]]$sentence, sprintf(texts[["advisory_overall_level"]], "Factor2",
+        texts[["advisory_in_a_data_set"]]))
     expect_match(results$advisories[[1L]]$detail, "average expression of features", fixed = TRUE)
     # The wording of earlier MOFA2 releases, and two factors named.
     earlier <- integrationModelAdvisories(list(messages = paste("WARNING: Factor(s) 2, 4 are strongly correlated with the",
@@ -284,8 +283,7 @@ test_that("KIT-063: the Results tab shows the latest model's results, saves them
         expect_match(output$results_status$html, "Results of the model trained at", fixed = TRUE)
         advisories <- gsub("&#39;", "'", output$advisories$html, fixed = TRUE)
         expect_match(advisories, texts[["advisories_heading"]], fixed = TRUE)
-        expect_match(advisories, sprintf(texts[[if (isTRUE(results$association$p_adjusted[results$association$factor == "Factor2"] < 0.05))
-            "advisory_overall_level_group" else "advisory_overall_level"]], "Factor2", texts[["advisory_in_a_data_set"]]), fixed = TRUE)
+        expect_match(advisories, sprintf(texts[["advisory_overall_level"]], "Factor2", texts[["advisory_in_a_data_set"]]), fixed = TRUE)
         expect_match(output$claim$html, texts[["claim_descriptive"]], fixed = TRUE)
         expect_match(output$association_intro$html, texts[["padjust_BH"]], fixed = TRUE)
         expect_match(output$association_table, sprintf("%.1f", results$association$r2_percent[[2L]]), fixed = TRUE)

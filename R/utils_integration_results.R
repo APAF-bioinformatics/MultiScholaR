@@ -232,7 +232,7 @@ integrationFactorAssociation <- function(values, factors, tested = TRUE, adjust 
 #' (KIT-063). The warning that factors follow each sample's overall level ("strongly correlated with the average
 #' expression of features", earlier "with the total number of expressed features") is named with its factors, and
 #' (KIT-348, E7) with the data set that triggered it when the model's text says so; a factor the module itself reports
-#' as associated with the groups (`association`: adjusted p-value below 0.05) gets the sentence that says its overall
+#' as associated with the groups (`association`: at least half of its variation between the groups, KIT-348 A3) gets the sentence that says its overall
 #' level may differ between the groups, not the one that puts it down to normalisation. Any other warning (from the
 #' preparation or the training, KIT-348 E3) is said to exist with its text.
 #' @param value The model's product.
@@ -244,9 +244,23 @@ integrationModelAdvisories <- function(value, texts = integrationGuiTexts(), ass
     raw <- as.character(value$messages %||% character())
     raw <- unique(trimws(sub("^WARNING:\\s*", "", raw[startsWith(raw, "WARNING:")])))
     raw <- raw[nzchar(raw)]
+    # KIT-348 (A3; owner's decision): a factor is group-associated when at least half of its variation lies between the
+    # groups (R-squared, or epsilon-squared under Kruskal-Wallis, >= 50 percent), whichever association test was run and
+    # whether or not a p-value was given. The adjusted p-value is shown beside it as supporting evidence only: a
+    # permutation test cannot give a small p in a small design.
     associated <- character()
-    if (is.data.frame(association) && all(c("factor", "p_adjusted") %in% names(association))) {
-        associated <- as.character(association$factor)[!is.na(association$p_adjusted) & association$p_adjusted < 0.05]
+    evidence <- character()
+    if (is.data.frame(association) && "factor" %in% names(association)) {
+        effect <- if ("r2_percent" %in% names(association)) association$r2_percent else rep(NA_real_, nrow(association))
+        if ("epsilon_squared_percent" %in% names(association)) {
+            effect <- ifelse(is.na(effect), association$epsilon_squared_percent, effect)
+        }
+        yes <- !is.na(effect) & effect >= 50
+        associated <- as.character(association$factor)[yes]
+        p_adjusted <- if ("p_adjusted" %in% names(association)) association$p_adjusted else rep(NA_real_, nrow(association))
+        evidence <- stats::setNames(sprintf("%s: %.0f%% of its variation lies between the groups%s", association$factor, effect,
+            ifelse(is.na(p_adjusted), "", sprintf(", adjusted p-value %s", format.pval(p_adjusted, digits = 2)))),
+            as.character(association$factor))
     }
     out <- list()
     for (message in raw) {
@@ -268,11 +282,13 @@ integrationModelAdvisories <- function(value, texts = integrationGuiTexts(), ass
             if (length(other)) out[[length(out) + 1L]] <- list(kind = "overall_level",
                 sentence = sprintf(texts[["advisory_overall_level"]], paste(other, collapse = ", "), where(other)), detail = message)
             if (length(group)) out[[length(out) + 1L]] <- list(kind = "overall_level_group",
-                sentence = sprintf(texts[["advisory_overall_level_group"]], paste(group, collapse = ", "), where(group)),
+                sentence = sprintf(texts[["advisory_overall_level_group"]], paste(group, collapse = ", "), where(group),
+                    paste(evidence[group], collapse = "; ")),
                 detail = message)
             next
         }
-        out[[length(out) + 1L]] <- list(kind = "other", sentence = sprintf(texts[["advisory_other"]], message), detail = message)
+        out[[length(out) + 1L]] <- list(kind = "other",
+            sentence = sprintf(texts[["advisory_other"]], trimws(gsub("[[:space:]]+", " ", message))), detail = message)
     }
     out
 }

@@ -301,8 +301,9 @@ integrationGuiTexts <- function() {
         param_scale_views = "Divide each data set by its overall standard deviation",
         help_scale_views = paste("Each data set is divided by one number, the standard deviation of all its values, so that",
             "data sets measured on different scales become comparable. It does not balance data sets with different",
-            "numbers of features; the feature selection does that. It has no effect when each feature is scaled to mean",
-            "0 and standard deviation 1, which is the default."),
+            "numbers of features; the feature selection does that. It makes almost no difference when each feature is",
+            "scaled to mean 0 and standard deviation 1 (the default): each data set's overall standard deviation is then",
+            "already close to 1."),
         param_center_groups = "Centre each feature on its mean",
         help_center_groups = paste("Required unless each feature is scaled to mean 0 and standard deviation 1, which",
             "centres it already."),
@@ -403,7 +404,7 @@ integrationGuiTexts <- function() {
             "reflects differences in overall level between samples, for example from normalisation, rather than biology.",
             "Read it with care."),
         advisory_overall_level_group = paste("%s rises and falls with each sample's overall level in %s, and the factor is",
-            "also associated with the groups of your design. Here the overall level may itself differ between the groups,",
+            "also associated with the groups of your design (%s). Here the overall level may itself differ between the groups,",
             "so this does not by itself mean that the factor is not biological. Read it with care."),
         # %s: the warning's text (from the preparation or the training of the model).
         advisory_other = "MOFA2 gave this warning while preparing or training the model: %s",
@@ -419,6 +420,7 @@ integrationGuiTexts <- function() {
             "total is the one to quote."),
         variance_total_heading = "All factors together, per data set (its selected features)",
         # KIT-151 (INT-14): each factor's agreement across the training seeds.
+        # KIT-348: renamed heading, DRAFT wording for the owner.
         stability_heading = "Agreement of each factor across training seeds",
         # %d: models; %s: the seeds; %d: the seed of the results shown.
         stability_intro = paste("The model was trained %d times, each from a different random seed (%s); the results",
@@ -433,7 +435,7 @@ integrationGuiTexts <- function() {
         stability_differs = paste("Agreement across seeds shows only whether training reaches the same solution from",
             "different starting points. It does not show that a factor is supported by the samples: another sample set",
             "could give other factors."),
-        stability_single = paste("The model was trained from one seed only, so how stable the factors are across seeds",
+        stability_single = paste("The model was trained from one seed only, so the agreement of the factors across seeds",
             "was not measured."),
         # KIT-240 (VAL-221 (1)). %d: the rank, the seeds; %s: the distance below the highest final ELBO, the range of the
         # final ELBOs (both in ELBO units).
@@ -536,7 +538,7 @@ integrationGuiTexts <- function() {
         # KIT-348 (E5); DRAFT wording for the owner.
         col_views_missing = "Data sets without this sample",
         col_samples_lacking = "Samples missing a data set",
-        col_share_lacking = "Most of the factor's variation resting on data sets a sample lacks (%)",
+        col_share_lacking = "Largest share of the factor in data sets a sample lacks (%)",
         plot_view_present = "measured in every data set",
         plot_view_missing = "missing from a data set (its value comes from the other data sets)",
         col_groups_n = "Groups",
