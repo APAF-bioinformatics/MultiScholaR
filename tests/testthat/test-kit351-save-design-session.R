@@ -419,8 +419,8 @@ test_that("K351-11 an error in the design-only import's commit is caught by the 
   result <- shiny::withReactiveDomain(session,
     runOmicsDesignOnlyImport(workflow, paths, folder, NULL, omicGuiConfig("metabolomics"), session))
   expect_false(result$ok)
-  expect_identical(seen$types, "error")
-  expect_identical(seen$notes[[1L]], omicsDesignSaveFailureText())
+  # The import's own "Importing design files..." notice is not an error; the guard's is.
+  expect_identical(seen$notes[seen$types == "error"], omicsDesignSaveFailureText())
   expect_identical(seen$modals_removed, 1L)
   expect_match(seen$logged[[1L]], "boom in the import commit", fixed = TRUE)
 })
@@ -434,6 +434,9 @@ test_that("K351-12 an error in the confirmed formula-only save is caught by the 
     key <<- omicsDesignResaveKey(session)
   }, {
     assign(key, function() stop("boom in the pending save"), envir = session$userData)
+    # The observer ignores the input's first value (ignoreInit), so the click is the second.
+    session$setInputs(confirm_design_resave = 0L)
+    session$flushReact()
     session$setInputs(confirm_design_resave = 1L)
     session$flushReact()
     # The session is alive: the observer ran to its end and the pending save was consumed.

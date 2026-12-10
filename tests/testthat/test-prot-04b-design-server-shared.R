@@ -224,7 +224,8 @@ w6ProtDesignFrozen <- list(
   frame = "b41bce0ea349aabf078aead1336994673cfcd0a0e78ee9cc1b1bee2135626d5b",
   builder = "31b5a571e46377e2872afe03576f9c420e7be1858037f89b4ef6d424920e38b8",
   reset_modal = "569915cfbc737a3809925106609beeb062c0915cfc8bed7714d405199dcc2b7c",
-  import_modal = "7b79b991cc614fcaed0e891ef3ad51deaf48b34ac022c9e02522a384c62ba5ee",
+  # KIT-350 changed the import window's text (a design file alone is accepted); digest from run 48625416200.
+  import_modal = "4216fa08abaeeffdbecbe8073635eec39448fe23c2a863c56361f70bee282751",
   processing_modal = "9ad0b3a27c566f3d714fe0c2f02153b20664ec93a92c7f64e1c0228502167270",
   saved_design = "ca8372feb95399452c3bdf39ee3d2d4e",
   saved_data = "d19c795299505d59ee598a34b802ca29c02297f6dcac657556ce82a59eda4319",
