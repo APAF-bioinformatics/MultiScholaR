@@ -116,6 +116,37 @@ driver <- AppDriver$new(url, name = "hang-repro", load_timeout = 300000, timeout
 b <- driver$get_chromote_session()
 emit("page-instrumented", result = b$Runtime$evaluate(PAGE_JS, returnByValue = TRUE)$result$value)
 
+# Variant `netchange` (hypothesis: a host network change closes the page's loopback websocket): an idle session after
+# project setup, then a dummy interface added with an address, then removed, each watched for 90 s; nothing else.
+if (grepl("netchange", Sys.getenv("HANG_VARIANT"))) {
+    watch <- function(label, seconds) {
+        step(label); until <- Sys.time() + seconds
+        while (Sys.time() < until) {
+            later::run_now(timeout = 1)
+            state <- tryCatch(b$Runtime$evaluate(PROBE_JS, returnByValue = TRUE, timeout_ = 10)$result$value,
+                error = function(e) list(probe_error = conditionMessage(e)))
+            emit("probe", label = label, state = state)
+            if (isTRUE(state$overlay)) { step(paste("OVERLAY seen during:", label)); shot(b, paste0("20-overlay-", gsub("[^a-z]", "", label))); return(TRUE) }
+            Sys.sleep(2)
+        }
+        FALSE
+    }
+    sh <- function(command) { out <- suppressWarnings(system(paste(command, "2>&1"), intern = TRUE)); emit("shell", command = command, out = out); step(paste("$", command, paste(out, collapse = " | "))) }
+    e2e_wait_for_selector(driver, "tile-proteomics", timeout = 120000L)
+    e2e_select_omics(driver, "proteomics", timeout = 60000L)
+    project <- file.path(out, "project"); dir.create(project, showWarnings = FALSE)
+    e2e_complete_project_setup(driver, "hangrepro", project, timeout = 60000L)
+    e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 120000L)
+    shot(b, "01-idle-before")
+    closed <- watch("control: idle, no change", 90)
+    if (!closed) { sh("sudo ip link add hr0 type dummy"); sh("sudo ip link set hr0 up"); sh("sudo ip addr add 10.123.0.1/24 dev hr0"); closed <- watch("after address added", 90) }
+    if (!closed) { sh("sudo ip addr del 10.123.0.1/24 dev hr0"); sh("sudo ip link del hr0"); closed <- watch("after address removed", 90) }
+    shot(b, "99-final")
+    writeLines(tryCatch(b$Runtime$evaluate("JSON.stringify(window.__hr || [])", returnByValue = TRUE)$result$value, error = function(e) "[]"),
+        file.path(out, "page-record.json"))
+    step(paste("end netchange: closed =", closed)); close(events); quit(save = "no", status = 0L)
+}
+
 result <- tryCatch({
     step("home: proteomics tile and project setup")
     e2e_wait_for_selector(driver, "tile-proteomics", timeout = 120000L)
