@@ -155,6 +155,44 @@ checkOmicsDesignImportFiles <- function(importPath) {
     list(ok = TRUE, files = files)
 }
 
+#' KIT-350. The text refusing a design file whose runs are not the data's runs, or NULL when they are the same set. Names
+#' are compared exactly (the app applies no sample-name normalisation at import); up to 10 names are listed per side.
+#' @param designRuns The design file's `Run` values.
+#' @param dataRuns The imported data's sample names.
+#' @noRd
+omicsDesignRunMismatch <- function(designRuns, dataRuns) {
+    designRuns <- unique(as.character(designRuns))
+    dataRuns <- unique(as.character(dataRuns))
+    notInData <- setdiff(designRuns, dataRuns)
+    notInDesign <- setdiff(dataRuns, designRuns)
+    if (!length(notInData) && !length(notInDesign)) return(NULL)
+    listed <- function(names) {
+        shown <- paste(utils::head(names, 10L), collapse = ", ")
+        if (length(names) > 10L) paste0(shown, ", and ", length(names) - 10L, " more") else shown
+    }
+    parts <- c(
+        if (length(notInData)) sprintf("In the design file but not in your data (%d): %s.", length(notInData), listed(notInData)),
+        if (length(notInDesign)) sprintf("In your data but not in the design file (%d): %s.", length(notInDesign), listed(notInDesign)))
+    paste(c("The design file does not match your imported data, so it was not used.", parts,
+        "The sample names must be identical (capitals and spaces count)."), collapse = " ")
+}
+
+#' KIT-350. A design folder with a design file and no assay manifest: a design to apply to the data already imported.
+#' @noRd
+omicsDesignImportIsDesignOnly <- function(importPath) {
+    files <- omicsDesignImportFiles(importPath)
+    file.exists(files$design) && !file.exists(files$manifest)
+}
+
+#' KIT-350. The imported data of this session as a design-only import takes it: the assay tables and the column mapping
+#' the import step left on the bus. NULL when no data is imported.
+#' @noRd
+omicsDesignSessionData <- function(workflowData) {
+    assayList <- shiny::isolate(getWorkflowOmicsBusTables(workflowData, "data_tbl"))
+    if (is.null(assayList) || length(assayList) == 0L) return(NULL)
+    list(assay_list = assayList, column_mapping = shiny::isolate(workflowData$column_mapping))
+}
+
 #' The column mapping of an import without `column_mapping.json`, inferred as today from the first
 #' assay: the first id candidate present (else the first column), the first annotation candidate
 #' present (else NULL), the design's runs among the columns, no internal-standard pattern.
@@ -214,7 +252,7 @@ readOmicsDesignTable <- function(path) {
 #'   `column_mapping`, `contrasts_tbl`, `design_file`. A missing or empty input signals
 #'   `omics_design_import_failed` with today's message.
 #' @noRd
-readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
+readOmicsDesignImport <- function(importPath, config, sourceDir = NULL, sessionData = NULL) {
     files <- omicsDesignImportFiles(importPath)
     fail <- function(message) rlang::abort(message, class = "omics_design_import_failed")
     configList <- if (file.exists(files$config)) {
@@ -228,6 +266,18 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
         list()
     }
     designMatrix <- readOmicsDesignTable(files$design)
+    if (!is.null(sessionData)) {
+        # KIT-350: a design file alone, applied to the assay tables imported in this session.
+        if (!"Run" %in% names(designMatrix)) fail("The design file needs a 'Run' column (the sample names).")
+        refusal <- omicsDesignRunMismatch(designMatrix$Run,
+            omicsDesignSampleColumns(sessionData$assay_list, sessionData$column_mapping, config))
+        if (!is.null(refusal)) fail(refusal)
+        assayList <- sessionData$assay_list
+        columnMapping <- sessionData$column_mapping %||% inferOmicsDesignImportMapping(assayList, designMatrix, config)
+        return(list(config_list = configList, design_matrix = designMatrix, assay_names = names(assayList),
+            assay_list = assayList, column_mapping = columnMapping,
+            contrasts_tbl = readOmicsDesignImportContrasts(files$contrasts), design_file = files$design))
+    }
     assayNames <- readLines(files$manifest)
     assayNames <- assayNames[nzchar(assayNames)]
     if (length(assayNames) == 0) fail("assay_manifest.txt is empty. No assays to load.")

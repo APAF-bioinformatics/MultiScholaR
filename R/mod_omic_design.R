@@ -391,7 +391,7 @@ buildOmicsDesignImportModal <- function(ns, config, testMode = is_test_mode()) {
     }
     shiny::modalDialog(title = "Import Existing Design Matrix",
         # KIT-342 (M23): one statement of the required files (the import needs the first three); DRAFT wording.
-        shiny::p("Choose the folder of a design saved earlier by MultiScholaR. It must contain design_matrix.tab, assay_manifest.txt and the data_cln_*.tab files; contrast_strings.tab is optional."),
+        shiny::p("Choose the folder of a design saved earlier by MultiScholaR. It must contain design_matrix.tab, assay_manifest.txt and the data_cln_*.tab files; contrast_strings.tab is optional. A folder with only design_matrix.tab (and contrast_strings.tab) is applied to the data you have already imported."),
         dirChooser,
         shiny::verbatimTextOutput(ns("import_dir_path"), placeholder = TRUE),
         footer = shiny::tagList(shiny::modalButton("Cancel"), omicsDesignTestid(
@@ -439,6 +439,12 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
     checkFirst <- isTRUE(importConfig$check_files_first)
     if (!checkFirst) shiny::removeModal()
     check <- checkOmicsDesignImportFiles(importPath)
+    # KIT-350: a design file without the saved assay files is applied to the data already imported in this session.
+    sessionData <- NULL
+    if (!isTRUE(check$ok) && omicsDesignImportIsDesignOnly(importPath)) {
+        sessionData <- omicsDesignSessionData(workflowData)
+        if (!is.null(sessionData)) check <- list(ok = TRUE)
+    }
     if (!isTRUE(check$ok)) {
         logger::log_error(check$message)
         shiny::showNotification(check$message, type = "error", duration = 10)
@@ -468,7 +474,11 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
     }, error = failed)
     imported <- NULL
     tryCatch({
-        imported <- importConfig$reader(importPath, config, experimentPaths$source_dir)
+        imported <- if (is.null(sessionData)) {
+            importConfig$reader(importPath, config, experimentPaths$source_dir)
+        } else {
+            importConfig$reader(importPath, config, experimentPaths$source_dir, sessionData = sessionData)
+        }
         # KIT-247 (VAL-239, OD-1 (D)): compared before the bus is hydrated; a changed design over later steps asks first.
         manager <- workflowData$state_manager
         stateName <- config$design$state_name

@@ -54,6 +54,13 @@
 
 ### Bug fixes
 
+ * DRAFT WORDING FOR THE OWNER (KIT-350). Import Existing Design now accepts a folder that holds only the design file
+   (design_matrix.tab, with contrast_strings.tab if you have one) and applies it to the data you have already imported; before,
+   the folder also had to hold data saved earlier by the app, so a design prepared elsewhere could not be used the first time
+   (all four omics). The design's sample names must be identical to the imported data's; if any differ the import is refused and
+   the differing names are listed (up to 10 per side). A design saved by the app is imported as before. Without imported data,
+   the import asks you to import your data first.
+
  * DRAFT WORDING FOR THE OWNER (KIT-339, KIT-342, KIT-343; with the KIT-340, 341, 344 and 345 entries around it, the
    interface fixes of the sepsis screen walks). Display and wording only; no result, threshold or default changes. Tables show
    p-values and adjusted p-values to three significant figures; the transcriptomics import speaks of genes; the packaged app
