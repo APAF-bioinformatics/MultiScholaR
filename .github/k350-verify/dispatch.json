@@ -1,0 +1,7 @@
+{
+  "label": "lifecycle-b617a691",
+  "attempt": "lifecycle",
+  "kit350_sha": "b617a6911da7e327e7dccf760622b5be7cdfcf1b",
+  "jobs": ["prot-dia", "prot-lfq", "prot-tmt", "trx", "metab", "lipid"],
+  "case_minutes": 45
+}

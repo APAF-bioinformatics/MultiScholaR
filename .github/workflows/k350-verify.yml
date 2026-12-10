@@ -1,0 +1,224 @@
+name: KIT-350 design import verification
+
+# Run-only lane (branch kit-350-verify): does "Import Existing Design" (KIT-350: a design file alone, applied to the data
+# imported in the session) work for every gold-standard set the testers use? For each set, unit and design file: the
+# data imported through the app's own import step, the design file through Import Existing Design, both under
+# shiny::testServer (the GUI's server functions); the committed design compared with the design file and with a
+# builder save; proteomics workflow_type and organism (KIT-350 audit I03, I04); the builder's project files; the resume
+# path. Driver: .github/k350-verify/k350-verify.R (its header says what each cell does); cases and the testers' file
+# hashes: .github/k350-verify/cases.tsv.
+#
+# Start: change .github/k350-verify/dispatch.json in a commit and push it to kit-350-verify.
+#   label         short name of the run (A-Za-z0-9-, at most 40)
+#   attempt       lifecycle | counted | correction
+#   kit350_sha    the 40-digit commit to test (any commit of kit-350; it must be on origin)
+#   jobs          the jobs to run: prot-dia prot-lfq prot-tmt trx trx-quartet trx-quartet-batch metab lipid
+#   case_minutes  time limit of one case (all its cells), 5 to 120
+# workflow_dispatch is not offered: GitHub accepts it only for workflows on the default branch.
+#
+# Data: the public inputs of the gold-standard (KIT-317) runs, pinned by URL, size and SHA-256 in
+# docs/qa/workflow-execution/kit/kit-317/input-manifest.tsv of the KIT-317 freeze (TOOLS_COMMIT), fetched once by that
+# freeze's k317-fill.R in a job without the token and kept as an actions/cache entry of public files only; the verify
+# jobs restore it and every byte is checked again (k295FetchTicket). The testers' zips are not uploaded: the units are
+# rebuilt by the tickets' prepare scripts and the design files are checked against the testers' SHA-256.
+# Token: only the snapshot-library action reads it; no cache is saved near it; uploads are scanned first.
+
+on:
+  push:
+    branches:
+      - "kit-350-verify"
+    paths:
+      - .github/k350-verify/dispatch.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: k350-verify-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TOOLS_COMMIT: d666b660f9034960a0b042b0196ca3380a8c4b9a       # KIT-317 freeze: prepare scripts, KIT-295/317 harness, input manifest
+  FETCH_SRC_COMMIT: 1e223c96b0a29f632454d5d6ed1febdd68cbc20c   # k317-fill.R reads its download code from this commit
+  HARNESS_DIRS: kit-159/harness kit-160 kit-161 kit-162 kit-163 kit-165 kit-166 kit-168 kit-295 kit-317
+
+jobs:
+  plan:
+    name: Parameters
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+      sha: ${{ steps.plan.outputs.sha }}
+      minutes: ${{ steps.plan.outputs.minutes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/k350-verify
+          persist-credentials: false
+      - id: plan
+        run: |
+          set -euo pipefail
+          p=.github/k350-verify/dispatch.json
+          jq -e '(.label | type == "string" and test("^[A-Za-z0-9][A-Za-z0-9-]{0,39}$")) and
+            (.attempt | IN("lifecycle", "counted", "correction")) and
+            (.kit350_sha | type == "string" and test("^[0-9a-f]{40}$")) and
+            (.case_minutes | type == "number" and . == floor and . >= 5 and . <= 120) and
+            (.jobs | type == "array" and length >= 1 and
+              all(IN("prot-dia", "prot-lfq", "prot-tmt", "trx", "trx-quartet", "trx-quartet-batch", "metab", "lipid")))' "$p" > /dev/null \
+            || { echo "::error::dispatch.json is not valid"; exit 1; }
+          sha="$(jq -r .kit350_sha "$p")"
+          git fetch --quiet --no-tags --depth 1 origin "$sha" || { echo "::error::$sha is not on origin"; exit 1; }
+          on350="no"; if git fetch --quiet --no-tags origin kit-350 2>/dev/null && git merge-base --is-ancestor "$sha" FETCH_HEAD 2>/dev/null; then on350="yes"; fi
+          { echo "jobs=$(jq -c '.jobs | unique' "$p")"; echo "sha=$sha"; echo "minutes=$(jq -r .case_minutes "$p")"; } | tee -a "$GITHUB_OUTPUT"
+          { echo "### KIT-350 verification \`$(jq -r .label "$p")\` ($(jq -r .attempt "$p"))"; echo
+            echo "| field | value |"; echo "|---|---|"
+            echo "| tested commit | $sha (on kit-350: $on350) |"; echo "| jobs | $(jq -r '.jobs | join(", ")' "$p") |"
+            echo "| case limit | $(jq -r .case_minutes "$p") min |"; echo "| harness (KIT-317 freeze) | $TOOLS_COMMIT |"; } >> "$GITHUB_STEP_SUMMARY"
+
+  inputs:
+    name: Public inputs (cache, no token)
+    needs: plan
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - name: The KIT-317 freeze (manifest and fill script)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TOOLS_COMMIT }}
+          sparse-checkout: docs/qa/workflow-execution/kit
+          persist-credentials: false
+      - name: Cache key (the manifest's hash)
+        id: key
+        run: echo "key=k317-inputs-v1-$(sha256sum docs/qa/workflow-execution/kit/kit-317/input-manifest.tsv | cut -c1-32)" | tee -a "$GITHUB_OUTPUT"
+      - name: Is the cache there?
+        id: look
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/k317-input-cache
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+      - name: Fill (download every pinned input once, verify size and SHA-256, then the COMPLETE marker)
+        if: steps.look.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          git fetch --quiet --no-tags --depth 1 origin "$FETCH_SRC_COMMIT"
+          curl -fsSL -o "$RUNNER_TEMP/r.deb" "https://cdn.posit.co/r/ubuntu-2204/pkgs/r-4.6.1_1_amd64.deb"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends "$RUNNER_TEMP/r.deb" > /dev/null
+          /opt/R/4.6.1/bin/Rscript --vanilla -e 'install.packages("digest", lib = .Library, repos = "https://packagemanager.posit.co/cran/__linux__/jammy/latest")' > /dev/null
+          /opt/R/4.6.1/bin/Rscript --vanilla docs/qa/workflow-execution/kit/kit-317/k317-fill.R "$RUNNER_TEMP/fill-out"
+          tail -n 4 "$RUNNER_TEMP/fill-out/cache-summary.txt"
+      - name: Save the cache (public files only; only a complete fill)
+        if: steps.look.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/k317-input-cache
+          key: ${{ steps.key.outputs.key }}
+
+  verify:
+    name: ${{ matrix.job }}
+    needs: [plan, inputs]
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 330
+    steps:
+      - name: The commit under test (kit-350)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          persist-credentials: false
+          lfs: false
+      - name: R 4.6.1 and the library, MultiScholaR from the commit under test (KIT-134 snapshot; read token)
+        uses: ./.github/actions/snapshot-library
+        with:
+          token: ${{ secrets.DEPS_READ_TOKEN }}
+          extra-packages: any::pkgload any::testthat
+      - name: This lane's scripts (the dispatch commit)
+        uses: actions/checkout@v4
+        with:
+          path: k350v
+          sparse-checkout: .github/k350-verify
+          persist-credentials: false
+      - name: The KIT-317 freeze's harness
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TOOLS_COMMIT }}
+          path: k317-tools
+          sparse-checkout: docs/qa/workflow-execution/kit
+          persist-credentials: false
+      - name: The harness folders laid over the commit under test (prepare scripts, KIT-295/317 libraries, msrval)
+        run: |
+          set -euo pipefail
+          for d in $HARNESS_DIRS; do
+            rm -rf "docs/qa/workflow-execution/kit/$d"
+            mkdir -p "$(dirname "docs/qa/workflow-execution/kit/$d")"
+            cp -r "k317-tools/docs/qa/workflow-execution/kit/$d" "docs/qa/workflow-execution/kit/$d"
+          done
+          Rscript --vanilla -e 'cat("MultiScholaR", as.character(packageVersion("MultiScholaR")), "\n")'
+      - name: Cache key (the manifest's hash)
+        id: key
+        run: echo "key=k317-inputs-v1-$(sha256sum docs/qa/workflow-execution/kit/kit-317/input-manifest.tsv | cut -c1-32)" | tee -a "$GITHUB_OUTPUT"
+      - name: Restore the public inputs
+        id: restore
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/k317-input-cache
+          key: ${{ steps.key.outputs.key }}
+          fail-on-cache-miss: true
+      - name: Run the cases
+        env:
+          K350V_CASE_MINUTES: ${{ needs.plan.outputs.minutes }}
+          JOB: ${{ matrix.job }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/k350v-out"
+          Rscript --vanilla k350v/.github/k350-verify/k350-verify.R job "$JOB" k350v/.github/k350-verify/cases.tsv "$RUNNER_TEMP/k350v-out"
+      - name: Scan before upload (a matching file is withheld)
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/k350v-out"
+          git -C k350v fetch --quiet --no-tags --depth 1 origin run-tests
+          git -C k350v show FETCH_HEAD:.github/run-tests/scan.R > "$RUNNER_TEMP/scan.R"
+          Rscript --vanilla "$RUNNER_TEMP/scan.R" "$RUNNER_TEMP/k350v-out" strict
+      - name: Upload the job's table
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k350v-${{ matrix.job }}
+          path: ${{ runner.temp }}/k350v-out
+          if-no-files-found: warn
+          retention-days: 30
+
+  report:
+    name: Table
+    needs: [plan, verify]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/k350-verify
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: k350v-*
+          path: ${{ runner.temp }}/dl
+      - name: Per-case table
+        env:
+          REQUESTED: ${{ needs.plan.outputs.jobs }}
+          VERIFY_RESULT: ${{ needs.verify.result }}
+        run: |
+          set -euo pipefail
+          results="$(jq -nc --arg r "$VERIFY_RESULT" --argjson j "$REQUESTED" '[$j[] | {(.): $r}] | add')"
+          python3 -I .github/k350-verify/k350-report.py .github/k350-verify/cases.tsv "$RUNNER_TEMP/dl" "$REQUESTED" "$results" "$RUNNER_TEMP/table"
+          cat "$RUNNER_TEMP/table/k350v-table.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: k350v-table
+          path: ${{ runner.temp }}/table
+          retention-days: 30
