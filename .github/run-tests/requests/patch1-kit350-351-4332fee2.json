@@ -1,0 +1,21 @@
+{
+  "requested_by": "patch 1 agent: one correction pass after run 48625416200 (two new guard tests fixed, proteomics import-window digest re-frozen); head 4332fee2 vs patch1-base-2 d054261f; the two changed files",
+  "label": "patch1 correction 4332fee2 vs d054261f",
+  "package_commit": "4332fee263487ee90db5fbb8cfb13603b7d27486",
+  "base_commit": "d054261fe067f4ec574e70652392c06b7b1b1d96",
+  "tools_ref": "",
+  "tests": [
+    "test-kit351-save-design-session.R",
+    "test-prot-04b-design-server-shared.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
