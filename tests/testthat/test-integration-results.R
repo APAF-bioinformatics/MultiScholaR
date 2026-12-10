@@ -138,7 +138,7 @@ test_that("KIT-063: the Results parameters are one table, resolved and checked",
     table <- integrationResultsParameterTable()
     expect_identical(table$parameter, names(spec))
     # KIT-240 (VAL-221 (4)): every default kept by the owner's decision, which each row names.
-    expect_true(all(grepl("^VAL-221 \\(decided 2026-11-25", table$settled_by)))
+    expect_true(all(grepl("^VAL-221 \\(decided 2026-11-25|^VAL-852 ", table$settled_by)))
     factors <- paste0("Factor", 1:5)
     p <- integrationResolveResultsParameters(list(), factors)
     expect_identical(p$factors_shown, factors)
@@ -171,7 +171,10 @@ test_that("KIT-063: the results are the stored model's, with display names, an i
         g <- factor(results$factor_values$group)
         row <- results$association[results$association$factor == f, ]
         expect_equal(row$r2_percent, 100 * summary(stats::lm(y ~ g))$r.squared, tolerance = 1e-10, info = f)
-        expect_equal(row$p_value, stats::oneway.test(y ~ g, var.equal = TRUE)$p.value, tolerance = 1e-10, info = f)
+        # KIT-349 (VAL-852): the default p is the permutation p; the analysis of variance is still the selectable test.
+        expect_equal(row$p_value, integrationGroupPermutation(y, g)$p, tolerance = 1e-10, info = f)
+        expect_equal(integrationFactorAssociation(results$factor_values, f, test = "anova")$p_value,
+            stats::oneway.test(y ~ g, var.equal = TRUE)$p.value, tolerance = 1e-10, info = f)
         expect_identical(row$status, "tested")
     }
     expect_equal(results$association$p_adjusted, stats::p.adjust(results$association$p_value, "BH"))
@@ -387,8 +390,9 @@ test_that("KIT-151 (INT-20): the adjusted p-values do not change with the factor
 # default), epsilon-squared (H / (n - 1)) as its effect size, adjusted over every factor, and no p-value under the
 # claim limit, as for the analysis of variance.
 test_that("KIT-151: the factors can be related to the groups by the Kruskal-Wallis test, epsilon-squared as the effect", {
-    expect_identical(integrationResultsParameterSpec()$association_test$default, "anova")
-    expect_identical(integrationResultsParameterSpec()$association_test$choices, c("anova", "kruskal_wallis"))
+    # KIT-349 (VAL-852): the permutation test is the default; the analysis of variance stays selectable.
+    expect_identical(integrationResultsParameterSpec()$association_test$default, "permutation")
+    expect_identical(integrationResultsParameterSpec()$association_test$choices, c("permutation", "anova", "kruskal_wallis"))
     values <- data.frame(biological_sample = sprintf("S%02d", 1:12), group = rep(c("A", "B", "C"), each = 4L),
         Factor1 = c(1, 2, 1.5, 2.5, 3, 3.5, 2.8, 3.9, 5, 6, 5.5, 4.9), Factor2 = c(5, 4, 6, 5, 4, 6, 5, 6, 4, 5, 6, 4),
         stringsAsFactors = FALSE)
@@ -410,7 +414,7 @@ test_that("KIT-151: the factors can be related to the groups by the Kruskal-Wall
     expect_true(all(limited$status == "not_tested") && all(is.na(limited$p_value)))
     expect_equal(limited$epsilon_squared_percent, kw$epsilon_squared_percent)
     # The analysis of variance's columns are unchanged in meaning.
-    anova <- integrationFactorAssociation(values, factors)
+    anova <- integrationFactorAssociation(values, factors, test = "anova")
     expect_identical(anova$test, c("anova", "anova"))
     expect_true(all(is.na(anova$h_statistic)))
     # Through the results and the tab's table.

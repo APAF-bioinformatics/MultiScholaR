@@ -709,8 +709,9 @@ test_that("KIT-151 (INT-14): the model is trained from several seeds and each fa
     }
     run <- suppressWarnings(runIntegrationModel(manager, list(num_factors = 3L), trainer = trainer))
     # One model per seed, the declared seed's first and in full; the others factors only.
-    expect_identical(vapply(calls, `[[`, integer(1), "seed"), 20261119L + 0:4)
-    expect_identical(vapply(calls, `[[`, logical(1), "factors_only"), c(FALSE, TRUE, TRUE, TRUE, TRUE))
+    # KIT-349: the five seeds' models come first; the leave-out refits of the support check follow (VAL-851).
+    expect_identical(vapply(calls[1:5], `[[`, integer(1), "seed"), 20261119L + 0:4)
+    expect_identical(vapply(calls[1:5], `[[`, logical(1), "factors_only"), c(FALSE, TRUE, TRUE, TRUE, TRUE))
     seeds <- run$value$seeds
     expect_identical(seeds$seeds, 20261119L + 0:4)
     expect_identical(seeds$models$iterations, c(2L, 7L, 7L, 7L, 7L))
@@ -737,7 +738,8 @@ test_that("KIT-151 (INT-14): the model is trained from several seeds and each fa
     # One seed: one model, nothing to compare.
     calls <- list()
     single <- suppressWarnings(runIntegrationModel(manager, list(training_seeds = 1L), trainer = trainer))
-    expect_length(calls, 1L)
+    # KIT-349: one model of the seed, then the support check's refits.
+    expect_length(calls, 1L + (single$value$support$refits %||% 0L) + (single$value$support$failed %||% 0L))
     expect_identical(nrow(single$value$seeds$agreement), 0L)
     expect_true(all(is.na(single$value$seeds$stability$agreement_lowest)))
 })

@@ -253,7 +253,7 @@ test_that("KIT-142: the methods paragraph and the study parameters read the reco
         # KIT-151 (INT-14): five models, one per seed; the stand-in trains the same factors from every seed.
         sprintf(t[["methods_seeds"]], 5L, 20261119L, 20261123L, 20261119L,
             paste(sprintf("Factor%d 1.000", 1:5), collapse = ", ")),
-        sprintf(t[["methods_association"]], "Benjamini-Hochberg"),
+        sprintf(t[["methods_association_permutation"]], "Benjamini-Hochberg"),
         t[["methods_claim_none"]], t[["methods_claim_uncorrected"]])) {
         expect_true(grepl(fragment, methods, fixed = TRUE), info = fragment)
     }

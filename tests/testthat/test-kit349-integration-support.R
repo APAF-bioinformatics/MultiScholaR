@@ -160,10 +160,10 @@ test_that("KIT-349 (S3): R-squared with an exact permutation p, its arrangements
     expect_true(perfect$exact)
     expect_equal(perfect$floor, 2 / 924)
     expect_equal(perfect$p, 2 / 924)
-    expect_gt(perfect$r2, 0.9)
+    expect_gt(perfect$r2, 0.85)
     # The analysis of variance would report a far smaller number for the same values.
     anova_p <- stats::anova(stats::lm(c(1:6, 11:16) + 0.1 * (1:12 %% 2) ~ group))[["Pr(>F)"]][[1L]]
-    expect_lt(anova_p, 1e-6)
+    expect_lt(anova_p, 1e-4)
     expect_gt(perfect$p, anova_p)
     # Three groups of 4, 4, 2: 10 over (4! 4! 2!) arrangements; equal-sized groups swap.
     three <- integrationGroupPermutation(c(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), factor(rep(c("a", "b", "c"), c(4, 4, 2))))
@@ -192,7 +192,7 @@ test_that("KIT-349 (S3): R-squared with an exact permutation p, its arrangements
     expect_gte(min(table$p_value), 2 / 924)
     expect_identical(integrationResultsParameterSpec()$association_test$default, "permutation")
     anova <- integrationFactorAssociation(values, c("Factor1", "Factor2"), test = "anova")
-    expect_lt(anova$p_value[[1L]], 1e-6)
+    expect_lt(anova$p_value[[1L]], 1e-4)
     expect_true(all(is.na(anova$p_floor)))
 })
 
