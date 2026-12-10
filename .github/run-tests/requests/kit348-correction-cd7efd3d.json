@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-348 single correction run: the three files that failed on head plus the record test, base vs head",
+  "label": "KIT-348 correction cd7efd3d",
+  "package_commit": "cd7efd3dd3d0930ef68cae37fa3df7b6ef500e11",
+  "base_commit": "414567caf546d4eafa1089adfa69314b7a4e0dad",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-model.R",
+    "test-integration-results.R",
+    "test-integration-record.R",
+    "test-kit348-integration-output-defects.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-integration-record.R": 60,
+    "test-integration-results.R": 60
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
