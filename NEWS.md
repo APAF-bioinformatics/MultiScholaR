@@ -29,6 +29,10 @@
  * DRAFT WORDING FOR THE OWNER (KIT-351). When the connection between the page and the analysis engine is lost, the page
    now shows a box above the grey screen: "The connection to the analysis engine was lost. Any work up to the last completed
    step is saved in your project folder. Close MultiScholaR and start it again." No result, threshold or default changes.
+ * KIT-354. A transcriptomics project saved after you removed samples in the design builder now reopens with Import Existing
+   Design: the removed samples stay removed and the group order is the saved one. Before, the folder was refused with
+   "count column(s) not in the design". A count column that is in neither the design nor the removed samples is still refused.
+   No result changes.
 
 ### Changes to results
 
