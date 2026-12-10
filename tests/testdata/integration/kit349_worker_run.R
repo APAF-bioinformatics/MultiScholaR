@@ -1,13 +1,14 @@
 # KIT-349 (A4, VAL-864): the integration model step run through the managed worker (the plain launcher, the production
-# policy and its 1,800 s worker deadline) with the support check on, timed. Run by the run-tests `scripts` field after
-# the package is installed:  Rscript tests/testdata/integration/kit349_worker_run.R <mode> <out directory>
+# policy and its 1,800 s worker deadline) with the support check on, timed. Run from the MOFA2 lane's test files
+# tests/testthat/test-kit349-worker-lifecycle.R and -worst.R (MOFA2 and the bundle's Python are needed), which set
+# `kit349_args <- c(<mode>, <out directory>)` and source this file; it also runs with Rscript (<mode> <out directory>).
 #   lifecycle  a small study (8 samples, 2 views); proves the instrumentation sees the step start, finish and read back.
 #   worst      the worst case of the shipped settings: 24 samples (the most units before the check folds), 6 views (four
 #              omics, as many views as the omics' writers give), 1,100 features per view (above the 1,000 cap, so the
 #              selection runs), slow convergence, five seeds and 24 leave-out refits.
 # Writes <out>/worker-run.tsv and <out>/worker-run-handoff.txt.
 
-args <- commandArgs(TRUE)
+args <- if (exists("kit349_args", inherits = FALSE)) kit349_args else commandArgs(TRUE)
 mode <- if (length(args) >= 1L) args[[1L]] else "lifecycle"
 out <- if (length(args) >= 2L) args[[2L]] else "kit349-worker-out"
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
@@ -120,4 +121,4 @@ row <- data.frame(mode = mode, samples = n, views = sum(lengths(views)), feature
 utils::write.table(row, file.path(out, "worker-run.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
 print(row)
 g("closeWorkflowExecutionController")(owner)
-if (!identical(done$status, "complete") || is.null(value)) quit(status = 1L)
+invisible(row)
