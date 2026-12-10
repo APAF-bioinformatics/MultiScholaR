@@ -99,16 +99,39 @@ kit357Enrich <- function(run, download = function(...) list(database = "stand-in
 
 kit357Fake <- function() list(run = list(value = list(terms = data.frame(ID = "x", stringsAsFactors = FALSE))), entry = NULL)
 
-test_that("KIT-357: one data set's size limit leaves the others' enrichments and is listed in skipped", {
+test_that("KIT-357: one data set's refusal leaves the others' enrichments and is listed in skipped", {
     out <- kit357Enrich(function(manager, request, ...) {
         if (identical(request$view, "rna")) {
-            cli::cli_abort("one persisted row exceeds its transfer limit", class = "saved_entity_limit")
+            integrationEnrichmentRefuse("integration_enrichment_service_failed", "STRING unreachable")
         }
         kit357Fake()
     })
     expect_setequal(names(out$enrichments), c("prot string", "met kegg", "met reactome"))
     expect_length(out$skipped, 1L)
-    expect_match(out$skipped, "^rna, string: .*too large.* \\(saved_entity_limit\\)$")
+    expect_match(out$skipped, "^rna, string: .*STRING unreachable.* \\(integration_enrichment_service_failed\\)$")
+})
+
+test_that("KIT-357: a store-level limit is not skipped and stops the call with its own message", {
+    expect_error(kit357Enrich(function(manager, request, ...) {
+        cli::cli_abort("metadata index is full", class = "saved_entity_limit")
+    }), "metadata index is full", class = "saved_entity_limit")
+})
+
+test_that("KIT-357: replaying again, a refused download is that row's note and other errors are raised", {
+    recorded <- list(`F|met|kegg` = list(entry = list(settings = list(factor = "Factor1", view = "met", database = "kegg",
+        kegg_organism = "hsa", id_column = "kegg_id"))))
+    testthat::local_mocked_bindings(
+        integrationDownloadKeggMapping = function(...) {
+            integrationEnrichmentRefuse("integration_enrichment_download_failed", "KEGG unreachable")
+        },
+        .package = "MultiScholaR")
+    out <- integrationReplayEnrichment(NULL, recorded, mode = "query_again")
+    expect_identical(nrow(out), 1L)
+    expect_match(out$note, "KEGG unreachable")
+    expect_false(out$terms_equal)
+    testthat::local_mocked_bindings(integrationDownloadKeggMapping = function(...) stop("kit357 unexpected"),
+        .package = "MultiScholaR")
+    expect_error(integrationReplayEnrichment(NULL, recorded, mode = "query_again"), "kit357 unexpected")
 })
 
 test_that("KIT-357: a refused mapping download skips that database only, with its class", {

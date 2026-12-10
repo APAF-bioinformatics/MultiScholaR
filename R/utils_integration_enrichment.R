@@ -2826,13 +2826,16 @@ integrationReplayEnrichment <- function(manager, recorded, mode = c("recorded", 
         if (identical(database, "string")) {
             if (mode == "recorded") response <- integrationServiceResponseFromTable(item$stored)
         } else {
-            mapping <- if (mode == "recorded") c(lapply(item$entry$mapping, identity), list(table = item$stored)) else
+            # KIT-357: a refused download is this row's note, like a refused run; anything else is raised.
+            mapping <- tryCatch(if (mode == "recorded") c(lapply(item$entry$mapping, identity), list(table = item$stored)) else
                 if (database == "kegg") integrationDownloadKeggMapping(settings$kegg_organism, download) else
-                    integrationDownloadReactomeMapping(download)
+                    integrationDownloadReactomeMapping(download),
+                integration_refused = function(condition) condition)
         }
-        outcome <- tryCatch(runIntegrationEnrichment(manager, parameters, api_key = api_key, mapping = mapping,
-            response = response, query = query, host = item$value$service$host %||% INTEGRATION_STRING_DEFAULT_HOST),
-            integration_enrichment_refused = function(condition) condition)
+        outcome <- if (inherits(mapping, "condition")) mapping else
+            tryCatch(runIntegrationEnrichment(manager, parameters, api_key = api_key, mapping = mapping,
+                response = response, query = query, host = item$value$service$host %||% INTEGRATION_STRING_DEFAULT_HOST),
+                integration_enrichment_refused = function(condition) condition)
         ranking_cmp <- NULL
         if (inherits(outcome, "condition")) {
             return(data.frame(enrichment = key, mode = mode, ranking_equal = NA, terms_equal = FALSE, terms_identical = FALSE,

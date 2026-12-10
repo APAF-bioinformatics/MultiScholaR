@@ -54,11 +54,11 @@
 
 ### Bug fixes
 
- * DRAFT WORDING FOR THE OWNER (KIT-357, VAL-859). A STRING enrichment answer larger than the store's 64 MiB row limit (one of
-   106 MB was met on a large gene data set) is now saved in pieces and read back unchanged, instead of stopping the
-   enrichment. The recorded identity of the answer is the same as before, and nothing in it is cut. In `integrationEnrichFactor()`,
-   a data set whose enrichment or pathway download is refused (or whose answer cannot be saved) no longer discards the others:
-   it is listed in `skipped` with the reason and the refusal's class.
+ * DRAFT WORDING FOR THE OWNER (KIT-357, VAL-859). A STRING enrichment answer longer than 8,000,000 characters (one of
+   106 MB was met on a large gene data set, above the store's 64 MiB row limit) is now saved in pieces and read back unchanged,
+   instead of stopping the enrichment. The recorded identity of the answer is the same as before, and nothing in it is cut. In
+   `integrationEnrichFactor()`, a data set whose enrichment or pathway download is refused no longer discards the others: it is
+   listed in `skipped` with the reason and the refusal's class. When replaying again, a refused pathway download is that row's note.
 
  * DRAFT WORDING FOR THE OWNER (KIT-339, KIT-342, KIT-343; with the KIT-340, 341, 344 and 345 entries around it, the
    interface fixes of the sepsis screen walks). Display and wording only; no result, threshold or default changes. Tables show

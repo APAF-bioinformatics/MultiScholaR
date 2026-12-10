@@ -485,8 +485,8 @@ integrationEnrichFactor <- function(project, results, factor = NULL, api_key = N
                 request$test <- NULL
                 request$adjust_ruv_factors <- NULL
             }
-            # KIT-357: a refusal of the download or of the run, or the store's size limit, skips this data set and
-            # database with its class and reason; the other data sets keep their results. Nothing else is caught.
+            # KIT-357: a refusal of the download or of the run skips this data set and database with
+            # its class and reason; the other data sets keep their results. Nothing else is caught: a store limit stops the call.
             skip <- function(condition, reason) {
                 skipped <<- c(skipped, sprintf("%s, %s: %s (%s)", view, database, reason, class(condition)[[1L]]))
                 NULL
@@ -503,10 +503,7 @@ integrationEnrichFactor <- function(project, results, factor = NULL, api_key = N
                 }
                 runIntegrationEnrichment(manager, request, api_key = if (database == "string") api_key, mapping = mapping)
             },
-                integration_refused = function(condition) skip(condition, conditionMessage(condition)),
-                saved_entity_limit = function(condition) {
-                    skip(condition, "the answer is too large to be saved in the project's store")
-                })
+                integration_refused = function(condition) skip(condition, conditionMessage(condition)))
             if (is.null(enrichment)) next
             enrichments[[paste(view, database)]] <- list(summary = integrationEnrichmentSummary(enrichment$run$value,
                 entry = enrichment$entry),
