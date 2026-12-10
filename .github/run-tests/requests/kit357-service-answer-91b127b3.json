@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-357 agent: service answer stored in pieces, per-view skips in integrationEnrichFactor; head 91b127b3 vs base kit-357-base 98e0ebe1 (new test only)",
+  "label": "kit-357 91b127b3 vs 98e0ebe1",
+  "package_commit": "91b127b3adfe35ff6c77ee15931cfe9477d644b9",
+  "base_commit": "98e0ebe11cb7d171e875aca21abadd73d78e73ba",
+  "tools_ref": "",
+  "tests": [
+    "test-kit357-service-answer-size.R",
+    "test-integration-enrichment.R",
+    "test-integration-enrichment-mofa.R",
+    "test-integration-enrichment-options.R",
+    "test-integration-enrichment-tests.R",
+    "test-integration-removed-factors.R",
+    "test-integration-workbook-api.R",
+    "test-integration-workbook-mofa.R",
+    "test-integration-workbook.R",
+    "test-integration-record.R",
+    "test-integration-record-mofa.R",
+    "test-integration-gui.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
