@@ -1,6 +1,6 @@
 {
-  "label": "k348-head",
-  "package_commit": "26f0932d5929a7c3e2177c1d1a0eda97b9b5c929",
+  "label": "k348-head2",
+  "package_commit": "32db55b754b02d8d41659b43910b6d67f1166cda",
   "tests": [
     "test-kit348-integration-output-defects.R",
     "test-integration-mofa-model.R",
