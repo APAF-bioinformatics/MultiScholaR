@@ -19,14 +19,22 @@ note <- function(check, value, detail = "") report[[length(report) + 1L]] <<- da
 # a failed or short download leaves nothing behind (F21), so nothing partial is ever hashed, cached or reused.
 k347_fetch <- function(url, dest) {
     part <- paste0(dest, ".part"); unlink(part)
-    head <- suppressWarnings(system2("curl", c("-sIL", "--max-time", "120", shQuote(url)), stdout = TRUE, stderr = FALSE))
-    status <- system2("curl", c("-fsS", "--retry", "3", "--max-time", "1800", "-o", shQuote(part), shQuote(url)))
-    want <- suppressWarnings(as.numeric(sub("^[Cc]ontent-[Ll]ength:\\s*([0-9]+).*$", "\\1", grep("^[Cc]ontent-[Ll]ength:", head, value = TRUE))))
-    want <- if (length(want)) want[[length(want)]] else NA_real_
-    if (status != 0L || !file.exists(part) || (is.finite(want) && file.size(part) != want)) {
-        unlink(part)
-        k347_stop("fetch of ", url, " failed (curl ", status, if (is.finite(want)) paste0(", expected ", want, " bytes") else "", ")")
+    # MassIVE files come over HTTPS (the FTP host times out from the runners); FTP stays as the fallback
+    https <- if (grepl("^ftp://massive-ftp\\.ucsd\\.edu/v03/", url))
+        paste0("https://massive.ucsd.edu/ProteoSAFe/DownloadResultFile?file=f.", sub("^ftp://massive-ftp\\.ucsd\\.edu/v03/", "", url), "&forceDownload=true")
+    candidates <- c(https, url)
+    last <- NA_integer_
+    for (u in candidates) {
+        head <- suppressWarnings(system2("curl", c("-sIL", "--connect-timeout", "60", "--max-time", "180", shQuote(u)), stdout = TRUE, stderr = FALSE))
+        # no total time cap (the files are large); a stalled transfer (under 1 kB/s for 5 min) or a connection that cannot open ends the attempt
+        last <- system2("curl", c("-fsS", "--connect-timeout", "60", "--retry", "5", "--retry-delay", "20", "--retry-all-errors",
+            "--speed-limit", "1000", "--speed-time", "300", "-o", shQuote(part), shQuote(u)))
+        want <- suppressWarnings(as.numeric(sub("^[Cc]ontent-[Ll]ength:\\s*([0-9]+).*$", "\\1", grep("^[Cc]ontent-[Ll]ength:", head, value = TRUE))))
+        want <- if (length(want)) want[[length(want)]] else NA_real_
+        if (last == 0L && file.exists(part) && !(is.finite(want) && file.size(part) != want)) break
+        unlink(part); last <- if (last == 0L) -1L else last
     }
+    if (!file.exists(part)) k347_stop("fetch of ", url, " failed (curl ", last, "; tried ", paste(candidates, collapse = " then "), ")")
     file.rename(part, dest)
     list(last_modified = sub("^[Ll]ast-[Mm]odified:\\s*", "", trimws(utils::tail(grep("^[Ll]ast-[Mm]odified:", head, value = TRUE), 1L))))
 }
