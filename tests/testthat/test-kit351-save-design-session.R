@@ -384,3 +384,9 @@ test_that("K351-09 the empty-annotation notice names no organism when the lookup
   expect_no_match(unfiltered, "organism", fixed = TRUE)
   expect_match(unfiltered, "no entry for any of the 10 accessions", fixed = TRUE)
 })
+
+test_that("the proteomics builder does not say the design is saved before the annotation has run", {
+  early <- omicGuiConfig("proteomics")$design$builder_texts[["save_success"]]
+  expect_no_match(early, "saved successfully", ignore.case = TRUE)
+  expect_match(early, "Saving the design and fetching protein annotations", fixed = TRUE)
+})

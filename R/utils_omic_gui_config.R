@@ -2954,7 +2954,9 @@ omicGuiProteomicsDesign <- function() {
             replicate_start = "prot-design-replicate-start"),
         # mod_prot_design_builder_state_helpers.R:109, :122; mod_prot_design_builder_display_helpers.R
         # :403, :405; mod_prot_design_builder_action_helpers.R:4 (all at 3c657c14)
-        builder_texts = c(save_success = "Design saved successfully. You can close this builder.",
+        builder_texts = c(
+            # KIT-351 (DRAFT): shown when Save Design is pressed, before the protein annotation (minutes) has run.
+            save_success = "Saving the design and fetching protein annotations; this can take several minutes.",
             no_assignment = paste("No samples have been assigned to groups. Please assign metadata",
                 "before saving."),
             contrast_group_prefix = paste0("Note: Contrasts will use 'group' prefix (e.g., ",

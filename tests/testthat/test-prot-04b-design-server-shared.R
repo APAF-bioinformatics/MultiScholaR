@@ -329,7 +329,7 @@ test_that("W6 the proteomics builder over a DIA reference: texts, edits, save an
     paste("note[message|5|]: Assigned 2 samples as technical replicates with biological replicate number 1",
       "and adjusted subsequent replicate numbers"),
     "note[message|5|]: Removed 1 sample(s) from analysis.",
-    "note[message|5|]: Design saved successfully. You can close this builder.",
+    "note[message|5|]: Saving the design and fetching protein annotations; this can take several minutes.",
     paste("modal", w6ProtDesignFrozen$reset_modal), "remove_modal",
     "note[message|5|]: Reset of removed_samples completed."))
 })
@@ -378,7 +378,7 @@ test_that("W6 the proteomics design tab's server: today's outputs and the commit
   expect_identical(shiny::isolate(w6_workflow$tab_status), list(design_matrix = "pending"))
   expect_null(w6_qc)
   expect_identical(w6_seen$events, c(paste("modal", w6ProtDesignFrozen$import_modal),
-    "note[message|5|]: Design saved successfully. You can close this builder.",
+    "note[message|5|]: Saving the design and fetching protein annotations; this can take several minutes.",
     paste("modal", w6ProtDesignFrozen$processing_modal),
     "note[error|15|]: Could not find the source directory to save files. Check experiment paths."))
 })
