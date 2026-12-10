@@ -316,6 +316,7 @@ test_that("KIT-350: a wide-omics design file with shared replicate numbers and n
     s <- kit350MetabSetup()
     design <- s$payload$design_matrix
     design$replicates <- 1L
+    design[intersect(c("tech_reps", "tech_rep_group"), names(design))] <- NULL  # no tech_reps column: the number declares them
     folder <- kit350Folder(design, contrasts = "groupWT-groupKO")
     config <- omicGuiConfig("metabolomics")
     session <- shiny::MockShinySession$new()
