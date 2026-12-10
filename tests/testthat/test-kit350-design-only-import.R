@@ -271,3 +271,69 @@ test_that("KIT-350: a proteomics design file alone commits the builder's state: 
         list.files(paths$source_dir)))
     expect_false(any(grepl("No UniProt annotations", seen$events)))
 })
+
+# --- transcriptomics: both routes commit the object (R1-01) ----------------------------------------------------------
+
+kit350TrxObject <- function(owner) withWorkflowStateScope(owner, function() readTrxWorkflowState(owner))
+
+test_that("KIT-350: transcriptomics commits a design file alone, and the saved folder reopens (group levels set on both routes)", {
+    skip_if_not(workflowOwnerCapable())
+    seen <- kit350Events()
+    corpus <- module_ci_trx_corpus()
+    fixture <- module_ci_trx_fixture_owner()
+    module_ci_trx_import(fixture, file.path(corpus, "counts.tsv"))
+    design <- utils::read.delim(file.path(corpus, "design_matrix.tab"), stringsAsFactors = FALSE)
+    folder <- kit350Folder(design)
+    file.copy(file.path(corpus, "contrast_strings.tab"), file.path(folder, "contrast_strings.tab"))
+    config <- omicGuiConfig("transcriptomics")
+    session <- shiny::MockShinySession$new()
+    # The design-only route.
+    result <- shiny::withReactiveDomain(session,
+        runOmicsDesignOnlyImport(fixture$workflow, fixture$paths, folder, NULL, config, session))
+    expect_true(result$ok)
+    owner <- fixture$workflow$state_manager
+    expect_identical(owner$current_state, "trx_raw_data_s4")
+    object <- kit350TrxObject(owner)
+    expect_s4_class(object, "TranscriptomicsAssayData")
+    expect_identical(object@args$group_levels, c("RPMI", "Sera"))
+    # Technical replicates declared by a shared replicate number are summed (the owner's OD-2), as on resume.
+    expect_identical(ncol(trxAssayInputs(object)$counts), length(unique(paste(design$group, design$replicates, sep = "_"))))
+    expect_true(all(c("design_matrix.tab", "assay_manifest.txt") %in% list.files(fixture$paths$source_dir)))
+    # The folder this saved is a saved design: the resume route reopens it with the same group levels.
+    again <- module_ci_trx_fixture_owner()
+    module_ci_trx_import(again, file.path(corpus, "counts.tsv"))
+    shiny::withReactiveDomain(session,
+        runOmicsDesignImport(again$workflow, again$paths, fixture$paths$source_dir, NULL, config, session))
+    reopened <- again$workflow$state_manager
+    expect_identical(reopened$current_state, "trx_raw_data_s4")
+    expect_identical(kit350TrxObject(reopened)@args$group_levels, c("RPMI", "Sera"))
+})
+
+# --- the wide omics follow the owner's OD-2 on a design file; errors before the commit are shown (R1-02, R1-03) ------
+
+test_that("KIT-350: a wide-omics design file with shared replicate numbers and no tech_reps column is accepted, as on resume", {
+    kit350Events()
+    s <- kit350MetabSetup()
+    design <- s$payload$design_matrix
+    design$replicates <- 1L
+    folder <- kit350Folder(design, contrasts = "groupWT-groupKO")
+    config <- omicGuiConfig("metabolomics")
+    session <- shiny::MockShinySession$new()
+    result <- shiny::withReactiveDomain(session,
+        runOmicsDesignOnlyImport(s$workflow, s$paths, folder, NULL, config, session))
+    expect_true(result$ok)
+    expect_identical(as.character(s$workflow$design_matrix$tech_rep_group), paste(s$workflow$design_matrix$group, 1L, sep = "_"))
+})
+
+test_that("KIT-350: an error before the commit is shown and changes nothing; the import does not leave the observer", {
+    seen <- kit350Events()
+    s <- kit350MetabSetup()
+    testthat::local_mocked_bindings(buildOmicsDesignOnlyResults = function(...) stop("unreadable file"),
+        .package = "MultiScholaR")
+    result <- runOmicsDesignOnlyImport(s$workflow, s$paths, s$folder, NULL, omicGuiConfig("metabolomics"), kit350Session())
+    expect_false(result$ok)
+    expect_identical(result$stage, "refused")
+    expect_match(result$errorMessage, "Error during import: unreadable file", fixed = TRUE)
+    expect_true(any(grepl("Error during import: unreadable file", seen$events, fixed = TRUE)))
+    expect_null(s$workflow$design_matrix)
+})

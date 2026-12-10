@@ -286,7 +286,11 @@ resolveProtDesignImportArtifacts <- function(
   if (!fileExists(designFile) || !fileExists(dataClnFile)) {
     return(list(
       ok = FALSE,
-      errorMessage = omicsDesignImportText("no_design")
+      errorMessage = omicsDesignImportText(
+        # R1-07: a folder saved by the app whose design file has another name is not "without a design file".
+        if (fileExists(dataClnFile) && length(listFiles(importPath, pattern = "^design.*\\.tab$", ignore.case = TRUE)) > 0) {
+          "saved_design_name"
+        } else "no_design")
     ))
   }
 

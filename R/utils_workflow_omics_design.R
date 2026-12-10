@@ -114,7 +114,11 @@ commitOmicsDesign <- function(workflowData, results, sourceDir, config) {
         # KIT-070: the session owner is bound to the omic's route here (the import wrote files only).
         bindWorkflowOwnerTypeAtDesign(workflowData, route, workflowData$data_format)
         # KIT-031/032: the design step's provenance (`design_builder`) and the workflow's inputs.
-        design$record_provenance(workflowData$state_manager, object, source_dir = sourceDir)
+        if (isTRUE(design$design_import$record_design_file) && !is.null(results$design_file)) {
+            design$record_provenance(workflowData$state_manager, object, source_dir = sourceDir, design_file = results$design_file)
+        } else {
+            design$record_provenance(workflowData$state_manager, object, source_dir = sourceDir)
+        }
         workflowData$state_manager$saveState(state_name = design$state_name, s4_data_object = object,
             config_object = results$config_list, description = design$state_description)
         logger::log_info(sprintf("Design save complete. Files saved to: %s", sourceDir))
@@ -146,9 +150,11 @@ omicsDesignImportFiles <- function(importPath) {
 checkOmicsDesignImportFiles <- function(importPath) {
     files <- omicsDesignImportFiles(importPath)
     # KIT-350: a folder with design files and no assay manifest is a design to apply to the data imported in this session.
-    if (!length(omicsDesignImportCandidates(importPath)) ||
-        (file.exists(files$manifest) && !file.exists(files$design))) {
+    if (!length(omicsDesignImportCandidates(importPath))) {
         return(list(ok = FALSE, message = omicsDesignImportText("no_design")))
+    }
+    if (file.exists(files$manifest) && !file.exists(files$design)) {
+        return(list(ok = FALSE, message = omicsDesignImportText("saved_design_name")))
     }
     if (!file.exists(files$manifest)) {
         return(list(ok = FALSE, design_only = TRUE, message = omicsDesignImportText("no_data")))
@@ -163,7 +169,9 @@ omicsDesignImportText <- function(which) {
         no_design = paste("The selected folder has no design file. It needs design_matrix.tab, or another file whose",
             "name starts with 'design' and ends in '.tab'."),
         no_data = paste("This folder has a design file but no saved analysis data, and no data has been imported in",
-            "this session. Import your data first (Setup & Import tab), then import the design file again."))
+            "this session. Import your data first (Setup & Import tab), then import the design file again."),
+        saved_design_name = paste("This folder holds saved analysis data and a design file that is not called",
+            "design_matrix.tab. To restore the folder as it was saved, rename the design file to design_matrix.tab."))
 }
 
 #' KIT-350. The design files in a folder: every file named design*.tab (the choice is the user's when there is more than
@@ -320,11 +328,33 @@ buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contra
         built
     } else {
         buildOmicsDesignSavePayload(designMatrix, character(0), session$data, session$column_mapping, NULL, configList,
-            formulaString, idKey = design$id_mapping_key)
+            formulaString, idKey = design$id_mapping_key, unmarkedWithoutColumn = FALSE)
     }
     if (is.null(results)) omicsDesignRefuse("No samples have been assigned to groups in the design file.")
     if (is.character(results)) omicsDesignRefuse(results)
+    # The owner's OD-2 (as the resume import and proteomics): a design file without a tech_reps column declares technical
+    # replicates by a shared replicate number. The imported design's group order, for transcriptomics, is the file's.
+    if (!prot) {
+        results <- omicsDesignImportedLevels(design, results)
+        results$design_file <- designFile  # R1-06: the provenance names the imported file
+    }
     results$contrasts_tbl <- if (prot) readProtDesignImportedContrasts(contrastFile) else readOmicsDesignImportContrasts(contrastFile)
+    results
+}
+
+#' KIT-350 (R1-01). An imported design carries what the builder records on a save when the omic keeps the declared group
+#' levels (transcriptomics): the groups in the order they first appear in the file, and no excluded runs. Without this the
+#' object is refused ("at least two distinct declared groups are needed"). DRAFT rule for the owner: level order of an
+#' imported design is first appearance; contrasts are explicit, so results do not depend on it, plots do.
+#' @param design The omic's `config$design`.
+#' @param results A builder-shaped result (`design_matrix`, ...).
+#' @return `results`, with `group_levels` and `excluded_runs` set when the omic records them.
+#' @noRd
+omicsDesignImportedLevels <- function(design, results) {
+    if (isTRUE(design$record_excluded_runs) && is.function(design$group_levels)) {
+        results$group_levels <- design$group_levels(results$design_matrix, character())
+        results$excluded_runs <- character()
+    }
     results
 }
 
@@ -469,8 +499,8 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     setWorkflowOmicsBusTables(workflowData, "data_cln", imported$assay_list)
     workflowData$design_matrix <- workflowData$design_matrix |>
         dplyr::mutate(tech_rep_group = paste(group, replicates, sep = "_"))
-    object <- design$build_object(list(data_cln = imported$assay_list, design_matrix = workflowData$design_matrix,
-        config_list = workflowData$config_list), workflowData$column_mapping)
+    object <- design$build_object(omicsDesignImportedLevels(design, list(data_cln = imported$assay_list,
+        design_matrix = workflowData$design_matrix, config_list = workflowData$config_list)), workflowData$column_mapping)
     # KIT-070: the session owner is bound to the omic's route here.
     bindWorkflowOwnerTypeAtDesign(workflowData, route, workflowData$data_format)
     manager <- workflowData$state_manager

@@ -660,7 +660,7 @@ test_that("metabolomics design import preflight seam preserves missing-file fail
   expect_false(missing_manifest$ok)
   expect_identical(
     missing_manifest$errorMessage,
-    "This folder has a design file but no saved analysis data. Import your data first (Import Data tab), then import the design file again."
+    "Import failed: 'assay_manifest.txt' not found. Cannot determine which assay files to load."
   )
 })
 

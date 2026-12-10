@@ -441,9 +441,11 @@ runOmicsDesignOnlyImport <- function(workflowData, experimentPaths, importPath, 
         shiny::showNotification(message, type = "error", duration = 15)
         invisible(list(ok = FALSE, stage = stage, errorMessage = message))
     }
-    if (is.null(omicsDesignSessionData(workflowData, config))) {
-        return(refuse("data", omicsDesignImportText("no_data")))
-    }
+    # R1-03: an error before the commit (reading the session's data, the file or the contrasts) is shown, as the resume
+    # route shows it, and changes nothing; it never leaves the observer.
+    hasData <- tryCatch(!is.null(omicsDesignSessionData(workflowData, config)), error = function(e) e)
+    if (inherits(hasData, "error")) return(refuse("error", paste("Error during import:", conditionMessage(hasData))))
+    if (!hasData) return(refuse("data", omicsDesignImportText("no_data")))
     picked <- omicsDesignImportPickFile(importPath, designFileName)
     if (!isTRUE(picked$ok)) return(refuse("pick", picked$message))
     if (isTRUE(picked$needs_choice)) {
@@ -453,12 +455,16 @@ runOmicsDesignOnlyImport <- function(workflowData, experimentPaths, importPath, 
     shiny::showNotification("Importing design files...", id = "importing_design", duration = NULL)
     results <- tryCatch(buildOmicsDesignOnlyResults(workflowData, config, picked$file,
         file.path(importPath, "contrast_strings.tab")),
-        omics_design_refused = function(e) e)
+        omics_design_refused = function(e) e,
+        error = function(e) structure(list(message = paste("Error during import:", conditionMessage(e))),
+            class = c("simpleError", "error", "condition")))
     if (inherits(results, "error")) return(refuse("refused", conditionMessage(results)))
     shiny::removeNotification("importing_design")
+    committed <- FALSE
     if (identical(config$design$commit, "prot_hook")) {
         recordDesign <- function(...) {
             saved <- runProtDesignBuilderSaveFlow(...)
+            committed <<- isTRUE(saved)
             if (isTRUE(saved)) {
                 tryCatch(recordDIAWorkflowInputs(workflowData$state_manager, c(design_file = picked$file)),
                     error = function(e) logger::log_warn(paste("Design file not recorded as an input:", conditionMessage(e))))
@@ -469,8 +475,12 @@ runOmicsDesignOnlyImport <- function(workflowData, experimentPaths, importPath, 
             runBuilderSaveFlow = recordDesign)
     } else {
         runOmicsDesignCommit(results, workflowData, experimentPaths, qcTrigger, config, session)
+        # The commit reports through notifications; what it did is read from the committed state.
+        committed <- tryCatch(!is.null(workflowData$state_manager$getState(config$design$state_name)) &&
+            identical(as.character(shiny::isolate(workflowData$design_matrix)$Run), as.character(results$design_matrix$Run)),
+            error = function(e) FALSE)
     }
-    invisible(list(ok = TRUE, stage = "commit", design_file = picked$file))
+    invisible(list(ok = committed, stage = "commit", design_file = picked$file))
 }
 
 #' KIT-350. The question when a folder has no design_matrix.tab, or several design files: which one is the design. The
@@ -518,7 +528,8 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
     if (isTRUE(check$design_only)) {
         # KIT-350: a design file without saved analysis data is applied to the data imported in this session.
         # The dialog stays open when there is no data to apply it to, as it does for any other missing file.
-        if (checkFirst && !is.null(omicsDesignSessionData(workflowData, config))) shiny::removeModal()
+        if (checkFirst && isTRUE(tryCatch(!is.null(omicsDesignSessionData(workflowData, config)),
+            error = function(e) FALSE))) shiny::removeModal()
         return(runOmicsDesignOnlyImport(workflowData, experimentPaths, importPath, qcTrigger, config, session,
             designFileName))
     }
