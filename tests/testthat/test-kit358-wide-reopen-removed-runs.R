@@ -71,6 +71,13 @@ for (omic in c("lipidomics", "metabolomics")) {
             expect_setequal(reopened$design_matrix$Run, kept)
             object <- reopened$state_manager$getState(saved$config$design$state_name)
             expect_setequal(object@design_matrix$Run, saved$object@design_matrix$Run)
+            columns <- c("Run", "group", "replicates", "tech_rep_group")
+            design <- function(x) {
+                x <- as.data.frame(x@design_matrix)[, columns]
+                x[] <- lapply(x, as.character)
+                x[order(x$Run), ]
+            }
+            expect_equal(design(object), design(saved$object), ignore_attr = TRUE)
             expect_identical(names(kit358Tables(object)), names(kit358Tables(saved$object)))
             for (assay in names(kit358Tables(object))) {
                 again <- as.data.frame(kit358Tables(object)[[assay]])
@@ -89,8 +96,41 @@ for (omic in c("lipidomics", "metabolomics")) {
             edited <- utils::read.delim(designFile, stringsAsFactors = FALSE)
             utils::write.table(edited[edited$Run != "WT_3", ], designFile, sep = "\t", row.names = FALSE, quote = FALSE)
             reopened <- kit358Reopen(saved)
-            expect_true(any(grepl("^error.*WT_3", seen$events)), info = paste(seen$events, collapse = " | "))
+            expect_true(any(grepl("^error.*missing from design: WT_3", seen$events)), info = paste(seen$events, collapse = " | "))
+            expect_false(any(grepl("WT_4|KO_4", seen$events)))
             expect_null(reopened$design_matrix)
+        })
+
+        test_that(sprintf("KIT-358: a %s run left without a group is refused at save, a removed one is allowed", omic), {
+            payload <- kit358Payload(omic)
+            config <- omicGuiConfig(omic)
+            save <- omicsDesignBuilderAdapter(config)$save
+            design <- payload$design_matrix
+            design$group[design$Run == "WT_4"] <- NA_character_
+            call <- function(removed) save(design, removed, payload$data_cln, payload$column_mapping, NULL,
+                payload$config_list, "~ 0 + group")
+            # WT_4 has no group and the user removed only KO_4: refused, naming WT_4 only.
+            refused <- call("KO_4")
+            expect_type(refused, "character")
+            expect_match(refused, "WT_4", fixed = TRUE)
+            expect_false(grepl("KO_4", refused, fixed = TRUE))
+            # The same run removed by the user is allowed, and is not in the saved design or tables.
+            allowed <- call("WT_4")
+            expect_type(allowed, "list")
+            expect_false("WT_4" %in% allowed$design_matrix$Run)
+            expect_false(any(vapply(allowed$data_cln, function(table) "WT_4" %in% names(table), logical(1))))
+        })
+
+        test_that(sprintf("KIT-358: a %s mapping that matches no saved column is still refused", omic), {
+            payload <- kit358Payload(omic)
+            config <- omicGuiConfig(omic)
+            results <- buildOmicsDesignSavePayload(payload$design_matrix, kit358Removed, payload$data_cln,
+                payload$column_mapping, NULL, payload$config_list, "~ 0 + group", idKey = config$design$id_mapping_key)
+            mapping <- payload$column_mapping
+            mapping$sample_columns <- c("X1", "X2", "X3")
+            checked <- config$design$validate(results, mapping)
+            expect_false(checked$valid)
+            expect_true(any(grepl("missing mapped sample column(s): X1, X2, X3", checked$errors, fixed = TRUE)))
         })
     })
 }

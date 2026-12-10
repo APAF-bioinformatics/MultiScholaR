@@ -2,6 +2,18 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+### Test build 20261209, patch 2
+
+ * DRAFT WORDING FOR THE OWNER (KIT-354). A transcriptomics project saved after you removed samples in the design builder now
+   reopens with Import Existing Design: the removed samples stay removed and the group order is the saved one. Before, the
+   folder was refused with "count column(s) not in the design". A count column that is in neither the design nor the removed
+   samples is still refused. No result changes.
+ * DRAFT WORDING FOR THE OWNER (KIT-358). Lipidomics and metabolomics: Save Design now accepts a design from which you removed
+   samples in the design builder; before, the save was refused with "missing mapped sample column(s)". A project saved this
+   way reopens with Import Existing Design, with the same samples and data. A sample that you leave without a group (and did
+   not remove) is still refused at save, with a message that names the samples. A sample column that is still in the saved
+   data but not in the design is still refused on reopen. Existing projects and their results do not change.
+
 ### Test build 20261209, patch 1
 
  * DRAFT WORDING FOR THE OWNER (KIT-350). Import Existing Design now accepts a folder that holds only the design file
@@ -29,13 +41,6 @@
  * DRAFT WORDING FOR THE OWNER (KIT-351). When the connection between the page and the analysis engine is lost, the page
    now shows a box above the grey screen: "The connection to the analysis engine was lost. Any work up to the last completed
    step is saved in your project folder. Close MultiScholaR and start it again." No result, threshold or default changes.
- * KIT-354. A transcriptomics project saved after you removed samples in the design builder now reopens with Import Existing
-   Design: the removed samples stay removed and the group order is the saved one. Before, the folder was refused with
-   "count column(s) not in the design". A count column that is in neither the design nor the removed samples is still refused.
-   No result changes.
- * KIT-358. The same for lipidomics and metabolomics: a project saved after you removed samples in the design builder is no
-   longer refused for the removed samples' columns (when saving, or when reopening with Import Existing Design). A sample
-   column that is still in the saved data but not in the design is still refused. No result changes.
 
 ### Changes to results
 
