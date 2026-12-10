@@ -1,8 +1,8 @@
 {
-  "label": "k349-head",
-  "package_commit": "b23796b02067bacc73b558c612d72be82455ce85",
+  "label": "k348-head",
+  "package_commit": "26f0932d5929a7c3e2177c1d1a0eda97b9b5c929",
   "tests": [
-    "test-kit349-integration-support.R",
+    "test-kit348-integration-output-defects.R",
     "test-integration-mofa-model.R",
     "test-integration-model-tab-mofa.R",
     "test-integration-partitioned-mofa.R",
