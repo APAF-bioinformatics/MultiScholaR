@@ -1,0 +1,27 @@
+{
+  "requested_by": "KIT-353 agent: correction pass (saved type wins, DIA/DIA_LIMPA tests, NEWS, ledger); head 7860aa19 vs kit-353-base-2 81400c36 (bb027e4b plus the final test only)",
+  "label": "kit353 7860aa19 vs 81400c36",
+  "package_commit": "7860aa19b3777fa9326d659d588ba2a5e0a82279",
+  "base_commit": "81400c369a8454e811e56f75938c6fb5a59a9784",
+  "tools_ref": "",
+  "tests": [
+    "test-kit353-prot-design-resume.R",
+    "test-prot-04a-design-module-characterization.R",
+    "test-prot-04-design.R",
+    "test-module-ci-prot-design.R",
+    "test-prot-design-log2.R",
+    "test-kit350-design-only-import.R",
+    "test-kit351-save-design-session.R",
+    "test-prot-04b-design-server-shared.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
