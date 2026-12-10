@@ -4,15 +4,18 @@
 
 ### Changes to results
 
- * DRAFT WORDING FOR THE OWNER (KIT-349, VAL-850 to VAL-856). Integration module, from the sepsis deep dive. The Results
-   tab says which factors the data support: the model is trained again leaving out one batch (or one sample) at a time,
-   each factor is matched to its closest factor by the feature weights, and a factor is `supported` when its lowest
-   correlation is at least 0.8 and no one sample holds more than half of it (both provisional); written to
-   `factor_support.tsv`. The factor-to-group test now gives the share of variance between groups with an exact
-   permutation p, with the number of arrangements and the smallest p the design allows, instead of the analysis-of-
-   variance p (still selectable). Transcriptomics genes below 2 log2 counts per million (4 per million) in the smallest
-   group's number of samples are left out before the variance selection (setting `min_expression`; a replay of an
-   earlier integration record uses the new rule unless it is set to `none`). The Results tab states each data set's share
+ * DRAFT WORDING FOR THE OWNER (KIT-349, VAL-850 to VAL-856, VAL-860 to VAL-862). Integration module, from the sepsis deep
+   dive. The Results tab says which factors the data support: the model is trained again leaving out one sample at a time
+   (one batch at a time when three or more batches are declared and none is large or follows the groups; ten folds when
+   there are more than 24 units), each factor is matched to its closest factor by the feature weights, and a factor is
+   `supported` when the median of its correlations is at least 0.8, the lowest is at least 0.5 and no one sample holds
+   more than three times an even share of it; written to `factor_support.tsv`. This adds up to ten more model trainings
+   per model. The factor-to-group test now gives the share of variance between groups with a permutation p (exact up to
+   100,000 arrangements, otherwise 10,000 random ones), with the number of arrangements and the smallest p the design
+   allows, instead of the analysis-of-variance p (still selectable). Transcriptomics genes below 2 log2 counts per million
+   (4 per million) in the smallest group's number of samples are left out before the variance selection (setting
+   `min_expression`; 2 to 7% of genes in the sepsis data). A replay of an integration record saved earlier uses this rule
+   for transcriptomics, so its model can differ, and the replay result says so (`notes`). The Results tab states each data set's share
    of the model, and a protein-against-RNA fold-change table with their correlation is written
    (`cross_omic_concordance.tsv`). New optional setting, off by default: remove the group averages (and the declared batch)
    before training (`remove_before_training`).

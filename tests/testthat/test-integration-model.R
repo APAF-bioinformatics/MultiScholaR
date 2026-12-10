@@ -738,8 +738,11 @@ test_that("KIT-151 (INT-14): the model is trained from several seeds and each fa
     # One seed: one model, nothing to compare.
     calls <- list()
     single <- suppressWarnings(runIntegrationModel(manager, list(training_seeds = 1L), trainer = trainer))
-    # KIT-349: one model of the seed, then the support check's refits.
-    expect_length(calls, 1L + (single$value$support$refits %||% 0L) + (single$value$support$failed %||% 0L))
+    # KIT-349: one model of the seed, then the support check's five leave-one-out refits. This stand-in always gives a
+    # five-sample factor matrix, so every refit is counted as failed (a real MOFA2 check is in test-integration-mofa-model.R).
+    expect_length(calls, 1L + 5L)
+    expect_identical(single$value$support$failed, 5L)
+    expect_identical(single$value$support$refits, 0L)
     expect_identical(nrow(single$value$seeds$agreement), 0L)
     expect_true(all(is.na(single$value$seeds$stability$agreement_lowest)))
 })

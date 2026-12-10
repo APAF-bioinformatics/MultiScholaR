@@ -50,7 +50,7 @@ integrationResultsParameterSpec <- function() {
         # permutation p (complete enumeration where feasible, else a declared number of permutations); the analysis of
         # variance and the Kruskal-Wallis test stay selectable.
         association_test = list(default = "permutation", choices = c("permutation", "anova", "kruskal_wallis"),
-            settled_by = "VAL-852 (KIT-349, S3: R-squared with an exact permutation p replaces the analysis of variance p; DRAFT)"),
+            settled_by = "VAL-852 (KIT-349: R-squared with a permutation p replaces the analysis of variance p; DRAFT)"),
         # The p-values' adjustment across the factors tested.
         p_adjust_method = list(default = "BH", choices = c("BH", "holm", "bonferroni", "none"), settled_by = kept),
         figure_format = list(default = "png", choices = c("png", "pdf"), settled_by = kept),
@@ -183,7 +183,8 @@ integrationGroupCorrectedViews <- function(object, views, input_matrix = NULL) {
 #' @param tested Whether p-values are given (FALSE under D10's claim limit).
 #' @param adjust The `p.adjust` method.
 #' @param shown The factors whose rows are returned (default every factor), in the order of `factors`.
-#' @param test `anova` or `kruskal_wallis`.
+#' @param test `permutation` (KIT-349, VAL-852: R-squared as the effect size, the p-value from the permutations; adds
+#'   `permutations`, `p_floor` and `p_exact`), `anova` or `kruskal_wallis`.
 #' @return `data.frame(factor, samples, groups, test, r2_percent, f_statistic, df_group, df_residual,
 #'   epsilon_squared_percent, h_statistic, p_value, p_adjusted, adjusted_over, status)`; the ANOVA's columns are NA under
 #'   Kruskal-Wallis and its columns NA under ANOVA; `status` is `tested`, `not_tested` (D10) or `cannot_test`.
@@ -441,7 +442,10 @@ integrationResults <- function(value, object, parameters = list(), texts = integ
         # KIT-349: the support of each factor (NULL for a model trained before), each data set's share of the model, and the
         # protein-against-RNA concordance.
         support = value$support, balance = integrationBalance(value, model_parameters, texts),
-        concordance = tryCatch(integrationConcordance(value, object), error = function(error) list(reason = "values")))
+        concordance = tryCatch(integrationConcordance(value, object), error = function(error) {
+            message("Protein-against-RNA concordance not computed: ", conditionMessage(error))
+            list(reason = "values")
+        }))
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -468,7 +472,13 @@ integrationBalance <- function(value, model_parameters, texts = integrationGuiTe
         stringsAsFactors = FALSE)
     cap <- suppressWarnings(as.integer(integrationGuiScalar(model_parameters$features_per_view)))
     shares <- paste(sprintf("%s %.0f%%", table$view, table$share_percent), collapse = ", ")
-    list(table = table, sentence = sprintf(texts[["balance_statement"]], shares, if (length(cap) && !is.na(cap)) cap else NA_integer_))
+    capped <- length(cap) && !is.na(cap) && !identical(integrationGuiScalar(model_parameters$feature_selection), "none")
+    sentence <- if (capped) {
+        sprintf(texts[["balance_statement"]], shares, cap)
+    } else {
+        sprintf(texts[["balance_statement_uncapped"]], shares)
+    }
+    list(table = table, sentence = sentence)
 }
 
 #' The first gene name of a feature table's row, from the columns the omics write (KIT-349).
@@ -596,8 +606,18 @@ integrationResultsSupportTable <- function(results, texts = integrationGuiTexts(
 integrationSupportText <- function(results, texts = integrationGuiTexts()) {
     support <- results$support
     if (is.null(support) || !isTRUE(support$refits > 0L)) return(texts[["support_not_assessed"]])
-    sprintf(texts[["support_intro"]], as.integer(support$refits), support$unit,
-        sprintf("%.2f", support$rule$min_stability), sprintf("%.0f%%", 100 * support$rule$max_sample_share))
+    folded <- isTRUE(support$folds > 0L)
+    left_out <- if (folded) {
+        sprintf(texts[[paste0("support_left_out_fold_", support$unit)]], as.integer(support$folds))
+    } else {
+        texts[[paste0("support_left_out_", support$unit)]]
+    }
+    text <- sprintf(texts[["support_intro"]], as.integer(support$refits), left_out,
+        sprintf("%.2f", support$rule$min_median), sprintf("%.2f", support$rule$min_lowest))
+    if (nzchar(support$batch_problem %||% "")) {
+        text <- paste(text, sprintf(texts[["support_batch_not_used"]], support$batch_problem))
+    }
+    text
 }
 
 # ------------------------------------------------------------------------------------------------

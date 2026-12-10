@@ -131,22 +131,43 @@ test_that("KIT-349 (S1, S2): a factor held by one sample is marked unsupported, 
     aligned <- list(views = list(v = x), batch = NULL)
     fit <- trainer(aligned$views, list())
     calls <- 0L
+    # The stand-in honours the refit's samples, so every refit succeeds (a real MOFA2 check is in the lane).
     support <- integrationSupport(aligned, fit, trainer, list(seed = 1L), "none")
     expect_identical(calls, n)
     expect_identical(support$unit, "sample")
     expect_identical(support$refits, n)
     expect_identical(support$table$status, c("supported", "not_supported"))
     expect_match(support$table$reason[[2L]], "single_sample")
-    expect_gt(support$table$largest_sample_share[[2L]], INTEGRATION_SUPPORT_MAX_SAMPLE_SHARE)
+    expect_identical(support$failed, 0L)
+    expect_gt(support$table$largest_sample_share[[2L]], INTEGRATION_SUPPORT_SAMPLE_SHARE_TIMES / n)
+    expect_lt(support$table$largest_sample_share[[1L]], INTEGRATION_SUPPORT_SAMPLE_SHARE_TIMES / n)
     expect_identical(support$table$largest_sample[[2L]], "S05")
-    expect_gte(support$table$lowest_correlation[[1L]], INTEGRATION_SUPPORT_MIN_STABILITY)
-    # A declared batch is the unit left out (pairs), at most the cap of refits.
-    paired <- integrationLeaveOutUnits(samples, stats::setNames(rep(1:6, 2L), samples))
+    expect_gte(support$table$median_correlation[[1L]], INTEGRATION_SUPPORT_MIN_MEDIAN)
+    expect_gte(support$table$lowest_correlation[[1L]], INTEGRATION_SUPPORT_MIN_LOWEST)
+    # A declared batch is the unit left out only when it is safe (VAL-862); else the samples, and the reason is kept.
+    groups <- rep(c("A", "B"), each = 6L)
+    paired <- integrationLeaveOutUnits(samples, stats::setNames(rep(1:6, 2L), samples), groups)
     expect_identical(paired$unit, "batch")
     expect_length(paired$units, 6L)
+    expect_identical(paired$batch_problem, "")
+    two <- integrationLeaveOutUnits(samples, stats::setNames(rep(1:2, each = 6L), samples), groups)
+    expect_identical(two$unit, "sample")
+    expect_match(two$batch_problem, "fewer than three batches")
+    following <- integrationLeaveOutUnits(samples, stats::setNames(rep(1:4, c(5, 1, 5, 1)), samples), groups)
+    expect_identical(following$unit, "sample")
+    expect_match(following$batch_problem, "too large a share")
+    losing <- integrationLeaveOutUnits(samples, stats::setNames(rep(1:6, c(3, 3, 2, 2, 1, 1)), samples), rep(c("A", "B"), c(10, 2)))
+    expect_identical(losing$unit, "sample")
+    expect_match(losing$batch_problem, "fewer than two samples")
+    expect_identical(integrationLeaveOutUnits(samples, NULL)$batch_problem, "")
+    # More than 24 units: ten folds that together leave out every sample once.
     many <- integrationLeaveOutUnits(sprintf("S%03d", 1:100), NULL)
-    expect_length(many$units, INTEGRATION_SUPPORT_MAX_REFITS)
+    expect_length(many$units, INTEGRATION_SUPPORT_FOLDS)
     expect_identical(many$total, 100L)
+    expect_identical(many$folds, INTEGRATION_SUPPORT_FOLDS)
+    expect_setequal(unlist(many$units), sprintf("S%03d", 1:100))
+    expect_identical(anyDuplicated(unlist(many$units)), 0L)
+    expect_length(integrationLeaveOutUnits(sprintf("S%03d", 1:24), NULL)$units, 24L)
     # A trainer that gives no weights leaves the factors not assessed, and says how many refits failed.
     none <- integrationSupport(aligned, fit, function(views, options) list(factors = fit$factors), list(), "none")
     expect_true(all(none$table$status == "not_assessed"))
@@ -169,6 +190,19 @@ test_that("KIT-349 (S3): R-squared with an exact permutation p, its arrangements
     three <- integrationGroupPermutation(c(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), factor(rep(c("a", "b", "c"), c(4, 4, 2))))
     expect_identical(three$arrangements, 3150L)
     expect_equal(three$floor, 2 / 3150)
+    # A non-extreme exact p against an independent enumeration (4 against 4, 70 arrangements).
+    y4 <- c(1.0, 2.5, 3.1, 7.9, 4.2, 8.8, 9.1, 6.0)
+    g4 <- factor(rep(c("a", "b"), each = 4L))
+    r2_of <- function(a) {
+        z <- ifelse(seq_along(y4) %in% a, "a", "b")
+        1 - sum(stats::resid(stats::lm(y4 ~ z))^2) / sum((y4 - mean(y4))^2)
+    }
+    all_r2 <- apply(utils::combn(8L, 4L), 2L, r2_of)
+    brute <- integrationGroupPermutation(y4, g4)
+    expect_identical(brute$arrangements, 70L)
+    expect_equal(brute$r2, r2_of(1:4))
+    expect_equal(brute$p, mean(all_r2 >= r2_of(1:4) - 1e-12))
+    expect_gt(brute$p, 0.05)
     # Too many arrangements: 10,000 seeded random ones, the floor 1 / 10,001, the random-number state untouched.
     big <- factor(rep(c("A", "B"), each = 20L))
     y <- withr::with_seed(3494L, stats::rnorm(40L)) + as.integer(big)
@@ -196,6 +230,20 @@ test_that("KIT-349 (S3): R-squared with an exact permutation p, its arrangements
     expect_true(all(is.na(anova$p_floor)))
 })
 
+test_that("KIT-349 (A1, A2): a data set summary saved before the new column still compares equal; the methods say the support check", {
+    one <- data.frame(view = "p", features_model = 10L, stringsAsFactors = FALSE)
+    table <- data.frame(a = 1)
+    recorded <- list(factors = table, weights = table, variance_explained = table, variance_total = table, samples = table,
+        view_summary = one)
+    replayed <- utils::modifyList(recorded, list(view_summary = cbind(one, low_expression_dropped = 0L)))
+    expect_true(integrationCompareModels(recorded, replayed)$equal)
+    expect_false(integrationCompareModels(recorded, utils::modifyList(replayed, list(view_summary = data.frame(view = "p", features_model = 11L,
+        low_expression_dropped = 0L, stringsAsFactors = FALSE))))$equal)
+    texts <- integrationRecordTexts()
+    expect_match(sprintf(texts[["methods_support"]], 12L, texts[["methods_support_sample"]], "0.80", "0.50"), "leaving out one sample", fixed = TRUE)
+    expect_match(texts[["replay_min_expression_new_default"]], "VAL-853", fixed = TRUE)
+})
+
 test_that("KIT-349 (S5): the share of each data set in the model is stated, with the cap", {
     value <- list(view_summary = data.frame(view = c("metabolomics_GCMS", "proteomics", "transcriptomics"),
         features_model = c(115L, 1000L, 1000L), stringsAsFactors = FALSE))
@@ -204,6 +252,13 @@ test_that("KIT-349 (S5): the share of each data set in the model is stated, with
     expect_match(balance$sentence, "metabolomics_GCMS 5%", fixed = TRUE)
     expect_match(balance$sentence, "at most 1000 features", fixed = TRUE)
     expect_match(balance$sentence, "not re-weighted", fixed = TRUE)
+    # Without a feature selection there is no cap to quote.
+    uncapped <- integrationBalance(value, list(features_per_view = 1000L, feature_selection = "none"))
+    expect_false(grepl("at most", uncapped$sentence, fixed = TRUE))
+    expect_match(uncapped$sentence, "All features are used", fixed = TRUE)
+    # One group: the group means cannot be removed, said as a refusal.
+    expect_error(integrationRemovalFactors(list(remove_before_training = "group_means"),
+        list(kept = c("a", "b"), groups = list(a = "g", b = "g")), NULL), class = "integration_parameters_invalid")
 })
 
 test_that("KIT-349 (S9): protein and RNA fold changes are matched gene by gene, with a note when they disagree", {

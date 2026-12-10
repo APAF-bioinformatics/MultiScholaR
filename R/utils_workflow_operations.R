@@ -735,8 +735,8 @@ workflowParameterLabels <- local({
             center_groups = "Centre the features (MOFA2 center_groups)", num_factors = "Number of factors",
             convergence_mode = "Convergence mode (fast, medium or slow)", maxiter = "Maximum iterations", seed = "Training seed",
             training_seeds = "Models trained, one per seed (the training seed and the next whole numbers)",
-            min_expression = "Minimum expression of a transcriptomics gene before the feature selection (KIT-349)",
-            remove_before_training = "Group means, or group means and declared batch, removed from every feature before training (KIT-349)",
+            min_expression = "Minimum expression of a transcriptomics gene before the feature selection (draft wording)",
+            remove_before_training = "Group means, or group means and declared batch, removed from every feature before training (draft wording)",
             precision = paste("Numeric precision: double (identical on the same computer and software, close but not",
                 "guaranteed identical across processors); single uses less memory for very large studies, and its results",
                 "differ more between computers")))
