@@ -17,26 +17,48 @@ note <- function(check, value, detail = "") report[[length(report) + 1L]] <<- da
 # --- 1. fetch and hash ---------------------------------------------------------------------------------------------
 # A download goes to <file>.part, is checked against the server's Content-Length when it states one, and only then renamed;
 # a failed or short download leaves nothing behind (F21), so nothing partial is ever hashed, cached or reused.
+k347_last_massive <- NA
 k347_fetch <- function(url, dest) {
     part <- paste0(dest, ".part"); unlink(part)
     # MassIVE files come over HTTPS (the FTP host times out from the runners); FTP stays as the fallback
     https <- if (grepl("^ftp://massive-ftp\\.ucsd\\.edu/v03/", url))
         paste0("https://massive.ucsd.edu/ProteoSAFe/DownloadResultFile?file=f.", sub("^ftp://massive-ftp\\.ucsd\\.edu/v03/", "", url), "&forceDownload=true")
     candidates <- c(https, url)
-    last <- NA_integer_
+    last <- NA_integer_; head <- character()
     for (u in candidates) {
-        head <- suppressWarnings(system2("curl", c("-sIL", "--connect-timeout", "60", "--max-time", "180", shQuote(u)), stdout = TRUE, stderr = FALSE))
-        # no total time cap (the files are large); a stalled transfer (under 1 kB/s for 5 min) or a connection that cannot open ends the attempt
-        last <- system2("curl", c("-fsS", "--connect-timeout", "60", "--retry", "5", "--retry-delay", "20", "--retry-all-errors",
-            "--speed-limit", "1000", "--speed-time", "300", "-o", shQuote(part), shQuote(u)))
-        want <- suppressWarnings(as.numeric(sub("^[Cc]ontent-[Ll]ength:\\s*([0-9]+).*$", "\\1", grep("^[Cc]ontent-[Ll]ength:", head, value = TRUE))))
-        want <- if (length(want)) want[[length(want)]] else NA_real_
-        if (last == 0L && file.exists(part) && !(is.finite(want) && file.size(part) != want)) break
-        unlink(part); last <- if (last == 0L) -1L else last
+        massive <- grepl("massive", u)
+        # MassIVE rate-limits (HTTP 429 or a connection that never opens) and stays closed for several minutes once tripped:
+        # keep 30 s between its requests and, after a refusal, wait quietly (Retry-After when the server sends it, else 1, 2, 4, 5, 5 min)
+        waits <- c(60, 120, 240, 300, 300)
+        for (attempt in seq_len(if (massive) length(waits) + 1L else 1L)) {
+            if (massive && !is.na(k347_last_massive)) Sys.sleep(max(0, 30 - as.numeric(difftime(Sys.time(), k347_last_massive, units = "secs"))))
+            hfile <- paste0(part, ".headers"); unlink(hfile)
+            # one request: headers kept with -D; no total time cap (the files are large); a stalled transfer (under 1 kB/s for 5 min)
+            # or a connection that cannot open in 60 s ends the attempt
+            last <- system2("curl", c("-fsSL", "--connect-timeout", "60", "--retry", "2", "--retry-delay", "30", "--retry-all-errors",
+                "--speed-limit", "1000", "--speed-time", "300", "-D", shQuote(hfile), "-o", shQuote(part), shQuote(u)))
+            if (massive) k347_last_massive <<- Sys.time()
+            head <- if (file.exists(hfile)) readLines(hfile, warn = FALSE) else character()
+            # -D collects every response (redirects, retried refusals): only the last one describes the file
+            starts <- grep("^HTTP/", head); if (length(starts)) head <- head[utils::tail(starts, 1L):length(head)]
+            unlink(hfile)
+            want <- suppressWarnings(as.numeric(sub("^[Cc]ontent-[Ll]ength:\\s*([0-9]+).*$", "\\1", grep("^[Cc]ontent-[Ll]ength:", head, value = TRUE))))
+            want <- if (length(want)) want[[length(want)]] else NA_real_
+            if (last == 0L && file.exists(part) && !(is.finite(want) && file.size(part) != want)) break
+            unlink(part); last <- if (last == 0L) -1L else last
+            if (massive && attempt <= length(waits)) {
+                ra <- suppressWarnings(as.numeric(sub("^[Rr]etry-[Aa]fter:\\s*([0-9]+).*$", "\\1", utils::tail(grep("^[Rr]etry-[Aa]fter:", head, value = TRUE), 1L))))
+                wait <- if (length(ra) && is.finite(ra)) min(max(ra, 30), 900) else waits[[attempt]]
+                message("KIT-347: ", u, " refused (curl ", last, "); waiting ", wait, " s before attempt ", attempt + 1L)
+                Sys.sleep(wait)
+            }
+        }
+        if (file.exists(part)) break
     }
     if (!file.exists(part)) k347_stop("fetch of ", url, " failed (curl ", last, "; tried ", paste(candidates, collapse = " then "), ")")
     file.rename(part, dest)
-    list(last_modified = sub("^[Ll]ast-[Mm]odified:\\s*", "", trimws(utils::tail(grep("^[Ll]ast-[Mm]odified:", head, value = TRUE), 1L))))
+    lm <- sub("^[Ll]ast-[Mm]odified:\\s*", "", trimws(utils::tail(grep("^[Ll]ast-[Mm]odified:", head, value = TRUE), 1L)))
+    list(last_modified = if (length(lm)) lm else NA_character_)
 }
 versions <- list()
 hashes <- do.call(rbind, lapply(seq_len(nrow(inputs)), function(i) {
@@ -58,7 +80,7 @@ k347_write_tsv(hashes, file.path(out, "input-hashes.tsv"))
 # the FASTA's provenance (F20): the server's Last-Modified (kept beside the cached bytes, so a counted run that restores the
 # cache still reports the lifecycle download's date) and UniProt's release date file
 ver_file <- file.path(work, "raw", "versions.tsv")
-if (length(versions)) k347_write_tsv(data.frame(id = names(versions), last_modified = unlist(versions)), ver_file)
+if (length(versions)) k347_write_tsv(data.frame(id = names(versions), last_modified = vapply(versions, function(v) if (length(v)) as.character(v[[1L]]) else NA_character_, character(1))), ver_file)
 if (file.exists(ver_file)) k347_write_tsv(k347_read_tsv(ver_file), file.path(out, "input-last-modified.tsv"))
 reldate <- file.path(work, "raw", "reldate.txt")
 if (!file.exists(reldate) && !identical(a$fetch, "false")) try(system2("curl", c("-fsS", "--max-time", "60", "-o", shQuote(reldate), "https://ftp.uniprot.org/pub/databases/uniprot/current_release/reldate.txt")), silent = TRUE)
