@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-354 agent: transcriptomics reopen after builder-removed runs; head kit-354 8d57e2f0 vs kit-354-base 206197a3 (base = 1f711c2e plus the new test only); new test fails on base, others no new failure; check on both",
+  "label": "k354 trx reopen 8d57e2f0 vs 206197a3",
+  "package_commit": "8d57e2f0bab22364427a53ec8c59c49880bfbd4a",
+  "base_commit": "206197a3f4c84ea1f9307a0c37b10fada67ebace",
+  "tools_ref": "",
+  "tests": [
+    "test-kit354-trx-reopen-removed-runs.R",
+    "test-kit350-design-only-import.R",
+    "test-module-ci-trx-design.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-omic-design-module.R",
+    "test-omics-design-core.R",
+    "test-omics-design-import-refusal.R",
+    "test-kit222-replicate-keys.R",
+    "test-module-ci-lipid-design.R",
+    "test-module-ci-metab-design.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
