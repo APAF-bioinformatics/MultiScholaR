@@ -71,6 +71,16 @@ test_that("KIT-350: the names listed are capped at ten with the full count", {
     expect_null(omicsDesignRunMismatch(runs, rev(runs)))
 })
 
+test_that("KIT-350: design names written as in the file match data whose names the import cleaned (make_clean_names)", {
+    design <- data.frame(Run = c("A_1_FlowCellA", "T2024-A5"), group = c("A", "B"), replicates = 1:2)
+    out <- kit350Import(kit350Folder(design), kit350Session(c("a_1_flow_cell_a", "t2024_a5")))
+    expect_true(out$result$ok)
+    expect_identical(out$seen$artifacts$importedDesign$Run, c("a_1_flow_cell_a", "t2024_a5"))
+    # Names that clean to something the data does not have stay refused.
+    aligned <- omicsDesignAlignRuns(c("S 1", "s_1"), c("s_1", "other"))
+    expect_false(is.null(aligned$refusal))
+})
+
 test_that("KIT-350: no imported data and no saved analysis data is refused with an import-first message", {
     design <- data.frame(Run = "S1", group = "A", replicates = 1L)
     session <- kit350Session(NULL)

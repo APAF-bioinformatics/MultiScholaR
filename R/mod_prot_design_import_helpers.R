@@ -221,8 +221,9 @@ loadProtDesignImportedConfigAndTables <- function(
     # KIT-350: a design file alone, applied to the data imported in this session.
     logger::log_info("Loading the imported design and contrasts from disk; the data is the session's.")
     importedDesign <- readTabular(designFile)
-    refusal <- protDesignImportRefusal(importedDesign, sessionData$runs)
-    if (!is.null(refusal)) rlang::abort(refusal, class = "prot_design_import_refused")
+    aligned <- protDesignImportAlignedRuns(importedDesign, sessionData$runs)
+    if (!is.null(aligned$refusal)) rlang::abort(aligned$refusal, class = "prot_design_import_refused")
+    importedDesign$Run <- aligned$runs
     return(list(
       importedDesign = importedDesign,
       importedDataCln = sessionData$data,
@@ -243,11 +244,11 @@ loadProtDesignImportedConfigAndTables <- function(
 #' and `group` columns, and its runs must be the data's runs (exact names; the app applies no run-name normalisation at
 #' import).
 #' @noRd
-protDesignImportRefusal <- function(importedDesign, dataRuns) {
+protDesignImportAlignedRuns <- function(importedDesign, dataRuns) {
   if (!all(c("Run", "group") %in% names(importedDesign))) {
-    return("The design file needs a 'Run' column (the sample names) and a 'group' column.")
+    return(list(runs = NULL, refusal = "The design file needs a 'Run' column (the sample names) and a 'group' column."))
   }
-  omicsDesignRunMismatch(importedDesign$Run, dataRuns)
+  omicsDesignAlignRuns(importedDesign$Run, dataRuns)
 }
 
 #' KIT-350. The imported data of this session as a design import takes it (what the builder starts from): the runs, the

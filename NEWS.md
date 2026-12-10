@@ -57,7 +57,8 @@
  * DRAFT WORDING FOR THE OWNER (KIT-350). Import Existing Design now accepts a folder that holds only the design file
    (design_matrix.tab, with contrast_strings.tab if you have one) and applies it to the data you have already imported; before,
    the folder also had to hold data saved earlier by the app, so a design prepared elsewhere could not be used the first time
-   (all four omics). The design's sample names must be identical to the imported data's; if any differ the import is refused and
+   (all four omics). The design's sample names must be those of the imported data, as written or after the same name cleaning the
+   import applies (lower case, characters replaced; "Sanitize Sample Names"); if any differ the import is refused and
    the differing names are listed (up to 10 per side). A design saved by the app is imported as before. Without imported data,
    the import asks you to import your data first.
 

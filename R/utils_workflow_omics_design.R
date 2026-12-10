@@ -149,8 +149,9 @@ checkOmicsDesignImportFiles <- function(importPath) {
         return(list(ok = FALSE, message = "Import failed: 'design_matrix.tab' not found in the selected directory."))
     }
     if (!file.exists(files$manifest)) {
-        return(list(ok = FALSE, message = paste("Import failed: 'assay_manifest.txt' not found.",
-            "Cannot determine which assay files to load.")))
+        # KIT-350 (DRAFT wording; as the proteomics import's): reached only when no data is imported in the session.
+        return(list(ok = FALSE, message = paste("This folder has a design file but no saved analysis data.",
+            "Import your data first (Import Data tab), then import the design file again.")))
     }
     list(ok = TRUE, files = files)
 }
@@ -175,6 +176,23 @@ omicsDesignRunMismatch <- function(designRuns, dataRuns) {
         if (length(notInDesign)) sprintf("In your data but not in the design file (%d): %s.", length(notInDesign), listed(notInDesign)))
     paste(c("The design file does not match your imported data, so it was not used.", parts,
         "The sample names must be identical (capitals and spaces count)."), collapse = " ")
+}
+
+#' KIT-350. The design's runs as the imported data names them. The import's own sample-name cleaning
+#' (`janitor::make_clean_names`, the "Sanitize Sample Names" option, on by default) lower-cases names and replaces
+#' characters, so a design written with the file's original names is matched after the same cleaning when it does not
+#' match as written (and the cleaned names are distinct and are the data's names).
+#' @return A list: `runs` (the design's runs, cleaned when that was needed) and `refusal` (NULL, or the text refusing it).
+#' @noRd
+omicsDesignAlignRuns <- function(designRuns, dataRuns) {
+    designRuns <- as.character(designRuns)
+    refusal <- omicsDesignRunMismatch(designRuns, dataRuns)
+    if (is.null(refusal)) return(list(runs = designRuns, refusal = NULL))
+    cleaned <- janitor::make_clean_names(designRuns)
+    if (!anyDuplicated(designRuns) && !anyDuplicated(cleaned) && is.null(omicsDesignRunMismatch(cleaned, dataRuns))) {
+        return(list(runs = cleaned, refusal = NULL))
+    }
+    list(runs = designRuns, refusal = refusal)
 }
 
 #' KIT-350. A design folder with a design file and no assay manifest: a design to apply to the data already imported.
@@ -269,9 +287,10 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL, sessionD
     if (!is.null(sessionData)) {
         # KIT-350: a design file alone, applied to the assay tables imported in this session.
         if (!"Run" %in% names(designMatrix)) fail("The design file needs a 'Run' column (the sample names).")
-        refusal <- omicsDesignRunMismatch(designMatrix$Run,
+        aligned <- omicsDesignAlignRuns(designMatrix$Run,
             omicsDesignSampleColumns(sessionData$assay_list, sessionData$column_mapping, config))
-        if (!is.null(refusal)) fail(refusal)
+        if (!is.null(aligned$refusal)) fail(aligned$refusal)
+        designMatrix$Run <- aligned$runs
         assayList <- sessionData$assay_list
         columnMapping <- sessionData$column_mapping %||% inferOmicsDesignImportMapping(assayList, designMatrix, config)
         return(list(config_list = configList, design_matrix = designMatrix, assay_names = names(assayList),

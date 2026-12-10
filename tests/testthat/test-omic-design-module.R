@@ -40,8 +40,9 @@ omicDesignFrozen <- list(
     trx_frame = "44f76c9214c63b28b6b4f1ee850903f9fed52a6c84f90a24bcebb5f42b38e483",
     trx_builder = "44f80655e4f08042712115a82b377c6f7b7ae740b091ba60789ba80a5a698a4c",
     builder = "ebb4a935d26c930ba474eb98773c51d6b17bb1631bcde64fc9e0390092c9f102",
-    modal_test = "b1ae1c64086f6615d99c239a168b517820095a8cbd24a0c56e91fe7b7d7239e8",
-    modal_app = "d226ebc18537bb479a72cfd6828b7842a672c5a471bb01a7788f49e604aece53",
+    # KIT-350: the import modal's sentence names the design-file-only import (digests from the runner actuals, run 48451943456).
+    modal_test = "bd8a23d9f8ab3e085ddd4e57f98cb2aca0ab9588b699a83acf27fa816568740c",
+    modal_app = "76b586af296d4a0ec52d2c4fb3933a62ea12486bb5540b8f28222c27803a8c1a",
     reset_modal = "f574bf2d9c160d7d1771a6585a794a64cdf82ab7b3383bc0c6c23e4edb564fc4",
     outputs = c("assays_preview", "builder-available_factors_display", "builder-contrast_factors_info",
         "builder-data_table", "builder-defined_contrasts_display", "builder-range_preview",
@@ -51,8 +52,8 @@ omicDesignFrozen <- list(
     # KIT-103 W5: the metab design files at de2d891c.
     metab_frame = "ffd6a7c2a2bf31cc98e27bf098b56e832c607c14dfe9af70094b57c27b91204f",
     metab_builder = "f5f6955717d252acc95480bf12014506673f5811a896d331f9feb38bb5c25f4a",
-    metab_modal_test = "accbb0e143b0b702629bb7649e602f08be786b06336232f27b5499c25f8ecb6c",
-    metab_modal_app = "8f11e836e0ba03d313fcf7f9329383caa12efb3597b2e4d014cc437a4fef5b58")
+    metab_modal_test = "5461728f8854982e975c8fd1445aeb1969af0a150d0e74c7916c478c6e8f5700",
+    metab_modal_app = "8777612ad85c49cec5db9d3d414bd95e15ef1b7efa5f2876bb4fb71b2d74ab55")
 
 test_that("W4 the design tab's UI through the lipid wrappers is today's bytes (lipid, trx; frame and builder)", {
     expect_identical(omicDesignUiDigest(mod_lipid_design_ui("design")), omicDesignFrozen$lipid_frame)
@@ -392,10 +393,12 @@ test_that("W5 the metab import checks its files before closing the modal (P-11),
     payload <- module_ci_metab_design_payload(layout = "lc_pair")
     cases <- list(
         list(dir = empty, text = "Import failed: 'design_matrix.tab' not found in the selected directory."),
-        list(dir = design_only, text = paste("Import failed: 'assay_manifest.txt' not found.",
-            "Cannot determine which assay files to load.")))
+        list(dir = design_only, text = paste("This folder has a design file but no saved analysis data.",
+            "Import your data first (Import Data tab), then import the design file again.")))
     for (case in cases) {
         workflow <- module_ci_metab_design_workflow(payload)
+        # KIT-350: a design file alone is applied to the session's data; the message below is for a session without data.
+        workflow$data_tbl <- NULL
         seen <- omicDesignCaptureEvents()
         shiny::testServer(mod_metab_design_server, args = list(workflow_data = workflow,
             experiment_paths = module_ci_metab_design_paths()), {
