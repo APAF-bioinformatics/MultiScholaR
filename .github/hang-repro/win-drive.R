@@ -29,7 +29,7 @@ flags <- new.env(); flags$uniprot_hidden <- NULL; flags$overlay <- NULL; flags$l
 # ------------------------------------------------------------------ start the installed application
 Sys.setenv(MULTISCHOLAR_TEST_MODE = "1", MSR_LIFECYCLE_LOG = file.path(out, "shell-lifecycle.jsonl"))
 step(paste("start", app_exe, "variant", variant))
-system2(shQuote(app_exe), c("--remote-debugging-port=9222", "--remote-allow-origins=*"), wait = FALSE)
+system2(app_exe, c("--remote-debugging-port=9222", "--remote-allow-origins=*"), wait = FALSE)
 page_target <- NULL
 deadline <- Sys.time() + 600
 while (is.null(page_target) && Sys.time() < deadline) {
@@ -290,3 +290,4 @@ shot("99-final")
 writeLines(tryCatch(js("JSON.stringify(window.__hr || [])"), error = function(e) "[]"), file.path(out, "page-record.json"))
 step(paste("end:", result))
 close(events)
+if (!identical(result, "ready")) quit(status = 2L)

@@ -237,7 +237,8 @@ jobs:
           $env:R_LIBS = $env:DRIVE_LIB
           "desktop session: $([Environment]::UserInteractive); session $((Get-Process -Id $PID).SessionId)"
           & $rscript --vanilla harness\.github\hang-repro\win-drive.R $env:APP "$env:RUNNER_TEMP\hr6" $out (Resolve-Path harness).Path *>&1 | Tee-Object -FilePath "$out\drive.log"
-          "drive exit $LASTEXITCODE"
+          $drive = $LASTEXITCODE
+          "drive exit $drive"
           Get-Process MultiScholaR, Rscript, R -ErrorAction SilentlyContinue | Format-Table Id, ProcessName, StartTime, CPU, WorkingSet64
           Get-Process MultiScholaR -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 5
@@ -248,7 +249,8 @@ jobs:
           Select-String -Path "$out\browser-events.jsonl" -Pattern '"kind":"(ws-closed|ws-created|ws-frame-error|step|target-crashed|target-destroyed|exception|inspector-detached|load-event)"|ws-close-event|overlay-appeared|modal-(shown|hidden)|visibility' -ErrorAction SilentlyContinue |
             ForEach-Object { $_.Line.Substring(0, [Math]::Min(400, $_.Line.Length)) } | Select-Object -Last 120
           Get-ChildItem "$out\app-logs" -Filter 'shell-*.log' -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }
-          exit 0
+          # A harness that never attached to the application page (1) or did not reach Save Design (2) fails the job.
+          exit $drive
 
       - name: Withhold anything token-like, then upload
         if: always()
