@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-353 agent: LFQ design resume fix, head ca752c39 vs kit-353-base 080515ef (1f711c2e plus the new test only); test fixture fix after setup error",
+  "label": "kit353 ca752c39 vs 080515ef",
+  "package_commit": "ca752c396a1baff64edcafb08d34a975e42f1dd9",
+  "base_commit": "080515ef1f6bde805a226055ecde3fb3efc3eb5f",
+  "tools_ref": "",
+  "tests": [
+    "test-kit353-prot-design-resume.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
