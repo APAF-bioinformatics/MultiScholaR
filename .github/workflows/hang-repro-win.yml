@@ -236,20 +236,48 @@ jobs:
           $rscript = Join-Path $env:APP_FOLDER 'resources\runtime\R\bin\Rscript.exe'
           $env:R_LIBS = $env:DRIVE_LIB
           "desktop session: $([Environment]::UserInteractive); session $((Get-Process -Id $PID).SessionId)"
+          # Rerun 2: every 15 s, the application's processes (by path) and free memory, to date a vanished shell.
+          $started = Get-Date
+          $sampler = Start-Job -ArgumentList $env:APP_FOLDER, "$out\processes.log" -ScriptBlock {
+            param($folder, $log)
+            while ($true) {
+              $stamp = Get-Date -Format 'HH:mm:ss'
+              $free = [math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1KB)
+              $procs = Get-CimInstance Win32_Process | Where-Object { "$($_.ExecutablePath)" -like "$folder*" } |
+                ForEach-Object { "$($_.ProcessId)/$($_.ParentProcessId) $($_.Name) $([math]::Round($_.WorkingSetSize / 1MB))MB" }
+              Add-Content -LiteralPath $log -Value "$stamp free=${free}MB $($procs -join ' | ')"
+              Start-Sleep -Seconds 15
+            }
+          }
           & $rscript --vanilla harness\.github\hang-repro\win-drive.R $env:APP "$env:RUNNER_TEMP\hr6" $out (Resolve-Path harness).Path *>&1 | Tee-Object -FilePath "$out\drive.log"
           $drive = $LASTEXITCODE
           "drive exit $drive"
-          Get-Process MultiScholaR, Rscript, R -ErrorAction SilentlyContinue | Format-Table Id, ProcessName, StartTime, CPU, WorkingSet64
-          Get-Process MultiScholaR -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Stop-Job $sampler; Remove-Job $sampler -Force
+          "application processes at the end (by path):"
+          $mine = @(Get-CimInstance Win32_Process | Where-Object { "$($_.ExecutablePath)" -like "$env:APP_FOLDER*" })
+          $mine | Format-Table ProcessId, ParentProcessId, Name, @{n='MB'; e={[math]::Round($_.WorkingSetSize / 1MB)}}
+          $mine | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
           Start-Sleep -Seconds 5
-          Get-Process Rscript, R -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          # Crash evidence: Electron's Crashpad reports and the Windows Application log since the start.
+          $crashpad = Join-Path $env:APPDATA 'MultiScholaR\Crashpad'
+          if (Test-Path $crashpad) {
+            Get-ChildItem $crashpad -Recurse -File | Format-Table FullName, Length, LastWriteTime | Out-File "$out\crashpad-list.txt" -Width 300
+            New-Item -ItemType Directory -Force "$out\crashpad" | Out-Null
+            Get-ChildItem $crashpad -Recurse -File -Filter *.dmp | Where-Object Length -lt 50MB | Copy-Item -Destination "$out\crashpad"
+          } else { "no Crashpad folder" | Out-File "$out\crashpad-list.txt" }
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $started } -ErrorAction SilentlyContinue |
+            Where-Object { $_.ProviderName -match 'Application Error|Windows Error Reporting|Application Hang' -or $_.Message -match 'MultiScholaR|Rterm|Rscript' } |
+            Format-List TimeCreated, Id, ProviderName, Message | Out-File "$out\windows-application-events.txt" -Width 300
+          Get-Content "$out\windows-application-events.txt" -ErrorAction SilentlyContinue | Select-Object -First 60
+          Get-Content "$out\processes.log" -ErrorAction SilentlyContinue | Select-Object -Last 20
           $logs = Join-Path $env:APPDATA 'MultiScholaR\logs'
           if (Test-Path $logs) { Copy-Item $logs "$out\app-logs" -Recurse } else { "no $logs"; Get-ChildItem $env:APPDATA | Format-Table Name }
           Get-ChildItem "$out\app-logs" -ErrorAction SilentlyContinue | Format-Table Name, Length
           Select-String -Path "$out\browser-events.jsonl" -Pattern '"kind":"(ws-closed|ws-created|ws-frame-error|step|target-crashed|target-destroyed|exception|inspector-detached|load-event)"|ws-close-event|overlay-appeared|modal-(shown|hidden)|visibility' -ErrorAction SilentlyContinue |
             ForEach-Object { $_.Line.Substring(0, [Math]::Min(400, $_.Line.Length)) } | Select-Object -Last 120
           Get-ChildItem "$out\app-logs" -Filter 'shell-*.log' -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }
-          # A harness that never attached to the application page (1) or did not reach Save Design (2) fails the job.
+          # A harness that never attached to the application page (1), did not reach Save Design (2) or found no window to
+          # minimise or hide (3) fails the job.
           exit $drive
 
       - name: Withhold anything token-like, then upload

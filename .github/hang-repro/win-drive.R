@@ -29,7 +29,8 @@ flags <- new.env(); flags$uniprot_hidden <- NULL; flags$overlay <- NULL; flags$l
 # ------------------------------------------------------------------ start the installed application
 Sys.setenv(MULTISCHOLAR_TEST_MODE = "1", MSR_LIFECYCLE_LOG = file.path(out, "shell-lifecycle.jsonl"))
 step(paste("start", app_exe, "variant", variant))
-system2(app_exe, c("--remote-debugging-port=9222", "--remote-allow-origins=*"), wait = FALSE)
+system2(app_exe, c("--remote-debugging-port=9222", "--remote-allow-origins=*", "--enable-logging=file",
+    paste0("--log-file=", file.path(out, "electron-chromium.log"))), wait = FALSE)
 page_target <- NULL
 deadline <- Sys.time() + 600
 while (is.null(page_target) && Sys.time() < deadline) {
@@ -108,7 +109,7 @@ PROBE_JS <- "
     connected: !!(window.Shiny && Shiny.shinyapp && Shiny.shinyapp.isConnected()),
     readyState: s ? s.readyState : null,
     overlay: !!document.getElementById('shiny-disconnected-overlay'),
-    modals: Array.from(document.querySelectorAll('.modal.show')).map(function(m){ var t = m.querySelector('.modal-title'); return t ? t.textContent.trim() : '(untitled)'; }),
+    modals: Array.from(document.querySelectorAll('.modal.in, .modal.show')).map(function(m){ var t = m.querySelector('.modal-title'); return t ? t.textContent.trim() : '(untitled)'; }),
     busy: document.documentElement.classList.contains('shiny-busy'),
     visibility: document.visibilityState,
     progress: (document.getElementById('uniprot_progress_text') || {}).textContent || null,
@@ -148,7 +149,7 @@ SET_JS <- "(function(id, value, priority){
   if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) { $(el).val(value); $(el).trigger('input'); $(el).trigger('change'); return 'input'; }
   var radios = document.querySelectorAll('input[type=radio][name=\"' + id + '\"]');
   if (radios.length) { radios.forEach(function(r){ if (r.value == String(value)) { r.checked = true; $(r).trigger('change'); } }); return 'radio'; }
-  Shiny.setInputValue(id, value, {priority: priority}); return 'setInputValue';
+  Shiny.setInputValue(id, value, priority === 'event' ? {priority: 'event'} : {}); return 'setInputValue';
 })(%s, %s, %s)"
 driver <- list(
     get_js = function(script, ...) js(script),
@@ -189,6 +190,8 @@ window <- function(command) {
         stdout = TRUE, stderr = TRUE))
     handle <- strsplit(res[length(res)], " ")[[1]][1]
     if (is.null(flags$hwnd) && grepl("^[1-9][0-9]*$", handle)) flags$hwnd <- handle
+    # A minimise or hide that found no window leaves the variant untested: the job fails (exit 3).
+    if (command %in% c("6", "0") && !grepl("^[1-9][0-9]*$", handle)) flags$window_failed <- TRUE
     step(paste("window", command, ":", paste(res, collapse = " | ")))
 }
 
@@ -291,3 +294,4 @@ writeLines(tryCatch(js("JSON.stringify(window.__hr || [])"), error = function(e)
 step(paste("end:", result))
 close(events)
 if (!identical(result, "ready")) quit(status = 2L)
+if (isTRUE(flags$window_failed)) quit(status = 3L)
