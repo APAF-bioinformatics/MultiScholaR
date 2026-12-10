@@ -1,5 +1,11 @@
 name: KIT-347 human multi-omics benchmark (Overmyer 2021)
 
+# START: change .github/kit347/dispatch.json in a commit and push it to kit-347 (a workflow_dispatch only works for workflows on the
+# default branch, so this lane starts like k150-measure.yml: a push that touches that file; workflow_dispatch with the same inputs
+# stays as the alternative). dispatch.json fields (defaults in brackets): mode lifecycle|counted, stage freeze|matrix ["freeze"],
+# chunk ["50"], only [""], units [""], pairs_sha256 [""], prior_runs [""]. Every later dispatch is a new commit to dispatch.json.
+# The gh commands below describe the same settings as dispatch inputs.
+#
 # Run-only workflow on branch kit-347 (ticket tickets/kit/KIT-347.md, revision 4). Dispatch by hand:
 #   gh workflow run kit347-benchmark.yml --ref kit-347 -f mode=lifecycle
 #   gh workflow run kit347-benchmark.yml --ref kit-347 -f mode=counted -f stage=freeze     (after the lifecycle audit)
@@ -23,6 +29,11 @@ name: KIT-347 human multi-omics benchmark (Overmyer 2021)
 # listed in unfinished-units.txt and re-dispatched with the `units` input (VAL-54); counts are never cut.
 
 on:
+  push:
+    branches:
+      - kit-347
+    paths:
+      - .github/kit347/dispatch.json
   workflow_dispatch:
     inputs:
       mode:
@@ -62,7 +73,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: kit347-${{ github.ref }}-${{ inputs.mode }}-${{ inputs.stage }}
+  group: kit347-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -74,16 +85,48 @@ jobs:
       actions: read
     outputs:
       jobs: ${{ steps.plan.outputs.jobs }}
+      mode: ${{ steps.settings.outputs.mode }}
+      stage: ${{ steps.settings.outputs.stage }}
+      chunk: ${{ steps.settings.outputs.chunk }}
+      only: ${{ steps.settings.outputs.only }}
+      units: ${{ steps.settings.outputs.units }}
+      pairs_sha256: ${{ steps.settings.outputs.pairs_sha256 }}
+      prior_runs: ${{ steps.settings.outputs.prior_runs }}
     env:
       STRING_API_KEY: ${{ secrets.STRING_API_KEY }}
-      MODE: ${{ inputs.mode }}
-      STAGE: ${{ inputs.stage }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           lfs: false
+      - id: settings
+        name: "Settings (dispatch.json on a push, the dispatch inputs otherwise)"
+        env:
+          EVENT: ${{ github.event_name }}
+          I_MODE: ${{ inputs.mode }}
+          I_STAGE: ${{ inputs.stage }}
+          I_CHUNK: ${{ inputs.chunk }}
+          I_ONLY: ${{ inputs.only }}
+          I_UNITS: ${{ inputs.units }}
+          I_PAIRS: ${{ inputs.pairs_sha256 }}
+          I_PRIOR: ${{ inputs.prior_runs }}
+        run: |
+          if [ "$EVENT" = push ]; then
+            f=.github/kit347/dispatch.json
+            jq -e 'type == "object" and (.mode | IN("lifecycle", "counted"))' "$f" > /dev/null || { echo "::error::dispatch.json needs a mode (lifecycle or counted)"; exit 1; }
+            g() { jq -r --arg k "$1" --arg d "$2" '.[$k] // $d | tostring' "$f"; }
+            mode=$(g mode lifecycle); stage=$(g stage freeze); chunk=$(g chunk 50); only=$(g only ""); units=$(g units ""); pairs=$(g pairs_sha256 ""); prior=$(g prior_runs "")
+          else
+            mode=$I_MODE; stage=${I_STAGE:-freeze}; chunk=${I_CHUNK:-50}; only=$I_ONLY; units=$I_UNITS; pairs=$I_PAIRS; prior=$I_PRIOR
+          fi
+          [[ "$mode" =~ ^(lifecycle|counted)$ ]] || { echo "::error::mode must be lifecycle or counted"; exit 1; }
+          [[ "$stage" =~ ^(freeze|matrix)$ ]] || { echo "::error::stage must be freeze or matrix"; exit 1; }
+          [[ "$chunk" =~ ^[0-9]+$ ]] || { echo "::error::chunk must be a number"; exit 1; }
+          [[ "$units$only$pairs$prior" =~ ^[A-Za-z0-9,._:\ -]*$ ]] || { echo "::error::unexpected characters in the settings"; exit 1; }
+          { echo "mode=$mode"; echo "stage=$stage"; echo "chunk=$chunk"; echo "only=$only"; echo "units=$units"; echo "pairs_sha256=$pairs"; echo "prior_runs=$prior"; } | tee -a "$GITHUB_OUTPUT"
       - name: STRING key (counted runs stop here without it)
+        env:
+          MODE: ${{ steps.settings.outputs.mode }}
         run: |
           if [ -z "$STRING_API_KEY" ]; then
             if [ "$MODE" = counted ]; then
@@ -93,10 +136,10 @@ jobs:
             echo "::warning::STRING_API_KEY is not set: the lifecycle run continues with the STRING views marked skipped."
           fi
       - name: "Frozen pairs (matrix stage): committed, and the file the freeze run printed"
-        if: ${{ inputs.mode == 'counted' && inputs.stage == 'matrix' }}
+        if: ${{ steps.settings.outputs.mode == 'counted' && steps.settings.outputs.stage == 'matrix' }}
         env:
-          PAIRS_SHA256: ${{ inputs.pairs_sha256 }}
-          PRIOR_RUNS: ${{ inputs.prior_runs }}
+          PAIRS_SHA256: ${{ steps.settings.outputs.pairs_sha256 }}
+          PRIOR_RUNS: ${{ steps.settings.outputs.prior_runs }}
           GH_TOKEN: ${{ github.token }}
         run: |
           f=docs/qa/workflow-execution/kit/kit-347/frozen/pairs.tsv
@@ -116,9 +159,11 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest
       - id: plan
         env:
-          CHUNK: ${{ inputs.chunk }}
-          ONLY: ${{ inputs.only }}
-          UNITS: ${{ inputs.units }}
+          MODE: ${{ steps.settings.outputs.mode }}
+          STAGE: ${{ steps.settings.outputs.stage }}
+          CHUNK: ${{ steps.settings.outputs.chunk }}
+          ONLY: ${{ steps.settings.outputs.only }}
+          UNITS: ${{ steps.settings.outputs.units }}
         run: |
           Rscript docs/qa/workflow-execution/kit/kit-347/plan.R --mode "$MODE" --stage "$STAGE" --out "$RUNNER_TEMP/plan" --chunk "$CHUNK" --units "$UNITS"
           jq -c --arg only "$ONLY" '[.[] | select($only == "" or (.name | contains($only)))]' "$RUNNER_TEMP/plan/jobs.json" > "$RUNNER_TEMP/plan/selected.json"
@@ -173,8 +218,8 @@ jobs:
     timeout-minutes: 300
     env:
       STRING_API_KEY: ${{ secrets.STRING_API_KEY }}
-      MODE: ${{ inputs.mode }}
-      STAGE: ${{ inputs.stage }}
+      MODE: ${{ needs.plan.outputs.mode }}
+      STAGE: ${{ needs.plan.outputs.stage }}
       KIT: docs/qa/workflow-execution/kit/kit-347
     steps:
       - name: Job start
@@ -248,9 +293,9 @@ jobs:
 
       - name: The job's units
         env:
-          LIFECYCLE: ${{ inputs.mode == 'lifecycle' }}
-          CHUNK: ${{ inputs.chunk }}
-          UNITS: ${{ inputs.units }}
+          LIFECYCLE: ${{ needs.plan.outputs.mode == 'lifecycle' }}
+          CHUNK: ${{ needs.plan.outputs.chunk }}
+          UNITS: ${{ needs.plan.outputs.units }}
         run: |
           Rscript --vanilla "$KIT/plan.R" --mode "$MODE" --stage "$STAGE" --out "$RUNNER_TEMP/plan" --chunk "$CHUNK" --units "$UNITS" > /dev/null
           cp "$RUNNER_TEMP/plan/${{ matrix.job.units }}" "$RES/units.tsv"
@@ -259,7 +304,7 @@ jobs:
         env:
           JOB: ${{ matrix.job.name }}
           LIMIT_MIN: ${{ matrix.job.timeout }}
-          LIFECYCLE: ${{ inputs.mode == 'lifecycle' }}
+          LIFECYCLE: ${{ needs.plan.outputs.mode == 'lifecycle' }}
           RSCRIPT_CMD: ${{ matrix.job.integration && format('{0}/bundle/bin/Rscript', runner.temp) || '/opt/R/4.6.1/bin/Rscript' }}
           FRESH: ${{ matrix.job.fresh }}
         run: |
@@ -324,18 +369,18 @@ jobs:
           path: ${{ runner.temp }}/jobs
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest
       - name: "Artifacts of earlier runs (cross-run aggregation: freeze run, split re-dispatches)"
-        if: ${{ inputs.prior_runs != '' }}
+        if: ${{ needs.plan.outputs.prior_runs != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          PRIOR: ${{ inputs.prior_runs }}
+          PRIOR: ${{ needs.plan.outputs.prior_runs }}
         run: |
           for id in $PRIOR; do
             gh run download "$id" --repo "$GITHUB_REPOSITORY" --pattern 'k347-*' --dir "$RUNNER_TEMP/prior/$id"
           done
       - name: Decision tables (lifecycle instrument check, freeze pairs, matrix gates and curves)
         env:
-          MODE: ${{ inputs.mode }}
-          STAGE: ${{ inputs.stage }}
+          MODE: ${{ needs.plan.outputs.mode }}
+          STAGE: ${{ needs.plan.outputs.stage }}
         run: |
           KIT=docs/qa/workflow-execution/kit/kit-347
           S="$RUNNER_TEMP/summary"; mkdir -p "$S"
