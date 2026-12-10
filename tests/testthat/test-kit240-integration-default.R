@@ -210,6 +210,7 @@ test_that("KIT-240 T6: the marks name the decision behind each default; the eigh
         scale_views = d(TRUE), center_groups = d(TRUE), num_factors = d(5L),
         min_expression = d("rna_log2cpm", c("rna_log2cpm", "none")),
         remove_before_training = d("none", c("none", "group_means", "group_means_and_batch")),
+        support_check = d(TRUE),
         convergence_mode = d("slow", c("fast", "medium", "slow")),
         maxiter = d(10000L), seed = d(20261119L), training_seeds = d(5L),
         precision = d("double", c("double", "single"))))

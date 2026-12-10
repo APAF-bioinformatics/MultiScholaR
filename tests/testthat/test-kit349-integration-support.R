@@ -139,8 +139,12 @@ test_that("KIT-349 (S1, S2): a factor held by one sample is marked unsupported, 
     expect_identical(support$table$status, c("supported", "not_supported"))
     expect_match(support$table$reason[[2L]], "single_sample")
     expect_identical(support$failed, 0L)
-    expect_gt(support$table$largest_sample_share[[2L]], INTEGRATION_SUPPORT_SAMPLE_SHARE_TIMES / n)
-    expect_lt(support$table$largest_sample_share[[1L]], INTEGRATION_SUPPORT_SAMPLE_SHARE_TIMES / n)
+    expect_gt(support$table$largest_sample_share[[2L]], support$table$largest_sample_limit[[2L]])
+    expect_lt(support$table$largest_sample_share[[1L]], support$table$largest_sample_limit[[1L]])
+    expect_equal(support$table$largest_sample_limit[[1L]], integrationSampleShareLimit(n))
+    expect_identical(support$rule$null_seed, INTEGRATION_SUPPORT_NULL_SEED)
+    expect_identical(support$rule$null_draws, INTEGRATION_SUPPORT_NULL_DRAWS)
+    expect_named(support$rule$sample_share_limits, as.character(n))
     expect_identical(support$table$largest_sample[[2L]], "S05")
     expect_gte(support$table$median_correlation[[1L]], INTEGRATION_SUPPORT_MIN_MEDIAN)
     expect_gte(support$table$lowest_correlation[[1L]], INTEGRATION_SUPPORT_MIN_LOWEST)
@@ -159,6 +163,10 @@ test_that("KIT-349 (S1, S2): a factor held by one sample is marked unsupported, 
     losing <- integrationLeaveOutUnits(samples, stats::setNames(rep(1:6, c(3, 3, 2, 2, 1, 1)), samples), rep(c("A", "B"), c(10, 2)))
     expect_identical(losing$unit, "sample")
     expect_match(losing$batch_problem, "fewer than two samples")
+    # A batch that holds a whole group (batch confounded with condition): leaving it out removes the group (R1).
+    confounded <- integrationLeaveOutUnits(samples, stats::setNames(rep(1:3, each = 4L), samples), rep(c("A", "B", "C"), each = 4L))
+    expect_identical(confounded$unit, "sample")
+    expect_match(confounded$batch_problem, "fewer than two samples")
     expect_identical(integrationLeaveOutUnits(samples, NULL)$batch_problem, "")
     # More than 24 units: ten folds that together leave out every sample once.
     many <- integrationLeaveOutUnits(sprintf("S%03d", 1:100), NULL)
@@ -172,6 +180,41 @@ test_that("KIT-349 (S1, S2): a factor held by one sample is marked unsupported, 
     none <- integrationSupport(aligned, fit, function(views, options) list(factors = fit$factors), list(), "none")
     expect_true(all(none$table$status == "not_assessed"))
     expect_identical(none$failed, n)
+    expect_true(all(none$table$reason == "refits_failed"))
+    # Turned off: nothing is trained, every factor says why it is not assessed.
+    calls <- 0L
+    off <- integrationSupport(aligned, fit, trainer, list(seed = 1L), "none", enabled = FALSE)
+    expect_identical(calls, 0L)
+    expect_false(off$enabled)
+    expect_identical(off$refits, 0L)
+    expect_true(all(off$table$status == "not_assessed" & off$table$reason == "turned_off"))
+    texts <- integrationGuiTexts()
+    expect_identical(integrationSupportText(list(support = off), texts), texts[["support_not_assessed_turned_off"]])
+    expect_match(texts[["support_not_assessed_turned_off"]], "turned off by the user", fixed = TRUE)
+    expect_match(integrationResultsSupportTable(list(support = off), texts)[[6L]][[1L]], "turned off by the user", fixed = TRUE)
+    # Fewer than four samples, and every refit failing, each give their own text.
+    few <- integrationSupport(list(views = list(v = x[, 1:3]), batch = NULL), list(factors = fit$factors[1:3, ], weights = fit$weights),
+        trainer, list(), "none")
+    expect_identical(integrationSupportText(list(support = few), texts), texts[["support_not_assessed_too_few_samples"]])
+    expect_identical(integrationSupportText(list(support = none), texts), texts[["support_not_assessed_refits_failed"]])
+    expect_identical(integrationSupportText(list(support = NULL), texts), texts[["support_not_assessed"]])
+})
+
+test_that("KIT-349 (R2, VAL-863): the single-sample limit is the null 99th percentile of the largest share at the study's n", {
+    # The auditor's reference values (centred normal values; 20,000 draws): 0.63 at 12, 0.48 at 20, 0.25 at 50, 0.14 at 100.
+    cache <- new.env()
+    for (case in list(c(12, 0.63), c(20, 0.48), c(50, 0.25), c(100, 0.14))) {
+        limit <- integrationSampleShareLimit(case[[1L]], cache)
+        expect_lt(abs(limit - case[[2L]]), 0.02, label = paste("limit at n", case[[1L]]))
+        expect_identical(cache[[as.character(case[[1L]])]], limit)
+    }
+    # Fixed seed (repeatable), cached per n, and the random-number state untouched.
+    before <- if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv())
+    expect_identical(integrationSampleShareLimit(12), integrationSampleShareLimit(12))
+    expect_identical(before, if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv()))
+    # The share is the one the check reports: centred, largest square over the sum.
+    expect_equal(integrationLargestShare(c(0, 0, 0, 6)), 0.75)
+    expect_true(is.na(integrationLargestShare(c(1, 1, 1))))
 })
 
 test_that("KIT-349 (S3): R-squared with an exact permutation p, its arrangements and its floor", {
@@ -242,6 +285,9 @@ test_that("KIT-349 (A1, A2): a data set summary saved before the new column stil
     texts <- integrationRecordTexts()
     expect_match(sprintf(texts[["methods_support"]], 12L, texts[["methods_support_sample"]], "0.80", "0.50"), "leaving out one sample", fixed = TRUE)
     expect_match(texts[["replay_min_expression_new_default"]], "VAL-853", fixed = TRUE)
+    expect_match(texts[["methods_support"]], "more of the factor than 99% of factors do in normally distributed data of the same size", fixed = TRUE)
+    expect_match(texts[["methods_support_off"]], "turned off by the user", fixed = TRUE)
+    expect_match(texts[["methods_min_expression"]], "set from the size of the smallest group", fixed = TRUE)
 })
 
 test_that("KIT-349 (S5): the share of each data set in the model is stated, with the cap", {

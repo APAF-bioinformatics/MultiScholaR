@@ -560,7 +560,8 @@ integrationCloseProject <- function(project) {
 #' @return A list: `comparison`, the repeated model against the saved one (`equal`, `identical`,
 #'   `largest_relative` and a data frame `tables`, one row per table compared); `outputs_comparison`, the repeated
 #'   results against the saved ones (`equal`, `identical`, `tables`; `NULL` when none were saved);
-#'   `enrichment_comparison`, a data frame with one row per enrichment repeated (`NULL` when there was none).
+#'   `enrichment_comparison`, a data frame with one row per enrichment repeated (`NULL` when there was none); `notes`,
+#'   plain sentences on why the repeat can differ from an older record (`NULL` when none).
 #' @examples
 #' \dontrun{
 #' store_root <- integrationCloseProject(project)
@@ -576,5 +577,5 @@ integrationReplayProject <- function(store_root, scratch = NULL) {
     if (!integrationApiString(scratch)) integrationApiRefuse("scratch must be NULL or the path of a folder")
     replay <- replayIntegrationProject(store_root, scratch)
     list(comparison = replay$comparison, outputs_comparison = replay$outputs_comparison,
-        enrichment_comparison = replay$enrichment_comparison)
+        enrichment_comparison = replay$enrichment_comparison, notes = replay$notes)
 }

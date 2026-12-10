@@ -589,12 +589,14 @@ integrationResultsSupportTable <- function(results, texts = integrationGuiTexts(
     support <- results$support
     if (is.null(support) || !nrow(support$table)) return(NULL)
     t <- support$table
+    limit <- t$largest_sample_limit %||% rep(NA_real_, nrow(t))
     reason <- vapply(strsplit(t$reason, ",", fixed = TRUE), function(r) paste(unname(vapply(r, function(x) texts[[paste0("support_reason_", x)]],
         character(1))), collapse = "; "), character(1))
     status <- unname(vapply(t$status, function(x) texts[[paste0("support_status_", x)]], character(1)))
     table <- data.frame(t$factor, ifelse(is.na(t$lowest_correlation), "", sprintf("%.2f", t$lowest_correlation)),
         ifelse(is.na(t$median_correlation), "", sprintf("%.2f", t$median_correlation)), ifelse(is.na(t$largest_sample), "", t$largest_sample),
-        ifelse(is.na(t$largest_sample_share), "", sprintf("%.0f%%", 100 * t$largest_sample_share)),
+        ifelse(is.na(t$largest_sample_share), "", ifelse(is.na(limit), sprintf("%.0f%%", 100 * t$largest_sample_share),
+            sprintf("%.0f%% (limit %.0f%%)", 100 * t$largest_sample_share, 100 * limit))),
         ifelse(nzchar(reason), paste0(status, ": ", reason), status), stringsAsFactors = FALSE)
     names(table) <- unname(texts[c("col_factor", "col_support_lowest", "col_support_median", "col_support_sample",
         "col_support_share", "col_support_status")])
@@ -605,7 +607,14 @@ integrationResultsSupportTable <- function(results, texts = integrationGuiTexts(
 #' @noRd
 integrationSupportText <- function(results, texts = integrationGuiTexts()) {
     support <- results$support
-    if (is.null(support) || !isTRUE(support$refits > 0L)) return(texts[["support_not_assessed"]])
+    if (is.null(support)) return(texts[["support_not_assessed"]])
+    if (!isTRUE(support$refits > 0L)) {
+        # One text per cause: turned off, fewer than four samples, or every refit failed.
+        cause <- if (!isTRUE(support$enabled)) "turned_off" else if (nrow(support$table) && all(support$table$reason == "too_few_samples")) {
+            "too_few_samples"
+        } else "refits_failed"
+        return(texts[[paste0("support_not_assessed_", cause)]])
+    }
     folded <- isTRUE(support$folds > 0L)
     left_out <- if (folded) {
         sprintf(texts[[paste0("support_left_out_fold_", support$unit)]], as.integer(support$folds))

@@ -1,0 +1,123 @@
+# KIT-349 (A4, VAL-864): the integration model step run through the managed worker (the plain launcher, the production
+# policy and its 1,800 s worker deadline) with the support check on, timed. Run by the run-tests `scripts` field after
+# the package is installed:  Rscript tests/testdata/integration/kit349_worker_run.R <mode> <out directory>
+#   lifecycle  a small study (8 samples, 2 views); proves the instrumentation sees the step start, finish and read back.
+#   worst      the worst case of the shipped settings: 24 samples (the most units before the check folds), 6 views (four
+#              omics, as many views as the omics' writers give), 1,100 features per view (above the 1,000 cap, so the
+#              selection runs), slow convergence, five seeds and 24 leave-out refits.
+# Writes <out>/worker-run.tsv and <out>/worker-run-handoff.txt.
+
+args <- commandArgs(TRUE)
+mode <- if (length(args) >= 1L) args[[1L]] else "lifecycle"
+out <- if (length(args) >= 2L) args[[2L]] else "kit349-worker-out"
+dir.create(out, recursive = TRUE, showWarnings = FALSE)
+out <- normalizePath(out, winslash = "/")
+suppressPackageStartupMessages(library(MultiScholaR))
+g <- function(name) get(name, envir = asNamespace("MultiScholaR"))
+
+config <- switch(mode,
+    lifecycle = list(n = 8L, features = 150L, cap = 100L, convergence = "fast", maxiter = 500L, seeds = 2L),
+    worst = list(n = 24L, features = 1100L, cap = 1000L, convergence = "slow", maxiter = 10000L, seeds = 5L),
+    stop("mode must be lifecycle or worst"))
+views <- list(proteomics = "proteomics", transcriptomics = "transcriptomics",
+    lipidomics = c("lipidomics_LCMS_Pos", "lipidomics_LCMS_Neg"), metabolomics = c("metabolomics_GCMS", "metabolomics_LCMS_Pos"))
+if (identical(mode, "lifecycle")) views <- views[c("proteomics", "transcriptomics")]
+
+# --- synthetic inputs: a group effect (15% of features) and two continuous factors (10% each), noise sd 1 ---
+set.seed(349L)
+n <- config$n
+biological <- sprintf("%s_%d", rep(c("A", "B"), each = n / 2L), rep(seq_len(n / 2L), 2L))
+scores <- cbind(rep(c(-0.5, 0.5), each = n / 2L), as.numeric(scale(stats::rnorm(n))), as.numeric(scale(stats::rnorm(n))))
+view_matrix <- function(p, centre) {
+    loadings <- matrix(0, p, 3L)
+    loadings[sample.int(p, round(0.15 * p)), 1L] <- stats::runif(round(0.15 * p), 1, 2) * sample(c(-1, 1), round(0.15 * p), TRUE)
+    for (k in 2:3) loadings[sample.int(p, round(0.10 * p)), k] <- stats::runif(round(0.10 * p), 0.5, 1) * sample(c(-1, 1), round(0.10 * p), TRUE)
+    stats::rnorm(p, centre, 2) + loadings %*% t(scores) + matrix(stats::rnorm(p * n), p, n)
+}
+root <- file.path(out, "work")
+dirs <- character()
+for (omic in names(views)) {
+    runs <- sprintf("%s%02d", substr(omic, 1L, 1L), seq_len(n))
+    matrices <- list()
+    features <- list()
+    for (view in views[[omic]]) {
+        values <- view_matrix(config$features, if (identical(omic, "transcriptomics")) 6 else 12)
+        ids <- sprintf("%s_f%04d", view, seq_len(config$features))
+        dimnames(values) <- list(ids, runs)
+        matrices[[view]] <- data.frame(feature_id = ids, values, check.names = FALSE, stringsAsFactors = FALSE)
+        features[[view]] <- data.frame(feature_id = ids, display_name = tolower(ids), stringsAsFactors = FALSE)
+    }
+    samples <- data.frame(Run = runs, group = sub("_.*$", "", biological), replicates = 1L, tech_rep_group = biological,
+        stringsAsFactors = FALSE)
+    manifest <- list(omic_type = omic, workflow = "TEST", matrix_role = "normalised", scale = "log2", correction = NULL,
+        source_state = list(name = "kit349-worker-run", synthetic = TRUE), sample_id_column = "Run", group_column = "group",
+        technical_replicate_column = "tech_rep_group", biological_sample_column = "tech_rep_group")
+    dir <- file.path(root, "inputs", omic)
+    g("writeIntegrationInput")(dir, manifest, samples, matrices, features)
+    dirs <- c(dirs, dir)
+}
+
+# --- the project, a plain managed application with the production policy, and the step through the worker ---
+manager <- g("newIntegrationStateOwner")(file.path(root, "project"))
+g("importIntegrationInputs")(manager, dirs)
+app_dir <- file.path(root, "application")
+dir.create(app_dir, recursive = TRUE)
+application <- g("WorkflowExecutionApplication")$new()
+application$config <- g("workflowProcessApplicationConfig")(app_dir, diagnostic = FALSE, port = 0L)
+application$pid <- Sys.getpid()
+stopifnot(g("checkWorkflowApplication")(application))
+deadline <- g("workflowActionWorkerDeadline")(g("INTEGRATION_MODEL_OPERATION"), application$config$policy)
+owner <- g("newWorkflowExecutionController")(manager, application)
+checked <- g("integrationModelPrecheck")(manager, list(features_per_view = config$cap, convergence_mode = config$convergence,
+    maxiter = config$maxiter, training_seeds = config$seeds, support_check = TRUE), g("integrationMofaCapability"))
+
+started <- proc.time()[["elapsed"]]
+id <- g("runWorkflowAction")(g("INTEGRATION_MODEL_OPERATION"), list(state = checked$source), checked$request, owner)
+paths <- owner$job$paths
+repeat {
+    done <- g("pollWorkflowAction")(owner)
+    if (!done$status %in% c("admitting", "running")) break
+    if (proc.time()[["elapsed"]] - started > deadline + 600) stop("the step outlived its deadline by 600 s without ending")
+    Sys.sleep(1)
+}
+wall <- proc.time()[["elapsed"]] - started
+
+# --- what the worker handed back: the status, the step's own start and end, and the model it saved ---
+result_file <- file.path(paths$request_dir, "worker-result.rds")
+started_file <- file.path(paths$request_dir, "worker-started.rds")
+handoff <- if (file.exists(result_file)) readRDS(result_file)
+worker_seconds <- if (file.exists(result_file) && file.exists(started_file)) {
+    as.numeric(difftime(file.mtime(result_file), file.mtime(started_file), units = "secs"))
+} else NA_real_
+sink(file.path(out, "worker-run-handoff.txt"))
+cat("poll result\n")
+utils::str(done, max.level = 2L)
+cat("\nhandoff\n")
+utils::str(handoff, max.level = 3L)
+sink()
+find_reference <- function(x) {
+    if (!is.list(x)) return(NULL)
+    if (!is.null(x$reference) && g("isSavedWorkflowReference")(x$reference)) return(x$reference)
+    for (item in x) {
+        found <- find_reference(item)
+        if (!is.null(found)) return(found)
+    }
+    NULL
+}
+reference <- find_reference(handoff)
+value <- if (!is.null(reference)) tryCatch(g("hydrateSavedWorkflowEntity")(manager$.context$store, reference)$value, error = function(e) NULL)
+support <- value$support
+row <- data.frame(mode = mode, samples = n, views = sum(lengths(views)), features_per_view = config$cap,
+    convergence = config$convergence, training_seeds = config$seeds, deadline_seconds = deadline,
+    status = done$status, worker_result = as.character(done$worker$Result %||% NA), wall_seconds = round(wall, 1),
+    worker_seconds = round(worker_seconds, 1), model_read = !is.null(value),
+    iterations = if (is.null(value)) NA_integer_ else as.integer(value$elbo$iterations),
+    support_unit = if (is.null(support)) NA_character_ else support$unit,
+    support_refits = if (is.null(support)) NA_integer_ else support$refits,
+    support_failed = if (is.null(support)) NA_integer_ else support$failed,
+    factors_supported = if (is.null(support)) NA_integer_ else sum(support$table$status == "supported"),
+    share_of_deadline = round(wall / deadline, 3), stringsAsFactors = FALSE)
+utils::write.table(row, file.path(out, "worker-run.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+print(row)
+g("closeWorkflowExecutionController")(owner)
+if (!identical(done$status, "complete") || is.null(value)) quit(status = 1L)

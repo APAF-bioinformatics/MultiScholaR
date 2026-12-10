@@ -124,6 +124,11 @@ test_that("KIT-062: MOFA2 trains on the tier-1 corpus at the bundle's versions a
     expect_identical(seeds$seeds, 20261119L + 0:4)
     expect_true(isTRUE(value$versions$maths_pin$applied))
     expect_true(all(best > 0.95), info = paste(names(best), round(best, 4), collapse = ", "))
+    # KIT-349 (R2): the trained factors that match the planted Z1, Z2 and Z3 are supported (planted truth, not self-referential).
+    matched <- colnames(trained)[apply(correlation, 1L, which.max)]
+    expect_identical(anyDuplicated(matched), 0L)
+    expect_true(all(support$table$status[match(matched, support$table$factor)] == "supported"),
+        info = paste(matched, support$table$status[match(matched, support$table$factor)], collapse = ", "))
     z3 <- colnames(trained)[[which.max(correlation["Z3", ])]]
     r2 <- value$variance_explained[value$variance_explained$factor == z3, ]
     r2 <- stats::setNames(r2$r2_percent, r2$view)

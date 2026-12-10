@@ -319,6 +319,10 @@ integrationMofaParameterSpec <- function() {
         # before the selection and the training, to look below the group effect.
         remove_before_training = list(default = "none", choices = c("none", "group_means", "group_means_and_batch"),
             settled_by = "VAL-855 (KIT-349: optional removal of the group means and the declared batch before training)"),
+        # KIT-349 (VAL-864): the leave-out check of which factors the data support trains the model again up to 24 times;
+        # it can be turned off (owner 2026-12-11).
+        support_check = list(default = TRUE, choices = NULL,
+            settled_by = "VAL-864 (KIT-349: the leave-out check of the factors can be turned off; DRAFT)"),
         # INT-15 (user, 2026-11-21): decided. Training stops by its convergence rule well within 10,000 rounds (none of
         # the 1,020 slow fits of KIT-151 run b passed 3,486); whether it stopped by the rule or at the limit is kept.
         convergence_mode = list(default = "slow", choices = c("fast", "medium", "slow"),
@@ -414,7 +418,7 @@ integrationResolveMofaParameters <- function(object, parameters = list()) {
             invalid(sprintf("%s must be one of %s", name, paste(choices, collapse = ", ")))
         }
     }
-    for (name in c("scale_views", "center_groups")) {
+    for (name in c("scale_views", "center_groups", "support_check")) {
         if (!(is.logical(out[[name]]) && length(out[[name]]) == 1L && !is.na(out[[name]]))) {
             invalid(sprintf("%s must be TRUE or FALSE", name))
         }
@@ -1721,7 +1725,7 @@ integrationModelFromAligned <- function(aligned, resolved, parameters, store) {
     }
     seeds <- integrationSeedStability(fit, others, resolved)
     # KIT-349 (S1, S2): the support of each factor, from refits with one unit left out.
-    support <- integrationSupport(aligned, fit, trainer, options, resolved$scaling)
+    support <- integrationSupport(aligned, fit, trainer, options, resolved$scaling, enabled = isTRUE(resolved$support_check))
     integrationModelProduct(aligned, fit, store, maxiter = resolved$maxiter, seeds = seeds, support = support)
 }
 
@@ -1807,7 +1811,7 @@ integrationSeedStability <- function(fit, others, parameters) {
 # that is safe, else one biological sample; ten folds when there are more than 24 units) and matched to the reported
 # factors by their weights; a factor is supported when the median of its weight correlations over the refits reaches
 # INTEGRATION_SUPPORT_MIN_MEDIAN, the lowest reaches INTEGRATION_SUPPORT_MIN_LOWEST, and no one sample holds more than
-# INTEGRATION_SUPPORT_SAMPLE_SHARE_TIMES / n of it.
+# the null limit of it (`integrationSampleShareLimit()`). The check can be turned off (`support_check`).
 # ---------------------------------------------------------------------------------------------------------------
 
 #' The median weight correlation a supported factor keeps over the leave-out refits (KIT-349, VAL-860; owner 2026-12-10).
@@ -1818,10 +1822,52 @@ INTEGRATION_SUPPORT_MIN_MEDIAN <- 0.8
 #' @noRd
 INTEGRATION_SUPPORT_MIN_LOWEST <- 0.5
 
-#' One sample holding more than this multiple of an even share (1 / n) of a factor's squared values makes the factor a
-#' single-sample factor (KIT-349, VAL-860; owner 2026-12-10: more than 3 / n).
+#' The single-sample flag (KIT-349, VAL-863; owner 2026-12-11, replacing 3 / n of VAL-860): one sample holding more of a
+#' factor's squared values than the 99th percentile of the largest single-sample share of `n` normally distributed values
+#' (no outlier) makes the factor a single-sample factor. The null is simulated from `INTEGRATION_SUPPORT_NULL_DRAWS`
+#' draws of `n` normal values with the fixed seed `INTEGRATION_SUPPORT_NULL_SEED`; the standard error of the 99th
+#' percentile at 20,000 draws is about 0.004 (below 0.01).
 #' @noRd
-INTEGRATION_SUPPORT_SAMPLE_SHARE_TIMES <- 3
+INTEGRATION_SUPPORT_NULL_QUANTILE <- 0.99
+
+#' @noRd
+INTEGRATION_SUPPORT_NULL_DRAWS <- 20000L
+
+#' @noRd
+INTEGRATION_SUPPORT_NULL_SEED <- 20261211L
+
+#' The largest single-sample share of a factor's squared values, computed as the support check computes it: the values
+#' centred on their mean, the largest squared value over the sum of the squares (NA without values or spread).
+#' @param z A factor's values over the samples.
+#' @noRd
+integrationLargestShare <- function(z) {
+    z <- z[!is.na(z)]
+    if (!length(z)) return(NA_real_)
+    z <- z - mean(z)
+    if (sum(z^2) == 0) NA_real_ else max(z^2) / sum(z^2)
+}
+
+#' The limit of the single-sample flag at `n` samples (KIT-349, VAL-863): the 99th percentile of
+#' `integrationLargestShare()` over `INTEGRATION_SUPPORT_NULL_DRAWS` seeded draws of `n` normal values. Cached per `n` in
+#' `cache` for one support check; the random-number state is restored.
+#' @param n The number of samples with a value.
+#' @param cache An environment.
+#' @noRd
+integrationSampleShareLimit <- function(n, cache = new.env()) {
+    key <- as.character(n)
+    if (!is.null(cache[[key]])) return(cache[[key]])
+    if (n < 3L) {
+        cache[[key]] <- NA_real_
+        return(NA_real_)
+    }
+    had <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+    old <- if (had) get(".Random.seed", envir = globalenv())
+    on.exit(if (had) assign(".Random.seed", old, envir = globalenv()) else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) rm(".Random.seed", envir = globalenv()), add = TRUE)
+    set.seed(INTEGRATION_SUPPORT_NULL_SEED)
+    shares <- vapply(seq_len(INTEGRATION_SUPPORT_NULL_DRAWS), function(i) integrationLargestShare(stats::rnorm(n)), numeric(1))
+    cache[[key]] <- unname(stats::quantile(shares, INTEGRATION_SUPPORT_NULL_QUANTILE, type = 7))
+    cache[[key]]
+}
 
 #' With more than this many leave-out units the units are folded (KIT-349, VAL-861; owner 2026-12-10).
 #' @noRd
@@ -1877,7 +1923,7 @@ integrationBatchUnitProblem <- function(samples, batch, group) {
     if (max(sizes) / length(samples) > INTEGRATION_SUPPORT_MAX_BATCH_SHARE) return("one batch holds too large a share of the samples")
     group <- ifelse(is.na(group), "(no group)", group)
     for (b in names(sizes)) {
-        if (any(table(group[batch != b]) < 2L)) return("leaving out a batch would leave a group with fewer than two samples")
+        if (any(table(factor(group[batch != b], levels = unique(group))) < 2L)) return("leaving out a batch would leave a group with fewer than two samples")
     }
     ""
 }
@@ -1923,22 +1969,23 @@ integrationLeaveOutUnits <- function(samples, batch, group = NULL) {
 #' @param trainer The trainer.
 #' @param options `integrationMofaOptions()`.
 #' @param scaling The `scaling` parameter.
-#' @return `list(rule, unit, units_total, refits, failed, table, correlations)`; NULL without weights in `fit`.
+#' @param enabled The `support_check` parameter: FALSE trains nothing and leaves every factor `not_assessed` with the
+#'   reason `turned_off` (KIT-349, VAL-864).
+#' @return `list(rule, enabled, unit, units_total, folds, batch_problem, refits, failed, table, correlations)`; the
+#'   table's `reason` for a `not_assessed` factor is `turned_off`, `too_few_samples` or `refits_failed`. NULL without
+#'   weights in `fit`.
 #' @noRd
-integrationSupport <- function(aligned, fit, trainer, options, scaling) {
+integrationSupport <- function(aligned, fit, trainer, options, scaling, enabled = TRUE) {
     if (!is.list(fit$weights) || is.null(fit$factors)) return(NULL)
     factors <- as.matrix(fit$factors)
     samples <- rownames(factors)
-    share <- apply(factors, 2L, function(z) {
-        z <- z[!is.na(z)]
-        if (!length(z) || sum(z^2) == 0) NA_real_ else max(z^2) / sum(z^2)
-    })
-    largest <- apply(factors, 2L, function(z) if (all(is.na(z))) NA_character_ else samples[[which.max(z^2)]])
+    share <- apply(factors, 2L, integrationLargestShare)
+    largest <- apply(factors, 2L, function(z) if (all(is.na(z))) NA_character_ else samples[[which.max((z - mean(z, na.rm = TRUE))^2)]])
     groups <- aligned$samples$group[match(samples, aligned$samples$biological_sample)]
     plan <- integrationLeaveOutUnits(samples, aligned$batch, groups)
     correlations <- list()
     failed <- 0L
-    if (length(samples) >= 4L) {
+    if (isTRUE(enabled) && length(samples) >= 4L) {
         for (name in names(plan$units)) {
             keep <- setdiff(samples, plan$units[[name]])
             if (length(keep) < 3L) next
@@ -1970,19 +2017,26 @@ integrationSupport <- function(aligned, fit, trainer, options, scaling) {
     lowest <- if (is.null(cor_matrix)) rep(NA_real_, length(names_factors)) else unname(apply(cor_matrix, 2L, min))
     median_r <- if (is.null(cor_matrix)) rep(NA_real_, length(names_factors)) else unname(apply(cor_matrix, 2L, stats::median))
     n_seen <- apply(factors, 2L, function(z) sum(!is.na(z)))
+    cache <- new.env()
+    limit <- vapply(n_seen, integrationSampleShareLimit, numeric(1), cache = cache)
     unstable <- !is.na(lowest) & (lowest < INTEGRATION_SUPPORT_MIN_LOWEST | median_r < INTEGRATION_SUPPORT_MIN_MEDIAN)
-    single <- !is.na(share) & share > INTEGRATION_SUPPORT_SAMPLE_SHARE_TIMES / n_seen
+    single <- !is.na(share) & !is.na(limit) & share > limit
     status <- ifelse(is.na(lowest), "not_assessed", ifelse(unstable | single, "not_supported", "supported"))
+    # Why a factor is not assessed (one cause for all factors) or not supported.
+    why_not <- if (!isTRUE(enabled)) "turned_off" else if (length(samples) < 4L) "too_few_samples" else "refits_failed"
     reason <- ifelse(status == "not_supported", paste0(ifelse(unstable, "unstable", ""), ifelse(unstable & single, ",", ""),
-        ifelse(single, "single_sample", "")), "")
+        ifelse(single, "single_sample", "")), ifelse(status == "not_assessed", why_not, ""))
     table <- data.frame(factor = names_factors, refits = length(correlations), lowest_correlation = lowest,
         median_correlation = median_r, largest_sample = unname(largest), largest_sample_share = unname(share),
-        status = status, reason = reason, stringsAsFactors = FALSE, row.names = NULL)
+        largest_sample_limit = unname(limit), status = status, reason = reason, stringsAsFactors = FALSE, row.names = NULL)
+    limits <- unlist(as.list(cache))
     list(rule = list(min_median = INTEGRATION_SUPPORT_MIN_MEDIAN, min_lowest = INTEGRATION_SUPPORT_MIN_LOWEST,
-        sample_share_times = INTEGRATION_SUPPORT_SAMPLE_SHARE_TIMES, folds = INTEGRATION_SUPPORT_FOLDS,
-        units_for_folds = INTEGRATION_SUPPORT_UNITS_FOR_FOLDS), unit = plan$unit, units_total = plan$total, folds = plan$folds,
-        batch_problem = plan$batch_problem, refits = length(correlations), failed = failed, table = table,
-        correlations = cor_matrix)
+        sample_share_rule = "99th percentile of the largest single-sample share of n centred normal values",
+        sample_share_quantile = INTEGRATION_SUPPORT_NULL_QUANTILE, null_seed = INTEGRATION_SUPPORT_NULL_SEED,
+        null_draws = INTEGRATION_SUPPORT_NULL_DRAWS, sample_share_limits = limits[order(as.integer(names(limits)))],
+        folds = INTEGRATION_SUPPORT_FOLDS, units_for_folds = INTEGRATION_SUPPORT_UNITS_FOR_FOLDS), enabled = isTRUE(enabled),
+        unit = plan$unit, units_total = plan$total, folds = plan$folds, batch_problem = plan$batch_problem,
+        refits = length(correlations), failed = failed, table = table, correlations = cor_matrix)
 }
 
 #' The last finite value of an ELBO trace (KIT-240); NA when there is none.

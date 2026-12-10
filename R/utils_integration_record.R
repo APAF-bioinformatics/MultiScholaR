@@ -211,7 +211,7 @@ integrationRecordTexts <- function() {
             "the recorded one."),
         # KIT-349 (VAL-853; DRAFT). %s: the log2 counts per million; %d: the samples; %s: the genes removed, data set by data set.
         methods_min_expression = paste("Before the features were selected, transcriptomics genes were kept only when their log2",
-            "counts per million reached %s in at least %d samples (the size of the smallest group); genes removed: %s."),
+            "counts per million reached %s in at least %d samples (set from the size of the smallest group, as edgeR's filterByExpr does); genes removed: %s."),
         # KIT-349 (VAL-855; DRAFT). %s: what was removed.
         methods_remove_before_training = paste("Before the features were selected and the model was trained, %s was removed from",
             "every feature (residuals of a per-feature fit), so the factors describe what is shared inside the groups."),
@@ -220,8 +220,10 @@ integrationRecordTexts <- function() {
         # KIT-349 (VAL-850, VAL-851, VAL-860 to VAL-862; DRAFT). %d: refits; %s: what was left out; %s, %s: the cut-offs.
         methods_support = paste("To see which factors the data support, the model was trained again %d times, each time leaving",
             "out %s, and each factor was matched to its closest factor by its feature weights; a factor was called supported when",
-            "the median of its correlations was at least %s, the lowest was at least %s and no sample held more than three times",
-            "an even share of it. This does not show that a factor is a real biological pattern."),
+            "the median of its correlations was at least %s, the lowest was at least %s and it was not flagged as resting on one",
+            "sample. A factor was flagged when one sample carries more of the factor than 99% of factors do in normally",
+            "distributed data of the same size. This does not show that a factor is a real biological pattern."),
+        methods_support_off = "Which factors the data support was not assessed (turned off by the user).",
         methods_support_sample = "one sample",
         methods_support_batch = "one batch",
         methods_support_fold_sample = "one of %d groups of samples",
@@ -852,8 +854,12 @@ integrationRecordAnalysis <- function(manager, analysis, export) {
     support <- value$support
     if (!is.null(support)) {
         analysis$integration$model$support <- list(unit = support$unit, folds = support$folds, refits = support$refits,
-            failed = support$failed, min_median = support$rule$min_median, min_lowest = support$rule$min_lowest,
-            sample_share_times = support$rule$sample_share_times)
+            failed = support$failed, enabled = isTRUE(support$enabled), min_median = support$rule$min_median,
+            min_lowest = support$rule$min_lowest,
+            # VAL-863: the single-sample flag's rule, its limit at each n, the seed and the number of draws.
+            sample_share_rule = support$rule$sample_share_rule, sample_share_quantile = support$rule$sample_share_quantile,
+            sample_share_limits = as.list(support$rule$sample_share_limits), null_seed = support$rule$null_seed,
+            null_draws = support$rule$null_draws)
     }
     analysis
 }
@@ -1110,8 +1116,10 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
     }
     # KIT-349: the leave-out check of the factors (nothing said for a model without it).
     support <- model$support
-    if (!is.null(support) && isTRUE(as.integer(s(support$refits)) > 0L)) {
-        unit <- as.character(s(support$unit))
+    if (!is.null(support) && identical(as.logical(s(support$enabled)), FALSE)) {
+        sentences <- c(sentences, texts[["methods_support_off"]])
+    } else if (!is.null(support) && isTRUE(as.integer(s(support$refits)) > 0L)) {
+        unit <-as.character(s(support$unit))
         folds <- suppressWarnings(as.integer(s(support$folds)))
         left_out <- if (!is.na(folds)) sprintf(texts[[paste0("methods_support_fold_", unit)]], folds) else
             texts[[paste0("methods_support_", unit)]]
