@@ -342,7 +342,8 @@ test_that("KIT-175 T2b: a failed request among answered ones is incomplete, flag
     # Through the design step's core: the table carries its outcome as a plain list.
     source <- saveDIATableComponent(manager$.context, k175DesignTable(accessions))
     paths <- k175DesignPaths()
-    k175Mock(function(requested, i, req) if (i == 3L) k175Response(503L) else answer(requested, i, req))
+    # KIT-351 (D5): the design step asks for 100 accessions per request, so the second request holds the last 25.
+    k175Mock(function(requested, i, req) if (i == 2L) k175Response(503L) else answer(requested, i, req))
     out <- k175Capture(withDIAStateScope(manager, function() retrieveProtDesignUniprotAnnotations(
         manager, source, "Protein.Group", 9606, resultsDir = paths$results_dir, sourceDir = paths$source_dir)))
     outcome <- attr(out$value, "annotation_outcome")
@@ -469,7 +470,7 @@ test_that("KIT-175 T3: the record holds one row per outcome, written once the ou
     answer <- k175Answer()
     k175Mock(function(requested, i, req) if (i == 1L) answer(requested, i, req) else stop(k175TransportError()))
     out <- k175Capture(withDIAStateScope(manager, function() getUniprotAnnotationsFull(
-        data.frame(Protein.Group = k175Accessions(30L), stringsAsFactors = FALSE), "Protein.Group",
+        data.frame(Protein.Group = k175Accessions(150L), stringsAsFactors = FALSE), "Protein.Group",
         withr::local_tempdir(), taxon_id = 9606)))
     expect_identical(nrow(out$value), 0L)
     expect_identical(out$last$reason, "request_failed")
@@ -597,7 +598,7 @@ test_that("KIT-175 T4: the design step's notice names the reason, stays until cl
 
     # An incomplete result shows its counts, not "retrieved successfully".
     unlink(file.path(paths$results_dir, "cache"), recursive = TRUE)
-    source_many <- saveDIATableComponent(manager$.context, k175DesignTable(k175Accessions(50L)))
+    source_many <- saveDIATableComponent(manager$.context, k175DesignTable(k175Accessions(150L)))
     log_many <- k175DesignStep(manager, source_many, paths)
     answer <- k175Answer()
     k175Mock(function(requested, i, req) if (i == 2L) k175Response(503L) else answer(requested, i, req))
@@ -605,7 +606,7 @@ test_that("KIT-175 T4: the design step's notice names the reason, stays until cl
     notices <- k175AnnotationNotices(log_many)
     expect_false(any(vapply(notices, function(note) grepl("retrieved successfully", note$text, fixed = TRUE), NA)))
     expect_identical(notices[[length(notices)]]$text, paste("Protein annotation is incomplete: 1 of 2 requests to",
-        "UniProt failed (status 503), so 25 of 50 proteins were not looked up. The analysis can continue. The proteins",
+        "UniProt failed (status 503), so 50 of 150 proteins were not looked up. The analysis can continue. The proteins",
         "not looked up have no UniProt annotation; their gene names come from the FASTA file where it has them.",
         "Enrichment that uses UniProt's GO terms leaves them out. To try again, save the design again."))
 })

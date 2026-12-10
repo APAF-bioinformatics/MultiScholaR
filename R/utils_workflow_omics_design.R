@@ -865,7 +865,8 @@ registerOmicsDesignResaveConfirmation <- function(session) {
         pending <- get0(key, envir = session$userData, inherits = FALSE)
         assign(key, NULL, envir = session$userData)
         shiny::removeModal()
-        if (is.function(pending)) pending()
+        # KIT-351 (D1): an error in the confirmed save is shown and logged; it does not end the session.
+        if (is.function(pending)) runOmicsDesignGuardedSave(pending)
     }, ignoreInit = TRUE)
     invisible(NULL)
 }

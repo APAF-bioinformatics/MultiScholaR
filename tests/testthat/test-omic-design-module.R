@@ -224,7 +224,7 @@ test_that("W4 the shared commit: a failure after the bus write is today's text, 
     shiny::withReactiveDomain(shiny::MockShinySession$new(),
         runOmicsDesignCommit(payload, workflow, paths, function(value) qc <<- value, config))
     expect_identical(seen$events, c("modal", "remove_modal",
-        "note[error|15|]: Error saving design matrix results: object refused"))
+        paste0("note[error|15|]: ", omicsDesignSaveFailureText())))
     expect_null(qc)
     expect_identical(workflow$tab_status$design_matrix, "pending")
     # The bus was written before the failure, as today.

@@ -4,8 +4,31 @@
 
 ### Test build 20261209, patch 1
 
- * Patch 1 for the 0.9.2 test build of 20261209 (in-place update, no reinstall). PLACEHOLDER: this line is replaced by
-   the fixes of KIT-350 and KIT-351 when they are merged into the patch.
+ * DRAFT WORDING FOR THE OWNER (KIT-350). Import Existing Design now accepts a folder that holds only the design file
+   (design_matrix.tab, with contrast_strings.tab if you have one) and applies it to the data you have already imported; before,
+   the folder also had to hold data saved earlier by the app, so a design prepared elsewhere could not be used the first time.
+   This now works in proteomics, lipidomics, metabolomics and transcriptomics (transcriptomics gains the Import Existing Design
+   button). If the folder has no design_matrix.tab, or several files whose names start with "design" and end in ".tab", you
+   choose which file to use. The design's sample names must be those of the imported data, as written or after the same name
+   cleaning the import applies (each name cleaned on its own: lower case, characters replaced; "Sanitize Sample Names"); if
+   they differ, or two names become the same after cleaning, the import is refused and the differing names are listed (up to
+   10 per side). The imported design is saved as a design built in the app would be (batch, technical replicates and factor
+   columns included; the project files are written). A design saved by the app is imported as before. Without imported
+   data, the import asks you to import your data first.
+ * DRAFT WORDING FOR THE OWNER (KIT-351). An error while saving the design (Save Design, every omic) no longer ends the
+   session: one plain message is shown (the detail goes to the log), the "Processing Design Matrix" window closes, and the
+   app stays usable; a proteomics design refused for its contrasts or a missing folder closes the window too. The project
+   folder can no longer be changed, or the project overwritten, once the analysis tabs have been opened; the app says so and
+   asks for a restart, instead of continuing to save to the first folder. With "Mixed species FASTA" on, the UniProt
+   annotation after Save Design now covers the accessions of every organism in the FASTA, not only the selected one (VAL-857;
+   in the tester's HYE100 data 2,999 of 6,442 were annotated before), so proteins of the other organisms can enter enrichment
+   when its organism filter is off. Single-species imports are unchanged. The UniProt lookup after Save Design is also faster:
+   up to 100 accessions per request and a shorter pause between requests, with the same retry on busy or failing responses.
+   Every UniProt lookup returns its entries in the order of the requested accessions (the same entries as before), so the
+   enrichment record's annotation hash of the same answer differs from earlier versions.
+ * DRAFT WORDING FOR THE OWNER (KIT-351). When the connection between the page and the analysis engine is lost, the page
+   now shows a box above the grey screen: "The connection to the analysis engine was lost. Any work up to the last completed
+   step is saved in your project folder. Close MultiScholaR and start it again." No result, threshold or default changes.
 
 ### Changes to results
 
@@ -58,18 +81,6 @@
    as independent samples. No test result of a model that was tested changes.
 
 ### Bug fixes
-
- * DRAFT WORDING FOR THE OWNER (KIT-350). Import Existing Design now accepts a folder that holds only the design file
-   (design_matrix.tab, with contrast_strings.tab if you have one) and applies it to the data you have already imported; before,
-   the folder also had to hold data saved earlier by the app, so a design prepared elsewhere could not be used the first time.
-   This now works in proteomics, lipidomics, metabolomics and transcriptomics (transcriptomics gains the Import Existing Design
-   button). If the folder has no design_matrix.tab, or several files whose names start with "design" and end in ".tab", you
-   choose which file to use. The design's sample names must be those of the imported data, as written or after the same name
-   cleaning the import applies (each name cleaned on its own: lower case, characters replaced; "Sanitize Sample Names"); if
-   they differ, or two names become the same after cleaning, the import is refused and the differing names are listed (up to
-   10 per side). The imported design is saved as a design built in the app would be (batch, technical replicates and factor
-   columns included; the project files are written). A design saved by the app is imported as before. Without imported
-   data, the import asks you to import your data first.
 
  * DRAFT WORDING FOR THE OWNER (KIT-339, KIT-342, KIT-343; with the KIT-340, 341, 344 and 345 entries around it, the
    interface fixes of the sepsis screen walks). Display and wording only; no result, threshold or default changes. Tables show
