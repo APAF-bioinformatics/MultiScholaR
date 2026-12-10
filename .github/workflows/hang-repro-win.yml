@@ -1,0 +1,265 @@
+name: hang-repro-win (the tester's Windows build, Save Design without a modal)
+
+# Diagnosis lane on branch hang-repro-win: the Windows test build of bb158bdad rebuilt and installed silently per
+# user with patch-installer.yml's steps (testbuild2-patch1), started with --remote-debugging-port and driven over CDP
+# (.github/hang-repro/win-drive.R) through the tester's path: proteomics, mixed species ticked, Home and the tile
+# again, second project setup, PXD055981 stand-in import (Mixed species FASTA), design A/B, Save Design, the real
+# UniProt lookup. Variants: plain, minimise and hide (the window during the lookup), reload (the renderer reloaded
+# during the lookup). Start: change .github/hang-repro/dispatch-win.json in a commit pushed to hang-repro-win.
+# Token: only the library install step reads it; nothing is cached; the uploads hold logs, events and screenshots.
+
+on:
+  push:
+    branches:
+      - hang-repro-win
+    paths:
+      - .github/hang-repro/dispatch-win.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hang-repro-win-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  BASE_COMMIT: bb158bdad377220a34f01c06455fe80e8669fe92
+  RELEASE_LINE: v0.9-staging
+  R_VERSION: "4.6.1"
+  PBS_RELEASE: "20261110"
+  PBS_PYTHON: "3.12.16"
+  PANDOC_VERSION: "3.11"
+  NODE_VERSION: "22"
+
+jobs:
+  plan:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    outputs:
+      variants: ${{ steps.p.outputs.variants }}
+      data_run: ${{ steps.p.outputs.data_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/hang-repro
+          persist-credentials: false
+      - id: p
+        run: |
+          f=.github/hang-repro/dispatch-win.json
+          jq -e '(.variants | type == "array" and length >= 1 and all(test("^(plain|minimise|hide|reload)$")))
+            and (.data_run_id | type == "string" and test("^[0-9]+$"))' "$f" > /dev/null
+          { echo "variants=$(jq -c .variants "$f")"; echo "data_run=$(jq -r .data_run_id "$f")"; } | tee -a "$GITHUB_OUTPUT"
+
+  windows:
+    name: windows ${{ matrix.variant }}
+    needs: plan
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.plan.outputs.variants) }}
+    runs-on: windows-2025
+    timeout-minutes: 220
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      # The base build's checkout is the workspace (distributable.yml's paths); the harness is in harness\.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BASE_COMMIT }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+
+      # ---------------------------------------------------------------- the test build from BASE_COMMIT, installed
+      # patch-installer.yml's steps (testbuild2-patch1), unchanged.
+      - name: Paths
+        run: |
+          "BUNDLE=$env:RUNNER_TEMP\stage\bundle" >> $env:GITHUB_ENV
+          "TOOLS_LIB=$env:RUNNER_TEMP\tools-lib" >> $env:GITHUB_ENV
+          "OUT=$env:RUNNER_TEMP\evidence" >> $env:GITHUB_ENV
+          "R_LIBS_USER=$env:RUNNER_TEMP\nonexistent-user-library" >> $env:GITHUB_ENV
+          "R_LIBS_SITE=$env:RUNNER_TEMP\nonexistent-site-library" >> $env:GITHUB_ENV
+
+      # ---------------------------------------------------------------- 1. the test build from BASE_COMMIT
+      # distributable.yml's Windows steps (stage full), without its checks, lanes and figure steps.
+      - name: R ${{ env.R_VERSION }} into the folder (CRAN installer, silent); Rtools45 for the build
+        run: |
+          pwsh -NoProfile -File packaging\windows\assemble.ps1 -Action r -Bundle $env:BUNDLE -RVersion $env:R_VERSION
+          New-Item -ItemType Directory -Force $env:TOOLS_LIB, $env:OUT | Out-Null
+          & "$env:BUNDLE\R\bin\Rscript.exe" --vanilla -e "install.packages('jsonlite', lib = commandArgs(TRUE)[[1]], repos = 'https://packagemanager.posit.co/cran/latest', type = 'binary')" $env:TOOLS_LIB
+          if ($LASTEXITCODE -ne 0) { throw "could not install jsonlite into the build-tool library" }
+
+      - name: "Rust for the internal packages: the GNU target R links against"
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --target x86_64-pc-windows-gnu
+          "RUSTUP_TOOLCHAIN=1.99.1" >> $env:GITHUB_ENV
+          $env:RUSTUP_TOOLCHAIN = '1.99.1'
+          rustc --version; cargo --version
+
+      - name: "The package commit of the base build: BASE_COMMIT, on the release line"
+        shell: bash
+        run: |
+          source packaging/package-commit.sh
+          package_tree_checks "$BASE_COMMIT"
+          result=$(package_commit_rule HEAD "origin/$RELEASE_LINE")
+          echo "package commit rule: $result"
+          [ "$result" = "$BASE_COMMIT true" ] || { echo "::error::the base build's package commit is not $BASE_COMMIT on $RELEASE_LINE"; exit 1; }
+          { echo "MSR_PACKAGE_COMMIT=$BASE_COMMIT"; echo "MSR_PACKAGE_ON_RELEASE_LINE=true"; } >> "$GITHUB_ENV"
+
+      - name: "Install the library: snapshot binaries, the source builds, the internal packages (read token), MultiScholaR from the base"
+        env:
+          MSR_INTERNAL: required
+          GITHUB_PAT: ${{ secrets.DEPS_READ_TOKEN }}
+        run: |
+          $env:PATH = "C:\rtools45\x86_64-w64-mingw32.static.posix\bin;C:\rtools45\usr\bin;$env:PATH"
+          $env:R_LIBS = $env:TOOLS_LIB
+          $rscript = "$env:BUNDLE\R\bin\Rscript.exe"
+          & $rscript --vanilla packaging\r\install-library.R plan . $env:OUT
+          if ($LASTEXITCODE -ne 0) { throw "plan failed" }
+          & $rscript --vanilla packaging\r\install-library.R install . $env:OUT *>&1 | Tee-Object -FilePath "$env:OUT\install-library.log" | Select-String -Pattern '^(INTERNAL |MultiScholaR:|installed )'
+          if ($LASTEXITCODE -ne 0) { throw "install failed" }
+
+      - name: The version table against the laptop's lockfile
+        run: |
+          $env:R_LIBS = $env:TOOLS_LIB
+          & "$env:BUNDLE\R\bin\Rscript.exe" --vanilla packaging\r\version-table.R . "$env:BUNDLE\R\library" "$env:OUT\bundle-sources.tsv" "$env:OUT\install-library.log" $env:OUT *>&1 | Tee-Object -FilePath "$env:OUT\version-table.log"
+          if ($LASTEXITCODE -ne 0) { throw "version table failed" }
+
+      - name: Standalone Python with mofapy2 (hashes checked)
+        run: |
+          curl.exe -fsSL -o "$env:RUNNER_TEMP\python.tar.gz" "https://github.com/astral-sh/python-build-standalone/releases/download/${env:PBS_RELEASE}/cpython-${env:PBS_PYTHON}%2B${env:PBS_RELEASE}-x86_64-pc-windows-msvc-install_only.tar.gz"
+          & "$env:SystemRoot\System32\tar.exe" -xzf "$env:RUNNER_TEMP\python.tar.gz" -C $env:BUNDLE
+          if ($LASTEXITCODE -ne 0) { throw "could not unpack Python" }
+          $env:PYTHONNOUSERSITE = '1'
+          & "$env:BUNDLE\python\python.exe" -m pip install --no-cache-dir --no-warn-script-location --require-hashes --only-binary=:all: --no-deps -r packaging\python\requirements.txt
+          if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
+
+      - name: Pandoc ${{ env.PANDOC_VERSION }}
+        run: |
+          curl.exe -fsSL -o "$env:RUNNER_TEMP\pandoc.zip" "https://github.com/jgm/pandoc/releases/download/${env:PANDOC_VERSION}/pandoc-${env:PANDOC_VERSION}-windows-x86_64.zip"
+          Expand-Archive -LiteralPath "$env:RUNNER_TEMP\pandoc.zip" -DestinationPath "$env:RUNNER_TEMP\pandoc"
+          New-Item -ItemType Directory -Force "$env:BUNDLE\pandoc" | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\pandoc\pandoc-${env:PANDOC_VERSION}\*" "$env:BUNDLE\pandoc\" -Recurse
+
+      - name: DIAMOND (KIT-167; release asset verified against inst/extdata/diamond-pin.tsv)
+        run: |
+          $pin = Import-Csv -Delimiter "`t" inst\extdata\diamond-pin.tsv | Where-Object platform -eq 'windows'
+          curl.exe -fsSL -o "$env:RUNNER_TEMP\diamond.zip" $pin.archive_url
+          if ((Get-FileHash -Algorithm SHA256 "$env:RUNNER_TEMP\diamond.zip").Hash.ToLower() -ne $pin.archive_sha256) { throw "DIAMOND archive SHA-256 differs from the pin" }
+          Expand-Archive -LiteralPath "$env:RUNNER_TEMP\diamond.zip" -DestinationPath "$env:RUNNER_TEMP\diamond"
+          New-Item -ItemType Directory -Force "$env:BUNDLE\diamond" | Out-Null
+          $exe = Get-ChildItem -Recurse -Filter diamond.exe "$env:RUNNER_TEMP\diamond" | Select-Object -First 1
+          Copy-Item $exe.FullName "$env:BUNDLE\diamond\diamond.exe"
+          $measured = (Get-FileHash -Algorithm SHA256 "$env:BUNDLE\diamond\diamond.exe").Hash.ToLower()
+          if ($pin.executable_sha256 -ne 'NA' -and $measured -ne $pin.executable_sha256) { throw "DIAMOND executable SHA-256 differs from the pin" }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: "Version stamp of the base build (commit BASE_COMMIT, as the testers' About shows)"
+        run: |
+          $electron = node -p "require('./packaging/electron/package-lock.json').packages['node_modules/electron'].version"
+          # The testers' build was made at BASE_COMMIT itself (GITHUB_SHA there); this run's GITHUB_SHA is the patch commit.
+          $env:GITHUB_SHA = $env:BASE_COMMIT
+          & "$env:BUNDLE\R\bin\Rscript.exe" --vanilla packaging\r\notices.R $env:BUNDLE . "$env:OUT\bundle-sources.tsv" packaging\electron\stamp $electron *>&1 | Tee-Object -FilePath "$env:OUT\notices.log"
+          if ($LASTEXITCODE -ne 0) { throw "notices failed" }
+          Get-Content packaging\electron\stamp\VERSION.json
+          $value = & "$env:BUNDLE\R\bin\Rscript.exe" --vanilla -e "cat(utils::packageDescription('MultiScholaR', lib.loc = .Library, fields = 'Config/MultiScholaR/SourceCommit'))"
+          "base build: installed Config/MultiScholaR/SourceCommit $value"
+          if ("$value" -cne $env:BASE_COMMIT) { throw "the base build's package names '$value', not $env:BASE_COMMIT" }
+
+      - name: The Electron shell and the NSIS per-user installer (the base test build)
+        working-directory: packaging/electron
+        run: |
+          New-Item -ItemType Directory -Force build | Out-Null
+          Copy-Item ..\..\inst\shiny\www\MultiScholaR.png build\icon.png
+          Move-Item -LiteralPath $env:BUNDLE -Destination runtime
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw "npm ci failed" }
+          npx electron-builder --win nsis --publish never
+          if ($LASTEXITCODE -ne 0) { throw "electron-builder failed" }
+          Remove-Item -LiteralPath runtime -Recurse -Force -ErrorAction Continue
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Silent per-user install of the base test build; the installer is deleted
+        run: |
+          $setup = Get-Item packaging\electron\dist\MultiScholaR-Setup-*.exe
+          $process = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait -PassThru
+          $application = $null
+          for ($waited = 0; -not $application -and $waited -lt 120; $waited += 5) {
+            $application = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Depth 2 -Filter MultiScholaR.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $application) { Start-Sleep -Seconds 5 }
+          }
+          if (-not $application) { throw "MultiScholaR.exe was not installed under $env:LOCALAPPDATA\Programs" }
+          "silent install: exit $($process.ExitCode); installed at $($application.Directory.FullName)"
+          Remove-Item -LiteralPath packaging\electron\dist -Recurse -Force -ErrorAction Continue
+          "APP=$($application.FullName)" >> $env:GITHUB_ENV
+          "APP_FOLDER=$($application.Directory.FullName)" >> $env:GITHUB_ENV
+          "the uninstall entry the full installer wrote (what the patch looks for first):"
+          Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Get-ItemProperty |
+            Where-Object { "$($_.DisplayName)" -like 'MultiScholaR*' } | Format-List PSChildName, DisplayName, DisplayVersion, InstallLocation, UninstallString
+
+
+      # ---------------------------------------------------------------- the drive
+      - uses: actions/download-artifact@v4
+        with:
+          name: hr6-data
+          path: ${{ runner.temp }}\hr6
+          run-id: ${{ needs.plan.outputs.data_run }}
+          github-token: ${{ github.token }}
+
+      - name: Driver packages (chromote, testthat) for the installed R, in a separate library
+        run: |
+          $rscript = Join-Path $env:APP_FOLDER 'resources\runtime\R\bin\Rscript.exe'
+          $lib = "$env:RUNNER_TEMP\drive-lib"
+          New-Item -ItemType Directory -Force $lib | Out-Null
+          $env:R_LIBS = $lib
+          & $rscript --vanilla -e "install.packages(c('chromote', 'testthat', 'curl', 'jsonlite', 'later'), lib = commandArgs(TRUE)[[1]], repos = 'https://cloud.r-project.org', type = 'binary'); for (p in c('chromote','testthat','later','jsonlite','websocket')) cat(p, as.character(packageVersion(p)), '\n')" $lib
+          if ($LASTEXITCODE -ne 0) { throw "driver packages failed" }
+          "DRIVE_LIB=$lib" >> $env:GITHUB_ENV
+          Get-ChildItem $env:RUNNER_TEMP\hr6 | Format-Table Name, Length
+
+      - name: Start the installed application with remote debugging and drive it
+        env:
+          HANG_VARIANT: ${{ matrix.variant }}
+        run: |
+          $out = "$env:RUNNER_TEMP\out"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $rscript = Join-Path $env:APP_FOLDER 'resources\runtime\R\bin\Rscript.exe'
+          $env:R_LIBS = $env:DRIVE_LIB
+          "desktop session: $([Environment]::UserInteractive); session $((Get-Process -Id $PID).SessionId)"
+          & $rscript --vanilla harness\.github\hang-repro\win-drive.R $env:APP "$env:RUNNER_TEMP\hr6" $out (Resolve-Path harness).Path *>&1 | Tee-Object -FilePath "$out\drive.log"
+          "drive exit $LASTEXITCODE"
+          Get-Process MultiScholaR, Rscript, R -ErrorAction SilentlyContinue | Format-Table Id, ProcessName, StartTime, CPU, WorkingSet64
+          Get-Process MultiScholaR -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 5
+          Get-Process Rscript, R -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          $logs = Join-Path $env:APPDATA 'MultiScholaR\logs'
+          if (Test-Path $logs) { Copy-Item $logs "$out\app-logs" -Recurse } else { "no $logs"; Get-ChildItem $env:APPDATA | Format-Table Name }
+          Get-ChildItem "$out\app-logs" -ErrorAction SilentlyContinue | Format-Table Name, Length
+          Select-String -Path "$out\browser-events.jsonl" -Pattern '"kind":"(ws-closed|ws-created|ws-frame-error|step|target-crashed|target-destroyed|exception|inspector-detached|load-event)"|ws-close-event|overlay-appeared|modal-(shown|hidden)|visibility' -ErrorAction SilentlyContinue |
+            ForEach-Object { $_.Line.Substring(0, [Math]::Min(400, $_.Line.Length)) } | Select-Object -Last 120
+          Get-ChildItem "$out\app-logs" -Filter 'shell-*.log' -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }
+          exit 0
+
+      - name: Withhold anything token-like, then upload
+        if: always()
+        run: |
+          $out = "$env:RUNNER_TEMP\out"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $hits = Get-ChildItem $out -Recurse -File | Select-String -Pattern 'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}' -List
+          foreach ($hit in $hits) { Remove-Item -LiteralPath $hit.Path -Force; "::warning::withheld $($hit.Path)" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hang-repro-win-${{ matrix.variant }}
+          path: ${{ runner.temp }}\out
+          retention-days: 14

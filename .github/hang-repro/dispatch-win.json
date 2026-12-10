@@ -1,0 +1,5 @@
+{
+  "label": "hang-repro-win-1",
+  "variants": ["plain", "minimise", "hide", "reload"],
+  "data_run_id": "48465736864"
+}
