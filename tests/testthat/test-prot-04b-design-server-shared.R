@@ -380,5 +380,7 @@ test_that("W6 the proteomics design tab's server: today's outputs and the commit
   expect_identical(w6_seen$events, c(paste("modal", w6ProtDesignFrozen$import_modal),
     "note[message|5|]: Saving the design and fetching protein annotations; this can take several minutes.",
     paste("modal", w6ProtDesignFrozen$processing_modal),
+    # KIT-351 (K351-01): the refusal closes the Processing window before its message.
+    "remove_modal",
     "note[error|15|]: Could not find the source directory to save files. Check experiment paths."))
 })
