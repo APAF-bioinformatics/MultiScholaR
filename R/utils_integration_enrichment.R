@@ -77,6 +77,12 @@ INTEGRATION_ENRICHMENT_REFUSALS <- c(
         "The database published a new release while its tables were being downloaded, so the tables could not be",
         "labelled with one release. Download them again."
     ),
+    # KIT-352 (DRAFT wording for the owner): KEGG's reply to info/kegg has neither of the two forms the release is read from.
+    integration_enrichment_release_unreadable = paste(
+        "KEGG answered the question of which version its data are in with a reply that could not be read.",
+        "The tables could not be labelled with a version, so none were used and nothing was kept.",
+        "Report this, with today's date."
+    ),
     integration_enrichment_response_mismatch = paste(
         "The saved answer of the service was for another list of features or other settings, so it was not used.",
         "Run the enrichment again."
@@ -2308,6 +2314,29 @@ integrationDownloadReactomeMapping <- function(download = integrationEnrichmentD
         serialize = FALSE), url = url, downloaded_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z"), table = table)
 }
 
+#' KEGG's release marker from the reply of `info/kegg` (KIT-352). The old reply held a line `Release 116.0+/11-21, Nov
+#' 25`, kept first when present. KEGG's reply now has no such line: it is tab-separated, one line per database
+#' (`pathway<TAB>588<TAB>2026/12/04`). The two databases the tables are made from, pathway and compound, give the
+#' marker, labelled so that it reads in the Methods and the report (DRAFT wording for the owner, no comma inside it):
+#' `(pathway database: 588 entries as of 2026/12/04; compound database: 19710 entries as of 2026/12/09)`. The other lines
+#' (genes, for one) change daily and are left out.
+#' @param text The reply of `https://rest.kegg.jp/info/kegg`.
+#' @return One string, or `NA_character_` when the reply has neither form.
+#' @noRd
+integrationKeggReleaseMarker <- function(text) {
+    hit <- regmatches(text, regexpr("Release [^,\r\n]+", text))
+    if (length(hit)) return(trimws(hit))
+    rows <- strsplit(strsplit(text, "\r?\n")[[1L]], "[ \t]+")
+    part <- vapply(c("pathway", "compound"), function(name) {
+        row <- Find(function(x) {
+            x <- x[nzchar(x)]
+            length(x) == 3L && identical(x[1L], name) && grepl("^[0-9][0-9,]*$", x[2L]) && grepl("^[0-9]{4}/[0-9]{2}/[0-9]{2}$", x[3L])
+        }, rows)
+        if (is.null(row)) NA_character_ else sprintf("%s database: %s entries as of %s", name, gsub(",", "", row[nzchar(row)][2L]), row[nzchar(row)][3L])
+    }, character(1))
+    if (anyNA(part)) NA_character_ else paste0("(", paste(part, collapse = "; "), ")")
+}
+
 #' KEGG's compound-to-pathway table for an organism (KIT-141; ENG-26): the release (`info/kegg`) read before and after,
 #' the reference pathways' compounds (`link/compound/pathway`) kept for the pathways the organism has
 #' (`list/pathway/<organism>`), named as KEGG names them for the organism. KEGG's REST service is free for academic use
@@ -2323,8 +2352,11 @@ integrationDownloadKeggMapping <- function(organism, download = integrationEnric
     }
     release <- function() {
         text <- rawToChar(download("https://rest.kegg.jp/info/kegg"))
-        hit <- regmatches(text, regexpr("Release [^,\r\n]+", text))
-        if (length(hit)) trimws(hit) else NA_character_
+        marker <- integrationKeggReleaseMarker(text)
+        if (is.na(marker)) {
+            integrationEnrichmentRefuse("integration_enrichment_release_unreadable", substr(gsub("[\r\n\t]+", " ", text), 1L, 120L))
+        }
+        marker
     }
     lines <- function(bytes) {
         x <- strsplit(rawToChar(bytes), "\n", fixed = TRUE)[[1L]]
@@ -2337,7 +2369,7 @@ integrationDownloadKeggMapping <- function(organism, download = integrationEnric
     link_bytes <- download(link_url)
     list_bytes <- download(list_url)
     after <- release()
-    if (is.na(before) || !identical(before, after)) {
+    if (!identical(before, after)) {
         integrationEnrichmentRefuse("integration_enrichment_release_changed", sprintf("KEGG %s, then %s", before, after))
     }
     links <- lines(link_bytes)
@@ -2762,6 +2794,17 @@ integrationMethodsSeveralTests <- function(entries, texts = integrationRecordTex
 
 # --- The replay (audit ENG-15) ---
 
+#' (DRAFT wording for the owner.) The note of a replay row on the release of the pathway tables (KIT-352): empty when the recorded and the repeated
+#' release are the same or one is not known; otherwise it says that they differ, in plain words. A record made before
+#' KIT-352 holds KEGG's old form (`KEGG Release 116.0+/11-21`), a newer one the form of `integrationKeggReleaseMarker()`.
+#' @noRd
+integrationReplayReleaseNote <- function(recorded, repeated) {
+    one <- function(x) is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x)
+    if (!one(recorded) || !one(repeated) || identical(recorded, repeated)) return("")
+    sprintf("The tables now come from another release (recorded: %s; now: %s), so the terms may differ for that reason.",
+        recorded, repeated)
+}
+
 #' Repeat the recorded enrichments on a replayed model (KIT-141): each recorded enrichment is run again on the replay's
 #' store with its recorded settings, by default from the recorded STRING answer or KEGG/Reactome tables (no network);
 #' with `mode = "query_again"` STRING is queried again (`api_key`) and the tables downloaded again (`download`), and the
@@ -2820,7 +2863,7 @@ integrationReplayEnrichment <- function(manager, recorded, mode = c("recorded", 
         data.frame(enrichment = key, mode = mode, ranking_equal = ranking_cmp$within_tolerance,
             terms_equal = terms_cmp$within_tolerance, terms_identical = terms_cmp$identical,
             terms_only_recorded = length(setdiff(a[[id]], b[[id]])), terms_only_repeated = length(setdiff(b[[id]], a[[id]])),
-            note = "", stringsAsFactors = FALSE)
+            note = integrationReplayReleaseNote(item$entry$mapping$release, mapping$release), stringsAsFactors = FALSE)
     })
     out <- do.call(rbind, rows)
     rownames(out) <- NULL

@@ -54,6 +54,13 @@
 
 ### Bug fixes
 
+ * DRAFT WORDING FOR THE OWNER (KIT-352). Integration enrichment against KEGG works again. KEGG changed the reply from which the
+   release of its tables is read (it no longer has a "Release" line), so every KEGG download, and the whole enrichment of a
+   factor with it, was refused. The release is now written as the entry counts and dates of KEGG's pathway and compound
+   databases (for example "KEGG (pathway database: 588 entries as of 2026/12/04; compound database: 19710 entries as of
+   2026/12/09)"); the old "Release" line is still read when present. A reply in neither form is refused with a plain message
+   and no table is used. No result of an enrichment changes (ledger VAL-858).
+
  * DRAFT WORDING FOR THE OWNER (KIT-339, KIT-342, KIT-343; with the KIT-340, 341, 344 and 345 entries around it, the
    interface fixes of the sepsis screen walks). Display and wording only; no result, threshold or default changes. Tables show
    p-values and adjusted p-values to three significant figures; the transcriptomics import speaks of genes; the packaged app
