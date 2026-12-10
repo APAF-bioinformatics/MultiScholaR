@@ -177,7 +177,10 @@ hydrateProtDesignImportedFastaSidecar <- function(
 #' @noRd
 readProtDesignSavedWorkflowType <- function(configPath, fileExists = file.exists) {
   if (!fileExists(configPath)) return(NULL)
-  saved <- tryCatch(ini::read.ini(configPath)$globalParameters$workflow_type, error = function(e) NULL)
+  saved <- tryCatch(ini::read.ini(configPath)$globalParameters$workflow_type, error = function(e) {
+    logger::log_warn(paste("The saved folder's config.ini could not be read:", conditionMessage(e)))
+    NULL
+  })
   if (is.null(saved) || length(saved) != 1L || is.na(saved) || !nzchar(trimws(as.character(saved)))) return(NULL)
   trimws(as.character(saved))
 }
@@ -226,15 +229,22 @@ loadProtDesignImportedConfigAndTables <- function(
   logger::log_info("Loading config.ini from project.")
   workflowData$config_list <- readConfig(file = configPath)
 
-  # KIT-353: a fresh session's configuration has no workflow type; the saved folder's own config.ini records the one
-  # the design builder wrote, and that is the type the saved data belongs to.
-  sessionType <- workflowData$config_list$globalParameters$workflow_type
-  if (is.null(sessionType) || !nzchar(as.character(sessionType)[1L])) {
-    savedType <- readProtDesignSavedWorkflowType(file.path(dirname(designFile), "config.ini"), fileExists)
-    if (!is.null(savedType)) {
-      workflowData$config_list$globalParameters$workflow_type <- savedType
-      logger::log_info(paste("Workflow type read from the saved folder's config.ini:", savedType))
+  # KIT-353: the saved folder's own config.ini records the workflow type the design builder wrote, and that is the type
+  # the saved data belongs to; it wins over the session's configuration (a fresh session's has none).
+  savedType <- readProtDesignSavedWorkflowType(file.path(dirname(designFile), "config.ini"), fileExists)
+  if (!is.null(savedType)) {
+    if (!savedType %in% c("LFQ", "TMT", "DIA", "DIA_LIMPA")) {
+      stop(sprintf(paste("The saved design's config.ini names the workflow type '%s', which proteomics does not use.",
+        "It must be one of LFQ, TMT, DIA or DIA_LIMPA."), savedType), call. = FALSE)
     }
+    sessionType <- workflowData$config_list$globalParameters$workflow_type
+    if (!is.null(sessionType) && nzchar(as.character(sessionType)[1L]) &&
+        !identical(as.character(sessionType)[1L], savedType)) {
+      logger::log_warn(sprintf("The session's configuration has workflow type %s; the saved folder's is %s. Using %s.",
+        as.character(sessionType)[1L], savedType, savedType))
+    }
+    workflowData$config_list$globalParameters$workflow_type <- savedType
+    logger::log_info(paste("Workflow type read from the saved folder's config.ini:", savedType))
   }
 
   logger::log_info("Loading imported design/data/contrast artifacts from disk.")

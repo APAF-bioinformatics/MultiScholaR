@@ -7,8 +7,12 @@
  * DRAFT WORDING FOR THE OWNER (KIT-353). A label-free (LFQ) proteomics design saved by "Save Design" can now be reopened with
    Import Existing Design in a new session. Before, it was refused with "Missing required columns in data_cln: Abundance",
    because the new session did not know the project's workflow type and read the data as TMT. The type is now read from the
-   saved folder's config.ini, where Save Design records it. TMT and DIA projects reopen as before; a saved folder that records
-   no type is read as before. No result changes.
+   saved folder's config.ini, where Save Design records it, and it takes precedence over the type of the current session (the
+   log notes when the two differ). A project saved on the limpa route (DIA-NN with limpa) and reopened from another project
+   folder used to come back silently on the standard DIA route; it now reopens with the route it was saved with, so its
+   protein quantification now follows that route. TMT and standard DIA projects reopen as before; a saved folder that
+   records no type is read as before. A saved folder that names a workflow type proteomics does not use is refused with a
+   message naming it.
 
 ### Test build 20261209, patch 1
 
