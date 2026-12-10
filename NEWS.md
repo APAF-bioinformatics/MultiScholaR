@@ -61,10 +61,13 @@
    asks for a restart, instead of continuing to save to the first folder. With "Mixed species FASTA" on, the UniProt
    annotation after Save Design now covers the accessions of every organism in the FASTA, not only the selected one (VAL-857;
    in the tester's HYE100 data 2,999 of 6,442 were annotated before), so proteins of the other organisms can enter enrichment
-   when its organism filter is off. Single-species imports are unchanged. Every UniProt lookup is also faster: up to 100
-   accessions per request and a shorter pause between requests, with the same entries (now in the order of the requested
-   accessions, so the enrichment record's annotation hash of the same answer differs from earlier versions) and the same retry
-   on busy or failing responses.
+   when its organism filter is off. Single-species imports are unchanged. The UniProt lookup after Save Design is also faster:
+   up to 100 accessions per request and a shorter pause between requests, with the same retry on busy or failing responses.
+   Every UniProt lookup returns its entries in the order of the requested accessions (the same entries as before), so the
+   enrichment record's annotation hash of the same answer differs from earlier versions.
+ * DRAFT WORDING FOR THE OWNER (KIT-351). When the connection between the page and the analysis engine is lost, the page
+   now shows a box above the grey screen: "The connection to the analysis engine was lost. Your work up to the last completed
+   step is saved in your project folder. Close MultiScholaR and start it again." No result, threshold or default changes.
  * DRAFT WORDING FOR THE OWNER (KIT-339, KIT-342, KIT-343; with the KIT-340, 341, 344 and 345 entries around it, the
    interface fixes of the sepsis screen walks). Display and wording only; no result, threshold or default changes. Tables show
    p-values and adjusted p-values to three significant figures; the transcriptomics import speaks of genes; the packaged app

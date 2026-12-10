@@ -377,7 +377,7 @@ test_that("the design group holds today's values per omic", {
         lipidomics = TRUE, metabolomics = TRUE, transcriptomics = TRUE))
     expect_identical(design$lipidomics$builder_texts[["save_success"]], "Design saved successfully!")
     expect_identical(design$proteomics$builder_texts[["save_success"]],
-        "Saving the design and fetching protein annotations; this can take several minutes.")
+        "Saving the design. If protein annotations need to be fetched from UniProt, this can take several minutes.")
     expect_identical(design$proteomics$builder_texts[["no_assignment"]],
         "No samples have been assigned to groups. Please assign metadata before saving.")
     expect_identical(design$proteomics$builder_texts[["contrast_as_is"]],

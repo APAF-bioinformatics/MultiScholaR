@@ -388,5 +388,16 @@ test_that("K351-09 the empty-annotation notice names no organism when the lookup
 test_that("the proteomics builder does not say the design is saved before the annotation has run", {
   early <- omicGuiConfig("proteomics")$design$builder_texts[["save_success"]]
   expect_no_match(early, "saved successfully", ignore.case = TRUE)
-  expect_match(early, "Saving the design and fetching protein annotations", fixed = TRUE)
+  expect_match(early, "If protein annotations need to be fetched from UniProt", fixed = TRUE)
+})
+
+test_that("the page head holds a shiny:disconnected handler that shows the plain lost-connection box", {
+  rendered <- htmltools::renderTags(app_ui(NULL))
+  head <- paste(rendered$head, rendered$html)
+  expect_match(head, "shiny:disconnected", fixed = TRUE)
+  expect_match(head, "msr-disconnect-box", fixed = TRUE)
+  expect_match(head, "The connection to the analysis engine was lost.", fixed = TRUE)
+  expect_match(head, "Close MultiScholaR and start it again.", fixed = TRUE)
+  expect_identical(disconnectNoticeText(), paste("The connection to the analysis engine was lost. Your work up to the",
+    "last completed step is saved in your project folder. Close MultiScholaR and start it again."))
 })

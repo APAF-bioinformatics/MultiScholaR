@@ -14,6 +14,37 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+#' KIT-351. The text of the box shown when the page loses its connection to the analysis engine (DRAFT; the owner sets
+#' the final wording).
+#' @noRd
+disconnectNoticeText <- function() {
+  paste("The connection to the analysis engine was lost. Your work up to the last completed step is saved in your",
+    "project folder. Close MultiScholaR and start it again.")
+}
+
+#' KIT-351. Plain JavaScript (no dependency): on `shiny:disconnected` a visible box is added above Shiny's grey overlay.
+#' @noRd
+disconnectNoticeScript <- function() {
+  paste0(
+    "(function() {\n",
+    "  function arm() {\n",
+    "    window.jQuery(document).on('shiny:disconnected', function() {\n",
+    "      if (document.getElementById('msr-disconnect-box')) return;\n",
+    "      var box = document.createElement('div');\n",
+    "      box.id = 'msr-disconnect-box';\n",
+    "      box.setAttribute('role', 'alert');\n",
+    "      box.style.cssText = 'position:fixed;top:20%;left:50%;transform:translateX(-50%);z-index:2147483647;",
+    "max-width:560px;padding:20px 24px;background:#fff;color:#222;border:3px solid #c0392b;border-radius:6px;",
+    "font-size:16px;line-height:1.4;box-shadow:0 4px 20px rgba(0,0,0,0.5);';\n",
+    "      box.textContent = ", jsonlite::toJSON(disconnectNoticeText(), auto_unbox = TRUE), ";\n",
+    "      document.body.appendChild(box);\n",
+    "    });\n",
+    "  }\n",
+    "  if (window.jQuery) { arm(); } else { document.addEventListener('DOMContentLoaded', arm); }\n",
+    "})();\n"
+  )
+}
+
 #' The application User-Interface
 #'
 #' @param request Internal parameter for `{shiny}`.
@@ -59,7 +90,9 @@ app_ui <- function(request) {
       useShinyjs(),
 
       shiny::tags$head(
-        shiny::tags$script(shiny::HTML(workflowPeptideSampleAckScript()))
+        shiny::tags$script(shiny::HTML(workflowPeptideSampleAckScript())),
+        # KIT-351: a visible notice above Shiny's grey overlay when the connection is lost.
+        shiny::tags$script(shiny::HTML(disconnectNoticeScript()))
       ),
 
       # CSS for better styling - use shiny:: prefix
