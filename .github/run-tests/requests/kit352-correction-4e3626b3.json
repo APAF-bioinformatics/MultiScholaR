@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-352 agent: correction pass (audit I01 I02 I04 I05), head 4e3626b3 vs base 0b83d5c6; the new test file and test-integration-enrichment.R",
+  "label": "kit-352 correction 4e3626b3 vs 0b83d5c6",
+  "package_commit": "4e3626b35818ea2b4a03f4dcf489c1d2cb6330ec",
+  "base_commit": "0b83d5c6445f416d9e0f2dec3aae094fd56fa5d4",
+  "tools_ref": "",
+  "tests": ["test-kit352-kegg-release.R", "test-integration-enrichment.R"],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
