@@ -207,7 +207,11 @@ k347_step <- function(rec, id, fn, reraise = TRUE) {
     started <- proc.time()[["elapsed"]]
     started_utc <- format(Sys.time(), "%Y-%m-%dT%H:%M:%OS3Z", tz = "UTC")
     err <- NULL
-    value <- tryCatch(fn(), error = function(e) {
+    where <- character()
+    value <- tryCatch(withCallingHandlers(fn(), error = function(e) {
+        # the functions on the stack when the error was raised (names only; printed for a tolerated failure)
+        where <<- unique(vapply(utils::tail(sys.calls(), 40L), function(cl) substr(paste(deparse(cl[[1L]], nlines = 1L), collapse = ""), 1L, 60L), character(1)))
+    }), error = function(e) {
         err <<- e
         NULL
     })
@@ -222,7 +226,7 @@ k347_step <- function(rec, id, fn, reraise = TRUE) {
     writeLines("idle", rec$label_file)
     if (!is.null(err) && reraise) stop(err)
     # a step that is allowed to fail still says why in the log (capped; the message carries no sample data)
-    if (!is.null(err)) message("KIT-347 step ", id, " failed (", class(err)[[1L]], "): ", substr(gsub("[\r\n]+", " ", conditionMessage(err)), 1L, 300L))
+    if (!is.null(err)) message("KIT-347 step ", id, " failed (", class(err)[[1L]], "): ", substr(gsub("[\r\n]+", " ", conditionMessage(err)), 1L, 300L), "\n  raised in: ", paste(utils::tail(where, 14L), collapse = " > "))
     invisible(value)
 }
 

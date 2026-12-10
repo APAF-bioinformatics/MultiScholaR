@@ -435,4 +435,12 @@ main <- function() {
     }
     cat("job finished\n")
 }
-testthat::with_mocked_bindings(main(), integrationEnrichmentDownload = memo_download, .package = "MultiScholaR")
+# the size of each STRING answer the app is about to store (one text cell; the app's saved-table writer refuses a row over 64 MiB):
+# an observation only, the answer is passed on unchanged
+orig_store <- get("integrationStoreServiceResponse", envir = ns)
+observe_store <- function(context, response) {
+    append_tsv(data.frame(results_tsv_bytes = nchar(as.character(response$response$results_tsv), type = "bytes"),
+        at_utc = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")), "string-answer-sizes.tsv")
+    orig_store(context, response)
+}
+testthat::with_mocked_bindings(main(), integrationEnrichmentDownload = memo_download, integrationStoreServiceResponse = observe_store, .package = "MultiScholaR")
