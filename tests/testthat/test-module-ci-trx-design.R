@@ -78,12 +78,13 @@ test_that("MCI-027.1 the level order is the order the user entered", {
 test_that("MCI-027.2 the design commit's state and provenance are those of KIT-095's journey setup", {
   skip_if_not(workflowOwnerCapable())
   fixture <- module_ci_trx_fixture_owner()
-  module_ci_trx_designed(fixture)
+  built <- module_ci_trx_designed(fixture)
   gui <- fixture$workflow$state_manager
-  committed <- trxDesignStateObject(gui)@design_matrix
-  # The journey's setup (helper-workflow-trx-declarations.R) on the same corpus and the design the GUI committed.
-  journey <- trxDeclarationsOwner(withr::local_tempdir(), module_ci_trx_corpus(), design = committed,
-    technical_replicate_id = "tech_rep_group")
+  # The journey's setup (helper-workflow-trx-declarations.R) on the same corpus and the design the builder saved (one row
+  # per run, as written to the design file). KIT-355: the app sums the corpus's technical replicates in the state
+  # (KIT-128), so the setup sums them the same way; compared before, an unsummed state met the summed one.
+  journey <- trxDeclarationsOwner(withr::local_tempdir(), module_ci_trx_corpus(), design = built$design_matrix,
+    technical_replicate_id = "tech_rep_group", sum_technical = TRUE)
   withr::defer(closeDIAStateAdapter(journey$owner))
   owner <- journey$owner
   expect_identical(gui$getHistory(), owner$getHistory())
