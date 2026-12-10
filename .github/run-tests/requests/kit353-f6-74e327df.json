@@ -1,0 +1,27 @@
+{
+  "requested_by": "KIT-353 agent: F6 owner decision (no-type folders refused) on top of the correction pass; head 74e327df vs kit-353-base-3 31ef45ac (bb027e4b plus the final test files only)",
+  "label": "kit353 74e327df vs 31ef45ac",
+  "package_commit": "74e327df1d1ad862716c83108e70859515e6a196",
+  "base_commit": "31ef45ac754e5dc787a399be8529d44325ded602",
+  "tools_ref": "",
+  "tests": [
+    "test-kit353-prot-design-resume.R",
+    "test-prot-04a-design-module-characterization.R",
+    "test-prot-04-design.R",
+    "test-module-ci-prot-design.R",
+    "test-prot-design-log2.R",
+    "test-kit350-design-only-import.R",
+    "test-kit351-save-design-session.R",
+    "test-prot-04b-design-server-shared.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
