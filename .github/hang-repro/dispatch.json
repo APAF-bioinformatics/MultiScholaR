@@ -1,0 +1,6 @@
+{
+  "label": "hang-repro-1",
+  "variants": ["network", "sleep600"],
+  "observe_minutes_after_save": 15,
+  "hard_limit_minutes_after_save": 70
+}

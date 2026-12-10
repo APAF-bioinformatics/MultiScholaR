@@ -1,0 +1,125 @@
+name: hang-repro (Save Design without a modal, tester 2026-12-10)
+
+# Diagnosis lane on branch hang-repro (from bb158bdad, the tester's build): the packaged start path
+# (runPackagedApplication, launcher "process") driven in headless Chrome through import (mixed species FASTA),
+# design and Save Design, with the websocket, console, modal and overlay recorded. Variants: `network` (the real
+# UniProt lookup) and `sleep600` (the lookup replaced by a 600 s block with the same progress messages).
+# Data: PXD055981 (public, PRIDE; sha256 pinned as in the KIT-317 input manifest), six runs renamed A_1..B_3, the
+# same three-species FASTA as the tester's. The tester's HYE100 files are internal and are not used here.
+# Start: change .github/hang-repro/dispatch.json in a commit pushed to hang-repro.
+# Token: only the snapshot-library action reads it; nothing is cached; the uploads hold logs, events and screenshots.
+
+on:
+  push:
+    branches:
+      - hang-repro
+    paths:
+      - .github/hang-repro/dispatch.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hang-repro-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    outputs:
+      variants: ${{ steps.p.outputs.variants }}
+      observe: ${{ steps.p.outputs.observe }}
+      hard: ${{ steps.p.outputs.hard }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/hang-repro
+          persist-credentials: false
+      - id: p
+        run: |
+          f=.github/hang-repro/dispatch.json
+          jq -e '(.variants | type == "array" and length >= 1 and all(IN("network", "sleep600")))
+            and (.observe_minutes_after_save | type == "number") and (.hard_limit_minutes_after_save | type == "number")' "$f" > /dev/null
+          { echo "variants=$(jq -c .variants "$f")"; echo "observe=$(jq -r .observe_minutes_after_save "$f")"
+            echo "hard=$(jq -r .hard_limit_minutes_after_save "$f")"; } | tee -a "$GITHUB_OUTPUT"
+
+  data:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/hang-repro
+          persist-credentials: false
+      - name: PXD055981 six-run subset (public; sha256-checked)
+        run: |
+          python3 -m pip install --quiet pyarrow
+          python3 -I .github/hang-repro/prepare_data.py "$RUNNER_TEMP/dl" "$RUNNER_TEMP/hr6"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hr6-data
+          path: ${{ runner.temp }}/hr6
+          retention-days: 3
+
+  repro:
+    name: repro ${{ matrix.variant }}
+    needs: [plan, data]
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.plan.outputs.variants) }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+      - name: R 4.6.1 and the bundle's library (KIT-134 snapshot; read token), MultiScholaR from this checkout
+        uses: ./.github/actions/snapshot-library
+        with:
+          token: ${{ secrets.DEPS_READ_TOKEN }}
+          extra-packages: any::shinytest2 any::chromote any::testthat any::curl
+      - uses: actions/download-artifact@v4
+        with:
+          name: hr6-data
+          path: ${{ runner.temp }}/hr6
+      - name: Start the application as the shell does, then drive it
+        env:
+          HANG_VARIANT: ${{ matrix.variant }}
+          MSR_LAUNCHER_PROBE: '{"launcher":"process","reason":"hang-repro: as the tester (win32: no systemd)"}'
+          OBSERVE: ${{ needs.plan.outputs.observe }}
+          HARD: ${{ needs.plan.outputs.hard }}
+        run: |
+          OUT="$RUNNER_TEMP/out"; RUN="$RUNNER_TEMP/run"; mkdir -p "$OUT" "$RUN"
+          Rscript --vanilla -e 'cat("chrome:", chromote::find_chrome(), "\n"); for (p in c("shiny","httpuv","shinytest2","chromote","later","MultiScholaR")) cat(p, as.character(packageVersion(p)), "\n")'
+          google-chrome --version || true
+          ( stdbuf -oL -eL Rscript --vanilla .github/hang-repro/app-entry.R 8765 "$RUN" $$ 2>&1 \
+            | perl -MTime::HiRes=time -MPOSIX=strftime -ne 'BEGIN{$|=1} my $t=time; printf "%s.%03d %s", strftime("%H:%M:%S", localtime($t)), ($t-int($t))*1000, $_' \
+            > "$OUT/app.log" ) &
+          for i in $(seq 1 300); do curl -fs -o /dev/null http://127.0.0.1:8765/ && break; sleep 1; done
+          curl -fs -o /dev/null http://127.0.0.1:8765/ || { echo "::error::the application did not answer"; tail -50 "$OUT/app.log"; exit 1; }
+          set +e
+          Rscript --vanilla .github/hang-repro/drive.R 8765 "$RUNNER_TEMP/hr6" "$OUT" "$OBSERVE" "$HARD" 2>&1 | tee "$OUT/drive.log"
+          echo "R alive at the end: $(pgrep -f app-entry.R | tr '\n' ' ')"
+          pkill -f app-entry.R || true
+          sleep 3
+          grep -E 'HANG-(ENTRY|SERVER-CLOSE|WSCLOSED|UNHANDLED|SEND-DROPPED)|Warning: Error|Error in|MSR-LAUNCHER' "$OUT/app.log" | cut -c1-300 | tail -60
+          grep -E '"kind":"(ws-closed|ws-frame-error|step|target-crashed|exception)"|ws-close-event|overlay-appeared|modal-(shown|hidden)' "$OUT/browser-events.jsonl" | cut -c1-400 | tail -80
+          exit 0
+      - name: Withhold anything token-like, then upload
+        if: always()
+        run: |
+          OUT="$RUNNER_TEMP/out"; mkdir -p "$OUT"
+          rm -rf "$OUT/project"
+          if grep -rlE 'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}' "$OUT"; then
+            grep -rlE 'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}' "$OUT" | xargs rm -f
+            echo "::warning::files withheld"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hang-repro-${{ matrix.variant }}
+          path: ${{ runner.temp }}/out
+          retention-days: 14
