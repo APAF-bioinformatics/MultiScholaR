@@ -1,0 +1,28 @@
+{
+  "requested_by": "KIT-358 agent: lipidomics and metabolomics save/reopen after builder-removed runs, tests strengthened (two removed runs, reopened object vs saved); head kit-358 c2d1eeae vs kit-358-base 8df65091 (8d57e2f0 plus the new test only); the correction pass of run 48649883949",
+  "label": "k358 wide reopen c2d1eeae vs 8df65091",
+  "package_commit": "c2d1eeae66a1049978ec0e39e6f0a9bd5d580a2f",
+  "base_commit": "8df6509138df67acde4b86a1d509df65fd133d2b",
+  "tools_ref": "",
+  "tests": [
+    "test-kit358-wide-reopen-removed-runs.R",
+    "test-module-ci-lipid-design.R",
+    "test-module-ci-metab-design.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-omics-design-core.R",
+    "test-omics-design-import-refusal.R",
+    "test-kit354-trx-reopen-removed-runs.R",
+    "test-kit350-design-only-import.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
