@@ -14,6 +14,17 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+#' KIT-351 (D3, O1). The refusal of a project folder change or an overwrite after an omic has started (DRAFT; the owner
+#' sets the final wording).
+#' @param folder The folder the session keeps saving to.
+#' @noRd
+projectFolderLockedText <- function(folder) {
+  paste0(
+    "The project folder cannot be changed or overwritten after an analysis has started. This session keeps saving to ",
+    folder, ". To use a different folder, or to start the project again, close and restart the app."
+  )
+}
+
 #' The application server-side
 #'
 #' @param input,output,session Internal parameters for {shiny}.
@@ -257,14 +268,7 @@ app_server <- function(input, output, session) {
     new_base_dir <- file.path(input$project_dir, input$experiment_label)
     if (length(values$initialized_omics) > 0L && !is.null(values$project_base_dir) &&
       !identical(normalizePath(new_base_dir, mustWork = FALSE), normalizePath(values$project_base_dir, mustWork = FALSE))) {
-      showNotification(
-        paste0(
-          "The project folder cannot be changed after an analysis has started. This session keeps saving to ",
-          values$project_base_dir, ". To use a different folder, close and restart the app."
-        ),
-        type = "error",
-        duration = NULL
-      )
+      showNotification(projectFolderLockedText(values$project_base_dir), type = "error", duration = NULL)
       return()
     }
 
@@ -326,6 +330,11 @@ app_server <- function(input, output, session) {
   # Observer for "Overwrite"
   observeEvent(input$overwrite_project, {
     removeModal()
+    # KIT-351 (O1): overwriting deletes the folders the started omic servers are using, so it is refused too.
+    if (length(values$initialized_omics) > 0L) {
+      showNotification(projectFolderLockedText(values$project_base_dir), type = "error", duration = NULL)
+      return()
+    }
     setup_action("create_new") # Same action as creating new, but 'force' will handle it
   })
 

@@ -34,6 +34,7 @@ test_that("a valid design, with or without contrasts, reaches the persistence st
     for (contrasts in list(data.frame(contrasts = "groupA-groupB", stringsAsFactors = FALSE), NULL)) {
         case <- protDesignSavePreflightCase(contrasts)
         expect_identical(case$steps, "persist")
-        expect_match(case$notes, "^Error saving design matrix results: stop after the preflight$")
+        # KIT-351 (K351-10): the one plain text; the technical detail is in the log.
+        expect_identical(case$notes, omicsDesignSaveFailureText())
     }
 })

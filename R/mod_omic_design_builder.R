@@ -462,20 +462,48 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
     })
 }
 
-#' KIT-351 (D1, D2). Runs a save step so that an error cannot end the session: the error is logged, any open
-#' modal removed and a notification shows the message. A silent condition (`req()`, `validate()`) passes through.
-#' The wording is a DRAFT (the owner sets the final text).
+#' KIT-351. The one text a failed design save shows (DRAFT; the owner sets the final wording). The technical detail is
+#' in the R log (`logOmicsDesignSaveError`).
+#' @noRd
+omicsDesignSaveFailureText <- function() {
+    paste("Error saving design matrix results. The details are in the log. Try saving again; if it fails again,",
+        "restart the app.")
+}
+
+#' KIT-351. The technical detail of a failed design save, for the R log only: the message, the condition's class and
+#' call, and (when the caller captured it) the innermost frames. Braces are removed (logger interpolates them).
+#' @param e The condition.
+#' @param frames Optional character vector of frames.
+#' @noRd
+logOmicsDesignSaveError <- function(e, frames = NULL) {
+    call <- paste(deparse(conditionCall(e), nlines = 1L), collapse = " ")
+    text <- paste0("Error saving design matrix results: ", conditionMessage(e), " [class: ",
+        paste(class(e), collapse = ", "), "] [call: ", call, "]")
+    if (length(frames)) text <- paste(c(text, "Traceback (innermost last):", frames), collapse = "\n")
+    logger::log_error(gsub("[{}]", "", text))
+    invisible(NULL)
+}
+
+#' KIT-351 (D1, D2). Runs a save step so that an error cannot end the session: the error is logged with its class,
+#' call and innermost frames, any open modal removed and a plain notification shown. A silent condition (`req()`,
+#' `validate()`) passes through, and outside a session (a scripted call) the original error is raised again.
 #' @param operation The save step, a function of no arguments.
 #' @noRd
 runOmicsDesignGuardedSave <- function(operation) {
-    tryCatch(operation(), error = function(e) {
-        if (inherits(e, c("shiny.silent.error", "validation"))) stop(e)
-        msg <- paste("The design could not be saved:", conditionMessage(e))
-        logger::log_error(paste("Error saving design matrix results:", conditionMessage(e)))
-        if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
-        shiny::showNotification(msg, type = "error", duration = NULL)
-        invisible(NULL)
-    })
+    frames <- NULL
+    tryCatch(
+        withCallingHandlers(operation(), error = function(e) {
+            if (inherits(e, c("shiny.silent.error", "validation"))) return(invisible(NULL))
+            calls <- utils::tail(sys.calls(), 12L)
+            frames <<- vapply(calls, function(call) substr(paste(deparse(call, nlines = 1L), collapse = " "), 1L, 110L), "")
+        }),
+        error = function(e) {
+            if (inherits(e, c("shiny.silent.error", "validation")) || is.null(shiny::getDefaultReactiveDomain())) stop(e)
+            logOmicsDesignSaveError(e, frames)
+            shiny::removeModal()
+            shiny::showNotification(omicsDesignSaveFailureText(), type = "error", duration = 15)
+            invisible(NULL)
+        })
 }
 
 #' The builder's observers and outputs, created in today's order: the initial state, the sample
@@ -504,7 +532,8 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
         shiny::removeModal()
         shiny::showNotification(paste("Reset of", scope, "completed."), type = "message")
     })
-    shiny::observeEvent(input$save_results, adapter$scope(function() runOmicsDesignGuardedSave(function() {
+    # KIT-351: the guard is outermost, so an error entering or leaving the owner's scope is caught too.
+    shiny::observeEvent(input$save_results, runOmicsDesignGuardedSave(function() adapter$scope(function() {
         # KIT-314: a batch entered for some samples only is refused, naming the samples without one.
         unbatched <- omicsDesignBatchMissingRuns(state$design_matrix(), state$removed_samples())
         if (length(unbatched) > 0) {

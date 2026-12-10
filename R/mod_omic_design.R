@@ -264,11 +264,12 @@ omicsDesignProcessingModal <- function() {
 
 #' A failed save, as today: logged, the modal removed, then the error notification.
 #' @noRd
-omicsDesignSaveFailed <- function(message) {
-    msg <- paste("Error saving design matrix results:", message)
-    logger::log_error(msg)
+omicsDesignSaveFailed <- function(message, cond = NULL) {
+    # KIT-351 (K351-10): the one plain text is shown; the message, class and call are in the log.
+    if (is.null(cond)) cond <- simpleError(message)
+    logOmicsDesignSaveError(cond)
     shiny::removeModal()
-    shiny::showNotification(msg, type = "error", duration = 15)
+    shiny::showNotification(omicsDesignSaveFailureText(), type = "error", duration = 15)
     invisible(NULL)
 }
 
@@ -326,11 +327,11 @@ runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTr
             shiny::removeModal()
             NULL
         },
-        omics_design_save_failed = function(e) omicsDesignSaveFailed(e$message),
-        # KIT-351 (D1, D2): any other error removes the modal and shows the message; the session stays alive.
+        omics_design_save_failed = function(e) omicsDesignSaveFailed(e$message, e),
+        # KIT-351 (D1, D2): any other error removes the modal and shows the plain text; the session stays alive.
         error = function(e) {
             if (inherits(e, c("shiny.silent.error", "validation"))) stop(e)
-            omicsDesignSaveFailed(conditionMessage(e))
+            omicsDesignSaveFailed(conditionMessage(e), e)
         })
     if (is.null(committed)) return(invisible(NULL))
     rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
@@ -350,7 +351,7 @@ runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTr
             shiny::showNotification(sprintf("Technical replicates: %d runs summed into %d samples.",
                 length(unlist(summed)), length(summed)), type = "message", duration = NULL)
         }
-    }, error = function(e) omicsDesignSaveFailed(e$message))
+    }, error = function(e) omicsDesignSaveFailed(e$message, e))
     invisible(NULL)
 }
 

@@ -67,9 +67,20 @@ test_that("D1 an error thrown inside adapter$save leaves the session alive, show
       expect_null(session$returned())
     }))
   expect_identical(sum(seen$types == "error"), 2L)
-  expect_match(seen$notes[[1L]], "boom in save", fixed = TRUE)
+  # One plain text is shown; the message, class, call and frames are in the log (K351-04, K351-10).
+  expect_identical(seen$notes[[1L]], omicsDesignSaveFailureText())
+  expect_no_match(seen$notes[[1L]], "boom in save", fixed = TRUE)
   expect_identical(seen$modals_removed, 2L)
   expect_match(seen$logged[[1L]], "boom in save", fixed = TRUE)
+  expect_match(seen$logged[[1L]], "[class: simpleError, error, condition]", fixed = TRUE)
+  expect_match(seen$logged[[1L]], "Traceback (innermost last):", fixed = TRUE)
+})
+
+test_that("K351-05 outside a session the guard raises the original error", {
+  expect_error(runOmicsDesignGuardedSave(function() stop("the original error")), "the original error", fixed = TRUE)
+  # A silent condition passes through the guard inside a session too.
+  shiny::withReactiveDomain(shiny::MockShinySession$new(),
+    expect_error(runOmicsDesignGuardedSave(function() shiny::req(FALSE)), class = "shiny.silent.error"))
 })
 
 test_that("D1 an error in the proteomics results observer is shown and does not escape", {
@@ -92,8 +103,43 @@ test_that("D1 an error in the proteomics results observer is shown and does not 
     session$flushReact()
   })
   expect_identical(sum(seen$types == "error"), 2L)
-  expect_match(seen$notes[[1L]], "boom in commit", fixed = TRUE)
+  expect_identical(seen$notes[[1L]], omicsDesignSaveFailureText())
+  expect_match(seen$logged[[1L]], "boom in commit", fixed = TRUE)
   expect_identical(seen$modals_removed, 2L)
+})
+
+test_that("K351-03 an error entering the owner's scope is caught by the guard", {
+  seen <- kit351Seen()
+  kit351MockUi(seen)
+  results_rv <- shiny::reactiveVal(NULL)
+  testthat::local_mocked_bindings(withDIAStateScope = function(...) stop("scope entry failed"))
+  shiny::testServer(function(input, output, session) {
+    registerProtDesignBuilderResultsObserver(builderResultsRv = results_rv, workflowData = list(state_manager = NULL),
+      experimentPaths = list(), session = session, runBuilderObserverShell = function(...) invisible(NULL))
+  }, {
+    session$flushReact()
+    results_rv(list(design_matrix = data.frame(Run = "S1")))
+    session$flushReact()
+  })
+  expect_identical(seen$types, "error")
+  expect_match(seen$logged[[1L]], "scope entry failed", fixed = TRUE)
+})
+
+test_that("K351-06 the shared commit and the proteomics commit shell show the plain text on any error", {
+  seen <- kit351Seen()
+  kit351MockUi(seen)
+  testthat::local_mocked_bindings(commitOmicsDesign = function(...) stop("plain failure in the commit"))
+  shiny::withReactiveDomain(shiny::MockShinySession$new(), {
+    committed <- runOmicsDesignCommitNow(list(), new.env(), list(source_dir = "x"), NULL, omicGuiConfig("lipidomics"))
+    expect_null(committed)
+    runProtDesignBuilderObserverShell(list(), list(state_manager = NULL), list(), session = NULL,
+      showProcessingModal = function() invisible(NULL),
+      hydrateBuilderResults = function(...) stop("hydrate failed"))
+  })
+  expect_identical(seen$notes, rep(omicsDesignSaveFailureText(), 2L))
+  expect_identical(seen$modals_removed, 2L)
+  expect_match(seen$logged[[1L]], "plain failure in the commit", fixed = TRUE)
+  expect_match(seen$logged[[2L]], "hydrate failed", fixed = TRUE)
 })
 
 test_that("D2 a caught proteomics save error removes the Processing modal", {
@@ -111,7 +157,24 @@ test_that("D2 a caught proteomics save error removes the Processing modal", {
   expect_false(saved)
   expect_identical(seen$modals_removed, 1L)
   expect_identical(seen$types, "error")
-  expect_match(seen$notes, "disk write failed", fixed = TRUE)
+  expect_identical(seen$notes, omicsDesignSaveFailureText())
+  expect_match(seen$logged[[1L]], "disk write failed", fixed = TRUE)
+})
+
+test_that("K351-01 a refused proteomics save (no source folder, invalid contrast) closes the Processing modal", {
+  seen <- kit351Seen()
+  kit351MockUi(seen)
+  results <- list(design_matrix = data.frame(Run = "S1"), config_list = list(), contrasts_tbl = NULL)
+  shiny::withReactiveDomain(shiny::MockShinySession$new(), {
+    expect_false(runProtDesignBuilderSaveFlow(results, NULL, list(source_dir = file.path(withr::local_tempdir(), "none")),
+      session = NULL))
+    expect_identical(seen$modals_removed, 1L)
+    testthat::local_mocked_bindings(
+      validateOmicsDesignContrasts = function(...) list(valid = FALSE, errors = "a contrast names no model term"))
+    expect_false(runProtDesignBuilderSaveFlow(results, NULL, list(source_dir = withr::local_tempdir()), session = NULL))
+    expect_identical(seen$modals_removed, 2L)
+  })
+  expect_identical(seen$types, c("error", "error"))
 })
 
 test_that("D3 a project folder changed after the proteomics server has started is refused", {
@@ -135,6 +198,12 @@ test_that("D3 a project folder changed after the proteomics server has started i
     mod_proteomics_server = function(...) workflow_data
   )
   kit351MockUi(seen)
+  # app_server calls the imported `showNotification`, so it is mocked in the package's own namespace (K351-02).
+  testthat::local_mocked_bindings(showNotification = function(ui, ..., type = "default") {
+    seen$notes <- c(seen$notes, paste(as.character(ui), collapse = " "))
+    seen$types <- c(seen$types, type)
+    invisible(NULL)
+  })
   withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
     session$setInputs(selected_omics = "proteomics")
     session$setInputs(start_analysis = 1)
@@ -145,13 +214,31 @@ test_that("D3 a project folder changed after the proteomics server has started i
     expect_identical(values$initialized_omics, "proteomics")
     started_base <- values$project_base_dir
     calls_at_start <- setup_calls
+    expect_false("error" %in% seen$types)
 
-    session$setInputs(project_dir = base_b)
+    # The same folder confirmed again is not refused.
     session$setInputs(confirm_setup = 2)
     session$flushReact()
-    # Refused: the folder and the directories the started server uses are untouched.
+    expect_false("error" %in% seen$types)
     expect_identical(values$project_base_dir, started_base)
-    expect_identical(setup_calls, calls_at_start)
+    calls_after_same <- setup_calls
+
+    session$setInputs(project_dir = base_b)
+    session$setInputs(confirm_setup = 3)
+    session$flushReact()
+    # Refused: the folder and the directories the started server uses are untouched, and the user is told.
+    expect_identical(values$project_base_dir, started_base)
+    expect_identical(setup_calls, calls_after_same)
+    expect_identical(seen$types, "error")
+    expect_match(seen$notes, "restart the app", fixed = TRUE)
+    expect_match(seen$notes, started_base, fixed = TRUE)
+
+    # Overwriting the running project is refused too (O1).
+    session$setInputs(overwrite_project = 1)
+    session$flushReact()
+    expect_identical(setup_calls, calls_after_same)
+    expect_identical(seen$types, c("error", "error"))
+    expect_gte(calls_after_same, calls_at_start)
   }))
 })
 
@@ -266,4 +353,34 @@ test_that("D5 larger batches give the same annotation table as the batches of 25
   expect_identical(large_log$sizes, c("100", "100", "100"))
   expect_identical(formals(getUniprotAnnotationsFull)$chunk_size, 100)
   expect_lte(formals(getUniprotAnnotationsFull)$api_delay, 0.1)
+})
+
+test_that("K351-06 an unmarked (single-organism) cache is fetched again when the organism filter is off", {
+  cache_dir <- withr::local_tempdir()
+  saveRDS(data.frame(Entry = "P10001", stringsAsFactors = FALSE), file.path(cache_dir, "uniprot_annotations.RDS"))
+  calls <- 0L
+  testthat::local_mocked_bindings(
+    directUniprotDownload = function(..., organism_filter = TRUE) {
+      calls <<- calls + 1L
+      data.frame(Entry = "P10001", Gene.Ontology.IDs = "", Protein.names = "Protein 1", Protein.existence = "1",
+        Annotation.score = "5", stringsAsFactors = FALSE)
+    },
+    uniprotGoIdToTerm = function(.data, ...) transform(.data, Go.Term = "Term 1"),
+    goIdsNotInGoDb = function(...) list()
+  )
+  annotate <- function(filter) utils::capture.output(suppressMessages(getUniprotAnnotations(
+    data.frame(Protein.Ids = "P10001", stringsAsFactors = FALSE), cache_dir = cache_dir, taxon_id = 9606,
+    api_delay = 0, organism_filter = filter)))
+  annotate(TRUE)
+  expect_identical(calls, 0L)
+  annotate(FALSE)
+  expect_identical(calls, 1L)
+})
+
+test_that("K351-09 the empty-annotation notice names no organism when the lookup had no organism filter", {
+  filtered <- uniprotAnnotationSentence(list(reason = "no_rows", requested = 10L, taxon_id = 9606))
+  unfiltered <- uniprotAnnotationSentence(list(reason = "no_rows", requested = 10L, taxon_id = NA))
+  expect_match(filtered, "under organism 9606", fixed = TRUE)
+  expect_no_match(unfiltered, "organism", fixed = TRUE)
+  expect_match(unfiltered, "no entry for any of the 10 accessions", fixed = TRUE)
 })

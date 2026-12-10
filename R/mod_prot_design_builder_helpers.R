@@ -64,6 +64,8 @@ runProtDesignBuilderSaveFlow <- function(
   if (is.null(sourceDir) || !dir.exists(sourceDir)) {
     msg <- "Could not find the source directory to save files. Check experiment paths."
     logger::log_error(msg)
+    # KIT-351 (K351-01): a refusal closes the Processing window too.
+    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
     shiny::showNotification(msg, type = "error", duration = 15)
     return(FALSE)
   }
@@ -80,6 +82,7 @@ runProtDesignBuilderSaveFlow <- function(
   if (!isTRUE(preflight$valid)) {
     msg <- paste("Invalid proteomics design:", paste(preflight$errors, collapse = "; "))
     logger::log_error(msg)
+    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
     shiny::showNotification(msg, type = "error", duration = 15)
     return(FALSE)
   }
@@ -119,11 +122,10 @@ runProtDesignBuilderSaveFlow <- function(
     requestDIAReclamation(manager, reference, paste0("design-", reference$entity_id), "design")
     TRUE
   }, error = function(e) {
-    msg <- paste("Error saving design matrix results:", e$message)
-    logger::log_error(msg)
-    # KIT-351 (D2): the processing modal is closed with the error shown.
+    # KIT-351 (D2, K351-10): the processing modal is closed with the one plain text shown; the detail is in the log.
+    logOmicsDesignSaveError(e)
     if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
-    shiny::showNotification(msg, type = "error", duration = 15)
+    shiny::showNotification(omicsDesignSaveFailureText(), type = "error", duration = 15)
     FALSE
   })
 }
@@ -259,18 +261,19 @@ registerProtDesignBuilderResultsObserver <- function(
     runBuilderObserverShell = runProtDesignBuilderObserverShell
 ) {
   observeEventFn(getDIAReactiveReference(builderResultsRv), {
-    withDIAStateScope(workflowData$state_manager, function() {
+    # KIT-351 (D1, K351-03): the guard is outermost, so an error in the commit, or in entering or leaving the
+    # owner's scope, is shown and logged and does not end the session.
+    runOmicsDesignGuardedSave(function() withDIAStateScope(workflowData$state_manager, function() {
     results <- builderResultsRv()
     reqFn(results)
 
-    # KIT-351 (D1): an error in the commit is shown and logged; it does not end the session.
-    runOmicsDesignGuardedSave(function() runBuilderObserverShell(
+    runBuilderObserverShell(
       results = results,
       workflowData = workflowData,
       experimentPaths = experimentPaths,
       session = session,
       qcTrigger = qcTrigger
-    ))
-    })
+    )
+    }))
   }, ignoreNULL = TRUE)
 }

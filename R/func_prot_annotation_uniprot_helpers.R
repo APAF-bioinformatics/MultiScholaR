@@ -265,7 +265,7 @@ directUniprotDownload <- function(input_tbl,
     print(chunk)
     
     # Create query for this batch. KIT-175 (D8, VAL-92): field-qualified terms, so that a term matches that accession
-    # only and a request of at most 25 terms has at most 25 hits.
+    # only and a request of N terms has at most N hits (`size` = the batch).
     # KIT-351 (D4): a mixed species FASTA asks for the accessions of every organism, so no organism term is added
     # (an accession names one entry whatever its organism).
     query <- paste0("(", paste0("accession:", chunk, collapse = " OR "), ")",
@@ -391,7 +391,8 @@ directUniprotDownload <- function(input_tbl,
     } else {
       recordUniprotOutcome(NA_character_, "failed", uniprotRecordSummary(reason, counts))
     }
-    signalUniprotEmpty(reason, accessions, taxon_id = taxon_id, counts = counts)
+    # KIT-351 (K351-09): with no organism filter the condition names no organism.
+    signalUniprotEmpty(reason, accessions, taxon_id = if (isTRUE(organism_filter)) taxon_id else NA, counts = counts)
     return(NULL)
   }
   
@@ -848,8 +849,13 @@ uniprotAnnotationSentence <- function(outcome) {
       sprintf("Protein annotation was not retrieved: UniProt answered with an error (status %s) for %d of %d requests.",
         status, k, n),
       if (r > 0) sprintf(" UniProt stopped answering, so the remaining %d requests were not sent.", r) else ""),
-    no_rows = sprintf(paste("Protein annotation is empty: UniProt has no entry for any of the %s accessions under",
-      "organism %s. Check the organism (taxon ID)."), format(outcome$requested), format(outcome$taxon_id)),
+    no_rows = if (length(outcome$taxon_id) == 0L || is.na(outcome$taxon_id[[1L]])) {
+      # KIT-351 (K351-09; DRAFT): a mixed species FASTA is looked up for every organism, so no organism is named.
+      sprintf("Protein annotation is empty: UniProt has no entry for any of the %s accessions.", format(outcome$requested))
+    } else {
+      sprintf(paste("Protein annotation is empty: UniProt has no entry for any of the %s accessions under",
+        "organism %s. Check the organism (taxon ID)."), format(outcome$requested), format(outcome$taxon_id))
+    },
     no_uniprot_accessions = if (identical(as.integer(outcome$requested %||% NA), 0L)) {
       paste("Protein annotation could not be requested at this step: it has no protein identifiers to look up.",
         "Save the design again to retrieve the annotation.")
