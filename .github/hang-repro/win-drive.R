@@ -27,10 +27,9 @@ argtext <- function(a) { v <- a$value; if (is.null(v)) v <- a$description; if (i
 flags <- new.env(); flags$uniprot_hidden <- NULL; flags$overlay <- NULL; flags$load <- 0L
 
 # ------------------------------------------------------------------ start the installed application
-Sys.setenv(MULTISCHOLAR_TEST_MODE = "1", MSR_LIFECYCLE_LOG = file.path(out, "shell-lifecycle.jsonl"))
-step(paste("start", app_exe, "variant", variant))
-system2(app_exe, c("--remote-debugging-port=9222", "--remote-allow-origins=*", "--enable-logging=file",
-    paste0("--log-file=", file.path(out, "electron-chromium.log"))), wait = FALSE)
+# Rerun 3: the workflow starts the application (Start-Process, long path) before this script; R's system2 started it
+# through the 8.3 short path (MULTIS~1), which the tester never does. This script only attaches.
+step(paste("attach to", app_exe, "variant", variant))
 page_target <- NULL
 deadline <- Sys.time() + 600
 while (is.null(page_target) && Sys.time() < deadline) {

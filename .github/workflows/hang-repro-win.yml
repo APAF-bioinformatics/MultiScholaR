@@ -234,8 +234,27 @@ jobs:
           $out = "$env:RUNNER_TEMP\out"
           New-Item -ItemType Directory -Force $out | Out-Null
           $rscript = Join-Path $env:APP_FOLDER 'resources\runtime\R\bin\Rscript.exe'
-          $env:R_LIBS = $env:DRIVE_LIB
           "desktop session: $([Environment]::UserInteractive); session $((Get-Process -Id $PID).SessionId)"
+          # Rerun 3: Windows Error Reporting local dumps for the application and R (no change to the build: Electron's
+          # own crash reporter needs main.js), and Electron's logging to stderr.
+          foreach ($image in 'MultiScholaR.exe', 'Rterm.exe', 'Rscript.exe') {
+            $key = "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\$image"
+            New-Item -Path $key -Force | Out-Null
+            New-ItemProperty -Path $key -Name DumpFolder -PropertyType ExpandString -Value "$out\wer-dumps" -Force | Out-Null
+            New-ItemProperty -Path $key -Name DumpType -PropertyType DWord -Value 1 -Force | Out-Null
+            New-ItemProperty -Path $key -Name DumpCount -PropertyType DWord -Value 5 -Force | Out-Null
+          }
+          New-Item -ItemType Directory -Force "$out\wer-dumps" | Out-Null
+          # The application started as a user would (the long path, Start-Process); the test settings in its environment.
+          $env:MULTISCHOLAR_TEST_MODE = '1'
+          $env:MSR_LIFECYCLE_LOG = "$out\shell-lifecycle.jsonl"
+          $env:ELECTRON_ENABLE_LOGGING = '1'
+          $env:ELECTRON_ENABLE_STACK_DUMPING = '1'
+          $electron = Start-Process -FilePath $env:APP -PassThru -RedirectStandardError "$out\electron-stderr.log" -RedirectStandardOutput "$out\electron-stdout.log" `
+            -ArgumentList '--remote-debugging-port=9222', '--remote-allow-origins=*', '--enable-logging=file', "--log-file=$out\electron-chromium.log"
+          "electron started: pid $($electron.Id) $($electron.Path)"
+          Remove-Item Env:ELECTRON_ENABLE_LOGGING, Env:ELECTRON_ENABLE_STACK_DUMPING, Env:MSR_LIFECYCLE_LOG, Env:MULTISCHOLAR_TEST_MODE
+          $env:R_LIBS = $env:DRIVE_LIB
           # Rerun 2: every 15 s, the application's processes (by path) and free memory, to date a vanished shell.
           $started = Get-Date
           $sampler = Start-Job -ArgumentList $env:APP_FOLDER, "$out\processes.log" -ScriptBlock {
@@ -243,7 +262,8 @@ jobs:
             while ($true) {
               $stamp = Get-Date -Format 'HH:mm:ss'
               $free = [math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1KB)
-              $procs = Get-CimInstance Win32_Process | Where-Object { "$($_.ExecutablePath)" -like "$folder*" } |
+              # Long or 8.3 short path (rerun 2: the short path hid both Electron and R from a long-path filter).
+              $procs = Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(MultiScholaR|MULTIS~\d|Rscript|Rterm|R)\.exe$' -or "$($_.ExecutablePath)" -like "$folder*" } |
                 ForEach-Object { "$($_.ProcessId)/$($_.ParentProcessId) $($_.Name) $([math]::Round($_.WorkingSetSize / 1MB))MB" }
               Add-Content -LiteralPath $log -Value "$stamp free=${free}MB $($procs -join ' | ')"
               Start-Sleep -Seconds 15
@@ -254,7 +274,9 @@ jobs:
           "drive exit $drive"
           Stop-Job $sampler; Remove-Job $sampler -Force
           "application processes at the end (by path):"
-          $mine = @(Get-CimInstance Win32_Process | Where-Object { "$($_.ExecutablePath)" -like "$env:APP_FOLDER*" })
+          $electron.Refresh()
+          "electron pid $($electron.Id): exited=$($electron.HasExited)$(if ($electron.HasExited) { " exit code $($electron.ExitCode) (0x{0:X8}) at $($electron.ExitTime.ToString('HH:mm:ss.fff'))" -f $electron.ExitCode })"
+          $mine = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(MultiScholaR|MULTIS~\d|Rterm|R)\.exe$' -or ("$($_.ExecutablePath)" -like "$env:APP_FOLDER*") })
           $mine | Format-Table ProcessId, ParentProcessId, Name, @{n='MB'; e={[math]::Round($_.WorkingSetSize / 1MB)}}
           $mine | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
           Start-Sleep -Seconds 5
@@ -270,6 +292,8 @@ jobs:
             Format-List TimeCreated, Id, ProviderName, Message | Out-File "$out\windows-application-events.txt" -Width 300
           Get-Content "$out\windows-application-events.txt" -ErrorAction SilentlyContinue | Select-Object -First 60
           Get-Content "$out\processes.log" -ErrorAction SilentlyContinue | Select-Object -Last 20
+          Get-ChildItem "$out\wer-dumps" -ErrorAction SilentlyContinue | Format-Table Name, Length
+          Get-Content "$out\electron-stderr.log" -Tail 30 -ErrorAction SilentlyContinue
           $logs = Join-Path $env:APPDATA 'MultiScholaR\logs'
           if (Test-Path $logs) { Copy-Item $logs "$out\app-logs" -Recurse } else { "no $logs"; Get-ChildItem $env:APPDATA | Format-Table Name }
           Get-ChildItem "$out\app-logs" -ErrorAction SilentlyContinue | Format-Table Name, Length
