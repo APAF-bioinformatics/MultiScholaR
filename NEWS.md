@@ -22,7 +22,7 @@
    keeps RUV with the group design (all proteins as controls) as its default, because in simulation analysis without RUV did
    not hold the 5% false discovery target there (VAL-832).
 
- * DRAFT WORDING FOR THE OWNER (KIT-348, VAL-850, VAL-851). Output defects of the integration module found by the sepsis
+ * DRAFT WORDING FOR THE OWNER (KIT-348, VAL-847, VAL-848). Output defects of the integration module found by the sepsis
    deep dive; no computation changes. The record's `sample_match.tsv` now lists every run in the model with its biological
    sample (omic, run, biological sample), and the report shows the same table, so a shift of runs between omics can be
    seen. MOFA2's warnings from the preparation step (for example too few samples) are kept with the model, in the record
