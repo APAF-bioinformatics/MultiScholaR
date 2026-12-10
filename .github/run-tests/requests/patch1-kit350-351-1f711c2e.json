@@ -1,0 +1,40 @@
+{
+  "requested_by": "patch 1 merge agent: KIT-350 and KIT-351 merged into testbuild2-patch1 with two guard gaps closed (design-only import commit, formula-only resave) and the disconnect box wording; head 1f711c2e vs patch1-base-1 b4e52d50 (bb158bdad plus the two new test files); union of both tickets' test files, check on both",
+  "label": "patch1 kit350+351 1f711c2e vs b4e52d50",
+  "package_commit": "1f711c2eafead3ab7a6fed86da9ac530271bbf5b",
+  "base_commit": "b4e52d50a63f491423cd98ca89d1aa8c003a0c4b",
+  "tools_ref": "",
+  "tests": [
+    "test-kit350-design-only-import.R",
+    "test-kit351-save-design-session.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-omic-gui-config.R",
+    "test-omic-design-module.R",
+    "test-module-ci-prot-design.R",
+    "test-module-ci-trx-design.R",
+    "test-module-ci-metab-design.R",
+    "test-module-ci-lipid-design.R",
+    "test-kit222-replicate-keys.R",
+    "test-kit247-import-config.R",
+    "test-kit342-app-shell.R",
+    "test-workflow-ui-shared.R",
+    "test-perf-107.R",
+    "test-kit247-design-resave.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 90
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
