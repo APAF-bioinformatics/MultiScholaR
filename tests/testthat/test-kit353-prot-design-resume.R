@@ -25,14 +25,15 @@ kit353SavedFolder <- function(type, quantity) {
 kit353Resume <- function(folder) {
   source_dir <- tempfile("kit353-fresh-")
   dir.create(source_dir)
-  writeLines(c("[globalParameters]", "number_of_cpus=1", "workflow_type="), file.path(source_dir, "config.ini"))
+  file.copy(system.file("config", "config.ini", package = "MultiScholaR"), file.path(source_dir, "config.ini"))
   workflow <- new.env(parent = emptyenv())
   workflow$state_manager <- WorkflowState$new(audit_enabled = FALSE)
   workflow$column_mapping <- NULL
   suppressMessages(suppressWarnings({
     artifacts <- loadProtDesignImportedConfigAndTables(workflow, list(source_dir = source_dir),
       file.path(folder, "design_matrix.tab"), file.path(folder, "data_cln.tab"),
-      file.path(folder, "contrast_strings.tab"), showNotification = function(...) NULL)
+      file.path(folder, "contrast_strings.tab"),
+      readConfig = function(file) readConfigFile(file, create_workers = FALSE), showNotification = function(...) NULL)
     type <- initializeProtDesignImportedWorkflowState(workflow, artifacts$importedDesign, artifacts$importedDataCln,
       artifacts$importedContrasts, 9606L, "Homo sapiens")
     state <- buildProtDesignStateCheckpoint(workflow, type, "Import", validateColumnMapping = TRUE)
