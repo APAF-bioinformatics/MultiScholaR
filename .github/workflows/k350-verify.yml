@@ -27,6 +27,7 @@ on:
   push:
     branches:
       - "kit-350-verify"
+      - "k353-verify"
     paths:
       - .github/k350-verify/dispatch.json
 

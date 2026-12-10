@@ -1,7 +1,7 @@
 {
-  "label": "counted-4c2c828e-r2",
-  "attempt": "counted",
-  "kit350_sha": "4c2c828e1dfb48305c9ee608bd869724b1d5cc8e",
-  "jobs": ["prot-dia", "prot-lfq", "prot-tmt", "trx", "trx-quartet", "trx-quartet-batch", "metab", "lipid"],
+  "label": "k353-prot-lfq-c47ea543",
+  "attempt": "correction",
+  "kit350_sha": "c47ea5439a63cd2621fc2d4b33de68da59f4be17",
+  "jobs": ["prot-lfq"],
   "case_minutes": 45
 }
