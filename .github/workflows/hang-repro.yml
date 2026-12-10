@@ -40,7 +40,7 @@ jobs:
       - id: p
         run: |
           f=.github/hang-repro/dispatch.json
-          jq -e '(.variants | type == "array" and length >= 1 and all(IN("network", "sleep600")))
+          jq -e '(.variants | type == "array" and length >= 1 and all(test("^(network|sleep[0-9]+)(-revisit)?$")))
             and (.observe_minutes_after_save | type == "number") and (.hard_limit_minutes_after_save | type == "number")' "$f" > /dev/null
           { echo "variants=$(jq -c .variants "$f")"; echo "observe=$(jq -r .observe_minutes_after_save "$f")"
             echo "hard=$(jq -r .hard_limit_minutes_after_save "$f")"; echo "data_run=$(jq -r '.data_run_id // ""' "$f")"; } | tee -a "$GITHUB_OUTPUT"
@@ -122,7 +122,7 @@ jobs:
         if: always()
         run: |
           OUT="$RUNNER_TEMP/out"; mkdir -p "$OUT"
-          rm -rf "$OUT/project"
+          rm -rf "$OUT/project" "$OUT/project2"
           if grep -rlE 'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}' "$OUT"; then
             grep -rlE 'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}' "$OUT" | xargs rm -f
             echo "::warning::files withheld"

@@ -85,7 +85,7 @@ PAGE_JS <- "
 PROBE_JS <- "
 (function(){
   var s = window.Shiny && Shiny.shinyapp && Shiny.shinyapp.$socket;
-  var modals = Array.from(document.querySelectorAll('.modal')).filter(function(m){ return m.offsetParent !== null || m.classList.contains('show'); });
+  var modals = Array.from(document.querySelectorAll('.modal.show'));
   return {
     connected: !!(window.Shiny && Shiny.shinyapp && Shiny.shinyapp.isConnected()),
     readyState: s ? s.readyState : null,
@@ -123,9 +123,23 @@ result <- tryCatch({
     project <- file.path(out, "project"); dir.create(project, showWarnings = FALSE)
     e2e_complete_project_setup(driver, "hangrepro", project, timeout = 60000L)
     e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 120000L)
+    imp <- function(x) e2e_input_id("proteomics", "import", x)
+    if (grepl("revisit", Sys.getenv("HANG_VARIANT"))) {
+        # The tester's path (R log lines 72-149): mixed species ticked, back to Home, the tile deselected and selected
+        # again, the project set up a second time in another folder; the module's UI is rendered again each time.
+        step("revisit: tick mixed species, Home, tile off and on, second project setup")
+        e2e_set_input(driver, imp("mixed_species_fasta"), TRUE, timeout = 60000L)
+        driver$run_js("$('a[data-value=\"home\"]').first().click();")
+        e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
+        e2e_click_testid(driver, "tile-proteomics", timeout = 60000L)
+        e2e_click_testid(driver, "tile-proteomics", timeout = 60000L)
+        project2 <- file.path(out, "project2"); dir.create(project2, showWarnings = FALSE)
+        e2e_complete_project_setup(driver, "hangrepro", project2, timeout = 60000L)
+        e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 120000L)
+        shot(b, "00-after-revisit")
+    }
 
     step("import: upload report and FASTA, DIA-NN, mixed species FASTA")
-    imp <- function(x) e2e_input_id("proteomics", "import", x)
     e2e_upload_file(driver, imp("search_results_standard"), file.path(data_dir, "HR6-report.parquet"), timeout = 900000L)
     e2e_upload_file(driver, imp("fasta_file_standard"), file.path(data_dir, "human_yeast_ecoli.fasta"), timeout = 900000L)
     e2e_set_input(driver, imp("format_override"), "diann", timeout = 60000L)

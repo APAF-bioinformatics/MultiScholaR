@@ -1,20 +1,21 @@
 # The tester's start path (packaging/electron/entry.R -> runPackagedApplication, launcher "process" as on win32), with
 # two harness-only additions: test mode (browser file inputs instead of the native pickers, stable data-testid
-# selectors and the state digest; shinytest2's shiny.testmode) and, for the variant `sleep600`, the UniProt download
-# replaced by a 600 s block that sends the same progress messages and then asks UniProt for one chunk only.
-# usage: Rscript --vanilla app-entry.R <port> <run folder> <shell pid>   (HANG_VARIANT = network | sleep600)
+# selectors and the state digest; shinytest2's shiny.testmode) and, for a variant `sleep<seconds>`, the UniProt download
+# replaced by a block of that length that sends the same progress messages and then asks UniProt for one chunk only.
+# usage: Rscript --vanilla app-entry.R <port> <run folder> <shell pid>   (HANG_VARIANT = network | sleep<seconds>, optional suffix -revisit)
 arguments <- commandArgs(trailingOnly = TRUE)
 options(multischolar.test_mode = TRUE, shiny.testmode = TRUE)
 variant <- Sys.getenv("HANG_VARIANT", "network")
 stamp <- function(...) cat(sprintf("HANG-ENTRY %s %s\n", format(Sys.time(), "%H:%M:%OS3"), paste0(...)), file = stderr())
 stamp("variant ", variant, "; shiny ", as.character(packageVersion("shiny")), "; httpuv ",
     as.character(packageVersion("httpuv")), "; MultiScholaR ", as.character(packageVersion("MultiScholaR")))
-if (identical(variant, "sleep600")) {
+block_seconds <- suppressWarnings(as.integer(sub("^sleep([0-9]+).*$", "\\1", variant)))
+if (startsWith(variant, "sleep") && !is.na(block_seconds)) {
     namespace <- asNamespace("MultiScholaR")
     original <- get("directUniprotDownload", envir = namespace)
     blocking <- function(input_tbl, output_path, taxon_id, batch_size = 25, timeout = 600, api_delay = 1,
         progress_callback = NULL, label = NULL) {
-        total <- 120L
+        total <- as.integer(block_seconds %/% 5L)
         stamp("mock block start (", total, " x 5 s)")
         for (i in seq_len(total)) {
             Sys.sleep(5)
