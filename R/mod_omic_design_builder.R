@@ -472,7 +472,7 @@ runOmicsDesignGuardedSave <- function(operation) {
         if (inherits(e, c("shiny.silent.error", "validation"))) stop(e)
         msg <- paste("The design could not be saved:", conditionMessage(e))
         logger::log_error(paste("Error saving design matrix results:", conditionMessage(e)))
-        shiny::removeModal()
+        if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
         shiny::showNotification(msg, type = "error", duration = NULL)
         invisible(NULL)
     })

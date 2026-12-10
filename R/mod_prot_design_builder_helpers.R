@@ -122,7 +122,7 @@ runProtDesignBuilderSaveFlow <- function(
     msg <- paste("Error saving design matrix results:", e$message)
     logger::log_error(msg)
     # KIT-351 (D2): the processing modal is closed with the error shown.
-    shiny::removeModal()
+    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
     shiny::showNotification(msg, type = "error", duration = 15)
     FALSE
   })
