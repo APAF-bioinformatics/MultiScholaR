@@ -3669,9 +3669,13 @@ omicGuiTrxDesign <- function() {
         record_provenance = recordTrxDesignProvenance, state_name = "trx_raw_data_s4",
         state_description = "Initial TranscriptomicsAssayData S4 object created after design matrix",
         group_levels = trxDesignGroupLevels, validate = trxDesignCheck, build_object = trxDesignObject,
-        # The removed runs on the result (mod_lipid_design_builder_server.R:180-183); no banner and
-        # no import button under a profile (mod_lipid_design_ui.R:34, :42).
-        record_excluded_runs = TRUE, multi_assay_banner = FALSE, design_import = NULL))
+        # The removed runs on the result (mod_lipid_design_builder_server.R:180-183); no banner. KIT-350: the import
+        # button (it was absent under a profile, mod_lipid_design_ui.R:34, :42): a design file applied to the data
+        # imported in the session, and a design saved by the builder restored as saved. There is no QC baseline step.
+        record_excluded_runs = TRUE, multi_assay_banner = FALSE,
+        design_import = omicGuiFeatureDesignImport(c("GeneName", "Gene name", "gene_name"),
+            function(...) invisible(NULL), preflight = TRUE, class = "TranscriptomicsAssayData",
+            record_design_file = TRUE, check_files_first = TRUE, preflight_contrasts = FALSE)))
     design$testids <- character()
     design
 }

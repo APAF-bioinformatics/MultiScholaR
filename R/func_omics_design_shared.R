@@ -1090,12 +1090,12 @@ omicsDesignSaveRefusal <- function(designMatrixFinal, unmarkedWithoutColumn = TR
 #' @return A list (`design_matrix`, `data_cln`, `contrasts_tbl`, `config_list`), NULL, or the refusal's text.
 #' @noRd
 buildOmicsDesignSavePayload <- function(designMatrix, removedSamples = character(0), dataCln, colMap, contrastData,
-                                        configList, formulaString, idKey) {
+                                        configList, formulaString, idKey, unmarkedWithoutColumn = TRUE) {
     # KIT-237 R2: no design yet (no data imported) is the same refusal as no assigned run, not an error.
     if (is.null(designMatrix)) return(NULL)
     designMatrixFinal <- buildOmicsDesignSaveDesignMatrix(designMatrix, removedSamples)
     if (nrow(designMatrixFinal) == 0) return(NULL)
-    refusal <- omicsDesignSaveRefusal(designMatrixFinal)
+    refusal <- omicsDesignSaveRefusal(designMatrixFinal, unmarkedWithoutColumn = unmarkedWithoutColumn)
     if (!is.null(refusal)) return(refusal)
     configList[["deAnalysisParameters"]][["formula_string"]] <- formulaString
     list(design_matrix = designMatrixFinal,

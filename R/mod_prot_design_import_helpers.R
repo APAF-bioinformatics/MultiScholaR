@@ -224,6 +224,24 @@ loadProtDesignImportedConfigAndTables <- function(
   )
 }
 
+#' KIT-350. The imported data of this session as a design-only import takes it, from what the design builder starts from:
+#' the runs and the cleaned table (held by reference under a session owner). NULL when no data is imported.
+#' @noRd
+protDesignSessionData <- function(workflowData) {
+  data <- shiny::isolate(workflowData$data_tbl)
+  if (is.null(data)) return(NULL)
+  manager <- shiny::isolate(workflowData$state_manager)
+  configList <- shiny::isolate(workflowData$config_list)
+  columnMapping <- shiny::isolate(workflowData$column_mapping)
+  state <- if (inherits(manager, "DIAStateAdapter") && isSavedWorkflowReference(data)) {
+    withDIAStateScope(manager, function() buildDIAReferenceDesignState(manager, data, configList, columnMapping))
+  } else {
+    buildProtDesignInitialState(dataTbl = resolveDIAOwnedValue(data), configList = configList,
+      columnMapping = columnMapping)
+  }
+  list(runs = as.character(state$design_matrix$Run), data = state$data_reference %||% state$data_cln)
+}
+
 resolveProtDesignImportArtifacts <- function(
     importPath,
     selectedFastaPath = NULL,
@@ -253,10 +271,26 @@ resolveProtDesignImportArtifacts <- function(
   dataClnFile <- file.path(importPath, "data_cln.tab")
   contrastFile <- file.path(importPath, "contrast_strings.tab")
 
+  # KIT-350: a folder without data_cln.tab but with design files is a design to apply to the data imported in this
+  # session (the shell routes it: `runOmicsDesignOnlyImport`); the saved-design resume below is unchanged.
+  if (!fileExists(dataClnFile)) {
+    designFiles <- listFiles(importPath, pattern = "^design.*\\.tab$", ignore.case = TRUE)
+    if (length(designFiles) > 0) {
+      return(list(
+        ok = FALSE,
+        designOnly = TRUE,
+        errorMessage = omicsDesignImportText("no_data")
+      ))
+    }
+  }
   if (!fileExists(designFile) || !fileExists(dataClnFile)) {
     return(list(
       ok = FALSE,
-      errorMessage = "Import failed: 'design_matrix.tab' and/or 'data_cln.tab' not found in the selected directory."
+      errorMessage = omicsDesignImportText(
+        # R1-07: a folder saved by the app whose design file has another name is not "without a design file".
+        if (fileExists(dataClnFile) && length(listFiles(importPath, pattern = "^design.*\\.tab$", ignore.case = TRUE)) > 0) {
+          "saved_design_name"
+        } else "no_design")
     ))
   }
 
@@ -501,12 +535,21 @@ runProtDesignImportObserverShell <- function(
     loadImportedArtifacts = loadProtDesignImportedConfigAndTables,
     runImportConfirmationFlow = runProtDesignImportConfirmationFlow,
     showNotification = shiny::showNotification,
-    removeNotification = shiny::removeNotification
+    removeNotification = shiny::removeNotification,
+    runDesignOnlyImport = runOmicsDesignOnlyImport,
+    designFileName = NULL
 ) {
   importArtifacts <- resolveImportArtifacts(
     importPath = importPath,
     selectedFastaPath = selectedFastaPath
   )
+
+  if (isTRUE(importArtifacts$designOnly)) {
+    # KIT-350: the design builder's own save, on the data already imported (the organism, the configuration and the
+    # FASTA of the data import stay).
+    return(invisible(runDesignOnlyImport(workflowData, experimentPaths, importPath, qcTrigger,
+      omicGuiConfig("proteomics"), session, designFileName)))
+  }
 
   if (!isTRUE(importArtifacts$ok)) {
     logger::log_error(importArtifacts$errorMessage)
@@ -613,7 +656,7 @@ registerProtDesignImportModalShell <- function(
 
     shiny::showModal(shiny::modalDialog(
       title = "Import Existing Design Matrix",
-      shiny::p("Select the folder containing 'design_matrix.tab' and 'data_cln.tab' files."),
+      shiny::p("Select the folder with your design file ('design_matrix.tab', or another design*.tab file you will then pick; 'contrast_strings.tab' is optional). The design is applied to the data you have already imported; the organism and annotation file of that import stay. A folder saved earlier by MultiScholaR, with 'data_cln.tab', is restored as it was saved, and then the FASTA and organism below apply."),
       dirWidget,
       shiny::verbatimTextOutput(ns("import_dir_path"), placeholder = TRUE),
       shiny::hr(),
