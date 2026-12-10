@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-351 agent: proteomics builder message no longer claims the design is saved before the annotation runs; head 2e3cb316 vs base kit-351-base-5 46a2e0a2 (bb158bdad plus the test file); builder and config test files (audit pass run 48477749838 covered the rest, clean)",
+  "label": "kit-351 builder message 2e3cb316 vs 46a2e0a2",
+  "package_commit": "2e3cb316c09f9c62539f1b39eee4d82516a2b2f7",
+  "base_commit": "46a2e0a2206651359e8d8939a98e0044d7e88515",
+  "tools_ref": "",
+  "tests": [
+    "test-kit351-save-design-session.R",
+    "test-omic-gui-config.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-prot-04a-design-module-characterization.R",
+    "test-prot-04-design.R",
+    "test-module-ci-prot-design.R",
+    "test-omic-design-module.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
