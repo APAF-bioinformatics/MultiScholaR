@@ -391,9 +391,9 @@ test_that("the design group holds today's values per omic", {
     expect_identical(design$proteomics$testids, c(import_existing = "prot-design-import-existing",
         replicate_start = "prot-design-replicate-start"))
     expect_length(design$transcriptomics$testids, 0L)
-    # The import-existing-design plugin: none for trx; proteomics' own; the feature table's reader
-    # values for lipid and metab.
-    expect_null(design$transcriptomics$design_import)
+    # The import-existing-design plugin: proteomics' own; the feature table's reader values for lipid, metab and trx (KIT-350).
+    expect_true("design_import" %in% names(design$transcriptomics))
+    expect_true(is.list(design$transcriptomics$design_import))
     expect_true("design_import" %in% names(design$transcriptomics))
     expect_identical(design$proteomics$design_import$plugin, "proteomics")
     expect_identical(design$proteomics$design_import$import_dir_path, "empty")

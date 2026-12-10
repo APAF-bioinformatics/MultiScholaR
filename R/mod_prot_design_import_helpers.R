@@ -184,8 +184,7 @@ loadProtDesignImportedConfigAndTables <- function(
     fileExists = file.exists,
     fileCopy = file.copy,
     downloadFile = download.file,
-    showNotification = shiny::showNotification,
-    sessionData = NULL
+    showNotification = shiny::showNotification
 ) {
   configPath <- file.path(experimentPaths$source_dir, "config.ini")
 
@@ -217,21 +216,6 @@ loadProtDesignImportedConfigAndTables <- function(
   logger::log_info("Loading config.ini from project.")
   workflowData$config_list <- readConfig(file = configPath)
 
-  if (!is.null(sessionData)) {
-    # KIT-350: a design file alone, applied to the data imported in this session.
-    logger::log_info("Loading the imported design and contrasts from disk; the data is the session's.")
-    importedDesign <- readTabular(designFile)
-    aligned <- protDesignImportAlignedRuns(importedDesign, sessionData$runs)
-    if (!is.null(aligned$refusal)) rlang::abort(aligned$refusal, class = "prot_design_import_refused")
-    importedDesign$Run <- aligned$runs
-    return(list(
-      importedDesign = importedDesign,
-      importedDataCln = sessionData$data,
-      importedContrasts = readProtDesignImportedContrasts(contrastFile),
-      sessionWorkflowType = sessionData$workflowType
-    ))
-  }
-
   logger::log_info("Loading imported design/data/contrast artifacts from disk.")
   list(
     importedDesign = readTabular(designFile),
@@ -240,19 +224,8 @@ loadProtDesignImportedConfigAndTables <- function(
   )
 }
 
-#' KIT-350. The text refusing a design file that cannot be applied to the session's data, or NULL: the file needs `Run`
-#' and `group` columns, and its runs must be the data's runs (exact names; the app applies no run-name normalisation at
-#' import).
-#' @noRd
-protDesignImportAlignedRuns <- function(importedDesign, dataRuns) {
-  if (!all(c("Run", "group") %in% names(importedDesign))) {
-    return(list(runs = NULL, refusal = "The design file needs a 'Run' column (the sample names) and a 'group' column."))
-  }
-  omicsDesignAlignRuns(importedDesign$Run, dataRuns)
-}
-
-#' KIT-350. The imported data of this session as a design import takes it (what the builder starts from): the runs, the
-#' cleaned table (held by reference under a session owner) and the workflow type. NULL when no data is imported.
+#' KIT-350. The imported data of this session as a design-only import takes it, from what the design builder starts from:
+#' the runs and the cleaned table (held by reference under a session owner). NULL when no data is imported.
 #' @noRd
 protDesignSessionData <- function(workflowData) {
   data <- shiny::isolate(workflowData$data_tbl)
@@ -266,11 +239,7 @@ protDesignSessionData <- function(workflowData) {
     buildProtDesignInitialState(dataTbl = resolveDIAOwnedValue(data), configList = configList,
       columnMapping = columnMapping)
   }
-  list(
-    runs = as.character(state$design_matrix$Run),
-    data = state$data_reference %||% state$data_cln,
-    workflowType = if (!is.null(manager)) shiny::isolate(manager$workflow_type)
-  )
+  list(runs = as.character(state$design_matrix$Run), data = state$data_reference %||% state$data_cln)
 }
 
 resolveProtDesignImportArtifacts <- function(
@@ -302,27 +271,22 @@ resolveProtDesignImportArtifacts <- function(
   dataClnFile <- file.path(importPath, "data_cln.tab")
   contrastFile <- file.path(importPath, "contrast_strings.tab")
 
-  if (!fileExists(designFile)) {
-    return(list(
-      ok = FALSE,
-      errorMessage = "The selected folder has no design file. It must contain 'design_matrix.tab'."
-    ))
-  }
-
-  # KIT-350: a design file alone is used on the data already imported in the session (the shell decides); without
-  # that data the user is asked to import it first.
+  # KIT-350: a folder without data_cln.tab but with design files is a design to apply to the data imported in this
+  # session (the shell routes it: `runOmicsDesignOnlyImport`); the saved-design resume below is unchanged.
   if (!fileExists(dataClnFile)) {
+    designFiles <- listFiles(importPath, pattern = "^design.*\\.tab$", ignore.case = TRUE)
+    if (length(designFiles) > 0) {
+      return(list(
+        ok = FALSE,
+        designOnly = TRUE,
+        errorMessage = omicsDesignImportText("no_data")
+      ))
+    }
+  }
+  if (!fileExists(designFile) || !fileExists(dataClnFile)) {
     return(list(
       ok = FALSE,
-      designOnly = TRUE,
-      importPath = importPath,
-      fastaPath = fastaPath,
-      designFile = designFile,
-      contrastFile = contrastFile,
-      errorMessage = paste(
-        "This folder has a design file but no saved analysis data. Import your data first (Import Data tab),",
-        "then import the design file again."
-      )
+      errorMessage = omicsDesignImportText("no_design")
     ))
   }
 
@@ -342,8 +306,7 @@ initializeProtDesignImportedWorkflowState <- function(
     importedDataCln,
     importedContrasts,
     taxonId,
-    organismName,
-    sessionWorkflowType = NULL
+    organismName
 ) {
   workflowData$design_matrix <- importedDesign
   workflowData <- setDIAOwnedPayload(workflowData, "data_cln", importedDataCln)
@@ -360,9 +323,6 @@ initializeProtDesignImportedWorkflowState <- function(
   # KIT-064 (roar BUG-03): the type is the config's when present, else detected from the data. The former branch
   # `else if (workflowType == "LFQ" || ...)` compared a NULL and aborted every protein-level import without the key.
   workflowType <- workflowData$config_list$globalParameters$workflow_type
-  # KIT-350: a design applied to the session's data takes the type the data was imported as (the project's config.ini
-  # does not name it before a design is saved).
-  if (!is.null(sessionWorkflowType) && nzchar(sessionWorkflowType)) workflowType <- sessionWorkflowType
   if (!is.null(workflowType)) {
     logger::log_info(paste("Loaded workflow_type from config.ini:", workflowType))
   } else {
@@ -512,7 +472,7 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     sourceDir = experimentPaths$source_dir
   )
 
-  initializeArgs <- list(
+  workflowType <- initializeWorkflowState(
     workflowData = workflowData,
     importedDesign = importedArtifacts$importedDesign,
     importedDataCln = importedArtifacts$importedDataCln,
@@ -520,11 +480,6 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     taxonId = taxonId,
     organismName = organismName
   )
-  # KIT-350: only a design applied to the session's data carries a workflow type.
-  if (!is.null(importedArtifacts$sessionWorkflowType)) {
-    initializeArgs$sessionWorkflowType <- importedArtifacts$sessionWorkflowType
-  }
-  workflowType <- do.call(initializeWorkflowState, initializeArgs)
 
   workflowData$prot_design_log2_counts <- NULL
   stateName <- buildStateCheckpointFn(
@@ -576,21 +531,20 @@ runProtDesignImportObserverShell <- function(
     loadImportedArtifacts = loadProtDesignImportedConfigAndTables,
     runImportConfirmationFlow = runProtDesignImportConfirmationFlow,
     showNotification = shiny::showNotification,
-    removeNotification = shiny::removeNotification
+    removeNotification = shiny::removeNotification,
+    runDesignOnlyImport = runOmicsDesignOnlyImport,
+    designFileName = NULL
 ) {
   importArtifacts <- resolveImportArtifacts(
     importPath = importPath,
     selectedFastaPath = selectedFastaPath
   )
 
-  # KIT-350: a folder with a design file and no data_cln.tab is applied to the data already imported in this session.
-  sessionData <- NULL
-  if (!isTRUE(importArtifacts$ok) && isTRUE(importArtifacts$designOnly)) {
-    sessionData <- protDesignSessionData(workflowData)
-    if (!is.null(sessionData)) {
-      importArtifacts$ok <- TRUE
-      importArtifacts$dataClnFile <- NULL
-    }
+  if (isTRUE(importArtifacts$designOnly)) {
+    # KIT-350: the design builder's own save, on the data already imported (the organism, the configuration and the
+    # FASTA of the data import stay).
+    return(invisible(runDesignOnlyImport(workflowData, experimentPaths, importPath, qcTrigger,
+      omicGuiConfig("proteomics"), session, designFileName)))
   }
 
   if (!isTRUE(importArtifacts$ok)) {
@@ -609,15 +563,13 @@ runProtDesignImportObserverShell <- function(
     # KIT-247: the import reads the folder's config.ini into the bus; a changed design waiting for confirmation keeps
     # the session's own until Save (Cancel then changes nothing).
     previousConfig <- workflowData$config_list
-    loadArgs <- list(
+    importedArtifacts <- loadImportedArtifacts(
       workflowData = workflowData,
       experimentPaths = experimentPaths,
       designFile = importArtifacts$designFile,
       dataClnFile = importArtifacts$dataClnFile,
       contrastFile = importArtifacts$contrastFile
     )
-    if (!is.null(sessionData)) loadArgs$sessionData <- sessionData
-    importedArtifacts <- do.call(loadImportedArtifacts, loadArgs)
 
     flowResult <- runImportConfirmationFlow(
       workflowData = workflowData,
@@ -700,7 +652,7 @@ registerProtDesignImportModalShell <- function(
 
     shiny::showModal(shiny::modalDialog(
       title = "Import Existing Design Matrix",
-      shiny::p("Select the folder containing 'design_matrix.tab' (and 'contrast_strings.tab', if you have one). A design saved earlier by MultiScholaR also holds 'data_cln.tab'; without it, the design is applied to the data you have already imported."),
+      shiny::p("Select the folder with your design file ('design_matrix.tab', or another design*.tab file you will then pick; 'contrast_strings.tab' is optional). The design is applied to the data you have already imported; the organism and annotation file of that import stay. A folder saved earlier by MultiScholaR, with 'data_cln.tab', is restored as it was saved, and then the FASTA and organism below apply."),
       dirWidget,
       shiny::verbatimTextOutput(ns("import_dir_path"), placeholder = TRUE),
       shiny::hr(),

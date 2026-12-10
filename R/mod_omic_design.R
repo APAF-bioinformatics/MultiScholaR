@@ -391,7 +391,7 @@ buildOmicsDesignImportModal <- function(ns, config, testMode = is_test_mode()) {
     }
     shiny::modalDialog(title = "Import Existing Design Matrix",
         # KIT-342 (M23): one statement of the required files (the import needs the first three); DRAFT wording.
-        shiny::p("Choose the folder of a design saved earlier by MultiScholaR. It must contain design_matrix.tab, assay_manifest.txt and the data_cln_*.tab files; contrast_strings.tab is optional. A folder with only design_matrix.tab (and contrast_strings.tab) is applied to the data you have already imported."),
+        shiny::p("Choose the folder with your design file (design_matrix.tab, or another design*.tab file you will then pick); contrast_strings.tab is optional. The design is applied to the data you have already imported. A folder saved earlier by MultiScholaR, with assay_manifest.txt and the data_cln_*.tab files, is restored as it was saved."),
         dirChooser,
         shiny::verbatimTextOutput(ns("import_dir_path"), placeholder = TRUE),
         footer = shiny::tagList(shiny::modalButton("Cancel"), omicsDesignTestid(
@@ -420,6 +420,82 @@ registerOmicsDesignFeatureImport <- function(input, output, session, workflow_da
         shiny::req(importPath)
         runOmicsDesignImport(workflow_data, experiment_paths, importPath, qc_trigger, config)
     })
+    registerOmicsDesignFileChoice(input, session, workflow_data, experiment_paths, qc_trigger, config)
+    invisible(NULL)
+}
+
+#' KIT-350. A design file applied to the data already imported in this session, for every omic: the design file (the
+#' one the user chose when there is no design_matrix.tab or there are several design*.tab files), the file's design as the
+#' builder's save result (`buildOmicsDesignOnlyResults`), then the design builder's own commit (proteomics:
+#' `runProtDesignBuilderObserverShell`; the others: `runOmicsDesignCommit`). The committed state, the project files and
+#' the later-states question are the builder Save's. A refusal is shown in plain words and nothing is changed.
+#' @param designFileName The design file's name in the folder, when chosen; NULL asks when it is not obvious.
+#' @return A list, invisibly: `ok`, `stage` ("data", "pick", "choose", "refused" or "commit") and, when not ok,
+#'   `errorMessage` (`candidates` at "choose").
+#' @noRd
+runOmicsDesignOnlyImport <- function(workflowData, experimentPaths, importPath, qcTrigger, config,
+                                     session = shiny::getDefaultReactiveDomain(), designFileName = NULL) {
+    refuse <- function(stage, message) {
+        logger::log_error(message)
+        shiny::removeNotification("importing_design")
+        shiny::showNotification(message, type = "error", duration = 15)
+        invisible(list(ok = FALSE, stage = stage, errorMessage = message))
+    }
+    if (is.null(omicsDesignSessionData(workflowData, config))) {
+        return(refuse("data", omicsDesignImportText("no_data")))
+    }
+    picked <- omicsDesignImportPickFile(importPath, designFileName)
+    if (!isTRUE(picked$ok)) return(refuse("pick", picked$message))
+    if (isTRUE(picked$needs_choice)) {
+        showOmicsDesignFileChoice(session, importPath, picked$candidates)
+        return(invisible(list(ok = FALSE, stage = "choose", candidates = picked$candidates)))
+    }
+    shiny::showNotification("Importing design files...", id = "importing_design", duration = NULL)
+    results <- tryCatch(buildOmicsDesignOnlyResults(workflowData, config, picked$file,
+        file.path(importPath, "contrast_strings.tab")),
+        omics_design_refused = function(e) e)
+    if (inherits(results, "error")) return(refuse("refused", conditionMessage(results)))
+    shiny::removeNotification("importing_design")
+    if (identical(config$design$commit, "prot_hook")) {
+        recordDesign <- function(...) {
+            saved <- runProtDesignBuilderSaveFlow(...)
+            if (isTRUE(saved)) {
+                tryCatch(recordDIAWorkflowInputs(workflowData$state_manager, c(design_file = picked$file)),
+                    error = function(e) logger::log_warn(paste("Design file not recorded as an input:", conditionMessage(e))))
+            }
+            saved
+        }
+        runProtDesignBuilderObserverShell(results, workflowData, experimentPaths, session, qcTrigger,
+            runBuilderSaveFlow = recordDesign)
+    } else {
+        runOmicsDesignCommit(results, workflowData, experimentPaths, qcTrigger, config, session)
+    }
+    invisible(list(ok = TRUE, stage = "commit", design_file = picked$file))
+}
+
+#' KIT-350. The question when a folder has no design_matrix.tab, or several design files: which one is the design. The
+#' folder travels in a hidden input; `registerOmicsDesignFileChoice` runs the import with the answer.
+#' @noRd
+showOmicsDesignFileChoice <- function(session, importPath, candidates) {
+    ns <- session$ns
+    shiny::showModal(shiny::modalDialog(title = "Which file is the design?",
+        shiny::p("This folder has more than one design file, or none named design_matrix.tab. Choose the one to use."),
+        shiny::selectInput(ns("design_file_choice"), "Design file:", choices = candidates),
+        shiny::div(style = "display: none;", shiny::textInput(ns("design_choice_dir"), NULL, value = importPath)),
+        footer = shiny::tagList(shiny::modalButton("Cancel"),
+            shiny::actionButton(ns("confirm_design_file"), "Use this file", class = "btn-primary"))))
+}
+
+#' KIT-350. The answer to `showOmicsDesignFileChoice`: the design-only import with the chosen file. Registered by every
+#' omic's import plugin.
+#' @noRd
+registerOmicsDesignFileChoice <- function(input, session, workflow_data, experiment_paths, qc_trigger, config) {
+    shiny::observeEvent(input$confirm_design_file, {
+        shiny::req(input$design_choice_dir, input$design_file_choice)
+        shiny::removeModal()
+        runOmicsDesignOnlyImport(workflow_data, experiment_paths, input$design_choice_dir, qc_trigger, config, session,
+            designFileName = input$design_file_choice)
+    })
     invisible(NULL)
 }
 
@@ -433,17 +509,17 @@ registerOmicsDesignFeatureImport <- function(input, output, session, workflow_da
 #' @return NULL, invisibly.
 #' @noRd
 runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTrigger, config,
-                                 session = shiny::getDefaultReactiveDomain()) {
+                                 session = shiny::getDefaultReactiveDomain(), designFileName = NULL) {
     importConfig <- config$design$design_import
     shiny::req(importConfig)
     checkFirst <- isTRUE(importConfig$check_files_first)
     if (!checkFirst) shiny::removeModal()
     check <- checkOmicsDesignImportFiles(importPath)
-    # KIT-350: a design file without the saved assay files is applied to the data already imported in this session.
-    sessionData <- NULL
-    if (!isTRUE(check$ok) && omicsDesignImportIsDesignOnly(importPath)) {
-        sessionData <- omicsDesignSessionData(workflowData)
-        if (!is.null(sessionData)) check <- list(ok = TRUE)
+    if (isTRUE(check$design_only)) {
+        # KIT-350: a design file without saved analysis data is applied to the data imported in this session.
+        shiny::removeModal()
+        return(runOmicsDesignOnlyImport(workflowData, experimentPaths, importPath, qcTrigger, config, session,
+            designFileName))
     }
     if (!isTRUE(check$ok)) {
         logger::log_error(check$message)
@@ -474,11 +550,7 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
     }, error = failed)
     imported <- NULL
     tryCatch({
-        imported <- if (is.null(sessionData)) {
-            importConfig$reader(importPath, config, experimentPaths$source_dir)
-        } else {
-            importConfig$reader(importPath, config, experimentPaths$source_dir, sessionData = sessionData)
-        }
+        imported <- importConfig$reader(importPath, config, experimentPaths$source_dir)
         # KIT-247 (VAL-239, OD-1 (D)): compared before the bus is hydrated; a changed design over later steps asks first.
         manager <- workflowData$state_manager
         stateName <- config$design$state_name
