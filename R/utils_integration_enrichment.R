@@ -77,10 +77,11 @@ INTEGRATION_ENRICHMENT_REFUSALS <- c(
         "The database published a new release while its tables were being downloaded, so the tables could not be",
         "labelled with one release. Download them again."
     ),
-    # KIT-352: KEGG's reply to info/kegg has neither of the two forms the release is read from.
+    # KIT-352 (DRAFT wording for the owner): KEGG's reply to info/kegg has neither of the two forms the release is read from.
     integration_enrichment_release_unreadable = paste(
-        "DRAFT: KEGG's reply to the release question was not in a form this program knows, so the tables could not be",
-        "labelled with one release and none were used. Nothing was kept. Report this, with the date, to the maintainers."
+        "KEGG answered the question of which version its data are in with a reply that could not be read.",
+        "The tables could not be labelled with a version, so none were used and nothing was kept.",
+        "Report this, with today's date."
     ),
     integration_enrichment_response_mismatch = paste(
         "The saved answer of the service was for another list of features or other settings, so it was not used.",
@@ -2316,7 +2317,8 @@ integrationDownloadReactomeMapping <- function(download = integrationEnrichmentD
 #' KEGG's release marker from the reply of `info/kegg` (KIT-352). The old reply held a line `Release 116.0+/11-21, Nov
 #' 25`, kept first when present. KEGG's reply now has no such line: it is tab-separated, one line per database
 #' (`pathway<TAB>588<TAB>2026/12/04`). The two databases the tables are made from, pathway and compound, give the
-#' marker: `pathway 588 2026/12/04, compound 19710 2026/12/09` (the thousands separators removed). The other lines
+#' marker, labelled so that it reads in the Methods and the report (DRAFT wording for the owner, no comma inside it):
+#' `(pathway database: 588 entries as of 2026/12/04; compound database: 19710 entries as of 2026/12/09)`. The other lines
 #' (genes, for one) change daily and are left out.
 #' @param text The reply of `https://rest.kegg.jp/info/kegg`.
 #' @return One string, or `NA_character_` when the reply has neither form.
@@ -2330,9 +2332,9 @@ integrationKeggReleaseMarker <- function(text) {
             x <- x[nzchar(x)]
             length(x) == 3L && identical(x[1L], name) && grepl("^[0-9][0-9,]*$", x[2L]) && grepl("^[0-9]{4}/[0-9]{2}/[0-9]{2}$", x[3L])
         }, rows)
-        if (is.null(row)) NA_character_ else paste(name, gsub(",", "", row[nzchar(row)][2L]), row[nzchar(row)][3L])
+        if (is.null(row)) NA_character_ else sprintf("%s database: %s entries as of %s", name, gsub(",", "", row[nzchar(row)][2L]), row[nzchar(row)][3L])
     }, character(1))
-    if (anyNA(part)) NA_character_ else paste(part, collapse = ", ")
+    if (anyNA(part)) NA_character_ else paste0("(", paste(part, collapse = "; "), ")")
 }
 
 #' KEGG's compound-to-pathway table for an organism (KIT-141; ENG-26): the release (`info/kegg`) read before and after,
@@ -2792,7 +2794,7 @@ integrationMethodsSeveralTests <- function(entries, texts = integrationRecordTex
 
 # --- The replay (audit ENG-15) ---
 
-#' The note of a replay row on the release of the pathway tables (KIT-352): empty when the recorded and the repeated
+#' (DRAFT wording for the owner.) The note of a replay row on the release of the pathway tables (KIT-352): empty when the recorded and the repeated
 #' release are the same or one is not known; otherwise it says that they differ, in plain words. A record made before
 #' KIT-352 holds KEGG's old form (`KEGG Release 116.0+/11-21`), a newer one the form of `integrationKeggReleaseMarker()`.
 #' @noRd

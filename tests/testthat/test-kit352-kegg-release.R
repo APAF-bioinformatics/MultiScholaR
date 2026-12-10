@@ -20,15 +20,16 @@ kit352Download <- function(info) {
 test_that("KIT-352: the live info/kegg form gives the pathway and compound marker", {
     live <- kit352Reply("kit352-kegg-info-live-20261210.txt")
     expect_false(grepl("Release", live, fixed = TRUE))
-    expect_identical(integrationKeggReleaseMarker(live), "pathway 588 2026/12/04, compound 19710 2026/12/09")
+    # The defect first (KIT-347): the download of the live reply must not be refused.
     kegg <- integrationDownloadKeggMapping("hsa", kit352Download(live))
-    expect_identical(kegg$release, "KEGG pathway 588 2026/12/04, compound 19710 2026/12/09")
+    expect_identical(kegg$release, "KEGG (pathway database: 588 entries as of 2026/12/04; compound database: 19710 entries as of 2026/12/09)")
     expect_identical(kegg$table$pathway, "path:hsa00010")
+    expect_identical(integrationKeggReleaseMarker(live), "(pathway database: 588 entries as of 2026/12/04; compound database: 19710 entries as of 2026/12/09)")
 })
 
 test_that("KIT-352: the old Release line is still read first", {
     old <- "kegg   Kyoto Encyclopedia\n                 Release 116.0+/11-21, Nov 25\n"
-    expect_identical(integrationKeggReleaseMarker(old), "Release 116.0+/11-21")
+    # Compatibility: passes on the code before KIT-352 as well (no new helper is called).
     expect_identical(integrationDownloadKeggMapping("hsa", kit352Download(old))$release, "KEGG Release 116.0+/11-21")
 })
 
@@ -36,7 +37,8 @@ test_that("KIT-352: an unreadable reply is refused in words, and a change in the
     for (bad in c("", "<html>Service unavailable</html>", "kegg\tKEGG\npathway 588 2026/12/04\n")) {
         refused <- tryCatch(integrationDownloadKeggMapping("hsa", kit352Download(bad)), integration_enrichment_refused = identity)
         expect_s3_class(refused, "integration_enrichment_release_unreadable")
-        expect_match(conditionMessage(refused), "KEGG's reply", fixed = TRUE)
+        expect_match(conditionMessage(refused), "could not be read", fixed = TRUE)
+        expect_false(grepl("DRAFT", conditionMessage(refused), fixed = TRUE))
     }
     live <- kit352Reply("kit352-kegg-info-live-20261210.txt")
     n <- 0L
@@ -49,7 +51,7 @@ test_that("KIT-352: an unreadable reply is refused in words, and a change in the
 
 test_that("KIT-352: a replay against an old marker does not fail and says the release differs", {
     old <- "KEGG Release 116.0+/11-21"
-    now <- "KEGG pathway 588 2026/12/04, compound 19710 2026/12/09"
+    now <- "KEGG (pathway database: 588 entries as of 2026/12/04; compound database: 19710 entries as of 2026/12/09)"
     expect_identical(integrationReplayReleaseNote(old, old), "")
     expect_identical(integrationReplayReleaseNote(NULL, now), "")
     expect_identical(integrationReplayReleaseNote(NA_character_, now), "")
