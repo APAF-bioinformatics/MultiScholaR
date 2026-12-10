@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-357 agent: correction pass (audit I01, I03; replay download catch); head 9116cd65 vs base kit-357-base-2 42d640e2 (final test file only)",
+  "label": "kit-357 correction 9116cd65 vs 42d640e2",
+  "package_commit": "9116cd651517c045b40f18f029f20a5c29122075",
+  "base_commit": "42d640e28312b4ca535b8316c22019ae35c7bdc0",
+  "tools_ref": "",
+  "tests": [
+    "test-kit357-service-answer-size.R",
+    "test-integration-enrichment.R",
+    "test-integration-enrichment-mofa.R",
+    "test-integration-enrichment-options.R",
+    "test-integration-enrichment-tests.R",
+    "test-integration-removed-factors.R",
+    "test-integration-workbook-api.R",
+    "test-integration-workbook-mofa.R",
+    "test-integration-workbook.R",
+    "test-integration-record.R",
+    "test-integration-record-mofa.R",
+    "test-integration-gui.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
