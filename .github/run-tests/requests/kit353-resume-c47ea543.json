@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-353 agent: LFQ design resume fix, head c47ea543 vs kit-353-base 81af0aa8 (1f711c2e plus the new test only)",
+  "label": "kit353 c47ea543 vs 81af0aa8",
+  "package_commit": "c47ea5439a63cd2621fc2d4b33de68da59f4be17",
+  "base_commit": "81af0aa8d967454badc40dc2635f9961d903d59f",
+  "tools_ref": "",
+  "tests": [
+    "test-kit353-prot-design-resume.R",
+    "test-kit350-design-only-import.R",
+    "test-kit351-save-design-session.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-module-ci-prot-design.R",
+    "test-gui-entry-proteomics.R",
+    "test-prot-04a-design-module-characterization.R",
+    "test-prot-04-design.R",
+    "test-prot-design-log2.R",
+    "test-kit247-import-config.R",
+    "test-workflow-native-session.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
