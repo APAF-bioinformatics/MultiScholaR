@@ -10,7 +10,7 @@ rows <- list()
 add <- function(check, job, ok, detail = "") rows[[length(rows) + 1L]] <<- data.frame(check = check, job = job, verdict = if (isTRUE(ok)) "PASS" else "FAIL", detail = detail)
 rd <- function(d, f) { p <- file.path(d, f); if (file.exists(p)) k347_read_tsv(p) else NULL }
 for (d in list.dirs(a$`in`, recursive = FALSE)) {
-    job <- basename(d)
+    job <- sub("^k347-", "", basename(d))   # download-artifact extracts each artifact into k347-<job> (F33)
     st <- rd(d, "measure/steps.tsv"); tr <- rd(d, "measure/tree.tsv")
     if (is.null(st)) { add("steps.tsv exists", job, FALSE); next }
     add("sampler wrote rows and saw the process end", job, !is.null(tr) && nrow(tr) > 5 && "proc_gone" %in% tr$label)
@@ -33,7 +33,11 @@ for (d in list.dirs(a$`in`, recursive = FALSE)) {
     seen <- if (nrow(long) && !is.null(tr)) vapply(seq_len(nrow(long)), function(i) any(tr$label == paste0(long$context[[i]], "|", long$step[[i]])), logical(1)) else logical()
     add("every app step of 2 s or more has sampler rows", job, length(seen) > 0L && all(seen), sprintf("%d of %d", sum(seen), length(seen)))
     # the app path: what the lifecycle exists to show before a counted run
-    us <- rd(d, "units-status.tsv"); ur <- rd(d, "unit-results.tsv")
+    us <- rd(d, "units-status.tsv"); ur <- rd(d, "unit-results.tsv"); pl <- rd(d, "units.tsv")
+    if (grepl("^lc-", job)) {   # a unit that left no status row (a crashed child) is a FAIL, not an absence (F35)
+        miss <- if (is.null(pl)) "no units.tsv" else setdiff(pl$unit, if (is.null(us)) character() else us$unit)
+        add("every planned unit has a status row", job, !is.null(pl) && !length(miss), paste(miss, collapse = ","))
+    }
     if (grepl("^lc-", job) && job != "lc-integration") {
         ome <- sub("^lc-", "", job)
         add("every unit completed", job, !is.null(us) && all(us$status == "completed"), if (is.null(us)) "no status" else paste(us$unit, us$status, sep = "=", collapse = "; "))
@@ -43,7 +47,7 @@ for (d in list.dirs(a$`in`, recursive = FALSE)) {
         if (ome != "transcriptomics") {
             b <- if (is.null(dr)) NULL else dr[dr$arm == "batch" & dr$field == "ruv_inputs", ]
             add("batch arm: the app ran with batch_in_model, and its design carries the batch column", job,
-                !is.null(b) && nrow(b) > 0 && all(grepl("batch_in_model", b$value)) && any(grepl("batch_", dr$value[dr$arm == "batch" & dr$field == "design_columns"])),
+                !is.null(b) && nrow(b) > 0 && all(grepl("batch_in_model", b$value)) && any(grepl("(^|;)batch(;|$)", dr$value[dr$arm == "batch" & dr$field == "design_columns"])),
                 if (!is.null(b) && nrow(b)) paste(b$value, collapse = " | ") else "no batch unit recorded")
         }
         full <- if (is.null(us)) character() else grep("^lc-full-", us$unit, value = TRUE)
@@ -55,6 +59,12 @@ for (d in list.dirs(a$`in`, recursive = FALSE)) {
         if (ome == "proteomics") {
             pe <- rd(d, "prot-enrichment-terms.tsv"); ps <- rd(d, "prot-enrichment-status.tsv")
             add("proteomics enrichment ran through the app entry point and returned term rows", job, !is.null(ps) && any(ps$status == "ran") && !is.null(pe) && nrow(pe) > 0, if (is.null(ps)) "no status" else paste(ps$unit, ps$status, sep = "=", collapse = "; "))
+            # F31: the call ran outside the app's test mode, and the terms are not the test double's five fixed rows
+            double <- k347_term_key(c("GO:0006915", "GO:0007049", "GO:0005739", "KEGG:04110", "REAC:R-HSA-109582"))
+            add("enrichment ran outside test mode, with a named service", job, !is.null(ps) && all(as.logical(ps$test_mode) %in% FALSE) && all(nzchar(ps$service) & ps$service != "none" & !is.na(ps$service)), if (is.null(ps)) "no status" else paste(unique(ps$service), collapse = "|"))
+            add("enrichment terms are real (not the test double's five E2E terms)", job, !is.null(pe) && nrow(pe) > 0 && !setequal(unique(pe$key), double) && length(unique(pe$key)) > 5, if (is.null(pe)) "none" else sprintf("%d distinct terms", length(unique(pe$key))))
+            nl <- if (!is.null(ps)) ps[grepl("^lc-null-", ps$unit), ] else NULL
+            add("the permuted unit's enrichment ran (the counted enrichment null depends on it)", job, !is.null(nl) && nrow(nl) == 1L && nl$status == "ran", if (is.null(nl)) "no row" else nl$status)
         }
     }
     if (job == "lc-integration") {
@@ -70,11 +80,13 @@ for (d in list.dirs(a$`in`, recursive = FALSE)) {
         add("direction words of STRING and camera were readable (no unreadable value)", job, !is.null(vc) && all(c("string", "camera") %in% vc$engine), if (is.null(vc)) "none" else paste(vc$engine, vc$values, sep = ": ", collapse = " | "))
         ori <- list.files(file.path(d, "integration"), "-orientation\\.tsv$", full.names = TRUE)
         o1 <- if (length(ori)) k347_read_tsv(ori[[1L]]) else NULL
-        add("factor orientation recorded with the app's direction sign", job, !is.null(o1) && all(c("sign_icu_raw", "direction_sign", "orientation") %in% names(o1)) && !all(is.na(o1$direction_sign)), if (is.null(o1)) "none" else sprintf("%d factors", nrow(o1)))
+        add("factor orientation recorded with the app's direction sign", job, !is.null(o1) && all(c("sign_icu_raw", "direction_sign", "orientation") %in% names(o1)) && !all(is.na(o1$direction_sign)) && all(!is.na(o1$sign_icu_raw) & abs(o1$sign_icu_raw) == 1), if (is.null(o1)) "none" else sprintf("%d factors", nrow(o1)))
         dl <- rd(d, "service-downloads.tsv")
         add("KEGG and Reactome tables downloaded once per URL", job, !is.null(dl) && !anyDuplicated(dl$url), if (is.null(dl)) "none" else sprintf("%d downloads", nrow(dl)))
     }
 }
+for (j in c("lc-proteomics", "lc-transcriptomics", "lc-lipidomics", "lc-metabolomics", "lc-integration"))
+    if (!j %in% sub("^k347-", "", basename(list.dirs(a$`in`, recursive = FALSE)))) add("job folder present", j, FALSE, "no artifact of this job")
 if (!length(rows)) k347_stop("no job folder under ", a$`in`)
 res <- do.call(rbind, rows)
 k347_write_tsv(res, file.path(a$out, "lifecycle-check.tsv"))

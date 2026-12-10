@@ -69,6 +69,9 @@ jobs:
   plan:
     name: Plan
     runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      actions: read
     outputs:
       jobs: ${{ steps.plan.outputs.jobs }}
     env:
@@ -93,12 +96,22 @@ jobs:
         if: ${{ inputs.mode == 'counted' && inputs.stage == 'matrix' }}
         env:
           PAIRS_SHA256: ${{ inputs.pairs_sha256 }}
+          PRIOR_RUNS: ${{ inputs.prior_runs }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           f=docs/qa/workflow-execution/kit/kit-347/frozen/pairs.tsv
           test -s "$f" || { echo "::error::frozen/pairs.tsv is not committed, run the freeze stage first"; exit 1; }
           test -n "$PAIRS_SHA256" || { echo "::error::pairs_sha256 (printed by the freeze run) is required in the matrix stage"; exit 1; }
           got="$(sha256sum "$f" | cut -d' ' -f1)"
           test "$got" = "$PAIRS_SHA256" || { echo "::error::frozen/pairs.tsv has sha256 $got, the freeze run printed $PAIRS_SHA256"; exit 1; }
+          # and the sha the freeze run itself wrote (its summary artifact, a run id in prior_runs), not only the typed value
+          found=0
+          for id in $PRIOR_RUNS; do
+            if gh run download "$id" --repo "$GITHUB_REPOSITORY" --name summary --dir "$RUNNER_TEMP/freeze-$id" 2>/dev/null && [ -s "$RUNNER_TEMP/freeze-$id/pairs.sha256" ]; then
+              found=1; test "$(tr -d '[:space:]' < "$RUNNER_TEMP/freeze-$id/pairs.sha256")" = "$got" || { echo "::error::run $id wrote a different pairs.sha256 than the committed file"; exit 1; }
+            fi
+          done
+          test "$found" = 1 || { echo "::error::no run in prior_runs holds a freeze summary with pairs.sha256"; exit 1; }
       - name: R for the plan (distribution packages)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest
       - id: plan
@@ -237,8 +250,9 @@ jobs:
         env:
           LIFECYCLE: ${{ inputs.mode == 'lifecycle' }}
           CHUNK: ${{ inputs.chunk }}
+          UNITS: ${{ inputs.units }}
         run: |
-          Rscript --vanilla "$KIT/plan.R" --mode "$MODE" --stage "$STAGE" --out "$RUNNER_TEMP/plan" --chunk "$CHUNK" > /dev/null
+          Rscript --vanilla "$KIT/plan.R" --mode "$MODE" --stage "$STAGE" --out "$RUNNER_TEMP/plan" --chunk "$CHUNK" --units "$UNITS" > /dev/null
           cp "$RUNNER_TEMP/plan/${{ matrix.job.units }}" "$RES/units.tsv"
 
       - name: Measure (driver in process; 1 s process-tree sampler beside it)
@@ -258,7 +272,8 @@ jobs:
           status=$?
           echo "driver exit $status after $(( $(date +%s) - JOB_STARTED )) s from job start" | tee "$RES/driver-exit.txt"
           # the console goes to a file only (no tee into the job log); the job log gets the last lines without patient keys
-          tail -n 25 "$RES/driver-console.log" | grep -v -E '(^|[^a-z0-9])p[0-9]{3}([^0-9]|$)'
+          # (not in the freeze stage: an app message there can carry full-n counts before the pairs are committed)
+          if ! { [ "$MODE" = counted ] && [ "$STAGE" = freeze ]; }; then tail -n 25 "$RES/driver-console.log" | grep -v -E '(^|[^a-z0-9])p[0-9]{3}([^0-9]|$)'; fi
           wait $SAMPLER
           if [ "$status" = 124 ] || [ "$status" = 137 ]; then
             # mechanics failure with results kept (limit reached; 137 = killed after the grace): the units with no status row are re-dispatched with the units input

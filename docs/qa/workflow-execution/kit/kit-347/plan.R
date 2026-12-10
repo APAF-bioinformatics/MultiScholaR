@@ -24,17 +24,17 @@ chunks <- function(idx, size) split(idx, ceiling(seq_along(idx) / size))
 
 if (a$mode == "lifecycle") {
     # Every job runs the controls (1 GiB, child process, failing step, a spaced online call). Per ome, in fresh processes: n = 12
-    # with enrichment (proteomics), a batch-arm unit (the three MS omes), a full-n unit (enrichment and membership) and a
+    # with enrichment (proteomics), a full-n batch-arm unit (the three MS omes), a full-n unit (enrichment and membership) and a
     # full-n permuted unit (times the null jobs). One integration at n = 20 per group, one MOFA2 null unit at the same size.
     for (o in OMES) {
         rows <- list(unit_row(paste0("lc-", o, "-draw6"), "draw", 6L, 1L, omes = o))
-        if (o != "transcriptomics") rows[[length(rows) + 1L]] <- unit_row(paste0("lc-", o, "-batch6"), "draw", 6L, 1L, "batch", "false", o)
+        if (o != "transcriptomics") rows[[length(rows) + 1L]] <- unit_row(paste0("lc-fullbatch-", o), "full", 0L, 1L, "batch", "false", o)   # full n, as the counted batch arm (a small draw can alias a batch with a group)
         rows[[length(rows) + 1L]] <- unit_row(paste0("lc-full-", o), "full", 0L, 1L, omes = o)
         rows[[length(rows) + 1L]] <- unit_row(paste0("lc-null-", o), "perm", 0L, 1L, enrich = if (o == "proteomics") "true" else "false", omes = o)
         add(paste0("lc-", o), do.call(rbind, rows), 230L, fresh = TRUE)
     }
-    add("lc-integration", rbind(unit_row("lc-int-draw20", "integration", 20L, 1L, omes = paste(OMES, collapse = ",")),
-        unit_row("lc-intnull-20", "integration_perm", 20L, 1L, omes = paste(OMES, collapse = ","))), 230L)
+    add("lc-integration", rbind(unit_row("lc-int-draw20", "integration", 20L, 1L, enrich = "false", omes = paste(OMES, collapse = ",")),
+        unit_row("lc-intnull-20", "integration_perm", 20L, 1L, enrich = "false", omes = paste(OMES, collapse = ","))), 230L)
 } else if (a$stage == "freeze") {
     rows <- list()
     for (o in OMES) {
@@ -44,7 +44,7 @@ if (a$mode == "lifecycle") {
         rows[[length(rows) + 1L]] <- unit_row(paste0("size48rep-", o), "draw", 24L, 1L, enrich = "false", omes = o)  # repeat of one size: the noise
     }
     add("freeze-omes", do.call(rbind, rows), 230L, fresh = TRUE)
-    add("freeze-integration", unit_row("full-int", "integration", 0L, 1L, omes = paste(OMES, collapse = ",")), 230L)
+    add("freeze-integration", unit_row("full-int", "integration", 0L, 1L, enrich = "false", omes = paste(OMES, collapse = ",")), 230L)
 } else {
     for (o in OMES) {
         for (n in c(3L, 6L, 10L, 20L)) for (k in seq_along(ch <- chunks(1:100, chunk)))
@@ -54,10 +54,10 @@ if (a$mode == "lifecycle") {
             add(sprintf("null-%s-c%d", o, k), do.call(rbind, lapply(ch[[k]], function(i) unit_row(sprintf("null-%s-%03d", o, i), "perm", 0L, i, enrich = if (o == "proteomics") "true" else "false", omes = o))))
     }
     for (n in c(6L, 10L, 20L)) for (k in seq_along(ch <- chunks(1:20, int_chunk)))
-        add(sprintf("intcurve-n%d-c%d", n, k), do.call(rbind, lapply(ch[[k]], function(i) unit_row(sprintf("intcurve-n%d-%02d", n, i), "integration", n, i, omes = paste(OMES, collapse = ",")))), 230L)
+        add(sprintf("intcurve-n%d-c%d", n, k), do.call(rbind, lapply(ch[[k]], function(i) unit_row(sprintf("intcurve-n%d-%02d", n, i), "integration", n, i, enrich = "false", omes = paste(OMES, collapse = ",")))), 230L)
     # the MOFA2 null: 20 permutations at n = 20 per group, retrained each time
     for (k in seq_along(ch <- chunks(1:20, 8L)))   # no enrichment in the null: the chain is the model only
-        add(sprintf("intnull-c%d", k), do.call(rbind, lapply(ch[[k]], function(i) unit_row(sprintf("intnull-%02d", i), "integration_perm", 20L, i, omes = paste(OMES, collapse = ",")))), 230L)
+        add(sprintf("intnull-c%d", k), do.call(rbind, lapply(ch[[k]], function(i) unit_row(sprintf("intnull-%02d", i), "integration_perm", 20L, i, enrich = "false", omes = paste(OMES, collapse = ",")))), 230L)
 }
 dir.create(a$out, recursive = TRUE, showWarnings = FALSE)
 jsonlite::write_json(jobs, file.path(a$out, "jobs.json"), auto_unbox = TRUE)

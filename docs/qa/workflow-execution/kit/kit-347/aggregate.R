@@ -81,6 +81,8 @@ res <- dedupe_units(collect("unit-results.tsv"), "unit", "completed", "exit")
 pe <- collect("prot-enrichment-terms.tsv")
 pstat <- dedupe_units(collect("prot-enrichment-status.tsv"), "unit", "ran", "status")
 if (!is.null(status)) out(as.data.frame(table(kind = status$kind, status = status$status)), "units-by-status.tsv")
+planned <- collect("units.tsv")   # planned units with no status row (a killed child or job): reported, never silently absent
+if (!is.null(planned)) { miss <- setdiff(unique(planned$unit), if (is.null(status)) character() else status$unit); out(data.frame(unit = miss), "units-without-status.tsv") }
 int_all <- function(suffix) {
     fs <- unlist(lapply(dirs, function(d) list.files(file.path(d, "integration"), suffix, full.names = TRUE)))
     if (!length(fs)) return(NULL)

@@ -150,7 +150,7 @@ run_membership <- function(ids, view, tag) {
         source = r$result$source, stringsAsFactors = FALSE)
     m <- m[!is.na(m$set), , drop = FALSE]
     m <- m[order(-m$term_size_in_background), ]; m <- m[!duplicated(m$set), ]
-    k347_write_tsv(cbind(tag = tag, view = view, n_background = length(ids), m), file.path(a$out, paste0("membership-", view, ".tsv")))
+    k347_write_tsv(cbind(tag = tag, view = view, n_background = length(ids), gprofiler_version = as.character(r$meta$version %||% NA), m), file.path(a$out, paste0("membership-", view, ".tsv")))
     invisible(m)
 }
 
@@ -187,9 +187,14 @@ prot_on_complete <- function(ctx, tag, u) {
         parameters <- list(selected_contrast = sel, organism_taxid = as.character(config$taxon$default), up_cutoff = config$cutoffs$up$value,
             down_cutoff = config$cutoffs$down$value, q_cutoff = config$cutoffs$q$value, correction_method = config$correction$selected,
             enable_organism_filter = FALSE)
+        # msrval sets MULTISCHOLAR_TEST_MODE for the whole cell and in test mode the kernel is the app's deterministic double (five
+        # fixed "E2E" terms) and the annotation refusal is skipped (F31): the call runs with test mode off, and the status records it
+        tm <- NA
         run <- k347_step(rec, "proteomics:enrichment", function() k347_online(rec, function()
-            withr::with_envvar(NO_PROXY_ENV, shiny::isolate(ns$runWorkflowEnrichment(wd, config, manifest, parameters, ctx$paths,
-                refuse_missing_da = TRUE)))), reraise = FALSE)
+            withr::with_envvar(c(NO_PROXY_ENV, MULTISCHOLAR_TEST_MODE = "false"), withr::with_options(list(multischolar.test_mode = FALSE), {
+                tm <<- ns$is_test_mode()
+                shiny::isolate(ns$runWorkflowEnrichment(wd, config, manifest, parameters, ctx$paths, refuse_missing_da = TRUE))
+            }))), reraise = FALSE)
         if (!is.null(run)) {
             er <- run$results
             rows <- list()
@@ -202,8 +207,9 @@ prot_on_complete <- function(ctx, tag, u) {
                 }
             }
             out$terms <- if (length(rows)) do.call(rbind, rows)
-            append_tsv(data.frame(unit = tag, status = "ran", lists_with_terms = length(rows), lists_not_tested = length(run$not_tested %||% character())), "prot-enrichment-status.tsv")
-        } else append_tsv(data.frame(unit = tag, status = "did_not_run", lists_with_terms = NA_integer_, lists_not_tested = NA_integer_), "prot-enrichment-status.tsv")
+            append_tsv(data.frame(unit = tag, status = "ran", lists_with_terms = length(rows), lists_not_tested = length(run$not_tested %||% character()),
+                test_mode = tm, service = paste(run$service %||% "none", collapse = ";")), "prot-enrichment-status.tsv")
+        } else append_tsv(data.frame(unit = tag, status = "did_not_run", lists_with_terms = NA_integer_, lists_not_tested = NA_integer_, test_mode = tm, service = NA_character_), "prot-enrichment-status.tsv")
     }
     if (u$kind == "full") {
         files <- list.files(ctx$paths$da_output_dir, "_long_annot\\.tsv$", full.names = TRUE)
@@ -240,12 +246,13 @@ run_ome <- function(ome, u, s, tag, summary = FALSE) {
     })
     # the batch arm names the shipped route for a declared batch: the RUV design option batch_in_model (VAL-559/560); the
     # primary arm is the shipped default (no batch declared)
+    cache <- if (ome == "proteomics") uniprot_cache_file()   # evaluated here: the cell closes the proxies before it would force a promise (F32)
     arm <- if (!is.null(batch_col)) list(id = "ruv_batch_in_model", kind = "workflow", builder = "design", design = "batch_in_model") else msrval::valArmShipped()
     k347_set_context(rec, tag)
     complete <- if (ome == "proteomics") function(ctx) prot_on_complete(ctx, tag, u) else function(ctx) { read_back(ctx, ome, tag, u$arm); NULL }
     res <- msrval::valRunWorkflow(script, files, design, arm = arm, helpers = h, pkg_root = a[["pkg-root"]], work_dir = wd,
         tables_dir = file.path(wd, "tables"), project = TRUE, seed = k347_unit_seed("full", 0L, 1L),
-        uniprot_cache = if (ome == "proteomics") uniprot_cache_file(), on_complete = complete)
+        uniprot_cache = cache, on_complete = complete)
     res$wd <- wd
     if (!is.null(res$hook) && !identical(res$hook$status, "ok")) append_tsv(data.frame(unit = tag, ome = ome, hook = res$hook$status, class = res$hook$class %||% NA), "hook-errors.tsv")
     res
@@ -403,8 +410,11 @@ main <- function() {
         if (fresh) {   # one R process per unit: the step figures carry nothing the earlier units left resident (F22)
             one <- file.path(a$work, paste0("unit-", i, ".tsv")); k347_write_tsv(units[i, , drop = FALSE], one)
             args <- unlist(lapply(setdiff(names(a), c("units", "fresh", "child")), function(n) c(paste0("--", n), a[[n]])))
-            processx::run(file.path(R.home("bin"), "Rscript"), c("--vanilla", file.path(here, "run-job.R"), args, "--units", one, "--fresh", "false", "--child", "true"),
+            ch <- processx::run(file.path(R.home("bin"), "Rscript"), c("--vanilla", file.path(here, "run-job.R"), args, "--units", one, "--fresh", "false", "--child", "true"),
                 echo = TRUE, error_on_status = FALSE)
+            sf <- file.path(a$out, "units-status.tsv")   # a child that died (crash, OOM kill) leaves no status row: record it
+            if (!file.exists(sf) || !units$unit[[i]] %in% k347_read_tsv(sf)$unit)
+                append_tsv(data.frame(unit = units$unit[[i]], kind = units$kind[[i]], n = units$n[[i]], index = units$index[[i]], arm = units$arm[[i]], status = paste0("child_exit:", ch$status)), "units-status.tsv")
         } else {
             u <- as.list(units[i, ]); u$n <- as.integer(u$n); u$index <- as.integer(u$index)
             run_unit(u)
