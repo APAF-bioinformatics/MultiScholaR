@@ -485,20 +485,27 @@ integrationEnrichFactor <- function(project, results, factor = NULL, api_key = N
                 request$test <- NULL
                 request$adjust_ruv_factors <- NULL
             }
-            mapping <- NULL
-            if (database != "string") {
-                request$id_column <- id_columns[[view]]
-                mapping <- if (database == "kegg") {
-                    integrationDownloadKeggMapping(enrichment_settings$kegg_organism)
-                } else {
-                    integrationDownloadReactomeMapping()
-                }
+            # KIT-357: a refusal of the download or of the run, or the store's size limit, skips this data set and
+            # database with its class and reason; the other data sets keep their results. Nothing else is caught.
+            skip <- function(condition, reason) {
+                skipped <<- c(skipped, sprintf("%s, %s: %s (%s)", view, database, reason, class(condition)[[1L]]))
+                NULL
             }
-            enrichment <- tryCatch(runIntegrationEnrichment(manager, request,
-                api_key = if (database == "string") api_key, mapping = mapping),
-                integration_refused = function(condition) {
-                    skipped <<- c(skipped, sprintf("%s, %s: %s", view, database, conditionMessage(condition)))
-                    NULL
+            enrichment <- tryCatch({
+                mapping <- NULL
+                if (database != "string") {
+                    request$id_column <- id_columns[[view]]
+                    mapping <- if (database == "kegg") {
+                        integrationDownloadKeggMapping(enrichment_settings$kegg_organism)
+                    } else {
+                        integrationDownloadReactomeMapping()
+                    }
+                }
+                runIntegrationEnrichment(manager, request, api_key = if (database == "string") api_key, mapping = mapping)
+            },
+                integration_refused = function(condition) skip(condition, conditionMessage(condition)),
+                saved_entity_limit = function(condition) {
+                    skip(condition, "the answer is too large to be saved in the project's store")
                 })
             if (is.null(enrichment)) next
             enrichments[[paste(view, database)]] <- list(summary = integrationEnrichmentSummary(enrichment$run$value,

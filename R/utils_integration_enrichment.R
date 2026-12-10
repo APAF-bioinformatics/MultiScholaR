@@ -1892,7 +1892,31 @@ integrationStoreServiceResponse <- function(context, response) {
         text = c(response$service, response$method, json(response$version), json(response$request),
             json(response$response$submission), json(response$response$status), response$response$results_tsv),
         stringsAsFactors = FALSE)
-    list(reference = saveWorkflowOwnedTable(context, table), sha256 = integrationEnrichmentTableSha256(table))
+    # KIT-357: the identity is that of the whole answer (the table above), whatever the form it is saved in.
+    list(reference = saveWorkflowOwnedTable(context, integrationChunkServiceAnswer(table)),
+        sha256 = integrationEnrichmentTableSha256(table))
+}
+
+#' KIT-357: the most characters of a STRING answer's results one saved row holds. The saved-table codec refuses a row
+#' above 64 MiB, and an answer can be larger (a 106 MB one was met); 8 million characters are at most 32 MiB.
+#' @noRd
+integrationServiceAnswerChunkChars <- function() 8000000L
+
+#' KIT-357: the saved form of an answer's table. An answer whose results text fits in one row is saved as it is. A
+#' longer one has its `results_tsv` row replaced by rows `results_tsv.00001`, `results_tsv.00002`, ... holding
+#' consecutive pieces of the text, which `integrationServiceResponseFromTable()` joins again without change.
+#' @param table The answer's table (`part`, `text`).
+#' @noRd
+integrationChunkServiceAnswer <- function(table) {
+    chunk <- integrationServiceAnswerChunkChars()
+    row <- match("results_tsv", table$part)
+    text <- table$text[[row]]
+    size <- nchar(text, type = "chars")
+    if (is.na(size) || size <= chunk) return(table)
+    starts <- seq.int(1L, size, by = chunk)
+    pieces <- data.frame(part = sprintf("results_tsv.%05d", seq_along(starts)),
+        text = substring(text, starts, pmin(starts + chunk - 1L, size)), stringsAsFactors = FALSE)
+    rbind(table[-row, , drop = FALSE], pieces)
 }
 
 #' The SHA-256 of a saved table's content (its columns, values as text), the identity the enrichment declares.
@@ -1906,6 +1930,9 @@ integrationEnrichmentTableSha256 <- function(table) {
 #' @noRd
 integrationServiceResponseFromTable <- function(table) {
     text <- stats::setNames(as.character(table$text), as.character(table$part))
+    # KIT-357: an answer saved in pieces is joined again, in the order of the pieces' names.
+    pieces <- sort(grep("^results_tsv\\.[0-9]{5}$", names(text), value = TRUE), method = "radix")
+    if (length(pieces)) text[["results_tsv"]] <- paste0(text[pieces], collapse = "")
     parse <- function(x) jsonlite::fromJSON(x, simplifyVector = FALSE)
     list(service = text[["service"]], method = text[["method"]], version = parse(text[["version"]]),
         request = parse(text[["request"]]), response = list(submission = parse(text[["submission"]]),
