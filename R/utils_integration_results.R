@@ -46,7 +46,11 @@ integrationResultsParameterSpec <- function() {
         design_covariate = list(default = "group", choices = "group", settled_by = kept),
         # The factor-design statistic: one-way analysis of variance of each factor on the group, R^2 as the effect;
         # KIT-151 (plan item E): or the Kruskal-Wallis rank test, epsilon-squared as the effect. ANOVA stays the default.
-        association_test = list(default = "anova", choices = c("anova", "kruskal_wallis"), settled_by = kept),
+        # KIT-349 (VAL-852, S3): the default is the share of the factor's variance between the groups with an exact
+        # permutation p (complete enumeration where feasible, else a declared number of permutations); the analysis of
+        # variance and the Kruskal-Wallis test stay selectable.
+        association_test = list(default = "permutation", choices = c("permutation", "anova", "kruskal_wallis"),
+            settled_by = "VAL-852 (KIT-349, S3: R-squared with an exact permutation p replaces the analysis of variance p; DRAFT)"),
         # The p-values' adjustment across the factors tested.
         p_adjust_method = list(default = "BH", choices = c("BH", "holm", "bonferroni", "none"), settled_by = kept),
         figure_format = list(default = "png", choices = c("png", "pdf"), settled_by = kept),
@@ -184,7 +188,8 @@ integrationGroupCorrectedViews <- function(object, views, input_matrix = NULL) {
 #'   epsilon_squared_percent, h_statistic, p_value, p_adjusted, adjusted_over, status)`; the ANOVA's columns are NA under
 #'   Kruskal-Wallis and its columns NA under ANOVA; `status` is `tested`, `not_tested` (D10) or `cannot_test`.
 #' @noRd
-integrationFactorAssociation <- function(values, factors, tested = TRUE, adjust = "BH", shown = factors, test = "anova") {
+integrationFactorAssociation <- function(values, factors, tested = TRUE, adjust = "BH", shown = factors, test = "permutation") {
+    permutation <- list()
     rows <- lapply(factors, function(name) {
         y <- values[[name]]
         group <- as.character(values$group)
@@ -197,6 +202,15 @@ integrationFactorAssociation <- function(values, factors, tested = TRUE, adjust 
             return(data.frame(factor = name, samples = n, groups = k, r2_percent = NA_real_, f_statistic = NA_real_,
                 df_group = NA_integer_, df_residual = NA_integer_, epsilon_squared_percent = NA_real_, h_statistic = NA_real_,
                 p_value = NA_real_, status = "cannot_test", stringsAsFactors = FALSE))
+        }
+        # KIT-349 (S3): R-squared with the exact (or declared-number) permutation p, its number of arrangements and floor.
+        if (identical(test, "permutation")) {
+            perm <- integrationGroupPermutation(y, group)
+            permutation[[name]] <<- perm
+            return(data.frame(factor = name, samples = n, groups = k, r2_percent = 100 * perm$r2, f_statistic = NA_real_,
+                df_group = NA_integer_, df_residual = NA_integer_, epsilon_squared_percent = NA_real_, h_statistic = NA_real_,
+                p_value = if (isTRUE(tested)) perm$p else NA_real_,
+                status = if (isTRUE(tested)) "tested" else "not_tested", stringsAsFactors = FALSE))
         }
         if (identical(test, "kruskal_wallis")) {
             kw <- stats::kruskal.test(y, group)
@@ -223,9 +237,84 @@ integrationFactorAssociation <- function(values, factors, tested = TRUE, adjust 
     # KIT-151 (INT-20): adjusted over every factor, then the factors shown.
     out <- out[out$factor %in% shown, , drop = FALSE]
     out$test <- rep(test, nrow(out))
+    out$permutations <- vapply(out$factor, function(f) as.numeric(permutation[[f]]$arrangements %||% NA_real_), numeric(1),
+        USE.NAMES = FALSE)
+    out$p_floor <- vapply(out$factor, function(f) as.numeric(permutation[[f]]$floor %||% NA_real_), numeric(1), USE.NAMES = FALSE)
+    out$p_exact <- vapply(out$factor, function(f) as.logical(permutation[[f]]$exact %||% NA), logical(1), USE.NAMES = FALSE)
     rownames(out) <- NULL
     out[c("factor", "samples", "groups", "test", "r2_percent", "f_statistic", "df_group", "df_residual",
-        "epsilon_squared_percent", "h_statistic", "p_value", "p_adjusted", "adjusted_over", "status")]
+        "epsilon_squared_percent", "h_statistic", "p_value", "p_adjusted", "adjusted_over", "status", "permutations",
+        "p_floor", "p_exact")]
+}
+
+#' The most arrangements of the group labels the exact permutation test enumerates (KIT-349, VAL-852); more are sampled.
+#' @noRd
+INTEGRATION_PERMUTATION_EXACT_MAX <- 100000
+
+#' The random arrangements of the permutation test when the complete enumeration is too large (KIT-349, VAL-852).
+#' @noRd
+INTEGRATION_PERMUTATION_SAMPLED <- 10000L
+
+#' The seed of the sampled permutations (KIT-349): the model's default seed, so the test repeats.
+#' @noRd
+INTEGRATION_PERMUTATION_SEED <- 20261119L
+
+#' Every distinct assignment of the samples to groups of the given sizes (KIT-349): a matrix, one column per assignment,
+#' holding the sample positions in the order group 1's members, group 2's, and so on.
+#' @param idx Sample positions.
+#' @param sizes Group sizes.
+#' @noRd
+integrationGroupArrangements <- function(idx, sizes) {
+    if (length(sizes) == 1L) return(matrix(idx, ncol = 1L))
+    chosen <- utils::combn(length(idx), sizes[[1L]])
+    do.call(cbind, lapply(seq_len(ncol(chosen)), function(j) {
+        rest <- integrationGroupArrangements(idx[-chosen[, j]], sizes[-1L])
+        rbind(matrix(idx[chosen[, j]], nrow = sizes[[1L]], ncol = ncol(rest)), rest)
+    }))
+}
+
+#' Share of a factor's variance between groups, with a permutation p (KIT-349, VAL-852; S3). The statistic is R-squared,
+#' between-group over total sum of squares. The p is the share of assignments of the samples to groups of the same sizes with
+#' an R-squared at least the observed one: by complete enumeration when there are at most
+#' `INTEGRATION_PERMUTATION_EXACT_MAX` assignments, else over `INTEGRATION_PERMUTATION_SAMPLED` random assignments (seeded;
+#' the observed one counted, p = (1 + hits) / (1 + number)). The floor is the smallest p the design allows: the assignments
+#' that give the same split (equal-sized groups swapped) over all assignments, or 1 / (1 + number).
+#' @param y Factor values.
+#' @param group Factor of groups, same length.
+#' @return `list(r2, p, arrangements, floor, exact)`; p NA when the values do not vary.
+#' @noRd
+integrationGroupPermutation <- function(y, group) {
+    group <- droplevels(group)
+    sizes <- as.integer(table(group))
+    n <- length(y)
+    total <- sum((y - mean(y))^2)
+    between <- function(ys) {
+        starts <- c(0L, cumsum(sizes))
+        sums <- vapply(seq_along(sizes), function(g) colSums(ys[(starts[[g]] + 1L):starts[[g + 1L]], , drop = FALSE])^2 / sizes[[g]],
+            numeric(ncol(ys)))
+        (matrix(sums, nrow = ncol(ys)) %*% rep(1, length(sizes)))[, 1L] - n * mean(y)^2
+    }
+    ordered <- order(as.integer(group))
+    observed <- between(matrix(y[ordered], ncol = 1L)) / total
+    count <- exp(lgamma(n + 1) - sum(lgamma(sizes + 1)))
+    swaps <- prod(factorial(tabulate(sizes)))
+    if (!is.finite(total) || total <= 0) {
+        return(list(r2 = NA_real_, p = NA_real_, arrangements = round(count), floor = swaps / count, exact = count <= INTEGRATION_PERMUTATION_EXACT_MAX))
+    }
+    if (count <= INTEGRATION_PERMUTATION_EXACT_MAX) {
+        arrangements <- integrationGroupArrangements(seq_len(n), sizes)
+        r2 <- between(matrix(y[arrangements], nrow = n)) / total
+        return(list(r2 = observed, p = mean(r2 >= observed - 1e-12), arrangements = ncol(arrangements), floor = swaps / ncol(arrangements),
+            exact = TRUE))
+    }
+    had <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+    old <- if (had) get(".Random.seed", envir = globalenv())
+    on.exit(if (had) assign(".Random.seed", old, envir = globalenv()) else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) rm(".Random.seed", envir = globalenv()), add = TRUE)
+    set.seed(INTEGRATION_PERMUTATION_SEED)
+    draws <- matrix(vapply(seq_len(INTEGRATION_PERMUTATION_SAMPLED), function(i) y[sample.int(n)], numeric(n)), nrow = n)
+    r2 <- between(draws) / total
+    list(r2 = observed, p = (1 + sum(r2 >= observed - 1e-12)) / (1 + INTEGRATION_PERMUTATION_SAMPLED),
+        arrangements = INTEGRATION_PERMUTATION_SAMPLED, floor = 1 / (1 + INTEGRATION_PERMUTATION_SAMPLED), exact = FALSE)
 }
 
 #' MOFA2's own warnings, kept with the model (`integrationTrainMofa`'s `messages`, prefix "WARNING:"), in plain words
@@ -348,7 +437,167 @@ integrationResults <- function(value, object, parameters = list(), texts = integ
         limitations = integrationLimitationsText(integrationLimitationFacts(value$samples, value$shared_samples, views,
             model_parameters$missing_samples), texts),
         # KIT-240 (VAL-221 (1)): the reported model's rank among the seeds by final ELBO (NULL for a model trained before).
-        elbo_rank = value$seeds$elbo_rank)
+        elbo_rank = value$seeds$elbo_rank,
+        # KIT-349: the support of each factor (NULL for a model trained before), each data set's share of the model, and the
+        # protein-against-RNA concordance.
+        support = value$support, balance = integrationBalance(value, model_parameters, texts),
+        concordance = tryCatch(integrationConcordance(value, object), error = function(error) list(reason = "values")))
+}
+
+# ------------------------------------------------------------------------------------------------
+# KIT-349: what supports each factor (S1, S2), each data set's share of the model (S5) and the protein-against-RNA
+# concordance (S9).
+# ------------------------------------------------------------------------------------------------
+
+#' The correlation of protein and RNA log fold changes below which the result says they agree poorly (KIT-349, VAL-856;
+#' DRAFT for the owner). The sepsis deep dive found 0.03 for K. pneumoniae.
+#' @noRd
+INTEGRATION_CONCORDANCE_LOW <- 0.3
+
+#' Each data set's share of the model (KIT-349, VAL-854; S5), in words: its features in the model over all, and the cap that
+#' equalises the large data sets.
+#' @param value The model's product.
+#' @param model_parameters The model's resolved parameters.
+#' @return `list(table = data.frame(view, features, share_percent), sentence)`; NULL for a product without a summary.
+#' @noRd
+integrationBalance <- function(value, model_parameters, texts = integrationGuiTexts()) {
+    summary <- value$view_summary
+    if (!is.data.frame(summary) || !nrow(summary)) return(NULL)
+    features <- as.numeric(summary$features_model)
+    table <- data.frame(view = summary$view, features = features, share_percent = 100 * features / sum(features),
+        stringsAsFactors = FALSE)
+    cap <- suppressWarnings(as.integer(integrationGuiScalar(model_parameters$features_per_view)))
+    shares <- paste(sprintf("%s %.0f%%", table$view, table$share_percent), collapse = ", ")
+    list(table = table, sentence = sprintf(texts[["balance_statement"]], shares, if (length(cap) && !is.na(cap)) cap else NA_integer_))
+}
+
+#' The first gene name of a feature table's row, from the columns the omics write (KIT-349).
+#' @noRd
+integrationFeatureGeneNames <- function(features, ids) {
+    pick <- function(column) {
+        if (!column %in% names(features)) return(rep(NA_character_, length(ids)))
+        first <- vapply(strsplit(as.character(features[[column]]), "[;, |]+"), function(x) if (length(x)) x[[1L]] else NA_character_,
+            character(1))
+        first[match(ids, as.character(features$feature_id))]
+    }
+    name <- pick("gene_names")
+    fallback <- pick("reference_gene")
+    name[is.na(name) | !nzchar(name)] <- fallback[is.na(name) | !nzchar(name)]
+    name
+}
+
+#' One data set's log2 fold change between two groups from its input matrix (KIT-349, VAL-856): per biological sample the
+#' mean of its runs, then the mean of the second group less the mean of the first, per feature.
+#' @noRd
+integrationGroupFoldChange <- function(matrix_table, samples, view, groups) {
+    values <- as.matrix(matrix_table[-1L])
+    storage.mode(values) <- "double"
+    rownames(values) <- as.character(matrix_table[[1L]])
+    runs <- strsplit(as.character(samples[[paste0(view, "_runs")]]), ";", fixed = TRUE)
+    per_sample <- vapply(runs, function(r) {
+        r <- intersect(r, colnames(values))
+        if (!length(r)) return(rep(NA_real_, nrow(values)))
+        out <- rowMeans(values[, r, drop = FALSE], na.rm = TRUE)
+        out[is.nan(out)] <- NA_real_
+        out
+    }, numeric(nrow(values)))
+    per_sample <- matrix(per_sample, nrow = nrow(values), dimnames = list(rownames(values), samples$biological_sample))
+    mean_of <- function(g) {
+        m <- rowMeans(per_sample[, samples$group %in% g, drop = FALSE], na.rm = TRUE)
+        m[is.nan(m)] <- NA_real_
+        m
+    }
+    mean_of(groups[[2L]]) - mean_of(groups[[1L]])
+}
+
+#' The protein-against-RNA concordance table (KIT-349, VAL-856; S9): for each gene with one protein and one RNA feature
+#' (matched by the protein's locus tag against the RNA feature id, else by gene name, one to one), the two log2 fold changes
+#' between the two groups, taken from the data sets' input matrices (not from the single-omic differential analysis, whose
+#' tables the integration inputs do not carry), with their correlation and a note when it is low.
+#' @param value The model's product (`samples`).
+#' @param object The imported inputs state with the data sets' values.
+#' @return `list(table, n, groups, pearson, spearman, same_sign, low)`, or `list(reason)` (`views`, `groups`, `values`,
+#'   `match`).
+#' @noRd
+integrationConcordance <- function(value, object) {
+    view_omic <- integrationViewOmics(object)
+    protein <- names(view_omic)[view_omic == "proteomics"][1L]
+    rna <- names(view_omic)[view_omic == "transcriptomics"][1L]
+    if (is.na(protein) || is.na(rna) || !all(c(protein, rna) %in% value$view_summary$view)) return(list(reason = "views"))
+    samples <- value$samples
+    groups <- sort(unique(stats::na.omit(as.character(samples$group))))
+    if (length(groups) != 2L) return(list(reason = "groups"))
+    if (!nrow(object@views[[protein]]) || !nrow(object@views[[rna]])) return(list(reason = "values"))
+    lfc_protein <- integrationGroupFoldChange(object@views[[protein]], samples, protein, groups)
+    lfc_rna <- integrationGroupFoldChange(object@views[[rna]], samples, rna, groups)
+    pf <- object@features[[protein]]
+    rf <- object@features[[rna]]
+    p_ids <- names(lfc_protein)
+    r_ids <- names(lfc_rna)
+    r_names <- if ("GeneName" %in% names(rf)) as.character(rf$GeneName) else as.character(rf$display_name)
+    r_names <- tolower(r_names[match(r_ids, as.character(rf$feature_id))])
+    p_names <- integrationFeatureGeneNames(pf, p_ids)
+    tag <- if ("locus_tag" %in% names(pf)) as.character(pf$locus_tag)[match(p_ids, as.character(pf$feature_id))] else rep(NA_character_, length(p_ids))
+    hit <- ifelse(!is.na(tag) & tag %in% r_ids, tag, NA_character_)
+    usable_name <- !is.na(r_names) & nzchar(r_names) & !(r_names %in% r_names[duplicated(r_names)])
+    name_to_id <- stats::setNames(r_ids[usable_name], r_names[usable_name])
+    by_name <- is.na(hit) & !is.na(p_names) & nzchar(p_names)
+    hit[by_name] <- unname(name_to_id[tolower(p_names[by_name])])
+    pairs <- data.frame(protein = p_ids, rna = hit, stringsAsFactors = FALSE)
+    pairs <- pairs[!is.na(pairs$rna), , drop = FALSE]
+    pairs <- pairs[!(pairs$rna %in% pairs$rna[duplicated(pairs$rna)]), , drop = FALSE]
+    pairs$gene <- ifelse(!is.na(p_names[match(pairs$protein, p_ids)]) & nzchar(p_names[match(pairs$protein, p_ids)]),
+        p_names[match(pairs$protein, p_ids)], pairs$rna)
+    pairs$lfc_protein <- lfc_protein[pairs$protein]
+    pairs$lfc_rna <- lfc_rna[pairs$rna]
+    pairs <- pairs[stats::complete.cases(pairs), c("gene", "protein", "rna", "lfc_protein", "lfc_rna"), drop = FALSE]
+    if (nrow(pairs) < 10L) return(list(reason = "match"))
+    rownames(pairs) <- NULL
+    pearson <- stats::cor(pairs$lfc_protein, pairs$lfc_rna)
+    moving <- pairs$lfc_protein != 0 & pairs$lfc_rna != 0
+    list(table = pairs, n = nrow(pairs), groups = groups, pearson = pearson,
+        spearman = stats::cor(pairs$lfc_protein, pairs$lfc_rna, method = "spearman"),
+        same_sign = if (any(moving)) mean(sign(pairs$lfc_protein[moving]) == sign(pairs$lfc_rna[moving])) else NA_real_,
+        low = is.finite(pearson) && pearson < INTEGRATION_CONCORDANCE_LOW)
+}
+
+#' The concordance in words (KIT-349): its sentences, or the reason it is missing.
+#' @noRd
+integrationConcordanceText <- function(concordance, texts = integrationGuiTexts()) {
+    if (!is.null(concordance$reason)) {
+        return(sprintf(texts[["concordance_unavailable"]], texts[[paste0("concordance_reason_", concordance$reason)]]))
+    }
+    c(sprintf(texts[["concordance_intro"]], concordance$n, concordance$groups[[2L]], concordance$groups[[1L]],
+            sprintf("%.2f", concordance$pearson), sprintf("%.2f", concordance$spearman),
+            if (is.na(concordance$same_sign)) "not computed" else sprintf("%.0f%%", 100 * concordance$same_sign)),
+        if (isTRUE(concordance$low)) sprintf(texts[["concordance_low"]], INTEGRATION_CONCORDANCE_LOW))
+}
+
+#' The support of each factor as a display table (KIT-349); NULL when not assessed.
+#' @noRd
+integrationResultsSupportTable <- function(results, texts = integrationGuiTexts()) {
+    support <- results$support
+    if (is.null(support) || !nrow(support$table)) return(NULL)
+    t <- support$table
+    reason <- vapply(strsplit(t$reason, ",", fixed = TRUE), function(r) paste(unname(vapply(r, function(x) texts[[paste0("support_reason_", x)]],
+        character(1))), collapse = "; "), character(1))
+    status <- unname(vapply(t$status, function(x) texts[[paste0("support_status_", x)]], character(1)))
+    table <- data.frame(t$factor, ifelse(is.na(t$lowest_correlation), "", sprintf("%.2f", t$lowest_correlation)),
+        ifelse(is.na(t$median_correlation), "", sprintf("%.2f", t$median_correlation)), ifelse(is.na(t$largest_sample), "", t$largest_sample),
+        ifelse(is.na(t$largest_sample_share), "", sprintf("%.0f%%", 100 * t$largest_sample_share)),
+        ifelse(nzchar(reason), paste0(status, ": ", reason), status), stringsAsFactors = FALSE)
+    names(table) <- unname(texts[c("col_factor", "col_support_lowest", "col_support_median", "col_support_sample",
+        "col_support_share", "col_support_status")])
+    table
+}
+
+#' The sentence that opens the support section (KIT-349).
+#' @noRd
+integrationSupportText <- function(results, texts = integrationGuiTexts()) {
+    support <- results$support
+    if (is.null(support) || !isTRUE(support$refits > 0L)) return(texts[["support_not_assessed"]])
+    sprintf(texts[["support_intro"]], as.integer(support$refits), support$unit,
+        sprintf("%.2f", support$rule$min_stability), sprintf("%.0f%%", 100 * support$rule$max_sample_share))
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -758,6 +1007,15 @@ integrationResultsAssociationTable <- function(results, texts = integrationGuiTe
     number <- function(x, format) ifelse(is.na(x), "", sprintf(format, x))
     p <- function(x) ifelse(a$status == "tested", ifelse(is.na(x), "", format.pval(x, digits = 3)),
         ifelse(a$status == "not_tested", texts[["cell_not_tested"]], texts[["cell_cannot_test"]]))
+    # KIT-349 (S3): R-squared, the permutation p, the arrangements it rests on and the smallest p they allow.
+    if (identical(results$parameters$association_test, "permutation")) {
+        table <- data.frame(a$factor, a$samples, a$groups, number(a$r2_percent, "%.1f"), p(a$p_value), p(a$p_adjusted),
+            ifelse(is.na(a$permutations), "", format(a$permutations, big.mark = ",", scientific = FALSE, trim = TRUE)),
+            ifelse(is.na(a$p_floor), "", format.pval(a$p_floor, digits = 2)), stringsAsFactors = FALSE)
+        names(table) <- unname(texts[c("col_factor", "col_samples_tested", "col_groups_n", "col_group_r2", "col_p",
+            "col_p_adjusted", "col_permutations", "col_p_floor")])
+        return(table)
+    }
     # KIT-151 (plan item E): the Kruskal-Wallis test's own effect size, statistic and degrees of freedom.
     if (identical(results$parameters$association_test, "kruskal_wallis")) {
         table <- data.frame(a$factor, a$samples, a$groups, number(a$epsilon_squared_percent, "%.1f"),
@@ -902,7 +1160,11 @@ integrationWriteResults <- function(results, staged, texts = integrationGuiTexts
         # KIT-152: the top features' values (the scatter's and, before display centring, the heatmap's).
         write(results$feature_values, "top_feature_values.tsv"),
         # KIT-151 (INT-14): each factor's agreement across the training seeds.
-        if (!is.null(results$stability)) write(results$stability, "factor_stability.tsv"))
+        if (!is.null(results$stability)) write(results$stability, "factor_stability.tsv"),
+        # KIT-349: the support of each factor, each data set's share of the model, the protein-against-RNA fold changes.
+        if (!is.null(results$support)) write(results$support$table, "factor_support.tsv"),
+        if (!is.null(results$balance)) write(results$balance$table, "view_share_of_model.tsv"),
+        if (!is.null(results$concordance$table)) write(results$concordance$table, "cross_omic_concordance.tsv"))
     maps <- Filter(function(map) is.null(map$refusal), results$maps)
     for (method in names(maps)) tables <- c(tables, write(maps[[method]]$coordinates, sprintf("map_%s.tsv", method)))
     if (length(maps)) {

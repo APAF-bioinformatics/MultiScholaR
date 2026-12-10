@@ -310,6 +310,15 @@ integrationMofaParameterSpec <- function() {
         center_groups = list(default = TRUE, choices = NULL,
             settled_by = sprintf(kept, "TRUE kept; with one sample group, each feature is centred over all samples")),
         num_factors = list(default = 5L, choices = NULL, settled_by = sprintf(kept, "5 factors")),
+        # KIT-349 (VAL-853, S4): a transcriptomics gene enters the selection only at the minimum expression (log2 counts per
+        # million of at least INTEGRATION_RNA_MIN_LOG2CPM in at least the smallest group's size of samples); `none` is
+        # the rule of earlier versions.
+        min_expression = list(default = "rna_log2cpm", choices = c("rna_log2cpm", "none"),
+            settled_by = "VAL-853 (KIT-349, S4: a minimum-expression rule for RNA before the variance selection; DRAFT)"),
+        # KIT-349 (VAL-855, S6): off by default; the group means (and the declared batch) taken out of every feature
+        # before the selection and the training, to look below the group effect.
+        remove_before_training = list(default = "none", choices = c("none", "group_means", "group_means_and_batch"),
+            settled_by = "VAL-855 (KIT-349, S6: optional removal of the group means and the declared batch before training)"),
         # INT-15 (user, 2026-11-21): decided. Training stops by its convergence rule well within 10,000 rounds (none of
         # the 1,020 slow fits of KIT-151 run b passed 3,486); whether it stopped by the rule or at the limit is kept.
         convergence_mode = list(default = "slow", choices = c("fast", "medium", "slow"),
@@ -712,6 +721,109 @@ integrationAverageRuns <- function(values, key) {
     out
 }
 
+# ---------------------------------------------------------------------------------------------------------------
+# KIT-349 (S4, S6): the minimum-expression rule for RNA and the optional removal of the group means and batch.
+# ---------------------------------------------------------------------------------------------------------------
+
+#' The lowest log2 counts per million a transcriptomics gene must reach (KIT-349, VAL-853; owner 2026-12-10): 2, that is 4
+#' counts per million, about 20 reads at 5 million reads. The integration input holds log2 counts per million, not counts
+#' or library sizes, so edgeR's `filterByExpr` cannot be re-run. On the sepsis RNA input the share of selected genes in the
+#' lowest abundance quarter falls from 26.8-36.9% to 24.4-27.6% (neutral: 25%); 2-20% of genes are removed.
+#' @noRd
+INTEGRATION_RNA_MIN_LOG2CPM <- 2
+
+#' The samples a gene must reach the minimum in (KIT-349): `filterByExpr`'s rule for the smallest group (edgeR's defaults
+#' large.n = 10 and min.prop = 0.7), taken over the kept biological samples' groups.
+#' @param groups The group of each kept biological sample.
+#' @noRd
+integrationMinExpressionSamples <- function(groups) {
+    n <- tabulate(as.factor(groups[!is.na(groups)]))
+    if (!length(n)) return(1L)
+    m <- min(n[n > 0L])
+    if (m > 10) m <- 10 + (m - 10) * 0.7
+    max(1L, as.integer(ceiling(m - 1e-8)))
+}
+
+#' The group of each kept biological sample (NA when it has none).
+#' @noRd
+integrationKeptGroups <- function(plan) {
+    vapply(plan$kept, function(name) if (length(plan$groups[[name]])) plan$groups[[name]][[1L]] else NA_character_, character(1))
+}
+
+#' The expression rule of one data set, or NULL (KIT-349): only transcriptomics, only with `min_expression = rna_log2cpm`.
+#' @param parameters Resolved parameters.
+#' @param omic The data set's omic.
+#' @param plan `integrationAlignSamples()`.
+#' @return NULL, or `list(threshold, samples)`.
+#' @noRd
+integrationExpressionRule <- function(parameters, omic, plan) {
+    if (!identical(omic, "transcriptomics") || !identical(parameters$min_expression, "rna_log2cpm")) return(NULL)
+    list(threshold = INTEGRATION_RNA_MIN_LOG2CPM, samples = integrationMinExpressionSamples(integrationKeptGroups(plan)))
+}
+
+#' The declared batch of each kept biological sample (KIT-349): the `batch` column of the omics' samples tables, when
+#' every run of every omic has one, a biological sample has one batch, and there are two or more batches; else NULL.
+#' @param object An `IntegrationViewsData` with `inputs` hydrated.
+#' @param design The design with the sample match applied.
+#' @param kept The kept biological samples.
+#' @return NULL, or a character vector named by biological sample.
+#' @noRd
+integrationDeclaredBatch <- function(object, design, kept) {
+    pairs <- list()
+    for (entry in object@inputs) {
+        samples <- as.data.frame(entry$samples)
+        if (!"batch" %in% names(samples)) return(NULL)
+        rows <- design[design$omic == entry$omic, , drop = FALSE]
+        batch <- as.character(samples$batch)[match(rows$run, as.character(samples[[entry$manifest$sample_id_column]]))]
+        if (anyNA(batch) || any(!nzchar(batch))) return(NULL)
+        pairs[[entry$omic]] <- data.frame(sample = rows$biological_sample, batch = batch, stringsAsFactors = FALSE)
+    }
+    pairs <- unique(do.call(rbind, pairs))
+    pairs <- pairs[pairs$sample %in% kept, , drop = FALSE]
+    if (anyDuplicated(pairs$sample) || length(unique(pairs$batch)) < 2L) return(NULL)
+    stats::setNames(pairs$batch, pairs$sample)[intersect(kept, pairs$sample)]
+}
+
+#' The effects removed before training (KIT-349, S6): NULL for `none`, else a data frame over the kept samples with the
+#' group, and the declared batch for `group_means_and_batch` (refused when none is declared).
+#' @param parameters Resolved parameters.
+#' @param plan `integrationAlignSamples()`.
+#' @param batch `integrationDeclaredBatch()`.
+#' @noRd
+integrationRemovalFactors <- function(parameters, plan, batch) {
+    what <- parameters$remove_before_training
+    if (is.null(what) || identical(what, "none")) return(NULL)
+    group <- integrationKeptGroups(plan)
+    group[is.na(group)] <- "(no group)"
+    out <- data.frame(group = factor(unname(group)), stringsAsFactors = FALSE)
+    if (identical(what, "group_means_and_batch")) {
+        if (is.null(batch)) {
+            integrationRefuse(paste("the batch cannot be removed: no batch is declared for every run of every omic (or all runs",
+                "are in one batch); choose to remove the group means only, or declare the batch in the design"),
+                "integration_parameters_invalid")
+        }
+        out$batch <- factor(unname(batch[plan$kept]))
+    }
+    rownames(out) <- plan$kept
+    out
+}
+
+#' Take the effects out of every feature (KIT-349, S6): each row's residuals after its group means (and batch), fitted on
+#' the samples where the row is observed. Row by row. A row with no residual degree of freedom becomes constant and is
+#' dropped by the constant-feature rule.
+#' @param m Features x kept samples.
+#' @param factors `integrationRemovalFactors()`.
+#' @noRd
+integrationRemoveEffects <- function(m, factors) {
+    x <- stats::model.matrix(~ ., data = factors)
+    for (i in seq_len(nrow(m))) {
+        seen <- !is.na(m[i, ])
+        if (sum(seen) < 2L) next
+        m[i, seen] <- stats::lm.fit(x[seen, , drop = FALSE], m[i, seen])$residuals
+    }
+    m
+}
+
 #' Align the selected views on their biological samples (KIT-062): per view, internal standards dropped or kept
 #' (`internal_standards`), runs averaged per biological sample (`technical_replicates`, INT-2), the samples of every
 #' view kept with missing values where a view lacks them, or only the samples every view has (`missing_samples`);
@@ -764,10 +876,13 @@ integrationAlignViews <- function(object, parameters, prefix_rows = FALSE) {
     zscore <- identical(parameters$scaling, "feature_zscore")
     min_observed <- integrationMinObserved(parameters, length(plan$kept))
     selection <- parameters$feature_selection
+    batch <- integrationDeclaredBatch(object, design, plan$kept)
+    removal <- integrationRemovalFactors(parameters, plan, batch)
     summary <- list()
     final <- list()
     for (view in views) {
-        block <- integrationAlignedRows(averaged[[view]], plan$kept, zscore, min_observed)
+        block <- integrationAlignedRows(averaged[[view]], plan$kept, zscore, min_observed,
+            integrationExpressionRule(parameters, view_omic[[view]], plan), removal)
         m <- block$values
         if (!identical(selection, "none") && nrow(m) > parameters$features_per_view) {
             score <- integrationFeatureSelectionScore(integrationFeatureSelectionStatistic(m), selection)
@@ -777,9 +892,9 @@ integrationAlignViews <- function(object, parameters, prefix_rows = FALSE) {
         if (!nrow(m)) integrationRefuseEmptyView(view)
         final[[view]] <- m
         summary[[view]] <- integrationViewSummaryRow(view, view_omic[[view]], nrow(averaged[[view]]) + standards[[view]],
-            standards[[view]], block$sparse, block$constant, nrow(m), block$present)
+            standards[[view]], block$sparse, block$constant, nrow(m), block$present, block$expression)
     }
-    integrationAlignedValue(final, plan, present, runs, views, summary)
+    integrationAlignedValue(final, plan, present, runs, views, summary, batch)
 }
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -850,15 +965,25 @@ integrationMinObserved <- function(parameters, samples) {
 #' @param kept The kept biological samples.
 #' @param zscore Whether features without variance are dropped (per-feature scaling).
 #' @param min_observed The fewest kept samples a feature is observed in (`integrationMinObserved`).
-#' @return `list(values, sparse, constant, present)`: the rows left, the counts dropped as sparse and as constant, and
-#'   how many kept samples the data set measures.
+#' @param expression NULL, or `integrationExpressionRule()` (KIT-349, S4).
+#' @param removal NULL, or `integrationRemovalFactors()` (KIT-349, S6).
+#' @return `list(values, sparse, constant, present, expression)`: the rows left, the counts dropped as sparse and as constant,
+#'   how many kept samples the data set measures, and the count dropped below the minimum expression.
 #' @noRd
-integrationAlignedRows <- function(averaged, kept, zscore, min_observed = 2L) {
+integrationAlignedRows <- function(averaged, kept, zscore, min_observed = 2L, expression = NULL, removal = NULL) {
     m <- matrix(NA_real_, nrow(averaged), length(kept), dimnames = list(rownames(averaged), kept))
     here <- intersect(kept, colnames(averaged))
     m[, here] <- averaged[, here, drop = FALSE]
     sparse <- rowSums(!is.na(m)) < min_observed
     m <- m[!sparse, , drop = FALSE]
+    # KIT-349 (S4): the minimum-expression rule (transcriptomics), then (S6) the removed effects; both row by row.
+    low <- 0L
+    if (!is.null(expression)) {
+        weak <- rowSums(m >= expression$threshold, na.rm = TRUE) < expression$samples
+        low <- sum(weak)
+        m <- m[!weak, , drop = FALSE]
+    }
+    if (!is.null(removal) && nrow(m)) m <- integrationRemoveEffects(m, removal)
     constant <- 0L
     if (isTRUE(zscore)) {
         spread <- apply(m, 1L, stats::sd, na.rm = TRUE)
@@ -866,7 +991,7 @@ integrationAlignedRows <- function(averaged, kept, zscore, min_observed = 2L) {
         constant <- sum(flat)
         m <- m[!flat, , drop = FALSE]
     }
-    list(values = m, sparse = sum(sparse), constant = constant, present = length(here))
+    list(values = m, sparse = sum(sparse), constant = constant, present = length(here), expression = low)
 }
 
 #' The per-feature statistics the feature selection is computed from (KIT-149; INT-12): each feature's mean and
@@ -936,20 +1061,22 @@ integrationRefuseEmptyView <- function(view) {
 
 #' One row of the alignment's data set summary.
 #' @noRd
-integrationViewSummaryRow <- function(view, omic, features_input, standards, sparse, constant, features_model, present) {
+integrationViewSummaryRow <- function(view, omic, features_input, standards, sparse, constant, features_model, present,
+    expression = 0L) {
     data.frame(view = view, omic = omic, features_input = features_input, internal_standards_dropped = standards,
         sparse_dropped = sparse, constant_dropped = constant, features_model = features_model, samples_present = present,
-        stringsAsFactors = FALSE)
+        low_expression_dropped = as.integer(expression), stringsAsFactors = FALSE)
 }
 
 #' The alignment's value from its parts (`integrationAlignViews`' form).
+#' @param batch KIT-349: the declared batch of each kept sample (`integrationDeclaredBatch()`), or NULL.
 #' @param final The aligned data sets (NULL when not built).
 #' @param plan `integrationAlignSamples()`.
 #' @param present,runs Named lists by data set: the biological samples it measures, and per sample its runs.
 #' @param views The selected data sets.
 #' @param summary List of `integrationViewSummaryRow()` by data set.
 #' @noRd
-integrationAlignedValue <- function(final, plan, present, runs, views, summary) {
+integrationAlignedValue <- function(final, plan, present, runs, views, summary, batch = NULL) {
     kept <- plan$kept
     groups <- plan$groups
     samples <- data.frame(biological_sample = kept,
@@ -962,7 +1089,8 @@ integrationAlignedValue <- function(final, plan, present, runs, views, summary) 
         runs[[view]][kept], ""))
     summary <- do.call(rbind, summary)
     rownames(summary) <- NULL
-    list(views = final, samples = samples, view_summary = summary, shared_samples = length(plan$shared), notes = plan$notes)
+    list(views = final, samples = samples, view_summary = summary, shared_samples = length(plan$shared), notes = plan$notes,
+        batch = batch)
 }
 
 #' Align the selected data sets as `integrationAlignViews` does, reading each data set in row pages (KIT-149): no data
@@ -1013,9 +1141,12 @@ integrationAlignViewsPartitioned <- function(object, parameters, pages, prefix_r
     selection <- parameters$feature_selection
     cap <- if (!identical(selection, "none")) parameters$features_per_view else NA_integer_
     min_observed <- integrationMinObserved(parameters, length(plan$kept))
+    batch <- integrationDeclaredBatch(object, design, plan$kept)
+    removal <- integrationRemovalFactors(parameters, plan, batch)
     summary <- list()
     final <- if (isTRUE(values)) list()
     for (view in views) {
+        rule <- integrationExpressionRule(parameters, view_omic[[view]], plan)
         # One page of the data set on the kept samples: the whole path's read, standards and averaging, row by row.
         block_of <- function(page, offset) {
             m <- as.matrix(page[-1L])
@@ -1025,14 +1156,15 @@ integrationAlignViewsPartitioned <- function(object, parameters, pages, prefix_r
             # KIT-155: a page of internal standards only leaves no row (the averaging needs at least one).
             if (!nrow(m)) {
                 return(list(values = matrix(NA_real_, 0L, length(plan$kept), dimnames = list(character(), plan$kept)),
-                    sparse = 0L, constant = 0L))
+                    sparse = 0L, constant = 0L, expression = 0L))
             }
-            integrationAlignedRows(integrationAverageRuns(m, keys[[view]]), plan$kept, zscore, min_observed)
+            integrationAlignedRows(integrationAverageRuns(m, keys[[view]]), plan$kept, zscore, min_observed, rule, removal)
         }
         # Pass 1: the counts, and the selection statistics (mean, variance) of every feature left.
         rows_read <- 0L
         sparse <- 0L
         constant <- 0L
+        low <- 0L
         left <- 0L
         statistic <- list()
         pages(view, columns[[view]], function(page, offset) {
@@ -1041,6 +1173,7 @@ integrationAlignViewsPartitioned <- function(object, parameters, pages, prefix_r
             rows_read <<- rows_read + nrow(page)
             sparse <<- sparse + block$sparse
             constant <<- constant + block$constant
+            low <<- low + block$expression
             left <<- left + nrow(block$values)
             if (!is.na(cap)) statistic[[length(statistic) + 1L]] <<- integrationFeatureSelectionStatistic(block$values)
             invisible(NULL)
@@ -1084,9 +1217,9 @@ integrationAlignViewsPartitioned <- function(object, parameters, pages, prefix_r
         }
         dropped <- if (drop_standards) sum(standards[[view]]) else 0L
         summary[[view]] <- integrationViewSummaryRow(view, view_omic[[view]], rows_read, dropped, sparse, constant,
-            features_model, length(intersect(plan$kept, present[[view]])))
+            features_model, length(intersect(plan$kept, present[[view]])), low)
     }
-    integrationAlignedValue(final, plan, present, runs, views, summary)
+    integrationAlignedValue(final, plan, present, runs, views, summary, batch)
 }
 
 #' The byte budget of one page of a data set read in row pages (KIT-155; INT-29): 8 MiB of values. KIT-150 (INT-27)
@@ -1370,8 +1503,9 @@ INTEGRATION_MODEL_SCHEMA <- "multischolar.integration_mofa_model.v2"
 #' @param maxiter The round limit training ran under (KIT-151: `elbo$maxiter` and `elbo$stopped_by`,
 #'   `integrationStoppedBy`); NA when not known.
 #' @param seeds KIT-151 (INT-14): `integrationSeedStability()`'s value, kept as `seeds`; NULL when not trained so.
+#' @param support KIT-349: `integrationSupport()`'s value, kept as `support`; NULL when not assessed.
 #' @noRd
-integrationModelProduct <- function(aligned, fit, store, maxiter = NA_integer_, seeds = NULL) {
+integrationModelProduct <- function(aligned, fit, store, maxiter = NA_integer_, seeds = NULL, support = NULL) {
     factors <- fit$factors
     factor_table <- data.frame(biological_sample = rownames(factors), factors, check.names = FALSE,
         stringsAsFactors = FALSE, row.names = NULL)
@@ -1404,6 +1538,7 @@ integrationModelProduct <- function(aligned, fit, store, maxiter = NA_integer_, 
             media_type = "application/x-hdf5"))
     # KIT-260 (VAL-241, OD-4 (a)): the marked rows per data set, "display name (identifier)", when any data set has one
     # (a model without marked rows is saved as before).
+    if (!is.null(support)) product$support <- support
     if (length(aligned$internal_standards_marked)) product$internal_standards_marked <- aligned$internal_standards_marked
     product
 }
@@ -1579,7 +1714,9 @@ integrationModelFromAligned <- function(aligned, resolved, parameters, store) {
         reclaimWorkflowMemory()
     }
     seeds <- integrationSeedStability(fit, others, resolved)
-    integrationModelProduct(aligned, fit, store, maxiter = resolved$maxiter, seeds = seeds)
+    # KIT-349 (S1, S2): the support of each factor, from refits with one unit left out.
+    support <- integrationSupport(aligned, fit, trainer, options, resolved$scaling)
+    integrationModelProduct(aligned, fit, store, maxiter = resolved$maxiter, seeds = seeds, support = support)
 }
 
 #' The seeds a model is trained from (KIT-151; INT-14): the declared seed, then the next `training_seeds - 1` whole
@@ -1657,6 +1794,141 @@ integrationSeedStability <- function(fit, others, parameters) {
     # Absent (not NULL-valued) when the rank is not known, as in a product trained before KIT-240.
     out$elbo_rank <- integrationElboRank(models$elbo_last)
     out
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# KIT-349 (S1, S2): what supports each factor. The factors are refitted with one unit left out (a declared batch, else
+# one biological sample) and matched to the reported factors by their weights; a factor is supported when its lowest
+# weight correlation over the refits reaches INTEGRATION_SUPPORT_MIN_STABILITY and no one sample holds more than
+# INTEGRATION_SUPPORT_MAX_SAMPLE_SHARE of it.
+# ---------------------------------------------------------------------------------------------------------------
+
+#' The lowest weight correlation a supported factor keeps when a unit is left out (KIT-349, VAL-851; DRAFT for the owner).
+#' The sepsis deep dive found 0.95 or more for the group factor, 0.85 or more for the preparation-day factors and 0.49 or
+#' less for factors resting on one sample.
+#' @noRd
+INTEGRATION_SUPPORT_MIN_STABILITY <- 0.8
+
+#' The largest share of a supported factor's squared values that one sample may hold (KIT-349, VAL-851; DRAFT).
+#' @noRd
+INTEGRATION_SUPPORT_MAX_SAMPLE_SHARE <- 0.5
+
+#' The most refits the leave-out check makes (KIT-349, VAL-851); with more units, evenly spaced ones are left out.
+#' @noRd
+INTEGRATION_SUPPORT_MAX_REFITS <- 24L
+
+#' Pair the reported factors with a refit's by their stacked weights (KIT-349): the absolute correlation over the features
+#' both have, the largest pair first, one to one (as `integrationMatchFactors` pairs factor values).
+#' @param reported,other Named lists by data set of feature x factor weight matrices.
+#' @return `data.frame(factor, matched_factor, abs_r)`.
+#' @noRd
+integrationMatchWeights <- function(reported, other) {
+    stack <- function(w) do.call(rbind, lapply(names(w), function(v) {
+        m <- as.matrix(w[[v]])
+        rownames(m) <- paste(v, rownames(m))
+        m
+    }))
+    a <- stack(reported)
+    b <- stack(other)
+    common <- intersect(rownames(a), rownames(b))
+    r <- suppressWarnings(abs(stats::cor(a[common, , drop = FALSE], b[common, , drop = FALSE], use = "pairwise.complete.obs")))
+    r[is.na(r)] <- 0
+    out <- data.frame(factor = colnames(a), matched_factor = NA_character_, abs_r = 0, stringsAsFactors = FALSE)
+    while (nrow(r) && ncol(r)) {
+        at <- which(r == max(r), arr.ind = TRUE)[1L, ]
+        i <- match(rownames(r)[[at[[1L]]]], out$factor)
+        out$matched_factor[[i]] <- colnames(r)[[at[[2L]]]]
+        out$abs_r[[i]] <- r[at[[1L]], at[[2L]]]
+        r <- r[-at[[1L]], -at[[2L]], drop = FALSE]
+    }
+    out
+}
+
+#' The units left out one at a time (KIT-349): the declared batches, else the biological samples; at most
+#' `INTEGRATION_SUPPORT_MAX_REFITS`, evenly spaced over the units in order.
+#' @param samples The kept biological samples.
+#' @param batch NULL, or the declared batch by sample.
+#' @return `list(unit = "batch" or "sample", units = list of sample vectors named by unit, total)`.
+#' @noRd
+integrationLeaveOutUnits <- function(samples, batch) {
+    if (is.null(batch)) {
+        units <- stats::setNames(as.list(samples), samples)
+        unit <- "sample"
+    } else {
+        batch <- batch[samples]
+        units <- split(samples, factor(batch, levels = unique(batch)))
+        unit <- "batch"
+    }
+    total <- length(units)
+    if (total > INTEGRATION_SUPPORT_MAX_REFITS) {
+        units <- units[unique(round(seq(1, total, length.out = INTEGRATION_SUPPORT_MAX_REFITS)))]
+    }
+    list(unit = unit, units = units, total = total)
+}
+
+#' Which factors the model supports (KIT-349, VAL-850 to VAL-852; S1, S2). Each unit is left out, every data set is
+#' scaled again on the samples left (per feature, as the model's `scaling` says; features seen in fewer than three samples
+#' or without spread are dropped), the model is trained again with the reported options, and its factors are paired with the
+#' reported ones by their weights. Per factor: the lowest and the median weight correlation over the refits, the largest
+#' share of the factor's squared values that one sample holds, and its status: `supported`, `not_supported` (with the
+#' reasons `unstable` and `single_sample`) or `not_assessed` (fewer than four samples, or no refit gave weights).
+#' @param aligned The alignment (`views`, `batch`).
+#' @param fit The reported model (`factors`, `weights`).
+#' @param trainer The trainer.
+#' @param options `integrationMofaOptions()`.
+#' @param scaling The `scaling` parameter.
+#' @return `list(rule, unit, units_total, refits, failed, table, correlations)`; NULL without weights in `fit`.
+#' @noRd
+integrationSupport <- function(aligned, fit, trainer, options, scaling) {
+    if (!is.list(fit$weights) || is.null(fit$factors)) return(NULL)
+    factors <- as.matrix(fit$factors)
+    samples <- rownames(factors)
+    share <- apply(factors, 2L, function(z) {
+        z <- z[!is.na(z)]
+        if (!length(z) || sum(z^2) == 0) NA_real_ else max(z^2) / sum(z^2)
+    })
+    largest <- apply(factors, 2L, function(z) if (all(is.na(z))) NA_character_ else samples[[which.max(z^2)]])
+    plan <- integrationLeaveOutUnits(samples, aligned$batch)
+    correlations <- list()
+    failed <- 0L
+    if (length(samples) >= 4L) {
+        for (name in names(plan$units)) {
+            keep <- setdiff(samples, plan$units[[name]])
+            if (length(keep) < 3L) next
+            views <- lapply(aligned$views, function(m) {
+                m <- m[, keep, drop = FALSE]
+                if (identical(scaling, "feature_zscore")) {
+                    m <- m[rowSums(!is.na(m)) >= 3L, , drop = FALSE]
+                    m <- integrationZscoreRows(m)
+                }
+                m[rowSums(!is.na(m)) >= 3L & is.finite(rowSums(m, na.rm = TRUE)), , drop = FALSE]
+            })
+            other <- tryCatch(trainer(views, options), error = function(e) NULL)
+            matched <- if (is.list(other$weights)) tryCatch(integrationMatchWeights(fit$weights, other$weights), error = function(e) NULL)
+            if (is.null(matched)) {
+                failed <- failed + 1L
+            } else {
+                correlations[[name]] <- stats::setNames(matched$abs_r, matched$factor)
+            }
+            other <- NULL
+            reclaimWorkflowMemory()
+        }
+    }
+    names_factors <- colnames(factors)
+    cor_matrix <- if (length(correlations)) do.call(rbind, correlations)[, names_factors, drop = FALSE]
+    lowest <- if (is.null(cor_matrix)) rep(NA_real_, length(names_factors)) else unname(apply(cor_matrix, 2L, min))
+    median_r <- if (is.null(cor_matrix)) rep(NA_real_, length(names_factors)) else unname(apply(cor_matrix, 2L, stats::median))
+    unstable <- !is.na(lowest) & lowest < INTEGRATION_SUPPORT_MIN_STABILITY
+    single <- !is.na(share) & share > INTEGRATION_SUPPORT_MAX_SAMPLE_SHARE
+    status <- ifelse(is.na(lowest), "not_assessed", ifelse(unstable | single, "not_supported", "supported"))
+    reason <- ifelse(status == "not_supported", paste0(ifelse(unstable, "unstable", ""), ifelse(unstable & single, ",", ""),
+        ifelse(single, "single_sample", "")), "")
+    table <- data.frame(factor = names_factors, refits = length(correlations), lowest_correlation = lowest,
+        median_correlation = median_r, largest_sample = unname(largest), largest_sample_share = unname(share),
+        status = status, reason = reason, stringsAsFactors = FALSE, row.names = NULL)
+    list(rule = list(min_stability = INTEGRATION_SUPPORT_MIN_STABILITY, max_sample_share = INTEGRATION_SUPPORT_MAX_SAMPLE_SHARE,
+        max_refits = INTEGRATION_SUPPORT_MAX_REFITS), unit = plan$unit, units_total = plan$total, refits = length(correlations),
+        failed = failed, table = table, correlations = cor_matrix)
 }
 
 #' The last finite value of an ELBO trace (KIT-240); NA when there is none.

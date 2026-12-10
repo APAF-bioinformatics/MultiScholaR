@@ -209,6 +209,12 @@ integrationRecordTexts <- function() {
         methods_association = paste("Each factor was related to the experimental groups after training: a one-way analysis",
             "of variance of the factor's values on the group, with the share of the factor's variance that lies between",
             "the groups (R-squared) as the effect size, and p-values adjusted across all the factors of the model (%s)."),
+        # KIT-349 (VAL-852; DRAFT). %s: the adjustment's name.
+        methods_association_permutation = paste("Each factor was related to the experimental groups after training: the share",
+            "of the factor's variance that lies between the groups (R-squared), with a p-value from the same share for every",
+            "other way of giving the samples to groups of the same sizes (or, where there are more than 100,000 such ways,",
+            "10,000 random ways), so that a p-value is never smaller than the design allows; p-values were adjusted across all",
+            "the factors of the model (%s)."),
         # KIT-151 (plan item E). %s: the adjustment's name.
         methods_association_kruskal_wallis = paste("Each factor was related to the experimental groups after training: a",
             "Kruskal-Wallis rank test of the factor's values across the groups, with epsilon-squared (H divided by the",
@@ -1067,8 +1073,8 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
     if (!is.null(results)) {
         adjust <- integrationRecordParameter(results$parameters, "p_adjust_method")
         test <- integrationRecordParameter(results$parameters, "association_test")
-        sentences <- c(sentences, sprintf(texts[[if (identical(test, "kruskal_wallis")) "methods_association_kruskal_wallis" else
-            "methods_association"]],
+        sentences <- c(sentences, sprintf(texts[[switch(if (length(test) == 1L) as.character(test) else "", kruskal_wallis = "methods_association_kruskal_wallis",
+            permutation = "methods_association_permutation", "methods_association")]],
             integrationTextOr(integrationGuiTexts(), paste0("padjust_", adjust), as.character(adjust))))
         sentences <- c(sentences, integrationMethodsOutputs(results$outputs, block$claim_limit, texts))
     }
