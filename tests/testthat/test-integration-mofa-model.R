@@ -111,6 +111,15 @@ test_that("KIT-062: MOFA2 trains on the tier-1 corpus at the bundle's versions a
         paste(names(value$versions$maths_pin$variables), unlist(value$versions$maths_pin$variables), sep = "=", collapse = " "),
         paste(vapply(value$versions$maths_libraries, function(l) sprintf("%s %s threads %s %s", l$api, l$version, l$threads,
             l$architecture), character(1)), collapse = "; ")))
+    # KIT-349: the leave-out refits succeed with real MOFA2 (none failed), one per unit left out (or per fold).
+    support <- value$support
+    message(sprintf("KIT-349 support: unit %s, %d units, folds %s, %d refits, %d failed; %s", support$unit, support$units_total,
+        support$folds, support$refits, support$failed,
+        paste(sprintf("%s %s median %.2f lowest %.2f", support$table$factor, support$table$status,
+            support$table$median_correlation, support$table$lowest_correlation), collapse = "; ")))
+    expect_identical(support$failed, 0L)
+    expect_identical(support$refits, if (is.na(support$folds)) support$units_total else support$folds)
+    expect_false(any(support$table$status == "not_assessed"))
     expect_identical(value$elbo$stopped_by, "convergence_rule")
     expect_identical(seeds$seeds, 20261119L + 0:4)
     expect_true(isTRUE(value$versions$maths_pin$applied))
