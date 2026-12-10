@@ -55,7 +55,7 @@ jobs:
       - name: PXD055981 six-run subset (public; sha256-checked)
         run: |
           python3 -m pip install --quiet pyarrow
-          python3 -I .github/hang-repro/prepare_data.py "$RUNNER_TEMP/dl" "$RUNNER_TEMP/hr6"
+          python3 .github/hang-repro/prepare_data.py "$RUNNER_TEMP/dl" "$RUNNER_TEMP/hr6"
       - uses: actions/upload-artifact@v4
         with:
           name: hr6-data

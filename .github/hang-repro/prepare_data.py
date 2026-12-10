@@ -3,7 +3,7 @@
 # tester's human_yeast_ecoli.fasta). Six runs: SPD 200, 15 ng, three of mix H1E_C (renamed A_1..A_3) and three of mix
 # H1E_E (renamed B_1..B_3), every column of the report kept. Files are fetched from PRIDE by URL and checked against
 # the sha256 pinned in the KIT-317 input manifest (docs/qa/workflow-execution/kit/kit-317/input-manifest.tsv, d666b660).
-# usage: python3 -I prepare_data.py <download dir> <out dir>
+# usage: python3 prepare_data.py <download dir> <out dir>
 import hashlib, os, re, sys, urllib.request
 
 import pyarrow.compute as pc
