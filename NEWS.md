@@ -2,6 +2,14 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+### Test build 20261209, patch 2
+
+ * DRAFT WORDING FOR THE OWNER (KIT-353). A label-free (LFQ) proteomics design saved by "Save Design" can now be reopened with
+   Import Existing Design in a new session. Before, it was refused with "Missing required columns in data_cln: Abundance",
+   because the new session did not know the project's workflow type and read the data as TMT. The type is now read from the
+   saved folder's config.ini, where Save Design records it. TMT and DIA projects reopen as before; a saved folder that records
+   no type is read as before. No result changes.
+
 ### Test build 20261209, patch 1
 
  * DRAFT WORDING FOR THE OWNER (KIT-350). Import Existing Design now accepts a folder that holds only the design file

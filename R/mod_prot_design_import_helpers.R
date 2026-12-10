@@ -172,6 +172,16 @@ hydrateProtDesignImportedFastaSidecar <- function(
   invisible(workflowData$aa_seq_tbl_final)
 }
 
+#' KIT-353. The workflow type the design builder recorded in a saved folder's config.ini, or NULL when the file or the
+#' key is absent or empty.
+#' @noRd
+readProtDesignSavedWorkflowType <- function(configPath, fileExists = file.exists) {
+  if (!fileExists(configPath)) return(NULL)
+  saved <- tryCatch(ini::read.ini(configPath)$globalParameters$workflow_type, error = function(e) NULL)
+  if (is.null(saved) || length(saved) != 1L || is.na(saved) || !nzchar(trimws(as.character(saved)))) return(NULL)
+  trimws(as.character(saved))
+}
+
 loadProtDesignImportedConfigAndTables <- function(
     workflowData,
     experimentPaths,
@@ -215,6 +225,17 @@ loadProtDesignImportedConfigAndTables <- function(
 
   logger::log_info("Loading config.ini from project.")
   workflowData$config_list <- readConfig(file = configPath)
+
+  # KIT-353: a fresh session's configuration has no workflow type; the saved folder's own config.ini records the one
+  # the design builder wrote, and that is the type the saved data belongs to.
+  sessionType <- workflowData$config_list$globalParameters$workflow_type
+  if (is.null(sessionType) || !nzchar(as.character(sessionType)[1L])) {
+    savedType <- readProtDesignSavedWorkflowType(file.path(dirname(designFile), "config.ini"), fileExists)
+    if (!is.null(savedType)) {
+      workflowData$config_list$globalParameters$workflow_type <- savedType
+      logger::log_info(paste("Workflow type read from the saved folder's config.ini:", savedType))
+    }
+  }
 
   logger::log_info("Loading imported design/data/contrast artifacts from disk.")
   list(
