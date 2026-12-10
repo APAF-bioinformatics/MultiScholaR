@@ -106,6 +106,7 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/r.deb" "https://cdn.posit.co/r/ubuntu-2204/pkgs/r-4.6.1_1_amd64.deb"
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends "$RUNNER_TEMP/r.deb" > /dev/null
+          sudo chown -R "$(id -u):$(id -g)" /opt/R/4.6.1
           /opt/R/4.6.1/bin/Rscript --vanilla -e 'install.packages("digest", lib = .Library, repos = "https://packagemanager.posit.co/cran/__linux__/jammy/latest")' > /dev/null
           /opt/R/4.6.1/bin/Rscript --vanilla docs/qa/workflow-execution/kit/kit-317/k317-fill.R "$RUNNER_TEMP/fill-out"
           tail -n 4 "$RUNNER_TEMP/fill-out/cache-summary.txt"
