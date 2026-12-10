@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-351 agent: correction of run 48485847777 (W6 in test-prot-04b expected no remove_modal on the source-directory refusal); head 1f885d8f vs base kit-351-base-5 46a2e0a2",
+  "label": "kit-351 builder message correction 1f885d8f vs 46a2e0a2",
+  "package_commit": "1f885d8f8a7ab0292e3e01fc90060350f42e1166",
+  "base_commit": "46a2e0a2206651359e8d8939a98e0044d7e88515",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-04b-design-server-shared.R",
+    "test-kit351-save-design-session.R",
+    "test-omic-gui-config.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
