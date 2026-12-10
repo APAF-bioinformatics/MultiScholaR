@@ -30,6 +30,7 @@
 #' @param progress_callback Runtime inputs used by this function; see the usage section for accepted values.
 #' @param label NULL (the project's own annotation), or a text appended to the `query_summary` of every analysis-record
 #'   row the retrieval writes (KIT-167: `"reference annotation: <reference> (<UPID> or supplied)"`).
+#' @param organism_filter FALSE asks for the accessions of every organism, without the organism term (a mixed species FASTA; KIT-351).
 getUniprotAnnotations <- function(input_tbl, 
                                  cache_dir, 
                                  taxon_id,
@@ -177,6 +178,7 @@ getUniprotAnnotations <- function(input_tbl,
 #' @export
 #' @param progress_callback Runtime inputs used by this function; see the usage section for accepted values.
 #' @param label NULL, or a text appended to the `query_summary` of every analysis-record row written (KIT-167).
+#' @param organism_filter FALSE asks for the accessions of every organism, without the organism term (a mixed species FASTA; KIT-351).
 directUniprotDownload <- function(input_tbl, 
                                  output_path, 
                                  taxon_id, 
