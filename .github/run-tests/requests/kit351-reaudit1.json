@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-351 agent: re-audit 1 correction pass (builder message in oracles, proteomics early message, disconnect box, R1-03 rerun of kit247 with a longer ceiling); head c5573ce3 vs base kit-351-base-6 a4e2d027",
+  "label": "kit-351 re-audit 1 c5573ce3 vs a4e2d027",
+  "package_commit": "c5573ce3a0062e52dd7e1e3e6befdcc9f4543809",
+  "base_commit": "a4e2d027a89c31a85357e33696480b8c281e17ed",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-kit351-save-design-session.R",
+    "test-omic-gui-config.R",
+    "test-kit342-app-shell.R",
+    "test-perf-107.R",
+    "test-workflow-ui-shared.R",
+    "test-kit247-design-resave.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 90
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
