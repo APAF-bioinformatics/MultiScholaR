@@ -253,7 +253,9 @@ test_that("KIT-142: the methods paragraph and the study parameters read the reco
         # KIT-151 (INT-14): five models, one per seed; the stand-in trains the same factors from every seed.
         sprintf(t[["methods_seeds"]], 5L, 20261119L, 20261123L, 20261119L,
             paste(sprintf("Factor%d 1.000", 1:5), collapse = ", ")),
-        sprintf(t[["methods_association"]], "Benjamini-Hochberg"),
+        sprintf(t[["methods_association_permutation"]], "Benjamini-Hochberg"),
+        # KIT-349 (A2): the RNA minimum-expression rule is on by default and so is in the methods.
+        "transcriptomics genes were kept only when their log2 counts per million reached 2 in at least ",
         t[["methods_claim_none"]], t[["methods_claim_uncorrected"]])) {
         expect_true(grepl(fragment, methods, fixed = TRUE), info = fragment)
     }

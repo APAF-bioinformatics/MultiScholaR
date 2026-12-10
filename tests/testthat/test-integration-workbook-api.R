@@ -256,7 +256,8 @@ test_that("KIT-154: the workbook functions, step by step on the corpus, return w
     closed <- TRUE
     expect_identical(store_root, project$store_root)
     replay <- suppressWarnings(integrationReplayProject(store_root))
-    expect_named(replay, c("comparison", "outputs_comparison", "enrichment_comparison"))
+    expect_named(replay, c("comparison", "outputs_comparison", "enrichment_comparison", "notes"))
+    expect_null(replay$notes)
     expect_true(isTRUE(replay$comparison$equal))
     expect_s3_class(replay$comparison$tables, "data.frame")
     expect_s3_class(replay$outputs_comparison$tables, "data.frame")
