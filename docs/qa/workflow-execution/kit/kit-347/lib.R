@@ -221,6 +221,8 @@ k347_step <- function(rec, id, fn, reraise = TRUE) {
         vmrss_mib = k347_status_mib("VmRSS"), gc_max_used_mib = heap_max_mib, stringsAsFactors = FALSE))
     writeLines("idle", rec$label_file)
     if (!is.null(err) && reraise) stop(err)
+    # a step that is allowed to fail still says why in the log (capped; the message carries no sample data)
+    if (!is.null(err)) message("KIT-347 step ", id, " failed (", class(err)[[1L]], "): ", substr(gsub("[\r\n]+", " ", conditionMessage(err)), 1L, 300L))
     invisible(value)
 }
 
