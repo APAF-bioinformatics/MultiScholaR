@@ -1,0 +1,28 @@
+{
+  "requested_by": "KIT-352 agent: KEGG release marker read from the current info/kegg reply, verification run, head a4eb8faa vs base 14e7ca4a (v0.9-staging bb158bdad plus the new test file and fixture); integration enrichment test files and dependents, check on both",
+  "label": "kit-352 verification a4eb8faa vs 14e7ca4a",
+  "package_commit": "a4eb8faa33551c9b7ee3d5841cbafea0c202552e",
+  "base_commit": "14e7ca4a3fdcc7266adde4667e8c978e3ede30ca",
+  "tools_ref": "",
+  "tests": [
+    "test-kit352-kegg-release.R",
+    "test-integration-enrichment.R",
+    "test-integration-enrichment-options.R",
+    "test-integration-enrichment-tests.R",
+    "test-integration-enrichment-mofa.R",
+    "test-integration-removed-factors.R",
+    "test-integration-workbook.R",
+    "test-integration-workbook-api.R",
+    "test-integration-workbook-mofa.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
