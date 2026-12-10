@@ -46,7 +46,7 @@ test_that("KIT-348 E3: warnings of MOFA2's preparation step are kept with the mo
     expect_true(any(vapply(advisories, function(a) identical(a$kind, "other") && grepl("fewer than MOFA2 recommends", a$sentence,
         fixed = TRUE), logical(1))))
     # A1: the warning's own line break and spaces do not reach the sentence (one line in the tables and the report).
-    sentence <- advisories[[length(advisories)]]$sentence
+    sentence <- Filter(function(a) identical(a$kind, "other"), advisories)[[1L]]$sentence
     expect_false(grepl("[\n\t]|  ", sentence))
     expect_match(sentence, "recommends. Try to reduce", fixed = TRUE)
 })

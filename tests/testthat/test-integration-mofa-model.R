@@ -260,7 +260,8 @@ intMofaHandoffRun <- local({
     }
 })
 
-intMofaWarnings <- function(messages) messages[startsWith(messages, "WARNING:")]
+# KIT-348 (E7): without the sentence naming the data sets that the overall-level warning now carries.
+intMofaWarnings <- function(messages) sub(" Data sets over the limit: .*$", "", messages[startsWith(messages, "WARNING:")])
 
 test_that("KIT-148: the trainer without the data in the model file gives KIT-147's model and warnings", {
     intMofaSkip()
