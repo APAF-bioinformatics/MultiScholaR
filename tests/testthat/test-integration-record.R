@@ -305,6 +305,11 @@ test_that("KIT-142: the record, workbook, study parameters and report are saved 
     # shift of runs between omics is visible; it is the table the report shows.
     expect_identical(names(match), c("omic", "run", "biological_sample"))
     expect_gte(nrow(match), journey$runs_moved)
+    # The runs the user moved appear with the biological sample the upload gave them.
+    uploaded <- as.data.frame(export$parameters$sample_match_table, stringsAsFactors = FALSE)
+    expect_identical(nrow(uploaded), journey$runs_moved)
+    expect_true(all(do.call(paste, uploaded[c("omic", "run", "biological_sample")]) %in%
+        do.call(paste, match[c("omic", "run", "biological_sample")])))
     expect_identical(as.list(match), as.list(integrationRecordRunMatch(read))[c("omic", "run", "biological_sample")])
     expect_false(anyDuplicated(match) > 0L)
     expect_identical(saved$methods, integrationMethodsText(read))

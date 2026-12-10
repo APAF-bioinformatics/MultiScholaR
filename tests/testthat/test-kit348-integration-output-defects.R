@@ -15,7 +15,7 @@ test_that("KIT-348 E3: warnings of MOFA2's preparation step are kept with the mo
         get_default_model_options = function(object) list(num_factors = 5L),
         get_default_training_options = function(object) list(seed = 1L, maxiter = 10L, convergence_mode = "fast", verbose = TRUE),
         prepare_mofa = function(object, ...) {
-            warning("View a has 6 samples, fewer than MOFA2 recommends")
+            warning("View a has 6 samples, fewer than MOFA2 recommends.  \n    Try to reduce the number of factors")
             object
         },
         run_mofa = function(object, outfile, save_data, use_basilisk) {
@@ -40,11 +40,15 @@ test_that("KIT-348 E3: warnings of MOFA2's preparation step are kept with the mo
     environment(train) <- env
     fit <- train(views, list(scale_views = TRUE, center_groups = TRUE, precision = "double", num_factors = 2L, seed = 1L,
         maxiter = 10L, convergence_mode = "fast", factors_only = FALSE))
-    expect_true("WARNING: View a has 6 samples, fewer than MOFA2 recommends" %in% fit$messages)
+    expect_true(any(grepl("fewer than MOFA2 recommends.  \n    Try", fit$messages, fixed = TRUE)))
     # It reaches the advisories (the record's and the report's notes) with its text in the sentence.
     advisories <- integrationModelAdvisories(list(messages = fit$messages), kit348Texts())
     expect_true(any(vapply(advisories, function(a) identical(a$kind, "other") && grepl("fewer than MOFA2 recommends", a$sentence,
         fixed = TRUE), logical(1))))
+    # A1: the warning's own line break and spaces do not reach the sentence (one line in the tables and the report).
+    sentence <- advisories[[length(advisories)]]$sentence
+    expect_false(grepl("[\n\t]|  ", sentence))
+    expect_match(sentence, "recommends. Try to reduce", fixed = TRUE)
 })
 
 test_that("KIT-348 E7: the overall-level note names the data set, and not 'rather than biology' for a group factor", {
@@ -61,8 +65,9 @@ test_that("KIT-348 E7: the overall-level note names the data set, and not 'rathe
     expect_identical(found$view, "rna")
     texts <- kit348Texts()
     message <- paste("WARNING: Factor(s) 1, 2 are strongly correlated with the average expression of features for at least",
-        "one of your omics. Data sets over the limit: Factor 1 in RNA (r 0.78); Factor 2 in protein (r 0.95).")
-    association <- data.frame(factor = c("Factor1", "Factor2"), p_adjusted = c(0.001, 0.5), stringsAsFactors = FALSE)
+        "one of your omics. Data sets over the limit: Factor 1 in RNA (absolute r 0.78); Factor 2 in protein (absolute r 0.95).")
+    association <- data.frame(factor = c("Factor1", "Factor2"), r2_percent = c(97, 20), p_adjusted = c(0.001, 0.5),
+        stringsAsFactors = FALSE)
     advisories <- integrationModelAdvisories(list(messages = message), texts, association)
     expect_identical(vapply(advisories, `[[`, "", "kind"), c("overall_level", "overall_level_group"))
     expect_match(advisories[[1L]]$sentence, "Factor2", fixed = TRUE)
@@ -71,6 +76,19 @@ test_that("KIT-348 E7: the overall-level note names the data set, and not 'rathe
     expect_match(advisories[[2L]]$sentence, "Factor1", fixed = TRUE)
     expect_match(advisories[[2L]]$sentence, "RNA", fixed = TRUE)
     expect_false(grepl("rather than biology", advisories[[2L]]$sentence, fixed = TRUE))
+    expect_match(advisories[[2L]]$sentence, "97% of its variation lies between the groups", fixed = TRUE)
+    # A3 (VAL-849): the effect size decides, not the p-value: at 4 against 4 the smallest adjusted permutation p-value is
+    # 0.14 and the factor is still group-associated; a small p with under half of the variation between groups is not.
+    small <- data.frame(factor = c("Factor1", "Factor2"), r2_percent = c(96, 30), p_adjusted = c(0.14, 0.01),
+        stringsAsFactors = FALSE)
+    four <- integrationModelAdvisories(list(messages = message), texts, small)
+    expect_identical(vapply(four, `[[`, "", "kind"), c("overall_level", "overall_level_group"))
+    expect_match(four[[2L]]$sentence, "Factor1", fixed = TRUE)
+    # Kruskal-Wallis: epsilon-squared is the effect size; no p-value (not tested) changes nothing.
+    kruskal <- data.frame(factor = c("Factor1", "Factor2"), r2_percent = NA_real_, epsilon_squared_percent = c(88, 10),
+        p_adjusted = NA_real_, stringsAsFactors = FALSE)
+    expect_identical(vapply(integrationModelAdvisories(list(messages = message), texts, kruskal), `[[`, "", "kind"),
+        c("overall_level", "overall_level_group"))
     # Without the association (the group test not run) the earlier advice stands, with the data set named.
     plain <- integrationModelAdvisories(list(messages = message), texts)
     expect_identical(vapply(plain, `[[`, "", "kind"), "overall_level")
@@ -150,8 +168,8 @@ test_that("KIT-348 E2: the run behind each biological sample in each omic is lis
 test_that("KIT-348 E8: the report says the factors' shares do not add up and that scale_views changes nothing here", {
     texts <- kit348Texts()
     expect_match(texts[["variance_not_additive"]], "do not add up to the total", fixed = TRUE)
-    expect_match(texts[["help_scale_views"]], "no effect when each feature is scaled", fixed = TRUE)
-    expect_match(integrationRecordTexts()[["methods_scale_views_no_effect"]], "changed nothing", fixed = TRUE)
+    expect_match(texts[["help_scale_views"]], "almost no difference when each feature is scaled", fixed = TRUE)
+    expect_match(integrationRecordTexts()[["methods_scale_views_no_effect"]], "almost no difference", fixed = TRUE)
     report <- paste(readLines(system.file("reports", "integration", "integration_report.rmd", package = "MultiScholaR")), collapse = "\n")
     expect_match(report, "variance_not_additive", fixed = TRUE)
 })
@@ -161,4 +179,22 @@ test_that("KIT-348 E9: an integration project does not create the three summary 
     expect_identical(config$results_summary_subdirs, "Study_report")
     expect_identical(getSetupDirectoriesOmicConfig("proteomics")$results_summary_subdirs,
         c("QC_figures", "Publication_figures", "Publication_tables", "Study_report"))
+})
+
+test_that("KIT-348 A2: a project saved before KIT-348 is compared on its recorded columns, without display names", {
+    old_values <- data.frame(factor = "Factor1", view = "proteomics", rank = 1L, feature_id = "P1", display_name = "P1",
+        value = 1.5, stringsAsFactors = FALSE)
+    old_map <- data.frame(biological_sample = c("a", "b"), group = c("x", "y"), map_1 = c(0.1, 0.2), map_2 = c(0.3, 0.4),
+        stringsAsFactors = FALSE)
+    new_values <- old_values
+    new_values$display_name <- "dnaK"
+    new_map <- data.frame(biological_sample = old_map$biological_sample, group = old_map$group, views_missing = c("", "rna"),
+        map_1 = old_map$map_1, map_2 = old_map$map_2, stringsAsFactors = FALSE)
+    results <- list(feature_values = new_values, maps = list(umap = list(coordinates = new_map)))
+    compared <- integrationCompareOutputs(list(feature_values = old_values, map_umap = old_map), results)
+    expect_true(compared$equal)
+    # A number that moved is still reported.
+    moved <- results
+    moved$feature_values$value <- 2
+    expect_false(integrationCompareOutputs(list(feature_values = old_values, map_umap = old_map), moved)$equal)
 })
