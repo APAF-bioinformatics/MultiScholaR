@@ -273,7 +273,7 @@ k347_recovered <- function(p_adjusted, direction_icu, expected, alpha = K347$alp
 }
 
 #' Direction of an enrichment row relative to ICU. `raw` is the engine's own direction word or score (STRING: "top" or
-#' "bottom", else the sign of enrichment_score; camera: "Up" or "Down"; "both ends" is "both" and never recovers a
+#' "bottom", else the sign of enrichmentScore; camera: "Up" or "Down"; "both ends" is "both" and never recovers a
 #' directional target); `orientation` is +1 when a high factor value, after the app's own direction sign, means higher in
 #' ICU and -1 otherwise. Stops on a value it cannot read (no silent default).
 k347_direction_icu <- function(raw, orientation) {
@@ -289,19 +289,19 @@ k347_direction_icu <- function(raw, orientation) {
 }
 
 #' The rows of one enrichment term table in one shape, by the engine's own column names (no tolerant matching: a missing
-#' column stops). engine: "string" (term, false_discovery_rate, direction or enrichment_score), "camera" (KEGG and
+#' column stops). engine: "string" (termID, falseDiscoveryRate, direction or enrichmentScore, the app's own names), "camera" (KEGG and
 #' Reactome over-representation: ID, p.adjust, Direction, setSize) or "gprofiler" (term_id, p_value, term_size).
 #' @return data.frame(key, p_adjusted, direction_raw, size, rank, n_terms), ordered by p_adjusted.
 k347_enrich_rows <- function(t, engine) {
     spec <- switch(engine,
-        string = c(id = "term", p = "false_discovery_rate"),
+        string = c(id = "termID", p = "falseDiscoveryRate"),
         camera = c(id = "ID", p = "p.adjust", dir = "Direction", size = "setSize"),
         gprofiler = c(id = "term_id", p = "p_value", size = "term_size"),
         k347_stop("unknown enrichment engine ", engine))
     need <- setdiff(spec[c("id", "p")], names(t))
     if (length(need)) k347_stop(engine, " term table lacks the column(s) ", paste(need, collapse = ", "), "; it has ", paste(names(t), collapse = ", "))
     dir_raw <- if (engine == "camera") { if (!"Direction" %in% names(t)) k347_stop("camera term table lacks Direction"); t[["Direction"]] }
-        else if (engine == "string") { if ("direction" %in% names(t)) t[["direction"]] else if ("enrichment_score" %in% names(t)) t[["enrichment_score"]] else k347_stop("STRING term table lacks direction and enrichment_score") }
+        else if (engine == "string") { if ("direction" %in% names(t)) t[["direction"]] else if ("enrichmentScore" %in% names(t)) t[["enrichmentScore"]] else k347_stop("STRING term table lacks direction and enrichmentScore") }
         else rep(NA_character_, nrow(t))
     size <- if (!is.na(spec["size"]) && spec[["size"]] %in% names(t)) as.numeric(t[[spec[["size"]]]]) else rep(NA_real_, nrow(t))
     out <- data.frame(key = k347_term_key(t[[spec[["id"]]]]), p_adjusted = as.numeric(t[[spec[["p"]]]]), direction_raw = as.character(dir_raw),
