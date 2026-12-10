@@ -439,7 +439,7 @@ test_that("KIT-151: the factors can be related to the groups by the Kruskal-Wall
     expect_identical(unique(results$association$test), "kruskal_wallis")
     texts <- integrationGuiTexts()
     expect_identical(names(integrationResultsAssociationTable(results, texts)), unname(texts[c("col_factor", "col_samples_tested",
-        "col_groups_n", "col_epsilon2", "col_h", "col_df", "col_p", "col_p_adjusted")]))
+        "col_groups_n", "col_epsilon2", "col_h", "col_df", "col_p", "col_p_adjusted", "col_samples_lacking", "col_share_lacking")]))
 })
 
 # KIT-239 (INT-28): the limitations of the model on the Results tab. Every sentence is read from the wording table at

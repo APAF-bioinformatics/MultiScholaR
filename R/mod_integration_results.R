@@ -348,7 +348,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             if (is.null(display)) return()
             saved$display <- c(display, list(saved_at = Sys.time()))
             workflow_data$integration_results <- list(model = model$reference$entity_id, tables_dir = display$tables_dir,
-                plots_dir = display$plots_dir, tables = display$tables, figures = display$figures, saved_at = saved$display$saved_at)
+                plots_dir = display$plots_dir, tables = display$tables, figures = display$figures, inputs = display$inputs, saved_at = saved$display$saved_at)
             tab_status <- shiny::isolate(workflow_data$tab_status)
             tab_status$integration_results <- "complete"
             workflow_data$tab_status <- tab_status
