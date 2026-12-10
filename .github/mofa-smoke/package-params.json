@@ -1,6 +1,6 @@
 {
-  "label": "k349-head",
-  "package_commit": "b23796b02067bacc73b558c612d72be82455ce85",
+  "label": "k349-final",
+  "package_commit": "afee26ab834a39e59a19a1767f266edd87f82546",
   "tests": [
     "test-kit349-integration-support.R",
     "test-integration-mofa-model.R",
