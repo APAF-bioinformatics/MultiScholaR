@@ -106,7 +106,7 @@ test_that("KIT-350: the proteomics folder check routes a folder without data_cln
 
 # --- the wide omics: committed state ---------------------------------------------------------------------------------
 
-kit350MetabSetup <- function(design = NULL, contrasts = "groupA-groupB") {
+kit350MetabSetup <- function(design = NULL, contrasts = "groupWT-groupKO") {
     payload <- module_ci_metab_design_payload(layout = "lc_pair")
     folder <- kit350Folder(design %||% payload$design_matrix, contrasts = contrasts)
     workflow <- module_ci_metab_design_workflow(payload)
