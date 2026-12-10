@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-355: MCI-027.2 compares a summed state with a summed one; head 4f30e877 vs base bb158bdad (plain v0.9-staging)",
+  "label": "kit-355 MCI-027 4f30e877 vs bb158bdad",
+  "package_commit": "4f30e8771ee6550b66c83acf900f0f0d6c3ba2c8",
+  "base_commit": "bb158bdad377220a34f01c06455fe80e8669fe92",
+  "tools_ref": "",
+  "tests": ["test-module-ci-trx-design.R"],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
