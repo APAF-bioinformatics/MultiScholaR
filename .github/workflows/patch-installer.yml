@@ -1,0 +1,433 @@
+name: Test-build patch installer (Windows)
+
+# An in-place patch for the Windows test build 0.9.2 of 20261209 (MultiScholaR-Setup-0.9.2-testbuild-20261209.exe, built
+# by distributable.yml run 48285117357 from BASE_COMMIT). The patch replaces only the installed MultiScholaR R package
+# (resources\runtime\R\library\MultiScholaR) and the stamp About reads (resources\VERSION.json); see
+# packaging/patch/patch.nsi for what the patch does and its exit codes.
+#
+# Runs on a push to a testbuild*-patch* branch whose head commit message contains [patch:build]. The patch is the
+# pushed commit (PATCH_COMMIT). One Windows job, as distributable.yml (decision M20: nothing built leaves the job
+# except the encrypted patch):
+#   1. the full test build from BASE_COMMIT, built with distributable.yml's steps and packaging/ scripts, and
+#      installed silently per user (the runner cannot decrypt the testers' encrypted installer, so it rebuilds it);
+#   2. the MultiScholaR package of PATCH_COMMIT, built with the INSTALLED application's R against its own library
+#      (packaging/patch/build-package.R), and the patch installer (packaging/patch/patch.nsi, makensis);
+#   3. the tests: refusals (wrong stamp, running application, file in use), the patch, the installed package and
+#      stamp, the installed R loading the patched package, the lifecycle test of the patched application, a second
+#      run (refuses: already installed), and a run with no install (refuses);
+#   4. only then the patch encrypted to the laptop-only key (as KIT-282) and uploaded for 1 day.
+# The plan job refuses a patch whose DESCRIPTION Depends/Imports/LinkingTo/Remotes or lockfile differ from BASE_COMMIT.
+
+on:
+  push:
+    branches: ["testbuild*-patch*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: patch-installer-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  BASE_COMMIT: bb158bdad377220a34f01c06455fe80e8669fe92
+  PATCH_COMMIT: ${{ github.sha }}
+  PATCH_LABEL: "0.9.2 testbuild 20261209 + patch 1"
+  PATCH_FILE: MultiScholaR-Patch-0.9.2-testbuild-20261209-patch1.exe
+  RELEASE_LINE: v0.9-staging
+  # As distributable.yml (the testers' build).
+  R_VERSION: "4.6.1"
+  PBS_RELEASE: "20261110"
+  PBS_PYTHON: "3.12.16"
+  PANDOC_VERSION: "3.11"
+  NODE_VERSION: "22"
+
+jobs:
+  plan:
+    name: "Plan: the patch changes the package and nothing it depends on"
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.plan.outputs.go }}
+      on_release_line: ${{ steps.plan.outputs.on_release_line }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: plan
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          case "$MESSAGE" in *'[patch:build]'*) ;; *) echo "go=false" >> "$GITHUB_OUTPUT"; echo "no [patch:build] in the head commit message: nothing to do"; exit 0 ;; esac
+          git cat-file -e "$BASE_COMMIT^{commit}" || { echo "::error::base commit $BASE_COMMIT not found"; exit 1; }
+          git merge-base --is-ancestor "$BASE_COMMIT" "$PATCH_COMMIT" || { echo "::error::the patch commit does not descend from $BASE_COMMIT"; exit 1; }
+          # No dependency change: the lockfile byte for byte, and DESCRIPTION's dependency fields.
+          git diff --quiet "$BASE_COMMIT" "$PATCH_COMMIT" -- packaging/multischolar.lock.json \
+            || { echo "::error::packaging/multischolar.lock.json differs from $BASE_COMMIT: a patch cannot change dependencies"; exit 1; }
+          fields() {
+            git show "$1:DESCRIPTION" | python3 -c '
+          import sys, re
+          fields, key = {}, None
+          for line in sys.stdin.read().splitlines():
+              if line[:1] in (" ", "\t") and key:
+                  fields[key] += " " + line.strip()
+              elif ":" in line:
+                  key, value = line.split(":", 1); fields[key] = value.strip()
+          for k in ("Depends", "Imports", "LinkingTo", "Remotes"):
+              print(k, re.sub(r"\s+", "", fields.get(k, "")))'
+          }
+          fields "$BASE_COMMIT" > base.txt
+          fields "$PATCH_COMMIT" > patch.txt
+          diff base.txt patch.txt || { echo "::error::DESCRIPTION's Depends, Imports, LinkingTo or Remotes differ from $BASE_COMMIT: a patch cannot change dependencies"; exit 1; }
+          echo "dependencies: lockfile and DESCRIPTION Depends/Imports/LinkingTo/Remotes equal to $BASE_COMMIT"
+          # Something to patch: the package source (packaging/package-commit.sh's PKG_PATHS) or NEWS.md.
+          source packaging/package-commit.sh
+          # shellcheck disable=SC2086
+          if git diff --quiet "$BASE_COMMIT" "$PATCH_COMMIT" -- $PKG_PATHS NEWS.md; then echo "::error::the package is unchanged from $BASE_COMMIT"; exit 1; fi
+          # shellcheck disable=SC2086
+          git diff --stat "$BASE_COMMIT" "$PATCH_COMMIT" -- $PKG_PATHS NEWS.md
+          on_release_line=false
+          git merge-base --is-ancestor "$PATCH_COMMIT" "origin/$RELEASE_LINE" && on_release_line=true
+          { echo "go=true"; echo "on_release_line=$on_release_line"; } | tee -a "$GITHUB_OUTPUT"
+
+  windows:
+    name: "Windows: the test build from the base, the patch, its tests, the encrypted patch"
+    needs: plan
+    if: needs.plan.outputs.go == 'true'
+    runs-on: windows-2025
+    timeout-minutes: 200
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      # The base build's checkout is the workspace (distributable.yml's paths); the patch commit is in patch\.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BASE_COMMIT }}
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          path: patch
+
+      - name: Paths
+        run: |
+          "BUNDLE=$env:RUNNER_TEMP\stage\bundle" >> $env:GITHUB_ENV
+          "TOOLS_LIB=$env:RUNNER_TEMP\tools-lib" >> $env:GITHUB_ENV
+          "OUT=$env:RUNNER_TEMP\evidence" >> $env:GITHUB_ENV
+          "R_LIBS_USER=$env:RUNNER_TEMP\nonexistent-user-library" >> $env:GITHUB_ENV
+          "R_LIBS_SITE=$env:RUNNER_TEMP\nonexistent-site-library" >> $env:GITHUB_ENV
+
+      # ---------------------------------------------------------------- 1. the test build from BASE_COMMIT
+      # distributable.yml's Windows steps (stage full), without its checks, lanes and figure steps.
+      - name: R ${{ env.R_VERSION }} into the folder (CRAN installer, silent); Rtools45 for the build
+        run: |
+          pwsh -NoProfile -File packaging\windows\assemble.ps1 -Action r -Bundle $env:BUNDLE -RVersion $env:R_VERSION
+          New-Item -ItemType Directory -Force $env:TOOLS_LIB, $env:OUT | Out-Null
+          & "$env:BUNDLE\R\bin\Rscript.exe" --vanilla -e "install.packages('jsonlite', lib = commandArgs(TRUE)[[1]], repos = 'https://packagemanager.posit.co/cran/latest', type = 'binary')" $env:TOOLS_LIB
+          if ($LASTEXITCODE -ne 0) { throw "could not install jsonlite into the build-tool library" }
+
+      - name: "Rust for the internal packages: the GNU target R links against"
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --target x86_64-pc-windows-gnu
+          "RUSTUP_TOOLCHAIN=1.99.1" >> $env:GITHUB_ENV
+          $env:RUSTUP_TOOLCHAIN = '1.99.1'
+          rustc --version; cargo --version
+
+      - name: "The package commit of the base build: BASE_COMMIT, on the release line"
+        shell: bash
+        run: |
+          source packaging/package-commit.sh
+          package_tree_checks "$BASE_COMMIT"
+          result=$(package_commit_rule HEAD "origin/$RELEASE_LINE")
+          echo "package commit rule: $result"
+          [ "$result" = "$BASE_COMMIT true" ] || { echo "::error::the base build's package commit is not $BASE_COMMIT on $RELEASE_LINE"; exit 1; }
+          { echo "MSR_PACKAGE_COMMIT=$BASE_COMMIT"; echo "MSR_PACKAGE_ON_RELEASE_LINE=true"; } >> "$GITHUB_ENV"
+
+      - name: "Install the library: snapshot binaries, the source builds, the internal packages (read token), MultiScholaR from the base"
+        env:
+          MSR_INTERNAL: required
+          GITHUB_PAT: ${{ secrets.DEPS_READ_TOKEN }}
+        run: |
+          $env:PATH = "C:\rtools45\x86_64-w64-mingw32.static.posix\bin;C:\rtools45\usr\bin;$env:PATH"
+          $env:R_LIBS = $env:TOOLS_LIB
+          $rscript = "$env:BUNDLE\R\bin\Rscript.exe"
+          & $rscript --vanilla packaging\r\install-library.R plan . $env:OUT
+          if ($LASTEXITCODE -ne 0) { throw "plan failed" }
+          & $rscript --vanilla packaging\r\install-library.R install . $env:OUT *>&1 | Tee-Object -FilePath "$env:OUT\install-library.log" | Select-String -Pattern '^(INTERNAL |MultiScholaR:|installed )'
+          if ($LASTEXITCODE -ne 0) { throw "install failed" }
+
+      - name: The version table against the laptop's lockfile
+        run: |
+          $env:R_LIBS = $env:TOOLS_LIB
+          & "$env:BUNDLE\R\bin\Rscript.exe" --vanilla packaging\r\version-table.R . "$env:BUNDLE\R\library" "$env:OUT\bundle-sources.tsv" "$env:OUT\install-library.log" $env:OUT *>&1 | Tee-Object -FilePath "$env:OUT\version-table.log"
+          if ($LASTEXITCODE -ne 0) { throw "version table failed" }
+
+      - name: Standalone Python with mofapy2 (hashes checked)
+        run: |
+          curl.exe -fsSL -o "$env:RUNNER_TEMP\python.tar.gz" "https://github.com/astral-sh/python-build-standalone/releases/download/${env:PBS_RELEASE}/cpython-${env:PBS_PYTHON}%2B${env:PBS_RELEASE}-x86_64-pc-windows-msvc-install_only.tar.gz"
+          & "$env:SystemRoot\System32\tar.exe" -xzf "$env:RUNNER_TEMP\python.tar.gz" -C $env:BUNDLE
+          if ($LASTEXITCODE -ne 0) { throw "could not unpack Python" }
+          $env:PYTHONNOUSERSITE = '1'
+          & "$env:BUNDLE\python\python.exe" -m pip install --no-cache-dir --no-warn-script-location --require-hashes --only-binary=:all: --no-deps -r packaging\python\requirements.txt
+          if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
+
+      - name: Pandoc ${{ env.PANDOC_VERSION }}
+        run: |
+          curl.exe -fsSL -o "$env:RUNNER_TEMP\pandoc.zip" "https://github.com/jgm/pandoc/releases/download/${env:PANDOC_VERSION}/pandoc-${env:PANDOC_VERSION}-windows-x86_64.zip"
+          Expand-Archive -LiteralPath "$env:RUNNER_TEMP\pandoc.zip" -DestinationPath "$env:RUNNER_TEMP\pandoc"
+          New-Item -ItemType Directory -Force "$env:BUNDLE\pandoc" | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\pandoc\pandoc-${env:PANDOC_VERSION}\*" "$env:BUNDLE\pandoc\" -Recurse
+
+      - name: DIAMOND (KIT-167; release asset verified against inst/extdata/diamond-pin.tsv)
+        run: |
+          $pin = Import-Csv -Delimiter "`t" inst\extdata\diamond-pin.tsv | Where-Object platform -eq 'windows'
+          curl.exe -fsSL -o "$env:RUNNER_TEMP\diamond.zip" $pin.archive_url
+          if ((Get-FileHash -Algorithm SHA256 "$env:RUNNER_TEMP\diamond.zip").Hash.ToLower() -ne $pin.archive_sha256) { throw "DIAMOND archive SHA-256 differs from the pin" }
+          Expand-Archive -LiteralPath "$env:RUNNER_TEMP\diamond.zip" -DestinationPath "$env:RUNNER_TEMP\diamond"
+          New-Item -ItemType Directory -Force "$env:BUNDLE\diamond" | Out-Null
+          $exe = Get-ChildItem -Recurse -Filter diamond.exe "$env:RUNNER_TEMP\diamond" | Select-Object -First 1
+          Copy-Item $exe.FullName "$env:BUNDLE\diamond\diamond.exe"
+          $measured = (Get-FileHash -Algorithm SHA256 "$env:BUNDLE\diamond\diamond.exe").Hash.ToLower()
+          if ($pin.executable_sha256 -ne 'NA' -and $measured -ne $pin.executable_sha256) { throw "DIAMOND executable SHA-256 differs from the pin" }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: "Version stamp of the base build (commit BASE_COMMIT, as the testers' About shows)"
+        run: |
+          $electron = node -p "require('./packaging/electron/package-lock.json').packages['node_modules/electron'].version"
+          # The testers' build was made at BASE_COMMIT itself (GITHUB_SHA there); this run's GITHUB_SHA is the patch commit.
+          $env:GITHUB_SHA = $env:BASE_COMMIT
+          & "$env:BUNDLE\R\bin\Rscript.exe" --vanilla packaging\r\notices.R $env:BUNDLE . "$env:OUT\bundle-sources.tsv" packaging\electron\stamp $electron *>&1 | Tee-Object -FilePath "$env:OUT\notices.log"
+          if ($LASTEXITCODE -ne 0) { throw "notices failed" }
+          Get-Content packaging\electron\stamp\VERSION.json
+          $value = & "$env:BUNDLE\R\bin\Rscript.exe" --vanilla -e "cat(utils::packageDescription('MultiScholaR', lib.loc = .Library, fields = 'Config/MultiScholaR/SourceCommit'))"
+          "base build: installed Config/MultiScholaR/SourceCommit $value"
+          if ("$value" -cne $env:BASE_COMMIT) { throw "the base build's package names '$value', not $env:BASE_COMMIT" }
+
+      - name: The Electron shell and the NSIS per-user installer (the base test build)
+        working-directory: packaging/electron
+        run: |
+          New-Item -ItemType Directory -Force build | Out-Null
+          Copy-Item ..\..\inst\shiny\www\MultiScholaR.png build\icon.png
+          Move-Item -LiteralPath $env:BUNDLE -Destination runtime
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw "npm ci failed" }
+          npx electron-builder --win nsis --publish never
+          if ($LASTEXITCODE -ne 0) { throw "electron-builder failed" }
+          Remove-Item -LiteralPath runtime -Recurse -Force -ErrorAction Continue
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Silent per-user install of the base test build; the installer is deleted
+        run: |
+          $setup = Get-Item packaging\electron\dist\MultiScholaR-Setup-*.exe
+          $process = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait -PassThru
+          $application = $null
+          for ($waited = 0; -not $application -and $waited -lt 120; $waited += 5) {
+            $application = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Depth 2 -Filter MultiScholaR.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $application) { Start-Sleep -Seconds 5 }
+          }
+          if (-not $application) { throw "MultiScholaR.exe was not installed under $env:LOCALAPPDATA\Programs" }
+          "silent install: exit $($process.ExitCode); installed at $($application.Directory.FullName)"
+          Remove-Item -LiteralPath packaging\electron\dist -Recurse -Force -ErrorAction Continue
+          "APP=$($application.FullName)" >> $env:GITHUB_ENV
+          "APP_FOLDER=$($application.Directory.FullName)" >> $env:GITHUB_ENV
+          "the uninstall entry the full installer wrote (what the patch looks for first):"
+          Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Get-ItemProperty |
+            Where-Object { "$($_.DisplayName)" -like 'MultiScholaR*' } | Format-List PSChildName, DisplayName, DisplayVersion, InstallLocation, UninstallString
+
+      - name: "Base: the lifecycle test of the installed test build (commit BASE_COMMIT)"
+        run: |
+          node packaging\electron\lifecycle-test.js "Windows, base test build, installed per user" $env:APP $env:APP_FOLDER --expect-launcher process --expect-test-features off --expect-package-commit $env:BASE_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw "the base lifecycle test failed" }
+
+      # ---------------------------------------------------------------- 2. the patch
+      - name: "The patch payload: MultiScholaR from PATCH_COMMIT, built with the installed application's R; the new stamp"
+        run: |
+          $runtime = Join-Path $env:APP_FOLDER 'resources\runtime'
+          $env:PATH = "C:\rtools45\x86_64-w64-mingw32.static.posix\bin;C:\rtools45\usr\bin;$env:PATH"
+          $payload = "$env:RUNNER_TEMP\patch-payload"
+          & "$runtime\R\bin\Rscript.exe" --vanilla patch\packaging\patch\build-package.R patch $payload $env:PATCH_COMMIT `
+            (Join-Path $env:APP_FOLDER 'resources\VERSION.json') $env:PATCH_LABEL $env:BASE_COMMIT '${{ needs.plan.outputs.on_release_line }}' *>&1 |
+            Tee-Object -FilePath "$env:OUT\patch-build.log" | Select-Object -Last 15
+          if ($LASTEXITCODE -ne 0) { throw "the patch package build failed" }
+          $entries = @(Get-ChildItem -LiteralPath $payload -Force | ForEach-Object Name | Sort-Object)
+          "payload entries: $($entries -join ', ')"
+          if (($entries -join ',') -ne 'MultiScholaR,VERSION.json') { throw "the payload must hold only MultiScholaR\ and VERSION.json" }
+          $size = (Get-ChildItem -LiteralPath $payload -Recurse -File | Measure-Object Length -Sum).Sum
+          "payload: $([math]::Round($size / 1MB, 1)) MiB"
+          Get-Content "$payload\VERSION.json"
+          "PAYLOAD=$payload" >> $env:GITHUB_ENV
+
+      - name: The patch installer (makensis)
+        run: |
+          $makensis = (Get-Command makensis.exe -ErrorAction SilentlyContinue).Source
+          if (-not $makensis) { $makensis = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1 }
+          if (-not $makensis) {
+            choco install nsis -y --no-progress | Select-Object -Last 2
+            $makensis = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          }
+          if (-not $makensis) { throw "makensis was not found" }
+          & $makensis /VERSION; ""
+          $outDir = "$env:RUNNER_TEMP\patch-out"
+          New-Item -ItemType Directory -Force $outDir | Out-Null
+          $patchExe = Join-Path $outDir $env:PATCH_FILE
+          & $makensis /V2 "/DBASE_COMMIT=$env:BASE_COMMIT" "/DPATCH_COMMIT=$env:PATCH_COMMIT" "/DPATCH_LABEL=$env:PATCH_LABEL" "/DPAYLOAD=$env:PAYLOAD" "/DOUTFILE=$patchExe" patch\packaging\patch\patch.nsi
+          if ($LASTEXITCODE -ne 0) { throw "makensis failed" }
+          $item = Get-Item -LiteralPath $patchExe
+          "PATCH $($item.Name) $($item.Length) bytes sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $patchExe).Hash.ToLower())"
+          "PATCH_EXE=$patchExe" >> $env:GITHUB_ENV
+
+      # ---------------------------------------------------------------- 3. the tests
+      - name: "Tests: refusals, the patch, the installed package and stamp, a second run"
+        id: tests
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $resources = Join-Path $env:APP_FOLDER 'resources'
+          $lib = Join-Path $resources 'runtime\R\library'
+          $rscript = Join-Path $resources 'runtime\R\bin\Rscript.exe'
+          $failures = @()
+          function Check($name, $passed, $detail) { if ($passed) { "ok   $name : $detail" } else { "FAIL $name : $detail"; $script:failures += $name } }
+          function Run-Patch { (Start-Process -FilePath $env:PATCH_EXE -ArgumentList '/S' -Wait -PassThru).ExitCode }
+          function State {
+            $stamp = Get-Content -Raw (Join-Path $resources 'VERSION.json') | ConvertFrom-Json
+            $description = Get-Content (Join-Path $lib 'MultiScholaR\DESCRIPTION')
+            $source = ($description | Select-String '^Config/MultiScholaR/SourceCommit:\s*(\S+)').Matches[0].Groups[1].Value
+            $news = Select-String -Quiet -SimpleMatch -Pattern 'Test build 20261209, patch 1' -ErrorAction SilentlyContinue -LiteralPath (Join-Path $lib 'MultiScholaR\NEWS.md')
+            [pscustomobject]@{ stamp_commit = $stamp.commit; stamp_release = $stamp.release; package_commit = $source; news_marker = [bool]$news
+              leftovers = @('patch-staging', 'patch-backup' | Where-Object { Test-Path -LiteralPath (Join-Path $resources $_) }) -join ',' }
+          }
+          function Bundle-Processes { @(Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith("$env:APP_FOLDER\", [StringComparison]::OrdinalIgnoreCase) }) }
+          $base = State
+          "before: $($base | ConvertTo-Json -Compress)"
+          Check 'the base install names BASE_COMMIT' ($base.stamp_commit -eq $env:BASE_COMMIT -and $base.package_commit -eq $env:BASE_COMMIT -and -not $base.news_marker) ($base | ConvertTo-Json -Compress)
+
+          # R1: a stamp that is not the base commit -> 3, nothing changed
+          $stampFile = Join-Path $resources 'VERSION.json'
+          Copy-Item -LiteralPath $stampFile "$env:RUNNER_TEMP\VERSION.base.json"
+          (Get-Content -Raw $stampFile).Replace($env:BASE_COMMIT, ('0' * 40)) | Set-Content -NoNewline $stampFile
+          $code = Run-Patch
+          Copy-Item -LiteralPath "$env:RUNNER_TEMP\VERSION.base.json" $stampFile -Force
+          $now = State
+          Check 'R1 another build: refuses with 3, nothing changed' ($code -eq 3 -and $now.package_commit -eq $env:BASE_COMMIT -and -not $now.leftovers) "exit $code; $($now | ConvertTo-Json -Compress)"
+
+          # R2: MultiScholaR running -> 5, nothing changed
+          $app = Start-Process -FilePath $env:APP -PassThru
+          for ($i = 0; $i -lt 30 -and -not (Get-Process -Name MultiScholaR -ErrorAction SilentlyContinue); $i++) { Start-Sleep 1 }
+          Start-Sleep 15
+          $running = (Bundle-Processes).Count
+          $code = Run-Patch
+          $now = State
+          Check 'R2 MultiScholaR running: refuses with 5, nothing changed' ($running -gt 0 -and $code -eq 5 -and $now.package_commit -eq $env:BASE_COMMIT -and $now.stamp_commit -eq $env:BASE_COMMIT -and -not $now.leftovers) "$running processes from the install; exit $code; $($now | ConvertTo-Json -Compress)"
+          Bundle-Processes | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+          for ($i = 0; $i -lt 30 -and (Bundle-Processes).Count; $i++) { Start-Sleep 1 }
+          Check 'R2 the application was stopped' ((Bundle-Processes).Count -eq 0) "$((Bundle-Processes).Count) left"
+
+          # R3: a file of the package held open by another program (not under the install) -> 5, nothing changed
+          $held = [IO.File]::Open((Join-Path $lib 'MultiScholaR\DESCRIPTION'), 'Open', 'Read', 'None')
+          try { $code = Run-Patch } finally { $held.Close() }
+          $now = State
+          Check 'R3 package file in use: refuses with 5, nothing changed' ($code -eq 5 -and $now.package_commit -eq $env:BASE_COMMIT -and $now.stamp_commit -eq $env:BASE_COMMIT -and -not $now.leftovers) "exit $code; $($now | ConvertTo-Json -Compress)"
+
+          # P1: the patch -> 0; package, NEWS and stamp are the patch's; the old ones are in resources\patch-backup
+          $clock = [Diagnostics.Stopwatch]::StartNew()
+          $code = Run-Patch
+          $seconds = [math]::Round($clock.Elapsed.TotalSeconds, 1)
+          $now = State
+          Check 'P1 the patch: exit 0' ($code -eq 0) "exit $code after $seconds s"
+          Check 'P1 the installed package names PATCH_COMMIT and has the patch NEWS line' ($now.package_commit -eq $env:PATCH_COMMIT -and $now.news_marker) ($now | ConvertTo-Json -Compress)
+          Check 'P1 the stamp names PATCH_COMMIT and the patch label' ($now.stamp_commit -eq $env:PATCH_COMMIT -and $now.stamp_release -eq $env:PATCH_LABEL) ($now | ConvertTo-Json -Compress)
+          $backupSource = (Get-Content (Join-Path $resources 'patch-backup\MultiScholaR\DESCRIPTION') | Select-String '^Config/MultiScholaR/SourceCommit:\s*(\S+)').Matches[0].Groups[1].Value
+          $backupStamp = (Get-Content -Raw (Join-Path $resources 'patch-backup\VERSION.json') | ConvertFrom-Json).commit
+          Check 'P1 the backup holds the base package and stamp' ($backupSource -eq $env:BASE_COMMIT -and $backupStamp -eq $env:BASE_COMMIT) "package $backupSource; stamp $backupStamp"
+          Check 'P1 no staging folder left' (-not (Test-Path -LiteralPath (Join-Path $resources 'patch-staging'))) ''
+          $libraryEntries = @(Get-ChildItem -LiteralPath $lib -Directory | Where-Object Name -like 'MultiScholaR*' | ForEach-Object Name) -join ','
+          Check 'P1 the library holds one MultiScholaR folder' ($libraryEntries -eq 'MultiScholaR') $libraryEntries
+
+          # L1: the installed R loads the patched package (the code the application runs)
+          $loaded = & $rscript --vanilla -e "suppressPackageStartupMessages(loadNamespace('MultiScholaR')); id <- MultiScholaR:::workflowSoftwareIdentity(); cat(id[['version']], id[['source_commit']], normalizePath(getNamespaceInfo('MultiScholaR', 'path'), winslash = '/'), id[['build']], sep = '|')" 2>&1 | Select-Object -Last 1
+          "installed R: $loaded"
+          $parts = "$loaded".Split('|')
+          Check 'L1 the installed R loads MultiScholaR from the install and it names PATCH_COMMIT' ($parts.Count -eq 4 -and $parts[1] -eq $env:PATCH_COMMIT -and $parts[2] -eq ((Join-Path $lib 'MultiScholaR') -replace '\\', '/')) "$loaded"
+
+          # R4: a second run on the patched install -> 4 (refuses; nothing changed)
+          $code = Run-Patch
+          $again = State
+          Check 'R4 second run: refuses with 4, nothing changed' ($code -eq 4 -and $again.package_commit -eq $env:PATCH_COMMIT -and $again.stamp_commit -eq $env:PATCH_COMMIT -and (Test-Path -LiteralPath (Join-Path $resources 'patch-backup\MultiScholaR\DESCRIPTION'))) "exit $code; $($again | ConvertTo-Json -Compress)"
+
+          "failures: $($failures.Count)"
+          if ($failures.Count) { throw "failed: $($failures -join '; ')" }
+
+      - name: "Patched: the lifecycle test of the patched application (answers, About names PATCH_COMMIT)"
+        id: lifecycle
+        run: |
+          node packaging\electron\lifecycle-test.js "Windows, test build + patch, installed per user" $env:APP $env:APP_FOLDER --expect-launcher process --expect-test-features off --expect-package-commit $env:PATCH_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw "the patched lifecycle test failed" }
+
+      - name: "Tests: no install (after the uninstaller) refuses with 2"
+        id: noinstall
+        run: |
+          $uninstaller = Get-ChildItem -LiteralPath $env:APP_FOLDER -Filter 'Uninstall*.exe' | Select-Object -First 1
+          Start-Process -FilePath $uninstaller.FullName -ArgumentList '/S' -Wait
+          for ($waited = 0; (Test-Path -LiteralPath $env:APP) -and $waited -lt 300; $waited += 5) { Start-Sleep 5 }
+          if (Test-Path -LiteralPath $env:APP) { throw "the uninstaller did not remove $env:APP" }
+          $entries = @(Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Get-ItemProperty | Where-Object { "$($_.DisplayName)" -like 'MultiScholaR*' }).Count
+          "uninstalled after about $waited s; MultiScholaR uninstall entries left: $entries"
+          $code = (Start-Process -FilePath $env:PATCH_EXE -ArgumentList '/S' -Wait -PassThru).ExitCode
+          "R5 no install: exit $code"
+          if ($code -ne 2) { throw "R5: the patch did not refuse with 2 on a computer without MultiScholaR" }
+          if (Test-Path -LiteralPath $env:APP_FOLDER) { Get-ChildItem -LiteralPath $env:APP_FOLDER -Recurse -Force | Select-Object -First 5 FullName }
+          "ok   R5 no install: refuses with 2"
+
+      # ---------------------------------------------------------------- 4. the encrypted patch
+      # As KIT-282: a random passphrase, AES-256-CBC with PBKDF2 (200000), the passphrase under RSA-OAEP (SHA-256) to
+      # .github/k158/install-public.pem (base checkout), whose private half is only on the laptop.
+      - name: "The patch's sha256; the patch encrypted to the laptop's public key"
+        id: encrypt
+        if: steps.tests.outcome == 'success' && steps.lifecycle.outcome == 'success' && steps.noinstall.outcome == 'success'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $openssl = @('C:\Program Files\Git\mingw64\bin\openssl.exe', 'C:\Program Files\Git\usr\bin\openssl.exe') | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $openssl) { throw "openssl.exe was not found under C:\Program Files\Git (Git for Windows)" }
+          $key = Join-Path $env:GITHUB_WORKSPACE '.github\k158\install-public.pem'
+          $enc = Join-Path $env:RUNNER_TEMP 'patch-encrypted'
+          $pass = Join-Path $env:RUNNER_TEMP 'patch-passphrase'
+          New-Item -ItemType Directory -Force $enc | Out-Null
+          $setup = Get-Item -LiteralPath $env:PATCH_EXE
+          "PATCH installer $($setup.Name) $($setup.Length) bytes"
+          "PATCH SHA256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $setup.FullName).Hash.ToLower())"
+          $der = Join-Path $env:RUNNER_TEMP 'patch-key.der'
+          & $openssl pkey -pubin -in $key -outform DER -out $der
+          if ($LASTEXITCODE -ne 0) { throw "openssl pkey failed on the public key" }
+          $fp = (Get-FileHash -Algorithm SHA256 -LiteralPath $der).Hash.ToLower()
+          Remove-Item -LiteralPath $der -Force
+          "PATCH key SPKI sha256 $fp"
+          if ($fp -ne 'c8b2e9c68efd5b60baa9bb53cbb19e39511add10d484ac46cebcd68e566e4787') { throw "the public key is not the laptop key (SPKI sha256 $fp)" }
+          try {
+            & $openssl rand -out $pass -hex 32
+            if ($LASTEXITCODE -ne 0) { throw "openssl rand failed" }
+            & $openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass "file:$pass" -in $setup.FullName -out (Join-Path $enc "$($setup.Name).enc")
+            if ($LASTEXITCODE -ne 0) { throw "openssl enc failed" }
+            & $openssl pkeyutl -encrypt -pubin -inkey $key -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 `
+              -pkeyopt rsa_mgf1_md:sha256 -in $pass -out (Join-Path $enc 'passphrase.rsa')
+            if ($LASTEXITCODE -ne 0) { throw "openssl pkeyutl failed" }
+          } finally {
+            if (Test-Path -LiteralPath $pass) {
+              [IO.File]::WriteAllBytes($pass, (New-Object byte[] 64))
+              Remove-Item -LiteralPath $pass -Force
+            }
+          }
+          $names = @(Get-ChildItem -LiteralPath $enc | ForEach-Object Name | Sort-Object) -join ','
+          if ($names -ne "$($setup.Name).enc,passphrase.rsa") { throw "the upload folder holds $names" }
+          $head = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Join-Path $enc "$($setup.Name).enc"))[0..7])
+          if ($head -ne 'Salted__') { throw "the patch file does not begin with the openssl salt header" }
+          Get-ChildItem -LiteralPath $enc | ForEach-Object { "PATCH {0} {1} bytes sha256 {2}" -f $_.Name, $_.Length, (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLower() }
+
+      - name: patch-upload
+        if: steps.encrypt.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: testbuild-20261209-patch1-encrypted
+          path: ${{ runner.temp }}/patch-encrypted
+          retention-days: 1
+          if-no-files-found: error
