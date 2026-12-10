@@ -185,6 +185,14 @@ readProtDesignSavedWorkflowType <- function(configPath, fileExists = file.exists
   trimws(as.character(saved))
 }
 
+#' KIT-353 (owner's decision, VAL-864). A saved proteomics folder that records no workflow type is refused.
+#' DRAFT wording for the owner.
+#' @noRd
+abortProtDesignNoRecordedType <- function() {
+  rlang::abort(paste("This saved design folder does not record its workflow type (DIA, DIA-limpa, LFQ or TMT).",
+    "Save the design again from the original import."), class = c("prot_design_no_recorded_workflow_type", "error"))
+}
+
 loadProtDesignImportedConfigAndTables <- function(
     workflowData,
     experimentPaths,
@@ -231,21 +239,21 @@ loadProtDesignImportedConfigAndTables <- function(
 
   # KIT-353: the saved folder's own config.ini records the workflow type the design builder wrote, and that is the type
   # the saved data belongs to; it wins over the session's configuration (a fresh session's has none).
+  # A folder that records none is refused (owner's decision, VAL-864): there is no guess and no fallback to the session's.
   savedType <- readProtDesignSavedWorkflowType(file.path(dirname(designFile), "config.ini"), fileExists)
-  if (!is.null(savedType)) {
-    if (!savedType %in% c("LFQ", "TMT", "DIA", "DIA_LIMPA")) {
-      stop(sprintf(paste("The saved design's config.ini names the workflow type '%s', which proteomics does not use.",
-        "It must be one of LFQ, TMT, DIA or DIA_LIMPA."), savedType), call. = FALSE)
-    }
-    sessionType <- workflowData$config_list$globalParameters$workflow_type
-    if (!is.null(sessionType) && nzchar(as.character(sessionType)[1L]) &&
-        !identical(as.character(sessionType)[1L], savedType)) {
-      logger::log_warn(sprintf("The session's configuration has workflow type %s; the saved folder's is %s. Using %s.",
-        as.character(sessionType)[1L], savedType, savedType))
-    }
-    workflowData$config_list$globalParameters$workflow_type <- savedType
-    logger::log_info(paste("Workflow type read from the saved folder's config.ini:", savedType))
+  if (is.null(savedType)) abortProtDesignNoRecordedType()
+  if (!savedType %in% c("LFQ", "TMT", "DIA", "DIA_LIMPA")) {
+    stop(sprintf(paste("The saved design's config.ini names the workflow type '%s', which proteomics does not use.",
+      "It must be one of LFQ, TMT, DIA or DIA_LIMPA."), savedType), call. = FALSE)
   }
+  sessionType <- workflowData$config_list$globalParameters$workflow_type
+  if (!is.null(sessionType) && nzchar(as.character(sessionType)[1L]) &&
+      !identical(as.character(sessionType)[1L], savedType)) {
+    logger::log_warn(sprintf("The session's configuration has workflow type %s; the saved folder's is %s. Using %s.",
+      as.character(sessionType)[1L], savedType, savedType))
+  }
+  workflowData$config_list$globalParameters$workflow_type <- savedType
+  logger::log_info(paste("Workflow type read from the saved folder's config.ini:", savedType))
 
   logger::log_info("Loading imported design/data/contrast artifacts from disk.")
   list(
@@ -355,25 +363,12 @@ initializeProtDesignImportedWorkflowState <- function(
     taxonId
   ))
 
-  # KIT-064 (roar BUG-03): the type is the config's when present, else detected from the data. The former branch
-  # `else if (workflowType == "LFQ" || ...)` compared a NULL and aborted every protein-level import without the key.
+  # KIT-353 (owner's decision, VAL-864): the type is the config's, which the loader takes from the saved folder; with
+  # none the import is refused. This replaces KIT-064 (roar BUG-03)'s detection from the data (peptide columns DIA,
+  # else TMT), which mis-typed LFQ and limpa projects.
   workflowType <- workflowData$config_list$globalParameters$workflow_type
-  if (!is.null(workflowType)) {
-    logger::log_info(paste("Loaded workflow_type from config.ini:", workflowType))
-  } else {
-    logger::log_warn("workflow_type not found in config.ini. Attempting to detect from data structure.")
-
-    hasPrecursorCols <- any(c("Precursor.Id", "Precursor.Charge", "Precursor.Quantity") %in% names(importedDataCln))
-    hasPeptideCols <- any(c("Stripped.Sequence", "Modified.Sequence") %in% names(importedDataCln))
-
-    if (hasPrecursorCols && hasPeptideCols) {
-      workflowType <- "DIA"
-      logger::log_info("Detected peptide-level data. Setting workflow_type to DIA.")
-    } else {
-      workflowType <- "TMT"
-      logger::log_info("Detected protein-level data. Setting workflow_type to TMT.")
-    }
-  }
+  if (is.null(workflowType) || !nzchar(as.character(workflowType)[1L])) abortProtDesignNoRecordedType()
+  logger::log_info(paste("Loaded workflow_type from config.ini:", workflowType))
 
   workflowData$state_manager$setWorkflowType(workflowType)
   logger::log_info(paste("Workflow type set to:", workflowType))

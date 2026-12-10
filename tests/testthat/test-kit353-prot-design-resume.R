@@ -134,13 +134,31 @@ test_that("KIT-353: a saved config.ini that cannot be read is logged, not discar
   expect_true(any(grepl("saved folder's config.ini could not be read: unreadable", logged, fixed = TRUE)))
 })
 
-test_that("KIT-353: a saved folder that records no type is read as before (protein-level data is TMT)", {
+test_that("KIT-353 (VAL-864): a saved folder that records no type is refused; the data is not guessed from, nor the session's type used", {
   folder <- kit353SavedFolder(NULL)
   expect_false(file.exists(file.path(folder, "config.ini")))
-  # Abundance data, so that the TMT detection is the legitimate reading.
-  data <- utils::read.delim(file.path(folder, "data_cln.tab"))
-  names(data)[names(data) == "Intensity"] <- "Abundance"
-  utils::write.table(data, file.path(folder, "data_cln.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
-  resumed <- kit353Resume(folder)
-  expect_identical(resumed$type, "TMT")
+  expect_error(kit353Resume(folder, checkpoint = FALSE), class = "prot_design_no_recorded_workflow_type")
+  expect_error(kit353Resume(folder, sessionType = "LFQ", checkpoint = FALSE), class = "prot_design_no_recorded_workflow_type")
+  expect_error(kit353Resume(folder, checkpoint = FALSE),
+    "does not record its workflow type (DIA, DIA-limpa, LFQ or TMT). Save the design again from the original import.",
+    fixed = TRUE)
+})
+
+test_that("KIT-353 (VAL-864): a saved config.ini without the key is refused as a missing file is", {
+  folder <- kit353SavedFolder("TMT")
+  config <- ini::read.ini(file.path(folder, "config.ini"))
+  config$globalParameters$workflow_type <- NULL
+  ini::write.ini(config, file.path(folder, "config.ini"))
+  expect_error(kit353Resume(folder, checkpoint = FALSE), class = "prot_design_no_recorded_workflow_type")
+})
+
+test_that("KIT-353 (VAL-864): the import step itself refuses a configuration without a type", {
+  workflow <- new.env(parent = emptyenv())
+  workflow$state_manager <- WorkflowState$new(audit_enabled = FALSE)
+  workflow$config_list <- list()
+  workflow$column_mapping <- NULL
+  expect_error(
+    suppressMessages(initializeProtDesignImportedWorkflowState(workflow, data.frame(Run = "S1"),
+      data.frame(Protein.Ids = "P1", Run = "S1", Intensity = 1), NULL, 9606L, "Homo sapiens")),
+    class = "prot_design_no_recorded_workflow_type")
 })

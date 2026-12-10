@@ -10,9 +10,13 @@
    saved folder's config.ini, where Save Design records it, and it takes precedence over the type of the current session (the
    log notes when the two differ). A project saved on the limpa route (DIA-NN with limpa) and reopened from another project
    folder used to come back silently on the standard DIA route; it now reopens with the route it was saved with, so its
-   protein quantification now follows that route. TMT and standard DIA projects reopen as before; a saved folder that
-   records no type is read as before. A saved folder that names a workflow type proteomics does not use is refused with a
-   message naming it.
+   protein quantification now follows that route. TMT and standard DIA projects reopen as before. A saved folder that names
+   a workflow type proteomics does not use is refused with a message naming it.
+ * DRAFT WORDING FOR THE OWNER (KIT-353, owner decision). A saved proteomics design folder that does not record its workflow
+   type (no config.ini, or one without the type) is no longer opened by guessing the type from the data (before: protein-level
+   data as TMT, peptide data as DIA). Import Existing Design now stops with: "This saved design folder does not record its
+   workflow type (DIA, DIA-limpa, LFQ or TMT). Save the design again from the original import." Folders saved by Save Design
+   record the type and are not affected.
 
 ### Test build 20261209, patch 1
 
