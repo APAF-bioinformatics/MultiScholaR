@@ -2,6 +2,11 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+### Test build 20261209, patch 1
+
+ * Patch 1 for the 0.9.2 test build of 20261209 (in-place update, no reinstall). PLACEHOLDER: this line is replaced by
+   the fixes of KIT-350 and KIT-351 when they are merged into the patch.
+
 ### Changes to results
 
  * DRAFT WORDING FOR THE OWNER (KIT-325, VAL-730, VAL-731). In the differential analysis of every proteomics route,
