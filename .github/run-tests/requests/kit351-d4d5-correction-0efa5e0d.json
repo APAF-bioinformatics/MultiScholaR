@@ -1,0 +1,28 @@
+{
+  "requested_by": "KIT-351 agent: D4/D5 correction run (run 48467718980: 5 tests assumed batches of 25, Rd missing organism_filter); head 0efa5e0d vs base kit-351-base-3 f74ed6d1; affected files and check",
+  "label": "kit-351 D4/D5 correction 0efa5e0d vs f74ed6d1",
+  "package_commit": "0efa5e0d8d5e164f7570f80290c4776a2613e4ab",
+  "base_commit": "f74ed6d15e8c7b0db3ee46b31c31dfde8979e3c0",
+  "tools_ref": "",
+  "tests": [
+    "test-kit351-save-design-session.R",
+    "test-prot-annotation-uniprot-empty.R",
+    "test-prot-annotation-uniprot-direct-shared.R",
+    "test-prot-annotation-ensembl-full-direct-shared.R",
+    "test-prot-design-core.R",
+    "test-kit286-dia-size-ceiling.R",
+    "test-kit324-sepsis-limpa-path.R",
+    "test-reference-mapping-enrichment.R",
+    "test-go-propagation.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
