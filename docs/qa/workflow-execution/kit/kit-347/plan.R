@@ -1,10 +1,10 @@
 # KIT-347 plan: the job matrix and the units tables of a mode (lifecycle | counted) and stage (freeze | matrix).
-# Rscript plan.R --mode lifecycle|counted --stage freeze|matrix --out <dir> [--chunk 50] [--int-chunk 4] [--units "id,id"]
+# Rscript plan.R --mode lifecycle|counted --stage freeze|matrix --out <dir> [--chunk 50] [--int-chunk 1] [--units "id,id"]
 # Writes <out>/jobs.json (the workflow matrix: name, units file, timeout minutes) and <out>/units/<job>.tsv.
 here <- dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[[1L]]))
 source(file.path(here, "lib.R"))
 a <- k347_args()
-chunk <- as.integer(a$chunk %||% 50L); int_chunk <- as.integer(a[["int-chunk"]] %||% 4L)   # integration curve draws per job: four chains with real STRING calls fit 230 minutes (budget, ticket section 8)
+chunk <- as.integer(a$chunk %||% 50L); int_chunk <- as.integer(a[["int-chunk"]] %||% 1L)   # integration curve draws per job: one, so that a draw with every STRING call at its 90-poll ceiling still fits 230 minutes (VAL-878, ticket section 8)
 OMES <- c("proteomics", "transcriptomics", "lipidomics", "metabolomics")
 unit_row <- function(unit, kind, n, index, arm = "primary", enrich = "true", omes) data.frame(unit = unit, kind = kind, n = n, index = index, arm = arm, enrich = enrich, omes = omes, stringsAsFactors = FALSE)
 jobs <- list()
