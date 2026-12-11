@@ -10,7 +10,7 @@ step <- function(step, status = "ok", hwm = 300, rss = 300, gc = 50, spacing = 0
     data.frame(job = "lc-x", context = context, step = step, status = status, started_utc = "t", wall_s_total = wall + spacing, spacing_s = spacing,
         wall_s_excl_spacing = wall, vmhwm_mib = hwm, vmrss_mib = rss, gc_max_used_mib = gc, stringsAsFactors = FALSE)
 good_steps <- function() rbind(step("control_idle_before", hwm = 300, rss = 300), step("control_alloc_1gib_and_child", hwm = 1500, rss = 400, gc = 1100),
-    step("control_failing_step", status = "error:simpleError"), step("control_idle", hwm = 350, rss = 340), step("control_online_spaced", spacing = 2, wall = 0.1))
+    step("control_zero_term_enrich_rows"), step("control_failing_step", status = "error:simpleError"), step("control_idle", hwm = 350, rss = 340), step("control_online_spaced", spacing = 2, wall = 0.1))
 good_tree <- function(child = TRUE) rbind(data.frame(t_utc = "t", label = "idle", tree_rss_mib = 300, n_procs = 1, root_rss_mib = 300)[rep(1, 4), ],
     data.frame(t_utc = "t", label = "control|control_alloc_1gib_and_child", tree_rss_mib = if (child) c(1500, 1800) else c(1500, 1500), n_procs = if (child) c(1, 2) else c(1, 1), root_rss_mib = 1500),
     data.frame(t_utc = "t", label = "proc_gone", tree_rss_mib = 0, n_procs = 0, root_rss_mib = 0))
@@ -49,18 +49,24 @@ check("no tree file: the sampler check fails", verdicts(run("b8", good_steps(), 
 
 # ---- the app-path rows, on folders named as the workflow's artifacts (k347-<job>) with app-output fixtures (F31, F33-F35, F41) ----
 app_job <- function(tag, units_planned = c("lc-proteomics-draw6", "lc-fullbatch-proteomics", "lc-full-proteomics", "lc-null-proteomics"), status = "completed",
-        drop_status = character(), terms = paste0("GO:", sprintf("%07d", 1:20)), test_mode = FALSE, membership = TRUE, batch_col = "batch") {
+        drop_status = character(), terms = paste0("GO:", sprintf("%07d", 1:20)), test_mode = FALSE, membership = TRUE, batch_col = "batch",
+        hook_error = FALSE, full_service = "gprofiler:e111", full_status = "ran", membership_tag = "lc-full-proteomics", drop_design = character(), zero_term_step = TRUE) {
     unlink(file.path(root, "in"), recursive = TRUE)
     d <- file.path(root, "in", "k347-lc-proteomics"); dir.create(file.path(d, "measure"), recursive = TRUE)
-    k347_write_tsv(rbind(good_steps(), step("proteomics:import", context = "lc-full-proteomics")), file.path(d, "measure", "steps.tsv")); k347_write_tsv(good_tree(), file.path(d, "measure", "tree.tsv"))
+    gs <- good_steps(); if (!zero_term_step) gs <- gs[gs$step != "control_zero_term_enrich_rows", ]
+    k347_write_tsv(rbind(gs, step("proteomics:import", context = "lc-full-proteomics")), file.path(d, "measure", "steps.tsv")); k347_write_tsv(good_tree(), file.path(d, "measure", "tree.tsv"))
+    if (hook_error) k347_write_tsv(data.frame(unit = "lc-full-proteomics", ome = "proteomics", hook = "error", class = "simpleError"), file.path(d, "hook-errors.tsv"))
     k347_write_tsv(data.frame(unit = units_planned, kind = "draw"), file.path(d, "units.tsv"))
     done <- setdiff(units_planned, drop_status)
     k347_write_tsv(data.frame(unit = done, kind = "draw", n = 6L, index = 1L, arm = "primary", status = status), file.path(d, "units-status.tsv"))
     k347_write_tsv(data.frame(unit = done, ome = "proteomics", exit = "completed", n_tested = 900L, n_bh_sig = 3L, n_s_own_sig = 3L, share_p05 = .1, top20 = "a"), file.path(d, "unit-results.tsv"))
-    k347_write_tsv(rbind(data.frame(unit = "lc-proteomics-draw6", ome = "proteomics", arm = "primary", field = c("design_columns", "formula"), value = c("sample;group", "~ 0 + group")),
-        data.frame(unit = "lc-fullbatch-proteomics", ome = "proteomics", arm = "batch", field = c("design_columns", "formula", "ruv_inputs"), value = c(paste0("sample;group;", batch_col), "~ 0 + group", "normalization-ruv_design=batch_in_model"))), file.path(d, "design-record.tsv"))
-    if (membership) k347_write_tsv(data.frame(set = sprintf("GO:%07d", 1:500), term_size_in_background = 10L), file.path(d, "membership-proteomics.tsv"))
-    k347_write_tsv(data.frame(unit = c("lc-proteomics-draw6", "lc-null-proteomics"), status = "ran", lists_with_terms = 2L, lists_not_tested = 0L, test_mode = test_mode, service = "gprofiler:e111"), file.path(d, "prot-enrichment-status.tsv"))
+    dr <- rbind(data.frame(unit = c("lc-proteomics-draw6", "lc-full-proteomics", "lc-null-proteomics"), ome = "proteomics", arm = "primary", field = "formula", value = "~ 0 + group"),
+        data.frame(unit = c("lc-proteomics-draw6", "lc-full-proteomics", "lc-null-proteomics"), ome = "proteomics", arm = "primary", field = "design_columns", value = "sample;group"),
+        data.frame(unit = "lc-fullbatch-proteomics", ome = "proteomics", arm = "batch", field = c("design_columns", "formula", "ruv_inputs"), value = c(paste0("sample;group;", batch_col), "~ 0 + group", "normalization-ruv_design=batch_in_model")))
+    k347_write_tsv(dr[!dr$unit %in% drop_design, ], file.path(d, "design-record.tsv"))
+    if (membership) k347_write_tsv(data.frame(tag = membership_tag, set = sprintf("GO:%07d", 1:500), term_size_in_background = 10L), file.path(d, "membership-proteomics.tsv"))
+    k347_write_tsv(data.frame(unit = c("lc-proteomics-draw6", "lc-full-proteomics", "lc-null-proteomics"), status = c("ran", full_status, "ran"), lists_with_terms = 2L, lists_not_tested = 0L, test_mode = test_mode,
+        service = c("gprofiler:e111", full_service, "gprofiler:e111")), file.path(d, "prot-enrichment-status.tsv"))
     k347_write_tsv(data.frame(tag = "lc-proteomics-draw6", key = k347_term_key(terms), p_adjusted = .01), file.path(d, "prot-enrichment-terms.tsv"))
     unlink(file.path(root, "out"), recursive = TRUE)
     suppressWarnings(system2("Rscript", c(file.path(here, "lifecycle-check.R"), "--in", file.path(root, "in"), "--out", file.path(root, "out")), stdout = FALSE, stderr = FALSE))
@@ -75,6 +81,51 @@ check("an enrichment that ran in test mode FAILS", verdicts(app_job(test_mode = 
 check("a missing membership table FAILS", verdicts(app_job(membership = FALSE), "membership table") == "FAIL")
 check("the batch column named 'batch' passes the batch-arm check; 'batch_prot' is not what the builder writes", verdicts(app_job(), "batch arm") == "PASS" && verdicts(app_job(batch_col = "batch_prot"), "batch arm") == "FAIL")
 check("a missing job artifact is reported", any(grepl("job folder present", app_job()$check)))
+# ---- new falsifying rows (VAL-870): hook-errors, status/service of the full-n enrichment, a missing design record, the zero-term control ----
+check("a hook-errors.tsv row FAILS", verdicts(app_job(hook_error = TRUE), "no hook error") == "FAIL" && verdicts(app_job(), "no hook error") == "PASS")
+check("an 'unavailable' service at full n FAILS", verdicts(app_job(full_service = "unavailable"), "named g:Profiler service") == "FAIL")
+check("a full-n enrichment with status not ran FAILS", verdicts(app_job(full_status = "failed"), "named g:Profiler service") == "FAIL")
+check("a membership table tagged for another unit FAILS", verdicts(app_job(membership_tag = "lc-full-rna"), "membership table") == "FAIL")
+check("a unit with no design record FAILS", verdicts(app_job(drop_design = "lc-null-proteomics"), "design read back") == "FAIL")
+check("a missing zero-term control step FAILS", verdicts(app_job(zero_term_step = FALSE), "zero-term enrichment") == "FAIL" && verdicts(app_job(), "zero-term enrichment") == "PASS")
+# ---- the integration job: a correct fixture passes every integration row; each broken file fails the row meant for it ----
+int_job <- function(mut = function(d) NULL) {
+    unlink(file.path(root, "in"), recursive = TRUE)
+    d <- file.path(root, "in", "k347-lc-integration"); I <- file.path(d, "integration"); dir.create(file.path(d, "measure"), recursive = TRUE); dir.create(I)
+    units <- c("lc-full-int", "lc-intnull-1")
+    k347_write_tsv(rbind(good_steps(), step("int:enrich:string", context = "lc-full-int"), step("int:enrich:kegg", context = "lc-full-int")), file.path(d, "measure", "steps.tsv"))
+    k347_write_tsv(good_tree(), file.path(d, "measure", "tree.tsv"))
+    k347_write_tsv(data.frame(unit = units, kind = "int"), file.path(d, "units.tsv"))
+    k347_write_tsv(data.frame(unit = units, kind = "int", n = 6L, index = 1L, arm = "primary", status = "completed"), file.path(d, "units-status.tsv"))
+    for (u in units) {
+        k347_write_tsv(data.frame(factor = c("F1", "F2"), p_value = c(.01, .5), p_adjusted = c(.02, .5)), file.path(I, paste0(u, "-association.tsv")))
+        k347_write_tsv(data.frame(Omic = c("Lipidomics", "Metabolomics", "Proteomics", "Transcriptomics"), Status = "ready"), file.path(I, paste0(u, "-omics.tsv")))
+        writeLines("none", file.path(I, paste0(u, "-F1-skipped.txt")))
+        k347_write_tsv(data.frame(factor = "F1", sign_icu_raw = 1, direction_sign = 1, orientation = "ICU"), file.path(I, paste0(u, "-orientation.tsv")))
+        k347_write_tsv(data.frame(factor = c("F1", "F2"), status = "ok", reason = "", refits = 0L), file.path(I, paste0(u, "-support.tsv")))
+    }
+    k347_write_tsv(data.frame(term = "a", p = .01), file.path(I, "lc-full-int-F1-string-targets.tsv"))
+    k347_write_tsv(data.frame(term = "a", size = 10L), file.path(I, "lc-full-int-F1-kegg-sizes.tsv"))
+    k347_write_tsv(data.frame(engine = c("string", "camera"), values = c("up;down", "Up;Down")), file.path(d, "direction-vocabulary.tsv"))
+    k347_write_tsv(data.frame(url = c("https://kegg/list", "https://kegg/info/kegg"), n = 1L), file.path(d, "service-downloads.tsv"))
+    k347_write_tsv(data.frame(unit = "lc-full-int", factor = "F1", set = c("string", "kegg"), field = c("version", "/info/kegg"), value = c("12.0", "release 1")), file.path(d, "service-versions.tsv"))
+    mut(d)
+    unlink(file.path(root, "out"), recursive = TRUE)
+    suppressWarnings(system2("Rscript", c(file.path(here, "lifecycle-check.R"), "--in", file.path(root, "in"), "--out", file.path(root, "out")), stdout = FALSE, stderr = FALSE))
+    k347_read_tsv(file.path(root, "out", "lifecycle-check.tsv"))
+}
+ri <- int_job(); ri <- ri[ri$job == "lc-integration" & !grepl("^(sampler|failing|1 GiB|VmHWM|R gc|tree|online|every app step)", ri$check), ]
+check("a correct integration fixture passes every integration row", nrow(ri) >= 12L && all(ri$verdict == "PASS"))
+bad <- function(name, mut, row) check(name, verdicts(int_job(mut), row) == "FAIL")
+bad("a header-only STRING table and no answer bytes FAIL", function(d) k347_write_tsv(data.frame(term = character(), p = numeric()), file.path(d, "integration", "lc-full-int-F1-string-targets.tsv")), "STRING extraction")
+bad("an omics file with three omes FAILS", function(d) k347_write_tsv(data.frame(Omic = c("Lipidomics", "Metabolomics", "Proteomics"), Status = "ready"), file.path(d, "integration", "lc-intnull-1-omics.tsv")), "four omes")
+bad("an int:enrich step that errored FAILS", function(d) { s <- k347_read_tsv(file.path(d, "measure", "steps.tsv")); s$status[s$step == "int:enrich:kegg"] <- "error:simpleError"; k347_write_tsv(s, file.path(d, "measure", "steps.tsv")) }, "enrichment step")
+bad("a skip line FAILS", function(d) writeLines("kegg: service unavailable", file.path(d, "integration", "lc-intnull-1-F1-skipped.txt")), "skipped by a service")
+bad("a missing support table FAILS", function(d) unlink(file.path(d, "integration", "lc-intnull-1-support.tsv")), "support status")
+bad("no service-versions.tsv FAILS", function(d) unlink(file.path(d, "service-versions.tsv")), "service versions")
+bad("a 0-byte second association file FAILS", function(d) file.create(file.path(d, "integration", "lc-intnull-1-association.tsv")), "association tested")
+bad("a hook error in the integration job FAILS", function(d) k347_write_tsv(data.frame(unit = "lc-full-int", hook = "error"), file.path(d, "hook-errors.tsv")), "no hook error")
+bad("a unit missing from the status table FAILS", function(d) k347_write_tsv(data.frame(unit = "lc-full-int", kind = "int", n = 6L, index = 1L, arm = "primary", status = "completed"), file.path(d, "units-status.tsv")), "every planned unit")
 # the sampler: a driver that never writes its pid leaves a no_pid_file row and a non-zero exit within the deadline (F07)
 sd <- file.path(root, "sampler"); dir.create(sd, recursive = TRUE)
 st <- system2("python3", c("-I", file.path(here, "sampler.py"), file.path(sd, "driver.pid"), file.path(sd, "label"), file.path(sd, "tree.tsv"), "1"), env = "K347_PID_DEADLINE=1", stdout = FALSE, stderr = FALSE)

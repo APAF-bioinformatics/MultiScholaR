@@ -142,19 +142,12 @@ jobs:
           PRIOR_RUNS: ${{ steps.settings.outputs.prior_runs }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          f=docs/qa/workflow-execution/kit/kit-347/frozen/pairs.tsv
-          test -s "$f" || { echo "::error::frozen/pairs.tsv is not committed, run the freeze stage first"; exit 1; }
-          test -n "$PAIRS_SHA256" || { echo "::error::pairs_sha256 (printed by the freeze run) is required in the matrix stage"; exit 1; }
-          got="$(sha256sum "$f" | cut -d' ' -f1)"
-          test "$got" = "$PAIRS_SHA256" || { echo "::error::frozen/pairs.tsv has sha256 $got, the freeze run printed $PAIRS_SHA256"; exit 1; }
-          # and the sha the freeze run itself wrote (its summary artifact, a run id in prior_runs), not only the typed value
-          found=0
+          KIT=docs/qa/workflow-execution/kit/kit-347
+          # the summaries of the prior runs are fetched; the newest one holding a pairs.sha256 governs (VAL-870, W11: older freeze summaries are ignored)
           for id in $PRIOR_RUNS; do
-            if gh run download "$id" --repo "$GITHUB_REPOSITORY" --name summary --dir "$RUNNER_TEMP/freeze-$id" 2>/dev/null && [ -s "$RUNNER_TEMP/freeze-$id/pairs.sha256" ]; then
-              found=1; test "$(tr -d '[:space:]' < "$RUNNER_TEMP/freeze-$id/pairs.sha256")" = "$got" || { echo "::error::run $id wrote a different pairs.sha256 than the committed file"; exit 1; }
-            fi
+            gh run download "$id" --repo "$GITHUB_REPOSITORY" --name summary --dir "$RUNNER_TEMP/freeze/$id" 2>/dev/null || true
           done
-          test "$found" = 1 || { echo "::error::no run in prior_runs holds a freeze summary with pairs.sha256"; exit 1; }
+          bash "$KIT/check-frozen.sh" "$KIT/frozen/pairs.tsv" "$PAIRS_SHA256" "$RUNNER_TEMP/freeze"
       - name: R for the plan (distribution packages)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest
       - id: plan
@@ -320,11 +313,9 @@ jobs:
           # (not in the freeze stage: an app message there can carry full-n counts before the pairs are committed)
           if ! { [ "$MODE" = counted ] && [ "$STAGE" = freeze ]; }; then tail -n 25 "$RES/driver-console.log" | grep -v -E '(^|[^a-z0-9])p[0-9]{3}([^0-9]|$)'; fi
           wait $SAMPLER
-          if [ "$status" = 124 ] || [ "$status" = 137 ]; then
-            # mechanics failure with results kept (limit reached; 137 = killed after the grace): the units with no status row are re-dispatched with the units input
-            cut -f1 "$RES/units.tsv" | tail -n +2 | grep -vxFf <(cut -f1 "$RES/units-status.tsv" 2>/dev/null | tail -n +2) > "$RES/unfinished-units.txt" || true
-            echo "::warning::job hit its limit; unfinished units listed in unfinished-units.txt (re-dispatch with the units input, VAL-54)"
-          fi
+          # every unit with no status row, whatever the exit (a limit, a kill, a driver that died): listed for the split re-dispatch (VAL-54, W14)
+          cut -f1 "$RES/units.tsv" | tail -n +2 | grep -vxFf <(cut -f1 "$RES/units-status.tsv" 2>/dev/null | tail -n +2) > "$RES/unfinished-units.txt" || true
+          if [ -s "$RES/unfinished-units.txt" ]; then echo "::warning::$(wc -l < "$RES/unfinished-units.txt") unit(s) have no status row (exit $status); listed in unfinished-units.txt (re-dispatch with the units input, VAL-54)"; else rm -f "$RES/unfinished-units.txt"; fi
           exit 0
 
       - name: Nothing token-like in the upload; per-patient data and internal package files withheld
@@ -336,11 +327,8 @@ jobs:
           for f in "$RES/driver-console.log" "$RES/step0/console.log"; do
             [ -f "$f" ] && { grep -v -E '(^|[^a-z0-9])p[0-9]{3}([^0-9]|$)' "$f" > "$f.filtered"; mv "$f.filtered" "$f"; }
           done
-          if grep -rlE 'ghp_|github_pat_|gho_|Bearer |STRING_API_KEY=[A-Za-z0-9]' "$RES"; then echo "::error::token-like text in the result"; exit 1; fi
-          # the key's own value, wherever it appears (job logs are masked by GitHub, artifact files are not)
-          if [ -n "$STRING_API_KEY" ] && grep -rlF -- "$STRING_API_KEY" "$RES"; then echo "::error::the STRING key's value is in the result"; exit 1; fi
-          grep -rlE 'fast_duckdb|fast_limpa_dpc|fastduckdb|fastlimpadpc' "$RES" | while read -r f; do rm -f "$f"; echo "withheld: ${f#"$RES"/}" | tee -a "$RES/withheld.txt"; done
-          grep -rliE '^p[0-9]{3}[[:space:]]' "$RES" --include='*.tsv' | while read -r f; do rm -f "$f"; echo "withheld (patient rows): ${f#"$RES"/}" | tee -a "$RES/withheld.txt"; done
+          # flagged files are deleted (or, for status tables, redacted) BEFORE the step can fail, so the always() upload never holds one (VAL-870, D13/W5)
+          bash docs/qa/workflow-execution/kit/kit-347/withhold.sh "$RES" || { du -sh "$RES"; exit 1; }
           du -sh "$RES"
 
       - uses: actions/upload-artifact@v4
@@ -367,6 +355,10 @@ jobs:
         with:
           pattern: k347-*
           path: ${{ runner.temp }}/jobs
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: ${{ runner.temp }}/plan
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest
       - name: "Artifacts of earlier runs (cross-run aggregation: freeze run, split re-dispatches)"
         if: ${{ needs.plan.outputs.prior_runs != '' }}
@@ -388,20 +380,27 @@ jobs:
           if [ "$MODE" = lifecycle ]; then
             Rscript "$KIT/lifecycle-check.R" --in "$RUNNER_TEMP/jobs" --out "$S"
             test -s "$S/lifecycle-check.tsv" || { echo "::error::no lifecycle check table"; exit 1; }
-            Rscript "$KIT/aggregate.R" report --in "$IN" --out "$S"
+            Rscript "$KIT/aggregate.R" report --in "$IN" --out "$S" --plan "$RUNNER_TEMP/plan"
           elif [ "$STAGE" = freeze ]; then
             # the freeze run prints no outcome: only the pair table, its sha256 and the measurement table
-            Rscript "$KIT/aggregate.R" freeze --in "$IN" --out "$S"
-            test -s "$S/pairs.tsv" || { echo "::error::no pair table"; exit 1; }
+            fz=0; Rscript "$KIT/aggregate.R" freeze --in "$IN" --out "$S" || fz=$?
+            if [ "$fz" != 0 ]; then
+              # an incomplete enrichment writes no pair table (VAL-870, W4): the status table is shown, the step fails, the summary is still uploaded
+              echo "ENRICHMENT INCOMPLETE (aggregate.R exit $fz): no pairs.tsv was written; do NOT commit a pair table, re-dispatch the missing units" | tee -a "$GITHUB_STEP_SUMMARY"
+              [ -f "$S/full-enrichment-status.tsv" ] && { echo "### full-enrichment-status.tsv" >> "$GITHUB_STEP_SUMMARY"; sed 's/\t/ | /g' "$S/full-enrichment-status.tsv" >> "$GITHUB_STEP_SUMMARY"; }
+              exit 1
+            fi
+            test -s "$S/pairs.tsv" && test -s "$S/pairs.sha256" || { echo "::error::no pair table or no sha256"; exit 1; }
             echo "pairs.tsv sha256 $(cat "$S/pairs.sha256") (commit the file as $KIT/frozen/pairs.tsv, then dispatch the matrix stage with this value as pairs_sha256)" | tee -a "$GITHUB_STEP_SUMMARY"
             echo "$(( $(wc -l < "$S/pairs.tsv") - 1 )) pairs; commit it unchanged." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           else
-            Rscript "$KIT/aggregate.R" report --in "$IN" --out "$S" --pairs "$KIT/frozen/pairs.tsv"
+            Rscript "$KIT/aggregate.R" report --in "$IN" --out "$S" --pairs "$KIT/frozen/pairs.tsv" --plan "$RUNNER_TEMP/plan"
           fi
           test "$(ls "$S"/*.tsv 2>/dev/null | wc -l)" -gt 0 || { echo "::error::no decision table written"; exit 1; }
           for f in "$S"/*.tsv; do case "$(basename "$f")" in measurement.tsv) continue;; esac; echo "### $(basename "$f")" >> "$GITHUB_STEP_SUMMARY"; head -n 30 "$f" | sed 's/\t/ | /g' >> "$GITHUB_STEP_SUMMARY"; done
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: summary
           path: ${{ runner.temp }}/summary

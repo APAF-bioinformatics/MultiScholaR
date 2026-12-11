@@ -3,12 +3,17 @@
 # Reads measure/steps.tsv and measure/tree.tsv of every job (and the job's tables); writes lifecycle-check.tsv (check, job,
 # verdict, detail). Every instrument check can fail: a failed clear_refs reset, a wrong gc figure, missing call spacing, a
 # sampler that missed the child process (tested in test-lifecycle-check.R against deliberately broken inputs).
+# VAL-870: every app-path check reads EVERY file of its kind (not the first), and the files that hide a failure are read too:
+# hook-errors.tsv, the omics file of each integration unit, the step statuses and skip lines of the enrichment, the service versions,
+# the support refits; a header-only STRING table and an "unavailable" service are not a pass.
 here <- dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[[1L]]))
 source(file.path(here, "lib.R"))
 a <- k347_args()
 rows <- list()
 add <- function(check, job, ok, detail = "") rows[[length(rows) + 1L]] <<- data.frame(check = check, job = job, verdict = if (isTRUE(ok)) "PASS" else "FAIL", detail = detail)
-rd <- function(d, f) { p <- file.path(d, f); if (file.exists(p)) k347_read_tsv(p) else NULL }
+rd1 <- function(p) if (file.exists(p) && isTRUE(file.size(p) > 0)) tryCatch(suppressWarnings(k347_read_tsv(p)), error = function(e) NULL)   # a 0-byte or unparseable file is NULL
+rd <- function(d, f) rd1(file.path(d, f))
+INT_OMICS <- c("Lipidomics", "Metabolomics", "Proteomics", "Transcriptomics")
 for (d in list.dirs(a$`in`, recursive = FALSE)) {
     job <- sub("^k347-", "", basename(d))   # download-artifact extracts each artifact into k347-<job> (F33)
     st <- rd(d, "measure/steps.tsv"); tr <- rd(d, "measure/tree.tsv")
@@ -28,6 +33,8 @@ for (d in list.dirs(a$`in`, recursive = FALSE)) {
             sprintf("tree peak %.0f MiB, procs %d, %d samples", if (!is.null(trs) && nrow(trs)) max(trs$tree_rss_mib) else NA, if (!is.null(trs) && nrow(trs)) max(trs$n_procs) else 0L, if (is.null(trs)) 0L else nrow(trs)))
     } else add("1 GiB control ran (before, allocation and idle steps)", job, FALSE)
     add("online-call spacing: two spaced calls log at least 1.9 s apart from the wall time", job, nrow(sp) == 1L && isTRUE(sp$spacing_s >= 1.9) && isTRUE(sp$wall_s_excl_spacing < sp$wall_s_total), if (nrow(sp) == 1L) sprintf("spacing %.2f s", sp$spacing_s) else "no step")
+    zt <- st[st$step == "control_zero_term_enrich_rows", ]
+    add("zero-term enrichment answers read as results (control step: every engine's 0-row and 0 x 0 table gives 0 rows)", job, nrow(zt) == 1L && identical(zt$status, "ok"), if (nrow(zt) == 1L) zt$status else "no step")
     ome_steps <- st[!grepl("^control", st$context) & st$status == "ok", ]
     long <- ome_steps[ome_steps$wall_s_excl_spacing >= 2, ]
     seen <- if (nrow(long) && !is.null(tr)) vapply(seq_len(nrow(long)), function(i) any(tr$label == paste0(long$context[[i]], "|", long$step[[i]])), logical(1)) else logical()
@@ -37,13 +44,16 @@ for (d in list.dirs(a$`in`, recursive = FALSE)) {
     if (grepl("^lc-", job)) {   # a unit that left no status row (a crashed child) is a FAIL, not an absence (F35)
         miss <- if (is.null(pl)) "no units.tsv" else setdiff(pl$unit, if (is.null(us)) character() else us$unit)
         add("every planned unit has a status row", job, !is.null(pl) && !length(miss), paste(miss, collapse = ","))
+        he <- file.path(d, "hook-errors.tsv"); h <- rd(d, "hook-errors.tsv")
+        add("no hook error in any unit (hook-errors.tsv is absent or has no row)", job, !file.exists(he) || (!is.null(h) && nrow(h) == 0L), if (is.null(h)) "" else paste(h$unit, collapse = ","))
     }
     if (grepl("^lc-", job) && job != "lc-integration") {
         ome <- sub("^lc-", "", job)
         add("every unit completed", job, !is.null(us) && all(us$status == "completed"), if (is.null(us)) "no status" else paste(us$unit, us$status, sep = "=", collapse = "; "))
         add("every unit has a DA table with tested features", job, !is.null(ur) && all(ur$exit == "completed") && all(ur$n_tested > 0), if (is.null(ur)) "no results" else paste(ur$unit, ur$n_tested, sep = "=", collapse = "; "))
         dr <- rd(d, "design-record.tsv")
-        add("design read back from the app for every unit", job, !is.null(dr) && all(dr$value[dr$field %in% c("design_columns", "formula")] != "unreadable"), if (is.null(dr)) "no design-record.tsv" else paste(unique(dr$value[dr$field == "formula"]), collapse = " | "))
+        add("design read back from the app for every unit", job, !is.null(dr) && !is.null(us) && all(us$unit %in% dr$unit[dr$field == "formula"]) && all(dr$value[dr$field %in% c("design_columns", "formula")] != "unreadable"),
+            if (is.null(dr)) "no design-record.tsv" else paste(unique(dr$value[dr$field == "formula"]), collapse = " | "))
         if (ome != "transcriptomics") {
             b <- if (is.null(dr)) NULL else dr[dr$arm == "batch" & dr$field == "ruv_inputs", ]
             add("batch arm: the app ran with batch_in_model, and its design carries the batch column", job,
@@ -54,11 +64,15 @@ for (d in list.dirs(a$`in`, recursive = FALSE)) {
         add("full-n unit completed and its step rows exist (null jobs can be timed)", job, length(full) == 1L && any(st$context == full), paste(full, collapse = ","))
         if (ome %in% c("proteomics", "transcriptomics")) {
             m <- rd(d, paste0("membership-", ome, ".tsv"))
-            add("g:Profiler membership table written at full n (term ids and sizes)", job, !is.null(m) && nrow(m) > 100 && all(c("set", "term_size_in_background") %in% names(m)), if (is.null(m)) "none" else sprintf("%d sets", nrow(m)))
+            add("g:Profiler membership table written at full n by the primary arm's unit (term ids, sizes, and its own tag)", job,
+                !is.null(m) && nrow(m) > 100 && all(c("tag", "set", "term_size_in_background") %in% names(m)) && all(m$tag == paste0("lc-full-", ome)), if (is.null(m)) "none" else sprintf("%d sets, tag %s", nrow(m), paste(unique(m$tag), collapse = ",")))
         }
         if (ome == "proteomics") {
             pe <- rd(d, "prot-enrichment-terms.tsv"); ps <- rd(d, "prot-enrichment-status.tsv")
             add("proteomics enrichment ran through the app entry point and returned term rows", job, !is.null(ps) && any(ps$status == "ran") && !is.null(pe) && nrow(pe) > 0, if (is.null(ps)) "no status" else paste(ps$unit, ps$status, sep = "=", collapse = "; "))
+            fp <- if (is.null(ps)) NULL else ps[ps$unit == "lc-full-proteomics", , drop = FALSE]
+            add("the full-n unit's enrichment ran with a named g:Profiler service (\"unavailable\" is not a pass) and no list left untested", job,
+                !is.null(fp) && nrow(fp) == 1L && identical(fp$status, "ran") && grepl("^gprofiler", fp$service) && isTRUE(fp$lists_not_tested == 0L), if (is.null(fp) || !nrow(fp)) "no status row" else paste(fp$status, fp$service, fp$lists_not_tested))
             # F31: the call ran outside the app's test mode, and the terms are not the test double's five fixed rows
             double <- k347_term_key(c("GO:0006915", "GO:0007049", "GO:0005739", "KEGG:04110", "REAC:R-HSA-109582"))
             add("enrichment ran outside test mode, with a named service", job, !is.null(ps) && all(as.logical(ps$test_mode) %in% FALSE) && all(nzchar(ps$service) & ps$service != "none" & !is.na(ps$service)), if (is.null(ps)) "no status" else paste(unique(ps$service), collapse = "|"))
@@ -68,21 +82,42 @@ for (d in list.dirs(a$`in`, recursive = FALSE)) {
         }
     }
     if (job == "lc-integration") {
+        I <- file.path(d, "integration")
         add("both integration units completed", job, !is.null(us) && all(us$status == "completed") && nrow(us) == 2L, if (is.null(us)) "no status" else paste(us$unit, us$status, sep = "=", collapse = "; "))
-        as <- list.files(file.path(d, "integration"), "-association\\.tsv$", full.names = TRUE)
-        a1 <- if (length(as)) k347_read_tsv(as[[1L]]) else NULL
-        add("association tested: raw table with factor, p_value, p_adjusted", job, !is.null(a1) && all(c("factor", "p_value", "p_adjusted") %in% names(a1)) && any(is.finite(a1$p_adjusted)), if (is.null(a1)) "none" else paste(names(a1), collapse = ","))
-        string_rows <- list.files(file.path(d, "integration"), "string-targets\\.tsv$")
-        add("STRING extraction exercised on a real answer (needs STRING_API_KEY in the lifecycle run)", job, length(string_rows) > 0, sprintf("%d STRING target tables", length(string_rows)))
-        cam <- list.files(file.path(d, "integration"), "-sizes\\.tsv$")
-        add("KEGG/Reactome camera tables extracted (sizes written)", job, length(cam) > 0, sprintf("%d size tables", length(cam)))
+        pu <- if (is.null(pl)) character() else pl$unit
+        as <- list.files(I, "-association\\.tsv$", full.names = TRUE)
+        a_all <- lapply(as, rd1)
+        add("association tested for every unit: raw table with factor, p_value, p_adjusted and a finite p_adjusted", job, length(as) == length(pu) && length(as) > 0L &&
+            all(vapply(a_all, function(x) !is.null(x) && all(c("factor", "p_value", "p_adjusted") %in% names(x)) && any(is.finite(x$p_adjusted)), logical(1))), sprintf("%d association tables for %d units", length(as), length(pu)))
+        om <- list.files(I, "-omics\\.tsv$", full.names = TRUE)
+        om_ok <- vapply(om, function(p) { x <- rd1(p); !is.null(x) && all(c("Omic", "Status") %in% names(x)) && setequal(x$Omic[x$Status == "ready"], INT_OMICS) }, logical(1))
+        add("every integration unit was fitted on four omes, all ready (a missing ome export is not a pass)", job, length(om) == length(pu) && length(om) > 0L && all(om_ok), sprintf("%d of %d omics tables list all four", sum(om_ok), length(pu)))
+        en <- st[grepl("^int:enrich:", st$step), ]
+        add("every enrichment step of the integration unit ended ok", job, nrow(en) > 0L && all(en$status == "ok"), if (nrow(en)) paste(en$step, en$status, sep = "=", collapse = "; ") else "no int:enrich step")
+        sk <- list.files(I, "-skipped\\.txt$", full.names = TRUE)
+        add("no view was skipped by a service (every skip file says none)", job, length(sk) > 0L && all(vapply(sk, function(p) identical(trimws(readLines(p, warn = FALSE)), "none"), logical(1))), sprintf("%d skip files", length(sk)))
+        string_files <- list.files(I, "string-targets\\.tsv$", full.names = TRUE)
+        string_n <- vapply(string_files, function(p) { x <- rd1(p); if (is.null(x)) NA_integer_ else nrow(x) }, integer(1))
+        sz <- rd(d, "string-answer-sizes.tsv")
+        add("STRING extraction exercised on a real answer with terms (needs STRING_API_KEY; a header-only table alone is not a pass)", job, length(string_files) > 0L && !anyNA(string_n) && (any(string_n > 0L) || (!is.null(sz) && all(sz$results_tsv_bytes > 0))),
+            sprintf("%d STRING target tables, %d rows in all; answers %s bytes", length(string_files), sum(string_n, na.rm = TRUE), if (is.null(sz)) "none" else paste(sz$results_tsv_bytes, collapse = "/")))
+        cam <- list.files(I, "-sizes\\.tsv$", full.names = TRUE)
+        add("KEGG/Reactome camera tables extracted (sizes written, non-empty)", job, length(cam) > 0L && all(vapply(cam, function(p) { x <- rd1(p); !is.null(x) && nrow(x) > 0L }, logical(1))), sprintf("%d size tables", length(cam)))
         vc <- rd(d, "direction-vocabulary.tsv")
         add("direction words of STRING and camera were readable (no unreadable value)", job, !is.null(vc) && all(c("string", "camera") %in% vc$engine), if (is.null(vc)) "none" else paste(vc$engine, vc$values, sep = ": ", collapse = " | "))
-        ori <- list.files(file.path(d, "integration"), "-orientation\\.tsv$", full.names = TRUE)
-        o1 <- if (length(ori)) k347_read_tsv(ori[[1L]]) else NULL
-        add("factor orientation recorded with the app's direction sign", job, !is.null(o1) && all(c("sign_icu_raw", "direction_sign", "orientation") %in% names(o1)) && !all(is.na(o1$direction_sign)) && all(!is.na(o1$sign_icu_raw) & abs(o1$sign_icu_raw) == 1), if (is.null(o1)) "none" else sprintf("%d factors", nrow(o1)))
+        ori <- list.files(I, "-orientation\\.tsv$", full.names = TRUE)
+        o_ok <- vapply(ori, function(p) { o1 <- rd1(p); !is.null(o1) && all(c("sign_icu_raw", "direction_sign", "orientation") %in% names(o1)) && !all(is.na(o1$direction_sign)) && all(!is.na(o1$sign_icu_raw) & abs(o1$sign_icu_raw) == 1) }, logical(1))
+        add("factor orientation recorded with the app's direction sign, for every unit that has one", job, length(ori) > 0L && all(o_ok), sprintf("%d orientation tables", length(ori)))
         dl <- rd(d, "service-downloads.tsv")
-        add("KEGG and Reactome tables downloaded once per URL", job, !is.null(dl) && !anyDuplicated(dl$url), if (is.null(dl)) "none" else sprintf("%d downloads", nrow(dl)))
+        mapping <- if (is.null(dl)) NULL else dl[!grepl("/info/kegg$|/database/version$", dl$url), ]
+        add("KEGG and Reactome mapping tables downloaded once per URL", job, !is.null(mapping) && nrow(mapping) > 0L && !anyDuplicated(mapping$url), if (is.null(mapping)) "none" else sprintf("%d downloads", nrow(mapping)))
+        sv <- rd(d, "service-versions.tsv")
+        add("service versions recorded: STRING's answer version and the KEGG and Reactome release replies", job,
+            !is.null(sv) && any(grepl("string", tolower(sv$set)) & sv$field == "version" & nzchar(sv$value)) && any(grepl("/info/kegg$", sv$field)) && (!any(grepl("reactome", dl$url, ignore.case = TRUE)) || any(grepl("/database/version$", sv$field))),
+            if (is.null(sv)) "no service-versions.tsv" else sprintf("%d rows", nrow(sv)))
+        sup <- list.files(I, "-support\\.tsv$", full.names = TRUE)
+        sup_ok <- vapply(sup, function(p) { x <- rd1(p); !is.null(x) && all(c("factor", "status", "refits") %in% names(x)) && all(is.finite(x$refits)) }, logical(1))
+        add("KIT-349 support status and refit count recorded for every unit", job, length(sup) == length(pu) && length(sup) > 0L && all(sup_ok), sprintf("%d support tables", length(sup)))
     }
 }
 for (j in c("lc-proteomics", "lc-transcriptomics", "lc-lipidomics", "lc-metabolomics", "lc-integration"))

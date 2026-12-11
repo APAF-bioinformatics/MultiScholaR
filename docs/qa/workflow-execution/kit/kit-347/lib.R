@@ -232,11 +232,18 @@ k347_step <- function(rec, id, fn, reraise = TRUE) {
 
 # --- Small helpers -------------------------------------------------------------------------------------------------
 
+#' Written to a temporary file and renamed, so a job killed during the write leaves the old file whole, never a truncated one (P-D8, W1).
 k347_write_tsv <- function(x, path) {
     dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-    utils::write.table(x, path, sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
+    tmp <- paste0(path, ".part")
+    utils::write.table(x, tmp, sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
+    if (!file.rename(tmp, path)) { file.copy(tmp, path, overwrite = TRUE); unlink(tmp) }
     invisible(path)
 }
+
+#' A message safe to keep in a status table: no tab, line break or double quote (a quote would swallow the rows that follow it), the names
+#' of the internal engines masked (the upload filter would otherwise withhold the table), at most `n` characters (O-D9, W5).
+k347_clean_message <- function(x, n = 200L) substr(gsub("fast_?(duckdb|limpa_?dpc)", "[engine]", gsub("[\t\r\n\"]+", " ", as.character(x)), ignore.case = TRUE), 1L, n)
 
 k347_read_tsv <- function(path) utils::read.delim(path, stringsAsFactors = FALSE, check.names = FALSE)
 
@@ -302,6 +309,8 @@ k347_enrich_rows <- function(t, engine) {
         camera = c(id = "ID", p = "p.adjust", dir = "Direction", size = "setSize"),
         gprofiler = c(id = "term_id", p = "p_value", size = "term_size"),
         k347_stop("unknown enrichment engine ", engine))
+    # an answer with no term at all is a result with 0 rows (VAL-845 (7)); a 0 x 0 table is the same answer without its header (I-D1, O-D1)
+    if (!length(names(t))) return(data.frame(key = character(), p_adjusted = numeric(), direction_raw = character(), size = numeric(), rank = integer(), n_terms = integer(), stringsAsFactors = FALSE))
     need <- setdiff(spec[c("id", "p")], names(t))
     if (length(need)) k347_stop(engine, " term table lacks the column(s) ", paste(need, collapse = ", "), "; it has ", paste(names(t), collapse = ", "))
     dir_raw <- if (engine == "camera") { if (!"Direction" %in% names(t)) k347_stop("camera term table lacks Direction"); t[["Direction"]] }
@@ -311,7 +320,7 @@ k347_enrich_rows <- function(t, engine) {
     out <- data.frame(key = k347_term_key(t[[spec[["id"]]]]), p_adjusted = as.numeric(t[[spec[["p"]]]]), direction_raw = as.character(dir_raw),
         size = size, stringsAsFactors = FALSE)
     out <- out[order(out$p_adjusted), , drop = FALSE]
-    out$rank <- seq_len(nrow(out)); out$n_terms <- nrow(out)
+    out$rank <- seq_len(nrow(out)); out$n_terms <- rep(nrow(out), nrow(out))   # a length-1 value cannot be assigned to a 0-row frame
     out
 }
 

@@ -207,7 +207,7 @@ prot_on_complete <- function(ctx, tag, u) {
                 }
             }
             out$terms <- if (length(rows)) do.call(rbind, rows)
-            append_tsv(data.frame(unit = tag, status = "ran", lists_with_terms = length(rows), lists_not_tested = length(run$not_tested %||% character()),
+            append_tsv(data.frame(unit = tag, status = "ran", lists_with_terms = length(rows), lists_not_tested = NROW(run$not_tested),   # the number of lists the app could not test (a data.frame: NROW, not its column count; W13)
                 test_mode = tm, service = paste(run$service %||% "none", collapse = ";")), "prot-enrichment-status.tsv")
         } else append_tsv(data.frame(unit = tag, status = "did_not_run", lists_with_terms = NA_integer_, lists_not_tested = NA_integer_, test_mode = tm, service = NA_character_), "prot-enrichment-status.tsv")
     }
@@ -283,6 +283,17 @@ controls <- function() {
         Sys.sleep(4); rm(x); invisible(gc())
         child$wait(10000); if (child$is_alive()) child$kill()
     })
+    # an enrichment answer with no term (a header-only table, or no column at all) is a result with 0 rows for every engine (I-D1, O-D1):
+    # the counted path's own function on the shapes the lifecycle's real answers did not have; stops the job's controls if it does not
+    k347_step(rec, "control_zero_term_enrich_rows", function() {
+        empty <- list(string = data.frame(termID = character(), falseDiscoveryRate = numeric(), direction = character()),
+            camera = data.frame(ID = character(), p.adjust = numeric(), Direction = character(), setSize = integer()),
+            gprofiler = data.frame(term_id = character(), p_value = numeric(), term_size = integer()))
+        for (e in names(empty)) for (t in list(empty[[e]], data.frame())) {
+            r <- k347_enrich_rows(t, e)
+            if (nrow(r) != 0L || !all(c("key", "p_adjusted", "direction_raw", "size", "rank", "n_terms") %in% names(r))) stop("a zero-term answer did not read as 0 rows for ", e)
+        }
+    })
     k347_step(rec, "control_failing_step", function() stop("deliberate failure of the lifecycle control"), reraise = FALSE)
     k347_step(rec, "control_idle", function() Sys.sleep(1.5))
     k347_step(rec, "control_online_spaced", function() { k347_online(rec, function() 1); k347_online(rec, function() 2) })
@@ -291,10 +302,16 @@ controls <- function() {
 # --- downloads of the KEGG and Reactome tables: once per job, spaced, recorded (F19, F23, F27) -----------------------------
 orig_download <- get("integrationEnrichmentDownload", envir = ns)
 download_cache <- new.env()
+current <- new.env()   # the unit being run (the service-version rows name it)
+# the release replies (KEGG info/kegg, Reactome database/version) are read before and after the mapping so that a release change inside the job
+# is seen by the app (integration_enrichment_release_changed): they are never memoised; only the mapping bodies are (I-D11). Each reply's text is recorded.
+release_url <- function(url) grepl("/info/kegg$|/database/version$", url)
 memo_download <- function(url, timeout_seconds = 300) {
-    if (!is.null(download_cache[[url]])) return(download_cache[[url]])
+    if (!release_url(url) && !is.null(download_cache[[url]])) return(download_cache[[url]])
     body <- k347_online(rec, function() orig_download(url, timeout_seconds))
-    download_cache[[url]] <- body
+    if (release_url(url)) try(append_tsv(data.frame(unit = current$unit %||% NA_character_, factor = NA_character_, set = "release", field = url,
+        value = k347_clean_message(rawToChar(body), 120L)), "service-versions.tsv"), silent = TRUE)
+    if (!release_url(url)) download_cache[[url]] <- body
     append_tsv(data.frame(url = url, bytes = length(body), sha256 = digest::digest(body, algo = "sha256", serialize = FALSE),
         at_utc = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")), "service-downloads.tsv")
     body
@@ -331,6 +348,14 @@ run_integration <- function(u, s, tag) {
     results <- k347_step(rec, "int:results", function() integrationGetResults(project, model))
     assoc <- results$results$association   # raw table: factor, p_value, p_adjusted, status (the display table has formatted text)
     k347_write_tsv(assoc, file.path(a$out, "integration", paste0(tag, "-association.tsv")))
+    # KIT-349: the support of each factor and the number of leave-out refits are recorded and reported, not gated (VAL-870 (3))
+    try({
+        sup <- results$results$support
+        k347_write_tsv(if (!is.null(sup) && is.data.frame(sup$table) && nrow(sup$table)) data.frame(factor = sup$table$factor, status = sup$table$status,
+            reason = k347_clean_message(sup$table$reason %||% NA_character_), refits = as.integer(sup$refits %||% NA), stringsAsFactors = FALSE)
+            else data.frame(factor = NA_character_, status = "not_assessed", reason = NA_character_, refits = as.integer(sup$refits %||% 0L), stringsAsFactors = FALSE),
+            file.path(a$out, "integration", paste0(tag, "-support.tsv")))
+    }, silent = TRUE)
     if (identical(u$kind, "integration_perm")) return(list(status = "completed"))   # the MOFA2 null reads the association only (F26)
     # factor orientation (N6, F14): the factor's relation to ICU, then the app's own direction sign (largest absolute
     # weight over the views positive), as the enrichment ranks features against sign * factor
@@ -389,6 +414,7 @@ run_integration <- function(u, s, tag) {
 # --- the loop -------------------------------------------------------------------------------------------------------------
 run_unit <- function(u) {
     tag <- u$unit
+    current$unit <- tag
     s <- unit_samples(u)
     append_tsv(data.frame(unit = tag, kind = u$kind, n = u$n, index = u$index, seed = unit_seed(u)), "unit-seeds.tsv")
     done <- tryCatch({
@@ -407,7 +433,7 @@ run_unit <- function(u) {
             }
             list(status = res$exit)
         }
-    }, error = function(e) list(status = paste0("driver_error:", class(e)[[1L]], ":", substr(conditionMessage(e), 1L, 200L))))
+    }, error = function(e) list(status = paste0("driver_error:", class(e)[[1L]], ":", k347_clean_message(conditionMessage(e)))))
     append_tsv(data.frame(unit = tag, kind = u$kind, n = u$n, index = u$index, arm = u$arm, status = done$status), "units-status.tsv")
     unlink(file.path(CELL_ROOT, tag), recursive = TRUE)   # per-sample derived data never stays or leaves the runner
 }
@@ -462,6 +488,9 @@ observe_store <- function(context, response) {
             as.character(jsonlite::toJSON(response$response$submission)), as.character(jsonlite::toJSON(response$response$status))), type = "bytes")),
         pieces = if (is.finite(chunk)) max(1, ceiling(nchar(txt, type = "chars") / chunk)) else NA_real_,
         terms_per_category = cats, at_utc = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")), "string-answer-sizes.tsv")
+    # the service version of the answer (VAL-845 (8)): the app's own `version` field, named by unit and service
+    append_tsv(data.frame(unit = current$unit %||% NA_character_, factor = NA_character_, set = as.character(response$service %||% NA),
+        field = "version", value = k347_clean_message(jsonlite::toJSON(response$version, auto_unbox = TRUE), 200L)), "service-versions.tsv")
     }, silent = TRUE)   # an observation never fails the unit
     orig_store(context, response)
 }

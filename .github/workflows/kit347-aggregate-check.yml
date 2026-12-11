@@ -1,6 +1,7 @@
 name: KIT-347 aggregate check
-# Runs the harness's R tests and re-runs the lifecycle check and the report aggregation over the artifacts of an earlier run on a
-# runner (no benchmark compute). Start it by changing .github/kit347/aggregate-check.json: {"run": "<run id>"}.
+# Runs the harness's R and shell tests, optionally the state-space test of aggregate.R, and re-runs the lifecycle check and the report
+# aggregation over the artifacts of an earlier run on a runner (no benchmark compute).
+# Start it by changing .github/kit347/aggregate-check.json: {"run": "<run id or empty>", "states": 1 (optional: also the state-space test)}.
 on:
   push:
     branches: [kit-347]
@@ -26,6 +27,10 @@ jobs:
             Rscript "$KIT/$t.R" > "$RUNNER_TEMP/$t.log" 2>&1 || fail=1
             echo "$t: $(grep -c '^ok' "$RUNNER_TEMP/$t.log") ok, $(grep -c '^FAIL' "$RUNNER_TEMP/$t.log") FAIL"
           done
+          for t in test-withhold test-check-frozen; do
+            bash "$KIT/$t.sh" > "$RUNNER_TEMP/$t.log" 2>&1 || fail=1
+            echo "$t: $(grep -c '^ok' "$RUNNER_TEMP/$t.log") ok, $(grep -c '^FAIL' "$RUNNER_TEMP/$t.log") FAIL"
+          done
           grep '^FAIL' "$RUNNER_TEMP"/test-*.log && fail=1
           exit $fail
       - name: Lifecycle check and report aggregation over the artifacts of the named run
@@ -33,7 +38,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           KIT=docs/qa/workflow-execution/kit/kit-347
-          RUN=$(jq -r .run .github/kit347/aggregate-check.json)
+          RUN=$(jq -r '.run // ""' .github/kit347/aggregate-check.json)
+          if [ -z "$RUN" ]; then echo "no run named: skipped"; exit 0; fi
           [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::aggregate-check.json needs a run id"; exit 1; }
           gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --pattern 'k347-*' --dir "$RUNNER_TEMP/jobs"
           gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name summary --dir "$RUNNER_TEMP/orig"
@@ -42,3 +48,29 @@ jobs:
           cmp "$RUNNER_TEMP/again/lifecycle-check.tsv" "$RUNNER_TEMP/orig/lifecycle-check.tsv" && echo "lifecycle-check.tsv identical to the run's own"
           Rscript "$KIT/aggregate.R" report --in "$RUNNER_TEMP/jobs" --out "$RUNNER_TEMP/report" && echo "aggregate.R report ran over the artifacts"
           ls "$RUNNER_TEMP/report"
+  states:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 400
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest r-cran-data.table
+      - name: State-space test of aggregate.R (VAL-845 (7): no verdict decided on an unusable copy)
+        run: |
+          if [ "$(jq -r '.states // 0' .github/kit347/aggregate-check.json)" != 1 ]; then echo "states not requested: skipped"; exit 0; fi
+          set +e
+          K347_STATES_CORES=$(nproc) Rscript docs/qa/workflow-execution/kit/kit-347/test-aggregate-states.R > "$RUNNER_TEMP/states.log" 2>&1
+          s=$?
+          tail -n 40 "$RUNNER_TEMP/states.log"
+          grep '^RESULT' "$RUNNER_TEMP/states.log" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $s
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k347-states
+          path: |
+            ${{ runner.temp }}/states.log
+            ${{ runner.temp }}/k347-states-results.tsv
+          if-no-files-found: ignore
