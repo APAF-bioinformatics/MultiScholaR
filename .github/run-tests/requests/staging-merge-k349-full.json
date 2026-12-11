@@ -1,0 +1,20 @@
+{
+  "requested_by": "staging merge agent (owner approved kit-349 merge a09a0248): full suite vs v0.9-staging 492b811e",
+  "label": "staging-merge-k349 42b2db8b vs staging 492b811e full",
+  "package_commit": "42b2db8bb6acba3f30f988c5578739c5966aac88",
+  "base_commit": "492b811e13099d0ee57571554f6cc58864bc3243",
+  "tools_ref": "",
+  "tests": "all",
+  "shards": 20,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
