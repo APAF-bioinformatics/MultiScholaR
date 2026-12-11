@@ -205,10 +205,42 @@ integrationRecordTexts <- function() {
         methods_pin_not_applied = paste("The maths library could not be fixed to one thread and one code path for this",
             "training (%s); the model is identical on the same computer and software, agrees to about 1e-12 on other",
             "processors, and a factor near the detection limit can differ between processor models."),
+        # KIT-349 (VAL-864; DRAFT).
+        replay_support_check_not_recorded = paste("This record was saved before the check of which factors the data support",
+            "existed. The repeat does not run it, as the recorded model did not, so the support of its factors is not assessed."),
+        # KIT-349 (VAL-853; DRAFT).
+        replay_min_expression_new_default = paste("This record was saved before transcriptomics genes with very few reads were",
+            "left out before the features were selected (VAL-853). The repeat applies that rule, so its model can differ from",
+            "the recorded one."),
+        # KIT-349 (VAL-853; DRAFT). %s: the log2 counts per million; %d: the samples; %s: the genes removed, data set by data set.
+        methods_min_expression = paste("Before the features were selected, transcriptomics genes were kept only when their log2",
+            "counts per million reached %s in at least %d samples (set from the size of the smallest group, as edgeR's filterByExpr does); genes removed: %s."),
+        # KIT-349 (VAL-855; DRAFT). %s: what was removed.
+        methods_remove_before_training = paste("Before the features were selected and the model was trained, %s was removed from",
+            "every feature (residuals of a per-feature fit), so the factors describe what is shared inside the groups."),
+        methods_remove_group_means = "the average of each group",
+        methods_remove_group_means_and_batch = "the average of each group and the declared batch",
+        # KIT-349 (VAL-850, VAL-851, VAL-860 to VAL-862; DRAFT). %d: refits; %s: what was left out; %s, %s: the cut-offs.
+        methods_support = paste("To see which factors the data support, the model was trained again %d times, each time leaving",
+            "out %s, and each factor was matched to its closest factor by its feature weights; a factor was called supported when",
+            "the median of its correlations was at least %s, the lowest was at least %s and it was not flagged as resting on one",
+            "sample. A factor was flagged when one sample carries more of the factor than 99%% of factors do in normally",
+            "distributed data of the same size. This does not show that a factor is a real biological pattern."),
+        methods_support_off = "Which factors the data support was not assessed (turned off by the user).",
+        methods_support_sample = "one sample",
+        methods_support_batch = "one batch",
+        methods_support_fold_sample = "one of %d groups of samples",
+        methods_support_fold_batch = "one of %d groups of batches",
         # %s: the adjustment's name.
         methods_association = paste("Each factor was related to the experimental groups after training: a one-way analysis",
             "of variance of the factor's values on the group, with the share of the factor's variance that lies between",
             "the groups (R-squared) as the effect size, and p-values adjusted across all the factors of the model (%s)."),
+        # KIT-349 (VAL-852; DRAFT). %s: the adjustment's name.
+        methods_association_permutation = paste("Each factor was related to the experimental groups after training: the share",
+            "of the factor's variance that lies between the groups (R-squared), with a p-value from the same share for every",
+            "other way of giving the samples to groups of the same sizes (or, where there are more than 100,000 such ways,",
+            "10,000 random ways), so that a p-value is never smaller than the design allows; p-values were adjusted across all",
+            "the factors of the model (%s)."),
         # KIT-151 (plan item E). %s: the adjustment's name.
         methods_association_kruskal_wallis = paste("Each factor was related to the experimental groups after training: a",
             "Kruskal-Wallis rank test of the factor's values across the groups, with epsilon-squared (H divided by the",
@@ -821,6 +853,17 @@ integrationRecordAnalysis <- function(manager, analysis, export) {
             uncorrected = claim_facts$uncorrected, text = integrationClaimLimitText(list(claim = claim_facts), gui)),
         # KIT-141: the enrichments of the factors (references stay in the store; the record keeps their facts and terms).
         enrichment = integrationRecordEnrichmentBlock(context, export))
+    # KIT-349: the leave-out check's design and cut-offs, for the Methods text (absent for a model without the check).
+    support <- value$support
+    if (!is.null(support)) {
+        analysis$integration$model$support <- list(unit = support$unit, folds = support$folds, refits = support$refits,
+            failed = support$failed, enabled = isTRUE(support$enabled), min_median = support$rule$min_median,
+            min_lowest = support$rule$min_lowest,
+            # VAL-863: the single-sample flag's rule, its limit at each n, the seed and the number of draws.
+            sample_share_rule = support$rule$sample_share_rule, sample_share_quantile = support$rule$sample_share_quantile,
+            sample_share_limits = as.list(support$rule$sample_share_limits), null_seed = support$rule$null_seed,
+            null_draws = support$rule$null_draws)
+    }
     analysis
 }
 
@@ -1025,11 +1068,22 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
     sparse <- if (selected && !is.na(fraction)) sprintf(texts[["methods_sparse_selected"]],
         integrationMinObserved(list(feature_selection = selection, min_observed_fraction = fraction), samples_n), samples_n,
         format(fraction)) else texts[["methods_sparse"]]
+    # KIT-349 (VAL-853, VAL-855): the RNA minimum-expression rule and the removal before training, when they applied.
+    rna <- if (nrow(summary) && "low_expression_dropped" %in% names(summary)) summary[summary$omic %in% "transcriptomics", , drop = FALSE]
+    expression <- if (identical(as.character(p("min_expression")), "rna_log2cpm") && !is.null(rna) && nrow(rna)) {
+        sprintf(texts[["methods_min_expression"]], format(INTEGRATION_RNA_MIN_LOG2CPM),
+            integrationMinExpressionSamples(integrationRecordFrame(m$samples)$group),
+            paste(sprintf("%s %d", rna$view, as.integer(rna$low_expression_dropped)), collapse = ", "))
+    }
+    removed <- as.character(p("remove_before_training"))
+    removal <- if (length(removed) == 1L && removed %in% c("group_means", "group_means_and_batch")) {
+        sprintf(texts[["methods_remove_before_training"]], texts[[paste0("methods_remove_", removed)]])
+    }
     sentences <- c(sentences,
         if (identical(p("internal_standards"), "drop")) sprintf(texts[["methods_standards_drop"]], standards) else
             texts[["methods_standards_keep"]],
         integrationTextOr(texts, paste0("methods_missing_", p("missing_samples")), NULL),
-        sparse,
+        sparse, expression, removal,
         paste(if (selected) sprintf(texts[[paste0("methods_selection_", selection)]], as.integer(p("features_per_view")),
             as.integer(p("features_per_view"))) else texts[["methods_selection_none"]],
             integrationTextOr(texts, paste0("methods_scaling_", p("scaling")), as.character(p("scaling"))), sep = ", "),
@@ -1063,12 +1117,24 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
         sentences <- c(sentences, sprintf(texts[["methods_seeds_elbo"]], as.integer(s(rank$rank)), as.integer(s(rank$of)),
             integrationElboText(s(rank$below_best)), integrationElboText(s(rank$range))), texts[["methods_seeds_elbo_slack"]])
     }
+    # KIT-349: the leave-out check of the factors (nothing said for a model without it).
+    support <- model$support
+    if (!is.null(support) && identical(as.logical(s(support$enabled)), FALSE)) {
+        sentences <- c(sentences, texts[["methods_support_off"]])
+    } else if (!is.null(support) && isTRUE(as.integer(s(support$refits)) > 0L)) {
+        unit <- as.character(s(support$unit))
+        folds <- suppressWarnings(as.integer(s(support$folds)))
+        left_out <- if (!is.na(folds)) sprintf(texts[[paste0("methods_support_fold_", unit)]], folds) else
+            texts[[paste0("methods_support_", unit)]]
+        sentences <- c(sentences, sprintf(texts[["methods_support"]], as.integer(s(support$refits)), left_out,
+            sprintf("%.2f", as.numeric(s(support$min_median))), sprintf("%.2f", as.numeric(s(support$min_lowest)))))
+    }
     results <- block$results
     if (!is.null(results)) {
         adjust <- integrationRecordParameter(results$parameters, "p_adjust_method")
         test <- integrationRecordParameter(results$parameters, "association_test")
-        sentences <- c(sentences, sprintf(texts[[if (identical(test, "kruskal_wallis")) "methods_association_kruskal_wallis" else
-            "methods_association"]],
+        sentences <- c(sentences, sprintf(texts[[switch(if (length(test) == 1L) as.character(test) else "", kruskal_wallis = "methods_association_kruskal_wallis",
+            permutation = "methods_association_permutation", "methods_association")]],
             integrationTextOr(integrationGuiTexts(), paste0("padjust_", adjust), as.character(adjust))))
         sentences <- c(sentences, integrationMethodsOutputs(results$outputs, block$claim_limit, texts))
     }
@@ -1290,7 +1356,12 @@ integrationReplayVersions <- function(recorded, current) {
 #' @return `list(tables, largest_relative, equal, identical)`.
 #' @noRd
 integrationCompareModels <- function(recorded, replayed, tolerance = 1e-5) {
-    tables <- do.call(rbind, lapply(c("factors", "weights", "variance_explained", "variance_total", "samples", "view_summary"),
+    # KIT-349: a data set summary saved before a column was added is compared on the columns it recorded.
+    columns <- names(recorded$view_summary)
+    if (length(columns) && all(columns %in% names(replayed$view_summary))) {
+        replayed$view_summary <- as.data.frame(replayed$view_summary)[columns]
+    }
+    tables <-do.call(rbind, lapply(c("factors", "weights", "variance_explained", "variance_total", "samples", "view_summary"),
         \(name) integrationCompareTable(name, recorded[[name]], replayed[[name]], tolerance)))
     list(tables = tables, largest_relative = max(tables$largest_relative), equal = all(tables$within_tolerance),
         identical = all(tables$identical))
@@ -1419,6 +1490,9 @@ replayIntegrationRecord <- function(record, scratch, recorded = NULL, manifests 
     importIntegrationInputs(manager, dirname(unname(paths)), description = "Integration inputs imported (replay)")
     entry <- workflowOperationEntry(INTEGRATION_MODEL_OPERATION)
     parameters <- workflowReplayParameters(analysis$parameters, c(entry$parameters, "sample_match", "sample_match_table"))
+    # KIT-349 (VAL-864; F2): a record saved before the check existed was not assessed; its replay is not assessed either.
+    support_recorded <- !is.null(integrationRecordParameter(analysis$parameters, "support_check"))
+    if (!support_recorded) parameters$support_check <- FALSE
     run <- runIntegrationModel(manager, parameters, probe = probe, trainer = trainer)
     results <- NULL
     if (!is.null(block$results)) {
@@ -1432,7 +1506,13 @@ replayIntegrationRecord <- function(record, scratch, recorded = NULL, manifests 
     enrichment_api_key <- NULL
     # KIT-148: read from the replay's store before it is closed.
     replayed <- integrationModelComparable(manager, run$value)
-    list(replayed = replayed, results = results, enrichment_comparison = enrichment_comparison,
+    # KIT-349 (VAL-853): a record saved before the RNA rule has no `min_expression`; its replay uses the new rule.
+    notes <- if (is.null(integrationRecordParameter(analysis$parameters, "min_expression")) &&
+        any(vapply(block$inputs, \(input) identical(as.character(s(input$omic)), "transcriptomics"), logical(1)))) {
+        texts[["replay_min_expression_new_default"]]
+    }
+    if (!support_recorded) notes <- c(notes, texts[["replay_support_check_not_recorded"]])
+    list(replayed = replayed, results = results, enrichment_comparison = enrichment_comparison, notes = notes,
         comparison = if (!is.null(recorded)) integrationCompareModels(recorded, replayed, tolerance),
         versions = versions, parameters = manager$.context$snapshot$exports[[INTEGRATION_MODEL_OPERATION]]$parameters,
         outputs_comparison = if (!is.null(recorded_outputs) && !is.null(results))

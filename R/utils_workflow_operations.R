@@ -587,7 +587,9 @@ workflowOperationDefaults <- local({
             scaling = "no_shipped_default", scale_views = "no_shipped_default",
             center_groups = "no_shipped_default", num_factors = "no_shipped_default", convergence_mode = "no_shipped_default",
             maxiter = "no_shipped_default", seed = "no_shipped_default", training_seeds = "no_shipped_default",
-            precision = "no_shipped_default"))
+            precision = "no_shipped_default",
+            # KIT-349 (VAL-853, VAL-855).
+            min_expression = "no_shipped_default", remove_before_training = "no_shipped_default", support_check = "no_shipped_default"))
 })
 
 #' A reader's label for every declared parameter (KIT-039, IM-07): one line per parameter, keyed by operation.
@@ -733,6 +735,9 @@ workflowParameterLabels <- local({
             center_groups = "Centre the features (MOFA2 center_groups)", num_factors = "Number of factors",
             convergence_mode = "Convergence mode (fast, medium or slow)", maxiter = "Maximum iterations", seed = "Training seed",
             training_seeds = "Models trained, one per seed (the training seed and the next whole numbers)",
+            min_expression = "Minimum expression of a transcriptomics gene before the feature selection (draft wording)",
+            remove_before_training = "Group means, or group means and declared batch, removed from every feature before training (draft wording)",
+            support_check = "Check which factors the data support by training the model again with part left out (draft wording)",
             precision = paste("Numeric precision: double (identical on the same computer and software, close but not",
                 "guaranteed identical across processors); single uses less memory for very large studies, and its results",
                 "differ more between computers")))

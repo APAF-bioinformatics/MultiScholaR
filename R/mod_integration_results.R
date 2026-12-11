@@ -44,6 +44,12 @@ mod_integration_results_ui <- function(id) {
         testid(shiny::tableOutput(ns("variance_table")), "integration-results-variance-table"),
         shiny::h5(texts[["variance_total_heading"]]),
         testid(shiny::plotOutput(ns("variance_total_plot"), height = "320px"), "integration-results-variance-total-plot"),
+        # KIT-349 (S5): each data set's share of the model.
+        testid(shiny::uiOutput(ns("balance_text")), "integration-results-balance"),
+        # KIT-349 (S1, S2): which factors the data support.
+        shiny::h4(texts[["support_heading"]]),
+        testid(shiny::uiOutput(ns("support_intro")), "integration-results-support-intro"),
+        testid(shiny::tableOutput(ns("support_table")), "integration-results-support-table"),
         # KIT-151 (INT-14): each factor's agreement across the training seeds.
         shiny::h4(texts[["stability_heading"]]),
         testid(shiny::uiOutput(ns("stability_intro")), "integration-results-stability-intro"),
@@ -53,6 +59,9 @@ mod_integration_results_ui <- function(id) {
         testid(shiny::uiOutput(ns("claim")), "integration-results-claim"),
         testid(shiny::plotOutput(ns("factors_plot"), height = "520px"), "integration-results-factors-plot"),
         testid(shiny::tableOutput(ns("association_table")), "integration-results-association-table"),
+        # KIT-349 (S9): protein against RNA, gene by gene.
+        shiny::h4(texts[["concordance_heading"]]),
+        testid(shiny::uiOutput(ns("concordance_text")), "integration-results-concordance-text"),
         shiny::h5(texts[["factor_values_heading"]]),
         testid(DT::DTOutput(ns("factor_values")), "integration-results-factor-values"),
         # KIT-152: the factor pair plot.
@@ -197,6 +206,27 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             shiny::req(usable(value))
             integrationPlotVarianceTotal(value, texts)
         })
+        output$balance_text <- shiny::renderUI({
+            value <- results()
+            shiny::req(usable(value))
+            if (!is.null(value$balance)) shiny::p(value$balance$sentence)
+        })
+        output$support_intro <- shiny::renderUI({
+            value <- results()
+            shiny::req(usable(value))
+            shiny::p(integrationSupportText(value, texts))
+        })
+        output$support_table <- shiny::renderTable({
+            value <- results()
+            shiny::req(usable(value))
+            integrationResultsSupportTable(value, texts)
+        }, rownames = FALSE)
+        output$concordance_text <- shiny::renderUI({
+            value <- results()
+            shiny::req(usable(value))
+            lines <- integrationConcordanceText(value$concordance, texts)
+            shiny::tagList(lapply(lines, shiny::p))
+        })
         output$stability_intro <- shiny::renderUI({
             value <- results()
             shiny::req(usable(value))
@@ -220,8 +250,8 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
         output$association_intro <- shiny::renderUI({
             value <- results()
             shiny::req(usable(value))
-            intro <- if (identical(value$parameters$association_test, "kruskal_wallis")) "association_intro_kruskal_wallis" else
-                "association_intro"
+            intro <- switch(value$parameters$association_test, kruskal_wallis = "association_intro_kruskal_wallis",
+                permutation = "association_intro_permutation", "association_intro")
             shiny::p(sprintf(texts[[intro]], texts[[paste0("padjust_", value$parameters$p_adjust_method)]]))
         })
         output$claim <- shiny::renderUI({

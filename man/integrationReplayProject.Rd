@@ -15,7 +15,7 @@ integrationReplayProject(store_root, scratch = NULL)
 A list: \code{comparison}, the repeated model against the saved one (\code{equal}, \code{identical},
 \code{largest_relative} and a data frame \code{tables}, one row per table compared); \code{outputs_comparison}, the repeated
 results against the saved ones (\code{equal}, \code{identical}, \code{tables}; \code{NULL} when none were saved);
-\code{enrichment_comparison}, a data frame with one row per enrichment repeated (\code{NULL} when there was none).
+\code{enrichment_comparison}, a data frame with one row per enrichment repeated (\code{NULL} when there was none); \code{notes}, plain sentences on why the repeat can differ from an older record (\code{NULL} when none).
 }
 \description{
 Reopens a closed integration store, repeats its analysis from its record alone and compares the
