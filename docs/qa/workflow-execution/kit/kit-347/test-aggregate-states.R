@@ -18,7 +18,8 @@
 # Per-copy states: ok, absent, failed, hook_error, steps_no_output (completed, step rows, no output file), killed (step rows, no status),
 #   empty (outputs 0 bytes), header (outputs header-only), na (NA values), partial (rows missing or inconsistent), untested (a list the
 #   app did not send), threeome (an integration model on three omes), refused_other (a service refusal on a factor that is not
-#   associated: a valid copy), empty_not_tested (a list with 0 features recorded as not sent: a valid empty result).
+#   associated: a valid copy), empty_not_tested (a list with 0 features recorded as not sent: a valid empty result), enrich_dnr (the DA ran, the enrichment
+#   did not: valid for the DA null gate only). An untested list is valid for a null permutation (no discovery) and unusable elsewhere.
 # Layouts: "two" = every ordered pair of states in runs 101 (older) and 202 (newer); "cur" = a copy in run 101 and a copy in the CURRENT
 #   run's root; "three" = three copies in runs 101, 202, 303. Plus the wrong-stage scenario (lifecycle copies in an earlier run).
 here <- dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[[1L]]))
@@ -79,7 +80,8 @@ run_freeze <- function(ins, out, sha_base) {
     if (any(grepl("ENRICHMENT INCOMPLETE", r$out)))   # an incomplete freeze writes no pairs.tsv and no sha256 and exits non-zero (W4)
         return(if (file.exists(pf) || file.exists(sf) || r$status == 0L) "INCOMPLETE_WITH_PAIRS (an incomplete freeze wrote a pair table or a sha256, or exited 0)" else "INCOMPLETE (no pairs, no sha256, non-zero exit)")
     if (!file.exists(pf)) return(if (any(grepl("KIT-347 STOP", r$out))) paste("STOP:", last_line(r$out)) else paste("CRASH:", last_line(r$out)))
-    if (identical(k347_sha256(pf), sha_base)) "DECIDED_SAME (pairs.tsv as the all-valid freeze, nothing printed INCOMPLETE)" else "DECIDED_CHANGED (pairs.tsv differs from the all-valid freeze, nothing printed INCOMPLETE)"
+    st <- if (any(grepl("STUCK INPUT", r$out))) " [STUCK INPUT printed]" else ""
+    if (identical(k347_sha256(pf), sha_base)) paste0("DECIDED_SAME (pairs.tsv as the all-valid freeze, nothing printed INCOMPLETE)", st) else paste0("DECIDED_CHANGED (pairs.tsv differs from the all-valid freeze, nothing printed INCOMPLETE)", st)
 }
 
 # ---- baselines -----------------------------------------------------------------------------------------------------------------
@@ -113,6 +115,7 @@ cases <- do.call(rbind, lapply(seq_len(nrow(configs)), function(i) {
     if (!configs$subset[[i]]) return(c1)
     rbind(c1, mk(i, "cur", list(STATES_R, STATES_R)), mk(i, "three", list(STATES_3, STATES_3, STATES_3)))
 }))
+if (nzchar(Sys.getenv("K347_STATES_MODE"))) { cases <- cases[cases$mode == Sys.getenv("K347_STATES_MODE"), , drop = FALSE]; rownames(cases) <- NULL }   # e.g. freeze: only the freeze cases
 if (nzchar(Sys.getenv("K347_STATES_SAMPLE"))) { set.seed(1L); cases <- cases[sample(nrow(cases), as.integer(Sys.getenv("K347_STATES_SAMPLE"))), , drop = FALSE]; rownames(cases) <- NULL }   # a smoke run
 bases <- list(); for (u in unique(cases$unit)) bases[[u]] <- build_base(paste0("without-", u), exclude = u)
 fed_gates <- function(u, mode) if (mode == "freeze") "freeze" else switch(unit_type(u),
@@ -135,12 +138,16 @@ one_case <- function(i) {
     prior <- file.path(cd, "p", setdiff(runs, "cur")); prior <- prior[dir.exists(prior)]
     ins <- paste(c(cur, prior), collapse = ":")
     valid <- any(sts %in% VALID_STATES); fed <- fed_gates(u, cs$mode)
+    # a null proteomics permutation: an untestable list is no discovery (owner 2026-12-12), and the DA null counts it on its DA results alone (NEW-1a)
+    valid_gate <- function(g) { ok <- VALID_STATES; if (unit_type(u) == "perm" && identical(unit_ome(u), "proteomics")) { ok <- c(ok, "untested"); if (g == "null-discovery:proteomics") ok <- c(ok, "enrich_dnr") }; any(sts %in% ok) }
     row <- function(gate, actual, expected, result) data.frame(unit = u, mode = cs$mode, payload = vp, batch = cs$batch, layout = cs$layout, states = paste(sts, collapse = ">"), gate = gate,
         fed = gate %in% fed, actual = actual, expected = expected, result = result, stringsAsFactors = FALSE)
     if (cs$mode == "freeze") {
         a <- run_freeze(ins, file.path(cd, "out"), sha_b1); k <- cls(a)
-        exp <- if (valid) "DECIDED_SAME" else "INCOMPLETE|STOP"
-        res <- if (valid) (if (k == "DECIDED_SAME") "hold" else "violation") else if (k %in% c("INCOMPLETE", "STOP")) "hold" else if (k == "CRASH") "crash" else "violation"
+        # three copies with a status row and none usable: the input is stuck, the freeze goes on without it (owner 2026-12-12)
+        stuck <- !valid && sum(!sts %in% c("absent", "killed")) >= 3L && unit_type(u) %in% c("fullprot", "fullint")
+        exp <- if (valid) "DECIDED_SAME" else if (stuck) "DECIDED_CHANGED" else "INCOMPLETE|STOP"
+        res <- if (valid) (if (k == "DECIDED_SAME") "hold" else "violation") else if (stuck) (if (k == "DECIDED_CHANGED" && grepl("STUCK INPUT", a)) "hold" else "violation") else if (k %in% c("INCOMPLETE", "STOP")) "hold" else if (k == "CRASH") "crash" else "violation"
         out <- row("freeze", a, exp, res)
     } else {
         r <- agg(c("report", "--in", ins, "--out", file.path(cd, "out"), "--pairs", FROZEN))
@@ -151,7 +158,7 @@ one_case <- function(i) {
             v <- read_gates(file.path(cd, "out"), extra)
             out <- do.call(rbind, lapply(GATES, function(g) {
                 k <- cls(v[[g]])
-                if (g %in% fed && !valid) return(row(g, v[[g]], "INVALID|INCOMPLETE", if (k %in% c("INVALID", "INCOMPLETE")) "hold" else "violation"))
+                if (g %in% fed && !valid_gate(g)) return(row(g, v[[g]], "INVALID|INCOMPLETE", if (k %in% c("INVALID", "INCOMPLETE")) "hold" else "violation"))
                 e <- if (g %in% fed && vp == "null") "FAIL" else BASE_CLS[[g]]
                 row(g, v[[g]], e, if (k == e) "hold" else "violation")
             }))

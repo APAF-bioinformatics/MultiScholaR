@@ -152,4 +152,33 @@ check("clean message: truncated to the limit", nchar(k347_clean_message(strrep("
 rt <- file.path(tmp, "roundtrip.tsv"); k347_write_tsv(data.frame(unit = "u1", msg = k347_clean_message("x\"y\nz")), rt)
 k347_write_tsv(rbind(k347_read_tsv(rt), data.frame(unit = "u2", msg = "second")), rt)
 check("round trip: a message with a quote and a newline reads back as two rows", nrow(k347_read_tsv(rt)) == 2L)
+# VAL-875 (V1 / NEW-2): every file that run-job.R appends to has one shape: all its append_tsv(data.frame(...), "<file>") call sites name the same columns in the
+# same order, and append_tsv itself accepts two rows of that shape in either order (a did_not_run row after a ran row, and the reverse)
+rj <- parse(file.path(here, "run-job.R"), keep.source = FALSE)
+sites <- list(); append_def <- NULL
+walk <- function(e) {
+    if (is.call(e) && identical(e[[1L]], as.name("<-")) && identical(e[[2L]], as.name("append_tsv"))) append_def <<- e[[3L]]
+    if (is.call(e) && identical(e[[1L]], as.name("append_tsv")) && length(e) >= 3L && is.character(e[[3L]])) {
+        first <- e[[2L]]
+        dfs <- list()
+        collect_df <- function(x) { if (is.call(x) && identical(x[[1L]], as.name("data.frame"))) dfs[[length(dfs) + 1L]] <<- x else if (is.call(x) && (identical(x[[1L]], as.name("if")) || identical(x[[1L]], as.name("{")) || identical(x[[1L]], as.name("("))) ) for (y in as.list(x)[-1L]) collect_df(y) }
+        collect_df(first)
+        for (d in dfs) sites[[length(sites) + 1L]] <<- list(file = e[[3L]], cols = setdiff(names(d)[nzchar(names(d))], "stringsAsFactors"))
+    }
+    if (is.call(e) || is.expression(e)) for (y in as.list(e)) if (!missing(y) && !is.null(y)) walk(y)
+}
+for (ex in as.list(rj)) walk(ex)
+by_file <- split(lapply(sites, `[[`, "cols"), vapply(sites, `[[`, "", "file"))
+check("append shape: the call sites were found (guard is not vacuous)", length(by_file) >= 8L && !is.null(append_def))
+bad_files <- names(by_file)[!vapply(by_file, function(cl) all(vapply(cl, identical, NA, cl[[1L]])), NA)]
+check(paste0("append shape: every file appended to has one column set at all its sites", if (length(bad_files)) paste0(" (differs: ", paste(bad_files, collapse = ", "), ")") else ""), !length(bad_files))
+a <- list(out = file.path(tmp, "append-shape")); dir.create(a$out, showWarnings = FALSE)
+append_tsv <- eval(append_def)
+ran_cols <- by_file[["prot-enrichment-status.tsv"]][[1L]]
+mk <- function(status) { x <- as.data.frame(setNames(rep(list(1L), length(ran_cols)), ran_cols)); x$status <- status; x }
+unlink(file.path(a$out, "prot-enrichment-status.tsv")); append_tsv(mk("ran"), "prot-enrichment-status.tsv"); append_tsv(mk("did_not_run"), "prot-enrichment-status.tsv")
+check("append shape: a did_not_run row appended after a ran row gives two rows", nrow(k347_read_tsv(file.path(a$out, "prot-enrichment-status.tsv"))) == 2L)
+unlink(file.path(a$out, "prot-enrichment-status.tsv")); append_tsv(mk("did_not_run"), "prot-enrichment-status.tsv"); append_tsv(mk("ran"), "prot-enrichment-status.tsv")
+check("append shape: a ran row appended after a did_not_run row gives two rows", nrow(k347_read_tsv(file.path(a$out, "prot-enrichment-status.tsv"))) == 2L)
+check("append shape: the did_not_run row of run-job.R has the columns of the ran row", identical(by_file[["prot-enrichment-status.tsv"]][[1L]], by_file[["prot-enrichment-status.tsv"]][[2L]]))
 quit(status = if (fails) 1L else 0L)

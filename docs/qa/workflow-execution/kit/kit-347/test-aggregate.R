@@ -210,7 +210,16 @@ do_report(layout(lost)); r <- tsv("gate-null-enrichment.tsv")
 check("D8: the first permutation says lists_with_terms 1 but its terms are gone (a lost rewrite), the second has its terms: the first is missing, INCOMPLETE", r$verdict == "INCOMPLETE")
 nt <- perms(0L, 100L); nt[[5L]]$files[["prot-enrichment-status.tsv"]] <- pstat_row("null-proteomics-005", 0L, 1L)
 do_report(layout(nt)); r <- tsv("gate-null-enrichment.tsv")
-check("W13 / D7: a null unit with ran, lists_with_terms 0 and lists_not_tested 1 is excluded (INCOMPLETE), not 'no discovery'", r$verdict == "INCOMPLETE")
+check("VAL-875 (owner 2026-12-12): a null permutation whose list exists but is untestable (lists_not_tested 1, not empty) is counted as no discovery, and the gate prints how many: decided, 1 untestable", r$verdict != "INCOMPLETE" && r$permutations_with_enrichment_run == 100L && r$permutations_with_untestable_list == 1L)
+# NEW-1a: a null copy counts on its DA results alone for the DA null gate; the enrichment null needs the enrichment too
+dd <- perms(0L, 100L); dd[[5L]]$files[["prot-enrichment-status.tsv"]] <- pstat_row("null-proteomics-005", NA, NA, "did_not_run")
+do_report(layout(dd))
+check("NEW-1a: 100 completed null permutations, one with its enrichment did_not_run: the DA null gate is decided (PASS)", null_verdict() == "PASS")
+r <- tsv("gate-null-enrichment.tsv")
+check("NEW-1a: the same world: the enrichment null counts 99 and reads INCOMPLETE", r$permutations_with_enrichment_run == 99L && r$verdict == "INCOMPLETE")
+dd2 <- perms(0L, 100L); dd2[[5L]]$files[["unit-results.tsv"]] <- NULL
+do_report(layout(dd2))
+check("NEW-1a: a null permutation with no DA results is still missing from the DA null gate (INCOMPLETE)", null_verdict() == "INCOMPLETE")
 ent <- perms(0L, 100L); ent[[5L]]$files[["prot-enrichment-status.tsv"]] <- pstat_row("null-proteomics-005", 0L, 1L, empty = 1L)
 do_report(layout(ent)); r <- tsv("gate-null-enrichment.tsv")
 check("VAL-873: a null unit whose only list not sent had 0 features (lists_not_tested 1, lists_not_tested_empty 1) is a valid empty result, counted: the gate is decided", r$verdict != "INCOMPLETE" && grepl("^(PASS|FAIL)", r$verdict))
@@ -239,8 +248,8 @@ for (pa in list(c(0.3, 0.9), c(0.001, 0.9))) {
     do_report(layout(list(W("full-proteomics"), W("full-transcriptomics"), g3))); g <- tsv("gate-correctness.tsv")
     check(paste0("I-D2 / O-D2: a full-int copy with a three-ome -omics.tsv (association ", pa[[1L]], ") reads not decided, never FAIL or PASS"), nd(gi()) && all(nd(g$verdict[g$engine == "integration_string"])))
 }
-curve_rate <- function(cur, prior = list(), eng = "integration_string", view = "protein") {
-    do_report(layout(cur, prior)); cr <- tsv("curve-recovery.tsv"); cr <- cr[cr$engine == eng & cr$view == view, ]
+curve_rate <- function(cur, prior = list(), eng = "integration_string", view = "protein", extra = character()) {
+    do_report(layout(cur, prior), extra = extra); cr <- tsv("curve-recovery.tsv"); cr <- cr[cr$engine == eng & cr$view == view, ]
     cr[order(cr$set_id), ][1L, ]
 }
 rA <- W("intcurve-n6-01"); rA$status <- NULL
@@ -258,6 +267,16 @@ ic2 <- W("intcurve-n6-02"); ic2$files[["integration/intcurve-n6-02-Factor1-prote
 ic2$files[["integration/intcurve-n6-02-Factor1-skipped.txt"]] <- list(lines = "proteomics_LFQ, string: timed out (httr2_failure)")
 r <- curve_rate(c(valid_world(), list(W("intcurve-n6-01"), ic2)))
 check("D3 / I-D8: two intcurve draws, the second with no protein STRING table and a skip line: draws 1, recovery_rate 1, draws_missing 1", r$draws == 1L && r$recovery_rate == 1 && r$draws_missing == 1L)
+# N-1 / N2 / N-4: a planned curve draw that never completed in any copy is a missing draw (VAL-871 (2)), for both curves
+dir.create(file.path(root, "plan4", "units"), recursive = TRUE, showWarnings = FALSE)
+k347_write_tsv(data.frame(unit = c("intcurve-n6-01", "intcurve-n6-02", "intcurve-n6-03", "curve-proteomics-n3-001", "curve-proteomics-n3-002", "curve-proteomics-n3-003")), file.path(root, "plan4", "units", "j.tsv"))
+dead <- W("intcurve-n6-03", "failed")
+r <- curve_rate(c(valid_world(), list(W("intcurve-n6-01"), W("intcurve-n6-02"), dead)), extra = c("--plan", file.path(root, "plan4")))
+check("N2 / N-1: three planned intcurve draws, one with only a driver_error copy: draws 2, draws_missing 1", r$draws == 2L && r$draws_missing == 1L)
+r <- curve_rate(c(valid_world(), list(W("intcurve-n6-01"), W("intcurve-n6-02"))), extra = c("--plan", file.path(root, "plan4")))
+check("N2 / N-1: a planned intcurve draw with no copy at all (a dead job) is a missing draw", r$draws == 2L && r$draws_missing == 1L)
+r <- curve_rate(c(valid_world(), list(W("curve-proteomics-n3-001"), W("curve-proteomics-n3-002"), W("curve-proteomics-n3-003", "failed"))), eng = "proteomics_gprofiler", extra = c("--plan", file.path(root, "plan4")))
+check("N-4: three planned proteomics curve draws, one with only a failed copy: draws 2, draws_missing 1", r$draws == 2L && r$draws_missing == 1L)
 
 # ---- skip lines per factor (D4 / W3 / I-D3 / O-D3) -------------------------------------------------------------------------------------------------------------
 fac2 <- function(g, u = "full-int") {   # the same enrichment for Factor2
@@ -284,6 +303,37 @@ ori_na <- W("full-int"); ori_na$files[["integration/full-int-orientation.tsv"]]$
 do_report(layout(list(W("full-proteomics"), W("full-transcriptomics"), ori_na))); g <- tsv("gate-correctness.tsv")
 check("I-D9: an associated factor with an NA orientation is not decided on the integration gates (not FAIL)", nd(gi()) && all(nd(g$verdict[g$engine == "integration_string"])))
 
+# N3: a service version that differs between the runs is reported (changes table and summary line); the same version is not
+svrow <- function(kegg) data.frame(unit = "full-int", factor = NA, set = c("release", "string"), field = c("https://rest.kegg.jp/info/kegg", "version"), value = c(kegg, "12.0"), stringsAsFactors = FALSE)
+s1 <- W("full-int"); s1$files[["service-versions.tsv"]] <- svrow("kegg release 2026/12/10")
+s2 <- W("full-int"); s2$files[["service-versions.tsv"]] <- svrow("kegg release 2026/12/17")
+do_report(layout(list(s2), list("101" = list(list(s1)))))
+ch <- tsv("service-version-changes.tsv")
+check("N3: a KEGG release reply that differs between the freeze run and the matrix run is written to service-version-changes.tsv; STRING (same) is not", nrow(ch) == 2L && all(grepl("kegg", ch$service)) && !any(ch$service == "string"))
+check("N3: the summary line names the change", grepl("SERVICE VERSION CHANGED: .*kegg", readLines(file.path(OUT, "service-version-summary.txt"))))
+do_report(layout(list(s1), list("101" = list(list(s1)))))
+check("N3: identical versions give no changes table and a 'no change' line", !file.exists(file.path(OUT, "service-version-changes.tsv")) && grepl("no change", readLines(file.path(OUT, "service-version-summary.txt"))))
+# owner 2026-12-12: a full-n input still missing after 3 copies lets the freeze go on; the gates it feeds read INVALID, the others are decided
+cur3 <- function(u, state, others) layout(c(others, list(W(u, state))), list("101" = list(list(W(u, state))), "202" = list(list(W(u, state)))))
+fs <- do_freeze(cur3("full-proteomics", "hook_error", list(W("full-transcriptomics"), W("full-int"))), "stuck1")
+ps <- k347_read_tsv(file.path(fs$dir, "pairs.tsv"))
+check("owner 2026-12-12: full-proteomics failed in 3 copies: the freeze goes on (exit 0), says STUCK INPUT and not ENRICHMENT INCOMPLETE",
+    fs$status == 0L && any(grepl("STUCK INPUT", fs$out)) && !any(grepl("ENRICHMENT INCOMPLETE", fs$out)) && file.exists(file.path(fs$dir, "pairs.sha256")))
+check("owner 2026-12-12: pairs.tsv has no protein-view pair and records the stuck input; the RNA pairs are there",
+    !any(ps$view == "protein" & ps$role != "stuck_input") && any(ps$role == "stuck_input" & ps$view == "protein" & ps$engine == "proteomics_gprofiler") && any(ps$view == "rna" & ps$scored))
+fs2 <- do_freeze(layout(list(W("full-transcriptomics"), W("full-int"), W("full-proteomics", "hook_error")), list("101" = list(list(W("full-proteomics", "hook_error"))))), "stuck2")
+check("owner 2026-12-12: only 2 failed copies: the freeze still stops with ENRICHMENT INCOMPLETE and writes no pairs", fs2$status != 0L && any(grepl("ENRICHMENT INCOMPLETE", fs2$out)) && !file.exists(file.path(fs2$dir, "pairs.tsv")))
+do_report(layout(valid_world()), pairs = file.path(fs$dir, "pairs.tsv")); g <- tsv("gate-correctness.tsv")
+check("owner 2026-12-12: the matrix report reads the protein gates INVALID (input stuck: the proteomics membership sizes both) and the RNA STRING gate decided",
+    all(grepl("^INVALID \\(input stuck", g$verdict[g$view == "protein"])) && !any(nd(g$verdict[g$engine == "integration_string" & g$view == "rna"])))
+check("owner 2026-12-12: the integration gate reads INVALID too (its protein STRING view is stuck)", grepl("^INVALID \\(input stuck", gi()))
+fi <- do_freeze(cur3("full-int", "failed", list(W("full-transcriptomics"), W("full-proteomics"))), "stuck3")
+pi <- k347_read_tsv(file.path(fi$dir, "pairs.tsv"))
+check("owner 2026-12-12: full-int failed in 3 copies: the freeze goes on, the three integration views are recorded stuck, the protein/gprofiler pairs are there",
+    fi$status == 0L && sum(pi$role == "stuck_input") == 3L && any(pi$engine == "proteomics_gprofiler" & pi$scored))
+do_report(layout(valid_world()), pairs = file.path(fi$dir, "pairs.tsv")); g <- tsv("gate-correctness.tsv")
+check("owner 2026-12-12: the integration gate and the three integration correctness gates read INVALID (stuck); protein/gprofiler is decided",
+    grepl("^INVALID \\(input stuck", gi()) && all(grepl("^INVALID \\(input stuck", g$verdict[g$engine != "proteomics_gprofiler"])) && !nd(g$verdict[g$engine == "proteomics_gprofiler"]))
 # ---- the re-dispatch table (W14), measurement keys (W8) and the Jaccard reference (D10) ------------------------------------------------------------------
 dir.create(file.path(root, "plan", "units"), recursive = TRUE, showWarnings = FALSE)
 k347_write_tsv(data.frame(unit = c("null-proteomics-001", "null-proteomics-777", "full-int")), file.path(root, "plan", "units", "j.tsv"))

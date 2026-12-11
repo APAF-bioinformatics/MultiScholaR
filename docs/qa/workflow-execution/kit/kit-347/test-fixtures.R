@@ -46,6 +46,7 @@ steps_for <- function(u) switch(unit_type(u),
 files_for <- function(u, payload, variant = "ok") {
     t <- unit_type(u); o <- unit_ome(u)
     if (variant == "untested" && !(t %in% c("perm", "curve", "fullprot") && identical(o, "proteomics"))) variant <- "partial"   # a list the app did not send (W13)
+    if (variant == "enrich_dnr" && !(t %in% c("perm", "curve") && identical(o, "proteomics"))) variant <- "partial"   # the DA ran, the enrichment did not (NEW-1a)
     if (variant == "threeome" && !is_int(u)) variant <- "partial"   # an integration model fitted on three omes (I-D2)
     if (variant == "refused_other" && !t %in% c("fullint", "intcurve")) variant <- "ok"   # a refusal on a factor that is not associated: a valid copy (W3)
     if (variant == "empty_not_tested" && !(t %in% c("perm", "curve", "fullprot") && identical(o, "proteomics"))) variant <- "ok"   # a list with 0 features recorded as not sent: a valid empty result
@@ -53,6 +54,7 @@ files_for <- function(u, payload, variant = "ok") {
     pos_terms <- function() terms_rows(u, c("KEGG:04610", "GO:0006953", "REAC:909733"), if (na) NA_real_ else 0.01)
     if (t == "perm") {
         f[["unit-results.tsv"]] <- res_row(u, o, n_bh = if (payload == "sig") 1L else 0L, na = na, partial = part)
+        if (o == "proteomics" && variant == "enrich_dnr") f[["prot-enrichment-status.tsv"]] <- pstat_row(u, NA, NA, "did_not_run") else
         if (o == "proteomics" && variant != "hook") {   # the hook runs the enrichment: a hook error before it leaves no status row
             lw <- if (payload == "sig") 1L else 0L
             f[["prot-enrichment-status.tsv"]] <- pstat_row(u, lw + part, nt, empty = emp)
@@ -60,7 +62,7 @@ files_for <- function(u, payload, variant = "ok") {
         }
     } else if (t == "curve") {
         f[["unit-results.tsv"]] <- res_row(u, o, n_bh = 5L, na = na, partial = part)
-        if (variant != "hook") {
+        if (variant == "enrich_dnr") f[["prot-enrichment-status.tsv"]] <- pstat_row(u, NA, NA, "did_not_run") else if (variant != "hook") {
             f[["prot-enrichment-status.tsv"]] <- pstat_row(u, (if (payload == "pos") 1L else 0L) + part, nt, empty = emp)
             if (payload == "pos" || variant == "template") f[["prot-enrichment-terms.tsv"]] <- pos_terms()
         }
@@ -104,7 +106,7 @@ files_for <- function(u, payload, variant = "ok") {
 }
 
 # One copy of a unit in one state: status row, planned row, step rows, hook row, output files.
-STATES <- c("ok", "absent", "failed", "hook_error", "steps_no_output", "killed", "empty", "header", "na", "partial", "untested", "threeome", "refused_other", "empty_not_tested")
+STATES <- c("ok", "absent", "failed", "hook_error", "steps_no_output", "killed", "empty", "header", "na", "partial", "untested", "threeome", "refused_other", "empty_not_tested", "enrich_dnr")
 VALID_STATES <- c("ok", "refused_other", "empty_not_tested")   # copies that carry a valid result
 gen <- function(u, state, payload) {
     t <- unit_type(u); o <- unit_ome(u); st <- steps_for(u)
@@ -128,7 +130,7 @@ gen <- function(u, state, payload) {
     }
     g$status <- srow("completed"); g$steps <- step_rows(u, st)
     if (state == "ok") g$files <- files_for(u, payload)
-    else if (state %in% c("na", "partial", "untested", "threeome", "refused_other", "empty_not_tested")) g$files <- files_for(u, payload, state)
+    else if (state %in% c("na", "partial", "untested", "threeome", "refused_other", "empty_not_tested", "enrich_dnr")) g$files <- files_for(u, payload, state)
     else if (state == "hook_error") {
         g$files <- files_for(u, payload, "hook")
         g$hook <- data.frame(unit = u, ome = if (is.na(o)) "lipidomics" else o, hook = "error", class = "simpleError", stringsAsFactors = FALSE)

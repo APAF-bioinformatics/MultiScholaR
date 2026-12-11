@@ -99,6 +99,7 @@ jobs:
         with:
           persist-credentials: false
           lfs: false
+          fetch-depth: 0   # the freeze rule compares HEAD with the freeze commit (VAL-875, T3)
       - id: settings
         name: "Settings (dispatch.json on a push, the dispatch inputs otherwise)"
         env:
@@ -147,7 +148,7 @@ jobs:
           for id in $PRIOR_RUNS; do
             gh run download "$id" --repo "$GITHUB_REPOSITORY" --name summary --dir "$RUNNER_TEMP/freeze/$id" 2>/dev/null || true
           done
-          bash "$KIT/check-frozen.sh" "$KIT/frozen/pairs.tsv" "$PAIRS_SHA256" "$RUNNER_TEMP/freeze"
+          bash "$KIT/check-frozen.sh" "$KIT/frozen/pairs.tsv" "$PAIRS_SHA256" "$RUNNER_TEMP/freeze" .
       - name: R for the plan (distribution packages)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest
       - id: plan
@@ -325,17 +326,21 @@ jobs:
           mkdir -p "$RES/manifest"; cp "$OUT"/mofa-library-versions.tsv "$RES/manifest/" 2>/dev/null || true
           # console logs: lines with a patient key are dropped before upload (the app prints design and selection details)
           for f in "$RES/driver-console.log" "$RES/step0/console.log"; do
-            [ -f "$f" ] && { grep -v -E '(^|[^a-z0-9])p[0-9]{3}([^0-9]|$)' "$f" > "$f.filtered"; mv "$f.filtered" "$f"; }
+            [ -f "$f" ] && { { grep -v -E '(^|[^a-z0-9])p[0-9]{3}([^0-9]|$)' "$f" > "$f.filtered" || true; } ; mv "$f.filtered" "$f"; } || true   # grep -v exits 1 when it selects nothing: never abort the step before the filter (V2)
           done
           # flagged files are deleted (or, for status tables, redacted) BEFORE the step can fail, so the always() upload never holds one (VAL-870, D13/W5)
-          bash docs/qa/workflow-execution/kit/kit-347/withhold.sh "$RES" || { du -sh "$RES"; exit 1; }
+          rm -f "$RUNNER_TEMP/withhold.done"; bash docs/qa/workflow-execution/kit/kit-347/withhold.sh "$RES" "$RUNNER_TEMP/withhold.done" || { du -sh "$RES"; exit 1; }
           du -sh "$RES"
+
+      - name: Stage the upload (the result folder only when the filter ran to the end)
+        if: ${{ always() }}
+        run: bash docs/qa/workflow-execution/kit/kit-347/stage-upload.sh "$RES" "$RUNNER_TEMP/withhold.done" "$RUNNER_TEMP/upload"
 
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
           name: k347-${{ matrix.job.name }}
-          path: ${{ runner.temp }}/result
+          path: ${{ runner.temp }}/upload
           retention-days: 30
 
   summary:

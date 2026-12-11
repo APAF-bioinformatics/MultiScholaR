@@ -14,3 +14,22 @@ done
 test -n "$gov" || { echo "::error::no run in prior_runs holds a freeze summary with pairs.sha256"; exit 1; }
 test "$(tr -d '[:space:]' < "$dir/$gov/pairs.sha256")" = "$got" || { echo "::error::run $gov (the newest freeze summary) wrote a different pairs.sha256 than the committed file"; exit 1; }
 echo "frozen pairs: sha256 $got, governed by freeze run $gov"
+
+# VAL-875 (T3): the freeze rule of VAL-867 (3), checked mechanically when a repo root is the 4th argument (the workflow passes .)
+# The freeze commit is named in ONE place: the last "[freeze-commit: <40 hex>]" in docs/methods-decision-ledger.md at HEAD (a row added in the
+# commit after the freeze, because a commit cannot name itself). Then: it is an ancestor of HEAD; the files that differ between it and HEAD are
+# only dispatch.json, frozen/pairs.tsv and the ledger; the ledger diff only ADDS lines; and every file of frozen/freeze-manifest.tsv still has its sha256.
+[ -n "${4:-}" ] || exit 0   # without a repo root only the pairs.sha256 part runs (unit tests)
+repo="$4"; K=docs/qa/workflow-execution/kit/kit-347; LEDGER=docs/methods-decision-ledger.md
+fz="$(grep -o '\[freeze-commit: [0-9a-f]\{40\}\]' "$repo/$LEDGER" | tail -n 1 | grep -o '[0-9a-f]\{40\}')"
+test -n "$fz" || { echo "::error::no [freeze-commit: <sha>] in the ledger"; exit 1; }
+git -C "$repo" merge-base --is-ancestor "$fz" HEAD 2>/dev/null || { echo "::error::the named freeze commit $fz is not an ancestor of HEAD"; exit 1; }
+extra="$(git -C "$repo" diff --name-only "$fz" HEAD | grep -v -x -e ".github/kit347/dispatch.json" -e "$K/frozen/pairs.tsv" -e "$LEDGER")"
+test -z "$extra" || { echo "::error::files changed since the freeze commit $fz (only dispatch.json, frozen/pairs.tsv and the ledger may): $(echo $extra)"; exit 1; }
+dels="$(git -C "$repo" diff --numstat "$fz" HEAD -- "$LEDGER" | cut -f2)"
+test -z "$dels" || test "$dels" = 0 || { echo "::error::the ledger lost or changed $dels line(s) since the freeze commit (it may only gain lines)"; exit 1; }
+while IFS=$'\t' read -r file sha; do
+  [ "$file" = file ] && continue
+  test "$(sha256sum "$repo/$file" 2>/dev/null | cut -d' ' -f1)" = "$sha" || { echo "::error::$file does not have the sha256 of the freeze manifest"; exit 1; }
+done < "$repo/$K/frozen/freeze-manifest.tsv"
+echo "freeze rule: HEAD differs from freeze commit $fz only in dispatch.json, pairs.tsv and added ledger lines; the manifest holds"

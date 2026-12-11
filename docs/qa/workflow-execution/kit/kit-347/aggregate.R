@@ -50,7 +50,7 @@ collect <- function(rel) {
         x
     })
     parts <- Filter(Negate(is.null), parts)
-    if (length(parts)) do.call(rbind, parts)
+    if (length(parts)) { cols <- unique(unlist(lapply(parts, names))); do.call(rbind, lapply(parts, function(p) { for (m in setdiff(cols, names(p))) p[[m]] <- NA; p[cols] })) }   # files of different shapes (an older run) bind with NA, never crash
 }
 # one row per unit: the completed one wins, then the first seen
 dedupe_units <- function(x, col = "unit", ok = "completed", status = "status") {
@@ -100,7 +100,7 @@ enrich_state <- function(d, u) {
     if (is.na(lw) || is.na(ln)) return("status_unreadable")
     ne <- if ("lists_not_tested_empty" %in% names(r)) num(r$lists_not_tested_empty[[1L]]) else 0   # lists with 0 features are no discovery, not a missing input (VAL-873)
     if (is.na(ne)) return("status_unreadable")
-    if (ln - ne > 0) return("lists_not_tested")
+    if (ln - ne > 0 && !grepl("^null-proteomics-", u)) return("lists_not_tested")   # a null permutation whose list exists but is untestable is no discovery (VAL-875, owner 2026-12-12)
     tf <- file.path(d, "prot-enrichment-terms.tsv")
     if (file.exists(tf) && is.null(rd(tf))) return("terms_unreadable")
     if (lw > 0 && !has(rd(tf), c("tag", "contrast", "direction", "key", "p_adjusted"))) return("terms_missing")
@@ -131,15 +131,15 @@ int_state <- function(d, u) {   # an integration unit: the model, its four omes,
     "ok"
 }
 state_memo <- new.env()
-copy_state <- function(d, u) {
-    k <- paste(d, u, sep = "\r")
+copy_state <- function(d, u, da_only = FALSE) {   # da_only: a null permutation counted on its DA results alone (the DA null gate, VAL-875 NEW-1a)
+    k <- paste(d, u, da_only, sep = "\r")
     if (!exists(k, state_memo, inherits = FALSE)) assign(k, {
         if (!d %in% cands(u)) "not_completed"
         else if (hook_error_in(d, u)) "hook_error"
         else if (grepl("^(full-int$|intnull-|intcurve-)", u)) int_state(d, u)
         else {
             s <- results_state(d, u)
-            if (s == "ok" && grepl("^(null|curve)-proteomics-|^full-proteomics$", u)) s <- enrich_state(d, u)
+            if (s == "ok" && grepl("^(null|curve)-proteomics-|^full-proteomics$", u) && !(da_only && grepl("^null-proteomics-", u))) s <- enrich_state(d, u)
             if (s == "ran") s <- "ok"
             if (s == "ok" && u == "full-proteomics" && !membership_ok(d, "proteomics", u)) s <- "membership_unusable"
             if (s == "ok" && u == "full-transcriptomics" && !membership_ok(d, "transcriptomics", u)) s <- "membership_unusable"
@@ -199,10 +199,10 @@ int_rows <- function(d, u, report) {
 
 # ---- which copy is read ---------------------------------------------------------------------------------------------------------
 chosen_memo <- new.env()
-chosen <- function(u, report = TRUE) {   # the folder of the one copy that counts, or NULL
-    k <- paste(u, report)
+chosen <- function(u, report = TRUE, da_only = FALSE) {   # the folder of the one copy that counts, or NULL
+    k <- paste(u, report, da_only)
     if (!exists(k, chosen_memo, inherits = FALSE)) assign(k, {
-        ok <- Filter(function(d) identical(copy_state(d, u), "ok"), cands(u))
+        ok <- Filter(function(d) identical(copy_state(d, u, da_only), "ok"), cands(u))
         if (grepl("^(full-int$|intcurve-)", u)) {   # a copy whose enrichment inputs all ran beats one that did not (R2)
             all_ran <- Filter(function(d) all(int_rows(d, u, report)$status == "ran"), ok)
             if (length(all_ran)) ok <- all_ran
@@ -219,18 +219,32 @@ full_inputs <- function(report = FALSE) {
     d <- chosen("full-int", report)
     if (is.null(d)) for (cb in COMBOS[1:3]) rows[[length(rows) + 1L]] <- data.frame(view = cb$view, engine = cb$engine, factor = NA_character_, status = why_unit("full-int"), stringsAsFactors = FALSE)
     else rows[[length(rows) + 1L]] <- int_rows(d, "full-int", report)
-    do.call(rbind, rows)
+    r <- do.call(rbind, rows)
+    r$unit <- ifelse(r$engine == "proteomics_gprofiler", "full-proteomics", "full-int")   # the full-n unit that feeds the input
+    r
 }
+# copies of a unit: the job folders (any run root) that hold a status row for it, whatever its status. A full-n input still missing after
+# STUCK_COPIES copies is "stuck" (owner 2026-12-12, VAL-875): the freeze goes on without it and the gates it feeds read INVALID.
+STUCK_COPIES <- 3L
+copies_of <- function(u) sum(vapply(dirs, function(d) { x <- rd(file.path(d, "units-status.tsv")); has(x, "unit") && any(x$unit == u, na.rm = TRUE) }, logical(1)))
 
 if (cmd == "freeze") {
     # the status of every full-n enrichment call, with no outcome: a missing one is re-dispatched (`units=`) before pairs.tsv exists (F01, W4)
     st <- full_inputs(FALSE)
+    st$copies <- vapply(st$unit, copies_of, numeric(1))
+    st$stuck <- st$status != "ran" & st$copies >= STUCK_COPIES
+    trx_stuck <- is.null(chosen("full-transcriptomics")) && copies_of("full-transcriptomics") >= STUCK_COPIES   # its membership table sizes the RNA view
     k347_write_tsv(st, file.path(a$out, "full-enrichment-status.tsv"))
-    cat(paste0("enrichment input ", st$view, " ", st$engine, ifelse(is.na(st$factor), "", paste0(" ", st$factor)), ": ", st$status), sep = "\n")
-    if (!all(st$status == "ran")) {
+    cat(paste0("enrichment input ", st$view, " ", st$engine, ifelse(is.na(st$factor), "", paste0(" ", st$factor)), ": ", st$status, ifelse(st$stuck, " (STUCK after copies)", "")), sep = "\n")
+    if (any(st$status != "ran" & !st$stuck)) {
         cat("ENRICHMENT INCOMPLETE: re-dispatch the missing calls with units=; no pairs.tsv and no sha256 are written\n")
         quit(status = 3L)
     }
+    # the proteomics membership table also sizes the protein view of the STRING engine, the transcriptomics one the RNA view
+    stuck_set <- unique(rbind(st[st$stuck, c("view", "engine"), drop = FALSE], if (trx_stuck) data.frame(view = "rna", engine = "integration_string"),
+        if (any(st$stuck & st$unit == "full-proteomics")) data.frame(view = "protein", engine = "integration_string")))
+    if (nrow(stuck_set)) cat("STUCK INPUT:", paste(stuck_set$view, stuck_set$engine, collapse = "; "), "- the freeze goes on without it; the gates it feeds read INVALID (not decided)\n")
+    is_stuck <- function(v, e) nrow(stuck_set) > 0L && any(stuck_set$view == v & stuck_set$engine == e)
     read_membership <- function(ome) {   # from the ONE counted copy of full-<ome> (S3); a table written by another unit never counts (F03, W12)
         u <- paste0("full-", ome); d <- chosen(u)
         if (is.null(d)) k347_stop("no membership table for ", ome, "; the full-n ", ome, " unit has no copy that completed and wrote one (", why_unit(u), ")")
@@ -240,7 +254,7 @@ if (cmd == "freeze") {
     }
     int_dir <- chosen("full-int", FALSE)   # the camera sizes come from the one copy of the full-n integration unit that is read
     camera <- if (is.null(int_dir)) character() else list.files(file.path(int_dir, "integration"), "^full-int-.*-sizes\\.tsv$", full.names = TRUE)
-    mem <- list(protein = read_membership("proteomics"), rna = read_membership("transcriptomics"))
+    mem <- list(protein = if (is_stuck("protein", "proteomics_gprofiler")) NULL else read_membership("proteomics"), rna = if (trx_stuck) NULL else read_membership("transcriptomics"))
     if (length(camera)) {
         cam <- do.call(rbind, lapply(camera, rd))
         cam <- cam[grepl("^metabolomics.* kegg$", cam$set) & !is.na(cam$key), ]
@@ -251,17 +265,23 @@ if (cmd == "freeze") {
     for (i in seq_len(nrow(targets))) {
         engines <- strsplit(targets$engine[[i]], ";")[[1L]]; views <- strsplit(targets$view[[i]], ";")[[1L]]
         for (e in engines) for (v in intersect(views, ENGINE_VIEWS[[e]])) {
+            if (is_stuck(v, e)) next
             if (is.null(mem[[v]])) k347_stop("no membership table for the ", v, " view (", e, "): the full-n integration unit did not write its KEGG sizes")
             r <- k347_size_rule(targets$term_key[[i]], v, mem[[v]])
             rows[[length(rows) + 1L]] <- cbind(set_id = targets$set[[i]], role = targets$role[[i]], expected = targets$expected[[i]], engine = e, r)
         }
     }
     pairs <- do.call(rbind, rows)
+    if (is.null(pairs)) k347_stop("no pair could be built: every input is stuck")
+    for (i in seq_len(nrow(stuck_set))) {   # a stuck input is recorded in the pair table the matrix run reads: its gate reads INVALID there
+        m <- pairs[1L, , drop = FALSE]; m[] <- NA; m$set_id <- "(stuck input)"; m$role <- "stuck_input"; m$engine <- stuck_set$engine[[i]]; m$view <- stuck_set$view[[i]]; m$scored <- FALSE
+        pairs <- rbind(pairs, m)
+    }
     k347_write_tsv(pairs, file.path(a$out, "pairs.tsv"))
     sha <- k347_sha256(file.path(a$out, "pairs.tsv"))
     writeLines(sha, file.path(a$out, "pairs.sha256"))
     cat("pairs.tsv sha256", sha, "\n")
-    cat(nrow(pairs), "pairs,", sum(pairs$scored), "scored\n")
+    cat(sum(pairs$role != "stuck_input"), "pairs,", sum(pairs$scored), "scored,", nrow(stuck_set), "stuck input(s)\n")
     quit(status = 0L)
 }
 
@@ -270,7 +290,7 @@ status <- dedupe_units(collect("units-status.tsv"))
 # the unit-results row of every non-integration unit, from its one counted copy
 res_units <- grep("^(null|curve)-|^full-(proteomics|transcriptomics|lipidomics|metabolomics)$", ls(cand_idx), value = TRUE)
 res <- local({
-    rows <- lapply(res_units, function(u) { d <- chosen(u); if (is.null(d)) return(NULL); r <- results_rows(d, u); if (nrow(r)) r[1L, , drop = FALSE] })
+    rows <- lapply(res_units, function(u) { d <- chosen(u, da_only = grepl("^null-proteomics-", u)); if (is.null(d)) return(NULL); r <- results_rows(d, u); if (nrow(r)) r[1L, , drop = FALSE] })
     rows <- Filter(Negate(is.null), rows)
     if (length(rows)) do.call(rbind, lapply(rows, function(r) r[c("unit", "ome", "exit", "n_tested", "n_bh_sig", "share_p05", "top20")[c("unit", "ome", "exit", "n_tested", "n_bh_sig", "share_p05", "top20") %in% names(r)]]))
 })
@@ -286,6 +306,27 @@ if (length(all_planned)) {
     why_missing <- function(u) { w <- why_unit(u); if (w != "not_found") return(w); s <- if (is.null(status)) NULL else status$status[status$unit == u]; if (length(s)) s[[1L]] else "no_status_row" }
     out(data.frame(unit = cand, reason = unname(vapply(cand, why_missing, ""))), "redispatch-candidates.tsv")   # every planned unit with no copy that counts: dead, lost, failed or unusable
 }
+# service versions across the run roots (VAL-845 (8), VAL-875 N3): STRING answer version, KEGG and Reactome release replies, g:Profiler release, UniProt annotation cache.
+# Reported only: a change between the freeze run, the matrix run(s) and the jobs is written to service-version-changes.tsv and a summary line; no gate changes.
+sv_rows <- list()
+sv <- collect("service-versions.tsv")
+if (has(sv, c("set", "field", "value"))) sv_rows[[1L]] <- data.frame(service = ifelse(sv$set == "release", sv$field, sv$set), field = ifelse(sv$set == "release", "release_reply", sv$field), value = as.character(sv$value), run = sv$run, job = sv$job, stringsAsFactors = FALSE)
+up <- collect("uniprot-cache.tsv")
+if (has(up, c("release", "sha256"))) sv_rows[[2L]] <- data.frame(service = "uniprot", field = c(rep("release", nrow(up)), rep("cache_sha256", nrow(up))), value = c(as.character(up$release), as.character(up$sha256)), run = rep(up$run, 2L), job = rep(up$job, 2L), stringsAsFactors = FALSE)
+gp <- collect("prot-enrichment-status.tsv")
+if (has(gp, c("service", "status"))) { gp <- gp[which(gp$status == "ran" & grepl("^gprofiler", gp$service)), , drop = FALSE]; if (nrow(gp)) sv_rows[[3L]] <- data.frame(service = "gprofiler", field = "release", value = as.character(gp$service), run = gp$run, job = gp$job, stringsAsFactors = FALSE) }
+sv_all <- if (length(sv_rows)) unique(do.call(rbind, sv_rows)) else NULL
+sv_changed <- NULL
+if (!is.null(sv_all) && nrow(sv_all)) {
+    key <- paste(sv_all$service, sv_all$field)
+    chg <- vapply(split(sv_all$value, key), function(v) length(unique(v)) > 1L, NA)
+    if (any(chg)) sv_changed <- sv_all[key %in% names(chg)[chg], c("service", "field", "value", "run", "job"), drop = FALSE]
+}
+if (!is.null(sv_changed)) {
+    out(sv_changed[order(sv_changed$service, sv_changed$field, sv_changed$run), ], "service-version-changes.tsv")
+    msg <- paste("SERVICE VERSION CHANGED:", paste(unique(paste(sv_changed$service, sv_changed$field)), collapse = ", "), "(see service-version-changes.tsv; report only)")
+} else msg <- if (is.null(sv_all)) "service versions: none recorded" else "service versions: no change between the runs and jobs"
+writeLines(msg, file.path(a$out, "service-version-summary.txt")); cat(msg, "\n")
 
 # 1. null calibration (gating), per ome: permutations with any feature at Benjamini-Hochberg < 0.05 (computed from p, F13)
 perm <- if (is.null(res)) data.frame(unit = character(), ome = character(), exit = character(), n_bh_sig = integer(), share_p05 = numeric(), n_tested = integer()) else res[grepl("^null-", res$unit), ]
@@ -299,11 +340,16 @@ for (o in unique(c(perm$ome, OMES))) {
 }
 if (!is.null(gate)) out(gate, "gate-null-discovery.tsv")
 # the proteomics enrichment null: any pathway at adjusted p < 0.05; the denominator is the permutations whose one counted copy ran its
-# enrichment (a permutation with no list leaves no terms and counts as no discovery; one whose enrichment did not run is missing)
+# enrichment (a permutation with no list, or with only untestable lists, leaves no terms and counts as no discovery; one whose enrichment did not run is missing)
 nulls <- res$unit[grepl("^null-proteomics-", res$unit)]
+nulls <- nulls[!vapply(nulls, function(u) is.null(chosen(u)), logical(1))]   # the DA null counts a permutation on its DA alone; the enrichment null needs the enrichment too
+# a permutation whose list exists but cannot be tested (every protein unnamed) is no discovery here (owner 2026-12-12, VAL-875); how many are is printed beside the gate
+untestable <- vapply(nulls, function(u) { d <- chosen(u); ps <- rd(file.path(d, "prot-enrichment-status.tsv")); r <- if (has(ps, c("unit", "lists_not_tested"))) ps[which(ps$unit == u), , drop = FALSE] else NULL
+    !is.null(r) && nrow(r) > 0L && isTRUE(num(r$lists_not_tested[[1L]]) - (if ("lists_not_tested_empty" %in% names(r)) num(r$lists_not_tested_empty[[1L]]) else 0) > 0) }, logical(1))
 sig_units <- vapply(nulls, function(u) { t <- prot_terms(u); !is.null(t) && nrow(t) > 0L && any(num(t$p_adjusted) < K347$alpha, na.rm = TRUE) }, logical(1))
 k <- sum(sig_units); mx <- k347_gate_max(100L)
 out(data.frame(permutations_with_enrichment_run = length(nulls), planned = 100L, with_any_significant_pathway = if (length(nulls)) k else NA_integer_, max_allowed = mx,
+    permutations_with_untestable_list = sum(untestable),
     verdict = if (length(nulls) < 100L) "INCOMPLETE" else if (k <= mx) "PASS" else "FAIL"), "gate-null-enrichment.tsv")
 # the MOFA2 null: a permutation counts when its one counted copy has an association; one with any factor associated is a discovery
 nm <- grep("^intnull-", ls(cand_idx), value = TRUE)
@@ -345,6 +391,8 @@ if (is.null(pairs)) {
     writeLines("no --pairs file: the correctness gate and the recovery curves are not computed", file.path(a$out, "NOT-COMPUTED-correctness.txt"))
 } else {
     pairs$scored <- as.logical(pairs$scored)
+    stuck_pairs <- pairs[which(pairs$role == "stuck_input"), c("view", "engine"), drop = FALSE]   # inputs that stayed missing after 3 copies at the freeze (owner 2026-12-12)
+    pairs <- pairs[which(pairs$role != "stuck_input"), , drop = FALSE]
     # one row per pair for one unit; input_ok is FALSE when the unit's enrichment input for that pair was never produced
     unit_recovery <- function(u) {
         is_prot <- grepl("^(full|curve|null)-proteomics", u)
@@ -390,6 +438,12 @@ if (is.null(pairs)) {
     for (i in seq_len(nrow(want))) if (!(want$unit[[i]] %in% full_units) && !(!is.null(gc) && any(gc$view == want$view[[i]] & gc$engine == want$engine[[i]])))
         gc <- rbind(gc, data.frame(view = want$view[[i]], engine = want$engine[[i]], n_targets = NA_integer_, n_scored = NA_integer_, n_recovered = NA_integer_,
             verdict = not_decided(want$unit[[i]])))
+    STUCK_TEXT <- paste0("INVALID (input stuck: its full-n unit failed in ", STUCK_COPIES, " copies at the freeze; not decided)")
+    for (i in seq_len(nrow(stuck_pairs))) {
+        hit <- if (is.null(gc)) integer() else which(gc$view == stuck_pairs$view[[i]] & gc$engine == stuck_pairs$engine[[i]])
+        if (length(hit)) gc$verdict[hit] <- STUCK_TEXT
+        else gc <- rbind(gc, data.frame(view = stuck_pairs$view[[i]], engine = stuck_pairs$engine[[i]], n_targets = NA_integer_, n_scored = NA_integer_, n_recovered = NA_integer_, verdict = STUCK_TEXT))
+    }
     if (!is.null(gc)) out(gc, "gate-correctness.tsv")
     if ("full-int" %in% full_units) {
         it <- int_tables("full-int")
@@ -400,15 +454,16 @@ if (is.null(pairs)) {
         scored <- paste(want$view, want$engine)[want$engine != "proteomics_gprofiler"]
         miss <- inp$engine != "proteomics_gprofiler" & inp$status != "ran" & paste(inp$view, inp$engine) %in% scored
         if (any_assoc && any(miss)) v <- paste0("INVALID (input missing: ", paste(unique(inp$status[miss]), collapse = ", "), ")")
+        if (any(stuck_pairs$engine != "proteomics_gprofiler")) v <- STUCK_TEXT
         sp <- rd(file.path(it$dir, "integration", "full-int-support.tsv"))   # KIT-349 support of the associated factors: recorded and reported, not gating (VAL-870 (3))
         sup <- if (has(sp, c("factor", "status", "refits"))) sp[sp$factor %in% it$assoc_factors, , drop = FALSE] else NULL
         out(data.frame(any_factor_associated = any_assoc, verdict = v,
             support_status = if (is.null(sup)) (if (is.null(sp)) "not_recorded" else "none") else if (!nrow(sup)) "none" else paste(paste0(sup$factor, "=", sup$status), collapse = ";"),
             support_refits = if (has(sp, "refits") && nrow(sp)) as.integer(sp$refits[[1L]]) else NA_integer_), "gate-integration.tsv")
-    } else out(data.frame(any_factor_associated = NA, verdict = not_decided("full-int"), support_status = NA_character_, support_refits = NA_integer_), "gate-integration.tsv")
+    } else out(data.frame(any_factor_associated = NA, verdict = if (any(stuck_pairs$engine != "proteomics_gprofiler")) STUCK_TEXT else not_decided("full-int"), support_status = NA_character_, support_refits = NA_integer_), "gate-integration.tsv")
     # replication curve (descriptive): per n and scored target, recovery rate over the draws whose enrichment input was produced, with the
     # number of draws without one (did_not_run, hook or step error, service refusal, no table: VAL-870 (2)), median best rank with its IQR
-    curve_units <- grep("^(curve-proteomics-|intcurve-)", ls(cand_idx), value = TRUE)
+    curve_units <- sort(unique(grep("^(curve-proteomics-|intcurve-)", c(ls(cand_idx), all_planned), value = TRUE)))   # planned draws too: a draw that never completed in any copy is a missing draw (N-1, N2, N-4)
     if (length(curve_units)) {
         cu <- do.call(rbind, lapply(curve_units, unit_recovery))
         cu$n_group <- as.integer(ifelse(grepl("^curve-", cu$unit), sub("^curve-[a-z]+-n([0-9]+)-.*$", "\\1", cu$unit), sub("^intcurve-n([0-9]+)-.*$", "\\1", cu$unit)))

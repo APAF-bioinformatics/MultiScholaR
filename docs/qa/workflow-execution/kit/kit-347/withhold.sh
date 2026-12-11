@@ -5,7 +5,8 @@
 # 2. files naming the internal packages or holding patient rows are deleted, except the status tables, whose engine names are
 #    redacted in place (a deleted status table would drop the units it records).
 # Exit 0 = clean, 1 = a secret was found (the files are already deleted).
-RES="${1:?result dir}"
+RES="${1:?result dir}"; MARK="${2:-}"
+find "$RES" -name "*.part*" -delete 2>/dev/null   # a write killed half way leaves a .part file (an unfiltered name)
 STATUS_TABLES='^(units-status|unit-results|steps|hook-errors|prot-enrichment-status|trx-enrichment-status|design-record|service-versions|service-downloads)\.tsv$'
 withheld() { echo "$1" | tee -a "$RES/withheld.txt"; }
 bad=0
@@ -29,5 +30,6 @@ while IFS= read -r f; do
   [ -n "$f" ] || continue
   rm -f "$f"; withheld "withheld (patient rows): ${f#"$RES"/}"
 done < <(grep -rliE '^p[0-9]{3}[[:space:]]' "$RES" --include='*.tsv' 2>/dev/null)
+[ -z "$MARK" ] || : > "$MARK"   # written last: every filter has run, flagged files are gone (also when a secret was found)
 [ "$bad" = 0 ] || { echo "::error::token-like text was in the result; the files are deleted, the step fails"; exit 1; }
 exit 0
