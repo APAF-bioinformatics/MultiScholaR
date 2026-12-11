@@ -1,8 +1,16 @@
 {
-  "label": "k349-life2",
-  "package_commit": "9c35df51593b207eb8a219d70cefdced3ce8b93d",
+  "label": "k349-reaudit",
+  "package_commit": "7213137536700b6d22d50d541ec11490fb49c537",
   "tests": [
-    "test-kit349-worker-lifecycle.R"
+    "test-kit349-worker-worst.R",
+    "test-kit349-integration-support.R",
+    "test-integration-mofa-model.R",
+    "test-integration-model-tab-mofa.R",
+    "test-integration-partitioned-mofa.R",
+    "test-integration-record-mofa.R",
+    "test-integration-results-mofa.R",
+    "test-integration-outputs-mofa.R",
+    "test-integration-enrichment-mofa.R"
   ],
   "record": false,
   "runs": 1
