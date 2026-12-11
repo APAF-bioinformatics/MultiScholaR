@@ -53,6 +53,7 @@ freeze_inputs <- function(prot_sets, with_cam = TRUE) {
     k347_write_tsv(data.frame(tag = "full-proteomics", view = "proteomics", n_background = 5000L, set = prot_sets$set, term_size_in_background = prot_sets$size, source = "KEGG"), file.path(d, "membership-proteomics.tsv"))
     k347_write_tsv(data.frame(tag = "full-transcriptomics", view = "transcriptomics", n_background = 15000L, set = c("KEGG:04660", "REAC:6798695", "REAC:909733", "KEGG:00100", "KEGG:00970", "KEGG:04146"), term_size_in_background = c(80L, 400L, 60L, 40L, 70L, 60L), source = "KEGG"), file.path(d, "membership-transcriptomics.tsv"))
     if (with_cam) k347_write_tsv(data.frame(set = "metabolomics_x kegg", key = c("KEGG:00380", "KEGG:00100"), size = c(7L, 3L)), file.path(d, "integration", "full-int-Factor1-metabolomics_x_kegg-sizes.tsv"))
+    k347_write_tsv(data.frame(unit = c("full-proteomics", "full-transcriptomics", "full-int"), kind = c("full", "full", "integration"), n = 0L, index = 1L, arm = "primary", status = "completed"), file.path(d, "units-status.tsv"))
     d
 }
 ps <- data.frame(set = c("KEGG:04610", "GO:0006953", "REAC:114608", "REAC:909733", "KEGG:00100", "KEGG:00970", "KEGG:04146"), size = c(60L, 90L, 4L, 30L, 20L, 25L, 15L))
@@ -166,8 +167,15 @@ for (pa in list(c(0.3, 0.9), c(NA, 0.9))) {
 }
 
 # ---- R2: a re-dispatched full-n unit: a result that ran beats a failed copy; among equals the newest run counts; one copy is read ----------------
-copy_dir <- function(run, ran, key_up) {   # one run's folder holding the full-n units of one job
+copy_dir <- function(run, ran, key_up, early = FALSE) {   # one run's folder holding the full-n units of one job
     d <- file.path(root, "p", run, "k347-freeze"); dir.create(file.path(d, "integration"), recursive = TRUE, showWarnings = FALSE)
+    if (early) {   # S1: a re-dispatch of full-int that died at training: step rows, a driver_error status, no association and no tables
+        k347_write_tsv(data.frame(unit = "full-int", kind = "integration", n = 0L, index = 1L, arm = "primary", status = "driver_error:simpleError:out of memory"), file.path(d, "units-status.tsv"))
+        dir.create(file.path(d, "measure"), showWarnings = FALSE)
+        k347_write_tsv(data.frame(job = "j", context = "full-int", step = c("int:find_inputs", "int:train_model"), status = c("ok", "error:simpleError")), file.path(d, "measure", "steps.tsv"))
+        return(invisible())
+    }
+    k347_write_tsv(data.frame(set = "metabolomics_x kegg", key = c("KEGG:00380", "KEGG:00100"), size = c(7L, 3L)), file.path(d, "integration", "full-int-Factor1-metabolomics_x_kegg-sizes.tsv"))
     k347_write_tsv(data.frame(unit = c("full-proteomics", "full-int"), kind = c("full", "integration"), n = 0L, index = 1L, arm = "primary", status = "completed"), file.path(d, "units-status.tsv"))
     k347_write_tsv(data.frame(unit = "full-proteomics", status = if (ran) "ran" else "did_not_run", lists_with_terms = 1L, lists_not_tested = 0L), file.path(d, "prot-enrichment-status.tsv"))
     k347_write_tsv(data.frame(factor = "Factor1", p_value = 0.001, p_adjusted = 0.001, status = "ok"), file.path(d, "integration", "full-int-association.tsv"))
@@ -177,10 +185,10 @@ copy_dir <- function(run, ran, key_up) {   # one run's folder holding the full-n
     hdr <- data.frame(tag = "full-int", factor = "Factor1", set = "x", engine = "string", key = if (key_up) "KEGG:04610" else "KEGG:99999", p_adjusted = 0.001, direction_raw = "top", size = NA, rank = 1L, n_terms = 10L)
     if (ran) for (t in all_tables) { hdr$set <- gsub("_", " ", t); k347_write_tsv(hdr, file.path(d, "integration", paste0("full-int-Factor1-", t, "-targets.tsv"))) }
 }
-two_runs <- function(old, new) {   # old = list(ran, key_up) of run 101, new = of run 202; the current run's jobs hold nothing
+two_runs <- function(old, new) {   # old = list(ran, key_up[, early]) of run 101, new = of run 202; the current run's jobs hold nothing
     d <- freeze_inputs(ps); agg(c("freeze", "--in", file.path(root, "in"), "--out", file.path(root, "frozen")))
     unlink(file.path(root, "in"), recursive = TRUE); dir.create(file.path(root, "in", "empty"), recursive = TRUE); unlink(file.path(root, "p"), recursive = TRUE)
-    copy_dir("101", old[[1L]], old[[2L]]); copy_dir("202", new[[1L]], new[[2L]])
+    copy_dir("101", old[[1L]], old[[2L]], isTRUE(old[3L][[1L]])); copy_dir("202", new[[1L]], new[[2L]], isTRUE(new[3L][[1L]]))
     invisible(agg(c("report", "--in", paste(file.path(root, c("in", "p/101", "p/202")), collapse = ":"), "--out", file.path(root, "out"), "--pairs", file.path(root, "frozen", "pairs.tsv"))))
     k347_read_tsv(file.path(root, "out", "gate-correctness.tsv"))
 }
@@ -192,6 +200,32 @@ g <- two_runs(list(TRUE, TRUE), list(TRUE, FALSE))
 check("R2: two successes: the newest copy counts (its target is not recovered, the old copy's was)", g$n_recovered[g$engine == "integration_string" & g$view == "protein"] == 0L)
 g <- two_runs(list(TRUE, FALSE), list(TRUE, TRUE))
 check("R2: two successes: the newest copy counts (the other way round)", g$n_recovered[g$engine == "integration_string" & g$view == "protein"] >= 1L)
+
+# ---- S1: only a folder whose own status says full-int completed is a copy; a newer copy that died early displaces nothing ----------------------
+g <- two_runs(list(FALSE, TRUE), list(FALSE, TRUE, TRUE))   # an older copy with a failed enrichment call, a newer one that died at training
+check("S1: an older failed call plus a newer copy that failed early reads INVALID on the integration gates, not FAIL",
+    all(grepl("^INVALID", g$verdict[g$engine == "integration_string" & g$n_targets > 0L])) && grepl("^INVALID", verdict("gate-integration.tsv")))
+g <- two_runs(list(TRUE, TRUE), list(FALSE, TRUE, TRUE))    # an older valid copy, a newer one that died at training
+check("S1: an older valid copy plus a newer failed copy reads the valid result (the target recovered, no INVALID)",
+    !any(grepl("INVALID", g$verdict)) && g$n_recovered[g$engine == "integration_string" & g$view == "protein"] >= 1L)
+d <- freeze_inputs(ps); unlink(file.path(root, "p"), recursive = TRUE)
+k347_write_tsv(data.frame(unit = c("full-proteomics", "full-transcriptomics"), kind = "full", n = 0L, index = 1L, arm = "primary", status = "completed"), file.path(d, "units-status.tsv"))   # the current run holds no full-int
+copy_dir("101", FALSE, TRUE); copy_dir("202", FALSE, TRUE, early = TRUE)
+o <- agg(c("freeze", "--in", paste(file.path(root, c("in", "p/101", "p/202")), collapse = ":"), "--out", file.path(root, "out-s1")))
+check("S1: the freeze over an older failed call and a newer early failure prints ENRICHMENT INCOMPLETE", any(grepl("ENRICHMENT INCOMPLETE", o)) && any(grepl("step_error", o)))
+
+# ---- S3: the full-n proteomics terms and the membership tables are read from one copy, never pooled ----------------------------------------------
+d <- freeze_inputs(ps); agg(c("freeze", "--in", file.path(root, "in"), "--out", file.path(root, "frozen"))); unlink(file.path(root, "p"), recursive = TRUE)
+for (run in c("101", "202")) {   # two completed copies of full-proteomics: the older recovers complement and coagulation, the newer does not
+    cd <- file.path(root, "p", run, "k347-freeze"); dir.create(cd, recursive = TRUE)
+    k347_write_tsv(data.frame(unit = "full-proteomics", kind = "full", n = 0L, index = 1L, arm = "primary", status = "completed"), file.path(cd, "units-status.tsv"))
+    k347_write_tsv(data.frame(unit = "full-proteomics", status = "ran", lists_with_terms = 1L, lists_not_tested = 0L), file.path(cd, "prot-enrichment-status.tsv"))
+    k347_write_tsv(data.frame(tag = "full-proteomics", contrast = "c", direction = "up", key = if (run == "101") "KEGG:04610" else "KEGG:99999", p_adjusted = 0.01, direction_raw = NA, size = 10, rank = 1L, n_terms = 1L), file.path(cd, "prot-enrichment-terms.tsv"))
+}
+unlink(file.path(root, "in"), recursive = TRUE); dir.create(file.path(root, "in", "empty"), recursive = TRUE)
+invisible(agg(c("report", "--in", paste(file.path(root, c("in", "p/101", "p/202")), collapse = ":"), "--out", file.path(root, "out"), "--pairs", file.path(root, "frozen", "pairs.tsv"))))
+rf <- k347_read_tsv(file.path(root, "out", "target-recovery-full.tsv"))
+check("S3: two completed copies of full-proteomics: the newest copy's terms alone are read (complement not recovered)", !any(rf$recovered[rf$engine == "proteomics_gprofiler" & rf$set == "KEGG:04610"]))
 
 # ---- F03: the freeze takes the sizes from the primary arm's unit; a table of another unit stops it ----------------------------------------------
 d <- freeze_inputs(ps)

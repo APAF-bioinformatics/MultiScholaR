@@ -61,6 +61,8 @@ int_copy_rows <- function(d, report) {
         list(view = "rna", ome = "transcriptomics", engine = "integration_string", pat = "_string-targets"),
         list(view = "metabolite", ome = "metabolomics", engine = "integration_kegg", pat = "_kegg-targets"))
     rows <- list()
+    # freeze mode: a completed copy that enriched no factor at all has no enrichment input (report mode: no associated factor is a result, R1)
+    if (!report && !length(fs)) for (cb in combos) rows[[length(rows) + 1L]] <- data.frame(view = cb$view, engine = cb$engine, factor = NA_character_, status = "step_not_run", stringsAsFactors = FALSE)
     for (f in fs) for (cb in combos) {
         step <- if (is.null(st)) NA_character_ else st$status[st$step == paste0("int:enrich:", f)]
         status <- if (!length(step) || is.na(step[[1L]])) "step_not_run" else if (step[[1L]] != "ok") paste0("step_", step[[1L]])
@@ -70,9 +72,14 @@ int_copy_rows <- function(d, report) {
     }
     if (length(rows)) do.call(rbind, rows) else data.frame(view = character(), engine = character(), factor = character(), status = character())
 }
+# A folder is a copy of a full-n unit only when its own units-status.tsv says that unit completed (S1): a re-dispatch that died early
+# leaves step rows but no tables, and must neither count as "all ran" nor displace an earlier copy that has results.
+unit_completed <- function(d, unit) {
+    f <- file.path(d, "units-status.tsv")
+    file.exists(f) && { x <- k347_read_tsv(f); any(x$unit == unit & x$status == "completed") }
+}
 int_copy_dir <- function(report) {
-    cands <- dirs[vapply(dirs, function(d) length(list.files(file.path(d, "integration"), "^full-int-")) > 0L ||
-        (file.exists(file.path(d, "measure", "steps.tsv")) && any(k347_read_tsv(file.path(d, "measure", "steps.tsv"))$context == "full-int")), logical(1))]
+    cands <- dirs[vapply(dirs, unit_completed, logical(1), unit = "full-int")]
     for (d in cands) if (all(int_copy_rows(d, report)$status == "ran")) return(d)
     if (length(cands)) cands[[1L]] else NULL
 }
@@ -90,15 +97,17 @@ full_inputs <- function(report = FALSE) {
 
 if (cmd == "freeze") {
     read_membership <- function(ome) {
-        fs <- unlist(lapply(dirs, function(d) { f <- file.path(d, paste0("membership-", ome, ".tsv")); f[file.exists(f)] }))
-        if (!length(fs)) k347_stop("no membership table for ", ome, "; the full-n ", ome, " unit did not write one")
-        x <- do.call(rbind, lapply(fs, k347_read_tsv))
+        # the newest folder whose own status says full-<ome> completed; no pooling across copies (S3)
+        fs <- unlist(lapply(dirs, function(d) { f <- file.path(d, paste0("membership-", ome, ".tsv")); f[file.exists(f) && unit_completed(d, paste0("full-", ome))] }))
+        if (!length(fs)) k347_stop("no membership table for ", ome, "; the full-n ", ome, " unit did not complete and write one")
+        x <- k347_read_tsv(fs[[1L]])
         # the sizes follow the primary arm's full-n unit (VAL-844); a table written by another unit (the batch arm) stops the freeze (F03)
         if (!all(x$tag == paste0("full-", ome))) k347_stop("the ", ome, " membership table was written by ", paste(unique(x$tag), collapse = ", "), ", not by full-", ome)
         x <- x[order(-x$term_size_in_background), ]
         x[!duplicated(x$set), c("set", "term_size_in_background")]
     }
-    camera <- unlist(lapply(dirs, function(d) list.files(file.path(d, "integration"), "^full-int-.*-sizes\\.tsv$", full.names = TRUE)))
+    int_dir <- int_copy_dir(FALSE)   # the camera sizes come from the one copy of the full-n integration unit that is read
+    camera <- if (is.null(int_dir)) character() else list.files(file.path(int_dir, "integration"), "^full-int-.*-sizes\\.tsv$", full.names = TRUE)
     mem <- list(protein = read_membership("proteomics"), rna = read_membership("transcriptomics"))
     if (length(camera)) {
         cam <- do.call(rbind, lapply(camera, k347_read_tsv))
@@ -132,7 +141,21 @@ if (cmd == "freeze") {
 # ---- report -----------------------------------------------------------------------------------------------------------
 status <- dedupe_units(collect("units-status.tsv"))
 res <- dedupe_units(collect("unit-results.tsv"), "unit", "completed", "exit")
-pe <- collect("prot-enrichment-terms.tsv")
+# the full-n proteomics terms come from one copy: the newest whose call ran, else the newest that completed (S3); other units are unique
+full_prot_dir <- local({
+    ds <- dirs[vapply(dirs, unit_completed, logical(1), unit = "full-proteomics")]
+    ran <- Filter(function(d) { f <- file.path(d, "prot-enrichment-status.tsv"); file.exists(f) && { x <- k347_read_tsv(f); any(x$unit == "full-proteomics" & x$status == "ran") } }, ds)
+    if (length(ran)) ran[[1L]] else if (length(ds)) ds[[1L]] else ""
+})
+pe <- local({
+    parts <- lapply(dirs, function(d) {
+        f <- file.path(d, "prot-enrichment-terms.tsv"); if (!file.exists(f)) return(NULL)
+        x <- k347_read_tsv(f); x <- x[x$tag != "full-proteomics" | d == full_prot_dir, , drop = FALSE]
+        if (nrow(x)) { x$job <- basename(d); x }
+    })
+    parts <- Filter(Negate(is.null), parts)
+    if (length(parts)) do.call(rbind, parts)
+})
 pstat <- dedupe_units(collect("prot-enrichment-status.tsv"), "unit", "ran", "status")
 if (!is.null(status)) out(as.data.frame(table(kind = status$kind, status = status$status)), "units-by-status.tsv")
 planned <- collect("units.tsv")   # planned units with no status row (a killed child or job): reported, never silently absent
