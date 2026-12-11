@@ -53,7 +53,7 @@ test_that("T12: a nested folder path reaches shinyFiles as one character vector"
 test_that("M23: the design import dialog names one set of required files", {
   config <- omicGuiConfig("transcriptomics")
   html <- html_of(buildOmicsDesignImportModal(shiny::NS("d"), config, testMode = TRUE))
-  expect_match(html, "design_matrix.tab, assay_manifest.txt and the data_cln_*.tab files", fixed = TRUE)
+  expect_match(html, "with assay_manifest.txt and the data_cln_*.tab files, is restored as it was saved", fixed = TRUE)
   expect_no_match(html, "Required files:", fixed = TRUE)
 })
 

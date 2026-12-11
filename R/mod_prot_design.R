@@ -95,6 +95,8 @@ protDesignServerPlugins <- function(
       registerImportConfirmationObserver(input = input, resolvedVolumes = importBootstrap$resolvedVolumes,
         importFastaPath = importBootstrap$importFastaPath, workflowData = workflow_data,
         experimentPaths = experiment_paths, session = session, qcTrigger = qc_trigger)
+      # KIT-350: the answer to "which file is the design" of a design-only import.
+      registerOmicsDesignFileChoice(input, session, workflow_data, experiment_paths, qc_trigger, config)
     },
     builder = function(workflow_data, config) registerBuilderModule(workflowData = workflow_data),
     commit = function(builder_results, workflow_data, experiment_paths, session, qc_trigger, config) {

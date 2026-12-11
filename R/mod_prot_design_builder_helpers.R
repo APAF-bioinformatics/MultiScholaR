@@ -64,6 +64,8 @@ runProtDesignBuilderSaveFlow <- function(
   if (is.null(sourceDir) || !dir.exists(sourceDir)) {
     msg <- "Could not find the source directory to save files. Check experiment paths."
     logger::log_error(msg)
+    # KIT-351 (K351-01): a refusal closes the Processing window too.
+    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
     shiny::showNotification(msg, type = "error", duration = 15)
     return(FALSE)
   }
@@ -80,6 +82,7 @@ runProtDesignBuilderSaveFlow <- function(
   if (!isTRUE(preflight$valid)) {
     msg <- paste("Invalid proteomics design:", paste(preflight$errors, collapse = "; "))
     logger::log_error(msg)
+    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
     shiny::showNotification(msg, type = "error", duration = 15)
     return(FALSE)
   }
@@ -119,9 +122,10 @@ runProtDesignBuilderSaveFlow <- function(
     requestDIAReclamation(manager, reference, paste0("design-", reference$entity_id), "design")
     TRUE
   }, error = function(e) {
-    msg <- paste("Error saving design matrix results:", e$message)
-    logger::log_error(msg)
-    shiny::showNotification(msg, type = "error", duration = 15)
+    # KIT-351 (D2, K351-10): the processing modal is closed with the one plain text shown; the detail is in the log.
+    logOmicsDesignSaveError(e)
+    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
+    shiny::showNotification(omicsDesignSaveFailureText(), type = "error", duration = 15)
     FALSE
   })
 }
@@ -155,7 +159,7 @@ runProtDesignBuilderObserverShell <- function(
     }
   }
 
-  commit <- function(cut) {
+  commit <- function(cut) runOmicsDesignGuardedSave(function() {
     showProcessingModal()
     logInfo("Received results from design matrix builder module. Now saving to workflow and disk.")
 
@@ -176,7 +180,7 @@ runProtDesignBuilderObserverShell <- function(
         qcTrigger = qcTrigger
       )
     }
-  }
+  })
   # KIT-247 (VAL-239, OD-1 (D)): compared before the bus is hydrated; a changed design over later steps asks first.
   manager <- workflowData$state_manager
   if (!inherits(manager, "DIAStateAdapter")) return(commit(FALSE))
@@ -257,7 +261,9 @@ registerProtDesignBuilderResultsObserver <- function(
     runBuilderObserverShell = runProtDesignBuilderObserverShell
 ) {
   observeEventFn(getDIAReactiveReference(builderResultsRv), {
-    withDIAStateScope(workflowData$state_manager, function() {
+    # KIT-351 (D1, K351-03): the guard is outermost, so an error in the commit, or in entering or leaving the
+    # owner's scope, is shown and logged and does not end the session.
+    runOmicsDesignGuardedSave(function() withDIAStateScope(workflowData$state_manager, function() {
     results <- builderResultsRv()
     reqFn(results)
 
@@ -268,6 +274,6 @@ registerProtDesignBuilderResultsObserver <- function(
       session = session,
       qcTrigger = qcTrigger
     )
-    })
+    }))
   }, ignoreNULL = TRUE)
 }

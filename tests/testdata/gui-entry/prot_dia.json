@@ -466,7 +466,7 @@
       "notifications": [
         {
           "type": "message",
-          "message": "Design saved successfully. You can close this builder."
+          "message": "Saving the design. If protein annotations need to be fetched from UniProt, this can take several minutes."
         },
         {
           "type": "message",

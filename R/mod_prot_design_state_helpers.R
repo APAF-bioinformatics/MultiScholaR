@@ -48,7 +48,9 @@ completeProtDesignPostCheckpoint <- function(
       resultsDir = experimentPaths$results_dir,
       sourceDir = experimentPaths$source_dir,
       progressCallback = progressUpdater,
-      fastaTable = workflowData$aa_seq_tbl_final
+      fastaTable = workflowData$aa_seq_tbl_final,
+      # KIT-351 (D4): a mixed species FASTA is annotated for every organism, not the selected one only.
+      organismFilter = !isTRUE(workflowData$mixed_species_analysis$enabled)
     )
 
     workflowData$uniprot_dat_cln <- uniprotDatCln

@@ -114,7 +114,11 @@ commitOmicsDesign <- function(workflowData, results, sourceDir, config) {
         # KIT-070: the session owner is bound to the omic's route here (the import wrote files only).
         bindWorkflowOwnerTypeAtDesign(workflowData, route, workflowData$data_format)
         # KIT-031/032: the design step's provenance (`design_builder`) and the workflow's inputs.
-        design$record_provenance(workflowData$state_manager, object, source_dir = sourceDir)
+        if (isTRUE(design$design_import$record_design_file) && !is.null(results$design_file)) {
+            design$record_provenance(workflowData$state_manager, object, source_dir = sourceDir, design_file = results$design_file)
+        } else {
+            design$record_provenance(workflowData$state_manager, object, source_dir = sourceDir)
+        }
         workflowData$state_manager$saveState(state_name = design$state_name, s4_data_object = object,
             config_object = results$config_list, description = design$state_description)
         logger::log_info(sprintf("Design save complete. Files saved to: %s", sourceDir))
@@ -145,14 +149,219 @@ omicsDesignImportFiles <- function(importPath) {
 #' @noRd
 checkOmicsDesignImportFiles <- function(importPath) {
     files <- omicsDesignImportFiles(importPath)
-    if (!file.exists(files$design)) {
-        return(list(ok = FALSE, message = "Import failed: 'design_matrix.tab' not found in the selected directory."))
+    # KIT-350: a folder with design files and no assay manifest is a design to apply to the data imported in this session.
+    if (!length(omicsDesignImportCandidates(importPath))) {
+        return(list(ok = FALSE, message = omicsDesignImportText("no_design")))
+    }
+    if (file.exists(files$manifest) && !file.exists(files$design)) {
+        return(list(ok = FALSE, message = omicsDesignImportText("saved_design_name")))
     }
     if (!file.exists(files$manifest)) {
-        return(list(ok = FALSE, message = paste("Import failed: 'assay_manifest.txt' not found.",
-            "Cannot determine which assay files to load.")))
+        return(list(ok = FALSE, design_only = TRUE, message = omicsDesignImportText("no_data")))
     }
     list(ok = TRUE, files = files)
+}
+
+#' KIT-350 (DRAFT wording for the owner). The texts of the design-only import, shared by every omic.
+#' @noRd
+omicsDesignImportText <- function(which) {
+    switch(which,
+        no_design = paste("The selected folder has no design file. It needs design_matrix.tab, or another file whose",
+            "name starts with 'design' and ends in '.tab'."),
+        no_data = paste("This folder has a design file but no saved analysis data, and no data has been imported in",
+            "this session. Import your data first (Setup & Import tab), then import the design file again."),
+        saved_design_name = paste("This folder holds saved analysis data and a design file that is not called",
+            "design_matrix.tab. To restore the folder as it was saved, rename the design file to design_matrix.tab."))
+}
+
+#' KIT-350. The design files in a folder: every file named design*.tab (the choice is the user's when there is more than
+#' one, or the one is not design_matrix.tab).
+#' @noRd
+omicsDesignImportCandidates <- function(importPath) {
+    sort(list.files(importPath, pattern = "^design.*\\.tab$", ignore.case = TRUE))
+}
+
+#' KIT-350. The design file of a design-only import: `chosen` (a file name in the folder), else design_matrix.tab when it
+#' is the only candidate; otherwise the user has to choose (`needs_choice`). Never a silent guess.
+#' @return A list: `ok`; with `ok = FALSE` the `message`; else `file` or `needs_choice` with the `candidates`.
+#' @noRd
+omicsDesignImportPickFile <- function(importPath, chosen = NULL) {
+    candidates <- omicsDesignImportCandidates(importPath)
+    if (!length(candidates)) return(list(ok = FALSE, message = omicsDesignImportText("no_design")))
+    if (!is.null(chosen)) {
+        if (!length(chosen) == 1L || !chosen %in% candidates) {
+            return(list(ok = FALSE, message = sprintf("The design file '%s' is not in the selected folder.", paste(chosen, collapse = ", "))))
+        }
+        return(list(ok = TRUE, file = file.path(importPath, chosen), candidates = candidates))
+    }
+    if (identical(candidates, "design_matrix.tab")) {
+        return(list(ok = TRUE, file = file.path(importPath, candidates), candidates = candidates))
+    }
+    list(ok = TRUE, needs_choice = TRUE, candidates = candidates)
+}
+
+#' KIT-350. The runs in one list that are not in the other, by side.
+#' @noRd
+omicsDesignRunDifferences <- function(designRuns, dataRuns) {
+    designRuns <- unique(as.character(designRuns))
+    dataRuns <- unique(as.character(dataRuns))
+    list(not_in_data = setdiff(designRuns, dataRuns), not_in_design = setdiff(dataRuns, designRuns))
+}
+
+#' KIT-350 (DRAFT wording). The text refusing a design file whose runs are not the data's runs, or NULL when they are the
+#' same set. Up to 10 names are listed per side.
+#' @param designRuns The design file's `Run` values.
+#' @param dataRuns The imported data's sample names.
+#' @noRd
+omicsDesignRunMismatch <- function(designRuns, dataRuns) {
+    differences <- omicsDesignRunDifferences(designRuns, dataRuns)
+    if (!length(differences$not_in_data) && !length(differences$not_in_design)) return(NULL)
+    omicsDesignRunMismatchText(differences)
+}
+
+omicsDesignRunMismatchText <- function(differences) {
+    listed <- function(names) {
+        shown <- paste(utils::head(names, 10L), collapse = ", ")
+        if (length(names) > 10L) paste0(shown, ", and ", length(names) - 10L, " more") else shown
+    }
+    parts <- c(
+        if (length(differences$not_in_data)) sprintf("In the design file but not in your data (%d): %s.",
+            length(differences$not_in_data), listed(differences$not_in_data)),
+        if (length(differences$not_in_design)) sprintf("In your data but not in the design file (%d): %s.",
+            length(differences$not_in_design), listed(differences$not_in_design)))
+    paste(c("The samples in the design file are not the samples of your imported data, so the design was not used.",
+        parts, "The 'Run' column of the design file must list exactly the samples of your data."), collapse = " ")
+}
+
+#' KIT-350. The design's runs as the imported data names them. The import's own sample-name cleaning
+#' (`janitor::make_clean_names`, the "Sanitize Sample Names" option, on by default) lower-cases names and replaces
+#' characters, so a design written with the file's original names is matched after the same cleaning when it does not
+#' match as written. Each name is cleaned on its own (no de-duplication), and names that become the same are refused:
+#' the import's de-duplication depends on the data's order, so such samples cannot be told apart.
+#' @return A list: `runs` (the design's runs, cleaned when that was needed) and `refusal` (NULL, or the text refusing
+#'   it; when cleaning was tried the comparison with fewer differences is the one reported).
+#' @noRd
+omicsDesignAlignRuns <- function(designRuns, dataRuns) {
+    designRuns <- as.character(designRuns)
+    raw <- omicsDesignRunDifferences(designRuns, dataRuns)
+    if (!length(raw$not_in_data) && !length(raw$not_in_design)) return(list(runs = designRuns, refusal = NULL))
+    cleaned <- vapply(designRuns, janitor::make_clean_names, character(1), USE.NAMES = FALSE)
+    cleanedDifferences <- omicsDesignRunDifferences(cleaned, dataRuns)
+    if (!anyDuplicated(designRuns) && !anyDuplicated(cleaned) && !length(cleanedDifferences$not_in_data) &&
+        !length(cleanedDifferences$not_in_design)) {
+        return(list(runs = cleaned, refusal = NULL))
+    }
+    if (anyDuplicated(designRuns) || anyDuplicated(cleaned)) {
+        clash <- unique(designRuns[duplicated(cleaned) | duplicated(cleaned, fromLast = TRUE)])
+        if (!anyDuplicated(designRuns) && length(clash)) {
+            return(list(runs = designRuns, refusal = paste("The sample names in the design file become the same after the",
+                "import's name cleaning (lower case, characters replaced), so they cannot be matched to your data:",
+                paste(utils::head(clash, 10L), collapse = ", "), "- rename them in the design file.")))
+        }
+    }
+    size <- function(differences) length(differences$not_in_data) + length(differences$not_in_design)
+    list(runs = designRuns, refusal = omicsDesignRunMismatchText(if (size(cleanedDifferences) < size(raw)) cleanedDifferences else raw))
+}
+
+#' KIT-350. The imported data of this session as a design-only import takes it, by omic: proteomics' runs and its table
+#' as the design builder starts from it (`protDesignSessionData`); the wide omics' assay tables and column mapping from
+#' the bus. NULL when no data is imported.
+#' @return A list: `runs`, `data` (proteomics: the cleaned table or its reference; wide: the assay list) and, for the
+#'   wide omics, `column_mapping`.
+#' @noRd
+omicsDesignSessionData <- function(workflowData, config) {
+    if (identical(config$design$commit, "prot_hook")) {
+        session <- protDesignSessionData(workflowData)
+        if (is.null(session)) return(NULL)
+        return(list(runs = session$runs, data = session$data))
+    }
+    assayList <- shiny::isolate(getWorkflowOmicsBusTables(workflowData, "data_tbl"))
+    if (is.null(assayList) || length(assayList) == 0L) return(NULL)
+    columnMapping <- shiny::isolate(workflowData$column_mapping)
+    list(runs = omicsDesignSampleColumns(assayList, columnMapping, config), data = assayList,
+        column_mapping = columnMapping)
+}
+
+#' KIT-350. A design file and its contrasts as the design builder's save result: the file's design (its runs as the data
+#' names them), refused in plain words when it cannot be applied (the runs, then the checks the wide-omics import
+#' applies: unique runs, a group and a replicate number for every run), then the builder's own payload (the assigned
+#' runs, `tech_rep_group`, the technical-replicate rules, the data trimmed to the design) with the session's
+#' configuration. Nothing is written or changed.
+#' @param workflowData The workflow bus.
+#' @param config The omic's GUI configuration.
+#' @param designFile,contrastFile The files (the contrasts file may be absent).
+#' @return The builder's result (`design_matrix`, `data_cln` or `data_reference`, `contrasts_tbl`, `config_list`). A
+#'   refusal is `omics_design_refused`.
+#' @noRd
+buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contrastFile) {
+    design <- config$design
+    prot <- identical(design$commit, "prot_hook")
+    session <- omicsDesignSessionData(workflowData, config)
+    if (is.null(session)) omicsDesignRefuse(omicsDesignImportText("no_data"))
+    designMatrix <- readOmicsDesignTable(designFile)
+    if (!"Run" %in% names(designMatrix)) {
+        omicsDesignRefuse("The design file needs a 'Run' column (the sample names) and a 'group' column.")
+    }
+    aligned <- omicsDesignAlignRuns(designMatrix$Run, session$runs)
+    if (!is.null(aligned$refusal)) omicsDesignRefuse(aligned$refusal)
+    designMatrix$Run <- aligned$runs
+    # The builder's and the wide-omics import's design checks (unique runs, a group and a replicate number for each);
+    # proteomics' table is one long table, so the check sees its runs as one assay's sample columns.
+    rules <- omicsDesignRules(if (prot) "lipidomics" else config$shell$omic_type)
+    if (prot) rules$label <- "Proteomics"
+    assays <- if (prot) list(data = stats::setNames(as.data.frame(as.list(rep(0, length(session$runs)))), session$runs)) else session$data
+    mapping <- if (prot) list(sample_columns = session$runs) else session$column_mapping
+    checked <- validateOmicsDesignAlignment(designMatrix, assays, rules, columnMapping = mapping)
+    if (!isTRUE(checked$valid)) {
+        omicsDesignRefuse(paste("The design file cannot be used:", paste(checked$errors, collapse = "; ")))
+    }
+    configList <- shiny::isolate(workflowData$config_list)
+    formulaString <- resolveOmicsDesignFormula(configList)
+    results <- if (prot) {
+        manager <- shiny::isolate(workflowData$state_manager)
+        payload <- function() buildProtDesignSaveResultsPayload(designMatrix, character(0), session$data, NULL, configList, formulaString)
+        built <- if (inherits(manager, "DIAStateAdapter")) withDIAStateScope(manager, payload) else payload()
+        if (is.list(built) && inherits(manager, "DIAStateAdapter")) {
+            built$data_reference <- withDIAStateScope(manager, function() saveDIAOwnedValue(built$data_cln, "design-assigned"))
+            built["data_cln"] <- list(NULL)
+        }
+        built
+    } else {
+        buildOmicsDesignSavePayload(designMatrix, character(0), session$data, session$column_mapping, NULL, configList,
+            formulaString, idKey = design$id_mapping_key, unmarkedWithoutColumn = FALSE)
+    }
+    if (is.null(results)) omicsDesignRefuse("No samples have been assigned to groups in the design file.")
+    if (is.character(results)) omicsDesignRefuse(results)
+    # The owner's OD-2 (as the resume import and proteomics): a design file without a tech_reps column declares technical
+    # replicates by a shared replicate number. The imported design's group order, for transcriptomics, is the file's.
+    if (!prot) {
+        results <- omicsDesignImportedLevels(design, results)
+        results$design_file <- designFile  # R1-06: the provenance names the imported file
+    }
+    results$contrasts_tbl <- if (prot) readProtDesignImportedContrasts(contrastFile) else readOmicsDesignImportContrasts(contrastFile)
+    results
+}
+
+#' KIT-350 (R1-01). An imported design carries what the builder records on a save when the omic keeps the declared group
+#' levels (transcriptomics): the groups in the order they first appear in the file, and no excluded runs. Without this the
+#' object is refused ("at least two distinct declared groups are needed"). DRAFT rule for the owner: level order of an
+#' imported design is first appearance; contrasts are explicit, so results do not depend on it, plots do.
+#' KIT-354. A folder the builder saved after removing runs: the saved mapping still lists the removed runs, but the saved
+#' tables no longer have their columns. Those runs are the excluded ones. A mapped sample column that is neither in the
+#' design nor missing from the tables stays out of this set, so it is still refused as unknown.
+#' @param design The omic's `config$design`.
+#' @param results A builder-shaped result (`design_matrix`, ...).
+#' @param columnMapping The saved column mapping of a reopened folder; NULL for a design file applied to session data.
+#' @return `results`, with `group_levels` and `excluded_runs` set when the omic records them.
+#' @noRd
+omicsDesignImportedLevels <- function(design, results, columnMapping = NULL) {
+    if (isTRUE(design$record_excluded_runs) && is.function(design$group_levels)) {
+        results$group_levels <- design$group_levels(results$design_matrix, character())
+        tableColumns <- unique(unlist(lapply(results$data_cln, names), use.names = FALSE))
+        removed <- setdiff(as.character(columnMapping$sample_columns), c(as.character(results$design_matrix$Run), tableColumns))
+        results$excluded_runs <- if (is.null(results$data_cln)) character() else removed
+    }
+    results
 }
 
 #' The column mapping of an import without `column_mapping.json`, inferred as today from the first
@@ -268,8 +477,12 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     route <- config$shell$routes[[1L]]
     contrasts <- imported$contrasts_tbl
     if (isTRUE(importConfig$preflight)) {
+        # KIT-354: the runs the builder removed before it saved are not unknown count columns.
+        saved <- omicsDesignImportedLevels(design, list(design_matrix = imported$design_matrix,
+            data_cln = imported$assay_list), imported$column_mapping)
         preflight <- design$validate(list(design_matrix = imported$design_matrix, data_cln = imported$assay_list,
-            contrasts_tbl = contrasts, config_list = imported$config_list), imported$column_mapping)
+            contrasts_tbl = contrasts, config_list = imported$config_list, excluded_runs = saved$excluded_runs),
+            imported$column_mapping)
         if (!isTRUE(preflight$valid)) {
             omicsDesignRefuse(sprintf("Invalid %s design import: %s", design$label_lower,
                 paste(preflight$errors, collapse = "; ")))
@@ -296,8 +509,9 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     setWorkflowOmicsBusTables(workflowData, "data_cln", imported$assay_list)
     workflowData$design_matrix <- workflowData$design_matrix |>
         dplyr::mutate(tech_rep_group = paste(group, replicates, sep = "_"))
-    object <- design$build_object(list(data_cln = imported$assay_list, design_matrix = workflowData$design_matrix,
-        config_list = workflowData$config_list), workflowData$column_mapping)
+    object <- design$build_object(omicsDesignImportedLevels(design, list(data_cln = imported$assay_list,
+        design_matrix = workflowData$design_matrix, config_list = workflowData$config_list),
+        workflowData$column_mapping), workflowData$column_mapping)
     # KIT-070: the session owner is bound to the omic's route here.
     bindWorkflowOwnerTypeAtDesign(workflowData, route, workflowData$data_format)
     manager <- workflowData$state_manager
@@ -662,7 +876,8 @@ registerOmicsDesignResaveConfirmation <- function(session) {
         pending <- get0(key, envir = session$userData, inherits = FALSE)
         assign(key, NULL, envir = session$userData)
         shiny::removeModal()
-        if (is.function(pending)) pending()
+        # KIT-351 (D1): an error in the confirmed save is shown and logged; it does not end the session.
+        if (is.function(pending)) runOmicsDesignGuardedSave(pending)
     }, ignoreInit = TRUE)
     invisible(NULL)
 }

@@ -30,6 +30,7 @@
 #' @param progress_callback Runtime inputs used by this function; see the usage section for accepted values.
 #' @param label NULL (the project's own annotation), or a text appended to the `query_summary` of every analysis-record
 #'   row the retrieval writes (KIT-167: `"reference annotation: <reference> (<UPID> or supplied)"`).
+#' @param organism_filter FALSE asks for the accessions of every organism, without the organism term (a mixed species FASTA; KIT-351).
 getUniprotAnnotations <- function(input_tbl, 
                                  cache_dir, 
                                  taxon_id,
@@ -38,8 +39,9 @@ getUniprotAnnotations <- function(input_tbl,
                                  timeout = 600,
                                  api_delay = 1,
                                  progress_callback = NULL,
-                                 label = NULL) {
-  
+                                 label = NULL,
+                                 organism_filter = TRUE) {
+
   message(sprintf("   Cache dir: %s", cache_dir))
   message(sprintf("   Taxon ID: %d", taxon_id))
   message(sprintf("   Input table rows: %d", nrow(input_tbl)))
@@ -59,13 +61,20 @@ getUniprotAnnotations <- function(input_tbl,
   # (a successful retrieval writes it again), so an empty answer cached by an earlier version is not returned.
   if (!force_download && file.exists(cache_file)) {
     cached <- tryCatch(readRDS(cache_file), error = function(e) NULL)
-    if (is.data.frame(cached) && nrow(cached) > 0) {
+    # KIT-351 (D4): a table fetched with the other organism setting is not reused (a cache without the mark was filtered).
+    same_filter <- is.data.frame(cached) &&
+      identical(isTRUE(attr(cached, "organism_filter", exact = TRUE) %||% TRUE), isTRUE(organism_filter))
+    if (is.data.frame(cached) && nrow(cached) > 0 && same_filter) {
       message("   DEBUG66: Cache hit, loading from cache")
       message("Loading cached UniProt annotations...")
       return(cached)
     }
-    message("   The UniProt cache file is empty or unreadable; it is ignored and removed.")
-    unlink(cache_file)
+    if (is.data.frame(cached) && nrow(cached) > 0) {
+      message("   The UniProt cache was fetched with the other organism setting; it is fetched again.")
+    } else {
+      message("   The UniProt cache file is empty or unreadable; it is ignored and removed.")
+      unlink(cache_file)
+    }
   }
   
   # Download annotations if needed
@@ -85,7 +94,8 @@ getUniprotAnnotations <- function(input_tbl,
         timeout = timeout,
         api_delay = api_delay,
         progress_callback = progress_callback,
-        label = label
+        label = label,
+        organism_filter = organism_filter
       ),
       prot_annotation_uniprot_incomplete = function(w) incomplete <<- TRUE
     )
@@ -106,6 +116,7 @@ getUniprotAnnotations <- function(input_tbl,
       # Standardize column names
       processed <- standardizeUniprotColumns(processed_annotations)
       attr(processed, "go_ids_not_in_go_db") <- go_ids_lost
+      attr(processed, "organism_filter") <- isTRUE(organism_filter)
 
       if (incomplete) {
         message("UniProt annotations are incomplete; they are not saved to the cache.")
@@ -167,6 +178,7 @@ getUniprotAnnotations <- function(input_tbl,
 #' @export
 #' @param progress_callback Runtime inputs used by this function; see the usage section for accepted values.
 #' @param label NULL, or a text appended to the `query_summary` of every analysis-record row written (KIT-167).
+#' @param organism_filter FALSE asks for the accessions of every organism, without the organism term (a mixed species FASTA; KIT-351).
 directUniprotDownload <- function(input_tbl, 
                                  output_path, 
                                  taxon_id, 
@@ -174,7 +186,10 @@ directUniprotDownload <- function(input_tbl,
                                  timeout = 600, 
                                  api_delay = 1,
                                  progress_callback = NULL,
-                                 label = NULL) {
+                                 label = NULL,
+                                 organism_filter = TRUE) {
+  # KIT-351 (D5): a request asks for at most 500 entries (UniProt's page-size limit; `size` is set to the batch).
+  batch_size <- min(as.integer(batch_size), 500L)
   # KIT-167: a reference annotation's record rows name the reference (default NULL keeps the text).
   recordUniprotOutcome <- function(release, release_kind, summary) {
     get("recordUniprotOutcome", envir = topenv())(release, release_kind, uniprotLabelSummary(summary, label))
@@ -250,16 +265,19 @@ directUniprotDownload <- function(input_tbl,
     print(chunk)
     
     # Create query for this batch. KIT-175 (D8, VAL-92): field-qualified terms, so that a term matches that accession
-    # only and a request of at most 25 terms has at most 25 hits.
-    query <- paste0("(", paste0("accession:", chunk, collapse = " OR "), ") AND organism_id:", taxon_id)
-    
-    response <- httr2::req_perform(buildUniprotSearchRequest(query))
-    
+    # only and a request of N terms has at most N hits (`size` = the batch).
+    # KIT-351 (D4): a mixed species FASTA asks for the accessions of every organism, so no organism term is added
+    # (an accession names one entry whatever its organism).
+    query <- paste0("(", paste0("accession:", chunk, collapse = " OR "), ")",
+      if (isTRUE(organism_filter)) paste0(" AND organism_id:", taxon_id))
+
+    response <- httr2::req_perform(buildUniprotSearchRequest(query, size = batch_size))
+
     # Be nice to the API
-    Sys.sleep(api_delay)
-    
-    # Update progress every 5 chunks
-    if (!is.null(progress_callback) && chunk_idx %% 5 == 0) {
+    if (api_delay > 0) Sys.sleep(api_delay)
+
+    # Update progress after every chunk (KIT-351: the chunks are larger, so there are fewer of them)
+    if (!is.null(progress_callback)) {
       progress_callback(chunk_idx, total_chunks)
     }
     
@@ -368,17 +386,23 @@ directUniprotDownload <- function(input_tbl,
     message("Failed to retrieve any data from UniProt")
     if (identical(reason, "no_rows")) {
       recordUniprotOutcome(release, "header",
-        sprintf("no entry found for %d accessions under organism %s", accessions, taxon_id))
+        if (isTRUE(organism_filter)) sprintf("no entry found for %d accessions under organism %s", accessions, taxon_id)
+        else sprintf("no entry found for %d accessions (no organism filter)", accessions))
     } else {
       recordUniprotOutcome(NA_character_, "failed", uniprotRecordSummary(reason, counts))
     }
-    signalUniprotEmpty(reason, accessions, taxon_id = taxon_id, counts = counts)
+    # KIT-351 (K351-09): with no organism filter the condition names no organism.
+    signalUniprotEmpty(reason, accessions, taxon_id = if (isTRUE(organism_filter)) taxon_id else NA, counts = counts)
     return(NULL)
   }
   
   # Combine results
   all_results <- tryCatch({
     combined <- purrr::reduce(lapply(results[kinds == "rows"], function(outcome) outcome$rows), rbind)
+    # KIT-351 (D5): the rows are in the order of the requested accessions whatever the batch size (UniProt orders
+    # the entries of one answer by its own score); the table holds the same entries as before.
+    combined <- combined[order(match(combined$Entry, protein_ids)), , drop = FALSE]
+    rownames(combined) <- NULL
     
     # Standardize column names for downstream processing
     names(combined) <- gsub(" ", ".", names(combined))
@@ -405,7 +429,11 @@ directUniprotDownload <- function(input_tbl,
     recordUniprotOutcome(release, "header", uniprotRecordSummary("incomplete", counts))
     signalUniprotIncomplete(accessions, taxon_id = taxon_id, counts = counts)
   } else {
-    recordUniprotOutcome(release, "header", sprintf("uniprotkb search, organism_id %s", taxon_id))
+    recordUniprotOutcome(release, "header", if (isTRUE(organism_filter)) {
+      sprintf("uniprotkb search, organism_id %s", taxon_id)
+    } else {
+      "uniprotkb search, no organism filter (mixed species FASTA)"
+    })
   }
   all_results
 }
@@ -607,10 +635,11 @@ UNIPROT_TRANSIENT_STATUSES <- c(429L, 500L, 502L, 503L, 504L)
 #' @param query The UniProt query string.
 #' @return An httr2 request.
 #' @noRd
-buildUniprotSearchRequest <- function(query) {
+buildUniprotSearchRequest <- function(query, size = NULL) {
   httr2::request("https://rest.uniprot.org/uniprotkb/search") |>
     httr2::req_url_query(
       query = query,
+      size = size,
       format = "tsv",
       fields = "accession,id,protein_name,gene_names,organism_name,length,go_id,reviewed,protein_existence,annotation_score"
     ) |>
@@ -820,8 +849,13 @@ uniprotAnnotationSentence <- function(outcome) {
       sprintf("Protein annotation was not retrieved: UniProt answered with an error (status %s) for %d of %d requests.",
         status, k, n),
       if (r > 0) sprintf(" UniProt stopped answering, so the remaining %d requests were not sent.", r) else ""),
-    no_rows = sprintf(paste("Protein annotation is empty: UniProt has no entry for any of the %s accessions under",
-      "organism %s. Check the organism (taxon ID)."), format(outcome$requested), format(outcome$taxon_id)),
+    no_rows = if (length(outcome$taxon_id) == 0L || is.na(outcome$taxon_id[[1L]])) {
+      # KIT-351 (K351-09; DRAFT): a mixed species FASTA is looked up for every organism, so no organism is named.
+      sprintf("Protein annotation is empty: UniProt has no entry for any of the %s accessions.", format(outcome$requested))
+    } else {
+      sprintf(paste("Protein annotation is empty: UniProt has no entry for any of the %s accessions under",
+        "organism %s. Check the organism (taxon ID)."), format(outcome$requested), format(outcome$taxon_id))
+    },
     no_uniprot_accessions = if (identical(as.integer(outcome$requested %||% NA), 0L)) {
       paste("Protein annotation could not be requested at this step: it has no protein identifiers to look up.",
         "Save the design again to retrieve the annotation.")

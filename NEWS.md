@@ -2,6 +2,59 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+### Test build 20261209, patch 2
+
+ * DRAFT WORDING FOR THE OWNER (KIT-353). A label-free (LFQ) proteomics design saved by "Save Design" can now be reopened with
+   Import Existing Design in a new session. Before, it was refused with "Missing required columns in data_cln: Abundance",
+   because the new session did not know the project's workflow type and read the data as TMT. The type is now read from the
+   saved folder's config.ini, where Save Design records it, and it takes precedence over the type of the current session (the
+   log notes when the two differ). A project saved on the limpa route (DIA-NN with limpa) and reopened from another project
+   folder used to come back silently on the standard DIA route; it now reopens with the route it was saved with, so its
+   protein quantification now follows that route. TMT and standard DIA projects reopen as before. A saved folder that names
+   a workflow type proteomics does not use is refused with a message naming it.
+ * DRAFT WORDING FOR THE OWNER (KIT-353, owner decision). A saved proteomics design folder that does not record its workflow
+   type (no config.ini, or one without the type) is no longer opened by guessing the type from the data (before: protein-level
+   data as TMT, peptide data as DIA). Import Existing Design now stops with: "This saved design folder does not record its
+   workflow type (DIA, DIA-limpa, LFQ or TMT). Save the design again from the original import." Folders saved by Save Design
+   record the type and are not affected.
+ * DRAFT WORDING FOR THE OWNER (KIT-354). A transcriptomics project saved after you removed samples in the design builder now
+   reopens with Import Existing Design: the removed samples stay removed and the groups are in the order they first appear in the saved design file (as for any imported design). Before, the
+   folder was refused with "count column(s) not in the design". A count column that is in neither the design nor the removed
+   samples is still refused. No result changes.
+ * DRAFT WORDING FOR THE OWNER (KIT-358). Lipidomics and metabolomics: Save Design now accepts a design from which you removed
+   samples in the design builder; before, the save was refused with "missing mapped sample column(s)". A project saved this
+   way reopens with Import Existing Design, with the same samples and data. A sample that you leave without a group (and did
+   not remove) is still refused at save, with a message that names the samples. Two samples with the same name (for example after renaming a sample to the name of a removed one) are refused at save: "Two samples have the same name: WT_4. Rename one of them before saving." A sample column that is still in the saved
+   data but not in the design is still refused on reopen. Existing projects and their results do not change.
+
+### Test build 20261209, patch 1
+
+ * DRAFT WORDING FOR THE OWNER (KIT-350). Import Existing Design now accepts a folder that holds only the design file
+   (design_matrix.tab, with contrast_strings.tab if you have one) and applies it to the data you have already imported; before,
+   the folder also had to hold data saved earlier by the app, so a design prepared elsewhere could not be used the first time.
+   This now works in proteomics, lipidomics, metabolomics and transcriptomics (transcriptomics gains the Import Existing Design
+   button). If the folder has no design_matrix.tab, or several files whose names start with "design" and end in ".tab", you
+   choose which file to use. The design's sample names must be those of the imported data, as written or after the same name
+   cleaning the import applies (each name cleaned on its own: lower case, characters replaced; "Sanitize Sample Names"); if
+   they differ, or two names become the same after cleaning, the import is refused and the differing names are listed (up to
+   10 per side). The imported design is saved as a design built in the app would be (batch, technical replicates and factor
+   columns included; the project files are written). A design saved by the app is imported as before. Without imported
+   data, the import asks you to import your data first.
+ * DRAFT WORDING FOR THE OWNER (KIT-351). An error while saving the design (Save Design, every omic) no longer ends the
+   session: one plain message is shown (the detail goes to the log), the "Processing Design Matrix" window closes, and the
+   app stays usable; a proteomics design refused for its contrasts or a missing folder closes the window too. The project
+   folder can no longer be changed, or the project overwritten, once the analysis tabs have been opened; the app says so and
+   asks for a restart, instead of continuing to save to the first folder. With "Mixed species FASTA" on, the UniProt
+   annotation after Save Design now covers the accessions of every organism in the FASTA, not only the selected one (VAL-857;
+   in the tester's HYE100 data 2,999 of 6,442 were annotated before), so proteins of the other organisms can enter enrichment
+   when its organism filter is off. Single-species imports are unchanged. The UniProt lookup after Save Design is also faster:
+   up to 100 accessions per request and a shorter pause between requests, with the same retry on busy or failing responses.
+   Every UniProt lookup returns its entries in the order of the requested accessions (the same entries as before), so the
+   enrichment record's annotation hash of the same answer differs from earlier versions.
+ * DRAFT WORDING FOR THE OWNER (KIT-351). When the connection between the page and the analysis engine is lost, the page
+   now shows a box above the grey screen: "The connection to the analysis engine was lost. Any work up to the last completed
+   step is saved in your project folder. Close MultiScholaR and start it again." No result, threshold or default changes.
+
 ### Changes to results
 
  * DRAFT WORDING FOR THE OWNER (KIT-325, VAL-730, VAL-731). In the differential analysis of every proteomics route,
