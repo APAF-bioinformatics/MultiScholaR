@@ -391,7 +391,10 @@ validateOmicsDesignDaPreflight <- function(designMatrix, assayList, rules, contr
 omicsDesignUnassignedRuns <- function(designMatrix, removedSamples = character(0)) {
     if (!is.data.frame(designMatrix) || !all(c("Run", "group") %in% names(designMatrix))) return(character())
     unassigned <- is.na(designMatrix$group) | trimws(as.character(designMatrix$group)) == ""
-    setdiff(as.character(designMatrix$Run[unassigned]), as.character(removedSamples))
+    runs <- setdiff(as.character(designMatrix$Run[unassigned]), as.character(removedSamples))
+    # No run assigned at all is the save's own "No samples have been assigned to groups." refusal, as before.
+    if (length(runs) == length(setdiff(as.character(designMatrix$Run), as.character(removedSamples)))) return(character())
+    runs
 }
 
 #' KIT-358. DRAFT: the refusal text for runs left without a group.
