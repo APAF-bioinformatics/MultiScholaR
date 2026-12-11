@@ -17,6 +17,15 @@
    data as TMT, peptide data as DIA). Import Existing Design now stops with: "This saved design folder does not record its
    workflow type (DIA, DIA-limpa, LFQ or TMT). Save the design again from the original import." Folders saved by Save Design
    record the type and are not affected.
+ * DRAFT WORDING FOR THE OWNER (KIT-354). A transcriptomics project saved after you removed samples in the design builder now
+   reopens with Import Existing Design: the removed samples stay removed and the groups are in the order they first appear in the saved design file (as for any imported design). Before, the
+   folder was refused with "count column(s) not in the design". A count column that is in neither the design nor the removed
+   samples is still refused. No result changes.
+ * DRAFT WORDING FOR THE OWNER (KIT-358). Lipidomics and metabolomics: Save Design now accepts a design from which you removed
+   samples in the design builder; before, the save was refused with "missing mapped sample column(s)". A project saved this
+   way reopens with Import Existing Design, with the same samples and data. A sample that you leave without a group (and did
+   not remove) is still refused at save, with a message that names the samples. A sample column that is still in the saved
+   data but not in the design is still refused on reopen. Existing projects and their results do not change.
 
 ### Test build 20261209, patch 1
 

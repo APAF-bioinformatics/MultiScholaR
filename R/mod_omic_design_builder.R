@@ -239,6 +239,9 @@ omicsDesignWideAdapter <- function(config) {
         reset_modal = omicsDesignResetModal,
         reset = applyOmicsDesignResetState,
         save = function(designMatrix, removedSamples, dataCln, colMap, contrastData, configList, formulaString) {
+            # KIT-358: a run left without a group is refused (lipidomics, metabolomics), never silently left out.
+            unassigned <- if (!isTRUE(config$design$record_excluded_runs)) omicsDesignUnassignedRuns(designMatrix, removedSamples)
+            if (length(unassigned)) return(omicsDesignUnassignedText(unassigned))
             buildOmicsDesignSavePayload(designMatrix, removedSamples, dataCln, colMap, contrastData, configList,
                 formulaString, idKey = config$design$id_mapping_key)
         },

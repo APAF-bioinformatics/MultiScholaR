@@ -346,14 +346,20 @@ buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contra
 #' levels (transcriptomics): the groups in the order they first appear in the file, and no excluded runs. Without this the
 #' object is refused ("at least two distinct declared groups are needed"). DRAFT rule for the owner: level order of an
 #' imported design is first appearance; contrasts are explicit, so results do not depend on it, plots do.
+#' KIT-354. A folder the builder saved after removing runs: the saved mapping still lists the removed runs, but the saved
+#' tables no longer have their columns. Those runs are the excluded ones. A mapped sample column that is neither in the
+#' design nor missing from the tables stays out of this set, so it is still refused as unknown.
 #' @param design The omic's `config$design`.
 #' @param results A builder-shaped result (`design_matrix`, ...).
+#' @param columnMapping The saved column mapping of a reopened folder; NULL for a design file applied to session data.
 #' @return `results`, with `group_levels` and `excluded_runs` set when the omic records them.
 #' @noRd
-omicsDesignImportedLevels <- function(design, results) {
+omicsDesignImportedLevels <- function(design, results, columnMapping = NULL) {
     if (isTRUE(design$record_excluded_runs) && is.function(design$group_levels)) {
         results$group_levels <- design$group_levels(results$design_matrix, character())
-        results$excluded_runs <- character()
+        tableColumns <- unique(unlist(lapply(results$data_cln, names), use.names = FALSE))
+        removed <- setdiff(as.character(columnMapping$sample_columns), c(as.character(results$design_matrix$Run), tableColumns))
+        results$excluded_runs <- if (is.null(results$data_cln)) character() else removed
     }
     results
 }
@@ -471,8 +477,12 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     route <- config$shell$routes[[1L]]
     contrasts <- imported$contrasts_tbl
     if (isTRUE(importConfig$preflight)) {
+        # KIT-354: the runs the builder removed before it saved are not unknown count columns.
+        saved <- omicsDesignImportedLevels(design, list(design_matrix = imported$design_matrix,
+            data_cln = imported$assay_list), imported$column_mapping)
         preflight <- design$validate(list(design_matrix = imported$design_matrix, data_cln = imported$assay_list,
-            contrasts_tbl = contrasts, config_list = imported$config_list), imported$column_mapping)
+            contrasts_tbl = contrasts, config_list = imported$config_list, excluded_runs = saved$excluded_runs),
+            imported$column_mapping)
         if (!isTRUE(preflight$valid)) {
             omicsDesignRefuse(sprintf("Invalid %s design import: %s", design$label_lower,
                 paste(preflight$errors, collapse = "; ")))
@@ -500,7 +510,8 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     workflowData$design_matrix <- workflowData$design_matrix |>
         dplyr::mutate(tech_rep_group = paste(group, replicates, sep = "_"))
     object <- design$build_object(omicsDesignImportedLevels(design, list(data_cln = imported$assay_list,
-        design_matrix = workflowData$design_matrix, config_list = workflowData$config_list)), workflowData$column_mapping)
+        design_matrix = workflowData$design_matrix, config_list = workflowData$config_list),
+        workflowData$column_mapping), workflowData$column_mapping)
     # KIT-070: the session owner is bound to the omic's route here.
     bindWorkflowOwnerTypeAtDesign(workflowData, route, workflowData$data_format)
     manager <- workflowData$state_manager
