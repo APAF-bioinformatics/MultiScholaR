@@ -57,7 +57,7 @@ jobs:
           persist-credentials: false
           lfs: false
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest r-cran-data.table
-      - name: State-space test of aggregate.R (VAL-845 (7): no verdict decided on an unusable copy)
+      - name: "State-space test of aggregate.R (VAL-845 (7), no verdict on an unusable copy)"
         run: |
           if [ "$(jq -r '.states // 0' .github/kit347/aggregate-check.json)" != 1 ]; then echo "states not requested: skipped"; exit 0; fi
           set +e
