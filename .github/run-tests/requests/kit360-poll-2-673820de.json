@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-360 correction pass: elapsed and redaction tests, head 673820de vs base 9268c83d (staging plus the final test file); test-integration-enrichment.R only, check on",
+  "label": "KIT-360 correction head vs base",
+  "package_commit": "673820de56d5ec4a57abbdcf6159cdd8f2f3533c",
+  "base_commit": "9268c83d67a975e6ca866860742356c792ad3f04",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-enrichment.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
