@@ -1,6 +1,6 @@
 {
-  "label": "k349-life",
-  "package_commit": "37fcb7e8d966cc4f50871eabf5fe0736aac7c93e",
+  "label": "k349-life2",
+  "package_commit": "9c35df51593b207eb8a219d70cefdced3ce8b93d",
   "tests": [
     "test-kit349-worker-lifecycle.R"
   ],
