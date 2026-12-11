@@ -57,6 +57,23 @@
 
 ### Changes to results
 
+ * DRAFT WORDING FOR THE OWNER (KIT-349, VAL-850 to VAL-856, VAL-860 to VAL-864). Integration module, from the sepsis deep
+   dive. The Results tab says which factors the data support: the model is trained again leaving out one sample at a time
+   (one batch at a time when three or more batches are declared and none is large or follows the groups; ten folds when
+   there are more than 24 units), each factor is matched to its closest factor by the feature weights, and a factor is
+   `supported` when the median of its correlations is at least 0.8, the lowest is at least 0.5 and it is not flagged as
+   resting on one sample (flagged when one sample carries more of the factor than 99% of factors do in normally
+   distributed data of the same size); written to `factor_support.tsv`. This adds one more model training per sample (or
+   batch) up to 24, and ten above that, per model; the check can be turned off (`support_check`, VAL-864). The factor-to-group test now gives the share of variance between groups with a permutation p (exact up to
+   100,000 arrangements, otherwise 10,000 random ones), with the number of arrangements and the smallest p the design
+   allows, instead of the analysis-of-variance p (still selectable). Transcriptomics genes below 2 log2 counts per million
+   (4 per million) in the smallest group's number of samples are left out before the variance selection (setting
+   `min_expression`; 2 to 7% of genes in the sepsis data). A replay of an integration record saved earlier uses this rule
+   for transcriptomics, so its model can differ, and the replay result says so (`notes`). The Results tab states each data set's share
+   of the model, and a protein-against-RNA fold-change table with their correlation is written
+   (`cross_omic_concordance.tsv`). New optional setting, off by default: remove the group averages (and the declared batch)
+   before training (`remove_before_training`).
+
  * DRAFT WORDING FOR THE OWNER (KIT-325, VAL-730, VAL-731). In the differential analysis of every proteomics route,
    lipidomics and metabolomics, Benjamini-Hochberg adjusted p-values now decide which features are called significant
    (threshold unchanged at 0.05); before, Storey's q-value did. Both columns are written side by side, and the volcano
