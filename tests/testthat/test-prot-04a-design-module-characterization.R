@@ -1174,6 +1174,7 @@ test_that("prot design import artifact helpers preserve sidecar and table loadin
   data_file <- file.path(import_dir, "data_cln.tab")
   writeLines("Run\tgroup\nS1\tA", design_file)
   writeLines("Run\tProtein.Ids\tAbundance\nS1\tP1\t10", data_file)
+  writeLines("[globalParameters]\nworkflow_type = DIA", file.path(import_dir, "config.ini")) # KIT-353: the saved folder records its type
   fasta_file <- file.path(import_dir, "proteome.fasta")
   writeLines(">P1\nAAAA", fasta_file)
 
@@ -1258,6 +1259,7 @@ test_that("prot design import helpers preserve fallback and bootstrap edge branc
   writeLines("Run\tgroup\nS1\tA", design_file)
   writeLines("Run\tProtein.Ids\tAbundance\nS1\tP1\t10", data_file)
   writeLines("groupA-groupB", contrast_file)
+  writeLines("[globalParameters]\nworkflow_type = DIA", file.path(import_dir, "config.ini")) # KIT-353: the saved folder records its type
 
   selected_fasta <- file.path(import_dir, "selected.fa")
   writeLines(">P1\nAAAA", selected_fasta)
@@ -1661,7 +1663,8 @@ test_that("prot design import workflow helpers preserve flow, observers, and boo
   workflow_data <- new.env(parent = emptyenv())
   workflow_type <- NULL
   workflow_data$state_manager <- list(setWorkflowType = function(value) workflow_type <<- value)
-  workflow_data$config_list <- list()
+  # KIT-353 (VAL-866): the type is the config's (the loader takes it from the saved folder); it is no longer detected from the data.
+  workflow_data$config_list <- list(globalParameters = list(workflow_type = "DIA"))
   workflow_data$column_mapping <- NULL
   imported_design <- data.frame(Run = "S1", group = "A", replicates = 1)
   imported_data <- data.frame(
@@ -1702,14 +1705,14 @@ test_that("prot design import workflow helpers preserve flow, observers, and boo
     ),
     "LFQ"
   )
-  # KIT-064 (roar BUG-03): a protein-level import without `workflow_type` in the config is detected as TMT; the former
-  # branch compared a NULL and aborted.
+  # KIT-353 (VAL-866, the owner's decision) moved the KIT-064 (roar BUG-03) pin: an import whose config records no
+  # `workflow_type` is refused, not detected from the data (it was TMT for protein-level data, DIA for peptide data).
   undeclared_type <- NULL
   undeclared_workflow_data <- new.env(parent = emptyenv())
   undeclared_workflow_data$state_manager <- list(setWorkflowType = function(value) undeclared_type <<- value)
   undeclared_workflow_data$config_list <- list()
   undeclared_workflow_data$column_mapping <- NULL
-  expect_identical(
+  expect_error(
     initialize_state(
       workflowData = undeclared_workflow_data,
       importedDesign = imported_design,
@@ -1718,9 +1721,9 @@ test_that("prot design import workflow helpers preserve flow, observers, and boo
       taxonId = 9606,
       organismName = "Homo sapiens"
     ),
-    "TMT"
+    class = "prot_design_no_recorded_workflow_type"
   )
-  expect_identical(undeclared_type, "TMT")
+  expect_null(undeclared_type)
   expect_identical(lfq_type, "LFQ")
   expect_identical(lfq_workflow_data$column_mapping$quantity_col, "Intensity")
 
