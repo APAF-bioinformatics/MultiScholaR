@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-360 instrument fix (coordinator-approved): redaction test captured with tryCatch; head 98e1b82c vs base ada49bf9; test-integration-enrichment.R only, check on",
+  "label": "KIT-360 redaction test fix head vs base",
+  "package_commit": "98e1b82c0042b9f4769f664ed690ad2977886b16",
+  "base_commit": "ada49bf91cd047eb5e7fbfd24d65667d766f55ab",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-enrichment.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
