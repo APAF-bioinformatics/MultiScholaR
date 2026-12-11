@@ -83,7 +83,7 @@ ver_file <- file.path(work, "raw", "versions.tsv")
 if (length(versions)) k347_write_tsv(data.frame(id = names(versions), last_modified = vapply(versions, function(v) if (length(v)) as.character(v[[1L]]) else NA_character_, character(1))), ver_file)
 if (file.exists(ver_file)) k347_write_tsv(k347_read_tsv(ver_file), file.path(out, "input-last-modified.tsv"))
 reldate <- file.path(work, "raw", "reldate.txt")
-if (!file.exists(reldate) && !identical(a$fetch, "false")) try(system2("curl", c("-fsS", "--max-time", "60", "-o", shQuote(reldate), "https://ftp.uniprot.org/pub/databases/uniprot/current_release/reldate.txt")), silent = TRUE)
+if (!file.exists(reldate) && !identical(a$fetch, "false")) try(system2("curl", c("-fsS", "--max-time", "60", "-o", shQuote(reldate), "https://ftp.uniprot.org/pub/databases/uniprot/current_release/knowledgebase/complete/reldate.txt")), silent = TRUE)
 if (file.exists(reldate)) file.copy(reldate, file.path(out, "uniprot-reldate.txt"), overwrite = TRUE)
 if (identical(a[["fetch-only"]], "true")) { cat("fetched and hashed\n"); quit(status = 0L) }
 path <- function(id) file.path(work, "raw", basename(utils::URLdecode(inputs$url[inputs$id == id])))

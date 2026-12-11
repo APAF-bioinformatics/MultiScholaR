@@ -11,19 +11,20 @@ verdict <- function(file, col = "verdict") k347_read_tsv(file.path(root, "out", 
 reset <- function() { unlink(root, recursive = TRUE); fresh_job() }
 report <- function(extra = character()) invisible(agg(c("report", "--in", file.path(root, "in"), "--out", file.path(root, "out"), extra)))
 
+null_verdict <- function(ome = "proteomics") { g <- k347_read_tsv(file.path(root, "out", "gate-null-discovery.tsv")); g$verdict[g$ome == ome] }
 # ---- gate 1: null discovery, from p by Benjamini-Hochberg (the count is n_bh_sig, written by the driver from p) -----------------
 null_gate <- function(k) {
     d <- reset(); u <- sprintf("null-proteomics-%03d", 1:100)
     k347_write_tsv(data.frame(unit = u, ome = "proteomics", exit = "completed", n_tested = 2000L, n_bh_sig = c(rep(1L, k), rep(0L, 100L - k)), n_s_own_sig = 0L, share_p05 = 0.05, top20 = "a;b"), file.path(d, "unit-results.tsv"))
     k347_write_tsv(data.frame(unit = u, kind = "perm", n = 0L, index = 1:100, arm = "primary", status = "completed"), file.path(d, "units-status.tsv"))
-    report(); verdict("gate-null-discovery.tsv")
+    report(); null_verdict()
 }
 check("gate null discovery: 11 of 100 PASS, 12 FAIL", identical(null_gate(11L), "PASS") && identical(null_gate(12L), "FAIL"))
 d <- reset(); u <- sprintf("null-proteomics-%03d", 1:60)
 k347_write_tsv(data.frame(unit = u, ome = "proteomics", exit = "completed", n_tested = 2000L, n_bh_sig = 0L, n_s_own_sig = 0L, share_p05 = 0.05, top20 = "a"), file.path(d, "unit-results.tsv"))
 k347_write_tsv(data.frame(unit = u, kind = "perm", n = 0L, index = 1:60, arm = "primary", status = "completed"), file.path(d, "units-status.tsv"))
 report()
-check("gate null discovery: 60 of 100 completed is INCOMPLETE", identical(verdict("gate-null-discovery.tsv"), "INCOMPLETE"))
+check("gate null discovery: 60 of 100 completed is INCOMPLETE", identical(null_verdict(), "INCOMPLETE") && identical(null_verdict("lipidomics"), "INCOMPLETE"))
 
 # ---- gate 2: proteomics enrichment null; the denominator is the permutations whose enrichment ran ------------------------------
 enrich_null <- function(k, ran = 100L) {
@@ -65,7 +66,8 @@ check("freeze: a set absent from the annotation is not scored, with its reason (
     { z <- pairs[pairs$set == "REAC:6798695", ]; all(z$view == "rna") && all(z$scored) })
 check("freeze: compartments respected (acute-phase response only in the protein view; no RNA per-omic pair)",
     all(pairs$view[pairs$set_id == "GO:0006953"] == "protein") && !any(pairs$view == "rna" & pairs$engine == "proteomics_gprofiler"))
-check("freeze: writes no outcome table", identical(sort(list.files(file.path(root, "out"))), c("pairs.sha256", "pairs.tsv")))
+check("freeze: writes no outcome table", identical(sort(list.files(file.path(root, "out"))), c("full-enrichment-status.tsv", "pairs.sha256", "pairs.tsv")))
+check("freeze: prints the status of every full-n enrichment call (none found here), with no outcome, and says to re-dispatch", any(grepl("proteomics_gprofiler: not_found", out)) && any(grepl("ENRICHMENT INCOMPLETE", out)))
 invisible(freeze_inputs(ps, with_cam = FALSE))
 agg(c("freeze", "--in", file.path(root, "in"), "--out", file.path(root, "out2")))
 check("freeze: no KEGG sizes from the full-n integration unit stops, no pairs written", !file.exists(file.path(root, "out2", "pairs.tsv")))
@@ -114,6 +116,47 @@ invisible(int_case(1, assoc_p = 0.3))
 check("integration gate: no factor associated with ICU at BH < 0.05 is FAIL whatever the enrichment says", grepl("^FAIL", verdict("gate-integration.tsv")))
 invisible(int_case(1))
 check("integration gate: an associated factor whose enrichment recovers a scored target is PASS", identical(verdict("gate-integration.tsv"), "PASS"))
+
+
+# ---- F01: a result never produced is INVALID or INCOMPLETE, never a scientific FAIL; an empty table is a result -------------------------------
+missing_case <- function(prot_status = "did_not_run", step_status = NULL, tables = NULL, skipped = NULL, units = c("full-proteomics", "full-int")) {
+    d <- freeze_inputs(ps)
+    agg(c("freeze", "--in", file.path(root, "in"), "--out", file.path(root, "frozen")))
+    k347_write_tsv(data.frame(unit = units, kind = ifelse(units == "full-int", "integration", "full"), n = 0L, index = 1L, arm = "primary", status = "completed")[seq_along(units), ], file.path(d, "units-status.tsv"))
+    if ("full-proteomics" %in% units) k347_write_tsv(data.frame(unit = "full-proteomics", status = prot_status, lists_with_terms = NA_integer_, lists_not_tested = NA_integer_), file.path(d, "prot-enrichment-status.tsv"))
+    if ("full-int" %in% units) {
+        k347_write_tsv(data.frame(factor = "Factor1", p_value = 0.001, p_adjusted = 0.001, status = "ok"), file.path(d, "integration", "full-int-association.tsv"))
+        k347_write_tsv(data.frame(factor = "Factor1", sign_icu_raw = 1, direction_sign = 1, orientation = 1), file.path(d, "integration", "full-int-orientation.tsv"))
+    }
+    if (!is.null(step_status)) { dir.create(file.path(d, "measure"), showWarnings = FALSE)
+        k347_write_tsv(data.frame(job = "j1", context = "full-int", step = "int:enrich:Factor1", status = step_status), file.path(d, "measure", "steps.tsv")) }
+    for (t in tables) writeLines("tag\tfactor\tset\tengine\tkey\tp_adjusted\tdirection_raw\tsize\trank\tn_terms", file.path(d, "integration", paste0("full-int-Factor1-", t, "-targets.tsv")))
+    if (!is.null(skipped)) writeLines(skipped, file.path(d, "integration", "full-int-Factor1-skipped.txt"))
+    report(c("--pairs", file.path(root, "frozen", "pairs.tsv")))
+    list(g = k347_read_tsv(file.path(root, "out", "gate-correctness.tsv")), i = verdict("gate-integration.tsv"))
+}
+all_tables <- c("proteomics_string", "transcriptomics_string", "metabolomics_x_kegg")
+r <- missing_case()   # the auditor's probe: proteomics did_not_run, the integration enrichment step and its tables absent
+check("F01: proteomics did_not_run and no integration enrichment is INVALID on every gate, never FAIL",
+    all(grepl("^INVALID", r$g$verdict[r$g$engine != "NO"])) && !any(grepl("^FAIL", r$g$verdict)) && grepl("^INVALID", r$i))
+r <- missing_case("ran", "ok", all_tables)   # the same tables, header only: an empty answer is a result
+check("F01: header-only tables from a completed call are a result (FAIL), not INVALID", !any(grepl("INVALID", r$g$verdict)) && any(r$g$verdict == "FAIL") && grepl("^FAIL", r$i))
+r <- missing_case("ran", "ok", c("proteomics_string", "metabolomics_x_kegg"))   # the RNA table was never written
+check("F01: a view whose targets table does not exist is INVALID, the others are scored", { g <- r$g; grepl("^INVALID", g$verdict[g$view == "rna" & g$engine == "integration_string"]) && !grepl("INVALID", g$verdict[g$view == "protein" & g$engine == "integration_string"]) })
+r <- missing_case("ran", "ok", all_tables, skipped = "transcriptomics_x, string: the service refused the data set")
+check("F01: a view the service refused is INVALID", grepl("^INVALID", r$g$verdict[r$g$view == "rna" & r$g$engine == "integration_string"]))
+r <- missing_case("ran", "error:saved_entity_limit", all_tables)
+check("F01: a failed enrichment step is INVALID (and so is the integration gate)", grepl("^INVALID", r$i))
+r <- missing_case(units = "full-proteomics")
+check("F01: a full-n unit that did not complete is INCOMPLETE on its gates, and the integration gate is written", any(grepl("^INCOMPLETE", r$g$verdict)) && grepl("^INCOMPLETE", r$i))
+nulls <- k347_read_tsv(file.path(root, "out", "gate-null-discovery.tsv"))
+check("F01: an ome with no null permutations has an INCOMPLETE row, not a missing one", all(c("proteomics", "transcriptomics", "lipidomics", "metabolomics") %in% nulls$ome) && all(nulls$verdict == "INCOMPLETE"))
+
+# ---- F03: the freeze takes the sizes from the primary arm's unit; a table of another unit stops it ----------------------------------------------
+d <- freeze_inputs(ps)
+m <- k347_read_tsv(file.path(d, "membership-proteomics.tsv")); m$tag <- "fullbatch-proteomics"; k347_write_tsv(m, file.path(d, "membership-proteomics.tsv"))
+o <- agg(c("freeze", "--in", file.path(root, "in"), "--out", file.path(root, "out-tag")))
+check("F03: a proteomics membership table written by the batch arm stops the freeze, no pairs", any(grepl("not by full-proteomics", o)) && !file.exists(file.path(root, "out-tag", "pairs.tsv")))
 
 # ---- cross-run aggregation keeps one row per unit, the completed one ---------------------------------------------------------------
 d1 <- reset(); d2 <- fresh_job("j2")

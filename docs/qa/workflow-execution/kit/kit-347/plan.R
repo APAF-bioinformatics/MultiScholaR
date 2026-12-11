@@ -38,8 +38,9 @@ if (a$mode == "lifecycle") {
 } else if (a$stage == "freeze") {
     rows <- list()
     for (o in OMES) {
-        rows[[length(rows) + 1L]] <- unit_row(paste0("full-", o), "full", 0L, 1L, omes = o)
+        # the batch arm first, as in the lifecycle: the primary arm runs last and its membership table is the one kept (F03)
         if (o != "transcriptomics") rows[[length(rows) + 1L]] <- unit_row(paste0("fullbatch-", o), "full", 0L, 1L, "batch", "false", o)
+        rows[[length(rows) + 1L]] <- unit_row(paste0("full-", o), "full", 0L, 1L, omes = o)
         for (n in c(6L, 12L, 24L)) rows[[length(rows) + 1L]] <- unit_row(sprintf("size%d-%s", 2L * n, o), "draw", n, 1L, enrich = "false", omes = o)
         rows[[length(rows) + 1L]] <- unit_row(paste0("size48rep-", o), "draw", 24L, 1L, enrich = "false", omes = o)  # repeat of one size: the noise
     }
