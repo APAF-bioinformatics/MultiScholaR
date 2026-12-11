@@ -1,7 +1,8 @@
 {
-  "label": "k349-reaudit",
-  "package_commit": "7213137536700b6d22d50d541ec11490fb49c537",
+  "label": "k349-followup",
+  "package_commit": "1c45f6b4fc0b8af3512ee9a49f4f5c71ffdff343",
   "tests": [
+    "test-kit349-worker-large.R",
     "test-kit349-worker-worst.R",
     "test-kit349-integration-support.R",
     "test-integration-mofa-model.R",
