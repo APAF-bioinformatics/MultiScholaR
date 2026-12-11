@@ -1,0 +1,35 @@
+name: KIT-347 aggregate state-space check
+# Branch-local copy of kit347-aggregate-check.yml for kit-347-states only (the original fires on kit-347 alone, which stays the
+# clean freeze lineage). Runs test-aggregate-states.R: the VAL-845 (7) invariant checked over an enumerated state space of
+# synthetic job folders. No benchmark compute, no artifacts of other runs. Start it by changing .github/kit347/aggregate-check.json.
+on:
+  push:
+    branches: [kit-347-states]
+    paths: [.github/kit347/aggregate-check.json]
+permissions:
+  contents: read
+jobs:
+  states:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest r-cran-data.table
+      - name: State-space test of aggregate.R
+        run: |
+          set +e
+          Rscript docs/qa/workflow-execution/kit/kit-347/test-aggregate-states.R > "$RUNNER_TEMP/states.log" 2>&1
+          s=$?
+          cat "$RUNNER_TEMP/states.log"
+          exit $s
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k347-states
+          path: |
+            ${{ runner.temp }}/states.log
+            ${{ runner.temp }}/k347-states-results.tsv
+          if-no-files-found: warn
