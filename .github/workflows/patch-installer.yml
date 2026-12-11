@@ -32,8 +32,8 @@ concurrency:
 env:
   BASE_COMMIT: bb158bdad377220a34f01c06455fe80e8669fe92
   PATCH_COMMIT: ${{ github.sha }}
-  PATCH_LABEL: "0.9.2 testbuild 20261209 + patch 1"
-  PATCH_FILE: MultiScholaR-Patch-0.9.2-testbuild-20261209-patch1.exe
+  PATCH_LABEL: "0.9.2 testbuild 20261209 + patch 2"
+  PATCH_FILE: MultiScholaR-Patch-0.9.2-testbuild-20261209-patch2.exe
   RELEASE_LINE: v0.9-staging
   # As distributable.yml (the testers' build).
   R_VERSION: "4.6.1"
@@ -293,7 +293,7 @@ jobs:
             $stamp = Get-Content -Raw (Join-Path $resources 'VERSION.json') | ConvertFrom-Json
             $description = Get-Content (Join-Path $lib 'MultiScholaR\DESCRIPTION')
             $source = ($description | Select-String '^Config/MultiScholaR/SourceCommit:\s*(\S+)').Matches[0].Groups[1].Value
-            $news = Select-String -Quiet -SimpleMatch -Pattern 'Test build 20261209, patch 1' -ErrorAction SilentlyContinue -LiteralPath (Join-Path $lib 'MultiScholaR\NEWS.md')
+            $news = Select-String -Quiet -SimpleMatch -Pattern 'Test build 20261209, patch 2' -ErrorAction SilentlyContinue -LiteralPath (Join-Path $lib 'MultiScholaR\NEWS.md')
             [pscustomobject]@{ stamp_commit = $stamp.commit; stamp_release = $stamp.release; package_commit = $source; news_marker = [bool]$news
               leftovers = @('patch-staging', 'patch-backup' | Where-Object { Test-Path -LiteralPath (Join-Path $resources $_) }) -join ',' }
           }
@@ -427,7 +427,7 @@ jobs:
         if: steps.encrypt.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: testbuild-20261209-patch1-encrypted
+          name: testbuild-20261209-patch2-encrypted
           path: ${{ runner.temp }}/patch-encrypted
           retention-days: 1
           if-no-files-found: error
