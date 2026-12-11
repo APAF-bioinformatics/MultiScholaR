@@ -271,7 +271,9 @@ importSpectronautData <- function(filepath, quantity_type = "pg") {
   # KIT-102 parity: a text-numeric quantity column is read as numbers. P-05: missing-value tokens are read as NA with
   # a notice; other text refuses the import.
   data <- checkProtImportQuantityColumns(data, if (quantity_type == "pg") "PG.Quantity" else "PEP.Quantity", filepath)
-  
+  # KIT-356: the design step reads the runs from a column named `Run`, as the other readers name theirs.
+  data <- dplyr::rename(data, Run = dplyr::all_of("R.FileName"))
+
   data_type <- if (quantity_type == "pg") "protein" else "peptide"
   
   return(list(
@@ -280,7 +282,7 @@ importSpectronautData <- function(filepath, quantity_type = "pg") {
     column_mapping = list(
       protein_col = "PG.ProteinGroups",
       peptide_col = if (quantity_type == "pep") "EG.ModifiedSequence" else NULL,
-      run_col = "R.FileName",
+      run_col = "Run",
       quantity_col = if (quantity_type == "pg") "PG.Quantity" else "PEP.Quantity",
       qvalue_col = if (quantity_type == "pg") "PG.Qvalue" else "EG.Qvalue"
     )

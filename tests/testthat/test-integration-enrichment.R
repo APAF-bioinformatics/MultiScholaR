@@ -263,6 +263,61 @@ test_that("a planted sentinel key appears in no returned value, message, warning
     expect_identical(sum(on_disk), 0L)
 })
 
+test_that("KIT-360: STRING is polled up to 90 times, 10 s apart, and a timeout keeps its elapsed time and last status", {
+    skip_if_not_installed("httr2")
+    defaults <- integrationStringOptions()
+    expect_identical(defaults$max_polls, 90L)
+    expect_identical(defaults$poll_interval_seconds, 10)
+    # The default ceiling is reached: 90 status queries, all answered "running" (no waiting between them).
+    mock <- newStringMock(states = "running")
+    localNetworkFailure()
+    httr2::local_mocked_responses(mock$handler)
+    condition <- expect_error(integrationStringRankedEnrichment(stringRanked(), SENTINEL_KEY, 9606,
+        integrationStringOptions(poll_interval_seconds = 0)), class = "integration_enrichment_service_timeout")
+    expect_identical(sum(vapply(mock$log$requests, stringEndpoint, "") == "valuesranks_enrichment_status"), 90L)
+    expect_match(conditionMessage(condition), "asked 90 times over [0-9]+ seconds", perl = TRUE)
+    expect_match(conditionMessage(condition), "last status was \"running\"", fixed = TRUE)
+    expect_identical(condition$polls, 90L)
+    expect_identical(condition$last_status, "running")
+    expect_true(is.numeric(condition$elapsed_seconds) && condition$elapsed_seconds >= 0)
+    expect_false(grepl(SENTINEL_KEY, conditionMessage(condition), fixed = TRUE))
+})
+
+test_that("KIT-360: the timeout's elapsed seconds are measured, and a status reply holding the key is redacted", {
+    skip_if_not_installed("httr2")
+    # The clock cannot be mocked (Sys.time is a base function with no binding in the package), so the wait is real:
+    # two polls one second apart make at least 2 s, and the message and the condition state the same figure.
+    mock <- newStringMock(states = "running")
+    localNetworkFailure()
+    httr2::local_mocked_responses(mock$handler)
+    condition <- expect_error(integrationStringRankedEnrichment(stringRanked(), SENTINEL_KEY, 9606,
+        integrationStringOptions(poll_interval_seconds = 1, max_polls = 2L)),
+        class = "integration_enrichment_service_timeout")
+    expect_identical(condition$polls, 2L)
+    expect_gte(condition$elapsed_seconds, 2)
+    expect_lt(condition$elapsed_seconds, 30)
+    expect_match(conditionMessage(condition), sprintf("asked 2 times over %d seconds", as.integer(condition$elapsed_seconds)),
+        fixed = TRUE)
+    # A status reply that contains the key: it is removed from the message and from every field of the condition.
+    leaking <- function(request) {
+        httr2::response(status_code = 200L, headers = list(`Content-Type` = "application/json"),
+            body = charToRaw(as.character(jsonlite::toJSON(list(list(job_id = "job42",
+                status = paste("running", SENTINEL_KEY))), auto_unbox = TRUE))))
+    }
+    mock <- newStringMock(overrides = list(valuesranks_enrichment_status = leaking))
+    httr2::local_mocked_responses(mock$handler)
+    # Captured as the redaction test above does (tryCatch on the class), not through expect_error's returned value.
+    condition <- tryCatch(integrationStringRankedEnrichment(stringRanked(), SENTINEL_KEY, 9606,
+        integrationStringOptions(poll_interval_seconds = 0, max_polls = 2L)),
+        integration_enrichment_service_timeout = \(e) e)
+    expect_s3_class(condition, "integration_enrichment_service_timeout")
+    expect_match(conditionMessage(condition), "[removed]", fixed = TRUE)
+    expect_false(grepl(SENTINEL_KEY, conditionMessage(condition), fixed = TRUE))
+    expect_false(containsSentinel(condition))
+    expect_false(containsSentinel(condition$last_status))
+    expect_match(condition$last_status, "[removed]", fixed = TRUE)
+})
+
 test_that("STRING failures are classed refusals with no partial result", {
     skip_if_not_installed("httr2")
     status <- function(code) function(request) httr2::response(status_code = code)

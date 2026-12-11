@@ -377,7 +377,7 @@ test_that("the design group holds today's values per omic", {
         lipidomics = TRUE, metabolomics = TRUE, transcriptomics = TRUE))
     expect_identical(design$lipidomics$builder_texts[["save_success"]], "Design saved successfully!")
     expect_identical(design$proteomics$builder_texts[["save_success"]],
-        "Design saved successfully. You can close this builder.")
+        "Saving the design. If protein annotations need to be fetched from UniProt, this can take several minutes.")
     expect_identical(design$proteomics$builder_texts[["no_assignment"]],
         "No samples have been assigned to groups. Please assign metadata before saving.")
     expect_identical(design$proteomics$builder_texts[["contrast_as_is"]],
@@ -391,10 +391,14 @@ test_that("the design group holds today's values per omic", {
     expect_identical(design$proteomics$testids, c(import_existing = "prot-design-import-existing",
         replicate_start = "prot-design-replicate-start"))
     expect_length(design$transcriptomics$testids, 0L)
-    # The import-existing-design plugin: none for trx; proteomics' own; the feature table's reader
-    # values for lipid and metab.
-    expect_null(design$transcriptomics$design_import)
+    # The import-existing-design plugin: proteomics' own; the feature table's reader values for lipid, metab and trx (KIT-350).
     expect_true("design_import" %in% names(design$transcriptomics))
+    trxImport <- design$transcriptomics$design_import
+    expect_true(trxImport$preflight)
+    expect_identical(trxImport$state_description, "TranscriptomicsAssayData S4 object created from imported design")
+    expect_true(trxImport$record_design_file)
+    expect_true(trxImport$check_files_first)
+    expect_false(trxImport$preflight_contrasts)
     expect_identical(design$proteomics$design_import$plugin, "proteomics")
     expect_identical(design$proteomics$design_import$import_dir_path, "empty")
     expect_identical(design$lipidomics$design_import$import_dir_path, "req")

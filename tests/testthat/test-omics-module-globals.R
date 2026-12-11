@@ -59,7 +59,8 @@ test_that("KIT-030: the super-assignments in the lipid and metab code are the li
     )
     # KIT-261: registerOmicNormRunButtonState's `shown_idle` (R/mod_omic_norm.R), the last state sent to the page:
     # the one line is exempt, so any other `<<-` in that shared module still fails.
-    hits <- omics_global_hits(sources, "<<-", allow = "shown_idle <<- idle")
+    # KIT-350 and KIT-351: `committed` (mod_omic_design.R) and `frames` (mod_omic_design_builder.R) are each an enclosing-function local.
+    hits <- omics_global_hits(sources, "<<-", allow = c("shown_idle <<- idle", "committed <<- isTRUE(saved)", "frames <<- vapply(calls,"))
     files_hit <- unique(sub(":.*$", "", hits))
     expect_identical(setdiff(files_hit, allowed_files), character(0))
 })

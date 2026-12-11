@@ -13,7 +13,8 @@ getUniprotAnnotations(
   timeout = 600,
   api_delay = 1,
   progress_callback = NULL,
-  label = NULL
+  label = NULL,
+  organism_filter = TRUE
 )
 }
 \arguments{
@@ -35,6 +36,8 @@ getUniprotAnnotations(
 
 \item{label}{NULL (the project's own annotation), or a text appended to the \code{query_summary} of every analysis-record
 row the retrieval writes (KIT-167: \code{"reference annotation: <reference> (<UPID> or supplied)"}).}
+
+\item{organism_filter}{FALSE asks for the accessions of every organism, without the organism term (a mixed species FASTA; KIT-351).}
 }
 \value{
 A data frame containing UniProt annotations and GO terms. A table built here carries the attribute

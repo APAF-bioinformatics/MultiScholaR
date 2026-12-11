@@ -336,6 +336,7 @@ test_that("KIT-177 T3b: zeros from a Spectronaut table and from a stored data_cl
     stored_paths <- list(source_dir = file.path(root, "stored-src"))
     dir.create(stored_paths$source_dir)
     writeLines(c("[globalParameters]", "workflow_type = LFQ"), file.path(stored_paths$source_dir, "config.ini"))
+    writeLines(c("[globalParameters]", "workflow_type = LFQ"), file.path(import_dir, "config.ini")) # KIT-353: the saved folder records its type
     owner <- k177Owner(file.path(root, "stored-owner"), "LFQ")
     k177Defer(owner)
     stored <- new.env(parent = emptyenv())

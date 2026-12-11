@@ -9,8 +9,10 @@ getUniprotAnnotationsFull(
   protein_id_column,
   cache_dir,
   taxon_id = 9606,
-  chunk_size = 25,
-  progress_callback = NULL
+  chunk_size = 100,
+  progress_callback = NULL,
+  api_delay = 0.1,
+  organism_filter = TRUE
 )
 }
 \arguments{
@@ -23,6 +25,10 @@ getUniprotAnnotationsFull(
 \item{taxon_id}{Taxonomic ID of the organism.}
 
 \item{chunk_size, progress_callback}{Runtime inputs used by this function; see the usage section for accepted values.}
+
+\item{api_delay}{Seconds between requests (KIT-351: 0.1; failed requests are retried with back-off).}
+
+\item{organism_filter}{FALSE asks for the accessions of every organism (a mixed species FASTA; KIT-351).}
 }
 \value{
 Data frame with UniProt annotations.

@@ -383,6 +383,28 @@ validateOmicsDesignDaPreflight <- function(designMatrix, assayList, rules, contr
         model_terms = contrastValidation$model_terms)
 }
 
+#' KIT-358 (decision of 2026-12-11). The runs of the builder's design that have no group and were not removed by the
+#' user. Lipidomics and metabolomics refuse them at save, as before KIT-358 and as transcriptomics does; a removed run
+#' is allowed. DRAFT wording for the owner.
+#' @return The run names; character(0) when there are none.
+#' @noRd
+omicsDesignUnassignedRuns <- function(designMatrix, removedSamples = character(0)) {
+    if (!is.data.frame(designMatrix) || !all(c("Run", "group") %in% names(designMatrix))) return(character())
+    unassigned <- is.na(designMatrix$group) | trimws(as.character(designMatrix$group)) == ""
+    runs <- setdiff(as.character(designMatrix$Run[unassigned]), as.character(removedSamples))
+    # No run assigned at all is the save's own "No samples have been assigned to groups." refusal, as before.
+    if (length(runs) == length(setdiff(as.character(designMatrix$Run), as.character(removedSamples)))) return(character())
+    runs
+}
+
+#' KIT-358. DRAFT: the refusal text for runs left without a group.
+#' @noRd
+omicsDesignUnassignedText <- function(runs) {
+    paste0("These samples have no group: ", paste(utils::head(runs, 10L), collapse = ", "),
+        if (length(runs) > 10L) sprintf(" and %d more", length(runs) - 10L) else "",
+        ". Give each one a group, or remove it from the design, then save again.")
+}
+
 #' C1. The save-time preflight of a builder result or an imported design (lipid's and metab's
 #' commit, and lipid's import): the DA preflight under the result's formula, contrasts optional.
 #' The shape of a configuration's `design$validate(results, columnMapping)`.
@@ -390,6 +412,19 @@ validateOmicsDesignDaPreflight <- function(designMatrix, assayList, rules, contr
 #' @param omic_type `lipidomics` or `metabolomics`.
 #' @noRd
 validateOmicsDesignSave <- function(results, columnMapping, omic_type) {
+    # KIT-358 (as KIT-354): a run the builder removed is still in the mapping but no longer in the design or the saved
+    # tables. It is not a missing column. A column that is still in the tables but not in the design stays refused.
+    if (length(columnMapping$sample_columns)) {
+        tableColumns <- unique(unlist(lapply(results$data_cln, names), use.names = FALSE))
+        mapped <- as.character(columnMapping$sample_columns)
+        kept <- mapped[mapped %in% c(as.character(results$design_matrix$Run), tableColumns)]
+        # A mapping that matches nothing stays as it is, so it is refused as before (not read as "no mapping").
+        if (length(kept) && length(kept) < length(mapped)) {
+            logger::log_info(gsub("[{}]", "", sprintf("Design save preflight: %d mapped sample column(s) are in neither the design nor the saved tables (removed runs): %s",
+                length(mapped) - length(kept), paste(setdiff(mapped, kept), collapse = ", "))))
+            columnMapping$sample_columns <- kept
+        }
+    }
     validateOmicsDesignDaPreflight(designMatrix = results$design_matrix, assayList = results$data_cln,
         rules = omicsDesignRules(omic_type), contrastsTbl = results$contrasts_tbl,
         formulaString = resolveOmicsDesignFormula(results$config_list), columnMapping = columnMapping,
@@ -1090,12 +1125,12 @@ omicsDesignSaveRefusal <- function(designMatrixFinal, unmarkedWithoutColumn = TR
 #' @return A list (`design_matrix`, `data_cln`, `contrasts_tbl`, `config_list`), NULL, or the refusal's text.
 #' @noRd
 buildOmicsDesignSavePayload <- function(designMatrix, removedSamples = character(0), dataCln, colMap, contrastData,
-                                        configList, formulaString, idKey) {
+                                        configList, formulaString, idKey, unmarkedWithoutColumn = TRUE) {
     # KIT-237 R2: no design yet (no data imported) is the same refusal as no assigned run, not an error.
     if (is.null(designMatrix)) return(NULL)
     designMatrixFinal <- buildOmicsDesignSaveDesignMatrix(designMatrix, removedSamples)
     if (nrow(designMatrixFinal) == 0) return(NULL)
-    refusal <- omicsDesignSaveRefusal(designMatrixFinal)
+    refusal <- omicsDesignSaveRefusal(designMatrixFinal, unmarkedWithoutColumn = unmarkedWithoutColumn)
     if (!is.null(refusal)) return(refusal)
     configList[["deAnalysisParameters"]][["formula_string"]] <- formulaString
     list(design_matrix = designMatrixFinal,

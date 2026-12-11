@@ -71,7 +71,9 @@ expectTrxDeclProducts <- function(products, reference, what = "") {
 #' A transcriptomics session owner on a corpus: the counts and the design read as the notebook reads them (rmd:121, 136),
 #' the import's source copy and the design file on disk, the design state committed with its provenance and inputs.
 #' @param design A design to use instead of the corpus's `design_matrix.tab` (written to the design file).
-trxDeclarationsOwner <- function(root, dir, design = NULL, technical_replicate_id = NA_character_) {
+#' @param sum_technical When TRUE, the state's object holds the technical replicates summed as the design step does
+#'   (`trxSumTechnicalReplicates`, KIT-128); the design file keeps the runs. KIT-355.
+trxDeclarationsOwner <- function(root, dir, design = NULL, technical_replicate_id = NA_character_, sum_technical = FALSE) {
   source_dir <- file.path(root, "source")
   dir.create(file.path(source_dir, "import_sources"), recursive = TRUE, showWarnings = FALSE)
   file.copy(file.path(dir, "counts.tsv"), file.path(source_dir, "import_sources", "counts.tsv"))
@@ -91,8 +93,17 @@ trxDeclarationsOwner <- function(root, dir, design = NULL, technical_replicate_i
     tab_status = list(quality_control = "pending", normalization = "pending")))
   workflow$state_manager <- createDIASessionOwner(workflow, paths, session, omic_type = "transcriptomics")
   shiny::withReactiveDomain(session, bindWorkflowOwnerTypeAtDesign(workflow, "TRANSCRIPTOMICS", "trx_counts"))
-  object <- createTranscriptomicsAssayData(list(counts = counts), design, c("RPMI", "Sera"),
-    roles = list(technical_replicate_id = technical_replicate_id))
+  state_counts <- list(counts = counts)
+  state_design <- design
+  state_args <- list()
+  if (isTRUE(sum_technical)) {
+    summed <- trxSumTechnicalReplicates(state_counts, design, technical_replicate_id)
+    state_counts <- summed$count_data
+    state_design <- summed$design
+    if (!is.null(summed$summed)) state_args <- list(technical_replicates_summed = summed$summed)
+  }
+  object <- createTranscriptomicsAssayData(state_counts, state_design, c("RPMI", "Sera"),
+    roles = list(technical_replicate_id = technical_replicate_id), args = state_args)
   owner <- workflow$state_manager
   recordTrxDesignProvenance(owner, object, source_dir = source_dir)
   owner$saveState("trx_raw_data_s4", object, list(), "Initial TranscriptomicsAssayData S4 object created after design matrix")

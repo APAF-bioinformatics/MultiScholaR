@@ -2954,7 +2954,10 @@ omicGuiProteomicsDesign <- function() {
             replicate_start = "prot-design-replicate-start"),
         # mod_prot_design_builder_state_helpers.R:109, :122; mod_prot_design_builder_display_helpers.R
         # :403, :405; mod_prot_design_builder_action_helpers.R:4 (all at 3c657c14)
-        builder_texts = c(save_success = "Design saved successfully. You can close this builder.",
+        builder_texts = c(
+            # KIT-351 (DRAFT): shown when Save Design is pressed, before the protein annotation (minutes) has run.
+            save_success = paste("Saving the design. If protein annotations need to be fetched from UniProt,",
+                "this can take several minutes."),
             no_assignment = paste("No samples have been assigned to groups. Please assign metadata",
                 "before saving."),
             contrast_group_prefix = paste0("Note: Contrasts will use 'group' prefix (e.g., ",
@@ -3669,9 +3672,13 @@ omicGuiTrxDesign <- function() {
         record_provenance = recordTrxDesignProvenance, state_name = "trx_raw_data_s4",
         state_description = "Initial TranscriptomicsAssayData S4 object created after design matrix",
         group_levels = trxDesignGroupLevels, validate = trxDesignCheck, build_object = trxDesignObject,
-        # The removed runs on the result (mod_lipid_design_builder_server.R:180-183); no banner and
-        # no import button under a profile (mod_lipid_design_ui.R:34, :42).
-        record_excluded_runs = TRUE, multi_assay_banner = FALSE, design_import = NULL))
+        # The removed runs on the result (mod_lipid_design_builder_server.R:180-183); no banner. KIT-350: the import
+        # button (it was absent under a profile, mod_lipid_design_ui.R:34, :42): a design file applied to the data
+        # imported in the session, and a design saved by the builder restored as saved. There is no QC baseline step.
+        record_excluded_runs = TRUE, multi_assay_banner = FALSE,
+        design_import = omicGuiFeatureDesignImport(c("GeneName", "Gene name", "gene_name"),
+            function(...) invisible(NULL), preflight = TRUE, class = "TranscriptomicsAssayData",
+            record_design_file = TRUE, check_files_first = TRUE, preflight_contrasts = FALSE)))
     design$testids <- character()
     design
 }

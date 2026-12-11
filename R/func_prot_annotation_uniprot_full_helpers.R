@@ -90,12 +90,16 @@
 #' annotation table is returned. Requests carry a time-out and up to three attempts (see `directUniprotDownload`).
 #' @export
 #' @param chunk_size,progress_callback Runtime inputs used by this function; see the usage section for accepted values.
+#' @param api_delay Seconds between requests (KIT-351: 0.1; failed requests are retried with back-off).
+#' @param organism_filter FALSE asks for the accessions of every organism (a mixed species FASTA; KIT-351).
 getUniprotAnnotationsFull <- function(data_tbl,
                                      protein_id_column,
                                      cache_dir,
                                      taxon_id = 9606,
-                                     chunk_size = 25,
-                                     progress_callback = NULL) {
+                                     chunk_size = 100,
+                                     progress_callback = NULL,
+                                     api_delay = 0.1,
+                                     organism_filter = TRUE) {
   
   message(sprintf("   Data rows: %d", nrow(data_tbl)))
   message(sprintf("   Protein column: %s", protein_id_column))
@@ -263,7 +267,10 @@ getUniprotAnnotationsFull <- function(data_tbl,
         input_tbl = temp_protein_table,
         cache_dir = cache_dir,
         taxon_id = taxon_id,
-        progress_callback = progress_callback
+        batch_size = chunk_size,
+        api_delay = api_delay,
+        progress_callback = progress_callback,
+        organism_filter = organism_filter
       ),
       prot_annotation_uniprot_empty = function(w) {
         if (!is.null(conversion_failed) && identical(w$reason, "no_uniprot_accessions")) {
@@ -417,10 +424,11 @@ protDaDisplayAnnotations <- function(annotations, workflow) {
 #' @param sourceDir Experiment scripts directory, or NULL to skip the `uniprot_dat_cln.RDS` copy.
 #' @param progressCallback Optional `function(current, total)`.
 #' @param fastaTable Optional FASTA table (`aa_seq_tbl_final`); its `GN=` genes fill the names UniProt did not give.
+#' @param organismFilter FALSE (a mixed species FASTA, KIT-351) asks for the accessions of every organism.
 #' @return The UniProt annotation table.
 #' @noRd
 retrieveProtDesignUniprotAnnotations <- function(manager, dataCln, proteinColumn, taxonId,
-    resultsDir = NULL, sourceDir = NULL, progressCallback = NULL, fastaTable = NULL) {
+    resultsDir = NULL, sourceDir = NULL, progressCallback = NULL, fastaTable = NULL, organismFilter = TRUE) {
     # KIT-175: an error before any request is recorded as `not_attempted` and re-raised, message unchanged.
     notAttempted <- function(e, detail) {
         recordUniprotOutcome(NA_character_, "not_queried", sprintf("not queried: annotation was not attempted (%s)", detail))
@@ -454,7 +462,8 @@ retrieveProtDesignUniprotAnnotations <- function(manager, dataCln, proteinColumn
                 protein_id_column = proteinColumn,
                 cache_dir = uniprotCacheDir,
                 taxon_id = taxonId,
-                progress_callback = progressCallback
+                progress_callback = progressCallback,
+                organism_filter = organismFilter
             ),
             prot_annotation_uniprot_empty = keep,
             prot_annotation_uniprot_incomplete = keep
