@@ -1,0 +1,18 @@
+{
+  "requested_by": "staging merge agent: coordinator-approved test-only fix of test-omics-module-globals.R; head message must equal base message",
+  "label": "staging-merge-1211 492b811e globals vs staging bb158bda",
+  "package_commit": "492b811e13099d0ee57571554f6cc58864bc3243",
+  "base_commit": "bb158bdad377220a34f01c06455fe80e8669fe92",
+  "tools_ref": "",
+  "tests": ["test-omics-module-globals.R"],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
