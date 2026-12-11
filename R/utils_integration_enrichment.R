@@ -323,7 +323,7 @@ integrationEnrichmentCheckRanked <- function(ranked) {
 #' @return A named list.
 #' @noRd
 integrationStringOptions <- function(ge_fdr = 0.05, rank_direction = -1L, host = INTEGRATION_STRING_DEFAULT_HOST,
-    poll_interval_seconds = 10, max_polls = 30L, timeout_seconds = 60, caller_identity = "MultiScholaR") {
+    poll_interval_seconds = 10, max_polls = 90L, timeout_seconds = 60, caller_identity = "MultiScholaR") {
     list(ge_fdr = ge_fdr, rank_direction = rank_direction, host = host, poll_interval_seconds = poll_interval_seconds,
         max_polls = max_polls, timeout_seconds = timeout_seconds, caller_identity = caller_identity)
 }
@@ -481,16 +481,23 @@ integrationStringRankedEnrichment <- function(ranked, api_key, species, options 
     # --- Polling ---
     status <- NULL
     polls <- 0L
+    last_status <- NA_character_
+    polling_started <- Sys.time()
     repeat {
         if (polls >= options$max_polls) {
+            # KIT-360 (DRAFT wording): the time spent and STRING's last status are kept, so a timeout can be read.
+            elapsed <- round(as.numeric(difftime(Sys.time(), polling_started, units = "secs")))
             integrationEnrichmentRefuse("integration_enrichment_service_timeout",
-                sprintf("%d status queries", polls), key = api_key)
+                sprintf("STRING was asked %d times over %d seconds and its last status was \"%s\"", polls,
+                    as.integer(elapsed), if (is.na(last_status)) "none" else last_status),
+                key = api_key, polls = polls, elapsed_seconds = elapsed, last_status = last_status)
         }
         Sys.sleep(options$poll_interval_seconds)
         polls <- polls + 1L
         status <- integrationStringRecord(integrationStringRequest(paste0(api, "valuesranks_enrichment_status"),
             list(api_key = api_key, job_id = job_id), options, api_key)$body, api_key, "status")
         state <- integrationStringField(status, "status")
+        last_status <- state
         if (identical(state, "success")) break
         if (!is.na(state) && state %in% c("failed", "error")) {
             integrationEnrichmentRefuse("integration_enrichment_service_failed",

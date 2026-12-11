@@ -263,6 +263,26 @@ test_that("a planted sentinel key appears in no returned value, message, warning
     expect_identical(sum(on_disk), 0L)
 })
 
+test_that("KIT-360: STRING is polled up to 90 times, 10 s apart, and a timeout keeps its elapsed time and last status", {
+    skip_if_not_installed("httr2")
+    defaults <- integrationStringOptions()
+    expect_identical(defaults$max_polls, 90L)
+    expect_identical(defaults$poll_interval_seconds, 10)
+    # The default ceiling is reached: 90 status queries, all answered "running" (no waiting between them).
+    mock <- newStringMock(states = "running")
+    localNetworkFailure()
+    httr2::local_mocked_responses(mock$handler)
+    condition <- expect_error(integrationStringRankedEnrichment(stringRanked(), SENTINEL_KEY, 9606,
+        integrationStringOptions(poll_interval_seconds = 0)), class = "integration_enrichment_service_timeout")
+    expect_identical(sum(vapply(mock$log$requests, stringEndpoint, "") == "valuesranks_enrichment_status"), 90L)
+    expect_match(conditionMessage(condition), "asked 90 times over [0-9]+ seconds", perl = TRUE)
+    expect_match(conditionMessage(condition), "last status was \"running\"", fixed = TRUE)
+    expect_identical(condition$polls, 90L)
+    expect_identical(condition$last_status, "running")
+    expect_true(is.numeric(condition$elapsed_seconds) && condition$elapsed_seconds >= 0)
+    expect_false(grepl(SENTINEL_KEY, conditionMessage(condition), fixed = TRUE))
+})
+
 test_that("STRING failures are classed refusals with no partial result", {
     skip_if_not_installed("httr2")
     status <- function(code) function(request) httr2::response(status_code = code)
