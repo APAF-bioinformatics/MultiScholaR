@@ -4,7 +4,7 @@
   "package_commit": "2f5adbe0c4a841db63e4fb3d1c80a8b348b79032",
   "base_commit": "bb158bdad377220a34f01c06455fe80e8669fe92",
   "tools_ref": "",
-  "tests": ["all"],
+  "tests": "all",
   "shards": 20,
   "file_timeout_minutes": 45,
   "file_timeouts": {
