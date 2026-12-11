@@ -119,6 +119,9 @@ for (omic in c("lipidomics", "metabolomics")) {
             expect_type(allowed, "list")
             expect_false("WT_4" %in% allowed$design_matrix$Run)
             expect_false(any(vapply(allowed$data_cln, function(table) "WT_4" %in% names(table), logical(1))))
+            # No run assigned at all keeps the save's own answer (NULL: "No samples have been assigned to groups").
+            design$group <- NA_character_
+            expect_null(call(character()))
         })
 
         test_that(sprintf("KIT-358: a %s mapping that matches no saved column is still refused", omic), {
