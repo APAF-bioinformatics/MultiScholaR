@@ -1,0 +1,22 @@
+{
+  "requested_by": "testbuild2 patch 2 assembly agent: correction pass, test-kit247-design-resave.R timed out at 45 min on both sides in run 48684529065 (instrument limit, base too); rerun with 120 min",
+  "label": "testbuild2-patch2 k247 rerun 481a4e59 vs 559e6a48",
+  "package_commit": "481a4e5955e4d0c257b7938f103f1278d4cac1f5",
+  "base_commit": "559e6a4835ecf98bd28eee84f49f59efc20159bf",
+  "tools_ref": "",
+  "tests": [
+    "test-kit247-design-resave.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
