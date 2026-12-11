@@ -6,6 +6,8 @@
 #   worst      the worst case of the shipped settings: 24 samples (the most units before the check folds), 6 views (four
 #              omics, as many views as the omics' writers give), 1,100 features per view (above the 1,000 cap, so the
 #              selection runs), slow convergence, five seeds and 24 leave-out refits.
+#   large      a large study (F1): 200 samples (the leave-out units are folded: ten refits, each on 180 samples), the same
+#              6 views, 1,100 features per view, cap 1,000, slow convergence and five seeds.
 # Writes <out>/worker-run.tsv and <out>/worker-run-handoff.txt.
 
 args <- if (exists("kit349_args", inherits = FALSE)) kit349_args else commandArgs(TRUE)
@@ -19,7 +21,8 @@ g <- function(name) get(name, envir = asNamespace("MultiScholaR"))
 config <- switch(mode,
     lifecycle = list(n = 8L, features = 150L, cap = 100L, convergence = "fast", maxiter = 500L, seeds = 2L),
     worst = list(n = 24L, features = 1100L, cap = 1000L, convergence = "slow", maxiter = 10000L, seeds = 5L),
-    stop("mode must be lifecycle or worst"))
+    large = list(n = 200L, features = 1100L, cap = 1000L, convergence = "slow", maxiter = 10000L, seeds = 5L),
+    stop("mode must be lifecycle, worst or large"))
 views <- list(proteomics = "proteomics", transcriptomics = "transcriptomics",
     lipidomics = c("lipidomics_LCMS_Pos", "lipidomics_LCMS_Neg"), metabolomics = c("metabolomics_GCMS", "metabolomics_LCMS_Pos"))
 if (identical(mode, "lifecycle")) views <- views[c("proteomics", "transcriptomics")]

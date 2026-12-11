@@ -1862,8 +1862,15 @@ integrationSampleShareLimit <- function(n, cache = new.env()) {
     }
     had <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
     old <- if (had) get(".Random.seed", envir = globalenv())
-    on.exit(if (had) assign(".Random.seed", old, envir = globalenv()) else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) rm(".Random.seed", envir = globalenv()), add = TRUE)
-    set.seed(INTEGRATION_SUPPORT_NULL_SEED)
+    old_kind <- RNGkind()
+    # F7: the generators are pinned (the seed alone follows the session's `RNGkind`); the session's kinds come back with its state.
+    on.exit({
+        if (had) assign(".Random.seed", old, envir = globalenv()) else {
+            RNGkind(old_kind[[1L]], old_kind[[2L]], old_kind[[3L]])
+            if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) rm(".Random.seed", envir = globalenv())
+        }
+    }, add = TRUE)
+    set.seed(INTEGRATION_SUPPORT_NULL_SEED, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
     shares <- vapply(seq_len(INTEGRATION_SUPPORT_NULL_DRAWS), function(i) integrationLargestShare(stats::rnorm(n)), numeric(1))
     cache[[key]] <- unname(stats::quantile(shares, INTEGRATION_SUPPORT_NULL_QUANTILE, type = 7))
     cache[[key]]
@@ -2265,5 +2272,7 @@ replayIntegrationModel <- function(manager, analysis) {
     # KIT-063 item A: a model trained on a user's sample match replays with that match.
     parameters <- workflowReplayParameters(analysis$parameters, c(workflowOperationEntry(INTEGRATION_MODEL_OPERATION)$parameters,
         "sample_match", "sample_match_table"))
+    # KIT-349 (VAL-864; F2): a record saved before the check existed was not assessed; its replay is not assessed either.
+    if (is.null(integrationRecordParameter(analysis$parameters, "support_check"))) parameters$support_check <- FALSE
     runIntegrationModel(manager, parameters, check_inputs = FALSE)
 }

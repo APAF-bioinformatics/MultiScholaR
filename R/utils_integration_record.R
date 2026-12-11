@@ -205,6 +205,9 @@ integrationRecordTexts <- function() {
         methods_pin_not_applied = paste("The maths library could not be fixed to one thread and one code path for this",
             "training (%s); the model is identical on the same computer and software, agrees to about 1e-12 on other",
             "processors, and a factor near the detection limit can differ between processor models."),
+        # KIT-349 (VAL-864; DRAFT).
+        replay_support_check_not_recorded = paste("This record was saved before the check of which factors the data support",
+            "existed. The repeat does not run it, as the recorded model did not, so the support of its factors is not assessed."),
         # KIT-349 (VAL-853; DRAFT).
         replay_min_expression_new_default = paste("This record was saved before transcriptomics genes with very few reads were",
             "left out before the features were selected (VAL-853). The repeat applies that rule, so its model can differ from",
@@ -1119,7 +1122,7 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
     if (!is.null(support) && identical(as.logical(s(support$enabled)), FALSE)) {
         sentences <- c(sentences, texts[["methods_support_off"]])
     } else if (!is.null(support) && isTRUE(as.integer(s(support$refits)) > 0L)) {
-        unit <-as.character(s(support$unit))
+        unit <- as.character(s(support$unit))
         folds <- suppressWarnings(as.integer(s(support$folds)))
         left_out <- if (!is.na(folds)) sprintf(texts[[paste0("methods_support_fold_", unit)]], folds) else
             texts[[paste0("methods_support_", unit)]]
@@ -1487,6 +1490,9 @@ replayIntegrationRecord <- function(record, scratch, recorded = NULL, manifests 
     importIntegrationInputs(manager, dirname(unname(paths)), description = "Integration inputs imported (replay)")
     entry <- workflowOperationEntry(INTEGRATION_MODEL_OPERATION)
     parameters <- workflowReplayParameters(analysis$parameters, c(entry$parameters, "sample_match", "sample_match_table"))
+    # KIT-349 (VAL-864; F2): a record saved before the check existed was not assessed; its replay is not assessed either.
+    support_recorded <- !is.null(integrationRecordParameter(analysis$parameters, "support_check"))
+    if (!support_recorded) parameters$support_check <- FALSE
     run <- runIntegrationModel(manager, parameters, probe = probe, trainer = trainer)
     results <- NULL
     if (!is.null(block$results)) {
@@ -1505,6 +1511,7 @@ replayIntegrationRecord <- function(record, scratch, recorded = NULL, manifests 
         any(vapply(block$inputs, \(input) identical(as.character(s(input$omic)), "transcriptomics"), logical(1)))) {
         texts[["replay_min_expression_new_default"]]
     }
+    if (!support_recorded) notes <- c(notes, texts[["replay_support_check_not_recorded"]])
     list(replayed = replayed, results = results, enrichment_comparison = enrichment_comparison, notes = notes,
         comparison = if (!is.null(recorded)) integrationCompareModels(recorded, replayed, tolerance),
         versions = versions, parameters = manager$.context$snapshot$exports[[INTEGRATION_MODEL_OPERATION]]$parameters,

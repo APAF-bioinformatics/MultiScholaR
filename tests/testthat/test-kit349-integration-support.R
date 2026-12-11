@@ -213,6 +213,14 @@ test_that("KIT-349 (R2, VAL-863): the single-sample limit is the null 99th perce
     before <- if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv())
     expect_identical(integrationSampleShareLimit(12), integrationSampleShareLimit(12))
     expect_identical(before, if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv()))
+    # F7: the generators are pinned, so another session `RNGkind` gives the same limit, and that kind comes back.
+    reference <- integrationSampleShareLimit(12)
+    withr::with_preserve_seed({
+        RNGkind("Wichmann-Hill", "Box-Muller")
+        expect_identical(integrationSampleShareLimit(12), reference)
+        expect_identical(RNGkind(), c("Wichmann-Hill", "Box-Muller", "Rejection"))
+        RNGkind("Mersenne-Twister", "Inversion")
+    })
     # The share is the one the check reports: centred, largest square over the sum.
     expect_equal(integrationLargestShare(c(0, 0, 0, 6)), 0.75)
     expect_true(is.na(integrationLargestShare(c(1, 1, 1))))

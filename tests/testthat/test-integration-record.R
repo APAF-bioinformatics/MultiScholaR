@@ -103,7 +103,7 @@ intRecRender <- function(record_path, output_dir, format) {
 }
 
 # The journey through the tabs: import, the uploaded match confirmed, training, results saved, record saved.
-intRecJourney <- function(project, renderFn = intRecRender, .local_envir = parent.frame()) {
+intRecJourney <- function(project, renderFn = intRecRender, .local_envir = parent.frame(), model_inputs = list()) {
     paths <- project$paths
     bus <- do.call(shiny::reactiveValues, omicWorkflowInitialBus(integrationGuiConfig()$shell))
     withr::defer(if (!is.null(shiny::isolate(bus$state_manager))) closeWorkflowStateOwner(shiny::isolate(bus$state_manager)),
@@ -126,7 +126,7 @@ intRecJourney <- function(project, renderFn = intRecRender, .local_envir = paren
     shiny::testServer(mod_integration_model_server, args = list(workflow_data = bus, paths = paths, trainer = intRecTrainer(),
         probe = function() list(available = TRUE, reason = NA_character_),
         withProgressFn = function(message, value, expr) force(expr)), {
-        session$setInputs(run = 1)
+        do.call(session$setInputs, c(list(run = 1), model_inputs))
     })
     shiny::testServer(mod_integration_results_server, args = list(workflow_data = bus, paths = paths), {
         session$flushReact()
@@ -366,6 +366,28 @@ test_that("KIT-142: reopened and replayed from its record, the same model; refus
     from_json <- suppressWarnings(replayIntegrationRecord(jsonlite::read_json(json, simplifyVector = FALSE), scratch,
         recorded = recorded, trainer = intRecTrainer(), current_versions = intRecVersions))
     expect_identical(from_json$comparison$largest_relative, 0)
+    # KIT-349 (F2, VAL-864): a record without `support_check` (saved before the check) replays not assessed, with a note.
+    counting <- function() {
+        env <- new.env()
+        env$calls <- 0L
+        env$trainer <- function(views, options) {
+            env$calls <- env$calls + 1L
+            intRecTrainer()(views, options)
+        }
+        env
+    }
+    with_check <- counting()
+    current <- suppressWarnings(replayIntegrationRecord(replay$record, scratch, trainer = with_check$trainer, current_versions = intRecVersions))
+    expect_identical(current$parameters$support_check, TRUE)
+    expect_false(t[["replay_support_check_not_recorded"]] %in% current$notes)
+    old <- replay$record
+    old$analyses$integration_mofa_model$parameters <- Filter(\(parameter) !identical(parameter$name, "support_check"),
+        old$analyses$integration_mofa_model$parameters)
+    without_check <- counting()
+    legacy <- suppressWarnings(replayIntegrationRecord(old, scratch, trainer = without_check$trainer, current_versions = intRecVersions))
+    expect_identical(legacy$parameters$support_check, FALSE)
+    expect_true(t[["replay_support_check_not_recorded"]] %in% legacy$notes)
+    expect_lt(without_check$calls, with_check$calls)
     # Other software versions: a warning in words, the comparison kept.
     expect_warning(other <- replayIntegrationRecord(replay$record, scratch, recorded = recorded, trainer = intRecTrainer(),
         current_versions = utils::modifyList(intRecVersions, list(MOFA2 = "1.0.0"))), class = "integration_replay_versions_differ")
@@ -396,6 +418,26 @@ test_that("KIT-142: reopened and replayed from its record, the same model; refus
     expect_identical(integrationRefusalText(changed)$sentence, conditionMessage(changed))
     # A record without an integration model.
     expect_error(replayIntegrationRecord(list(analyses = list()), scratch), class = "integration_replay_no_model")
+})
+
+test_that("KIT-349 (F3, VAL-864): trained with the support check off, the record, the Methods and a replay all say not assessed", {
+    project <- intRecProject()
+    journey <- intRecJourney(project, model_inputs = list(param_support_check = FALSE))
+    manager <- journey$manager
+    root <- dirname(manager$.context$store$directory)
+    record <- buildWorkflowAnalysisRecord(manager)
+    support <- record$analyses$integration_mofa_model$integration$model$support
+    expect_identical(as.logical(integrationRecordScalar(support$enabled)), FALSE)
+    expect_identical(integrationRecordParameter(record$analyses$integration_mofa_model$parameters, "support_check"), FALSE)
+    t <- integrationRecordTexts()
+    expect_true(grepl("not assessed (turned off by the user)", integrationMethodsText(record), fixed = TRUE))
+    closeWorkflowStateOwner(manager)
+    replay <- suppressWarnings(replayIntegrationProject(root, file.path(project$root, "replay"), trainer = intRecTrainer(),
+        current_versions = intRecVersions))
+    expect_identical(replay$parameters$support_check, FALSE)
+    expect_false(t[["replay_support_check_not_recorded"]] %in% replay$notes)
+    expect_identical(as.logical(integrationRecordScalar(
+        replay$record$analyses$integration_mofa_model$integration$model$support$enabled)), FALSE)
 })
 
 test_that("KIT-142: the comparison tells a different model apart", {
