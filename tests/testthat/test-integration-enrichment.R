@@ -306,12 +306,16 @@ test_that("KIT-360: the timeout's elapsed seconds are measured, and a status rep
     }
     mock <- newStringMock(overrides = list(valuesranks_enrichment_status = leaking))
     httr2::local_mocked_responses(mock$handler)
-    condition <- expect_error(integrationStringRankedEnrichment(stringRanked(), SENTINEL_KEY, 9606,
+    # Captured as the redaction test above does (tryCatch on the class), not through expect_error's returned value.
+    condition <- tryCatch(integrationStringRankedEnrichment(stringRanked(), SENTINEL_KEY, 9606,
         integrationStringOptions(poll_interval_seconds = 0, max_polls = 2L)),
-        class = "integration_enrichment_service_timeout")
+        integration_enrichment_service_timeout = \(e) e)
+    expect_s3_class(condition, "integration_enrichment_service_timeout")
     expect_match(conditionMessage(condition), "[removed]", fixed = TRUE)
     expect_false(grepl(SENTINEL_KEY, conditionMessage(condition), fixed = TRUE))
-    expect_false(containsSentinel(unclass(condition)))
+    expect_false(containsSentinel(condition))
+    expect_false(containsSentinel(condition$last_status))
+    expect_match(condition$last_status, "[removed]", fixed = TRUE)
 })
 
 test_that("STRING failures are classed refusals with no partial result", {
