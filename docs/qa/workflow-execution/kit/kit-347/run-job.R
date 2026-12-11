@@ -446,19 +446,21 @@ main <- function() {
 # an observation only, the answer is passed on unchanged
 orig_store <- get("integrationStoreServiceResponse", envir = ns)
 observe_store <- function(context, response) {
+    try({
     # aggregate numbers only: bytes of each text column of the answer, the pieces the app splits it into, the rows per STRING
     # category (the category's own label, never a term)
-    txt <- as.character(response$response$results_tsv)
+    txt <- paste(as.character(response$response$results_tsv), collapse = "")   # an answer without a results table is logged as 0 bytes
     chunk <- tryCatch(as.numeric(get("integrationServiceAnswerChunkChars", envir = ns)()), error = function(e) NA_real_)
     cats <- tryCatch({
         d <- data.table::fread(text = txt, sep = "\t", select = "category", data.table = FALSE)
         paste(paste0(names(table(d$category)), "=", as.integer(table(d$category))), collapse = ";")
     }, error = function(e) "unreadable")
     append_tsv(data.frame(results_tsv_bytes = nchar(txt, type = "bytes"), results_tsv_chars = nchar(txt, type = "chars"),
-        other_columns_bytes = sum(nchar(c(response$service, response$method, jsonlite::toJSON(response$version), jsonlite::toJSON(response$request),
-            jsonlite::toJSON(response$response$submission), jsonlite::toJSON(response$response$status)), type = "bytes")),
+        other_columns_bytes = sum(nchar(c(response$service, response$method, as.character(jsonlite::toJSON(response$version)), as.character(jsonlite::toJSON(response$request)),
+            as.character(jsonlite::toJSON(response$response$submission)), as.character(jsonlite::toJSON(response$response$status))), type = "bytes")),
         pieces = if (is.finite(chunk)) max(1, ceiling(nchar(txt, type = "chars") / chunk)) else NA_real_,
         terms_per_category = cats, at_utc = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")), "string-answer-sizes.tsv")
+    }, silent = TRUE)   # an observation never fails the unit
     orig_store(context, response)
 }
 testthat::with_mocked_bindings(main(), integrationEnrichmentDownload = memo_download, integrationStoreServiceResponse = observe_store, .package = "MultiScholaR")
