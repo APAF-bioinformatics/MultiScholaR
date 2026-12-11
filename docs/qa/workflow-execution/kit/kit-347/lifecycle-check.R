@@ -95,7 +95,12 @@ for (d in list.dirs(a$`in`, recursive = FALSE)) {
         en <- st[grepl("^int:enrich:", st$step), ]
         add("every enrichment step of the integration unit ended ok", job, nrow(en) > 0L && all(en$status == "ok"), if (nrow(en)) paste(en$step, en$status, sep = "=", collapse = "; ") else "no int:enrich step")
         sk <- list.files(I, "-skipped\\.txt$", full.names = TRUE)
-        add("no view was skipped by a service (every skip file says none)", job, length(sk) > 0L && all(vapply(sk, function(p) identical(trimws(readLines(p, warn = FALSE)), "none"), logical(1))), sprintf("%d skip files", length(sk)))
+        # a skip line counts only for a view that carries a scored target (metabolite KEGG, protein STRING, RNA STRING; targets.tsv) and was not skipped
+        # for lack of an identifier column: the same rule as aggregate.R's skipped_by_service (VAL-870). Lipid views and the metabolite Reactome view have no scored target.
+        skip_lines <- unlist(lapply(sk, function(p) trimws(readLines(p, warn = FALSE)))); skip_lines <- skip_lines[nzchar(skip_lines) & skip_lines != "none"]
+        scored <- (grepl("^metabolomics", skip_lines, ignore.case = TRUE) & grepl("kegg", skip_lines, ignore.case = TRUE)) | (grepl("^(proteomics|transcriptomics)", skip_lines, ignore.case = TRUE) & grepl("string", skip_lines, ignore.case = TRUE))
+        scored <- scored & !grepl("no identifier column", skip_lines)
+        add("no view with a scored target was skipped by a service (skip lines of unscored views and of views with no identifier column do not count)", job, length(sk) > 0L && !any(scored), sprintf("%d skip files, %d lines, %d on scored views", length(sk), length(skip_lines), sum(scored)))
         string_files <- list.files(I, "string-targets\\.tsv$", full.names = TRUE)
         string_n <- vapply(string_files, function(p) { x <- rd1(p); if (is.null(x)) NA_integer_ else nrow(x) }, integer(1))
         sz <- rd(d, "string-answer-sizes.tsv")
