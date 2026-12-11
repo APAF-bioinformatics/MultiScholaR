@@ -1,0 +1,27 @@
+{
+  "requested_by": "KIT-360 implementer: STRING poll ceiling 90 and timeout detail; head f41f7c63 vs base dc06a427 (staging 42b2db8b plus the new test file only); targeted file plus dependents, check on",
+  "label": "KIT-360 STRING polls 90 head vs base",
+  "package_commit": "f41f7c63dc4a5e5fe7d618758f77560c507b1a4b",
+  "base_commit": "dc06a427c4efa483f5793f9b38aad0c987c1725f",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-enrichment.R",
+    "test-integration-enrichment-mofa.R",
+    "test-integration-enrichment-options.R",
+    "test-integration-enrichment-tests.R",
+    "test-integration-removed-factors.R",
+    "test-integration-workbook-api.R",
+    "test-integration-workbook-mofa.R",
+    "test-kit357-service-answer-size.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
