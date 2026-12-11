@@ -1,0 +1,20 @@
+{
+  "requested_by": "staging merge agent (owner approved merge of kit-355, kit-356, kit-357, testbuild2-patch2 481a4e59): full suite, one process per file, vs v0.9-staging bb158bdad",
+  "label": "staging-merge-1211 2f5adbe0 vs staging bb158bda full",
+  "package_commit": "2f5adbe0c4a841db63e4fb3d1c80a8b348b79032",
+  "base_commit": "bb158bdad377220a34f01c06455fe80e8669fe92",
+  "tools_ref": "",
+  "tests": ["all"],
+  "shards": 20,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
