@@ -1,0 +1,11 @@
+file	sha256
+docs/qa/workflow-execution/kit/kit-347/inputs.tsv	15b66e1bbba9d01d40fe2e317655d673ca8304c0bd672eb96ba9aab6f30cb5fd
+docs/qa/workflow-execution/kit/kit-347/targets.tsv	ea521ff32cdf212fb10f66086ab069fd3f4074d2e01f135df9b4a86628121852
+docs/qa/workflow-execution/kit/kit-347/lib.R	eeb4d8a1d310a2cff3ca81b6c707ec81e3230d6a368ef3a2df0cbbc577bbaecb
+docs/qa/workflow-execution/kit/kit-347/plan.R	a8a53f9a18a9c6a00463d1d9883ecd24376359b71972c9ab6a2ba1fb3cf498f9
+docs/qa/workflow-execution/kit/kit-347/aggregate.R	ad60cec415813bfd4c80b86032e21a7671f09b5396fce0dcd02bf6354ea330b6
+docs/qa/workflow-execution/kit/kit-347/run-job.R	9ae5dd5a3b1fc2c3b998cbc186365cd5817659ea816d1e7a337b2597f9fe593a
+docs/qa/workflow-execution/kit/kit-347/step0.R	0d001df9997cb9478e117e125d5c598fa85e21ab31345bec24fc2ba674c6cff7
+docs/qa/workflow-execution/kit/kit-347/lifecycle-check.R	d51166af321dded10765f96cf539d0ae2cad2dc85fa5ee052812e272b05db239
+docs/qa/workflow-execution/kit/kit-347/sampler.py	995d92863fa18ee3ca8acdb2ff68cc27fc78340fb4eef0fcb9d37fdb507dcc03
+.github/workflows/kit347-benchmark.yml	c87fb305e622307219a6442f1db3b2e5cc8d9619c8bbb7e6eb4a068df04e9487
