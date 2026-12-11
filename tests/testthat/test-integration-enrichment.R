@@ -283,6 +283,37 @@ test_that("KIT-360: STRING is polled up to 90 times, 10 s apart, and a timeout k
     expect_false(grepl(SENTINEL_KEY, conditionMessage(condition), fixed = TRUE))
 })
 
+test_that("KIT-360: the timeout's elapsed seconds are measured, and a status reply holding the key is redacted", {
+    skip_if_not_installed("httr2")
+    # The clock cannot be mocked (Sys.time is a base function with no binding in the package), so the wait is real:
+    # two polls one second apart make at least 2 s, and the message and the condition state the same figure.
+    mock <- newStringMock(states = "running")
+    localNetworkFailure()
+    httr2::local_mocked_responses(mock$handler)
+    condition <- expect_error(integrationStringRankedEnrichment(stringRanked(), SENTINEL_KEY, 9606,
+        integrationStringOptions(poll_interval_seconds = 1, max_polls = 2L)),
+        class = "integration_enrichment_service_timeout")
+    expect_identical(condition$polls, 2L)
+    expect_gte(condition$elapsed_seconds, 2)
+    expect_lt(condition$elapsed_seconds, 30)
+    expect_match(conditionMessage(condition), sprintf("asked 2 times over %d seconds", as.integer(condition$elapsed_seconds)),
+        fixed = TRUE)
+    # A status reply that contains the key: it is removed from the message and from every field of the condition.
+    leaking <- function(request) {
+        httr2::response(status_code = 200L, headers = list(`Content-Type` = "application/json"),
+            body = charToRaw(as.character(jsonlite::toJSON(list(list(job_id = "job42",
+                status = paste("running", SENTINEL_KEY))), auto_unbox = TRUE))))
+    }
+    mock <- newStringMock(overrides = list(valuesranks_enrichment_status = leaking))
+    httr2::local_mocked_responses(mock$handler)
+    condition <- expect_error(integrationStringRankedEnrichment(stringRanked(), SENTINEL_KEY, 9606,
+        integrationStringOptions(poll_interval_seconds = 0, max_polls = 2L)),
+        class = "integration_enrichment_service_timeout")
+    expect_match(conditionMessage(condition), "[removed]", fixed = TRUE)
+    expect_false(grepl(SENTINEL_KEY, conditionMessage(condition), fixed = TRUE))
+    expect_false(containsSentinel(unclass(condition)))
+})
+
 test_that("STRING failures are classed refusals with no partial result", {
     skip_if_not_installed("httr2")
     status <- function(code) function(request) httr2::response(status_code = code)
