@@ -4,7 +4,6 @@
 # Runs only in the MOFA2 lane; skipped everywhere else. A timeout or a failure is a result (status in worker-run.tsv).
 
 test_that("KIT-349 (A4): the integration step at 24 samples and 6 views through the managed worker, timed", {
-    skip_on_cran()
     evidence <- Sys.getenv("MULTISCHOLAR_INTEGRATION_EVIDENCE_OUT")
     skip_if(!nzchar(evidence), "the MOFA2 lane's evidence folder is not set")
     skip_if_not(isTRUE(integrationMofaCapability()$available), "MOFA2 and mofapy2 are not available")

@@ -4,7 +4,6 @@
 # there); skipped everywhere else.
 
 test_that("KIT-349 (A4): the instrumentation sees the integration step start and finish through the managed worker", {
-    skip_on_cran()
     evidence <- Sys.getenv("MULTISCHOLAR_INTEGRATION_EVIDENCE_OUT")
     skip_if(!nzchar(evidence), "the MOFA2 lane's evidence folder is not set")
     skip_if_not(isTRUE(integrationMofaCapability()$available), "MOFA2 and mofapy2 are not available")
