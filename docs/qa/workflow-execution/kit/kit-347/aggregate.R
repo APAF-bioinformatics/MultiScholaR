@@ -14,6 +14,9 @@ cmd <- commandArgs(trailingOnly = TRUE)[[1L]]
 a <- k347_args(commandArgs(trailingOnly = TRUE)[-1L])
 targets <- k347_read_tsv(file.path(here, "targets.tsv"))
 roots <- strsplit(a$`in`, ":", fixed = TRUE)[[1L]]
+# the current run's jobs first, then earlier runs newest first (run ids sort numerically): where a unit appears twice (a `units=`
+# re-dispatch), the newest copy is read first (R2)
+if (length(roots) > 1L) roots <- c(roots[[1L]], roots[-1L][order(-suppressWarnings(as.numeric(basename(roots[-1L]))))])
 dirs <- unlist(lapply(roots, function(r) list.dirs(r, recursive = FALSE)))
 dir.create(a$out, recursive = TRUE, showWarnings = FALSE)
 out <- function(x, name) { k347_write_tsv(x, file.path(a$out, name)); invisible(x) }
@@ -42,22 +45,22 @@ dedupe_units <- function(x, col = "unit", ok = "completed", status = "status") {
 }
 
 # The state of the full-n enrichment inputs of the scored views (F01): "ran" when the call completed and wrote its table (an empty
-# table is a result), else the reason it is missing. `factors` = the factors that count (the associated ones, in report mode); NULL
-# takes every factor the full-n integration unit enriched (freeze mode: no association is read there).
-full_inputs <- function(factors = NULL) {
-    pst <- collect("prot-enrichment-status.tsv")
-    ps <- if (is.null(pst)) character() else pst$status[pst$unit == "full-proteomics"]
-    rows <- list(data.frame(view = "protein", engine = "proteomics_gprofiler", factor = NA_character_,
-        status = if (length(ps)) ps[[1L]] else "not_found", stringsAsFactors = FALSE))
-    steps <- collect("measure/steps.tsv")
-    st <- if (is.null(steps)) NULL else steps[grepl("^int:enrich:", steps$step) & steps$context == "full-int", , drop = FALSE]
-    fs <- if (!is.null(factors)) factors else if (is.null(st)) character() else sub("^int:enrich:", "", st$step)
-    files <- basename(unlist(lapply(dirs, function(d) list.files(file.path(d, "integration"), "^full-int-.*-targets\\.tsv$"))))
-    skipped <- unlist(lapply(dirs, function(d) unlist(lapply(list.files(file.path(d, "integration"), "^full-int-.*-skipped\\.txt$", full.names = TRUE), readLines, warn = FALSE))))
+# table is a result), else the reason it is missing. A result that ran beats a failed copy of the same unit (a `units=` re-dispatch),
+# and among equals the newest copy (`dirs` is newest first) counts (R2); the full-n integration unit is read from ONE copy, so its
+# association, orientation and tables never mix two runs. `report` = the factors that count are the associated ones of that copy
+# (a copy with none has no integration input to miss: the integration gate reads FAIL, R1); freeze mode takes every factor enriched.
+int_copy_rows <- function(d, report) {
+    sf <- file.path(d, "measure", "steps.tsv")
+    st <- if (file.exists(sf)) { x <- k347_read_tsv(sf); x[grepl("^int:enrich:", x$step) & x$context == "full-int", , drop = FALSE] } else NULL
+    af <- file.path(d, "integration", "full-int-association.tsv")
+    fs <- if (report) { if (file.exists(af)) { x <- k347_read_tsv(af); x$factor[which(x$p_adjusted < K347$alpha)] } else character() }
+        else if (is.null(st)) character() else sub("^int:enrich:", "", st$step)
+    files <- list.files(file.path(d, "integration"), "^full-int-.*-targets\\.tsv$")
+    skipped <- unlist(lapply(list.files(file.path(d, "integration"), "^full-int-.*-skipped\\.txt$", full.names = TRUE), readLines, warn = FALSE))
     combos <- list(list(view = "protein", ome = "proteomics", engine = "integration_string", pat = "_string-targets"),
         list(view = "rna", ome = "transcriptomics", engine = "integration_string", pat = "_string-targets"),
         list(view = "metabolite", ome = "metabolomics", engine = "integration_kegg", pat = "_kegg-targets"))
-    if (!length(fs)) for (cb in combos) rows[[length(rows) + 1L]] <- data.frame(view = cb$view, engine = cb$engine, factor = NA_character_, status = "not_found", stringsAsFactors = FALSE)
+    rows <- list()
     for (f in fs) for (cb in combos) {
         step <- if (is.null(st)) NA_character_ else st$status[st$step == paste0("int:enrich:", f)]
         status <- if (!length(step) || is.na(step[[1L]])) "step_not_run" else if (step[[1L]] != "ok") paste0("step_", step[[1L]])
@@ -65,6 +68,23 @@ full_inputs <- function(factors = NULL) {
             else if (!any(grepl(paste0("^full-int-", f, "-", cb$ome, ".*", cb$pat, "\\.tsv$"), files))) "no_table" else "ran"
         rows[[length(rows) + 1L]] <- data.frame(view = cb$view, engine = cb$engine, factor = f, status = status, stringsAsFactors = FALSE)
     }
+    if (length(rows)) do.call(rbind, rows) else data.frame(view = character(), engine = character(), factor = character(), status = character())
+}
+int_copy_dir <- function(report) {
+    cands <- dirs[vapply(dirs, function(d) length(list.files(file.path(d, "integration"), "^full-int-")) > 0L ||
+        (file.exists(file.path(d, "measure", "steps.tsv")) && any(k347_read_tsv(file.path(d, "measure", "steps.tsv"))$context == "full-int")), logical(1))]
+    for (d in cands) if (all(int_copy_rows(d, report)$status == "ran")) return(d)
+    if (length(cands)) cands[[1L]] else NULL
+}
+full_inputs <- function(report = FALSE) {
+    ps <- unlist(lapply(dirs, function(d) { f <- file.path(d, "prot-enrichment-status.tsv"); if (!file.exists(f)) return(NULL)
+        x <- k347_read_tsv(f); x$status[x$unit == "full-proteomics"] }))
+    rows <- list(data.frame(view = "protein", engine = "proteomics_gprofiler", factor = NA_character_,
+        status = if (!length(ps)) "not_found" else if ("ran" %in% ps) "ran" else ps[[1L]], stringsAsFactors = FALSE))
+    d <- int_copy_dir(report)
+    if (is.null(d)) for (cb in list(c("protein", "integration_string"), c("rna", "integration_string"), c("metabolite", "integration_kegg")))
+        rows[[length(rows) + 1L]] <- data.frame(view = cb[[1L]], engine = cb[[2L]], factor = NA_character_, status = "not_found", stringsAsFactors = FALSE)
+    else rows[[length(rows) + 1L]] <- int_copy_rows(d, report)
     do.call(rbind, rows)
 }
 
@@ -97,7 +117,7 @@ if (cmd == "freeze") {
     }
     pairs <- do.call(rbind, rows)
     # the status of every full-n enrichment call, with no outcome: a missing one is re-dispatched (`units=`) before pairs.tsv is committed (F01)
-    st <- full_inputs(NULL)
+    st <- full_inputs(FALSE)
     k347_write_tsv(st, file.path(a$out, "full-enrichment-status.tsv"))
     cat(paste0("enrichment input ", st$view, " ", st$engine, ifelse(is.na(st$factor), "", paste0(" ", st$factor)), ": ", st$status), sep = "\n")
     if (!all(st$status == "ran")) cat("ENRICHMENT INCOMPLETE: re-dispatch the missing calls with units= before pairs.tsv is committed\n")
@@ -117,8 +137,10 @@ pstat <- dedupe_units(collect("prot-enrichment-status.tsv"), "unit", "ran", "sta
 if (!is.null(status)) out(as.data.frame(table(kind = status$kind, status = status$status)), "units-by-status.tsv")
 planned <- collect("units.tsv")   # planned units with no status row (a killed child or job): reported, never silently absent
 if (!is.null(planned)) { miss <- setdiff(unique(planned$unit), if (is.null(status)) character() else status$unit); out(data.frame(unit = miss), "units-without-status.tsv") }
+full_int_dir <- int_copy_dir(TRUE) %||% ""
 int_all <- function(suffix) {
     fs <- unlist(lapply(dirs, function(d) list.files(file.path(d, "integration"), suffix, full.names = TRUE)))
+    fs <- fs[!grepl("^full-int-", basename(fs)) | dirname(dirname(fs)) == full_int_dir]   # the full-n integration unit: one copy (R2)
     if (!length(fs)) return(NULL)
     parts <- lapply(fs, function(f) { x <- k347_read_tsv(f); if (nrow(x)) { if (!"unit" %in% names(x)) x$unit <- if ("tag" %in% names(x)) x$tag else sub(suffix, "", basename(f)); x } })
     parts <- Filter(Negate(is.null), parts)
@@ -166,7 +188,7 @@ if (is.null(pairs)) {
     if (!is.null(tg)) {   # direction in ICU space: the engine's own word, the factor's relation to ICU and the app's sign (F14)
         o <- if (is.null(ori)) rep(NA_real_, nrow(tg)) else ori$orientation[match(paste(tg$unit, tg$factor), paste(ori$unit, ori$factor))]
         tg$direction_icu <- unlist(lapply(seq_len(nrow(tg)), function(i) k347_direction_icu(tg$direction_raw[[i]], o[[i]])))
-        tg$associated <- if (is.null(assoc)) FALSE else paste(tg$unit, tg$factor) %in% paste(assoc$unit, assoc$factor)[assoc$p_adjusted < K347$alpha]
+        tg$associated <- if (is.null(assoc)) FALSE else paste(tg$unit, tg$factor) %in% paste(assoc$unit, assoc$factor)[which(assoc$p_adjusted < K347$alpha)]
         tg$view_ome <- sub("^(proteomics|transcriptomics|metabolomics|lipidomics).*$", "\\1", tg$set)
     }
     unit_recovery <- function(unit) {   # one row per pair for one unit
@@ -190,8 +212,7 @@ if (is.null(pairs)) {
     # never a scientific FAIL. An empty table is a result and is scored as it is.
     want <- unique(pairs[pairs$role == "target" & pairs$scored, c("view", "engine"), drop = FALSE])
     want$unit <- ifelse(want$engine == "proteomics_gprofiler", "full-proteomics", "full-int")
-    assoc_full <- if (is.null(assoc)) character() else assoc$factor[assoc$unit == "full-int" & assoc$p_adjusted < K347$alpha]
-    inp <- if (length(full_units)) full_inputs(assoc_full) else NULL
+    inp <- if (length(full_units)) full_inputs(TRUE) else NULL
     bad <- function(view, engine) !is.null(inp) && any(inp$view == view & inp$engine == engine & inp$status != "ran")
     why <- function(view, engine) paste(unique(paste0(inp$status[inp$view == view & inp$engine == engine & inp$status != "ran"])), collapse = ", ")
     gc <- NULL
@@ -208,7 +229,7 @@ if (is.null(pairs)) {
             verdict = paste0("INCOMPLETE (unit ", want$unit[[i]], " did not complete)")))
     if (!is.null(gc)) out(gc, "gate-correctness.tsv")
     if ("full-int" %in% full_units) {
-        any_assoc <- !is.null(assoc) && any(assoc$unit == "full-int" & assoc$p_adjusted < K347$alpha)
+        any_assoc <- !is.null(assoc) && any(assoc$unit == "full-int" & assoc$p_adjusted < K347$alpha, na.rm = TRUE)
         v <- k347_gate_integration(full[full$unit == "full-int", , drop = FALSE], any_assoc)
         int_bad <- any(inp$engine != "proteomics_gprofiler" & inp$status != "ran")
         if (grepl("^FAIL", v) && any_assoc && int_bad) v <- paste0("INVALID (input missing: ", paste(unique(inp$status[inp$engine != "proteomics_gprofiler" & inp$status != "ran"]), collapse = ", "), ")")

@@ -1,0 +1,44 @@
+name: KIT-347 aggregate check
+# Runs the harness's R tests and re-runs the lifecycle check and the report aggregation over the artifacts of an earlier run on a
+# runner (no benchmark compute). Start it by changing .github/kit347/aggregate-check.json: {"run": "<run id>"}.
+on:
+  push:
+    branches: [kit-347]
+    paths: [.github/kit347/aggregate-check.json]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest r-cran-data.table
+      - name: Harness tests
+        run: |
+          KIT=docs/qa/workflow-execution/kit/kit-347
+          fail=0
+          for t in test-lib test-aggregate test-lifecycle-check; do
+            Rscript "$KIT/$t.R" > "$RUNNER_TEMP/$t.log" 2>&1 || fail=1
+            echo "$t: $(grep -c '^ok' "$RUNNER_TEMP/$t.log") ok, $(grep -c '^FAIL' "$RUNNER_TEMP/$t.log") FAIL"
+          done
+          grep '^FAIL' "$RUNNER_TEMP"/test-*.log && fail=1
+          exit $fail
+      - name: Lifecycle check and report aggregation over the artifacts of the named run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          KIT=docs/qa/workflow-execution/kit/kit-347
+          RUN=$(jq -r .run .github/kit347/aggregate-check.json)
+          [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::aggregate-check.json needs a run id"; exit 1; }
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --pattern 'k347-*' --dir "$RUNNER_TEMP/jobs"
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name summary --dir "$RUNNER_TEMP/orig"
+          Rscript "$KIT/lifecycle-check.R" --in "$RUNNER_TEMP/jobs" --out "$RUNNER_TEMP/again"
+          echo "rows: $(($(wc -l < "$RUNNER_TEMP/again/lifecycle-check.tsv") - 1)), PASS: $(awk -F'\t' '$3=="PASS"' "$RUNNER_TEMP/again/lifecycle-check.tsv" | wc -l), not PASS: $(awk -F'\t' 'NR>1 && $3!="PASS"' "$RUNNER_TEMP/again/lifecycle-check.tsv" | wc -l)"
+          cmp "$RUNNER_TEMP/again/lifecycle-check.tsv" "$RUNNER_TEMP/orig/lifecycle-check.tsv" && echo "lifecycle-check.tsv identical to the run's own"
+          Rscript "$KIT/aggregate.R" report --in "$RUNNER_TEMP/jobs" --out "$RUNNER_TEMP/report" && echo "aggregate.R report ran over the artifacts"
+          ls "$RUNNER_TEMP/report"

@@ -152,6 +152,47 @@ check("F01: a full-n unit that did not complete is INCOMPLETE on its gates, and 
 nulls <- k347_read_tsv(file.path(root, "out", "gate-null-discovery.tsv"))
 check("F01: an ome with no null permutations has an INCOMPLETE row, not a missing one", all(c("proteomics", "transcriptomics", "lipidomics", "metabolomics") %in% nulls$ome) && all(nulls$verdict == "INCOMPLETE"))
 
+
+# ---- R1: with no factor associated at full n the per-view integration gates read FAIL, not INVALID (an NA p_adjusted counts as not associated) ----------
+for (pa in list(c(0.3, 0.9), c(NA, 0.9))) {
+    d <- freeze_inputs(ps)
+    agg(c("freeze", "--in", file.path(root, "in"), "--out", file.path(root, "frozen")))
+    k347_write_tsv(data.frame(unit = c("full-proteomics", "full-int"), kind = c("full", "integration"), n = 0L, index = 1L, arm = "primary", status = "completed"), file.path(d, "units-status.tsv"))
+    k347_write_tsv(data.frame(unit = "full-proteomics", status = "ran", lists_with_terms = 1L, lists_not_tested = 0L), file.path(d, "prot-enrichment-status.tsv"))
+    k347_write_tsv(data.frame(factor = c("Factor1", "Factor2"), p_value = pa, p_adjusted = pa, status = "ok"), file.path(d, "integration", "full-int-association.tsv"))
+    report(c("--pairs", file.path(root, "frozen", "pairs.tsv")))
+    g <- k347_read_tsv(file.path(root, "out", "gate-correctness.tsv")); gi <- g[g$engine == "integration_string", ]
+    check(paste0("R1: no factor associated (p_adjusted ", paste(pa, collapse = "/"), "): every per-view integration gate is FAIL, none INVALID"), nrow(gi) > 0 && all(gi$verdict == "FAIL") && grepl("^FAIL", verdict("gate-integration.tsv")))
+}
+
+# ---- R2: a re-dispatched full-n unit: a result that ran beats a failed copy; among equals the newest run counts; one copy is read ----------------
+copy_dir <- function(run, ran, key_up) {   # one run's folder holding the full-n units of one job
+    d <- file.path(root, "p", run, "k347-freeze"); dir.create(file.path(d, "integration"), recursive = TRUE, showWarnings = FALSE)
+    k347_write_tsv(data.frame(unit = c("full-proteomics", "full-int"), kind = c("full", "integration"), n = 0L, index = 1L, arm = "primary", status = "completed"), file.path(d, "units-status.tsv"))
+    k347_write_tsv(data.frame(unit = "full-proteomics", status = if (ran) "ran" else "did_not_run", lists_with_terms = 1L, lists_not_tested = 0L), file.path(d, "prot-enrichment-status.tsv"))
+    k347_write_tsv(data.frame(factor = "Factor1", p_value = 0.001, p_adjusted = 0.001, status = "ok"), file.path(d, "integration", "full-int-association.tsv"))
+    k347_write_tsv(data.frame(factor = "Factor1", sign_icu_raw = 1, direction_sign = 1, orientation = 1), file.path(d, "integration", "full-int-orientation.tsv"))
+    dir.create(file.path(d, "measure"), showWarnings = FALSE)
+    k347_write_tsv(data.frame(job = "j", context = "full-int", step = "int:enrich:Factor1", status = if (ran) "ok" else "error:saved_entity_limit"), file.path(d, "measure", "steps.tsv"))
+    hdr <- data.frame(tag = "full-int", factor = "Factor1", set = "x", engine = "string", key = if (key_up) "KEGG:04610" else "KEGG:99999", p_adjusted = 0.001, direction_raw = "top", size = NA, rank = 1L, n_terms = 10L)
+    if (ran) for (t in all_tables) { hdr$set <- gsub("_", " ", t); k347_write_tsv(hdr, file.path(d, "integration", paste0("full-int-Factor1-", t, "-targets.tsv"))) }
+}
+two_runs <- function(old, new) {   # old = list(ran, key_up) of run 101, new = of run 202; the current run's jobs hold nothing
+    d <- freeze_inputs(ps); agg(c("freeze", "--in", file.path(root, "in"), "--out", file.path(root, "frozen")))
+    unlink(file.path(root, "in"), recursive = TRUE); dir.create(file.path(root, "in", "empty"), recursive = TRUE); unlink(file.path(root, "p"), recursive = TRUE)
+    copy_dir("101", old[[1L]], old[[2L]]); copy_dir("202", new[[1L]], new[[2L]])
+    invisible(agg(c("report", "--in", paste(file.path(root, c("in", "p/101", "p/202")), collapse = ":"), "--out", file.path(root, "out"), "--pairs", file.path(root, "frozen", "pairs.tsv"))))
+    k347_read_tsv(file.path(root, "out", "gate-correctness.tsv"))
+}
+g <- two_runs(list(FALSE, TRUE), list(TRUE, TRUE))
+check("R2: an old failed copy followed by a newer success gives the success (no INVALID)", !any(grepl("INVALID", g$verdict)) && !any(grepl("INCOMPLETE", g$verdict)))
+g <- two_runs(list(TRUE, TRUE), list(FALSE, TRUE))
+check("R2: an old success and a newer failure still gives the success", !any(grepl("INVALID", g$verdict)))
+g <- two_runs(list(TRUE, TRUE), list(TRUE, FALSE))
+check("R2: two successes: the newest copy counts (its target is not recovered, the old copy's was)", g$n_recovered[g$engine == "integration_string" & g$view == "protein"] == 0L)
+g <- two_runs(list(TRUE, FALSE), list(TRUE, TRUE))
+check("R2: two successes: the newest copy counts (the other way round)", g$n_recovered[g$engine == "integration_string" & g$view == "protein"] >= 1L)
+
 # ---- F03: the freeze takes the sizes from the primary arm's unit; a table of another unit stops it ----------------------------------------------
 d <- freeze_inputs(ps)
 m <- k347_read_tsv(file.path(d, "membership-proteomics.tsv")); m$tag <- "fullbatch-proteomics"; k347_write_tsv(m, file.path(d, "membership-proteomics.tsv"))
