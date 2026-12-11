@@ -362,10 +362,12 @@ run_integration <- function(u, s, tag) {
             engine <- if (grepl(" string$", nm)) "string" else "camera"
             rows <- k347_enrich_rows(t, engine)
             slug <- gsub("[^A-Za-z0-9]+", "_", nm)
-            k347_write_tsv(cbind(tag = tag, factor = f, set = nm, engine = engine, rows[!is.na(rows$key) & rows$key %in% tkeys, , drop = FALSE]),
+            hit <- rows[!is.na(rows$key) & rows$key %in% tkeys, , drop = FALSE]
+            # a view with no target among its terms still writes its (empty) table; cbind of scalars with 0 rows would stop the unit
+            k347_write_tsv(data.frame(tag = rep(tag, nrow(hit)), factor = rep(f, nrow(hit)), set = rep(nm, nrow(hit)), engine = rep(engine, nrow(hit)), hit),
                 file.path(a$out, "integration", paste0(tag, "-", f, "-", slug, "-targets.tsv")))
             if (engine == "camera") {   # membership: every tested set with its size, no p-value (F12)
-                k347_write_tsv(data.frame(set = nm, key = rows$key, size = rows$size)[!is.na(rows$key), ],
+                k347_write_tsv(data.frame(set = rep(nm, nrow(rows)), key = rows$key, size = rows$size)[!is.na(rows$key), ],
                     file.path(a$out, "integration", paste0(tag, "-", f, "-", slug, "-sizes.tsv")))
             }
             v <- flat(enr$enrichments[[nm]]$summary)
