@@ -24,7 +24,7 @@
  * DRAFT WORDING FOR THE OWNER (KIT-358). Lipidomics and metabolomics: Save Design now accepts a design from which you removed
    samples in the design builder; before, the save was refused with "missing mapped sample column(s)". A project saved this
    way reopens with Import Existing Design, with the same samples and data. A sample that you leave without a group (and did
-   not remove) is still refused at save, with a message that names the samples. A sample column that is still in the saved
+   not remove) is still refused at save, with a message that names the samples. Two samples with the same name (for example after renaming a sample to the name of a removed one) are refused at save: "Two samples have the same name: WT_4. Rename one of them before saving." A sample column that is still in the saved
    data but not in the design is still refused on reopen. Existing projects and their results do not change.
 
 ### Test build 20261209, patch 1

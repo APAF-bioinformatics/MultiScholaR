@@ -185,7 +185,7 @@ readProtDesignSavedWorkflowType <- function(configPath, fileExists = file.exists
   trimws(as.character(saved))
 }
 
-#' KIT-353 (owner's decision, VAL-864). A saved proteomics folder that records no workflow type is refused.
+#' KIT-353 (owner's decision, VAL-866). A saved proteomics folder that records no workflow type is refused.
 #' DRAFT wording for the owner.
 #' @noRd
 abortProtDesignNoRecordedType <- function() {
@@ -239,7 +239,7 @@ loadProtDesignImportedConfigAndTables <- function(
 
   # KIT-353: the saved folder's own config.ini records the workflow type the design builder wrote, and that is the type
   # the saved data belongs to; it wins over the session's configuration (a fresh session's has none).
-  # A folder that records none is refused (owner's decision, VAL-864): there is no guess and no fallback to the session's.
+  # A folder that records none is refused (owner's decision, VAL-866): there is no guess and no fallback to the session's.
   savedType <- readProtDesignSavedWorkflowType(file.path(dirname(designFile), "config.ini"), fileExists)
   if (is.null(savedType)) abortProtDesignNoRecordedType()
   if (!savedType %in% c("LFQ", "TMT", "DIA", "DIA_LIMPA")) {
@@ -363,7 +363,7 @@ initializeProtDesignImportedWorkflowState <- function(
     taxonId
   ))
 
-  # KIT-353 (owner's decision, VAL-864): the type is the config's, which the loader takes from the saved folder; with
+  # KIT-353 (owner's decision, VAL-866): the type is the config's, which the loader takes from the saved folder; with
   # none the import is refused. This replaces KIT-064 (roar BUG-03)'s detection from the data (peptide columns DIA,
   # else TMT), which mis-typed LFQ and limpa projects.
   workflowType <- workflowData$config_list$globalParameters$workflow_type

@@ -134,7 +134,7 @@ test_that("KIT-353: a saved config.ini that cannot be read is logged, not discar
   expect_true(any(grepl("saved folder's config.ini could not be read: unreadable", logged, fixed = TRUE)))
 })
 
-test_that("KIT-353 (VAL-864): a saved folder that records no type is refused; the data is not guessed from, nor the session's type used", {
+test_that("KIT-353 (VAL-866): a saved folder that records no type is refused; the data is not guessed from, nor the session's type used", {
   folder <- kit353SavedFolder(NULL)
   expect_false(file.exists(file.path(folder, "config.ini")))
   expect_error(kit353Resume(folder, checkpoint = FALSE), class = "prot_design_no_recorded_workflow_type")
@@ -144,7 +144,7 @@ test_that("KIT-353 (VAL-864): a saved folder that records no type is refused; th
     fixed = TRUE)
 })
 
-test_that("KIT-353 (VAL-864): a saved config.ini without the key is refused as a missing file is", {
+test_that("KIT-353 (VAL-866): a saved config.ini without the key is refused as a missing file is", {
   folder <- kit353SavedFolder("TMT")
   config <- ini::read.ini(file.path(folder, "config.ini"))
   config$globalParameters$workflow_type <- NULL
@@ -152,7 +152,7 @@ test_that("KIT-353 (VAL-864): a saved config.ini without the key is refused as a
   expect_error(kit353Resume(folder, checkpoint = FALSE), class = "prot_design_no_recorded_workflow_type")
 })
 
-test_that("KIT-353 (VAL-864): the import step itself refuses a configuration without a type", {
+test_that("KIT-353 (VAL-866): the import step itself refuses a configuration without a type", {
   workflow <- new.env(parent = emptyenv())
   workflow$state_manager <- WorkflowState$new(audit_enabled = FALSE)
   workflow$config_list <- list()

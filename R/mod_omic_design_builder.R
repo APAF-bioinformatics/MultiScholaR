@@ -240,6 +240,12 @@ omicsDesignWideAdapter <- function(config) {
         reset = applyOmicsDesignResetState,
         save = function(designMatrix, removedSamples, dataCln, colMap, contrastData, configList, formulaString) {
             # KIT-358: a run left without a group is refused (lipidomics, metabolomics), never silently left out.
+            # KIT-358 re-audit R1: a rename onto a removed run's name must not let both rows drop out of the save.
+            if (!isTRUE(config$design$record_excluded_runs) && anyDuplicated(designMatrix$Run)) {
+                # DRAFT wording for the owner.
+                return(sprintf("Two samples have the same name: %s. Rename one of them before saving.",
+                    paste(unique(designMatrix$Run[duplicated(designMatrix$Run)]), collapse = ", ")))
+            }
             unassigned <- if (!isTRUE(config$design$record_excluded_runs)) omicsDesignUnassignedRuns(designMatrix, removedSamples)
             if (length(unassigned)) return(omicsDesignUnassignedText(unassigned))
             buildOmicsDesignSavePayload(designMatrix, removedSamples, dataCln, colMap, contrastData, configList,

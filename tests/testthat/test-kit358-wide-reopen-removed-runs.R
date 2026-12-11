@@ -124,6 +124,18 @@ for (omic in c("lipidomics", "metabolomics")) {
             expect_null(call(character()))
         })
 
+        test_that(sprintf("KIT-358: a %s run renamed onto a removed run's name is refused at save, naming the run", omic), {
+            payload <- kit358Payload(omic)
+            config <- omicGuiConfig(omic)
+            save <- omicsDesignBuilderAdapter(config)$save
+            design <- payload$design_matrix
+            # Remove WT_4, then rename WT_3 to WT_4: two rows now carry the removed name.
+            design$Run[design$Run == "WT_3"] <- "WT_4"
+            refused <- save(design, "WT_4", payload$data_cln, payload$column_mapping, NULL, payload$config_list, "~ 0 + group")
+            expect_type(refused, "character")
+            expect_match(refused, "Two samples have the same name: WT_4. Rename one of them before saving.", fixed = TRUE)
+        })
+
         test_that(sprintf("KIT-358: a %s mapping that matches no saved column is still refused", omic), {
             payload <- kit358Payload(omic)
             config <- omicGuiConfig(omic)

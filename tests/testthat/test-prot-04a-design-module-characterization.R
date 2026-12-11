@@ -1663,7 +1663,7 @@ test_that("prot design import workflow helpers preserve flow, observers, and boo
   workflow_data <- new.env(parent = emptyenv())
   workflow_type <- NULL
   workflow_data$state_manager <- list(setWorkflowType = function(value) workflow_type <<- value)
-  # KIT-353 (VAL-864): the type is the config's (the loader takes it from the saved folder); it is no longer detected from the data.
+  # KIT-353 (VAL-866): the type is the config's (the loader takes it from the saved folder); it is no longer detected from the data.
   workflow_data$config_list <- list(globalParameters = list(workflow_type = "DIA"))
   workflow_data$column_mapping <- NULL
   imported_design <- data.frame(Run = "S1", group = "A", replicates = 1)
@@ -1705,7 +1705,7 @@ test_that("prot design import workflow helpers preserve flow, observers, and boo
     ),
     "LFQ"
   )
-  # KIT-353 (VAL-864, the owner's decision) moved the KIT-064 (roar BUG-03) pin: an import whose config records no
+  # KIT-353 (VAL-866, the owner's decision) moved the KIT-064 (roar BUG-03) pin: an import whose config records no
   # `workflow_type` is refused, not detected from the data (it was TMT for protein-level data, DIA for peptide data).
   undeclared_type <- NULL
   undeclared_workflow_data <- new.env(parent = emptyenv())
