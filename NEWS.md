@@ -54,6 +54,9 @@
 
 ### Bug fixes
 
+ * DRAFT WORDING FOR THE OWNER (KIT-356). A Spectronaut report now reaches the proteomics design step with its runs: the
+   import names the run column `Run`, as the DIA-NN, FragPipe and MaxQuant imports do, where it kept `R.FileName` and the
+   design step found no runs. No result changes for the other formats.
  * DRAFT WORDING FOR THE OWNER (KIT-339, KIT-342, KIT-343; with the KIT-340, 341, 344 and 345 entries around it, the
    interface fixes of the sepsis screen walks). Display and wording only; no result, threshold or default changes. Tables show
    p-values and adjusted p-values to three significant figures; the transcriptomics import speaks of genes; the packaged app
