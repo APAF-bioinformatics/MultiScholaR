@@ -208,12 +208,15 @@ test_that("KIT-240 T6: the marks name the decision behind each default; the eigh
         features_per_view = d(1000L), min_observed_fraction = d(0.5),
         scaling = d("feature_zscore", c("none", "feature_zscore")),
         scale_views = d(TRUE), center_groups = d(TRUE), num_factors = d(5L),
+        min_expression = d("rna_log2cpm", c("rna_log2cpm", "none")),
+        remove_before_training = d("none", c("none", "group_means", "group_means_and_batch")),
+        support_check = d(TRUE),
         convergence_mode = d("slow", c("fast", "medium", "slow")),
         maxiter = d(10000L), seed = d(20261119L), training_seeds = d(5L),
         precision = d("double", c("double", "single"))))
     expect_identical(values(integrationResultsParameterSpec()), list(
         factors_shown = d("all"), top_features = d(10L), weight_scale = d("scaled", c("scaled", "raw")),
-        design_covariate = d("group", "group"), association_test = d("anova", c("anova", "kruskal_wallis")),
+        design_covariate = d("group", "group"), association_test = d("permutation", c("permutation", "anova", "kruskal_wallis")),
         p_adjust_method = d("BH", c("BH", "holm", "bonferroni", "none")), figure_format = d("png", c("png", "pdf")),
         figure_width = d(8), figure_height = d(6), figure_dpi = d(300L), feature_values = d("model_input", "model_input"),
         heatmap_scaling = d("centre", c("centre", "centre_scale")), umap = d(FALSE), umap_n_neighbors = d(15L),
