@@ -221,7 +221,7 @@ integrationRecordTexts <- function() {
         methods_support = paste("To see which factors the data support, the model was trained again %d times, each time leaving",
             "out %s, and each factor was matched to its closest factor by its feature weights; a factor was called supported when",
             "the median of its correlations was at least %s, the lowest was at least %s and it was not flagged as resting on one",
-            "sample. A factor was flagged when one sample carries more of the factor than 99% of factors do in normally",
+            "sample. A factor was flagged when one sample carries more of the factor than 99%% of factors do in normally",
             "distributed data of the same size. This does not show that a factor is a real biological pattern."),
         methods_support_off = "Which factors the data support was not assessed (turned off by the user).",
         methods_support_sample = "one sample",

@@ -563,7 +563,7 @@ integrationGuiTexts <- function() {
         support_intro = paste("The model was trained again %d times, each time leaving out %s, and each factor was matched",
             "to its closest factor in the new model by the weights of the features. A factor is marked as supported when",
             "the median of its correlations in these runs is at least %s, the lowest is at least %s, and no single sample",
-            "carries more of it than 99% of factors do in normally distributed data of the same size (the limit is shown",
+            "carries more of it than 99%% of factors do in normally distributed data of the same size (the limit is shown",
             "beside each share). Supported means only that the factor stays the same when part",
             "of the study is left out and does not rest on one sample; it does not show that the factor is a real",
             "biological pattern. A factor that fails a test may describe one sample or one run rather than a pattern in the",

@@ -139,6 +139,7 @@ test_that("KIT-349 (S1, S2): a factor held by one sample is marked unsupported, 
     expect_identical(support$table$status, c("supported", "not_supported"))
     expect_match(support$table$reason[[2L]], "single_sample")
     expect_identical(support$failed, 0L)
+    expect_match(integrationSupportText(list(support = support)), "than 99% of factors do in normally distributed data of the same size", fixed = TRUE)
     expect_gt(support$table$largest_sample_share[[2L]], support$table$largest_sample_limit[[2L]])
     expect_lt(support$table$largest_sample_share[[1L]], support$table$largest_sample_limit[[1L]])
     expect_equal(support$table$largest_sample_limit[[1L]], integrationSampleShareLimit(n))
@@ -285,7 +286,8 @@ test_that("KIT-349 (A1, A2): a data set summary saved before the new column stil
     texts <- integrationRecordTexts()
     expect_match(sprintf(texts[["methods_support"]], 12L, texts[["methods_support_sample"]], "0.80", "0.50"), "leaving out one sample", fixed = TRUE)
     expect_match(texts[["replay_min_expression_new_default"]], "VAL-853", fixed = TRUE)
-    expect_match(texts[["methods_support"]], "more of the factor than 99% of factors do in normally distributed data of the same size", fixed = TRUE)
+    expect_match(sprintf(texts[["methods_support"]], 12L, texts[["methods_support_sample"]], "0.80", "0.50"),
+        "more of the factor than 99% of factors do in normally distributed data of the same size", fixed = TRUE)
     expect_match(texts[["methods_support_off"]], "turned off by the user", fixed = TRUE)
     expect_match(texts[["methods_min_expression"]], "set from the size of the smallest group", fixed = TRUE)
 })
