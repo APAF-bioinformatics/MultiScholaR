@@ -65,7 +65,7 @@ app_job <- function(tag, units_planned = c("lc-proteomics-draw6", "lc-fullbatch-
         data.frame(unit = "lc-fullbatch-proteomics", ome = "proteomics", arm = "batch", field = c("design_columns", "formula", "ruv_inputs"), value = c(paste0("sample;group;", batch_col), "~ 0 + group", "normalization-ruv_design=batch_in_model")))
     k347_write_tsv(dr[!dr$unit %in% drop_design, ], file.path(d, "design-record.tsv"))
     if (membership) k347_write_tsv(data.frame(tag = membership_tag, set = sprintf("GO:%07d", 1:500), term_size_in_background = 10L), file.path(d, "membership-proteomics.tsv"))
-    k347_write_tsv(data.frame(unit = c("lc-proteomics-draw6", "lc-full-proteomics", "lc-null-proteomics"), status = c("ran", full_status, "ran"), lists_with_terms = 2L, lists_not_tested = 0L, test_mode = test_mode,
+    k347_write_tsv(data.frame(unit = c("lc-proteomics-draw6", "lc-full-proteomics", "lc-null-proteomics"), status = c("ran", full_status, "ran"), lists_with_terms = 2L, lists_not_tested = 0L, lists_not_tested_empty = 0L, lists_no_list = 0L, test_mode = test_mode,
         service = c("gprofiler:e111", full_service, "gprofiler:e111")), file.path(d, "prot-enrichment-status.tsv"))
     k347_write_tsv(data.frame(tag = "lc-proteomics-draw6", key = k347_term_key(terms), p_adjusted = .01), file.path(d, "prot-enrichment-terms.tsv"))
     unlink(file.path(root, "out"), recursive = TRUE)

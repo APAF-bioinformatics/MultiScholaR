@@ -72,7 +72,7 @@ for (d in list.dirs(a$`in`, recursive = FALSE)) {
             add("proteomics enrichment ran through the app entry point and returned term rows", job, !is.null(ps) && any(ps$status == "ran") && !is.null(pe) && nrow(pe) > 0, if (is.null(ps)) "no status" else paste(ps$unit, ps$status, sep = "=", collapse = "; "))
             fp <- if (is.null(ps)) NULL else ps[ps$unit == "lc-full-proteomics", , drop = FALSE]
             add("the full-n unit's enrichment ran with a named g:Profiler service (\"unavailable\" is not a pass) and no list left untested", job,
-                !is.null(fp) && nrow(fp) == 1L && identical(fp$status, "ran") && grepl("^gprofiler", fp$service) && isTRUE(fp$lists_not_tested == 0L), if (is.null(fp) || !nrow(fp)) "no status row" else paste(fp$status, fp$service, fp$lists_not_tested))
+                !is.null(fp) && nrow(fp) == 1L && identical(fp$status, "ran") && grepl("^gprofiler", fp$service) && isTRUE(fp$lists_not_tested - fp$lists_not_tested_empty == 0L), if (is.null(fp) || !nrow(fp)) "no status row" else paste(fp$status, fp$service, fp$lists_not_tested))
             # F31: the call ran outside the app's test mode, and the terms are not the test double's five fixed rows
             double <- k347_term_key(c("GO:0006915", "GO:0007049", "GO:0005739", "KEGG:04110", "REAC:R-HSA-109582"))
             add("enrichment ran outside test mode, with a named service", job, !is.null(ps) && all(as.logical(ps$test_mode) %in% FALSE) && all(nzchar(ps$service) & ps$service != "none" & !is.na(ps$service)), if (is.null(ps)) "no status" else paste(unique(ps$service), collapse = "|"))

@@ -207,7 +207,7 @@ prot_on_complete <- function(ctx, tag, u) {
                 }
             }
             out$terms <- if (length(rows)) do.call(rbind, rows)
-            append_tsv(data.frame(unit = tag, status = "ran", lists_with_terms = length(rows), lists_not_tested = NROW(run$not_tested),   # the number of lists the app could not test (a data.frame: NROW, not its column count; W13)
+            append_tsv(data.frame(unit = tag, status = "ran", lists_with_terms = length(rows), lists_not_tested = NROW(run$not_tested), lists_not_tested_empty = sum(as.integer(run$not_tested$proteins) == 0L, na.rm = TRUE), lists_no_list = NROW(run$no_list),   # lists the app could not test (a data.frame: NROW, not its column count; W13), how many of them held 0 features, and the directions with no list at all (an empty list is no discovery, VAL-873)
                 test_mode = tm, service = paste(run$service %||% "none", collapse = ";")), "prot-enrichment-status.tsv")
         } else append_tsv(data.frame(unit = tag, status = "did_not_run", lists_with_terms = NA_integer_, lists_not_tested = NA_integer_, test_mode = tm, service = NA_character_), "prot-enrichment-status.tsv")
     }

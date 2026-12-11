@@ -18,7 +18,7 @@
 # Per-copy states: ok, absent, failed, hook_error, steps_no_output (completed, step rows, no output file), killed (step rows, no status),
 #   empty (outputs 0 bytes), header (outputs header-only), na (NA values), partial (rows missing or inconsistent), untested (a list the
 #   app did not send), threeome (an integration model on three omes), refused_other (a service refusal on a factor that is not
-#   associated: a valid copy).
+#   associated: a valid copy), empty_not_tested (a list with 0 features recorded as not sent: a valid empty result).
 # Layouts: "two" = every ordered pair of states in runs 101 (older) and 202 (newer); "cur" = a copy in run 101 and a copy in the CURRENT
 #   run's root; "three" = three copies in runs 101, 202, 303. Plus the wrong-stage scenario (lifecycle copies in an earlier run).
 here <- dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[[1L]]))

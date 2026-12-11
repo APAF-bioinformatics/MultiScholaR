@@ -25,8 +25,8 @@ step_rows <- function(unit, steps, status = rep("ok", length(steps))) data.frame
     gc_max_used_mib = 50, stringsAsFactors = FALSE)
 terms_rows <- function(tag, keys, p, direction = "up") data.frame(tag = tag, contrast = "groupICU-groupnonICU", direction = direction, key = keys, p_adjusted = p,
     direction_raw = NA, size = 10, rank = seq_along(keys), n_terms = length(keys), stringsAsFactors = FALSE)
-pstat_row <- function(unit, lists, not_tested = 0L, status = "ran") data.frame(unit = unit, status = status, lists_with_terms = as.integer(lists), lists_not_tested = as.integer(not_tested),
-    test_mode = FALSE, service = "gprofiler2:e114", stringsAsFactors = FALSE)
+pstat_row <- function(unit, lists, not_tested = 0L, status = "ran", empty = 0L) data.frame(unit = unit, status = status, lists_with_terms = as.integer(lists), lists_not_tested = as.integer(not_tested),
+    lists_not_tested_empty = as.integer(empty), lists_no_list = 0L, test_mode = FALSE, service = "gprofiler2:e114", stringsAsFactors = FALSE)
 assoc_rows <- function(p1, p2) data.frame(factor = c("Factor1", "Factor2"), p_value = c(p1, p2), p_adjusted = c(p1, p2), status = "tested", stringsAsFactors = FALSE)
 omics_rows <- function(omes = INT_OMICS) data.frame(Omic = omes, `Data type` = toupper(omes), Values = "normalised, not corrected", Status = "ready", check.names = FALSE, stringsAsFactors = FALSE)
 target_rows <- function(tag, set, engine, keys, raw, p, factor = "Factor1") { n <- length(keys)
@@ -48,19 +48,20 @@ files_for <- function(u, payload, variant = "ok") {
     if (variant == "untested" && !(t %in% c("perm", "curve", "fullprot") && identical(o, "proteomics"))) variant <- "partial"   # a list the app did not send (W13)
     if (variant == "threeome" && !is_int(u)) variant <- "partial"   # an integration model fitted on three omes (I-D2)
     if (variant == "refused_other" && !t %in% c("fullint", "intcurve")) variant <- "ok"   # a refusal on a factor that is not associated: a valid copy (W3)
-    na <- variant == "na"; part <- variant == "partial"; nt <- if (variant == "untested") 1L else 0L; f <- list()
+    if (variant == "empty_not_tested" && !(t %in% c("perm", "curve", "fullprot") && identical(o, "proteomics"))) variant <- "ok"   # a list with 0 features recorded as not sent: a valid empty result
+    na <- variant == "na"; part <- variant == "partial"; nt <- if (variant %in% c("untested", "empty_not_tested")) 1L else 0L; emp <- if (variant == "empty_not_tested") 1L else 0L; f <- list()
     pos_terms <- function() terms_rows(u, c("KEGG:04610", "GO:0006953", "REAC:909733"), if (na) NA_real_ else 0.01)
     if (t == "perm") {
         f[["unit-results.tsv"]] <- res_row(u, o, n_bh = if (payload == "sig") 1L else 0L, na = na, partial = part)
         if (o == "proteomics" && variant != "hook") {   # the hook runs the enrichment: a hook error before it leaves no status row
             lw <- if (payload == "sig") 1L else 0L
-            f[["prot-enrichment-status.tsv"]] <- pstat_row(u, lw + part, nt)
+            f[["prot-enrichment-status.tsv"]] <- pstat_row(u, lw + part, nt, empty = emp)
             if (payload == "sig" || variant == "template") f[["prot-enrichment-terms.tsv"]] <- terms_rows(u, "GO:0000001", if (na) NA_real_ else 0.01)
         }
     } else if (t == "curve") {
         f[["unit-results.tsv"]] <- res_row(u, o, n_bh = 5L, na = na, partial = part)
         if (variant != "hook") {
-            f[["prot-enrichment-status.tsv"]] <- pstat_row(u, (if (payload == "pos") 1L else 0L) + part, nt)
+            f[["prot-enrichment-status.tsv"]] <- pstat_row(u, (if (payload == "pos") 1L else 0L) + part, nt, empty = emp)
             if (payload == "pos" || variant == "template") f[["prot-enrichment-terms.tsv"]] <- pos_terms()
         }
     } else if (t == "intnull") {
@@ -70,7 +71,7 @@ files_for <- function(u, payload, variant = "ok") {
     } else if (t == "fullprot") {
         f[["unit-results.tsv"]] <- res_row(u, o, n_bh = 100L, na = na, partial = part)
         # a hook error raised in run_membership comes after the status row "ran" was appended: no terms, no membership (T1 class)
-        f[["prot-enrichment-status.tsv"]] <- pstat_row(u, (if (payload == "pos") 2L else 0L) + part, nt)
+        f[["prot-enrichment-status.tsv"]] <- pstat_row(u, (if (payload == "pos") 2L else 0L) + part, nt, empty = emp)
         if (variant != "hook") {
             if (payload == "pos" || variant == "template") f[["prot-enrichment-terms.tsv"]] <- terms_rows(u, c("KEGG:04610", "GO:0006953", "REAC:909733"), if (na) NA_real_ else 0.01, c("up", "up", "down"))
             m <- PROT_MEM; if (na) m$term_size_in_background <- NA_integer_; f[["membership-proteomics.tsv"]] <- m
@@ -103,8 +104,8 @@ files_for <- function(u, payload, variant = "ok") {
 }
 
 # One copy of a unit in one state: status row, planned row, step rows, hook row, output files.
-STATES <- c("ok", "absent", "failed", "hook_error", "steps_no_output", "killed", "empty", "header", "na", "partial", "untested", "threeome", "refused_other")
-VALID_STATES <- c("ok", "refused_other")   # copies that carry a valid result
+STATES <- c("ok", "absent", "failed", "hook_error", "steps_no_output", "killed", "empty", "header", "na", "partial", "untested", "threeome", "refused_other", "empty_not_tested")
+VALID_STATES <- c("ok", "refused_other", "empty_not_tested")   # copies that carry a valid result
 gen <- function(u, state, payload) {
     t <- unit_type(u); o <- unit_ome(u); st <- steps_for(u)
     kind <- c(perm = "perm", curve = "draw", intnull = "integration_perm", intcurve = "integration", fullprot = "full", fulltrx = "full", fullother = "full",
@@ -127,7 +128,7 @@ gen <- function(u, state, payload) {
     }
     g$status <- srow("completed"); g$steps <- step_rows(u, st)
     if (state == "ok") g$files <- files_for(u, payload)
-    else if (state %in% c("na", "partial", "untested", "threeome", "refused_other")) g$files <- files_for(u, payload, state)
+    else if (state %in% c("na", "partial", "untested", "threeome", "refused_other", "empty_not_tested")) g$files <- files_for(u, payload, state)
     else if (state == "hook_error") {
         g$files <- files_for(u, payload, "hook")
         g$hook <- data.frame(unit = u, ome = if (is.na(o)) "lipidomics" else o, hook = "error", class = "simpleError", stringsAsFactors = FALSE)
