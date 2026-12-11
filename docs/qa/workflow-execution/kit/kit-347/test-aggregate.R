@@ -334,6 +334,12 @@ check("owner 2026-12-12: full-int failed in 3 copies: the freeze goes on, the th
 do_report(layout(valid_world()), pairs = file.path(fi$dir, "pairs.tsv")); g <- tsv("gate-correctness.tsv")
 check("owner 2026-12-12: the integration gate and the three integration correctness gates read INVALID (stuck); protein/gprofiler is decided",
     grepl("^INVALID \\(input stuck", gi()) && all(grepl("^INVALID \\(input stuck", g$verdict[g$engine != "proteomics_gprofiler"])) && !nd(g$verdict[g$engine == "proteomics_gprofiler"]))
+# the STRING version text differs in form only ({} or null for the stable address): not a change; another version number is
+sj <- function(x) { g <- W("full-int"); g$files[["service-versions.tsv"]] <- data.frame(unit = "full-int", factor = NA, set = "string", field = "version", value = x, stringsAsFactors = FALSE); g }
+do_report(layout(list(sj("{ string_version : 12.5 , string_stable_address :null}")), list("101" = list(list(sj("{ string_version : 12.5 , string_stable_address :{}}"))))))
+check("N3: the STRING version text with a different stable-address form but the same version number is no change", !file.exists(file.path(OUT, "service-version-changes.tsv")))
+do_report(layout(list(sj("{ string_version : 12.6 , string_stable_address :null}")), list("101" = list(list(sj("{ string_version : 12.5 , string_stable_address :{}}"))))))
+check("N3: a different STRING version number is a change", file.exists(file.path(OUT, "service-version-changes.tsv")))
 # ---- the re-dispatch table (W14), measurement keys (W8) and the Jaccard reference (D10) ------------------------------------------------------------------
 dir.create(file.path(root, "plan", "units"), recursive = TRUE, showWarnings = FALSE)
 k347_write_tsv(data.frame(unit = c("null-proteomics-001", "null-proteomics-777", "full-int")), file.path(root, "plan", "units", "j.tsv"))

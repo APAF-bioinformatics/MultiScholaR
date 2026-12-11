@@ -315,7 +315,12 @@ up <- collect("uniprot-cache.tsv")
 if (has(up, c("release", "sha256"))) sv_rows[[2L]] <- data.frame(service = "uniprot", field = c(rep("release", nrow(up)), rep("cache_sha256", nrow(up))), value = c(as.character(up$release), as.character(up$sha256)), run = rep(up$run, 2L), job = rep(up$job, 2L), stringsAsFactors = FALSE)
 gp <- collect("prot-enrichment-status.tsv")
 if (has(gp, c("service", "status"))) { gp <- gp[which(gp$status == "ran" & grepl("^gprofiler", gp$service)), , drop = FALSE]; if (nrow(gp)) sv_rows[[3L]] <- data.frame(service = "gprofiler", field = "release", value = as.character(gp$service), run = gp$run, job = gp$job, stringsAsFactors = FALSE) }
-sv_all <- if (length(sv_rows)) unique(do.call(rbind, sv_rows)) else NULL
+sv_all <- if (length(sv_rows)) do.call(rbind, sv_rows) else NULL
+if (!is.null(sv_all)) {   # the STRING answer reports its version inside a JSON text whose other members vary in form ({} or null): compare the version number
+    isv <- sv_all$field == "version" & grepl("string_version", sv_all$value)
+    sv_all$value[isv] <- sub("^.*string_version[^0-9]*([0-9][0-9.]*).*$", "\\1", sv_all$value[isv])
+    sv_all <- unique(sv_all)
+}
 sv_changed <- NULL
 if (!is.null(sv_all) && nrow(sv_all)) {
     key <- paste(sv_all$service, sv_all$field)
