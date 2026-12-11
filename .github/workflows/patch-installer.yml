@@ -34,6 +34,10 @@ env:
   PATCH_COMMIT: ${{ github.sha }}
   PATCH_LABEL: "0.9.2 testbuild 20261209 + patch 2"
   PATCH_FILE: MultiScholaR-Patch-0.9.2-testbuild-20261209-patch2.exe
+  # The earlier update the testers may already have (patch 1: testbuild2-patch1 at bb027e4b, which wrote its own commit
+  # into the stamp). This patch applies over the base build or over an install patched by PRIOR_COMMIT.
+  PRIOR_COMMIT: bb027e4b368a5b6d609d765dfb2739eff3646b5a
+  PRIOR_LABEL: "0.9.2 testbuild 20261209 + patch 1"
   RELEASE_LINE: v0.9-staging
   # As distributable.yml (the testers' build).
   R_VERSION: "4.6.1"
@@ -272,11 +276,36 @@ jobs:
           $outDir = "$env:RUNNER_TEMP\patch-out"
           New-Item -ItemType Directory -Force $outDir | Out-Null
           $patchExe = Join-Path $outDir $env:PATCH_FILE
-          & $makensis /V2 "/DBASE_COMMIT=$env:BASE_COMMIT" "/DPATCH_COMMIT=$env:PATCH_COMMIT" "/DPATCH_LABEL=$env:PATCH_LABEL" "/DPAYLOAD=$env:PAYLOAD" "/DOUTFILE=$patchExe" patch\packaging\patch\patch.nsi
+          & $makensis /V2 "/DBASE_COMMIT=$env:BASE_COMMIT" "/DPRIOR_COMMIT=$env:PRIOR_COMMIT" "/DPATCH_COMMIT=$env:PATCH_COMMIT" "/DPATCH_LABEL=$env:PATCH_LABEL" "/DPAYLOAD=$env:PAYLOAD" "/DOUTFILE=$patchExe" patch\packaging\patch\patch.nsi
           if ($LASTEXITCODE -ne 0) { throw "makensis failed" }
           $item = Get-Item -LiteralPath $patchExe
           "PATCH $($item.Name) $($item.Length) bytes sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $patchExe).Hash.ToLower())"
           "PATCH_EXE=$patchExe" >> $env:GITHUB_ENV
+
+      # The earlier update (patch 1) as the testers have it: built in this job from PRIOR_COMMIT with the same steps and no
+      # PRIOR_COMMIT of its own, for the second lane (base -> patch 1 -> this patch). It needs the base stamp, so it is built now.
+      - name: "Patch 1 (PRIOR_COMMIT): its payload and installer, for the second lane"
+        run: |
+          git -C patch fetch --no-tags --depth=1 origin $env:PRIOR_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw "could not fetch PRIOR_COMMIT" }
+          $src = "$env:RUNNER_TEMP\prior-src"
+          git -C patch worktree add --detach $src $env:PRIOR_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw "could not check out PRIOR_COMMIT" }
+          $runtime = Join-Path $env:APP_FOLDER 'resources\runtime'
+          $env:PATH = "C:\rtools45\x86_64-w64-mingw32.static.posix\bin;C:\rtools45\usr\bin;$env:PATH"
+          $payload = "$env:RUNNER_TEMP\prior-payload"
+          & "$runtime\R\bin\Rscript.exe" --vanilla patch\packaging\patch\build-package.R $src $payload $env:PRIOR_COMMIT `
+            (Join-Path $env:APP_FOLDER 'resources\VERSION.json') $env:PRIOR_LABEL $env:BASE_COMMIT '${{ needs.plan.outputs.on_release_line }}' *>&1 |
+            Tee-Object -FilePath "$env:OUT\prior-build.log" | Select-Object -Last 8
+          if ($LASTEXITCODE -ne 0) { throw "the patch 1 package build failed" }
+          $makensis = (Get-Command makensis.exe -ErrorAction SilentlyContinue).Source
+          if (-not $makensis) { $makensis = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1 }
+          if (-not $makensis) { throw "makensis was not found" }
+          $priorExe = "$env:RUNNER_TEMP\patch-out\MultiScholaR-Patch-0.9.2-testbuild-20261209-patch1.exe"
+          & $makensis /V2 "/DBASE_COMMIT=$env:BASE_COMMIT" "/DPATCH_COMMIT=$env:PRIOR_COMMIT" "/DPATCH_LABEL=$env:PRIOR_LABEL" "/DPAYLOAD=$payload" "/DOUTFILE=$priorExe" patch\packaging\patch\patch.nsi
+          if ($LASTEXITCODE -ne 0) { throw "makensis failed for patch 1" }
+          "PRIOR $((Get-Item -LiteralPath $priorExe).Name) $((Get-Item -LiteralPath $priorExe).Length) bytes"
+          "PRIOR_EXE=$priorExe" >> $env:GITHUB_ENV
 
       # ---------------------------------------------------------------- 3. the tests
       - name: "Tests: refusals, the patch, the installed package and stamp, a second run"
@@ -364,6 +393,90 @@ jobs:
           node packaging\electron\lifecycle-test.js "Windows, test build + patch, installed per user" $env:APP $env:APP_FOLDER --expect-launcher process --expect-test-features off --expect-package-commit $env:PATCH_COMMIT
           if ($LASTEXITCODE -ne 0) { throw "the patched lifecycle test failed" }
 
+      # Second lane: an install already patched by patch 1. The base state is put back from the backup this job's patch just
+      # made (the verbatim base package and stamp), then patch 1 and this patch are applied in turn.
+      - name: "Second lane: base -> patch 1 -> this patch (stamp, package, refusals, a second run)"
+        id: lane2
+        if: steps.lifecycle.outcome == 'success'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $resources = Join-Path $env:APP_FOLDER 'resources'
+          $lib = Join-Path $resources 'runtime\R\library'
+          $rscript = Join-Path $resources 'runtime\R\bin\Rscript.exe'
+          $failures = @()
+          function Check($name, $passed, $detail) { if ($passed) { "ok   $name : $detail" } else { "FAIL $name : $detail"; $script:failures += $name } }
+          function Run-Exe($exe) { (Start-Process -FilePath $exe -ArgumentList '/S' -Wait -PassThru).ExitCode }
+          function State($marker) {
+            $stamp = Get-Content -Raw (Join-Path $resources 'VERSION.json') | ConvertFrom-Json
+            $description = Get-Content (Join-Path $lib 'MultiScholaR\DESCRIPTION')
+            $source = ($description | Select-String '^Config/MultiScholaR/SourceCommit:\s*(\S+)').Matches[0].Groups[1].Value
+            $news = Select-String -Quiet -SimpleMatch -Pattern $marker -ErrorAction SilentlyContinue -LiteralPath (Join-Path $lib 'MultiScholaR\NEWS.md')
+            [pscustomobject]@{ stamp_commit = $stamp.commit; stamp_release = $stamp.release; package_commit = $source; news_marker = [bool]$news
+              leftovers = @('patch-staging', 'patch-backup' | Where-Object { Test-Path -LiteralPath (Join-Path $resources $_) }) -join ',' }
+          }
+          # the base, put back from the first lane's backup
+          $backup = Join-Path $resources 'patch-backup'
+          Remove-Item -LiteralPath (Join-Path $lib 'MultiScholaR') -Recurse -Force
+          Move-Item -LiteralPath (Join-Path $backup 'MultiScholaR') (Join-Path $lib 'MultiScholaR')
+          Move-Item -LiteralPath (Join-Path $backup 'VERSION.json') (Join-Path $resources 'VERSION.json') -Force
+          Remove-Item -LiteralPath $backup -Recurse -Force
+          $s = State 'Test build 20261209, patch 1'
+          Check 'the base is back' ($s.stamp_commit -eq $env:BASE_COMMIT -and $s.package_commit -eq $env:BASE_COMMIT -and -not $s.news_marker -and -not $s.leftovers) ($s | ConvertTo-Json -Compress)
+
+          # patch 1, as the testers ran it
+          $code = Run-Exe $env:PRIOR_EXE
+          $s = State 'Test build 20261209, patch 1'
+          Check 'patch 1 over the base: exit 0, package and stamp name PRIOR_COMMIT' ($code -eq 0 -and $s.package_commit -eq $env:PRIOR_COMMIT -and $s.stamp_commit -eq $env:PRIOR_COMMIT -and $s.stamp_release -eq $env:PRIOR_LABEL -and $s.news_marker) "exit $code; $($s | ConvertTo-Json -Compress)"
+
+          # R1b: a stamp that is neither the base, PRIOR_COMMIT nor PATCH_COMMIT -> 3, nothing changed
+          $stampFile = Join-Path $resources 'VERSION.json'
+          Copy-Item -LiteralPath $stampFile "$env:RUNNER_TEMP\VERSION.prior.json"
+          (Get-Content -Raw $stampFile).Replace($env:PRIOR_COMMIT, ('0' * 40)) | Set-Content -NoNewline $stampFile
+          $code = Run-Exe $env:PATCH_EXE
+          Copy-Item -LiteralPath "$env:RUNNER_TEMP\VERSION.prior.json" $stampFile -Force
+          $s = State 'Test build 20261209, patch 2'
+          Check 'R1b another stamp over patch 1: refuses with 3, nothing changed' ($code -eq 3 -and $s.package_commit -eq $env:PRIOR_COMMIT -and $s.stamp_commit -eq $env:PRIOR_COMMIT) "exit $code; $($s | ConvertTo-Json -Compress)"
+
+          # R3b: a package file held open on the patch-1 install -> 5, patch 1's package and stamp stay
+          $held = [IO.File]::Open((Join-Path $lib 'MultiScholaR\DESCRIPTION'), 'Open', 'Read', 'None')
+          try { $code = Run-Exe $env:PATCH_EXE } finally { $held.Close() }
+          $s = State 'Test build 20261209, patch 2'
+          Check 'R3b package file in use over patch 1: refuses with 5, patch 1 stays' ($code -eq 5 -and $s.package_commit -eq $env:PRIOR_COMMIT -and $s.stamp_commit -eq $env:PRIOR_COMMIT -and -not $s.news_marker) "exit $code; $($s | ConvertTo-Json -Compress)"
+
+          # P1b: this patch over patch 1
+          $code = Run-Exe $env:PATCH_EXE
+          $s = State 'Test build 20261209, patch 2'
+          Check 'P1b this patch over patch 1: exit 0' ($code -eq 0) "exit $code"
+          Check 'P1b package names PATCH_COMMIT with the patch 2 NEWS line' ($s.package_commit -eq $env:PATCH_COMMIT -and $s.news_marker) ($s | ConvertTo-Json -Compress)
+          Check 'P1b stamp names PATCH_COMMIT and the patch 2 label' ($s.stamp_commit -eq $env:PATCH_COMMIT -and $s.stamp_release -eq $env:PATCH_LABEL) ($s | ConvertTo-Json -Compress)
+          $backupSource = (Get-Content (Join-Path $resources 'patch-backup\MultiScholaR\DESCRIPTION') | Select-String '^Config/MultiScholaR/SourceCommit:\s*(\S+)').Matches[0].Groups[1].Value
+          $backupStamp = (Get-Content -Raw (Join-Path $resources 'patch-backup\VERSION.json') | ConvertFrom-Json).commit
+          Check 'P1b the backup holds patch 1 package and stamp' ($backupSource -eq $env:PRIOR_COMMIT -and $backupStamp -eq $env:PRIOR_COMMIT) "package $backupSource; stamp $backupStamp"
+          Check 'P1b no staging folder left' (-not (Test-Path -LiteralPath (Join-Path $resources 'patch-staging'))) ''
+          $libraryEntries = @(Get-ChildItem -LiteralPath $lib -Directory | Where-Object Name -like 'MultiScholaR*' | ForEach-Object Name) -join ','
+          Check 'P1b the library holds one MultiScholaR folder' ($libraryEntries -eq 'MultiScholaR') $libraryEntries
+
+          # L1b: the installed R loads the package
+          $loaded = & $rscript --vanilla -e "suppressPackageStartupMessages(loadNamespace('MultiScholaR')); id <- MultiScholaR:::workflowSoftwareIdentity(); cat(id[['version']], id[['source_commit']], normalizePath(getNamespaceInfo('MultiScholaR', 'path'), winslash = '/'), id[['build']], sep = '|')" 2>&1 | Select-Object -Last 1
+          "installed R: $loaded"
+          $parts = "$loaded".Split('|')
+          Check 'L1b the installed R loads MultiScholaR from the install and it names PATCH_COMMIT' ($parts.Count -eq 4 -and $parts[1] -eq $env:PATCH_COMMIT -and $parts[2] -eq ((Join-Path $lib 'MultiScholaR') -replace '\\', '/')) "$loaded"
+
+          # R4b: a second run -> 4
+          $code = Run-Exe $env:PATCH_EXE
+          $again = State 'Test build 20261209, patch 2'
+          Check 'R4b second run: refuses with 4, nothing changed' ($code -eq 4 -and $again.package_commit -eq $env:PATCH_COMMIT -and $again.stamp_commit -eq $env:PATCH_COMMIT) "exit $code; $($again | ConvertTo-Json -Compress)"
+
+          "failures: $($failures.Count)"
+          if ($failures.Count) { throw "failed: $($failures -join '; ')" }
+
+      - name: "Second lane: the lifecycle test of the application patched twice (About names PATCH_COMMIT)"
+        id: lifecycle2
+        if: steps.lane2.outcome == 'success'
+        run: |
+          node packaging\electron\lifecycle-test.js "Windows, test build + patch 1 + patch 2, installed per user" $env:APP $env:APP_FOLDER --expect-launcher process --expect-test-features off --expect-package-commit $env:PATCH_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw "the lifecycle test after patch 1 and patch 2 failed" }
+
       - name: "Tests: no install (after the uninstaller) refuses with 2"
         id: noinstall
         run: |
@@ -384,7 +497,7 @@ jobs:
       # .github/k158/install-public.pem (base checkout), whose private half is only on the laptop.
       - name: "The patch's sha256; the patch encrypted to the laptop's public key"
         id: encrypt
-        if: steps.tests.outcome == 'success' && steps.lifecycle.outcome == 'success' && steps.noinstall.outcome == 'success'
+        if: steps.tests.outcome == 'success' && steps.lifecycle.outcome == 'success' && steps.noinstall.outcome == 'success' && steps.lane2.outcome == 'success' && steps.lifecycle2.outcome == 'success'
         run: |
           $ErrorActionPreference = 'Stop'
           $openssl = @('C:\Program Files\Git\mingw64\bin\openssl.exe', 'C:\Program Files\Git\usr\bin\openssl.exe') | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1

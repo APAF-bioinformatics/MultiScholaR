@@ -138,7 +138,7 @@ Function .onInit
     !insertmacro Refuse 2 "MultiScholaR was not found on this computer for this Windows user.$\r$\n$\r$\nThis update only changes an existing installation of the MultiScholaR test build. Install the test build first, then run this update again. Nothing was changed."
   ${EndIf}
 
-  ; 2. The stamp: this patch only applies to the test build made from BASE_COMMIT.
+  ; 2. The stamp: this patch only applies to the test build made from BASE_COMMIT, or one patched by PRIOR_COMMIT (when defined).
   StrCpy $Lib 0
   StrCpy $Bak 0
   ClearErrors
@@ -151,6 +151,13 @@ Function .onInit
       Call Contains
       StrCmp $Found 1 0 +2
         StrCpy $Lib 1
+!ifdef PRIOR_COMMIT
+      ; an install already patched by the earlier update (PRIOR_COMMIT) is accepted too
+      StrCpy $Needle '"commit": "${PRIOR_COMMIT}"'
+      Call Contains
+      StrCmp $Found 1 0 +2
+        StrCpy $Lib 1
+!endif
       StrCpy $Needle '"commit": "${PATCH_COMMIT}"'
       Call Contains
       StrCmp $Found 1 0 +2
@@ -193,7 +200,7 @@ Section
   StrCpy $Bak "$INSTDIR\resources\patch-backup"
   StrCpy $Stage "$INSTDIR\resources\patch-staging"
   DetailPrint "MultiScholaR found in $INSTDIR"
-  ; leftovers of an earlier attempt that did not finish (the stamp still names the base, so the live files are the base's)
+  ; leftovers of an earlier attempt that did not finish (the stamp still names the base or the prior update, so the live files are that one's)
   RMDir /r "$Stage"
   RMDir /r "$Bak"
 
