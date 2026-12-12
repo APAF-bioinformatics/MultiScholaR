@@ -3,7 +3,7 @@ docs/qa/workflow-execution/kit/kit-347/inputs.tsv	15b66e1bbba9d01d40fe2e317655d6
 docs/qa/workflow-execution/kit/kit-347/targets.tsv	ea521ff32cdf212fb10f66086ab069fd3f4074d2e01f135df9b4a86628121852
 docs/qa/workflow-execution/kit/kit-347/lib.R	9646c6f9111010fad65ba7291a1a203247509a6e8acf413546b0dd0789ba8ec3
 docs/qa/workflow-execution/kit/kit-347/plan.R	e5b870892faa3e5a278973b0c5e9d0de071a42176fab724053da7e546d3dc02f
-docs/qa/workflow-execution/kit/kit-347/aggregate.R	e3785ec17839d0af566b9c1f371e07046f269457f23abc4e67ea7f0d0be6dfa7
+docs/qa/workflow-execution/kit/kit-347/aggregate.R	de9dda23625e7e6fb39d6d129bae1904df8d6a5ecbc84ffbf317c4d3607d7592
 docs/qa/workflow-execution/kit/kit-347/run-job.R	53ac451041da73440299dfcb901b4735d41086434391adfe2a2d493756d60f7b
 docs/qa/workflow-execution/kit/kit-347/step0.R	303f0a7c7a45613909832c54b2c7d4fe768d90f2ca2a7cd753097ec935ed184f
 docs/qa/workflow-execution/kit/kit-347/lifecycle-check.R	43347ba25204eb9241df20b813b2ef9db7e11d543bbcdc4deed8ae685ef7baba
