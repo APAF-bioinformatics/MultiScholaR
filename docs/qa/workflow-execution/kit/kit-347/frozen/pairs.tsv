@@ -1,0 +1,22 @@
+set_id	role	expected	engine	set	view	members_measured	scored	reason
+hsa04610	target	up	proteomics_gprofiler	KEGG:04610	protein	60	TRUE	scored
+hsa04610	target	up	integration_string	KEGG:04610	protein	60	TRUE	scored
+GO:0006953	target	up	proteomics_gprofiler	GO:0006953	protein	21	TRUE	scored
+GO:0006953	target	up	integration_string	GO:0006953	protein	21	TRUE	scored
+R-HSA-6798695	target	up	integration_string	REAC:6798695	rna	446	TRUE	scored
+R-HSA-114608	target	down	proteomics_gprofiler	REAC:114608	protein	65	TRUE	scored
+R-HSA-114608	target	down	integration_string	REAC:114608	protein	65	TRUE	scored
+hsa04660	target	down	integration_string	KEGG:04660	rna	107	TRUE	scored
+R-HSA-909733	target	nondirectional	proteomics_gprofiler	REAC:909733	protein	3	FALSE	3 measured members < 5 (not scored)
+R-HSA-909733	target	nondirectional	integration_string	REAC:909733	protein	3	FALSE	3 measured members < 5 (not scored)
+R-HSA-909733	target	nondirectional	integration_string	REAC:909733	rna	62	TRUE	scored
+hsa00380	target	up	integration_kegg	KEGG:00380	metabolite	NA	FALSE	not in the annotation of the measured features (not scored)
+hsa00100	decoy	none	proteomics_gprofiler	KEGG:00100	protein	NA	FALSE	not in the annotation of the measured features (not scored)
+hsa00100	decoy	none	integration_string	KEGG:00100	protein	NA	FALSE	not in the annotation of the measured features (not scored)
+hsa00100	decoy	none	integration_string	KEGG:00100	rna	17	TRUE	scored
+hsa00970	decoy	none	proteomics_gprofiler	KEGG:00970	protein	1	FALSE	1 measured members < 5 (not scored)
+hsa00970	decoy	none	integration_string	KEGG:00970	protein	1	FALSE	1 measured members < 5 (not scored)
+hsa00970	decoy	none	integration_string	KEGG:00970	rna	44	TRUE	scored
+hsa04146	decoy	none	proteomics_gprofiler	KEGG:04146	protein	6	TRUE	scored
+hsa04146	decoy	none	integration_string	KEGG:04146	protein	6	TRUE	scored
+hsa04146	decoy	none	integration_string	KEGG:04146	rna	73	TRUE	scored
