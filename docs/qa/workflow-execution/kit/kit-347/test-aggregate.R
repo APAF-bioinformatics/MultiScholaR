@@ -334,6 +334,22 @@ check("owner 2026-12-12: full-int failed in 3 copies: the freeze goes on, the th
 do_report(layout(valid_world()), pairs = file.path(fi$dir, "pairs.tsv")); g <- tsv("gate-correctness.tsv")
 check("owner 2026-12-12: the integration gate and the three integration correctness gates read INVALID (stuck); protein/gprofiler is decided",
     grepl("^INVALID \\(input stuck", gi()) && all(grepl("^INVALID \\(input stuck", g$verdict[g$engine != "proteomics_gprofiler"])) && !nd(g$verdict[g$engine == "proteomics_gprofiler"]))
+# F5-2: a stuck view with NO factor associated leaves the decided FAIL as it is; a stuck full-int itself (association unknown) stays INVALID
+ins <- layout(valid_world("null")); k347_write_tsv(assoc_rows(0.3, 0.9), file.path(root, "in", "k347-cur", "integration", "full-int-association.tsv"))
+do_report(ins, pairs = file.path(fs$dir, "pairs.tsv"))
+check("F5-2: a stuck protein view and no factor associated at full n: the integration gate is FAIL, not INVALID", grepl("^FAIL", gi()))
+do_report(layout(list(W("full-proteomics"), W("full-transcriptomics"))), pairs = file.path(fi$dir, "pairs.tsv"))
+check("F5-2: full-int itself stuck (no association known): the integration gate is INVALID (stuck)", grepl("^INVALID \\(input stuck", gi()))
+# F5-3: full-transcriptomics failed in 3 copies: the freeze goes on, the RNA STRING view is recorded stuck, the protein pairs are written
+ft <- do_freeze(cur3("full-transcriptomics", "hook_error", list(W("full-proteomics"), W("full-int"))), "stuck4")
+pt <- k347_read_tsv(file.path(ft$dir, "pairs.tsv"))
+check("F5-3: full-transcriptomics failed in 3 copies: the freeze goes on (exit 0), says STUCK INPUT, records the RNA STRING view as stuck_input and writes the protein pairs",
+    ft$status == 0L && any(grepl("STUCK INPUT", ft$out)) && !any(grepl("ENRICHMENT INCOMPLETE", ft$out)) && any(pt$role == "stuck_input" & pt$view == "rna" & pt$engine == "integration_string") &&
+        !any(pt$view == "rna" & pt$role != "stuck_input") && any(pt$view == "protein" & pt$scored))
+do_report(layout(valid_world()), pairs = file.path(ft$dir, "pairs.tsv")); g <- tsv("gate-correctness.tsv")
+check("F5-3: the matrix report reads the RNA STRING gate INVALID (stuck), the protein STRING gate decided, and the integration gate INVALID",
+    all(grepl("^INVALID \\(input stuck", g$verdict[g$view == "rna" & g$engine == "integration_string"])) && !any(nd(g$verdict[g$view == "protein" & g$engine == "integration_string"])) &&
+        grepl("^INVALID \\(input stuck", gi()))
 # the STRING version text differs in form only ({} or null for the stable address): not a change; another version number is
 sj <- function(x) { g <- W("full-int"); g$files[["service-versions.tsv"]] <- data.frame(unit = "full-int", factor = NA, set = "string", field = "version", value = x, stringsAsFactors = FALSE); g }
 do_report(layout(list(sj("{ string_version : 12.5 , string_stable_address :null}")), list("101" = list(list(sj("{ string_version : 12.5 , string_stable_address :{}}"))))))

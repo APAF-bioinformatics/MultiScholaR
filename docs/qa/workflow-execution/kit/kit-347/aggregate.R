@@ -100,7 +100,7 @@ enrich_state <- function(d, u) {
     if (is.na(lw) || is.na(ln)) return("status_unreadable")
     ne <- if ("lists_not_tested_empty" %in% names(r)) num(r$lists_not_tested_empty[[1L]]) else 0   # lists with 0 features are no discovery, not a missing input (VAL-873)
     if (is.na(ne)) return("status_unreadable")
-    if (ln - ne > 0 && !grepl("^null-proteomics-", u)) return("lists_not_tested")   # a null permutation whose list exists but is untestable is no discovery (VAL-875, owner 2026-12-12)
+    if (ln - ne > 0 && !grepl("^null-proteomics-", u)) return("lists_not_tested")   # a null permutation whose list exists but is untestable is no discovery (VAL-876, owner 2026-12-12)
     tf <- file.path(d, "prot-enrichment-terms.tsv")
     if (file.exists(tf) && is.null(rd(tf))) return("terms_unreadable")
     if (lw > 0 && !has(rd(tf), c("tag", "contrast", "direction", "key", "p_adjusted"))) return("terms_missing")
@@ -224,7 +224,7 @@ full_inputs <- function(report = FALSE) {
     r
 }
 # copies of a unit: the job folders (any run root) that hold a status row for it, whatever its status. A full-n input still missing after
-# STUCK_COPIES copies is "stuck" (owner 2026-12-12, VAL-875): the freeze goes on without it and the gates it feeds read INVALID.
+# STUCK_COPIES copies is "stuck" (owner 2026-12-12, VAL-876): the freeze goes on without it and the gates it feeds read INVALID.
 STUCK_COPIES <- 3L
 copies_of <- function(u) sum(vapply(dirs, function(d) { x <- rd(file.path(d, "units-status.tsv")); has(x, "unit") && any(x$unit == u, na.rm = TRUE) }, logical(1)))
 
@@ -459,7 +459,7 @@ if (is.null(pairs)) {
         scored <- paste(want$view, want$engine)[want$engine != "proteomics_gprofiler"]
         miss <- inp$engine != "proteomics_gprofiler" & inp$status != "ran" & paste(inp$view, inp$engine) %in% scored
         if (any_assoc && any(miss)) v <- paste0("INVALID (input missing: ", paste(unique(inp$status[miss]), collapse = ", "), ")")
-        if (any(stuck_pairs$engine != "proteomics_gprofiler")) v <- STUCK_TEXT
+        if (any_assoc && any(stuck_pairs$engine != "proteomics_gprofiler")) v <- STUCK_TEXT   # a decided FAIL (no factor associated) does not depend on any view; a stuck full-int itself is the branch below (F5-2)
         sp <- rd(file.path(it$dir, "integration", "full-int-support.tsv"))   # KIT-349 support of the associated factors: recorded and reported, not gating (VAL-870 (3))
         sup <- if (has(sp, c("factor", "status", "refits"))) sp[sp$factor %in% it$assoc_factors, , drop = FALSE] else NULL
         out(data.frame(any_factor_associated = any_assoc, verdict = v,
