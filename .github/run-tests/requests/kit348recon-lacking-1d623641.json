@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-348 recon agent: the silent-merge test (samples_lacking and share_lacking_percent on every association path) must fail on the plain auto-merge (0f6253f3 = staging + kit-348 with conflicts resolved mechanically, plus the new test files) and pass at head 1d623641; one file, no check",
+  "label": "kit-348-recon lacking test, head 1d623641 vs plain auto-merge 0f6253f3",
+  "package_commit": "1d623641396c29626ff47e69f1debe663f495bd8",
+  "base_commit": "0f6253f36a02b88055f7336da7f4dc985a1a7555",
+  "tools_ref": "",
+  "tests": [
+    "test-kit348-reconciliation.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
