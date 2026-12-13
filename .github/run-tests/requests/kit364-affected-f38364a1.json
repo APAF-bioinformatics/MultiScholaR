@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-364 implementer: affected existing test files (UniProt modal, Enrichment tab, GUI text, gui-entry oracles) with R CMD check, head f38364a1 versus staging 98e1b82c",
+  "label": "KIT-364 affected files and R CMD check",
+  "package_commit": "f38364a113285e44d3947498cd2f8a10591905ee",
+  "base_commit": "98e1b82c0042b9f4769f664ed690ad2977886b16",
+  "tools_ref": "",
+  "tests": [
+    "test-kit364-wait-notices.R",
+    "test-prot-design-core.R",
+    "test-kit351-save-design-session.R",
+    "test-module-ci-prot-design.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-omic-gui-config.R",
+    "test-integration-gui.R",
+    "test-integration-enrichment-options.R",
+    "test-integration-enrichment-tests.R",
+    "test-integration-enrichment-mofa.R",
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

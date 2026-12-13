@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-364 implementer: new test file test-kit364-wait-notices.R, head f38364a1 versus base 23b1b24c (staging 98e1b82c plus the new test file only); expected: fails on base, passes on head",
+  "label": "KIT-364 new test: fails on base, passes on head",
+  "package_commit": "f38364a113285e44d3947498cd2f8a10591905ee",
+  "base_commit": "23b1b24c8d6ae5218a1a08c410e7571551131ac8",
+  "tools_ref": "",
+  "tests": [
+    "test-kit364-wait-notices.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
