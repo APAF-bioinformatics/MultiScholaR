@@ -11,7 +11,12 @@ completeProtDesignPostCheckpoint <- function(
 
   shiny::showModal(shiny::modalDialog(
     title = "Retrieving UniProt Annotations",
-    shiny::p("Please wait while we retrieve protein annotations from UniProt..."),
+    shiny::p(
+      "Please wait while we retrieve protein annotations from UniProt... ",
+      # KIT-364 (DRAFT): the owner sets the final wording. The call runs in the app's own R process (no ExtendedTask yet).
+      paste("MultiScholaR may not respond until this finishes, which can take several minutes.",
+        "This is normal; please leave it open.")
+    ),
     shiny::div(id = "uniprot_progress_text", "Initializing..."),
     shiny::tags$div(class = "progress",
       shiny::tags$div(

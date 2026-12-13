@@ -280,7 +280,9 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
             # The key is read here and handed to this call only; the field is emptied straight after.
             key <- input$string_key
             shiny::updateTextInput(session, "string_key", value = "")
-            run <- tryCatch(withProgressFn(message = texts[["enrich_running"]], value = 0.5,
+            # KIT-364: STRING is the call that can take many minutes; KEGG and Reactome run locally and are short.
+            running <- texts[[if (identical(request$database, "string")) "enrich_running_string" else "enrich_running"]]
+            run <- tryCatch(withProgressFn(message = running, value = 0.5,
                 runIntegrationEnrichment(manager, request, api_key = if (identical(request$database, "string")) key,
                     mapping = state$mapping[[request$database %||% ""]], query = query,
                     time_limit = INTEGRATION_ENRICHMENT_TAB_SECONDS)),
