@@ -106,7 +106,8 @@ test_that("KIT-142: with MOFA2, a saved integration is reopened, repeated from i
         length(MOFA2::get_factors(loaded))))
     expect_true(length(opts$model$likelihoods) > 0L && all(unlist(opts$model$likelihoods) == "gaussian"))
     expect_identical(length(MOFA2::get_factors(loaded)), 1L)
-    expect_identical(nrow(utils::read.delim(saved$files[[6L]], colClasses = "character")), sum(rows))
+    # KIT-348 (E2): the file lists every run in the model (the moved ones among them), not the upload alone.
+    expect_gte(nrow(utils::read.delim(saved$files[[6L]], colClasses = "character")), sum(rows))
     expect_identical(block$model$versions$MOFA2, "1.22.0")
     expect_identical(block$model$versions$mofapy2, "0.7.3")
     expect_identical(block$model$precision, "double")
