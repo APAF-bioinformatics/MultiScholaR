@@ -1,6 +1,6 @@
 {
-  "label": "k348recon-1d623641",
-  "package_commit": "1d623641396c29626ff47e69f1debe663f495bd8",
+  "label": "k348recon-bf8bb4df",
+  "package_commit": "bf8bb4df28b29566ac5e3ab21f8aa823303f62c1",
   "tests": [
     "test-kit348-integration-output-defects.R",
     "test-kit349-integration-support.R",
