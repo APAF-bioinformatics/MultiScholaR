@@ -1,9 +1,8 @@
 {
-  "label": "k349-followup",
-  "package_commit": "1c45f6b4fc0b8af3512ee9a49f4f5c71ffdff343",
+  "label": "k348recon-1d623641",
+  "package_commit": "1d623641396c29626ff47e69f1debe663f495bd8",
   "tests": [
-    "test-kit349-worker-large.R",
-    "test-kit349-worker-worst.R",
+    "test-kit348-integration-output-defects.R",
     "test-kit349-integration-support.R",
     "test-integration-mofa-model.R",
     "test-integration-model-tab-mofa.R",
