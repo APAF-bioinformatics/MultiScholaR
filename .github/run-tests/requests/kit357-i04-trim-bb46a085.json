@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-357 I04 (owner D12): STRING record trimmed to short columns, Publications counted; head bb46a085 vs base e230fb83 (staging 98e1b82c + new test file only); enrichment and record files, sentinel tests",
+  "label": "KIT-357 I04 STRING record trim head vs base",
+  "package_commit": "bb46a0854331bd996cecf5a921ce8aee518884b4",
+  "base_commit": "e230fb83664fa1448a8d2ec41f72785b57a4911e",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-enrichment.R",
+    "test-integration-record.R",
+    "test-integration-record-mofa.R",
+    "test-integration-enrichment-mofa.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
