@@ -11,8 +11,10 @@ name: Test-build patch installer (Windows)
 #   1. the full test build from BASE_COMMIT, built with distributable.yml's steps and packaging/ scripts, and
 #      installed silently per user (the runner cannot decrypt the testers' encrypted installer, so it rebuilds it);
 #   2. the MultiScholaR package of PATCH_COMMIT, built with the INSTALLED application's R against its own library
-#      (packaging/patch/build-package.R), and the patch installer (packaging/patch/patch.nsi, makensis);
-#   3. the tests: refusals (wrong stamp, running application, file in use), the patch, the installed package and
+#      (packaging/patch/build-package.R), and the patch installer (packaging/patch/patch.nsi, makensis from a pinned NSIS
+#      archive, with file version information; KIT-365);
+#   3. the tests: refusals (wrong stamp, running application, MultiScholaR.exe or R.dll held open (the file-lock probe),
+#      file in use), the patch, the installed package and
 #      stamp, the installed R loading the patched package, the lifecycle test of the patched application, a second
 #      run (refuses: already installed), and a run with no install (refuses);
 #   4. only then the patch encrypted to the laptop-only key (as KIT-282) and uploaded for 1 day.
@@ -39,6 +41,11 @@ env:
   PRIOR_COMMIT: bb027e4b368a5b6d609d765dfb2739eff3646b5a
   PRIOR_LABEL: "0.9.2 testbuild 20261209 + patch 1"
   RELEASE_LINE: v0.9-staging
+  # KIT-365: NSIS pinned to the version on the windows-2025 image when patch 2 was built (makensis /VERSION printed v3.13 in
+  # run 48705901773), from the official release archive, whose SHA-256 is checked before use.
+  NSIS_VERSION: "3.13"
+  NSIS_URL: "https://downloads.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip"
+  NSIS_SHA256: "ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8"
   # As distributable.yml (the testers' build).
   R_VERSION: "4.6.1"
   PBS_RELEASE: "20261110"
@@ -263,20 +270,39 @@ jobs:
           Get-Content "$payload\VERSION.json"
           "PAYLOAD=$payload" >> $env:GITHUB_ENV
 
+      # KIT-365: NSIS from one pinned source (not whatever the image has), called by full path; the version is printed and must
+      # equal the pin. PATCH_VERSION is the DESCRIPTION version of the patch commit as x.y.z.0 (a Windows file-resource
+      # number, not a package version).
+      - name: "NSIS pinned (official archive, SHA-256 checked) and the patch's file version"
+        run: |
+          $zip = "$env:RUNNER_TEMP\nsis.zip"
+          curl.exe -fsSL --retry 5 --retry-delay 10 -o $zip $env:NSIS_URL
+          if ($LASTEXITCODE -ne 0) { throw "could not download NSIS from $env:NSIS_URL" }
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLower()
+          "NSIS archive $env:NSIS_URL sha256 $hash (pin $env:NSIS_SHA256)"
+          if ($hash -ne $env:NSIS_SHA256) { throw "the NSIS archive SHA-256 differs from the pin" }
+          Expand-Archive -LiteralPath $zip -DestinationPath "$env:RUNNER_TEMP\nsis"
+          $root = "$env:RUNNER_TEMP\nsis\nsis-$env:NSIS_VERSION"
+          $makensis = "$root\Bin\makensis.exe"
+          if (-not (Test-Path -LiteralPath $makensis)) { throw "makensis.exe not found at $makensis" }
+          $env:NSISDIR = $root
+          $reported = ((& $makensis /VERSION) -join '').Trim()
+          "makensis /VERSION: $reported (pin v$env:NSIS_VERSION)"
+          if ($reported -ne "v$env:NSIS_VERSION") { throw "makensis reports $reported, not the pinned v$env:NSIS_VERSION" }
+          "NSISDIR=$root" >> $env:GITHUB_ENV
+          "NSIS_EXE=$makensis" >> $env:GITHUB_ENV
+          $version = (Select-String -LiteralPath patch\DESCRIPTION -Pattern '^Version:\s*(\S+)\s*$').Matches[0].Groups[1].Value
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "DESCRIPTION Version '$version' is not x.y.z" }
+          "package version $version -> file version $version.0"
+          "PATCH_VERSION=$version.0" >> $env:GITHUB_ENV
+
       - name: The patch installer (makensis)
         run: |
-          $makensis = (Get-Command makensis.exe -ErrorAction SilentlyContinue).Source
-          if (-not $makensis) { $makensis = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1 }
-          if (-not $makensis) {
-            choco install nsis -y --no-progress | Select-Object -Last 2
-            $makensis = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-          }
-          if (-not $makensis) { throw "makensis was not found" }
-          & $makensis /VERSION; ""
+          $makensis = $env:NSIS_EXE
           $outDir = "$env:RUNNER_TEMP\patch-out"
           New-Item -ItemType Directory -Force $outDir | Out-Null
           $patchExe = Join-Path $outDir $env:PATCH_FILE
-          & $makensis /V2 "/DBASE_COMMIT=$env:BASE_COMMIT" "/DPRIOR_COMMIT=$env:PRIOR_COMMIT" "/DPATCH_COMMIT=$env:PATCH_COMMIT" "/DPATCH_LABEL=$env:PATCH_LABEL" "/DPAYLOAD=$env:PAYLOAD" "/DOUTFILE=$patchExe" patch\packaging\patch\patch.nsi
+          & $makensis /V2 "/DBASE_COMMIT=$env:BASE_COMMIT" "/DPRIOR_COMMIT=$env:PRIOR_COMMIT" "/DPATCH_COMMIT=$env:PATCH_COMMIT" "/DPATCH_LABEL=$env:PATCH_LABEL" "/DPATCH_VERSION=$env:PATCH_VERSION" "/DPAYLOAD=$env:PAYLOAD" "/DOUTFILE=$patchExe" patch\packaging\patch\patch.nsi
           if ($LASTEXITCODE -ne 0) { throw "makensis failed" }
           $item = Get-Item -LiteralPath $patchExe
           "PATCH $($item.Name) $($item.Length) bytes sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $patchExe).Hash.ToLower())"
@@ -298,14 +324,39 @@ jobs:
             (Join-Path $env:APP_FOLDER 'resources\VERSION.json') $env:PRIOR_LABEL $env:BASE_COMMIT '${{ needs.plan.outputs.on_release_line }}' *>&1 |
             Tee-Object -FilePath "$env:OUT\prior-build.log" | Select-Object -Last 8
           if ($LASTEXITCODE -ne 0) { throw "the patch 1 package build failed" }
-          $makensis = (Get-Command makensis.exe -ErrorAction SilentlyContinue).Source
-          if (-not $makensis) { $makensis = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1 }
-          if (-not $makensis) { throw "makensis was not found" }
+          $makensis = $env:NSIS_EXE
           $priorExe = "$env:RUNNER_TEMP\patch-out\MultiScholaR-Patch-0.9.2-testbuild-20261209-patch1.exe"
-          & $makensis /V2 "/DBASE_COMMIT=$env:BASE_COMMIT" "/DPATCH_COMMIT=$env:PRIOR_COMMIT" "/DPATCH_LABEL=$env:PRIOR_LABEL" "/DPAYLOAD=$payload" "/DOUTFILE=$priorExe" patch\packaging\patch\patch.nsi
+          & $makensis /V2 "/DBASE_COMMIT=$env:BASE_COMMIT" "/DPATCH_COMMIT=$env:PRIOR_COMMIT" "/DPATCH_LABEL=$env:PRIOR_LABEL" "/DPATCH_VERSION=$env:PATCH_VERSION" "/DPAYLOAD=$payload" "/DOUTFILE=$priorExe" patch\packaging\patch\patch.nsi
           if ($LASTEXITCODE -ne 0) { throw "makensis failed for patch 1" }
           "PRIOR $((Get-Item -LiteralPath $priorExe).Name) $((Get-Item -LiteralPath $priorExe).Length) bytes"
           "PRIOR_EXE=$priorExe" >> $env:GITHUB_ENV
+
+      # KIT-365: what the built patch installer carries. Version fields equal the defines, no plug-in is embedded, and the
+      # script starts no process.
+      - name: "The patch installer: version information, no plug-in DLLs, no process started by the script"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $failures = @()
+          function Check($name, $passed, $detail) { if ($passed) { "ok   $name : $detail" } else { "FAIL $name : $detail"; $script:failures += $name } }
+          $vi = (Get-Item -LiteralPath $env:PATCH_EXE).VersionInfo
+          "VersionInfo: ProductName='$($vi.ProductName)' CompanyName='$($vi.CompanyName)' FileDescription='$($vi.FileDescription)' FileVersion='$($vi.FileVersion)' LegalCopyright='$($vi.LegalCopyright)' FileVersionRaw=$($vi.FileVersionRaw) ProductVersionRaw=$($vi.ProductVersionRaw)"
+          foreach ($field in 'ProductName', 'CompanyName', 'FileDescription', 'FileVersion', 'LegalCopyright') { Check "VersionInfo $field is not empty" (-not [string]::IsNullOrWhiteSpace($vi.$field)) "'$($vi.$field)'" }
+          Check 'VersionInfo FileVersion equals the PATCH_VERSION define' ($vi.FileVersion -ceq $env:PATCH_VERSION) "'$($vi.FileVersion)' vs '$env:PATCH_VERSION'"
+          Check 'VersionInfo FileVersionRaw equals the PATCH_VERSION define' ($vi.FileVersionRaw.ToString() -ceq $env:PATCH_VERSION) "$($vi.FileVersionRaw) vs $env:PATCH_VERSION"
+          Check 'VersionInfo ProductVersionRaw equals the PATCH_VERSION define' ($vi.ProductVersionRaw.ToString() -ceq $env:PATCH_VERSION) "$($vi.ProductVersionRaw) vs $env:PATCH_VERSION"
+          Check 'VersionInfo FileDescription holds PATCH_LABEL' ($vi.FileDescription.Contains($env:PATCH_LABEL)) "'$($vi.FileDescription)'"
+          $sevenZip = "$env:ProgramFiles\7-Zip\7z.exe"
+          if (-not (Test-Path -LiteralPath $sevenZip)) { throw "7z.exe not found at $sevenZip" }
+          $listing = @(& $sevenZip l $env:PATCH_EXE)
+          if ($LASTEXITCODE -ne 0) { throw "7z could not list the patch installer" }
+          $listing | Select-Object -First 12
+          $files = [int](($listing | Select-String -Pattern '(\d+) files' | Select-Object -Last 1).Matches[0].Groups[1].Value)
+          Check '7-Zip lists the installer contents' ($files -gt 0) "$files files"
+          $plugins = @($listing | Select-String -SimpleMatch -Pattern '$PLUGINSDIR', 'nsExec.dll', 'System.dll')
+          Check 'the installer holds no $PLUGINSDIR entry and no plug-in DLL' ($plugins.Count -eq 0) "$($plugins.Count) matching entries"
+          $hits = @(Select-String -LiteralPath patch\packaging\patch\patch.nsi -CaseSensitive -Pattern '(?<![A-Za-z])(nsExec|System::|Exec|ExecWait|ExecShell|ExecDos)(?![A-Za-z])')
+          Check 'patch.nsi has no nsExec, System::, Exec, ExecWait or ExecShell' ($hits.Count -eq 0) (($hits | ForEach-Object { "$($_.LineNumber): $($_.Line.Trim())" }) -join ' | ')
+          if ($failures.Count) { throw "failed: $($failures -join '; ')" }
 
       # ---------------------------------------------------------------- 3. the tests
       - name: "Tests: refusals, the patch, the installed package and stamp, a second run"
@@ -352,6 +403,25 @@ jobs:
           for ($i = 0; $i -lt 30 -and (Bundle-Processes).Count; $i++) { Start-Sleep 1 }
           Check 'R2 the application was stopped' ((Bundle-Processes).Count -eq 0) "$((Bundle-Processes).Count) left"
 
+          # KIT-365 R2b and R2c: only the file-lock probe can refuse these. The one file held open is MultiScholaR.exe (R2b) or
+          # R.dll (R2c), opened with FileShare.Read, so a write open fails; nothing under the package folder is held, so the
+          # package-folder rename would succeed. The probe must never write: the SHA-256 of both targets stays the same.
+          $probeTargets = @((Join-Path $env:APP_FOLDER 'MultiScholaR.exe'), (Join-Path $resources 'runtime\R\bin\x64\R.dll'))
+          function Probe-Hashes { ($probeTargets | ForEach-Object { if (Test-Path -LiteralPath $_) { (Get-FileHash -Algorithm SHA256 -LiteralPath $_).Hash.ToLower() } else { 'missing' } }) -join ' ' }
+          Check 'the probe targets exist after install (MultiScholaR.exe, R.dll)' (-not ($probeTargets | Where-Object { -not (Test-Path -LiteralPath $_) })) ($probeTargets -join '; ')
+          $probeBefore = Probe-Hashes
+          "probe targets sha256 before: $probeBefore"
+          $held = [IO.File]::Open($probeTargets[0], 'Open', 'Read', 'Read')
+          try { $code = Run-Patch } finally { $held.Close() }
+          $now = State
+          Check 'R2b MultiScholaR.exe held open: refuses with 5, nothing changed' ($code -eq 5 -and $now.package_commit -eq $env:BASE_COMMIT -and $now.stamp_commit -eq $env:BASE_COMMIT -and -not $now.leftovers) "exit $code; $($now | ConvertTo-Json -Compress)"
+          $held = [IO.File]::Open($probeTargets[1], 'Open', 'Read', 'Read')
+          try { $code = Run-Patch } finally { $held.Close() }
+          $now = State
+          Check 'R2c R.dll held open: refuses with 5, nothing changed' ($code -eq 5 -and $now.package_commit -eq $env:BASE_COMMIT -and $now.stamp_commit -eq $env:BASE_COMMIT -and -not $now.leftovers) "exit $code; $($now | ConvertTo-Json -Compress)"
+          $probeAfterRefusals = Probe-Hashes
+          Check 'the probe wrote nothing (SHA-256 of both targets unchanged after R2b and R2c)' ($probeAfterRefusals -ceq $probeBefore) $probeAfterRefusals
+
           # R3: a file of the package held open by another program (not under the install) -> 5, nothing changed
           $held = [IO.File]::Open((Join-Path $lib 'MultiScholaR\DESCRIPTION'), 'Open', 'Read', 'None')
           try { $code = Run-Patch } finally { $held.Close() }
@@ -372,6 +442,8 @@ jobs:
           Check 'P1 no staging folder left' (-not (Test-Path -LiteralPath (Join-Path $resources 'patch-staging'))) ''
           $libraryEntries = @(Get-ChildItem -LiteralPath $lib -Directory | Where-Object Name -like 'MultiScholaR*' | ForEach-Object Name) -join ','
           Check 'P1 the library holds one MultiScholaR folder' ($libraryEntries -eq 'MultiScholaR') $libraryEntries
+          $probeAfterPatch = Probe-Hashes
+          Check 'P1 the probe targets are unchanged (SHA-256 equal to before R2b)' ($probeAfterPatch -ceq $probeBefore) $probeAfterPatch
 
           # L1: the installed R loads the patched package (the code the application runs)
           $loaded = & $rscript --vanilla -e "suppressPackageStartupMessages(loadNamespace('MultiScholaR')); id <- MultiScholaR:::workflowSoftwareIdentity(); cat(id[['version']], id[['source_commit']], normalizePath(getNamespaceInfo('MultiScholaR', 'path'), winslash = '/'), id[['build']], sep = '|')" 2>&1 | Select-Object -Last 1

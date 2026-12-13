@@ -1,11 +1,11 @@
 ; In-place patch of an installed MultiScholaR test build (Windows, per user, no administrator rights).
 ; Built by .github/workflows/patch-installer.yml:
-;   makensis /DBASE_COMMIT=<sha> /DPATCH_COMMIT=<sha> /DPATCH_LABEL=<text> /DPAYLOAD=<folder> /DOUTFILE=<exe> patch.nsi
+;   makensis /DBASE_COMMIT=<sha> /DPATCH_COMMIT=<sha> /DPATCH_LABEL=<text> /DPATCH_VERSION=<x.y.z.0> /DPAYLOAD=<folder> /DOUTFILE=<exe> patch.nsi
 ; <folder> holds MultiScholaR\ (the installed R package) and VERSION.json (the stamp About reads).
 ;
 ; What it does: finds the install (the per-user uninstall registry entry the full installer wrote, else
 ; %LOCALAPPDATA%\Programs\multischolar); refuses unless its VERSION.json names commit BASE_COMMIT; refuses while
-; MultiScholaR runs; unpacks the new package beside the library; moves the old package folder and VERSION.json to
+; MultiScholaR runs (a file-lock probe on MultiScholaR.exe and R.dll; no child process); unpacks the new package beside the library; moves the old package folder and VERSION.json to
 ; resources\patch-backup\ and the new ones into place, restoring the old ones if a move fails.
 ;
 ; Exit codes (silent runs, /S): 0 patched; 2 no install found; 3 the install is not the expected test build;
@@ -18,14 +18,23 @@ Unicode true
 
 !macro Required name
   !ifndef ${name}
-    !error "define ${name} (BASE_COMMIT, PATCH_COMMIT, PATCH_LABEL, PAYLOAD and OUTFILE are required)"
+    !error "define ${name} (BASE_COMMIT, PATCH_COMMIT, PATCH_LABEL, PATCH_VERSION, PAYLOAD and OUTFILE are required)"
   !endif
 !macroend
 !insertmacro Required BASE_COMMIT
 !insertmacro Required PATCH_COMMIT
 !insertmacro Required PATCH_LABEL
+!insertmacro Required PATCH_VERSION
 !insertmacro Required PAYLOAD
 !insertmacro Required OUTFILE
+
+; File version information (a Windows resource; PATCH_VERSION is the DESCRIPTION version as x.y.z.0, not a package version). DRAFT strings.
+VIProductVersion "${PATCH_VERSION}"
+VIAddVersionKey "ProductName" "MultiScholaR"
+VIAddVersionKey "CompanyName" "APAF bioinformatics"
+VIAddVersionKey "FileDescription" "MultiScholaR update: ${PATCH_LABEL}"
+VIAddVersionKey "FileVersion" "${PATCH_VERSION}"
+VIAddVersionKey "LegalCopyright" "APAF bioinformatics. LGPL (>= 3)"
 
 Name "MultiScholaR ${PATCH_LABEL}"
 Caption "MultiScholaR update: ${PATCH_LABEL}"
@@ -84,6 +93,18 @@ FunctionEnd
   Push "${code}"
   Push "${message}"
   Call Refuse
+!macroend
+
+; Refuse with 5 when the file exists and cannot be opened for append (a program holds it). Never writes; closes at once.
+!macro Probe target
+  ${If} ${FileExists} "${target}"
+    ClearErrors
+    FileOpen $0 "${target}" a
+    ${If} ${Errors}
+      !insertmacro Refuse 5 "MultiScholaR is running. Please close MultiScholaR (all its windows), then run this update again. Nothing was changed."
+    ${EndIf}
+    FileClose $0
+  ${EndIf}
 !macroend
 
 Function .onInit
@@ -173,26 +194,10 @@ Function .onInit
     !insertmacro Refuse 3 "The MultiScholaR installed in $INSTDIR is not the test build this update is for (commit ${BASE_COMMIT}).$\r$\n$\r$\nCheck Help > About in MultiScholaR. Nothing was changed."
   ${EndIf}
 
-  ; 3. Not while MultiScholaR runs: the window (MultiScholaR.exe), or any program from the install folder (its R).
-  nsExec::ExecToStack '"$SYSDIR\tasklist.exe" /FI "IMAGENAME eq MultiScholaR.exe" /NH'
-  Pop $0
-  Pop $Hay
-  StrCpy $Needle "MultiScholaR.exe"
-  Call Contains
-  StrCpy $Lib $Found
-  System::Call 'kernel32::SetEnvironmentVariable(t "MSR_PATCH_FOLDER", t "$INSTDIR")'
-  nsExec::ExecToStack `"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "$$d = $$env:MSR_PATCH_FOLDER.TrimEnd('\') + '\'; @(Get-CimInstance Win32_Process | Where-Object { $$_.ExecutablePath -and $$_.ExecutablePath.StartsWith($$d, [StringComparison]::OrdinalIgnoreCase) }).Count"`
-  Pop $0
-  Pop $1
-  ${If} $0 == 0
-    IntOp $1 $1 + 0
-    ${If} $1 > 0
-      StrCpy $Lib 1
-    ${EndIf}
-  ${EndIf}
-  ${If} $Lib == 1
-    !insertmacro Refuse 5 "MultiScholaR is running. Please close MultiScholaR (all its windows), then run this update again. Nothing was changed."
-  ${EndIf}
+  ; 3. Not while MultiScholaR runs: a running window (MultiScholaR.exe) or its R (R.dll) holds its file, so a file-lock probe
+  ;    refuses. No process is started. The probe opens each file for append (never "w", which empties it) and closes it at once.
+  !insertmacro Probe "$INSTDIR\MultiScholaR.exe"
+  !insertmacro Probe "$INSTDIR\resources\runtime\R\bin\x64\R.dll"
 FunctionEnd
 
 Section
