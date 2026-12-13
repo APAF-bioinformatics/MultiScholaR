@@ -295,8 +295,8 @@ test_that("KIT-143 (KIT-234): the twelve integration functions run end to end on
     withr::local_envvar(STRING_API_KEY = key)
     seen <- new.env()
     seen$keys <- character()
-    terms <- paste0("category\tterm\tdescription\tenrichment_score\tfalse_discovery_rate\n",
-        "Process\tGO:0008150\tbiological_process\t1.4\t0.002\n", "KEGG\thsa04110\tCell cycle\t-1.1\t0.03\n")
+    terms <- intStringAnswer(c("Process", "KEGG"), c("GO:0008150", "hsa04110"), c("biological_process", "Cell cycle"),
+        c(1.4, -1.1), c(0.002, 0.03))
     testthat::local_mocked_bindings(integrationStringRankedEnrichment = function(ranked, api_key, species, options) {
         seen$keys <- c(seen$keys, api_key)
         text <- integrationStringIdentifiersText(ranked)

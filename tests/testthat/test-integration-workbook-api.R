@@ -107,8 +107,8 @@ test_that("KIT-154: the workbook functions, step by step on the corpus, return w
     key <- "kit154-sentinel-not-a-real-key-Hb4x"
     seen <- new.env()
     seen$keys <- character()
-    terms <- paste0("category\tterm\tdescription\tenrichment_score\tfalse_discovery_rate\n",
-        "Process\tGO:0008150\tbiological_process\t1.4\t0.002\n", "KEGG\thsa04110\tCell cycle\t-1.1\t0.03\n")
+    terms <- intStringAnswer(c("Process", "KEGG"), c("GO:0008150", "hsa04110"), c("biological_process", "Cell cycle"),
+        c(1.4, -1.1), c(0.002, 0.03))
     testthat::local_mocked_bindings(
         runIntegrationModel = function(manager, parameters = list(), ..., trainer = NULL) {
             real_run(manager, parameters, ..., trainer = if (is.null(trainer)) stand_in else trainer)

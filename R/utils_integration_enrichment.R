@@ -2395,8 +2395,12 @@ integrationDownloadKeggMapping <- function(organism, download = integrationEnric
 
 # KIT-357 I04 (owner decision D12, 2026-12-14): the STRING columns the record keeps per term. Every other column of the
 # answer (the member lists) stays in the project's saved answer, under the recorded SHA-256.
-INTEGRATION_RECORD_STRING_COLUMNS <- c("category", "term", "description", "genes_mapped", "genes_count", "enrichment_score",
-    "direction", "false_discovery_rate")
+# The names are STRING's own (api/tsv/downloadenrichmentresults; as the KIT-347 freeze run read them from the live answer
+# and as Bioconductor STRINGdb lists them): the 14 columns are category, termID, termDescription, genesMapped, genesInSet,
+# enrichmentScore, direction, falseDiscoveryRate, method, and the member lists proteinIDs, proteinLabels,
+# proteinInputLabels, proteinInputValues, proteinRanks.
+INTEGRATION_RECORD_STRING_COLUMNS <- c("category", "termID", "termDescription", "genesMapped", "genesInSet", "enrichmentScore",
+    "direction", "falseDiscoveryRate", "method")
 
 #' The STRING terms as the record keeps them (KIT-357 I04): the short columns only, the rows of the category
 #' "Publications" left out and counted. The saved answer and the enrichment product keep every row and column.
@@ -2410,7 +2414,28 @@ integrationRecordStringTerms <- function(terms) {
     counts <- table(category[!is.na(category)])
     list(rows = terms[!publications, intersect(INTEGRATION_RECORD_STRING_COLUMNS, names(terms)), drop = FALSE],
         terms_returned = nrow(terms), terms_by_category = as.list(stats::setNames(as.integer(counts), names(counts))),
-        publications_terms = sum(publications), columns_dropped = setdiff(names(terms), INTEGRATION_RECORD_STRING_COLUMNS))
+        publications_terms = sum(publications), columns_dropped = setdiff(names(terms), INTEGRATION_RECORD_STRING_COLUMNS),
+        answer_bytes = integrationRecordStringTableBytes(terms))
+}
+
+#' The size, in bytes, of STRING's results table as tab-separated text: the header, every cell and the separators
+#' (the saved answer is this table plus its few small replies). Read from the table, so no stored answer is read.
+#' @noRd
+integrationRecordStringTableBytes <- function(terms) {
+    cells <- sum(vapply(terms, function(x) sum(nchar(as.character(x), type = "bytes")), numeric(1)))
+    sum(nchar(names(terms), type = "bytes")) + cells + (nrow(terms) + 1) * ncol(terms)
+}
+
+#' The record's sentence on what is listed of STRING's terms (KIT-357 I04, DRAFT wording of decision D12).
+#' @param entry An entry of the record's enrichment block.
+#' @noRd
+integrationRecordStringNote <- function(entry, texts = integrationRecordTexts()) {
+    s <- integrationRecordScalar
+    by_category <- unlist(entry$terms_by_category)
+    by_category <- if (length(by_category)) by_category[order(-by_category, names(by_category))] else integer(0)
+    sprintf(texts[["enrich_string_kept"]], as.integer(s(entry$terms_returned)),
+        paste(sprintf("%s: %d", names(by_category), as.integer(by_category)), collapse = "; "),
+        format(s(entry$answer_bytes), big.mark = ",", scientific = FALSE))
 }
 
 #' The enrichment entries of the record (KIT-141): per entry the settings, the direction, the counts, the service and
@@ -2446,7 +2471,8 @@ integrationRecordEnrichmentBlock <- function(context, export) {
             input_matrix = entry$input_matrix,
             terms = unname(lapply(seq_len(nrow(terms)), function(i) lapply(as.list(terms[i, , drop = FALSE]), function(x)
                 if (is.factor(x)) as.character(x) else x)))),
-            if (string) kept[c("terms_returned", "terms_by_category", "publications_terms", "columns_dropped")])
+            if (string) c(kept[c("terms_returned", "terms_by_category", "publications_terms", "columns_dropped", "answer_bytes")],
+                list(terms_note = integrationRecordStringNote(kept))))
     }))
 }
 
@@ -2469,24 +2495,27 @@ integrationRecordEnrichmentTables <- function(block, texts = integrationRecordTe
             features = sprintf(texts[["enrich_counts_value"]], as.integer(s(entry$ranking_counts$features)),
                 as.integer(s(entry$ranking_counts$ranked)), as.integer(s(entry$mapping_counts$mapped))),
             tests = as.character(as.integer(s(entry$tests))), family = text(entry$family), checksum = text(entry$stored_sha256),
-            strength = integrationEnrichmentStrengthText(entry, texts), stringsAsFactors = FALSE)
+            strength = integrationEnrichmentStrengthText(entry, texts),
+            # KIT-357 I04: what the record lists of STRING's terms (empty for KEGG and Reactome).
+            kept = if (identical(s(entry$database), "string") && !is.na(s(entry$terms_returned))) integrationRecordStringNote(entry, texts) else "",
+            stringsAsFactors = FALSE)
     })
     # Without an enrichment, one row saying so.
     none <- function(n) as.data.frame(as.list(c(texts[["none_recorded"]], rep("", n - 1L))), stringsAsFactors = FALSE)
-    summary <- if (length(summary)) do.call(rbind, summary) else none(11L)
+    summary <- if (length(summary)) do.call(rbind, summary) else none(12L)
     names(summary) <- unname(texts[c("col_factor", "col_view", "col_enrich_database", "col_enrich_release", "col_enrich_ranking",
         "col_enrich_direction", "col_enrich_features", "col_enrich_tests", "col_enrich_family", "col_checksum",
-        "col_enrich_strength")])
+        "col_enrich_strength", "col_enrich_kept")])
     terms <- lapply(entries, function(entry) {
         rows <- integrationRecordFrame(entry$terms)
         if (!nrow(rows)) return(NULL)
         string <- identical(s(entry$database), "string")
         pick <- function(name) if (name %in% names(rows)) as.character(rows[[name]]) else rep(NA_character_, nrow(rows))
         data.frame(factor = text(entry$factor), view = text(entry$view), database = integrationEnrichmentDatabaseName(s(entry$database)),
-            term = if (string) pick("term") else pick("ID"), description = if (string) pick("description") else pick("Description"),
-            category = if (string) pick("category") else "", score = if (string) pick("enrichment_score") else
+            term = if (string) pick("termID") else pick("ID"), description = if (string) pick("termDescription") else pick("Description"),
+            category = if (string) pick("category") else "", score = if (string) pick("enrichmentScore") else
                 if ("effect" %in% names(rows)) pick("effect") else pick("NES"),
-            fdr = if (string) pick("false_discovery_rate") else pick("p.adjust"), stringsAsFactors = FALSE)
+            fdr = if (string) pick("falseDiscoveryRate") else pick("p.adjust"), stringsAsFactors = FALSE)
     })
     terms <- do.call(rbind, Filter(Negate(is.null), terms))
     if (is.null(terms)) terms <- none(8L)
@@ -2877,7 +2906,7 @@ integrationReplayEnrichment <- function(manager, recorded, mode = c("recorded", 
         ranking_cmp <- integrationCompareTable("ranking", item$ranking$ranking, outcome$ranking$value$ranking, tolerance)
         a <- as.data.frame(item$value$terms)
         b <- as.data.frame(outcome$run$value$terms)
-        id <- if (identical(database, "string")) "term" else "ID"
+        id <- if (identical(database, "string")) "termID" else "ID"
         terms_cmp <- integrationCompareTable("terms", a, b, tolerance)
         data.frame(enrichment = key, mode = mode, ranking_equal = ranking_cmp$within_tolerance,
             terms_equal = terms_cmp$within_tolerance, terms_identical = terms_cmp$identical,
