@@ -492,6 +492,8 @@ runOmicsDesignOnlyImport <- function(workflowData, experimentPaths, importPath, 
             identical(as.character(shiny::isolate(workflowData$design_matrix)$Run), as.character(results$design_matrix$Run)),
             error = function(e) FALSE)
     }
+    # KIT-359 (D11): which group order the import used.
+    if (committed && !is.null(results$group_order_note)) shiny::showNotification(results$group_order_note, type = "message", duration = 15)
     invisible(list(ok = committed, stage = "commit", design_file = picked$file))
 }
 
@@ -570,6 +572,8 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
         shiny::removeNotification("importing_design")
         shiny::showNotification(sprintf("Design imported successfully! Loaded %d assays with %d samples.",
             committed$n_assays, committed$n_samples), type = "message")
+        # KIT-359 (D11): which group order the import used.
+        shiny::showNotification(committed$group_order_note, type = "message", duration = 15)
         if (didCut) completeOmicsDesignCut(workflowData, config$shell$omic_type, experimentPaths)
     }, error = failed)
     imported <- NULL
@@ -578,7 +582,8 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
         # KIT-247 (VAL-239, OD-1 (D)): compared before the bus is hydrated; a changed design over later steps asks first.
         manager <- workflowData$state_manager
         stateName <- config$design$state_name
-        verdict <- compareOmicsDesignResult(manager, list(design_matrix = imported$design_matrix, data = imported$assay_list),
+        verdict <- compareOmicsDesignResult(manager, c(list(design_matrix = imported$design_matrix, data = imported$assay_list),
+            if (!is.null(imported$ruv_control_list)) list(ruv_control_list = imported$ruv_control_list)),
             stateName, omicsDesignCompared(manager, workflowData))
         later <- length(omicsDesignLaterStates(manager, stateName)) > 0L
         # KIT-277 (stage 1): a formula-only change asks (not transcriptomics) and is carried through on Save.

@@ -464,6 +464,8 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
                     value$group_levels <- group_levels(value$design_matrix, factors())
                     value$excluded_runs <- removed_samples()
                 }
+                # KIT-359 (D11): every omic's folder records the order the groups were added.
+                value$group_order <- trxDesignGroupLevels(value$design_matrix, factors())
                 result_rv(adapter$keep_result(value, currentOwner()))
             })
 
