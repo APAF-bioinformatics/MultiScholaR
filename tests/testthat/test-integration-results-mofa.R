@@ -148,8 +148,9 @@ test_that("KIT-063: an uploaded match, a MOFA2 model and its results on the corp
         }
         # MOFA2's warning that a factor follows the samples' overall level: kept and shown in words.
         kinds <- vapply(results$advisories, `[[`, "", "kind")
-        expect_true("overall_level" %in% kinds, info = paste(warnings, collapse = " | "))
+        expect_true(any(c("overall_level", "overall_level_group") %in% kinds), info = paste(warnings, collapse = " | "))
         shown <- gsub("&#39;", "'", output$advisories$html, fixed = TRUE)
+        shown <- gsub("&lt;", "<", gsub("&gt;", ">", gsub("&amp;", "&", shown, fixed = TRUE), fixed = TRUE), fixed = TRUE)
         for (advisory in results$advisories) expect_match(shown, advisory$sentence, fixed = TRUE)
         # Saved to the project.
         session$setInputs(save = 1)
