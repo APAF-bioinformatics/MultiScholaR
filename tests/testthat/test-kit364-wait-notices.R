@@ -32,6 +32,7 @@ test_that("KIT-364: STRING has its own running notice and the other databases ke
   expect_match(texts[["enrich_running_string"]], "The window may not respond until it finishes; please leave it open.",
     fixed = TRUE)
   # The run observer chooses the key by the database: STRING gets the long notice, KEGG and Reactome the short one.
-  source <- paste(deparse(mod_integration_enrichment_server), collapse = " ")
-  expect_match(source, 'identical(request$database, "string")) "enrich_running_string" else "enrich_running"', fixed = TRUE)
+  squash <- function(text) gsub("\\s+", "", paste(text, collapse = ""))
+  expect_match(squash(deparse(mod_integration_enrichment_server)),
+    squash('identical(request$database, "string")) "enrich_running_string" else "enrich_running"'), fixed = TRUE)
 })
