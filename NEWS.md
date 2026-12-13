@@ -62,7 +62,7 @@
 
  * DRAFT WORDING FOR THE OWNER (KIT-349, VAL-850 to VAL-856, VAL-860 to VAL-864). Integration module, from the sepsis deep
    dive. The Results tab says which factors the data support: the model is trained again leaving out one sample at a time
-   (one batch at a time when three or more batches are declared and none is large or follows the groups; ten folds when
+   (one batch at a time when three or more batches are declared, none holds more than a quarter of the samples (provisional, VAL-898) and none follows the groups; ten folds when
    there are more than 24 units), each factor is matched to its closest factor by the feature weights, and a factor is
    `supported` when the median of its correlations is at least 0.8, the lowest is at least 0.5 and it is not flagged as
    resting on one sample (flagged when one sample carries more of the factor than 99% of factors do in normally
@@ -94,6 +94,22 @@
    supplied-controls approach. Saved projects and analysis records keep the RUV setting they used. Exception: DIA with limpa
    keeps RUV with the group design (all proteins as controls) as its default, because in simulation analysis without RUV did
    not hold the 5% false discovery target there (VAL-832).
+
+ * DRAFT WORDING FOR THE OWNER (KIT-348, VAL-847 to VAL-849). Output defects of the integration module found by the sepsis
+   deep dive; no computation changes. The record's `sample_match.tsv` now lists every run in the model with its biological
+   sample (omic, run, biological sample), and the report shows the same table, so a shift of runs between omics can be
+   seen. MOFA2's warnings from the preparation step (for example too few samples) are kept with the model, in the record
+   and in the report's notes. The agreement of the factors across seeds is no longer presented as stability: MOFA2 starts
+   from a principal component analysis, so the seeds gave the identical model, and the Results tab, `factor_stability.tsv`
+   and the report say so. A sample that lacks a data set is marked in `factor_values.tsv`, in the factor plots and maps
+   (a ring) and in the factor-against-group table, which also says per factor how much of it rests on data sets a sample
+   lacks. Proteins are named by gene (`reference_gene`, with a product where the feature table has one) in the tables and
+   plots, and display names are unique across and within data sets. The overall-level note names the data set and no
+   longer says "rather than biology" of a factor most of whose variation lies between the groups (R-squared of its values at least 50%, under every association test, VAL-849, VAL-895, VAL-897); the association tables give R-squared adjusted for the numbers of samples and groups beside it, and the Kruskal-Wallis table gives that test's own rank-based share (never compared with 50%). The report says that per-factor
+   shares do not add up to the total and that dividing each data set by its standard deviation makes almost no difference under
+   per-feature scaling. The model input is written to `mofa/inputs` (one file per data set) when results are saved, and an
+   integration project no longer creates the three empty summary folders (`QC_figures`, `Publication_figures`,
+   `Publication_tables`).
 
 ### New features
 

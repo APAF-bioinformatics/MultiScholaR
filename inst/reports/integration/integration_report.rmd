@@ -44,6 +44,15 @@ heading("section_matching")
 show(tables$integration_matching)
 ```
 
+```{r run_match, results = "asis"}
+# KIT-348 (E2): the run behind each biological sample in each omic, so that a shift between omics can be seen.
+heading("section_run_match")
+cat(texts[["run_match_intro"]], "\n\n")
+run_match <- MultiScholaR:::integrationRecordRunMatch(record)
+names(run_match) <- unname(texts[c("col_omic", "col_run", "col_biological_sample")])
+show(run_match)
+```
+
 ```{r settings, results = "asis"}
 heading("section_settings")
 show(tables$integration_settings)
@@ -59,6 +68,8 @@ heading("section_model")
 show(tables$integration_model)
 heading("section_variance")
 show(tables$integration_variance)
+# KIT-348 (E8): the factors' own shares do not add up to this total.
+cat("\n\n", texts_gui[["variance_not_additive"]], "\n", sep = "")
 ```
 
 ```{r claim, results = "asis"}
