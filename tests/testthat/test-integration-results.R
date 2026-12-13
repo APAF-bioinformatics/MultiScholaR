@@ -422,7 +422,7 @@ test_that("KIT-151: the factors can be related to the groups by the Kruskal-Wall
         expect_equal(row$p_value, independent$p.value, tolerance = 1e-12, info = f)
         expect_identical(row$df_group, 2L)
         expect_equal(row$epsilon_squared_percent, 100 * unname(independent$statistic) / (12 - 1), tolerance = 1e-12, info = f)
-        # VAL-895: R-squared on the values, as under the analysis of variance; epsilon_squared_percent is the rank-based share.
+        # VAL-910: R-squared on the values, as under the analysis of variance; epsilon_squared_percent is the rank-based share.
         expect_equal(row$r2_percent, 100 * summary(stats::lm(values[[f]] ~ factor(values$group)))$r.squared, tolerance = 1e-10, info = f)
         expect_true(is.na(row$f_statistic))
     }

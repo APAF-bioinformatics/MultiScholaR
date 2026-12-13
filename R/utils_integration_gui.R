@@ -575,7 +575,7 @@ integrationGuiTexts <- function() {
         plot_view_missing = "missing from a data set (its value comes from the other data sets)",
         col_groups_n = "Groups",
         col_group_r2 = "Variation between groups (%)",
-        # VAL-895 / VAL-897 (owner 2026-12-14; DRAFT wording).
+        # VAL-910 / VAL-912 (owner 2026-12-14; DRAFT wording).
         col_group_r2_adjusted = "Variation between groups, adjusted for the number of samples and groups (%)",
         col_rank_share_max = "Largest possible rank-based share for this design (%)",
         col_f = "F",
@@ -614,7 +614,7 @@ integrationGuiTexts <- function() {
         support_left_out_fold_sample = "one of %d groups of samples",
         support_left_out_fold_batch = "one of %d groups of batches",
         # %s: why the declared batch was not used.
-        # DRAFT (VAL-898): says what the single-sample check cannot see.
+        # DRAFT (VAL-913): says what the single-sample check cannot see.
         support_batch_not_used = paste("The batch you declared was not used to leave samples out: %s. With single samples left",
             "out, this check cannot tell a pattern of the study from a pattern of one batch."),
         # One text per cause (R5): an older model, the check turned off, fewer than four samples, every refit failed.

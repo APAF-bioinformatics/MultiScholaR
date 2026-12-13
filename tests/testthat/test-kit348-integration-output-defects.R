@@ -84,7 +84,7 @@ test_that("KIT-348 E7: the overall-level note names the data set, and not 'rathe
     four <- integrationModelAdvisories(list(messages = message), texts, small)
     expect_identical(vapply(four, `[[`, "", "kind"), c("overall_level", "overall_level_group"))
     expect_match(four[[2L]]$sentence, "Factor1", fixed = TRUE)
-    # Kruskal-Wallis (VAL-895): R-squared on the values is the effect size, as under every test; the rank-based share
+    # Kruskal-Wallis (VAL-910): R-squared on the values is the effect size, as under every test; the rank-based share
     # (epsilon_squared_percent) never gates; no p-value (not tested) changes nothing.
     kruskal <- data.frame(factor = c("Factor1", "Factor2"), r2_percent = c(88, 10), epsilon_squared_percent = c(10, 99),
         p_adjusted = NA_real_, stringsAsFactors = FALSE)

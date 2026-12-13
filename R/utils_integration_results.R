@@ -45,7 +45,7 @@ integrationResultsParameterSpec <- function() {
         # The design column the factors are related to (the integration design holds the group only).
         design_covariate = list(default = "group", choices = "group", settled_by = kept),
         # The factor-design statistic: one-way analysis of variance of each factor on the group, R^2 as the effect;
-        # KIT-151 (plan item E): or the Kruskal-Wallis rank test. One effect size under every test (VAL-849, VAL-895).
+        # KIT-151 (plan item E): or the Kruskal-Wallis rank test. One effect size under every test (VAL-849, VAL-910).
         # KIT-349 (VAL-852, S3): the default is the share of the factor's variance between the groups with an exact
         # permutation p (complete enumeration where feasible, else a declared number of permutations); the analysis of
         # variance and the Kruskal-Wallis test stay selectable.
@@ -179,7 +179,7 @@ integrationGroupR2 <- function(y, group) {
 }
 
 #' R-squared adjusted for the numbers of samples and groups, 1 - (1 - R^2)(n - 1)/(n - k), in percent (Kelley's
-#' epsilon-squared, as the ANOVA literature names it; VAL-849, VAL-895): without a group difference R-squared averages (k - 1)/(n - 1), so it is too high in
+#' epsilon-squared, as the ANOVA literature names it; VAL-849, VAL-910): without a group difference R-squared averages (k - 1)/(n - 1), so it is too high in
 #' a small study. It is not cut at zero: a negative value says the groups explain less than chance would.
 #' @param r2 R-squared as a fraction.
 #' @noRd
@@ -214,7 +214,7 @@ integrationRankShareMax <- function(sizes) {
 #' test (`tested = FALSE`, D10) the p-values are NA; with fewer than two groups or no residual degree of freedom
 #' nothing is computed. KIT-151 (plan item E): `test = "kruskal_wallis"` uses the Kruskal-Wallis rank test instead
 #' (`stats::kruskal.test`, its chi-squared approximation with the tie correction), its H and degrees of freedom. The
-#' effect size is the same under every test (VAL-849, VAL-895; owner 2026-12-14): R-squared on the factor's values, with
+#' effect size is the same under every test (VAL-849, VAL-910; owner 2026-12-14): R-squared on the factor's values, with
 #' R-squared adjusted for the numbers of samples and groups, 1 - (1 - R^2)(n - 1)/(n - k), beside it. Under Kruskal-Wallis
 #' H / (n - 1) (in percent; `epsilon_squared_percent`, the test's rank-based share: R-squared computed on the ranks) is kept as
 #' that test's own value, with the largest value it can take for the design (`rank_share_max_percent`); it is not
@@ -259,7 +259,7 @@ integrationFactorAssociation <- function(values, factors, tested = TRUE, adjust 
         if (identical(test, "kruskal_wallis")) {
             kw <- stats::kruskal.test(y, group)
             h <- unname(kw$statistic)
-            # VAL-849 / VAL-895: the same R-squared on the values as under every test, beside the test's own rank-based share.
+            # VAL-849 / VAL-910: the same R-squared on the values as under every test, beside the test's own rank-based share.
             r2 <- integrationGroupR2(y, group)
             return(data.frame(factor = name, samples = n, groups = k, r2_percent = 100 * r2,
                 r2_adjusted_percent = integrationAdjustedR2Percent(r2, n, k), f_statistic = NA_real_,
@@ -369,7 +369,7 @@ integrationGroupPermutation <- function(y, group) {
 #' (KIT-063). The warning that factors follow each sample's overall level ("strongly correlated with the average
 #' expression of features", earlier "with the total number of expressed features") is named with its factors, and
 #' (KIT-348, E7) with the data set that triggered it when the model's text says so; a factor the module itself reports
-#' as having most of its variation between the groups (`association`: R-squared of the values at least 50 percent, KIT-348 A3, VAL-897) gets the sentence that says its overall
+#' as having most of its variation between the groups (`association`: R-squared of the values at least 50 percent, KIT-348 A3, VAL-912) gets the sentence that says its overall
 #' level may differ between the groups, not the one that puts it down to normalisation. Any other warning (from the
 #' preparation or the training, KIT-348 E3) is said to exist with its text.
 #' @param value The model's product.
@@ -381,9 +381,9 @@ integrationModelAdvisories <- function(value, texts = integrationGuiTexts(), ass
     raw <- as.character(value$messages %||% character())
     raw <- unique(trimws(sub("^WARNING:\\s*", "", raw[startsWith(raw, "WARNING:")])))
     raw <- raw[nzchar(raw)]
-    # KIT-348 (A3; owner's decision), reworded VAL-897: most of a factor's variation lies between the groups when
+    # KIT-348 (A3; owner's decision), reworded VAL-912: most of a factor's variation lies between the groups when
     # R-squared on the factor's values is >= 50 percent, whichever association test was run and whether or not a p-value
-    # was given (the rank-based share of Kruskal-Wallis is never used here, VAL-895). The adjusted R-squared and the
+    # was given (the rank-based share of Kruskal-Wallis is never used here, VAL-910). The adjusted R-squared and the
     # adjusted p-value are shown beside it as evidence only: a permutation test cannot give a small p in a small design.
     associated <- character()
     evidence <- character()
@@ -1250,7 +1250,7 @@ integrationResultsAssociationTable <- function(results, texts = integrationGuiTe
         table[[texts[["col_share_lacking"]]]] <- number(a$share_lacking_percent, "%.0f")
         table
     }
-    # VAL-895/VAL-897: R-squared on the factor's values under every test, with R-squared adjusted for the numbers of samples and groups beside it.
+    # VAL-910/VAL-912: R-squared on the factor's values under every test, with R-squared adjusted for the numbers of samples and groups beside it.
     adjusted <- if ("r2_adjusted_percent" %in% names(a)) a$r2_adjusted_percent else rep(NA_real_, nrow(a))
     # KIT-349 (S3): R-squared, the permutation p, the arrangements it rests on and the smallest p they allow.
     if (identical(results$parameters$association_test, "permutation")) {

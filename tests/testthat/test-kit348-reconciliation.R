@@ -1,4 +1,4 @@
-# KIT-348/KIT-349 reconciliation (owner 2026-12-14; VAL-895 to VAL-900). Each test names the decision it falls on.
+# KIT-348/KIT-349 reconciliation (owner 2026-12-14; VAL-910 to VAL-915). Each test names the decision it falls on.
 
 reconTexts <- function() integrationGuiTexts()
 
@@ -16,7 +16,7 @@ test_that("recon silent merge: samples_lacking and share_lacking_percent appear 
     }
 })
 
-test_that("recon VAL-895: one effect size, R-squared on the values, under every test, with the adjusted value beside it", {
+test_that("recon VAL-910: one effect size, R-squared on the values, under every test, with the adjusted value beside it", {
     values <- data.frame(biological_sample = sprintf("S%02d", 1:9), group = rep(c("A", "B", "C"), each = 3L),
         Factor1 = c(1, 2, 1.5, 3, 3.5, 2.8, 5, 6, 5.5), stringsAsFactors = FALSE)
     anova <- integrationFactorAssociation(values, "Factor1", test = "anova")
@@ -40,7 +40,7 @@ test_that("recon VAL-895: one effect size, R-squared on the values, under every 
     expect_identical(names(one), names(kruskal))
 })
 
-test_that("recon VAL-895: the largest rank-based share of a design is that of the completely separated arrangement", {
+test_that("recon VAL-910: the largest rank-based share of a design is that of the completely separated arrangement", {
     expect_equal(integrationRankShareMax(c(3, 3)), 100 * 3 * 3 * 3 / (36 - 1), tolerance = 1e-12)
     expect_equal(integrationRankShareMax(c(2, 10)), 100 * 3 * 2 * 10 / (144 - 1), tolerance = 1e-12)
     # Three unequal groups: the best order of the blocks, against Kruskal-Wallis itself on every separated arrangement.
@@ -60,7 +60,7 @@ test_that("recon VAL-895: the largest rank-based share of a design is that of th
     expect_lte(row$epsilon_squared_percent, row$rank_share_max_percent + 1e-9)
 })
 
-test_that("recon VAL-895 and VAL-897: the advisory gates on R-squared on the values, never on the rank-based share, in new words", {
+test_that("recon VAL-910 and VAL-912: the advisory gates on R-squared on the values, never on the rank-based share, in new words", {
     texts <- reconTexts()
     message <- paste("WARNING: Factor(s) 1, 2 are strongly correlated with the average expression of features. In view rna:",
         "Factor 1 (r 0.78), Factor 2 (r 0.80).")
@@ -77,7 +77,7 @@ test_that("recon VAL-895 and VAL-897: the advisory gates on R-squared on the val
     expect_identical(vapply(integrationModelAdvisories(list(messages = message), texts, old), `[[`, "", "kind"), "overall_level")
 })
 
-test_that("recon VAL-897: 'associated with the groups' and 'epsilon-squared' appear in no integration text", {
+test_that("recon VAL-912: 'associated with the groups' and 'epsilon-squared' appear in no integration text", {
     texts <- reconTexts()
     expect_false(any(grepl("associated with the groups", texts, fixed = TRUE)))
     expect_false(any(grepl("epsilon", texts, ignore.case = TRUE)))
@@ -85,7 +85,7 @@ test_that("recon VAL-897: 'associated with the groups' and 'epsilon-squared' app
     expect_match(texts[["association_intro_kruskal_wallis"]], "do not read it against 50%", fixed = TRUE)
 })
 
-test_that("recon VAL-898: a batch is the leave-out unit only when no batch holds more than a quarter of the samples", {
+test_that("recon VAL-913: a batch is the leave-out unit only when no batch holds more than a quarter of the samples", {
     expect_identical(INTEGRATION_SUPPORT_MAX_BATCH_SHARE, 0.25)
     samples <- sprintf("S%02d", 1:12)
     groups <- rep(c("A", "B"), each = 6L)
@@ -99,7 +99,7 @@ test_that("recon VAL-898: a batch is the leave-out unit only when no batch holds
     expect_match(reconTexts()[["support_batch_not_used"]], "cannot tell a pattern of the study from a pattern of one batch", fixed = TRUE)
 })
 
-test_that("recon VAL-899: the protein-against-RNA text names both groups and the direction", {
+test_that("recon VAL-914: the protein-against-RNA text names both groups and the direction", {
     texts <- reconTexts()
     concordance <- list(n = 120L, groups = c("Aa", "Zz"), pearson = 0.5, spearman = 0.4, same_sign = 0.7, low = FALSE)
     line <- integrationConcordanceText(concordance, texts)[[1L]]

@@ -165,7 +165,7 @@ test_that("KIT-349 (S1, S2): a factor held by one sample is marked unsupported, 
     expect_identical(losing$unit, "sample")
     expect_match(losing$batch_problem, "fewer than two samples")
     # A batch that holds a whole group (batch confounded with condition): leaving it out removes the group (R1).
-    # (Four batches: at three, the share rule of VAL-898 would stop it first.)
+    # (Four batches: at three, the share rule of VAL-913 would stop it first.)
     confounded <- integrationLeaveOutUnits(samples, stats::setNames(rep(1:4, each = 3L), samples), rep(c("A", "B", "C", "D"), each = 3L))
     expect_identical(confounded$unit, "sample")
     expect_match(confounded$batch_problem, "fewer than two samples")

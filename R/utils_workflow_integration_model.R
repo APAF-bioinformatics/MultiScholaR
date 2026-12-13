@@ -1913,7 +1913,7 @@ INTEGRATION_SUPPORT_UNITS_FOR_FOLDS <- 24L
 INTEGRATION_SUPPORT_FOLDS <- 10L
 
 #' The largest share of the samples one batch may hold for batches to be the leave-out unit (KIT-349, VAL-862; set to a
-#' quarter by VAL-898, owner 2026-12-14, PROVISIONAL until the MOFA2 calibration of KIT-366 reports), so that no refit loses
+#' quarter by VAL-913, owner 2026-12-14, PROVISIONAL until the MOFA2 calibration of KIT-366 reports), so that no refit loses
 #' more than a quarter of the samples; in effect at least four batches.
 #' @noRd
 INTEGRATION_SUPPORT_MAX_BATCH_SHARE <- 0.25
