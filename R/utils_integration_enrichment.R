@@ -2393,8 +2393,29 @@ integrationDownloadKeggMapping <- function(organism, download = integrationEnric
 
 # --- The record (audit ENG-15) ---
 
+# KIT-357 I04 (owner decision D12, 2026-12-14): the STRING columns the record keeps per term. Every other column of the
+# answer (the member lists) stays in the project's saved answer, under the recorded SHA-256.
+INTEGRATION_RECORD_STRING_COLUMNS <- c("category", "term", "description", "genes_mapped", "genes_count", "enrichment_score",
+    "direction", "false_discovery_rate")
+
+#' The STRING terms as the record keeps them (KIT-357 I04): the short columns only, the rows of the category
+#' "Publications" left out and counted. The saved answer and the enrichment product keep every row and column.
+#' @param terms STRING's terms table.
+#' @return `list(rows, terms_returned, terms_by_category, publications_terms, columns_dropped)`.
+#' @noRd
+integrationRecordStringTerms <- function(terms) {
+    terms <- as.data.frame(terms)
+    category <- if ("category" %in% names(terms)) as.character(terms$category) else rep(NA_character_, nrow(terms))
+    publications <- category %in% "Publications"
+    counts <- table(category[!is.na(category)])
+    list(rows = terms[!publications, intersect(INTEGRATION_RECORD_STRING_COLUMNS, names(terms)), drop = FALSE],
+        terms_returned = nrow(terms), terms_by_category = as.list(stats::setNames(as.integer(counts), names(counts))),
+        publications_terms = sum(publications), columns_dropped = setdiff(names(terms), INTEGRATION_RECORD_STRING_COLUMNS))
+}
+
 #' The enrichment entries of the record (KIT-141): per entry the settings, the direction, the counts, the service and
-#' release, the family and number of tests, and the terms (as rows). Read from the store; plain values.
+#' release, the family and number of tests, and the terms (as rows). Read from the store; plain values. STRING's terms
+#' are the short columns without the "Publications" rows (KIT-357 I04).
 #' @param context The owner's context.
 #' @param export The model's entry of the head.
 #' @return A list of entries (empty when none).
@@ -2405,7 +2426,10 @@ integrationRecordEnrichmentBlock <- function(context, export) {
         value <- tryCatch(hydrateSavedWorkflowEntity(context$store, entry$reference)$value, error = function(error) NULL)
         if (!is.list(value)) return(list(factor = entry$factor, view = entry$view, database = entry$database, complete = FALSE))
         terms <- as.data.frame(value$terms)
-        list(factor = value$factor, view = value$view, omic = value$omic, database = value$database, complete = TRUE,
+        string <- identical(value$database, "string")
+        kept <- if (string) integrationRecordStringTerms(terms)
+        if (string) terms <- kept$rows
+        c(list(factor = value$factor, view = value$view, omic = value$omic, database = value$database, complete = TRUE,
             settings = entry$settings, direction = value$direction, ranking_counts = value$ranking_counts,
             mapping_counts = value$mapping_counts, mapping_rule = value$mapping_rule, service = value$service,
             stored_sha256 = entry$stored$sha256, family = value$family, tests = value$tests, entity_id = entry$reference$entity_id,
@@ -2421,7 +2445,8 @@ integrationRecordEnrichmentBlock <- function(context, export) {
             factor_r2_percent = entry$factor_r2_percent, largest_r2_percent = entry$largest_r2_percent,
             input_matrix = entry$input_matrix,
             terms = unname(lapply(seq_len(nrow(terms)), function(i) lapply(as.list(terms[i, , drop = FALSE]), function(x)
-                if (is.factor(x)) as.character(x) else x))))
+                if (is.factor(x)) as.character(x) else x)))),
+            if (string) kept[c("terms_returned", "terms_by_category", "publications_terms", "columns_dropped")])
     }))
 }
 
