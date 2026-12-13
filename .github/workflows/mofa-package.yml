@@ -69,7 +69,7 @@ jobs:
       matrix:
         run: ${{ fromJSON(needs.plan.outputs.runs) }}
     runs-on: ubuntu-22.04
-    timeout-minutes: 180
+    timeout-minutes: 60
     steps:
       - name: The package under test (package_commit)
         uses: actions/checkout@v4
