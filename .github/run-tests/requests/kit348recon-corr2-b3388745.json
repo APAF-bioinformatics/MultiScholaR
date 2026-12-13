@@ -1,0 +1,28 @@
+{
+  "requested_by": "KIT-348 recon agent: correction pass (percent signs in association intros, help wording) plus ledger renumbering to VAL-910..915; head b3388745 vs base 8f92e23e (staging plus test files); affected files, check off; the earlier run 49176759422 (head 1d623641) covered the 27 files and check",
+  "label": "kit-348-recon correction b3388745 vs 8f92e23e",
+  "package_commit": "b33887452c3b9ef36070d03aa3841cd23eb79406",
+  "base_commit": "8f92e23e7b3491a381c97444787f470c92e83caa",
+  "tools_ref": "",
+  "tests": [
+    "test-kit348-reconciliation.R",
+    "test-kit348-integration-output-defects.R",
+    "test-integration-results.R",
+    "test-kit240-integration-default.R",
+    "test-integration-gui.R",
+    "test-integration-record.R",
+    "test-kit349-integration-support.R",
+    "test-integration-outputs.R",
+    "test-integration-workbook-api.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
