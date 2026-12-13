@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-353 R1-3 (KIT-361 blocker): refused Import Existing Design leaves type and data; new test file plus affected import tests, head 46b8ea72 versus base 3729d641 (staging 98e1b82c plus the new test file only)",
+  "label": "KIT-353 R1-3 refused import restore",
+  "package_commit": "46b8ea72b3da1e33e01fdbeda4e8a4f451281538",
+  "base_commit": "3729d64110c556cef9f688d41777b805edfe3aa6",
+  "tools_ref": "",
+  "tests": [
+    "test-kit353-r13-refused-import.R",
+    "test-kit353-prot-design-resume.R",
+    "test-kit247-import-config.R",
+    "test-kit247-design-resave.R",
+    "test-kit277-resave-carried-through.R",
+    "test-module-ci-prot-design.R",
+    "test-prot-04a-design-module-characterization.R",
+    "test-prot-04-design.R",
+    "test-prot-design-log2.R",
+    "test-workflow-native-session.R",
+    "test-omics-design-import-refusal.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
