@@ -1018,3 +1018,86 @@ test_that("KIT-141: the pathway tables are downloaded with their release read be
     expect_error(integrationDownloadKeggMapping("hsa", function(url, ...) integrationEnrichmentRefuse(
         "integration_enrichment_download_failed", url)), class = "integration_enrichment_download_failed")
 })
+
+# KIT-357 I04 (owner decision D12, 2026-12-14): the analysis record keeps STRING's short columns per term, no member
+# lists, and the category "Publications" as a count; the saved answer and the product keep everything. The member-list
+# columns here (`inputGenes`, `preferredNames`) are invented stand-ins: their real names were never read.
+intEnrWideTerms <- function(publications = 30L, others = 3L, members = 120L) {
+    ids <- function(n, prefix) paste0(prefix, seq_len(n))
+    list_of <- function(n) vapply(seq_len(n), function(i) paste(sprintf("ENSP%011d", (i * 7L + seq_len(members)) %% 99999L),
+        collapse = ","), character(1))
+    n <- publications + others
+    data.frame(category = c(rep("Publications", publications), rep(c("KEGG", "Process", "Reactome"), length.out = others)),
+        term = c(ids(publications, "PMID:"), ids(others, "TERM:")), description = paste("description of term", seq_len(n)),
+        genes_mapped = seq_len(n), genes_count = 100L + seq_len(n), enrichment_score = round(seq_len(n) / 7, 3),
+        direction = rep(c("top", "bottom"), length.out = n), false_discovery_rate = round(seq_len(n) / 1000, 4),
+        inputGenes = list_of(n), preferredNames = list_of(n), stringsAsFactors = FALSE)
+}
+
+# Bytes per column of a table as text (UTF-8 bytes of every cell and one separator), and the size of the record's rows.
+intEnrBytesPerColumn <- function(terms) vapply(terms, function(x) sum(nchar(as.character(x), type = "bytes") + 1L), numeric(1))
+intEnrRowsJsonBytes <- function(rows) nchar(as.character(jsonlite::toJSON(unname(lapply(seq_len(nrow(rows)), function(i)
+    as.list(rows[i, , drop = FALSE]))), auto_unbox = TRUE, digits = I(17))), type = "bytes")
+
+test_that("KIT-357 I04: the record keeps the short columns, drops the member lists, and counts Publications; bytes per column measured", {
+    terms <- intEnrWideTerms()
+    kept <- integrationRecordStringTerms(terms)
+    expect_identical(names(kept$rows), c("category", "term", "description", "genes_mapped", "genes_count", "enrichment_score",
+        "direction", "false_discovery_rate"))
+    expect_identical(kept$columns_dropped, c("inputGenes", "preferredNames"))
+    expect_identical(nrow(kept$rows), 3L)
+    expect_false("Publications" %in% kept$rows$category)
+    expect_identical(kept$publications_terms, 30L)
+    expect_identical(kept$terms_returned, 33L)
+    expect_identical(kept$terms_by_category, list(KEGG = 1L, Process = 1L, Publications = 30L, Reactome = 1L))
+    # The measurement behind the decision (a fixture; the real answer's figures come from the lifecycle run).
+    per_column <- intEnrBytesPerColumn(terms)
+    before <- intEnrRowsJsonBytes(terms)
+    after <- intEnrRowsJsonBytes(kept$rows)
+    message("KIT-357 I04 bytes per column (fixture, ", nrow(terms), " terms): ",
+        paste(names(per_column), per_column, sep = "=", collapse = " "))
+    message("KIT-357 I04 record terms JSON bytes (fixture): before=", before, " after=", after,
+        " bytes_per_term_before=", round(before / nrow(terms), 1))
+    expect_gt(sum(per_column[c("inputGenes", "preferredNames")]), 0.8 * sum(per_column))
+    expect_lt(after, 0.02 * before)
+    # An answer without Publications or member columns passes through unchanged.
+    plain <- utils::read.delim(text = intEnrTerms, sep = "\t", stringsAsFactors = FALSE)
+    same <- integrationRecordStringTerms(plain)
+    expect_identical(same$rows, plain)
+    expect_identical(same$publications_terms, 0L)
+})
+
+test_that("KIT-357 I04: the stored answer and the product keep every row and column; the record is trimmed; replay is unchanged", {
+    paths <- intEnrProject()
+    fixture <- intEnrModel(paths, close = FALSE)
+    manager <- fixture$manager
+    wide <- intEnrWideTerms()
+    results_tsv <- paste0(paste(names(wide), collapse = "\t"), "\n", paste(do.call(paste, c(wide, sep = "\t")), collapse = "\n"), "\n")
+    first <- local({
+        intEnrLocalString(results_tsv = results_tsv)
+        runIntegrationEnrichment(manager, list(factor = "Factor1", view = "proteomics", database = "string"),
+            api_key = SENTINEL_KEY, query = intEnrQuery)
+    })
+    # The product holds the whole answer.
+    expect_identical(nrow(first$run$value$terms), 33L)
+    expect_true(all(c("inputGenes", "preferredNames") %in% names(first$run$value$terms)))
+    # The record holds the short columns, the non-Publications rows and the counts.
+    record <- buildWorkflowAnalysisRecord(manager)
+    entry <- record$analyses$integration_mofa_model$integration$enrichment[[1L]]
+    expect_identical(entry$tests, 33L)
+    expect_identical(entry$terms_returned, 33L)
+    expect_identical(entry$publications_terms, 30L)
+    expect_length(entry$terms, 3L)
+    expect_false(any(c("inputGenes", "preferredNames") %in% names(entry$terms[[1L]])))
+    expect_identical(entry$stored_sha256, first$entry$stored$sha256)
+    # Replay reads the store: the terms are identical to the recorded product's, offline.
+    root <- dirname(manager$.context$store$directory)
+    closeWorkflowStateOwner(manager)
+    no_query <- function(...) stop("STRING was queried during an offline replay")
+    localNetworkFailure()
+    replay <- suppressWarnings(replayIntegrationProject(root, file.path(paths$base_dir, "replay"), trainer = intEnrTrainer(),
+        enrichment_query = no_query))
+    expect_true(replay$enrichment_comparison$terms_identical)
+    expect_true(replay$enrichment_comparison$ranking_equal)
+    expect_identical(intEnrFilesHoldingKey(c(paths$base_dir, tempdir())), character())
+})
