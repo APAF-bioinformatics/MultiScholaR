@@ -1,0 +1,21 @@
+{
+  "requested_by": "K356-05 reproduction: new test test-k356-05-spectronaut-pep.R at 0c752271 (staging 98e1b82c plus the new test file only); no base run, nothing is fixed; expected: fails if the defect is real",
+  "label": "K356-05 Spectronaut PEP.Quantity design save reproduction",
+  "package_commit": "0c75227107db13b61e01a52eef70d6672d0f1bf6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-k356-05-spectronaut-pep.R",
+    "test-kit356-spectronaut-runs.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
