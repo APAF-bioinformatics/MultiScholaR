@@ -107,3 +107,11 @@ test_that("recon VAL-899: the protein-against-RNA text names both groups and the
     expect_match(line, "positive means higher in the first named group", fixed = TRUE)
     expect_match(line, "alphabetical order, whatever order you declared", fixed = TRUE)
 })
+
+test_that("recon: the association intros are sprintf formats with the adjustment's name as their one argument", {
+    texts <- reconTexts()
+    for (key in c("association_intro", "association_intro_permutation", "association_intro_kruskal_wallis")) {
+        expect_no_error(sprintf(texts[[key]], "Benjamini-Hochberg"))
+        expect_match(sprintf(texts[[key]], "Benjamini-Hochberg"), "Benjamini-Hochberg", fixed = TRUE)
+    }
+})
