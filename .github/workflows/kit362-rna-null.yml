@@ -1,0 +1,238 @@
+name: KIT-362 transcriptomics null diagnosis
+
+# Run-only workflow on branch run-kit362 (ticket tickets/kit/KIT-362.md). Diagnosis only: nothing under R/ or tests/ changes.
+# START: change .github/kit362/dispatch.json in a commit and push it to run-kit362 (a workflow_dispatch only works for workflows on
+# the default branch). Fields: stage check|stage1|stage2|summary; arms (stage2: groups separated by "|", arms in a group by ",");
+# t3b ("true" adds the rank test under unstratified permutations); prior_runs (summary: run ids whose artifacts are read, the
+# first holding an arm's files wins); attempt (a counter, so every dispatch is a new commit).
+#   check:  instrument checks, smoke (2 permutations, a wrong seed), the reproduction (the shipped arm on the 100 seeds) and the rank test
+#   stage1: the shipped arm with the diagnostics, components, H1 (i)(ii), H6 inputs
+#   stage2: the alternative arms, one job per group
+#   summary: the decision tables from prior runs' artifacts only
+# Rules: the token goes only to the library action; only public inputs; the upload holds aggregate gene-level tables only.
+
+on:
+  push:
+    branches:
+      - run-kit362
+    paths:
+      - .github/kit362/dispatch.json
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-22.04
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+      stage: ${{ steps.plan.outputs.stage }}
+      prior_runs: ${{ steps.plan.outputs.prior_runs }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+      - id: plan
+        run: |
+          f=.github/kit362/dispatch.json
+          jq -e 'type == "object" and (.stage | IN("check","stage1","stage2","summary"))' "$f" > /dev/null || { echo "::error::dispatch.json needs a stage"; exit 1; }
+          g() { jq -r --arg k "$1" --arg d "$2" '.[$k] // $d | tostring' "$f"; }
+          stage=$(g stage check); arms=$(g arms ""); t3b=$(g t3b false); prior=$(g prior_runs "")
+          [[ "$arms$prior" =~ ^[A-Za-z0-9,|\ ]*$ ]] || { echo "::error::unexpected characters in the settings"; exit 1; }
+          case "$stage" in
+            check)  jobs='[{"name":"check","mode":"check","arms":"","limit":240}]' ;;
+            stage1) jobs='[{"name":"stage1","mode":"stage1","arms":"","limit":240}]' ;;
+            stage2)
+              jobs='[]'; k=0
+              IFS='|' read -ra groups <<< "$arms"
+              for grp in "${groups[@]}"; do
+                k=$((k+1)); jobs=$(jq -c --arg n "stage2-$k" --arg a "$grp" --arg t "$t3b" '. + [{"name":$n,"mode":"stage2","arms":$a,"t3b":$t,"limit":240}]' <<< "$jobs")
+              done ;;
+            summary) jobs='[]' ;;
+          esac
+          { echo "jobs=$jobs"; echo "stage=$stage"; echo "prior_runs=$prior"; } | tee -a "$GITHUB_OUTPUT"
+
+  prefetch:
+    name: Prefetch public inputs
+    needs: plan
+    if: ${{ needs.plan.outputs.stage != 'summary' }}
+    runs-on: ubuntu-22.04
+    env:
+      K: docs/qa/workflow-execution/kit/kit-362
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+      - name: Cache key (the URLs only)
+        id: inputs-key
+        run: echo "key=k362-inputs-v1-$(cut -f2 $K/k347/inputs.tsv | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: inputs-cache
+        with:
+          path: ${{ runner.temp }}/work/raw
+          key: ${{ steps.inputs-key.outputs.key }}
+      - name: Fetch once, verify (Content-Length, sha256), before the jobs start
+        if: ${{ steps.inputs-cache.outputs.cache-hit != 'true' }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest
+          mkdir -p "$RUNNER_TEMP/prefetch-out"
+          Rscript --vanilla "$K/k347/step0.R" --work "$RUNNER_TEMP/work" --out "$RUNNER_TEMP/prefetch-out" --inputs "$K/k347/inputs.tsv" --fetch-only true
+      - uses: actions/cache/save@v4
+        if: ${{ success() && steps.inputs-cache.outputs.cache-hit != 'true' }}
+        with:
+          path: ${{ runner.temp }}/work/raw
+          key: ${{ steps.inputs-key.outputs.key }}
+
+  run:
+    name: ${{ matrix.job.name }}
+    needs: [plan, prefetch]
+    if: ${{ needs.plan.outputs.stage != 'summary' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    env:
+      K: docs/qa/workflow-execution/kit/kit-362
+    steps:
+      - name: Job start
+        run: echo "JOB_STARTED=$(date +%s)" | tee -a "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+
+      - name: Paths, the runner, and the integrity of the KIT-347 harness and the RNA path
+        run: |
+          {
+            echo "RES=$RUNNER_TEMP/result"
+            echo "WORK=$RUNNER_TEMP/work"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/result/out" "$RUNNER_TEMP/work"
+          {
+            echo "image: ${ImageOS:-?} ${ImageVersion:-?}"
+            echo "nproc: $(nproc)"
+            grep -E '^(MemTotal|SwapTotal)' /proc/meminfo
+            lscpu | grep -E '^(Model name|CPU\(s\))'
+            echo "commit: $GITHUB_SHA"
+            echo "job: ${{ matrix.job.name }}"
+          } | tee "$RUNNER_TEMP/result/runner.txt"
+          bad=0
+          chk() { got=$(git hash-object "$1"); printf '%s\t%s\t%s\t%s\n' "$1" "$got" "$2" "$([ "$got" = "$2" ] && echo equal || echo DIFFERENT)" >> "$RUNNER_TEMP/result/integrity.tsv"; [ "$got" = "$2" ] || { echo "::error::$1 is $got, expected $2"; bad=1; }; }
+          printf 'file\tblob_here\tblob_expected\tstatus\n' > "$RUNNER_TEMP/result/integrity.tsv"
+          chk $K/k347/lib.R f149356cee4ab5de1859199c84235e07eb7dd620
+          chk $K/k347/step0.R 75cd82b3bad955cb210dcac38ed6fa533d930fc7
+          chk $K/k347/inputs.tsv 04331c146a6916bb25f7851af1e38ba7761909fb
+          chk $K/k347/run-job.R 18e1db8b2a1abec6349d3c386769d70d4d0c187d
+          chk R/func_trx_da.R b134c403edef21d816150b2adea15972d675aabe
+          chk R/func_trx_filter.R 6b37e9666c0db0b0e8a5fc8ec9c27ad11f4bf06f
+          chk R/utils_workflow_trx_declarations.R f07fbf9b6cd2658c4d562f16bac809a5ee03bcc7
+          cat "$RUNNER_TEMP/result/integrity.tsv"
+          [ "$bad" = 0 ] || exit 1
+
+      - name: R 4.6.1, the KIT-134 library and MultiScholaR from this checkout (no cache)
+        uses: ./.github/actions/snapshot-library
+        with:
+          token: ${{ secrets.DEPS_READ_TOKEN }}
+          extra-packages: "any::DBI any::RSQLite any::data.table any::digest"
+
+      - name: Public inputs (cached; every byte verified by sha256 in step 0)
+        id: inputs-key
+        run: echo "key=k362-inputs-v1-$(cut -f2 $K/k347/inputs.tsv | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: inputs-cache
+        with:
+          path: ${{ runner.temp }}/work/raw
+          key: ${{ steps.inputs-key.outputs.key }}
+
+      - name: Step 0 (KIT-347 step 0 unchanged, the sample key and the RNA import table)
+        run: |
+          mkdir -p "$RES/step0"
+          Rscript --vanilla "$K/k347/step0.R" --work "$WORK" --out "$RES/step0" --inputs "$K/k347/inputs.tsv" > "$RES/step0/console.log" 2>&1 || { tail -n 15 "$RES/step0/console.log" | grep -v -E '(^|[^a-z0-9])p[0-9]{3}([^0-9]|$)'; exit 1; }
+
+      - name: KIT-362 (${{ matrix.job.mode }})
+        env:
+          MODE: ${{ matrix.job.mode }}
+          ARMS: ${{ matrix.job.arms }}
+          T3B: ${{ matrix.job.t3b }}
+          LIMIT_MIN: ${{ matrix.job.limit }}
+        run: |
+          set +e
+          timeout --kill-after=60 $(( LIMIT_MIN * 60 )) Rscript --vanilla "$K/kit362.R" --mode "$MODE" --work "$WORK" --out "$RES/out" \
+            --stored "$K/stored-summary.tsv" --pkg-root "$GITHUB_WORKSPACE" --arms "${ARMS:-none}" --t3b "${T3B:-false}" > "$RES/driver-console.log" 2>&1
+          status=$?
+          echo "driver exit $status after $(( $(date +%s) - JOB_STARTED )) s from job start" | tee "$RES/driver-exit.txt"
+          tail -n 40 "$RES/driver-console.log" | grep -v -E '(^|[^a-z0-9])p[0-9]{3}([^0-9]|$)'
+          echo "DRIVER_STATUS=$status" >> "$GITHUB_ENV"
+          exit 0
+
+      - name: Stage the upload (aggregate gene-level tables only; no patient key may appear)
+        if: ${{ always() }}
+        run: |
+          U="$RUNNER_TEMP/upload"; mkdir -p "$U/step0"
+          cp -r "$RES/out/." "$U/" 2>/dev/null || true
+          cp "$RES/runner.txt" "$RES/integrity.tsv" "$RES/driver-exit.txt" "$U/" 2>/dev/null || true
+          for f in analysis-set-counts.tsv features-per-view.tsv step0-checks.tsv input-hashes.tsv; do cp "$RES/step0/$f" "$U/step0/" 2>/dev/null || true; done
+          { grep -v -E '(^|[^a-z0-9])p[0-9]{3}([^0-9]|$)' "$RES/driver-console.log" > "$U/driver-console.log"; } 2>/dev/null || true
+          if grep -rlE '(^|[^a-z0-9])p[0-9]{3}([^0-9]|$)' "$U" > "$RUNNER_TEMP/leak.txt" 2>/dev/null; then echo "::error::a patient key pattern is in: $(cat "$RUNNER_TEMP/leak.txt")"; rm -rf "$U"; mkdir -p "$U"; echo "withheld: patient key pattern found" > "$U/withheld.txt"; fi
+          du -sh "$U"; ls "$U" | head -60
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: k362-${{ matrix.job.name }}
+          path: ${{ runner.temp }}/upload
+          retention-days: 30
+      - name: The job fails when the driver did
+        if: ${{ always() }}
+        run: test "${DRIVER_STATUS:-1}" = 0
+
+  summary:
+    name: Summary
+    needs: [plan, run]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      actions: read
+    env:
+      K: docs/qa/workflow-execution/kit/kit-362
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest
+      - uses: actions/download-artifact@v4
+        if: ${{ needs.plan.outputs.stage != 'summary' }}
+        with:
+          pattern: k362-*
+          path: ${{ runner.temp }}/jobs
+      - name: Artifacts of earlier runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRIOR: ${{ needs.plan.outputs.prior_runs }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/jobs"
+          for id in $PRIOR; do
+            gh run download "$id" --repo "$GITHUB_REPOSITORY" --pattern 'k362-*' --dir "$RUNNER_TEMP/prior/$id"
+          done
+      - name: Decision tables
+        run: |
+          IN="$RUNNER_TEMP/jobs"
+          for id in $PRIOR_IDS; do IN="$IN:$RUNNER_TEMP/prior/$id"; done
+          S="$RUNNER_TEMP/summary"; mkdir -p "$S"
+          Rscript --vanilla "$K/summary.R" --in "$IN" --out "$S"
+          for f in "$S"/*.tsv; do echo "### $(basename "$f")" >> "$GITHUB_STEP_SUMMARY"; head -n 40 "$f" | sed 's/\t/ | /g' >> "$GITHUB_STEP_SUMMARY"; done
+        env:
+          PRIOR_IDS: ${{ needs.plan.outputs.prior_runs }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: summary
+          path: ${{ runner.temp }}/summary
+          retention-days: 30
