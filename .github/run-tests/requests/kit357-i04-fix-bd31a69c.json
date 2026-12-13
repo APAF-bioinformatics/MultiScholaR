@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-357 I04 correction (audit A1-A4): STRING's own column names, real-header fixtures, record sentence; head bd31a69c vs base 8ebeb008 (staging plus the final test files only)",
+  "label": "KIT-357 I04 correction head vs base",
+  "package_commit": "bd31a69c7c23802287c83b608f68551743c58c37",
+  "base_commit": "8ebeb0089adfab3011bc025f1d9579ea01b54263",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-enrichment.R",
+    "test-integration-record.R",
+    "test-integration-record-mofa.R",
+    "test-integration-enrichment-mofa.R",
+    "test-integration-workbook-api.R",
+    "test-integration-workbook-mofa.R",
+    "test-integration-removed-factors.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
