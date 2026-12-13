@@ -40,6 +40,7 @@ jobs:
           KIT=docs/qa/workflow-execution/kit/kit-347
           RUN=$(jq -r '.run // ""' .github/kit347/aggregate-check.json)
           if [ -z "$RUN" ]; then echo "no run named: skipped"; exit 0; fi
+          if [ -n "$(jq -r '.prior // ""' .github/kit347/aggregate-check.json)" ]; then echo "prior runs named: the re-aggregation step below does this run"; exit 0; fi
           [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::aggregate-check.json needs a run id"; exit 1; }
           gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --pattern 'k347-*' --dir "$RUNNER_TEMP/jobs"
           gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name summary --dir "$RUNNER_TEMP/orig"
@@ -48,6 +49,41 @@ jobs:
           cmp "$RUNNER_TEMP/again/lifecycle-check.tsv" "$RUNNER_TEMP/orig/lifecycle-check.tsv" && echo "lifecycle-check.tsv identical to the run's own"
           Rscript "$KIT/aggregate.R" report --in "$RUNNER_TEMP/jobs" --out "$RUNNER_TEMP/report" && echo "aggregate.R report ran over the artifacts"
           ls "$RUNNER_TEMP/report"
+      - name: Re-aggregation of a counted run (VAL-894), compared file by file with the run's own summary
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          KIT=docs/qa/workflow-execution/kit/kit-347
+          RUN=$(jq -r '.run // ""' .github/kit347/aggregate-check.json)
+          PRIOR=$(jq -r '.prior // ""' .github/kit347/aggregate-check.json)
+          if [ -z "$RUN" ] || [ -z "$PRIOR" ]; then echo "no counted re-aggregation requested: skipped"; exit 0; fi
+          [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::aggregate-check.json needs a run id"; exit 1; }
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --pattern 'k347-*' --dir "$RUNNER_TEMP/jobs"
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name summary --dir "$RUNNER_TEMP/orig"
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name plan --dir "$RUNNER_TEMP/plan"
+          IN="$RUNNER_TEMP/jobs"
+          for id in $PRIOR; do
+            [[ "$id" =~ ^[0-9]+$ ]] || { echo "::error::prior needs run ids"; exit 1; }
+            gh run download "$id" --repo "$GITHUB_REPOSITORY" --pattern 'k347-*' --dir "$RUNNER_TEMP/prior/$id"
+            IN="$IN:$RUNNER_TEMP/prior/$id"
+          done
+          Rscript "$KIT/aggregate.R" report --in "$IN" --out "$RUNNER_TEMP/report" --pairs "$KIT/frozen/pairs.tsv" --plan "$RUNNER_TEMP/plan"
+          mkdir -p "$RUNNER_TEMP/compare"; n=0; same=0
+          for f in "$RUNNER_TEMP"/orig/*; do
+            b=$(basename "$f"); n=$((n + 1))
+            if cmp -s "$f" "$RUNNER_TEMP/report/$b"; then same=$((same + 1)); echo "identical  $b"
+            else echo "DIFFERENT  $b"; diff "$f" "$RUNNER_TEMP/report/$b" > "$RUNNER_TEMP/compare/$b.diff" || true; fi
+          done
+          echo "$same of $n summary files byte-identical to the counted run's own"
+          sha256sum "$RUNNER_TEMP"/orig/* "$RUNNER_TEMP"/report/* > "$RUNNER_TEMP/compare/sha256.txt"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reaggregation
+          path: |
+            ${{ runner.temp }}/report
+            ${{ runner.temp }}/compare
+          if-no-files-found: ignore
   states:
     runs-on: ubuntu-22.04
     timeout-minutes: 400

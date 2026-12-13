@@ -295,7 +295,16 @@ res <- local({
     if (length(rows)) do.call(rbind, lapply(rows, function(r) r[c("unit", "ome", "exit", "n_tested", "n_bh_sig", "share_p05", "top20")[c("unit", "ome", "exit", "n_tested", "n_bh_sig", "share_p05", "top20") %in% names(r)]]))
 })
 if (!is.null(res) && !"top20" %in% names(res)) res$top20 <- NA_character_
-prot_terms <- function(u) { d <- chosen(u); if (is.null(d)) NULL else { t <- prot_terms_in(d, u); if (is.null(t)) t else t[, intersect(names(t), c("tag", "contrast", "direction", "key", "p_adjusted", "direction_raw", "size", "rank", "n_terms")), drop = FALSE] } }
+# A chosen copy is one whose enrichment status says "ran" (enrich_state), so a folder with no terms file ran and produced no term
+# (lists_with_terms 0: the driver writes the file only when some unit of the job has a term): zero terms, not "never ran" (R-4, VAL-894).
+TERM_COLS <- c("tag", "contrast", "direction", "key", "p_adjusted", "direction_raw", "size", "rank", "n_terms")
+prot_terms <- function(u) {
+    d <- chosen(u)
+    if (is.null(d)) return(NULL)
+    t <- prot_terms_in(d, u)
+    if (is.null(t)) t <- as.data.frame(stats::setNames(rep(list(character()), length(TERM_COLS)), TERM_COLS), stringsAsFactors = FALSE)
+    t[, intersect(names(t), TERM_COLS), drop = FALSE]
+}
 if (!is.null(status)) out(as.data.frame(table(kind = status$kind, status = status$status)), "units-by-status.tsv")
 planned <- collect("units.tsv")   # planned units with no counted copy: reported, never silently absent (W14)
 if (!is.null(planned)) { miss <- setdiff(unique(planned$unit), if (is.null(status)) character() else status$unit); out(data.frame(unit = miss), "units-without-status.tsv") }
