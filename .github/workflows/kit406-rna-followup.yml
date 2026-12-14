@@ -47,18 +47,19 @@ jobs:
             reader) jobs='[]' ;;
             lifecycle) jobs='[{"name":"lifecycle","mode":"lifecycle","spec":"","limit":3300}]' ;;
             counted)
-              jobs='[{"name":"check","mode":"check","spec":"","limit":0},
-                     {"name":"A1","mode":"run","spec":"A:0:1-100","limit":0},
-                     {"name":"A2","mode":"run","spec":"A:0:101-200","limit":0},
-                     {"name":"B6","mode":"run","spec":"B:6:1-100","limit":0},
-                     {"name":"B10","mode":"run","spec":"B:10:1-100","limit":0},
-                     {"name":"B20","mode":"run","spec":"B:20:1-100","limit":0},
-                     {"name":"B50","mode":"run","spec":"B:50:1-100","limit":0},
-                     {"name":"C","mode":"run","spec":"C:0:1-1,C:3:1-100,C:6:1-100,C:10:1-100,C:20:1-100","limit":0},
-                     {"name":"D","mode":"run","spec":"D:21:1-100,D:6:1-100,D:10:1-100","limit":0}]'
+              jobs='[{"name":"check","mode":"check","spec":"","limit":7500},
+                     {"name":"A1","mode":"run","spec":"A:0:1-100","limit":7500},
+                     {"name":"A2","mode":"run","spec":"A:0:101-200","limit":7500},
+                     {"name":"B6","mode":"run","spec":"B:6:1-100","limit":7500},
+                     {"name":"B10","mode":"run","spec":"B:10:1-100","limit":7500},
+                     {"name":"B20","mode":"run","spec":"B:20:1-100","limit":7500},
+                     {"name":"B50","mode":"run","spec":"B:50:1-100","limit":7500},
+                     {"name":"C","mode":"run","spec":"C:0:1-1,C:3:1-100,C:6:1-100,C:10:1-100,C:20:1-100","limit":7500},
+                     {"name":"D","mode":"run","spec":"D:21:1-100,D:6:1-100,D:10:1-100","limit":7500}]'
               jobs=$(jq -c --arg o "$only" '($o | split(",") | map(select(. != ""))) as $s | if ($s | length) == 0 then . else map(select(.name as $n | $s | index($n))) end' <<< "$jobs") ;;
           esac
           jobs=$(jq -c . <<< "$jobs")
+          if [ "$stage" = counted ]; then expect="200,100,100,100"; fi   # the unit numbers of a counted run are fixed here, not read from the dispatch
           { echo "jobs=$jobs"; echo "stage=$stage"; echo "from_run=$from_run"; echo "expect=$expect"; } | tee -a "$GITHUB_OUTPUT"
       - name: Syntax of the scripts and the pure self-test (plain R, no package)
         run: |
@@ -243,9 +244,12 @@ jobs:
       - name: Read (expected unit numbers 200,100,100,100 for a counted run)
         env:
           EXPECT: ${{ needs.plan.outputs.expect }}
+          FROM_RUN: ${{ needs.plan.outputs.from_run }}
         run: |
+          mkdir -p "$RUNNER_TEMP/reader"
+          { printf 'file\tblob\n'; for f in reader.R rules.R summary.R; do printf '%s\t%s\n' "$f" "$(git hash-object "$K/$f")"; done; printf 'expect\t%s\n' "$EXPECT"; printf 'from_run\t%s\n' "$FROM_RUN"; } | tee "$RUNNER_TEMP/reader/reader-blobs.tsv"
           IFS=, read -r ea eb ec ed <<< "$EXPECT"
-          Rscript --vanilla "$K/summary.R" --in "$RUNNER_TEMP/in" --out "$RUNNER_TEMP/reader" --a "$ea" --b "$eb" --c "$ec" --d "$ed" | tee "$RUNNER_TEMP/reader-console.txt"
+          Rscript --vanilla "$K/summary.R" --in "$RUNNER_TEMP/in" --out "$RUNNER_TEMP/reader" --a "$ea" --b "$eb" --c "$ec" --d "$ed" --runs "$FROM_RUN" | tee "$RUNNER_TEMP/reader-console.txt"
           cp "$RUNNER_TEMP/reader-console.txt" "$RUNNER_TEMP/reader/"
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}

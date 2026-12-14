@@ -89,10 +89,45 @@ r <- run(L, file.path(tmp, "t3"), 200, 100, 100, 100)
 chk("T3: the first-100 reproduction fails; no part is read", identical(r$terminal$terminal, "T3") && !any(r$decision$rule %in% c("A1", "A2", "A3", "B1", "B2", "D1")), r$terminal$reason)
 L <- list(units = NULL, grp = NULL, chg = NULL, curve = NULL, checks = L1$checks)
 r <- run(L, file.path(tmp, "t4"), 200, 100, 100, 100)
-chk("T4: nothing could be read", identical(r$terminal$terminal, "T4"), r$terminal$reason)
+chk("no budget failure and nothing read: terminal none (instrument failure, back to the owner), not T4", identical(r$terminal$terminal, "none"), r$terminal$reason)
+L <- list(units = NULL, grp = NULL, chg = NULL, curve = NULL, checks = rbind(L1$checks, data.frame(check = "the job ran every unit of its spec before the ceiling", ok = FALSE, detail = "")))
+r <- run(L, file.path(tmp, "t4b"), 200, 100, 100, 100)
+chk("T4: nothing could be read and a job stopped at its ceiling", identical(r$terminal$terminal, "T4"), r$terminal$reason)
+L <- L1; L$checks$ok[1L] <- FALSE; L$checks <- rbind(L$checks, data.frame(check = "the job ran every unit of its spec before the ceiling", ok = FALSE, detail = ""))
+r <- run(L, file.path(tmp, "t4c"), 200, 100, 100, 100)
+chk("a ceiling stop of the check job before the reproduction reads T4 (back to the owner), not T3", identical(r$terminal$terminal, "T4"), r$terminal$reason)
 L <- L1; L$checks <- rbind(L$checks, data.frame(check = "the job ran every unit of its spec before the ceiling", ok = FALSE, detail = ""))
 r <- run(L, file.path(tmp, "t2d"), 200, 100, 100, 100)
 chk("T2: a job that stopped at its ceiling", identical(r$terminal$terminal, "T2"), r$terminal$reason)
+# B1 tie rule (owner, VAL-946): the default among the tied best stays; a tie among other tests only is not decided
+tied_L <- function(det) synth(b_disc = list(`6` = c(default = 3L, voom = 2L, weighted = 1L), `10` = c(default = 4L, voom = 4L, weighted = 2L, rank = 2L), `20` = c(default = 11L, voom = 2L, weighted = 5L, rank = 3L)), det = det, a3_k = c(default = 60L, voom = 2L, weighted = 8L, rank = 2L))
+r <- run(tied_L(c(default = .60, voom = .60, rank = .30, weighted = .55)), file.path(tmp, "tie1"), 200, 100, 100, 100)
+chk("B1 tie with the default among the tied best at 20: the default stays", identical(oc(r, "B1", "pre-selected", size = 20), "default"), paste(oc(r, "B1", "pre-selected", size = 20), oc(r, "B1", "boundary")))
+r <- run(tied_L(c(default = .50, voom = .60, rank = .30, weighted = .60)), file.path(tmp, "tie2"), 200, 100, 100, 100)
+chk("B1 tie among other tests only (voom and weighted) at 20: not decided, back to the owner", identical(oc(r, "B1", "pre-selected", size = 20), "not decided") && any(grepl("owner", r$decision$note[which(r$decision$rule == "B1" & grepl("pre-selected", r$decision$clause, fixed = TRUE) & r$decision$size %in% 20L)], fixed = TRUE)), oc(r, "B1", "pre-selected", size = 20))
+# I406-02: an error row of the weighted fit in part A: B2 not read, B1 read without the weighted fit; an error row of a 6-per-group yeast draw: D1 still read
+L <- L1; k <- which(L$units$part == "A" & L$units$test == "weighted" & L$units$unit == "A-perm-005"); L$units$status[k] <- "error: boom"
+r <- run(L, file.path(tmp, "w1"), 200, 100, 100, 100)
+chk("an error row of the weighted fit in part A: B2 not read, B1 read without the weighted fit, T2", identical(oc(r, "B2", "all clauses"), "not read") && !is.na(oc(r, "B1", "pre-selected", size = 20)) && !identical(oc(r, "B1", "pre-selected", size = 20), "not read") && !("weighted" %in% r$tables$B$test) && identical(r$terminal$terminal, "T2"), paste(oc(r, "B2", "all clauses"), oc(r, "B1", "pre-selected", size = 20), r$terminal$terminal))
+L <- L1; k <- which(L$units$unit == "D-n06-draw-003" & L$units$test == "default"); L$units$status[k] <- "error: boom"
+r <- run(L, file.path(tmp, "d6"), 200, 100, 100, 100)
+chk("an error row in a 6-per-group yeast draw leaves D1 read, T2", identical(oc(r, "D1", "splits", "default"), "pass") && identical(r$terminal$terminal, "T2"), r$terminal$reason)
+# I406-07: a failed smoke check of a test: the rules that use the test are not read
+L <- L1; L$checks <- rbind(L$checks, data.frame(check = "smoke: voom reproduces KIT-362's stored rows of permutations 1 and 2", ok = FALSE, detail = "x"))
+r <- run(L, file.path(tmp, "smoke"), 200, 100, 100, 100)
+chk("a failed smoke check of limma-voom: A1, A3 of voom and B1 are not read, T2", identical(oc(r, "A1", "all clauses"), "not read") && identical(oc(r, "A3", "permutations", "voom"), "not read") && identical(oc(r, "B1", "size 20"), "not read") && identical(r$terminal$terminal, "T2"), r$terminal$reason)
+# I406-01: two runs for one job: only the last run's folder is read; a superseded complete result stops the reading
+two <- file.path(tmp, "two"); dir.create(two, recursive = TRUE, showWarnings = FALSE)
+L <- L1; L$units$status[which(L$units$part == "C")[1:4]] <- "error: boom"; L$checks$ok[2L] <- FALSE
+write_scn(L, file.path(two, "100", "k406-all")); writeLines("driver exit 1 after 100 s from job start", file.path(two, "100", "k406-all", "driver-exit.txt"))
+write_scn(L1, file.path(two, "200", "k406-all")); writeLines("driver exit 0 after 100 s from job start", file.path(two, "200", "k406-all", "driver-exit.txt"))
+dirs2 <- file.path(two, c("100", "200"), "k406-all")
+sel <- k406_select(dirs2, c("100", "200")); r <- k406_read(sel$keep, c(a = 200, b = 100, c = 100, d = 100))
+chk("two runs for one job: the first (error rows, a failed check) is superseded and not read; the second alone gives T1 without double counting",
+    identical(sel$keep, dirs2[2L]) && nrow(sel$superseded) == 1L && !sel$superseded$complete_result && nrow(r$tables$errors) == 0L && identical(r$terminal$terminal, "T1"), r$terminal$reason)
+write_scn(L1, file.path(two, "100", "k406-all")); writeLines("driver exit 0 after 100 s from job start", file.path(two, "100", "k406-all", "driver-exit.txt"))
+msg <- tryCatch({ k406_select(dirs2, c("100", "200")); "" }, error = function(e) conditionMessage(e))
+chk("a superseded folder that was a complete result stops with two complete results for the job", grepl("two complete results for job k406-all", msg, fixed = TRUE), msg)
 k406_write(r1, file.path(tmp, "out")); chk("the decision files are written", all(file.exists(file.path(tmp, "out", c("decision.tsv", "terminal.tsv", "table-B.tsv", "table-C.tsv", "table-D_counts.tsv", "table-completeness.tsv")))))
 ck <- do.call(rbind, CK); print(ck[, c("check", "ok", "detail")], right = FALSE)
 if (!all(ck$ok)) { cat("READER TEST FAILED\n"); quit(status = 1L) }

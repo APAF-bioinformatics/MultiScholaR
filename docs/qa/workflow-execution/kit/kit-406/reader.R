@@ -20,6 +20,26 @@ k406_load <- function(dirs) {
     out
 }
 
+#' I406-01: of the job folders (<root>/<run id>/k406-<job>) only the last run's folder per job is read (order of run_order, the dispatch's from_run).
+#' A superseded folder that was itself a complete result (driver exit 0 and every check ok) stops the reading: two complete results for one job go back to the owner.
+k406_select <- function(dirs, run_order = NULL) {
+    job <- basename(dirs); run <- basename(dirname(dirs))
+    if (is.null(run_order)) run_order <- unique(run)
+    named <- startsWith(job, "k406-")
+    if (!all(run[named] %in% run_order)) stop("KIT-406 reader: a job folder belongs to a run that is not in the list of runs: ", paste(setdiff(run[named], run_order), collapse = " "))
+    job[!named] <- dirs[!named]
+    ord <- ifelse(named, match(run, run_order), 1L)
+    last <- vapply(seq_along(dirs), function(i) ord[i] == max(ord[job == job[i]]), NA)
+    complete_result <- function(d) {
+        ex <- file.path(d, "driver-exit.txt"); ck <- file.path(d, "checks.tsv")
+        if (!file.exists(ex) || !file.exists(ck)) return(FALSE)
+        grepl("^driver exit 0 ", readLines(ex, n = 1L, warn = FALSE)) && { x <- k406_rd(ck); nrow(x) > 0L && all(x$ok) }
+    }
+    sup <- data.frame(folder = dirs[!last], job = job[!last], run = run[!last], complete_result = vapply(dirs[!last], complete_result, NA, USE.NAMES = FALSE), stringsAsFactors = FALSE)
+    if (any(sup$complete_result)) stop("KIT-406 reader: two complete results for job ", paste(unique(sup$job[sup$complete_result]), collapse = ", "), ": back to the owner")
+    list(keep = dirs[last], superseded = sup)
+}
+
 #' The units and tests the counted run must hold: data.frame(part, unit, variant, test, set), set = the part's name for completeness.
 k406_expected <- function(a = 200L, b = 100L, c = 100L, d = 100L) {
     mk <- function(part, unit, variant, tests) data.frame(part = part, unit = rep(unit, each = length(tests)), variant = variant, test = rep(tests, times = length(unit)), stringsAsFactors = FALSE)
@@ -88,6 +108,12 @@ k406_read <- function(dirs, expect = c(a = 200, b = 100, c = 100, d = 100)) {
     tabs <- list(completeness = comp, errors = errs)
     reads <- c(A1 = "not read", A2 = "not read", A3 = "not read", B1 = "not read", B2 = "not read", D1 = "not read")
 
+    smoke_bad <- Filter(function(t) any(!chk$ok & startsWith(chk$check, paste0("smoke: ", t, " "))), setdiff(K406_TESTS, "default"))
+    if (!rep100_ok && length(budget_failed)) {
+        terminal <- data.frame(terminal = "T4", reason = "a job stopped at its ceiling before the 83-of-100 reproduction could be shown (a ceiling stop of the check job, not a failed reproduction): no rule read, back to the owner", stringsAsFactors = FALSE)
+        add(k406_drow("T4", "ceiling stop before the reproduction of the first 100 permutations", "back to the owner"))
+        return(list(decision = do.call(rbind, D), terminal = terminal, tables = tabs))
+    }
     if (!rep100_ok) {
         terminal <- data.frame(terminal = "T3", reason = "the stored 83 of 100 (the default test on the first 100 permutations) is not shown reproduced: no part is read", stringsAsFactors = FALSE)
         add(k406_drow("T3", "reproduction of the first 100 permutations", "instrument failure"))
@@ -95,12 +121,12 @@ k406_read <- function(dirs, expect = c(a = 200, b = 100, c = 100, d = 100)) {
     }
 
     # --- part A ---------------------------------------------------------------------------------------------------------------------------------
-    a_ok <- function(tests) complete("A", tests)
+    a_ok <- function(tests) complete("A", tests) && !any(tests %in% smoke_bad)
     A3_pass <- stats::setNames(rep(NA, 4L), K406_TESTS)
     ua <- u[u$part == "A" & u$variant == "plain" & u$status == "ok", ]
     for (t in K406_TESTS) {
         x <- ua[ua$test == t, ]
-        if (!a_ok(t) || nrow(x) == 0L) { add(k406_drow("A3", "permutations with any gene at BH < 0.05", "not read", test = t, note = "the test's rows are not all present and ok")); next }
+        if (!a_ok(t) || nrow(x) == 0L) { add(k406_drow("A3", "permutations with any gene at BH < 0.05", "not read", test = t, note = if (t %in% smoke_bad) "the test's smoke check failed" else "the test's rows are not all present and ok")); next }
         k <- sum(x$n_bh_sig > 0); n <- nrow(x); lim <- k406_limit(n); ci <- k406_binom_ci(k, n)
         A3_pass[[t]] <- k <= lim
         add(k406_drow("A3", sprintf("%d of %d permutations with a discovery, limit %d; exact interval of the rate %.4f to %.4f", k, n, lim, ci[1], ci[2]), if (k <= lim) "pass" else "fail", est = k, lo = ci[1], hi = ci[2], thr = lim, test = t))
@@ -173,16 +199,19 @@ k406_read <- function(dirs, expect = c(a = 200, b = 100, c = 100, d = 100)) {
     cand_for <- function(n) c("default", "voom", if (n >= 8L) "rank", if (b2_met) "weighted")
     for (n in sizes) {
         ids <- unit_ids(n); cands <- cand_for(n)
-        have_all <- all(vapply(cands, function(t) all(paste(ids) %in% plain_u(n)$unit[plain_u(n)$test == t]) && all(ids %in% added_u$unit[added_u$test == t]), NA))
-        if (!have_all || reads[["B2"]] != "read") { b1_ready <- FALSE; add(k406_drow("B1", sprintf("size %d", n), "not read", size = n, note = "units or tests missing (or the weighted fit's admission is not read)")); next }
+        have_all <- !any(cands %in% smoke_bad) && all(vapply(cands, function(t) all(paste(ids) %in% plain_u(n)$unit[plain_u(n)$test == t]) && all(ids %in% added_u$unit[added_u$test == t]), NA))
+        if (!have_all) { b1_ready <- FALSE; add(k406_drow("B1", sprintf("size %d", n), "not read", size = n, note = "units or tests missing, or a test's smoke check failed")); next }
+        if (!b2_met) add(k406_drow("B1", sprintf("size %d: the weighted fit is left out of the candidates (B2 is not met or not read)", n), "reported", size = n))
         pu <- plain_u(n)
         disc <- lapply(stats::setNames(cands, cands), function(t) { x <- pu[pu$test == t & pu$unit %in% ids, ]; as.integer(x$n_bh_sig[match(ids, x$unit)] > 0) })
         k <- vapply(disc, sum, 0L); lim <- k406_limit(length(ids))
         diffv <- disc$default - disc$voom
         bb <- k406_boot_safe(length(ids), function(ix) sum(diffv[ix]), k406_rule_seed(5L))
         det <- vapply(cands, function(t) { x <- chg[chg$part == "B" & chg$test == t & chg$unit %in% ids & chg$fc == 1.5, ]; sum(x$n_called) / sum(x$n_declared) }, 0)
-        unch <- vapply(cands, function(t) { x <- added_u[added_u$test == t & added_u$unit %in% ids & added_u$n_calls > 0, ]; if (nrow(x)) mean(x$calls_unchanged / x$n_calls) else NA_real_ }, 0)
-        Btab[[length(Btab) + 1L]] <- data.frame(size = n, test = cands, units = length(ids), draws_with_discovery = as.integer(k), passing = k <= lim, limit = lim, detection_1.5 = det, share_calls_unchanged = unch, stringsAsFactors = FALSE)
+        unch_x <- lapply(cands, function(t) added_u[added_u$test == t & added_u$unit %in% ids & added_u$n_calls > 0, ])
+        unch <- vapply(unch_x, function(x) if (nrow(x)) mean(x$calls_unchanged / x$n_calls) else NA_real_, 0)
+        unch_n <- vapply(unch_x, nrow, 0L)
+        Btab[[length(Btab) + 1L]] <- data.frame(size = n, test = cands, units = length(ids), draws_with_discovery = as.integer(k), passing = k <= lim, limit = lim, detection_1.5 = det, share_calls_unchanged = unch, units_averaged_for_share = unch_n, stringsAsFactors = FALSE)
         add(k406_drow("B1", sprintf("default minus limma-voom draws with a discovery (%d vs %d); bootstrap interval printed, does not decide", k[["default"]], k[["voom"]]), "reported", bb$est, bb$lo, bb$hi, 5, size = n))
         presel[[as.character(n)]] <- if (isTRUE(bb$est >= 5)) "triggered" else "default"
         if (is.na(boundary) && isTRUE(bb$est >= 5)) boundary <- n
@@ -194,8 +223,10 @@ k406_read <- function(dirs, expect = c(a = 200, b = 100, c = 100, d = 100)) {
                 s <- Bt[Bt$size == n & Bt$passing, ]
                 dd <- Bt$detection_1.5[Bt$size == n & Bt$test == "default"]
                 if (!nrow(s)) { pick <- "back to the owner"; why <- "no test passes (at most the limit of draws with a discovery)" } else {
-                    best <- s[which.max(s$detection_1.5), ]
-                    if (isTRUE(best$detection_1.5 >= 0.9 * dd)) { pick <- best$test; why <- sprintf("the passing test with the highest detection at 1.5-fold (%.3f; default %.3f)", best$detection_1.5, dd) } else {
+                    tied <- s$test[abs(s$detection_1.5 - max(s$detection_1.5)) <= 1e-12]
+                    best <- s[s$test == (if ("default" %in% tied) "default" else tied[1L]), ]
+                    if (!("default" %in% tied) && length(tied) > 1L) { pick <- "not decided"; why <- sprintf("tie at 1.5-fold detection %.3f among other tests only (%s), the default is not among them: back to the owner", best$detection_1.5, paste(tied, collapse = ", ")) }
+                    else if (isTRUE(best$detection_1.5 >= 0.9 * dd)) { pick <- best$test; why <- sprintf("the passing test with the highest detection at 1.5-fold (%.3f; default %.3f)", best$detection_1.5, dd) } else {
                         pick <- "back to the owner"; why <- sprintf("the best passing test's detection %.3f is under 90%% of the default's %.3f", best$detection_1.5, dd) }
                 }
             }
@@ -208,7 +239,7 @@ k406_read <- function(dirs, expect = c(a = 200, b = 100, c = 100, d = 100)) {
     # --- part C: printed side by side, released only by a test that passes A3 ----------------------------------------------------------------------------
     c_exp <- ex[ex$part == "C", ]
     c_complete <- complete("C") && curve_ok && !is.null(cur) && nrow(cur) >= 1L + 4L * nC
-    released <- stats::setNames(!is.na(A3_pass) & A3_pass, K406_TESTS)
+    released <- stats::setNames(!is.na(A3_pass) & A3_pass & !(K406_TESTS %in% smoke_bad), K406_TESTS)
     if (!is.null(cur)) {
         ct <- cur; for (t in K406_TESTS) ct[[paste0("held_", t)]] <- !released[[t]]
         tabs$C <- ct
@@ -226,12 +257,13 @@ k406_read <- function(dirs, expect = c(a = 200, b = 100, c = 100, d = 100)) {
         g <- grp[grp$part == "D" & grp$set == "share", ]
         if (nrow(g)) { g$cls <- cls(g$unit); gs <- stats::aggregate(cbind(n_genes, rej05) ~ cls + test + group, g, sum); gs$rate_p05 <- gs$rej05 / gs$n_genes; tabs$D_share <- gs }
     }
-    if (complete("D", "default")) {
-        x <- ud[ud$test == "default" & startsWith(ud$unit, "D-split"), ]
+    d1_ids <- sprintf("D-split-%03d", seq_len(nD))
+    x <- ud[ud$test == "default" & ud$unit %in% d1_ids, ]
+    if (nD > 0L && length(unique(x$unit)) == nD) {
         k <- sum(x$n_bh_sig > 0); n <- nrow(x); lim <- k406_limit(n); ci <- k406_binom_ci(k, n)
         add(k406_drow("D1", sprintf("%d of %d splits with a discovery at 21 per group, limit %d; exact interval %.4f to %.4f; a failure is read from the share table", k, n, lim, ci[1], ci[2]), if (k <= lim) "pass" else "fail", est = k, lo = ci[1], hi = ci[2], thr = lim, test = "default"))
         reads[["D1"]] <- "read"
-    } else add(k406_drow("D1", "splits at 21 per group", "not read", test = "default", note = "part D rows of the default test are not all present and ok"))
+    } else add(k406_drow("D1", "splits at 21 per group", "not read", test = "default", note = "the default test's rows of the D-split units are not all present and ok"))
 
     # --- the one terminal outcome (T3 handled above) -----------------------------------------------------------------------------------------------------
     n_read <- sum(reads == "read")
@@ -241,7 +273,8 @@ k406_read <- function(dirs, expect = c(a = 200, b = 100, c = 100, d = 100)) {
     if (length(budget_failed)) reasons <- c(reasons, paste("a job stopped at its ceiling:", length(budget_failed)))
     if (length(other_failed)) reasons <- c(reasons, paste("failed instrument checks:", paste(other_failed, collapse = " | ")))
     if (nrow(errs)) reasons <- c(reasons, paste(nrow(errs), "error rows"))
-    terminal <- if (n_read == 0L) data.frame(terminal = "T4", reason = "the ceiling was reached before any rule could be read (no rule read)", stringsAsFactors = FALSE)
+    terminal <- if (n_read == 0L && length(budget_failed) > 0L) data.frame(terminal = "T4", reason = paste("a job stopped at its ceiling and no rule could be read:", length(budget_failed), "ceiling stop(s)"), stringsAsFactors = FALSE)
+        else if (n_read == 0L) data.frame(terminal = "none", reason = "none: no rule read, instrument failure, back to the owner", stringsAsFactors = FALSE)
         else if (length(reasons)) data.frame(terminal = "T2", reason = paste("partly run:", paste(reasons, collapse = "; ")), stringsAsFactors = FALSE)
         else data.frame(terminal = "T1", reason = "every rule of A, B and D1 is read; part C is printed", stringsAsFactors = FALSE)
     list(decision = do.call(rbind, D), terminal = terminal, tables = tabs)
