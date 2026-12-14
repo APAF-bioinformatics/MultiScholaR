@@ -830,7 +830,7 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = 
             k295Write(data.frame(state = attr(ii, "state"), level = "import", n_ids = length(unique(ii$id)), stringsAsFactors = FALSE), file.path(cell_dir, "private", "import-state.tsv"))   # counts only
         }, error = function(e) k295Write(data.frame(state = NA_character_, level = "absent", n_ids = NA_integer_, class = class(e)[[1L]], stringsAsFactors = FALSE), file.path(cell_dir, "private", "import-state.tsv")))
     }
-    list(ruv_wanted = want, ruv_read_as = used, controls_check = controls_check, w_from_design = w_from_design,
+    list(da_test_applied = k295AppliedDaTest(arec), ruv_wanted = want, ruv_read_as = used, controls_check = controls_check, w_from_design = w_from_design,
          uncorrected_quant_present = uncorrected_quant_present, assay_without_factors = no_factors, applied_design = k295AppliedDesign(arec),
          batch_declaration = if (option %in% K295_BATCH_OPTIONS) k295BatchDeclaration(arec, ns$omicBatchDeclaration),
          no_corrected_state = no_corrected_state, history = history, analysis_record = record_status, record_withheld_at = record_withheld_at,
@@ -873,6 +873,7 @@ k295RunCell <- function(cell) {
         forced[["norm_method"]] <- "none"
         attr(forced, "reason") <- paste(c(why, "N2: between-sample normalisation None (internal standards alone)"), collapse = "; ")
     }
+    if (nzchar(cell[["da_test"]] %||% "")) forced[["da_test"]] <- cell[["da_test"]]   # KIT-295 restart D5 (VAL-967): the DA step's own `da_test` input, set like the other forced inputs; the record names the test that ran
     script <- do.call(msrval::valActionScript, c(wc$script_args, list(ruv = built$ruv)))
     script <- k295AdjustScript(script, cell$route, cell$option)
     if (identical(design_id, "BD")) {      # KIT-317 S3: design BD = design A with the declared batch entered in the design tab (provisional until KIT-314 lands)
@@ -999,7 +1000,7 @@ k295RunCell <- function(cell) {
         k295Write(cbind(data.frame(run = rep(run, nrow(counts)), stringsAsFactors = FALSE), counts), k295DaCountsPath(Sys.getenv("K295_SCORER"), rec_dir, cell_dir))
     }
     rec <- list(run = run, set = cell$set, unit = cell$unit, option = cell$option, route = cell$route,
-                induced = cell$induced, variant = variant, design = design_id, refusal_step = refusal_step, refusal_class = refusal_class, inestimable_pairs = if (design_reset) as.list(res$value$batch_declaration$inestimable_pairs), seed = as.integer(cell$seed), outcome = outcome,
+                induced = cell$induced, variant = variant, design = design_id, da_test_requested = cell[["da_test"]] %||% "", da_test_applied = as.character(res$value$da_test_applied %||% NA_character_), refusal_step = refusal_step, refusal_class = refusal_class, inestimable_pairs = if (design_reset) as.list(res$value$batch_declaration$inestimable_pairs), seed = as.integer(cell$seed), outcome = outcome,
                 exit = if (design_reset) "invalid_option_reset" else res$exit, reason = res$reason, steps = steps, hook = res$hook, ruv_record = k295RecordSanitise(res$value), schema_check = schema_check, contrast_map = contrast_map,
                 warning_classes = as.list(table(warn)), pre_ruv = fp,
                 matrix_pre_ruv_sha256 = tinfo$sha256[tinfo$table == "matrix_pre_ruv.tsv"],

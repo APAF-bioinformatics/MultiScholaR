@@ -1,7 +1,10 @@
 # KIT-317 (audit section 4): the 0.9.2 counted-request generator. Replaces kit-295/make-counted-requests.py for 0.9.2: 17 jobs, token grammar
 # of counted.R only, sizing asserted and recorded, both plan checks run by full path before anything is written, no 0.9.1 network scripts,
 # no K317_ALLOW_DOWNLOAD, L0 requests per 8.1 (i), the workflow blob and the pinned instrument hashes recorded per request.
-# Usage (package root): python3 <this file> --out <scratch dir> [--package-commit <sha>] [--l0] [--workflow-blob d7d75265]
+# KIT-295 third run (0.9.3): the sizing seconds are the 0.9.2 counted jobs' measured script seconds (the design BD cells are in them), the Wilcoxon
+# supplementary cells (token wx, D5, VAL-967) are added to qbal and schurch-full, r4a is two requests (its two scripts and their scoring do not fit one
+# job at the 345-minute cap), and `--prefix` names the run (default k317, the 0.9.2 names the harness tests read).
+# Usage (package root): python3 <this file> --out <scratch dir> [--package-commit <sha>] [--l0] [--workflow-blob d7d75265] [--prefix k317]
 # It writes into --out only (never into run-tests); sending is the coordinator's freeze step.
 # Hidden option --inject <kind> (fixtures): network_script, allow_download, unknown_token, oversize, l0_score, missing_baseline, bd_token.
 import argparse, collections, csv, json, math, os, re, subprocess, sys
@@ -15,11 +18,11 @@ COUNTED = KIT + "/kit-295/counted.R"
 SCORE_JOB = KIT + "/kit-295/score-job.R"
 BLIND = H + "/k317-blind-compare.R"
 PINNED = [COUNTED, SCORE_JOB, KIT + "/kit-295/k295-lib.R", KIT + "/kit-295/k295-cell.R", KIT + "/kit-295/plan-writer.R", KIT + "/kit-295/plan-config.tsv",
-          H + "/k317-harness-lib.R", PLAN_CHECK_HARNESS, PLAN_CHECK_SCORER, BLIND, H + "/k317-replica-check.R", H + "/k317-report-filter.R", H + "/k317-check-artifacts.R",
+          H + "/k317-harness-lib.R", PLAN_CHECK_HARNESS, PLAN_CHECK_SCORER, BLIND, H + "/k317-replica-check.R", H + "/k317-report-filter.R", H + "/k317-refused-cells.R", H + "/k317-check-artifacts.R",
           KIT + "/kit-317/k317-cache-lib.R", KIT + "/kit-317/input-manifest.tsv"]
 NETWORK_SCRIPTS = re.compile(r"(^|/)(lifecycle|fs-gate|fetch-check|prep-run|fr|dl-check|names-[A-Za-z0-9_.-]*|truth-16[03]-check|probe[A-Za-z0-9_.-]*)\.R$")
 ALLOWED_SCRIPTS = {COUNTED, SCORE_JOB, BLIND}
-GROUP_TOKENS = ("counted", "units", "opts", "n2", "designb", "replica", "bd", "bdn2")   # = K317_ONLY_TOKENS of the harness lib (the fixture ties them)
+GROUP_TOKENS = ("counted", "units", "opts", "n2", "designb", "replica", "bd", "bdn2", "wx")   # = K317_ONLY_TOKENS of the harness lib (the fixture ties them)
 SETUP_MIN, SCORE_FIXED = 15, 15      # runner set-up allowance (cache restore included) in the 345 rule
 TIMEOUT_CAP, JOB_CAP, MARGIN = 280, 345, 1.5
 FULL = "legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none"
@@ -27,55 +30,72 @@ NOSUP = "legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,non
 LIMPA = "legacy_covariates,legacy_correction,groups_all_features,first_pass_nulls,supplied_controls,none"
 H_EXTRA = "sets=A15,C,H;c_levels=0,2;c_n=10"
 # One row per counted script: job, ticket, family, kit number, route, extra, units token, opts, n2, designb, replica, measured script seconds of the
-# 0.9.1 request (sealed rehearsal), fraction of the 0.9.1 request's cells the script runs, prep minutes (fixed part), measured score seconds, original request
+# 0.9.2 counted job (KIT-317, `k317-counted-092/*/scripts/scripts.tsv`; the design BD cells are in them), fraction of the cells the script runs (1.0), prep minutes
+# (fixed part), measured score seconds (the whole request's, on one of its rows)
 JOBS = [
- ("r1a-dia", "KIT-296", "proteomics", "160", "prot_dia", "datasets=p15", "p15-full", FULL, "", "", "", 3832, 1.0, 12, 33),
- ("r1b-limpa", "KIT-296", "proteomics", "160", "prot_dia_limpa", "datasets=p15", "p15-full", LIMPA, "", "", "", 4244, 1.0, 12, 60),
- ("r2-lfq-tmt", "KIT-296", "proteomics", "161", "prot_lfq", "datasets=cox", "cox-full", FULL, "", "", "", 1132, 1.0, 6, 109),
- ("r2-lfq-tmt", "KIT-296", "proteomics", "161", "prot_lfq_fragpipe", "datasets=ion1", "ion1-full", FULL, "", "", "", 1648, 1.0, 6, 109),
- ("r2-lfq-tmt", "KIT-296", "proteomics", "162", "prot_tmt", "datasets=tmt", "R0-full", FULL, "", "", "", 1271, 1.0, 8, 109),
- ("r3-tmt-tech", "KIT-296", "proteomics", "162", "prot_tmt", "datasets=tmt_tech", "tmt_tech-full", "technical_replicates,none", "", "", "", 1270, 1.0, 8, 60),
- ("r4a-trx-quartet-bal-pairs", "KIT-297", "transcriptomics", "163", "trx_screen", "datasets=quartet_bal,quartet_pairs,quartet_batch", "re:^qbal", NOSUP, "", "", "", 407, 1.0, 1, 120),      # r4a is split by units for the BD tokens (qbal 5 of the 65 cells, qpair 60): the 0.9.1 seconds of the script by cell share
- ("r4a-trx-quartet-bal-pairs", "KIT-297", "transcriptomics", "163", "trx_screen", "datasets=quartet_bal,quartet_pairs,quartet_batch", "re:^qpair-", NOSUP, "", "", "", 4884, 1.0, 8, 1443),
- ("r4b-trx-quartet-batch", "KIT-297", "transcriptomics", "163", "trx_screen", "datasets=quartet_bal,quartet_pairs,quartet_batch", "re:^qbatch-", NOSUP, "", "", "", 5638, 1.0, 8, 1203),
- ("r5a-trx-airway-seqc", "KIT-297", "transcriptomics", "168", "trx_screen", "-", "airway-full", NOSUP, "", "", "", 218, 1.0, 2, 732),
- ("r5a-trx-airway-seqc", "KIT-297", "transcriptomics", "163", "trx_screen", "datasets=seqc", "re:^seqc", FULL, "", "", "", 2183, 1.0, 8, 732),
- ("r5b-trx-schurch", "KIT-297", "transcriptomics", "163", "trx_screen", "datasets=schurch_full,schurch_n6", "re:^schurch", NOSUP, "", "", "", 1345, 1.0, 8, 364),
- ("r6a-metab-a15-c0", "KIT-298", "metabolomics", "166", "metab_lc", H_EXTRA, "re:^(A15|C0_)", FULL, "", "technical_replicates,none", "", 4379, 1.0, 4, 97),
- ("r6b-metab-h-a", "KIT-298", "metabolomics", "166", "metab_lc", H_EXTRA, "re:^H[0-9]+[ab]$", "legacy_automatic,legacy_manual,supplied_controls,none", "", "", "", 6546, 4 / 6, 4, 144),
- ("r6b-metab-h-b", "KIT-298", "metabolomics", "166", "metab_lc", H_EXTRA, "re:^H[0-9]+[ab]$", "groups_all_features,first_pass_nulls,none", "", "", "none", 6546, 3 / 6, 4, 144),
- ("r6c-metab-c2", "KIT-298", "metabolomics", "166", "metab_lc", H_EXTRA, "re:^C2_", FULL, "", "technical_replicates,none", "", 2262, 1.0, 4, 50),
- ("r7a-lipid-s0", "KIT-299", "lipidomics", "165", "lipid_canonical", "datasets=lipid_s0,lipid_s1", "re:^lipid_s0-", FULL, NOSUP, "", "", 9123, 0.5, 5, 118),
- ("r7b-lipid-s1", "KIT-299", "lipidomics", "165", "lipid_canonical", "datasets=lipid_s0,lipid_s1", "re:^lipid_s1-", FULL, NOSUP, "", "", 9123, 0.5, 5, 118),
- ("r8a-lipid-s2", "KIT-299", "lipidomics", "165", "lipid_canonical", "datasets=lipid_s2,lipid_s3", "re:^lipid_s2-", FULL, NOSUP, "", "", 11156, 0.5, 5, 143),
- ("r8b-lipid-s3", "KIT-299", "lipidomics", "165", "lipid_canonical", "datasets=lipid_s2,lipid_s3", "re:^lipid_s3-", FULL, NOSUP, "", "", 11156, 0.5, 5, 143),
- ("r9-lipid-full", "KIT-299", "lipidomics", "165", "lipid_canonical", "datasets=lipid_full", "re:^lipid_full-", FULL, NOSUP, "", "", 2216, 1.0, 5, 104),
+ ("r1a-dia", "KIT-296", "proteomics", "160", "prot_dia", "datasets=p15", "p15-full", FULL, "", "", "", 2028, 1.0, 12, 35),
+ ("r1b-limpa", "KIT-296", "proteomics", "160", "prot_dia_limpa", "datasets=p15", "p15-full", LIMPA, "", "", "", 2515, 1.0, 12, 62),
+ ("r2-lfq-tmt", "KIT-296", "proteomics", "161", "prot_lfq", "datasets=cox", "cox-full", FULL, "", "", "", 1051, 1.0, 6, 12),      # the Cox amendment's script (VAL-702; k317-r2cox-amend), which holds the supplied cell
+ ("r2-lfq-tmt", "KIT-296", "proteomics", "161", "prot_lfq_fragpipe", "datasets=ion1", "ion1-full", FULL, "", "", "", 1067, 1.0, 6, 0),
+ ("r2-lfq-tmt", "KIT-296", "proteomics", "162", "prot_tmt", "datasets=tmt", "R0-full", FULL, "", "", "", 1531, 1.0, 8, 138),
+ ("r3-tmt-tech", "KIT-296", "proteomics", "162", "prot_tmt", "datasets=tmt_tech", "tmt_tech-full", "technical_replicates,none", "", "", "", 2241, 1.0, 8, 129),
+ ("r4a-trx-quartet-bal", "KIT-297", "transcriptomics", "163", "trx_screen", "datasets=quartet_bal,quartet_pairs,quartet_batch", "re:^qbal", NOSUP, "", "", "", 2840, 1.0, 1, 2170),      # the 0.9.2 resend of qbal alone (script and score seconds)
+ ("r4a-trx-quartet-pairs", "KIT-297", "transcriptomics", "163", "trx_screen", "datasets=quartet_bal,quartet_pairs,quartet_batch", "re:^qpair-", NOSUP, "", "", "", 5735, 1.0, 8, 646),
+ ("r4b-trx-quartet-batch", "KIT-297", "transcriptomics", "163", "trx_screen", "datasets=quartet_bal,quartet_pairs,quartet_batch", "re:^qbatch-", NOSUP, "", "", "", 3601, 1.0, 8, 756),
+ ("r5a-trx-airway-seqc", "KIT-297", "transcriptomics", "168", "trx_screen", "-", "airway-full", NOSUP, "", "", "", 307, 1.0, 2, 0),
+ ("r5a-trx-airway-seqc", "KIT-297", "transcriptomics", "163", "trx_screen", "datasets=seqc", "re:^seqc", FULL, "", "", "", 4910, 1.0, 8, 1368),
+ ("r5b-trx-schurch", "KIT-297", "transcriptomics", "163", "trx_screen", "datasets=schurch_full,schurch_n6", "schurch-full", NOSUP, "", "", "", 600, 1.0, 8, 416),      # split in two (the wx token is for schurch-full only); 0.9.2 measured the two together, 1389 s: schurch-full is 5 of 55 cells, its share is raised to 600 s for the fixed part
+ ("r5b-trx-schurch", "KIT-297", "transcriptomics", "163", "trx_screen", "datasets=schurch_full,schurch_n6", "re:^schurch-n6", NOSUP, "", "", "", 1389, 1.0, 8, 0),
+ ("r6a-metab-a15-c0", "KIT-298", "metabolomics", "166", "metab_lc", H_EXTRA, "re:^(A15|C0_)", FULL, "", "technical_replicates,none", "", 5111, 1.0, 4, 103),
+ ("r6b-metab-h-a", "KIT-298", "metabolomics", "166", "metab_lc", H_EXTRA, "re:^H[0-9]+[ab]$", "legacy_automatic,legacy_manual,supplied_controls,none", "", "", "", 7553, 1.0, 4, 152),
+ ("r6b-metab-h-b", "KIT-298", "metabolomics", "166", "metab_lc", H_EXTRA, "re:^H[0-9]+[ab]$", "groups_all_features,first_pass_nulls,none", "", "", "none", 5736, 1.0, 4, 161),
+ ("r6c-metab-c2", "KIT-298", "metabolomics", "166", "metab_lc", H_EXTRA, "re:^C2_", FULL, "", "technical_replicates,none", "", 5088, 1.0, 4, 99),
+ ("r7a-lipid-s0", "KIT-299", "lipidomics", "165", "lipid_canonical", "datasets=lipid_s0,lipid_s1", "re:^lipid_s0-", FULL, NOSUP, "", "", 8341, 1.0, 5, 109),
+ ("r7b-lipid-s1", "KIT-299", "lipidomics", "165", "lipid_canonical", "datasets=lipid_s0,lipid_s1", "re:^lipid_s1-", FULL, NOSUP, "", "", 4684, 1.0, 5, 65),
+ ("r8a-lipid-s2", "KIT-299", "lipidomics", "165", "lipid_canonical", "datasets=lipid_s2,lipid_s3", "re:^lipid_s2-", FULL, NOSUP, "", "", 7878, 1.0, 5, 104),
+ ("r8b-lipid-s3", "KIT-299", "lipidomics", "165", "lipid_canonical", "datasets=lipid_s2,lipid_s3", "re:^lipid_s3-", FULL, NOSUP, "", "", 6927, 1.0, 5, 64),
+ ("r9-lipid-full", "KIT-299", "lipidomics", "165", "lipid_canonical", "datasets=lipid_full", "re:^lipid_full-", FULL, NOSUP, "", "", 5063, 1.0, 5, 181),
 ]
 
 # U-04 of the counted jobs (declaration 1.3, 7.1; KIT-314 landed at 61a21c02): the design BD tokens of a script and the cell factor of its sizing.
 # key = (request name, units token) -> (bd options, bdn2 options, base cells of the script, added effective cells: refusal-only cells at 0.8).
 BATCH3 = "batch_in_model,groups_all_features_batch,none"; BATCH2 = "batch_in_model,groups_all_features_batch"
+# The fourth value (added effective cells) is 0 throughout: the sizing seconds are the 0.9.2 jobs' measured seconds, which already carry the design BD cells.
 BD_PLAN = {
-    ("r2-lfq-tmt", "R0-full"): (BATCH3, "", 6, 3),
-    ("r3-tmt-tech", "tmt_tech-full"): (BATCH3, "", 2, 3),      # available: the batch options carry no technical-replicate precondition (mod_omic_norm_panels.R, omicNormRuvUnavailableReason); GUI check 5 (run 47521462177) completed both tmt_tech batch cells, applied design equal to the requested one, 5-level Mixture
-    ("r4a-trx-quartet-bal-pairs", "re:^qbal"): (BATCH3, "", 5, 3),
-    ("r4a-trx-quartet-bal-pairs", "re:^qpair-"): (BATCH2, "", 60, 19.2),      # refusal-only: 24 cells at 0.8, no none (BD)
-    ("r5a-trx-airway-seqc", "airway-full"): (BATCH3, "", 5, 3),
-    ("r5a-trx-airway-seqc", "re:^seqc"): (BATCH3, "", 30, 24),      # 18 batch cells + 6 supplied cells new in 0.9.2
-    ("r6a-metab-a15-c0", "re:^(A15|C0_)"): (BATCH3, "", 88, 33),
-    ("r6b-metab-h-a", "re:^H[0-9]+[ab]$"): ("batch_in_model,none", "", 80, 40),
-    ("r6b-metab-h-b", "re:^H[0-9]+[ab]$"): ("groups_all_features_batch,none", "", 60, 40),
-    ("r6c-metab-c2", "re:^C2_"): (BATCH3, "", 80, 30),
-    ("r7a-lipid-s0", "re:^lipid_s0-"): (BATCH3, BATCH3, 120, 60),
-    ("r7b-lipid-s1", "re:^lipid_s1-"): (BATCH3, BATCH3, 120, 60),
-    ("r8a-lipid-s2", "re:^lipid_s2-"): (BATCH3, BATCH3, 120, 60),
-    ("r8b-lipid-s3", "re:^lipid_s3-"): (BATCH2, BATCH2, 120, 32),      # refusal-only: 40 cells at 0.8
-    ("r9-lipid-full", "re:^lipid_full-"): (BATCH3, BATCH3, 60, 30),
+    ("r2-lfq-tmt", "R0-full"): (BATCH3, "", 6, 0),
+    ("r3-tmt-tech", "tmt_tech-full"): (BATCH3, "", 2, 0),
+    ("r4a-trx-quartet-bal", "re:^qbal"): (BATCH3, "", 5, 0),
+    ("r4a-trx-quartet-pairs", "re:^qpair-"): (BATCH2, "", 60, 0),      # refusal-only: no none (BD)
+    ("r5a-trx-airway-seqc", "airway-full"): (BATCH3, "", 5, 0),
+    ("r5a-trx-airway-seqc", "re:^seqc"): (BATCH3, "", 30, 0),
+    ("r6a-metab-a15-c0", "re:^(A15|C0_)"): (BATCH3, "", 88, 0),
+    ("r6b-metab-h-a", "re:^H[0-9]+[ab]$"): ("batch_in_model,none", "", 80, 0),
+    ("r6b-metab-h-b", "re:^H[0-9]+[ab]$"): ("groups_all_features_batch,none", "", 60, 0),
+    ("r6c-metab-c2", "re:^C2_"): (BATCH3, "", 80, 0),
+    ("r7a-lipid-s0", "re:^lipid_s0-"): (BATCH3, BATCH3, 120, 0),
+    ("r7b-lipid-s1", "re:^lipid_s1-"): (BATCH3, BATCH3, 120, 0),
+    ("r8a-lipid-s2", "re:^lipid_s2-"): (BATCH3, BATCH3, 120, 0),
+    ("r8b-lipid-s3", "re:^lipid_s3-"): (BATCH2, BATCH2, 120, 0),      # refusal-only
+    ("r9-lipid-full", "re:^lipid_full-"): (BATCH3, BATCH3, 60, 0),
 }
+# KIT-295 restart D5 (VAL-967): the supplementary cells that run the Wilcoxon rank-sum test (token wx, variant WX): key = (request name, units token) -> (options,
+# cells of the script in the 0.9.2 measurement, cells added). Only the two large-group sets (quartet_bal 63 against 63, schurch_full 42 against 44).
+WX_PLAN = {
+    ("r4a-trx-quartet-bal", "re:^qbal"): ("none", 8, 1),      # 5 options and 3 design BD cells in the 0.9.2 resend
+    ("r5b-trx-schurch", "schurch-full"): ("none", 5, 1),
+}
+def wx_of(j):
+    """(wx options, cell factor of the added Wilcoxon cells) of a counted script."""
+    w = WX_PLAN.get((j[0], j[6]))
+    return (w[0], (w[1] + w[2]) / w[1]) if w else ("", 1.0)
+
 def bd_of(j):
-    """(bd, bdn2, cell factor) of a counted script."""
+    """(bd, bdn2, cell factor) of a counted script (the factor of the Wilcoxon cells is in it)."""
     b = BD_PLAN.get((j[0], j[6]))
-    return (b[0], b[1], (b[2] + b[3]) / b[2]) if b else ("", "", 1.0)
+    f = wx_of(j)[1]
+    return (b[0], b[1], (b[2] + b[3]) / b[2] * f) if b else ("", "", f)
+
+SKIP_R_CHECKS = False
 
 class GeneratorRefusal(Exception):
     pass
@@ -101,6 +121,8 @@ def only_token(j, inject=None):
     bd, bdn2, _ = bd_of(j)
     if bd: s += f";bd={bd}"
     if bdn2: s += f";bdn2={bdn2}"
+    wx = wx_of(j)[0]
+    if wx: s += f";wx={wx}"
     if inject == "unknown_token": s += ";batch=none"
     return s
 
@@ -114,7 +136,7 @@ def check_only(only):
     bad = [k for k in keys if k not in GROUP_TOKENS]
     if bad: refuse(f"unknown token(s) {bad}: counted.R parses only {list(GROUP_TOKENS)}")
     groups = {t.split("=")[0]: t.split("=", 1)[1].split(",") for t in only.split(";") if "=" in t}
-    for g in ("opts", "n2", "designb", "bd", "bdn2"):
+    for g in ("opts", "n2", "designb", "bd", "bdn2", "wx"):
         if g in groups and "none" not in groups[g] and not (g in ("bd", "bdn2") and refusal_only(groups)): refuse(f"group {g} lacks none")
 
 def sizing(j):
@@ -129,7 +151,7 @@ def sizing(j):
                 score_timeout_minutes=score_t, fraction=round(frac, 3), bd_cell_factor=round(cf, 3))
 
 def request(name, scripts, pkg, l0, inject=None):
-    d = {"requested_by": f"KIT-317 0.9.2 {'L0 ' if l0 else ''}request {name}; not pushed until the freeze and the coordinator's word", "package_commit": pkg, "base_commit": "none", "tools_ref": "",
+    d = {"requested_by": f"{'KIT-317 0.9.2' if name.startswith('k317') else 'KIT-295 third run'} {'L0 ' if l0 else ''}request {name}; not pushed until the freeze and the coordinator's word", "package_commit": pkg, "base_commit": "none", "tools_ref": "",
          "tests": [], "shards": 1, "file_timeout_minutes": 45, "file_timeouts": {}, "extra_packages": ["sva", "lme4", "qvalue"], "env": {}, "check": False,
          "scripts": scripts, "fetch_refs": [], "blas": "reference", "os": "ubuntu-22.04"}
     return d
@@ -157,7 +179,9 @@ def git_hash(path):
     return subprocess.run(["git", "hash-object", os.path.join(ROOT, path)], capture_output=True, text=True, check=True).stdout.strip()
 
 def run_checks(files, plan_files):
-    """Both plan checks by full path, before anything is written (audit item 1, L-07)."""
+    """Both plan checks by full path, before anything is written (audit item 1, L-07). `--skip-r-checks` (no R on this machine) skips them and says so in each record; the
+    checks then run where R is (the harness test that regenerates the requests, on a runner)."""
+    if SKIP_R_CHECKS: return
     rscript = os.environ.get("RSCRIPT", "Rscript")
     r = subprocess.run([rscript, "--vanilla", PLAN_CHECK_HARNESS, "requests"] + files, cwd=ROOT, capture_output=True, text=True)
     if r.returncode != 0: refuse("harness plan check (requests) refused: " + r.stdout.strip()[:300])
@@ -197,6 +221,14 @@ def skeleton_plan(name, jobs, path):
                                  "supplied_controls_file": "", "controls_untested": "FALSE", "controls_tested_label": "FALSE", "null_error_summary": "TRUE",
                                  "batch_in_model": "TRUE" if o in ("batch_in_model", "groups_all_features_batch") else "FALSE", "split_pair": u[:-1] if re.match(r"^H[0-9]+[ab]$", u) else "",
                                  "truth_modes": "", "truth_frame_rules": "", "pair_group": "", "truth_dir": "", "truth_ids": "", "replica": "TRUE" if (j[10] and o == "none") else "FALSE"})
+    for ji, j in enumerate(jobs):      # the Wilcoxon supplementary cells (variant WX): their own none is their baseline
+        wx = wx_of(j)[0]
+        if not wx: continue
+        for o in wx.split(","):
+            run = f"{name}-{ji}-u1@{o}@WX"
+            rows.append({"run": run, "option": o, "baseline_run": run, "set": j[0], "unit": "u1", "variant": "WX", "design": "A", "option_class": "",
+                         "supplied_controls_file": "", "controls_untested": "FALSE", "controls_tested_label": "FALSE", "null_error_summary": "TRUE",
+                         "batch_in_model": "FALSE", "split_pair": "", "truth_modes": "", "truth_frame_rules": "", "pair_group": "", "truth_dir": "", "truth_ids": "", "replica": "FALSE"})
     with open(path, "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=cols, delimiter="\t"); w.writeheader(); w.writerows(rows)
 
@@ -326,7 +358,7 @@ def build_l0(a, work):
         refuse(f"the L0 projection is {core_h:.1f} core-h, above the {ceiling:g} core-h ceiling (8.1 (b), (h)): a recorded decision precedes the send; rerun with --accept-over-ceiling once recorded")
     reqs = {}
     for jb, v in jobs.items():
-        rq = f"k317-l0-{jb}"; scripts = []
+        rq = f"{a.prefix}-l0-{jb}"; scripts = []
         for i, r in enumerate([x for x in v if x["resolved"] == "TRUE"]):
             env = {"OMP_NUM_THREADS": "1", "K317_L0": "1", "K295_SCORER": "schema-check"}
             if a.inject == "allow_download": env["K317_ALLOW_DOWNLOAD"] = "1"
@@ -344,10 +376,10 @@ def build_l0(a, work):
     return reqs, dict(l0_cells_sha256=__import__("hashlib").sha256(l0_cells_bytes(a.package_commit)).hexdigest(), l0_provisional=L0_PROVISIONAL, map_sha256_by_job={jb: maps[jb][1] for jb in maps}, stop_rule=f"cancel a request whose run exceeds 1.5 x its projected minutes, or any request still running once the cumulative L0 core-h reaches {L0_CEILING_CORE_H:g}; {L0_STOP_NOTE}", baseline_manifest_sha256=man_sha, l0_ceiling_decision=L0_CEILING_DECISION, projection_core_h=round(core_h, 1), open_cells=[r["l0_id"] for r in unres])
 
 def build_counted(a, work):
-    prefix = "k317"
+    prefix = a.prefix
     by_req = collections.OrderedDict()
     for j in JOBS: by_req.setdefault(j[0], []).append(j)
-    if len(by_req) != 17: refuse(f"the 0.9.2 plan has 17 jobs, got {len(by_req)}")
+    if len(by_req) != 18: refuse(f"the plan has 18 jobs, got {len(by_req)}")      # 17 in 0.9.2; r4a is two requests here
     reqs, plans, sizing_rows = {}, {}, []
     for name, jobs in by_req.items():
         rq = f"{prefix}-{name}"
@@ -379,16 +411,17 @@ def build_counted(a, work):
     return reqs, plans
 
 def main(argv=None):
-    global ROOT
+    global ROOT, SKIP_R_CHECKS
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True); ap.add_argument("--package-commit", default="<FREEZE-COMMIT>"); ap.add_argument("--l0", action="store_true")
-    ap.add_argument("--workflow-blob", default="d7d75265"); ap.add_argument("--root", default=".")
+    ap.add_argument("--workflow-blob", default="d7d75265"); ap.add_argument("--prefix", default="k317", help="request name prefix (the third run uses k295r3)"); ap.add_argument("--root", default=".")
     ap.add_argument("--workflow-file", default="", help="the executed run-tests.yml; its git blob must start with --workflow-blob")
     ap.add_argument("--l0-map-dir", default="", help="folder of l0-map-<job>.tsv and l0-maps.sha256 (default: the harness folder)"); ap.add_argument("--baseline-root", default=""); ap.add_argument("--manifest-sha256", default="")
-    ap.add_argument("--accept-over-ceiling", action="store_true", help="only after the recorded decision of 8.1 (b)")
+    ap.add_argument("--skip-r-checks", action="store_true", help="no Rscript here: skip both plan checks and record that"); ap.add_argument("--accept-over-ceiling", action="store_true", help="only after the recorded decision of 8.1 (b)")
     ap.add_argument("--inject", default="", help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     ROOT = os.path.abspath(a.root)
+    SKIP_R_CHECKS = a.skip_r_checks
     if a.inject == "bd_token": a.inject = "unknown_token"
     outdir = os.path.abspath(a.out)
     if os.path.exists(outdir) and (not os.path.isdir(outdir) or os.listdir(outdir)): refuse("--out exists and is not empty")      # N-08
@@ -415,7 +448,7 @@ def main(argv=None):
         for rq, d in reqs.items():
             rec = {"request": rq, "l0": a.l0, "package_commit": a.package_commit, "workflow_blob": a.workflow_blob, "instrument_git_blobs": hashes,
                    "sizing_rule": "split trigger 1.5 x scaled minutes + 10 > 280; every timeout <= 280 and >= 1.5 x scaled; script + score + 15 <= 345",
-                   "job_timeout_sum_minutes": d["_job_minutes"], "plan_checks": [PLAN_CHECK_HARNESS + " requests|plan", PLAN_CHECK_SCORER + " (in the job, --files semantics; score-job.R refuses on its rows)"],
+                   "job_timeout_sum_minutes": d["_job_minutes"], "plan_checks_run_at_generation": not a.skip_r_checks, "plan_checks": [PLAN_CHECK_HARNESS + " requests|plan", PLAN_CHECK_SCORER + " (in the job, --files semantics; score-job.R refuses on its rows)"],
                    "post_run_checks": ([H + "/k317-replica-check.R <job a out folder> <job b out folder> <out dir> (R6b job b replica rows: instrument condition, never reported)"] if rq.endswith("-b") and "r6b" in rq else []),
                    "open_items": S3_OPEN_ITEMS + ([L0_PROVISIONAL] if a.l0 else []), **extra_rec}
             json.dump(rec, open(os.path.join(work, "records", f"{rq}.record.json"), "w"), indent=2)

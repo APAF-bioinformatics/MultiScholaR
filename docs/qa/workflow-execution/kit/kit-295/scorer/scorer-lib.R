@@ -135,6 +135,23 @@ scFlipSigns <- function(scores, group, primary) {
     sweep(scores, 2L, flip, "*")
 }
 
+#' KIT-295 restart rule R1: the sample scores of one cell's PCA as a sample-level table (the first two components of the
+#' scorer's own `scPcaScores` on the retained samples and the common features, in the units of the data), each component flipped
+#' by `scFlipSigns` so the file is reproducible (the SVD's sign is arbitrary; 9.3 item 9 applies the same rule when drawing).
+#' @param X Complete features x samples matrix (the common features, the retained samples).
+#' @param group Group of each column of X. @param primary The two groups of the primary contrast.
+#' @return A data frame: sample, group, PC1, PC2, var_share_PC1, var_share_PC2, n_samples_retained, n_common_features.
+scPcaExportRows <- function(X, group, primary) {
+    group <- as.character(group)
+    pc <- scPcaScores(X)
+    sc <- pc$scores[, seq_len(min(2L, ncol(pc$scores))), drop = FALSE]
+    if (all(primary %in% group)) sc <- scFlipSigns(sc, group, primary)
+    at <- function(v, i) if (length(v) >= i) v[[i]] else NA_real_
+    data.frame(sample = colnames(X), group = group, PC1 = sc[, 1L], PC2 = if (ncol(sc) >= 2L) sc[, 2L] else rep(NA_real_, nrow(sc)),
+               var_share_PC1 = at(pc$share, 1L), var_share_PC2 = at(pc$share, 2L),
+               n_samples_retained = ncol(X), n_common_features = nrow(X), stringsAsFactors = FALSE, row.names = NULL)
+}
+
 #' Shared PCA panel limits: 1.05 x the largest absolute PC1 or PC2 score of any panel (9.3 item 9)
 scPcaHalfRange <- function(score_list) {
     1.05 * max(vapply(score_list, function(s) max(abs(s[, seq_len(min(2L, ncol(s))), drop = FALSE])), numeric(1)))
@@ -719,7 +736,10 @@ scQpcrError <- function(da, truth) {
     n <- length(th)
     if (n < 3L) return(list(status = scNC("fewer than 3 genes with a qPCR value"), n = n))
     ce <- (th - stats::median(th)) - (t - stats::median(t))
+    # KIT-295 restart rule R5: the centred bias and the centred RMSE are computed here from the feature errors (the frame of KIT-163: each
+    # side centred on its own median, the offset reported); `rmse_centred` is `rmsd_centred` under the name the rule uses. The uncentred measures are unchanged.
     list(status = "computed", n = n, offset = stats::median(th) - stats::median(t), rmsd_centred = sqrt(mean(ce^2)),
+         bias_centred = mean(ce), rmse_centred = sqrt(mean(ce^2)),
          bias_uncentred = mean(th - t), rmse_uncentred = sqrt(mean((th - t)^2)))
 }
 

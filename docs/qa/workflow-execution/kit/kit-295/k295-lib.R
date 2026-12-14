@@ -258,3 +258,25 @@ k295FetchTicket <- function(n, roles = NULL) {
     }
     dest
 }
+
+# ---- KIT-295 restart (VAL-967, D5): the differential-expression test of a transcriptomics cell ---------------------------------------
+# In the two large-group sets (`quartet_bal`, unit `qbal`, 63 against 63; `schurch_full`, unit `schurch-full`, 42 against 44) every option, `none`
+# included, runs limma-voom, so only the RUV option changes between the rows; the supplementary cells (variant `WX`, option `none`) run the Wilcoxon
+# rank-sum test, the app's pre-selection for no RUV there (VAL-958). Every other transcriptomics unit keeps the edgeR quasi-likelihood F-test. The
+# value is the app's own `da_test` input of the DA step (KIT-407); other omics have no such input and return "".
+K295_DA_TEST_LARGE_UNITS <- "^(qbal|schurch-full)$"
+K295_DA_TEST_WX_UNITS <- K295_DA_TEST_LARGE_UNITS
+k295DaTestFor <- function(route, unit, variant = "N1") {
+    if (!identical(route, "trx_screen")) return("")
+    if (identical(variant, "WX")) {
+        if (!grepl(K295_DA_TEST_WX_UNITS, unit)) stop("k295_wx_unit: the Wilcoxon cells run only on the large-group sets, not on ", unit, call. = FALSE)
+        return("wilcoxon")
+    }
+    if (grepl(K295_DA_TEST_LARGE_UNITS, unit)) "limma_voom" else "edgeR_QL"
+}
+
+#' The test the app recorded for a cell's DA (the `model` of the analysis record's differential abundance entry, KIT-407), NA when unreadable
+k295AppliedDaTest <- function(arec) {
+    v <- tryCatch(unlist(arec$analyses$differential_abundance$model$model), error = function(e) NULL)
+    if (length(v) && !is.na(v[[1L]]) && nzchar(as.character(v[[1L]]))) as.character(v[[1L]]) else NA_character_
+}

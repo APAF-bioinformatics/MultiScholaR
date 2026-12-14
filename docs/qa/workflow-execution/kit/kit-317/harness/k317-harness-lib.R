@@ -544,7 +544,7 @@ k317CheckBaselineInPlan <- function(plan) {
 
 # The tokens of a counted script's `only` argument that counted.R parses. A token outside this list is refused by counted.R (k317_unknown_token)
 # and by the request check. bd and bdn2 (the batch design cells, design BD with variant N1 and N2) are parsed since S3 (provisional until KIT-314 lands).
-K317_ONLY_TOKENS <- c("counted", "units", "opts", "n2", "designb", "replica", "bd", "bdn2")
+K317_ONLY_TOKENS <- c("counted", "units", "opts", "n2", "designb", "replica", "bd", "bdn2", "wx")      # wx (KIT-295 restart D5): the Wilcoxon supplementary cells (variant WX)
 K317_ONLY_WHOLE <- c("", "-", "core", "supplied")
 
 #' Refuses (k317_unknown_token) an `only` argument with a token counted.R does not parse
@@ -557,7 +557,7 @@ k317CheckOnlyTokens <- function(only) {
 
 # Option groups a request token declares; each group is one (variant, design) and needs its own `none`. `opts` (N1, design A) always gets `none`
 # from counted.R; n2 = N2, designb = design B, bd = design BD, bdn2 = design BD under N2.
-K317_GROUP_TOKENS <- c("n2", "designb", "bd", "bdn2")
+K317_GROUP_TOKENS <- c("n2", "designb", "bd", "bdn2", "wx")
 
 #' U-08 (declaration 1.3): a refusal-only batch group (qpair, lipid_s3: the options are expected to be refused) runs its two batch options and no `none` (BD).
 k317RefusalOnlyUnits <- function(only) {
@@ -689,4 +689,55 @@ k317ReportFilter <- function(scored_dir, plan_file, out_dir, replica_check = NUL
     if (!file.rename(tmp, out_dir)) k317Halt("k317_report_filter_rename", "the results folder could not be created from the temporary one")
     ok <- TRUE
     invisible(filtered)
+}
+
+# ---- KIT-295 restart rule R2: the refused-cells list of the report step ---------------------------------------------------------
+
+K317_REFUSED_COLS <- c("run", "set", "unit", "option", "outcome", "condition_class", "reason_class", "message_sha256")
+
+#' Every planned cell of the counted scripts' output folders that did not complete, from the files the harness already writes: `cells.tsv` of each unit
+#' folder (the planned cells and the harness exit) and `records/<run>/record.json`. Nothing is re-run and no value of a table is read.
+#' Columns (K317_REFUSED_COLS): `run` (the cell's run id), `set`, `unit`, `option`; `outcome` is `refused` (the record's outcome, or the harness exit when there is no
+#' record), `reset` (the record's `invalid_option_reset`: the app reset a batch option) or `failed`; `condition_class` is the record's refusal class, else the class of the
+#' last step that did not end ok, else the `class` of cells.tsv, else `unclassed`; `reason_class` is the harness's stop reason when the record names one (`error`,
+#' `timeout`, ...), else the step where the cell stopped, else cells.tsv's `stop_reason`, else `unrecorded`; `message_sha256` is the masked-message SHA-256 of the last step that did not end ok,
+#' for `failed` cells only (blank otherwise). A cell absent from this list and from the completed rows is not in the plan of its set. Refuses (`k317_refused_cells_no_cells`)
+#' when the folders hold no cells.tsv: an empty list must mean "nothing did not complete", never "nothing was read". A replica cell (R6b job b) is left out when its run is in `exclude`.
+#' @param folders The counted scripts' output folders (each holds one folder per unit).
+#' @param exclude Run ids to leave out (the replica runs of `replica-runs.txt`).
+k317RefusedCells <- function(folders, exclude = character()) {
+    rd <- function(f) utils::read.delim(f, colClasses = "character", na.strings = character(), quote = "", comment.char = "", check.names = FALSE)
+    one <- function(x) { x <- if (is.null(x) || !length(x)) NA_character_ else as.character(unlist(x)[[1L]]); if (is.na(x) || x %in% c("NA", "")) NA_character_ else x }
+    cell_files <- unlist(lapply(folders, function(fo) list.files(fo, "^cells[.]tsv$", recursive = TRUE, full.names = TRUE)))
+    if (!length(cell_files)) k317Halt("k317_refused_cells_no_cells", "k317_refused_cells_no_cells: the folders hold no cells.tsv; nothing is listed")
+    rows <- list()
+    for (f in cell_files) {
+        cells <- rd(f)
+        col <- function(nm, i) if (nm %in% names(cells)) one(cells[[nm]][[i]]) else NA_character_
+        for (i in seq_len(nrow(cells))) {
+            run <- cells$run[[i]]
+            if (run %in% exclude) next
+            exit <- col("exit", i)
+            rf <- file.path(dirname(f), "records", run, "record.json")
+            rec <- if (file.exists(rf)) jsonlite::read_json(rf, simplifyVector = FALSE) else NULL
+            rec_out <- one(rec$outcome)
+            if (identical(exit, "completed") && (is.na(rec_out) || identical(rec_out, "completed"))) next
+            if (identical(rec_out, "completed")) next
+            outcome <- if (identical(rec_out, "invalid_option_reset")) "reset" else if (identical(rec_out, "refused") || (is.na(rec_out) && identical(exit, "refused"))) "refused" else "failed"
+            st <- rec$steps
+            bad <- Filter(function(s) !identical(one(s$outcome), "ok"), if (length(st)) st else list())
+            last_bad <- if (length(bad)) bad[[length(bad)]] else NULL
+            cond <- one(rec$refusal_class); if (is.na(cond)) cond <- one(last_bad$class); if (is.na(cond)) cond <- col("class", i); if (is.na(cond)) cond <- "unclassed"
+            why <- one(rec$reason); if (is.na(why)) why <- one(rec$refusal_step); if (is.na(why)) why <- col("stop_reason", i); if (is.na(why)) why <- col("step", i); if (is.na(why)) why <- "unrecorded"
+            sha <- if (identical(outcome, "failed")) { x <- one(last_bad$message_sha256); if (is.na(x) && length(st)) x <- one(st[[length(st)]]$message_sha256); if (is.na(x)) "" else x } else ""
+            rows[[length(rows) + 1L]] <- data.frame(run = run, set = if (is.na(one(rec$set))) { x <- col("set", i); if (is.na(x)) "" else x } else one(rec$set), unit = if (is.na(one(rec$unit))) col("unit", i) else one(rec$unit),
+                                                    option = if (is.na(one(rec$option))) col("arm", i) else one(rec$option), outcome = outcome, condition_class = cond, reason_class = why,
+                                                    message_sha256 = sha, stringsAsFactors = FALSE)
+        }
+    }
+    out <- if (length(rows)) do.call(rbind, rows) else data.frame(run = character(), set = character(), unit = character(), option = character(), outcome = character(),
+                                                                  condition_class = character(), reason_class = character(), message_sha256 = character(), stringsAsFactors = FALSE)
+    out <- out[order(out$run), K317_REFUSED_COLS, drop = FALSE]
+    rownames(out) <- NULL
+    out
 }

@@ -13,6 +13,16 @@ k295OptionClass <- function(route, option) {
     "w_in_model"
 }
 
+#' KIT-295 restart rule R1: the unit of each exemplar whose PCA sample scores the third run exports (the lowest-seed unit of a multi-unit
+#' exemplar: `lipid_full-sp1` has seed 165900, SEQC's first site by the alphabet, R4), for the options `none` and `groups_all_features`, design A, normalisation
+#' variant N1, and not on DIA with limpa (its PCA is in the supplement).
+K295_PCA_EXPORT_UNITS <- c(p15 = "p15-full", tmt = "R0-full", seqc = "seqc-AGR", quartet_bal = "qbal", A15 = "A15", lipid_full = "lipid_full-sp1")
+K295_PCA_EXPORT_OPTIONS <- c("none", "groups_all_features")
+k295PcaExport <- function(set, unit, route, option, variant = "N1", design = "A") {
+    isTRUE(set %in% names(K295_PCA_EXPORT_UNITS) && identical(unname(K295_PCA_EXPORT_UNITS[set]), unit) && !identical(route, "prot_dia_limpa") &&
+           option %in% K295_PCA_EXPORT_OPTIONS && identical(variant, "N1") && identical(design, "A"))
+}
+
 k295PlanConfig <- function(path) {
     cfg <- utils::read.delim(path, colClasses = "character", na.strings = character(), quote = "", check.names = FALSE)
     if ("active" %in% names(cfg)) cfg <- cfg[cfg$active != "FALSE", , drop = FALSE]    # one config line per alternative (p15 A or B)
@@ -159,6 +169,7 @@ k295BuildPlan <- function(cells, config, design_file_of, primary_of, truth_dir =
                    null_error_summary = "TRUE",
                    batch_in_model = if (r$option %in% c("batch_in_model", "groups_all_features_batch")) "TRUE" else "FALSE",
                    split_pair = if (identical(cf$pair_rule, "split")) sub("[ab]$", "", r$unit) else "",
+                   pca_export = if (k295PcaExport(r$set, r$unit, r$route, r$option, r$variant, r$design)) "TRUE" else "FALSE",      # restart rule R1
                    stringsAsFactors = FALSE)
     })
     rows <- Filter(Negate(is.null), rows)

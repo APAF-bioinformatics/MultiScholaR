@@ -131,6 +131,7 @@ for (unit_id in unit_ids) {
     designb_opts <- tokval("designb")
     bd_opts <- tokval("bd")        # KIT-317 S3 (provisional until KIT-314 lands): the options under design BD (the declared batch), variant N1
     bdn2_opts <- tokval("bdn2")    # the same, variant N2
+    wx_opts <- tokval("wx")        # KIT-295 restart D5 (VAL-967): the supplementary cells that run the Wilcoxon rank-sum test (variant WX; `qbal` and `schurch-full` only, `k295DaTestFor`)
     replica_opts <- tokval("replica")   # KIT-317 L-05: the options of job b that job a also runs (their pre-RUV state must be identical across the two jobs)
     wants_supplied <- (family %in% c("proteomics", "lipidomics", "metabolomics") || grepl("^seqc", unit_id)) && !identical(only, "core")   # SEQC (transcriptomics) has supplied controls: the ratio-1 ERCC subgroup (KIT-297 3.3)
     if (identical(only, "core")) opts <- c("legacy_automatic", "groups_all_features", "none")   # none, a legacy and a design cell: the k reader
@@ -146,7 +147,7 @@ for (unit_id in unit_ids) {
         run <- runname(u, o, induced, variant, design)
         data.frame(cell = run, unit = u, run = run, arm = o, seed = seed, set = set_id, option = o, route = route,
                    controls_file = ctl, absent_group = absent, induced = induced, variant = variant, design = design,
-                   stringsAsFactors = FALSE)
+                   da_test = k295DaTestFor(route, u, variant), stringsAsFactors = FALSE)
     }
     K295_SPECS <- NULL
     run_cells <- function(cells, k, tag) {
@@ -171,7 +172,8 @@ for (unit_id in unit_ids) {
                                  if (length(n2_opts)) mk(unit_id, n2_opts, variant = "N2"),
                                  if (length(designb_opts)) mk(unit_id, designb_opts, design = "B"),
                                  if (length(bd_opts)) mk(unit_id, bd_opts, design = "BD"),
-                                 if (length(bdn2_opts)) mk(unit_id, bdn2_opts, variant = "N2", design = "BD")),
+                                 if (length(bdn2_opts)) mk(unit_id, bdn2_opts, variant = "N2", design = "BD"),
+                                 if (length(wx_opts)) mk(unit_id, wx_opts, variant = "WX")),
                            4L, "wave1")
     } else {
         alone <- run_cells(mk(unit_id, "none", induced = "alone"), 1L, "alone")
@@ -309,6 +311,9 @@ for (unit_id in unit_ids) {
                            !any(oc[seq_along(st) > match("norm", st)] %in% c("ok", "refused"))
                        }, logical(1))) else NA),
         n_cells_compared = c(nrow(main_state), nrow(main), NA, NA), stringsAsFactors = FALSE)
+    # KIT-295 restart D5 (VAL-967): the test the app recorded equals the test the cell asked for, on every completed cell that asked for one
+    dt <- vapply(recs, function(r) { q <- as.character(one(r$da_test_requested, "")); if (!nzchar(q) || !identical(as.character(one(r$outcome)), "completed")) NA else identical(as.character(one(r$da_test_applied, NA)), q) }, NA)
+    checks <- rbind(checks, data.frame(check = "da_test_applied_equals_requested", result = if (all(is.na(dt))) NA else all(dt, na.rm = TRUE), n_cells_compared = sum(!is.na(dt))))
     if (isTRUE(get0("import_ids_absent"))) checks <- rbind(checks, data.frame(check = "import_ids_present_for_supplied_arm", result = FALSE, n_cells_compared = NA))
     if (route == "prot_dia_limpa") {
         checks <- rbind(checks, data.frame(check = paste0("limpa_none_state_differs_only_in:", none_parts), result = !is.na(none_parts), n_cells_compared = NA))

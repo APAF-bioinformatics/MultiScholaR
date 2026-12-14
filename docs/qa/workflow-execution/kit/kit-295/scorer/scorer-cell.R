@@ -138,6 +138,7 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
     kk <- scKFromRecord(record, assays, plan$option %||% "none", ruv)
     rows_of <- function(M, a) M[startsWith(rownames(M), paste0(a, "\r")), , drop = FALSE]
     primary <- plan$primary
+    pca_rows <- NULL
 
     for (a in assays) {
         oa <- rows_of(opt_mat, a)
@@ -153,6 +154,11 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
         sep <- scPcaOptionVsBaseline(oa, ba, g_all, primary, k = k)
         add("n_common_features", cm$n_features, assay = a)
         add("pca_status", NA_real_, status = after_nc %||% sep$option$status, assay = a)
+        # KIT-295 restart rule R1: the option side's sample scores, for the plan rows that ask for them, on the displayed assay (the first assay without one)
+        if (isTRUE(plan$pca_export) && !bim && scIsOk(sep$option$status) &&
+            identical(a, if (nzchar(plan$display_assay %||% "")) plan$display_assay else assays[[1L]])) {
+            pca_rows <- scPcaExportRows(cm$a, g, primary)
+        }
         for (side in c("option", "baseline")) {
             s <- sep[[side]]
             if (!scIsOk(s$status)) next
@@ -349,7 +355,7 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
             if (identical(sc_t$mode, "qpcr")) {
                 q <- sc_t$qpcr
                 add("qpcr_n", q$n, status = q$status, assay = a, contrast = ct, detail = id)
-                for (nm in c("offset", "rmsd_centred", "bias_uncentred", "rmse_uncentred")) {
+                for (nm in c("offset", "rmsd_centred", "bias_uncentred", "rmse_uncentred", "bias_centred", "rmse_centred")) {   # R5 adds the last two
                     add(paste0("qpcr_", nm), q[[nm]] %||% NA_real_, status = q$status, assay = a, contrast = ct, detail = id)
                 }
                 next
@@ -472,7 +478,7 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
             add("control_calls_label", NA_real_, assay = a, contrast = ct, detail = "used to estimate W: few calls by construction")
         }
     }
-    structure(do.call(rbind, acc), da = da)
+    structure(do.call(rbind, acc), da = da, pca_scores = pca_rows)
 }
 
 # ---- schema check ----------------------------------------------------------------------------------------------

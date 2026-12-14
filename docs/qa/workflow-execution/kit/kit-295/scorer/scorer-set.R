@@ -13,7 +13,7 @@ SC_PLAN_OPTIONAL <- c(variant = "", design = "", level = "", band = "", n_sample
                       sens_exact = "FALSE", linear_label = "FALSE", bootstrap = "FALSE", seed = "1",
                       pair_group = "", pair_shared_file = "", full_run = "", nuisance_readings = "", rep_from = "",
                       primary_file = "", supplied_controls_file = "", null_error_summary = "FALSE", batch_in_model = "FALSE",
-                      split_pair = "")
+                      split_pair = "", pca_export = "FALSE")
 SC_KEY_ADAPTERS <- c("identity", "assay_feature", "featureKey")
 SC_TRUTH_MODES <- c("standard", "quartet_rna", "tl4", "all_null", "qpcr", "none")
 
@@ -94,7 +94,7 @@ scPlanRun <- function(row, cmap = character()) {
          supplied_controls = if (nzchar(row$supplied_controls_file)) readLines(row$supplied_controls_file),
          null_error_summary = identical(row$null_error_summary, "TRUE"),
          batch_in_model = identical(row$batch_in_model, "TRUE"),
-         assays = if (nzchar(row$assays)) scSplit(row$assays), sens_exact = identical(row$sens_exact, "TRUE"),
+         assays = if (nzchar(row$assays)) scSplit(row$assays), display_assay = row$display_assay, pca_export = identical(row$pca_export, "TRUE"), sens_exact = identical(row$sens_exact, "TRUE"),
          linear_label = identical(row$linear_label, "TRUE"), bootstrap = identical(row$bootstrap, "TRUE"),
          seed = as.integer(row$seed))
 }
@@ -138,6 +138,7 @@ scScoreRuns <- function(plan, records_dir, cells_dir, out_dir, truth_fn = NULL, 
     designs <- list()
     all_m <- list()
     das <- list()
+    pca_all <- list()
     for (i in seq_len(nrow(plan))) {
         row <- plan[i, , drop = FALSE]
         m <- tryCatch({
@@ -158,11 +159,15 @@ scScoreRuns <- function(plan, records_dir, cells_dir, out_dir, truth_fn = NULL, 
         }, error = function(e) scErrorRows(e))
         d <- attr(m, "da")
         if (!is.null(d)) das[[row$run]] <- d
+        pc <- attr(m, "pca_scores")
+        if (!is.null(pc) && nrow(pc)) pca_all[[row$run]] <- cbind(data.frame(set = row$set, unit = row$unit, option = row$option, stringsAsFactors = FALSE), pc)
         all_m[[i]] <- cbind(data.frame(run = row$run, set = row$set, unit = row$unit, level = row$level, option = row$option,
                                        variant = row$variant, design = row$design, stringsAsFactors = FALSE), m)
     }
     metrics <- do.call(rbind, all_m)
     scWriteTsv(metrics, file.path(out_dir, "metrics.tsv"))
+    # KIT-295 restart rule R1: written only when a plan row asked for it; sample-level scores, no feature-level value
+    if (length(pca_all)) scWriteTsv(do.call(rbind, unname(pca_all)), file.path(out_dir, "pca-scores.tsv"))
     if (isTRUE(set_layer)) scSetLayer(plan, metrics, das, out_dir)
     invisible(metrics)
 }
