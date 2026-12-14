@@ -5515,7 +5515,7 @@ test_that("registerProtDesignServerShells wires the wrapper shell seam in order"
         importFastaPath = import_fasta_seed
       )
     },
-    registerImportModalShell = function(input, output, session, resolvedVolumes, importFastaPath) {
+    registerImportModalShell = function(input, output, session, resolvedVolumes, importFastaPath, ...) {
       expect_identical(input, fake_input)
       expect_identical(output, fake_output)
       expect_identical(session, fake_session)
@@ -5616,7 +5616,7 @@ test_that("registerProtDesignServerShells passes callback seeds opaquely through
         importFastaPath = import_fasta_seed
       )
     },
-    registerImportModalShell = function(input, output, session, resolvedVolumes, importFastaPath) {
+    registerImportModalShell = function(input, output, session, resolvedVolumes, importFastaPath, ...) {
       expect_identical(input, fake_input)
       expect_identical(output, fake_output)
       expect_identical(session, fake_session)
@@ -5702,7 +5702,7 @@ test_that("registerProtDesignServerShells forwards NULL optional inputs through 
         importFastaPath = NULL
       )
     },
-    registerImportModalShell = function(input, output, session, resolvedVolumes, importFastaPath) {
+    registerImportModalShell = function(input, output, session, resolvedVolumes, importFastaPath, ...) {
       expect_identical(input, fake_input)
       expect_identical(output, fake_output)
       expect_identical(session, fake_session)
