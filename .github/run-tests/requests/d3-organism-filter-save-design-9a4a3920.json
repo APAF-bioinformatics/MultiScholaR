@@ -1,0 +1,20 @@
+{
+  "requested_by": "D3 (KIT-409 plan audit, owner rule: ticket only if real): one reproduction of Save Design after the mixed-species organism filter, owner path, test file only",
+  "label": "D3 organism filter then Save Design repro on d3-repro 9a4a3920",
+  "package_commit": "9a4a39204e7f7aebe5b53abb0b5a2f91ce0d6639",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-d3-organism-filter-save-design.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
