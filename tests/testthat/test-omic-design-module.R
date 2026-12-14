@@ -246,7 +246,7 @@ test_that("W4 the import plugin: test mode reads the typed path; the confirmatio
     workflow <- module_ci_lipid_design_workflow(payload)
     calls <- list()
     testthat::local_mocked_bindings(runOmicsDesignImport = function(workflowData, experimentPaths, importPath, qcTrigger,
-                                                                    config) {
+                                                                    config, designImported = NULL) {
         calls[[length(calls) + 1L]] <<- list(path = importPath, omic = config$shell$omic_type)
         invisible(NULL)
     })
