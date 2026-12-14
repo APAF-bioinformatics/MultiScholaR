@@ -1,0 +1,41 @@
+{
+  "requested_by": "KIT-407 correction: dump the frozen oracles the change moves (instrument run, two dumps for byte identity); no verdict",
+  "label": "KIT-407 oracle dump kit-407-dump 59f5ab84",
+  "package_commit": "59f5ab84a2c22204f586a386ae8f290d040599d0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit407-trx-da-test-choice.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/kit407-dump.R",
+      "args": [
+        "kit407-dump-1"
+      ],
+      "env": {},
+      "out": "kit407-dump-1",
+      "out_pattern": "\\.(R|json)$",
+      "timeout_minutes": 120
+    },
+    {
+      "path": "tools/kit407-dump.R",
+      "args": [
+        "kit407-dump-2"
+      ],
+      "env": {},
+      "out": "kit407-dump-2",
+      "out_pattern": "\\.(R|json)$",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
