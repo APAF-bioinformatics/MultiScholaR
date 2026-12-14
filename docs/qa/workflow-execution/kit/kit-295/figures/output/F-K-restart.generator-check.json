@@ -1,0 +1,162 @@
+{
+ "fails": [],
+ "margins": {
+  "option label": [
+   1.0,
+   "Groups, all features",
+   50.716800000000006,
+   69,
+   14.0
+  ],
+  "omic spanner": [
+   1,
+   "PROTEOMICS",
+   30.9258,
+   141,
+   6.300000000000001
+  ],
+  "set name": [
+   0.36599999999998545,
+   "Schurch (schurch_full)",
+   58.8114,
+   141,
+   7.699999999999989
+  ],
+  "truth or reference label": [
+   0.5549999999999997,
+   "weighed yeast amounts; 16 runs",
+   64.782,
+   141,
+   6.0
+  ],
+  "false-side title": [
+   1,
+   "FDP = false / calls",
+   36.387,
+   63,
+   7.5
+  ],
+  "true-calls title": [
+   1,
+   "true / positives",
+   29.0115,
+   44,
+   7.5
+  ],
+  "error title": [
+   1,
+   "log2 error",
+   19.2555,
+   34,
+   7.5
+  ],
+  "axis label": [
+   1,
+   "0",
+   2.502,
+   141,
+   12.5
+  ],
+  "false-side count, PXD055981 p15": [
+   0.3200000000000003,
+   "699/1641",
+   18.765,
+   27,
+   6.75
+  ],
+  "positives tested": [
+   0.3200000000000003,
+   "995",
+   7.506,
+   12,
+   6.75
+  ],
+  "status words": [
+   3.670000000000016,
+   "not applicable:",
+   29.016,
+   37.0,
+   24
+  ],
+  "false-side count, Cox": [
+   2.8664999999999736,
+   "1458/2921",
+   21.267,
+   27,
+   14.0
+  ],
+  "false-side count, IonStar": [
+   0.3200000000000003,
+   "122/591",
+   16.263,
+   27,
+   6.75
+  ],
+  "false-side count, TMT": [
+   5.269999999999982,
+   "2/36",
+   8.757,
+   27,
+   14.0
+  ],
+  "false-side count, SEQC": [
+   4.117500000000007,
+   "14.5/65.5",
+   18.765,
+   27,
+   14.0
+  ],
+  "false-side count, Quartet RNA": [
+   1.6154999999999973,
+   "8490/16670",
+   23.769,
+   27,
+   14.0
+  ],
+  "false-side count, Schurch": [
+   4.117500000000007,
+   "423/4461",
+   18.765,
+   27,
+   14.0
+  ],
+  "false-side count, Quartet T-L4": [
+   4.454999999999984,
+   "4; ws 1",
+   14.256,
+   27,
+   14.0
+  ],
+  "false-side count, ST002402": [
+   5.270000000000039,
+   "0/288",
+   11.259,
+   27,
+   14.0
+  ],
+  "key": [
+   2,
+   "log2 error:",
+   20.5065,
+   501,
+   23.0
+  ]
+ },
+ "worst_pair": [
+  1.4799999999999969,
+  "538/1248",
+  "699/1641"
+ ],
+ "min_text": 4.5,
+ "n_min_text": 199,
+ "min_stroke": 0.5,
+ "n_texts": 236,
+ "depth": 657,
+ "figure": "F-K",
+ "variant": "B",
+ "valve": 1,
+ "artwork": 393,
+ "caption_lines": 22,
+ "key_lines": 3,
+ "caption_wrapped": 9
+}
