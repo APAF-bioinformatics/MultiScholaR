@@ -578,3 +578,9 @@ waiting for an auditor or the owner are P1 and P2 above (lines 838, 840) and O1 
 
 1. The design tables (batch sets, positions, libraries, planted genes) are produced by `designs-k164.R` from the seeds of 5.2 and 5.8 and committed with the lifecycle declaration (lines 126, 358); none exists at the freeze, so no design table is frozen here.
 2. The ticket's constructed designs (pseudo-groups, thinning, planting) are not repeated by KIT-295 (KIT-297 3.2 and RD-03); only the Quartet counts and KIT-163's reference are shared.
+
+## Changes after the freeze (appended 2026-12-15 by the KIT-295 restart; the text above is unchanged)
+
+1. Seen since the freeze (by reference, no value copied here): the KIT-295 stage's 0.9.1 counted run (freeze kit-295 759d4abd5, VAL-549; results audit AUDIT-KIT-296-299-results-20261204) and its 0.9.2 counted run (KIT-317, freeze d666b660f, VAL-692; results VAL-704, report VAL-706). Every resolution below is therefore post-look.
+2. Product changes since the freeze that move this data set's outputs (none edits a rule above): VAL-714 (BH adjusted p decides significance in proteomics, lipidomics and metabolomics; Storey's q stays an option; transcriptomics unchanged); VAL-821 and VAL-832 (default no RUV in every omic, DIA with limpa keeps `groups_all_features`); M3a (Legacy RUV removed from the GUI, replay path kept); VAL-547 and VAL-553 (supplied controls exempt from QC filters and never DA-tested in any omic).
+3. VAL-958 and VAL-967: as KIT-163 for `quartet_bal`; VAL-550 and VAL-554 as KIT-163.

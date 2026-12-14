@@ -502,3 +502,11 @@ The closure tables (sections 17, 18, 21) record every finding of the registers `
 ## Changes after the freeze (appended 2026-12-02; the text above is unchanged)
 
 1. Data binding, 2026-12-02: the SHA-256 of `ultra-lfq-all-legacy.parquet` (the DIA-NN report) in `inputs.tsv` is 957e14005db3fe386d5244bede20202558340935402baf56600b0531fc68faf0 instead of 9c2dc72b918fd4be0c57c1cb5409b4371fa226a4f5b2a0ebba7feb0973cb8cbc (the laptop copy of 2026-11-23). Reason and evidence: `prelook.md` (d). Made before any KIT-160 result; no rule, margin, class or truth definition above is touched. Coordinator's ruling (provenance engineering), recorded as a deviation from the 2026-12-01 prediction that routed the mismatch to the owner.
+
+## Changes after the freeze (appended 2026-12-15 by the KIT-295 restart; the text above is unchanged)
+
+1. Seen since the freeze (by reference, no value copied here): the KIT-295 stage's 0.9.1 counted run (freeze kit-295 759d4abd5, VAL-549; results audit AUDIT-KIT-296-299-results-20261204) and its 0.9.2 counted run (KIT-317, freeze d666b660f, VAL-692; results VAL-704, report VAL-706). Every resolution below is therefore post-look.
+2. Product changes since the freeze that move this data set's outputs (none edits a rule above): VAL-714 (BH adjusted p decides significance in proteomics, lipidomics and metabolomics; Storey's q stays an option; transcriptomics unchanged); VAL-821 and VAL-832 (default no RUV in every omic, DIA with limpa keeps `groups_all_features`); M3a (Legacy RUV removed from the GUI, replay path kept); VAL-547 and VAL-553 (supplied controls exempt from QC filters and never DA-tested in any omic).
+3. VAL-543: the truth builder reads the mix label from J and the amounts from K to N of J49:N60 (engineering correction before any counted run).
+4. VAL-536: the p15 nuisance for the partial-R2 measure is the rank by well position within the mix (acquisition order not recorded).
+5. KIT-329 and KIT-324 (merged after 0.9.2): identifier clean-up of count-prefixed protein groups (VAL-790) and gene names from DIA-NN `Genes`; may change protein-group ids and the supplied-control match on this set, to be shown by the next lifecycle.

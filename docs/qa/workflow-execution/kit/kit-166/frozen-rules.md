@@ -492,3 +492,11 @@ The closure tables (sections 16, 17, 20, 22) record every finding of the registe
 14. **Laboratory codes and batches.** `tl4` for `T-L4` (hyphen dropped, the form of 4.2 item 2's example); batch = ceiling(NN / 3) for every laboratory, so U-L3 has two batches and the 22 B sets follow; for the other laboratories this is not stated.
 15. **G-M1's comparison with `MetReference`** (134 shared, signs, 0.17) is written as counts in `prepare-counts.tsv` and refuses nothing; only the counts 47, 44, 51, 92, 142 and `|v| < 1` refuse (T166-5). `members` of `inputs.tsv` is empty: the archive's SHA-256 pins every member and `prepare.R` reads the archive; the record phase writes the per-member list.
 16. **Files not listed in `inputs.tsv`.** `multibatches_rawdata.rda`, `DESCRIPTION`, `LICENSE.md` (in MANIFEST for this ticket, not in 4.1's table) and the MetQC `program` rows (no MANIFEST row).
+
+## Changes after the freeze (appended 2026-12-15 by the KIT-295 restart; the text above is unchanged)
+
+1. Seen since the freeze (by reference, no value copied here): the KIT-295 stage's 0.9.1 counted run (freeze kit-295 759d4abd5, VAL-549; results audit AUDIT-KIT-296-299-results-20261204) and its 0.9.2 counted run (KIT-317, freeze d666b660f, VAL-692; results VAL-704, report VAL-706). Every resolution below is therefore post-look.
+2. Product changes since the freeze that move this data set's outputs (none edits a rule above): VAL-714 (BH adjusted p decides significance in proteomics, lipidomics and metabolomics; Storey's q stays an option; transcriptomics unchanged); VAL-821 and VAL-832 (default no RUV in every omic, DIA with limpa keeps `groups_all_features`); M3a (Legacy RUV removed from the GUI, replay path kept); VAL-547 and VAL-553 (supplied controls exempt from QC filters and never DA-tested in any omic).
+3. VAL-539: the induced-refusal cell uses identifiers absent from the data (refused at norm with `omics_ruv_controls_unmatched`), confirmed by the owner (VAL-596).
+4. VAL-540: each supplied control is given by the data's exact identifier.
+5. VAL-650 then VAL-821: as KIT-165. G-M1 to G-M8 are still unanswered.

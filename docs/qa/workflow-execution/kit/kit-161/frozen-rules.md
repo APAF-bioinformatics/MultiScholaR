@@ -555,3 +555,11 @@ The closure tables (sections 17, 18, 21, 24.2) record every finding of the regis
 16. The supplied controls of the stage: human keys of the pre-RUV state that map to one key of species human and truth status scored; the constant component of both data sets is the human background (KIT-295 3.3 item 2, 4.6). The ticket (KIT-161) names no control list.
 17. File name `prelook.md`. KIT-295 7.3 names `prelook.md` as the stage's record in this folder; the ticket's own 2.3 item 1 also calls its record `prelook.md` (written in R0, line 73). Both cannot hold the name; which one is renamed is for the ticket's declaration to settle.
 18. The harness's `featureKey(feature_id, arm)` carries no data set and the ticket has three; the preparation adds an optional third argument `dataset` and a `useDataset()` call, and `suppliedControls(feature_ids, dataset)` takes the data set. The ticket does not say how a scoring call names its data set.
+
+## Changes after the freeze (appended 2026-12-15 by the KIT-295 restart; the text above is unchanged)
+
+1. Seen since the freeze (by reference, no value copied here): the KIT-295 stage's 0.9.1 counted run (freeze kit-295 759d4abd5, VAL-549; results audit AUDIT-KIT-296-299-results-20261204) and its 0.9.2 counted run (KIT-317, freeze d666b660f, VAL-692; results VAL-704, report VAL-706). Every resolution below is therefore post-look.
+2. Product changes since the freeze that move this data set's outputs (none edits a rule above): VAL-714 (BH adjusted p decides significance in proteomics, lipidomics and metabolomics; Storey's q stays an option; transcriptomics unchanged); VAL-821 and VAL-832 (default no RUV in every omic, DIA with limpa keeps `groups_all_features`); M3a (Legacy RUV removed from the GUI, replay path kept); VAL-547 and VAL-553 (supplied controls exempt from QC filters and never DA-tested in any omic).
+3. VAL-557: transport fallback (https, http, ftp) for the input fetch; inputs verified by SHA-256 as before.
+4. VAL-645 and VAL-659: the Cox unchanged-class shift is a workflow gap (LFQ intensities normalised again), not a defect; VAL-651 (2) a designed one-request test.
+5. VAL-697, VAL-698, VAL-701, VAL-702 (KIT-322): the supplied control list is carried through the protein accession clean-up; the 0.9.2 Cox supplied rows come from the amendment run.
