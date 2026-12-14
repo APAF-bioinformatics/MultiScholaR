@@ -1,0 +1,44 @@
+{
+  "requested_by": "KIT-295 third run preparation, tests only: fail-first base, correction pass",
+  "label": "KIT-295 run 3 fail-first base, correction pass (d418aeae)",
+  "package_commit": "d418aeaee29668c525970afab99663ebe0960cb1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k295r3-h-base-c1"
+      ],
+      "env": {},
+      "out": "k295r3-h-base-c1",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/scorer/run-scorer-tests-317.R",
+      "args": [
+        "k295r3-s-base-c1",
+        "all"
+      ],
+      "env": {},
+      "out": "k295r3-s-base-c1",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

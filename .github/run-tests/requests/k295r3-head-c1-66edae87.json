@@ -1,0 +1,44 @@
+{
+  "requested_by": "KIT-295 third run preparation, tests only: head, correction pass",
+  "label": "KIT-295 run 3 head, correction pass (66edae87)",
+  "package_commit": "66edae875989d5653d0bc9272a3d9d8e9d96383c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k295r3-h-head-c1"
+      ],
+      "env": {},
+      "out": "k295r3-h-head-c1",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/scorer/run-scorer-tests-317.R",
+      "args": [
+        "k295r3-s-head-c1",
+        "all"
+      ],
+      "env": {},
+      "out": "k295r3-s-head-c1",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
