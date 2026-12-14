@@ -879,7 +879,10 @@ integrationRecordAnalysis <- function(manager, analysis, export) {
             # VAL-863: the single-sample flag's rule, its limit at each n, the seed and the number of draws.
             sample_share_rule = support$rule$sample_share_rule, sample_share_quantile = support$rule$sample_share_quantile,
             sample_share_limits = as.list(support$rule$sample_share_limits), null_seed = support$rule$null_seed,
-            null_draws = support$rule$null_draws)
+            null_draws = support$rule$null_draws,
+            # KIT-413 (VAL-913): the provisional batch-share limit in force and the largest share left out in one refit,
+            # from the model only (NULL, recorded as null, for a model trained before they were stored).
+            max_batch_share = support$rule$max_batch_share, left_out_max = support$left_out_max)
     }
     analysis
 }

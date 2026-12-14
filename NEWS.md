@@ -8,6 +8,11 @@
    works again. The busy spinner also appears on any output that is recalculating, in every tab. The log file now records
    how long each step after "Continue" and each drive listing takes. No result changes.
 
+ * DRAFT WORDING FOR THE OWNER (KIT-413). The saved integration record now shows, in the leave-out check's section, the limit on the
+   share of the samples one batch may hold (the provisional quarter) and the largest share of the samples left out in one
+   refit, so a record shows which limit chose the unit. A model trained by an earlier development build has the section
+   without these two values (recorded as null). Nothing else in the record changes.
+
  * DRAFT WORDING FOR THE OWNER (KIT-375). The log file the desktop app writes (Help > Open the logs folder), which you can send us, now holds the same
    messages as the log panel in the app (information, warnings and errors), including errors that were shown only in the
    panel before. Like the panel, it can contain your own run names, group names, sample column names and file paths, and also error messages, which can quote parts of your files, and file paths, which on Windows include your account name. API
