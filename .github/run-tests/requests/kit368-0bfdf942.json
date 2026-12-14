@@ -1,0 +1,19 @@
+{
+  "requested_by": "KIT-368 sixth pass diagnosis: the wide frame test builds its owner on the reactive bus, head 0bfdf942 (branch kit-368) against base b5a0db7d (e7a98cbb plus the test file only); new test file only; prediction in KIT-368.md",
+  "label": "KIT-368 sixth pass diagnosis, new test file only, head vs base",
+  "package_commit": "0bfdf942460fe9e8b2c6f0a6f0073def66fb4186",
+  "base_commit": "b5a0db7da276284b369483c22eaa6d16281d8e02",
+  "tools_ref": "",
+  "tests": [
+    "test-kit368-builder-adopts-import.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
