@@ -23,6 +23,8 @@
     },
     "files": [
       "main.js",
+      "choose-path.js",
+      "preload.js",
       "package.json"
     ],
     "extraResources": [

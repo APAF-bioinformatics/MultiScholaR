@@ -2,6 +2,11 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (KIT-382). In the desktop app (a full installer, not a patch), the Browse buttons now open the
+   computer's own window for choosing a file or folder, and the chosen path appears in the path box beside the button. If that window
+   cannot be opened, a notice asks you to type or paste the path instead. In a web browser the earlier file chooser is unchanged.
+   The window opens where the computer chooses, so Import Existing Design no longer opens at the project base folder.
+
  * DRAFT WORDING FOR THE OWNER (KIT-414). If the project folders for a newly ticked analysis cannot be set up after the first
    analysis has started, the app now shows a notice, hides the "setting up" notice and stays open, instead of closing. Untick and tick the
    analysis again on the home page to try again. The leave-out check's reason for refusing a batch when there are too few batches now says

@@ -16,13 +16,14 @@ delete process.env.ELECTRON_RUN_AS_NODE;
 // folder (the application's working files) to %LOCALAPPDATA%\MultiScholaR\run\<stamp> or
 // $XDG_STATE_HOME/multischolar/run/<stamp>, the last five kept.
 
-const { app, BrowserWindow, Menu, dialog, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const http = require('http');
 const net = require('net');
 const os = require('os');
 const path = require('path');
+const { checkChoosePathCall, dialogOptions } = require('./choose-path');
 
 const isWindows = process.platform === 'win32';
 const resources = app.isPackaged ? process.resourcesPath : __dirname;
@@ -423,6 +424,58 @@ async function runDialogProbe(contents, page) {
   }
 }
 
+// ------------------------------------------------------------------- KIT-382: the system's file and folder dialog
+// The one channel from the page to the shell (preload.js exposes window.msrShell.choosePath). The call is refused unless it
+// comes from the top frame of the application's own window at exactly the application's origin (choose-path.js; checked
+// before any await). It returns one chosen path or null, and nothing else. One line per call goes to the shell log with
+// the kind and the outcome, never a path. With the lifecycle log set the real dialog is never opened (the stub answers).
+let choosePathOpen = false;
+
+function recordChoosePath(kind, outcome, reason) {
+  record('choose-path', { kind, outcome, ...(reason ? { reason } : {}) });
+}
+
+ipcMain.handle('msr-choose-path', async (event, request) => {
+  const frame = event.senderFrame;
+  const verdict = checkChoosePathCall({
+    senderUrl: frame ? frame.url : null,
+    isMainFrame: Boolean(frame) && frame === event.sender.mainFrame,
+    isOurWindow: Boolean(mainWindow) && event.sender === mainWindow.webContents,
+    origin,
+    request,
+  });
+  if (!verdict.ok) {
+    recordChoosePath(undefined, 'refused', verdict.reason);
+    throw new Error('The system dialog is not available to this page.');
+  }
+  if (choosePathOpen) {
+    recordChoosePath(request.kind, 'refused', 'busy');
+    return null;
+  }
+  choosePathOpen = true;
+  try {
+    const options = dialogOptions(request);
+    let chosen = null;
+    if (testLog) {
+      const answer = stubbedChoice(options);
+      if (answer === undefined) {
+        recordChoosePath(request.kind, 'refused', 'no-stub');
+        throw new Error('The system dialog is not available to this page.');
+      }
+      chosen = answer;
+    } else {
+      const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), options);
+      chosen = !result.canceled && result.filePaths.length === 1 ? result.filePaths[0] : null;
+    }
+    chosen = typeof chosen === 'string' && chosen !== '' ? chosen : null;
+    recordChoosePath(request.kind, chosen === null ? 'canceled' : 'chosen');
+    return chosen;
+  } finally {
+    choosePathOpen = false;
+  }
+});
+
+
 // ------------------------------------------------------------------- window
 function title() {
   const release = `MultiScholaR ${stamp.release}`;
@@ -530,7 +583,7 @@ function createWindow() {
     height: 900,
     title: title(),
     show: true,
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.js') },
   });
   mainWindow.on('page-title-updated', (event) => event.preventDefault());
   const contents = mainWindow.webContents;

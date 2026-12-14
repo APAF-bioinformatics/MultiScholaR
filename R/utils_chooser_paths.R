@@ -167,3 +167,67 @@ registerChooserFilePath <- function(input, session, chooserId, typedId, volumes,
   sync <- registerChooserTypedPath(input, session, typedId, "file", extensions, current = path, accept = path)
   list(path = path, sync = sync)
 }
+
+#' KIT-382. The notice shown when the desktop shell's system file window cannot be opened (DRAFT; the owner sets the final
+#' wording, WORDING-093).
+#' @noRd
+chooserShellNoticeText <- function() {
+  # KIT-382 (DRAFT)
+  paste("The window for choosing a file or folder could not be opened.",
+    "Type or paste the full path in the box next to the button instead.")
+}
+
+#' KIT-382. Plain JavaScript (no dependency), in the page head like KIT-351's. In the desktop app the shell exposes
+#' `window.msrShell.choosePath` (packaging/electron/preload.js); a click on a shinyFiles Browse button then opens the system's
+#' own file or folder window, and the chosen path goes into the button's path box (KIT-380), where R takes it as a typed
+#' path. Where `window.msrShell` is absent (a browser, an older shell) or the button has no box, nothing happens and
+#' shinyFiles opens as before. The box is `#<id>_typed`, else `#<id without _file>_typed`, else, for `browse_dir`,
+#' `#project_dir`. The click is taken in the capture phase, before shinyFiles' delegated handlers.
+#' @noRd
+chooserShellScript <- function() {
+  paste0(
+    "(function() {\n",
+    "  function boxFor(id) {\n",
+    "    var names = [id + '_typed'];\n",
+    "    if (/_file$/.test(id)) names.push(id.replace(/_file$/, '') + '_typed');\n",
+    "    if (id === 'browse_dir') names.push('project_dir');\n",
+    "    for (var i = 0; i < names.length; i++) {\n",
+    "      var box = document.getElementById(names[i]);\n",
+    "      if (box) return box;\n",
+    "    }\n",
+    "    return null;\n",
+    "  }\n",
+    "  function notice() {\n",
+    "    var old = document.getElementById('msr-chooser-notice');\n",
+    "    if (old) old.remove();\n",
+    "    var bar = document.createElement('div');\n",
+    "    bar.id = 'msr-chooser-notice';\n",
+    "    bar.setAttribute('role', 'alert');\n",
+    "    bar.style.cssText = 'position:fixed;bottom:12px;right:12px;max-width:420px;z-index:2147483647;",
+    "background:#fff8e1;color:#4e3b00;border:1px solid #e0c060;border-radius:6px;padding:10px 12px;",
+    "font:13px/1.4 sans-serif;box-shadow:0 2px 8px rgba(0,0,0,0.2);';\n",
+    "    bar.textContent = ", jsonlite::toJSON(chooserShellNoticeText(), auto_unbox = TRUE), ";\n",
+    "    document.body.appendChild(bar);\n",
+    "    setTimeout(function() { bar.remove(); }, 15000);\n",
+    "  }\n",
+    "  document.addEventListener('click', function(event) {\n",
+    "    var shell = window.msrShell;\n",
+    "    if (!shell || typeof shell.choosePath !== 'function') return;\n",
+    "    var button = event.target && event.target.closest ? event.target.closest('.shinyFiles, .shinyDirectories') : null;\n",
+    "    if (!button || !button.id) return;\n",
+    "    var box = boxFor(button.id);\n",
+    "    if (!box) return;\n",
+    "    event.preventDefault();\n",
+    "    event.stopImmediatePropagation();\n",
+    "    var request = { kind: button.classList.contains('shinyDirectories') ? 'folder' : 'file' };\n",
+    "    var title = button.getAttribute('data-title');\n",
+    "    if (title) request.title = title.slice(0, 200);\n",
+    "    Promise.resolve().then(function() { return shell.choosePath(request); }).then(function(path) {\n",
+    "      if (typeof path !== 'string' || path === '') return;\n",
+    "      box.value = path;\n",
+    "      if (window.Shiny && window.Shiny.setInputValue) window.Shiny.setInputValue(box.id, path, { priority: 'event' });\n",
+    "    }, notice);\n",
+    "  }, true);\n",
+    "})();\n"
+  )
+}
