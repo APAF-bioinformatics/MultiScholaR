@@ -92,7 +92,7 @@ test_that("recon VAL-913: a batch is the leave-out unit only when no batch holds
     # Three equal batches (33%) no longer qualify; four equal batches (25%) do.
     three <- integrationLeaveOutUnits(samples, stats::setNames(rep(1:3, each = 4L), samples), groups)
     expect_identical(three$unit, "sample")
-    expect_match(three$batch_problem, "too large a share")
+    expect_match(three$batch_problem, "more than a quarter of the samples (at least four batches are needed)", fixed = TRUE)
     four <- integrationLeaveOutUnits(samples, stats::setNames(rep(1:4, each = 3L), samples), rep(c("A", "B", "A", "B"), each = 3L))
     expect_identical(four$unit, "batch")
     expect_match(reconTexts()[["help_support_check"]], "a quarter of the samples", fixed = TRUE)
