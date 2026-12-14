@@ -56,6 +56,10 @@
    a type the step does not take is refused with a message, and nothing changes. The user's home folder is now the first place
    in every file list (Import Existing Design lists the project folder first, then Home). No results change.
 
+ * DRAFT WORDING FOR THE OWNER (KIT-408). The LFQ report's import paragraph now names the search engine recorded for the
+   analysis (MaxQuant, FragPipe or Spectronaut) instead of reading it from the Experiment Label. When no engine is
+   recorded, it says so and names none.
+
  * DRAFT WORDING FOR THE OWNER (KIT-360). STRING enrichment now waits up to about 15 minutes for large gene lists, and a
    timeout now says how long it waited and STRING's last status.
  * DRAFT WORDING FOR THE OWNER (KIT-401). Transcriptomics: the Technical Replicates tab of the design builder now explains

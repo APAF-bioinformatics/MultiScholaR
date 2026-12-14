@@ -551,8 +551,10 @@ FormatMethodDetailsLFQ <- function(numbers) {
     "Whether RUV-III batch correction was applied is not recorded for this analysis."
   }
   
-  # KIT-055: the import paragraph names the format the project imported (params$workflow_name is the import format).
-  import_format <- tolower(as.character(params$workflow_name %||% "unknown"))
+  # KIT-055, KIT-408: the import paragraph names the format the project imported. The format comes from the record's
+  # input role (numbers$report_facts$import_format); the Experiment Label (params$workflow_name) is used in the title only.
+  import_format <- numbers$report_facts$import_format
+  if (!ReportKnown(import_format)) import_format <- "none"
   import_text <- switch(import_format,
     maxquant = paste0("Protein-group quantification was imported from the MaxQuant proteinGroups export. ",
       "The LFQ intensity columns were used: MaxQuant's label-free quantification normalises peptide intensities across ",
@@ -563,8 +565,9 @@ FormatMethodDetailsLFQ <- function(numbers) {
       "protein and sample; a zero intensity denotes a missing value."),
     spectronaut = paste0("Protein-level quantification was imported from the Spectronaut protein report; one quantity per ",
       "protein group and sample was used, with missing values kept as missing."),
-    paste0("Protein-level label-free quantification was imported from the '", import_format,
-      "' export, one quantity per protein and sample, with missing values kept as missing."))
+    # DRAFT (owner sets the wording): no recorded role, two different roles, or a role without an LFQ paragraph.
+    paste0("Protein-level label-free quantification was imported from the search engine's protein export, one quantity ",
+      "per protein and sample, with missing values kept as missing. The search engine is not recorded for this analysis."))
   # NEW: Generate mixed species FASTA text BEFORE glue block
   mixed_species_text <- ""
   if (!is.null(numbers$mixed_species_enabled) && 
@@ -1028,6 +1031,11 @@ ReportRecordFacts <- function(design_matrix, study_params) {
   model <- da$model
   facts$treat_applied <- if (is.logical(model$treat_applied) && length(model$treat_applied) == 1L) model$treat_applied else NA
   facts$block_reason <- if (ReportKnown(model$block_reason)) as.character(model$block_reason) else NA_character_
+  # KIT-408: the import format is the prefix of the one distinct `<format>_report` input role the record holds (a null
+  # role is skipped); none, or two different ones, leaves it NA (the report then names no search engine).
+  input_roles <- unique(vapply(Filter(function(x) ReportKnown(x$role) && endsWith(as.character(x$role), "_report"),
+    record$inputs %||% list()), function(x) as.character(x$role), ""))
+  facts$import_format <- if (length(input_roles) == 1L) sub("_report$", "", input_roles) else NA_character_
   # The comparisons: the record's, else contrast_strings.tab beside the file, else the summary's contrasts_tbl.tab.
   raw <- character()
   friendly <- character()
