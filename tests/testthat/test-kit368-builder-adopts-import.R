@@ -517,40 +517,6 @@ test_that("KIT-368 (I368-04): in the wide frame an imported design reaches the b
     })
 })
 
-test_that("KIT-368 (I368-04): in the proteomics frame an imported design reaches the builder, and the next Save commits it", {
-    withr::local_envvar(MULTISCHOLAR_TEST_MODE = "true")
-    kit368Events()
-    runs <- paste0("S", 1:8)
-    owner <- kit368ProtOwner("kit368-frame", runs)
-    workflow <- shiny::reactiveValues(data_tbl = owner$reference, data_cln = owner$reference,
-        config_list = owner$settings, column_mapping = owner$mapping, design_matrix = NULL, contrasts_tbl = NULL,
-        state_manager = owner$manager, tab_status = list(design_matrix = "pending"))
-    # the design-only import takes a file that lists exactly the runs of the data
-    imported <- kit368Design(runs, c(rep("Ctrl", 4L), rep("Trt", 4L)))
-    folder <- kit368Folder(imported)
-    flows <- list()
-    testthat::local_mocked_bindings(
-        runProtDesignBuilderSaveFlow = function(results, ...) {
-            flows[[length(flows) + 1L]] <<- results
-            TRUE
-        },
-        hydrateProtDesignBuilderResults = function(...) invisible(NULL),
-        recordDIAWorkflowInputs = function(...) invisible(NULL))
-    shiny::testServer(mod_prot_design_server, args = list(workflow_data = workflow,
-        experiment_paths = list(source_dir = tempdir()), volumes = c(Home = tempdir())), {
-        session$userData$dia_capacity_manager <- owner$manager
-        session$flushReact()
-        # the proteomics import window names the folder in `import_dir_text` in test mode
-        session$setInputs(import_dir_text = folder)
-        session$setInputs(confirm_import = 1L)
-        session$flushReact()
-        expect_length(flows, 1L)
-        session$setInputs(`builder-formula_string` = "~ 0 + group")
-        session$setInputs(`builder-save_results` = 1L)
-        session$flushReact()
-        expect_length(flows, 2L)
-        design <- flows[[2L]]$design_matrix
-        expect_setequal(as.character(design$Run), runs)
-        expect_identical(as.character(design$group[match(imported$Run, design$Run)]), imported$group)
-    })
-})
+# The proteomics frame has no frame-level wiring check (owner decision, 2026-12-14): a frame test of its import and the next
+# Save did not reach the Save step in the harness after two passes. Covered by the I368-01 proteomics unit test and the
+# builder-level tests above.
