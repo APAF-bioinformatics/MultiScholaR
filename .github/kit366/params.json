@@ -1,0 +1,11 @@
+{
+  "label": "k366-lifecycle",
+  "package_commit": "7bd97329842b9c4c94f986017006eb4a316f4ba5",
+  "stage": "lifecycle",
+  "timeout": 40,
+  "jobs": [
+    {"id": "lc-n12", "n": 12, "cells": "2/p1-2/n1;4/p1", "lifecycle": true, "failing": true, "worker": "", "deadline": 1800},
+    {"id": "lc-n36", "n": 36, "cells": "1/p1/n1", "lifecycle": true, "failing": false, "worker": "1", "deadline": 1800},
+    {"id": "lc-n200", "n": 200, "cells": "1/p1", "lifecycle": true, "failing": false, "worker": "", "deadline": 1800}
+  ]
+}
