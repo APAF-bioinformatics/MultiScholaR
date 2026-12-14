@@ -55,33 +55,33 @@
 #   c12-1     12   1/n1-34;1/p1-34                                                                    8870
 #   c12-2     12   1/n35-67;1/p35-67                                                                  8600
 #   c12-3     12   1/n68-100;1/p68-100                                                                8600
-#   c24-1     24   1/n1-15;1/p1-15;2/p1-15                                                            9120
-#   c24-2     24   1/n16-30;1/p16-30;2/p16-30                                                         9120
-#   c24-3     24   1/n31-44;1/p31-44;2/p31-44                                                         8510
-#   c24-4     24   1/n45-58;1/p45-58;2/p45-58                                                         8510
-#   c24-5     24   1/n59-72;1/p59-72;2/p59-72                                                         8510
-#   c24-6     24   1/n73-86;1/p73-86;2/p73-86                                                         8510
-#   c24-7     24   1/n87-100;1/p87-100;2/p87-100                                                      8510
-#   c36-1     36   1/n1-17;1/p1-17;2/p1-17                                                            9260
-#   c36-2     36   1/n18-34;1/p18-34;2/p18-34                                                         9260
-#   c36-3     36   1/n35-51;1/p35-51;2/p35-51                                                         9260
-#   c36-4     36   1/n52-68;1/p52-68;2/p52-68                                                         9260
-#   c36-5     36   1/n69-84;1/p69-84;2/p69-84                                                         8710
-#   c36-6     36   1/n85-100;1/p85-100;2/p85-100                                                      8710
-#   c100-1    100  1/n1-10;1/p1-10                                                                    7010
-#   c100-2    100  1/n11-20;1/p11-20                                                                  7010
-#   c100-3    100  1/n21-30;1/p21-30                                                                  7010
-#   c100-4    100  1/n31-40;1/p31-40                                                                  7010
-#   c100-5    100  1/n41-50;1/p41-50                                                                  7010
-#   c100-6    100  1/n51-60;1/p51-60                                                                  7010
-#   c100-7    100  1/n61-70;1/p61-70                                                                  7010
-#   c100-8    100  1/n71-80;1/p71-80                                                                  7010
-#   c100-9    100  1/n81-90;1/p81-90                                                                  7010
-#   c100-10   100  1/n91-100;1/p91-100                                                                7010
-#   26 jobs, timeout 170 min, ordered noise-only first and planted last in every job; deadline = factor x (projected compute minus the last data set),
-#   factor 1.70 at 12 samples, 1.50 at 24 and 36, 1.30 at 100 (coordinator budget reading and audit LJ403-01; 51 runner-hours is the projection cap).
-#   Set-up 660 s + deadline + longest data set (131, 269, 217, 319 s at 12, 24, 36, 100) summed over the jobs plus 360 s: worst case 65.5 runner-hours;
-#   expected billed spend about 46 runner-hours; the longest job needs 10,137 s, within the timeout.
+#   c24-1     24   1/n1-15;1/p1-15;2/p1-15                                                            10340
+#   c24-2     24   1/n16-30;1/p16-30;2/p16-30                                                         10340
+#   c24-3     24   1/n31-44;1/p31-44;2/p31-44                                                         9640
+#   c24-4     24   1/n45-58;1/p45-58;2/p45-58                                                         9640
+#   c24-5     24   1/n59-72;1/p59-72;2/p59-72                                                         9640
+#   c24-6     24   1/n73-86;1/p73-86;2/p73-86                                                         9640
+#   c24-7     24   1/n87-100;1/p87-100;2/p87-100                                                      9640
+#   c36-1     36   1/n1-17;1/p1-17;2/p1-17                                                            10500
+#   c36-2     36   1/n18-34;1/p18-34;2/p18-34                                                         10500
+#   c36-3     36   1/n35-51;1/p35-51;2/p35-51                                                         10500
+#   c36-4     36   1/n52-68;1/p52-68;2/p52-68                                                         10500
+#   c36-5     36   1/n69-84;1/p69-84;2/p69-84                                                         9870
+#   c36-6     36   1/n85-100;1/p85-100;2/p85-100                                                      9870
+#   c100-1    100  1/n1-10;1/p1-10                                                                    9170
+#   c100-2    100  1/n11-20;1/p11-20                                                                  9170
+#   c100-3    100  1/n21-30;1/p21-30                                                                  9170
+#   c100-4    100  1/n31-40;1/p31-40                                                                  9170
+#   c100-5    100  1/n41-50;1/p41-50                                                                  9170
+#   c100-6    100  1/n51-60;1/p51-60                                                                  9170
+#   c100-7    100  1/n61-70;1/p61-70                                                                  9170
+#   c100-8    100  1/n71-80;1/p71-80                                                                  9170
+#   c100-9    100  1/n81-90;1/p81-90                                                                  9170
+#   c100-10   100  1/n91-100;1/p91-100                                                                9170
+#   26 jobs, timeout 190 min, ordered noise-only first and planted last in every job; deadline = 1.70 x (projected compute minus the last data set)
+#   at every size (coordinator budget reading, audit LJ403-01 and the n100 guard; 51 runner-hours is the projection cap).
+#   Set-up 660 s + deadline + longest data set (131, 269, 217, 319 s at 12, 24, 36, 100) summed over the jobs plus 360 s: worst case 75.7 runner-hours;
+#   expected billed spend about 46 runner-hours; the longest job needs 11,377 s, within the timeout.
 
 KIT403_CONFINED_SD <- 1
 
