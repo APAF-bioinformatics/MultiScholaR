@@ -157,57 +157,32 @@ test_that("each measured figure is the ticket's; the cells still running are pen
 
 test_that("the wording rulings of 2026-11-19 are the shipped notes and labels (R1 to R3)", {
     tables <- ruvDesignTables()
-    # R3: the caution leads the note of controls from the data, with the omic's own figure under association.
-    # KIT-129 final figures (2026-11-20): the shipped method's figure at a correlation of 0.3; since decision M42 also
-    # its figure at 0.6, measured with the separation rule (scored/confirm06-gha). Transcriptomics (KIT-313 3.6): the new
-    # first-pass rule at share 0.75 with the estimated number of factors, at 0.3 and 0.6 (predictions.md AR2).
-    at06 <- "at a correlation of 0.6, with the separation rule for the number of factors)."
-    caution <- c(proteomics.classic = paste("reported more false discoveries than the 5% target (7.9% at a correlation of 0.3,",
-            "with the estimated number of factors; 28.0%", at06),
-        proteomics.dia_limpa = paste("far more false discoveries than the 5% target (14.7% at a correlation of 0.3, with the",
-            "estimated number of factors; 30.2%", at06),
-        lipidomics.features = paste("far more false discoveries than the 5% target (20.3% at a correlation of 0.3, with the",
-            "estimated number of factors; 56.2%", at06),
-        metabolomics.features = paste("far more false discoveries than the 5% target (20.3% at a correlation of 0.3, with the",
-            "estimated number of factors; 56.2%", at06),
-        transcriptomics.genes = "more false discoveries than the 5% target (8.3% at a correlation of 0.3 and 19.7% at a correlation of 0.6).")
-    # The last sentence points at the check's verdict only where the check has a detection limit for this approach
-    # (classic proteomics today); elsewhere it says the check gives none.
-    verdict <- "If the check below reports a detectable association, choose the recommended approach."
-    no_verdict <- paste("The check below shows how strongly the estimated unwanted factors are associated with your groups,",
-        "but gives no verdict for this approach. Unless you know the unwanted variation does not differ between your groups,",
-        "choose the recommended approach.")
-    for (name in names(caution)) {
-        note <- ruvDesignOptions(tables[[name]])$first_pass_nulls$note
-        expect_true(startsWith(note, "Use this approach only when the unwanted variation is unlikely to differ"), info = name)
-        expect_match(note, caution[[name]], fixed = TRUE, info = name)
-        with_limit <- identical(name, "proteomics.classic")
-        expect_identical(grepl(verdict, note, fixed = TRUE), with_limit, info = name)
-        expect_identical(grepl(no_verdict, note, fixed = TRUE), !with_limit, info = name)
+    # KIT-400 (DRAFT wording, M3b, M3c, D3 to D5): each approach's "When to use it" note; no simulated figure, and the
+    # data-chosen controls are marked "Not advised" where they measured poorly (DIA with limpa, lipids, metabolites).
+    for (name in names(tables)) {
+        options <- ruvDesignOptions(tables[[name]])
+        features <- tables[[name]]$features
+        feature_omic <- name %in% c("lipidomics.features", "metabolomics.features")
+        expect_match(options$groups_all_features$note, "If you expect unwanted variation", fixed = TRUE, info = name)
+        expect_identical(grepl("be cautious: the correction is less reliable", options$groups_all_features$note, fixed = TRUE),
+            feature_omic, info = name)
+        expect_match(options$supplied_controls$note, if (feature_omic) "internal standards" else "spike-ins or housekeeping",
+            fixed = TRUE, info = name)
+        expect_identical(options$first_pass_nulls$note, if (name == "proteomics.dia_limpa") {
+            "Not advised for DIA with limpa: use the first option."
+        } else if (feature_omic) {
+            sprintf("Not advised for %s: use the first option.", features)
+        } else {
+            sprintf(paste("Use this one only if your groups were spread evenly over the batches and you expect few %s to",
+                "change. If you are not sure, use the first option."), features)
+        }, info = name)
+        notes <- vapply(options[c("groups_all_features", "supplied_controls", "first_pass_nulls", "none")], `[[`, "", "note")
+        expect_false(any(grepl("false discover|simulat|power|%", notes, ignore.case = TRUE)), info = name)
     }
-    # The sentence follows the thresholds table, not a list of omics.
-    expect_match(omicGuiRuvFirstPassCaution("proteomics", "more", "x"), verdict, fixed = TRUE)
-    expect_match(omicGuiRuvFirstPassCaution("dia_limpa", "more", "x"), no_verdict, fixed = TRUE)
-    testthat::local_mocked_bindings(ruvGroupAssociationThresholds = function() data.frame(omic = "lipidomics",
-        ruv_design = "first_pass_nulls"))
-    expect_match(omicGuiRuvFirstPassCaution("lipidomics", "more", "x"), verdict, fixed = TRUE)
-    expect_match(omicGuiRuvFirstPassCaution("proteomics", "more", "x"), no_verdict, fixed = TRUE)
-    # VAL-511 item 20 (the owner, 2026-12-02; supersedes M42's wording): DIA with limpa's recommended note.
-    expect_identical(ruvDesignOptions(tables[["proteomics.dia_limpa"]])$groups_all_features$note, paste("The general-purpose",
-        "choice. In simulation, with unwanted variation tied to the groups at a correlation of 0.3, it had 5.3% false",
-        "discoveries, close to an analysis given the true unwanted factor, except with 3 samples per group, where it went",
-        "past the limit. At a correlation of 0.6 it had 6.6% against 4.7%, and 9.4% of simulated data sets had more than",
-        "10% false discoveries, against 0.6%. Measured with the fastlimpadpc engine; expected to hold for limpa, not",
-        "measured there."))
-    # R1 (head A text kept for classic, DIA-limpa, lipidomics and metabolomics); transcriptomics (KIT-313 3.6) says it was not
-    # measured with the separation rule
-    expect_match(ruvDesignOptions(tables[["transcriptomics.genes"]])$first_pass_nulls$note,
-        "not measured with the separation rule for the number of factors.", fixed = TRUE)
-    # the clauses of the earlier note that arm 31 still supports (7.8% null p below 0.05 in C5; power equal to arm 2's)
-    expect_match(ruvDesignOptions(tables[["transcriptomics.genes"]])$first_pass_nulls$note,
-        "and 7.8% of unchanged genes with p below 0.05, more than the acceptance criterion allows)", fixed = TRUE)
-    expect_match(ruvDesignOptions(tables[["transcriptomics.genes"]])$first_pass_nulls$note,
-        "with as much power as an analysis that was given the true unwanted factor.", fixed = TRUE)
+    expect_match(ruvDesignOptions(tables[["proteomics.dia_limpa"]])$none$note, "For DIA with limpa the app starts on the first option",
+        fixed = TRUE)
+    expect_match(ruvDesignOptions(tables[["proteomics.classic"]])$none$note, "This is where the app starts.", fixed = TRUE)
+    expect_identical(ruvDesignOptions(tables[["transcriptomics.genes"]])$technical_replicates$note, "Not offered in transcriptomics.")
     # R2: no default list promised for lipids and metabolites.
     for (name in c("lipidomics.features", "metabolomics.features")) {
         features <- tables[[name]]$features
@@ -239,8 +214,8 @@ test_that("the texts shown name no internal arm, cell, ticket or question", {
     for (omic in ruvDesignOmics) {
         design <- omicGuiConfig(omic)$norm$ruv_design
         shown <- c(design$tiers, design$conditions, unlist(design$k_rules), unlist(lapply(design$tables, \(table) c(
-            unlist(lapply(table$options, \(option) c(option[c("label", "description", "tooltip", "note", "fdp_where",
-                "unavailable")], omicNormRuvAltText(option))))))))
+            unlist(lapply(table$options, \(option) option[c("label", "description", "tooltip", "note", "fdp_where",
+                "unavailable")]))))))
         expect_identical(grep(internal, unname(shown), value = TRUE), character(), info = omic)
     }
 })
@@ -402,8 +377,7 @@ test_that("with the gate on each omic's tab shows every design with its figure a
             where <- paste(omic, option$id)
             # The tier, the label, the description, the figure and the note are text in the panel; the tooltip is
             # the option's title.
-            for (text in c(omicNormRuvShownTiers(design)[[option$tier]], option$label, option$description, option$note,
-                omicNormRuvFigureText(option), omicNormRuvAltText(option))) {
+            for (text in c(omicNormRuvShownTiers(design)[[option$tier]], option$label, option$description, option$note)) {
                 expect_true(grepl(htmltools::htmlEscape(text), html, fixed = TRUE), info = paste(where, text))
             }
             expect_true(grepl(sprintf('title="%s"', htmltools::htmlEscape(option$tooltip, attribute = TRUE)), html,
@@ -458,27 +432,18 @@ test_that("with the gate on the section is a block above the options column, its
         for (option in omicNormRuvMarkTable(design$tables[[1L]], technical = FALSE)$options) {
             row <- as.character(omicNormRuvOptionTag(option, omicNormRuvShownTiers(design)))
             expect_true(grepl(row, html, fixed = TRUE), info = paste(omic, option$id))
-            # A measured figure in two cells for the eye and as its sentence for a screen reader; else its status.
-            if (identical(option$status, "measured")) {
-                parts <- omicNormRuvFigureParts(option)
-                expect_match(row, sprintf('<span class="ruv-design-fdp" aria-hidden="true">\\s*<strong>%s</strong>',
-                    parts[["fdp"]]), info = option$id)
-                expect_match(row, sprintf('<span class="ruv-design-power" aria-hidden="true">\\s*<strong>%s</strong>',
-                    parts[["power"]]), info = option$id)
-                expect_match(row, paste0('<span class="sr-only">', htmltools::htmlEscape(omicNormRuvFigureText(option)),
-                    "</span>"), fixed = TRUE, info = option$id)
-            } else {
+            # KIT-400 (M3b): no figure cell and no screen-reader figure sentence in a row.
+            expect_false(grepl("ruv-design-fdp|ruv-design-power|ruv-design-figures|ruv-design-alt|sr-only\">Measured", row),
+                info = paste(omic, option$id))
+            if (!identical(option$status, "measured")) {
                 expect_match(row, sprintf('class="ruv-design-option is-%s"', option$status), fixed = TRUE)
-                expect_match(row, paste0('<span class="ruv-design-status">',
-                    htmltools::htmlEscape(omicNormRuvFigureText(option)), "</span>"), fixed = TRUE, info = option$id)
-                expect_false(grepl("aria-hidden", row, fixed = TRUE), info = option$id)
             }
         }
         # One panel per k rule, side by side, behind one disclosure that is closed until opened; the choice of the
         # rule and the number are before it, outside.
         expect_length(gregexpr('ruv-design-k-rule"', html, fixed = TRUE)[[1L]], length(design$k_rules))
         opened <- regexpr('<details class="ruv-design-k-why">\\s*<summary>How is this chosen\\?', html)
-        # (KIT-316: the section also holds the RUV diagnostics' disclosure, which is open; these three read the k rule's own.)
+        # (KIT-316: the section also holds the RUV diagnostics' disclosure, closed since KIT-400; these three read the k rule's own.)
         closed <- opened + regexpr("</details>", substring(html, opened), fixed = TRUE) - 1L
         expect_length(gregexpr('<details class="ruv-design-k-why"', html, fixed = TRUE)[[1L]], 1L)
         expect_false(grepl('<details class="ruv-design-k-why"[^>]* open', html), info = omic)
@@ -487,40 +452,17 @@ test_that("with the gate on the section is a block above the options column, its
         for (id in c('id="norm-ruv_k_rule"', 'id="norm-ruv_k_user"')) {
             expect_true(regexpr(id, html, fixed = TRUE) < opened, info = paste(omic, id))
         }
-        # The headings say which scenario each figure is from; no row repeats it.
-        expect_match(html, "target 5%; worst scenario tested", fixed = TRUE)
-        expect_match(html, "real differences found; reference scenario", fixed = TRUE)
-        expect_false(grepl('<span class="ruv-design-where">(worst scenario tested:|in the reference scenario)', html), info = omic)
+        # KIT-400 (M3b): the evidence columns, the "how to read the figures" disclosure and the sentence on the simulations'
+        # conditions are gone; the last heading is "When to use it".
+        expect_false(grepl("target 5%; worst scenario tested|real differences found; reference scenario", html), info = omic)
+        expect_false(grepl("False discoveries|ruv-read-figures|Show how to read|The figures above come from simulations", html),
+            info = omic)
+        expect_match(html, '<span class="ruv-design-note">When to use it</span>', fixed = TRUE)
     }
 })
 
-test_that("the figure text is the table's numbers in words; a pending or unavailable cell shows no number", {
-    expect_identical(omicNormRuvFigureText(list(status = "measured", fdp = 0.066,
-        fdp_where = "12 samples per group", power = 0.91)),
-        paste("Measured in simulation: 6.6% false discoveries at a 5% FDR threshold (worst scenario tested: 12 samples",
-            "per group); power 91% in the reference scenario."))
-    expect_identical(omicNormRuvFigureText(list(status = "measured", fdp = 0.044, fdp_where = "x", power = 0.005,
-        single_scenario = TRUE)),
-        "Measured in simulation: 4.4% false discoveries at a 5% FDR threshold (only scenario tested: x); power 0.5% in that scenario.")
-    # A row shows the scenario only (the heading says it is the worst tested); a single scenario says so.
-    expect_identical(omicNormRuvFigureParts(list(fdp = 0.066, fdp_where = "x", power = 0.91))[c("fdp_where", "power_where")],
-        c(fdp_where = "x", power_where = ""))
-    expect_identical(omicNormRuvFigureParts(list(fdp = 0.066, fdp_where = "x", power = 0.91, single_scenario = TRUE))[c("fdp_where",
-        "power_where")], c(fdp_where = "only scenario tested: x", power_where = "in that scenario"))
-    # The power of every table as a percentage, exactly.
-    powers <- c(0.91, 0.90, 0.92, 0.49, 0.77, 0.56, 0.76, 0.60, 0.61, 0.73, 0.005, 0.47, 0.34, 0.40, 0.26, 0.48, 0.53, 0.42,
-        0.003)
-    expect_identical(vapply(powers, \(power) omicNormRuvFigureParts(list(fdp = 0, fdp_where = "", power = power))[["power"]], ""),
-        c("91%", "90%", "92%", "49%", "77%", "56%", "76%", "60%", "61%", "73%", "0.5%", "47%", "34%", "40%", "26%", "48%", "53%",
-            "42%", "0.3%"))
-    expect_identical(omicNormRuvFigureText(list(status = "pending")), "Not yet measured in simulation.")
-    # The figure with the other rule for k, in words; none where there is none.
-    expect_identical(omicNormRuvAltText(list(k_rule_figures = list(sweep_bounded = list(fdp = 0.118, fdp_where = "x",
-        power = 0.26)))), "With the separation rule for k: 11.8% false discoveries; worst scenario: x. Power 26%.")
-    expect_identical(omicNormRuvAltText(list(status = "measured")), character())
-    expect_identical(omicNormRuvFigureText(list(status = "unavailable", unavailable = "No replicates.")),
-        "Not available: No replicates.")
-})
+# KIT-400: the new tests of the list, the reasons, the simulated figures and the result sentence are in
+# test-kit400-ruv-gui.R (a new file, so that the base commit plus that file shows them failing).
 
 test_that("the k rule's choices follow the selected design, and the route's table replaces the options", {
     withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
@@ -565,14 +507,17 @@ test_that("the k rule's choices follow the selected design, and the route's tabl
     expect_identical(lapply(updates, `[[`, "id"), list("ruv_design"))
     limpa <- norm$ruv_design$tables$dia_limpa
     # KIT-314: the panel leaves the two candidate rows out while no batch is declared (here none is), so the choices are the table's other options.
-    limpa$options <- Filter(\(option) !option$id %in% ruvDesignBatchIds, limpa$options)
+    # KIT-400 (M3a): nor the rows of the approach of earlier versions.
+    limpa$options <- Filter(\(option) !option$id %in% ruvDesignBatchIds && !identical(option$tier, "legacy"), limpa$options)
     expect_identical(updates[[1L]]$values, vapply(limpa$options, `[[`, "", "id"))
     expect_identical(updates[[1L]]$selected, limpa$selected)
     shown <- vapply(updates[[1L]]$names, as.character, "")
     for (i in seq_along(limpa$options)) {
         expect_true(grepl(htmltools::htmlEscape(limpa$options[[i]]$note), shown[[i]], fixed = TRUE), info = limpa$options[[i]]$id)
-        expect_true(grepl(htmltools::htmlEscape(omicNormRuvFigureText(limpa$options[[i]])), shown[[i]], fixed = TRUE))
+        # KIT-400: the approach of earlier versions is not among the options shown, and no row carries a figure
+        expect_false(grepl("ruv-design-fdp|ruv-design-power|Measured in simulation", shown[[i]]), info = limpa$options[[i]]$id)
     }
+    expect_false(any(grepl("legacy", updates[[1L]]$values)))
 })
 
 # ------------------------------------------------------------------------------------------------
@@ -621,7 +566,8 @@ test_that("(fourth pass item 2) only the options a route's run path takes can be
     expect_false(grepl("disabled", radio("supplied_controls"), fixed = TRUE))
     expect_match(html, htmltools::htmlEscape(paste("Not available:", tables[["proteomics.classic"]]$texts[["no_technical_replicates"]])),
         fixed = TRUE)
-    expect_match(html, '<span class="ruv-design-fdp" aria-hidden="true">\\s*<strong>5.4%</strong>')
+    # KIT-400 (M3b): the row says why and shows no figure
+    expect_false(grepl('<span class="ruv-design-fdp"', html, fixed = TRUE))
 })
 
 ruvDesignInput <- function(...) {
@@ -970,7 +916,7 @@ ruvDesignCheck <- function(outcome, value = 0.21, threshold = 0.058077853) {
 }
 
 # the detectable text of `ruvDesignCheck("detectable")`, value 0.210
-ruvDesignDetectableText <- function(texts, limit) sprintf(texts[["association_detectable"]], "0.210", limit, "5.4%", "5.6%", "6.2%", "59.3%")
+ruvDesignDetectableText <- function(texts, limit) sprintf(texts[["association_detectable"]], "0.210", limit)
 
 test_that("(fourth pass item 4; sixth pass M36) the panel shows the check: detectable, not detectable, no limit, not available", {
     design <- omicGuiConfig("proteomics")$norm$ruv_design
@@ -989,22 +935,25 @@ test_that("(fourth pass item 4; sixth pass M36) the panel shows the check: detec
     for (key in grep("^association_", names(texts), value = TRUE)) {
         expect_false(grepl("Warning|warning|can rise above the target", texts[[key]]), info = key)
     }
-    # a cell not measured for the approach reads "not measured", never another figure
+    # KIT-400 (item 14): the simulated proportions are not shown, whether recorded or not
     unmeasured <- html(utils::modifyList(ruvDesignCheck("detectable"), list(ruv_group_association_fdp_06 = NA_real_)))
-    expect_match(unmeasured, "5.6% at 0.3 and not measured at 0.6", fixed = TRUE)
+    expect_identical(unmeasured, detectable)
+    expect_false(grepl("simulation|5.6%|6.2%|59.3%", detectable))
     # M35: a typed k equal to the estimated number says that the estimated number's limit applies
     typed <- html(utils::modifyList(ruvDesignCheck("not_detectable", 0.01), list(ruv_group_association_basis = "typed_k_equals_estimated_number")))
     expect_match(typed, texts[["association_typed_k_equals"]], fixed = TRUE)
     legacy <- as.character(omicNormRuvResultTags(omicNormRuvLegacyResult(), presets, texts))
     expect_match(legacy, htmltools::htmlEscape(presets$legacy$label), fixed = TRUE)
     expect_match(legacy, texts[["association_legacy"]], fixed = TRUE)
-    # the texts with a number to fill take exactly that many
-    keys <- c("association_detectable", "association_not_detectable", "association_no_limit", "association_dia_limpa")
+    # the texts with a number to fill take exactly that many (KIT-400, item 14: the simulated figures' slots are gone)
+    keys <- c("association_detectable", "association_not_detectable", "association_no_limit", "association_dia_limpa",
+        "diag_d3_count_caution")
     expect_identical(lengths(regmatches(texts[keys], gregexpr("%s", texts[keys], fixed = TRUE))),
-        c(association_detectable = 6L, association_not_detectable = 2L, association_no_limit = 1L, association_dia_limpa = 1L))
+        c(association_detectable = 2L, association_not_detectable = 2L, association_no_limit = 1L, association_dia_limpa = 1L,
+            diag_d3_count_caution = 0L))
 })
 
-test_that("(M42) every approach with a detection limit shows its measured figures at 0.6, never \"not measured\"", {
+test_that("(M42; KIT-400) every approach with a detection limit shows its value and limit, never \"not measured\" or a simulated figure", {
     texts <- omicGuiConfig("proteomics")$norm$ruv_design$tables[[1L]]$texts
     group <- rep(c("A", "B"), each = 6L)
     W <- cbind(W1 = (group == "B") + seq(0, 0.11, by = 0.01))
@@ -1016,10 +965,10 @@ test_that("(M42) every approach with a detection limit shows its measured figure
         words <- omicNormRuvAssociationText(check, texts)
         expect_false(grepl(texts[["association_not_measured"]], words, fixed = TRUE), info = paste(limit$omic, limit$ruv_design))
     }
-    # classic proteomics, the recommended design: 6.3% at 0.6, 59.3% without correction (the shipped No RUV)
+    # classic proteomics, the recommended design: the value and the limit (KIT-400: no simulated proportions)
     check <- ruvGroupAssociationCheck(W, group, "proteomics", "groups_all_features", "num_sv_be")
     expect_identical(omicNormRuvAssociationText(check, texts), sprintf(texts[["association_detectable"]],
-        sprintf("%.3f", check$ruv_group_association), "0.058", "5.5%", "5.8%", "6.3%", "59.3%"))
+        sprintf("%.3f", check$ruv_group_association), "0.058"))
 })
 
 # ------------------------------------------------------------------------------------------------
@@ -1074,8 +1023,7 @@ test_that("(fifth pass item 5) the DA tab shows the warning above the run button
         per("ruv_group_association_flag", list(pos = TRUE, neg = FALSE)),
         per("ruv_group_association_outcome", list(pos = "detectable", neg = "not_detectable")),
         per("ruv_group_association_source", list(pos = "s", neg = "s")))))
-    expect_identical(omicDaRuvAssociationLines(manager), paste("Assay pos -", sprintf(texts[["association_detectable"]], "0.210", "0.089",
-        "not measured", "not measured", "not measured", "not measured")))
+    expect_identical(omicDaRuvAssociationLines(manager), paste("Assay pos -", sprintf(texts[["association_detectable"]], "0.210", "0.089")))
     expect_identical(omicDaRuvAssociationLines(NULL), character())
     tags <- as.character(omicDaRuvAssociationTags(omicDaRuvAssociationLines(manager)))
     expect_match(tags, 'role="alert"', fixed = TRUE)

@@ -263,7 +263,9 @@ test_that("T14 the section is a labelled region with one static output per assay
     design <- list(enabled = TRUE, tables = list(first = list(texts = texts)))
     html <- as.character(omicNormRuvDiagnosticsSection(shiny::NS("norm"), design, 2L))
     expect_match(html, "<section class=\"ruv-diagnostics\" aria-label=\"What your data show\">", fixed = TRUE)
-    expect_match(html, "<details open>", fixed = TRUE)
+    # KIT-400 (D2): closed until opened.
+    expect_match(html, "<details>\\s*<summary>")
+    expect_false(grepl("<details open", html, fixed = TRUE))
     expect_match(html, texts[["diag_head"]], fixed = TRUE)
     expect_identical(regmatches(html, gregexpr("norm-ruv_diag_assay[0-9]+", html))[[1L]], c("norm-ruv_diag_assay1", "norm-ruv_diag_assay2"))
     inputs <- kit316PanelInputs()
@@ -1852,9 +1854,12 @@ test_that("VAL-668 D3's count carries the caution for transcriptomics and DIA wi
             expect_null(label, info = name)
             expect_identical(shown, plain, info = name)
         } else {
-            caution <- sprintf(texts[["diag_d3_count_caution"]], route$rate)
-            expect_identical(caution, sprintf(paste("In simulated data with no hidden pattern, this count found a pattern in %s %% of",
-                "runs instead of about 5 %%, so read it as an upper bound."), route$rate), info = name)
+            # KIT-400 (item 14): the string has no slot and shows no simulated rate; the route still decides whether the
+            # caution is shown.
+            caution <- texts[["diag_d3_count_caution"]]
+            expect_identical(caution, paste("In simulated data with no hidden pattern, this count found a pattern more often than",
+                "it should, so read it as an upper bound."), info = name)
+            expect_false(grepl(route$rate, caution, fixed = TRUE), info = name)
             # directly after the count sentence, and nothing else changes
             expect_identical(shown, append(plain, caution, after = 1L), info = name)
         }
