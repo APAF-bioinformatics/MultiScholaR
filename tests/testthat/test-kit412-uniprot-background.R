@@ -225,18 +225,20 @@ test_that("KIT-412 (I412-02): a child that cannot start gives one in-process loo
     expect_identical(log$workflow_data$tab_status$design_matrix, "complete")
 })
 
-test_that("KIT-412 (I412-04): a condition crosses as an allowlist: class, redacted message, atomic scalar fields", {
+test_that("KIT-412 (I412-04, R412-11): a condition crosses as an allowlist: class, redacted message, atomic fields of any length", {
     cnd <- structure(class = c("my_class", "error", "condition"), list(message = "secret-token failed", call = quote(f(x)),
         reason = "request_failed", n = 2L, trace = list(1, 2), parent = simpleError("p"), request = new.env(),
         vec = c("a", "b")))
     plain <- backgroundPlainCondition(cnd, function(x) sub("secret-token", "<redacted>", x))
     expect_identical(plain$message, "<redacted> failed")
-    expect_identical(names(plain$fields), c("reason", "n"))
+    expect_identical(names(plain$fields), c("reason", "n", "vec"))
     rebuilt <- backgroundRebuildCondition(unserialize(serialize(plain, NULL)))
     expect_identical(class(rebuilt), class(cnd))
     expect_identical(conditionMessage(rebuilt), "<redacted> failed")
     expect_identical(rebuilt$reason, "request_failed")
+    expect_identical(rebuilt$vec, c("a", "b"))
     expect_null(rebuilt$trace)
+    expect_null(rebuilt$parent)
 })
 
 test_that("KIT-412: the task runs through the session's ExtendedTask and its end reaches the handler", {
@@ -251,6 +253,51 @@ test_that("KIT-412: the task runs through the session's ExtendedTask and its end
     }
     expect_identical(nrow(log$workflow_data$uniprot_dat_cln), 2L)
     expect_identical(log$workflow_data$tab_status$design_matrix, "complete")
+})
+
+k412FlagTask <- function(flag, outcome) {
+    made <- k412FakeTask(outcome = outcome)
+    made$task$is_alive <- function() flag$alive
+    made
+}
+
+test_that("KIT-412 (I412-03, R412-13): the result of an older lookup never reaches the newer lookup's handler", {
+    log <- k412Setup()
+    flag1 <- new.env(); flag1$alive <- TRUE
+    flag2 <- new.env(); flag2$alive <- TRUE
+    ok <- list(status = "ok", value = list(table = k412Table(), last_condition = NULL, error = NULL,
+        rows = list(list(release = "2026_01", kind = "header", summary = "annotated 2 of 2"))))
+    made <- list(k412FlagTask(flag1, list(status = "crashed", message = "old")), k412FlagTask(flag2, ok))
+    launches <- 0L
+    withr::local_options(multischolar.background_launcher = function(code, args) {
+        launches <<- launches + 1L
+        made[[launches]]$task
+    })
+    pump <- function(done) {
+        deadline <- Sys.time() + 20
+        while (!done() && Sys.time() < deadline) { later::run_now(0.1); log$session$flushReact() }
+    }
+    utils::capture.output(log$run())
+    utils::capture.output(shiny::withReactiveDomain(log$session, cancelProtDesignUniprot(log$session)))
+    expect_length(log$rows, 1L)
+    # Lookup 2 starts while lookup 1's task is still running in the ExtendedTask: its invocation is queued.
+    utils::capture.output(pending2 <- log$run())
+    expect_identical(launches, 2L)
+    expect_true(log$session$userData$prot_design_uniprot$active)
+    # Lookup 1's task ends: its result must not be taken by lookup 2.
+    flag1$alive <- FALSE
+    pump(function() made[[1L]]$state$cleanups >= 2L)
+    expect_identical(made[[1L]]$state$cleanups, 2L)
+    expect_length(log$rows, 1L)
+    expect_false(isTRUE(pending2$done))
+    expect_true(log$session$userData$prot_design_uniprot$active)
+    # Lookup 2's own task ends: its handler runs once, with its own outcome.
+    flag2$alive <- FALSE
+    pump(function() isTRUE(pending2$done))
+    expect_true(pending2$done)
+    expect_length(log$rows, 2L)
+    expect_identical(log$rows[[2L]]$summary, "annotated 2 of 2")
+    expect_identical(nrow(log$workflow_data$uniprot_dat_cln), 2L)
 })
 
 test_that("KIT-412: the arguments of the task are plain data", {
@@ -280,14 +327,21 @@ k412Outcomes <- function() list(
     empty = function(record) {
         record(NA_character_, "failed", "annotation failed: UniProt could not be reached; 0 of 2 accessions annotated")
         warning(k412Condition("prot_annotation_uniprot_empty", reason = "request_failed", requested = 2L,
-            detail = "Could not resolve host"))
+            detail = "Could not resolve host", statuses = integer(0)))
         createEmptyUniprotTable()
     },
     incomplete = function(record) {
         record(NA_character_, "failed", "annotation incomplete: 1 of 2 requests failed")
         warning(k412Condition("prot_annotation_uniprot_incomplete", reason = "request_failed", requests_total = 2L,
-            requests_failed = 1L))
+            requests_failed = 1L, statuses = c(429L, 503L)))
         k412Table()
+    },
+    service_status = function(record) {
+        record(NA_character_, "failed", "annotation failed: UniProt answered with an error; 0 of 5 accessions annotated")
+        warning(k412Condition("prot_annotation_uniprot_empty", reason = "service_status", requested = 5L,
+            requests_total = 5L, requests_failed = 3L, requests_not_sent = 0L, detail = NA_character_,
+            statuses = c(429L, 503L)))
+        createEmptyUniprotTable()
     },
     failed = function(record) {
         record(NA_character_, "failed", "annotation failed after retrieval: the answer could not be processed")
@@ -337,6 +391,15 @@ test_that("KIT-412 (4): the split gives the same table, attributes, rows and err
             expect_identical(attr(split$value, "annotation_outcome"), attr(direct$value, "annotation_outcome"), info = name)
         }
     }
+    # The statuses of a refused request reach the notice whole, on both routes (R412-11).
+    for (name in c("service_status", "incomplete")) {
+        direct <- run(k412Outcomes()[[name]], split = FALSE)
+        split <- run(k412Outcomes()[[name]], split = TRUE)
+        expect_identical(attr(split$value, "annotation_outcome")$statuses, c(429L, 503L), info = name)
+    }
+    split <- run(k412Outcomes()$service_status, split = TRUE)
+    expect_match(uniprotAnnotationNotice(attr(split$value, "annotation_outcome")), "(status 429, 503) for 3 of 5 requests",
+        fixed = TRUE)
     # The save to the scripts folder fails after a retrieval that wrote a row: one more failed row, the same error.
     missing <- file.path(withr::local_tempdir(), "no", "such", "folder")
     direct <- run(k412Outcomes()$success, split = FALSE, sourceDir = missing)
