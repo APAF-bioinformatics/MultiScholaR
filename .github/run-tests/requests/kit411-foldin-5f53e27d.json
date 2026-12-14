@@ -1,0 +1,38 @@
+{
+  "requested_by": "KIT-411 fold-in I411-01/03: explicit lane argument and guarded RECORD_DIR writes; same 14 files, head vs base, check true",
+  "label": "KIT-411 fold-in on kit-411 5f53e27d vs kit-411-base e515c363",
+  "package_commit": "5f53e27dcbe36e9087db3037f349c382dd3b272f",
+  "base_commit": "e515c3636d627c54f7d83f8b399ca2b58ee0da0e",
+  "tools_ref": "",
+  "tests": [
+    "test-kit411-gui-entry-mask.R",
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-kit247-design-resave.R",
+    "test-kit256-tech-rep-selection-cleared.R",
+    "test-kit277-resave-carried-through.R",
+    "test-omic-da-module.R",
+    "test-omic-enrich-module.R",
+    "test-omic-norm-module.R",
+    "test-omic-summary-module.R",
+    "test-omics-da-core.R",
+    "test-trx-norm-module.R"
+  ],
+  "shards": 10,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120,
+    "test-gui-entry-lipidomics.R": 90,
+    "test-gui-entry-metabolomics.R": 90,
+    "test-gui-entry-transcriptomics.R": 90
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
