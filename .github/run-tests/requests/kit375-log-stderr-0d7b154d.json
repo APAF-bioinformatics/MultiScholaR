@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-375 implementer: new tests (fail on base), enrichment sentinel file, logger dependents, check; head 0d7b154d vs base 12064ff7 (base code plus the new test file only)",
+  "label": "KIT-375 log file gets INFO and above on stderr: head vs base",
+  "package_commit": "0d7b154def143c21fb1efe6bb65624b525778353",
+  "base_commit": "12064ff78c171f77be334f887c64ece26a3e2f28",
+  "tools_ref": "",
+  "tests": [
+    "test-kit375-log-file-stderr.R",
+    "test-integration-enrichment.R",
+    "test-app-shell-shared.R",
+    "test-kit234-workbooks-withdrawn.R",
+    "test-kit351-save-design-session.R",
+    "test-prot-annotation-small-helpers-direct-shared.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-transcriptomics.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
