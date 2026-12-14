@@ -1,0 +1,47 @@
+{
+  "requested_by": "KIT-412 Run 2: installed package, live app in a browser: 2a real child and lookup, 2b 120 s stub with Cancel twice; one attempt each",
+  "label": "KIT-412 Run 2 live app on kit-412-run3 3259e9ec",
+  "package_commit": "3259e9ecad52d26a5433d194e4de293e48ae1db6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/kit412-gate/run2.R",
+      "args": [
+        "k412-run2a",
+        "real"
+      ],
+      "env": {
+        "NOT_CRAN": "true"
+      },
+      "out": "k412-run2a",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "tools/kit412-gate/run2.R",
+      "args": [
+        "k412-run2b",
+        "stub"
+      ],
+      "env": {
+        "NOT_CRAN": "true"
+      },
+      "out": "k412-run2b",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
