@@ -63,6 +63,7 @@ importLipidMSDIALData <- function(
         }
     )
 
+    data <- recoverSparseNumericColumns(data, filepath, skip_rows)
     headers <- names(data)
     logger::log_info(sprintf("Read %d rows and %d columns", nrow(data), ncol(data)))
 
@@ -190,6 +191,7 @@ importLipidSearchData <- function(
         }
     )
 
+    data <- recoverSparseNumericColumns(data, filepath, skip_rows)
     headers <- names(data)
     logger::log_info(sprintf("Read %d rows and %d columns", nrow(data), ncol(data)))
 

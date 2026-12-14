@@ -98,6 +98,23 @@
    keys; file paths outside the app's own folders are shortened to their last folder and file name, which can still hold a
    project or sample name. Full installer only.
 
+ * DRAFT WORDING FOR THE OWNER (KIT-410). A quantity or sample column that was empty in the rows the file reader first looks
+   at no longer loses its numbers. Before, the numbers further down read as missing values with no message in every
+   proteomics import (DIA-NN, Spectronaut, FragPipe, MaxQuant, Proteome Discoverer); in a Proteome Discoverer .xlsx they
+   became 1; a metabolomics or lipidomics sample column of this kind was left out of the import or refused as
+   "non-numeric"; and in a saved design reopened with the project, that column's values were missing. Such a column is
+   now read a second time as text and judged by the rule of its own omic: in proteomics, empty cells stay missing,
+   "NaN", "Filtered" and "n.q." are counted and reported, and other text refuses the import; in metabolomics and
+   lipidomics a column becomes numbers only if every cell is blank, NA or a number. A proteomics quantity column that is
+   empty throughout now comes back as numbers (all missing) instead of logical. A proteomics quantity column holding
+   TRUE/FALSE marks is now refused as text that is not a number (before, TRUE was read as 1). A transcriptomics count
+   table with blank cells is still refused, and its message now counts only the blank cells; a count column of numbers
+   and text is now refused as "counts must be numeric". Known limits: a metabolomics or lipidomics column that matches
+   no annotation name, is blank at first and holds numbers later (for example a 0/1 flag) is now a sample column, as
+   it already was when dense; a late text value in a Proteome Discoverer .xlsx column that is already numeric becomes
+   missing and is not counted; a metabolomics or lipidomics sample column with any text is still left out (KIT-417);
+   late text in a column of the file that was empty at first is now kept as text, so a sparse name or comment column is
+   recovered. The second read costs one more pass over the file, for each table that has a column of this kind.
  * DRAFT WORDING FOR THE OWNER (KIT-360). STRING enrichment now waits up to about 15 minutes for large gene lists, and a
    timeout now says how long it waited and STRING's last status.
  * DRAFT WORDING FOR THE OWNER (KIT-401). Transcriptomics: the Technical Replicates tab of the design builder now explains
