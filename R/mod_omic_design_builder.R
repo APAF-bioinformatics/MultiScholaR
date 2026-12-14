@@ -459,6 +459,7 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
                 sample_names = sample_names_reactive, groups = groups, factors = factors, contrasts = contrasts,
                 removed_samples = removed_samples, result = result_rv,
                 tech_rep_selection_clear = shiny::reactiveVal(FALSE),
+                selected_runs_clear = shiny::reactiveVal(FALSE),
                 omic_type = config$shell$omic_type), # KIT-331: the design-tab line's noun and transcriptomics exclusion
             adapter, builder_texts, replicate_testid, function(value) {
                 # The level order the user entered and the runs the user removed (trx).
@@ -614,6 +615,11 @@ registerOmicsDesignSelectionInputs <- function(input, session, state) {
             selected$tech_rep_samples <- character(0)
             state$tech_rep_selection_clear(FALSE)
         }
+        # KIT-392: the same for "Select Runs" after a successful metadata Assign.
+        if (isTRUE(shiny::isolate(state$selected_runs_clear()))) {
+            selected$selected_runs <- character(0)
+            state$selected_runs_clear(FALSE)
+        }
         rename <- selected$sample_to_rename
         selected$sample_to_rename <- if (!is.null(rename) && rename %in% availableRuns) rename else ""
         for (inputId in inputIds) {
@@ -746,7 +752,11 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
         }
         updatedDesignMatrix <- adapter$assign_metadata(state$design_matrix(), input$selected_runs,
             input$factor1_select, input$factor2_select, input$factor3_select, input$replicate_start, fromNames)
+        # KIT-392: the selection is emptied after a successful Assign (flag for a changed design, direct clear for an
+        # unchanged one, as in KIT-256); a refused Assign returned above and keeps it.
+        if (!identical(updatedDesignMatrix, state$design_matrix())) state$selected_runs_clear(TRUE)
         state$design_matrix(updatedDesignMatrix)
+        shiny::updateSelectizeInput(session, "selected_runs", selected = character(0))
         state$groups(listOmicsDesignAssignedGroups(updatedDesignMatrix))
         # KIT-337 (VAL-826): a warning only, never a refusal; no number changes.
         if (!fromNames) {

@@ -149,6 +149,11 @@
 
  * DRAFT WORDING FOR THE OWNER (KIT-389). The control-features box on the Design tab now has one line saying what it is:
    leave it empty unless you have features known not to change between your groups.
+ * DRAFT WORDING FOR THE OWNER (KIT-392). Design builder, every omic: the selected runs in "Select Runs" are cleared after
+   each successful Assign, so the next group no longer starts with the previous runs still selected (before, a run left in by
+   mistake was silently re-assigned to the next group). The runs stay in the list. A refused Assign and Assign Batch keep the
+   selection. Because the selection is empty after an Assign, the "Starting replicate number" box disappears until runs
+   are selected again.
 
 ### Test build 20261209, patch 2
 
