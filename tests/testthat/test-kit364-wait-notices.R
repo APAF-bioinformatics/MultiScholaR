@@ -1,7 +1,7 @@
 # KIT-364 (DRAFT wording): plain wait notices for the two long calls that run in the app's own R process.
 # Each test fails on the old strings (the sentences are absent there).
 
-test_that("KIT-364: the UniProt modal says the window may not respond and that this is normal", {
+test_that("KIT-364 (KIT-412): the UniProt modal says the lookup can take minutes and can be cancelled", {
   modals <- list()
   testthat::local_mocked_bindings(
     showModal = function(ui, ...) {
@@ -21,8 +21,8 @@ test_that("KIT-364: the UniProt modal says the window may not respond and that t
   expect_length(modals, 1L)
   modal <- gsub("\\s+", " ", modals[[1L]])
   expect_match(modal, "Retrieving UniProt Annotations", fixed = TRUE)
-  expect_match(modal, "MultiScholaR may not respond until this finishes, which can take several minutes.", fixed = TRUE)
-  expect_match(modal, "This is normal; please leave it open.", fixed = TRUE)
+  expect_match(modal, "This can take several minutes. You can wait here, or press Cancel to stop the lookup.", fixed = TRUE)
+  expect_false(grepl("may not respond", modal, fixed = TRUE))
 })
 
 test_that("KIT-364: STRING has its own running notice and the other databases keep the short one", {
