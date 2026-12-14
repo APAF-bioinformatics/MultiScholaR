@@ -328,7 +328,7 @@ integrationGuiTexts <- function() {
             "so the test against the groups is not informative. Off by default."),
         # KIT-349 (VAL-864; DRAFT).
         param_support_check = "Check which factors the data support",
-        # KIT-404 (DRAFT, VAL-917; owner sets wording).
+        # KIT-404 (DRAFT, VAL-917; owner sets wording); counts of the KIT-403 counted run 49223274712 (VAL-954), except "13 of 24" (a third; KIT-366, not re-counted).
         help_support_check = paste("Trains the model again with part of the study left out each time (one sample or batch at a",
             "time, or a tenth of the samples for a larger study) and marks the factors that change. If every sample has a",
             "batch (for example a preparation day), the check can leave out one whole batch at a time instead of one sample;",
@@ -336,12 +336,12 @@ integrationGuiTexts <- function() {
             "only when there are at least four, none holds more than a quarter of the samples, and every group still has at",
             "least two samples whichever batch is removed. Otherwise one sample is left out at a time.",
             "The quarter is a working limit. In simulated studies of 12 samples a real pattern that the model had found",
-            "passed the batch test in 21 of 24 studies when each batch held a quarter of the samples, and in 13 of 24 when",
-            "each held a third. With 12 samples about one real pattern in ten failed either form of the check (3 of 24 with",
-            "batches, 2 of 24 with single samples), and studies of fewer than 12 samples were not examined.",
+            "passed the batch test in 70 of 86 studies when each batch held a quarter of the samples, and in 13 of 24 when",
+            "each held a third. With 12 samples a real pattern failed the batch test in 16 of 86 studies and the",
+            "single-sample test in 6 of 86, and studies of fewer than 12 samples were not examined.",
             "Passing this check does not show that a factor is real: in simulated studies with no real pattern, leaving out",
-            "single samples (or a tenth of the samples) still marked a factor as supported in 25 of 30 studies, and leaving",
-            "out whole batches in 1 of 30.",
+            "single samples (or a tenth of the samples) still marked a factor as supported in 193 of 300 studies, and leaving",
+            "out whole batches in 14 of 300.",
             "This adds up to 24 more",
             "trainings of the model, so a large study takes longer; untick it to skip the check. The factors are then shown",
             "as not assessed."),
@@ -619,18 +619,18 @@ integrationGuiTexts <- function() {
             "biological pattern, and it carries no error rate. A factor that fails may describe one sample or one run rather",
             "than a pattern in the study; treat it as unsupported. A factor that passes still needs other evidence, such as",
             "a clear difference between the groups. The cut-offs are provisional and have not been calibrated."),
-        # KIT-404 (DRAFT, VAL-917; owner sets wording): counts of the KIT-366 simulation (run 49185309023); no format slot.
+        # KIT-404 (DRAFT, VAL-917; owner sets wording): counts of the KIT-403 counted run 49223274712 (VAL-954); no format slot.
         support_counts_sample = paste("How far to trust a pass: with single samples (or a tenth of the samples, or a tenth of the",
             "batches) left out this is a weak test. In simulated studies of 12, 24 and 36 samples that contained only noise,",
-            "at least one of the five factors was still marked as supported in 25 of 30 studies. A real pattern that the model",
-            "had found was marked as supported in 81 of 83 studies. These are counts from simulated studies, not an error",
+            "at least one of the five factors was still marked as supported in 193 of 300 studies. A real pattern that the model",
+            "had found was marked as supported in 270 of 279 studies. These are counts from simulated studies, not an error",
             "rate for your study."),
-        # KIT-404 (DRAFT, VAL-917; owner sets wording): whole batches, none folded; "0 of 86" counts the studies where the one-batch pattern was found.
+        # KIT-404 (DRAFT, VAL-917; owner sets wording): whole batches, none folded; counts of the KIT-403 counted run 49223274712 (VAL-954); "0 of 62" (four-batch studies of 12, 24 and 36 samples: 7 + 17 + 38) and "0 of 88" count the studies where the one-batch pattern was found (KIT-403 audit A403-10).
         support_counts_batch = paste("How far to trust a pass: with whole batches of about a quarter of the samples left out this is",
             "a stricter test. In simulated studies of 12, 24 and 36 samples that contained only noise, with a quarter of the",
-            "samples in each batch, a factor was marked as supported in 1 of 30 studies. A real pattern that the model had found",
-            "was marked as supported in 80 of 83 studies (21 of 24 with 12 samples). A pattern present in one batch only was",
-            "never marked as supported (0 of 86 studies, with batches of about a sixth to two fifths of the samples). These are",
+            "samples in each batch, a factor was marked as supported in 14 of 300 studies. A real pattern that the model had found",
+            "was marked as supported in 258 of 279 studies (70 of 86 with 12 samples). A pattern present in one batch only was",
+            "never marked as supported (0 of 62 studies of 12, 24 and 36 samples with batches of a quarter of the samples, and 0 of 88 with a third). These are",
             "counts from simulated studies, not an error rate for your study."),
         support_left_out_sample = "one sample",
         support_left_out_batch = "one batch",
