@@ -2,6 +2,10 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (KIT-390). When no protein identifier is a UniProt accession, the notice no longer points to a
+   reference-mapping panel that this version does not show, and it says that enrichment cannot be run. The import screen now says
+   which FASTA files give UniProt gene names. No result changes.
+
  * DRAFT WORDING FOR THE OWNER (KIT-414). If the project folders for a newly ticked analysis cannot be set up after the first
    analysis has started, the app now shows a notice, hides the "setting up" notice and stays open, instead of closing. Untick and tick the
    analysis again on the home page to try again. The leave-out check's reason for refusing a batch when there are too few batches now says
