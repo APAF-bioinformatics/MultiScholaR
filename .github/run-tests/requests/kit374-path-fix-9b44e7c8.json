@@ -1,0 +1,25 @@
+{
+  "requested_by": "KIT-374 implementer: Windows path-limit warning and profile default folder; new test file plus affected setup tests, base 6bff80469 (staging plus the new test file) versus head e7d64ea76, with R CMD check on both",
+  "label": "KIT-374 path warning inst-fix",
+  "package_commit": "9b44e7c8ab111253bbec95559c9e68e34cc3e118",
+  "base_commit": "87fd0bcd3991cc9058b5b737876df6d6750b5746",
+  "tests": [
+    "test-kit374-path-warning.R",
+    "test-kit373-setup-busy.R",
+    "test-kit351-save-design-session.R",
+    "test-app-shell-shared.R",
+    "test-kit342-app-shell.R",
+    "test-kit380-chooser-paths.R"
+  ],
+  "check": true,
+  "tools_ref": "",
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
