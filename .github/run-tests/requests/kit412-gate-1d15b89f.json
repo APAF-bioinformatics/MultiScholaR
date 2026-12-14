@@ -1,0 +1,27 @@
+{
+  "requested_by": "KIT-412 Run 1: measurement gate, cold-cache in-process UniProt lookup wall time and Linux child start cost; one attempt, 20 min ceiling",
+  "label": "KIT-412 Run 1 measurement gate on kit-412-gate 1d15b89f",
+  "package_commit": "1d15b89fd45e02b511a5e8d31708a83b2036f80a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/kit412-gate/gate.R",
+      "args": [],
+      "env": {},
+      "out": "out-gate",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
