@@ -234,8 +234,13 @@ async function runFaultCases(workDir, logsDir) {
   run = await startFaultApp(workDir, 'case 2 killed R', null);
   let pid;
   if (isWindows) {
-    const rterm = rProcesses().find((p) => p.exe.endsWith('/rterm.exe'));
+    // The shell starts bin/Rscript.exe (the pid of the r-started line); the R below it is bin/x64/Rscript.exe in this
+    // bundle (run 49197065934: no Rterm.exe), found as the bundle's R process that is not the one the shell started.
+    const started = (run.log.find('r-started') || {}).pid;
+    const real = rProcesses().filter((p) => p.pid !== started);
+    const rterm = real.find((p) => p.exe.endsWith('/rterm.exe')) || real[0];
     pid = rterm && rterm.pid;
+    console.log(`case 2: shell-started pid ${started}; killing ${rterm ? `${rterm.pid} ${rterm.exe}` : 'none'}`);
   } else {
     pid = (run.log.find('r-started') || {}).pid;
   }
