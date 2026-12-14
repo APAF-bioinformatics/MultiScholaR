@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-415 MaxQuant import_options test: new file test-kit415-maxquant-import-options.R on head e302de80 (staging-merge-20261214d be39c4387 plus the test) versus base 688cfbac (v0.9-staging plus the test only)",
+  "label": "KIT-415 MaxQuant import_options",
+  "package_commit": "e302de80fd1fd600a80856b5f8c45d4687decc0e",
+  "base_commit": "688cfbac8c8b9669ad385d3614c6d151ea1c05e1",
+  "tests": [
+    "test-kit415-maxquant-import-options.R",
+    "test-kit415-organism-filter-save-design.R"
+  ],
+  "check": false,
+  "tools_ref": "",
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
