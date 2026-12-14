@@ -46,7 +46,7 @@ mod_omic_design_builder_ui <- function(id, config) {
         shiny::titlePanel("Design Matrix Builder"),
         shiny::fluidRow(
             shiny::column(4,
-                shiny::wellPanel(omicsDesignBuilderTabs(ns)),
+                shiny::wellPanel(omicsDesignBuilderTabs(ns, design$tech_rep_note)),
                 shiny::wellPanel(
                     shiny::h4("Information & Assignments"),
                     shiny::helpText(shiny::HTML(design$multi_assay_note)),
@@ -85,7 +85,7 @@ omicsDesignBatchControls <- function(ns) {
 
 #' The builder's tabset (`main_tabs`).
 #' @noRd
-omicsDesignBuilderTabs <- function(ns) {
+omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL) {
     shiny::tabsetPanel(id = ns("main_tabs"),
         shiny::tabPanel("Rename Samples",
             shiny::h4("Individual Rename"),
@@ -140,6 +140,8 @@ omicsDesignBuilderTabs <- function(ns) {
             shiny::h4("Assign Technical Replicates"),
             shiny::helpText(shiny::HTML("Select samples that are technical replicates of each other. ",
                 "These samples will be grouped under the same biological replicate number.")),
+            # KIT-401 (DRAFT): the omic's own paragraph, where it has one (transcriptomics).
+            if (!is.null(tech_rep_note)) shiny::helpText(shiny::HTML(tech_rep_note)),
             shiny::selectizeInput(ns("tech_rep_samples"), "Select Technical Replicates:", choices = NULL,
                 multiple = TRUE),
             shiny::radioButtons(ns("tech_rep_assignment_mode"), "Assignment Mode:", choices = c(

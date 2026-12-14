@@ -2357,9 +2357,10 @@ omicGuiRuvTableTrx <- function() {
             source = paste("KIT-129 1c; KIT-124 S3 arm 31 (scored/exact-gha; the shipped arm 34 identical, confirmation round",
                 "Part 1): worst cell C2 0.055, power C0 0.77; arm 34 stress S3 0.052 (scored/confirm-gha)")),
         technical_replicates = list(status = "unavailable",
-            unavailable = paste("the technical replicates of a biological sample are added together into one set",
-                "of counts before the analysis (edgeR User's Guide, section 4.9.1), so none are left for RUV to",
-                "compare."),
+            # KIT-401 (DRAFT): the reason only; the screen adds "Not available:". The note is KIT-400's.
+            unavailable = paste("in this version the technical replicates of a biological sample are added together into",
+                "one sample before the analysis, so none are left for RUV to compare. See the Design Matrix tab for the",
+                "two kinds of technical replicate."),
             note = "Not offered in transcriptomics.",
             source = "KIT-129 1c, answer U3; KIT-128 (the sum at the design step)"),
         supplied_controls = list(status = "measured", fdp = 0.056, fdp_where = cell[["c2"]], power = 0.76,
@@ -3680,6 +3681,16 @@ omicGuiTrxDesign <- function() {
             function(...) invisible(NULL), preflight = TRUE, class = "TranscriptomicsAssayData",
             record_design_file = TRUE, check_files_first = TRUE, preflight_contrasts = FALSE)))
     design$testids <- character()
+    # KIT-401 (DRAFT): the Technical Replicates tab's paragraph; transcriptomics only (an optional key).
+    design$tech_rep_note <- paste("RNA-seq has two kinds of technical replicate.",
+        "(1) The same library sequenced on more than one lane or run: mark these here; their counts are added together",
+        "into one sample.",
+        "(2) The same RNA prepared as separate libraries, or the same sample repeated in another batch: this version adds",
+        "these together as well when you mark them. It cannot yet keep them separate to estimate batch effects. If you",
+        "prefer, keep one library per biological sample and remove the others on the Sample Quality tab under Quality",
+        "Control.",
+        "Do not leave repeats of one biological sample unmarked: the test would count them as independent samples and",
+        "report too many differences.")
     design
 }
 

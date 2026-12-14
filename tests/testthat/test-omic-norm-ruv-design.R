@@ -146,7 +146,7 @@ test_that("each measured figure is the ticket's; the cells still running are pen
     expect_identical(unname(ids[single]), rep("technical_replicates", 4L))
     trx <- ruvDesignOptions(tables[["transcriptomics.genes"]])$technical_replicates
     expect_identical(trx$status, "unavailable")
-    expect_match(trx$unavailable, "added together into one set of counts before the analysis", fixed = TRUE)
+    expect_match(trx$unavailable, "added together into one sample before the analysis", fixed = TRUE)
     statuses <- unlist(lapply(tables, \(table) vapply(table$options, `[[`, "", "status")))
     # KIT-314: the two candidate rows are pending ("Not yet checked on our simulations") in the five tables.
     expect_identical(sum(statuses == "pending"), 10L)
