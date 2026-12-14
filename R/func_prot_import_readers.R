@@ -273,6 +273,9 @@ importDIANNData <- function(filepath, use_precursor_norm = TRUE) {
 #' @return `data`, one row per protein group and run.
 #' @noRd
 collapseSpectronautProteinRows <- function(data) {
+  if (!"PG.ProteinGroups" %in% names(data)) {
+    return(data)
+  }
   key <- paste(data$PG.ProteinGroups, data$Run, sep = "\r")
   group <- match(key, unique(key))
   first <- match(seq_len(max(group, 0L)), group)
@@ -289,7 +292,7 @@ collapseSpectronautProteinRows <- function(data) {
     example <- first[conflict[[1L]]]
     # KIT-405 (DRAFT; owner sets wording)
     rlang::abort(paste0("This Spectronaut file gives more than one PG.Quantity for the same protein group in the same run (",
-        length(conflict), " cases; for example ", data$PG.ProteinGroups[[example]], " in ", data$Run[[example]],
+        length(conflict), if (length(conflict) == 1L) " case; for example " else " cases; for example ", data$PG.ProteinGroups[[example]], " in ", data$Run[[example]],
         "). MultiScholaR cannot tell which one is right. Please export the report again with one PG.Quantity for each ",
         "protein group in each run."), class = "prot_import_spectronaut_pgq_conflict", call = NULL)
   }

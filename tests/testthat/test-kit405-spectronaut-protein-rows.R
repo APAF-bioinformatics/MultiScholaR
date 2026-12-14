@@ -118,7 +118,7 @@ test_that("KIT-405 check 3: repeats that disagree are refused, also through impo
     err <- expect_error(suppressMessages(importSpectronautData(disagree)), class = "prot_import_spectronaut_pgq_conflict")
     expect_match(conditionMessage(err), "P00001", fixed = TRUE)
     expect_match(conditionMessage(err), "WT_1", fixed = TRUE)
-    expect_match(conditionMessage(err), "1 cases", fixed = TRUE)
+    expect_match(conditionMessage(err), "1 case;", fixed = TRUE)
     expect_error(suppressMessages(importProteomicsData("spectronaut", disagree, options = list(quantity_type = "pg"))),
         class = "prot_import_spectronaut_pgq_conflict")
     missingCell <- pgqReport(withr::local_tempdir(), function(df) {
@@ -128,6 +128,31 @@ test_that("KIT-405 check 3: repeats that disagree are refused, also through impo
     expect_error(suppressMessages(importSpectronautData(missingCell)), class = "prot_import_spectronaut_pgq_conflict")
     expect_error(suppressMessages(importProteomicsData("spectronaut", missingCell, options = list(quantity_type = "pg"))),
         class = "prot_import_spectronaut_pgq_conflict")
+})
+
+test_that("KIT-405 I405-01: repeats that are all missing agree and import (plural of the refusal count)", {
+    root <- withr::local_tempdir()
+    allMissing <- pgqReport(root, function(df) {
+        df$PG.Quantity <- as.character(df$PG.Quantity)
+        df$PG.Quantity[df$PG.ProteinGroups == "P00001" & df$R.FileName == "WT_1"] <- "Filtered"
+        df
+    })
+    imported <- suppressMessages(importSpectronautData(allMissing))
+    data <- as.data.frame(imported$data)
+    expect_identical(nrow(data), length(pgqIds) * length(pgqRuns))
+    expect_true(is.na(data$PG.Quantity[data$PG.ProteinGroups == "P00001" & data$Run == "WT_1"]))
+    expect_false(anyNA(data$PG.Quantity[!(data$PG.ProteinGroups == "P00001" & data$Run == "WT_1")]))
+    twoCases <- pgqReport(withr::local_tempdir(), function(df) {
+        df$PG.Quantity[df$PG.ProteinGroups == "P00001" & df$R.FileName %in% c("WT_1", "WT_2")][c(1L, 4L)] <- 1L
+        df
+    })
+    err <- expect_error(suppressMessages(importSpectronautData(twoCases)), class = "prot_import_spectronaut_pgq_conflict")
+    expect_match(conditionMessage(err), "2 cases;", fixed = TRUE)
+})
+
+test_that("KIT-405 I405-02: a report without PG.ProteinGroups is returned as read by the collapse", {
+    data <- tibble::tibble(Run = c("a", "a"), PG.Quantity = c(1, 2))
+    expect_identical(collapseSpectronautProteinRows(data), data)
 })
 
 test_that("KIT-405 check 7: a report with one row per group and run is returned as read", {
