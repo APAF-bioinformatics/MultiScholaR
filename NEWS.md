@@ -42,6 +42,13 @@
    another, is refused: "This Spectronaut file gives more than one PG.Quantity for the same protein group in the same run
    (<n> cases; for example <protein group> in <run>). MultiScholaR cannot tell which one is right. Please export the report
    again with one PG.Quantity for each protein group in each run."
+ * DRAFT WORDING FOR THE OWNER (KIT-400). The unwanted-variation (RUV) section of the Normalization tab is simpler. The
+   approach of earlier versions is no longer offered in the interface. Projects saved with it reopen and replay unchanged,
+   and their last-run summary says that this version no longer offers it; running the normalization again uses the approach
+   selected in the list. The simulated false discovery and power figures, the "how to read the figures" text and the
+   simulation numbers in the notes and in the explanation of how the number of factors is chosen are gone; each approach now
+   has a short "When to use it" note. The reason an approach cannot be chosen is still shown. "What your data show" is
+   closed until you open it and says that its plots are calculated from your own data.
  * DRAFT WORDING FOR THE OWNER (KIT-360). STRING enrichment now waits up to about 15 minutes for large gene lists, and a
    timeout now says how long it waited and STRING's last status.
 
