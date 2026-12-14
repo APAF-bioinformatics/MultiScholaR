@@ -144,7 +144,9 @@ compareLane <- function(lane, recorded, frozen) {
 # unexpected until the table is re-read from a bundle run. Inside a known key the content is not compared on that platform.
 # Authorities: VAL-133 (exclusion by name) and VAL-136 D6 (long_annot: at most 5.2e-11 relative, no call changes), VAL-478
 # (Windows RUV covariates, 6.58e-10 relative); the Windows long_annot rows and the ubuntu-24.04 prot_tmt and
-# prot_lfq_fragpipe rows are KIT-421's extension (coordinator, 2026-12-14); the 24.04 rows are an unmeasured host difference.
+# prot_lfq_fragpipe rows are KIT-421's extension (coordinator, 2026-12-14). Those two rows are `optional`: run 49256782853 found
+# them on ubuntu-22.04 (AMD EPYC 7763) and not on ubuntu-24.04 (Xeon Platinum 8573C), against the 24.04 runs 49218242301 and
+# before, so they depend on the host CPU; an optional row may be absent, but when present it must match exactly.
 # Top-level definitions use base R only (tests/testthat/test-kit421-run-lanes-known-differences.R extracts them by name).
 knownPlatformDifferences <- function() {
     annot <- "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv"
@@ -163,12 +165,12 @@ knownPlatformDifferences <- function() {
                 pin(c("da", "summary_refusal", "summary_save", "summary_copy", "summary_report", "summary_export"),
                     "5496400672868af07bc252c0eded3a3efd6607b9fba6214a5301b9b153f106ab")),
             authority = "VAL-478"),
-        list(platforms = "ubuntu-24.04", lane = "prot_tmt", field = "artifacts", key = annot, kind = "digest",
-            oracle = pin(annot_steps, "00f71c38ecc5faca64a16c7da9788492b52525a3e7a1b7cb764ba221350bdaf1"),
-            authority = "unmeasured host difference, KIT-421 extension of VAL-133"),
-        list(platforms = "ubuntu-24.04", lane = "prot_lfq_fragpipe", field = "artifacts", key = annot, kind = "digest",
-            oracle = pin(annot_steps, "3b79cbd51b0f6ca7c0c24f86d84be0ab17b25f73f09c3154c1143f2becd79ac6"),
-            authority = "unmeasured host difference, KIT-421 extension of VAL-133")
+        list(platforms = c("ubuntu-22.04", "ubuntu-24.04"), lane = "prot_tmt", field = "artifacts", key = annot, kind = "digest",
+            oracle = pin(annot_steps, "00f71c38ecc5faca64a16c7da9788492b52525a3e7a1b7cb764ba221350bdaf1"), optional = TRUE,
+            authority = "host-dependent difference (CPU model), KIT-421 extension of VAL-133"),
+        list(platforms = c("ubuntu-22.04", "ubuntu-24.04"), lane = "prot_lfq_fragpipe", field = "artifacts", key = annot, kind = "digest",
+            oracle = pin(annot_steps, "3b79cbd51b0f6ca7c0c24f86d84be0ab17b25f73f09c3154c1143f2becd79ac6"), optional = TRUE,
+            authority = "host-dependent difference (CPU model), KIT-421 extension of VAL-133")
     )
 }
 
@@ -224,6 +226,9 @@ classifyLanes <- function(platform, summary, differences, failures, known = know
                 n_known <- n_known + 1L
                 lines <- c(lines, sprintf("FPRINT LANES KNOWN %s %s %s %s: %d steps (%s); known platform difference on %s (%s)",
                     lane, entry$field, entry$key, entry$kind, length(wanted), paste(wanted, collapse = ","), platform, entry$authority))
+            } else if (!any(hit) && isTRUE(entry$optional)) {
+                lines <- c(lines, sprintf("FPRINT LANES OPTIONAL-ABSENT %s %s %s: the runner agrees with the oracle on this host (the difference depends on the CPU model)",
+                    lane, entry$field, entry$key))
             } else if (!any(hit)) {
                 unexpected(lane, sprintf("%s %s: known row absent (agrees with the oracle; table stale) on %s", entry$field, entry$key, platform))
             } else {
