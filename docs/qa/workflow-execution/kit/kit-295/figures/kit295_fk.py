@@ -466,6 +466,11 @@ class FK:
         for (x, y, part) in laid:
             cv.text(x, y, part, KS, cell=(2, KY + 0.5, W - 1, self.ART + 0.5), slot="key")
 
+    def tests_sentence(self):
+        if self.res.da_checked():
+            return "limma-voom for Quartet RNA and Schurch, edgeR QL for SEQC; Wilcoxon cells are a supplement, not drawn"
+        return "0.9.2 code: edgeR QL on every transcriptomics set"
+
     def caption(self):
         opts = ("same option rows as the composite, in the app's order; the default is tagged there" if self.variant == "B"
                 else "same option rows and tier order as the composite")
@@ -475,7 +480,7 @@ class FK:
             "for T-L4; false calls over tested for the lipid null set), true calls over the positives tested by none, "
             "and the log2 fold-change error (mark: bias; open tick: RMSE; positives where they exist, nulls for "
             "Schurch and the lipid set; SEQC: qPCR, " + ("centred" if self.sets[4]["centred"] else "uncentred: centred measure not in the 0.9.2 aggregates") + "). Point values with counts; no feature-resampling "
-            "interval. Transcriptomics calls: limma-voom (Quartet RNA, Schurch), edgeR quasi-likelihood (SEQC); Wilcoxon cells are a supplement, not drawn. The grey tick is none, the baseline, not a target; the default is no RUV when no control list is held "
+            "interval. Transcriptomics calls: " + self.tests_sentence() + ". The grey tick is none, the baseline, not a target; the default is no RUV when no control list is held "
             "(with a list the app pre-selects supplied controls). ‡ Near-oracle: the supplied controls are the "
             "truth nulls. Cox, supplied controls: false-side not drawn (computed on 2 tested nulls). Whiskers: across "
             "units only (SEQC sites, lipid splits). Quartet RNA: reference built partly from these batches. Schurch: "

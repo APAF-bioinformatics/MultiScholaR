@@ -130,10 +130,9 @@ def draw(cv, fj, b, T, b0, rows, first_group, refused=None, assay_note=None):
             x, y = cx0 + c1 * sc, cy0 - c2 * sc
             cv.line(x - 2, y, x + 2, y, INK, 0.6)
             cv.line(x, y - 2, x, y + 2, INK, 0.6)
-        cv.text(px + S / 2, b0 + S + 5.6, f"PC1 {p['share1'] * 100:.1f} %", 4.5, "middle", SEC,
-                cell=(px, b0 + S, px + S, b0 + S + 7.2), slot="PC label")
-        cv.text(px + 4.5, b0 + S / 2, f"PC2 {p['share2'] * 100:.1f} %", 4.5, "middle", SEC, rot=-90,
-                cell=(px, b0, px + 6.5, b0 + S), slot="PC label")
+        # both axis labels below the square, outside it, so no mark can cover them (audit P2-4)
+        cv.text(px + S / 2, b0 + S + 5.6, f"PC1 {p['share1'] * 100:.1f} %, PC2 {p['share2'] * 100:.1f} %", 4.5, "middle",
+                SEC, cell=(px - 1, b0 + S, px + S + 1, b0 + S + 7.2), slot="PC label")
     # key under the pair: line 1 the group glyphs and names, line 2 n and the half-range, printed once
     pcell = (fj.PCA1 - 1, T + 71.5, fj.LAB_L - 1, T + fj.ROW_H)
     gy = T + 76.3

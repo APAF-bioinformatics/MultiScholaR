@@ -46,7 +46,21 @@ MUTATIONS = [
     ("M21 supplementary WX rows admitted to the main rows", "kit295_reader.py",
      'if "_designBD" in run or "_N2" in run or is_wx(run):', 'if "_designBD" in run or "_N2" in run:'),
     ("M22 da_test_applied_equals_requested not required", "kit295_reader.py",
-     'if result == "FALSE" or (has_wx and result != "TRUE"):', 'if False:'),
+     'if "FALSE" in res or (has_wx and (not res or any(x != "TRUE" for x in res))):', 'if False:'),
+    ("M23 WX refusals matched to the main rows", "kit295_reader.py",
+     'or "_N2" in run or is_wx(run) or ("_designBD" in run):', 'or "_N2" in run or ("_designBD" in run):'),
+    ("M24 da-test check keeps only the last row", "kit295_reader.py",
+     'res = self.da_results(key)\n', 'res = self.da_results(key)[-1:]\n'),
+    ("M25 F-J caption states limma-voom although the check is absent", "kit295_fj.py",
+     'if self.res.da_checked():', 'if True:'),
+    ("M26 F-K caption states limma-voom although the check is absent", "kit295_fk.py",
+     'if self.res.da_checked():', 'if True:'),
+    ("M27 F-K caption loses the per-set test sentence", "kit295_fk.py",
+     'Transcriptomics calls: " + self.tests_sentence() + ".', 'Transcriptomics calls.'),
+    ("M28 F-J caption loses the per-set test sentence", "kit295_fj.py",
+     '"(" + self.tests_sentence() + "). ', '"(). '),
+    ("M29 panel a PC2 label back inside the square, rotated", "kit295_panel_a.py",
+     'cv.text(px + S / 2, b0 + S + 5.6, f"PC1', 'cv.text(px + 4.5, b0 + S / 2, "x", 4.5, rot=-90, slot="PC label"); cv.text(px + S / 2, b0 + S + 5.6, f"PC1'),
 ]
 
 

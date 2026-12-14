@@ -887,6 +887,12 @@ class FJ:
             kx += 5
         self.key_lines = kline + 1
 
+    def tests_sentence(self):
+        """The test per transcriptomics set: stated as recorded only when the run-3 check is present (audit P2-2)."""
+        if self.res.da_checked():
+            return "limma-voom: Quartet RNA, Schurch; edgeR QL: SEQC; Wilcoxon cells are a supplement, not drawn"
+        return "0.9.2 code: edgeR QL on every transcriptomics set"
+
     def caption(self):
         """The fixed caption sentences of 9.5 item 22; B changes only what VAL-964 to VAL-966 require."""
         dia = ("In the DIA band the nuisance is run rank, blocked by mix; " if self.variant == "A" else
@@ -909,7 +915,7 @@ class FJ:
             "the size of that effect (triangle: lipid_s0). (d) Median partial R² of batch given group; the short tick "
             "is the chance level, the median partial R² expected with no batch effect; compare within a row. " + dia +
             "in transcriptomics d approximates the test's model "
-            "(limma-voom: Quartet RNA, Schurch; edgeR QL: SEQC; Wilcoxon cells are a supplement, not drawn). (e, f) Calls against a truth or reference, as point values with counts; the quantity in e "
+            "(" + self.tests_sentence() + "). (e, f) Calls against a truth or reference, as point values with counts; the quantity in e "
             "differs by row. In d to f the grey tick is none and the mark is the option; none is the baseline, not a "
             "target. ‡ Near-oracle: the supplied controls are the truth nulls. Diamonds in the DIA band are DIA with "
             "limpa; squares are design variants, each against its own baseline. " + ul + " Hatched: option not offered; "

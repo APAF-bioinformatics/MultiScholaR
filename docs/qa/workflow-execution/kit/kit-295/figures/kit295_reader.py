@@ -121,21 +121,35 @@ class Results:
             self._twin[key] = rows
         return self._twin[key]
 
-    def _check_da(self, key, rows):
-        """D5 (VAL-967): the supplementary Wilcoxon cells (runs named ..._WX) are not drawn in the main rows. The run-3
-        check da_test_applied_equals_requested (checks.tsv of the request) must be TRUE before anything is drawn from a
-        request that has such cells; a FALSE is refused for every request."""
+    def da_results(self, key):
+        """The result strings of the check da_test_applied_equals_requested in the request's collated checks.tsv
+        (columns unit, check, result, n_cells_compared; one row per unit and check, written by the run-3 report step)."""
         f = self.path(DIRS[key], "checks.tsv")
-        result = None
+        out = []
         if os.path.exists(f):
             with open(f, encoding="utf-8", newline="") as fh:
                 for r in csv.DictReader(fh, delimiter="\t"):
                     if r.get("check") == "da_test_applied_equals_requested":
-                        result = r.get("result")
+                        out.append(r.get("result"))
+        return out
+
+    def _check_da(self, key, rows):
+        """D5 (VAL-967): the supplementary Wilcoxon cells (runs named ..._WX) are not drawn in the main rows. Any FALSE
+        row of the check is refused for every request; a request that has such cells needs at least one row and every
+        row TRUE before anything is drawn from it."""
+        res = self.da_results(key)
         has_wx = any(is_wx(r["run"]) for r in rows)
-        if result == "FALSE" or (has_wx and result != "TRUE"):
-            raise ValueError(f"{DIRS[key]}: da_test_applied_equals_requested is {result!r}; nothing is drawn "
-                             "from a request whose recorded test differs from the requested one")
+        if "FALSE" in res or (has_wx and (not res or any(x != "TRUE" for x in res))):
+            raise ValueError(f"{DIRS[key]}: da_test_applied_equals_requested is {sorted(set(res)) or 'absent'}; nothing is "
+                             "drawn from a request whose recorded test differs from the requested one")
+
+    def da_checked(self):
+        """True when some request carries the run-3 check with every row TRUE (the test per set is then recorded)."""
+        for key in DIRS:
+            res = self.da_results(key) if os.path.isdir(self.path(DIRS[key], "")) else []
+            if res and all(x == "TRUE" for x in res):
+                return True
+        return False
 
     def supplement(self, key):
         """The supplementary Wilcoxon rows (variant WX), routed away from the main rows."""

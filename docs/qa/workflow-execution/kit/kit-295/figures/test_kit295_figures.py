@@ -508,6 +508,23 @@ class Figures(unittest.TestCase):
                 n += 1
         self.assertGreater(n, 5)
 
+    def test_captions_state_the_test_per_set_only_as_recorded(self):
+        """0.9.2 has no run-3 check: every transcriptomics set ran edgeR QL. With the check, the per-set sentence appears."""
+        for key in (("FJ", "A"), ("FJ", "B"), ("FK", "A"), ("FK", "B")):
+            cap = " ".join(el.text or "" for el in self.svg[key].iter() if el.get("data-caption"))
+            self.assertIn("0.9.2 code: edgeR QL on every transcriptomics set", cap, key)
+            self.assertNotIn("limma-voom", cap, key)
+        res = Results(ROOT)
+        res.da_checked = lambda: True                                     # the run-3 check is present and TRUE
+        for name, cls_, valve in (("FJ", FJ, 2), ("FK", FK, 1)):
+            for v in ("A", "B"):
+                f = cls_(res, v, valve)
+                f.build()
+                cap = " ".join(el.text or "" for el in ET.fromstring(f.svg()).iter() if el.get("data-caption"))
+                self.assertIn("limma-voom", cap, (name, v))
+                self.assertNotIn("edgeR QL on every", cap, (name, v))
+                self.assertEqual(f.check()["fails"], [], (name, v))
+
     def test_dia_option_tags_in_layout_b(self):
         for el_text in ("default with limpa", "not advised with limpa", "default, standard DIA"):
             texts = [el.text for el in self.svg[("FJ", "B")].iter() if el.tag.endswith("text")]
@@ -534,20 +551,24 @@ class Figures(unittest.TestCase):
             res2 = Results(d, refused=[dict(run="qbal_none_WX", set="quartet_bal", unit="qbal", option="none",
                                             outcome="refused", condition_class="x", reason_class="x", message_sha256="")])
             self.assertIsNone(Dataset(res2, "r1a", res2.select("r1a"), "quartet_bal").status("zzz"))
-            self.assertEqual(Dataset(res2, "r1a", res2.select("r1a"), "quartet_bal").status("none"), "completed")
+            d2 = Dataset(res2, "r1a", res2.select("r1a"), "quartet_bal")
+            self.assertEqual(d2.status("none"), "completed")
+            self.assertNotIn("none", d2.refused)                      # the WX refusal was not matched to the main row
 
     def test_a_request_with_wx_rows_needs_the_da_test_check_true(self):
         import tempfile
         head = "run\tset\tunit\tlevel\toption\tstatus\tassay\n"
         rows = "qbal_none\tquartet_bal\tqbal\t\tnone\tcompleted\tall\nqbal_none_WX\tquartet_bal\tqbal\t\tnone\tcompleted\tall\n"
-        for check, ok in ((None, False), ("FALSE", False), ("NA", False), ("TRUE", True)):
+        for check, ok in ((None, False), ("FALSE", False), ("NA", False), ("TRUE", True),
+                          ("FALSE,TRUE", False), ("TRUE,FALSE", False), ("TRUE,TRUE", True), ("TRUE,NA", False)):
             with tempfile.TemporaryDirectory() as d:
                 os.makedirs(os.path.join(d, "k317-r1a-dia"))
                 with open(os.path.join(d, "k317-r1a-dia", "table-twin.tsv"), "w", encoding="utf-8") as fh:
                     fh.write(head + rows)
                 if check:
                     with open(os.path.join(d, "k317-r1a-dia", "checks.tsv"), "w", encoding="utf-8") as fh:
-                        fh.write(f"check\tresult\tn_cells_compared\nda_test_applied_equals_requested\t{check}\t2\n")
+                        fh.write("unit\tcheck\tresult\tn_cells_compared\n" + "".join(
+                            f"u{i}\tda_test_applied_equals_requested\t{c}\t2\n" for i, c in enumerate(check.split(","))))
                 if ok:
                     Results(d).select("r1a")
                 else:
@@ -649,7 +670,9 @@ class PanelA(unittest.TestCase):
         svg = f.svg()
         self.assertIn("SYNTHETIC panel a", svg)
         self.assertIn('fill-opacity="0.85"', svg)
-        self.assertEqual(len(re.findall(r"PC1 \d+\.\d %", svg)), 10)
+        self.assertEqual(len(re.findall(r"PC1 \d+\.\d %, PC2 \d+\.\d %", svg)), 10)    # labels outside the square
+        self.assertFalse([el for el in ET.fromstring(svg).iter() if el.get("data-slot") == "PC label"
+                          and el.get("data-rot") not in ("", None)])
 
 
 if __name__ == "__main__":

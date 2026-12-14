@@ -4,6 +4,8 @@ test_a_request_with_wx_rows_needs_the_da_test_check_true (__main__.Figures.test_
 test_axis_limits_are_the_smallest_ladder_step_holding_every_drawn_mark (__main__.Figures.test_axis_limits_are_the_smallest_ladder_step_holding_every_drawn_mark) ... ok
 test_baseline_ticks_come_from_their_own_lane (__main__.Figures.test_baseline_ticks_come_from_their_own_lane)
 A square lane's none tick is the square's own none row, not the exemplar's (A15 design B). ... ok
+test_captions_state_the_test_per_set_only_as_recorded (__main__.Figures.test_captions_state_the_test_per_set_only_as_recorded)
+0.9.2 has no run-3 check: every transcriptomics set ran edgeR QL. With the check, the per-set sentence appears. ... ok
 test_dataset_status_values (__main__.Figures.test_dataset_status_values) ... ok
 test_dia_option_tags_in_layout_b (__main__.Figures.test_dia_option_tags_in_layout_b) ... ok
 test_duplicate_unit_row_is_refused_not_averaged (__main__.Figures.test_duplicate_unit_row_is_refused_not_averaged) ... ok
@@ -44,6 +46,6 @@ test_sign_rule_first_group_of_the_contrast_has_a_non_negative_centroid (__main__
 test_wrap_class_breaks_only_after_underscores (__main__.PanelA.test_wrap_class_breaks_only_after_underscores) ... ok
 
 ----------------------------------------------------------------------
-Ran 38 tests in 2.607s
+Ran 39 tests in 3.039s
 
 OK

@@ -60,8 +60,7 @@
 <line x1="30.08" y1="60.27" x2="30.08" y2="64.27" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="50.28" y1="59.44" x2="54.28" y2="59.44" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="52.28" y1="57.44" x2="52.28" y2="61.44" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="41.00" y="105.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="16.00,100.00,66.00,107.20" data-slot="PC label" data-rot="">PC1 31.2 %</text>
-<text x="20.50" y="75.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 20.50 75.00)" data-m="1" data-cell="16.00,50.00,22.50,100.00" data-slot="PC label" data-rot="-90">PC2 18.4 %</text>
+<text x="41.00" y="105.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="15.00,100.00,67.00,107.20" data-slot="PC label" data-rot="">PC1 31.2 %, PC2 18.4 %</text>
 <text x="95.00" y="47.30" font-size="4.8" text-anchor="middle" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="68.00,42.50,122.00,50.00" data-slot="PCA title" data-rot="">Groups, all features</text>
 <rect x="70.00" y="50.00" width="50.00" height="50.00" fill="none" stroke="#c2c2c2" stroke-width="0.5" />
 <text x="95.00" y="71.30" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="71.00,67.90,119.00,73.10" data-slot="PCA refused" data-rot="">refused:</text>
@@ -293,8 +292,7 @@
 <line x1="46.68" y1="153.30" x2="46.68" y2="157.30" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="42.97" y1="169.36" x2="46.97" y2="169.36" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="44.97" y1="167.36" x2="44.97" y2="171.36" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="41.00" y="189.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="16.00,184.00,66.00,191.20" data-slot="PC label" data-rot="">PC1 31.2 %</text>
-<text x="20.50" y="159.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 20.50 159.00)" data-m="1" data-cell="16.00,134.00,22.50,184.00" data-slot="PC label" data-rot="-90">PC2 18.4 %</text>
+<text x="41.00" y="189.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="15.00,184.00,67.00,191.20" data-slot="PC label" data-rot="">PC1 31.2 %, PC2 18.4 %</text>
 <text x="95.00" y="131.30" font-size="4.8" text-anchor="middle" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="68.00,126.50,122.00,134.00" data-slot="PCA title" data-rot="">Groups, all features</text>
 <rect x="70.00" y="134.00" width="50.00" height="50.00" fill="none" stroke="#c2c2c2" stroke-width="0.5" />
 <circle cx="91.97" cy="165.09" r="1.6" fill="#6a4ce2" fill-opacity="0.85" stroke="none"/>
@@ -357,8 +355,7 @@
 <line x1="99.46" y1="155.78" x2="99.46" y2="159.78" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="97.98" y1="167.22" x2="101.98" y2="167.22" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="99.98" y1="165.22" x2="99.98" y2="169.22" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="95.00" y="189.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="70.00,184.00,120.00,191.20" data-slot="PC label" data-rot="">PC1 31.2 %</text>
-<text x="74.50" y="159.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 74.50 159.00)" data-m="1" data-cell="70.00,134.00,76.50,184.00" data-slot="PC label" data-rot="-90">PC2 18.4 %</text>
+<text x="95.00" y="189.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="69.00,184.00,121.00,191.20" data-slot="PC label" data-rot="">PC1 31.2 %, PC2 18.4 %</text>
 <circle cx="17.60" cy="194.70" r="1.4" fill="#6a4ce2" fill-opacity="0.85" stroke="none"/>
 <text x="20.20" y="196.30" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="15.00,191.50,124.00,204.00" data-slot="PCA group key" data-rot="">L0125</text>
 <path d="M37.31 193.02 L38.99 195.96 L35.63 195.96 Z" fill="#E69F00" fill-opacity="0.85" stroke="none"/>
@@ -503,8 +500,7 @@
 <line x1="37.74" y1="230.00" x2="37.74" y2="234.00" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="29.46" y1="245.68" x2="33.46" y2="245.68" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="31.46" y1="243.68" x2="31.46" y2="247.68" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="41.00" y="273.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="16.00,268.00,66.00,275.20" data-slot="PC label" data-rot="">PC1 31.2 %</text>
-<text x="20.50" y="243.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 20.50 243.00)" data-m="1" data-cell="16.00,218.00,22.50,268.00" data-slot="PC label" data-rot="-90">PC2 18.4 %</text>
+<text x="41.00" y="273.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="15.00,268.00,67.00,275.20" data-slot="PC label" data-rot="">PC1 31.2 %, PC2 18.4 %</text>
 <text x="95.00" y="215.30" font-size="4.8" text-anchor="middle" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="68.00,210.50,122.00,218.00" data-slot="PCA title" data-rot="">Groups, all features</text>
 <rect x="70.00" y="218.00" width="50.00" height="50.00" fill="none" stroke="#c2c2c2" stroke-width="0.5" />
 <circle cx="109.99" cy="244.23" r="1.6" fill="#6a4ce2" fill-opacity="0.85" stroke="none"/>
@@ -531,8 +527,7 @@
 <line x1="87.03" y1="252.35" x2="87.03" y2="256.35" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="88.85" y1="238.07" x2="92.85" y2="238.07" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="90.85" y1="236.07" x2="90.85" y2="240.07" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="95.00" y="273.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="70.00,268.00,120.00,275.20" data-slot="PC label" data-rot="">PC1 31.2 %</text>
-<text x="74.50" y="243.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 74.50 243.00)" data-m="1" data-cell="70.00,218.00,76.50,268.00" data-slot="PC label" data-rot="-90">PC2 18.4 %</text>
+<text x="95.00" y="273.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="69.00,268.00,121.00,275.20" data-slot="PC label" data-rot="">PC1 31.2 %, PC2 18.4 %</text>
 <circle cx="17.60" cy="278.70" r="1.4" fill="#6a4ce2" fill-opacity="0.85" stroke="none"/>
 <text x="20.20" y="280.30" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="15.00,275.50,124.00,288.00" data-slot="PCA group key" data-rot="">A</text>
 <path d="M27.80 277.02 L29.48 279.96 L26.12 279.96 Z" fill="#E69F00" fill-opacity="0.85" stroke="none"/>
@@ -896,8 +891,7 @@
 <line x1="44.13" y1="335.21" x2="44.13" y2="339.21" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="36.69" y1="322.33" x2="40.69" y2="322.33" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="38.69" y1="320.33" x2="38.69" y2="324.33" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="41.00" y="357.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="16.00,352.00,66.00,359.20" data-slot="PC label" data-rot="">PC1 31.2 %</text>
-<text x="20.50" y="327.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 20.50 327.00)" data-m="1" data-cell="16.00,302.00,22.50,352.00" data-slot="PC label" data-rot="-90">PC2 18.4 %</text>
+<text x="41.00" y="357.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="15.00,352.00,67.00,359.20" data-slot="PC label" data-rot="">PC1 31.2 %, PC2 18.4 %</text>
 <text x="95.00" y="299.30" font-size="4.8" text-anchor="middle" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="68.00,294.50,122.00,302.00" data-slot="PCA title" data-rot="">Groups, all features</text>
 <rect x="70.00" y="302.00" width="50.00" height="50.00" fill="none" stroke="#c2c2c2" stroke-width="0.5" />
 <circle cx="92.27" cy="326.52" r="1.2" fill="#6a4ce2" fill-opacity="0.85" stroke="none"/>
@@ -1088,8 +1082,7 @@
 <line x1="99.56" y1="336.91" x2="99.56" y2="340.91" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="89.49" y1="324.68" x2="93.49" y2="324.68" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="91.49" y1="322.68" x2="91.49" y2="326.68" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="95.00" y="357.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="70.00,352.00,120.00,359.20" data-slot="PC label" data-rot="">PC1 31.2 %</text>
-<text x="74.50" y="327.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 74.50 327.00)" data-m="1" data-cell="70.00,302.00,76.50,352.00" data-slot="PC label" data-rot="-90">PC2 18.4 %</text>
+<text x="95.00" y="357.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="69.00,352.00,121.00,359.20" data-slot="PC label" data-rot="">PC1 31.2 %, PC2 18.4 %</text>
 <circle cx="17.60" cy="362.70" r="1.4" fill="#6a4ce2" fill-opacity="0.85" stroke="none"/>
 <text x="20.20" y="364.30" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="15.00,359.50,124.00,372.00" data-slot="PCA group key" data-rot="">D5</text>
 <path d="M30.55 361.02 L32.23 363.96 L28.87 363.96 Z" fill="#E69F00" fill-opacity="0.85" stroke="none"/>
@@ -1294,8 +1287,7 @@
 <line x1="38.21" y1="408.65" x2="38.21" y2="412.65" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="48.58" y1="405.94" x2="52.58" y2="405.94" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="50.58" y1="403.94" x2="50.58" y2="407.94" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="41.00" y="445.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="16.00,440.00,66.00,447.20" data-slot="PC label" data-rot="">PC1 31.2 %</text>
-<text x="20.50" y="415.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 20.50 415.00)" data-m="1" data-cell="16.00,390.00,22.50,440.00" data-slot="PC label" data-rot="-90">PC2 18.4 %</text>
+<text x="41.00" y="445.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="15.00,440.00,67.00,447.20" data-slot="PC label" data-rot="">PC1 31.2 %, PC2 18.4 %</text>
 <text x="95.00" y="387.30" font-size="4.8" text-anchor="middle" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="68.00,382.50,122.00,390.00" data-slot="PCA title" data-rot="">Groups, all features</text>
 <rect x="70.00" y="390.00" width="50.00" height="50.00" fill="none" stroke="#c2c2c2" stroke-width="0.5" />
 <circle cx="95.37" cy="406.84" r="1.2" fill="#6a4ce2" fill-opacity="0.85" stroke="none"/>
@@ -1366,8 +1358,7 @@
 <line x1="92.05" y1="406.56" x2="92.05" y2="410.56" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="101.95" y1="407.21" x2="105.95" y2="407.21" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="103.95" y1="405.21" x2="103.95" y2="409.21" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="95.00" y="445.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="70.00,440.00,120.00,447.20" data-slot="PC label" data-rot="">PC1 31.2 %</text>
-<text x="74.50" y="415.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 74.50 415.00)" data-m="1" data-cell="70.00,390.00,76.50,440.00" data-slot="PC label" data-rot="-90">PC2 18.4 %</text>
+<text x="95.00" y="445.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="69.00,440.00,121.00,447.20" data-slot="PC label" data-rot="">PC1 31.2 %, PC2 18.4 %</text>
 <text x="16.00" y="452.30" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="15.00,447.50,124.00,460.00" data-slot="PCA note, lipid assay" data-rot="">assay: the polarity with more features (declared rule)</text>
 <circle cx="17.60" cy="456.70" r="1.4" fill="#6a4ce2" fill-opacity="0.85" stroke="none"/>
 <text x="20.20" y="458.30" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="15.00,447.50,124.00,460.00" data-slot="PCA group key" data-rot="">A</text>
@@ -1605,11 +1596,11 @@
 <text x="5" y="560.0" font-size="8" fill="#1a1a1a" data-caption="1">the k factors removed (filled), and S (open); grey ticks are the omic's other sets. Removing k factors tightens groups by construction; the</text>
 <text x="5" y="572.0" font-size="8" fill="#1a1a1a" data-caption="1">lipid row has no group difference and shows the size of that effect (triangle: lipid_s0). (d) Median partial R² of batch given group; the short</text>
 <text x="5" y="584.0" font-size="8" fill="#1a1a1a" data-caption="1">tick is the chance level, the median partial R² expected with no batch effect; compare within a row. In the DIA band the nuisance is the rank</text>
-<text x="5" y="596.0" font-size="8" fill="#1a1a1a" data-caption="1">by well position within the mix (acquisition order not recorded); in transcriptomics d approximates the test's model (limma-voom: Quartet</text>
-<text x="5" y="608.0" font-size="8" fill="#1a1a1a" data-caption="1">RNA, Schurch; edgeR QL: SEQC; Wilcoxon cells are a supplement, not drawn). (e, f) Calls against a truth or reference, as point values with</text>
-<text x="5" y="620.0" font-size="8" fill="#1a1a1a" data-caption="1">counts; the quantity in e differs by row. In d to f the grey tick is none and the mark is the option; none is the baseline, not a target. ‡</text>
-<text x="5" y="632.0" font-size="8" fill="#1a1a1a" data-caption="1">Near-oracle: the supplied controls are the truth nulls. Diamonds in the DIA band are DIA with limpa; squares are design variants, each</text>
-<text x="5" y="644.0" font-size="8" fill="#1a1a1a" data-caption="1">against its own baseline. Whiskers: minimum to maximum of 5 units (lipid_s0: 2.5th to 97.5th percentile of 10); single runs have no interval.</text>
-<text x="5" y="656.0" font-size="8" fill="#1a1a1a" data-caption="1">Hatched: option not offered; a cross marks a refusal. Descriptive, not a benchmark verdict: options are not ranked and sets are not pooled.</text>
+<text x="5" y="596.0" font-size="8" fill="#1a1a1a" data-caption="1">by well position within the mix (acquisition order not recorded); in transcriptomics d approximates the test's model (0.9.2 code: edgeR QL</text>
+<text x="5" y="608.0" font-size="8" fill="#1a1a1a" data-caption="1">on every transcriptomics set). (e, f) Calls against a truth or reference, as point values with counts; the quantity in e differs by row. In d to f</text>
+<text x="5" y="620.0" font-size="8" fill="#1a1a1a" data-caption="1">the grey tick is none and the mark is the option; none is the baseline, not a target. ‡ Near-oracle: the supplied controls are the truth nulls.</text>
+<text x="5" y="632.0" font-size="8" fill="#1a1a1a" data-caption="1">Diamonds in the DIA band are DIA with limpa; squares are design variants, each against its own baseline. Whiskers: minimum to maximum</text>
+<text x="5" y="644.0" font-size="8" fill="#1a1a1a" data-caption="1">of 5 units (lipid_s0: 2.5th to 97.5th percentile of 10); single runs have no interval. Hatched: option not offered; a cross marks a refusal.</text>
+<text x="5" y="656.0" font-size="8" fill="#1a1a1a" data-caption="1">Descriptive, not a benchmark verdict: options are not ranked and sets are not pooled.</text>
 <text x="499.00" y="656.00" font-size="4.6" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal">artwork 503 pt deep; allowance 157 pt = 13 caption lines; caption wraps to 13 lines at 8 pt Arial; canvas 504 × 660 pt</text>
 </svg>

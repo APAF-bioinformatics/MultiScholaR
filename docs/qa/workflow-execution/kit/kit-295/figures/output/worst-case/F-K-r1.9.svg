@@ -857,11 +857,11 @@
 <text x="5" y="414.0" font-size="8" fill="#1a1a1a" data-caption="1">(false calls over calls; calls outside the reference for Quartet RNA; false calls among the 11 controls for T-L4; false calls over tested for the</text>
 <text x="5" y="426.0" font-size="8" fill="#1a1a1a" data-caption="1">lipid null set), true calls over the positives tested by none, and the log2 fold-change error (mark: bias; open tick: RMSE; positives where</text>
 <text x="5" y="438.0" font-size="8" fill="#1a1a1a" data-caption="1">they exist, nulls for Schurch and the lipid set; SEQC: qPCR, uncentred: centred measure not in the 0.9.2 aggregates). Point values with</text>
-<text x="5" y="450.0" font-size="8" fill="#1a1a1a" data-caption="1">counts; no feature-resampling interval. Transcriptomics calls: limma-voom (Quartet RNA, Schurch), edgeR quasi-likelihood (SEQC);</text>
-<text x="5" y="462.0" font-size="8" fill="#1a1a1a" data-caption="1">Wilcoxon cells are a supplement, not drawn. The grey tick is none, the baseline, not a target; the default is no RUV when no control list is</text>
-<text x="5" y="474.0" font-size="8" fill="#1a1a1a" data-caption="1">held (with a list the app pre-selects supplied controls). ‡ Near-oracle: the supplied controls are the truth nulls. Cox, supplied controls:</text>
-<text x="5" y="486.0" font-size="8" fill="#1a1a1a" data-caption="1">false-side not drawn (computed on 2 tested nulls). Whiskers: across units only (SEQC sites, lipid splits). Quartet RNA: reference built partly</text>
-<text x="5" y="498.0" font-size="8" fill="#1a1a1a" data-caption="1">from these batches. Schurch: agreement with edgeR and DESeq2 on the same libraries, not truth. Diamonds are DIA with limpa; squares</text>
-<text x="5" y="510.0" font-size="8" fill="#1a1a1a" data-caption="1">are design variants against their own baseline. Descriptive, not a benchmark verdict: options are not ranked and sets are not pooled.</text>
+<text x="5" y="450.0" font-size="8" fill="#1a1a1a" data-caption="1">counts; no feature-resampling interval. Transcriptomics calls: 0.9.2 code: edgeR QL on every transcriptomics set. The grey tick is none, the</text>
+<text x="5" y="462.0" font-size="8" fill="#1a1a1a" data-caption="1">baseline, not a target; the default is no RUV when no control list is held (with a list the app pre-selects supplied controls). ‡ Near-oracle: the</text>
+<text x="5" y="474.0" font-size="8" fill="#1a1a1a" data-caption="1">supplied controls are the truth nulls. Cox, supplied controls: false-side not drawn (computed on 2 tested nulls). Whiskers: across units only</text>
+<text x="5" y="486.0" font-size="8" fill="#1a1a1a" data-caption="1">(SEQC sites, lipid splits). Quartet RNA: reference built partly from these batches. Schurch: agreement with edgeR and DESeq2 on the</text>
+<text x="5" y="498.0" font-size="8" fill="#1a1a1a" data-caption="1">same libraries, not truth. Diamonds are DIA with limpa; squares are design variants against their own baseline. Descriptive, not a</text>
+<text x="5" y="510.0" font-size="8" fill="#1a1a1a" data-caption="1">benchmark verdict: options are not ranked and sets are not pooled.</text>
 <text x="499.00" y="656.00" font-size="4.6" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal">artwork 393 pt deep; allowance 267 pt = 22 caption lines; caption wraps to 10 lines at 8 pt Arial</text>
 </svg>
