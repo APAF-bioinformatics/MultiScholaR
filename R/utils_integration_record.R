@@ -377,6 +377,11 @@ integrationRecordTexts <- function() {
         col_enrich_fdr = "False discovery rate (adjusted p-value)",
         # %s: STRING's version, its address.
         enrich_string_release = "STRING %s (%s)",
+        # KIT-357 I04 (DRAFT, owner sets the final wording). %d: terms returned; %s: terms per category; %s: bytes.
+        col_enrich_kept = "What the record lists of the terms",
+        enrich_string_kept = paste("STRING returned %d terms (%s). The record lists them without their member genes;",
+            "publications are counted, not listed. The complete answer (about %s bytes), with the member lists and the",
+            "publication terms, is kept in the project's saved data under the checksum above."),
         # %s: the correlation; %d: the smallest number of samples.
         enrich_ranking_value = "%s correlation with the factor, a feature needing values in at least %d biological samples",
         # %s: the feature, its data set; %d: +1 or -1.
