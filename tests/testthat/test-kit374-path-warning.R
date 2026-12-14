@@ -119,27 +119,33 @@ test_that("T1 the first Continue warns at 61 characters and keeps the window ope
   }))
 })
 
-test_that("T2 no warning at 40 characters, with long paths on (61 and 130), or off Windows; a failed registry read warns", {
-  base <- withr::local_tempdir()
-  skip_if(nchar(base) > 38L, "temporary folder too long for this test")
-  cases <- list(
-    list(n = 40L, windows = TRUE, long = FALSE), list(n = 61L, windows = TRUE, long = TRUE),
-    list(n = 130L, windows = TRUE, long = TRUE), list(n = 130L, windows = FALSE, long = FALSE)
-  )
-  for (case in cases) {
-    seen <- kit374Harness(windows = case$windows, long_paths = case$long)
-    label <- kit374LabelFor(base, case$n)
-    run374(testServer(app_server, {
-      kit374Start(session, base, label)
-      kit374Click(session, 1)
-      expect_length(seen$notes, 0L)
-      expect_gt(seen$setup_calls, 0L)
-    }))
-  }
+kit374NoWarning <- function(base, n, windows, long) {
+  # The harness's mocks end with this function's frame, so cases do not stack.
+  seen <- kit374Harness(windows = windows, long_paths = long)
+  label <- kit374LabelFor(base, n)
+  run374(testServer(app_server, {
+    kit374Start(session, base, label)
+    kit374Click(session, 1)
+    expect_length(seen$notes, 0L)
+    expect_gt(seen$setup_calls, 0L)
+  }))
+  invisible(NULL)
+}
+
+test_that("T2a the reader of the Windows setting counts any failure, missing or other value as off", {
   expect_false(windowsLongPathsEnabled(readFn = function() stop("no registry")))
   expect_false(windowsLongPathsEnabled(readFn = function() NULL))
   expect_false(windowsLongPathsEnabled(readFn = function() 0L))
   expect_true(windowsLongPathsEnabled(readFn = function() 1L))
+})
+
+test_that("T2b no warning at 40 characters, with long paths on (61 and 130), or off Windows", {
+  base <- withr::local_tempdir()
+  skip_if(nchar(base) > 38L, "temporary folder too long for this test")
+  kit374NoWarning(base, 40L, windows = TRUE, long = FALSE)
+  kit374NoWarning(base, 61L, windows = TRUE, long = TRUE)
+  kit374NoWarning(base, 130L, windows = TRUE, long = TRUE)
+  kit374NoWarning(base, 130L, windows = FALSE, long = FALSE)
 })
 
 test_that("T3 the default folder is in the profile, is created on Continue, and a long user name warns with a label hint", {
