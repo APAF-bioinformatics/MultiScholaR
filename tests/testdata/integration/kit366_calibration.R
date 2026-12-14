@@ -46,7 +46,7 @@ KIT366_SENSITIVITY <- 0.95
 KIT366_SHARE_OVERRIDE <- 1
 
 kit366_matcher_file <- if (exists("kit366_matcher", inherits = FALSE)) kit366_matcher else {
-    candidates <- c(file.path(testthat::test_path("..", "testdata", "integration"), "factor_matching.R"),
+    candidates <- c(if (requireNamespace("testthat", quietly = TRUE)) file.path(testthat::test_path("..", "testdata", "integration"), "factor_matching.R"),
         file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L])), "factor_matching.R"))
     candidates[file.exists(candidates)][1L]
 }
