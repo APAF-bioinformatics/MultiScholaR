@@ -62,6 +62,16 @@ guiEntryRootForms <- function(root) {
   forms[order(-nchar(forms))]
 }
 
+#' The ids a plotly (htmlwidget) JSON payload holds: the `cur_data` value and every `visdat` key (any length).
+guiEntryLearnedIds <- function(text) {
+  patterns <- c("\"cur_data\"\\s*:\\s*\"([0-9a-f]+)\"", "\"([0-9a-f]+)\"\\s*:\\s*\\[\\s*\"function \\(")
+  ids <- unlist(lapply(patterns, function(p) {
+    found <- regmatches(text, gregexpr(p, text, perl = TRUE))[[1L]]
+    if (length(found)) sub(p, "\\1", found, perl = TRUE) else character()
+  }))
+  unique(ids[nzchar(ids)])
+}
+
 guiEntryMask <- function(text, roots = character()) {
   text <- paste(as.character(text), collapse = "\n")
   for (root in unique(unlist(lapply(unique(roots[nzchar(roots)]), guiEntryRootForms)))) text <- gsub(root, "<ROOT>", text, fixed = TRUE)
@@ -70,7 +80,10 @@ guiEntryMask <- function(text, roots = character()) {
   for (temporary in guiEntryRootForms(normalizePath(tempdir(), mustWork = FALSE))) text <- gsub(temporary, "<TMP>", text, fixed = TRUE)
   text <- gsub("/tmp/Rtmp[A-Za-z0-9]+", "<TMP>", text)
   text <- gsub("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", "<UUID>", text)
-  # Hexadecimal identifiers of 10 or more characters: tempfile suffixes in file names, htmlwidget and plotly ids.
+  # KIT-411: plotly's ids are basename(tempfile("")) and can be shorter than 10 characters. Learn them from where they stand in a
+  # widget payload (cur_data, the visdat keys) and mask each standalone occurrence (the keys of visdat and attrs, cur_data), as <HEX>.
+  for (id in guiEntryLearnedIds(text)) text <- gsub(paste0("(?<![0-9A-Za-z])", id, "(?![0-9A-Za-z])"), "<HEX>", text, perl = TRUE)
+  # Hexadecimal identifiers of 10 or more characters: tempfile suffixes in file names and long ids. Short plotly ids are learned above.
   text <- gsub("(?<![0-9a-zA-Z])[0-9a-f]{10,}(?![0-9a-zA-Z])", "<HEX>", text, perl = TRUE)
   # shiny's random tabset ids (tabsetPanel / navlistPanel inside rendered UI).
   text <- gsub("data-tabsetid=\"[0-9]+\"", "data-tabsetid=\"<ID>\"", text)
@@ -232,17 +245,73 @@ guiEntryOutputs <- function(root, roots) {
     value <- tryCatch(root$getOutput(name), error = function(e) {
       if (inherits(e, c("shiny.silent.error", "shiny.output.cancel"))) "<req>" else paste("<error>", guiEntryMask(conditionMessage(e), roots))
     })
-    out[[name]] <- guiEntryOutputValue(value, roots)
+    out[[name]] <- guiEntryOutputValue(value, roots, name)
   }
   out
 }
 
-guiEntryOutputValue <- function(value, roots) {
+# KIT-411: the capture-time comparison with the oracle. `active` is set by guiEntryRunLane only; `oracle` is the frozen steps (NULL: no
+# comparison), `step` and `lane` the current step, `kept` the masked and raw text of the digested outputs whose digest differs.
+guiEntryCompareState <- new.env(parent = emptyenv())
+guiEntryCompareState$active <- FALSE
+
+#' Note a digested output at capture: write its masked text when RECORD_DIR is set, keep masked and raw text when it differs from the oracle.
+guiEntryNoteDigested <- function(name, masked, raw, digested) {
+  state <- guiEntryCompareState
+  if (!isTRUE(state$active) || is.null(name)) return(invisible())
+  dir <- Sys.getenv("MULTISCHOLAR_GUI_ENTRY_RECORD_DIR")
+  if (nzchar(dir)) {
+    target <- file.path(dir, "kit411-text", state$lane, state$step)
+    dir.create(target, recursive = TRUE, showWarnings = FALSE)
+    writeLines(masked, file.path(target, paste0(gsub("[^A-Za-z0-9._-]", "_", name), ".masked.txt")), useBytes = TRUE)
+  }
+  expected <- state$oracle[[state$step]]$outputs[[name]]
+  if (!is.null(state$oracle) && !identical(as.character(expected), digested)) {
+    state$kept[[state$step]][[name]] <- list(masked = masked, raw = raw)
+  }
+  invisible()
+}
+
+#' The unmasked-text evidence for a digest that differs from the oracle (KIT-411). `steps` is the record's steps, `oracle` the frozen steps,
+#' `kept` the masked and raw text noted at capture. For each kept output whose value differs from the oracle's, one compact line (output name,
+#' masked length, every quote-bounded hexadecimal run of 4 to 9 characters left in the masked text, with 30 characters of context);
+#' with MULTISCHOLAR_GUI_ENTRY_RECORD_DIR set, the masked and raw text are written there and the path is in the line. Equal outputs give nothing.
+#' Returns the lines; prints them when `print` is TRUE.
+guiEntryCompareSteps <- function(steps, oracle, kept, print = TRUE) {
+  lines <- character()
+  dir <- Sys.getenv("MULTISCHOLAR_GUI_ENTRY_RECORD_DIR")
+  for (step in names(kept)) for (name in names(kept[[step]])) {
+    got <- steps[[step]]$outputs[[name]]
+    if (is.null(got) || identical(as.character(got), as.character(oracle[[step]]$outputs[[name]]))) next
+    masked <- kept[[step]][[name]]$masked
+    runs <- regmatches(masked, gregexpr("(?s).{0,30}\"[0-9a-f]{4,9}\".{0,30}", masked, perl = TRUE))[[1L]]
+    runs <- gsub("[\r\n]+", " ", runs)
+    line <- sprintf("KIT-411 DIGEST DIFFERS step=%s output=%s masked_length=%d unmasked_hex_runs=%d%s", step, name, nchar(masked), length(runs),
+      if (length(runs)) paste0(" [", paste(runs, collapse = " | "), "]") else "")
+    if (nzchar(dir)) {
+      target <- file.path(dir, "kit411-differs", step)
+      dir.create(target, recursive = TRUE, showWarnings = FALSE)
+      base <- file.path(target, gsub("[^A-Za-z0-9._-]", "_", name))
+      writeLines(masked, paste0(base, ".masked.txt"), useBytes = TRUE)
+      writeLines(kept[[step]][[name]]$raw, paste0(base, ".raw.txt"), useBytes = TRUE)
+      line <- paste0(line, " written=", target)
+    }
+    lines <- c(lines, line)
+  }
+  if (print && length(lines)) cat(lines, sep = "\n")
+  invisible(lines)
+}
+
+guiEntryOutputValue <- function(value, roots, name = NULL) {
   if (is.null(value)) return("<NULL>")
   if (is.character(value)) {
-    text <- guiEntryMask(paste(value, collapse = "\n"), roots)
+    raw <- paste(value, collapse = "\n")
+    text <- guiEntryMask(raw, roots)
     # Long text (rendered tables, logs) is held as its digest.
-    return(if (nchar(text) > 1000L) paste("<text>", digest::digest(text, algo = "sha256", serialize = FALSE)) else text)
+    if (nchar(text) <= 1000L) return(text)
+    digested <- paste("<text>", digest::digest(text, algo = "sha256", serialize = FALSE))
+    guiEntryNoteDigested(name, text, raw, digested)
+    return(digested)
   }
   if (is.list(value) && !is.null(value$src)) {
     kind <- if (startsWith(as.character(value$src), "data:image")) "plot" else "image"
@@ -250,7 +319,11 @@ guiEntryOutputValue <- function(value, roots) {
   }
   if (is.list(value) && !is.null(value$html)) {
     # renderUI: the HTML with the masks; the input ids it holds are what the browser would offer.
-    return(paste("<ui>", digest::digest(guiEntryMask(as.character(value$html), roots), algo = "sha256")))
+    raw <- paste(as.character(value$html), collapse = "\n")
+    masked <- guiEntryMask(as.character(value$html), roots)
+    digested <- paste("<ui>", digest::digest(masked, algo = "sha256"))
+    guiEntryNoteDigested(name, masked, raw, digested)
+    return(digested)
   }
   if (is.list(value) && !is.null(value$x)) {
     data <- value$x$data %||% value$x
@@ -396,6 +469,16 @@ guiEntryRunLane <- function(lane_id, fault = NULL) {
   acc <- new.env(parent = emptyenv())
   acc$steps <- list()
   roots <- c(root, paths$base_dir)
+  # KIT-411: the oracle is loaded before the run so that a differing digest is explained at capture; no comparison under FREEZE=1 or without an oracle.
+  oracle_path <- guiEntryOraclePath(lane_id)
+  freezing <- identical(Sys.getenv("MULTISCHOLAR_GUI_ENTRY_FREEZE"), "1")
+  guiEntryCompareState$oracle <- if (!freezing && file.exists(oracle_path)) tryCatch(jsonlite::read_json(oracle_path, simplifyVector = FALSE)$steps, error = function(e) NULL)
+  guiEntryCompareState$lane <- lane_id
+  guiEntryCompareState$kept <- list()
+  guiEntryCompareState$lines <- character()
+  guiEntryCompareState$active <- TRUE
+  on.exit(guiEntryCompareState$active <- FALSE, add = TRUE)
+  if (is.null(guiEntryCompareState$oracle)) cat(sprintf("KIT-411: no digest comparison for %s (%s)\n", lane_id, if (freezing) "FREEZE=1" else "no oracle"))
   suppressWarnings(suppressMessages(utils::capture.output(shiny::testServer(spec$server, args = list(id = spec$id, project_dirs = project_dirs,
     omic_type = omic, experiment_label = lane_id), {
     rootSession <- session$rootScope()
@@ -450,8 +533,13 @@ guiEntryRunLane <- function(lane_id, fault = NULL) {
       log$notes <- list()
       guiEntryDiagnose(lane_id, step$id, manager())
       acc$steps[[step$id]] <- c(list(step = step$id, tab = step$tab, kind = step$kind), record)
+      if (!is.null(guiEntryCompareState$kept[[step$id]])) {
+        guiEntryCompareState$lines <- c(guiEntryCompareState$lines,
+          guiEntryCompareSteps(acc$steps, guiEntryCompareState$oracle, guiEntryCompareState$kept[step$id], print = FALSE))
+      }
     }
     for (step in steps) {
+      guiEntryCompareState$step <- step$id
       before <- if (!identical(step$kind, "action")) list(head = tryCatch(shiny::isolate(manager()$current_state), error = function(e) NULL) %||% "<none>",
         history = guiEntryHistory(manager())) else NULL
       if (!is.null(step$tab)) api$set(stats::setNames(list(step$tab), spec$tabs))
@@ -460,6 +548,8 @@ guiEntryRunLane <- function(lane_id, fault = NULL) {
     }
     shiny::isolate(closeDIAStateAdapter(workflow_data$state_manager))
   }))))
+  # The console (uploaded by the runners) is reached only after capture.output has closed.
+  if (length(guiEntryCompareState$lines)) cat(guiEntryCompareState$lines, sep = "\n")
   record <- list(lane = lane_id, omic = omic, steps = acc$steps, seconds = round(as.numeric(difftime(Sys.time(), started, units = "secs")), 1))
   record_dir <- Sys.getenv("MULTISCHOLAR_GUI_ENTRY_RECORD_DIR")
   if (nzchar(record_dir)) {
