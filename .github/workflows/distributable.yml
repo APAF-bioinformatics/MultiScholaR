@@ -681,7 +681,9 @@ jobs:
               "$DEST" "$reason" "$2" "$3" "$4" "${@:5}"
           }
           status=0
-          lifecycle_pass "test setting off" "" off "" --expect-package-commit "${MSR_PACKAGE_COMMIT:-}" --fault-cases || status=1
+          # KIT-382: the unit tests of the dialog request checks (built-in runner); a failure does not stop the passes.
+          node --test packaging/electron/choose-path.test.js || status=1
+          lifecycle_pass "test setting off" "" off "" --expect-package-commit "${MSR_PACKAGE_COMMIT:-}" --fault-cases --dialog-cases || status=1
           lifecycle_pass "test setting on" 1 on "" || status=1
           lifecycle_pass "test setting off, ELECTRON_RUN_AS_NODE=1" "" off 1 --expect-run-as-node-variable 1 || status=1
           echo "the fuses of the installed binary ($DEST/app/multischolar):"
@@ -1248,7 +1250,10 @@ jobs:
           # KIT-176: pass 1 also checks the package commit and the About lines (T2); pass 3, test setting off, runs the
           # application with ELECTRON_RUN_AS_NODE=1 (T1). Every pass runs whatever the one before gave; the step fails
           # after the third if any failed.
-          node packaging\electron\lifecycle-test.js "Windows, installed per user in the job that built it, windows-2025, test setting off" $env:APP $env:APP_FOLDER --expect-launcher process --expect-test-features off --expect-package-commit "$env:MSR_PACKAGE_COMMIT" --fault-cases
+          # KIT-382: the unit tests of the dialog request checks (built-in runner); a failure does not stop the passes.
+          node --test packaging\electron\choose-path.test.js
+          $status0 = $LASTEXITCODE
+          node packaging\electron\lifecycle-test.js "Windows, installed per user in the job that built it, windows-2025, test setting off" $env:APP $env:APP_FOLDER --expect-launcher process --expect-test-features off --expect-package-commit "$env:MSR_PACKAGE_COMMIT" --fault-cases --dialog-cases
           $status1 = $LASTEXITCODE
           # KIT-156: again with the test setting (MULTISCHOLAR_TEST_FEATURES=1, packaging/electron/entry.R).
           $env:MULTISCHOLAR_TEST_FEATURES = '1'
@@ -1264,8 +1269,8 @@ jobs:
           npx --no-install electron-fuses read --app "$env:APP"
           $fuses = $LASTEXITCODE
           Pop-Location
-          "lifecycle passes: test setting off $status1; on $status2; off with ELECTRON_RUN_AS_NODE=1 $status3; fuse read $fuses"
-          if ($status1 -ne 0 -or $status2 -ne 0 -or $status3 -ne 0 -or $fuses -ne 0) { throw "a lifecycle pass or the fuse read failed" }
+          "lifecycle passes: unit tests $status0; test setting off $status1; on $status2; off with ELECTRON_RUN_AS_NODE=1 $status3; fuse read $fuses"
+          if ($status0 -ne 0 -or $status1 -ne 0 -or $status2 -ne 0 -or $status3 -ne 0 -or $fuses -ne 0) { throw "a lifecycle pass or the fuse read failed" }
 
       # P6 (KIT-285: DIA on Windows by the same routes as on Linux): the lanes including DIA, in process with the installed application's R in the
       # shell's environment; the network is cut for the installed programs by the lifecycle step's rules.

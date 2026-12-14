@@ -16,13 +16,14 @@ delete process.env.ELECTRON_RUN_AS_NODE;
 // folder (the application's working files) to %LOCALAPPDATA%\MultiScholaR\run\<stamp> or
 // $XDG_STATE_HOME/multischolar/run/<stamp>, the last five kept.
 
-const { app, BrowserWindow, Menu, dialog, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const http = require('http');
 const net = require('net');
 const os = require('os');
 const path = require('path');
+const { checkChoosePathCall, dialogOptions } = require('./choose-path');
 
 const isWindows = process.platform === 'win32';
 const resources = app.isPackaged ? process.resourcesPath : __dirname;
@@ -39,6 +40,10 @@ const testCloseFile = process.env.MSR_LIFECYCLE_CLOSE;
 // KIT-376: a file holding one fault word (renderer, throw, reject or hang). It acts only when the lifecycle log is
 // set as well, so it stays idle in a normal start; its content is compared with the four words and never evaluated.
 const testFaultFile = testLog ? process.env.MSR_LIFECYCLE_FAULT : undefined;
+// KIT-382: a JSON list of canned dialog answers (a path or null, used in order) and a JSON file of probe steps that the
+// shell runs in each page it loads. Both act only when the lifecycle log is set; with it set the real dialog is never opened.
+const testDialogFile = testLog ? process.env.MSR_LIFECYCLE_DIALOG : undefined;
+const testProbeFile = testLog ? process.env.MSR_LIFECYCLE_PROBE : undefined;
 if (testLog) app.disableHardwareAcceleration(); // the runners have no GPU
 
 let shellLog = null;
@@ -363,6 +368,114 @@ function runTestFault(word, contents) {
   }
 }
 
+// ------------------------------------------------------------------- KIT-382: the dialog stub and probe (lifecycle test only)
+// The stub answers choose-path calls from the canned list, in order (then null), and logs the options it received (never a
+// path). Without a readable list the call is refused. The probe runs fixed page code with the steps of the probe file as
+// data (JSON.parse of a string literal; the file is never evaluated), and logs what came back without any path.
+let stubIndex = 0;
+
+function stubbedChoice(options) {
+  const answers = readJson(testDialogFile || '');
+  if (!Array.isArray(answers)) return undefined;
+  record('dialog-stub', { options });
+  const next = stubIndex < answers.length ? answers[stubIndex] : null;
+  stubIndex += 1;
+  return typeof next === 'string' ? next : null;
+}
+
+const DIALOG_PROBE = `async (steps) => {
+  const exposed = window.msrShell;
+  const exposure = { present: Boolean(exposed), keys: exposed ? Object.keys(exposed) : null, require: typeof window.require,
+    process: typeof window.process, ipcRenderer: typeof window.ipcRenderer };
+  const results = [];
+  for (const step of steps) {
+    if (step.type === 'call') {
+      try { results.push({ name: step.name, status: 'resolved', value: await window.msrShell.choosePath(step.request) }); }
+      catch (error) { results.push({ name: step.name, status: 'rejected', message: String(error && error.message).slice(0, 160) }); }
+    } else if (step.type === 'pair') {
+      const box = document.createElement('input');
+      box.id = 'kit382probe_typed';
+      document.body.appendChild(box);
+      const button = document.createElement('button');
+      button.id = 'kit382probe';
+      button.className = 'shinyFiles btn';
+      button.setAttribute('data-title', 'KIT-382 probe');
+      document.body.appendChild(button);
+      button.click();
+      const started = Date.now();
+      while (!box.value && Date.now() - started < 4000) await new Promise((resolve) => setTimeout(resolve, 100));
+      results.push({ name: step.name, status: 'clicked', boxValue: box.value, modals: document.querySelectorAll('.sF-modal').length });
+    }
+  }
+  return { exposure, results };
+}`;
+
+async function runDialogProbe(contents, page) {
+  const spec = readJson(testProbeFile || '');
+  const steps = spec && spec[page];
+  if (!Array.isArray(steps)) return;
+  const answers = readJson(testDialogFile || '') || [];
+  const tidy = (value) => (typeof value === 'string' ? { string: true, matchesStub: answers.includes(value) } : value);
+  try {
+    const out = await contents.executeJavaScript(`(${DIALOG_PROBE})(JSON.parse(${JSON.stringify(JSON.stringify(steps))}))`);
+    record('test-probe', { page, exposure: out.exposure, results: out.results.map((r) => ({ ...r, value: tidy(r.value), boxValue: tidy(r.boxValue) })) });
+  } catch (error) {
+    record('test-probe', { page, error: String(error).slice(0, 200) });
+  }
+}
+
+// ------------------------------------------------------------------- KIT-382: the system's file and folder dialog
+// The one channel from the page to the shell (preload.js exposes window.msrShell.choosePath). The call is refused unless it
+// comes from the top frame of the application's own window at exactly the application's origin (choose-path.js; checked
+// before any await). It returns one chosen path or null, and nothing else. One line per call goes to the shell log with
+// the kind and the outcome, never a path. With the lifecycle log set the real dialog is never opened (the stub answers).
+let choosePathOpen = false;
+
+function recordChoosePath(kind, outcome, reason) {
+  record('choose-path', { kind, outcome, ...(reason ? { reason } : {}) });
+}
+
+ipcMain.handle('msr-choose-path', async (event, request) => {
+  const frame = event.senderFrame;
+  const verdict = checkChoosePathCall({
+    senderUrl: frame ? frame.url : null,
+    isMainFrame: Boolean(frame) && frame === event.sender.mainFrame,
+    isOurWindow: Boolean(mainWindow) && event.sender === mainWindow.webContents,
+    origin,
+    request,
+  });
+  if (!verdict.ok) {
+    recordChoosePath(undefined, 'refused', verdict.reason);
+    throw new Error('The system dialog is not available to this page.');
+  }
+  if (choosePathOpen) {
+    recordChoosePath(request.kind, 'refused', 'busy');
+    return null;
+  }
+  choosePathOpen = true;
+  try {
+    const options = dialogOptions(request);
+    let chosen = null;
+    if (testLog) {
+      const answer = stubbedChoice(options);
+      if (answer === undefined) {
+        recordChoosePath(request.kind, 'refused', 'no-stub');
+        throw new Error('The system dialog is not available to this page.');
+      }
+      chosen = answer;
+    } else {
+      const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), options);
+      chosen = !result.canceled && result.filePaths.length === 1 ? result.filePaths[0] : null;
+    }
+    chosen = typeof chosen === 'string' && chosen !== '' ? chosen : null;
+    recordChoosePath(request.kind, chosen === null ? 'canceled' : 'chosen');
+    return chosen;
+  } finally {
+    choosePathOpen = false;
+  }
+});
+
+
 // ------------------------------------------------------------------- window
 function title() {
   const release = `MultiScholaR ${stamp.release}`;
@@ -470,7 +583,7 @@ function createWindow() {
     height: 900,
     title: title(),
     show: true,
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.js') },
   });
   mainWindow.on('page-title-updated', (event) => event.preventDefault());
   const contents = mainWindow.webContents;
@@ -501,10 +614,12 @@ function createWindow() {
   contents.on('did-finish-load', async () => {
     const url = contents.getURL();
     record('did-finish-load', { url });
+    if (testProbeFile && url.startsWith('data:')) runDialogProbe(contents, 'waiting');
     if (!origin || !url.startsWith(origin)) return;
     applyLauncher();
     const firstTab = await contents.executeJavaScript(FIRST_TAB).catch((error) => ({ error: String(error) }));
     record('first-tab', firstTab);
+    if (testProbeFile) runDialogProbe(contents, 'app');
     if (testCloseFile) {
       const watcher = setInterval(() => {
         if (fs.existsSync(testCloseFile)) {
