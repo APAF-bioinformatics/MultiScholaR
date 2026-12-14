@@ -1186,6 +1186,8 @@ describeProtImportData <- function(result) {
         n_peptides = count(result$column_mapping$peptide_col))
     # KIT-302: the options and step counts of a PSM roll-up, only for an import that had one (any other summary is unchanged).
     if (!is.null(result$psm_rollup)) summary$psm_rollup <- result$psm_rollup
+    # KIT-409: the import choices a FragPipe or MaxQuant reader actually applied, the same way.
+    if (!is.null(result$import_options)) summary$import_options <- result$import_options
     summary
 }
 

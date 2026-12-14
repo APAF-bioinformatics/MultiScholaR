@@ -549,6 +549,39 @@ test_that("KIT-302 record (K302I-03): a record with a PSM import carries the rol
   expect_identical(names(protein_record), setdiff(names(psm_record), "psm_rollup"))
 })
 
+test_that("KIT-409 record: a MaxQuant import records its import options (box off); a store without them writes no import_options key", {
+  owner <- function(result) {
+    root <- tempfile("kit409-record-")
+    dir.create(root)
+    manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "kit409-record", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+    recordDIAImportMetadata(manager, result$data, result, list(entity_id = "import-1"))
+    manager
+  }
+  input_path <- withr::local_tempfile(fileext = ".txt")
+  utils::write.table(data.frame(Protein.IDs = c("P1", "P2", "P3"), LFQ.intensity.WT_1 = c(10, 20, 30),
+    Intensity.WT_1 = c(11, 21, 31), Potential.contaminant = c("", "+", ""), Reverse = c("", "", "+"), check.names = FALSE),
+    input_path, sep = "\t", row.names = FALSE, quote = FALSE)
+  result <- suppressWarnings(suppressMessages(importMaxQuantData(input_path, use_lfq = FALSE, filter_contaminants = FALSE)))
+  manager <- owner(result)
+  withr::defer(closeDIAStateAdapter(manager))
+  record <- buildWorkflowAnalysisRecord(manager)
+  expect_true("import_options" %in% names(record))
+  expect_identical(record$import_options$format, "maxquant")
+  expect_false(record$import_options$use_lfq)
+  expect_identical(record$import_options$quantity_used, "intensity")
+  expect_false(record$import_options$filter_contaminants)
+  expect_length(record$import_options$flags_filtered, 0L)
+  path <- withr::local_tempfile(fileext = ".json")
+  writeWorkflowAnalysisRecord(manager, path)
+  back <- jsonlite::read_json(path, simplifyVector = FALSE)
+  expect_identical(back$import_options$quantity_used, "intensity")
+
+  bare <- list(data = result$data, data_type = "protein", column_mapping = result$column_mapping)
+  bare_manager <- owner(bare)
+  withr::defer(closeDIAStateAdapter(bare_manager))
+  expect_false("import_options" %in% names(buildWorkflowAnalysisRecord(bare_manager)))
+})
+
 # --- S-2: protein-level outputs do not change ------------------------------------------------------------------------
 test_that("KIT-302 S-2: the reader's whole return for protein-level inputs equals the base tree's digests", {
   root <- normalizePath(testthat::test_path("..", ".."))

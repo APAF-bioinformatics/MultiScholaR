@@ -762,7 +762,19 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
     # without it is unchanged; never a NULL element, the record is written with null = "null").
     psm_rollup <- workflowRecordPsmRollup(manager)
     if (length(psm_rollup)) record$psm_rollup <- psm_rollup
+    # KIT-409: the LFQ import choices as the reader applied them (FragPipe, MaxQuant); absent for any other import and
+    # for a store written before this element, never a NULL element.
+    import_options <- workflowRecordImportOptions(manager)
+    if (length(import_options)) record$import_options <- import_options
     record
+}
+
+#' The import options (quantity columns, contaminant and decoy filter) stored with the import, or NULL.
+#' @param manager On-disk DIA owner.
+#' @noRd
+workflowRecordImportOptions <- function(manager) {
+    if (is.null(manager$.context)) return(NULL)
+    getDIAImportMetadata(manager)$import_summary$import_options
 }
 
 #' The PSM roll-up (options and step counts) stored with the import, or NULL when the import had none.

@@ -555,14 +555,62 @@ FormatMethodDetailsLFQ <- function(numbers) {
   # input role (numbers$report_facts$import_format); the Experiment Label (params$workflow_name) is used in the title only.
   import_format <- numbers$report_facts$import_format
   if (!ReportKnown(import_format)) import_format <- "none"
+  # KIT-409: the quantity and filter clauses state only the import choices the record holds (numbers$report_facts$import_options,
+  # the effective choice of the reader); a record without them, or with an unreadable block, says they are not recorded.
+  import_opts <- numbers$report_facts$import_options
+  flags_filtered <- as.character(unlist(import_opts$flags_filtered))
+  mq_quantity <- as.character(import_opts$quantity_used %||% "")[1]
+  mq_valid <- identical(import_format, "maxquant") && is.list(import_opts) &&
+    mq_quantity %in% c("lfq", "intensity") && (isTRUE(import_opts$use_lfq) || isFALSE(import_opts$use_lfq)) &&
+    (isTRUE(import_opts$filter_contaminants) || isFALSE(import_opts$filter_contaminants))
+  fp_valid <- identical(import_format, "fragpipe") && is.list(import_opts) &&
+    mq_quantity %in% c("maxlfq", "intensity") && (isTRUE(import_opts$use_maxlfq) || isFALSE(import_opts$use_maxlfq))
+  mq_quantity_text <- if (!mq_valid) {
+    "The quantity columns and the contaminant and decoy filtering chosen at import are not recorded for this analysis."
+  } else if (mq_quantity == "lfq") {
+    paste0("The LFQ intensity columns were used: MaxQuant's label-free quantification normalises peptide intensities across ",
+      "samples and reports one LFQ intensity per protein group and sample; a zero LFQ intensity denotes a missing value.")
+  } else if (isFALSE(import_opts$use_lfq)) {
+    paste0("The raw Intensity columns were used, not MaxQuant's LFQ intensities (the option 'Use LFQ intensities' was ",
+      "turned off at import); a zero intensity denotes a missing value.")
+  } else {
+    paste0("MaxQuant's LFQ intensities were requested, but the file has no LFQ intensity columns, so the raw Intensity ",
+      "columns were used; a zero intensity denotes a missing value.")
+  }
+  has_contaminant_flag <- any(c("Potential.contaminant", "Contaminant") %in% flags_filtered)
+  has_reverse_flag <- "Reverse" %in% flags_filtered
+  mq_filter_text <- if (!mq_valid) {
+    ""
+  } else if (isFALSE(import_opts$filter_contaminants)) {
+    paste0(" Contaminant and reverse (decoy) rows were not removed at import (the option 'Filter contaminants' was ",
+      "turned off).")
+  } else if (has_contaminant_flag && has_reverse_flag) {
+    " Rows flagged as potential contaminants or reverse (decoy) hits were removed at import."
+  } else if (has_contaminant_flag) {
+    " Rows flagged as potential contaminants were removed at import; the file has no reverse (decoy) column."
+  } else if (has_reverse_flag) {
+    " Rows flagged as reverse (decoy) hits were removed at import; the file has no contaminant column."
+  } else {
+    paste0(" Contaminant filtering was requested, but the file has no contaminant or reverse column, so no rows were ",
+      "removed at import.")
+  }
+  fp_quantity_text <- if (!fp_valid) {
+    "The intensity columns chosen at import are not recorded for this analysis."
+  } else if (mq_quantity == "maxlfq") {
+    paste0("The MaxLFQ intensity columns were used, which normalise peptide intensities across samples and report one ",
+      "intensity per protein and sample; a zero intensity denotes a missing value.")
+  } else if (isFALSE(import_opts$use_maxlfq)) {
+    paste0("The regular Intensity columns were used, not MaxLFQ intensities (the option 'Use MaxLFQ intensities' was ",
+      "turned off at import); a zero intensity denotes a missing value.")
+  } else {
+    paste0("MaxLFQ intensities were requested, but the file has no MaxLFQ columns, so the regular Intensity columns were ",
+      "used; a zero intensity denotes a missing value.")
+  }
   import_text <- switch(import_format,
     maxquant = paste0("Protein-group quantification was imported from the MaxQuant proteinGroups export. ",
-      "The LFQ intensity columns were used: MaxQuant's label-free quantification normalises peptide intensities across ",
-      "samples and reports one LFQ intensity per protein group and sample; a zero LFQ intensity denotes a missing value. ",
-      "Rows flagged as potential contaminants or reverse (decoy) hits were removed at import."),
-    fragpipe = paste0("Protein-level quantification was imported from the FragPipe combined protein export. The MaxLFQ ",
-      "intensity columns were used, which normalise peptide intensities across samples and report one intensity per ",
-      "protein and sample; a zero intensity denotes a missing value."),
+      mq_quantity_text, mq_filter_text),
+    fragpipe = paste0("Protein-level quantification was imported from the FragPipe combined protein export. ",
+      fp_quantity_text),
     spectronaut = paste0("Protein-level quantification was imported from the Spectronaut protein report; one quantity per ",
       "protein group and sample was used, with missing values kept as missing."),
     # DRAFT (owner sets the wording): no recorded role, two different roles, or a role without an LFQ paragraph.
@@ -1036,6 +1084,11 @@ ReportRecordFacts <- function(design_matrix, study_params) {
   input_roles <- unique(vapply(Filter(function(x) ReportKnown(x$role) && endsWith(as.character(x$role), "_report"),
     record$inputs %||% list()), function(x) as.character(x$role), ""))
   facts$import_format <- if (length(input_roles) == 1L) sub("_report$", "", input_roles) else NA_character_
+  # KIT-409: the import choices the reader applied, used only when the block is a list of the same format (a stale or
+  # mismatched block is not used); NULL otherwise.
+  block <- record$import_options
+  facts$import_options <- if (is.list(block) && length(block$format) == 1L && !is.na(facts$import_format) &&
+      identical(as.character(block$format), facts$import_format)) block else NULL
   # The comparisons: the record's, else contrast_strings.tab beside the file, else the summary's contrasts_tbl.tab.
   raw <- character()
   friendly <- character()

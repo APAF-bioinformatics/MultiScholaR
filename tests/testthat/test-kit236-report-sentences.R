@@ -693,6 +693,105 @@ test_that("KIT-408 case 6: two different _report roles give the no-engine senten
     expect_false(k236Has(got, "FragPipe combined"))
 })
 
+# KIT-409: the MaxQuant and FragPipe import paragraphs state only the import choices the record holds.
+k409Record <- function(role, options = NULL) {
+    rec <- k408Record(role)
+    if (!is.null(options)) rec$import_options <- options
+    rec
+}
+k409MQ <- function(use_lfq = TRUE, quantity_used = "lfq", filter_contaminants = TRUE,
+    flags_filtered = c("Potential.contaminant", "Reverse")) {
+    list(format = "maxquant", use_lfq = use_lfq, quantity_used = quantity_used,
+        filter_contaminants = filter_contaminants, flags_filtered = as.list(flags_filtered))
+}
+k409FP <- function(use_maxlfq = TRUE, quantity_used = "maxlfq") {
+    list(format = "fragpipe", use_maxlfq = use_maxlfq, quantity_used = quantity_used)
+}
+k409Import <- function(role, options = NULL) {
+    k236Norm(k408Import(k236Prot("LFQ", record = k409Record(role, options))$method))
+}
+k409NotRecordedMQ <- "The quantity columns and the contaminant and decoy filtering chosen at import are not recorded for this analysis."
+k409NotRecordedFP <- "The intensity columns chosen at import are not recorded for this analysis."
+
+test_that("KIT-409 check 1: MaxQuant with LFQ intensities turned off states the raw Intensity columns", {
+    got <- k409Import("maxquant_report", k409MQ(use_lfq = FALSE, quantity_used = "intensity"))
+    expect_true(k236Has(got, "The raw Intensity columns were used, not MaxQuant's LFQ intensities (the option 'Use LFQ intensities' was turned off at import)"))
+    expect_false(k236Has(got, "The LFQ intensity columns were used"))
+})
+
+test_that("KIT-409 check 2: MaxQuant with the contaminant filter off says rows were not removed", {
+    got <- k409Import("maxquant_report", k409MQ(filter_contaminants = FALSE, flags_filtered = character()))
+    expect_true(k236Has(got, "Contaminant and reverse (decoy) rows were not removed at import (the option 'Filter contaminants' was turned off)."))
+    expect_false(k236Has(got, "were removed at import"))
+})
+
+test_that("KIT-409 check 3: MaxQuant requested-but-absent columns and flags", {
+    got <- k409Import("maxquant_report", k409MQ(use_lfq = TRUE, quantity_used = "intensity", flags_filtered = character()))
+    expect_true(k236Has(got, "MaxQuant's LFQ intensities were requested, but the file has no LFQ intensity columns, so the raw Intensity columns were used"))
+    expect_true(k236Has(got, "Contaminant filtering was requested, but the file has no contaminant or reverse column, so no rows were removed at import."))
+    expect_false(k236Has(got, "The LFQ intensity columns were used"))
+})
+
+test_that("KIT-409 check 4: FragPipe with MaxLFQ off, and the FragPipe fallback", {
+    off <- k409Import("fragpipe_report", k409FP(use_maxlfq = FALSE, quantity_used = "intensity"))
+    expect_true(k236Has(off, "The regular Intensity columns were used, not MaxLFQ intensities (the option 'Use MaxLFQ intensities' was turned off at import)"))
+    expect_false(k236Has(off, "The MaxLFQ intensity columns were used"))
+    fallback <- k409Import("fragpipe_report", k409FP(use_maxlfq = TRUE, quantity_used = "intensity"))
+    expect_true(k236Has(fallback, "MaxLFQ intensities were requested, but the file has no MaxLFQ columns, so the regular Intensity columns were used"))
+    expect_false(k236Has(fallback, "The MaxLFQ intensity columns were used"))
+})
+
+test_that("KIT-409 check 5: an old record (role, no import_options) says the choices are not recorded and names no option", {
+    mq <- k409Import("maxquant_report")
+    fp <- k409Import("fragpipe_report")
+    expect_true(k236Has(mq, k409NotRecordedMQ))
+    expect_true(k236Has(fp, k409NotRecordedFP))
+    for (text in c(mq, fp)) {
+        low <- tolower(text)
+        for (phrase in c("lfq intensity columns were used", "maxlfq intensity columns were used", "removed at import")) {
+            expect_false(grepl(phrase, low, fixed = TRUE), info = phrase)
+        }
+    }
+})
+
+test_that("KIT-409 check 6: a stale block of another format is not used", {
+    got <- k409Import("fragpipe_report", k409MQ())
+    expect_true(k236Has(got, k409NotRecordedFP))
+    expect_false(k236Has(got, "LFQ intensity"))
+    expect_false(k236Has(got, "removed at import"))
+    got <- k409Import("maxquant_report", k409FP())
+    expect_true(k236Has(got, k409NotRecordedMQ))
+    expect_false(k236Has(got, "MaxLFQ"))
+})
+
+test_that("KIT-409 check 7: defaults recorded and effective give the base import paragraph word for word", {
+    for (engine in c("maxquant", "fragpipe")) {
+        options <- if (engine == "maxquant") k409MQ() else k409FP()
+        head <- k409Import(paste0(engine, "_report"), options)
+        base <- k236Norm(k408Import(k236Prot("LFQ", record = k408Record(NULL), side = "base", label = engine)$method))
+        expect_identical(head, base, info = engine)
+    }
+})
+
+test_that("KIT-409 check 8: only one kind of flag filtered names that kind, from one string or two", {
+    rev_only <- k409Import("maxquant_report", k409MQ(flags_filtered = "Reverse"))
+    expect_true(k236Has(rev_only, "Rows flagged as reverse (decoy) hits were removed at import; the file has no contaminant column."))
+    expect_false(k236Has(rev_only, "potential contaminants"))
+    contaminant_only <- k409Import("maxquant_report", k409MQ(flags_filtered = "Potential.contaminant"))
+    expect_true(k236Has(contaminant_only, "Rows flagged as potential contaminants were removed at import; the file has no reverse (decoy) column."))
+    expect_false(k236Has(contaminant_only, "reverse (decoy) hits"))
+})
+
+test_that("KIT-409: an atomic import_options leaves the record's design facts in use", {
+    shared <- c("KO_1", "KO_1", "KO_3", "WT_1", "WT_1", "WT_3")
+    rec <- k236Record(NULL, tech = shared, contrasts = k236ProtContrasts)
+    rec$inputs <- list(list(role = "maxquant_report", basename = "search_export.txt", sha256 = "abc123"))
+    rec$import_options <- "maxquant"
+    got <- k236Prot("LFQ", record = rec)
+    expect_true(k236Has(got$sample, "2 biological samples were measured more than once (technical replicates)"))
+    expect_true(k236Has(got$method, k409NotRecordedMQ))
+})
+
 # --- The correction pass (AUDIT-KIT-236-impl-20261125 I01, I02, I05 to I09, I12) -----------------------------------
 
 test_that("KIT-236 T6, T6b (I12): the Methods say no normalisation was applied, or that the method is not recorded", {
