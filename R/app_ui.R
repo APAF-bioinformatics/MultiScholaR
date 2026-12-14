@@ -88,6 +88,11 @@ app_ui <- function(request) {
     ),
     dashboardBody(
       useShinyjs(),
+      # KIT-373: a spinner while the server is busy (setup after "Continue" runs in the one R process, so the
+      # screen otherwise shows nothing). It also marks every recalculating output across the app.
+      shiny::useBusyIndicators(),
+      # KIT-373 (DRAFT wording, WORDING-093 row 385): shown by app_server while the project is set up.
+      setupInProgressNoticeUi(),
 
       shiny::tags$head(
         shiny::tags$script(shiny::HTML(workflowPeptideSampleAckScript())),

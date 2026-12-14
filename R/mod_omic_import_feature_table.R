@@ -517,7 +517,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     }
 
     if (omicImportUsesShinyFiles()) {
-        if (is.null(volumes)) volumes <- shinyFiles::getVolumes()()
+        if (is.null(volumes)) volumes <- logTimedDriveListing("omicImportFeatureTable", shinyFiles::getVolumes()())
         for (slot in slots) local({
             slot <- slot
             file_id <- paste0(slot, "_file")

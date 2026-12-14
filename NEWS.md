@@ -2,6 +2,12 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (KIT-373). After "Continue" in Experiment Setup the app now shows a notice ("Setting up the
+   project and opening the analysis. This can take a minute.") and a busy spinner, and Continue can no longer be clicked a
+   second time while the first click is being handled; if the setup window stays open (a missing folder or label), Continue
+   works again. The busy spinner also appears on any output that is recalculating, in every tab. The log file now records
+   how long each step after "Continue" and each drive listing takes. No result changes.
+
  * DRAFT WORDING FOR THE OWNER (KIT-375). The log file that the desktop app writes and that "Help" sends now holds the same
    messages as the log panel in the app (information, warnings and errors), including errors that were shown only in the
    panel before. Like the panel, it can contain your own run names, group names, sample column names and file paths. API

@@ -25,6 +25,78 @@ projectFolderLockedText <- function(folder) {
   )
 }
 
+#' KIT-373. The id and the text of the notice shown while the project is set up and the analysis opens.
+#' DRAFT wording for the owner (tickets/kit/WORDING-093.md row 385; the page element is in app_ui).
+#' @noRd
+setupInProgressNoticeId <- "setup_in_progress_notice"
+
+#' @noRd
+setupContinueDisableScript <- function() "this.disabled = true;"
+
+#' @noRd
+setupInProgressNoticeText <- function() {
+  # KIT-373 (DRAFT): the owner sets the final wording.
+  "Setting up the project and opening the analysis. This can take a minute."
+}
+
+#' KIT-373. The notice itself: a fixed banner in the page (app_ui), hidden until setup starts. It is a page element and
+#' not a Shiny notification so that it does not join the error notifications the observers raise.
+#' @noRd
+setupInProgressNoticeUi <- function() {
+  shinyjs::hidden(
+    shiny::div(
+      id = setupInProgressNoticeId,
+      class = "alert alert-info",
+      style = "position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 2000; margin: 0;",
+      setupInProgressNoticeText()
+    )
+  )
+}
+
+#' KIT-373. Show the setup notice. It is cosmetic, so a failure to show it never stops the setup.
+#' @noRd
+showSetupInProgressNotice <- function() {
+  tryCatch(
+    shinyjs::show(setupInProgressNoticeId),
+    error = function(e) logger::log_warn(paste("Could not show the setup notice:", conditionMessage(e)))
+  )
+  invisible(NULL)
+}
+
+#' KIT-373. Remove the setup notice (hiding a notice that is not up does nothing).
+#' @noRd
+removeSetupInProgressNotice <- function() {
+  tryCatch(
+    shinyjs::hide(setupInProgressNoticeId),
+    error = function(e) logger::log_warn(paste("Could not remove the setup notice:", conditionMessage(e)))
+  )
+  invisible(NULL)
+}
+
+#' KIT-373. Enable Continue again after an exit that keeps the Experiment Setup window open.
+#' @noRd
+enableSetupContinue <- function() {
+  tryCatch(
+    shinyjs::enable("confirm_setup"),
+    error = function(e) logger::log_warn(paste("Could not enable Continue:", conditionMessage(e)))
+  )
+  invisible(NULL)
+}
+
+#' KIT-373. Evaluate a drive listing (for example `shinyFiles::getVolumes()()`) and log how long it took, to 0.1 s,
+#' because the logger stamps whole seconds. The listing is evaluated lazily, after the clock starts.
+#' @param site Where the listing is made (a function name).
+#' @param listing The expression that lists the drives.
+#' @noRd
+logTimedDriveListing <- function(site, listing) {
+  started <- proc.time()[["elapsed"]]
+  on.exit(
+    logger::log_info(sprintf("KIT-373 drive listing at %s took %.1f s", site, proc.time()[["elapsed"]] - started)),
+    add = TRUE
+  )
+  listing
+}
+
 #' The application server-side
 #'
 #' @param input,output,session Internal parameters for {shiny}.
@@ -64,6 +136,19 @@ app_server <- function(input, output, session) {
     project_base_dir = NULL,
     initialized_omics = character() # Track which modules have been spun up
   )
+
+  # KIT-373: when each setup started, so the log (the file testers send) shows where the time goes after "Continue".
+  # The logger stamps whole seconds, so each line also carries the seconds since Continue to 0.1 s.
+  setup_timing <- new.env(parent = emptyenv())
+  setup_timing$started <- NULL
+  startSetupTiming <- function(point) {
+    setup_timing$started <- proc.time()[["elapsed"]]
+    logger::log_info(sprintf("KIT-373 timing: %s (0.0 s since Continue)", point))
+  }
+  logSetupTiming <- function(point) {
+    since <- if (is.null(setup_timing$started)) NA_real_ else proc.time()[["elapsed"]] - setup_timing$started
+    logger::log_info(sprintf("KIT-373 timing: %s (%.1f s since Continue)", point, since))
+  }
 
   # Log Terminal UI Rendering
   output$log_terminal_ui <- shiny::renderUI({
@@ -216,7 +301,13 @@ app_server <- function(input, output, session) {
       ),
       footer = tagList(
         modalButton("Cancel"),
-        testid(actionButton("confirm_setup", "Continue", class = "btn-primary"), "btn-confirm-setup")
+        # KIT-373: the browser disables the button at the click, so a second click cannot be queued behind the first
+        # (a server-side disable arrives only after the first click has been handled). The observer re-enables it on
+        # every exit that keeps this window open.
+        testid(
+          actionButton("confirm_setup", "Continue", class = "btn-primary", onclick = setupContinueDisableScript()),
+          "btn-confirm-setup"
+        )
       )
     ))
   })
@@ -250,6 +341,17 @@ app_server <- function(input, output, session) {
 
   # Handle experiment setup confirmation
   observeEvent(input$confirm_setup, {
+    # KIT-373: Continue was disabled in the browser at the click. Every exit that keeps this window open (the silent
+    # req() exits, the two refusals, an error) enables it again; the flag is cleared where the window is closed or
+    # replaced.
+    window_open <- TRUE
+    on.exit(
+      if (window_open) {
+        removeSetupInProgressNotice()
+        enableSetupContinue()
+      },
+      add = TRUE
+    )
     req(input$experiment_label)
     req(input$project_dir)
 
@@ -275,8 +377,15 @@ app_server <- function(input, output, session) {
     values$experiment_label <- input$experiment_label
     values$project_base_dir <- new_base_dir
 
+    # KIT-373: Continue is accepted; the notice stays up until proceed_with_analysis returns (or the user is asked).
+    startSetupTiming("Continue accepted")
+    showSetupInProgressNotice()
+
     # Check if the final experiment directory already exists
     if (dir.exists(values$project_base_dir)) {
+      # The user is asked what to do next, so nothing is in progress.
+      removeSetupInProgressNotice()
+      window_open <- FALSE
       # Show modal asking user what to do
       showModal(modalDialog(
         title = "Project Already Exists",
@@ -290,6 +399,7 @@ app_server <- function(input, output, session) {
       ))
     } else {
       # Directory doesn't exist, so proceed with creation
+      window_open <- FALSE
       removeModal()
       # Using a reactiveVal to trigger the setup process
       setup_action("create_new")
@@ -324,6 +434,8 @@ app_server <- function(input, output, session) {
   # Observer for "Use Existing"
   observeEvent(input$reuse_project, {
     removeModal()
+    startSetupTiming("Use Existing Project accepted")
+    showSetupInProgressNotice()
     setup_action("reuse_existing")
   })
 
@@ -335,6 +447,8 @@ app_server <- function(input, output, session) {
       showNotification(projectFolderLockedText(values$project_base_dir), type = "error", duration = NULL)
       return()
     }
+    startSetupTiming("Overwrite Project accepted")
+    showSetupInProgressNotice()
     setup_action("create_new") # Same action as creating new, but 'force' will handle it
   })
 
@@ -389,6 +503,7 @@ app_server <- function(input, output, session) {
 
         values$project_dirs <- project_dirs_list
 
+        logSetupTiming("setupDirectories finished")
         logger::log_info(paste("Project setup complete. Action:", action))
 
         # Common logic to proceed after setup
@@ -396,6 +511,7 @@ app_server <- function(input, output, session) {
       },
       error = function(e) {
         logger::log_error(paste("Failed to set up project directories:", e$message))
+        removeSetupInProgressNotice()
         showNotification(paste("Failed to set up project directories:", e$message), type = "error", duration = NULL)
       }
     )
@@ -406,6 +522,14 @@ app_server <- function(input, output, session) {
 
   # Helper function to continue the app initialization after directory setup
   proceed_with_analysis <- function() {
+    # KIT-373: the setup notice ends here, on return and on an error (what the server can observe; the tab renders later).
+    on.exit(
+      {
+        logSetupTiming("proceed_with_analysis returned")
+        removeSetupInProgressNotice()
+      },
+      add = TRUE
+    )
     # Modules are auto-loaded by package/load_all, so no need to sourceDir
 
     # Generate dynamic UI elements
