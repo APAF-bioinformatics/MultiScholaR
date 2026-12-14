@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-364 implementer: rerun of test-gui-entry-proteomics.R only, head f38364a1 versus staging 98e1b82c, to see whether the prot_dia enrichment-plot text difference seen in run 49180878993 repeats on head and on base",
+  "label": "KIT-364 proteomics gui-entry lane rerun",
+  "package_commit": "f38364a113285e44d3947498cd2f8a10591905ee",
+  "base_commit": "98e1b82c0042b9f4769f664ed690ad2977886b16",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-proteomics.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
