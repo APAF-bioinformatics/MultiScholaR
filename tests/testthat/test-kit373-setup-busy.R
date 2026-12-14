@@ -70,7 +70,10 @@ kit373Harness <- function(envir = parent.frame()) {
         results_dir = file.path(base_dir, "results", "proteomics")))
     },
     mod_proteomics_ui = function(id) shiny::div(id = id),
-    mod_proteomics_server = function(...) seen$workflow_data,
+    mod_proteomics_server = function(...) {
+      seen$events_at_server_start <- seen$events
+      seen$workflow_data
+    },
     .env = envir
   )
   seen
@@ -100,7 +103,7 @@ test_that("T1 the page has the busy indicator, the hidden setup notice, and Star
   expect_no_match(start_tag, "disabled", fixed = TRUE)
 })
 
-test_that("T2 Continue carries the browser-side disable and nothing else is disabled in the window", {
+test_that("T2 Continue carries the browser-side disable", {
   seen <- kit373Harness()
   base <- withr::local_tempdir()
   withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
@@ -162,19 +165,45 @@ test_that("T4 a refusal after an omic has started and an error in the observer e
   }))
 })
 
-test_that("T5 the notice is shown on acceptance and removed at the return of proceed_with_analysis, with the timing lines", {
+test_that("T5 the notice is shown on acceptance and stays until the module servers have started, with the timing lines", {
   seen <- kit373Harness()
   base <- withr::local_tempdir()
   withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
     kit373Start(session, base)
     session$setInputs(confirm_setup = 1)
     session$flushReact()
-    expect_gte(seen$setup_calls, 1L)
+    # The setup observer and the watchdog each call setupDirectories once.
+    expect_identical(seen$setup_calls, 2L)
     expect_identical(seen$events, c("show:setup_in_progress_notice", "hide:setup_in_progress_notice"))
+    # The notice was still up when the module server started: proceed_with_analysis did not hide it.
+    expect_identical(seen$events_at_server_start, "show:setup_in_progress_notice")
     expect_identical(seen$enabled, character())
-    for (point in c("Continue accepted", "setupDirectories finished", "proceed_with_analysis returned")) {
+    for (point in c("Continue accepted", "setupDirectories finished", "proceed_with_analysis returned",
+      "module servers started")) {
       expect_true(any(grepl(paste0("KIT-373 timing: ", point, " \\([0-9.]+ s since Continue\\)"), seen$info)), info = point)
     }
+    expect_lt(grep("proceed_with_analysis returned", seen$info, fixed = TRUE)[[1L]],
+      grep("module servers started", seen$info, fixed = TRUE)[[1L]])
+  }))
+})
+
+test_that("T9 with no omic waiting to start the notice ends at the return of proceed_with_analysis", {
+  seen <- kit373Harness()
+  base <- withr::local_tempdir()
+  withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
+    kit373Start(session, base)
+    session$setInputs(confirm_setup = 1)
+    session$flushReact()
+    expect_identical(values$initialized_omics, "proteomics")
+    seen$events <- character()
+    dir.create(file.path(base, "demo_project"))
+    # The same project again: the folder exists, the user chooses Use Existing Project, and the omic is already started.
+    session$setInputs(confirm_setup = 2)
+    session$flushReact()
+    session$setInputs(reuse_project = 1)
+    session$flushReact()
+    expect_identical(seen$events, c("show:setup_in_progress_notice", "hide:setup_in_progress_notice",
+      "show:setup_in_progress_notice", "hide:setup_in_progress_notice"))
   }))
 })
 
