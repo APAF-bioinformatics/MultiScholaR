@@ -286,10 +286,14 @@ workflowRuvDesignSummary <- function(record) {
     design <- one(o$ruv_design)
     if (!checkmate::test_string(design, min.chars = 1L)) return(NULL)
     t <- omicGuiRuvRecordTexts()
+    # KIT-407 (R-01): a transcriptomics record whose DA ran limma-voom or the rank test names that test in the "Standard
+    # errors" and "Test" rows and the methods sentence; a record with no recorded test, or the default's, is as before.
+    da_test <- if (identical(record$omic_type, "transcriptomics")) one(record$analyses$differential_abundance$model$model)
+    da_test <- if (isTRUE(da_test %in% c("limma_voom", "wilcoxon"))) da_test
     word <- function(prefix, code) {
         code <- one(code)
         if (is.null(code)) return(NULL)
-        key <- paste0(prefix, code)
+        key <- paste0(prefix, if (!is.null(da_test) && prefix %in% c("se_", "test_")) paste0("da_", da_test) else code)
         if (key %in% names(t)) t[[key]] else as.character(code)
     }
     features <- switch(record$omic_type %||% "", proteomics = "proteins", transcriptomics = "genes", lipidomics = "lipids",
@@ -1411,6 +1415,8 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
             # KIT-325 (VAL-714): a record that names no significance method was made when Storey's q-value decided
             omics_settings <- list(formula_string = settings$formula, da_q_val_thresh = settings$qvalue, treat_lfc_cutoff = settings$lfc,
                 da_significance_method = daReplayMethod(settings$significance_method))
+            # KIT-407 (F407-06): a record that names no test replays as the edgeR quasi-likelihood test
+            if (isTRUE(omics_binding$test_choice)) omics_settings$da_test <- daReplayTest(settings$da_test)
             if (is.function(omics_binding$da_replay_check)) withWorkflowStateScope(manager, function() omics_binding$da_replay_check(manager, omics_settings))
             withr::with_options(treat_rule, withWorkflowStateScope(manager, function() runWorkflowOmicsReferenceDaAnalysis(omics_binding,
                 manager, getWorkflowStateReference(manager), omics_settings, contrasts)))

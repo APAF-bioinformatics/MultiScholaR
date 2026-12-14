@@ -701,7 +701,9 @@ trxDaModelMatrix <- function(pdata, formula) {
 
 #' The fit half of trxDaContrast (R/func_trx_da.R:50-61): TMM, the realised design, the robust dispersion and QL fit.
 #' @noRd
-trxDaFit <- function(counts, pdata, formula) {
+trxDaFit <- function(counts, pdata, formula, da_test = NULL) {
+    # KIT-407 (VAL-925): the test the DA runs; NULL or the default leaves the fit exactly as it was.
+    da_test <- daTestMethod(da_test)
     validateTrxCounts(counts)
     requireOptionalPackage("edgeR", "the transcriptomics differential expression")
     dge_final <- edgeR::DGEList(counts = counts, group = pdata$group)
@@ -712,8 +714,25 @@ trxDaFit <- function(counts, pdata, formula) {
     # group means of the normalised counts, whatever the dispersion), and nothing is tested.
     if (daFitHasNoResidualDf(list(design = design_final))) {
         poisson_fit <- edgeR::glmFit(dge_final, design_final, dispersion = 0)
-        return(list(no_test = TRUE, design = design_final, coefficients = poisson_fit$coefficients,
-            logCPM = as.numeric(edgeR::aveLogCPM(dge_final, dispersion = 0)), genes = rownames(counts)))
+        return(c(list(no_test = TRUE, design = design_final, coefficients = poisson_fit$coefficients,
+            logCPM = as.numeric(edgeR::aveLogCPM(dge_final, dispersion = 0)), genes = rownames(counts)),
+            # KIT-407: voom needs residual degrees of freedom too; the same table, with its statistic column named `t`.
+            if (!identical(da_test, "edgeR_QL")) list(statistic = if (identical(da_test, "limma_voom")) "t" else "W")))
+    }
+    if (identical(da_test, "wilcoxon")) {
+        # KIT-407 (VAL-925, VAL-936): the rank test works on the TMM-normalised CPM of the whole object (its factors and its
+        # filter, as the default's); the contrast ranks only its two groups' columns. The fit is a plain list of a class of its
+        # own, which `omicsDaAssayFit` does not save (about 2.5 s to compute): nothing here is an `MArrayLM` or a `DGEGLM`.
+        return(structure(list(cpm = edgeR::cpm(dge_final), log_cpm = edgeR::cpm(dge_final, log = TRUE, prior.count = 2),
+            group = as.character(pdata$group), levels = levels(factor(pdata$group)), design = design_final, da_test = "wilcoxon"),
+            class = "multischolar_rank_fit"))
+    }
+    if (identical(da_test, "limma_voom")) {
+        # KIT-407 (VAL-925): the same TMM factors and design, voom precision weights, the linear model; the contrast and
+        # the moderation are the apply half's. The test is on the fit, so that the apply half needs nothing else.
+        fit <- limma::lmFit(limma::voom(dge_final, design_final), design_final)
+        fit$da_test <- "limma_voom"
+        return(fit)
     }
     dge_final <- edgeR::estimateDisp(dge_final, design_final, robust = TRUE)
     edgeR::glmQLFit(dge_final, design_final, robust = TRUE)
@@ -728,13 +747,76 @@ trxDaApply <- function(fit, contrast_entry) {
         # KIT-331 (VAL-814): the fold change (log2) and the mean are kept; the statistics are missing.
         top_genes <- data.frame(logFC = as.numeric(fit$coefficients %*% contrasts_matrix[, parsed$name]) / log(2),
             logCPM = fit$logCPM, F = NA_real_, PValue = NA_real_, FDR = NA_real_, row.names = fit$genes)
+        if (!is.null(fit$statistic)) names(top_genes)[names(top_genes) == "F"] <- fit$statistic
         return(list(results = stats::setNames(list(list(top_table = top_genes, qlf = NULL, contrasts_matrix = contrasts_matrix)), contrast_entry),
             fit.eb = NULL, qvalue_warnings = list()))
     }
+    if (inherits(fit, "multischolar_rank_fit")) return(trxDaApplyRank(fit, contrast_entry, parsed, contrasts_matrix))
+    if (identical(fit$da_test, "limma_voom")) return(trxDaApplyVoom(fit, contrast_entry, parsed, contrasts_matrix))
     lrt <- edgeR::glmQLFTest(fit, contrast = contrasts_matrix[, parsed$name])
     top_genes <- edgeR::topTags(lrt, n = Inf, sort.by = "PValue")$table
     list(results = stats::setNames(list(list(top_table = top_genes, qlf = lrt, contrasts_matrix = contrasts_matrix)), contrast_entry),
         fit.eb = lrt, qvalue_warnings = list())
+}
+
+#' The limma-voom test of one contrast (KIT-407, VAL-925): the contrast on the voom fit, the empirical Bayes moderation, and the
+#' table in the shape of the default's (`logFC`, `logCPM` = limma's `AveExpr`, the statistic `t` in place of `F`, `PValue`,
+#' `FDR` = Benjamini-Hochberg), sorted by p-value as the default's top table is.
+#' @noRd
+trxDaApplyVoom <- function(fit, contrast_entry, parsed, contrasts_matrix) {
+    moderated <- limma::eBayes(limma::contrasts.fit(fit, contrasts_matrix[, parsed$name, drop = FALSE]))
+    tested <- limma::topTable(moderated, coef = 1L, number = Inf, sort.by = "P", adjust.method = "BH")
+    top_genes <- data.frame(logFC = tested$logFC, logCPM = tested$AveExpr, t = tested$t, PValue = tested$P.Value,
+        FDR = tested$adj.P.Val, row.names = rownames(tested))
+    list(results = stats::setNames(list(list(top_table = top_genes, qlf = moderated, contrasts_matrix = contrasts_matrix)), contrast_entry),
+        fit.eb = moderated, qvalue_warnings = list())
+}
+
+#' The Wilcoxon rank-sum statistic and p-value of each row, two-sided, by the normal approximation with the tie and continuity
+#' corrections (`stats::wilcox.test(exact = FALSE, correct = TRUE)`'s own formulas; KIT-362's `wilcox_rows`), whatever the sizes.
+#' @param x Matrix of rows by samples. @param in_first Logical per column: the first group.
+#' @return `list(w, p)`: the first group's rank sum less its minimum, and the p-value, per row.
+#' @noRd
+trxWilcoxRows <- function(x, in_first) {
+    n1 <- sum(in_first)
+    n2 <- sum(!in_first)
+    N <- n1 + n2
+    stats_by_row <- t(apply(x, 1L, function(v) {
+        r <- rank(v)
+        ties <- tabulate(match(r, unique(r)))
+        c(sum(r[in_first]), sum(ties^3 - ties))
+    }))
+    w <- stats_by_row[, 1L] - n1 * (n1 + 1) / 2
+    z <- w - n1 * n2 / 2
+    sigma <- sqrt((n1 * n2 / 12) * ((N + 1) - stats_by_row[, 2L] / (N * (N - 1))))
+    z <- (z - sign(z) * 0.5) / sigma
+    list(w = w, p = pmin(1, 2 * pmin(stats::pnorm(z), stats::pnorm(z, lower.tail = FALSE))))
+}
+
+#' The Wilcoxon rank-sum test of one contrast of exactly two groups (KIT-407, VAL-925, VAL-936): the ranks of the TMM-normalised CPM
+#' in the two groups' columns; the fold change is the difference of the two groups' mean log2 CPM (prior count 2), the first
+#' group being the contrast's positive one; `logCPM` the average log CPM of the whole object; `W` the statistic; the table is
+#' sorted by p-value, with Benjamini-Hochberg `FDR`.
+#' @noRd
+trxDaApplyRank <- function(fit, contrast_entry, parsed, contrasts_matrix) {
+    weights <- contrasts_matrix[, parsed$name]
+    nonzero <- weights[weights != 0]
+    involved <- fit$levels[match(names(nonzero), make.names(paste0("group", fit$levels)))]
+    if (length(involved) != 2L || anyNA(involved)) {
+        trxAbort(sprintf("the Wilcoxon rank-sum test needs a contrast of exactly two groups ('%s')", contrast_entry),
+            c("trx_da_rank_contrast", "trx_error"))
+    }
+    involved <- involved[order(-nonzero)]
+    in_two <- fit$group %in% involved
+    in_first <- fit$group[in_two] == involved[[1L]]
+    tested <- trxWilcoxRows(fit$cpm[, in_two, drop = FALSE], in_first)
+    mean_of <- function(group) rowMeans(fit$log_cpm[, fit$group == group, drop = FALSE])
+    log_fc <- mean_of(involved[[1L]]) - mean_of(involved[[2L]])
+    top_genes <- data.frame(logFC = as.numeric(log_fc), logCPM = rowMeans(fit$log_cpm), W = tested$w, PValue = tested$p,
+        FDR = stats::p.adjust(tested$p, method = "BH"), row.names = rownames(fit$cpm))
+    top_genes <- top_genes[order(top_genes$PValue), , drop = FALSE]
+    list(results = stats::setNames(list(list(top_table = top_genes, qlf = NULL, contrasts_matrix = contrasts_matrix)), contrast_entry),
+        fit.eb = NULL, qvalue_warnings = list())
 }
 
 #' The preflight: the formula is the head's realised one, the design has full rank and the contrast is estimable.
@@ -766,9 +848,20 @@ trxDaCount <- function(table) {
     list(up = sum(table$significant == "Up"), down = sum(table$significant == "Down"), ns = sum(table$significant == "NS"))
 }
 
-#' The model record of the manifest (decision 2): edgeR QL, as the kernel runs it.
+#' The model record of the manifest (decision 2): edgeR QL, as the kernel runs it (limma-voom when chosen, KIT-407).
 #' @noRd
 trxDaModel <- function(parameters) {
+    # KIT-407 (VAL-925): the record names the test that was run; the default's record is as it was.
+    if (identical(daTestMethod(parameters$da_test), "limma_voom")) {
+        return(list(model = "limma_voom", dispersion = "voom precision weights (TMM factors)", fit = "lmFit",
+            test = "moderated t-test (eBayes, trend = FALSE, robust = FALSE)", adjust = "BH", formula_used = parameters$formula,
+            w_columns = regmatches(parameters$formula, gregexpr("W_[0-9]+", parameters$formula))[[1L]], treat_applied = FALSE))
+    }
+    if (identical(daTestMethod(parameters$da_test), "wilcoxon")) {
+        return(list(model = "wilcoxon", dispersion = "none", fit = "TMM-normalised CPM, ranks (log2 CPM, prior count 2, for the fold change)",
+            test = "Wilcoxon rank-sum (normal approximation, tie and continuity corrections)", adjust = "BH",
+            formula_used = parameters$formula, w_columns = character(), treat_applied = FALSE))
+    }
     list(model = "edgeR_QL", dispersion = "estimateDisp(robust = TRUE)", fit = "glmQLFit(robust = TRUE)", test = "QL F-test (glmQLFTest)",
         adjust = "BH", formula_used = parameters$formula,
         w_columns = regmatches(parameters$formula, gregexpr("W_[0-9]+", parameters$formula))[[1L]], treat_applied = FALSE)
@@ -1351,12 +1444,26 @@ trxIntegrationInputCorrection <- function(manager, state, export, samples, techn
 #' @noRd
 trxVolcanoWidget <- function(da_results_list, selected_contrast, selected_assay, da_q_val_thresh = 0.05) {
     entry <- da_results_list$contrasts_results[[selected_assay]]$results[[selected_contrast]]
+    # KIT-407 (R-02): the rank test has no per-gene model to draw; the interactive volcano is refused with a plain notice
+    # (the page action shows the message). A model with no residual degree of freedom has no test either (KIT-331): nothing.
+    if (!is.null(entry) && is.null(entry$qlf) && !is.null(entry$top_table$W) && any(!is.na(entry$top_table$PValue))) {
+        # DRAFT WORDING FOR THE OWNER (the message; WORDING-093).
+        trxAbort("The interactive volcano plot is not available for the Wilcoxon rank-sum test; the volcano plot and the results table show this comparison.",
+            c("trx_volcano_unavailable", "trx_error"))
+    }
     if (is.null(entry) || is.null(entry$qlf)) return(NULL) # KIT-331: a model with no residual degree of freedom has no test
     name <- trxParseContrastEntry(selected_contrast)$name
     object <- da_results_list$theObject
     de <- trxAnnotateDe(entry$top_table, object@count_data[[1L]], name, object@gene_id_column, object@annotation_id_column,
         fdr_thresh = da_q_val_thresh)$de_annotated
     inputs <- trxGlimmaInputs(de, entry$qlf, name)
+    # KIT-407 (VAL-925): the limma-voom fit is limma's moderated fit of one coefficient, drawn with Glimma's limma method
+    # and limma's own BH status; the default's DGELRT is drawn as before.
+    if (inherits(entry$qlf, "MArrayLM")) {
+        return(glimmaReadableLabels(Glimma::glimmaVolcano(entry$qlf, coef = 1L, main = sub("RUVs QL-FTest", "limma-voom", inputs$main, fixed = TRUE),
+            anno = inputs$anno, display.columns = c("DisplaySymbol", "AdjPValue"),
+            status = limma::decideTests(entry$qlf, adjust.method = "BH", p.value = da_q_val_thresh)[, 1L])))
+    }
     glimmaReadableLabels(Glimma::glimmaVolcano(entry$qlf, main = inputs$main, anno = inputs$anno, display.columns = c("DisplaySymbol", "AdjPValue"),
         status = edgeR::decideTests.DGEExact(entry$qlf, adjust.method = "BH", p.value = da_q_val_thresh)))
 }
@@ -1495,8 +1602,12 @@ transcriptomicsDeclarationBinding <- list(
     da_design = trxDaDesign,
     da_preflight = trxDaPreflight,
     da_assay_input = trxDaAssayInput,
-    da_fit = function(data, design, formula_string, sample_id, ...) trxDaFit(data, design, formula_string),
+    da_fit = function(data, design, formula_string, sample_id, ..., da_test = NULL) trxDaFit(data, design, formula_string, da_test = da_test),
+    # KIT-407 (VAL-925): the DA declaration takes a `da_test` parameter and the screen offers the test (limma-voom beside the default).
+    test_choice = TRUE,
     da_apply = function(fit, contrast, ...) trxDaApply(fit, contrast),
+    # KIT-407 (VAL-936): the rank test is refused before the run, per contrast, naming the contrasts that fail (`trxDaTestRefusal`).
+    da_test_refusal = function(manager, source, settings, contrasts) trxDaTestRefusal(manager, source, settings, contrasts),
     da_format = trxDaFormat,
     da_count = trxDaCount,
     da_model = trxDaModel,

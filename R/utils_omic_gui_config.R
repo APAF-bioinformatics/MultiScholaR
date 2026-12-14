@@ -324,7 +324,7 @@ omicGuiConfigSchema <- function() {
             download = "named_list"),
         da_optional = c(status_keys = "chr", nouns = "named_chr", status_text = "ref", preflight = "ref",
             preflight_first = "lgl1", contrast_entries = "ref", contrast_entry = "ref", plugins = "named_chr",
-            ruv_omic = "chr1", significance_choice = "lgl1"),
+            ruv_omic = "chr1", significance_choice = "lgl1", test_choice = "lgl1"),
         # `editable`: the formula input (its label, default and help); otherwise the model shown (its heading,
         # output and help), with its text and realised formula by type when present.
         da_model = c(editable = "lgl1", help = "chr"),
@@ -2094,11 +2094,16 @@ omicGuiRuvRecordTexts <- function() {
         se_exact_per_comparison = "exact for each comparison (the comparison refitted as a model coefficient, limma contrastAsCoef)",
         se_contrasts_fit = "limma contrasts.fit (exact when the model holds only the group means; with other terms in the model, such as a batch or a covariate, it is approximate for a feature with missing values or observation weights)",
         se_edger_contrast = "edgeR, each comparison tested as a contrast of one fit",
+        # KIT-407 (DRAFT): the differential test the transcriptomics analysis ran, when it was not the default
+        se_da_limma_voom = "limma, each comparison tested as a contrast of one voom fit",
+        se_da_wilcoxon = "not applicable (the rank test has no model standard errors)",
         test = "Test",
         test_limma_treat_trend_robust = "limma treat with the eBayes trend and robust settings",
         test_limpa_dpcde = "limpa dpcDE with limma eBayes",
         test_limma_da_settings = "limma with the differential analysis tab's eBayes settings",
         test_edger_qlf = "edgeR quasi-likelihood F test",
+        test_da_limma_voom = "limma-voom moderated t test",
+        test_da_wilcoxon = "Wilcoxon rank-sum test",
         association = "Association of the factors with the groups",
         # %s: the largest association, then the outcome's words
         association_value = "largest %s; %s",
@@ -3486,9 +3491,11 @@ omicGuiTrxRuviiiExportStep <- function() {
 #' @noRd
 omicGuiTrxDa <- function() {
     list(module_id = "de", status_key = "differential_analysis", ruv_omic = "transcriptomics",
+        test_choice = TRUE, # KIT-407 (VAL-925): the selector of the test beside the default
         testids = c(run = "trx-da-run", download = "trx-da-download", results_tabs = "trx-da-results-tabs"),
         model = list(editable = FALSE, heading = "Model", output = "formula_display",
-            help = c("Each gene's counts are compared between your groups with the edgeR quasi-likelihood test, and the",
+            # KIT-407: the first help sentence names the chosen test (DRAFT WORDING FOR THE OWNER).
+            help = c("Each gene's counts are compared between your groups with the test you choose (the app pre-selects one for your design and says why), and the",
                 "false discovery rate is adjusted by the Benjamini-Hochberg method. The model has one average per group, plus the",
                 "unwanted factors from the normalisation when it added them, and the batch when your design adjusts for one.",
                 "No test is applied to the size of the fold change."),

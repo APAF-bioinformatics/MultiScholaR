@@ -121,13 +121,13 @@ omicDaFeatureLayout <- function(da) {
             node("helpText", "Load the data you exported after normalisation, to start the differential analysis."), node("br"), node("br"))
     }
     sidebar <- c(list(node("h4", omicDaText(da, "title", "Differential Abundance Analysis"))), model_nodes, list(node("hr"),
-        node("h5", "Analysis Parameters"), numeric("da_q_val_thresh", da$threshold)), omicDaSignificanceChoiceNodes(da),
+        node("h5", "Analysis Parameters"), numeric("da_q_val_thresh", da$threshold)), omicDaSignificanceChoiceNodes(da), omicDaTestChoiceNodes(da),
         list(numeric("treat_lfc_cutoff", da$lfc),
         node("hr"),
         node("h5", "Available Contrasts"), node("verbatimTextOutput", id = "contrasts_display"),
         node("helpText", "Contrasts defined in design matrix"), node("hr")), load,
         # KIT-129 fifth pass item 5: the factor-tied-to-groups warning above the run button, with the gate on only
-        list(node("uiOutput", id = "da_residual_df_lines")),
+        c(if (isTRUE(da$test_choice)) list(node("uiOutput", id = "da_test_notice")), list(node("uiOutput", id = "da_residual_df_lines"))),
         if (omicGuiRuvDesignEnabled(da$ruv_omic)) list(node("uiOutput", id = "ruv_association_warning")), list(
         node("actionButton", omicDaText(da, "run_button", paste("Run", omicDaText(da, "title", "Differential Abundance"))), class = "btn-primary", width = "100%",
             icon = "play", id = "run_da_analysis", testid = da$testids[["run"]]),
@@ -162,6 +162,17 @@ omicDaSignificanceChoiceNodes <- function(da) {
         selected = daSignificanceMethods()[[1L]], width = "100%"),
         omicDaNode("helpText", paste("Both columns are always reported. Storey's q-value can call more features",
             "than the Benjamini-Hochberg adjusted p-value when many features change.")))
+}
+
+#' The setting that says which test the differential analysis runs (KIT-407, VAL-925): the selector and what each test is, for an
+#' omic that offers the choice (`da$test_choice`; transcriptomics). The edgeR quasi-likelihood test is pre-selected.
+#' DRAFT WORDING FOR THE OWNER.
+#' @return A list of nodes (empty when the omic offers no choice).
+#' @noRd
+omicDaTestChoiceNodes <- function(da) {
+    if (!isTRUE(da$test_choice)) return(list())
+    c(list(omicDaSelect("da_test", "Test:", daTestChoices(), selected = daTestMethods()[[1L]], width = "100%")),
+        lapply(daTestHelp()[daTestMethods()], function(text) omicDaNode("helpText", text)))
 }
 
 #' A fluid row of columns, each `list(width, node)`.
@@ -526,7 +537,7 @@ omicDaPluginLayout <- function(da) {
     sidebar <- node("wellPanel", children = c(list(node("h4", "DA Analysis Settings"),
         node("textAreaInput", da$model$label, value = da$model$default, height = "60px", id = "formula_string"),
         node("helpText", da$model$help), node("hr"),
-        node("h5", "Analysis Parameters"), numeric("da_q_val_thresh", da$threshold)), omicDaSignificanceChoiceNodes(da),
+        node("h5", "Analysis Parameters"), numeric("da_q_val_thresh", da$threshold)), omicDaSignificanceChoiceNodes(da), omicDaTestChoiceNodes(da),
         list(numeric("treat_lfc_cutoff", da$lfc),
         node("hr"),
         node("h5", "Available Contrasts"), node("verbatimTextOutput", id = "contrasts_display"),
@@ -536,7 +547,7 @@ omicDaPluginLayout <- function(da) {
             id = "load_filtered_session", testid = da$testids[["load_session"]]),
         node("helpText", "Load the latest session, a portable native DIA archive, or a historical RDS session."), node("br")),
         # KIT-129 fifth pass item 5: the factor-tied-to-groups warning above the run button, with the gate on only
-        list(node("uiOutput", id = "da_residual_df_lines")),
+        c(if (isTRUE(da$test_choice)) list(node("uiOutput", id = "da_test_notice")), list(node("uiOutput", id = "da_residual_df_lines"))),
         if (omicGuiRuvDesignEnabled(da$ruv_omic)) list(node("uiOutput", id = "ruv_association_warning")), list(
         node("actionButton", "Run DA Analysis", class = "btn-primary", width = "100%", icon = "play", id = "run_da_analysis",
             testid = da$testids[["run"]]),
