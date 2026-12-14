@@ -73,6 +73,12 @@
  * DRAFT WORDING FOR THE OWNER (KIT-415). A proteomics import filtered to one organism (mixed-species FASTA) no longer stops the design step with "saved
    import metadata is missing or mismatched": Save Design and Import Existing Design now work after the filter.
 
+ * DRAFT WORDING FOR THE OWNER (KIT-409). The LFQ report's MaxQuant and FragPipe import paragraphs now state the import choices
+   the analysis record holds: whether LFQ (MaxQuant) or MaxLFQ (FragPipe) intensity columns or the raw Intensity columns
+   were used, and which contaminant and reverse (decoy) rows were removed, including when an option was turned off or the
+   file lacked the columns. Analyses imported before this build say that these choices are not recorded until the data
+   are imported again. No numbers change.
+
  * DRAFT WORDING FOR THE OWNER (KIT-360). STRING enrichment now waits up to about 15 minutes for large gene lists, and a
    timeout now says how long it waited and STRING's last status.
  * DRAFT WORDING FOR THE OWNER (KIT-401). Transcriptomics: the Technical Replicates tab of the design builder now explains

@@ -353,7 +353,8 @@ importSpectronautData <- function(filepath, quantity_type = "pg") {
 #' 
 #' @param filepath Path to FragPipe output file
 #' @param use_maxlfq Whether to use MaxLFQ intensities
-#' @return List with data, data_type, and column_mapping
+#' @return List with data, data_type, column_mapping, and import_options (KIT-409: `format`, `use_maxlfq` as asked and
+#'   `quantity_used`, "maxlfq" or "intensity", as read).
 #' @export
 importFragPipeData <- function(filepath, use_maxlfq = TRUE) {
   log_info(paste("Starting FragPipe LFQ import from:", filepath))
@@ -475,6 +476,11 @@ importFragPipeData <- function(filepath, use_maxlfq = TRUE) {
       run_col = "Run",
       quantity_col = "Intensity",
       qvalue_col = NULL  # FragPipe doesn't typically include q-values
+    ),
+    import_options = list(
+      format = "fragpipe",
+      use_maxlfq = isTRUE(use_maxlfq),
+      quantity_used = if (isTRUE(use_maxlfq) && length(maxlfq_cols) > 0) "maxlfq" else "intensity"
     )
   ))
 }
@@ -507,7 +513,9 @@ normaliseMaxQuantColumnNames <- function(names) {
 #' @param filepath Path to MaxQuant proteinGroups.txt file
 #' @param use_lfq Whether to use LFQ intensities
 #' @param filter_contaminants Whether to drop rows marked "+" in the contaminant column ("Potential contaminant", or "Contaminant" in MaxQuant 1.4 and earlier) and in "Reverse"; the rows removed per column are logged
-#' @return List with data, data_type, and column_mapping
+#' @return List with data, data_type, column_mapping, and import_options (KIT-409: `format`, `use_lfq` and
+#'   `filter_contaminants` as asked, `quantity_used` ("lfq" or "intensity") as read, and `flags_filtered`, the
+#'   contaminant and reverse columns whose "+" rows were removed).
 #' @export
 importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = TRUE) {
   # The flag columns are typed explicitly: vroom guesses a column's type from a sample of rows across the file,
@@ -534,7 +542,9 @@ importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = T
   # "Contaminant" (from 1.5.2.8 at the latest "Potential contaminant"); both are filtered (KIT-171). The whole group
   # goes when MaxQuant marked it; accession prefixes are not consulted. A row marked in two columns is counted at the
   # first, so the logged counts sum to the rows removed.
+  flags_filtered <- character(0)
   if (filter_contaminants) {
+    flags_filtered <- intersect(c("Potential.contaminant", "Contaminant", "Reverse"), names(data))
     if (!any(c("Potential.contaminant", "Contaminant") %in% names(data))) {
       log_info("MaxQuant import: contaminant filtering requested but no contaminant column found ('Potential contaminant' or 'Contaminant'); no contaminant rows removed")
     }
@@ -608,6 +618,13 @@ importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = T
       run_col = "Run",
       quantity_col = "Intensity",
       qvalue_col = "Q.value"  # If Perseus was used
+    ),
+    import_options = list(
+      format = "maxquant",
+      use_lfq = isTRUE(use_lfq),
+      quantity_used = if (isTRUE(use_lfq) && length(lfq_cols) > 0) "lfq" else "intensity",
+      filter_contaminants = isTRUE(filter_contaminants),
+      flags_filtered = flags_filtered
     )
   ))
 }
@@ -623,7 +640,8 @@ importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = T
 #'   confirmed roll-up options of a PSM export, KIT-302). A missing option takes the GUI's default.
 #' @param readers The reader for each format, by format name; replaceable in tests.
 #' @param logError Error logger.
-#' @return The reader's result: `data`, `data_type` and `column_mapping`. A failure is re-signalled as
+#' @return The reader's result: `data`, `data_type` and `column_mapping`, and for FragPipe and MaxQuant `import_options`
+#'   (the choices as read, KIT-409). A failure is re-signalled as
 #'   "Failed to import data: <reason>".
 #' @noRd
 importProteomicsData <- function(
