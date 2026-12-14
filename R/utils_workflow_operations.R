@@ -720,7 +720,7 @@ workflowParameterLabels <- local({
         trx_da_contrast = list(formula = "Model formula (realised from the RUVs design)", qvalue = "FDR (BH) threshold",
             lfc = "Log fold-change display threshold (no treat)", contrast = "Contrast (input)", friendly_name = "Contrast name (input)",
             # KIT-407 (VAL-925): DRAFT WORDING FOR THE OWNER.
-            da_test = "Test (edgeR quasi-likelihood F-test or limma-voom)"),
+            da_test = "Test (edgeR quasi-likelihood F-test, limma-voom or Wilcoxon rank-sum test)"),
         trx_ruviii_export = list(logcpm = "TMM logCPM (input)", grid = "RUV grid result (input)",
             ruviii_m_source = "RUVIII replicate matrix M (group or technical_replicate)"),
         # KIT-062: the integration model (MOFA2).

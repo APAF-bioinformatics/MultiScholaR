@@ -1959,6 +1959,9 @@ omicsDaAssayFit <- function(binding, store, data, design, formula_string, sample
         NULL
     })
     if (!is.null(failure)) return(list(error = failure))
+    # KIT-407: the Wilcoxon rank-sum test's fit (a plain list of its own class, about 2.5 s to compute) is not saved; any other
+    # fit that is not an `MArrayLM` or a `DGEGLM` is saved, or refused by the envelope, as it was.
+    if (inherits(fit, "multischolar_rank_fit")) return(list(fit = fit, reference = NULL))
     features <- rownames(fit$coefficients)
     if (anyDuplicated(features) || anyNA(features) || !all(nzchar(features))) return(list(fit = fit, reference = NULL))
     reference <- saveWorkflowConsumerEntity(manager$.context$store,
@@ -2966,6 +2969,7 @@ runWorkflowOmicsReferenceDaAnalysis <- function(binding, manager, source, settin
     if (!isSavedWorkflowReference(source)) {
         cli::cli_abort(paste(binding$da_scope, "needs a saved state reference"), class = "saved_entity_scope")
     }
+    if (is.function(binding$da_test_refusal)) binding$da_test_refusal(manager, source, settings, contrasts)
     withWorkflowStateScope(manager, function() {
         context <- manager$.context
         steps <- omicsDaContrastSteps(binding, settings, contrasts)

@@ -3,7 +3,8 @@
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
  * DRAFT WORDING FOR THE OWNER (KIT-407). The transcriptomics differential expression step now offers a choice of test: the edgeR
-   quasi-likelihood F-test (still pre-selected) or limma-voom. The choice is recorded with the result, and the model text and
+   quasi-likelihood F-test (still pre-selected), limma-voom, or the Wilcoxon rank-sum test (two groups of at least 8 samples
+   each, no batch or unwanted-variation terms; a run in which a comparison does not qualify is refused before it starts). The choice is recorded with the result, and the model text and
    the record name the test that was run. Older records replay with the edgeR test.
    With the edgeR test selected, a note names each comparison whose smaller group has 20 or more samples (DRAFT).
 

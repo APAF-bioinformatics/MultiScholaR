@@ -36,7 +36,7 @@ trxDaModelText <- function(workflowData, da_test = NULL) {
         if (length(batch)) "the batch")
     sentence <- paste0("Each gene's counts are compared between groups",
         if (length(adjusted)) paste0(", adjusting for ", paste(adjusted, collapse = " and ")), ".")
-    paste(c(sentence, paste("Model:", formula), paste("Test:", if (identical(daTestMethod(da_test), "limma_voom")) "limma-voom (moderated t-test)" else "edgeR quasi-likelihood F-test"),
+    paste(c(sentence, paste("Model:", formula), paste("Test:", trxDaTestText(da_test)),
         "False discovery rate: Benjamini-Hochberg"), collapse = "\n")
 }
 
@@ -56,19 +56,15 @@ TRX_DA_TEST_NOTICE_MIN_GROUP <- 20L
 #' @noRd
 trxDaTestNoticeLines <- function(group_sizes, entries, test = NULL, boundary = TRX_DA_TEST_NOTICE_MIN_GROUP) {
     if (!identical(daTestMethod(test), daTestMethods()[[1L]]) || !length(group_sizes) || is.null(entries) || !nrow(entries)) return(character())
-    groups <- names(group_sizes)
-    levels <- make.names(paste0("group", groups))
     lines <- vapply(seq_len(nrow(entries)), function(i) {
-        involved <- tryCatch({
-            matrix <- limma::makeContrasts(contrasts = trxParseContrastEntry(entries$contrasts[[i]])$expr, levels = levels)
-            groups[matrix[, 1L] != 0]
-        }, error = function(error) character())
+        involved <- trxDaContrastGroups(trxParseContrastEntry(entries$contrasts[[i]])$expr, names(group_sizes))
         smaller <- if (length(involved)) min(group_sizes[involved]) else 0L
         if (smaller < boundary) return(NA_character_)
         sprintf(paste("In the comparison \"%s\", both groups have %d or more samples (the smaller has %d). In a check on 100 patients",
             "with shuffled group labels the pre-selected test reported at least one gene in 83 of 100 shuffles, where about 5 are",
-            "expected; limma-voom did so in 2 of 100. The false results were concentrated in genes where one sample holds a large",
-            "part of the gene's total count. Consider limma-voom for this comparison, or run both and compare."),
+            "expected; limma-voom and the Wilcoxon rank-sum test did so in 2 of 100. The false results were concentrated in genes",
+            "where one sample holds a large part of the gene's total count. Consider limma-voom for this comparison, or run both",
+            "and compare."),
             entries$friendly_names[[i]], as.integer(boundary), as.integer(smaller))
     }, character(1))
     lines[!is.na(lines)]
@@ -85,6 +81,68 @@ trxDaTestNoticeTags <- function(workflowData, test) {
     if (!length(lines)) return(NULL)
     shiny::tags$div(class = "da-test-notice", role = "note", lapply(lines, function(line) shiny::tags$p(line)))
 }
+
+#' The test's line of the model text (KIT-407). DRAFT WORDING FOR THE OWNER.
+#' @noRd
+trxDaTestText <- function(test = NULL) {
+    switch(daTestMethod(test), edgeR_QL = "edgeR quasi-likelihood F-test", limma_voom = "limma-voom (moderated t-test)",
+        wilcoxon = "Wilcoxon rank-sum test")
+}
+
+#' The groups a contrast expression involves (those with a non-zero coefficient), or NULL when it cannot be read (KIT-407).
+#' @param expression The contrast's expression (`groupB - groupA`). @param groups The design's groups.
+#' @noRd
+trxDaContrastGroups <- function(expression, groups) {
+    tryCatch({
+        matrix <- limma::makeContrasts(contrasts = expression, levels = make.names(paste0("group", groups)))
+        groups[matrix[, 1L] != 0]
+    }, error = function(error) {
+        logger::log_warn(sprintf("   the contrast '%s' could not be read for the test choice: %s", expression, conditionMessage(error)))
+        NULL
+    })
+}
+
+#' The reasons the Wilcoxon rank-sum test cannot run each contrast (KIT-407, VAL-936): the contrast does not involve exactly two
+#' groups, a group of the two has fewer than 8 samples, or the model holds adjustment terms (unwanted factors, a batch). One
+#' sentence per failing contrast naming each failed condition. DRAFT WORDING FOR THE OWNER.
+#' @param group_sizes Samples per group, named by group. @param entries The contrast entries. @param formula The model formula.
+#' @return A character vector, empty when every contrast qualifies.
+#' @noRd
+trxDaRankTestRefusals <- function(group_sizes, entries, formula, boundary = TRX_DA_RANK_MIN_GROUP) {
+    adjustment <- setdiff(all.vars(stats::as.formula(formula)), "group")
+    lines <- vapply(seq_len(nrow(entries)), function(i) {
+        involved <- trxDaContrastGroups(trxParseContrastEntry(entries$contrasts[[i]])$expr, names(group_sizes))
+        failed <- c(
+            if (length(involved) != 2L) "the comparison does not involve exactly two groups",
+            if (length(involved) == 2L && any(group_sizes[involved] < boundary)) sprintf("fewer than %d samples in a group", as.integer(boundary)),
+            if (length(adjustment)) sprintf("adjustment terms in the model (%s)", paste(adjustment, collapse = ", ")))
+        if (!length(failed)) return(NA_character_)
+        sprintf("The Wilcoxon rank-sum test cannot be used for the comparison \"%s\": %s.", entries$friendly_names[[i]],
+            paste(failed, collapse = "; "))
+    }, character(1))
+    lines[!is.na(lines)]
+}
+
+#' The refusal of the rank test before the run starts (KIT-407): when the Wilcoxon rank-sum test is selected and any contrast
+#' fails its rules, the run is refused with a classed condition (`da_rank_test_refused`) naming the contrasts, so that a run never
+#' mixes tests. Nothing else is checked here.
+#' @noRd
+trxDaTestRefusal <- function(manager, source, settings, contrasts) {
+    if (!identical(daTestMethod(settings$da_test), "wilcoxon")) return(invisible(NULL))
+    meta <- readWorkflowOmicsMetadata(transcriptomicsDeclarationBinding, manager, source)
+    sizes <- table(as.character(meta$design_matrix[[meta$slots$group_id]]))
+    lines <- trxDaRankTestRefusals(stats::setNames(as.integer(sizes), names(sizes)), trxDaContrastEntries(contrasts),
+        settings$formula_string)
+    if (length(lines)) {
+        stop(structure(class = c("da_rank_test_refused", "error", "condition"),
+            list(message = paste(lines, collapse = "\n"), call = NULL)))
+    }
+    invisible(NULL)
+}
+
+#' The smallest group the rank test takes (KIT-407, VAL-936).
+#' @noRd
+TRX_DA_RANK_MIN_GROUP <- 8L
 
 #' Whether a state's record carries the RUVs step's product (`trx_ruvs_science`), which only the normalisation's commit
 #' attaches, whatever k (KIT-186). Read from the record's metadata; no matrix is hydrated.

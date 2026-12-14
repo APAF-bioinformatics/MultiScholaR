@@ -110,12 +110,12 @@ daReplayMethod <- function(recorded) {
 # ----------------------------------------------------------------------------
 # The test of the transcriptomics differential analysis (KIT-407, VAL-925)
 # ----------------------------------------------------------------------------
-# The edgeR quasi-likelihood F-test is the default. limma-voom is offered beside it. The choice is a parameter of the
+# The edgeR quasi-likelihood F-test is the default. limma-voom and the Wilcoxon rank-sum test are offered beside it. The choice is a parameter of the
 # transcriptomics DA declaration only (the binding's `test_choice` flag); the other omics have none (VAL-937).
 
 #' The tests the transcriptomics differential analysis offers (the first is the default).
 #' @noRd
-daTestMethods <- function() c("edgeR_QL", "limma_voom")
+daTestMethods <- function() c("edgeR_QL", "limma_voom", "wilcoxon")
 
 #' Normalise a test: NULL, NA or an empty value is the default (`"edgeR_QL"`); an unknown one is refused.
 #' A record or manifest that names no test was made with the edgeR quasi-likelihood test, so this is also its replay rule
@@ -144,7 +144,8 @@ daReplayTest <- function(recorded) daTestMethod(recorded)
 #' The plain-words name of a test, for the selector, the model text and the record. DRAFT WORDING FOR THE OWNER.
 #' @noRd
 daTestLabel <- function(test = NULL) {
-  switch(daTestMethod(test), edgeR_QL = "edgeR quasi-likelihood F-test", limma_voom = "limma-voom")
+  switch(daTestMethod(test), edgeR_QL = "edgeR quasi-likelihood F-test", limma_voom = "limma-voom",
+    wilcoxon = "Wilcoxon rank-sum test")
 }
 
 #' The selection list of the DA tab's test setting: the plain label by test value. DRAFT WORDING FOR THE OWNER.
@@ -165,5 +166,11 @@ daTestHelp <- function() {
       "how precise it is expected to be. A single extreme count has less influence. Accepts the same designs as the test",
       "above. In the same check, which used groups only and no adjustment for batch or unwanted variation, it reported",
       "at least one gene in 2 of 100 shuffles. How many true differences it finds on such data has not been measured",
-      "here, and no error or detection rate was measured when batch or unwanted-variation terms are in the model."))
+      "here, and no error or detection rate was measured when batch or unwanted-variation terms are in the model."),
+    wilcoxon = paste("Wilcoxon rank-sum test. Compares the ranks of the normalised counts between two groups and assumes",
+      "nothing about their distribution. Available for a comparison of two groups with at least 8 samples each (in a study",
+      "with more groups, for any pair of them) and no adjustment for batch or unwanted variation, because it cannot include",
+      "them. With few samples it cannot reach small p-values (with 8 per group the smallest possible p-value is about",
+      "0.0009). The fold change shown is the difference between the two groups' average log2 counts per million. In the",
+      "check on shuffled labels (groups only, no adjustment) it reported at least one gene in 2 of 100 shuffles."))
 }
