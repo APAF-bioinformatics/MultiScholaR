@@ -2,9 +2,10 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
- * KIT-413. The saved integration record now shows, in the leave-out check's section, the limit on the share of the samples one
-   batch may hold (the provisional quarter) and the largest share of the samples left out in one refit, so a record shows which
-   limit chose the unit. A model trained before this release records them as not stored. Nothing else in the record changes.
+ * DRAFT WORDING FOR THE OWNER (KIT-413). The saved integration record now shows, in the leave-out check's section, the limit on the
+   share of the samples one batch may hold (the provisional quarter) and the largest share of the samples left out in one
+   refit, so a record shows which limit chose the unit. A model trained by an earlier development build has the section
+   without these two values (recorded as null). Nothing else in the record changes.
 
  * DRAFT WORDING FOR THE OWNER (KIT-375). The log file the desktop app writes (Help > Open the logs folder), which you can send us, now holds the same
    messages as the log panel in the app (information, warnings and errors), including errors that were shown only in the
