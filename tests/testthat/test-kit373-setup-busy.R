@@ -251,11 +251,13 @@ test_that("T8 a drive listing logs its own elapsed time to 0.1 s, and the listin
   expect_match(info[[2L]], "drive listing at failing took", fixed = TRUE)
 
   info <- character()
-  expect_identical(resolveProtImportShinyFileVolumes(NULL, getVolumes = function() function() c(Home = "/h")), c(Home = "/h"))
+  # KIT-380 merge (M3): the default volumes now lead with the user's home folder.
+  expect_identical(resolveProtImportShinyFileVolumes(NULL, getVolumes = function() function() c(Data = "/d")),
+    c(Home = as.character(fs::path_home()), Data = "/d"))
   expect_match(info[[1L]], "drive listing at resolveProtImportShinyFileVolumes took", fixed = TRUE)
   info <- character()
-  testthat::local_mocked_bindings(getVolumes = function() function() c(Home = "/h"), .package = "shinyFiles")
-  expect_identical(omicsDesignImportVolumes(NULL, list()), c(Home = "/h"))
+  testthat::local_mocked_bindings(getVolumes = function() function() c(Data = "/d"), .package = "shinyFiles")
+  expect_identical(omicsDesignImportVolumes(NULL, list()), c(Home = as.character(fs::path_home()), Data = "/d"))
   expect_match(info[[1L]], "drive listing at omicsDesignImportVolumes took", fixed = TRUE)
   info <- character()
   expect_identical(omicsDesignImportVolumes(c(Home = "/given"), list()), c(Home = "/given"))

@@ -882,8 +882,7 @@ test_that("G guard: the check's record fields, its thresholds and the panel's ex
     expect_identical(texts[c("association_detectable", "association_not_detectable", "association_no_limit", "association_typed_k_equals",
         "association_not_measured", "association_dia_limpa", "association_legacy", "association_column")], c(
         association_detectable = paste("An estimated unwanted factor is associated with your groups (%s; values above %s",
-            "are detectable for this approach). In simulation, this approach's false discovery proportion at a 5%% target",
-            "was %s with no association, %s at 0.3 and %s at 0.6. Without correction it was %s at 0.6."),
+            "are detectable for this approach)."), # KIT-400 (item 14): the two simulation sentences are gone
         association_not_detectable = paste("No association between the estimated unwanted factors and your groups was",
             "detectable (largest %s; detection limit %s)."),
         association_no_limit = paste("Largest association of an estimated unwanted factor with your groups: %s. No detection",
@@ -892,8 +891,7 @@ test_that("G guard: the check's record fields, its thresholds and the panel's ex
             "estimated number applies."),
         association_not_measured = "not measured",
         association_dia_limpa = paste("Largest association of an estimated unwanted factor with your groups: %s. In DIA with",
-            "limpa no detection limit has been established: in simulation a candidate limit was exceeded in 86%% of data",
-            "sets at an association of 0.6 and in only 37%% at 0.3, so only strong associations would be detectable."),
+            "limpa no detection limit has been established, so only strong associations would be detectable."), # KIT-400 (item 14)
         association_legacy = paste("No detection limit exists for the approach of earlier versions: the association of its",
             "factors with your groups does not show this condition, so it is not checked."),
         association_column = "Unwanted factors and your groups"))
