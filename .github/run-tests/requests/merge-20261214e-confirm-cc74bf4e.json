@@ -1,0 +1,25 @@
+{
+  "requested_by": "staging merge agent (batch e round 2): confirmation after gui-entry re-freeze, head cc74bf4e05c15632fe29e7ec789c00d6b67ce8ec vs base2 6f5cac54; four gui-entry files, kit392, kit256, check on",
+  "label": "batch e r2 confirm cc74bf4e",
+  "package_commit": "cc74bf4e05c15632fe29e7ec789c00d6b67ce8ec",
+  "base_commit": "6f5cac54ebbe2ef52d0252d1b3e6c94f79fb8e89",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-kit392-select-runs-cleared.R",
+    "test-kit256-tech-rep-selection-cleared.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
