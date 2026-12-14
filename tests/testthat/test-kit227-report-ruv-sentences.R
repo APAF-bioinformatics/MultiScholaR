@@ -390,6 +390,17 @@ k280OldFilterSentence <- function(name) if (identical(name, "DIANN")) paste0("In
 k280NewFilterSentence <- paste("Whether intensities at or below the 1st percentile of all intensities counted as missing in",
     "this filter is not recorded for this analysis.")
 
+# KIT-408 (declared edit, ticket "Oracles likely to move"): the LFQ import paragraph follows the recorded input role. The
+# harness label is "maxquant" and its records hold no inputs, so the base text prints the MaxQuant paragraph where the
+# head prints the sentence that names no search engine (raw base text, matched exactly once, LFQ only).
+k408OldLfqImport <- paste0("Protein-group quantification was imported from the MaxQuant proteinGroups export. ",
+    "The LFQ intensity columns were used: MaxQuant's label-free quantification normalises peptide intensities across ",
+    "samples and reports one LFQ intensity per protein group and sample; a zero LFQ intensity denotes a missing value. ",
+    "Rows flagged as potential contaminants or reverse (decoy) hits were removed at import.")
+k408NewLfqImport <- paste0("Protein-level label-free quantification was imported from the search engine's protein export, ",
+    "one quantity per protein and sample, with missing values kept as missing. ",
+    "The search engine is not recorded for this analysis.")
+
 k272OldMethod <- "density boxplots"
 k272NewMethod <- "box plots of the principal component scores"
 
@@ -416,6 +427,7 @@ test_that("KIT-227 G1: Automatic on the group column prints the base text byte f
             base_method <- if (identical(name, "DIANN_limpa")) sub(paste0("(?s)\\*\\*Technical replicate averaging\\*\\*\n\n",
                 ".*?\\(Oberg et al\\., 2008\\)\\.\n\n"), "", base$method, perl = TRUE) else base$method
             base_method <- k272Substitute(base_method, k272OldMethod, k272NewMethod)
+            if (identical(name, "LFQ")) base_method <- k272Substitute(base_method, k408OldLfqImport, k408NewLfqImport)
             if (identical(case, "file_only") && name %in% k227Proteomics) base_method <- k272Substitute(base_method,
                 k280OldFilterSentence(name), k280NewFilterSentence)
             expect_identical(head$method, base_method, info = info)

@@ -58,7 +58,8 @@ test_that("the enrichment section is conditional and the software block is the l
 test_that("the LFQ template names the import format it is rendered for", {
   lines <- readLines(file.path(template_dir, "LFQ_report.rmd"), warn = FALSE)
   text <- paste(lines, collapse = "\n")
-  expect_true(grepl("import_format <- tolower(as.character(params$workflow_name", text, fixed = TRUE))
+  expect_true(grepl("import_format <- numbers$report_facts$import_format", text, fixed = TRUE))
+  expect_false(grepl("tolower(as.character(params$workflow_name", text, fixed = TRUE))
   for (format in c("maxquant", "fragpipe", "spectronaut")) expect_true(grepl(paste0("    ", format, " = paste0("), text, fixed = TRUE), info = format)
   expect_false(grepl("imported from FragPipe or MaxQuant", text, fixed = TRUE))
 })
