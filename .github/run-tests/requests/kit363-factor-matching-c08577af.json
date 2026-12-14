@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-363 correction pass (R363-05): the shared factor-matching unit test alone, base 2842dc30 (98e1b82c0 plus the test file) versus head c08577af",
+  "label": "KIT-363 factor matching test",
+  "package_commit": "c08577afb58e2afdbd5b1a662c58ae46aa8d907d",
+  "base_commit": "2842dc30ac24cd7dd1cb5ff26c0f28413ff9e30a",
+  "tests": [
+    "test-kit363-factor-matching.R"
+  ],
+  "check": false,
+  "tools_ref": "",
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
