@@ -132,7 +132,9 @@ stopProtImport <- function(prefix, error) {
     }
     # KIT-302: the PSM-table refusals and the repeated-protein refusal keep their class for the caller.
     # KIT-402: the Spectronaut peptide-level refusal keeps its class too.
-    kept <- grep("^prot_import_(psm_|repeated_protein$|spectronaut_peptide_unsupported$)", class(error), value = TRUE)
+    # KIT-405: so does the Spectronaut protein-level refusal of repeated rows that disagree.
+    kept <- grep("^prot_import_(psm_|repeated_protein$|spectronaut_peptide_unsupported$|spectronaut_pgq_conflict$)",
+        class(error), value = TRUE)
     if (length(kept)) {
         rlang::abort(paste0(prefix, conditionMessage(error)), class = kept[[1L]], call = NULL)
     }
@@ -259,6 +261,45 @@ importDIANNData <- function(filepath, use_precursor_norm = TRUE) {
 }
 
 # ----------------------------------------------------------------------------
+# collapseSpectronautProteinRows
+# ----------------------------------------------------------------------------
+#' Read a Spectronaut protein-level report once per protein group and run (KIT-405, VAL-921).
+#'
+#' A long report has one row per precursor and repeats the protein-group columns on each. When no (protein group, run)
+#' has more than one row the table is returned as read. Otherwise PG.Quantity is kept once, never summed; repeated rows
+#' that disagree (a value against a missing cell included) refuse the file. One row is kept per group and run (the first
+#' in file order) with the columns that are equal on every row of every group and run.
+#' @param data The report as read, with the run column named `Run`.
+#' @return `data`, one row per protein group and run.
+#' @noRd
+collapseSpectronautProteinRows <- function(data) {
+  key <- paste(data$PG.ProteinGroups, data$Run, sep = "\r")
+  group <- match(key, unique(key))
+  first <- match(seq_len(max(group, 0L)), group)
+  if (length(first) == nrow(data)) {
+    return(data)
+  }
+  reference <- first[group]
+  differs <- function(x) {
+    ref <- x[reference]
+    xor(is.na(x), is.na(ref)) | (!is.na(x) & !is.na(ref) & x != ref)
+  }
+  conflict <- unique(group[differs(data$PG.Quantity)])
+  if (length(conflict)) {
+    example <- first[conflict[[1L]]]
+    # KIT-405 (DRAFT; owner sets wording)
+    rlang::abort(paste0("This Spectronaut file gives more than one PG.Quantity for the same protein group in the same run (",
+        length(conflict), " cases; for example ", data$PG.ProteinGroups[[example]], " in ", data$Run[[example]],
+        "). MultiScholaR cannot tell which one is right. Please export the report again with one PG.Quantity for each ",
+        "protein group in each run."), class = "prot_import_spectronaut_pgq_conflict", call = NULL)
+  }
+  keep <- vapply(data, function(x) !any(differs(x)), logical(1))
+  logger::log_info(sprintf("Spectronaut protein report: %d rows read, %d protein group and run pairs kept (first row of each).",
+      nrow(data), length(first)))
+  data[first, keep, drop = FALSE]
+}
+
+# ----------------------------------------------------------------------------
 # importSpectronautData
 # ----------------------------------------------------------------------------
 #' Import Spectronaut Data
@@ -282,6 +323,10 @@ importSpectronautData <- function(filepath, quantity_type = "pg") {
   data <- checkProtImportQuantityColumns(data, if (quantity_type == "pg") "PG.Quantity" else "PEP.Quantity", filepath)
   # KIT-356: the design step reads the runs from a column named `Run`, as the other readers name theirs.
   data <- dplyr::rename(data, Run = dplyr::all_of("R.FileName"))
+  # KIT-405: a long report repeats the protein group's PG.Quantity on every precursor row; read it once per group and run.
+  if (identical(quantity_type, "pg")) {
+    data <- collapseSpectronautProteinRows(data)
+  }
 
   data_type <- if (quantity_type == "pg") "protein" else "peptide"
   

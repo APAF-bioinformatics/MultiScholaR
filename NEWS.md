@@ -7,6 +7,13 @@
    of MultiScholaR cannot analyse them yet. Please export protein quantities (PG.Quantity), with one row per protein group and
    run, and import that file instead." Before, the import was typed as a label-free (LFQ) analysis and failed later at Save
    Design. Protein-level Spectronaut reports and every other format are unchanged.
+ * DRAFT WORDING FOR THE OWNER (KIT-405). A Spectronaut protein-level (PG.Quantity) report with one row per precursor now
+   imports with PG.Quantity read once for each protein group and run, never summed, and Save Design no longer fails on it.
+   Columns that differ between the rows of one protein group and run (for example EG.Qvalue) are not carried. A file whose
+   repeated rows give different PG.Quantity values for the same protein group and run, or a value on one row and none on
+   another, is refused: "This Spectronaut file gives more than one PG.Quantity for the same protein group in the same run
+   (<n> cases; for example <protein group> in <run>). MultiScholaR cannot tell which one is right. Please export the report
+   again with one PG.Quantity for each protein group in each run."
  * DRAFT WORDING FOR THE OWNER (KIT-360). STRING enrichment now waits up to about 15 minutes for large gene lists, and a
    timeout now says how long it waited and STRING's last status.
 
