@@ -491,10 +491,23 @@ mk_set2 <- function(keyed = FALSE) {
                        variant = c("", "", "", if (keyed) c("", "", "N2", "N2") else rep("", 4)), stringsAsFactors = FALSE)
     list(base = base, plan = plan, records = file.path(base, "records"), cells = file.path(base, "cells"))
 }
+# KIT-295 restart R5 adds two measure rows (the centred qPCR bias and RMSE); they are the only declared difference from the carried scorer.
+# A file with a `measure` column is compared after those rows are removed from the new output; any other file is compared byte for byte.
+R5_ADDED_MEASURES <- c("qpcr_bias_centred", "qpcr_rmse_centred")
 cmp_dirs <- function(a, b, skip = character()) {
     fn <- sort(list.files(a))
     expect_identical(fn, sort(list.files(b)))
-    for (f in setdiff(fn, skip)) expect_identical(readBin(file.path(a, f), "raw", 1e7), readBin(file.path(b, f), "raw", 1e7), info = f)
+    rdt <- function(f) utils::read.delim(f, colClasses = "character", na.strings = character(), quote = "", check.names = FALSE)
+    for (f in setdiff(fn, skip)) {
+        ta <- if (grepl("[.]tsv$", f)) rdt(file.path(a, f)) else NULL
+        if (!is.null(ta) && "measure" %in% names(ta)) {
+            tn <- ta[!ta$measure %in% R5_ADDED_MEASURES, , drop = FALSE]
+            rownames(tn) <- NULL
+            expect_identical(tn, rdt(file.path(b, f)), info = f)
+        } else {
+            expect_identical(readBin(file.path(a, f), "raw", 1e7), readBin(file.path(b, f), "raw", 1e7), info = f)
+        }
+    }
     fn
 }
 

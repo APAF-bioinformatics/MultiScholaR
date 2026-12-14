@@ -33,6 +33,7 @@ test_that("R1: scPcaExportRows gives one row per sample with the first two PC sc
     expect_true(all(r$n_common_features == 4L))
     expect_true(all(r$var_share_PC1 > 0 & r$var_share_PC1 <= 1))
     expect_true(r$var_share_PC1[[1L]] >= r$var_share_PC2[[1L]])
-    # the sign convention of the scorer: the first primary group lies on the negative PC1 side of the second
-    expect_true(mean(r$PC1[r$group == "A"]) < mean(r$PC1[r$group == "B"]))
+    # the declared sign rule (KIT-295 9.3 item 9): each component is flipped so the first primary group has a non-negative centroid coordinate
+    expect_true(mean(r$PC1[r$group == "A"]) >= 0)
+    expect_true(mean(r$PC2[r$group == "A"]) >= 0)
 })
