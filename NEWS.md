@@ -2,6 +2,13 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (KIT-410). A quantity or sample column that was empty in the rows the file reader first looks
+   at no longer loses its numbers. Before, the numbers further down read as missing values with no message in every
+   proteomics import (DIA-NN, Spectronaut, FragPipe, MaxQuant, Proteome Discoverer), in a Proteome Discoverer .xlsx the
+   numbers became 1, a metabolomics or lipidomics sample column of this kind was left out of the import or refused as
+   "non-numeric", and a saved design reopened with the column missing. Such a column is now read again and judged by the
+   rule of its own omic. A transcriptomics count table with blank cells is still refused; its message now counts only the
+   blank cells.
  * DRAFT WORDING FOR THE OWNER (KIT-360). STRING enrichment now waits up to about 15 minutes for large gene lists, and a
    timeout now says how long it waited and STRING's last status.
 

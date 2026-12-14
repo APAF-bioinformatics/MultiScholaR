@@ -408,6 +408,8 @@ readOmicsDesignImportContrasts <- function(path) {
 #' @noRd
 readOmicsDesignTable <- function(path) {
     table <- vroom::vroom(path, show_col_types = FALSE)
+    # KIT-410: a saved column that is NA in the rows first sampled is read again, so its later values are kept.
+    table <- recoverSparseNumericColumns(table, path, what = "Column")
     attr(table, "problems") <- NULL
     table
 }

@@ -200,7 +200,7 @@ loadProtDesignImportedConfigAndTables <- function(
     dataClnFile,
     contrastFile,
     readConfig = readProtGuiConfig,
-    readTabular = function(path) vroom::vroom(path, show_col_types = FALSE),
+    readTabular = function(path) recoverSparseNumericColumns(vroom::vroom(path, show_col_types = FALSE), path, what = "Column"),
     systemFileFn = system.file,
     fileExists = file.exists,
     fileCopy = file.copy,

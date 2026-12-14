@@ -268,6 +268,34 @@ omicsImportValuesAreNumericLike <- function(values) {
     all(missing_like | (!is.na(coerced) & is.finite(coerced) & !hexadecimal))
 }
 
+#' KIT-410. A table read by vroom whose column the first rows left empty is typed logical, and the numbers in its other
+#' rows read as NA. Each logical column is read again from the file as text (`readImportColumnsAsText`, in one read, with
+#' the first read's delimiter and `skip`) and becomes double only if every value is empty, NA or a finite number and at
+#' least one is a number; any other column is left as it was read (an all-empty column stays logical: it is an
+#' annotation, not a sample; a column of numbers and other text is not changed). Each omic keeps its own missing-value
+#' rule: no token is added.
+#' @param data The table as vroom returned it.
+#' @param path The file it was read from.
+#' @param skip The lines the first read skipped.
+#' @param what The word for a column in the processing-log line.
+#' @return `data`, with the recovered columns as doubles.
+#' @noRd
+recoverSparseNumericColumns <- function(data, path, skip = 0L, what = "sample column") {
+    spec <- attr(data, "spec")
+    logical_columns <- names(data)[vapply(data, is.logical, logical(1))]
+    if (!length(logical_columns) || is.null(spec)) return(data)
+    text <- readImportColumnsAsText(path, match(logical_columns, names(data)), spec$delim, nrow(data), skip)
+    for (i in seq_along(logical_columns)) {
+        trimmed <- trimws(text[[i]])
+        numbers <- !is.na(trimmed) & nzchar(trimmed)
+        if (!any(numbers) || !omicsImportValuesAreNumericLike(trimmed)) next
+        data[[logical_columns[[i]]]] <- suppressWarnings(as.numeric(trimmed))
+        logger::log_info(sprintf(paste("%s '%s' had no numbers in the rows first sampled; it was read again as text",
+            "and %d values were read as numbers."), what, logical_columns[[i]], sum(numbers)))
+    }
+    data
+}
+
 #' I9. The shared parity conversion (KIT-102): each named column that is text or factor and
 #' numeric-like is converted with `as.numeric` (empty text becomes NA). Other columns are not
 #' touched; the omic's validation refuses them. A table with nothing to convert is returned as is.
