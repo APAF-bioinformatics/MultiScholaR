@@ -1,0 +1,19 @@
+{
+  "requested_by": "KIT-368 fourth pass diagnostic (owner-approved): the proteomics frame test, head ef33fd0c (branch kit-368) against base 5f687cbd (e7a98cbb plus the test file only); pass rule: no new failure, no changed failure message, new tests fail on base",
+  "label": "KIT-368 fourth pass diagnostic, the new test file only, head vs base",
+  "package_commit": "ef33fd0c78d6ba3917deddb37252c3e4718c4ddb",
+  "base_commit": "5f687cbd5da8ac83380a2982fbc16a5ca6422b3f",
+  "tools_ref": "",
+  "tests": [
+    "test-kit368-builder-adopts-import.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
