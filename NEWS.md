@@ -2,6 +2,10 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (KIT-422). When none of the protein identifiers is a UniProt accession, Enrichment's refusal no longer
+   tells the user to save the design again (that cannot help); it says that UniProt annotation needs UniProt accessions. Other
+   reasons keep the old text. No result changes.
+
  * DRAFT WORDING FOR THE OWNER (KIT-390). When no protein identifier is a UniProt accession, the notice no longer points to a
    reference-mapping panel that this version does not show, and it says that enrichment cannot be run. The import screen now says
    which FASTA files give UniProt gene names. No result changes.

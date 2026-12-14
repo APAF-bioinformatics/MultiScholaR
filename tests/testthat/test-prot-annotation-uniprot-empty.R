@@ -806,6 +806,32 @@ test_that("KIT-175 T5 (b): enrichment refuses on an empty or missing annotation 
     expect_identical(missing$notes[[1L]]$text, "Protein annotation was retrieved but could not be processed (the cache directory cannot be read).")
 })
 
+test_that("KIT-422: the refusal does not say to save again when no identifier is a UniProt accession", {
+    k175Offline()
+    with_outcome <- function(outcome) {
+        table <- createEmptyUniprotTable()
+        attr(table, "annotation_outcome") <- outcome
+        k175Project(withr::local_tempdir(), bus = table)
+    }
+    empty_outcome <- function(reason, requested) {
+        condition <- tryCatch(signalUniprotEmpty(reason, requested, taxon_id = 9606), warning = function(w) w)
+        uniprotOutcomeFromCondition(condition)
+    }
+    expected <- paste("Enrichment needs protein annotation and this project has none. UniProt annotation needs UniProt",
+        "accessions (for example P04637) and none of your protein identifiers is one, so saving the design again",
+        "will not change this.")
+    none <- with_outcome(empty_outcome("no_uniprot_accessions", 1720L))
+    expect_true(inherits(none$error, "workflow_enrichment_annotation"))
+    expect_identical(conditionMessage(none$error), expected)
+    # Guards: every other case keeps today's text.
+    for (outcome in list(empty_outcome("no_uniprot_accessions", 0L), empty_outcome("request_failed", 1720L),
+        empty_outcome("service_status", 1720L), empty_outcome("invalid_response", 1720L))) {
+        other <- with_outcome(outcome)
+        expect_true(inherits(other$error, "workflow_enrichment_annotation"))
+        expect_identical(conditionMessage(other$error), k175Refusal)
+    }
+})
+
 test_that("KIT-175 T5 (c): an incomplete table is reported on the bus, from the project file and after a session round trip", {
     k175Offline()
     incomplete <- k175Incomplete(k175ProjectAnnotations(withr::local_tempdir()))
