@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-401 correction pass: re-frozen trx digests, head 5c58a743 vs base 98e1b82c, the two affected files, check off (check was clean in run 49196606571)",
+  "label": "KIT-401 correction head 5c58a743 vs base 98e1b82c",
+  "package_commit": "5c58a7437d9a906bb82464fad939c56e60f8a112",
+  "base_commit": "98e1b82c0042b9f4769f664ed690ad2977886b16",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-design-module.R",
+    "test-kit-401-trx-technical-replicates-text.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
