@@ -252,7 +252,8 @@ test_that("E7: the organism window says that only the selected organism is looke
 
 # --- The observer: the module's own `process_data` observer in a Shiny test session -----------------------------
 # Pattern of test-kit250-organism-dialog.R E8. The owner session is typed "DIA" (a DIA-NN import); the non-owner
-# session (G6) has a plain WorkflowState and a Spectronaut protein import with no owner.
+# session (G6) has a plain WorkflowState (no DIA state adapter; the owner capability is mocked off) and a
+# Spectronaut protein import.
 
 k265Diann <- function() {
   list(data = data.frame(Run = c("A", "B", "A"), Protein.Group = c("P1", "P2", "P3"),
@@ -421,6 +422,7 @@ test_that("G3: unticked with a failing FASTA step the import completes and the F
 })
 
 test_that("G6: E5 on the non-owner path (no DIA owner, a Spectronaut protein import): the same refusal and clearing", {
+  testthat::local_mocked_bindings(workflowOwnerCapable = function() FALSE, .package = "MultiScholaR")
   root <- withr::local_tempdir()
   ev <- k265Events()
   shiny::testServer(k265Server(root, ev, owner = FALSE, format = "spectronaut",
@@ -428,5 +430,6 @@ test_that("G6: E5 on the non-owner path (no DIA owner, a Spectronaut protein imp
     session$setInputs(sanitize_names = TRUE, organism_name = "Mus musculus", taxon_id = 10090,
       spectronaut_quantity = "pg", mixed_species_fasta = TRUE, process_data = 1L)
     k265ExpectRefused(ev, workflow, local_data, k265FastaFailed)
+    expect_false(inherits(workflow$state_manager, "DIAStateAdapter"))
   })
 })
