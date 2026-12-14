@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-412 second correction: new test fails on base at assertions, passes on head; kit364, 16 affected files and proteomics lane unchanged; R CMD check equal",
+  "label": "KIT-412 corr2 on kit-412 5b085003 vs base kit-412-base 150fd9e9",
+  "package_commit": "5b085003e0e8e7a5a681f92eb813a04906826abe",
+  "base_commit": "150fd9e9ae67a58f4086c47ffe4afadf2fc31f68",
+  "tools_ref": "",
+  "tests": [
+    "test-kit412-uniprot-background.R",
+    "test-kit364-wait-notices.R",
+    "test-kit286-dia-size-ceiling.R",
+    "test-kit324-sepsis-limpa-path.R",
+    "test-kit350-design-only-import.R",
+    "test-kit351-save-design-session.R",
+    "test-kit353-r13-refused-import.R",
+    "test-kit356-spectronaut-runs.R",
+    "test-kit359-group-order.R",
+    "test-omic-gui-config.R",
+    "test-prot-04-design.R",
+    "test-prot-04a-design-module-characterization.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-prot-annotation-uniprot-empty.R",
+    "test-prot-design-core.R",
+    "test-prot-design-log2.R",
+    "test-workflow-native-session.R",
+    "test-gui-entry-proteomics.R"
+  ],
+  "shards": 10,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
