@@ -436,7 +436,7 @@ app_ui <- function(request) {
           --ruv-muted: #555;
           --ruv-selected: #d1ecf1;
           --ruv-accent: #3c8dbc;
-          --ruv-columns: 140px minmax(0, 1.7fr) 170px 110px minmax(0, 1.5fr);
+          --ruv-columns: 140px minmax(0, 1.7fr) minmax(0, 2fr);
           background-color: #fff;
         }
         body.dark-mode .ruv-design {
@@ -501,52 +501,16 @@ app_ui <- function(request) {
           font-weight: 400;
           line-height: 1.45;
         }
-        .ruv-design-header .ruv-design-where {
-          font-weight: 400;
-        }
-        .ruv-design-fdp > strong,
-        .ruv-design-power > strong {
-          display: block;
-          font-size: 16px;
-          line-height: 20px;
-          font-variant-numeric: tabular-nums;
-        }
-        .ruv-design-where,
         .ruv-design-note,
         .ruv-design-status {
           color: var(--ruv-muted);
           font-size: 13px;
           line-height: 1.45;
         }
-        .ruv-design-where {
-          display: block;
-          font-size: 12px;
-        }
+        /* The reason an approach cannot be chosen, under its note. */
         .ruv-design-status {
-          grid-column: span 2;
-        }
-        /* A row's figures span the two figure columns and keep them; the figure with the other rule for k is a
-           line under the two cells. */
-        .ruv-design-figures {
-          display: grid;
-          grid-column: span 2;
-          grid-template-columns: subgrid;
-          align-content: start;
-        }
-        .ruv-design-alt {
-          grid-column: span 2;
-          margin-top: 6px;
-          padding-top: 4px;
-          border-top: 1px dotted var(--ruv-rule);
-          color: var(--ruv-muted);
-          font-size: 12px;
-          line-height: 1.45;
-        }
-        .ruv-design-alt > span {
           display: block;
-        }
-        .ruv-design-option.is-pending .ruv-design-status {
-          font-style: italic;
+          margin-top: 4px;
         }
         .ruv-design-option.is-unavailable .ruv-design-label {
           color: var(--ruv-muted);
@@ -650,9 +614,9 @@ app_ui <- function(request) {
           max-width: 34em;
         }
         @media (max-width: 1279px) {
-          /* Narrow window: the tier, the design and its note share the first column; the figures stay aligned. */
+          /* Narrow window: the tier, the design and its note share one column. */
           .ruv-design {
-            --ruv-columns: minmax(0, 1fr) 160px 110px;
+            --ruv-columns: minmax(0, 1fr);
           }
           .ruv-design-header > .ruv-design-tier,
           .ruv-design-header > .ruv-design-note {
@@ -668,10 +632,6 @@ app_ui <- function(request) {
           }
           .ruv-design-option > .ruv-design-note {
             margin-top: 4px;
-          }
-          .ruv-design-option > .ruv-design-figures {
-            grid-column: 2 / span 2;
-            grid-row: 1 / span 3;
           }
           /* The k rules one under another, each rule's name beside its texts. */
           .ruv-design-k-rules {

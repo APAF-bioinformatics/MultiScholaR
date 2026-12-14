@@ -104,7 +104,8 @@ ruvDiagnosticSentences <- function(id, d, texts, context = list()) {
             # VAL-668: after D3's count, on the two routes with a measured rate only (transcriptomics, DIA with limpa).
             rate <- if (identical(id, "d3") && !is.null(context$route)) RUV_DIAGNOSTICS_D3_NULL_RATE[context$route]
             c(if (d$k == 1L) texts[[paste0(key, "_one")]] else sprintf(texts[[key]], count(d$k)),
-                if (length(rate) == 1L && !is.na(rate)) sprintf(texts[["diag_d3_count_caution"]], count(rate)),
+                # KIT-400 (item 14): the route's rate is no longer shown; the route still decides whether the caution is.
+                if (length(rate) == 1L && !is.na(rate)) texts[["diag_d3_count_caution"]],
                 sprintf(texts[["diag_d3_pattern"]], count(d$patterns$pattern), percent(d$patterns$share),
                     percent(d$patterns$shuffled_mean), count(d$patterns$reached), count(d$permutations)),
                 sprintf(texts[["diag_d3_rule"]], count(d$rule_threshold), count(d$permutations)),
@@ -554,7 +555,8 @@ plotRuvDiagnostic <- function(id, entry, texts, colour_by = NULL) {
 omicNormRuvDiagnosticsSection <- function(ns, design, slots = 1L) {
     texts <- design$tables[[1L]]$texts
     shiny::tags$section(class = "ruv-diagnostics", `aria-label` = texts[["diag_heading"]],
-        shiny::tags$details(open = NA, shiny::tags$summary(shiny::tags$strong(texts[["diag_heading"]])),
+        # KIT-400 (D2): closed until opened.
+        shiny::tags$details(shiny::tags$summary(shiny::tags$strong(texts[["diag_heading"]])),
             shiny::helpText(texts[["diag_head"]]),
             lapply(seq_len(slots %||% 1L), function(slot) shiny::uiOutput(ns(sprintf("ruv_diag_assay%d", slot))))))
 }
