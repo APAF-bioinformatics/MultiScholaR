@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-415 MaxQuant import_options test, second base: head e302de80 versus kit-409 d08e5128b plus the test file only (c341d5df), to isolate the KIT-415 filter fix",
+  "label": "KIT-415 MaxQuant import_options 409 base",
+  "package_commit": "e302de80fd1fd600a80856b5f8c45d4687decc0e",
+  "base_commit": "c341d5dff282ce822e1f74773ce1a91e2170e714",
+  "tests": [
+    "test-kit415-maxquant-import-options.R",
+    "test-kit415-organism-filter-save-design.R"
+  ],
+  "check": false,
+  "tools_ref": "",
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
