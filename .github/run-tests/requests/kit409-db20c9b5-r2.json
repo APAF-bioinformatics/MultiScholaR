@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-409 correction pass: KIT-408 case 1 records the default import options; prediction: case 1 passes on head, KIT-409 checks fail on base at their assertions",
+  "label": "KIT-409 r2 test-kit236 on kit-409 db20c9b5 vs base kit-409-base 2b1cec31",
+  "package_commit": "db20c9b53936b69a644cda208b147415c32aa041",
+  "base_commit": "2b1cec31d1bce851d359363002d1f27652ef1d21",
+  "tools_ref": "",
+  "tests": ["test-kit236-report-sentences.R"],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
