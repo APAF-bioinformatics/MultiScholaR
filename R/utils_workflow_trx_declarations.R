@@ -1444,12 +1444,24 @@ trxIntegrationInputCorrection <- function(manager, state, export, samples, techn
 #' @noRd
 trxVolcanoWidget <- function(da_results_list, selected_contrast, selected_assay, da_q_val_thresh = 0.05) {
     entry <- da_results_list$contrasts_results[[selected_assay]]$results[[selected_contrast]]
+    # KIT-407 (R-02): the rank test has no per-gene model to draw; the interactive volcano is refused with a plain notice
+    # (the page action shows the message). A model with no residual degree of freedom has no test either (KIT-331): nothing.
+    if (!is.null(entry) && is.null(entry$qlf) && !is.null(entry$top_table$W) && any(!is.na(entry$top_table$PValue))) {
+        stop("The interactive volcano plot is not available for the Wilcoxon rank-sum test (DRAFT); the volcano plot and the results table show this comparison.", call. = FALSE)
+    }
     if (is.null(entry) || is.null(entry$qlf)) return(NULL) # KIT-331: a model with no residual degree of freedom has no test
     name <- trxParseContrastEntry(selected_contrast)$name
     object <- da_results_list$theObject
     de <- trxAnnotateDe(entry$top_table, object@count_data[[1L]], name, object@gene_id_column, object@annotation_id_column,
         fdr_thresh = da_q_val_thresh)$de_annotated
     inputs <- trxGlimmaInputs(de, entry$qlf, name)
+    # KIT-407 (VAL-925): the limma-voom fit is limma's moderated fit of one coefficient, drawn with Glimma's limma method
+    # and limma's own BH status; the default's DGELRT is drawn as before.
+    if (inherits(entry$qlf, "MArrayLM")) {
+        return(glimmaReadableLabels(Glimma::glimmaVolcano(entry$qlf, coef = 1L, main = sub("RUVs QL-FTest", "limma-voom", inputs$main, fixed = TRUE),
+            anno = inputs$anno, display.columns = "DisplaySymbol",
+            status = limma::decideTests(entry$qlf, adjust.method = "BH", p.value = da_q_val_thresh)[, 1L])))
+    }
     glimmaReadableLabels(Glimma::glimmaVolcano(entry$qlf, main = inputs$main, anno = inputs$anno, display.columns = c("DisplaySymbol", "AdjPValue"),
         status = edgeR::decideTests.DGEExact(entry$qlf, adjust.method = "BH", p.value = da_q_val_thresh)))
 }

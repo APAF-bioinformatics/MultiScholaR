@@ -2085,11 +2085,16 @@ omicGuiRuvRecordTexts <- function() {
         se_exact_per_comparison = "exact for each comparison (the comparison refitted as a model coefficient, limma contrastAsCoef)",
         se_contrasts_fit = "limma contrasts.fit (exact when the model holds only the group means; with other terms in the model, such as a batch or a covariate, it is approximate for a feature with missing values or observation weights)",
         se_edger_contrast = "edgeR, each comparison tested as a contrast of one fit",
+        # KIT-407 (DRAFT): the differential test the transcriptomics analysis ran, when it was not the default
+        se_da_limma_voom = "limma, each comparison tested as a contrast of one voom fit",
+        se_da_wilcoxon = "not applicable (the rank test has no model standard errors)",
         test = "Test",
         test_limma_treat_trend_robust = "limma treat with the eBayes trend and robust settings",
         test_limpa_dpcde = "limpa dpcDE with limma eBayes",
         test_limma_da_settings = "limma with the differential analysis tab's eBayes settings",
         test_edger_qlf = "edgeR quasi-likelihood F test",
+        test_da_limma_voom = "limma-voom moderated t test",
+        test_da_wilcoxon = "Wilcoxon rank-sum test",
         association = "Association of the factors with the groups",
         # %s: the largest association, then the outcome's words
         association_value = "largest %s; %s",

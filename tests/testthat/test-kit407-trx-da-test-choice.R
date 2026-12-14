@@ -441,3 +441,87 @@ test_that("the notice's tags follow the selector and the tab's contrasts", {
     expect_null(trxDaTestNoticeTags(workflowData, "limma_voom"))
     expect_null(trxDaTestNoticeTags(list(contrasts_tbl = NULL), "edgeR_QL"))
 })
+
+# ---- the report, the RUV summary and the interactive volcano name and follow the test that ran (second pass, R-01, R-02) ---------
+
+#' A transcriptomics record whose last RUV step recorded the edgeR codes and whose DA ran `da_test` (NULL: no recorded test).
+kit407RuvRecord <- function(da_test = NULL) {
+    outcomes <- list(ruv_design = "groups_all_features", ruv_method = "RUVs", ruv_k = 2L, ruv_se_method = "edger_contrast",
+        ruv_test_method = "edger_qlf")
+    list(omic_type = "transcriptomics", steps = list(list(operation = "trx_ruvs", outcomes = outcomes)),
+        analyses = list(differential_abundance = list(model = if (!is.null(da_test)) list(model = da_test) else list())))
+}
+
+kit407RuvRow <- function(summary, field) summary$rows$value[summary$rows$field == field]
+
+test_that("the RUV summary names the test that ran in its Standard errors and Test rows and in the methods sentence", {
+    voom <- workflowRuvDesignSummary(kit407RuvRecord("limma_voom"))
+    expect_identical(kit407RuvRow(voom, "Test"), "limma-voom moderated t test")
+    expect_match(kit407RuvRow(voom, "Standard errors of the comparisons"), "voom fit", fixed = TRUE)
+    expect_match(voom$methods, "limma-voom moderated t test", fixed = TRUE)
+    expect_false(grepl("edgeR", voom$methods, fixed = TRUE))
+    rank <- workflowRuvDesignSummary(kit407RuvRecord("wilcoxon"))
+    expect_identical(kit407RuvRow(rank, "Test"), "Wilcoxon rank-sum test")
+    expect_match(kit407RuvRow(rank, "Standard errors of the comparisons"), "not applicable", fixed = TRUE)
+    expect_false(grepl("edgeR", rank$methods, fixed = TRUE))
+    # the default's, and a record that names no test, are as they were
+    for (record in list(kit407RuvRecord("edgeR_QL"), kit407RuvRecord())) {
+        default <- workflowRuvDesignSummary(record)
+        expect_identical(kit407RuvRow(default, "Test"), "edgeR quasi-likelihood F test")
+        expect_identical(kit407RuvRow(default, "Standard errors of the comparisons"), "edgeR, each comparison tested as a contrast of one fit")
+    }
+})
+
+test_that("the report's Methods sentence names the test that ran, and the default's sentence is the report's earlier text", {
+    if (!kit407Has("trxDaReportMethodSentence")) return()
+    expect_identical(trxDaReportMethodSentence(list(model = "edgeR_QL")), paste0("Differential expression was tested with the edgeR ",
+        "quasi-likelihood F-test: dispersions were estimated with estimateDisp (robust = TRUE), the model was fitted with glmQLFit ",
+        "(robust = TRUE), and each contrast was tested with glmQLFTest on that one fit."))
+    expect_identical(trxDaReportMethodSentence(list()), trxDaReportMethodSentence(list(model = "edgeR_QL")))
+    expect_match(trxDaReportMethodSentence(list(model = "limma_voom")), "limma-voom", fixed = TRUE)
+    expect_match(trxDaReportMethodSentence(list(model = "limma_voom")), "moderated t-test", fixed = TRUE)
+    expect_false(grepl("edgeR", trxDaReportMethodSentence(list(model = "limma_voom")), fixed = TRUE))
+    expect_match(trxDaReportMethodSentence(list(model = "wilcoxon")), "Wilcoxon rank-sum test", fixed = TRUE)
+    expect_false(grepl("edgeR", trxDaReportMethodSentence(list(model = "wilcoxon")), fixed = TRUE))
+    template <- paste(readLines(system.file("reports/transcriptomics/transcriptomics_report.rmd", package = "MultiScholaR")), collapse = "\n")
+    expect_match(template, "trxDaReportMethodSentence(model)", fixed = TRUE)
+})
+
+kit407Results <- function(fixture) {
+    owner <- fixture$owner
+    withWorkflowStateScope(owner, function() {
+        manifest <- resolveWorkflowStateValue(owner$.context, owner$.context$snapshot$da_results)
+        r <- readWorkflowOmicsDaResults(transcriptomicsDeclarationBinding, owner, manifest)
+        r$theObject <- readTrxWorkflowState(owner, manifest$source)
+        r
+    })
+}
+
+test_that("the interactive volcano draws limma-voom with limma's status, and the rank test is refused with a plain notice", {
+    skip_if_not_installed("Glimma")
+    if (!kit407FitTakesTest()) return()
+    captured <- NULL
+    testthat::local_mocked_bindings(glimmaVolcano = function(x, ...) {
+        captured <<- c(list(x = x), list(...))
+        "kit407-page"
+    }, .package = "Glimma")
+    fixture <- kit407Owner()
+    kit407Run(fixture, da_test = "limma_voom")
+    results <- kit407Results(fixture)
+    assay <- names(results$contrasts_results)[[1L]]
+    contrast <- names(results$contrasts_results[[assay]]$results)[[1L]]
+    expect_identical(trxVolcanoWidget(results, contrast, assay, da_q_val_thresh = 0.01), "kit407-page")
+    expect_s4_class(captured$x, "MArrayLM")
+    expect_identical(unname(captured$status), unname(limma::decideTests(captured$x, adjust.method = "BH", p.value = 0.01)[, 1L]))
+    expect_match(captured$main, "limma-voom", fixed = TRUE)
+    expect_identical(rownames(captured$anno), rownames(captured$x$coefficients))
+    # the rank test: a plain notice, nothing drawn
+    ranked_fixture <- kit407Owner(per_group = 4L)
+    kit407Run(ranked_fixture, da_test = "wilcoxon")
+    ranked <- kit407Results(ranked_fixture)
+    ranked_assay <- names(ranked$contrasts_results)[[1L]]
+    ranked_contrast <- names(ranked$contrasts_results[[ranked_assay]]$results)[[1L]]
+    captured <- NULL
+    expect_error(trxVolcanoWidget(ranked, ranked_contrast, ranked_assay), "not available for the Wilcoxon rank-sum test")
+    expect_null(captured)
+})

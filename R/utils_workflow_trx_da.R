@@ -89,6 +89,23 @@ trxDaTestText <- function(test = NULL) {
         wilcoxon = "Wilcoxon rank-sum test")
 }
 
+#' The report's sentence on the test that ran (KIT-407, R-01), from the DA record's `model$model`. The default's sentence is the
+#' report's earlier text, byte for byte. DRAFT WORDING FOR THE OWNER (the two other sentences).
+#' @param model The record's DA model (`da$model`).
+#' @noRd
+trxDaReportMethodSentence <- function(model) {
+    switch(daTestMethod(model$model),
+        limma_voom = paste0("Differential expression was tested with limma-voom: counts were normalised with TMM factors, ",
+            "precision weights were estimated with voom, the model was fitted with lmFit, and each contrast was tested ",
+            "with a moderated t-test (eBayes, trend = FALSE, robust = FALSE) on that one fit."),
+        wilcoxon = paste0("Differential expression was tested with the Wilcoxon rank-sum test on TMM-normalised counts per million ",
+            "(normal approximation with tie and continuity corrections); the fold change is the difference of the two groups' ",
+            "mean log2 counts per million (prior count 2)."),
+        paste0("Differential expression was tested with the edgeR quasi-likelihood F-test: dispersions were estimated with ",
+            "estimateDisp (robust = TRUE), the model was fitted with glmQLFit (robust = TRUE), and each contrast was tested ",
+            "with glmQLFTest on that one fit."))
+}
+
 #' The groups a contrast expression involves (those with a non-zero coefficient), or NULL when it cannot be read (KIT-407).
 #' @param expression The contrast's expression (`groupB - groupA`). @param groups The design's groups.
 #' @noRd

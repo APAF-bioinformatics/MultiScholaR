@@ -286,10 +286,14 @@ workflowRuvDesignSummary <- function(record) {
     design <- one(o$ruv_design)
     if (!checkmate::test_string(design, min.chars = 1L)) return(NULL)
     t <- omicGuiRuvRecordTexts()
+    # KIT-407 (R-01): a transcriptomics record whose DA ran limma-voom or the rank test names that test in the "Standard
+    # errors" and "Test" rows and the methods sentence; a record with no recorded test, or the default's, is as before.
+    da_test <- if (identical(record$omic_type, "transcriptomics")) one(record$analyses$differential_abundance$model$model)
+    da_test <- if (isTRUE(da_test %in% c("limma_voom", "wilcoxon"))) da_test
     word <- function(prefix, code) {
         code <- one(code)
         if (is.null(code)) return(NULL)
-        key <- paste0(prefix, code)
+        key <- paste0(prefix, if (!is.null(da_test) && prefix %in% c("se_", "test_")) paste0("da_", da_test) else code)
         if (key %in% names(t)) t[[key]] else as.character(code)
     }
     features <- switch(record$omic_type %||% "", proteomics = "proteins", transcriptomics = "genes", lipidomics = "lipids",
