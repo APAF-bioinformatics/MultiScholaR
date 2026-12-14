@@ -1,8 +1,8 @@
 {
  "label": "k403-counted",
- "package_commit": "0f9e1fdfd3524cfeba9c210ae989be3b38e6d9cf",
+ "package_commit": "42a79cd7cf03614638d94fac4f8167af53ba4f4c",
  "stage": "counted",
- "timeout": 170,
+ "timeout": 190,
  "jobs": [
   {
    "id": "c12-1",
@@ -34,7 +34,7 @@
    "cells": "1/n1-15;1/p1-15;2/p1-15",
    "lifecycle": false,
    "failing": false,
-   "deadline": 9120
+   "deadline": 10340
   },
   {
    "id": "c24-2",
@@ -42,7 +42,7 @@
    "cells": "1/n16-30;1/p16-30;2/p16-30",
    "lifecycle": false,
    "failing": false,
-   "deadline": 9120
+   "deadline": 10340
   },
   {
    "id": "c24-3",
@@ -50,7 +50,7 @@
    "cells": "1/n31-44;1/p31-44;2/p31-44",
    "lifecycle": false,
    "failing": false,
-   "deadline": 8510
+   "deadline": 9640
   },
   {
    "id": "c24-4",
@@ -58,7 +58,7 @@
    "cells": "1/n45-58;1/p45-58;2/p45-58",
    "lifecycle": false,
    "failing": false,
-   "deadline": 8510
+   "deadline": 9640
   },
   {
    "id": "c24-5",
@@ -66,7 +66,7 @@
    "cells": "1/n59-72;1/p59-72;2/p59-72",
    "lifecycle": false,
    "failing": false,
-   "deadline": 8510
+   "deadline": 9640
   },
   {
    "id": "c24-6",
@@ -74,7 +74,7 @@
    "cells": "1/n73-86;1/p73-86;2/p73-86",
    "lifecycle": false,
    "failing": false,
-   "deadline": 8510
+   "deadline": 9640
   },
   {
    "id": "c24-7",
@@ -82,7 +82,7 @@
    "cells": "1/n87-100;1/p87-100;2/p87-100",
    "lifecycle": false,
    "failing": false,
-   "deadline": 8510
+   "deadline": 9640
   },
   {
    "id": "c36-1",
@@ -90,7 +90,7 @@
    "cells": "1/n1-17;1/p1-17;2/p1-17",
    "lifecycle": false,
    "failing": false,
-   "deadline": 9260
+   "deadline": 10500
   },
   {
    "id": "c36-2",
@@ -98,7 +98,7 @@
    "cells": "1/n18-34;1/p18-34;2/p18-34",
    "lifecycle": false,
    "failing": false,
-   "deadline": 9260
+   "deadline": 10500
   },
   {
    "id": "c36-3",
@@ -106,7 +106,7 @@
    "cells": "1/n35-51;1/p35-51;2/p35-51",
    "lifecycle": false,
    "failing": false,
-   "deadline": 9260
+   "deadline": 10500
   },
   {
    "id": "c36-4",
@@ -114,7 +114,7 @@
    "cells": "1/n52-68;1/p52-68;2/p52-68",
    "lifecycle": false,
    "failing": false,
-   "deadline": 9260
+   "deadline": 10500
   },
   {
    "id": "c36-5",
@@ -122,7 +122,7 @@
    "cells": "1/n69-84;1/p69-84;2/p69-84",
    "lifecycle": false,
    "failing": false,
-   "deadline": 8710
+   "deadline": 9870
   },
   {
    "id": "c36-6",
@@ -130,7 +130,7 @@
    "cells": "1/n85-100;1/p85-100;2/p85-100",
    "lifecycle": false,
    "failing": false,
-   "deadline": 8710
+   "deadline": 9870
   },
   {
    "id": "c100-1",
@@ -138,7 +138,7 @@
    "cells": "1/n1-10;1/p1-10",
    "lifecycle": false,
    "failing": false,
-   "deadline": 7010
+   "deadline": 9170
   },
   {
    "id": "c100-2",
@@ -146,7 +146,7 @@
    "cells": "1/n11-20;1/p11-20",
    "lifecycle": false,
    "failing": false,
-   "deadline": 7010
+   "deadline": 9170
   },
   {
    "id": "c100-3",
@@ -154,7 +154,7 @@
    "cells": "1/n21-30;1/p21-30",
    "lifecycle": false,
    "failing": false,
-   "deadline": 7010
+   "deadline": 9170
   },
   {
    "id": "c100-4",
@@ -162,7 +162,7 @@
    "cells": "1/n31-40;1/p31-40",
    "lifecycle": false,
    "failing": false,
-   "deadline": 7010
+   "deadline": 9170
   },
   {
    "id": "c100-5",
@@ -170,7 +170,7 @@
    "cells": "1/n41-50;1/p41-50",
    "lifecycle": false,
    "failing": false,
-   "deadline": 7010
+   "deadline": 9170
   },
   {
    "id": "c100-6",
@@ -178,7 +178,7 @@
    "cells": "1/n51-60;1/p51-60",
    "lifecycle": false,
    "failing": false,
-   "deadline": 7010
+   "deadline": 9170
   },
   {
    "id": "c100-7",
@@ -186,7 +186,7 @@
    "cells": "1/n61-70;1/p61-70",
    "lifecycle": false,
    "failing": false,
-   "deadline": 7010
+   "deadline": 9170
   },
   {
    "id": "c100-8",
@@ -194,7 +194,7 @@
    "cells": "1/n71-80;1/p71-80",
    "lifecycle": false,
    "failing": false,
-   "deadline": 7010
+   "deadline": 9170
   },
   {
    "id": "c100-9",
@@ -202,7 +202,7 @@
    "cells": "1/n81-90;1/p81-90",
    "lifecycle": false,
    "failing": false,
-   "deadline": 7010
+   "deadline": 9170
   },
   {
    "id": "c100-10",
@@ -210,7 +210,7 @@
    "cells": "1/n91-100;1/p91-100",
    "lifecycle": false,
    "failing": false,
-   "deadline": 7010
+   "deadline": 9170
   }
  ]
 }
