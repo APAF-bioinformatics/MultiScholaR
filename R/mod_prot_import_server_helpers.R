@@ -143,6 +143,19 @@ createProtImportPathResolvers <- function(
   )
 }
 
+# KIT-419: after the mixed-species organism filter on the owner path, the Data Summary counts come from the import
+# metadata re-recorded for the filtered table (KIT-415). Every other case returns the import-time log unchanged.
+protImportSummaryLogAfterFilter <- function(setupImportLog) {
+  if (!isTRUE(setupImportLog$mixed_species_selection$filter_applied)) return(setupImportLog)
+  manager <- getDIAActiveManager()
+  if (!inherits(manager, "DIAStateAdapter")) return(setupImportLog)
+  recorded <- getDIAImportMetadata(manager)$import_summary
+  for (field in c("n_rows", "n_runs", "n_proteins", "n_peptides")) {
+    if (!is.null(recorded[[field]])) setupImportLog[[field]] <- recorded[[field]]
+  }
+  setupImportLog
+}
+
 registerProtImportOutputs <- function(
     output,
     workflowData,
@@ -197,7 +210,7 @@ registerProtImportOutputs <- function(
   output$data_summary <- renderUiFn({
     buildDataSummaryUiFn(
       dataTbl = workflowData$data_tbl,
-      setupImportLog = workflowData$processing_log$setup_import,
+      setupImportLog = protImportSummaryLogAfterFilter(workflowData$processing_log$setup_import),
       organismPending = isTRUE(localData$waiting_for_organism_selection) || isTRUE(localData$organism_unconfirmed)
     )
   })
