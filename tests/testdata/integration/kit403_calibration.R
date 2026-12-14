@@ -205,8 +205,8 @@ kit403PlanSummary <- function(units) {
 }
 
 #' Synthetic data of one data set: three views of 500 features, noise sd 1; `planted`: one continuous factor (standard normal
-#' scores, loadings 0.5 to 1 on 10% of the features, shared over the views) and one batch-confined factor (scores N(0, s^2) in
-#' the first batch, s the square root of the number of batches, zero elsewhere, loadings 0.5 to 1 on 10% of the features);
+#' scores, loadings 0.5 to 1 on 10% of the features, shared over the views) and one batch-confined factor (scores N(0, 1) in
+#' the first batch (KIT403_CONFINED_SD; amendment 2026-12-14, OD-1 option A), zero elsewhere, loadings 0.5 to 1 on 10% of the features);
 #' `null`: noise only. The variance explained by each planted factor is returned.
 kit403Data <- function(spec, design) {
     n <- length(design$samples)
