@@ -560,7 +560,7 @@ test_that("generator: 17 jobs, token grammar, sizing, records, no network script
     r <- gen(d)
     expect_identical(r$status, 0L)
     reqs <- list.files(file.path(d, "requests"), "[.]json$", full.names = TRUE)
-    expect_length(reqs, 17L)
+    expect_length(reqs, 18L)
     sz <- utils::read.delim(file.path(d, "sizing.tsv"), colClasses = "character")
     expect_true(all(as.numeric(sz$timeout_minutes) <= 280))
     expect_true(all(as.numeric(sz$margin) >= 1.5))

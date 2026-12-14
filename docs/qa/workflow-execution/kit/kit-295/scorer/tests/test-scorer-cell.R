@@ -409,3 +409,23 @@ test_that("D4-02: a w_in_model cell whose assay has k 0 is scored with no W and 
     y1 <- mk_cell(tempfile("k295sc"), "y", pre = pre, mat = pre, ruv_record = rr1, option = "groups_all_features")
     expect_identical(st(scScoreCell(y1$rec, y1$cell, pz, samples), "partial_r2", "option"), "not computed: W not in the outputs")
 })
+
+test_that("R1 (KIT-295 run 3): scScoreRuns writes pca-scores.tsv for the cells the plan marks pca_export, and only for them", {
+    s <- mk_set()
+    s$plan$pca_export <- c("TRUE", "TRUE", "FALSE")
+    out <- file.path(s$base, "out")
+    scScoreRuns(s$plan, s$records, s$cells, out)
+    f <- file.path(out, "pca-scores.tsv")
+    expect_true(file.exists(f))
+    skip_if(!file.exists(f))
+    p <- utils::read.delim(f, colClasses = "character")
+    expect_true(all(c("set", "unit", "option", "sample", "group", "PC1", "PC2", "var_share_PC1", "var_share_PC2", "n_samples_retained", "n_common_features") %in% names(p)))
+    expect_setequal(unique(p$option), c("none", "groups_all_features"))
+    expect_identical(unique(p$unit), "u1")
+    expect_true(all(p$n_samples_retained == "8"))
+    # without the column no file is written
+    s2 <- mk_set()
+    out2 <- file.path(s2$base, "out")
+    scScoreRuns(s2$plan, s2$records, s2$cells, out2)
+    expect_false(file.exists(file.path(out2, "pca-scores.tsv")))
+})
