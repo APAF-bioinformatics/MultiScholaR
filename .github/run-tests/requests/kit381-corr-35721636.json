@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-381 correction pass (impl audit I381-01): tests only, prot-04a dirChooseFn stub takes allowDirCreate; base 69a48496 (start plus test files) versus head 357216360; check reused from run 49243124672",
+  "label": "KIT-381 correction prot-04a",
+  "package_commit": "357216360ae39c626e7d9c2b92ad4f2e6ca81b81",
+  "base_commit": "69a48496b9fd3b173e8337218f169935bdac3de5",
+  "tests": [
+    "test-prot-04a-design-module-characterization.R",
+    "test-prot-04-design.R",
+    "test-kit381-chooser-newdir.R"
+  ],
+  "check": false,
+  "tools_ref": "",
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
