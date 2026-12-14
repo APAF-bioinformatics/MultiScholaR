@@ -551,6 +551,36 @@ test_that("KIT-368 (I368-12): an error while the builder adopts an import is log
     expect_true(any(grepl("could not show it", seen$events, fixed = TRUE)), info = paste(seen$events, collapse = " | "))
 })
 
+test_that("KIT-368 (KIT-392 re-audit R5): an import empties every selection box, and the selection observer does not refill it in the same flush", {
+    kit368Events()
+    rec <- new.env(parent = emptyenv())
+    rec$calls <- list()
+    testthat::local_mocked_bindings(
+        updateSelectizeInput = function(session, inputId, label = NULL, choices = NULL, selected = NULL, ...) {
+            rec$calls[[length(rec$calls) + 1L]] <- list(id = inputId, selected = selected)
+            invisible(NULL)
+        }, .package = "shiny")
+    runs <- paste0("S", 1:8)
+    h <- kit368WideBuilder(runs)
+    imported <- kit368Design(runs, c(rep("Ctrl", 4L), rep("Trt", 4L)))
+    last <- function(id) {
+        mine <- Filter(function(call) identical(call$id, id), rec$calls)
+        mine[[length(mine)]]$selected
+    }
+    shiny::testServer(mod_omic_design_builder_server, args = h$args, {
+        h$tables(h$assays)
+        session$flushReact()
+        session$setInputs(selected_runs = c("S1", "S2"), sample_to_rename = "S3", samples_to_remove = "S4")
+        session$flushReact()
+        rec$calls <- list()
+        kit368Import(h$signal, imported, c("Ctrl", "Trt"), design_rv = h$design)
+        session$flushReact()
+        # the last message each box received empties it
+        expect_false(any(c("S1", "S2") %in% last("selected_runs")))
+        expect_false(any(c("S3", "S4") %in% c(last("sample_to_rename"), last("samples_to_remove"))))
+    })
+})
+
 # --- the frame wired to the builder, one test per builder type (I368-04) ---------------------------------------------
 
 kit368Saved <- "Design matrix and contrasts saved successfully!"
@@ -559,16 +589,13 @@ test_that("KIT-368 (I368-04): in the wide frame a Save, an import and a Save com
     withr::local_envvar(MULTISCHOLAR_TEST_MODE = "true")
     seen <- kit368Events()
     payload <- module_ci_lipid_design_payload(kind = "three_group", layout = "lc_pair")
-    # the app's bus: a reactiveValues that holds the session's owner from the start (the owner is created on this bus,
-    # so the first commit binds it on the bus the builder reads)
+    # the app's bus: a reactiveValues holding the session's owner, already bound to the route by the data import (the
+    # import binds it before the tables are held by reference; a first design commit that bound it would invalidate the
+    # builder's references, as the diagnosis of the sixth pass showed)
     bus <- shiny::reactiveValues(data_tbl = payload$data_cln, data_cln = NULL, design_matrix = NULL,
         contrasts_tbl = NULL, column_mapping = payload$column_mapping, config_list = payload$config_list,
         tab_status = list(setup_import = "complete", design_matrix = "pending", quality_control = "disabled"))
-    shiny::isolate(omicsTestOwner(workflow = bus, omic_type = "lipidomics", bind = FALSE, env = environment()))
-    # DIAGNOSTIC (KIT-368 sixth pass): the owner on the bus before and after each commit
-    diag <- function(label) message("KIT368DIAG ", label, " manager=", rlang::obj_address(shiny::isolate(bus$state_manager)),
-        " class=", paste(class(shiny::isolate(bus$state_manager)), collapse = "/"),
-        " events=", paste(seen$events, collapse = " | "))
+    shiny::isolate(omicsTestOwner(workflow = bus, omic_type = "lipidomics", bind = TRUE, env = environment()))
     file_design <- payload$design_matrix
     folder <- kit368Folder(file_design)
     saves <- function() sum(grepl(kit368Saved, seen$events, fixed = TRUE))
@@ -586,11 +613,9 @@ test_that("KIT-368 (I368-04): in the wide frame a Save, an import and a Save com
             session$setInputs(`builder-selected_runs` = runs[4:6], `builder-factor1_select` = "B")
             session$setInputs(`builder-assign_metadata` = 2L)
             session$setInputs(`builder-formula_string` = "~ 0 + group")
-            diag("before the first Save")
             session$setInputs(`builder-save_results` = 1L)
             session$flushReact()
         })
-        diag("after the first Save")
         expect_identical(saves(), 1L, info = paste(seen$events, collapse = " | "))
         expect_setequal(unique(as.character(shiny::isolate(bus$design_matrix$group))), c("A", "B"))
         expect_no_warning({

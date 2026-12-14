@@ -463,6 +463,7 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
                 removed_samples = removed_samples, result = result_rv,
                 tech_rep_selection_clear = shiny::reactiveVal(FALSE),
                 selected_runs_clear = shiny::reactiveVal(FALSE),
+                selections_reset = shiny::reactiveVal(FALSE), # KIT-368 (R5): an import empties every selection box
                 omic_type = config$shell$omic_type), # KIT-331: the design-tab line's noun and transcriptomics exclusion
             adapter, builder_texts, replicate_testid, function(value) {
                 # The level order the user entered and the runs the user removed (trx).
@@ -696,6 +697,10 @@ registerOmicsDesignImportAdoption <- function(session, initialState, state, adap
                 initial$data_cln <- adapter$read_data(state$data_cln)
             }
             seeded <- adoptOmicsDesignImport(initial, adopted)
+            # The selection observer runs in this flush when the table changes (and only then): it must not put the old
+            # selections back.
+            if (!identical(seeded$design_matrix, shiny::isolate(state$design_matrix())) ||
+                length(shiny::isolate(state$removed_samples()))) state$selections_reset(TRUE)
             state$design_matrix(seeded$design_matrix)
             state$groups(seeded$groups)
             state$factors(seeded$factors)
@@ -750,8 +755,14 @@ registerOmicsDesignSelectionInputs <- function(input, session, state) {
             selected$selected_runs <- character(0)
             state$selected_runs_clear(FALSE)
         }
+        # KIT-368 (KIT-392 re-audit R5): the same for every box after an import; the inputs still hold the old
+        # selections in this flush, so the adoption's own clear would be overwritten here.
+        if (isTRUE(shiny::isolate(state$selections_reset()))) {
+            for (inputId in inputIds) selected[[inputId]] <- character(0)
+            state$selections_reset(FALSE)
+        }
         rename <- selected$sample_to_rename
-        selected$sample_to_rename <- if (!is.null(rename) && rename %in% availableRuns) rename else ""
+        selected$sample_to_rename <- if (length(rename) == 1L && rename %in% availableRuns) rename else ""
         for (inputId in inputIds) {
             choice <- if (identical(inputId, "sample_to_rename")) {
                 selected[[inputId]]
