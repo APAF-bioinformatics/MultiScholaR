@@ -292,10 +292,9 @@ app_server <- function(input, output, session) {
               }
             )
           ),
-          shiny::tags$small(
-            shiny::tags$i(
-              "A new folder will be created here with your experiment label"
-            )
+          # KIT-381 (DRAFT)
+          shiny::p(
+            "MultiScholaR creates a new folder, named with the experiment label, inside the folder you choose. You do not need to create it."
           )
         )
       ),
@@ -317,7 +316,8 @@ app_server <- function(input, output, session) {
   if (requireNamespace("shinyFiles", quietly = TRUE) && !is.null(volumes) && !is_test_mode()) {
     shinyFiles::shinyDirChoose(input, "browse_dir",
       roots = volumes,
-      session = session
+      session = session,
+      allowDirCreate = FALSE
     )
 
     observeEvent(input$browse_dir, {
