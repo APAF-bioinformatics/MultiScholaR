@@ -2,6 +2,11 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (KIT-414). If the project folders for a newly ticked analysis cannot be set up after the first
+   analysis has started, the app now shows a notice, hides the "setting up" notice and stays open, instead of closing. Untick and tick the
+   analysis again on the home page to try again. The leave-out check's reason for refusing a batch when there are too few batches now says
+   how many there are and that at least four are needed (it said "fewer than three"), which is the rule that was already applied.
+
  * DRAFT WORDING FOR THE OWNER (KIT-373). After "Continue" in Experiment Setup the app now shows a notice ("Setting up the
    project and opening the analysis. This can take a minute.") and a busy spinner, and Continue can no longer be clicked a
    second time while the first click is being handled; if the setup window stays open (a missing folder or label), Continue

@@ -677,14 +677,43 @@ app_server <- function(input, output, session) {
       if (exists("setupDirectories")) {
         # We pass the full list of selected omics. setupDirectories should be robust enough
         # to just ensure folders exist. We use reuse_existing=TRUE and force=FALSE.
-        new_project_dirs <- setupDirectories(
-          base_dir = experiment_dir,
-          omic_types = values$selected_omics,
-          label = NULL,
-          force = FALSE,
-          reuse_existing = TRUE
+        # KIT-414: a failure here must not end the session with the setup notice still up. The omics are NOT marked as
+        # initialised (that would leave their tabs without a server and lock the project folder, KIT-351); unticking and
+        # ticking the analysis again changes selected_omics and runs this observer again.
+        setup_ok <- tryCatch(
+          {
+            new_project_dirs <- setupDirectories(
+              base_dir = experiment_dir,
+              omic_types = values$selected_omics,
+              label = NULL,
+              force = FALSE,
+              reuse_existing = TRUE
+            )
+            values$project_dirs <- new_project_dirs
+            TRUE
+          },
+          error = function(e) {
+            logger::log_error(paste("Failed to set up project directories for new omics:", conditionMessage(e)))
+            removeSetupInProgressNotice()
+            # KIT-414 (DRAFT): the owner sets the final wording.
+            showNotification(
+              sprintf(
+                paste(
+                  "The project folders could not be set up for %s, so that analysis was not started.",
+                  "Your files were not changed.",
+                  "Check that the project folder exists and can be written to,",
+                  "then untick and tick the analysis again on the home page."
+                ),
+                paste(new_omics, collapse = ", ")
+              ),
+              type = "error", duration = NULL, id = "project_setup_failed"
+            )
+            FALSE
+          }
         )
-        values$project_dirs <- new_project_dirs
+        if (!isTRUE(setup_ok)) {
+          return(invisible(NULL))
+        }
         logger::log_info("Updated project directories for new omics.")
       } else {
         logger::log_error("setupDirectories function not found during dynamic setup")
