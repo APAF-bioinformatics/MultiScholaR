@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-348 recon agent: second correction pass (R1 share left out, R5 exact reason, R6 batch share limit in support$rule); head 8abf9e1f vs base 30f7370b (staging plus test files of the head); the 9 affected files of run 49181150240 plus test-kit348-support-share.R; R CMD check on",
+  "label": "kit-348-recon correction 2 8abf9e1f vs 30f7370b",
+  "package_commit": "8abf9e1fb64d4199af94518dcca0b0a70d70683b",
+  "base_commit": "30f7370bfdea1f05027b521900609c9f5f690a67",
+  "tools_ref": "",
+  "tests": [
+    "test-kit348-reconciliation.R",
+    "test-kit348-integration-output-defects.R",
+    "test-integration-results.R",
+    "test-kit240-integration-default.R",
+    "test-integration-gui.R",
+    "test-integration-record.R",
+    "test-kit349-integration-support.R",
+    "test-integration-outputs.R",
+    "test-integration-workbook-api.R",
+    "test-kit348-support-share.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
