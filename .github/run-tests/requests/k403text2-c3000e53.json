@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-403 text follow-up implementer: one-batch counts 0 of 151 / 0 of 88, changed test file on base 878a835b versus head c3000e53; prediction in tickets/kit/KIT-403.md",
+  "label": "KIT-403 text follow-up: one-batch counts, changed test",
+  "package_commit": "c3000e5321b89b2f78f6d9177fb67940b75f6b21",
+  "base_commit": "878a835b02ba452d531348c92904f0f91842b4bb",
+  "tests": [
+    "test-kit404-support-counts.R"
+  ],
+  "check": false,
+  "tools_ref": "",
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
