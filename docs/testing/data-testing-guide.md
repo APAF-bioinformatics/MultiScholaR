@@ -179,7 +179,9 @@ Matrix** tab. There are two ways.
 **B. Import a design file you wrote.**
 
 1. Make a folder that holds a tab-separated text file named `design_matrix.tab` (a different `design*.tab` name also
-   works; the app then asks which file). The columns are:
+   works; the app then asks which file). Only a file whose name starts with `design` and ends in `.tab` is found, so a
+   `.txt` name is not. In Excel, use Save As, choose "Text (Tab delimited)", then rename the file from `.txt` to `.tab`.
+   The columns are:
    - `Run`: the sample name, once per sample. Write it as it appears in your data. A name changed by **Sanitize Sample
      Names** is also accepted.
    - `group`: the group of that sample. Nothing may be blank.
@@ -197,7 +199,13 @@ Matrix** tab. There are two ways.
    sample_5	treated	2
    ```
 
-   A file `contrast_strings.tab` in the same folder is optional; without it, add the contrasts later.
+   A file `contrast_strings.tab` in the same folder is optional; without it, add the contrasts later. It is a plain
+   text file with no header and one comparison per line, written as `group<first group>-group<second group>`. For the
+   example, to compare treated with control, the one line is:
+
+   ```
+   grouptreated-groupcontrol
+   ```
 2. Make sure the data are already imported (section 4.3 to 4.6). The design is applied to the data you imported.
 3. On the **Design Matrix** tab press **Import Existing Design**.
 4. In the window **Import Existing Design Matrix**, press **Select Folder**, or type or paste the folder path in the box
