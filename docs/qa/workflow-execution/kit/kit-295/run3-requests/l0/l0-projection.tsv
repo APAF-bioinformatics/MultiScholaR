@@ -1,0 +1,22 @@
+l0_id	job	est_min	resolved
+l0-p15-dia	a	64	TRUE
+l0-p15-limpa	a	71	TRUE
+l0-cox	c	19	TRUE
+l0-ionstar	c	28	TRUE
+l0-tmt	c	33	TRUE
+l0-tmt-tech	c	22	TRUE
+l0-airway	b	4	TRUE
+l0-quartet-qbal	b	15	TRUE
+l0-schurch	b	10	TRUE
+l0-tl4-lifecycle	b	16	TRUE
+l0-seqc-site	b	21	TRUE
+l0-qpair-refusal	b	11	TRUE
+l0-lipid-identity	b	13	TRUE
+l0-lipid-s3-refusal	b	11	TRUE
+l0-quartet-batch-refusal	b	4	TRUE
+PROJECTION		402.0	26.8 core-h against 29.5 (VAL-610: L0 ceiling = final projection 26.8 core-h x 1.1 = 29.5 (r0.5 re-pin 694cc9326))
+PROVISIONAL			the S3 cells (design BD: the TMT, SEQC, qpair and lipid_s3 batch cells), their maps and the projection are final at the r0.5 re-pin (KIT-314 landed, VAL-629; KIT-316, KIT-320 and KIT-321 merged, package commit 694cc9326); a later change needs a recorded re-pin
+STOP-RULE job a	a	155.0	cancelled by the coordinator if the run exceeds 232 min (1.5 x projected); whichever binds first: the L0 cap (VAL-610: the final projection x 1.1 = L0_CEILING_CORE_H, 29.5 at the r0.5 re-pin 694cc9326) or the per-job 1.5 x rule
+STOP-RULE job c	c	122.0	cancelled by the coordinator if the run exceeds 183 min (1.5 x projected); whichever binds first: the L0 cap (VAL-610: the final projection x 1.1 = L0_CEILING_CORE_H, 29.5 at the r0.5 re-pin 694cc9326) or the per-job 1.5 x rule
+STOP-RULE job b	b	125.0	cancelled by the coordinator if the run exceeds 188 min (1.5 x projected); whichever binds first: the L0 cap (VAL-610: the final projection x 1.1 = L0_CEILING_CORE_H, 29.5 at the r0.5 re-pin 694cc9326) or the per-job 1.5 x rule
+STOP-RULE total			the coordinator cancels any L0 request still running once the cumulative L0 core-h across requests reaches 29.5; whichever binds first: the L0 cap (VAL-610: the final projection x 1.1 = L0_CEILING_CORE_H, 29.5 at the r0.5 re-pin 694cc9326) or the per-job 1.5 x rule (Q-03, coordinator decision 2026-12-05)
