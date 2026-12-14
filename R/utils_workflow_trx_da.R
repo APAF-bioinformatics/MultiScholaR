@@ -71,6 +71,11 @@ trxDaRecommendedTest <- function(group_sizes, entries, formula, boundary = TRX_D
     result("limma_voom", if (length(trxDaAdjustmentTerms(formula))) "adjustment" else "cannot_run")
 }
 
+#' The test named inside a sentence (KIT-426 DRAFT): "the edgeR test", "limma-voom", "the Wilcoxon rank-sum test".
+#' @noRd
+trxDaTestPhrase <- function(test) switch(daTestMethod(test), edgeR_QL = "the edgeR test", limma_voom = "limma-voom",
+    wilcoxon = "the Wilcoxon rank-sum test")
+
 #' The sentences of the notices. DRAFT WORDING FOR THE OWNER (KIT-426; WORDING-093 rows 452 to 464).
 #' @noRd
 trxDaNoticeSentences <- function(boundary = TRX_DA_TEST_NOTICE_MIN_GROUP) list(
@@ -112,7 +117,7 @@ trxDaNoticeContent <- function(recommended, test, boundary = TRX_DA_TEST_NOTICE_
                 said$li, said$check, said$thin, said$replicates)))
         }
         return(list(role = "note", lines = paste(said$edger, said$li, said$check, said$thin,
-            sprintf("For this design the app recommends %s.", daTestLabel(recommended$test)),
+            sprintf("For this design the app recommends %s.", trxDaTestPhrase(recommended$test)),
             "All tests stay available, and your choice is kept while you work.", said$replicates)))
     }
     if (identical(recommended$reason, "mixed")) {
@@ -120,7 +125,7 @@ trxDaNoticeContent <- function(recommended, test, boundary = TRX_DA_TEST_NOTICE_
             "recommends the edgeR test for this design."), as.integer(boundary)), said$replicates)))
     }
     if (!identical(test, recommended$test)) {
-        return(list(role = "note", lines = paste(sprintf("For this design the app recommends %s.", daTestLabel(recommended$test)),
+        return(list(role = "note", lines = paste(sprintf("For this design the app recommends %s.", trxDaTestPhrase(recommended$test)),
             said$replicates)))
     }
     reason <- switch(recommended$reason,
