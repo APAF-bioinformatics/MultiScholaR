@@ -114,9 +114,9 @@
    10.0
   ],
   "false-side count, Quartet RNA": [
-   2.2409999999999854,
-   "888.5/8888",
-   22.518,
+   0.3644999999999641,
+   "88888/88888",
+   26.271,
    27.0,
    10.0
   ],
@@ -160,7 +160,7 @@
  "n_texts": 280,
  "depth": 657.0,
  "source": "F-K-r1.9.svg",
- "caption_lines_in_svg": 9,
+ "caption_lines_in_svg": 10,
  "caption_allowance": 22,
  "artwork": 393.0
 }

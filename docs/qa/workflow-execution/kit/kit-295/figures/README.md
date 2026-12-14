@@ -28,7 +28,7 @@ proteomics, lipidomics and metabolomics and the declared test per VAL-967 for tr
 | `fixtures/SYNTHETIC-refused-cells.tsv` | Hand-written refused-cells list in the R2 format for the tests (decoy and reset rows included). Not derived from any run. |
 | `printcheck.py` | The declared check, copied unchanged from `tickets/kit/kit-295-figure-design/`. |
 | `printcheck_svg.py` | The declared check run on a written SVG alone (regression only; no valve is chosen). |
-| `test_kit295_figures.py` | Self-test (30 tests); `run_mutations.py` applies 12 mutations to a temporary copy and requires the self-test to fail. |
+| `test_kit295_figures.py` | Self-test (38 tests; a missing `KIT295_RESULTS` fails the suite instead of skipping); `run_mutations.py` applies 22 mutations to a temporary copy, plus the no-results-path case, and requires the self-test to fail. |
 | `output/F-J-r1.9.svg`, `F-J-restart.svg`, `F-K-r1.9.svg`, `F-K-restart.svg` | The figures. r1.9 = seven bands as declared; restart = D2 to D4 (no Legacy rows, app option order, no hairlines, default and "not advised" tagged). Built with the counted run's refusals (see below). |
 | `output/*.plot-table.tsv` | Table twin of each figure: every plotted number with set, option, shape, measure, value, interval, n units, printed count, drawn x, axis, source file and row, note (the not-computable reason from the metrics status). |
 | `output/*.print-check.json` | Print check run on the SVG; `*.generator-check.json` the same measured at drawing time. |
@@ -99,21 +99,26 @@ the proof this draws refusals for A15 `legacy_manual` (layout A), Cox `first_pas
 `--worst` fills every result-dependent slot with its declared worst case and re-runs the declared check on the SVG:
 F-J: k "88", `S 88.8`, `S_df 88.8` (3 significant figures), counts per band (`8888/8888`, `8888`; transcriptomics
 `88888/88888`; metabolites `88; ws 888`), layout B with its longer DIA label and row tags. F-K (with the grown key, 3 lines):
-false-side counts with a half count (`8888.5/8888`, `888.5/8888`, `88; ws 88.5`, `888.5/888`), positives `8888`. **Result: all
+false-side counts with a half count (`8888.5/8888`, `88888/88888` for Quartet RNA, `88; ws 88.5`, `888.5/888`), positives `8888`;
+F-J none values at the widest declared form (`S <0.01`, `S_df <0.01`); panel a's refused state at the longest class
+(`omics_ruv_insufficient_controls`, wrapped after underscores over 2 or 3 lines; the first band's second panel in worst mode).
+A test pins each count slot to its declared string. **Result: all
 four worst-case figures, 0 failures** (lettering 4.5 pt, strokes 0.5 pt, depth 659 pt F-J / 657 pt F-K, key 3 lines, tightest
 text pair 0.52 pt F-J and 1.40 pt F-K). Files: `output/worst-case/`. To fit the key in 3 lines the key entries were reordered
 and shortened within the valve-2 wording list; no valve was added.
 
 ## Self-test and mutation runs (audit F-02)
 
-30 tests, all passing on the 0.9.2 aggregates. They re-read each source row independently and check: set, option, variant (no N2,
+38 tests, all passing on the 0.9.2 aggregates. They re-read each source row independently and check: set, option, variant (no N2,
 no batch-design arms, design B only for T-L4 technical replicates and its baseline), contrast, truth tag, error class and
 assay of every source row; every interval; every x from value and axis extents against both the table and the SVG element; the
 d, c and F-K error axes from the drawn marks; filled and open marks and draw order; a hand-read anchor (p15 groups_all_features
 S_df ratio 1.0962 at x 278.13); exemplars by rule; refusals and failures from a synthetic list; panel a from the synthetic
-fixture; the worst-case builds; the declared print check on all four SVGs. `output/mutation-runs.txt` holds the 12 mutation
-runs: the 10 of the audit (8 of which had survived the first pass) and two draw-order mutations; **all 12 are killed**, and the
-unmutated baseline passes. Before the correction pass 8 of the 10 audit mutations survived.
+fixture; the worst-case builds; the declared print check on all four SVGs. `output/mutation-runs.txt` holds the 22 mutation
+runs (the 10 of the audit, two draw-order mutations, and 10 on the fold-ins: nearest-unit counts, the DIA tag, shortened worst
+strings, the `<0.01` slot, panel a's wrap and worst case, the WX routing and its check) and the case of a missing results path;
+**all are killed**, and the unmutated baseline passes. Before the first correction pass 8 of the 10 audit mutations survived;
+before pass 2 four of the auditor's own fold-in mutations survived.
 
 ## Section 9 revisions implied (listed, section 9 not edited)
 
@@ -124,15 +129,18 @@ unmutated baseline passes. Before the correction pass 8 of the 10 audit mutation
 - 9.4 item 20: the not-computable key entry "not computable or not tested" and its reasons (table twin).
 - 9.5 item 21: worst-case strings now include layout B, the F-K key, half counts and 3-significant-figure values.
 - Layout B text: DIA nuisance label (VAL-536), default and "not advised" tags, F-K caption qualification of the default (F-13).
-- F-12: D5 (VAL-967) is not implemented. Nothing filters the supplementary Wilcoxon `none` cells yet; today they would crash the
-  build on a duplicate unit row (safe, not deliberate). Needs an explicit filter on KIT-407's test field, a test, and caption text
-  for the mixed transcriptomics tests (limma-voom on `quartet_bal` and `schurch_full`, edgeR QL elsewhere).
+- F-12 (closed in pass 2, D5 / VAL-967): runs named `..._WX` (the supplementary Wilcoxon cells of run 3) are kept out of the main
+  rows and of the refusal matching, exactly as `_N2` is, and are available as `Results.supplement(key)`. Nothing is drawn from a
+  request unless its `checks.tsv` row `da_test_applied_equals_requested` is TRUE when the request has WX cells; a FALSE is refused
+  for every request. Synthetic-twin tests cover both. The captions say which test each transcriptomics set used (limma-voom:
+  Quartet RNA, Schurch; edgeR QL: SEQC) and that the Wilcoxon cells are a supplement; column d is described as approximating
+  the test's model (voom review: wording is the owner's). The 0.9.2 aggregates have no WX rows and no checks file, so nothing changes there.
 - F-18: no WORDING-093 rows exist for the figure strings; `lipid_full` has `partial_r2_q` = 2, so the header reads "plate, 2 df".
 
 ## Open items
 
 1. F-08: SEQC stays uncentred until the third run exports `qpcr_bias_centred` and `qpcr_rmse_centred` (ruling).
-2. F-12: the D5 filter waits for KIT-407's test field.
+2. Pass 2 assumes the run-3 names (`_WX` runs, `checks.tsv` with `da_test_applied_equals_requested`); confirm them when the run-3 results arrive.
 3. F-11: BH assertion in code waits for the third run's significance column.
 4. F-17: reasons for not-computable cells are in the table twin only; they do not fit in the cells.
 5. The refusal list used for the committed SVGs is local only; the third run's report provides the R2 list.

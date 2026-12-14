@@ -440,15 +440,133 @@ class Figures(unittest.TestCase):
                     fh.write(f.svg())
                 self.assertEqual(printcheck_svg.check_svg(p)["fails"], [], key)
 
-    def test_worst_case_strings_pass_the_same_check(self):
+    # declared worst-case strings per slot (print-check.md), written out here and not imported
+    WORST_FJ = {"e": ["8888/8888", "88888/88888", "88; ws 888", "888/888"], "f": ["8888", "888"],
+                "S": "S <0.01", "S_df": "S_df <0.01", "k": "88"}
+    WORST_FK = ["8888.5/8888", "88888/88888", "88; ws 88.5", "888.5/888"]
+
+    def test_worst_case_strings_pass_the_same_check_and_are_the_declared_ones(self):
         for name, cls_, valve in (("FJ", FJ, 2), ("FK", FK, 1)):
             for v in ("A", "B"):
-                f = cls_(self.res, v, valve, worst=True)
+                f = cls_(self.res, v, valve, worst=True, **({"pca": PanelA.by_cls()} if name == "FJ" and v == "B" else {}))
                 f.build()
                 self.assertEqual(f.check()["fails"], [], (name, v))
-                txt = " ".join(el.text or "" for el in ET.fromstring(f.svg()).iter() if el.tag.endswith("text"))
-                self.assertIn("8888", txt)
-                self.assertIn("S_df 88.8" if name == "FJ" else "8888.5/8888", txt)
+                texts = [el.text or "" for el in ET.fromstring(f.svg()).iter() if el.tag.endswith("text")]
+                want = (self.WORST_FJ["e"] + self.WORST_FJ["f"] + [self.WORST_FJ["S"], self.WORST_FJ["S_df"], self.WORST_FJ["k"]]
+                        if name == "FJ" else self.WORST_FK)
+                for w in want:
+                    self.assertIn(w, texts, (name, v, w))
+                if name == "FJ" and v == "B":
+                    self.assertIn("omics_ruv_", texts)            # panel a refused state, longest class, wrapped
+
+    def test_worst_case_string_of_every_count_slot(self):
+        """Each count slot holds its own declared worst case (a shortened string in one slot must be caught)."""
+        want_fj = {"e count, dia": "8888/8888", "e count, tmt": "8888/8888", "e count, trx": "88888/88888",
+                   "e count, met": "88; ws 888", "e count, lip": "888/888"}
+        want_fk = {"Cox": "8888.5/8888", "IonStar": "8888.5/8888", "PXD055981 p15": "8888.5/8888", "SEQC": "8888.5/8888",
+                   "TMT": "8888.5/8888", "Schurch": "8888.5/8888", "Quartet RNA": "88888/88888",
+                   "Quartet T-L4": "88; ws 88.5", "ST002402": "888.5/888"}
+        for v in ("A", "B"):
+            for cls_, valve, slots in ((FJ, 2, want_fj), (FK, 1, {f"false-side count, {k}": s for k, s in want_fk.items()})):
+                f = cls_(self.res, v, valve, worst=True)
+                f.build()
+                got = {}
+                for el in ET.fromstring(f.svg()).iter():
+                    if el.get("data-slot") in slots:
+                        got.setdefault(el.get("data-slot"), set()).add(el.text)
+                self.assertEqual(got, {k: {s} for k, s in slots.items()}, (cls_.__name__, v))
+            f = FK(self.res, v, 1, worst=True)
+            f.build()
+            self.assertEqual({el.text for el in ET.fromstring(f.svg()).iter() if el.get("data-slot") == "positives tested"},
+                             {"8888"})
+
+    # ---- F-14: counts are those of the unit nearest the median ----------------------------------------------
+    def test_printed_counts_are_those_of_the_unit_nearest_the_median(self):
+        mets = {}
+        for rel in {r["source_files"] for _k, r in self.rows() if r["source_files"].endswith("metrics.tsv")}:
+            with open(os.path.join(ROOT, rel), encoding="utf-8", newline="") as fh:
+                for row in csv.DictReader(fh, delimiter="\t"):
+                    mets[(rel, row["run"], row["measure"], row["assay"], row["contrast"], row["detail"])] = row["value"]
+        pair = {"truth_fdp": ("truth_n_false_calls", "truth_n_calls"),
+                "truth_null_call_rate": ("truth_n_null_calls", "truth_n_nulls_tested")}
+        n = 0
+        for key in (("FK", "A"), ("FK", "B")):
+            for r in self.figs[key].log.rows:
+                if r["panel"] != "e" or r["n_units"] < 2 or r["measure"] not in pair or r["drawn"] != "mark" or not r["source_rows"]:
+                    continue
+                best = None
+                for ref in r["source_rows"].split(";"):
+                    rel, row = self.src.ref(ref)
+                    v = float(row["value"])
+                    cand = (abs(v - float(r["value"])), row["run"], row)
+                    best = cand if best is None or cand[:2] < best[:2] else best
+                row = best[2]
+                num_m, den_m = pair[r["measure"]]
+                get = lambda m: mets[(rel, row["run"], m, row["assay"], row["contrast"], row["detail"])]
+                want = f"{float(get(num_m)):g}/{float(get(den_m)):g}"
+                self.assertEqual(r["printed_text"], want, (key, r))
+                n += 1
+        self.assertGreater(n, 5)
+
+    def test_dia_option_tags_in_layout_b(self):
+        for el_text in ("default with limpa", "not advised with limpa", "default, standard DIA"):
+            texts = [el.text for el in self.svg[("FJ", "B")].iter() if el.tag.endswith("text")]
+            self.assertIn(el_text, texts)
+            self.assertNotIn(el_text, [el.text for el in self.svg[("FJ", "A")].iter() if el.tag.endswith("text")])
+
+    # ---- D5 (VAL-967): supplementary Wilcoxon cells are routed away ---------------------------------------------
+    def test_wx_rows_are_kept_out_of_the_main_rows_and_the_duplicate_guard(self):
+        import tempfile
+        head = "run\tset\tunit\tlevel\toption\tstatus\tassay\n"
+        rows = ("qbal_none\tquartet_bal\tqbal\t\tnone\tcompleted\tall\n"
+                "qbal_none_WX\tquartet_bal\tqbal\t\tnone\tcompleted\tall\n")
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "k317-r1a-dia"))
+            with open(os.path.join(d, "k317-r1a-dia", "table-twin.tsv"), "w", encoding="utf-8") as fh:
+                fh.write(head + rows)
+            with open(os.path.join(d, "k317-r1a-dia", "checks.tsv"), "w", encoding="utf-8") as fh:
+                fh.write("check\tresult\tn_cells_compared\nda_test_applied_equals_requested\tTRUE\t2\n")
+            res = Results(d)
+            main = res.select("r1a")
+            self.assertEqual([r["run"] for r in main], ["qbal_none"])
+            self.assertEqual([r["run"] for r in res.supplement("r1a")], ["qbal_none_WX"])
+            Dataset(res, "r1a", main, "quartet_bal")                  # no duplicate-unit error
+            res2 = Results(d, refused=[dict(run="qbal_none_WX", set="quartet_bal", unit="qbal", option="none",
+                                            outcome="refused", condition_class="x", reason_class="x", message_sha256="")])
+            self.assertIsNone(Dataset(res2, "r1a", res2.select("r1a"), "quartet_bal").status("zzz"))
+            self.assertEqual(Dataset(res2, "r1a", res2.select("r1a"), "quartet_bal").status("none"), "completed")
+
+    def test_a_request_with_wx_rows_needs_the_da_test_check_true(self):
+        import tempfile
+        head = "run\tset\tunit\tlevel\toption\tstatus\tassay\n"
+        rows = "qbal_none\tquartet_bal\tqbal\t\tnone\tcompleted\tall\nqbal_none_WX\tquartet_bal\tqbal\t\tnone\tcompleted\tall\n"
+        for check, ok in ((None, False), ("FALSE", False), ("NA", False), ("TRUE", True)):
+            with tempfile.TemporaryDirectory() as d:
+                os.makedirs(os.path.join(d, "k317-r1a-dia"))
+                with open(os.path.join(d, "k317-r1a-dia", "table-twin.tsv"), "w", encoding="utf-8") as fh:
+                    fh.write(head + rows)
+                if check:
+                    with open(os.path.join(d, "k317-r1a-dia", "checks.tsv"), "w", encoding="utf-8") as fh:
+                        fh.write(f"check\tresult\tn_cells_compared\nda_test_applied_equals_requested\t{check}\t2\n")
+                if ok:
+                    Results(d).select("r1a")
+                else:
+                    with self.assertRaises(ValueError):
+                        Results(d).select("r1a")
+        with tempfile.TemporaryDirectory() as d:                       # a FALSE is refused even with no WX rows
+            os.makedirs(os.path.join(d, "k317-r1a-dia"))
+            with open(os.path.join(d, "k317-r1a-dia", "table-twin.tsv"), "w", encoding="utf-8") as fh:
+                fh.write(head + rows.split("\n")[0] + "\n")
+            with open(os.path.join(d, "k317-r1a-dia", "checks.tsv"), "w", encoding="utf-8") as fh:
+                fh.write("check\tresult\tn_cells_compared\nda_test_applied_equals_requested\tFALSE\t1\n")
+            with self.assertRaises(ValueError):
+                Results(d).select("r1a")
+
+
+class Environment(unittest.TestCase):
+    def test_the_results_path_is_set(self):
+        """A missing KIT295_RESULTS must fail the suite, not skip 25 tests and report OK."""
+        self.assertTrue(ROOT and os.path.isdir(ROOT), "set KIT295_RESULTS to the results-092 folder")
 
 
 class PanelA(unittest.TestCase):
@@ -463,6 +581,35 @@ class PanelA(unittest.TestCase):
         return [dict(set="s", unit="u", option=opt, sample=f"S{i}", group=g, PC1=str(x), PC2=str(y),
                      var_share_PC1="0.3", var_share_PC2="0.2", n_samples_retained=str(n), n_common_features="10")
                 for i, (g, x, y) in enumerate(pts)]
+
+    @classmethod
+    def by_cls(cls):
+        return panel_a.load_pca(os.path.join(FIX, "SYNTHETIC-pca-scores.tsv"))
+
+    @unittest.skipUnless(ROOT and os.path.isdir(ROOT), "set KIT295_RESULTS")
+    def test_refused_panels_on_two_exemplars_fit_their_cell(self):
+        """The auditor's probe: the all-features option refused on p15 and lipid_full, longest classes."""
+        by = {k: [r for r in v if not (k in ("p15", "lipid_full") and r["option"] == "groups_all_features")]
+              for k, v in self.by.items()}
+        listing = [dict(run="p15-full_groups_all_features", set="p15", unit="p15-full", option="groups_all_features",
+                        outcome="refused", condition_class="ruv_factors_follow_groups",
+                        reason_class="ruv_factors_follow_groups", message_sha256=""),
+                   dict(run="lipid_full-sp1_groups_all_features", set="lipid_full", unit="lipid_full-sp1",
+                        option="groups_all_features", outcome="refused",
+                        condition_class="omics_ruv_insufficient_controls",
+                        reason_class="omics_ruv_insufficient_controls", message_sha256="")]
+        f = FJ(Results(ROOT, refused=listing), "B", 2, pca=by)
+        f.build()
+        self.assertEqual(f.check()["fails"], [])
+        texts = [el.text for el in ET.fromstring(f.svg()).iter() if el.get("data-slot") == "PCA refused"]
+        self.assertIn("refused:", texts)
+        self.assertEqual("".join(x for x in texts if x != "refused:").count("_"), 3 + 3)   # both classes, all words kept
+        self.assertTrue(all(len(x) < 24 for x in texts))                                    # wrapped, not one long line
+
+    def test_wrap_class_breaks_only_after_underscores(self):
+        for c in ("omics_ruv_insufficient_controls", "ruv_factors_follow_groups", "ruv_k_above_limit"):
+            self.assertEqual("".join(panel_a.wrap_class(c, 30)), c)
+            self.assertTrue(all(ln.endswith("_") for ln in panel_a.wrap_class(c, 30)[:-1]))
 
     def test_fixture_is_in_the_r1_format_and_synthetic(self):
         self.assertTrue(set(self.by) >= {"p15", "tmt", "seqc", "A15", "lipid_full"})

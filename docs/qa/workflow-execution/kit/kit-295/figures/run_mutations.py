@@ -30,9 +30,23 @@ MUTATIONS = [
      "self.value = statistics.median(self.vals) if self.vals else None",
      "self.value = statistics.mean(self.vals) if self.vals else None"),
     ("M10 N2 rows admitted", "kit295_reader.py",
-     "if \"_designBD\" in run or \"_N2\" in run:\n                continue", "if \"_designBD\" in run:\n                continue"),
+     "if \"_designBD\" in run or \"_N2\" in run or is_wx(run):\n                continue", "if \"_designBD\" in run or is_wx(run):\n                continue"),
     ("M11 S_df drawn before S (F-J)", "kit295_fj.py", "FLIP", "FLIP"),
     ("M12 F-K bias drawn before the RMSE tick", "kit295_fk.py", "FLIP", "FLIP"),
+    ("M13 counts of the first unit, not the unit nearest the median (F-14)", "kit295_fj.py",
+     "i = a.nearest_index()", "i = 0"),
+    ("M14 DIA tag 'default with limpa' dropped (layout B)", "kit295_fj.py", "default with limpa", "default"),
+    ("M15 F-J worst strings shortened to 8/8", "kit295_fj.py", '"dia": ("8888/8888", "8888", "0.25")', '"dia": ("8/8", "8", "0.25")'),
+    ("M16 F-K worst strings shortened to 8/8", "kit295_fk.py", '"twin_fdp": ("8888.5/8888", "8888")', '"twin_fdp": ("8/8", "8")'),
+    ("M17 worst case without the '<0.01' slot (F-J)", "kit295_fj.py", '"S": "S <0.01", "S_df": "S_df <0.01"', '"S": "S 88.8", "S_df": "S_df 88.8"'),
+    ("M18 worst case F-K Quartet RNA string shortened", "kit295_fk.py", '"outside": ("88888/88888", "8888")', '"outside": ("888.5/8888", "8888")'),
+    ("M19 panel a refused class on one unwrapped line", "kit295_panel_a.py",
+     'lines = ["refused:"] + wrap_class(cls, S - 4) if cls', 'lines = ["refused: " + cls] if cls'),
+    ("M20 panel a refused state missing from the worst case", "kit295_panel_a.py", 'getattr(fj, "worst", False) and', 'False and'),
+    ("M21 supplementary WX rows admitted to the main rows", "kit295_reader.py",
+     'if "_designBD" in run or "_N2" in run or is_wx(run):', 'if "_designBD" in run or "_N2" in run:'),
+    ("M22 da_test_applied_equals_requested not required", "kit295_reader.py",
+     'if result == "FALSE" or (has_wx and result != "TRUE"):', 'if False:'),
 ]
 
 
@@ -80,6 +94,10 @@ def main(out):
             code, names, last = run_tests(d)
             verdict = "KILLED" if code != 0 else "SURVIVED"
             lines.append(f"{name}: {verdict}; failing tests: {', '.join(names) if names else '-'}; {last}")
+        env = dict(os.environ)
+        env.pop("KIT295_RESULTS", None)
+        p = subprocess.run([sys.executable, "-I", "test_kit295_figures.py"], cwd=d, capture_output=True, text=True, env=env)
+        lines.append(f"E1 suite without KIT295_RESULTS: {'KILLED' if p.returncode != 0 else 'SURVIVED'} (must fail, not skip to OK)")
     text = "\n".join(lines) + "\n"
     print(text)
     with open(out, "w", encoding="utf-8") as fh:

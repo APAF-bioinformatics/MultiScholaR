@@ -83,8 +83,30 @@ def marker(cv, shape, x, y, r, fill):
     cv.out.append(f'<path d="{d}" {a}/>')
 
 
+LONGEST_CLASS = "omics_ruv_insufficient_controls"      # the longest declared refusal class (worst case)
+
+
+def wrap_class(text, width, size=4.5):
+    """Lines of `text` no wider than `width`, broken after underscores (a class is one word)."""
+    parts, cur, out = [], "", []
+    for tok in text.replace("_", "_\0").split("\0"):
+        parts.append(tok)
+    for tok in parts:
+        if cur and tw(cur + tok, size) > width:
+            out.append(cur)
+            cur = tok
+        else:
+            cur += tok
+    if cur:
+        out.append(cur)
+    return out
+
+
 def draw(cv, fj, b, T, b0, rows, first_group, refused=None, assay_note=None):
     """Draw the pair into the sub-band; returns the model. refused: {option: class} for a refused preset."""
+    if getattr(fj, "worst", False) and fj.bands[0] is b:        # worst case: the first band's second panel is refused
+        rows = [r for r in rows if r["option"] != PAIR[1]]
+        refused = dict(refused or {}, **{PAIR[1]: LONGEST_CLASS})
     m = model(rows, first_group)
     titles = ("None", "Groups, all features") if fj.variant == "A" else ("No RUV", "Groups, all features")
     S = fj.PCA_S
@@ -94,8 +116,11 @@ def draw(cv, fj, b, T, b0, rows, first_group, refused=None, assay_note=None):
         p = m["pair"][opt]
         if p is None:
             cls = (refused or {}).get(opt, "")
-            cv.text(px + S / 2, b0 + S / 2 + 1.5, "refused: " + cls if cls else "not in the export", 4.5, "middle", SEC,
-                    cell=(px + 1, b0 + S / 2 - 6, px + S - 1, b0 + S / 2 + 6), slot="PCA refused")
+            lines = ["refused:"] + wrap_class(cls, S - 4) if cls else ["not in the export"]
+            y0 = b0 + S / 2 + 1.5 - (len(lines) - 1) * 2.6
+            for k, ln in enumerate(lines):
+                cv.text(px + S / 2, y0 + k * 5.2, ln, 4.5, "middle", SEC,
+                        cell=(px + 1, y0 - 3.4 + k * 5.2, px + S - 1, y0 + 1.8 + k * 5.2), slot="PCA refused")
             continue
         cx0, cy0, sc = px + S / 2, b0 + S / 2, (S / 2) / m["half"]
         for pt in p["points"]:

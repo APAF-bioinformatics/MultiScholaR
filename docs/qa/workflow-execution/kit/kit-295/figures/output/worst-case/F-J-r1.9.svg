@@ -222,10 +222,10 @@
 <text x="497.00" y="106.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,100.00,503.50,110.00" data-slot="f count" data-rot="">8888</text>
 <text x="232.50" y="114.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,110.00,238.00,115.25" data-slot="k" data-rot="">88</text>
 <text x="232.50" y="118.90" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,115.25,238.00,120.00" data-slot="k" data-rot="">88</text>
-<text x="275.00" y="114.00" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="243.00,110.00,276.65,115.25" data-slot="c none values" data-rot="">S 88.8</text>
-<text x="279.00" y="114.00" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="277.35,110.00,311.00,115.25" data-slot="c none values" data-rot="">S_df 88.8</text>
-<text x="275.00" y="118.90" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="243.00,115.25,276.65,120.00" data-slot="c none values" data-rot="">S 88.8</text>
-<text x="279.00" y="118.90" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="277.35,115.25,311.00,120.00" data-slot="c none values" data-rot="">S_df 88.8</text>
+<text x="275.00" y="114.00" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="243.00,110.00,276.65,115.25" data-slot="c none values" data-rot="">S &lt;0.01</text>
+<text x="279.00" y="114.00" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="277.35,110.00,311.00,115.25" data-slot="c none values" data-rot="">S_df &lt;0.01</text>
+<text x="275.00" y="118.90" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="243.00,115.25,276.65,120.00" data-slot="c none values" data-rot="">S &lt;0.01</text>
+<text x="279.00" y="118.90" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="277.35,115.25,311.00,120.00" data-slot="c none values" data-rot="">S_df &lt;0.01</text>
 <circle cx="317.67" cy="112.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="119"/>
 <circle cx="404.46" cy="112.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="120"/>
 <circle cx="488.70" cy="112.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="121"/>
@@ -379,8 +379,8 @@
 <text x="436.00" y="190.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,184.00,450.00,194.00" data-slot="e count, tmt" data-rot="">8888/8888</text>
 <text x="497.00" y="190.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,184.00,503.50,194.00" data-slot="f count" data-rot="">88</text>
 <text x="232.50" y="200.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,194.00,238.00,204.00" data-slot="k" data-rot="">88</text>
-<text x="275.00" y="200.60" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="243.00,194.00,276.65,204.00" data-slot="c none values" data-rot="">S 88.8</text>
-<text x="279.00" y="200.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="277.35,194.00,311.00,204.00" data-slot="c none values" data-rot="">S_df 88.8</text>
+<text x="275.00" y="200.60" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="243.00,194.00,276.65,204.00" data-slot="c none values" data-rot="">S &lt;0.01</text>
+<text x="279.00" y="200.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="277.35,194.00,311.00,204.00" data-slot="c none values" data-rot="">S_df &lt;0.01</text>
 <circle cx="364.77" cy="199.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="198"/>
 <circle cx="371.00" cy="199.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="199"/>
 <circle cx="452.46" cy="199.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="200"/>
@@ -620,8 +620,8 @@
 <text x="436.00" y="274.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,268.00,450.00,278.00" data-slot="e count, trx" data-rot="">88888/88888</text>
 <text x="497.00" y="274.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,268.00,503.50,278.00" data-slot="f count" data-rot="">8888</text>
 <text x="232.50" y="284.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,278.00,238.00,288.00" data-slot="k" data-rot="">88</text>
-<text x="275.00" y="284.60" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="243.00,278.00,276.65,288.00" data-slot="c none values" data-rot="">S 88.8</text>
-<text x="279.00" y="284.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="277.35,278.00,311.00,288.00" data-slot="c none values" data-rot="">S_df 88.8</text>
+<text x="275.00" y="284.60" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="243.00,278.00,276.65,288.00" data-slot="c none values" data-rot="">S &lt;0.01</text>
+<text x="279.00" y="284.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="277.35,278.00,311.00,288.00" data-slot="c none values" data-rot="">S_df &lt;0.01</text>
 <line x1="325.48" y1="283.00" x2="335.63" y2="283.00" stroke="#8c8c8c" stroke-width="0.6"/>
 <line x1="325.48" y1="281.50" x2="325.48" y2="284.50" stroke="#8c8c8c" stroke-width="0.6"/>
 <line x1="335.63" y1="281.50" x2="335.63" y2="284.50" stroke="#8c8c8c" stroke-width="0.6"/>
@@ -793,8 +793,8 @@
 <rect x="329.10" y="353.70" width="87.81" height="6.60" fill="#ffffff" stroke="none" stroke-width="0.5" />
 <text x="373.00" y="358.60" font-size="4.6" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="243.00,352.00,503.00,362.00" data-slot="status words" data-rot="">refused: omics_ruv_insufficient_controls</text>
 <text x="232.50" y="368.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,362.00,238.00,372.00" data-slot="k" data-rot="">88</text>
-<text x="275.00" y="368.60" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="243.00,362.00,276.65,372.00" data-slot="c none values" data-rot="">S 88.8</text>
-<text x="279.00" y="368.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="277.35,362.00,311.00,372.00" data-slot="c none values" data-rot="">S_df 88.8</text>
+<text x="275.00" y="368.60" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="243.00,362.00,276.65,372.00" data-slot="c none values" data-rot="">S &lt;0.01</text>
+<text x="279.00" y="368.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="277.35,362.00,311.00,372.00" data-slot="c none values" data-rot="">S_df &lt;0.01</text>
 <circle cx="341.06" cy="367.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="398"/>
 <circle cx="384.64" cy="367.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="399"/>
 <circle cx="484.87" cy="367.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="400"/>
@@ -1009,8 +1009,8 @@
 <circle cx="371.00" cy="445.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="491"/>
 <text x="436.00" y="446.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,440.00,450.00,450.00" data-slot="e count, lip" data-rot="">888/888</text>
 <text x="232.50" y="456.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,450.00,238.00,460.00" data-slot="k" data-rot="">88</text>
-<text x="275.00" y="456.60" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="243.00,450.00,276.65,460.00" data-slot="c none values" data-rot="">S 88.8</text>
-<text x="279.00" y="456.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="277.35,450.00,311.00,460.00" data-slot="c none values" data-rot="">S_df 88.8</text>
+<text x="275.00" y="456.60" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="243.00,450.00,276.65,460.00" data-slot="c none values" data-rot="">S &lt;0.01</text>
+<text x="279.00" y="456.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="277.35,450.00,311.00,460.00" data-slot="c none values" data-rot="">S_df &lt;0.01</text>
 <line x1="345.19" y1="455.00" x2="345.45" y2="455.00" stroke="#8c8c8c" stroke-width="0.6"/>
 <line x1="345.19" y1="453.50" x2="345.19" y2="456.50" stroke="#8c8c8c" stroke-width="0.6"/>
 <line x1="345.45" y1="453.50" x2="345.45" y2="456.50" stroke="#8c8c8c" stroke-width="0.6"/>
@@ -1098,17 +1098,18 @@
 <text x="175.69" y="500.20" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">chance = median expected with no batch effect</text>
 <text x="277.11" y="500.20" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">Hairlines: tiers (Recommended; Valid with conditions; Legacy; None)</text>
 <rect x="1.00" y="503.00" width="502.00" height="156.00" fill="#ffffff" stroke="#c2c2c2" stroke-width="0.5" stroke-dasharray="2 2"/>
-<text x="5" y="512.0" font-size="8" fill="#1a1a1a" data-caption="1">Figure [x]. RUV options on public benchmark data, by omic. Each set was run once to the state before RUV; from that state every option</text>
-<text x="5" y="524.0" font-size="8" fill="#1a1a1a" data-caption="1">ran through differential analysis. Rows show each omic's exemplar set, fixed by rule before any run; options follow the app's tier order and</text>
-<text x="5" y="536.0" font-size="8" fill="#1a1a1a" data-caption="1">are not sorted. (a) PCA scores without RUV and with the recommended preset (display matrix, not the values tested; shared limits). (b)</text>
-<text x="5" y="548.0" font-size="8" fill="#1a1a1a" data-caption="1">Outcome per set, and the number of factors k. (c) Group separation as a ratio to none on the same samples: S_df, adjusted for the k</text>
-<text x="5" y="560.0" font-size="8" fill="#1a1a1a" data-caption="1">factors removed (filled), and S (open); grey ticks are the omic's other sets. Removing k factors tightens groups by construction; the lipid row</text>
-<text x="5" y="572.0" font-size="8" fill="#1a1a1a" data-caption="1">has no group difference and shows the size of that effect (triangle: lipid_s0). (d) Median partial R² of batch given group; the short tick is the</text>
-<text x="5" y="584.0" font-size="8" fill="#1a1a1a" data-caption="1">chance level, the median partial R² expected with no batch effect; compare within a row. In the DIA band the nuisance is run rank, blocked</text>
-<text x="5" y="596.0" font-size="8" fill="#1a1a1a" data-caption="1">by mix; in transcriptomics d is a linear approximation of the test's model. (e, f) Calls against a truth or reference, as point values with counts;</text>
-<text x="5" y="608.0" font-size="8" fill="#1a1a1a" data-caption="1">the quantity in e differs by row. In d to f the grey tick is none and the mark is the option; none is the baseline, not a target. ‡ Near-oracle:</text>
-<text x="5" y="620.0" font-size="8" fill="#1a1a1a" data-caption="1">the supplied controls are the truth nulls. Diamonds in the DIA band are DIA with limpa; squares are design variants, each against its own</text>
-<text x="5" y="632.0" font-size="8" fill="#1a1a1a" data-caption="1">baseline. Whiskers: minimum to maximum of 5 units (lipid_s0: 2.5th to 97.5th percentile of 10); single runs have no interval. Hatched: option</text>
-<text x="5" y="644.0" font-size="8" fill="#1a1a1a" data-caption="1">not offered; a cross marks a refusal. Descriptive, not a benchmark verdict: options are not ranked and sets are not pooled.</text>
-<text x="499.00" y="656.00" font-size="4.6" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal">artwork 503 pt deep; allowance 157 pt = 13 caption lines; caption wraps to 12 lines at 8 pt Arial; canvas 504 × 660 pt</text>
+<text x="5" y="512.0" font-size="8" fill="#1a1a1a" data-caption="1">Figure [x]. RUV options on public benchmark data, by omic. Each set ran once to the state before RUV; every option then ran through</text>
+<text x="5" y="524.0" font-size="8" fill="#1a1a1a" data-caption="1">differential analysis. Rows show each omic's exemplar set, fixed by rule before any run; options follow the app's tier order and are not</text>
+<text x="5" y="536.0" font-size="8" fill="#1a1a1a" data-caption="1">sorted. (a) PCA scores without RUV and with the recommended preset (display matrix, not the values tested; shared limits). (b) Outcome</text>
+<text x="5" y="548.0" font-size="8" fill="#1a1a1a" data-caption="1">per set, and the number of factors k. (c) Group separation as a ratio to none on the same samples: S_df, adjusted for the k factors removed</text>
+<text x="5" y="560.0" font-size="8" fill="#1a1a1a" data-caption="1">(filled), and S (open); grey ticks are the omic's other sets. Removing k factors tightens groups by construction; the lipid row has no group</text>
+<text x="5" y="572.0" font-size="8" fill="#1a1a1a" data-caption="1">difference and shows the size of that effect (triangle: lipid_s0). (d) Median partial R² of batch given group; the short tick is the chance level,</text>
+<text x="5" y="584.0" font-size="8" fill="#1a1a1a" data-caption="1">the median partial R² expected with no batch effect; compare within a row. In the DIA band the nuisance is run rank, blocked by mix; in</text>
+<text x="5" y="596.0" font-size="8" fill="#1a1a1a" data-caption="1">transcriptomics d approximates the test's model (limma-voom: Quartet RNA, Schurch; edgeR QL: SEQC; Wilcoxon cells are a supplement,</text>
+<text x="5" y="608.0" font-size="8" fill="#1a1a1a" data-caption="1">not drawn). (e, f) Calls against a truth or reference, as point values with counts; the quantity in e differs by row. In d to f the grey tick is none</text>
+<text x="5" y="620.0" font-size="8" fill="#1a1a1a" data-caption="1">and the mark is the option; none is the baseline, not a target. ‡ Near-oracle: the supplied controls are the truth nulls. Diamonds in the DIA</text>
+<text x="5" y="632.0" font-size="8" fill="#1a1a1a" data-caption="1">band are DIA with limpa; squares are design variants, each against its own baseline. Whiskers: minimum to maximum of 5 units (lipid_s0:</text>
+<text x="5" y="644.0" font-size="8" fill="#1a1a1a" data-caption="1">2.5th to 97.5th percentile of 10); single runs have no interval. Hatched: option not offered; a cross marks a refusal. Descriptive, not a</text>
+<text x="5" y="656.0" font-size="8" fill="#1a1a1a" data-caption="1">benchmark verdict: options are not ranked and sets are not pooled.</text>
+<text x="499.00" y="656.00" font-size="4.6" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal">artwork 503 pt deep; allowance 157 pt = 13 caption lines; caption wraps to 13 lines at 8 pt Arial; canvas 504 × 660 pt</text>
 </svg>

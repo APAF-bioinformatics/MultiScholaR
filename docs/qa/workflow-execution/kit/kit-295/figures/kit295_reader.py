@@ -37,6 +37,11 @@ DIRS = {
 }
 
 
+def is_wx(run):
+    """A supplementary Wilcoxon cell (variant WX, KIT-295 restart D5)."""
+    return "_WX" in run
+
+
 def num(x):
     """float, or None for NA / empty / not a number."""
     if x in NA:
@@ -112,8 +117,29 @@ class Results:
             for i, r in enumerate(rows):
                 r["_file"] = f"{DIRS[key]}/table-twin.tsv"
                 r["_line"] = i + 2
+            self._check_da(key, rows)
             self._twin[key] = rows
         return self._twin[key]
+
+    def _check_da(self, key, rows):
+        """D5 (VAL-967): the supplementary Wilcoxon cells (runs named ..._WX) are not drawn in the main rows. The run-3
+        check da_test_applied_equals_requested (checks.tsv of the request) must be TRUE before anything is drawn from a
+        request that has such cells; a FALSE is refused for every request."""
+        f = self.path(DIRS[key], "checks.tsv")
+        result = None
+        if os.path.exists(f):
+            with open(f, encoding="utf-8", newline="") as fh:
+                for r in csv.DictReader(fh, delimiter="\t"):
+                    if r.get("check") == "da_test_applied_equals_requested":
+                        result = r.get("result")
+        has_wx = any(is_wx(r["run"]) for r in rows)
+        if result == "FALSE" or (has_wx and result != "TRUE"):
+            raise ValueError(f"{DIRS[key]}: da_test_applied_equals_requested is {result!r}; nothing is drawn "
+                             "from a request whose recorded test differs from the requested one")
+
+    def supplement(self, key):
+        """The supplementary Wilcoxon rows (variant WX), routed away from the main rows."""
+        return [r for r in self.twin(key) if is_wx(r["run"])]
 
     def metrics(self, key):
         """index: (run, measure, assay, contrast, detail) -> (value string, status, file, line)"""
@@ -136,7 +162,7 @@ class Results:
         out = []
         for r in self.twin(key):
             run = r["run"]
-            if "_designBD" in run or "_N2" in run:
+            if "_designBD" in run or "_N2" in run or is_wx(run):
                 continue
             if ("_designB" in run) != (design == "B"):
                 continue
@@ -181,7 +207,7 @@ class Dataset:
         self.refused = {}
         for q in res.refused:
             run = q["run"]
-            if q["unit"] not in self.units or "_N2" in run or ("_designBD" in run):
+            if q["unit"] not in self.units or "_N2" in run or is_wx(run) or ("_designBD" in run):
                 continue
             if ("_designB" in run) != (design == "B"):
                 continue

@@ -129,8 +129,8 @@
   ],
   "c none values": [
    0.15500000000000114,
-   "S_df 88.8",
-   19.2645,
+   "S_df <0.01",
+   21.8925,
    33.64999999999998,
    4.75
   ],
@@ -195,7 +195,7 @@
  "n_texts": 330,
  "depth": 659.0,
  "source": "F-J-r1.9.svg",
- "caption_lines_in_svg": 12,
+ "caption_lines_in_svg": 13,
  "caption_allowance": 13,
  "artwork": 503.0
 }

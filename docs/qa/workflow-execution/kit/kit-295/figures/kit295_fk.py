@@ -380,7 +380,7 @@ class FK:
                     slot="near-oracle mark")
 
     WORST = {"twin_fdp": ("8888.5/8888", "8888"), "truth_fdp": ("8888.5/8888", "8888"),
-             "outside": ("888.5/8888", "8888"), "controls": ("88; ws 88.5", "8888"), "rate": ("888.5/888", "")}
+             "outside": ("88888/88888", "8888"), "controls": ("88; ws 88.5", "8888"), "rate": ("888.5/888", "")}
 
     def W(self, st, slot, s):
         """The printed string, or the declared worst-case string of the slot in worst-case mode (no new valve)."""
@@ -475,7 +475,7 @@ class FK:
             "for T-L4; false calls over tested for the lipid null set), true calls over the positives tested by none, "
             "and the log2 fold-change error (mark: bias; open tick: RMSE; positives where they exist, nulls for "
             "Schurch and the lipid set; SEQC: qPCR, " + ("centred" if self.sets[4]["centred"] else "uncentred: centred measure not in the 0.9.2 aggregates") + "). Point values with counts; no feature-resampling "
-            "interval. The grey tick is none, the baseline, not a target; the default is no RUV when no control list is held "
+            "interval. Transcriptomics calls: limma-voom (Quartet RNA, Schurch), edgeR quasi-likelihood (SEQC); Wilcoxon cells are a supplement, not drawn. The grey tick is none, the baseline, not a target; the default is no RUV when no control list is held "
             "(with a list the app pre-selects supplied controls). ‡ Near-oracle: the supplied controls are the "
             "truth nulls. Cox, supplied controls: false-side not drawn (computed on 2 tested nulls). Whiskers: across "
             "units only (SEQC sites, lipid splits). Quartet RNA: reference built partly from these batches. Schurch: "

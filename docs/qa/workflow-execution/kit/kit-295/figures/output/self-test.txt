@@ -1,7 +1,11 @@
+test_the_results_path_is_set (__main__.Environment.test_the_results_path_is_set)
+A missing KIT295_RESULTS must fail the suite, not skip 25 tests and report OK. ... ok
+test_a_request_with_wx_rows_needs_the_da_test_check_true (__main__.Figures.test_a_request_with_wx_rows_needs_the_da_test_check_true) ... ok
 test_axis_limits_are_the_smallest_ladder_step_holding_every_drawn_mark (__main__.Figures.test_axis_limits_are_the_smallest_ladder_step_holding_every_drawn_mark) ... ok
 test_baseline_ticks_come_from_their_own_lane (__main__.Figures.test_baseline_ticks_come_from_their_own_lane)
 A square lane's none tick is the square's own none row, not the exemplar's (A15 design B). ... ok
 test_dataset_status_values (__main__.Figures.test_dataset_status_values) ... ok
+test_dia_option_tags_in_layout_b (__main__.Figures.test_dia_option_tags_in_layout_b) ... ok
 test_duplicate_unit_row_is_refused_not_averaged (__main__.Figures.test_duplicate_unit_row_is_refused_not_averaged) ... ok
 test_every_drawn_row_is_in_the_svg (__main__.Figures.test_every_drawn_row_is_in_the_svg) ... ok
 test_every_plotted_value_equals_its_source_row (__main__.Figures.test_every_plotted_value_equals_its_source_row) ... ok
@@ -19,20 +23,27 @@ p15, groups_all_features: S_df ratio 1.0962 in the twin, log2 axis of column c i
 test_intervals_are_minmax_below_ten_units_and_type7_2p5_97p5_from_ten (__main__.Figures.test_intervals_are_minmax_below_ten_units_and_type7_2p5_97p5_from_ten) ... ok
 test_not_computable_is_never_drawn_as_zero (__main__.Figures.test_not_computable_is_never_drawn_as_zero) ... ok
 test_primary_contrast_matches_twin (__main__.Figures.test_primary_contrast_matches_twin) ... ok
+test_printed_counts_are_those_of_the_unit_nearest_the_median (__main__.Figures.test_printed_counts_are_those_of_the_unit_nearest_the_median) ... ok
 test_proof_labels (__main__.Figures.test_proof_labels) ... ok
 test_refused_and_failed_cells_are_drawn_as_such_from_a_synthetic_list (__main__.Figures.test_refused_and_failed_cells_are_drawn_as_such_from_a_synthetic_list) ... ok
 test_seqc_error_is_uncentred_and_marked_so_while_centred_measures_are_absent (__main__.Figures.test_seqc_error_is_uncentred_and_marked_so_while_centred_measures_are_absent) ... ok
 test_undeclared_batch_options_are_not_drawn (__main__.Figures.test_undeclared_batch_options_are_not_drawn) ... ok
 test_variant_b_has_no_legacy_row (__main__.Figures.test_variant_b_has_no_legacy_row) ... ok
-test_worst_case_strings_pass_the_same_check (__main__.Figures.test_worst_case_strings_pass_the_same_check) ... ok
+test_worst_case_string_of_every_count_slot (__main__.Figures.test_worst_case_string_of_every_count_slot)
+Each count slot holds its own declared worst case (a shortened string in one slot must be caught). ... ok
+test_worst_case_strings_pass_the_same_check_and_are_the_declared_ones (__main__.Figures.test_worst_case_strings_pass_the_same_check_and_are_the_declared_ones) ... ok
+test_wx_rows_are_kept_out_of_the_main_rows_and_the_duplicate_guard (__main__.Figures.test_wx_rows_are_kept_out_of_the_main_rows_and_the_duplicate_guard) ... ok
 test_a_missing_preset_is_a_refused_state (__main__.PanelA.test_a_missing_preset_is_a_refused_state) ... ok
 test_fixture_is_in_the_r1_format_and_synthetic (__main__.PanelA.test_fixture_is_in_the_r1_format_and_synthetic) ... ok
 test_marker_radius_and_slots (__main__.PanelA.test_marker_radius_and_slots) ... ok
 test_panel_a_draws_and_passes_the_print_check (__main__.PanelA.test_panel_a_draws_and_passes_the_print_check) ... ok
+test_refused_panels_on_two_exemplars_fit_their_cell (__main__.PanelA.test_refused_panels_on_two_exemplars_fit_their_cell)
+The auditor's probe: the all-features option refused on p15 and lipid_full, longest classes. ... ok
 test_shared_limit_is_1_05_times_the_largest_score_of_either_panel (__main__.PanelA.test_shared_limit_is_1_05_times_the_largest_score_of_either_panel) ... ok
 test_sign_rule_first_group_of_the_contrast_has_a_non_negative_centroid (__main__.PanelA.test_sign_rule_first_group_of_the_contrast_has_a_non_negative_centroid) ... ok
+test_wrap_class_breaks_only_after_underscores (__main__.PanelA.test_wrap_class_breaks_only_after_underscores) ... ok
 
 ----------------------------------------------------------------------
-Ran 30 tests in 1.718s
+Ran 38 tests in 2.607s
 
 OK

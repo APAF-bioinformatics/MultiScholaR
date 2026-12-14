@@ -221,7 +221,7 @@ def lab(v):
 
 def fmt3(v):
     """Declared format of a none value in column c: three significant figures at 1 or more, two decimals
-    below 1, '<0.01' below 0.01 (so the widest string is the declared worst case, 4 characters)."""
+    below 1, '<0.01' below 0.01 (so the widest string is '<0.01', 5 characters, which the worst case uses)."""
     if v < 0.01:
         return "<0.01"
     return f"{v:.3g}" if v >= 1 else f"{v:.2f}"
@@ -556,7 +556,7 @@ class FJ:
         if not self.worst:
             return s
         e, f, emax = WORST[band["key"]]
-        return {"k": "88", "S": "S 88.8", "S_df": "S_df 88.8", "e count": e, "f count": f}.get(slot, s)
+        return {"k": "88", "S": "S <0.01", "S_df": "S_df <0.01", "e count": e, "f count": f}.get(slot, s)
 
     def refused_lanes(self, b, opt):
         shp = b["lanes"]
@@ -897,19 +897,19 @@ class FJ:
             opts = "options follow the app's tier order and are not sorted. "
             pa = "(a) PCA scores without RUV and with the recommended preset (display matrix, not the values tested; shared limits). "
         else:
-            opts = ("options follow the app's order and are not sorted; the default and \"not advised\" are tagged as the "
-                    "app shows them. ")
-            pa = "(a) PCA scores with no RUV beside the all-features RUV option (display matrix, not the values tested; shared limits). "
+            opts = "options follow the app's order, unsorted; default and \"not advised\" tagged as in the app. "
+            pa = "(a) PCA scores, no RUV beside all-features RUV (display matrix, not the values tested; shared limits). "
         return (
-            "Figure [x]. RUV options on public benchmark data, by omic. Each set was run once to the state "
-            "before RUV; from that state every option ran through differential analysis. Rows show each "
+            "Figure [x]. RUV options on public benchmark data, by omic. Each set ran once to the state "
+            "before RUV; every option then ran through differential analysis. Rows show each "
             "omic's exemplar set, fixed by rule before any run; " + opts + pa +
             "(b) Outcome per set, and the number of factors k. (c) Group separation as a ratio to none on the same "
             "samples: S_df, adjusted for the k factors removed (filled), and S (open); grey ticks are the omic's other "
             "sets. Removing k factors tightens groups by construction; the lipid row has no group difference and shows "
             "the size of that effect (triangle: lipid_s0). (d) Median partial R² of batch given group; the short tick "
             "is the chance level, the median partial R² expected with no batch effect; compare within a row. " + dia +
-            "in transcriptomics d is a linear approximation of the test's model. (e, f) Calls against a truth or reference, as point values with counts; the quantity in e "
+            "in transcriptomics d approximates the test's model "
+            "(limma-voom: Quartet RNA, Schurch; edgeR QL: SEQC; Wilcoxon cells are a supplement, not drawn). (e, f) Calls against a truth or reference, as point values with counts; the quantity in e "
             "differs by row. In d to f the grey tick is none and the mark is the option; none is the baseline, not a "
             "target. ‡ Near-oracle: the supplied controls are the truth nulls. Diamonds in the DIA band are DIA with "
             "limpa; squares are design variants, each against its own baseline. " + ul + " Hatched: option not offered; "
