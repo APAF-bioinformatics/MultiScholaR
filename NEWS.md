@@ -2,6 +2,11 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (KIT-417). In a metabolomics or lipidomics vendor table, a sample column that holds both
+   numbers and text (for example "<LOD") was left out of the import with no message. The import card now names the column
+   and the first value that is not a number, the import goes ahead without that column, and the processing log records it.
+   A sample column whose text cells were read as missing values (the usual case in a large file) is now counted and named
+   per sample in the same way; those values stay missing as before. No imported number changes.
  * DRAFT WORDING FOR THE OWNER (KIT-420). A standard MetaboLights MAF table (one with the columns
    `metabolite_identification` and `database_identifier`) imported as metabolomics or lipidomics no longer offers its
    annotation columns (`mass_to_charge`, `charge`, `retention_time`, `smallmolecule_abundance_*`, and others on the MAF

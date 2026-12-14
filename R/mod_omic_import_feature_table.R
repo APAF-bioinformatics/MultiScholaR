@@ -330,6 +330,33 @@ omicImportColumnPreviewText <- function(columns, max_columns = Inf) {
     paste(columns, collapse = ", ")
 }
 
+#' KIT-417 (DRAFT wording). The card's lines for a reader's result: the columns left out of the samples (shown only when
+#' the sample columns are the reader's and the column is not among them; at most 10 lines, then one "and N more") and the
+#' sample cells read as missing (shown for columns that are samples).
+#' @param import_result A reader's result.
+#' @param samples The sample columns in use.
+#' @param from_reader Whether the sample columns are the reader's.
+#' @param prefix The file's name for the second file's lines.
+#' @return A character vector; empty when nothing is reported.
+#' @noRd
+omicImportTextColumnLines <- function(import_result, samples, from_reader, prefix = "") {
+    left_out <- import_result$text_sample_columns
+    lines <- character()
+    if (isTRUE(from_reader) && NROW(left_out)) {
+        lines <- omicsImportTextSampleCardLines(left_out[!left_out$column %in% samples, , drop = FALSE])
+    }
+    read_missing <- import_result$text_cells_read_as_missing
+    if (NROW(read_missing)) {
+        read_missing <- read_missing[read_missing$column %in% samples, , drop = FALSE]
+        shown <- utils::head(read_missing, 10L)
+        lines <- c(lines, omicsImportTextMissingLines(shown, prefix), if (nrow(read_missing) > nrow(shown)) {
+            sprintf("and %d more sample(s) had cells read as missing because they were not numbers.",
+                nrow(read_missing) - nrow(shown))
+        })
+    }
+    lines
+}
+
 #' The first assay's mapping validation, passed (with the omic's feature count and any warnings) or
 #' failed (with its errors).
 #' @noRd
@@ -554,6 +581,13 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             local_data$assay1_import_result, if (isTRUE(input$exclude_norm)) OMICS_IMPORT_NORMALISED_COLUMNS)
     })
 
+    # KIT-417: whether the first file's sample columns are the reader's (not a custom pattern that selected columns).
+    samples_from_reader <- shiny::reactive({
+        shiny::req(local_data$assay1_data)
+        !(identical(input$vendor_format, "custom") && isTRUE(nzchar(input$sample_cols_pattern)) &&
+            any(grepl(input$sample_cols_pattern, names(local_data$assay1_data), ignore.case = TRUE)))
+    })
+
     output$file_loaded <- shiny::reactive(!is.null(local_data$assay1_data))
     shiny::outputOptions(output, "file_loaded", suspendWhenHidden = FALSE)
     output$format_detection_status <- shiny::renderUI({
@@ -592,10 +626,12 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         shiny::req(id_col())
         first <- import$validate_mapping(local_data$assay1_data, id_col(), sample_columns())
         second <- NULL
+        second_notice_source <- NULL
         if (isTRUE(import$second_assay) && !is.null(local_data$assay2_data) && isTRUE(nzchar(input$assay2_name))) {
             second_samples <- resolveOmicsImportSampleColumns(local_data$assay2_data, input$vendor_format,
                 input$sample_cols_pattern, local_data$assay2_import_result,
                 if (isTRUE(input$exclude_norm)) OMICS_IMPORT_NORMALISED_COLUMNS)
+            second_notice_source <- list(result = local_data$assay2_import_result, samples = second_samples)
             second <- list(name = input$assay2_name,
                 validation = import$validate_mapping(local_data$assay2_data, id_col(), second_samples),
                 first = list(name = input$assay1_name, validation = first))
@@ -606,6 +642,16 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
                     paste(second$validation$errors, collapse = "; "), " The import itself is not blocked."))
                 second <- NULL
             }
+        }
+        # KIT-417 (VAL-943, VAL-944; DRAFT wording): the columns a vendor reader left out of the samples, and the sample cells
+        # read as missing, go to the card's warnings, or to its errors when the card is red.
+        notice <- omicImportTextColumnLines(local_data$assay1_import_result, sample_columns(), samples_from_reader())
+        if (!is.null(second_notice_source)) {
+            notice <- c(notice, omicImportTextColumnLines(second_notice_source$result, second_notice_source$samples, FALSE,
+                paste0(basename(local_data$assay2_file), ": ")))
+        }
+        if (length(notice)) {
+            if (isTRUE(first$valid)) first$warnings <- c(first$warnings, notice) else first$errors <- c(first$errors, notice)
         }
         omicImportValidationSummary(first, import, second)
     })
@@ -620,7 +666,9 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             detected_format = local_data$detected_format, id_col = id_col(), annotation_col = annotation_col(),
             sample_columns = sample_columns(), sanitize_names = input$sanitize_names, is_pattern = input$is_pattern,
             experiment_paths = experiment_paths, negative_handling = input$negative_handling,
-            is_flag_col = local_data$assay1_import_result$is_flag_col)
+            is_flag_col = local_data$assay1_import_result$is_flag_col,
+            text_sample_columns = local_data$assay1_import_result$text_sample_columns,
+            text_cells_read_as_missing = local_data$assay1_import_result$text_cells_read_as_missing)
         processOmicImportFeatureTable(workflow_data, request, config, complete)
     })
     invisible(NULL)

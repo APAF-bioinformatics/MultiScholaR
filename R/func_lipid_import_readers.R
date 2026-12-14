@@ -65,6 +65,8 @@ importLipidMSDIALData <- function(
         }
     )
 
+    # KIT-417 (O2): the cells vroom could not parse as numbers, taken before the sparse columns are read again.
+    parse_problems <- omicsImportVroomProblems(data)
     data <- recoverSparseNumericColumns(data, filepath, skip_rows)
     headers <- names(data)
     logger::log_info(sprintf("Read %d rows and %d columns", nrow(data), ncol(data)))
@@ -118,6 +120,7 @@ importLipidMSDIALData <- function(
 
     sample_columns <- character(0)
     annotation_columns <- character(0)
+    unlisted_columns <- character(0)
 
     maf_layout <- isStandardMafLayout(headers)
     for (col in headers) {
@@ -129,6 +132,7 @@ importLipidMSDIALData <- function(
             sample_columns <- c(sample_columns, col)
         } else {
             annotation_columns <- c(annotation_columns, col)
+            if (!is_annotation) unlisted_columns <- c(unlisted_columns, col)
         }
     }
 
@@ -138,7 +142,7 @@ importLipidMSDIALData <- function(
         length(annotation_columns)
     ))
 
-    return(list(
+    result <- list(
         data = as.data.frame(data),
         headers = headers,
         detected_columns = detected_columns,
@@ -146,7 +150,13 @@ importLipidMSDIALData <- function(
         annotation_columns = annotation_columns,
         format = "msdial",
         is_pattern = defaults$is_pattern
-    ))
+    )
+    # KIT-417: reported only when present (the frozen import digests hash this result); sample_columns is unchanged.
+    found <- omicsImportTextSampleColumns(data, unlisted_columns)
+    if (nrow(found)) result$text_sample_columns <- found
+    read_as_missing <- omicsImportTextCellsReadAsMissing(parse_problems, sample_columns)
+    if (nrow(read_as_missing)) result$text_cells_read_as_missing <- read_as_missing
+    return(result)
 }
 
 # ----------------------------------------------------------------------------
@@ -195,6 +205,8 @@ importLipidSearchData <- function(
         }
     )
 
+    # KIT-417 (O2): the cells vroom could not parse as numbers, taken before the sparse columns are read again.
+    parse_problems <- omicsImportVroomProblems(data)
     data <- recoverSparseNumericColumns(data, filepath, skip_rows)
     headers <- names(data)
     logger::log_info(sprintf("Read %d rows and %d columns", nrow(data), ncol(data)))
@@ -232,6 +244,7 @@ importLipidSearchData <- function(
 
     sample_columns <- character(0)
     annotation_columns <- character(0)
+    unlisted_columns <- character(0)
 
     for (col in headers) {
         col_lower <- tolower(col)
@@ -245,6 +258,7 @@ importLipidSearchData <- function(
             sample_columns <- c(sample_columns, col)
         } else {
             annotation_columns <- c(annotation_columns, col)
+            if (!is_metadata) unlisted_columns <- c(unlisted_columns, col)
         }
     }
 
@@ -254,7 +268,7 @@ importLipidSearchData <- function(
         length(annotation_columns)
     ))
 
-    return(list(
+    result <- list(
         data = as.data.frame(data),
         headers = headers,
         detected_columns = detected_columns,
@@ -262,6 +276,12 @@ importLipidSearchData <- function(
         annotation_columns = annotation_columns,
         format = "lipidsearch",
         is_pattern = defaults$is_pattern
-    ))
+    )
+    # KIT-417: reported only when present (the frozen import digests hash this result); sample_columns is unchanged.
+    found <- omicsImportTextSampleColumns(data, unlisted_columns)
+    if (nrow(found)) result$text_sample_columns <- found
+    read_as_missing <- omicsImportTextCellsReadAsMissing(parse_problems, sample_columns)
+    if (nrow(read_as_missing)) result$text_cells_read_as_missing <- read_as_missing
+    return(result)
 }
 
