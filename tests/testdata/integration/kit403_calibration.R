@@ -78,7 +78,7 @@
 #   c100-8    100  1/n71-80;1/p71-80                                                                  7010
 #   c100-9    100  1/n81-90;1/p81-90                                                                  7010
 #   c100-10   100  1/n91-100;1/p91-100                                                                7010
-#   26 jobs, timeout 140 min, ordered noise-only first and planted last in every job; deadline = 1.30 x (projected compute minus the last data set) (coordinator budget call; summed worst case 59.5 runner-hours),
+#   26 jobs, timeout 155 min, ordered noise-only first and planted last in every job; deadline = 1.30 x (projected compute minus the last data set) (coordinator budget call; summed worst case 59.5 runner-hours),
 #   set-up 660 s + deadline + longest data set (131, 269, 217, 319 s at 12, 24, 36, 100) summed over the jobs plus 360 s; expected billed spend about 46 runner-hours.
 
 KIT403_CONFINED_SD <- 1
