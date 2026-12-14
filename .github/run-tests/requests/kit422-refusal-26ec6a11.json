@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-422 implementer: Enrichment refusal text for no-accession data; head 26ec6a11 versus base cb8fb3bb (kit-390-impl plus the changed test file), with R CMD check on both",
+  "label": "KIT-422 refusal text and check",
+  "package_commit": "26ec6a1167353748931db1526c31181b5d0c534e",
+  "base_commit": "cb8fb3bbc39b71fc34cca8339ae8d8a107c28544",
+  "tests": [
+    "test-prot-annotation-uniprot-empty.R",
+    "test-reference-mapping-enrichment.R",
+    "test-kit390-uniprot-notice.R"
+  ],
+  "check": true,
+  "tools_ref": "",
+  "shards": 1,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
