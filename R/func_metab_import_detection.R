@@ -7,8 +7,11 @@ METABOLIGHTS_MAF_ANNOTATION_COLUMNS <- c("metabolite", "metabolite_identificatio
     "modifications", "charge", "retention_time", "smallmolecule_abundance_sub", "smallmolecule_abundance_stdev_sub",
     "smallmolecule_abundance_std_error_sub")
 
-# KIT-420: a standard MetaboLights MAF (without the KIT-326 markers) is recognised by two header names. The MS-DIAL
-# readers then leave the MAF annotation columns out of the samples; any other layout is read as before.
+#' KIT-420: is the table a standard MetaboLights MAF (without the KIT-326 markers)? It is recognised by two header names.
+#' The MS-DIAL readers then leave the MAF annotation columns out of the samples; any other layout is read as before.
+#' @param headers Character vector of the table's column names.
+#' @return TRUE when `metabolite_identification` and `database_identifier` are both headers (case-insensitive).
+#' @noRd
 isStandardMafLayout <- function(headers) {
     all(c("metabolite_identification", "database_identifier") %in% tolower(headers))
 }
