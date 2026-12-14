@@ -522,11 +522,16 @@ app_server <- function(input, output, session) {
 
   # Helper function to continue the app initialization after directory setup
   proceed_with_analysis <- function() {
-    # KIT-373: the setup notice ends here, on return and on an error (what the server can observe; the tab renders later).
+    # KIT-373: the setup notice ends here on an error, or when no omic is waiting to start. Otherwise it stays until the
+    # watchdog below has started the module servers (what the server can observe; the tab renders just after that).
+    finished <- FALSE
     on.exit(
       {
         logSetupTiming("proceed_with_analysis returned")
-        removeSetupInProgressNotice()
+        omic_waiting <- length(setdiff(
+          shiny::isolate(values$selected_omics), shiny::isolate(values$initialized_omics)
+        )) > 0L
+        if (!finished || !omic_waiting) removeSetupInProgressNotice()
       },
       add = TRUE
     )
@@ -637,6 +642,7 @@ app_server <- function(input, output, session) {
     if (values$current_tab == "home" && length(values$selected_omics) > 0) {
       shinydashboard::updateTabItems(session, "main_menu", paste0(values$selected_omics[1], "_tab"))
     }
+    finished <- TRUE
   }
 
   # =========================================================================
@@ -734,6 +740,10 @@ app_server <- function(input, output, session) {
           }
         )
       }
+
+      # KIT-373: the module servers (and the drive listings they make) have started; the setup notice ends here.
+      logSetupTiming("module servers started")
+      removeSetupInProgressNotice()
     }
   })
 }
