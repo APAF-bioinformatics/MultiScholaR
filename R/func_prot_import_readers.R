@@ -16,7 +16,9 @@ PROT_IMPORT_MISSING_TOKENS <- c("", "NA", "NaN", "Filtered", "n.q.")
 #' decimal comma moves the decimal point) is refused. A column of plain numbers is returned as it was read.
 #' @param data The table as the file read returned it, with its columns in file order.
 #' @param columns The quantity columns' names in `data`; absent names are ignored.
-#' @param path The file, read again only for the example values of a refused "number" column; NULL for none.
+#' @param path The file; NULL for none. It is read again (a) as text, for the columns vroom typed logical because the
+#'   rows it sampled held no value (`readImportColumnsAsText`; the numbers in their other rows would otherwise read as
+#'   NA), and (b) for the example values of a refused "number" column. Without a file a logical column is skipped.
 #' @return `data`. The text tokens read as NA (NaN, Filtered, n.q.) are signalled as a message of class
 #'   `prot_import_missing_tokens` (field `counts`: the count per token); empty cells and "NA", the file format's own
 #'   missing value, are not counted. Other text is an error of class `prot_import_non_numeric_quantity` naming the
@@ -135,10 +137,14 @@ checkProtImportQuantityColumns <- function(data, columns, path = NULL) {
 #' @noRd
 readImportColumnsAsText <- function(path, indices, delim, rows, skip = 0L) {
     wanted <- sort(unique(indices))
-    fail <- function(reason) rlang::abort(sprintf("The file could not be read again to recover its sparse columns: %s",
-        reason), class = "import_column_reread_failed", call = NULL)
+    # DRAFT wording (KIT-410, WORDING-093 row 426); the owner sets the final text.
+    fail <- function(reason) rlang::abort(
+        sprintf("The file could not be read a second time to check columns that were empty at the start: %s", reason),
+        class = "import_column_reread_failed", call = NULL)
+    # altrep = FALSE (I410-03): a lazy read would keep the file mapped and defer read errors outside this tryCatch.
     text <- tryCatch(vroom::vroom(path, delim = delim, skip = skip, col_select = dplyr::all_of(wanted),
-        show_col_types = FALSE, progress = FALSE, col_types = vroom::cols(.default = vroom::col_character())),
+        altrep = FALSE, show_col_types = FALSE, progress = FALSE,
+        col_types = vroom::cols(.default = vroom::col_character())),
         error = function(e) fail(conditionMessage(e)))
     if (ncol(text) != length(wanted) || nrow(text) != rows) {
         fail(sprintf("it returned %d row(s) and %d column(s), expected %d and %d", nrow(text), ncol(text), rows,

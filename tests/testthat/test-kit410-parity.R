@@ -1,4 +1,4 @@
-# KIT-410 (VAL-939): a sparse sample/quantity column (rows 1-1000 empty, numbers at rows 1003 and 1004, off the rows vroom
+# KIT-410 (ledger row: sparse quantity columns, all omics): a sparse sample/quantity column (rows 1-1000 empty, numbers at rows 1003 and 1004, off the rows vroom
 # samples: every 11th row from row 1 in a 1,100-row file) keeps its numbers in the metabolomics and lipidomics readers
 # (vendor path, custom pattern, second assay), the transcriptomics refusal counts only the blank cells, the Proteome
 # Discoverer .xlsx and the two saved-design reloads keep the numbers. Written first as the shared reproduction (run

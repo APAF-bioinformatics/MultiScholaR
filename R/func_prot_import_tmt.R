@@ -10,7 +10,8 @@ readXlsxLogicalAbundanceAsText <- function(data, path) {
   abundance <- names(data)[grepl("^Abundance: |^Abundance\\.", names(data))]
   logical_columns <- abundance[vapply(abundance, function(column) is.logical(data[[column]]), logical(1))]
   if (!length(logical_columns)) return(data)
-  fail <- function(reason) rlang::abort(sprintf("The workbook could not be read again to recover its sparse abundance columns: %s",
+  # DRAFT wording (KIT-410, WORDING-093 row 427); the owner sets the final text.
+  fail <- function(reason) rlang::abort(sprintf("The workbook could not be read a second time to check abundance columns that were empty at the start: %s",
     reason), class = "import_column_reread_failed", call = NULL)
   text <- tryCatch({
     header <- names(readxl::read_excel(path, n_max = 0L))

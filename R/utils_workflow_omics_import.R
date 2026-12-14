@@ -272,13 +272,14 @@ omicsImportValuesAreNumericLike <- function(values) {
 #' rows read as NA. Each logical column is read again from the file as text (`readImportColumnsAsText`, in one read, with
 #' the first read's delimiter and `skip`) and becomes double only if every value is empty, NA or a finite number and at
 #' least one is a number. A column of numbers and other text is kept as the text re-read; an all-empty column, and a
-#' column of logical marks (TRUE/FALSE), stay as they were read (an all-empty column is an annotation, not a sample). Each omic keeps its own missing-value
-#' rule: no token is added.
+#' column of logical marks (TRUE/FALSE), stay as they were read (an all-empty column is an annotation, not a sample).
+#' Each omic keeps its own missing-value rule: no token is added.
 #' @param data The table as vroom returned it.
 #' @param path The file it was read from.
 #' @param skip The lines the first read skipped.
 #' @param what The word for a column in the processing-log line.
-#' @return `data`, with the recovered columns as doubles.
+#' @return `data`, with the recovered columns as doubles (every cell blank, NA or a number, at least one a number) or,
+#'   where numbers and other text are mixed, as the text read; all-empty and TRUE/FALSE columns stay as read.
 #' @noRd
 recoverSparseNumericColumns <- function(data, path, skip = 0L, what = "sample column") {
     spec <- attr(data, "spec")
