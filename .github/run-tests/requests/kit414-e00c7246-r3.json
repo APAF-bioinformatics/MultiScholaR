@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-414 fold-in pass: T10 isClosed and server-started assertions, one-batch and several-omics wording; prediction: new T10 isClosed line and test-kit349 one-batch line fail on base at assertions, nothing else moves",
+  "label": "KIT-414 r3 on kit-414 e00c7246 vs base kit-414-base 24e00453",
+  "package_commit": "e00c7246bc1faebd8ed24e13b584dc8cfdd0c75c",
+  "base_commit": "24e004532b0db99cdece45ff905563a16febff01",
+  "tools_ref": "",
+  "tests": [
+    "test-kit234-workbooks-withdrawn.R",
+    "test-kit349-integration-support.R",
+    "test-kit373-setup-busy.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
