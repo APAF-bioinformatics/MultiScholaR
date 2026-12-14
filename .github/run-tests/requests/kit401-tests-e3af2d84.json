@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-401: transcriptomics technical-replicate text, head e3af2d84 vs base 98e1b82c, targeted files and dependents, check on both",
+  "label": "KIT-401 tests head e3af2d84 vs base 98e1b82c",
+  "package_commit": "e3af2d846e7e52d55f933b550f9f7fe6ff465044",
+  "base_commit": "98e1b82c0042b9f4769f664ed690ad2977886b16",
+  "tools_ref": "",
+  "tests": [
+    "test-kit-401-trx-technical-replicates-text.R",
+    "test-omic-design-module.R",
+    "test-omic-norm-ruv-design.R",
+    "test-omic-gui-config.R",
+    "test-module-ci-trx-design.R",
+    "test-module-ci-oracles.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-trx-ruv-designs.R",
+    "test-kit314-batch-options.R",
+    "test-kit315-lipid-metab-ruv-panel.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
