@@ -533,12 +533,14 @@ test_that("KIT-368 (I368-04): in the proteomics frame an imported design reaches
             flows[[length(flows) + 1L]] <<- results
             TRUE
         },
+        hydrateProtDesignBuilderResults = function(...) invisible(NULL),
         recordDIAWorkflowInputs = function(...) invisible(NULL))
     suppressMessages(shiny::testServer(mod_prot_design_server, args = list(workflow_data = workflow,
         experiment_paths = list(source_dir = tempdir()), volumes = c(Home = tempdir())), {
         session$userData$dia_capacity_manager <- owner$manager
         session$flushReact()
-        session$setInputs(import_dir = folder)
+        # the proteomics import window names the folder in `import_dir_text` in test mode
+        session$setInputs(import_dir_text = folder)
         session$setInputs(confirm_import = 1L)
         session$flushReact()
         expect_length(flows, 1L)
