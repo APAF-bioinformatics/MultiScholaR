@@ -564,7 +564,7 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
   logger::log_info("Import: This state is now ACTIVE - QC modules will read from it")
   logger::log_info("Import: User can proceed to QC -> Accession Cleanup")
 
-  completePostCheckpointFn(
+  pending <- completePostCheckpointFn(
     workflowData = workflowData,
     experimentPaths = experimentPaths,
     session = session,
@@ -572,7 +572,10 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     successMessage = successMessage,
     successNotificationId = successNotificationId
   )
-  if (didCut) completeOmicsDesignCut(workflowData, "proteomics", experimentPaths)
+  # KIT-412: after a background UniProt lookup this runs when it ends, in today's order.
+  afterProtDesignPostCheckpoint(pending, function() {
+    if (didCut) completeOmicsDesignCut(workflowData, "proteomics", experimentPaths)
+  })
 
   invisible(list(
     workflowType = workflowType,

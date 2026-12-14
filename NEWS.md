@@ -2,6 +2,11 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (KIT-412). Saving a proteomics design now looks up the protein annotations in UniProt in a
+   separate background process when they are not already stored in the project, so the window keeps drawing and the
+   "Retrieving UniProt Annotations" window has a Cancel button. A cancelled lookup keeps your design, retrieves no annotations
+   and says so; it is recorded in the analysis record as not completed.
+
  * DRAFT WORDING FOR THE OWNER (KIT-375). The log file the desktop app writes (Help > Open the logs folder), which you can send us, now holds the same
    messages as the log panel in the app (information, warnings and errors), including errors that were shown only in the
    panel before. Like the panel, it can contain your own run names, group names, sample column names and file paths, and also error messages, which can quote parts of your files, and file paths, which on Windows include your account name. API
