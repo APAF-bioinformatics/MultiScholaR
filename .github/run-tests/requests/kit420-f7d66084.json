@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-420 implementation: standard MAF annotation columns not samples; prediction: test-kit420 checks 1, 2, 3b and lipid mirror fail on base at assertions, guards pass on both, nothing else moves",
+  "label": "KIT-420 on kit-420 f7d66084 vs base kit-420-base 4d94356f",
+  "package_commit": "f7d66084d3e7e0b1b99cca9839c1b218342357b9",
+  "base_commit": "4d94356ff2dc3f4d913ed160455fa76c655597a7",
+  "tools_ref": "",
+  "tests": [
+    "test-kit420-maf-sample-columns.R",
+    "test-kit326-sepsis-fixes.R",
+    "test-metab-00d-import-module-characterization.R",
+    "test-metab-import-metrics-organisms-direct-shared.R",
+    "test-workflow-omics-import.R",
+    "test-kit260-itsd-default-pattern.R",
+    "test-gui-entry-metabolomics.R",
+    "test-kit410-parity.R",
+    "test-lipid-00-import-detection-helpers.R",
+    "test-module-ci-lipid-import.R",
+    "test-lipid-00b-import-module-seams.R",
+    "test-gui-entry-lipidomics.R"
+  ],
+  "shards": 12,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
