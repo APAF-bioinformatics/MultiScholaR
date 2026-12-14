@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-414: watchdog folder-setup failure keeps the session; batch-unit reason says only N batches (at least four are needed); prediction: new T10 in test-kit373-setup-busy.R and the changed lines in test-kit349-integration-support.R:160 fail on base at assertions; the only oracle text that moves is test-kit349 :160; nothing else moves",
+  "label": "KIT-414 watchdog notice and batch reason on kit-414 8250a197 vs base kit-414-base 64a6cce7",
+  "package_commit": "8250a197744d5ff04e45e2404b48c571ab798b0f",
+  "base_commit": "64a6cce785429256c2790604514ffaf9e85c420c",
+  "tools_ref": "",
+  "tests": [
+    "test-app-shell-shared.R",
+    "test-kit342-app-shell.R",
+    "test-kit348-reconciliation.R",
+    "test-kit348-support-share.R",
+    "test-kit349-integration-support.R",
+    "test-kit351-save-design-session.R",
+    "test-kit373-setup-busy.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
