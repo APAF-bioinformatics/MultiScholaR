@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-412 correction: end-of-task handler via promise; new test passes on head, other files unchanged",
+  "label": "KIT-412 correction on kit-412 260432df vs base kit-412-base 130841cd",
+  "package_commit": "260432df442172c704a217678393e63e7f855ecc",
+  "base_commit": "130841cd9fdbf645cbb3b26066f75d29f2bba567",
+  "tools_ref": "",
+  "tests": [
+    "test-kit412-uniprot-background.R",
+    "test-kit364-wait-notices.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
