@@ -229,4 +229,10 @@ test_that("KIT-421: the helper extraction of the fingerprint diagnostic reads th
     expect_true(grepl("fingerprint helpers unavailable", text, fixed = TRUE))
     expect_true(grepl("guiEntryRootForms", text, fixed = TRUE))
     expect_true(grepl("guiEntryLearnedIds", text, fixed = TRUE))
+    # the script runs top to bottom: each definition comes before its first top-level use (run 49251751579 stopped on this)
+    lines <- readLines(laneScriptPath, warn = FALSE)
+    defined <- function(name) grep(paste0("^", name, " <- function"), lines)[1L]
+    used <- function(pattern) grep(pattern, lines)[1L]
+    expect_true(defined("detectLanePlatform") < used("^lane_platform <- detectLanePlatform\\("))
+    expect_true(defined("classifyLanes") < used("^verdict <- classifyLanes\\("))
 })
