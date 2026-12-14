@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-402 O0 correction I402O-01 (test-only): G6 mocks workflowOwnerCapable FALSE; base = e3b30e07 unchanged",
+  "label": "KIT-402 O0c kit-402-o0 8588e9f7 vs base e3b30e07",
+  "package_commit": "8588e9f7bd10ad6c21593f452d7d6b05ebb33fb7",
+  "base_commit": "e3b30e07b6453bf5724da832178d2d95a7c89220",
+  "tools_ref": "",
+  "tests": [
+    "test-kit265-organism-routes.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
