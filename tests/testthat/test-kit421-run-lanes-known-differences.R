@@ -88,7 +88,7 @@ test_that("KIT-421: exactly the known rows of each platform pass, and are printe
     fns <- laneFunctions()
     expect_true(is.function(fns$classifyLanes))
     if (!is.function(fns$classifyLanes)) return(invisible())
-    expected_known <- c("ubuntu-22.04" = 1L, "ubuntu-24.04" = 3L, "windows" = 2L)
+    expected_known <- c("ubuntu-22.04" = 3L, "ubuntu-24.04" = 3L, "windows" = 2L)
     for (platform in names(expected_known)) {
         verdict <- verdictOf(fns, platform, plantedRun(fns, platform))
         expect_true(verdict$passed, info = platform)
@@ -177,7 +177,6 @@ test_that("KIT-421: the known rows of another platform, and an unknown platform,
     expect_false(verdictOf(fns, "ubuntu-22.04", windows)$passed)
     expect_false(verdictOf(fns, "ubuntu-24.04", windows)$passed)
     linux24 <- plantedRun(fns, "ubuntu-24.04")
-    expect_false(verdictOf(fns, "ubuntu-22.04", linux24)$passed)
     expect_false(verdictOf(fns, "windows", linux24)$passed)
     for (platform in c("unknown", "ubuntu-26.04", "debian-12")) {
         expect_false(verdictOf(fns, platform, plantedRun(fns, "ubuntu-22.04"))$passed, info = platform)
@@ -221,6 +220,40 @@ test_that("KIT-421: a failure that is not one of the known differences fails the
     twice <- run
     twice$failures$message[[2L]] <- twice$failures$message[[1L]]
     expect_false(verdictOf(fns, "ubuntu-22.04", twice)$passed)
+})
+
+test_that("KIT-421: the two host-dependent Linux rows may be absent, and when present must match exactly; the limpa row may not be absent", {
+    fns <- laneFunctions()
+    expect_true(is.function(fns$classifyLanes))
+    if (!is.function(fns$classifyLanes)) return(invisible())
+    for (platform in c("ubuntu-22.04", "ubuntu-24.04")) {
+        run <- plantedRun(fns, platform)
+        absent <- run
+        host <- absent$rows$lane %in% c("prot_tmt", "prot_lfq_fragpipe")
+        absent$rows <- absent$rows[!host, , drop = FALSE]
+        absent$failures <- absent$failures[!absent$failures$lane %in% c("prot_tmt", "prot_lfq_fragpipe"), , drop = FALSE]
+        absent$summary$failed[absent$summary$lane %in% c("prot_tmt", "prot_lfq_fragpipe")] <- 0L
+        verdict <- verdictOf(fns, platform, absent)
+        expect_true(verdict$passed, info = platform)
+        expect_identical(verdict$known, 1L, info = platform)
+        expect_identical(sum(grepl("^FPRINT LANES OPTIONAL-ABSENT ", verdict$lines)), 2L, info = platform)
+        # present but with one step missing, or another oracle digest: not absent, not exact
+        partial <- run
+        row <- which(partial$rows$lane == "prot_tmt")[[1L]]
+        partial$rows <- partial$rows[-row, , drop = FALSE]
+        expect_false(verdictOf(fns, platform, partial)$passed, info = platform)
+        digest <- run
+        digest$rows$oracle[which(digest$rows$lane == "prot_lfq_fragpipe")[[1L]]] <- strrep("0", 64L)
+        expect_false(verdictOf(fns, platform, digest)$passed, info = platform)
+        # the limpa row is not optional
+        nolimpa <- run
+        nolimpa$rows <- nolimpa$rows[nolimpa$rows$lane != "prot_dia_limpa", , drop = FALSE]
+        nolimpa$failures <- nolimpa$failures[nolimpa$failures$lane != "prot_dia_limpa", , drop = FALSE]
+        nolimpa$summary$failed[nolimpa$summary$lane == "prot_dia_limpa"] <- 0L
+        expect_false(verdictOf(fns, platform, nolimpa)$passed, info = platform)
+    }
+    # Windows has no optional row: a prot_tmt difference there is not known
+    expect_false(verdictOf(fns, "windows", plantedRun(fns, "ubuntu-22.04"))$passed)
 })
 
 test_that("KIT-421: the helper extraction of the fingerprint diagnostic reads the mask's helpers and cannot stop the step", {
