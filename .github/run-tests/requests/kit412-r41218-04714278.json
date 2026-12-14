@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-412 R412-18: the child's input is closed with close(get_input_connection()); new test fails on base at its assertion, background test file passes on head; check true",
+  "label": "KIT-412 R412-18 on kit-412 04714278 vs kit-412-pre2 9dc8cba9",
+  "package_commit": "04714278003d2fcd75177c75e9f1ec9f47582d48",
+  "base_commit": "9dc8cba9a24320a7eca9d6dc53d6224351cb1a15",
+  "tools_ref": "",
+  "tests": [
+    "test-kit412-uniprot-background.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
