@@ -342,6 +342,7 @@ Collate:
     'utils_workflow_state.R'
     'utils_workflow_saved_entities.R'
     'utils_workflow_execution.R'
+    'utils_background_task.R'
     'utils_optional_packages.R'
     'utils_reference_mapping_texts.R'
     'utils_reference_engine.R'
@@ -528,6 +529,7 @@ Imports:
     plotly,
     png,
     processx (>= 3.9.0),
+    promises,
     ps,
     purrr,
     qvalue,

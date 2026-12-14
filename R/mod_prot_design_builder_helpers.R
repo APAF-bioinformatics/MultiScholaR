@@ -109,7 +109,7 @@ runProtDesignBuilderSaveFlow <- function(
     didCut <- isTRUE(cut) && cutOmicsDesignHistory(workflowData$state_manager, stateName)
     # KIT-177: the values the design step set to missing, named and counted.
     notifyProtDesignLog2Counts(workflowData)
-    completeProtDesignPostCheckpoint(
+    pending <- completeProtDesignPostCheckpoint(
       workflowData = workflowData,
       experimentPaths = experimentPaths,
       session = session,
@@ -117,11 +117,14 @@ runProtDesignBuilderSaveFlow <- function(
       successMessage = "Design matrix and contrasts saved successfully!",
       debugQcTrigger = TRUE
     )
-    if (didCut) completeOmicsDesignCut(workflowData, "proteomics", experimentPaths)
+    # KIT-412: after a background UniProt lookup these run when it ends, in today's order.
+    afterProtDesignPostCheckpoint(pending, function() {
+      if (didCut) completeOmicsDesignCut(workflowData, "proteomics", experimentPaths)
 
-    manager <- workflowData$state_manager
-    reference <- getDIAStateReference(manager)
-    requestDIAReclamation(manager, reference, paste0("design-", reference$entity_id), "design")
+      manager <- workflowData$state_manager
+      reference <- getDIAStateReference(manager)
+      requestDIAReclamation(manager, reference, paste0("design-", reference$entity_id), "design")
+    })
     TRUE
   }, error = function(e) {
     # KIT-351 (D2, K351-10): the processing modal is closed with the one plain text shown; the detail is in the log.

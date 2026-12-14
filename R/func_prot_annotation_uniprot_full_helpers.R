@@ -425,10 +425,13 @@ protDaDisplayAnnotations <- function(annotations, workflow) {
 #' @param progressCallback Optional `function(current, total)`.
 #' @param fastaTable Optional FASTA table (`aa_seq_tbl_final`); its `GN=` genes fill the names UniProt did not give.
 #' @param organismFilter FALSE (a mixed species FASTA, KIT-351) asks for the accessions of every organism.
+#' @param lookup NULL (the lookup runs here, as `getUniprotAnnotationsFull`), or (KIT-412) a function with no arguments
+#'   that replays a background lookup's collected outcome and returns its table or signals its conditions.
 #' @return The UniProt annotation table.
 #' @noRd
 retrieveProtDesignUniprotAnnotations <- function(manager, dataCln, proteinColumn, taxonId,
-    resultsDir = NULL, sourceDir = NULL, progressCallback = NULL, fastaTable = NULL, organismFilter = TRUE) {
+    resultsDir = NULL, sourceDir = NULL, progressCallback = NULL, fastaTable = NULL, organismFilter = TRUE,
+    lookup = NULL) {
     # KIT-175: an error before any request is recorded as `not_attempted` and re-raised, message unchanged.
     notAttempted <- function(e, detail) {
         recordUniprotOutcome(NA_character_, "not_queried", sprintf("not queried: annotation was not attempted (%s)", detail))
@@ -439,13 +442,7 @@ retrieveProtDesignUniprotAnnotations <- function(manager, dataCln, proteinColumn
             "no protein identifier column is selected")
     }
 
-    cacheDir <- if (!is.null(resultsDir)) {
-        file.path(resultsDir, "cache")
-    } else {
-        file.path(tempdir(), "proteomics_cache")
-    }
-
-    uniprotCacheDir <- file.path(cacheDir, "uniprot_annotations")
+    uniprotCacheDir <- protDesignUniprotCacheDir(resultsDir)
     if (!dir.exists(uniprotCacheDir)) {
         dir.create(uniprotCacheDir, recursive = TRUE)
     }
@@ -457,7 +454,7 @@ retrieveProtDesignUniprotAnnotations <- function(manager, dataCln, proteinColumn
     keep <- function(w) lastCondition <<- w
     uniprotDatCln <- tryCatch(
         withCallingHandlers(
-            getUniprotAnnotationsFull(
+            if (!is.null(lookup)) lookup() else getUniprotAnnotationsFull(
                 data_tbl = readDIAAnnotationIdentifiers(manager, dataCln, proteinColumn),
                 protein_id_column = proteinColumn,
                 cache_dir = uniprotCacheDir,
@@ -511,4 +508,76 @@ retrieveProtDesignUniprotAnnotations <- function(manager, dataCln, proteinColumn
     }
 
     uniprotDatCln
+}
+
+#' The folder of the project's UniProt cache (KIT-412: one place for the retrieval and the Save Design router).
+#' @noRd
+protDesignUniprotCacheDir <- function(resultsDir = NULL) {
+    cacheDir <- if (!is.null(resultsDir)) {
+        file.path(resultsDir, "cache")
+    } else {
+        file.path(tempdir(), "proteomics_cache")
+    }
+    file.path(cacheDir, "uniprot_annotations")
+}
+
+#' The body of a background UniProt lookup (KIT-412), run in the child process (and in process by the parity test).
+#' It runs the lookup on the plain identifier table with the record rows collected, not written (the child has no
+#' state owner), and returns plain data only.
+#' @param args `list(identifiers, proteinColumn, cacheDir, taxonId, organismFilter)`.
+#' @param progress `function(current, total)` or NULL.
+#' @return `list(table, last_condition, rows, error)`; the main process replays it (`uniprotBackgroundLookup`).
+#' @noRd
+uniprotBackgroundBody <- function(args, progress = NULL) {
+    rows <- list()
+    lastCondition <- NULL
+    keep <- function(w) lastCondition <<- w
+    old <- options(multischolar.uniprot_record_sink = function(release, release_kind, summary) {
+        rows[[length(rows) + 1L]] <<- list(release = release, kind = release_kind, summary = summary)
+        invisible(NULL)
+    })
+    on.exit(options(old), add = TRUE)
+    error <- NULL
+    table <- tryCatch(
+        withCallingHandlers(
+            getUniprotAnnotationsFull(
+                data_tbl = args$identifiers,
+                protein_id_column = args$proteinColumn,
+                cache_dir = args$cacheDir,
+                taxon_id = args$taxonId,
+                progress_callback = if (is.function(progress)) function(current, total) progress(current, total),
+                organism_filter = args$organismFilter
+            ),
+            prot_annotation_uniprot_empty = keep,
+            prot_annotation_uniprot_incomplete = keep
+        ),
+        error = function(e) {
+            error <<- backgroundPlainCondition(e, redactUniprotDetail)
+            NULL
+        }
+    )
+    list(table = table,
+        last_condition = if (!is.null(lastCondition)) backgroundPlainCondition(lastCondition, redactUniprotDetail),
+        rows = rows, error = error)
+}
+
+#' The replay of a background lookup's outcome in the main process (KIT-412): the `lookup` argument of
+#' `retrieveProtDesignUniprotAnnotations`. It writes the collected record rows in order, signals the last classed
+#' condition and re-raises the error exactly as the in-process lookup does, then returns the table.
+#' @param result `uniprotBackgroundBody`'s value, or a `crashed` collection (`status`, `message`).
+#' @return A function with no arguments.
+#' @noRd
+uniprotBackgroundLookup <- function(result) {
+    function() {
+        if (!identical(result$status, "ok")) {
+            detail <- redactUniprotDetail(result$message %||% "the background lookup ended without a result")
+            recordUniprotOutcome(NA_character_, "failed", sprintf("annotation failed: %s", detail))
+            stop(markUniprotRecorded(simpleError(detail), "processing_failed", list(detail = detail, stage = "background")))
+        }
+        value <- result$value
+        for (row in value$rows) recordUniprotOutcome(row$release, row$kind, row$summary)
+        if (!is.null(value$last_condition)) warning(backgroundRebuildCondition(value$last_condition))
+        if (!is.null(value$error)) stop(backgroundRebuildCondition(value$error))
+        value$table
+    }
 }
