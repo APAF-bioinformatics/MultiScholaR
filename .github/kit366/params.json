@@ -1,11 +1,25 @@
 {
-  "label": "k366-lifecycle",
-  "package_commit": "7bd97329842b9c4c94f986017006eb4a316f4ba5",
-  "stage": "lifecycle",
-  "timeout": 40,
+  "label": "k366-counted",
+  "package_commit": "4ab56841f1096703318fc8584fa17b4a03b31ef6",
+  "stage": "counted",
+  "timeout": 130,
   "jobs": [
-    {"id": "lc-n12", "n": 12, "cells": "2/p1-2/n1;4/p1", "lifecycle": true, "failing": true, "worker": "", "deadline": 1800},
-    {"id": "lc-n36", "n": 36, "cells": "1/p1/n1", "lifecycle": true, "failing": false, "worker": "1", "deadline": 1800},
-    {"id": "lc-n200", "n": 200, "cells": "1/p1", "lifecycle": true, "failing": false, "worker": "", "deadline": 1800}
+    {"id": "c12-L1", "n": 12, "cells": "1/p1-30/n1-10", "lifecycle": false, "failing": false, "worker": "", "deadline": 6600},
+    {"id": "c12-L2", "n": 12, "cells": "2/p1-30/n1-10", "lifecycle": false, "failing": false, "worker": "", "deadline": 6600},
+    {"id": "c12-L3", "n": 12, "cells": "3/p1-30/n1-10", "lifecycle": false, "failing": false, "worker": "", "deadline": 6600},
+    {"id": "c12-L4", "n": 12, "cells": "4/p1-30/n1-10", "lifecycle": false, "failing": false, "worker": "", "deadline": 6600},
+    {"id": "c24-L1-a", "n": 24, "cells": "1/p1-20", "lifecycle": false, "failing": false, "worker": "", "deadline": 6600},
+    {"id": "c24-L1-b", "n": 24, "cells": "1/p21-30/n1-10", "lifecycle": false, "failing": false, "worker": "", "deadline": 6600},
+    {"id": "c24-L2-a", "n": 24, "cells": "2/p1-20", "lifecycle": false, "failing": false, "worker": "", "deadline": 6600},
+    {"id": "c24-L2-b", "n": 24, "cells": "2/p21-30/n1-10", "lifecycle": false, "failing": false, "worker": "", "deadline": 6600},
+    {"id": "c24-L3-a", "n": 24, "cells": "3/p1-20", "lifecycle": false, "failing": false, "worker": "", "deadline": 6600},
+    {"id": "c24-L3-b", "n": 24, "cells": "3/p21-30/n1-10", "lifecycle": false, "failing": false, "worker": "", "deadline": 6600},
+    {"id": "c36-L1-a", "n": 36, "cells": "1/p1-20", "lifecycle": false, "failing": false, "worker": "1-5", "deadline": 6600},
+    {"id": "c36-L1-b", "n": 36, "cells": "1/p21-30/n1-10", "lifecycle": false, "failing": false, "worker": "", "deadline": 6600},
+    {"id": "c36-L2-a", "n": 36, "cells": "2/p1-20", "lifecycle": false, "failing": false, "worker": "", "deadline": 6600},
+    {"id": "c36-L2-b", "n": 36, "cells": "2/p21-30/n1-10", "lifecycle": false, "failing": false, "worker": "", "deadline": 6600},
+    {"id": "c36-L3-a", "n": 36, "cells": "3/p1-20", "lifecycle": false, "failing": false, "worker": "", "deadline": 6600},
+    {"id": "c36-L3-b", "n": 36, "cells": "3/p21-30/n1-10", "lifecycle": false, "failing": false, "worker": "", "deadline": 6600},
+    {"id": "c200", "n": 200, "cells": "1/p1-5/n1-2", "lifecycle": false, "failing": false, "worker": "", "deadline": 6600}
   ]
 }
