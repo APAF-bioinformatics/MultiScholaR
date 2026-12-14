@@ -36,6 +36,9 @@ const KEEP_RUN_FOLDERS = 5;
 // to, and a file whose appearance closes the window (the same path as the user closing it).
 const testLog = process.env.MSR_LIFECYCLE_LOG;
 const testCloseFile = process.env.MSR_LIFECYCLE_CLOSE;
+// KIT-376: a file holding one fault word (renderer, throw, reject or hang). It acts only when the lifecycle log is
+// set as well, so it stays idle in a normal start; its content is compared with the four words and never evaluated.
+const testFaultFile = testLog ? process.env.MSR_LIFECYCLE_FAULT : undefined;
 if (testLog) app.disableHardwareAcceleration(); // the runners have no GPU
 
 let shellLog = null;
@@ -268,6 +271,29 @@ function waitForApplication(port, timeoutMs = 300000) {
   });
 }
 
+// KIT-376 test faults (lifecycle test only). The messages carry paths outside the installation (throw) and a
+// token-like text (reject) so the test can see what is cut or withheld from the log lines.
+const FAULT_PATHS = isWindows
+  ? "'C:\\KIT376 projects\\private data\\input.csv' and '\\\\kit376-server\\share\\project\\input.csv'"
+  : "'/home/kit376 user/private data/input.csv'";
+const HANG_SCRIPT = '(() => { const end = Date.now() + 45000; while (Date.now() < end) { /* busy */ } return true; })()';
+
+function runTestFault(word, contents) {
+  if (!['renderer', 'throw', 'reject', 'hang'].includes(word)) return;
+  record('test-fault', { fault: word });
+  if (word === 'renderer') {
+    contents.forcefullyCrashRenderer();
+  } else if (word === 'throw') {
+    setTimeout(() => { throw new Error(`KIT-376 fault: cannot read ${FAULT_PATHS}`); }, 0);
+  } else if (word === 'reject') {
+    setTimeout(() => { Promise.reject(new Error('KIT-376 fault: the request carried token=KIT376SENTINEL')); }, 0);
+  } else {
+    // Not awaited; one input event during the loop, which Chromium must acknowledge for 'unresponsive' to be raised.
+    contents.executeJavaScript(HANG_SCRIPT).catch(() => {});
+    setTimeout(() => contents.sendInputEvent({ type: 'mouseMove', x: 5, y: 5 }), 1000);
+  }
+}
+
 // ------------------------------------------------------------------- window
 function title() {
   const release = `MultiScholaR ${stamp.release}`;
@@ -406,6 +432,13 @@ function createWindow() {
           clearInterval(watcher);
           if (mainWindow) mainWindow.close();
         }
+      }, 300);
+    }
+    if (testFaultFile) {
+      const faultWatcher = setInterval(() => {
+        if (!fs.existsSync(testFaultFile)) return;
+        clearInterval(faultWatcher);
+        runTestFault(String(fs.readFileSync(testFaultFile, 'utf8')).trim(), contents);
       }, 300);
     }
   });

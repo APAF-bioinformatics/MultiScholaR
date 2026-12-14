@@ -6,6 +6,7 @@
 // Usage: node lifecycle-test.js <label> <application executable> <application folder>
 //            --expect-launcher <in-process|process|systemd> [--expect-reason <text>] [--network-closed]
 //            [--expect-test-features <on|off>] [--expect-package-commit <sha>] [--expect-run-as-node-variable <value>]
+//            [--fault-cases]   (KIT-376, pass 1 only: forced faults and what the shell logs for each)
 //
 // <application folder> is the installed or unpacked application; every process whose executable
 // lies under it counts as "from the bundle", and those under its resources/runtime as R.
@@ -104,8 +105,8 @@ function reachable(host, port) {
   });
 }
 
-function launch(env) {
-  const child = spawn(executable, [], { env: { ...process.env, ...env }, stdio: 'ignore' });
+function launch(env, args = []) {
+  const child = spawn(executable, args, { env: { ...process.env, ...env }, stdio: 'ignore' });
   const state = { child, exit: undefined };
   child.once('exit', (code, signal) => { state.exit = code === null ? `signal ${signal}` : code; });
   child.once('error', (error) => { state.exit = `spawn error: ${error}`; });
@@ -145,6 +146,193 @@ async function waitFor(predicate, ms, step = 500) {
 function killHard(pid) {
   if (isWindows) execFileSync('taskkill.exe', ['/PID', String(pid), '/F'], { stdio: 'ignore' });
   else process.kill(pid, 'SIGKILL');
+}
+
+// ------------------------------------------------------------------ KIT-376: the fault cases
+// Run on lifecycle pass 1 only (--fault-cases). Each case starts the installed application with MSR_LIFECYCLE_LOG
+// and a fault file (MSR_LIFECYCLE_FAULT), makes one fault, and reads the shell's own shell-<startedAt>.log from the
+// logs folder the application reports, which is the file testers send.
+const faultCases = flag('--fault-cases');
+const SENTINEL = 'KIT376SENTINEL';
+const NEW_EVENTS = ['render-process-gone', 'child-process-gone', 'uncaught-exception', 'unhandled-rejection',
+  'r-exited-unexpectedly', 'window-unresponsive', 'window-responsive'];
+// Fragments of the fault paths (main.js, FAULT_PATHS) that must be cut from the logged message and stack.
+const CUT_FRAGMENTS = isWindows ? ['KIT376 projects', 'kit376-server'] : ['kit376 user'];
+const KEPT_TEXT = isWindows ? ['.../private data/input.csv', '.../project/input.csv'] : ['.../private data/input.csv'];
+const PATH_PATTERN = /(?<![\w.:/\\])((?:[A-Za-z]:[\\/]|\\\\|\/)[^\s'"`()<>|*?:]*)/g;
+
+function lenientEvents(file) {
+  if (!file || !fs.existsSync(file)) return [];
+  return fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((line) => {
+    try { return JSON.parse(line); } catch (error) { return { event: 'unparsed', line: line.slice(0, 80) }; }
+  });
+}
+const findEvent = (events, name) => events.find((event) => event.event === name);
+
+async function startFaultApp(workDir, name, word) {
+  for (const p of fromBundle()) { try { killHard(p.pid); } catch (error) { /* gone */ } }
+  await waitFor(() => fromBundle().length === 0, 15000, 250);
+  check(`${name}: no process from the bundle before the start`, fromBundle().length === 0, `${fromBundle().length} found`);
+  const slug = name.replace(/[^a-z0-9]+/gi, '-');
+  const files = { log: path.join(workDir, `${slug}.jsonl`), close: path.join(workDir, `${slug}-close`), fault: path.join(workDir, `${slug}-fault`) };
+  // The planted variable is a guard: the shell never logs its environment.
+  const env = { MSR_LIFECYCLE_LOG: files.log, MSR_LIFECYCLE_CLOSE: files.close, STRING_API_KEY: SENTINEL };
+  if (word) env.MSR_LIFECYCLE_FAULT = files.fault;
+  const app = launch(env);
+  const log = reader(files.log);
+  await waitFor(() => log.find('first-tab') || log.find('error') || app.exit !== undefined, 360000);
+  const start = log.find('start') || {};
+  const shellFile = start.logs ? path.join(start.logs, `shell-${start.startedAt}.log`) : '';
+  check(`${name}: the first tab rendered`, Boolean(log.find('first-tab')), JSON.stringify(log.find('first-tab') || log.find('error') || { exit: app.exit }));
+  check(`${name}: the shell's own log file exists`, Boolean(shellFile) && fs.existsSync(shellFile), shellFile);
+  if (word) fs.writeFileSync(files.fault, word);
+  return { app, log, files, start, shellFile, shell: () => lenientEvents(shellFile) };
+}
+
+// A bounded wait for the exit, then the hard kill of every process from the bundle (as the other steps do).
+async function endFaultApp(run, name, checkLeft) {
+  fs.writeFileSync(run.files.close, 'close');
+  await waitFor(() => run.app.exit !== undefined, 20000, 250);
+  if (checkLeft) {
+    const left = await waitFor(() => fromBundle().length === 0, 10000, 250) ? [] : fromBundle();
+    check(`${name}: no process from the bundle is left after the normal close`, left.length === 0, left.map((p) => `${p.pid} ${p.exe}`).join('; ') || 'none');
+  }
+  for (const p of fromBundle()) { try { killHard(p.pid); } catch (error) { /* gone */ } }
+  await waitFor(() => fromBundle().length === 0, 15000, 250);
+}
+
+function pathsOutside(value, allowed) {
+  const outside = [];
+  for (const match of String(value).matchAll(PATH_PATTERN)) {
+    const p = canonical(match[1]);
+    if (!allowed.some((folder) => p === folder || p.startsWith(`${folder}/`))) outside.push(match[1].slice(0, 60));
+  }
+  return outside;
+}
+
+async function runFaultCases(workDir, logsDir) {
+  const seen = []; // every new line, with the run's allowed folders
+  const logFiles = [];
+  const shellFiles = [];
+  const collect = (run) => {
+    logFiles.push(run.files.log);
+    shellFiles.push(run.shellFile);
+    const rStarted = run.log.find('r-started') || {};
+    const allowed = [appFolder, run.start.logs, rStarted.runFolder].filter(Boolean).map(canonical);
+    for (const event of run.shell()) if (NEW_EVENTS.includes(event.event)) seen.push({ event, allowed });
+  };
+
+  // Case 1: a forced renderer crash.
+  let run = await startFaultApp(workDir, 'case 1 renderer crash', 'renderer');
+  const crash = await waitFor(() => findEvent(run.shell(), 'render-process-gone'), 30000);
+  check('case 1: the fault ran', Boolean(findEvent(run.shell(), 'test-fault')));
+  check('case 1: render-process-gone with a reason', Boolean(crash && crash.reason), JSON.stringify(crash || 'no line'));
+  collect(run);
+  await endFaultApp(run, 'case 1', false);
+
+  // Cases 2 and 8: R itself killed (Rterm.exe on Windows; the launcher exec's R on Linux).
+  run = await startFaultApp(workDir, 'case 2 killed R', null);
+  let pid;
+  if (isWindows) {
+    const rterm = rProcesses().find((p) => p.exe.endsWith('/rterm.exe'));
+    pid = rterm && rterm.pid;
+  } else {
+    pid = (run.log.find('r-started') || {}).pid;
+  }
+  check('case 2: found the R process to kill', Boolean(pid), `pid ${pid}`);
+  if (pid) { try { killHard(pid); } catch (error) { /* gone */ } }
+  const unexpected = await waitFor(() => findEvent(run.shell(), 'r-exited-unexpectedly'), 30000);
+  const exited = findEvent(run.shell(), 'r-exited');
+  check('case 2: the log holds r-exited', Boolean(exited), JSON.stringify(exited || 'no line'));
+  check('case 2: the log holds r-exited-unexpectedly with the window open', Boolean(unexpected && unexpected.windowOpen === true), JSON.stringify(unexpected || 'no line'));
+  if (isWindows) check('case 2: a non-null exit code', Boolean(unexpected) && unexpected.code !== null && unexpected.code !== undefined, JSON.stringify(unexpected || 'no line'));
+  else check('case 2: code null with SIGKILL', Boolean(unexpected) && unexpected.code === null && unexpected.signal === 'SIGKILL', JSON.stringify(unexpected || 'no line'));
+  check('case 8: its startedAt names an existing r-<startedAt>.log',
+    Boolean(unexpected && unexpected.startedAt) && fs.existsSync(path.join(logsDir, `r-${unexpected.startedAt}.log`)), JSON.stringify(unexpected ? unexpected.startedAt : null));
+  collect(run);
+  await endFaultApp(run, 'case 2', false);
+
+  // Case 3 and the new rules of case 5 (5b): an uncaught exception that carries paths only.
+  run = await startFaultApp(workDir, 'case 3 uncaught exception', 'throw');
+  const thrown = await waitFor(() => findEvent(run.shell(), 'uncaught-exception'), 30000);
+  check('case 3: the fault ran', Boolean(findEvent(run.shell(), 'test-fault')));
+  check('case 3: uncaught-exception with a message and a stack', Boolean(thrown && thrown.message && thrown.stack && thrown.message !== 'withheld'),
+    JSON.stringify(thrown ? { name: thrown.name, startedAt: thrown.startedAt } : 'no line'));
+  const thrownText = thrown ? `${thrown.message}\n${thrown.stack}` : '';
+  check('case 5b: each path is cut to its last two segments, no full path left',
+    Boolean(thrown) && KEPT_TEXT.every((text) => String(thrown.message).includes(text)) && CUT_FRAGMENTS.every((text) => !thrownText.includes(text)),
+    JSON.stringify(thrown ? thrown.message : 'no line'));
+  collect(run);
+  await endFaultApp(run, 'case 3 (throw)', true);
+
+  // Case 3 and 5a: an unhandled rejection whose message carries the sentinel.
+  run = await startFaultApp(workDir, 'case 3 unhandled rejection', 'reject');
+  const rejected = await waitFor(() => findEvent(run.shell(), 'unhandled-rejection'), 30000);
+  check('case 3: the fault ran (reject)', Boolean(findEvent(run.shell(), 'test-fault')));
+  check('case 5a: unhandled-rejection has message and stack both "withheld"', Boolean(rejected) && rejected.message === 'withheld' && rejected.stack === 'withheld',
+    JSON.stringify(rejected ? { message: rejected.message, stack: String(rejected.stack).slice(0, 20) } : 'no line'));
+  collect(run);
+  await endFaultApp(run, 'case 3 (reject)', true);
+
+  // Case 4: an unresponsive window. Never counted as a pass (see the ticket).
+  if (isWindows) {
+    run = await startFaultApp(workDir, 'case 4 unresponsive window', 'hang');
+    const hung = await waitFor(() => findEvent(run.shell(), 'window-unresponsive'), 90000, 1000);
+    console.log(hung ? `case 4: OBSERVED (not counted as a pass): ${JSON.stringify(hung)}`
+      : `case 4: NOT VERIFIED: no window-unresponsive line within 90 s of a 45 s page loop with one input event (test-fault line ${findEvent(run.shell(), 'test-fault') ? 'present' : 'absent'})`);
+    collect(run);
+    await endFaultApp(run, 'case 4', false);
+  } else {
+    console.log('case 4: NOT VERIFIED: not run on Linux');
+  }
+
+  // Case 7: the hook stays idle unless the lifecycle log is set as well.
+  for (const p of fromBundle()) { try { killHard(p.pid); } catch (error) { /* gone */ } }
+  await waitFor(() => fromBundle().length === 0, 15000, 250);
+  const idleFault = path.join(workDir, 'case7-fault');
+  fs.writeFileSync(idleFault, 'throw');
+  const shellLogs = () => fs.readdirSync(logsDir).filter((name) => /^shell-.*\.log$/.test(name));
+  const before = shellLogs();
+  const idle = launch({ MSR_LIFECYCLE_FAULT: idleFault }, ['--disable-gpu']);
+  const idleFile = await waitFor(() => {
+    const fresh = shellLogs().find((name) => !before.includes(name));
+    return fresh && findEvent(lenientEvents(path.join(logsDir, fresh)), 'first-tab') ? path.join(logsDir, fresh) : null;
+  }, 360000, 1000);
+  await sleep(4000); // the hook polls every 300 ms
+  const idleEvents = lenientEvents(idleFile || path.join(logsDir, before[before.length - 1] || ''));
+  check('case 7: the start without the lifecycle log reached the first tab', Boolean(idleFile), idleFile ? 'yes' : `exit ${idle.exit}`);
+  check('case 7: with MSR_LIFECYCLE_FAULT set and MSR_LIFECYCLE_LOG unset nothing faults',
+    Boolean(idleFile) && !findEvent(idleEvents, 'test-fault') && !findEvent(idleEvents, 'uncaught-exception'), idleEvents.map((e) => e.event).join(','));
+  for (const p of fromBundle()) { try { killHard(p.pid); } catch (error) { /* gone */ } }
+  await waitFor(() => fromBundle().length === 0, 15000, 250);
+
+  // Case 5: the content of every new line, and the sentinel in no log file.
+  check('case 5: at least one new line was written', seen.length > 0, `${seen.length} lines`);
+  const problems = [];
+  for (const { event, allowed } of seen) {
+    const text = JSON.stringify(event);
+    if (!event.time || !event.event) problems.push(`${event.event}: no time or event`);
+    if (/authorization/i.test(text)) problems.push(`${event.event}: Authorization`);
+    for (const value of Object.values(event)) {
+      const outside = pathsOutside(value, allowed);
+      if (outside.length > 0) problems.push(`${event.event}: path outside the install, logs and run folders: ${outside.join(', ')}`);
+    }
+  }
+  check('case 5: every new line has time and event, no Authorization, no path outside the install, logs and run folders', problems.length === 0, problems.join('; ') || 'ok');
+  const logTexts = [...fs.readdirSync(logsDir).map((name) => path.join(logsDir, name)), ...logFiles].filter((file) => fs.statSync(file).isFile());
+  const unparsed = [];
+  const withSentinel = [];
+  const withSecret = [];
+  const secrets = Object.entries(process.env).filter(([key, value]) => /KEY|TOKEN|SECRET/i.test(key) && String(value).length >= 8 && value !== SENTINEL);
+  for (const file of logTexts) {
+    const text = fs.readFileSync(file, 'utf8');
+    if (text.includes(SENTINEL)) withSentinel.push(path.basename(file));
+    for (const [key, value] of secrets) if (text.includes(value)) withSecret.push(`${path.basename(file)}: value of ${key}`);
+    if (shellFiles.includes(file) && lenientEvents(file).some((event) => event.event === 'unparsed')) unparsed.push(path.basename(file));
+  }
+  check('case 5: the sentinel and the planted STRING_API_KEY are in no log file', withSentinel.length === 0, withSentinel.join(', ') || 'none');
+  check('case 5: no value of an environment variable named KEY, TOKEN or SECRET is in any log file', withSecret.length === 0, withSecret.join('; ') || 'none');
+  check('case 5: every shell log line parses as JSON', unparsed.length === 0, unparsed.join(', ') || 'ok');
 }
 
 async function main() {
@@ -227,6 +415,12 @@ async function main() {
   check('no process from the bundle is left', left.length === 0, left.map((p) => `${p.pid} ${p.exe}`).join('; ') || 'none');
   const after = await fetchPage(url);
   check('the port refuses', after.status === null, String(after.error || after.status));
+  if (faultCases) {
+    // KIT-376 (case 2, guard): a normal close writes r-exited and no r-exited-unexpectedly.
+    const normal = lenientEvents(path.join(startUp.logs || '', `shell-${startUp.startedAt}.log`));
+    check('a normal close gives r-exited and no r-exited-unexpectedly',
+      Boolean(findEvent(normal, 'r-exited')) && !findEvent(normal, 'r-exited-unexpectedly'), normal.map((event) => event.event).join(','));
+  }
 
   // (4) Start again, then kill the shell hard: R must go within 10 s.
   const third = { log: path.join(workDir, 'third.jsonl') };
@@ -241,6 +435,10 @@ async function main() {
   check('R is gone within 10 s of the shell being killed', Boolean(gone),
     gone ? `${((Date.now() - killedAt) / 1000).toFixed(1)} s` : rProcesses().map((p) => `${p.pid} ${p.exe}`).join('; '));
   for (const p of fromBundle()) { try { killHard(p.pid); } catch (error) { /* gone */ } }
+  if (faultCases) {
+    // KIT-376: the fault cases, after the existing steps have shown the application starts and stops normally.
+    await runFaultCases(workDir, startUp.logs);
+  }
 
   console.log('--- shell events (first start)');
   for (const event of log1.events()) console.log(JSON.stringify(event));
