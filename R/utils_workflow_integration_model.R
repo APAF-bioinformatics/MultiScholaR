@@ -1946,8 +1946,8 @@ integrationMatchWeights <- function(reported, other) {
 }
 
 #' Whether a declared batch may be the leave-out unit (KIT-349, VAL-862): at least three batches, no batch holding more
-#' than `INTEGRATION_SUPPORT_MAX_BATCH_SHARE` of the samples, and every group keeping at least two samples when any one
-#' batch is left out. A reason in words when it may not; "" when it may.
+#' than `INTEGRATION_SUPPORT_MAX_BATCH_SHARE` of the samples (so in effect at least four), and every group keeping at
+#' least two samples when any one batch is left out. A reason in words when it may not; "" when it may.
 #' @param samples The kept biological samples.
 #' @param batch The declared batch by sample.
 #' @param group The group of each sample (same order as `samples`), NA when it has none.
@@ -1955,7 +1955,9 @@ integrationMatchWeights <- function(reported, other) {
 integrationBatchUnitProblem <- function(samples, batch, group) {
     batch <- batch[samples]
     sizes <- table(batch)
-    if (length(sizes) < 3L) return("fewer than three batches")
+    # KIT-414 (DRAFT, I404-06; owner sets wording): the rule in effect is at least four batches (the quarter limit refuses three).
+    n_batches <- length(sizes)
+    if (n_batches < 3L) return(sprintf("only %s (at least four are needed)", if (n_batches == 1L) "one batch" else sprintf("%d batches", n_batches)))
     # KIT-348 (DRAFT, R5; owner sets wording): the reason shown on the Results tab.
     if (max(sizes) / length(samples) > INTEGRATION_SUPPORT_MAX_BATCH_SHARE) return("a batch holds more than a quarter of the samples (at least four batches are needed)")
     group <- ifelse(is.na(group), "(no group)", group)

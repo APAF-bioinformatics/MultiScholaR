@@ -40,6 +40,7 @@ kit373Harness <- function(envir = parent.frame()) {
     },
     removeModal = function(...) invisible(NULL),
     showNotification = function(ui, ..., type = "default") {
+      seen$notices <- c(seen$notices, as.character(ui))
       seen$events <- c(seen$events, paste0("notification:", type))
       invisible(NULL)
     }
@@ -262,4 +263,41 @@ test_that("T8 a drive listing logs its own elapsed time to 0.1 s, and the listin
   info <- character()
   expect_identical(omicsDesignImportVolumes(c(Home = "/given"), list()), c(Home = "/given"))
   expect_length(info, 0L)
+})
+
+test_that("T10 (KIT-414) a failed folder setup in the watchdog keeps the session, hides the notice, and the analysis can be started again", {
+  seen <- kit373Harness()
+  base <- withr::local_tempdir()
+  testthat::local_mocked_bindings(
+    setupDirectories = function(base_dir, omic_types, label = NULL, force = FALSE, reuse_existing = FALSE) {
+      seen$setup_calls <- seen$setup_calls + 1L
+      if (seen$setup_calls == 2L) stop("disk full")
+      list(proteomics = list(base_dir = file.path(base_dir, "proteomics"),
+        source_dir = file.path(base_dir, "scripts", "proteomics"),
+        results_dir = file.path(base_dir, "results", "proteomics")))
+    }
+  )
+  withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
+    kit373Start(session, base)
+    session$setInputs(confirm_setup = 1)
+    # The watchdog's setup throws (the second call) while the confirm above is flushed. An unhandled observer error closes
+    # the session (it is not rethrown), so the session must still be open.
+    expect_false(session$isClosed())
+    expect_no_error(session$flushReact())
+    expect_identical(seen$setup_calls, 2L)
+    expect_identical(seen$events, c("show:setup_in_progress_notice", "hide:setup_in_progress_notice", "notification:error"))
+    expect_length(seen$notices, 1L)
+    expect_match(seen$notices, "The project folders could not be set up for proteomics, so that analysis was not started.", fixed = TRUE)
+    expect_match(seen$notices, "untick and tick the analysis again on the home page.", fixed = TRUE)
+    # Not marked as initialised, so the analysis can be started again.
+    expect_length(values$initialized_omics, 0L)
+    session$setInputs(selected_omics = character(0))
+    session$flushReact()
+    session$setInputs(selected_omics = "proteomics")
+    session$flushReact()
+    expect_identical(seen$setup_calls, 3L)
+    expect_identical(values$initialized_omics, "proteomics")
+    # The module server itself started (the module-server error handler also marks an omic initialised).
+    expect_false(is.null(seen$events_at_server_start))
+  }))
 })
