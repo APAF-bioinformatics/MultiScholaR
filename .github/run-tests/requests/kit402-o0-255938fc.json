@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-402 Outcome 0 (interim guard): Spectronaut PEP.Quantity refused in words; base = staging head 98e1b82c0 plus only the new/changed tests",
+  "label": "KIT-402 O0 guard kit-402-o0 255938fc vs base e3b30e07",
+  "package_commit": "255938fc56b4e818e8adc5d874c7a509eeb269f6",
+  "base_commit": "e3b30e07b6453bf5724da832178d2d95a7c89220",
+  "tools_ref": "",
+  "tests": [
+    "test-kit402-spectronaut-peptide-guard.R",
+    "test-workflow-native-session.R",
+    "test-prot-import-core.R",
+    "test-prot-import-quantity-text.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-omic-gui-config.R",
+    "test-kit356-spectronaut-runs.R",
+    "test-prot-04-design.R",
+    "test-kit350-design-only-import.R",
+    "test-kit265-organism-routes.R",
+    "test-prot-01d-import-module-characterization.R",
+    "test-module-ci-prot-import.R",
+    "test-prot-design-log2.R",
+    "test-kit250-organism-dialog.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
