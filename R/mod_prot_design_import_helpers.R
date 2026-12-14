@@ -193,6 +193,28 @@ abortProtDesignNoRecordedType <- function() {
     "Save the design again from the original import."), class = c("prot_design_no_recorded_workflow_type", "error"))
 }
 
+#' KIT-353 (audit R1-3). What a refused import must put back: the bus fields it sets and the state owner's workflow type.
+#' @noRd
+protDesignImportKeptFields <- c("design_matrix", "data_cln", "contrasts_tbl", "config_list", "taxon_id", "organism_name",
+  "aa_seq_tbl_final", "fasta_metadata", "uniprot_dat_cln", "column_mapping",
+  "ruv_control_list")
+
+#' @noRd
+snapshotProtDesignImportState <- function(workflowData) {
+  list(
+    fields = lapply(stats::setNames(protDesignImportKeptFields, protDesignImportKeptFields),
+      function(field) shiny::isolate(workflowData[[field]])),
+    type = shiny::isolate(workflowData$state_manager$workflow_type)
+  )
+}
+
+#' @noRd
+restoreProtDesignImportState <- function(workflowData, snapshot) {
+  for (field in protDesignImportKeptFields) workflowData[[field]] <- snapshot$fields[[field]]
+  if (!is.null(snapshot$type)) workflowData$state_manager$setWorkflowType(snapshot$type)
+  invisible(workflowData)
+}
+
 loadProtDesignImportedConfigAndTables <- function(
     workflowData,
     experimentPaths,
@@ -446,9 +468,8 @@ runProtDesignImportConfirmationFlow <- function(
       # in the shell: an error after Save is shown as "Error during import: ...", and the bus is put back as it was.
       flow <- function(cut) {
         # AUDIT C05: also the FASTA and UniProt tables the sidecars read from the folder before the checkpoint.
-        fields <- c("design_matrix", "data_cln", "contrasts_tbl", "config_list", "taxon_id", "organism_name",
-          "aa_seq_tbl_final", "fasta_metadata", "uniprot_dat_cln", "ruv_control_list")
-        kept <- lapply(stats::setNames(fields, fields), function(field) shiny::isolate(workflowData[[field]]))
+        # KIT-353 (R1-3): and the workflow type the import sets on the state owner, and the inferred column mapping.
+        kept <- snapshotProtDesignImportState(workflowData)
         # KIT-277 (C05): and the project's copies the hydrate writes, with the recorded `fasta` input.
         keptFiles <- readProtDesignProjectCopies(experimentPaths, manager)
         tryCatch({
@@ -458,7 +479,7 @@ runProtDesignImportConfirmationFlow <- function(
           hydrateFastaSidecar, hydrateUniprotSidecar, initializeWorkflowState, buildStateCheckpointFn,
           completePostCheckpointFn, cut = cut)
         }, error = function(e) {
-          for (field in fields) workflowData[[field]] <- kept[[field]]
+          restoreProtDesignImportState(workflowData, kept)
           restoreProtDesignProjectCopies(keptFiles, manager)
           msg <- paste("Error during import:", conditionMessage(e))
           logger::log_error(msg)
@@ -600,10 +621,13 @@ runProtDesignImportObserverShell <- function(
 
   showNotification("Importing design files...", id = "importing_design", duration = NULL)
 
+  previousState <- NULL
   tryCatch({
     # KIT-247: the import reads the folder's config.ini into the bus; a changed design waiting for confirmation keeps
     # the session's own until Save (Cancel then changes nothing).
     previousConfig <- workflowData$config_list
+    # KIT-353 (R1-3): a refused import puts back the type, the data and the configuration it found.
+    previousState <- snapshotProtDesignImportState(workflowData)
     importedArtifacts <- loadImportedArtifacts(
       workflowData = workflowData,
       experimentPaths = experimentPaths,
@@ -635,6 +659,7 @@ runProtDesignImportObserverShell <- function(
   }, error = function(e) {
     msg <- paste("Error during import:", e$message)
     logger::log_error(msg)
+    if (!is.null(previousState)) restoreProtDesignImportState(workflowData, previousState)
     showNotification(msg, type = "error", duration = 15)
     removeNotification("importing_design")
     invisible(list(
