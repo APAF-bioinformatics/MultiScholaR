@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-410 fold-ins (I410-02, I410-03): ten dependents plus the two KIT-410 files, head against base, R CMD check; same pass rule as before",
+  "label": "KIT-410 fold-in on kit-410 06714b31 vs base kit-410-base dbb44525",
+  "package_commit": "06714b31caa9a6347b6f76bb1629638590913a96",
+  "base_commit": "dbb445253b91b069b60c607fdf8400a1e2e94c28",
+  "tools_ref": "",
+  "tests": [
+    "test-kit410-sparse-quantity.R",
+    "test-kit410-parity.R",
+    "test-module-ci-metab-import.R",
+    "test-module-ci-lipid-import.R",
+    "test-kit260-itsd-default-pattern.R",
+    "test-kit354-trx-reopen-removed-runs.R",
+    "test-kit358-wide-reopen-removed-runs.R",
+    "test-omic-design-module.R",
+    "test-module-ci-metab-design.R",
+    "test-module-ci-lipid-design.R",
+    "test-kit247-import-config.R",
+    "test-prot-04-design.R"
+  ],
+  "shards": 12,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-import-config.R": 150
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
