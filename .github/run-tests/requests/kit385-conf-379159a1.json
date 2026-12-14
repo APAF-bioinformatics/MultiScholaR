@@ -1,0 +1,28 @@
+{
+  "requested_by": "KIT-385 implementer: confirmation run after the import_status re-freeze, head 379159a16c7249b63d3200aa990ad5b50bece978 vs base kit-385-impl-base 0e1fb5e6; prediction in KIT-385.md",
+  "label": "KIT-385 confirmation",
+  "package_commit": "379159a16c7249b63d3200aa990ad5b50bece978",
+  "base_commit": "0e1fb5e672c8d31b8cee33529df03a1f444bc062",
+  "tests": [
+    "test-prot-01c-import-module-contracts.R",
+    "test-kit250-organism-dialog.R",
+    "test-kit342-app-shell.R",
+    "test-workflow-gui-memory-lifetimes.R",
+    "test-workflow-server-shared.R",
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-transcriptomics.R"
+  ],
+  "check": true,
+  "tools_ref": "",
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {"MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"},
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
