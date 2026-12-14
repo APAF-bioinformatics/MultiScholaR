@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-401 VAL-54 instrument rerun: base lacked the new test file; base = 98e1b82c plus that file only (kit-401-basetest), head 5c58a743",
+  "label": "KIT-401 head 5c58a743 vs base kit-401-basetest c449411f",
+  "package_commit": "5c58a7437d9a906bb82464fad939c56e60f8a112",
+  "base_commit": "c449411fcdedb70d1e46eceeb23d2f9660261506",
+  "tools_ref": "",
+  "tests": [
+    "test-kit-401-trx-technical-replicates-text.R",
+    "test-omic-norm-module.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
