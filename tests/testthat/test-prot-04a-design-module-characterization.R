@@ -1841,7 +1841,7 @@ test_that("prot design import workflow helpers preserve flow, observers, and boo
     session = shiny::MockShinySession$new(),
     experimentPaths = list(base_dir = tempdir()),
     volumes = function() c(Home = tempdir()),
-    dirChooseFn = function(input, name, roots, session) bootstrap_calls$dir <<- list(name = name, roots = roots),
+    dirChooseFn = function(input, name, roots, session, allowDirCreate) bootstrap_calls$dir <<- list(name = name, roots = roots, allowDirCreate = allowDirCreate),
     fileChooseFn = function(input, name, roots, session, filetypes) bootstrap_calls$file <<- list(name = name, roots = roots, filetypes = filetypes),
     reactiveValFn = function(value) {
       stored <- value
@@ -1855,6 +1855,7 @@ test_that("prot design import workflow helpers preserve flow, observers, and boo
     logInfo = function(...) invisible(NULL)
   )
   expect_identical(bootstrap_calls$dir$name, "import_dir")
+  expect_identical(bootstrap_calls$dir$allowDirCreate, FALSE)
   expect_identical(bootstrap_calls$file$filetypes, c("fasta", "fa", "faa"))
   expect_true("Project Base Dir" %in% names(bootstrap$resolvedVolumes))
   expect_null(bootstrap$importFastaPath())
