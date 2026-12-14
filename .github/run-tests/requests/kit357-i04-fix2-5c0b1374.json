@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-357 I04 instrument fix (VAL-54, re-audit R1/R2): escaped parentheses in the answer-size expectation; head 5c0b1374 vs base 002d042f (staging plus the final test files, same fix)",
+  "label": "KIT-357 I04 instrument fix head vs base",
+  "package_commit": "5c0b137496a42faa08b6aa82e0eccd8695b060b9",
+  "base_commit": "002d042feb1231c160d989caa59dc681f1e43f5d",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-enrichment.R",
+    "test-integration-record.R",
+    "test-integration-record-mofa.R",
+    "test-integration-enrichment-mofa.R",
+    "test-integration-workbook-api.R",
+    "test-integration-workbook-mofa.R",
+    "test-integration-removed-factors.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
