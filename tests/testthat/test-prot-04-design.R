@@ -5317,8 +5317,8 @@ test_that("initializeProtDesignImportBootstrap resolves volumes and wires shinyF
     session = session_obj,
     experimentPaths = experiment_paths,
     volumes = function() c(Home = "/tmp/home-volume"),
-    dirChooseFn = function(input, id, roots, session) {
-      dir_choose_call <<- list(input = input, id = id, roots = roots, session = session)
+    dirChooseFn = function(input, id, roots, session, allowDirCreate) {
+      dir_choose_call <<- list(input = input, id = id, roots = roots, session = session, allowDirCreate = allowDirCreate)
       invisible(NULL)
     },
     fileChooseFn = function(input, id, roots, session, filetypes) {
@@ -5355,6 +5355,7 @@ test_that("initializeProtDesignImportBootstrap resolves volumes and wires shinyF
   expect_identical(dir_choose_call$id, "import_dir")
   expect_identical(dir_choose_call$roots, bootstrap$resolvedVolumes)
   expect_identical(dir_choose_call$session, session_obj)
+  expect_identical(dir_choose_call$allowDirCreate, FALSE)
   expect_identical(file_choose_call$id, "import_fasta_file")
   expect_identical(file_choose_call$roots, bootstrap$resolvedVolumes)
   expect_identical(file_choose_call$session, session_obj)
