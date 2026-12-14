@@ -2594,7 +2594,7 @@ omicSummaryW1Frozen[["trx_main"]] <- list(
         files = c(
             `scripts/transcriptomics/analysis_record.json` = "<present>",
             `scripts/transcriptomics/study_parameters.txt` = "<present>"),
-        study_parameters = "51 lines 2ed641ba9c5611f1",
+        study_parameters = "52 lines 567a2a1d2234641c",
         integration = "<unchanged>",
         session_state = "<unchanged>",
         errors = character(0)),
@@ -2685,7 +2685,7 @@ omicSummaryW1Frozen[["trx_main"]] <- list(
             `integration/transcriptomics/removed_transcriptomics.parquet` = "<present>",
             `integration/transcriptomics/samples.parquet` = "<present>",
             `integration/transcriptomics_normalized_data.tsv` = "e0e8d896c713261d93c210456cc3fdd074e055df349b25d2502fbaa9ea0fc4b7"),
-        study_parameters = "54 lines 6bfb13d0f47bc29f",
+        study_parameters = "55 lines 67ddcada71720c58",
         integration = c(
             transcriptomics = "<present>", transcriptomics_normalized_data.tsv = "e0e8d896c713261d"),
         session_state = "<unchanged>",
@@ -3043,7 +3043,7 @@ omicSummaryW1Frozen[["trx_managed"]] <- list(
             files_copied = "FALSE", report_generated = "FALSE", report_path = "<NULL>",
             workflow_args_saved = "FALSE"),
         calls = c(
-            "omicsManagedProduct(operation=trx_da_contrast, parameters=formula:~ 0 + group + W_1 + W_2;qvalue:0.05;lfc:1;contrast:Sera_vs_RPMI=groupSera-groupRPMI;friendly_name:Sera_vs_RPMI)",
+            "omicsManagedProduct(operation=trx_da_contrast, parameters=formula:~ 0 + group + W_1 + W_2;qvalue:0.05;lfc:1;contrast:Sera_vs_RPMI=groupSera-groupRPMI;friendly_name:Sera_vs_RPMI;da_test:edgeR_QL)",
             "omicsManagedProduct(operation=trx_da_tab_results, parameters=)",
             "omicsManagedProduct(operation=trx_da_publication, parameters=)"),
         global = c(before = "absent", after = "absent"),
@@ -3142,7 +3142,7 @@ omicSummaryW1Frozen[["trx_managed"]] <- list(
             `integration/transcriptomics_normalized_data.tsv` = "e0e8d896c713261d93c210456cc3fdd074e055df349b25d2502fbaa9ea0fc4b7",
             `scripts/transcriptomics/analysis_record.json` = "<present>",
             `scripts/transcriptomics/study_parameters.txt` = "<present>"),
-        study_parameters = "54 lines 6bfb13d0f47bc29f",
+        study_parameters = "55 lines 67ddcada71720c58",
         integration = c(
             transcriptomics = "<present>", transcriptomics_normalized_data.tsv = "e0e8d896c713261d"),
         session_state = "<unchanged>",

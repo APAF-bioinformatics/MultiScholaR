@@ -333,9 +333,9 @@ test_that("the DA step runs the chosen test, records it, names it in the model t
     expect_match(trxDaModelText(fixture$workflow), "Test: edgeR quasi-likelihood F-test", fixed = TRUE)
 })
 
-test_that("the rank test runs end to end on 8 per group, keeps its fit unsaved, and is refused before the run with 6 per group", {
+test_that("the rank test runs end to end on 8 runs per group, keeps its fit unsaved, and is refused before the run with 6 per group", {
     if (!kit407FitTakesTest()) return()
-    fixture <- kit407Owner(per_group = 8L)
+    fixture <- kit407Owner(per_group = 4L) # 4 biological samples per group, 2 technical runs each: 8 runs per group
     ranked <- kit407Run(fixture, da_test = "wilcoxon")
     expect_identical(ranked$manifest$parameters$da_test, "wilcoxon")
     expect_identical(ranked$manifest$model$model, "wilcoxon")
@@ -343,7 +343,7 @@ test_that("the rank test runs end to end on 8 per group, keeps its fit unsaved, 
     table <- kit407Top(fixture, ranked)
     expect_true("W" %in% names(table))
     expect_false(is.unsorted(table$PValue))
-    small <- kit407Owner(per_group = 6L)
+    small <- kit407Owner() # the trx_edge_12 reference: 3 biological samples per group, 6 runs per group
     before <- small$owner$.context$snapshot$da_results
     expect_error(kit407Run(small, da_test = "wilcoxon"), class = "da_rank_test_refused", regexp = "fewer than 8 samples")
     expect_identical(small$owner$.context$snapshot$da_results, before)

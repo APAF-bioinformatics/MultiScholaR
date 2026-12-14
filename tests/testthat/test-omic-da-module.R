@@ -296,22 +296,22 @@ omicDaW1FrozenUi <- list(
             `de-table_max_rows` = "1000", `de-table_significance` = "significant",
             `de-treat_lfc_cutoff` = "0", `de-volcano_assay` = "Combined")),
     trx = list(
-        html = "52c319525e03528c699b0cc2fae04c6f18562e642b57cda06fa7d5689abaddde",
+        html = "7b12e9e783c49f97681384abefbea7076426ab06fe8f9a5bbe8339a8e99cd470",
         inputs = c(
-            "de-da_q_val_thresh", "de-da_results_tabs", "de-download_da_results", "de-run_da_analysis",
-            "de-table_assay", "de-table_contrast", "de-table_max_rows", "de-table_significance",
-            "de-treat_lfc_cutoff", "de-volcano_assay", "de-volcano_contrast", "de-volcano_glimma_container",
-            "de-volcano_interactive"),
+            "de-da_q_val_thresh", "de-da_results_tabs", "de-da_test", "de-download_da_results",
+            "de-run_da_analysis", "de-table_assay", "de-table_contrast", "de-table_max_rows",
+            "de-table_significance", "de-treat_lfc_cutoff", "de-volcano_assay", "de-volcano_contrast",
+            "de-volcano_glimma_container", "de-volcano_interactive"),
         outputs = c(
             "de-contrasts_display", "de-da_residual_df_lines", "de-da_results_table", "de-da_status",
-            "de-da_summary_stats", "de-formula_display", "de-ruv_association_warning", "de-volcano_glimma",
-            "de-volcano_static"),
+            "de-da_summary_stats", "de-da_test_notice", "de-formula_display", "de-ruv_association_warning",
+            "de-volcano_glimma", "de-volcano_static"),
         testids = c("trx-da-download", "trx-da-results-tabs", "trx-da-run"),
         tabs = c("Volcano Plot", "Results Table"),
         labels = c(
-            `de-da_q_val_thresh` = "FDR (BH) threshold:", `de-table_assay` = "Select Assay:",
-            `de-table_contrast` = "Select Contrast:", `de-table_max_rows` = "Max Rows:",
-            `de-table_significance` = "Show:",
+            `de-da_q_val_thresh` = "FDR (BH) threshold:", `de-da_test` = "Test:",
+            `de-table_assay` = "Select Assay:", `de-table_contrast` = "Select Contrast:",
+            `de-table_max_rows` = "Max Rows:", `de-table_significance` = "Show:",
             `de-treat_lfc_cutoff` = "Fold-change line (display only; no test):",
             `de-volcano_assay` = "Select Assay:", `de-volcano_contrast` = "Select Contrast:",
             `de-volcano_interactive` = "Interactive Plot (Glimma)"),
@@ -319,6 +319,9 @@ omicDaW1FrozenUi <- list(
             "\n        Each gene's counts are compared between your groups with the test you choose (the edgeR quasi-likelihood test unless changed), and the\n        false discovery rate is adjusted by the Benjamini-Hochberg method. The model has one average per group, plus the\n        unwanted factors from the normalisation when it added them, and the batch when your design adjusts for one.\n        No test is applied to the size of the fold change.\n      ",
             "Contrasts defined in design matrix"),
         choices = list(
+            `de-da_test` = c(
+                "edgeR_QL=edgeR quasi-likelihood F-test selected", "limma_voom=limma-voom",
+                "wilcoxon=Wilcoxon rank-sum test"),
             `de-table_assay` = "All=All selected",
             `de-table_contrast` = character(0),
             `de-table_significance` = c(
@@ -327,9 +330,9 @@ omicDaW1FrozenUi <- list(
             `de-volcano_assay` = "Combined=Combined selected",
             `de-volcano_contrast` = character(0)),
         defaults = c(
-            `de-da_q_val_thresh` = "0.05", `de-table_assay` = "All", `de-table_max_rows` = "1000",
-            `de-table_significance` = "significant", `de-treat_lfc_cutoff` = "0",
-            `de-volcano_assay` = "Combined")),
+            `de-da_q_val_thresh` = "0.05", `de-da_test` = "edgeR_QL", `de-table_assay` = "All",
+            `de-table_max_rows` = "1000", `de-table_significance` = "significant",
+            `de-treat_lfc_cutoff` = "0", `de-volcano_assay` = "Combined")),
     prot = list(
         html = "157cd57ea1997b7f3f6bd2e02082f8d9296325a2a59ee224f7ed13b0a95921bb",
         inputs = c(
@@ -2814,12 +2817,12 @@ omicDaW1Frozen[["trx_refusals"]] <- list(
     run_no_data = list(
         outputs = c(
             "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "formula_display", "ruv_association_warning", "volcano_glimma",
-            "volcano_static"),
+            "da_test_notice", "download_da_results", "formula_display", "ruv_association_warning",
+            "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
             da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
-            download_da_results = "<download>",
+            da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = character(0),
@@ -2847,12 +2850,12 @@ omicDaW1Frozen[["trx_refusals"]] <- list(
     norm = list(
         outputs = c(
             "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "formula_display", "ruv_association_warning", "volcano_glimma",
-            "volcano_static"),
+            "da_test_notice", "download_da_results", "formula_display", "ruv_association_warning",
+            "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
             da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
-            download_da_results = "<download>",
+            da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = "DT::datatable(rownames=FALSE) -> data.frame 6x6 <HEX>",
@@ -2894,12 +2897,12 @@ omicDaW1Frozen[["trx_refusals"]] <- list(
     run_no_contrasts = list(
         outputs = c(
             "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "formula_display", "ruv_association_warning", "volcano_glimma",
-            "volcano_static"),
+            "da_test_notice", "download_da_results", "formula_display", "ruv_association_warning",
+            "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
             da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
-            download_da_results = "<download>",
+            da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = character(0),
@@ -2916,12 +2919,12 @@ omicDaW1Frozen[["trx_refusals"]] <- list(
     run_invalid = list(
         outputs = c(
             "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "formula_display", "ruv_association_warning", "volcano_glimma",
-            "volcano_static"),
+            "da_test_notice", "download_da_results", "formula_display", "ruv_association_warning",
+            "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
             da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
-            download_da_results = "<download>",
+            da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = character(0),
@@ -2965,12 +2968,12 @@ omicDaW1Frozen[["trx_main"]] <- list(
     norm = list(
         outputs = c(
             "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "formula_display", "ruv_association_warning", "volcano_glimma",
-            "volcano_static"),
+            "da_test_notice", "download_da_results", "formula_display", "ruv_association_warning",
+            "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
             da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
-            download_da_results = "<download>",
+            da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = "DT::datatable(rownames=FALSE) -> data.frame 6x6 <HEX>",
@@ -3015,14 +3018,14 @@ omicDaW1Frozen[["trx_main"]] <- list(
     run = list(
         outputs = c(
             "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "formula_display", "ruv_association_warning", "volcano_glimma",
-            "volcano_static"),
+            "da_test_notice", "download_da_results", "formula_display", "ruv_association_warning",
+            "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>",
             da_results_table = "<text> 02d919748e30f5744967ca415051f63563d1bdb1bc23cbc510f901106e67cca0",
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 187\nSignificant (FDR (BH) < 0.050): 36 (19.3%)\n  Up-regulated: 13\n  Down-regulated: 23",
-            download_da_results = "<download>",
+            da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
         calls = c(
@@ -3089,14 +3092,14 @@ omicDaW1Frozen[["trx_main"]] <- list(
     select = list(
         outputs = c(
             "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "formula_display", "ruv_association_warning", "volcano_glimma",
-            "volcano_static"),
+            "da_test_notice", "download_da_results", "formula_display", "ruv_association_warning",
+            "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>",
             da_results_table = "<text> 8fde1a618580c30f7bd545c232272f8e205fe3a584bd8e6c8b7094a21a974f71",
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 187\nSignificant (FDR (BH) < 0.050): 36 (19.3%)\n  Up-regulated: 13\n  Down-regulated: 23",
-            download_da_results = "<download>",
+            da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
         calls = c(
@@ -3148,14 +3151,14 @@ omicDaW1Frozen[["trx_main"]] <- list(
     table_down = list(
         outputs = c(
             "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "formula_display", "ruv_association_warning", "volcano_glimma",
-            "volcano_static"),
+            "da_test_notice", "download_da_results", "formula_display", "ruv_association_warning",
+            "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>",
             da_results_table = "<text> 9bb86956378326b8036f7e73c82938364a54e48183f6b88a58aff11f4af10389",
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 187\nSignificant (FDR (BH) < 0.050): 36 (19.3%)\n  Up-regulated: 13\n  Down-regulated: 23",
-            download_da_results = "<download>",
+            da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
         calls = "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 23x6 <HEX>",
@@ -3172,14 +3175,14 @@ omicDaW1Frozen[["trx_main"]] <- list(
     table_limit = list(
         outputs = c(
             "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "formula_display", "ruv_association_warning", "volcano_glimma",
-            "volcano_static"),
+            "da_test_notice", "download_da_results", "formula_display", "ruv_association_warning",
+            "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>",
             da_results_table = "<text> 6f61bf4fd372187d210591d64f8b89566648c31fda02e8d91842f65974bfce1a",
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 187\nSignificant (FDR (BH) < 0.050): 36 (19.3%)\n  Up-regulated: 13\n  Down-regulated: 23",
-            download_da_results = "<download>",
+            da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
         calls = "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 5x6 <HEX>",
@@ -3196,14 +3199,14 @@ omicDaW1Frozen[["trx_main"]] <- list(
     table_combined = list(
         outputs = c(
             "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "formula_display", "ruv_association_warning", "volcano_glimma",
-            "volcano_static"),
+            "da_test_notice", "download_da_results", "formula_display", "ruv_association_warning",
+            "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>",
             da_results_table = "{\"x\":null,\"evals\":[],\"jsHooks\":[],\"deps\":[{\"name\":\"jquery\",\"version\":\"3.6.0\",\"src\":{\"href\":\"jquery-3.6.0\"},\"meta\":null,\"script\":\"jquery-3.6.0.min.js\",\"stylesheet\":null,\"head\":null,\"attachment\":null,\"all_files\":true},{\"name\":\"dt-core\",\"version\":\"1.13.6\",\"src\":{\"href\":\"dt-core-1.13.6\"},\"meta\":null,\"script\":\"js/jquery.dataTables.min.js\",\"stylesheet\":[\"css/jquery.dataTables.min.css\",\"css/jquery.dataTables.extra.css\"],\"head\":null,\"attachment\":null,\"package\":null,\"all_files\":false},{\"name\":\"crosstalk\",\"version\":\"1.2.2\",\"src\":{\"href\":\"crosstalk-1.2.2\"},\"meta\":null,\"script\":\"js/crosstalk.min.js\",\"stylesheet\":\"css/crosstalk.min.css\",\"head\":null,\"attachment\":null,\"all_files\":true}]}",
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 0\nSignificant (FDR (BH) < 0.050): 0 (0.0%)\n  Up-regulated: 0\n  Down-regulated: 0",
-            download_da_results = "<download>",
+            da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
         calls = "DT::datatable() -> <NULL>",
@@ -3220,14 +3223,14 @@ omicDaW1Frozen[["trx_main"]] <- list(
     download = list(
         outputs = c(
             "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "formula_display", "ruv_association_warning", "volcano_glimma",
-            "volcano_static"),
+            "da_test_notice", "download_da_results", "formula_display", "ruv_association_warning",
+            "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>",
             da_results_table = "{\"x\":null,\"evals\":[],\"jsHooks\":[],\"deps\":[{\"name\":\"jquery\",\"version\":\"3.6.0\",\"src\":{\"href\":\"jquery-3.6.0\"},\"meta\":null,\"script\":\"jquery-3.6.0.min.js\",\"stylesheet\":null,\"head\":null,\"attachment\":null,\"all_files\":true},{\"name\":\"dt-core\",\"version\":\"1.13.6\",\"src\":{\"href\":\"dt-core-1.13.6\"},\"meta\":null,\"script\":\"js/jquery.dataTables.min.js\",\"stylesheet\":[\"css/jquery.dataTables.min.css\",\"css/jquery.dataTables.extra.css\"],\"head\":null,\"attachment\":null,\"package\":null,\"all_files\":false},{\"name\":\"crosstalk\",\"version\":\"1.2.2\",\"src\":{\"href\":\"crosstalk-1.2.2\"},\"meta\":null,\"script\":\"js/crosstalk.min.js\",\"stylesheet\":\"css/crosstalk.min.css\",\"head\":null,\"attachment\":null,\"all_files\":true}]}",
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 0\nSignificant (FDR (BH) < 0.050): 0 (0.0%)\n  Up-regulated: 0\n  Down-regulated: 0",
-            download_da_results = "<download>",
+            da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
         calls = character(0),
@@ -4509,12 +4512,12 @@ omicDaW1Frozen[["trx_managed"]] <- list(
     norm = list(
         outputs = c(
             "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "formula_display", "ruv_association_warning", "volcano_glimma",
-            "volcano_static"),
+            "da_test_notice", "download_da_results", "formula_display", "ruv_association_warning",
+            "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
             da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
-            download_da_results = "<download>",
+            da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = "DT::datatable(rownames=FALSE) -> data.frame 6x6 <HEX>",
@@ -4583,14 +4586,14 @@ omicDaW1Frozen[["trx_managed"]] <- list(
     run = list(
         outputs = c(
             "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "formula_display", "ruv_association_warning", "volcano_glimma",
-            "volcano_static"),
+            "da_test_notice", "download_da_results", "formula_display", "ruv_association_warning",
+            "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>",
             da_results_table = "<text> 02d919748e30f5744967ca415051f63563d1bdb1bc23cbc510f901106e67cca0",
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 187\nSignificant (FDR (BH) < 0.050): 36 (19.3%)\n  Up-regulated: 13\n  Down-regulated: 23",
-            download_da_results = "<download>",
+            da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
         calls = c(
@@ -4666,14 +4669,14 @@ omicDaW1Frozen[["trx_managed"]] <- list(
     select = list(
         outputs = c(
             "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "formula_display", "ruv_association_warning", "volcano_glimma",
-            "volcano_static"),
+            "da_test_notice", "download_da_results", "formula_display", "ruv_association_warning",
+            "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>",
             da_results_table = "<text> 02d919748e30f5744967ca415051f63563d1bdb1bc23cbc510f901106e67cca0",
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 187\nSignificant (FDR (BH) < 0.050): 36 (19.3%)\n  Up-regulated: 13\n  Down-regulated: 23",
-            download_da_results = "<download>",
+            da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
         calls = c(
