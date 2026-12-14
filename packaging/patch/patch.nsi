@@ -6,7 +6,9 @@
 ; What it does: finds the install (the per-user uninstall registry entry the full installer wrote, else
 ; %LOCALAPPDATA%\Programs\multischolar); refuses unless its VERSION.json names commit BASE_COMMIT; refuses while
 ; MultiScholaR runs (a file-lock probe on MultiScholaR.exe and R.dll; no child process); unpacks the new package beside the library; moves the old package folder and VERSION.json to
-; resources\patch-backup\ and the new ones into place, restoring the old ones if a move fails.
+; resources\patch-backup\ and the new ones into place, restoring the old ones if a move fails. KIT-367: before the move it copies the
+; installed duckdb\windows_amd64\manifest.rds over the new package's (exit 6 if that fails), because the patch's own manifest names the
+; patch runner's fastduckdb build, not the installed one. Valid only for installs from a full installer.
 ;
 ; Exit codes (silent runs, /S): 0 patched; 2 no install found; 3 the install is not the expected test build;
 ; 4 this patch is already installed (nothing changed: a second run refuses); 5 MultiScholaR is running or its files
@@ -215,6 +217,22 @@ Section
   ${OrIfNot} ${FileExists} "$Stage\VERSION.json"
     RMDir /r "$Stage"
     !insertmacro Refuse 6 "The update could not be unpacked into $INSTDIR (is the disk full?). Nothing was changed."
+  ${EndIf}
+
+  ; 1b. KIT-367 (DRAFT): keep the installed DIA engine record. The new package's own manifest.rds names the fastduckdb build
+  ;     of the machine that built the patch, not the one installed here, so the DIA precursor rollup would refuse it. The
+  ;     installed record (from a full installer) is copied over it before anything is moved. A file copy, no child process.
+  ;     Valid only while src/, configure, configure.win and configure.ucrt are unchanged (the plan job refuses otherwise).
+  Delete "$Stage\MultiScholaR\duckdb\windows_amd64\manifest.rds"
+  CreateDirectory "$Stage\MultiScholaR\duckdb\windows_amd64"
+  ClearErrors
+  ${If} ${FileExists} "$Lib\MultiScholaR\duckdb\windows_amd64\manifest.rds"
+    CopyFiles /SILENT "$Lib\MultiScholaR\duckdb\windows_amd64\manifest.rds" "$Stage\MultiScholaR\duckdb\windows_amd64"
+  ${EndIf}
+  ${If} ${Errors}
+  ${OrIfNot} ${FileExists} "$Stage\MultiScholaR\duckdb\windows_amd64\manifest.rds"
+    RMDir /r "$Stage"
+    !insertmacro Refuse 6 "The update could not keep this installation's DIA engine record (duckdb\windows_amd64\manifest.rds). Nothing was changed."
   ${EndIf}
 
   ; 2. Back up the old package folder: one rename. It fails while a program holds a file in it.
