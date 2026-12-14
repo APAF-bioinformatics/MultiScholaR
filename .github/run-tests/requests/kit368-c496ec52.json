@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-368 correction pass: head c496ec52 (stub fix in test-omic-design-module.R) against base da09ee36; run 49198358329 had one new failure in that file only",
+  "label": "KIT-368 correction, test-omic-design-module.R head vs base",
+  "package_commit": "c496ec526e12ab05ffdff40794f32a051b82b379",
+  "base_commit": "da09ee3693856054bd85e5855db930573ea9034d",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-design-module.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
