@@ -675,7 +675,7 @@ registerProtDesignImportModalShell <- function(
     shiny::observeEvent(input$import_dir_typed, {
       syncChooserTypedPath(input$import_dir_typed, importDirState$seen, importDirState$path, importDirState$path,
         "dir", NULL, session, "import_dir_typed")
-    }, ignoreInit = TRUE)
+    })
   }
 
   shiny::observeEvent(input$show_import_modal, {

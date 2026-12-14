@@ -139,7 +139,7 @@ registerChooserTypedPath <- function(input, session, typedId, kind, extensions =
     syncChooserTypedPath(input[[typedId]], seen, current, accept, kind, extensions, session, typedId,
       resolveFn, notifyFn)
   }
-  shiny::observeEvent(input[[typedId]], sync(), ignoreInit = TRUE)
+  shiny::observeEvent(input[[typedId]], sync())
   sync
 }
 

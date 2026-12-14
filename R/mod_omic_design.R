@@ -439,7 +439,7 @@ registerOmicsDesignFeatureImport <- function(input, output, session, workflow_da
                 shiny::updateTextInput(session, "import_dir_typed", value = as.character(picked))
             }
         })
-        shiny::observeEvent(input$import_dir_typed, syncTypedDir(), ignoreInit = TRUE)
+        shiny::observeEvent(input$import_dir_typed, syncTypedDir())
     }
     shiny::observeEvent(input$show_import_modal, {
         shiny::showModal(buildOmicsDesignImportModal(session$ns, config, testMode, dirValue = dirState$path() %||% ""))
