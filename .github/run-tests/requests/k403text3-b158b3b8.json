@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-403 text correction implementer: one-batch count 0 of 62 and exact AC4 match, changed test file on base 5fa11118 versus head b158b3b8; prediction in tickets/kit/KIT-403.md",
+  "label": "KIT-403 text correction: 0 of 62, changed test",
+  "package_commit": "b158b3b811125ab302f6d9709102d0a1eecff013",
+  "base_commit": "5fa11118133bfd598c6079b00fbf356555be7316",
+  "tests": [
+    "test-kit404-support-counts.R"
+  ],
+  "check": false,
+  "tools_ref": "",
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
