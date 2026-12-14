@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-295 restart T0: read the public-input cache before eviction (~2026-12-18) and verify every file by SHA-256 with the pinned KIT-317 restore check; no tests",
+  "label": "KIT-295 cache warm-up and verify at KIT-317 freeze d666b660",
+  "package_commit": "d666b660f9034960a0b042b0196ca3380a8c4b9a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/k317-restore-check.R",
+      "args": [
+        "k317-restore-out"
+      ],
+      "env": {},
+      "out": "k317-restore-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
