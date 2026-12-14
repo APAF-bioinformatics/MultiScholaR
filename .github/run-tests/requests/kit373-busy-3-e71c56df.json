@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-373 second correction (I373-01, -02): head e71c56df against base 89b4c1e7 (kit-375 head plus the new test file only)",
+  "label": "KIT-373 second correction: head against base",
+  "package_commit": "e71c56df10b4c2745f9132afa72c0d0c35deebc0",
+  "base_commit": "89b4c1e7868ffdaae67ad6e3303b365b4b193d33",
+  "tools_ref": "",
+  "tests": [
+    "test-kit373-setup-busy.R",
+    "test-kit351-save-design-session.R",
+    "test-app-shell-shared.R",
+    "test-kit342-app-shell.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
