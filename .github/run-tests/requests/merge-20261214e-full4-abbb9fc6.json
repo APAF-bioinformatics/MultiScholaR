@@ -1,0 +1,20 @@
+{
+  "requested_by": "staging merge agent (tester build 2 batch e round 4): full suite, head staging-merge-20261214e abbb9fc6 vs base4 7b5b3425 (5bab6165 plus changed tests)",
+  "label": "staging-merge-20261214e abbb9fc6 vs base4 full",
+  "package_commit": "abbb9fc60e83da6d0c6d221b10666de10e5b397c",
+  "base_commit": "7b5b34258615c45e7ac4bf70e50b519d18592390",
+  "tools_ref": "",
+  "tests": "all",
+  "shards": 20,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
