@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-369 bundle implementer (KIT-369, KIT-387, KIT-384 design-window line): head cddd3790 versus staging 98e1b82c plus the new test file only (57038e81)",
+  "label": "KIT-369 bundle: design import organism prefill, head cddd3790 vs base 57038e81",
+  "package_commit": "cddd379079908abdbd0518c9b024177e9cabee94",
+  "base_commit": "57038e8137170e29112fbb51276db41aaff66c23",
+  "tools_ref": "",
+  "tests": [
+    "test-kit369-design-import-organism.R",
+    "test-prot-04-design.R",
+    "test-prot-04a-design-module-characterization.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-kit247-design-resave.R",
+    "test-kit277-resave-carried-through.R",
+    "test-kit350-design-only-import.R",
+    "test-omic-design-module.R",
+    "test-module-ci-prot-design.R",
+    "test-module-ui-wrapper-direct-shared.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
