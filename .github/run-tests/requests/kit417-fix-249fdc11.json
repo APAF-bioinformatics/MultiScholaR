@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-417 one correction pass: XCMS-like guard expectation in the new test file; head 249fdc11 vs base 6806ed28; new test file and kit-417 files only",
+  "label": "KIT-417 correction, head 249fdc11 vs base 6806ed28",
+  "package_commit": "249fdc11030c1d1fce470328a59690c13307a093",
+  "base_commit": "6806ed2851e29b3bea7af8bf82eb8d9f96cc71be",
+  "tools_ref": "",
+  "tests": [
+    "test-kit417-text-sample-columns.R",
+    "test-workflow-omics-import.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
