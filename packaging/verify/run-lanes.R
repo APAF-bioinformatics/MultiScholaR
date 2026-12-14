@@ -59,13 +59,6 @@ reached <- tryCatch({
     TRUE
 }, error = function(e) FALSE, warning = function(w) FALSE)
 cat(sprintf("network: %s\n", if (reached) "OPEN (cran.r-project.org reached)" else "closed (cran.r-project.org not reached)"))
-lane_platform <- detectLanePlatform()
-cat(sprintf("FPRINT LANES HOST platform=%s; cpu=%s; BLAS=%s; LAPACK=%s\n", lane_platform, tryCatch({
-    model <- if (identical(.Platform$OS.type, "windows")) Sys.getenv("PROCESSOR_IDENTIFIER") else
-        sub("^[^:]*:[ \t]*", "", grep("^model name", readLines("/proc/cpuinfo", warn = FALSE), value = TRUE)[[1L]])
-    if (nzchar(model)) model else "unknown"
-}, error = function(e) "unknown"), tryCatch(extSoftVersion()[["BLAS"]], error = function(e) "unknown"),
-    tryCatch(La_library(), error = function(e) "unknown")))
 cat(sprintf("DPC engine resolved by default: %s\n", tryCatch(MultiScholaR:::resolveLimpaDpcEngine(), error = conditionMessage)))
 
 report_check <- identical(Sys.getenv("MSR_REPORT_CHECK"), "1")
@@ -374,6 +367,14 @@ printRecordLeaves <- function(label, node, path = "") {
     if (nchar(text) > 200L) emit("h", sprintf("sha256:%s len:%d", digest::digest(text, algo = "sha256", serialize = FALSE), nchar(text))) else emit("x", text)
 }
 
+# KIT-421: the runner's platform key and host, printed once before the lanes run (after the definitions above).
+lane_platform <- detectLanePlatform()
+cat(sprintf("FPRINT LANES HOST platform=%s; cpu=%s; BLAS=%s; LAPACK=%s\n", lane_platform, tryCatch({
+    model <- if (identical(.Platform$OS.type, "windows")) Sys.getenv("PROCESSOR_IDENTIFIER") else
+        sub("^[^:]*:[ \t]*", "", grep("^model name", readLines("/proc/cpuinfo", warn = FALSE), value = TRUE)[[1L]])
+    if (nzchar(model)) model else "unknown"
+}, error = function(e) "unknown"), tryCatch(extSoftVersion()[["BLAS"]], error = function(e) "unknown"),
+    tryCatch(La_library(), error = function(e) "unknown")))
 summaries <- list()
 reports <- list()
 # A lane named more than once (the trx_screen repeats of KIT-134's correction pass) is labelled <lane>_r<n> from its second run.
