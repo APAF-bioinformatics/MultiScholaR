@@ -1071,7 +1071,7 @@ test_that("KIT-357 I04: the record keeps the short columns, drops the member lis
     # The sentence of the record (DRAFT wording): terms returned, terms per category, size.
     note <- integrationRecordStringNote(kept)
     expect_match(note, "STRING returned 33 terms (Publications: 30; KEGG: 1; Process: 1; Reactome: 1)", fixed = TRUE)
-    expect_match(note, "The complete answer (about [0-9,]+ bytes)")
+    expect_match(note, "The complete answer \\(about [0-9,]+ bytes\\)")
     expect_match(note, "publications are counted, not listed", fixed = TRUE)
 })
 
