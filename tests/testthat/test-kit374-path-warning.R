@@ -119,7 +119,10 @@ test_that("T1 the first Continue warns at 61 characters and keeps the window ope
   }))
 })
 
-kit374NoWarning <- function(base, n, windows, long) {
+kit374NoWarning <- function(n, windows, long) {
+  # A new base folder per case: a folder left by an earlier case would show "Project Already Exists".
+  base <- withr::local_tempdir()
+  skip_if(nchar(base) > 38L, "temporary folder too long for this test")
   # The harness's mocks end with this function's frame, so cases do not stack.
   seen <- kit374Harness(windows = windows, long_paths = long)
   label <- kit374LabelFor(base, n)
@@ -140,12 +143,10 @@ test_that("T2a the reader of the Windows setting counts any failure, missing or 
 })
 
 test_that("T2b no warning at 40 characters, with long paths on (61 and 130), or off Windows", {
-  base <- withr::local_tempdir()
-  skip_if(nchar(base) > 38L, "temporary folder too long for this test")
-  kit374NoWarning(base, 40L, windows = TRUE, long = FALSE)
-  kit374NoWarning(base, 61L, windows = TRUE, long = TRUE)
-  kit374NoWarning(base, 130L, windows = TRUE, long = TRUE)
-  kit374NoWarning(base, 130L, windows = FALSE, long = FALSE)
+  kit374NoWarning(40L, windows = TRUE, long = FALSE)
+  kit374NoWarning(61L, windows = TRUE, long = TRUE)
+  kit374NoWarning(130L, windows = TRUE, long = TRUE)
+  kit374NoWarning(130L, windows = FALSE, long = FALSE)
 })
 
 test_that("T3 the default folder is in the profile, is created on Continue, and a long user name warns with a label hint", {
