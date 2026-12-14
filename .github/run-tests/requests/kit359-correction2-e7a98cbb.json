@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-359 second correction pass: head e7a98cbb against base 51b81df6; prot-04b frozen W6 names include group_order (the builder returns it by design)",
+  "label": "KIT-359 second correction, prot-04b and group-order, head vs base",
+  "package_commit": "e7a98cbb1733729f47f7ed6edd5479ca9884a495",
+  "base_commit": "51b81df6742c659862f8ce090a31cdc088f6aae3",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-04b-design-server-shared.R",
+    "test-kit359-group-order.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
