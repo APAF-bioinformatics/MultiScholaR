@@ -62,7 +62,7 @@ chk("S1: B1 default at 6 and 10, limma-voom at 20 and 50, boundary 20", identica
 chk("S1: D1 pass; part C printed; the default test's rows held (it fails A3), the others released", identical(oc(r1, "D1", "splits", "default"), "pass") && identical(oc(r1, "C", "calls"), "printed") && all(r1$tables$C$held_default) && !any(r1$tables$C$held_voom), oc(r1, "D1", "splits", "default"))
 chk("S1: terminal T1", identical(r1$terminal$terminal, "T1"), r1$terminal$reason)
 # S2: no gradient (A1 not met), no useful alternative (B1 back to the owner), D1 fail
-L2 <- synth(det = c(default = .60, voom = .30, rank = .30, weighted = .30), d_split_k = 20L, seed = 2L,
+L2 <- synth(det = c(default = .60, voom = .30, rank = .29, weighted = .28), d_split_k = 20L, seed = 2L,
     rej_fun = function(test, i, set, groups, nge) as.integer(round(nge * .05)))   # every test rejects the same genes: no gradient, no gap
 r2 <- run(L2, file.path(tmp, "s2"), 200, 100, 100, 100)
 chk("S2: A1 not met", identical(oc(r2, "A1", "all clauses"), "not met"), oc(r2, "A1", "all clauses"))
