@@ -34,13 +34,14 @@ test_that("KIT-404 (AC1): the counts follow the unit the model used", {
     expect_false(grepl("193 of 300", batch, fixed = TRUE))
     expect_false(grepl("270 of 279", batch, fixed = TRUE))
     expect_match(batch, "about a quarter of the samples", fixed = TRUE)
-    # "0 of 151" and "0 of 88" are quoted with their batch shares in the same sentence.
-    sentence <- grep("0 of 151", strsplit(batch, "(?<=\\.) ", perl = TRUE)[[1L]], value = TRUE, fixed = TRUE)
+    # "0 of 62" and "0 of 88" are quoted with their batch shares in the same sentence.
+    sentence <- grep("0 of 62", strsplit(batch, "(?<=\\.) ", perl = TRUE)[[1L]], value = TRUE, fixed = TRUE)
     expect_length(sentence, 1L)
     expect_match(sentence, "0 of 88", fixed = TRUE)
     expect_match(sentence, "a quarter of the samples", fixed = TRUE)
     expect_match(sentence, "with a third", fixed = TRUE)
     expect_false(grepl("(?<![0-9])0 of 86", batch, perl = TRUE))
+    expect_false(grepl("0 of 151", batch, fixed = TRUE))
 })
 
 test_that("KIT-404 (AC2): the intro says stability, no error rate, not calibrated", {
@@ -66,8 +67,10 @@ test_that("KIT-404 (AC3): the counts come after the intro and before the batch n
 test_that("KIT-404 (AC4): the Model tab help carries the quarter sentence and the caution, in order", {
     help <- integrationGuiTexts()[["help_support_check"]]
     for (x in c("193 of 300", "14 of 300", "70 of 86", "13 of 24", "16 of 86", "6 of 86", "at least four")) {
-        expect_match(help, x, fixed = TRUE)
+        # Exact match: "6 of 86" must not pass on "16 of 86" alone.
+        expect_match(help, paste0("(?<![0-9])", x), perl = TRUE)
     }
+    expect_length(gregexpr("(?<![0-9])6 of 86", help, perl = TRUE)[[1L]], 1L)
     expect_false(grepl("at least three", help, fixed = TRUE))
     expect_false(grepl("(DRAFT)", help, fixed = TRUE))
     pos <- function(x) regexpr(x, help, fixed = TRUE)[[1L]]
