@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-389 implementer, correction pass: head 309d2f88 (four frame digests re-frozen from run 49196506392) against base 8d9c9f3b (staging 98e1b82c plus the new test file only)",
+  "label": "KIT-389 correction pass, head vs base",
+  "package_commit": "309d2f885ed37a84e6d162dc7914eaf574f3bada",
+  "base_commit": "8d9c9f3b7b4d786e5fa4185a9fe243a0dbbe3539",
+  "tools_ref": "",
+  "tests": [
+    "test-kit389-control-list-line.R",
+    "test-omic-design-module.R",
+    "test-prot-04b-design-server-shared.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
