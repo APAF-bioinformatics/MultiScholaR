@@ -42,7 +42,7 @@ omicDesignFrozen <- list(
     # KIT-401 (DRAFT text), re-frozen once from the runner actuals (run 49196606571): the Technical Replicates paragraph.
     # Were "bae8af38..." (frame) and "44f80655..." (builder).
     # KIT-389 + KIT-401 merged tree (merge-20261214c): trx_frame to be re-frozen from the runner actual (was KIT-401's 2aa65363...).
-    trx_frame = "2aa65363d0250ef833f5f1dcfd3b409872d384a9a202da8f22589f297c11287d",
+    trx_frame = "2e8a0b06fe8ab73319acbd77c351b81c27ce83c1c908947d62b3e6ff87784068",
     trx_builder = "8455238028a87b72f51a0ddbf25e113cd6e3cc2f30474b9cbc71fd6a4aa1d43e",
     builder = "ebb4a935d26c930ba474eb98773c51d6b17bb1631bcde64fc9e0390092c9f102",
     # KIT-350: the import modal's sentence names the design-file-only import (digests from the runner actuals, run 48463537857).
