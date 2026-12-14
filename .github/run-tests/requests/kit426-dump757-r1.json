@@ -1,0 +1,55 @@
+{
+  "requested_by": "KIT-426 r1: recommendation + R-04 on kit-426 (code 757174b4 plus dump script); predictions in KIT-426.md; two oracle dumps for byte identity",
+  "label": "KIT-426 r1 kit-426-dump 527fe2e7 (code 757174b4) vs base kit-426-base a6c771e7",
+  "package_commit": "527fe2e73c41dae5e6ed2831dbec900f11a71a23",
+  "base_commit": "a6c771e7a9b821f24f397bb7de694cd80e57ab49",
+  "tools_ref": "",
+  "tests": [
+    "test-kit426-test-recommendation.R",
+    "test-kit407-trx-da-test-choice.R",
+    "test-omic-da-module.R",
+    "test-kit325-da-significance-method.R",
+    "test-module-ci-trx-da.R",
+    "test-e2e-transcriptomics-screen.R",
+    "test-e2e-trx-journey.R",
+    "test-workflow-trx-declarations.R",
+    "test-workflow-operation-registry.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-omic-summary-module.R",
+    "test-omic-norm-ruv-design.R",
+    "test-kit220-da-threshold-consumers.R",
+    "test-kit243-summary-current-outputs.R",
+    "test-omic-gui-config.R"
+  ],
+  "shards": 15,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [
+    {
+      "path": "tools/kit426-dump.R",
+      "args": [
+        "kit426-dump-1"
+      ],
+      "env": {},
+      "out": "kit426-dump-1",
+      "out_pattern": "\\.(R|json)$",
+      "timeout_minutes": 120
+    },
+    {
+      "path": "tools/kit426-dump.R",
+      "args": [
+        "kit426-dump-2"
+      ],
+      "env": {},
+      "out": "kit426-dump-2",
+      "out_pattern": "\\.(R|json)$",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
