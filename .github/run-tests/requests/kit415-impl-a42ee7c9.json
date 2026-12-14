@@ -1,0 +1,38 @@
+{
+  "requested_by": "KIT-415: organism filter re-records the import metadata; prediction: test-kit415-organism-filter-save-design.R fails on base at assertions (checks 1, 3, 4) and passes on head; no other file changes (no oracle moves)",
+  "label": "KIT-415 on kit-415 a42ee7c9 vs base kit-415-base 5da7e747",
+  "package_commit": "a42ee7c9b9bdeaf75167c145b207be4fc2ea95fa",
+  "base_commit": "5da7e7471b20ecaa4e8d269d9c4f41c93fcf23bb",
+  "tools_ref": "",
+  "tests": [
+    "test-kit415-organism-filter-save-design.R",
+    "test-kit250-organism-dialog.R",
+    "test-kit356-spectronaut-runs.R",
+    "test-omic-gui-config.R",
+    "test-perf107-audit.R",
+    "test-perf107-checkpoints.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-prot-01d-import-module-characterization.R",
+    "test-prot-design-core.R",
+    "test-prot-import-core.R",
+    "test-workflow-gui-memory-lifetimes.R",
+    "test-workflow-native-session.R",
+    "test-kit350-design-only-import.R",
+    "test-kit302-psm-import.R",
+    "test-kit265-organism-routes.R",
+    "test-workflow-analysis-record.R",
+    "test-gui-entry-proteomics.R"
+  ],
+  "shards": 10,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
