@@ -191,23 +191,18 @@ protDesignUniprotState <- function(session) {
   state$progress_observer <- NULL
   session$userData$prot_design_uniprot <- state
   shiny::withReactiveDomain(session, {
-    # One ExtendedTask per session; the test seam is the launcher, `multischolar.background_launcher`.
+    # One ExtendedTask per session. The child is started by the caller (so that a start failure reaches the in-process
+    # fallback); the task only waits for its end and hands the outcome to the handler of the invocation that started it.
     state$extended <- shiny::ExtendedTask$new(function(spec) {
-      launcher <- getOption("multischolar.background_launcher", backgroundTaskStart)
-      state$task <- launcher(spec$code, spec$args)
-      ended <- backgroundTaskPromise(state$task)
-      # The end reaches the handler from the promise itself; the observer below is the same route through the task's
-      # result. The handler answers the current lookup once, so whichever comes first wins.
-      promises::then(ended, function(result) {
-        shiny::withReactiveDomain(session, if (is.function(state$handler)) state$handler(result))
+      promises::then(backgroundTaskPromise(spec$task), function(result) {
+        if (is.function(state$handler) && identical(spec$serial, state$serial)) {
+          state$handler(result)
+        } else {
+          tryCatch(spec$task$cleanup(), error = function(e) NULL)
+        }
         invisible(NULL)
       })
-      ended
     })
-    shiny::observeEvent(state$extended$result(), {
-      handler <- state$handler
-      if (is.function(handler)) handler(state$extended$result())
-    }, ignoreInit = TRUE, domain = session)
     shiny::observeEvent(session$input$uniprot_cancel, {
       if (isTRUE(session$input$uniprot_cancel > 0)) cancelProtDesignUniprot(session)
     }, ignoreInit = TRUE, domain = session)
@@ -245,18 +240,21 @@ startProtDesignUniprotBackground <- function(prepared, workflowData, session, qc
     state$active <- FALSE
     if (!is.null(state$progress_observer)) state$progress_observer$destroy()
     state$progress_observer <- NULL
-    if (!is.null(state$task)) tryCatch(state$task$cleanup(), error = function(e) NULL)
-    withDIAStateScope(owner, function() {
+    task <- state$task
+    if (!is.null(task)) tryCatch(task$cleanup(), error = function(e) NULL)
+    # Free the task and the captured inputs when this ends (the handler holds `prepared` and `workflowData`).
+    on.exit({ state$task <- NULL; state$handler <- NULL }, add = TRUE)
+    # I412-01: the end arrives from a promise callback or an observer; the reactive bus is read inside `isolate`, which
+    # is harmless in a reactive context. Any failure shows the save-failure text and closes the window.
+    tryCatch(shiny::isolate(withDIAStateScope(owner, function() {
       completeProtDesignUniprotBackground(result, prepared, workflowData, qcTrigger, successMessage,
         successNotificationId)
       pending$done <- TRUE
-      if (is.function(pending$after)) {
-        tryCatch(pending$after(), error = function(e) {
-          logOmicsDesignSaveError(e)
-          shiny::removeModal()
-          shiny::showNotification(omicsDesignSaveFailureText(), type = "error", duration = 15)
-        })
-      }
+      if (is.function(pending$after)) pending$after()
+    })), error = function(e) {
+      logOmicsDesignSaveError(e)
+      shiny::removeModal()
+      shiny::showNotification(omicsDesignSaveFailureText(), type = "error", duration = 15)
     })
     invisible(NULL)
   }
@@ -268,8 +266,15 @@ startProtDesignUniprotBackground <- function(prepared, workflowData, session, qc
     }
   }, domain = session)
   started <- tryCatch({
-    shiny::withReactiveDomain(session, state$extended$invoke(list(
-      code = "asNamespace(\"MultiScholaR\")[[\"uniprotBackgroundBody\"]](args, progress)", args = prepared$args)))
+    launcher <- getOption("multischolar.background_launcher", backgroundTaskStart)
+    task <- launcher("asNamespace(\"MultiScholaR\")[[\"uniprotBackgroundBody\"]](args, progress)", prepared$args)
+    state$task <- task
+    tryCatch(shiny::withReactiveDomain(session, state$extended$invoke(list(task = task, serial = serial))),
+      error = function(e) {
+        tryCatch(task$cancel(), error = function(e2) NULL)
+        tryCatch(task$cleanup(), error = function(e2) NULL)
+        stop(e)
+      })
     TRUE
   }, error = function(e) {
     log_warn(paste("The UniProt background task could not start:", conditionMessage(e)))
@@ -278,6 +283,8 @@ startProtDesignUniprotBackground <- function(prepared, workflowData, session, qc
   if (!started) {
     # Nothing ran: the in-process lookup takes over, in this call.
     state$active <- FALSE
+    state$task <- NULL
+    state$handler <- NULL
     state$progress_observer$destroy()
     state$progress_observer <- NULL
     return(NULL)

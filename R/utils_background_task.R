@@ -58,7 +58,7 @@ backgroundTaskStart <- function(code, args = list()) {
     process <- tryCatch(
         processx::process$new(rscript, c("--vanilla", script), env = backgroundTaskEnvironment(), stdin = "|",
             stdout = file.path(dir, "child.log"), stderr = "2>&1", cleanup = TRUE, cleanup_tree = TRUE,
-            windows_hide_window = TRUE),
+            supervise = TRUE, windows_hide_window = TRUE),
         error = function(e) {
             unlink(dir, recursive = TRUE, force = TRUE)
             stop(e)
@@ -72,6 +72,8 @@ backgroundTaskStart <- function(code, args = list()) {
         }
         process$close_input()
     }, error = function(e) NULL)
+    # The closures below keep this frame alive for the task's life: free the payload and the arguments now.
+    rm(payload, rest, args)
     state <- new.env(parent = emptyenv())
     state$cancelled <- FALSE
     list(
@@ -129,4 +131,24 @@ backgroundTaskPromise <- function(task, interval = 0.25) {
         }
         poll()
     })
+}
+
+#' A condition as plain data, to cross a process boundary: an allowlist, never the whole object. It keeps the class
+#' vector, the message (passed through `redact`) and the atomic scalar fields; the call, traces, parents, requests and
+#' any other object are dropped.
+#' @param cnd A condition.
+#' @param redact A function applied to the message.
+#' @return `list(class, message, fields)`.
+#' @noRd
+backgroundPlainCondition <- function(cnd, redact = identity) {
+    fields <- unclass(cnd)
+    fields <- fields[setdiff(names(fields), c("message", "call"))]
+    keep <- vapply(fields, function(x) is.atomic(x) && length(x) == 1L && is.null(attributes(x)), logical(1))
+    list(class = class(cnd), message = redact(conditionMessage(cnd)), fields = fields[keep])
+}
+
+#' The condition a `backgroundPlainCondition` came from, rebuilt with its classes, message and fields.
+#' @noRd
+backgroundRebuildCondition <- function(plain) {
+    structure(c(list(message = plain$message), plain$fields, list(call = NULL)), class = plain$class)
 }

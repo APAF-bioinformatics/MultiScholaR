@@ -887,6 +887,9 @@ uniprotAnnotationSentence <- function(outcome) {
       detail),
     processing_failed = if (identical(outcome$stage, "save")) {
       sprintf("Protein annotation was retrieved but could not be saved to the project (%s).", detail)
+    } else if (identical(outcome$stage, "background")) {
+      # KIT-412 (DRAFT, WORDING-093 row 425): the background lookup crashed or failed before it gave an answer.
+      sprintf("Protein annotation was not retrieved: the lookup stopped before it finished (%s).", detail)
     } else {
       sprintf("Protein annotation was retrieved but could not be processed (%s).", detail)
     },

@@ -521,19 +521,6 @@ protDesignUniprotCacheDir <- function(resultsDir = NULL) {
     file.path(cacheDir, "uniprot_annotations")
 }
 
-#' A condition as plain data, to cross a process boundary (KIT-412): its classes and its fields, without the call.
-#' @noRd
-uniprotPlainCondition <- function(cnd) {
-    fields <- unclass(cnd)
-    list(class = class(cnd), fields = fields[setdiff(names(fields), "call")])
-}
-
-#' The condition a `uniprotPlainCondition` came from, rebuilt with its classes and fields (KIT-412).
-#' @noRd
-uniprotRebuildCondition <- function(plain) {
-    structure(c(plain$fields, list(call = NULL)), class = plain$class)
-}
-
 #' The body of a background UniProt lookup (KIT-412), run in the child process (and in process by the parity test).
 #' It runs the lookup on the plain identifier table with the record rows collected, not written (the child has no
 #' state owner), and returns plain data only.
@@ -565,12 +552,12 @@ uniprotBackgroundBody <- function(args, progress = NULL) {
             prot_annotation_uniprot_incomplete = keep
         ),
         error = function(e) {
-            error <<- uniprotPlainCondition(e)
+            error <<- backgroundPlainCondition(e, redactUniprotDetail)
             NULL
         }
     )
     list(table = table,
-        last_condition = if (!is.null(lastCondition)) uniprotPlainCondition(lastCondition),
+        last_condition = if (!is.null(lastCondition)) backgroundPlainCondition(lastCondition, redactUniprotDetail),
         rows = rows, error = error)
 }
 
@@ -589,8 +576,8 @@ uniprotBackgroundLookup <- function(result) {
         }
         value <- result$value
         for (row in value$rows) recordUniprotOutcome(row$release, row$kind, row$summary)
-        if (!is.null(value$last_condition)) warning(uniprotRebuildCondition(value$last_condition))
-        if (!is.null(value$error)) stop(uniprotRebuildCondition(value$error))
+        if (!is.null(value$last_condition)) warning(backgroundRebuildCondition(value$last_condition))
+        if (!is.null(value$error)) stop(backgroundRebuildCondition(value$error))
         value$table
     }
 }
