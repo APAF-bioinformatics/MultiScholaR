@@ -5,6 +5,10 @@
  * KIT-415. A proteomics import filtered to one organism (mixed-species FASTA) no longer stops the design step with "saved
    import metadata is missing or mismatched": Save Design and Import Existing Design now work after the filter.
 
+ * DRAFT WORDING FOR THE OWNER (KIT-419). After a proteomics import is filtered to one organism (mixed-species FASTA), the
+   Data Summary on the import tab now shows the rows, runs, protein groups and peptides of the filtered table. Before, it kept
+   the counts from before the filter (for example 8 protein groups when 4 remained). Display only: no result or saved file changes.
+
  * DRAFT WORDING FOR THE OWNER (KIT-360). STRING enrichment now waits up to about 15 minutes for large gene lists, and a
    timeout now says how long it waited and STRING's last status.
 
