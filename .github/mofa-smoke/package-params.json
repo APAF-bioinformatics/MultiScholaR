@@ -1,8 +1,9 @@
 {
-  "label": "k363-lifecycle",
+  "label": "k363-main",
   "package_commit": "a1ba531467b60ad1c90d3c402cb75b9fba384ca5",
   "tests": [
-    "test-kit349-worker-lifecycle.R"
+    "test-kit349-worker-large.R",
+    "test-kit349-worker-worst.R"
   ],
   "record": false,
   "runs": 1
