@@ -1,5 +1,5 @@
 {
- "requested_by": "KIT-400 (RUV section: no simulated figures, no legacy option in the list). Predictions: new test-kit400-ruv-gui.R fails on base and passes on head; only moves are the lipid/metab manual and automatic outputs digests in test-omic-norm-module.R and exactly 4 values in test-trx-norm-module.R (managed and managed_refused_then_run: ruv_diag_assay1 UI digest, ruv_diag_d3_assay1 alt text); gui-entry lanes, e2e and everything else unchanged. Edited tests (omic-norm-ruv-design, kit315, kit316, kit327) pass on head, fail on base in their changed assertions only. Dump scripts produce the new frozen values for the one correction pass.",
+ "requested_by": "KIT-400 coordinator-approved: head vs base plus new test file; expected moves only omic-norm lipid/metab digests and 4 trx values; dumps for the re-freeze",
  "label": "KIT-400 head 6d177ebc vs base plus new test",
  "package_commit": "6d177ebc935246fd11a368b050175da58bc38add",
  "base_commit": "fee281d719c98f6746d23bb06ab9688c1a988792",
