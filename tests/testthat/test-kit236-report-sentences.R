@@ -645,7 +645,12 @@ k408NoEngine <- paste("Protein-level label-free quantification was imported from
 
 test_that("KIT-408 case 1: the recorded role selects the existing paragraph, word for word as on base", {
     for (engine in c("maxquant", "fragpipe", "spectronaut")) {
-        head <- k236Prot("LFQ", record = k408Record(paste0(engine, "_report")), label = "kit236")$method
+        # KIT-409: with the import choices recorded at their defaults the paragraph is the base one (an old record prints "not recorded").
+        rec <- k408Record(paste0(engine, "_report"))
+        if (engine == "maxquant") rec$import_options <- list(format = "maxquant", use_lfq = TRUE, quantity_used = "lfq",
+            filter_contaminants = TRUE, flags_filtered = list("Potential.contaminant", "Reverse"))
+        if (engine == "fragpipe") rec$import_options <- list(format = "fragpipe", use_maxlfq = TRUE, quantity_used = "maxlfq")
+        head <- k236Prot("LFQ", record = rec, label = "kit236")$method
         base <- k236Prot("LFQ", record = k408Record(NULL), side = "base", label = engine)$method
         head_text <- trimws(k408Import(head))
         expect_false(is.na(head_text), info = paste(engine, "head headings"))
