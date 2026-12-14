@@ -39,21 +39,21 @@ test_that("KIT-411: guiEntryCompareSteps explains a differing digest and stays s
   kept <- list(s1 = list(plot = list(masked = masked, raw = "RAW1"), other = list(masked = "m", raw = "r")), s2 = list(plot = list(masked = "m2", raw = "r2")))
 
   withr::local_envvar(MULTISCHOLAR_GUI_ENTRY_RECORD_DIR = NA)
-  printed <- utils::capture.output(lines <- guiEntryCompareSteps(steps, oracle, kept))
+  printed <- utils::capture.output(lines <- guiEntryCompareSteps(steps, oracle, kept, lane = "l1"))
   expect_length(lines, 1L)
   expect_identical(printed, lines)
-  expect_match(lines, "step=s1 output=plot masked_length=", fixed = TRUE)
+  expect_match(lines, "lane=l1 step=s1 output=plot masked_length=", fixed = TRUE)
   expect_match(lines, "\"ab12cd\"", fixed = TRUE)
   expect_false(grepl("step=s2|output=other", lines))
-  expect_length(guiEntryCompareSteps(steps, oracle, list(s2 = kept$s2), print = FALSE), 0L)
+  expect_length(guiEntryCompareSteps(steps, oracle, list(s2 = kept$s2), lane = "l1", print = FALSE), 0L)
 
   dir <- withr::local_tempdir()
   withr::local_envvar(MULTISCHOLAR_GUI_ENTRY_RECORD_DIR = dir)
-  lines <- guiEntryCompareSteps(steps, oracle, kept, print = FALSE)
+  lines <- guiEntryCompareSteps(steps, oracle, kept, lane = "l1", print = FALSE)
   expect_match(lines, paste0("written=", dir), fixed = TRUE)
-  expect_identical(readLines(file.path(dir, "kit411-differs", "s1", "plot.masked.txt")), masked)
-  expect_identical(readLines(file.path(dir, "kit411-differs", "s1", "plot.raw.txt")), "RAW1")
-  expect_false(file.exists(file.path(dir, "kit411-differs", "s1", "other.masked.txt")))
+  expect_identical(readLines(file.path(dir, "kit411-differs", "l1", "s1", "plot.masked.txt")), masked)
+  expect_identical(readLines(file.path(dir, "kit411-differs", "l1", "s1", "plot.raw.txt")), "RAW1")
+  expect_false(file.exists(file.path(dir, "kit411-differs", "l1", "s1", "other.masked.txt")))
 })
 
 test_that("KIT-411: at capture, RECORD_DIR gets every digested output's masked text and a differing one is kept", {

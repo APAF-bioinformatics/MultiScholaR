@@ -261,9 +261,12 @@ guiEntryNoteDigested <- function(name, masked, raw, digested) {
   if (!isTRUE(state$active) || is.null(name)) return(invisible())
   dir <- Sys.getenv("MULTISCHOLAR_GUI_ENTRY_RECORD_DIR")
   if (nzchar(dir)) {
-    target <- file.path(dir, "kit411-text", state$lane, state$step)
-    dir.create(target, recursive = TRUE, showWarnings = FALSE)
-    writeLines(masked, file.path(target, paste0(gsub("[^A-Za-z0-9._-]", "_", name), ".masked.txt")), useBytes = TRUE)
+    # The diagnostic must not decide an outcome: a write error is dropped.
+    tryCatch({
+      target <- file.path(dir, "kit411-text", state$lane, state$step)
+      dir.create(target, recursive = TRUE, showWarnings = FALSE)
+      writeLines(masked, file.path(target, paste0(gsub("[^A-Za-z0-9._-]", "_", name), ".masked.txt")), useBytes = TRUE)
+    }, error = function(e) NULL)
   }
   expected <- state$oracle[[state$step]]$outputs[[name]]
   if (!is.null(state$oracle) && !identical(as.character(expected), digested)) {
@@ -273,11 +276,11 @@ guiEntryNoteDigested <- function(name, masked, raw, digested) {
 }
 
 #' The unmasked-text evidence for a digest that differs from the oracle (KIT-411). `steps` is the record's steps, `oracle` the frozen steps,
-#' `kept` the masked and raw text noted at capture. For each kept output whose value differs from the oracle's, one compact line (output name,
+#' `kept` the masked and raw text noted at capture, `lane` the lane id (named in the line and in the path). For each kept output whose value differs from the oracle's, one compact line (output name,
 #' masked length, every quote-bounded hexadecimal run of 4 to 9 characters left in the masked text, with 30 characters of context);
 #' with MULTISCHOLAR_GUI_ENTRY_RECORD_DIR set, the masked and raw text are written there and the path is in the line. Equal outputs give nothing.
 #' Returns the lines; prints them when `print` is TRUE.
-guiEntryCompareSteps <- function(steps, oracle, kept, print = TRUE) {
+guiEntryCompareSteps <- function(steps, oracle, kept, lane, print = TRUE) {
   lines <- character()
   dir <- Sys.getenv("MULTISCHOLAR_GUI_ENTRY_RECORD_DIR")
   for (step in names(kept)) for (name in names(kept[[step]])) {
@@ -286,15 +289,18 @@ guiEntryCompareSteps <- function(steps, oracle, kept, print = TRUE) {
     masked <- kept[[step]][[name]]$masked
     runs <- regmatches(masked, gregexpr("(?s).{0,30}\"[0-9a-f]{4,9}\".{0,30}", masked, perl = TRUE))[[1L]]
     runs <- gsub("[\r\n]+", " ", runs)
-    line <- sprintf("KIT-411 DIGEST DIFFERS step=%s output=%s masked_length=%d unmasked_hex_runs=%d%s", step, name, nchar(masked), length(runs),
+    line <- sprintf("KIT-411 DIGEST DIFFERS lane=%s step=%s output=%s masked_length=%d unmasked_hex_runs=%d%s", lane, step, name, nchar(masked), length(runs),
       if (length(runs)) paste0(" [", paste(runs, collapse = " | "), "]") else "")
     if (nzchar(dir)) {
-      target <- file.path(dir, "kit411-differs", step)
-      dir.create(target, recursive = TRUE, showWarnings = FALSE)
-      base <- file.path(target, gsub("[^A-Za-z0-9._-]", "_", name))
-      writeLines(masked, paste0(base, ".masked.txt"), useBytes = TRUE)
-      writeLines(kept[[step]][[name]]$raw, paste0(base, ".raw.txt"), useBytes = TRUE)
-      line <- paste0(line, " written=", target)
+      target <- file.path(dir, "kit411-differs", lane, step)
+      written <- tryCatch({
+        dir.create(target, recursive = TRUE, showWarnings = FALSE)
+        base <- file.path(target, gsub("[^A-Za-z0-9._-]", "_", name))
+        writeLines(masked, paste0(base, ".masked.txt"), useBytes = TRUE)
+        writeLines(kept[[step]][[name]]$raw, paste0(base, ".raw.txt"), useBytes = TRUE)
+        TRUE
+      }, error = function(e) FALSE)
+      if (written) line <- paste0(line, " written=", target)
     }
     lines <- c(lines, line)
   }
@@ -535,7 +541,7 @@ guiEntryRunLane <- function(lane_id, fault = NULL) {
       acc$steps[[step$id]] <- c(list(step = step$id, tab = step$tab, kind = step$kind), record)
       if (!is.null(guiEntryCompareState$kept[[step$id]])) {
         guiEntryCompareState$lines <- c(guiEntryCompareState$lines,
-          guiEntryCompareSteps(acc$steps, guiEntryCompareState$oracle, guiEntryCompareState$kept[step$id], print = FALSE))
+          guiEntryCompareSteps(acc$steps, guiEntryCompareState$oracle, guiEntryCompareState$kept[step$id], lane = lane_id, print = FALSE))
       }
     }
     for (step in steps) {
