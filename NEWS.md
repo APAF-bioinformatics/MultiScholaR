@@ -56,6 +56,9 @@
    both kinds together when you mark them, and an unmarked repeat is counted as an independent sample. The reason shown for
    the unavailable "within your technical replicates" RUV choice is reworded. Text only; no result changes.
 
+ * DRAFT WORDING FOR THE OWNER (KIT-389). The control-features box on the Design tab now has one line saying what it is:
+   leave it empty unless you have features known not to change between your groups.
+
 ### Test build 20261209, patch 2
 
  * DRAFT WORDING FOR THE OWNER (KIT-353). A label-free (LFQ) proteomics design saved by "Save Design" can now be reopened with
