@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-400 I400-07: reopen-per-omic and plot-after-opening checks (test only), head 4d71de51 vs base ea8fadd6 (batch-3 base c92ba00f6 + same file)",
+  "label": "KIT-400 I400-07 checks head vs base",
+  "package_commit": "4d71de510e807ea1892212c90676c6751a5081a6",
+  "base_commit": "ea8fadd63de4abb0b74d00b23f5d9395fbadbdd7",
+  "tools_ref": "",
+  "tests": [
+    "test-kit400-i407-reopen-and-plots.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
