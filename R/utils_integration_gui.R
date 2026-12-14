@@ -625,12 +625,12 @@ integrationGuiTexts <- function() {
             "at least one of the five factors was still marked as supported in 193 of 300 studies. A real pattern that the model",
             "had found was marked as supported in 270 of 279 studies. These are counts from simulated studies, not an error",
             "rate for your study."),
-        # KIT-404 (DRAFT, VAL-917; owner sets wording): whole batches, none folded; counts of the KIT-403 counted run 49223274712 (VAL-954); "0 of 86" counts the studies where the one-batch pattern was found (KIT-366, not re-counted).
+        # KIT-404 (DRAFT, VAL-917; owner sets wording): whole batches, none folded; counts of the KIT-403 counted run 49223274712 (VAL-954); "0 of 151" and "0 of 88" count the studies where the one-batch pattern was found (KIT-403 audit A403-10).
         support_counts_batch = paste("How far to trust a pass: with whole batches of about a quarter of the samples left out this is",
             "a stricter test. In simulated studies of 12, 24 and 36 samples that contained only noise, with a quarter of the",
             "samples in each batch, a factor was marked as supported in 14 of 300 studies. A real pattern that the model had found",
             "was marked as supported in 258 of 279 studies (70 of 86 with 12 samples). A pattern present in one batch only was",
-            "never marked as supported (0 of 86 studies, with batches of about a sixth to two fifths of the samples). These are",
+            "never marked as supported (0 of 151 studies with batches of a quarter of the samples, and 0 of 88 with a third). These are",
             "counts from simulated studies, not an error rate for your study."),
         support_left_out_sample = "one sample",
         support_left_out_batch = "one batch",
