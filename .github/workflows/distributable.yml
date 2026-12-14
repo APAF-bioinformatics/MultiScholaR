@@ -681,7 +681,7 @@ jobs:
               "$DEST" "$reason" "$2" "$3" "$4" "${@:5}"
           }
           status=0
-          lifecycle_pass "test setting off" "" off "" --expect-package-commit "${MSR_PACKAGE_COMMIT:-}" || status=1
+          lifecycle_pass "test setting off" "" off "" --expect-package-commit "${MSR_PACKAGE_COMMIT:-}" --fault-cases || status=1
           lifecycle_pass "test setting on" 1 on "" || status=1
           lifecycle_pass "test setting off, ELECTRON_RUN_AS_NODE=1" "" off 1 --expect-run-as-node-variable 1 || status=1
           echo "the fuses of the installed binary ($DEST/app/multischolar):"
@@ -1248,7 +1248,7 @@ jobs:
           # KIT-176: pass 1 also checks the package commit and the About lines (T2); pass 3, test setting off, runs the
           # application with ELECTRON_RUN_AS_NODE=1 (T1). Every pass runs whatever the one before gave; the step fails
           # after the third if any failed.
-          node packaging\electron\lifecycle-test.js "Windows, installed per user in the job that built it, windows-2025, test setting off" $env:APP $env:APP_FOLDER --expect-launcher process --expect-test-features off --expect-package-commit "$env:MSR_PACKAGE_COMMIT"
+          node packaging\electron\lifecycle-test.js "Windows, installed per user in the job that built it, windows-2025, test setting off" $env:APP $env:APP_FOLDER --expect-launcher process --expect-test-features off --expect-package-commit "$env:MSR_PACKAGE_COMMIT" --fault-cases
           $status1 = $LASTEXITCODE
           # KIT-156: again with the test setting (MULTISCHOLAR_TEST_FEATURES=1, packaging/electron/entry.R).
           $env:MULTISCHOLAR_TEST_FEATURES = '1'
