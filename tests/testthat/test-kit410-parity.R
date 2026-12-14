@@ -195,9 +195,9 @@ for (name in names(k410Kinds)) {
 test_that("KIT-410: the recovery reads a failed or misaligned second read as an error", {
     table <- data.frame(id = c("a", "b"), x = c("", ""), stringsAsFactors = FALSE)
     path <- k410Write(table, environment())
-    data <- vroom::vroom(path, show_col_types = FALSE)
+    data <- vroom::vroom(path, delim = "\t", show_col_types = FALSE)
     expect_error(recoverSparseNumericColumns(data, paste0(path, ".absent")), class = "import_column_reread_failed")
     expect_type(recoverSparseNumericColumns(data, path)$x, "logical")
     flags <- k410Write(data.frame(id = c("a", "b"), flag = c("", "TRUE"), stringsAsFactors = FALSE), environment())
-    expect_type(recoverSparseNumericColumns(vroom::vroom(flags, show_col_types = FALSE), flags)$flag, "logical")
+    expect_type(recoverSparseNumericColumns(vroom::vroom(flags, delim = "\t", show_col_types = FALSE), flags)$flag, "logical")
 })
