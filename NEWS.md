@@ -4,8 +4,9 @@
 
  * DRAFT WORDING FOR THE OWNER (KIT-376). The desktop app's log file (shell-*.log, Help, "Open the logs folder") now records
    when the window's page crashes, when one of the app's helper processes stops, when the analysis engine (R) stops
-   unexpectedly, and when the app itself hits an unexpected error. These lines take no new route and carry no data, names or
-   keys; file paths outside the app's own folders are shortened to their last two parts. Full installer only.
+   unexpectedly, and when the app itself hits an unexpected error. These lines take no new route and carry no data contents or
+   keys; file paths outside the app's own folders are shortened to their last folder and file name, which can still hold a
+   project or sample name. Full installer only.
 
  * DRAFT WORDING FOR THE OWNER (KIT-360). STRING enrichment now waits up to about 15 minutes for large gene lists, and a
    timeout now says how long it waited and STRING's last status.

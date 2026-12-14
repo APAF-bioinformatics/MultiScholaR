@@ -117,7 +117,7 @@ function describeError(reason) {
 }
 
 // Logged, never an exit beyond today's behaviour. Outside test mode an uncaught exception keeps Electron's own box
-// (a handler removes it); a rejection shows none (to be confirmed on Electron 45; see the ledger row).
+// (a handler removes it); a rejection shows none (the base runs show Electron 45 shows none either; see the ledger row).
 function onShellError(event, reason, showBox) {
   if (inFatalHandler) return;
   inFatalHandler = true;
@@ -286,7 +286,7 @@ function startR(port, runFolder, probe) {
 }
 
 // Stops the R process tree: Linux, the process group, then SIGKILL after 5 s; Windows,
-// taskkill /T /F (Rscript.exe runs Rterm.exe as a child; ending the parent alone leaves R running).
+// taskkill /T /F (bin\Rscript.exe runs bin\x64\Rscript.exe as a child; ending the parent alone leaves R running).
 // Under the systemd worker the application runs in units of the user manager, outside R's process
 // group: their slice (named on the MSR-LAUNCHER line) is stopped first.
 function stopR() {

@@ -230,12 +230,13 @@ async function runFaultCases(workDir, logsDir) {
   collect(run);
   await endFaultApp(run, 'case 1', false);
 
-  // Cases 2 and 8: R itself killed (Rterm.exe on Windows; the launcher exec's R on Linux).
+  // Cases 2 and 8: R itself killed (bin/x64/Rscript.exe on Windows; the launcher exec's R on Linux).
   run = await startFaultApp(workDir, 'case 2 killed R', null);
   let pid;
   if (isWindows) {
     // The shell starts bin/Rscript.exe (the pid of the r-started line); the R below it is bin/x64/Rscript.exe in this
-    // bundle (run 49197065934: no Rterm.exe), found as the bundle's R process that is not the one the shell started.
+    // bundle (run 49197065934: no Rterm.exe runs under the shell's R; the callr workers use bin/x64/Rterm.exe), found
+    // as the bundle's R process that is not the one the shell started.
     const started = (run.log.find('r-started') || {}).pid;
     const real = rProcesses().filter((p) => p.pid !== started);
     const rterm = real.find((p) => p.exe.endsWith('/rterm.exe')) || real[0];
