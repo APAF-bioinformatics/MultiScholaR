@@ -187,3 +187,41 @@ test_that("the DA step runs the chosen test, records it, and the fits of the two
     fit_of <- function(da) da$manifest$results[[1L]]$assays[[1L]]$fit$entity_id
     expect_false(identical(fit_of(default), fit_of(voom)))
 })
+
+# ---- the notice (commit c) ------------------------------------------------------------------------------------------------
+kit407Entries <- function(...) trxContrastsTable(c(...))
+
+test_that("the notice appears for a smaller group of 20 and not of 19, per contrast, and only with the default test", {
+    entries <- kit407Entries("BvsA = groupB - groupA")
+    expect_length(trxDaTestNoticeLines(c(A = 20L, B = 20L), entries, "edgeR_QL"), 1L)
+    expect_length(trxDaTestNoticeLines(c(A = 19L, B = 40L), entries, "edgeR_QL"), 0L)
+    expect_length(trxDaTestNoticeLines(c(A = 19L, B = 19L), entries, NULL), 0L)
+    # a contrast of 30 against 19 shows none
+    expect_length(trxDaTestNoticeLines(c(A = 30L, B = 19L), entries, "edgeR_QL"), 0L)
+    # limma-voom selected: no notice
+    expect_length(trxDaTestNoticeLines(c(A = 30L, B = 30L), entries, "limma_voom"), 0L)
+    line <- trxDaTestNoticeLines(c(A = 25L, B = 21L), entries, "edgeR_QL")
+    expect_match(line, "\"BvsA\"", fixed = TRUE)
+    expect_match(line, "the smaller has 21", fixed = TRUE)
+})
+
+test_that("in a design of three groups the notice names only the contrasts that qualify", {
+    entries <- kit407Entries("AvsB = groupA - groupB", "AvsC = groupA - groupC", "CvsB = groupC - groupB")
+    lines <- trxDaTestNoticeLines(c(A = 25L, B = 22L, C = 12L), entries, "edgeR_QL")
+    expect_length(lines, 1L)
+    expect_match(lines, "\"AvsB\"", fixed = TRUE)
+})
+
+test_that("the notice is a slot of the screen beside the residual degrees of freedom, for transcriptomics only", {
+    expect_match(paste(deparse(omicDaLayout(omicGuiConfig("transcriptomics")$da)), collapse = ""), "da_test_notice", fixed = TRUE)
+    expect_false(grepl("da_test_notice", paste(deparse(omicDaLayout(omicGuiConfig("lipidomics")$da)), collapse = ""), fixed = TRUE))
+})
+
+test_that("the notice's tags follow the selector and the tab's contrasts", {
+    testthat::local_mocked_bindings(trxDaReadMetadata = function(workflowData) list(
+        design_matrix = data.frame(group = rep(c("A", "B"), c(24L, 21L))), slots = list(group_id = "group")), .package = "MultiScholaR")
+    workflowData <- list(contrasts_tbl = data.frame(contrasts = "BvsA = groupB - groupA", friendly_names = "BvsA"))
+    expect_match(as.character(trxDaTestNoticeTags(workflowData, "edgeR_QL")), "the smaller has 21", fixed = TRUE)
+    expect_null(trxDaTestNoticeTags(workflowData, "limma_voom"))
+    expect_null(trxDaTestNoticeTags(list(contrasts_tbl = NULL), "edgeR_QL"))
+})

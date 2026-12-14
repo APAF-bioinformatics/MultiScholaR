@@ -5,6 +5,7 @@
  * DRAFT WORDING FOR THE OWNER (KIT-407). The transcriptomics differential expression step now offers a choice of test: the edgeR
    quasi-likelihood F-test (still pre-selected) or limma-voom. The choice is recorded with the result, and the model text and
    the record name the test that was run. Older records replay with the edgeR test.
+   With the edgeR test selected, a note names each comparison whose smaller group has 20 or more samples (DRAFT).
 
  * DRAFT WORDING FOR THE OWNER (KIT-360). STRING enrichment now waits up to about 15 minutes for large gene lists, and a
    timeout now says how long it waited and STRING's last status.

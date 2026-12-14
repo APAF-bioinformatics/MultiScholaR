@@ -129,6 +129,13 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
         workflowData$state_update_trigger
         omicDaResidualDfTags(workflowData$state_manager, omicType)
     })
+    # KIT-407 (VAL-925): the notice on the default test for a contrast whose smaller group is large; per contrast, with the selector.
+    if (isTRUE(da$test_choice)) {
+        output$da_test_notice <- shiny::renderUI({
+            workflowData$state_update_trigger
+            trxDaTestNoticeTags(workflowData, daTestMethod(input$da_test))
+        })
+    }
     if (isTRUE(da$views$heatmap$save_note)) {
         output$heatmap_manual_save_warning <- shiny::renderUI(omicDaHeatmapSaveNote(tab$analysis_complete))
     }

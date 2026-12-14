@@ -40,6 +40,52 @@ trxDaModelText <- function(workflowData, da_test = NULL) {
         "False discovery rate: Benjamini-Hochberg"), collapse = "\n")
 }
 
+#' The smaller group of a contrast from which the DA step shows the notice on the default test (KIT-407; provisional, KIT-406
+#' part B sets the boundary: a changed boundary is this constant and the text of `trxDaTestNoticeLines`).
+#' @noRd
+TRX_DA_TEST_NOTICE_MIN_GROUP <- 20L
+
+#' The notice of the DA step, one line per contrast whose smaller group has `TRX_DA_TEST_NOTICE_MIN_GROUP` or more samples,
+#' shown only with the default test selected (KIT-407, VAL-925). It names the contrast, is worded on the smaller group of that
+#' contrast, and changes nothing. DRAFT WORDING FOR THE OWNER.
+#' @param group_sizes Samples per group, named by group.
+#' @param entries The contrast entries (`contrasts`, `friendly_names`; `trxContrastsTable`).
+#' @param test The selected test.
+#' @param boundary The smaller group's size from which the notice is shown.
+#' @return A character vector, empty when nothing is shown.
+#' @noRd
+trxDaTestNoticeLines <- function(group_sizes, entries, test = NULL, boundary = TRX_DA_TEST_NOTICE_MIN_GROUP) {
+    if (!identical(daTestMethod(test), daTestMethods()[[1L]]) || !length(group_sizes) || is.null(entries) || !nrow(entries)) return(character())
+    groups <- names(group_sizes)
+    levels <- make.names(paste0("group", groups))
+    lines <- vapply(seq_len(nrow(entries)), function(i) {
+        involved <- tryCatch({
+            matrix <- limma::makeContrasts(contrasts = trxParseContrastEntry(entries$contrasts[[i]])$expr, levels = levels)
+            groups[matrix[, 1L] != 0]
+        }, error = function(error) character())
+        smaller <- if (length(involved)) min(group_sizes[involved]) else 0L
+        if (smaller < boundary) return(NA_character_)
+        sprintf(paste("In the comparison \"%s\", both groups have %d or more samples (the smaller has %d). In a check on 100 patients",
+            "with shuffled group labels the pre-selected test reported at least one gene in 83 of 100 shuffles, where about 5 are",
+            "expected; limma-voom did so in 2 of 100. The false results were concentrated in genes where one sample holds a large",
+            "part of the gene's total count. Consider limma-voom for this comparison, or run both and compare."),
+            entries$friendly_names[[i]], as.integer(boundary), as.integer(smaller))
+    }, character(1))
+    lines[!is.na(lines)]
+}
+
+#' The notice's tags for the tab: the lines of `trxDaTestNoticeLines` on the head's design and the tab's contrasts and test.
+#' @noRd
+trxDaTestNoticeTags <- function(workflowData, test) {
+    meta <- trxDaReadMetadata(workflowData)
+    contrasts <- workflowData$contrasts_tbl
+    if (is.null(meta) || is.null(contrasts) || !nrow(contrasts)) return(NULL)
+    sizes <- table(as.character(meta$design_matrix[[meta$slots$group_id]]))
+    lines <- trxDaTestNoticeLines(stats::setNames(as.integer(sizes), names(sizes)), trxDaContrastEntries(contrasts), test)
+    if (!length(lines)) return(NULL)
+    shiny::tags$div(class = "da-test-notice", role = "note", lapply(lines, function(line) shiny::tags$p(line)))
+}
+
 #' Whether a state's record carries the RUVs step's product (`trx_ruvs_science`), which only the normalisation's commit
 #' attaches, whatever k (KIT-186). Read from the record's metadata; no matrix is hydrated.
 #' @param manager The session's state owner.
