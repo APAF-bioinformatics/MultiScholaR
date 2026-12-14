@@ -61,8 +61,10 @@ mod_proteomics_server <- function(id, project_dirs, omic_type, experiment_label,
 #' @noRd
 protPeptideCheckpointUi <- function(ns) {
   shiny::wellPanel(
+    id = ns("peptide_checkpoint_panel"), # KIT-370: the server hides the whole panel on a non-DIA route
     shiny::h4("DIA peptide checkpoints"),
-    shiny::actionButton(ns("save_peptide_checkpoint"), "Save peptide checkpoint"),
+    # KIT-370: Save starts hidden; the server shows it on a DIA route once the design is complete.
+    shinyjs::hidden(shiny::actionButton(ns("save_peptide_checkpoint"), "Save peptide checkpoint")),
     if (requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()) {
       shiny::tagList(
         shinyFiles::shinyFilesButton(ns("peptide_checkpoint_file"), "Choose checkpoint",
@@ -89,6 +91,28 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
   shiny::observeEvent(workflow_data$native_session_restored, {
     qc_trigger(TRUE)
   }, ignoreNULL = TRUE)
+
+  # KIT-370: the route is read from the state owner (as registerOmicQcShell does), not from the bus. Before the import
+  # the panel shows with Open and Choose only; after a non-DIA import it is hidden; on DIA, Save shows once the design is
+  # complete. A re-import rewrites processing_log$setup_import and the owner changes its type in place, so both are read.
+  shiny::observe({
+    workflow_data$processing_log
+    workflow_data$state_update_trigger
+    status <- workflow_data$tab_status
+    imported <- identical(status$setup_import, "complete")
+    route <- tryCatch(workflow_data$state_manager$workflow_type, error = function(e) NULL)
+    on_dia <- imported && identical(route, "DIA")
+    if (imported && !is.null(route) && !on_dia) {
+      shinyjs::hide("peptide_checkpoint_panel")
+    } else {
+      shinyjs::show("peptide_checkpoint_panel")
+    }
+    if (on_dia && identical(status$design_matrix, "complete")) {
+      shinyjs::show("save_peptide_checkpoint")
+    } else {
+      shinyjs::hide("save_peptide_checkpoint")
+    }
+  })
 
   checkpoint_status <- shiny::reactiveVal("")
   output$peptide_checkpoint_status <- shiny::renderText(checkpoint_status())
