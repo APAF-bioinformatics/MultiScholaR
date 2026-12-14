@@ -40,46 +40,160 @@ trxDaModelText <- function(workflowData, da_test = NULL) {
         "False discovery rate: Benjamini-Hochberg"), collapse = "\n")
 }
 
-#' The smaller group of a contrast from which the DA step shows the notice on the default test (KIT-407; provisional, KIT-406
-#' part B sets the boundary: a changed boundary is this constant and the text of `trxDaTestNoticeLines`).
+#' The smaller group of a contrast from which the DA step recommends a test and shows the notice (KIT-407; KIT-426: the one
+#' threshold of VAL-958, so that the notice and the pre-selection cannot drift apart; a changed boundary is this constant and the
+#' text of the notices).
 #' @noRd
 TRX_DA_TEST_NOTICE_MIN_GROUP <- 20L
 
-#' The notice of the DA step, one line per contrast whose smaller group has `TRX_DA_TEST_NOTICE_MIN_GROUP` or more samples,
-#' shown only with the default test selected (KIT-407, VAL-925). It names the contrast, is worded on the smaller group of that
-#' contrast, and changes nothing. DRAFT WORDING FOR THE OWNER.
+#' The test the DA step recommends and pre-selects for a design (KIT-426, VAL-958). A contrast qualifies when its smaller group (the
+#' smallest group among those it involves) has `boundary` or more samples. When every contrast qualifies: the Wilcoxon rank-sum
+#' test, unless the rank test would be refused (`trxDaRankTestRefusals`, called here so that the pre-selection can never pick a test
+#' the run refuses), then limma-voom. Otherwise, or with no contrasts: the edgeR quasi-likelihood test.
+#' @param group_sizes Samples per group, named by group (after technical replicates are summed: the head design's rows).
+#' @param entries The contrast entries. @param formula The model formula. @param boundary The smaller group's size that qualifies.
+#' @return A list: `test`, `reason` ("few", "mixed", "rank", "adjustment" or "cannot_run") and `contrasts` (a data frame: `name`,
+#'   `smaller`, `qualifies`).
+#' @noRd
+trxDaRecommendedTest <- function(group_sizes, entries, formula, boundary = TRX_DA_TEST_NOTICE_MIN_GROUP) {
+    default <- daTestMethods()[[1L]]
+    n <- if (is.null(entries)) 0L else nrow(entries)
+    smaller <- vapply(seq_len(n), function(i) {
+        involved <- trxDaContrastGroups(trxParseContrastEntry(entries$contrasts[[i]])$expr, names(group_sizes))
+        if (length(involved)) as.integer(min(group_sizes[involved])) else 0L
+    }, integer(1))
+    contrasts <- data.frame(name = if (n) as.character(entries$friendly_names) else character(), smaller = smaller,
+        qualifies = smaller >= boundary, stringsAsFactors = FALSE)
+    result <- function(test, reason) list(test = test, reason = reason, contrasts = contrasts)
+    if (!any(contrasts$qualifies)) return(result(default, "few"))
+    if (!all(contrasts$qualifies)) return(result(default, "mixed"))
+    if (!length(trxDaRankTestRefusals(group_sizes, entries, formula))) return(result("wilcoxon", "rank"))
+    result("limma_voom", if (length(trxDaAdjustmentTerms(formula))) "adjustment" else "cannot_run")
+}
+
+#' The sentences of the notices. DRAFT WORDING FOR THE OWNER (KIT-426; WORDING-093 rows 452 to 464).
+#' @noRd
+trxDaNoticeSentences <- function(boundary = TRX_DA_TEST_NOTICE_MIN_GROUP) list(
+    replicates = paste("This counts each run in your design as a separate biological sample (a different person, animal or culture),",
+        "unless you marked runs as technical replicates of one sample. If repeat runs of the same sample are not marked, the count is",
+        "too high."),
+    li = paste("A 2022 study of large human population data sets (Li and colleagues, Genome Biology 23:79,",
+        "doi:10.1186/s13059-022-02648-4) found that edgeR, DESeq2 and limma-voom often reported more such genes than they should,",
+        "and recommended the Wilcoxon rank-sum test."),
+    check = paste("In a second check we ran, on one study of 100 patients (50 per group) with the group labels shuffled 200 times so",
+        "that no gene truly differs, the edgeR test reported at least one gene as different in 175 shuffles, limma-voom in 7 and the",
+        "Wilcoxon rank-sum test in 5; up to about 10 are expected by chance."),
+    thin = "At 20 samples per group the evidence is thin: one study, one set of shuffles.",
+    edger = sprintf("With %d or more samples in each group, the edgeR test can report genes as different when they are not.",
+        as.integer(boundary)))
+
+#' The reason line or one-line recommendation shown when the selected test is not the edgeR test, and the notice shown when it is
+#' (KIT-426, VAL-958; the table of the ticket). One list: `lines` and the `role` of the tags (a reason line is announced: "status").
+#' @param recommended The result of `trxDaRecommendedTest`. @param test The selected test. @param boundary The threshold.
+#' @return A list: `lines` (a character vector, empty when nothing is shown) and `role`.
+#' @noRd
+trxDaNoticeContent <- function(recommended, test, boundary = TRX_DA_TEST_NOTICE_MIN_GROUP) {
+    test <- daTestMethod(test)
+    said <- trxDaNoticeSentences(boundary)
+    contrasts <- recommended$contrasts
+    quote_all <- function(x) paste0("\"", x, "\"", collapse = ", ")
+    nothing <- list(lines = character(), role = "note")
+    if (identical(recommended$reason, "few")) return(nothing)
+    if (identical(test, daTestMethods()[[1L]])) {
+        if (identical(recommended$reason, "mixed")) {
+            hit <- contrasts[contrasts$qualifies, , drop = FALSE]
+            listing <- paste0("\"", hit$name, "\" (the smaller has ", hit$smaller, ")", collapse = ", ")
+            return(list(role = "note", lines = paste(
+                sprintf("Comparisons with %d or more samples in their smaller group: %s. Comparisons with fewer: %s.", as.integer(boundary),
+                    listing, quote_all(contrasts$name[!contrasts$qualifies])),
+                "One test is used for all comparisons in a run, so the edgeR test stays selected.",
+                sprintf("For the comparisons with %d or more samples, the edgeR test can report genes as different when they are not.",
+                    as.integer(boundary)),
+                said$li, said$check, said$thin, said$replicates)))
+        }
+        return(list(role = "note", lines = paste(said$edger, said$li, said$check, said$thin,
+            sprintf("For this design the app recommends %s.", daTestLabel(recommended$test)),
+            "All tests stay available, and your choice is kept while you work.", said$replicates)))
+    }
+    if (identical(recommended$reason, "mixed")) {
+        return(list(role = "note", lines = paste(sprintf(paste("Some comparisons have fewer than %d samples in their smaller group, so the app",
+            "recommends the edgeR test for this design."), as.integer(boundary)), said$replicates)))
+    }
+    if (!identical(test, recommended$test)) {
+        return(list(role = "note", lines = paste(sprintf("For this design the app recommends %s.", daTestLabel(recommended$test)),
+            said$replicates)))
+    }
+    reason <- switch(recommended$reason,
+        rank = paste("We selected the Wilcoxon rank-sum test, as recommended for large studies by Li and colleagues (Genome Biology 2022),",
+            sprintf("because every comparison has at least %d samples in its smaller group.", as.integer(boundary)),
+            "In a second check we ran, on 100 patients (50 per group) with the group labels shuffled 200 times, the edgeR test reported",
+            "at least one gene as different in 175 shuffles and the Wilcoxon rank-sum test in 5; at 20 samples per group the evidence",
+            "is thin."),
+        adjustment = paste("We selected limma-voom because",
+            sprintf("every comparison has at least %d samples in its smaller group", as.integer(boundary)),
+            "and your model includes a batch or the unwanted factors from the normalisation, which the Wilcoxon rank-sum test cannot",
+            "include. No check of false results was made with these in the model. In a second check we ran, on 100 patients (50 per",
+            "group) with the group labels shuffled 200 times and no batch or unwanted factors, the edgeR test reported at least one gene",
+            "as different in 175 shuffles and limma-voom in 7; at 20 samples per group the evidence is thin."),
+        cannot_run = paste("We selected limma-voom because",
+            sprintf("every comparison has at least %d samples in its smaller group,", as.integer(boundary)),
+            "and at least one comparison is not a plain difference between two groups, which the Wilcoxon rank-sum test cannot do.",
+            "In a second check we ran, on 100 patients (50 per group) with the group labels shuffled 200 times, the edgeR test",
+            "reported at least one gene as different in 175 shuffles and limma-voom in 7; at 20 samples per group the evidence is thin."))
+    list(role = "status", lines = paste(reason, "You can change it.", said$replicates))
+}
+
+#' The notice of the DA step on the edgeR quasi-likelihood test (KIT-407, VAL-925; KIT-426, VAL-958): shown only with that test
+#' selected, from the recommendation for the design. For every comparison qualifying: the full notice, ending with the test the
+#' app recommends; for some: the mixed notice, naming the comparisons on each side; for none, nothing. DRAFT WORDING FOR THE OWNER.
 #' @param group_sizes Samples per group, named by group.
 #' @param entries The contrast entries (`contrasts`, `friendly_names`; `trxContrastsTable`).
 #' @param test The selected test.
-#' @param boundary The smaller group's size from which the notice is shown.
+#' @param boundary The smaller group's size from which a comparison qualifies.
+#' @param formula The model formula (the default: no adjustment term).
 #' @return A character vector, empty when nothing is shown.
 #' @noRd
-trxDaTestNoticeLines <- function(group_sizes, entries, test = NULL, boundary = TRX_DA_TEST_NOTICE_MIN_GROUP) {
+trxDaTestNoticeLines <- function(group_sizes, entries, test = NULL, boundary = TRX_DA_TEST_NOTICE_MIN_GROUP, formula = "~ 0 + group") {
     if (!identical(daTestMethod(test), daTestMethods()[[1L]]) || !length(group_sizes) || is.null(entries) || !nrow(entries)) return(character())
-    lines <- vapply(seq_len(nrow(entries)), function(i) {
-        involved <- trxDaContrastGroups(trxParseContrastEntry(entries$contrasts[[i]])$expr, names(group_sizes))
-        smaller <- if (length(involved)) min(group_sizes[involved]) else 0L
-        if (smaller < boundary) return(NA_character_)
-        sprintf(paste("In the comparison \"%s\", both groups have %d or more samples (the smaller has %d). In a check on 100 patients",
-            "with shuffled group labels the pre-selected test reported at least one gene in 83 of 100 shuffles, where about 5 are",
-            "expected; limma-voom and the Wilcoxon rank-sum test did so in 2 of 100. The false results were concentrated in genes",
-            "where one sample holds a large part of the gene's total count. Consider limma-voom for this comparison, or run both",
-            "and compare."),
-            entries$friendly_names[[i]], as.integer(boundary), as.integer(smaller))
-    }, character(1))
-    lines[!is.na(lines)]
+    trxDaNoticeContent(trxDaRecommendedTest(group_sizes, entries, formula, boundary), test, boundary)$lines
 }
 
-#' The notice's tags for the tab: the lines of `trxDaTestNoticeLines` on the head's design and the tab's contrasts and test.
+#' The realised formula of the head (the model the run uses), or NULL when it cannot be read.
 #' @noRd
-trxDaTestNoticeTags <- function(workflowData, test) {
+trxDaReadFormula <- function(workflowData) {
+    manager <- workflowData$state_manager
+    tryCatch(withWorkflowStateScope(manager, function() trxRealisedFormula(manager, getWorkflowStateReference(manager))),
+        error = function(error) NULL)
+}
+
+#' The recommendation for the head's design and the tab's contrasts (KIT-426), or NULL when no head is normalised or its formula
+#' cannot be read: then nothing is recommended and nothing is sent. No contrasts chosen: the edgeR test.
+#' @noRd
+trxDaRecommendation <- function(workflowData, formula = trxDaReadFormula(workflowData)) {
     meta <- trxDaReadMetadata(workflowData)
+    if (is.null(meta) || is.null(formula)) return(NULL)
     contrasts <- workflowData$contrasts_tbl
-    if (is.null(meta) || is.null(contrasts) || !nrow(contrasts)) return(NULL)
-    sizes <- table(as.character(meta$design_matrix[[meta$slots$group_id]]))
-    lines <- trxDaTestNoticeLines(stats::setNames(as.integer(sizes), names(sizes)), trxDaContrastEntries(contrasts), test)
-    if (!length(lines)) return(NULL)
-    shiny::tags$div(class = "da-test-notice", role = "note", lapply(lines, function(line) shiny::tags$p(line)))
+    tryCatch({
+        sizes <- table(as.character(meta$design_matrix[[meta$slots$group_id]]))
+        trxDaRecommendedTest(stats::setNames(as.integer(sizes), names(sizes)),
+            if (!is.null(contrasts) && nrow(contrasts)) trxDaContrastEntries(contrasts), formula)
+    }, error = function(error) {
+        logger::log_warn(sprintf("   no test is recommended: %s", conditionMessage(error)))
+        NULL
+    })
+}
+
+#' The notice's tags for the tab: the notice or reason line for the head's design, the tab's contrasts and the selected test (the
+#' table of `trxDaNoticeContent`).
+#' @noRd
+trxDaTestNoticeTags <- function(workflowData, test, formula = trxDaReadFormula(workflowData)) {
+    contrasts <- workflowData$contrasts_tbl
+    if (is.null(contrasts) || !nrow(contrasts)) return(NULL)
+    recommended <- trxDaRecommendation(workflowData, formula)
+    if (is.null(recommended)) return(NULL)
+    content <- trxDaNoticeContent(recommended, test)
+    if (!length(content$lines)) return(NULL)
+    shiny::tags$div(class = "da-test-notice", role = content$role, lapply(content$lines, function(line) shiny::tags$p(line)))
 }
 
 #' The test's line of the model text (KIT-407). DRAFT WORDING FOR THE OWNER.

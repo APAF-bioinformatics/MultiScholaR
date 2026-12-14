@@ -157,20 +157,26 @@ daTestChoices <- function() stats::setNames(daTestMethods(), vapply(daTestMethod
 #' @return A named character vector, one entry per test.
 #' @noRd
 daTestHelp <- function() {
-  c(edgeR_QL = paste("edgeR quasi-likelihood F-test (pre-selected). Models the read counts with a negative binomial",
-      "distribution. Suited to studies with few samples per group. Limit: when groups are large, one sample with a very",
-      "large count in a gene can produce a false result for that gene. In a check on a study of 100 patients (50 per",
-      "group) with the group labels shuffled, this test reported at least one gene in 83 of 100 shuffles; about 5 of 100",
-      "are expected."),
-    limma_voom = paste("limma-voom. Analyses log2 counts per million and gives each observation a weight according to",
-      "how precise it is expected to be. A single extreme count has less influence. Accepts the same designs as the test",
-      "above. In the same check, which used groups only and no adjustment for batch or unwanted variation, it reported",
-      "at least one gene in 2 of 100 shuffles. How many true differences it finds on such data has not been measured",
-      "here, and no error or detection rate was measured when batch or unwanted-variation terms are in the model."),
-    wilcoxon = paste("Wilcoxon rank-sum test. Compares the ranks of the normalised counts between two groups and assumes",
-      "nothing about their distribution. Available for a comparison of two groups with at least 8 samples each (in a study",
-      "with more groups, for any pair of them) and no adjustment for batch or unwanted variation, because it cannot include",
-      "them. With few samples it cannot reach small p-values (with 8 per group the smallest possible p-value is about",
-      "0.0009). The fold change shown is the difference between the two groups' average log2 counts per million. In the",
-      "check on shuffled labels (groups only, no adjustment) it reported at least one gene in 2 of 100 shuffles."))
+  # KIT-426 DRAFT (WORDING-093 rows 459 to 461): the help is built with the screen and cannot know the design, so each test says when
+  # the app pre-selects it; the figures are those of a first check of 100 shuffles (the notice carries a second check of 200).
+  c(edgeR_QL = paste("edgeR quasi-likelihood F-test (pre-selected when a comparison has fewer than 20 samples in its smaller",
+      "group). Models the read counts with a negative binomial distribution. Suited to studies with few samples per group. Limit:",
+      "when groups are large, one sample with a very large count in a gene can produce a false result for that gene. In a first",
+      "check of 100 shuffles, on a study of 100 patients (50 per group) with the group labels shuffled, this test reported at",
+      "least one gene in 83 of 100 shuffles; about 5 of 100 are expected."),
+    limma_voom = paste("limma-voom (pre-selected when every comparison has 20 or more samples in its smaller group and the model",
+      "has a batch or unwanted factors, or a comparison is not a plain difference between two groups). Analyses log2 counts per",
+      "million and gives each observation a weight according to how precise it is expected to be. A single extreme count has less",
+      "influence. Accepts the same designs as the test above. In the same first check, which used groups only and no adjustment",
+      "for batch or unwanted variation, it reported at least one gene in 2 of 100 shuffles. How many true differences it finds on",
+      "such data has not been measured here, and no error or detection rate was measured when batch or unwanted-variation terms",
+      "are in the model."),
+    wilcoxon = paste("Wilcoxon rank-sum test (pre-selected when every comparison has 20 or more samples in its smaller group, every",
+      "comparison is a plain difference between two groups, and the model has no batch or unwanted factor). Compares the ranks of",
+      "the normalised counts between two groups and assumes nothing about their distribution. Available for a comparison that is",
+      "a plain difference between two groups (one group minus another) with at least 8 samples each (in a study with more groups,",
+      "for any pair of them) and no adjustment for batch or unwanted variation, because it cannot include them. With few samples",
+      "it cannot reach small p-values (with 8 per group the smallest possible p-value is about 0.0009). The fold change shown is",
+      "the difference between the two groups' average log2 counts per million. In the first check on shuffled labels (groups only,",
+      "no adjustment) it reported at least one gene in 2 of 100 shuffles."))
 }

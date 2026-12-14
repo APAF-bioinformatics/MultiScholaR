@@ -413,9 +413,10 @@ test_that("the notice appears for a smaller group of 20 and not of 19, per contr
     expect_length(trxDaTestNoticeLines(c(A = 30L, B = 19L), entries, "edgeR_QL"), 0L)
     # limma-voom selected: no notice
     expect_length(trxDaTestNoticeLines(c(A = 30L, B = 30L), entries, "limma_voom"), 0L)
+    # KIT-426 (VAL-958): the notice no longer names the comparison; it ends with the test the app recommends for the design
     line <- trxDaTestNoticeLines(c(A = 25L, B = 21L), entries, "edgeR_QL")
-    expect_match(line, "\"BvsA\"", fixed = TRUE)
-    expect_match(line, "the smaller has 21", fixed = TRUE)
+    expect_length(line, 1L)
+    expect_match(line, "For this design the app recommends the Wilcoxon rank-sum test.", fixed = TRUE)
 })
 
 test_that("in a design of three groups the notice names only the contrasts that qualify", {
@@ -423,7 +424,9 @@ test_that("in a design of three groups the notice names only the contrasts that 
     entries <- kit407Entries("AvsB = groupA - groupB", "AvsC = groupA - groupC", "CvsB = groupC - groupB")
     lines <- trxDaTestNoticeLines(c(A = 25L, B = 22L, C = 12L), entries, "edgeR_QL")
     expect_length(lines, 1L)
-    expect_match(lines, "\"AvsB\"", fixed = TRUE)
+    # KIT-426: the mixed notice names each side with the smaller group of the comparisons that qualify
+    expect_match(lines, "\"AvsB\" (the smaller has 22)", fixed = TRUE)
+    expect_match(lines, "Comparisons with fewer: \"AvsC\", \"CvsB\"", fixed = TRUE)
 })
 
 test_that("the notice is a slot of the screen beside the residual degrees of freedom, for transcriptomics only", {
@@ -435,10 +438,12 @@ test_that("the notice is a slot of the screen beside the residual degrees of fre
 test_that("the notice's tags follow the selector and the tab's contrasts", {
     if (!kit407Has("trxDaTestNoticeTags")) return()
     testthat::local_mocked_bindings(trxDaReadMetadata = function(workflowData) list(
-        design_matrix = data.frame(group = rep(c("A", "B"), c(24L, 21L))), slots = list(group_id = "group")), .package = "MultiScholaR")
+        design_matrix = data.frame(group = rep(c("A", "B"), c(24L, 21L))), slots = list(group_id = "group")),
+        trxDaReadFormula = function(workflowData) "~ 0 + group", .package = "MultiScholaR")
     workflowData <- list(contrasts_tbl = data.frame(contrasts = "BvsA = groupB - groupA", friendly_names = "BvsA"))
-    expect_match(as.character(trxDaTestNoticeTags(workflowData, "edgeR_QL")), "the smaller has 21", fixed = TRUE)
-    expect_null(trxDaTestNoticeTags(workflowData, "limma_voom"))
+    expect_match(as.character(trxDaTestNoticeTags(workflowData, "edgeR_QL")), "the app recommends the Wilcoxon rank-sum test", fixed = TRUE)
+    # KIT-426: a limma-voom selection never gets the edgeR notice; it gets the one-line recommendation
+    expect_false(grepl("can report genes", as.character(trxDaTestNoticeTags(workflowData, "limma_voom")), fixed = TRUE))
     expect_null(trxDaTestNoticeTags(list(contrasts_tbl = NULL), "edgeR_QL"))
 })
 

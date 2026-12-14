@@ -3,11 +3,24 @@
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
  * DRAFT WORDING FOR THE OWNER (KIT-407). The transcriptomics differential expression step now offers a choice of test: the edgeR
-   quasi-likelihood F-test (still pre-selected), limma-voom, or the Wilcoxon rank-sum test (two groups of at least 8 samples
+   quasi-likelihood F-test, limma-voom, or the Wilcoxon rank-sum test (two groups of at least 8 samples
    each, no batch or unwanted-variation terms; a run in which a comparison does not qualify is refused before it starts). The choice is recorded with the result, and the model text and
    the record name the test that was run. Older records replay with the edgeR test.
-   With the edgeR test selected, a note names each comparison whose smaller group has 20 or more samples (DRAFT).
+   With the edgeR test selected, a note names each comparison whose smaller group has 20 or more samples (DRAFT; KIT-426 below
+   replaces it with a recommendation).
    The report's Methods paragraph and the RUV summary name the test that was run; the interactive volcano plot is drawn for limma-voom and is not available for the Wilcoxon rank-sum test.
+
+ * DRAFT WORDING FOR THE OWNER (KIT-426). The transcriptomics differential expression step now recommends and pre-selects a test
+   from the design. When every comparison has at least 20 samples in its smaller group (technical replicates counted once), the
+   Wilcoxon rank-sum test is pre-selected, as recommended for large studies by Li and colleagues (Genome Biology 2022);
+   limma-voom is pre-selected instead when the model has a batch or unwanted factors, or a comparison is not a plain difference
+   between two groups; otherwise the edgeR quasi-likelihood test stays pre-selected. A notice next to the selector says why and
+   gives the app's own check on shuffled labels (175 of 200 shuffles with a false result for edgeR against 7 for limma-voom and
+   5 for the rank test, at 50 per group), and that the evidence at 20 per group is thin. Your own choice is never changed
+   during the session; a reopened project that already holds a result is not pre-selected (the test of that result stays in its record; select it
+   again to run it again). The Wilcoxon
+   rank-sum test is now refused for a comparison whose two coefficients are not exactly +1 and -1 (for example A + B or
+   (A - B)/2). No numeric result of any test changes.
 
  * DRAFT WORDING FOR THE OWNER (KIT-360). STRING enrichment now waits up to about 15 minutes for large gene lists, and a
    timeout now says how long it waited and STRING's last status.
