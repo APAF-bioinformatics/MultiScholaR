@@ -210,8 +210,8 @@ omicNormRuvOptionTag <- function(option, tiers) {
     # not meet, says why it cannot be chosen (an unavailable preset carries its own reason).
     reason <- option$unavailable_now %||% (if (identical(option$status, "unavailable")) option$unavailable)
     shiny::tags$span(title = option$tooltip,
-        class = paste(c("ruv-design-option", if (!identical(option$status, "measured")) paste0("is-", option$status),
-            if (!is.null(reason)) "is-unavailable"), collapse = " "),
+        class = paste(unique(c("ruv-design-option", if (!identical(option$status, "measured")) paste0("is-", option$status),
+            if (!is.null(reason)) "is-unavailable")), collapse = " "),
         cell("tier", if (nzchar(tiers[[option$tier]])) shiny::tags$strong(
             class = paste0("ruv-design-tier-", gsub("_", "-", option$tier, fixed = TRUE)),
             tiers[[option$tier]], shiny::tags$span(class = "sr-only", ":"))),
@@ -679,7 +679,7 @@ omicNormRuvResultTags <- function(result, presets, texts, head_design = NULL, fe
         omicNormRuvPlannedDfTags(result, head_design, texts, features),
         if (isTRUE(result$legacy)) line(texts[["association_legacy"]]),
         # KIT-400 (DRAFT): a run of the approach of earlier versions says that this version no longer offers it. A Skip
-        # run sets no result in lipidomics and metabolomics, so it never reaches this line.
+        # run sets a `none` result (omicNormSkipEntry()) whose `legacy` is FALSE, so it never reaches this line.
         if (isTRUE(result$legacy)) line(texts[["result_legacy_earlier"]]))
 }
 

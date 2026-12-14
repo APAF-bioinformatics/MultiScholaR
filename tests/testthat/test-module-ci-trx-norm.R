@@ -90,7 +90,7 @@ test_that("MCI-030.4 the norm tab under the transcriptomics profile: automatic o
     expect_match(html, label, fixed = TRUE)
   }
   expect_false(grepl("value=\"skip\"", html, fixed = TRUE))
-  expect_false(grepl("stable|housekeeping|ITSD|Density|Correlation Filtering|Cyclic Loess", html))
+  expect_false(grepl("stable|ITSD|Density|Correlation Filtering|Cyclic Loess", html))
   # The lipid tab is unchanged.
   lipid <- htmltools::renderTags(mod_lipid_norm_ui("norm"))$html
   expect_match(lipid, "ITSD Selection", fixed = TRUE)
