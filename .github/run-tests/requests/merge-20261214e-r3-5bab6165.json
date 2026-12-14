@@ -1,0 +1,18 @@
+{
+  "requested_by": "staging merge agent (batch e round 3): KIT-421 merged tip 5bab6165 vs base3 c4e4ef8c (cc74bf4e plus the kit-421 test); three files, check on",
+  "label": "batch e r3 kit421 5bab6165 vs c4e4ef8c",
+  "package_commit": "5bab616559751a78f0f02973cd375e114a853db8",
+  "base_commit": "c4e4ef8cf660d121bfdd9e529bb7eda3d62421c3",
+  "tools_ref": "",
+  "tests": ["test-kit421-run-lanes-known-differences.R", "test-kit411-gui-entry-mask.R", "test-kit424-gui-entry-mask.R"],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
