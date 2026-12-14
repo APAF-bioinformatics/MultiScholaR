@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-392 correction pass: new test file (E2, G1, G2 strengthened) plus test-kit256*, head 25f0fff3 vs base 9465231f, check off",
+  "label": "KIT-392 tests head 25f0fff3 vs base 9465231f",
+  "package_commit": "25f0fff380a6b60d8883cd1b6f80ae4a66385c25",
+  "base_commit": "9465231fe920f467c3ee6bc80750badf7d201942",
+  "tools_ref": "",
+  "tests": [
+    "test-kit392-select-runs-cleared.R",
+    "test-kit256-tech-rep-selection-cleared.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

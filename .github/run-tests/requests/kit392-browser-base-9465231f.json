@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-392 correction pass: one-omic browser check on base 9465231f (selected_runs after Assign, six predictions in the audit); 1 job, ceiling 40 job-minutes",
+  "label": "KIT-392 browser-selection.R on kit-392-base 9465231f (base)",
+  "package_commit": "9465231fe920f467c3ee6bc80750badf7d201942",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-392/browser-selection.R",
+      "args": [
+        "kit392-base",
+        "base"
+      ],
+      "env": {
+        "NOT_CRAN": "true"
+      },
+      "out": "kit392-base",
+      "out_pattern": "\\.(tsv|txt|log|R)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
