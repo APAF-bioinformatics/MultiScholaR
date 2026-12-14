@@ -59,7 +59,7 @@ resolveProtImportShinyFileVolumes <- function(
     return(volumes)
   }
 
-  getVolumes()()
+  logTimedDriveListing("resolveProtImportShinyFileVolumes", getVolumes()())
 }
 
 registerProtImportShinyFileChooser <- function(

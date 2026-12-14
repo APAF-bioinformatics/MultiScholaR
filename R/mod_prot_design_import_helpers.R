@@ -855,7 +855,7 @@ initializeProtDesignImportBootstrap <- function(
     baseVolumes <- if (is.function(volumes)) {
       volumes()
     } else if (is.null(volumes)) {
-      getVolumesFn()()
+      logTimedDriveListing("initializeProtDesignImportBootstrap", getVolumesFn()())
     } else {
       volumes
     }

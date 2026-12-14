@@ -381,7 +381,7 @@ omicsDesignImportPluginServer <- function(config) {
 #' when it exists.
 #' @noRd
 omicsDesignImportVolumes <- function(volumes, experimentPaths) {
-    baseVolumes <- if (is.function(volumes)) volumes() else if (is.null(volumes)) shinyFiles::getVolumes()() else volumes
+    baseVolumes <- if (is.function(volumes)) volumes() else if (is.null(volumes)) logTimedDriveListing("omicsDesignImportVolumes", shinyFiles::getVolumes()()) else volumes
     baseDir <- experimentPaths$base_dir
     if (is.null(baseDir) || !dir.exists(baseDir)) return(baseVolumes)
     logger::log_info(paste("Added base_dir to volumes:", baseDir))
