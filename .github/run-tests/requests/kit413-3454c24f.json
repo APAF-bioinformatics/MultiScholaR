@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-413: max_batch_share and left_out_max in the integration record support section; prediction: the new test-integration-record.R test fails on base at its assertions, the old-record guard part passes, nothing else moves",
+  "label": "KIT-413 record fields on kit-413 3454c24f vs base kit-413-base 6a9522ce",
+  "package_commit": "3454c24fb72cd6c0deb55e300ab86a3dd4f993d5",
+  "base_commit": "6a9522ce34c199f84166792b583065722e346c04",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-record.R",
+    "test-kit348-reconciliation.R",
+    "test-kit348-support-share.R",
+    "test-kit349-integration-support.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
