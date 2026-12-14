@@ -1,0 +1,27 @@
+{
+  "requested_by": "staging merge agent (batch e round 2): re-freeze gui-entry replicate_inputs only (182 values, as predicted) on the runner, tree 729516660 plus one script",
+  "label": "batch e round 2 gui-entry freeze b9961243",
+  "package_commit": "b99612438b2a1c974e0e4e637b7c91e51840f04f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": ["sva", "limpa", "mixOmics"],
+  "env": {"MULTISCHOLAR_GUI_ENTRY_FREEZE": "1"},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/merge-e-freeze.R",
+      "args": [],
+      "env": {"MULTISCHOLAR_GUI_ENTRY_FREEZE": "1"},
+      "out": "merge-e-freeze",
+      "out_pattern": "\\.(json|txt|log)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
