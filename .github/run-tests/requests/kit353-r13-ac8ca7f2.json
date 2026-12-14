@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-353 R1-3 correction pass (organism restore test; VAL-54 instrument rerun of the kit247 timeout): head ac8ca7f2 versus base dd0b32b6 (staging 98e1b82c plus the new test file with the organism assertion)",
+  "label": "KIT-353 R1-3 refused import restore, organism",
+  "package_commit": "ac8ca7f2425babcc8c29aee0a301c9582674b193",
+  "base_commit": "dd0b32b6b8128a74c88c0328a2fac46b2abaec51",
+  "tools_ref": "",
+  "tests": [
+    "test-kit353-r13-refused-import.R",
+    "test-kit353-prot-design-resume.R",
+    "test-kit247-import-config.R",
+    "test-kit247-design-resave.R",
+    "test-kit277-resave-carried-through.R",
+    "test-module-ci-prot-design.R",
+    "test-prot-04a-design-module-characterization.R",
+    "test-prot-04-design.R",
+    "test-prot-design-log2.R",
+    "test-workflow-native-session.R",
+    "test-omics-design-import-refusal.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 150
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
