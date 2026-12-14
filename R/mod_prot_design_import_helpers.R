@@ -259,7 +259,8 @@ loadProtDesignImportedConfigAndTables <- function(
   importedDesign <- readTabular(designFile)
   # KIT-359: the supplied RUV control list and the group order the folder records (a folder that records none: NULL).
   importedControlList <- readOmicsDesignControlList(dirname(designFile))
-  groupOrder <- omicsDesignGroupOrder(importedDesign, readOmicsDesignGroupOrder(dirname(designFile)))
+  groupOrder <- omicsDesignGroupOrder(importedDesign, readOmicsDesignGroupOrder(dirname(designFile)),
+    used = FALSE)
   showNotification(groupOrder$note, type = "message", duration = 15)
   list(
     importedDesign = importedDesign,

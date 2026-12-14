@@ -188,3 +188,112 @@ test_that("KIT-359 (D11): the RUV and differential results are the same when the
             info = paste(method, contrast))
     }
 })
+
+# --- K359-3: a design-only import leaves the project folder matching the session's control list ---------------------
+
+test_that("KIT-359 (K359-3): a design-only import without a list does not leave an earlier list in the project folder", {
+    skip_if_not(workflowOwnerCapable())
+    seen <- kit359Events()
+    saved <- kit359Save(c("RPMI", "Sera"), controls = c("GENE_A", "GENE_B"))
+    expect_true(file.exists(file.path(saved$folder, "ruv_control_list.txt")))
+    # A new session whose project folder is the saved one, with no control list on its bus, imports a design file
+    # from another folder that records none.
+    fresh <- module_ci_trx_fixture_owner()
+    module_ci_trx_import(fresh, file.path(saved$corpus, "counts.tsv"))
+    expect_length(shiny::isolate(fresh$workflow$ruv_control_list), 0L)
+    fresh$paths$source_dir <- saved$folder
+    outside <- tempfile("kit359-outside-")
+    dir.create(outside)
+    file.copy(file.path(saved$corpus, c("design_matrix.tab", "contrast_strings.tab")), outside)
+    session <- shiny::MockShinySession$new()
+    result <- shiny::withReactiveDomain(session,
+        runOmicsDesignOnlyImport(fresh$workflow, fresh$paths, outside, NULL, saved$config, session))
+    expect_true(result$ok, info = paste(seen$events, collapse = " | "))
+    expect_false(file.exists(file.path(saved$folder, "ruv_control_list.txt")))
+    # the later reopen of the project folder restores nothing the session never used
+    again <- kit359Reopen(saved)
+    expect_length(shiny::isolate(again$workflow$ruv_control_list), 0L)
+})
+
+# --- K359-4: the order notice states only what the omic does -----------------------------------------------------------
+
+test_that("KIT-359 (K359-4): the notice for an omic whose plots do not follow the order does not say the order is used", {
+    design <- data.frame(Run = paste0("s", 1:4), group = c("WT", "WT", "KO", "KO"))
+    recorded <- omicsDesignGroupOrder(design, c("KO", "WT"), used = FALSE)
+    expect_identical(recorded$levels, c("KO", "WT"))
+    expect_match(recorded$note, "saved with the groups added in this order: KO, WT", fixed = TRUE)
+    expect_match(recorded$note, "list the groups alphabetically", fixed = TRUE)
+    expect_false(grepl("the order you added them", recorded$note, fixed = TRUE))
+    for (notice in c(omicsDesignGroupOrder(design, NULL, used = FALSE)$note,
+        omicsDesignGroupOrder(design, c("KO", "Other"), used = FALSE)$note)) {
+        expect_false(grepl("are in the order", notice, fixed = TRUE))
+        expect_match(notice, "list the groups alphabetically", fixed = TRUE)
+    }
+})
+
+# --- K359-6: proteomics save, load and commit --------------------------------------------------------------------------
+
+kit359ProtFolder <- function(env = parent.frame()) {
+    testthat::local_mocked_bindings(
+        writeDIADesignTable = function(manager, reference, path, ...) {
+            utils::write.table(reference, file = path, sep = "\t", row.names = FALSE, quote = FALSE)
+        },
+        .env = env)
+    folder <- tempfile("kit359-prot-saved-")
+    dir.create(folder)
+    runs <- c("WT_1", "WT_2", "KO_1", "KO_2")
+    data <- data.frame(Protein.Ids = rep(c("P1", "P2"), each = 4L), Run = rep(runs, 2L), stringsAsFactors = FALSE)
+    data$Intensity <- c(10, 11, 20, 21, 30, 31, 40, 41)
+    design <- data.frame(Run = runs, group = rep(c("WT", "KO"), each = 2L), replicates = rep(1:2, 2L),
+        stringsAsFactors = FALSE)
+    workflow <- new.env(parent = emptyenv())
+    workflow$state_manager <- WorkflowState$new(audit_enabled = FALSE)
+    workflow$state_manager$setWorkflowType("LFQ")
+    workflow$config_list <- ini::read.ini(system.file("config", "config.ini", package = "MultiScholaR"))
+    results <- list(design_matrix = design, data_reference = data, group_order = c("KO", "WT"),
+        ruv_control_list = c("P1", "P2"),
+        contrasts_tbl = data.frame(contrasts = "groupKO-groupWT", stringsAsFactors = FALSE))
+    suppressMessages(persistProtDesignBuilderArtifacts(results, workflow, folder))
+    folder
+}
+
+kit359ProtLoad <- function(folder, notes) {
+    source_dir <- tempfile("kit359-prot-fresh-")
+    dir.create(source_dir)
+    file.copy(system.file("config", "config.ini", package = "MultiScholaR"), file.path(source_dir, "config.ini"))
+    workflow <- new.env(parent = emptyenv())
+    workflow$state_manager <- WorkflowState$new(audit_enabled = FALSE)
+    workflow$column_mapping <- NULL
+    artifacts <- suppressMessages(loadProtDesignImportedConfigAndTables(workflow, list(source_dir = source_dir),
+        file.path(folder, "design_matrix.tab"), file.path(folder, "data_cln.tab"), file.path(folder, "contrast_strings.tab"),
+        readConfig = function(file) readConfigFile(file, create_workers = FALSE),
+        showNotification = function(ui, ...) notes$text <- c(notes$text, as.character(ui))))
+    list(workflow = workflow, artifacts = artifacts, source_dir = source_dir)
+}
+
+test_that("KIT-359 (K359-6): proteomics records the control list and the order at save and restores the list on reopen", {
+    folder <- kit359ProtFolder()
+    expect_identical(readLines(file.path(folder, "ruv_control_list.txt")), c("P1", "P2"))
+    expect_identical(readOmicsDesignGroupOrder(folder), c("KO", "WT"))
+    notes <- new.env(parent = emptyenv())
+    notes$text <- character()
+    loaded <- kit359ProtLoad(folder, notes)
+    expect_identical(loaded$artifacts$importedControlList, c("P1", "P2"))
+    expect_identical(loaded$artifacts$importedGroupOrder, c("KO", "WT"))
+    # the notice records the order and does not claim that proteomics uses it
+    expect_match(notes$text, "saved with the groups added in this order: KO, WT", fixed = TRUE)
+    expect_false(any(grepl("the order you added them", notes$text, fixed = TRUE)))
+    # the commit puts the list on the bus
+    testthat::local_mocked_bindings(
+        recordDIAWorkflowInputs = function(...) invisible(NULL),
+        rememberOmicsDesignCommit = function(...) invisible(NULL),
+        notifyProtDesignLog2Counts = function(...) invisible(NULL))
+    session <- new.env(parent = emptyenv())
+    suppressMessages(runProtDesignImportConfirmationFlowNow(loaded$workflow, list(source_dir = loaded$source_dir),
+        list(importPath = folder, fastaPath = NULL, designFile = file.path(folder, "design_matrix.tab")),
+        loaded$artifacts, 9606L, "Homo sapiens", session, NULL, "done", "importing_design",
+        hydrateFastaSidecar = function(...) invisible(NULL), hydrateUniprotSidecar = function(...) invisible(NULL),
+        initializeWorkflowState = function(...) "LFQ", buildStateCheckpointFn = function(...) "protein_s4_initial",
+        completePostCheckpointFn = function(...) invisible(NULL)))
+    expect_identical(loaded$workflow$ruv_control_list, c("P1", "P2"))
+})

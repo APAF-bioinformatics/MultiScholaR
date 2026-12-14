@@ -46,7 +46,10 @@ writeOmicsDesignControlList <- function(sourceDir, results) {
 readOmicsDesignControlList <- function(folder) {
     path <- file.path(folder, OMICS_DESIGN_CONTROL_LIST_FILE)
     if (!file.exists(path)) return(NULL)
-    ids <- tryCatch(omicsDesignControlIds(readLines(path, warn = FALSE)), error = function(e) NULL)
+    ids <- tryCatch(omicsDesignControlIds(readLines(path, warn = FALSE)), error = function(e) {
+        logger::log_warn(paste("Could not read the RUV control list", path, "-", conditionMessage(e)))
+        NULL
+    })
     if (is.null(ids)) {
         omicsDesignRefuse(sprintf(paste("This design folder has a supplied list of RUV control features (%s), but the file",
             "cannot be read or is empty, so the design was not opened. Repair the file, or delete it to open the design",
@@ -69,7 +72,11 @@ omicsDesignGroupOrderEntry <- function(results) {
 readOmicsDesignGroupOrder <- function(folder) {
     path <- file.path(folder, "manifest.json")
     if (!file.exists(path)) return(NULL)
-    manifest <- tryCatch(jsonlite::read_json(path, simplifyVector = TRUE), error = function(e) NULL)
+    manifest <- tryCatch(jsonlite::read_json(path, simplifyVector = TRUE), error = function(e) {
+        logger::log_warn(paste("Could not read the group order from", path, "-", conditionMessage(e)))
+        NULL
+    })
+    if (!is.list(manifest)) return(NULL)
     order <- manifest$group_levels
     if (length(order)) as.character(unlist(order)) else NULL
 }
@@ -79,9 +86,11 @@ readOmicsDesignGroupOrder <- function(folder) {
 #' the sentence telling the user which one was used.
 #' @param designMatrix The design table (`group`).
 #' @param recorded The recorded order, or NULL.
+#' @param used Whether the omic's plots and tables follow the order (transcriptomics only). When FALSE the note is a
+#'   record of the order and does not say it was used (K359-4).
 #' @return A list: `levels`, `source` (`recorded`, `first_appearance` or `mismatch`) and `note`.
 #' @noRd
-omicsDesignGroupOrder <- function(designMatrix, recorded = NULL) {
+omicsDesignGroupOrder <- function(designMatrix, recorded = NULL, used = TRUE) {
     assigned <- !is.na(designMatrix$group) & designMatrix$group != ""
     inFile <- unique(as.character(designMatrix$group[assigned]))
     source <- if (is.null(recorded)) {
@@ -93,7 +102,15 @@ omicsDesignGroupOrder <- function(designMatrix, recorded = NULL) {
     }
     levels <- if (identical(source, "recorded")) recorded else inFile
     listed <- paste(levels, collapse = ", ")
-    note <- switch(source,
+    note <- if (!isTRUE(used)) {
+        switch(source,
+            recorded = sprintf(paste("This design was saved with the groups added in this order: %s. Plots and tables for",
+                "this kind of data list the groups alphabetically."), listed),
+            first_appearance = paste("This design does not record the order in which the groups were added. Plots and",
+                "tables for this kind of data list the groups alphabetically."),
+            mismatch = paste("The group order saved with this design does not match the groups in the design file (the",
+                "file may have been edited). Plots and tables for this kind of data list the groups alphabetically."))
+    } else switch(source,
         recorded = sprintf("The groups are in the order you added them when this design was saved: %s.", listed),
         first_appearance = sprintf(paste("This design does not record the order in which the groups were added, so the groups",
             "are in the order they first appear in the design file: %s."), listed),
@@ -425,11 +442,13 @@ buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contra
     # KIT-359 (D11): the group order the folder records when it fits the file, else first appearance, and the sentence
     # telling the user which was used; and the supplied RUV control list the folder records (none: the bus's stays).
     folder <- dirname(designFile)
-    groupOrder <- omicsDesignGroupOrder(results$design_matrix, readOmicsDesignGroupOrder(folder))
+    groupOrder <- omicsDesignGroupOrder(results$design_matrix, readOmicsDesignGroupOrder(folder),
+        used = !prot && is.function(design$group_levels))
     results$group_order <- groupOrder$levels
     results$group_order_note <- groupOrder$note
+    # K359-3: a folder that records no list carries the bus's, so the project folder written at commit matches the session.
     recordedList <- readOmicsDesignControlList(folder)
-    if (!is.null(recordedList)) results$ruv_control_list <- recordedList
+    results$ruv_control_list <- recordedList %||% shiny::isolate(workflowData$ruv_control_list) %||% character()
     if (!prot) {
         results <- omicsDesignImportedLevels(design, results, NULL, groupOrder$levels)
         results$design_file <- designFile  # R1-06: the provenance names the imported file
@@ -634,7 +653,8 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     })
     logger::log_info(sprintf("Design import complete: '%s'", design$state_name))
     invisible(list(object = object, n_assays = length(imported$assay_list), n_samples = nrow(imported$design_matrix),
-        group_order_note = omicsDesignGroupOrder(imported$design_matrix, imported$group_order)$note))
+        group_order_note = omicsDesignGroupOrder(imported$design_matrix, imported$group_order,
+            used = is.function(design$group_levels))$note))
 }
 
 # ------------------------------------------------------------------------------------------------
