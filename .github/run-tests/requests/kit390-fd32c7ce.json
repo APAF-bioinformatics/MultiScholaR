@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-390: no-accession notice and FASTA help line, head fd32c7ce (kit-390-impl) against base 931379af (start 027ab88fa plus the new test file only); pass rule: no new failure, no changed failure message, new tests fail on base at assertions, check findings identical",
+  "label": "KIT-390 notice and FASTA help line, head vs base",
+  "package_commit": "fd32c7ce2a687e0e586ae0c1537895b4b84110b4",
+  "base_commit": "931379af5d530c9e0b48485ed8e29d4bd3b6c071",
+  "tools_ref": "",
+  "tests": [
+    "test-kit390-uniprot-notice.R",
+    "test-prot-annotation-uniprot-empty.R",
+    "test-module-ci-prot-import.R",
+    "test-kit380-chooser-paths.R",
+    "test-e2e-test-mode-integration.R",
+    "test-reference-mapping-gui.R",
+    "test-workflow-ui-shared.R",
+    "test-gui-entry-proteomics.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
