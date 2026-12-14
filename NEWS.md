@@ -12,6 +12,15 @@
    the import says which group order it used (transcriptomics) or that none was recorded. A control list file that cannot be
    read stops the import.
 
+ * DRAFT WORDING FOR THE OWNER (KIT-368). After Import Existing Design, the design builder now shows the design that was
+   imported. Before, the builder kept its earlier table (every run unassigned, or the previous design), while the design the
+   session had committed was the imported one, so you could not tell whether the import had worked, and Save Design could
+   commit the table on screen instead. This applies to proteomics, lipidomics, metabolomics and transcriptomics, for the
+   design-only import and for reopening a saved folder. Runs of your data that the imported design does not hold are shown as
+   unassigned; runs in the file that are not in your data are left out and named. The groups come back in the order the
+   import used, so the next Save keeps that order (before, saving after reopening a folder could put the groups back in the
+   order they first appear in the design file). Reset is unchanged.
+
  * DRAFT WORDING FOR THE OWNER (KIT-360). STRING enrichment now waits up to about 15 minutes for large gene lists, and a
    timeout now says how long it waited and STRING's last status.
 

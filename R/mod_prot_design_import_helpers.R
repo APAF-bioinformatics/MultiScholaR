@@ -424,7 +424,8 @@ runProtDesignImportConfirmationFlow <- function(
     hydrateUniprotSidecar = hydrateProtDesignImportedUniprotSidecar,
     initializeWorkflowState = initializeProtDesignImportedWorkflowState,
     buildStateCheckpointFn = buildProtDesignStateCheckpoint,
-    completePostCheckpointFn = completeProtDesignPostCheckpoint
+    completePostCheckpointFn = completeProtDesignPostCheckpoint,
+    designImported = NULL
 ) {
   # KIT-247 (VAL-239, OD-1 (D)): compared before the bus is hydrated; a changed design over later steps asks first.
   manager <- workflowData$state_manager
@@ -456,7 +457,7 @@ runProtDesignImportConfirmationFlow <- function(
           runProtDesignImportConfirmationFlowNow(workflowData, experimentPaths, importArtifacts,
           importedArtifacts, taxonId, organismName, session, qcTrigger, successMessage, successNotificationId,
           hydrateFastaSidecar, hydrateUniprotSidecar, initializeWorkflowState, buildStateCheckpointFn,
-          completePostCheckpointFn, cut = cut)
+          completePostCheckpointFn, cut = cut, designImported = designImported)
         }, error = function(e) {
           for (field in fields) workflowData[[field]] <- kept[[field]]
           restoreProtDesignProjectCopies(keptFiles, manager)
@@ -484,15 +485,18 @@ runProtDesignImportConfirmationFlow <- function(
   }
   runProtDesignImportConfirmationFlowNow(workflowData, experimentPaths, importArtifacts, importedArtifacts, taxonId,
     organismName, session, qcTrigger, successMessage, successNotificationId, hydrateFastaSidecar,
-    hydrateUniprotSidecar, initializeWorkflowState, buildStateCheckpointFn, completePostCheckpointFn)
+    hydrateUniprotSidecar, initializeWorkflowState, buildStateCheckpointFn, completePostCheckpointFn,
+    designImported = designImported)
 }
 
 #' The import's commit (KIT-247: `runProtDesignImportConfirmationFlow` decides first); `cut` sets the previous design's
-#' later states aside after the commit.
+#' later states aside after the commit. KIT-368: `designImported` is the design tab's import signal, set once the
+#' import is committed so that the builder adopts the imported design (NULL signals nothing).
 #' @noRd
 runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths, importArtifacts, importedArtifacts,
     taxonId, organismName, session, qcTrigger, successMessage, successNotificationId, hydrateFastaSidecar,
-    hydrateUniprotSidecar, initializeWorkflowState, buildStateCheckpointFn, completePostCheckpointFn, cut = FALSE) {
+    hydrateUniprotSidecar, initializeWorkflowState, buildStateCheckpointFn, completePostCheckpointFn, cut = FALSE,
+    designImported = NULL) {
   # KIT-277 (AUDIT Q03): the file the hydrate applies (decided on the state before it), recorded as the project's input.
   appliedFasta <- protDesignFastaSource(workflowData, importArtifacts$importPath, experimentPaths$source_dir,
     importArtifacts$fastaPath)$file
@@ -536,6 +540,8 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
   rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
     workflowData$config_list, workflowData$ruv_control_list)
   didCut <- isTRUE(cut) && cutOmicsDesignHistory(workflowData$state_manager, stateName)
+  # KIT-368: the builder adopts the imported design, in the group order the folder records (or first appearance).
+  signalOmicsDesignImported(designImported, workflowData, importedArtifacts$importedGroupOrder)
   # KIT-177: the values the design step set to missing, named and counted.
   notifyProtDesignLog2Counts(workflowData)
 
@@ -574,7 +580,8 @@ runProtDesignImportObserverShell <- function(
     showNotification = shiny::showNotification,
     removeNotification = shiny::removeNotification,
     runDesignOnlyImport = runOmicsDesignOnlyImport,
-    designFileName = NULL
+    designFileName = NULL,
+    designImported = NULL
 ) {
   importArtifacts <- resolveImportArtifacts(
     importPath = importPath,
@@ -585,7 +592,7 @@ runProtDesignImportObserverShell <- function(
     # KIT-350: the design builder's own save, on the data already imported (the organism, the configuration and the
     # FASTA of the data import stay).
     return(invisible(runDesignOnlyImport(workflowData, experimentPaths, importPath, qcTrigger,
-      omicGuiConfig("proteomics"), session, designFileName)))
+      omicGuiConfig("proteomics"), session, designFileName, designImported)))
   }
 
   if (!isTRUE(importArtifacts$ok)) {
@@ -620,7 +627,8 @@ runProtDesignImportObserverShell <- function(
       taxonId = taxonId,
       organismName = organismName,
       session = session,
-      qcTrigger = qcTrigger
+      qcTrigger = qcTrigger,
+      designImported = designImported
     )
     if (is.character(flowResult) && length(flowResult) == 1L && flowResult %in% c("changed", "limited")) {
       workflowData$config_list <- previousConfig
@@ -760,7 +768,8 @@ registerProtDesignImportConfirmationObserver <- function(
     reqFn = shiny::req,
     parseDirPathFn = shinyFiles::parseDirPath,
     removeModalFn = shiny::removeModal,
-    runImportObserverShell = runProtDesignImportObserverShell
+    runImportObserverShell = runProtDesignImportObserverShell,
+    designImported = NULL
 ) {
   observeEventFn(input$confirm_import, {
     importPath <- if (is_test_mode()) {
@@ -783,7 +792,8 @@ registerProtDesignImportConfirmationObserver <- function(
       taxonId = input$import_taxon_id,
       organismName = input$import_organism_name,
       session = session,
-      qcTrigger = qcTrigger
+      qcTrigger = qcTrigger,
+      designImported = designImported
     )
   })
 }

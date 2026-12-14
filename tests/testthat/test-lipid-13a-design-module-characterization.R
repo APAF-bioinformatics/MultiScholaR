@@ -159,7 +159,7 @@ test_that("lipid design import bootstrap, modal, and preview helpers preserve sh
     workflowData = workflow_data,
     moduleId = "builder",
     builderServerExists = TRUE,
-    builderServerFn = function(id, data_tbl, config_list, column_mapping, existing_design_matrix, existing_contrasts, state_owner = NULL) {
+    builderServerFn = function(id, data_tbl, config_list, column_mapping, existing_design_matrix, existing_contrasts, state_owner = NULL, design_imported = NULL) {
       builder_args <<- list(
         id = id,
         data_tbl = data_tbl(),

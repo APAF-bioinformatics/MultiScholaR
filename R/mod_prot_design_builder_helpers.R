@@ -231,7 +231,8 @@ registerProtDesignBuilderModule <- function(
     builderServerExists = exists("mod_prot_design_builder_server"),
     builderServerFn = NULL,
     reactiveFn = shiny::reactive,
-    reactiveValFn = shiny::reactiveVal
+    reactiveValFn = shiny::reactiveVal,
+    designImported = NULL
 ) {
   if (isTRUE(builderServerExists)) {
     if (is.null(builderServerFn)) {
@@ -241,12 +242,15 @@ registerProtDesignBuilderModule <- function(
     data_reference <- reactiveFn(workflowData$data_tbl)
     data_provider <- function() resolveDIAOwnedValue(data_reference())
     attr(data_provider, "dia_reference") <- data_reference
-    return(builderServerFn(
+    builderArgs <- list(
       moduleId,
       data_tbl = data_provider,
       config_list = reactiveFn(workflowData$config_list),
       column_mapping = reactiveFn(workflowData$column_mapping)
-    ))
+    )
+    # KIT-368: the design tab's import signal, when it has one (the builder then adopts a committed import).
+    if (!is.null(designImported)) builderArgs$design_imported <- designImported
+    return(do.call(builderServerFn, builderArgs))
   }
 
   reactiveValFn(NULL)
