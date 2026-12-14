@@ -1,13 +1,216 @@
 {
-  "label": "k403-lifecycle2",
-  "package_commit": "8ad9fd82ac7f5cebdc110e62d68e56fe44e4e1ca",
-  "stage": "lifecycle",
-  "timeout": 45,
-  "jobs": [
-    {"id": "lc-n12", "n": 12, "cells": "1/p1-10;1/n1", "lifecycle": true, "failing": true, "deadline": 1500},
-    {"id": "lc-n24", "n": 24, "cells": "1/n1;1/p1-3", "lifecycle": true, "failing": false, "deadline": 1200},
-    {"id": "lc-n36", "n": 36, "cells": "1/n1;1/p1-2", "lifecycle": true, "failing": false, "deadline": 900},
-    {"id": "lc-n100", "n": 100, "cells": "1/n1;1/p1", "lifecycle": true, "failing": false, "deadline": 900},
-    {"id": "lc-bs", "n": 12, "cells": "1/n2-4", "lifecycle": true, "failing": false, "deadline": 45}
-  ]
+ "label": "k403-counted",
+ "package_commit": "42a79cd7cf03614638d94fac4f8167af53ba4f4c",
+ "stage": "counted",
+ "timeout": 190,
+ "jobs": [
+  {
+   "id": "c12-1",
+   "n": 12,
+   "cells": "1/n1-34;1/p1-34",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 8870
+  },
+  {
+   "id": "c12-2",
+   "n": 12,
+   "cells": "1/n35-67;1/p35-67",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 8600
+  },
+  {
+   "id": "c12-3",
+   "n": 12,
+   "cells": "1/n68-100;1/p68-100",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 8600
+  },
+  {
+   "id": "c24-1",
+   "n": 24,
+   "cells": "1/n1-15;1/p1-15;2/p1-15",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 10340
+  },
+  {
+   "id": "c24-2",
+   "n": 24,
+   "cells": "1/n16-30;1/p16-30;2/p16-30",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 10340
+  },
+  {
+   "id": "c24-3",
+   "n": 24,
+   "cells": "1/n31-44;1/p31-44;2/p31-44",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 9640
+  },
+  {
+   "id": "c24-4",
+   "n": 24,
+   "cells": "1/n45-58;1/p45-58;2/p45-58",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 9640
+  },
+  {
+   "id": "c24-5",
+   "n": 24,
+   "cells": "1/n59-72;1/p59-72;2/p59-72",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 9640
+  },
+  {
+   "id": "c24-6",
+   "n": 24,
+   "cells": "1/n73-86;1/p73-86;2/p73-86",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 9640
+  },
+  {
+   "id": "c24-7",
+   "n": 24,
+   "cells": "1/n87-100;1/p87-100;2/p87-100",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 9640
+  },
+  {
+   "id": "c36-1",
+   "n": 36,
+   "cells": "1/n1-17;1/p1-17;2/p1-17",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 10500
+  },
+  {
+   "id": "c36-2",
+   "n": 36,
+   "cells": "1/n18-34;1/p18-34;2/p18-34",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 10500
+  },
+  {
+   "id": "c36-3",
+   "n": 36,
+   "cells": "1/n35-51;1/p35-51;2/p35-51",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 10500
+  },
+  {
+   "id": "c36-4",
+   "n": 36,
+   "cells": "1/n52-68;1/p52-68;2/p52-68",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 10500
+  },
+  {
+   "id": "c36-5",
+   "n": 36,
+   "cells": "1/n69-84;1/p69-84;2/p69-84",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 9870
+  },
+  {
+   "id": "c36-6",
+   "n": 36,
+   "cells": "1/n85-100;1/p85-100;2/p85-100",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 9870
+  },
+  {
+   "id": "c100-1",
+   "n": 100,
+   "cells": "1/n1-10;1/p1-10",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 9170
+  },
+  {
+   "id": "c100-2",
+   "n": 100,
+   "cells": "1/n11-20;1/p11-20",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 9170
+  },
+  {
+   "id": "c100-3",
+   "n": 100,
+   "cells": "1/n21-30;1/p21-30",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 9170
+  },
+  {
+   "id": "c100-4",
+   "n": 100,
+   "cells": "1/n31-40;1/p31-40",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 9170
+  },
+  {
+   "id": "c100-5",
+   "n": 100,
+   "cells": "1/n41-50;1/p41-50",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 9170
+  },
+  {
+   "id": "c100-6",
+   "n": 100,
+   "cells": "1/n51-60;1/p51-60",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 9170
+  },
+  {
+   "id": "c100-7",
+   "n": 100,
+   "cells": "1/n61-70;1/p61-70",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 9170
+  },
+  {
+   "id": "c100-8",
+   "n": 100,
+   "cells": "1/n71-80;1/p71-80",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 9170
+  },
+  {
+   "id": "c100-9",
+   "n": 100,
+   "cells": "1/n81-90;1/p81-90",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 9170
+  },
+  {
+   "id": "c100-10",
+   "n": 100,
+   "cells": "1/n91-100;1/p91-100",
+   "lifecycle": false,
+   "failing": false,
+   "deadline": 9170
+  }
+ ]
 }
