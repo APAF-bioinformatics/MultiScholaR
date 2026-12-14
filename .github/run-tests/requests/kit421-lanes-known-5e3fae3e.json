@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-421 correction pass: optional host-dependent rows (from dispatch run 49256782853), head kit-421 against kit-421-base",
+  "label": "KIT-421 run-lanes known differences test, correction",
+  "package_commit": "5e3fae3e3472c462883d0303a3f9ac80acc8b9de",
+  "base_commit": "dff278fe2cb69c2b5359575e0c5cd960f1049a0f",
+  "tools_ref": "",
+  "tests": [
+    "test-kit421-run-lanes-known-differences.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
