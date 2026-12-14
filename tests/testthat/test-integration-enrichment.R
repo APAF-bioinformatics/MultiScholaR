@@ -263,6 +263,35 @@ test_that("a planted sentinel key appears in no returned value, message, warning
     expect_identical(sum(on_disk), 0L)
 })
 
+# KIT-375 (375-4): with the log file's stderr appender active, the planted key reaches the captured stderr stream in
+# neither the refusal nor the network-failure case. A guard for the new sink, not expected to fail on base.
+test_that("with setup_shiny_logger() active, a planted sentinel key does not appear on stderr", {
+    skip_if_not_installed("httr2")
+    withr::local_dir(withr::local_tempdir())
+    withr::defer({
+        logger::log_appender(logger::appender_console)
+        logger::log_layout(logger::layout_simple)
+        logger::log_formatter(logger::formatter_glue_or_sprintf)
+        logger::log_threshold(logger::INFO)
+        logger::log_appender(function(lines) invisible(NULL), index = 2)
+        logger::log_threshold(logger::INFO, index = 2)
+    })
+    setup_shiny_logger()
+    refused <- newStringMock(overrides = list(valuesranks_enrichment_submit = function(request) {
+        httr2::response(status_code = 200L, headers = list(`Content-Type` = "application/json"),
+            body = charToRaw(sprintf('[{"status":"error","message":"key %s is not valid"}]', SENTINEL_KEY)))
+    }))
+    unreachable <- newStringMock(overrides = list(valuesranks_enrichment_submit = networkFailure))
+    echo <- newStringMock(download_url = paste0(STRING_HOST, "/api/tsv/download?networkId=abc&api_key=",
+        SENTINEL_KEY), status_message = paste("job of key", SENTINEL_KEY, "finished"))
+    stream <- utils::capture.output({
+        suppressWarnings(suppressMessages(try(runString(echo), silent = TRUE)))
+        try(runString(refused), silent = TRUE)
+        try(runString(unreachable, failing = "valuesranks_enrichment_submit"), silent = TRUE)
+    }, type = "message")
+    expect_false(any(grepl(SENTINEL_KEY, stream, fixed = TRUE)))
+})
+
 test_that("KIT-360: STRING is polled up to 90 times, 10 s apart, and a timeout keeps its elapsed time and last status", {
     skip_if_not_installed("httr2")
     defaults <- integrationStringOptions()

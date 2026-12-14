@@ -68,6 +68,16 @@ setup_shiny_logger <- function() {
   logger::log_formatter(logger::formatter_paste)
   # Set the threshold to INFO to avoid overly verbose logs in production
   logger::log_threshold(logger::INFO)
+
+  # Second appender (index 2): the same INFO-and-above lines also go to stderr, which the
+  # desktop shell writes to the r-*.log file that testers send (stdout is the shell's
+  # protocol channel and is not used). Index 2 is configured after the four calls above
+  # and its layout and formatter are given explicitly, so it never takes logger's default
+  # glue formatter. The panel (index 1) is unchanged.
+  logger::log_appender(logger::appender_stderr, index = 2)
+  logger::log_layout(logger::layout_simple, index = 2)
+  logger::log_formatter(logger::formatter_paste, index = 2)
+  logger::log_threshold(logger::INFO, index = 2)
 }
 
 # --- TESTTHAT CHECKPOINT CAPTURE ---
