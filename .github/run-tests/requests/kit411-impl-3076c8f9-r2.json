@@ -1,5 +1,5 @@
 {
-  "requested_by": "KIT-411: gui-entry mask learns plotly ids of any length and a differing digest is explained at capture; prediction: test-kit411-gui-entry-mask.R fails on base at assertions and passes on head; every other file unchanged, no failure message changes, no oracle or digest moves (helper-gui-entry.R is changed on head only: base holds the old helper plus the new test file)",
+  "requested_by": "KIT-411: gui-entry plotly id mask and capture-time digest diff; prediction: new test fails on base, no other change, no digest moves",
   "label": "KIT-411 on kit-411 3076c8f9 vs base kit-411-base d33abcab",
   "package_commit": "3076c8f90960d00e09231f245f7618c4476c77d9",
   "base_commit": "d33abcab044fe6ad0e24abfa711acd06b01323f0",
