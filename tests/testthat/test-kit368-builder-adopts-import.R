@@ -592,10 +592,11 @@ test_that("KIT-368 (I368-04): in the wide frame a Save, an import and a Save com
     # the app's bus: a reactiveValues holding the session's owner, already bound to the route by the data import (the
     # import binds it before the tables are held by reference; a first design commit that bound it would invalidate the
     # builder's references, as the diagnosis of the sixth pass showed)
+    owner <- omicsTestOwner(omic_type = "lipidomics", bind = TRUE, env = environment())
     bus <- shiny::reactiveValues(data_tbl = payload$data_cln, data_cln = NULL, design_matrix = NULL,
         contrasts_tbl = NULL, column_mapping = payload$column_mapping, config_list = payload$config_list,
-        tab_status = list(setup_import = "complete", design_matrix = "pending", quality_control = "disabled"))
-    shiny::isolate(omicsTestOwner(workflow = bus, omic_type = "lipidomics", bind = TRUE, env = environment()))
+        tab_status = list(setup_import = "complete", design_matrix = "pending", quality_control = "disabled"),
+        state_manager = owner$state_manager)
     file_design <- payload$design_matrix
     folder <- kit368Folder(file_design)
     saves <- function() sum(grepl(kit368Saved, seen$events, fixed = TRUE))
