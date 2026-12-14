@@ -12,8 +12,9 @@
  * DRAFT WORDING FOR THE OWNER (KIT-385). The box that stays on the import screen after a finished import, for every omic, now
    ends with: "After the import, the next step is the Design Matrix tab. You import the data once; each later step has its own
    button." It does not appear while the data is processing, while the organism is awaited, or after the organism is cancelled.
- * DRAFT WORDING FOR THE OWNER (KIT-381). The folder windows (the project folder in Experiment Setup and the two Import
-   Existing Design folder windows) no longer offer "Create new folder". MultiScholaR creates the project folder itself, so
+ * DRAFT WORDING FOR THE OWNER (KIT-381). In a web browser, the folder windows (the project folder in Experiment Setup and the
+   two Import Existing Design folder windows) no longer offer "Create new folder". In the desktop app the computer's own window
+   is used (see the next item) and it may still offer "New folder". MultiScholaR creates the project folder itself, so
    the setup window now says: "MultiScholaR creates a new folder, named with the experiment label, inside the folder you
    choose. You do not need to create it."
  * DRAFT WORDING FOR THE OWNER (KIT-382). In the desktop app (a full installer, not a patch), the Browse buttons now open the
