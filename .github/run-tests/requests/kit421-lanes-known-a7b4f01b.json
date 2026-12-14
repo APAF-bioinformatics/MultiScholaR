@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-421: new test for the lanes step's known-platform-difference classifier in packaging/verify/run-lanes.R, head kit-421 against kit-421-base",
+  "label": "KIT-421 run-lanes known differences test",
+  "package_commit": "a7b4f01b65749272377b10fe9393bd7a82af5982",
+  "base_commit": "9e0ad80e1b5782900cd4f5277b3a97922ff5a15a",
+  "tools_ref": "",
+  "tests": [
+    "test-kit421-run-lanes-known-differences.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
