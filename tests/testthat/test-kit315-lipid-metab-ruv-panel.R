@@ -399,10 +399,10 @@ test_that("KIT-315 T10: the wording is accurate: the Skip row is labelled \"Skip
         expect_identical(marked$selected, "supplied_controls")
         expect_identical(label(marked), "Skip RUV")
         html <- kit315Html(kit315Ui(omic))
-        expect_match(html, "with Skip RUV nothing is corrected", fixed = TRUE, info = omic)
+        expect_match(html, "Unless you choose Skip RUV,", fixed = TRUE, info = omic)
         expect_no_match(html, "in the recommended approach", fixed = TRUE, info = omic)
     }
-    expect_match(kit315Html(mod_prot_norm_ui("norm")), "with no RUV nothing is corrected", fixed = TRUE)
+    expect_match(kit315Html(mod_prot_norm_ui("norm")), "With no RUV nothing is corrected.", fixed = TRUE)
 })
 
 # ---- T6: the DA tab ---------------------------------------------------------------------------------------------------

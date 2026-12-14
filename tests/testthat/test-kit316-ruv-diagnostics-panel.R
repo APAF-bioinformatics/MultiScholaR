@@ -1858,7 +1858,7 @@ test_that("VAL-668 D3's count carries the caution for transcriptomics and DIA wi
             # caution is shown.
             caution <- texts[["diag_d3_count_caution"]]
             expect_identical(caution, paste("In simulated data with no hidden pattern, this count found a pattern more often than",
-                "it should, so read it as an upper bound."), info = name)
+                "expected by chance, so read it as an upper bound."), info = name)
             expect_false(grepl(route$rate, caution, fixed = TRUE), info = name)
             # directly after the count sentence, and nothing else changes
             expect_identical(shown, append(plain, caution, after = 1L), info = name)

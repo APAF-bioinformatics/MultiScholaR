@@ -1849,7 +1849,7 @@ omicGuiRuvTexts <- function(features) {
         # VAL-668 (owner, 2026-12-06): shown after D3's count for transcriptomics and DIA with limpa only (the routes of
         # `RUV_DIAGNOSTICS_D3_NULL_RATE`). Draft wording for the owner. KIT-400 (DRAFT, M3b, item 14): no simulated rate.
         diag_d3_count_caution = paste("In simulated data with no hidden pattern, this count found a pattern more often than",
-            "it should, so read it as an upper bound."),
+            "expected by chance, so read it as an upper bound."),
         diag_d3_pattern = paste("Pattern %s holds %s %% of the remaining variation (shuffled data: %s %% on average); in %s of",
             "%s shuffles the pattern in this place was at least this large."),
         diag_d3_rule = "A pattern is counted when at most %s of %s shuffles reach it and every pattern before it was counted.",
