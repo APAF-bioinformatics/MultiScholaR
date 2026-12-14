@@ -1,8 +1,8 @@
 {
  "label": "k403-counted",
- "package_commit": "8c3e8af6da6e1a102b1737ea0abb9016b1d851fb",
+ "package_commit": "bf9f48415f15b053780c4256d48a48402eecbceb",
  "stage": "counted",
- "timeout": 140,
+ "timeout": 155,
  "jobs": [
   {
    "id": "c12-1",
