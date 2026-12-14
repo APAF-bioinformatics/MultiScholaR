@@ -468,3 +468,43 @@ test_that("KIT-380 the DA saved session reads the typed file, and a refused path
     expect_identical(seen$loaded, kit380Norm(session_file))
   })
 })
+
+test_that("KIT-380 a refused path entered again after its cause is fixed is taken, with no path accepted before", {
+  kit380AppMode()
+  seen <- kit380Capture()
+  later <- tempfile(fileext = ".tsv")
+  shiny::testServer(kit380TypedModule, {
+    session$setInputs(box = later)
+    expect_null(accepted())
+    expect_length(seen$notes, 1L)
+    session$setInputs(box = "")
+    writeLines("x", later)
+    session$setInputs(box = later)
+    expect_identical(accepted(), kit380Norm(later))
+  })
+})
+
+test_that("KIT-380 the proteomics Import Existing Design takes the same FASTA again after the window is reopened", {
+  kit380AppMode()
+  seen <- kit380Capture()
+  testthat::local_mocked_bindings(showModal = function(ui, ...) invisible(NULL), .package = "shiny")
+  module <- function(id) {
+    shiny::moduleServer(id, function(input, output, session) {
+      boot <- initializeProtDesignImportBootstrap(input, session, list(base_dir = tempdir()),
+        volumes = function() c(Home = tempdir()), dirChooseFn = function(...) NULL, fileChooseFn = function(...) NULL)
+      registerProtDesignImportModalShell(input, output, session, boot$resolvedVolumes, boot$importFastaPath,
+        importDirState = boot$importDirState)
+    })
+  }
+  fasta <- kit380File(".fasta")
+  shiny::testServer(module, {
+    session$setInputs(import_fasta_typed = fasta)
+    expect_identical(boot$importFastaPath(), kit380Norm(fasta))
+    # Opening the window clears the FASTA; the new box starts empty and the same FASTA is pasted again.
+    session$setInputs(show_import_modal = 1L)
+    expect_null(boot$importFastaPath())
+    session$setInputs(import_fasta_typed = "")
+    session$setInputs(import_fasta_typed = fasta)
+    expect_identical(boot$importFastaPath(), kit380Norm(fasta))
+  })
+})
