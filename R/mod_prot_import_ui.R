@@ -41,7 +41,8 @@ protImportPanelUi <- function(ns, config) {
                     icon = shiny::icon("file")
                   ),
                   shiny::br(),
-                  shiny::verbatimTextOutput(ns("search_results_path"), placeholder = TRUE)
+                  shiny::verbatimTextOutput(ns("search_results_path"), placeholder = TRUE),
+                  chooserPathInput(ns, "search_results_typed") # KIT-380 (DRAFT)
                 )
               } else {
                 shiny::fileInput(ns("search_results_standard"),
@@ -79,7 +80,8 @@ protImportPanelUi <- function(ns, config) {
                     icon = shiny::icon("file")
                   ),
                   shiny::br(),
-                  shiny::verbatimTextOutput(ns("fasta_file_path"), placeholder = TRUE)
+                  shiny::verbatimTextOutput(ns("fasta_file_path"), placeholder = TRUE),
+                  chooserPathInput(ns, "fasta_file_typed") # KIT-380 (DRAFT)
                 )
               } else {
                 shiny::fileInput(ns("fasta_file_standard"),
@@ -135,6 +137,7 @@ protImportPanelUi <- function(ns, config) {
                   icon = shiny::icon("file")
                 ),
                 shiny::verbatimTextOutput(ns("uniprot_mapping_path"), placeholder = TRUE),
+                chooserPathInput(ns, "uniprot_mapping_typed"), # KIT-380 (DRAFT)
                 shiny::br(),
                 
                 shinyFiles::shinyFilesButton(
@@ -144,7 +147,8 @@ protImportPanelUi <- function(ns, config) {
                   multiple = FALSE,
                   icon = shiny::icon("file")
                 ),
-                shiny::verbatimTextOutput(ns("uniparc_mapping_path"), placeholder = TRUE)
+                shiny::verbatimTextOutput(ns("uniparc_mapping_path"), placeholder = TRUE),
+                chooserPathInput(ns, "uniparc_mapping_typed") # KIT-380 (DRAFT)
               )
             } else {
               shiny::tagList(
@@ -167,7 +171,8 @@ protImportPanelUi <- function(ns, config) {
                   multiple = FALSE,
                   icon = shiny::icon("file")
                 ),
-                shiny::verbatimTextOutput(ns("config_file_path"), placeholder = TRUE)
+                shiny::verbatimTextOutput(ns("config_file_path"), placeholder = TRUE),
+                chooserPathInput(ns, "config_file_typed") # KIT-380 (DRAFT)
               )
             } else {
               shiny::fileInput(ns("config_file_standard"), 

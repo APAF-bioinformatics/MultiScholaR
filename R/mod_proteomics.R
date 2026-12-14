@@ -64,8 +64,11 @@ protPeptideCheckpointUi <- function(ns) {
     shiny::h4("DIA peptide checkpoints"),
     shiny::actionButton(ns("save_peptide_checkpoint"), "Save peptide checkpoint"),
     if (requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()) {
-      shinyFiles::shinyFilesButton(ns("peptide_checkpoint_file"), "Choose checkpoint",
-        "Choose a peptide checkpoint", multiple = FALSE)
+      shiny::tagList(
+        shinyFiles::shinyFilesButton(ns("peptide_checkpoint_file"), "Choose checkpoint",
+          "Choose a peptide checkpoint", multiple = FALSE),
+        chooserPathInput(ns, "peptide_checkpoint_typed") # KIT-380 (DRAFT)
+      )
     } else {
       shiny::fileInput(ns("peptide_checkpoint_upload"), "Checkpoint archive", accept = ".msdia.tar")
     },
@@ -89,11 +92,13 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
 
   checkpoint_status <- shiny::reactiveVal("")
   output$peptide_checkpoint_status <- shiny::renderText(checkpoint_status())
-  checkpoint_volumes <- NULL
+  checkpoint_chooser <- NULL
   if (requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()) {
-    checkpoint_volumes <- shinyFiles::getVolumes()
-    shinyFiles::shinyFileChoose(input, "peptide_checkpoint_file", roots = checkpoint_volumes,
+    # KIT-380: the user's home folder leads the places; Browse and the path box set one chosen file.
+    shinyFiles::shinyFileChoose(input, "peptide_checkpoint_file", roots = chooserDefaultVolumes,
       session = session, filetypes = "tar")
+    checkpoint_chooser <- registerChooserFilePath(input, session, "peptide_checkpoint_file",
+      "peptide_checkpoint_typed", chooserDefaultVolumes, "tar")
   }
   shiny::observeEvent(input$save_peptide_checkpoint, {
     tryCatch({
@@ -105,11 +110,12 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
     })
   })
   shiny::observeEvent(input$open_peptide_checkpoint, {
+    # KIT-380: the box's text is read when the button is clicked; a refused text opens nothing.
+    if (!is.null(checkpoint_chooser) && !isTRUE(checkpoint_chooser$sync())) return(invisible(NULL))
     tryCatch({
       path <- NULL
-      if (!is.null(checkpoint_volumes) && !is.null(input$peptide_checkpoint_file)) {
-        selected <- shinyFiles::parseFilePaths(checkpoint_volumes, input$peptide_checkpoint_file)
-        if (nrow(selected) == 1L) path <- as.character(selected$datapath[[1L]])
+      if (!is.null(checkpoint_chooser)) {
+        path <- checkpoint_chooser$path()
       } else path <- input$peptide_checkpoint_upload$datapath
       if (is.null(path) || !file.exists(path)) stop("choose a peptide checkpoint first")
       state <- openDIAPeptideCheckpoint(path, workflow_data, session, experiment_paths)

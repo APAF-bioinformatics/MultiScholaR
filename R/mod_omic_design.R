@@ -377,11 +377,11 @@ omicsDesignImportPluginServer <- function(config) {
         cli::cli_abort("the {.val {plugin}} design import plugin is unknown.", class = "omic_gui_config_invalid"))
 }
 
-#' The import's volumes: the given ones (or the system's), with the project's base directory first
-#' when it exists.
+#' The import's volumes: the given ones (or the system's, with the user's home folder first, KIT-380), with the
+#' project's base directory first when it exists.
 #' @noRd
 omicsDesignImportVolumes <- function(volumes, experimentPaths) {
-    baseVolumes <- if (is.function(volumes)) volumes() else if (is.null(volumes)) shinyFiles::getVolumes()() else volumes
+    baseVolumes <- if (is.function(volumes)) volumes() else if (is.null(volumes)) chooserVolumesWithHome(shinyFiles::getVolumes()()) else volumes
     baseDir <- experimentPaths$base_dir
     if (is.null(baseDir) || !dir.exists(baseDir)) return(baseVolumes)
     logger::log_info(paste("Added base_dir to volumes:", baseDir))
@@ -391,12 +391,15 @@ omicsDesignImportVolumes <- function(volumes, experimentPaths) {
 #' The import modal: the directory chooser (a text input in test mode) and the confirm button, with
 #' the omic's test ids.
 #' @noRd
-buildOmicsDesignImportModal <- function(ns, config, testMode = is_test_mode()) {
+buildOmicsDesignImportModal <- function(ns, config, testMode = is_test_mode(), dirValue = "") {
     design <- config$design
     dirChooser <- if (testMode) {
         omicsDesignTestid(shiny::textInput(ns("import_dir"), "Import Directory Path:", value = ""), design, "import_dir")
     } else {
-        shinyFiles::shinyDirButton(ns("import_dir"), "Select Folder", "Choose a directory")
+        # KIT-380 (DRAFT): a box beside the button takes a typed or pasted folder path.
+        shiny::tagList(
+            shinyFiles::shinyDirButton(ns("import_dir"), "Select Folder", "Choose a directory"),
+            chooserPathInput(ns, "import_dir_typed", dirValue))
     }
     shiny::modalDialog(title = "Import Existing Design Matrix",
         # KIT-342 (M23): one statement of the required files (the import needs the first three); DRAFT wording.
@@ -416,16 +419,39 @@ registerOmicsDesignFeatureImport <- function(input, output, session, workflow_da
     resolvedVolumes <- shiny::isolate(omicsDesignImportVolumes(volumes, experiment_paths))
     if (!testMode) shinyFiles::shinyDirChoose(input, "import_dir", roots = resolvedVolumes, session = session)
     parseDir <- if (testMode) function(roots, selection) selection else shinyFiles::parseDirPath
+    # KIT-380: the folder is the path box's; Browse fills the box and sets the same state.
+    dirState <- list(path = shiny::reactiveVal(NULL), seen = new.env(parent = emptyenv()))
+    syncTypedDir <- function() {
+        syncChooserTypedPath(input$import_dir_typed, dirState$seen, dirState$path, dirState$path, "dir", NULL,
+            session, "import_dir_typed")
+    }
+    importDir <- function() {
+        if (testMode) return(parseDir(resolvedVolumes, input$import_dir))
+        chosen <- dirState$path()
+        if (is.null(chosen) && !is.null(input$import_dir)) chosen <- parseDir(resolvedVolumes, input$import_dir)
+        chosen
+    }
+    if (!testMode) {
+        shiny::observeEvent(input$import_dir, {
+            picked <- parseDir(resolvedVolumes, input$import_dir)
+            if (length(picked) == 1L && nzchar(picked)) {
+                dirState$path(as.character(picked))
+                shiny::updateTextInput(session, "import_dir_typed", value = as.character(picked))
+            }
+        })
+        shiny::observeEvent(input$import_dir_typed, syncTypedDir(), ignoreInit = TRUE)
+    }
     shiny::observeEvent(input$show_import_modal, {
-        shiny::showModal(buildOmicsDesignImportModal(session$ns, config, testMode))
+        shiny::showModal(buildOmicsDesignImportModal(session$ns, config, testMode, dirValue = dirState$path() %||% ""))
     })
     output$import_dir_path <- shiny::renderText({
-        shiny::req(input$import_dir)
-        parseDir(resolvedVolumes, input$import_dir)
+        if (testMode) shiny::req(input$import_dir) else shiny::req(importDir())
+        importDir()
     })
     shiny::observeEvent(input$confirm_import, {
-        shiny::req(input$import_dir)
-        importPath <- parseDir(resolvedVolumes, input$import_dir)
+        # KIT-380: the box's text is read when Import is clicked, so a path pasted in the same moment is the one used.
+        if (testMode) shiny::req(input$import_dir) else if (!isTRUE(syncTypedDir())) return(invisible(NULL))
+        importPath <- importDir()
         shiny::req(importPath)
         runOmicsDesignImport(workflow_data, experiment_paths, importPath, qc_trigger, config)
     })

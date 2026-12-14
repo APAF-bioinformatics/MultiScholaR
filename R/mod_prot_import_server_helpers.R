@@ -26,7 +26,8 @@ registerProtImportShinyFileInputs <- function(
     volumes,
     registerChooserFn = registerProtImportShinyFileChooser,
     handleSelectionFn = handleProtImportShinyFileSelection,
-    observeEventFn = shiny::observeEvent
+    observeEventFn = shiny::observeEvent,
+    registerTypedPathFn = registerChooserTypedPath
 ) {
   specs <- list(
     list(
@@ -77,6 +78,7 @@ registerProtImportShinyFileInputs <- function(
 
     local({
       current_spec <- spec
+      typed_id <- paste0(current_spec$inputId, "_typed")
       observeEventFn(input[[current_spec$inputId]], {
         handleSelectionFn(
           selectedInput = input[[current_spec$inputId]],
@@ -85,9 +87,24 @@ registerProtImportShinyFileInputs <- function(
           localField = current_spec$localField,
           output = output,
           outputId = current_spec$outputId,
-          catchErrors = current_spec$catchErrors
+          catchErrors = current_spec$catchErrors,
+          session = session,
+          typedId = typed_id
         )
       })
+      # KIT-380: a typed or pasted path sets the same state a Browse selection sets.
+      registerTypedPathFn(
+        input = input,
+        session = session,
+        typedId = typed_id,
+        kind = "file",
+        extensions = current_spec$filetypes,
+        current = function() localData[[current_spec$localField]],
+        accept = function(path) {
+          localData[[current_spec$localField]] <- path
+          output[[current_spec$outputId]] <- shiny::renderText(path)
+        }
+      )
     })
   }
 

@@ -90,11 +90,13 @@ protDesignServerPlugins <- function(
     import = function(input, output, session, workflow_data, experiment_paths, volumes, qc_trigger, config) {
       importBootstrap <- initializeImportBootstrap(input = input, session = session,
         experimentPaths = experiment_paths, volumes = volumes)
-      registerImportModalShell(input = input, output = output, session = session,
-        resolvedVolumes = importBootstrap$resolvedVolumes, importFastaPath = importBootstrap$importFastaPath)
-      registerImportConfirmationObserver(input = input, resolvedVolumes = importBootstrap$resolvedVolumes,
+      # KIT-380: the folder's path-box state is handed on when the bootstrap made one, so steps without it are unchanged.
+      dirState <- if (is.null(importBootstrap$importDirState)) list() else list(importDirState = importBootstrap$importDirState)
+      do.call(registerImportModalShell, c(list(input = input, output = output, session = session,
+        resolvedVolumes = importBootstrap$resolvedVolumes, importFastaPath = importBootstrap$importFastaPath), dirState))
+      do.call(registerImportConfirmationObserver, c(list(input = input, resolvedVolumes = importBootstrap$resolvedVolumes,
         importFastaPath = importBootstrap$importFastaPath, workflowData = workflow_data,
-        experimentPaths = experiment_paths, session = session, qcTrigger = qc_trigger)
+        experimentPaths = experiment_paths, session = session, qcTrigger = qc_trigger), dirState))
       # KIT-350: the answer to "which file is the design" of a design-only import.
       registerOmicsDesignFileChoice(input, session, workflow_data, experiment_paths, qc_trigger, config)
     },

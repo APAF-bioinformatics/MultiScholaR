@@ -59,7 +59,8 @@ resolveProtImportShinyFileVolumes <- function(
     return(volumes)
   }
 
-  getVolumes()()
+  # KIT-380: the user's home folder leads the default places.
+  chooserVolumesWithHome(getVolumes()())
 }
 
 registerProtImportShinyFileChooser <- function(
@@ -100,6 +101,8 @@ handleProtImportShinyFileSelection <- function(
     , renderText = shiny::renderText
     , messageFn = message
     , catchErrors = FALSE
+    , session = NULL
+    , typedId = NULL
 ) {
   if (is.null(selectedInput) || is.integer(selectedInput)) {
     return(invisible(NULL))
@@ -114,6 +117,8 @@ handleProtImportShinyFileSelection <- function(
     selected_path <- as.character(file_info$datapath[1])
     localData[[localField]] <- selected_path
     output[[outputId]] <- renderText(selected_path)
+    # KIT-380: Browse fills the path box beside the button.
+    if (!is.null(session) && !is.null(typedId)) shiny::updateTextInput(session, typedId, value = selected_path)
 
     invisible(selected_path)
   }
