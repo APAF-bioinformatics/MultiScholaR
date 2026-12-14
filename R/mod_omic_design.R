@@ -418,7 +418,7 @@ registerOmicsDesignFeatureImport <- function(input, output, session, workflow_da
                                              qc_trigger, config) {
     testMode <- is_test_mode()
     resolvedVolumes <- shiny::isolate(omicsDesignImportVolumes(volumes, experiment_paths))
-    if (!testMode) shinyFiles::shinyDirChoose(input, "import_dir", roots = resolvedVolumes, session = session)
+    if (!testMode) shinyFiles::shinyDirChoose(input, "import_dir", roots = resolvedVolumes, session = session, allowDirCreate = FALSE)
     parseDir <- if (testMode) function(roots, selection) selection else shinyFiles::parseDirPath
     # KIT-380: the folder is the path box's; Browse fills the box and sets the same state.
     dirState <- list(path = shiny::reactiveVal(NULL), seen = new.env(parent = emptyenv()))

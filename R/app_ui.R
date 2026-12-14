@@ -103,6 +103,8 @@ app_ui <- function(request) {
       # CSS for better styling - use shiny:: prefix
       shiny::tags$head(
         shiny::tags$style(shiny::HTML("
+        /* KIT-381: the folder choosers do not offer new-folder creation (shinyFiles 0.9.3 cannot hide the button by argument) */
+        .sF-modalContainer .sF-newDir { display: none; }
         /* ========== DARK MODE STYLES ========== */
         body.dark-mode {
           background-color: #1a1a2e !important;

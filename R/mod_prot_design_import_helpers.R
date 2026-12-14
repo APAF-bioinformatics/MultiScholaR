@@ -925,7 +925,7 @@ initializeProtDesignImportBootstrap <- function(
   })
 
   if (!is_test_mode()) {
-    dirChooseFn(input, "import_dir", roots = resolvedVolumes, session = session)
+    dirChooseFn(input, "import_dir", roots = resolvedVolumes, session = session, allowDirCreate = FALSE)
     fileChooseFn(
       input,
       "import_fasta_file",
