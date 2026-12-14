@@ -643,6 +643,11 @@ omicsDesignFactorsForOrder <- function(design, groupOrder, factors) {
 #' @noRd
 adoptOmicsDesignImport <- function(initial, adopted) {
     dataRuns <- as.character(initial$sample_names %||% initial$design_matrix$Run)
+    # The runs are the data tables' own columns: a folder saved after runs were removed still names them in the column
+    # mapping, but the saved tables no longer hold them (KIT-358).
+    if (!is.null(initial$sample_names) && is.list(initial$data_cln) && !is.data.frame(initial$data_cln)) {
+        dataRuns <- dataRuns[dataRuns %in% unlist(lapply(initial$data_cln, names))]
+    }
     design <- adopted$design_matrix
     design$Run <- as.character(design$Run)
     leftOut <- setdiff(design$Run, dataRuns)
@@ -678,6 +683,10 @@ registerOmicsDesignImportAdoption <- function(session, initialState, state, adap
             initial <- initialState()
             shiny::req(initial)
             seeded <- adoptOmicsDesignImport(initial, adopted)
+            # As the seed and Reset set them: the design is on the data's own run names, so the data and the sample
+            # names are the initial ones (a rename made in the builder before the import is undone).
+            state$data_cln(initial$data_reference %||% initial$data_cln)
+            if (!is.null(initial$sample_names)) state$sample_names(initial$sample_names)
             state$design_matrix(seeded$design_matrix)
             state$groups(seeded$groups)
             state$factors(seeded$factors)

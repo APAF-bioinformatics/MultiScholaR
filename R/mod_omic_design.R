@@ -290,10 +290,12 @@ omicsDesignSaveFailed <- function(message, cond = NULL) {
 #' @param qcTrigger Optional QC trigger.
 #' @param config An omic GUI configuration with its design function fields.
 #' @param session The design tab's session (proteomics' UniProt progress messages).
+#' @param onCommitted Optional function called after the design is committed, whether at once or after the user
+#'   confirmed it over later steps (KIT-368: the import's signal). Not used by proteomics' commit.
 #' @return NULL, invisibly (proteomics: its save flow's result).
 #' @noRd
 runOmicsDesignCommit <- function(results, workflowData, experimentPaths, qcTrigger, config,
-                                 session = shiny::getDefaultReactiveDomain()) {
+                                 session = shiny::getDefaultReactiveDomain(), onCommitted = NULL) {
     if (identical(config$design$commit, "prot_hook")) {
         return(runProtDesignBuilderObserverShell(results, workflowData, experimentPaths, session, qcTrigger))
     }
@@ -307,7 +309,11 @@ runOmicsDesignCommit <- function(results, workflowData, experimentPaths, qcTrigg
     formula <- if (identical(verdict, "unchanged")) omicsDesignFormulaChange(manager, workflowData, results$config_list)
     asks <- !is.null(formula) && !identical(config$shell$omic_type, "transcriptomics")
     runOmicsDesignResaveGate(session, verdict, length(omicsDesignLaterStates(manager, stateName)) > 0L,
-        commit = function(cut) runOmicsDesignCommitNow(results, workflowData, experimentPaths, qcTrigger, config, cut),
+        commit = function(cut) {
+            done <- runOmicsDesignCommitNow(results, workflowData, experimentPaths, qcTrigger, config, cut)
+            if (isTRUE(done) && is.function(onCommitted)) onCommitted()
+            invisible(done)
+        },
         unchanged = function() {
             written <- results
             written$data_cln <- resolveWorkflowOwnedValue(results$data_cln, manager)
@@ -320,7 +326,8 @@ runOmicsDesignCommit <- function(results, workflowData, experimentPaths, qcTrigg
 }
 
 #' The commit itself (KIT-247: `runOmicsDesignCommit` decides first); `cut` sets the previous design's later states
-#' aside after the commit (`cutOmicsDesignHistory`, `completeOmicsDesignCut`).
+#' aside after the commit (`cutOmicsDesignHistory`, `completeOmicsDesignCut`). Returns TRUE, invisibly, once the design is
+#' committed (KIT-368), NULL when the commit was refused or failed.
 #' @noRd
 runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTrigger, config, cut = FALSE) {
     shiny::showModal(omicsDesignProcessingModal())
@@ -356,7 +363,7 @@ runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTr
                 length(unlist(summed)), length(summed)), type = "message", duration = NULL)
         }
     }, error = function(e) omicsDesignSaveFailed(e$message, e))
-    invisible(NULL)
+    invisible(TRUE)
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -485,6 +492,9 @@ runOmicsDesignOnlyImport <- function(workflowData, experimentPaths, importPath, 
             if (isTRUE(saved)) {
                 tryCatch(recordDIAWorkflowInputs(workflowData$state_manager, c(design_file = picked$file)),
                     error = function(e) logger::log_warn(paste("Design file not recorded as an input:", conditionMessage(e))))
+                # KIT-368: signalled by the commit itself, so an import that asked first (over later steps) signals
+                # only after the user confirmed and the design was saved.
+                signalOmicsDesignImported(designImported, workflowData, results$group_order)
             }
             saved
         }
@@ -493,7 +503,9 @@ runOmicsDesignOnlyImport <- function(workflowData, experimentPaths, importPath, 
     } else {
         # KIT-351 (D1): an error in the commit is shown and logged; it does not end the session.
         runOmicsDesignGuardedSave(function() {
-            runOmicsDesignCommit(results, workflowData, experimentPaths, qcTrigger, config, session)
+            # KIT-368: the builder adopts the design once it is committed (after the user's answer when it asks first).
+            runOmicsDesignCommit(results, workflowData, experimentPaths, qcTrigger, config, session,
+                onCommitted = function() signalOmicsDesignImported(designImported, workflowData, results$group_order))
         })
         # The commit reports through notifications; what it did is read from the committed state.
         committed <- tryCatch(!is.null(workflowData$state_manager$getState(config$design$state_name)) &&
@@ -502,9 +514,6 @@ runOmicsDesignOnlyImport <- function(workflowData, experimentPaths, importPath, 
     }
     # KIT-359 (D11): which group order the import used.
     if (committed && !is.null(results$group_order_note)) shiny::showNotification(results$group_order_note, type = "message", duration = 15)
-    # KIT-368: the builder adopts the committed design (an import that asks first, over later steps, signals when it is
-    # confirmed and committed; not here).
-    if (committed) signalOmicsDesignImported(designImported, workflowData, results$group_order)
     invisible(list(ok = committed, stage = "commit", design_file = picked$file))
 }
 
