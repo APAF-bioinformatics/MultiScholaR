@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-409: LFQ import choices recorded; MaxQuant and FragPipe import paragraphs state only what was recorded; prediction: new KIT-236 KIT-409 checks 1-6 and 8, the reader tests and the record test fail on base at their assertions, check 7 passes on both, nothing else moves",
+  "label": "KIT-409 import options on kit-409 264b0f7f vs base kit-409-base 17f75601",
+  "package_commit": "264b0f7f034493c2d90eec931bfea2d265b4c354",
+  "base_commit": "17f7560141e50591a058ffa78cb6927609b4e060",
+  "tools_ref": "",
+  "tests": [
+    "test-kit227-report-ruv-sentences.R",
+    "test-kit236-report-sentences.R",
+    "test-kit302-psm-import.R",
+    "test-module-ci-prot-import.R",
+    "test-prot-01-import.R",
+    "test-prot-design-log2.R",
+    "test-prot-import-core.R",
+    "test-prot-import-maxquant-direct-shared.R",
+    "test-prot-import-quantity-text.R",
+    "test-prot-summary-report-templates.R",
+    "test-workflow-analysis-record.R",
+    "test-workflow-gui-memory-lifetimes.R",
+    "test-workflow-native-session.R"
+  ],
+  "shards": 13,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
