@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-374 implementer: audit-fix wording and modal-default test; test-kit374-path-warning.R only, base 3f7b1032090d98f66f951d6f3cba23c63a128004 (staging plus the new test file) versus head 1c303957b87cf0b91a6b352e96b99b8f7565ab42, no check",
+  "label": "KIT-374 audit fixes",
+  "package_commit": "1c303957b87cf0b91a6b352e96b99b8f7565ab42",
+  "base_commit": "3f7b1032090d98f66f951d6f3cba23c63a128004",
+  "tests": [
+    "test-kit374-path-warning.R"
+  ],
+  "check": false,
+  "tools_ref": "",
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
