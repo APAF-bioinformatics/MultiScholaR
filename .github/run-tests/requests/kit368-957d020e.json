@@ -1,0 +1,19 @@
+{
+  "requested_by": "KIT-368 third pass (owner-approved): the proteomics frame test harness only, head 957d020e (branch kit-368) against base b13cb6b7 (e7a98cbb plus the test file only); pass rule: no new failure, no changed failure message, new tests fail on base",
+  "label": "KIT-368 third pass, the new test file only, head vs base",
+  "package_commit": "957d020e732f383cf0021f1b5ef9516c4ed45c0f",
+  "base_commit": "b13cb6b7574cc1e5112bbb06cfab3a16232d210e",
+  "tools_ref": "",
+  "tests": [
+    "test-kit368-builder-adopts-import.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
