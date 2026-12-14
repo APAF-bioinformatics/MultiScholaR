@@ -14,7 +14,10 @@ completeProtDesignPostCheckpoint <- function(
   # KIT-412: a lookup that needs the network (a cold cache) runs in a background task with a Cancel button; the
   # callers' continuations then run when it ends (`afterProtDesignPostCheckpoint`). A cache hit, a refused input and
   # test mode take the in-process path below, as before.
-  prepared <- tryCatch(prepareProtDesignUniprotBackground(workflowData, experimentPaths), error = function(e) NULL)
+  prepared <- tryCatch(prepareProtDesignUniprotBackground(workflowData, experimentPaths), error = function(e) {
+    log_warn(paste("The UniProt lookup runs in process; the background route could not be prepared:", conditionMessage(e)))
+    NULL
+  })
   if (!is.null(prepared)) {
     pending <- startProtDesignUniprotBackground(prepared, workflowData, session, qcTrigger, successMessage,
       successNotificationId)
@@ -316,6 +319,10 @@ completeProtDesignUniprotBackground <- function(result, prepared, workflowData, 
     shiny::showNotification(protDesignUniprotCancelNotice(), type = "warning", duration = NULL,
       id = "prot_uniprot_annotation")
   } else {
+    if (!identical(result$status, "ok")) {
+      log_warn(sprintf("The background UniProt lookup ended without an answer (%s, exit status %s)", result$status,
+        result$exit_status %||% "unknown"))
+    }
     runProtDesignUniprotStep(workflowData, function() prepared$retrieve(uniprotBackgroundLookup(result)))
   }
   finishProtDesignPostCheckpoint(workflowData, qcTrigger, successMessage, successNotificationId)

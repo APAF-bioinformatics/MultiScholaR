@@ -71,7 +71,7 @@ backgroundTaskStart <- function(code, args = list()) {
             if (length(rest) > 0L) Sys.sleep(0.005)
         }
         process$close_input()
-    }, error = function(e) NULL)
+    }, error = function(e) log_warn(paste("The background task's input could not be written:", conditionMessage(e))))
     # The closures below keep this frame alive for the task's life: free the payload and the arguments now.
     rm(payload, rest, args)
     state <- new.env(parent = emptyenv())
@@ -92,8 +92,10 @@ backgroundTaskStart <- function(code, args = list()) {
         },
         cancel = function() {
             state$cancelled <- TRUE
-            tryCatch(process$kill_tree(), error = function(e) NULL)
-            tryCatch(process$wait(2000), error = function(e) NULL)
+            tryCatch(process$kill_tree(),
+                error = function(e) log_warn(paste("The background task could not be stopped:", conditionMessage(e))))
+            tryCatch(process$wait(2000),
+                error = function(e) log_warn(paste("The stopped background task did not end in time:", conditionMessage(e))))
             invisible(NULL)
         },
         cleanup = function() {
@@ -134,7 +136,7 @@ backgroundTaskPromise <- function(task, interval = 0.25) {
 }
 
 #' A condition as plain data, to cross a process boundary: an allowlist, never the whole object. It keeps the class
-#' vector, the message (passed through `redact`) and the atomic scalar fields; the call, traces, parents, requests and
+#' vector, the message (passed through `redact`) and the atomic fields; the call, traces, parents, requests and
 #' any other object are dropped.
 #' @param cnd A condition.
 #' @param redact A function applied to the message.
@@ -143,7 +145,7 @@ backgroundTaskPromise <- function(task, interval = 0.25) {
 backgroundPlainCondition <- function(cnd, redact = identity) {
     fields <- unclass(cnd)
     fields <- fields[setdiff(names(fields), c("message", "call"))]
-    keep <- vapply(fields, function(x) is.atomic(x) && length(x) == 1L && is.null(attributes(x)), logical(1))
+    keep <- vapply(fields, function(x) is.atomic(x) && is.null(attributes(x)), logical(1))
     list(class = class(cnd), message = redact(conditionMessage(cnd)), fields = fields[keep])
 }
 
