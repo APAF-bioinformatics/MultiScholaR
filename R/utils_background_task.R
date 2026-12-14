@@ -70,7 +70,7 @@ backgroundTaskStart <- function(code, args = list()) {
             rest <- process$write_input(rest, sep = "")
             if (length(rest) > 0L) Sys.sleep(0.005)
         }
-        process$close_input()
+        close(process$get_input_connection())
     }, error = function(e) log_warn(paste("The background task's input could not be written:", conditionMessage(e))))
     # The closures below keep this frame alive for the task's life: free the payload and the arguments now.
     rm(payload, rest, args)

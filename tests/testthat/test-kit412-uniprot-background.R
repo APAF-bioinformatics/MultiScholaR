@@ -466,6 +466,20 @@ test_that("KIT-412 lifecycle: a payload above the pipe buffer arrives whole, wit
     task$cleanup()
 })
 
+test_that("KIT-412 lifecycle (R412-18): starting a child logs no warning about its input, and the input is closed", {
+    skip_on_cran()
+    warned <- character()
+    testthat::local_mocked_bindings(log_warn = function(...) {
+        warned <<- c(warned, paste(..., collapse = " "))
+        invisible(NULL)
+    })
+    task <- backgroundTaskStart("args$x + 1", list(x = 41))
+    k412Wait(task)
+    expect_identical(task$collect(), list(status = "ok", value = 42))
+    task$cleanup()
+    expect_identical(warned, character())
+})
+
 test_that("KIT-412 lifecycle: the child does not see STRING_API_KEY, and the promise resolves with the outcome", {
     skip_on_cran()
     withr::local_envvar(STRING_API_KEY = "k412-secret", K412_OTHER = "kept")
