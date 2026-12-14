@@ -91,7 +91,8 @@ protDesignServerPlugins <- function(
       importBootstrap <- initializeImportBootstrap(input = input, session = session,
         experimentPaths = experiment_paths, volumes = volumes)
       registerImportModalShell(input = input, output = output, session = session,
-        resolvedVolumes = importBootstrap$resolvedVolumes, importFastaPath = importBootstrap$importFastaPath)
+        resolvedVolumes = importBootstrap$resolvedVolumes, importFastaPath = importBootstrap$importFastaPath,
+        workflowData = workflow_data)
       registerImportConfirmationObserver(input = input, resolvedVolumes = importBootstrap$resolvedVolumes,
         importFastaPath = importBootstrap$importFastaPath, workflowData = workflow_data,
         experimentPaths = experiment_paths, session = session, qcTrigger = qc_trigger)

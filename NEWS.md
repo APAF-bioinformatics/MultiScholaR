@@ -2,6 +2,11 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (KIT-369, KIT-387, KIT-384). The proteomics Import Existing Design window now shows the
+   organism of your session in its Taxonomy ID and Organism Name boxes (human only when none is set). Before, it always
+   showed human (9606), and importing a folder saved by MultiScholaR with the boxes unedited replaced your session's organism
+   with human. The window now says these fields are only for a saved folder, and its taxonomy help names NCBI Taxonomy.
+   A saved folder does not record its organism, so after a restart the box still shows human until you set it.
  * DRAFT WORDING FOR THE OWNER (KIT-360). STRING enrichment now waits up to about 15 minutes for large gene lists, and a
    timeout now says how long it waited and STRING's last status.
 

@@ -634,12 +634,27 @@ runProtDesignImportObserverShell <- function(
   })
 }
 
+#' The import window's organism boxes (KIT-369): the session's organism when it is set, else human.
+#' "Set" is a finite positive taxon and a non-empty name; each falls back on its own.
+#' @noRd
+protDesignModalOrganismDefaults <- function(workflowData = NULL) {
+  taxon <- if (is.null(workflowData)) NULL else shiny::isolate(workflowData$taxon_id)
+  name <- if (is.null(workflowData)) NULL else shiny::isolate(workflowData$organism_name)
+  taxon <- if (is.atomic(taxon) && length(taxon) == 1L) suppressWarnings(as.numeric(taxon)) else NA_real_
+  name <- if (is.character(name) && length(name) == 1L && !is.na(name) && nzchar(trimws(name))) name else NULL
+  list(
+    taxon_id = if (is.finite(taxon) && taxon > 0) taxon else 9606,
+    organism_name = if (is.null(name)) "Homo sapiens" else name
+  )
+}
+
 registerProtDesignImportModalShell <- function(
     input,
     output,
     session,
     resolvedVolumes,
-    importFastaPath
+    importFastaPath,
+    workflowData = NULL
 ) {
   shiny::observeEvent(input$import_fasta_file, {
     if (!is.null(input$import_fasta_file) && !is.integer(input$import_fasta_file)) {
@@ -680,14 +695,19 @@ registerProtDesignImportModalShell <- function(
       )
     }
 
+    # KIT-369: the boxes show the session's organism (a saved folder's resume writes them back).
+    organismDefaults <- protDesignModalOrganismDefaults(workflowData)
+
     shiny::showModal(shiny::modalDialog(
       title = "Import Existing Design Matrix",
       shiny::p("Select the folder with your design file ('design_matrix.tab', or another design*.tab file you will then pick; 'contrast_strings.tab' is optional). The design is applied to the data you have already imported; the organism and annotation file of that import stay. A folder saved earlier by MultiScholaR, with 'data_cln.tab', is restored as it was saved, and then the FASTA and organism below apply."),
       dirWidget,
       shiny::verbatimTextOutput(ns("import_dir_path"), placeholder = TRUE),
       shiny::hr(),
+      # KIT-387 (DRAFT)
+      shiny::p("Only for a folder saved earlier by MultiScholaR. For a design file alone these are not used: the FASTA file and organism of your import are kept."),
       shiny::h5("FASTA File (Optional)"),
-      shiny::p("Required for protein accession cleanup. Will be auto-detected from import folder if available."),
+      shiny::p("Used for protein accession cleanup. Found automatically in the import folder when it is there."),
       fastaWidget,
       shiny::br(),
       shiny::verbatimTextOutput(ns("import_fasta_file_path"), placeholder = TRUE),
@@ -695,9 +715,14 @@ registerProtDesignImportModalShell <- function(
       shiny::hr(),
       shiny::h5("Organism Information"),
       shiny::p("Required for UniProt annotation lookups:"),
-      testid(shiny::numericInput(ns("import_taxon_id"), "Taxonomy ID:", value = 9606, min = 1), "prot-design-import-taxon"),
-      shiny::helpText("e.g., 9606 for Homo sapiens, 10090 for Mus musculus"),
-      testid(shiny::textInput(ns("import_organism_name"), "Organism Name:", value = "Homo sapiens"), "prot-design-import-organism"),
+      testid(shiny::numericInput(ns("import_taxon_id"), "Taxonomy ID:", value = organismDefaults$taxon_id, min = 1), "prot-design-import-taxon"),
+      # KIT-384 (DRAFT): the design window's line, without the import screen's FASTA clause.
+      shiny::helpText(
+        "The taxonomy ID is the NCBI number of the species, for example 9606 for human and 10090 for mouse. To find it by name, search ",
+        shiny::tags$a("NCBI Taxonomy", href = "https://www.ncbi.nlm.nih.gov/taxonomy", target = "_blank"),
+        "."
+      ),
+      testid(shiny::textInput(ns("import_organism_name"), "Organism Name:", value = organismDefaults$organism_name), "prot-design-import-organism"),
       footer = shiny::tagList(
         shiny::modalButton("Cancel"),
         testid(shiny::actionButton(ns("confirm_import"), "Import", class = "btn-primary"), "prot-design-import-confirm")
