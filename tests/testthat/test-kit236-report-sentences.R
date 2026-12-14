@@ -736,7 +736,7 @@ test_that("KIT-416 check 2: the role without a roll-up prints today's paragraph;
     expect_true(k236Has(got$sample, "2 biological samples were measured more than once (technical replicates)"))
     rec_null <- k416Record()
     rec_null["psm_rollup"] <- list(NULL)
-    for (rec in list(k416Record(c("pd_tmt_report", "diann_report")), k416Record(), rec_null)) {
+    for (rec in list(k416Record(c("pd_tmt_report", "diann_report")), k416Record("maxquant_report"), k416Record(), rec_null)) {
         got <- k236Prot("TMT", record = rec)$method
         k416Is(k236Norm(k408Import(got)), k416NoRoute)
         for (phrase in c("already quantified", "upstream", "MultiScholaR summed")) expect_false(k236Has(got, phrase), info = phrase)
