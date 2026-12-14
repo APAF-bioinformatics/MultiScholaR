@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-424 implementer: gui-entry mask fix, base kit-424-base 3fb64a1b1 (bb2ff64d1 plus the new test only) versus head kit-424 090f6c64; 12 files, R CMD check on both; prediction in KIT-424.md",
+  "label": "KIT-424 gui-entry export id mask",
+  "package_commit": "090f6c6432790c3b508525ae4b44505714218db0",
+  "base_commit": "3fb64a1b1df119bf959f656023357b60d277d3c8",
+  "tests": [
+    "test-kit424-gui-entry-mask.R",
+    "test-kit411-gui-entry-mask.R",
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-omic-da-module.R",
+    "test-omic-enrich-module.R",
+    "test-omic-norm-module.R",
+    "test-omic-summary-module.R",
+    "test-omics-da-core.R",
+    "test-trx-norm-module.R"
+  ],
+  "check": true,
+  "tools_ref": "",
+  "shards": 12,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
