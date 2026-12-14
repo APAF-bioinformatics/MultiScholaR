@@ -1,0 +1,19 @@
+{
+  "requested_by": "KIT-368 seventh pass rerun (instrument defect, VAL-54 1 of 3): the wide frame test fixture, head 56383eb1 (kit-368-e) against base f0ff8a56 (kit-368-e-base); new test file only; prediction in KIT-368.md",
+  "label": "KIT-368 e, wide frame fixture rerun, new test file only",
+  "package_commit": "56383eb1869a02145fbfb42cf5f6f1b16cdb231f",
+  "base_commit": "f0ff8a568732d604f1b2731e4bd6d951d3f11bfa",
+  "tools_ref": "",
+  "tests": [
+    "test-kit368-builder-adopts-import.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
