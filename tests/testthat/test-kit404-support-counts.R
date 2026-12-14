@@ -18,24 +18,24 @@ test_that("KIT-404 (AC1): the counts follow the unit the model used", {
     texts <- integrationGuiTexts()
     expect_true("support_counts_sample" %in% names(texts) && "support_counts_batch" %in% names(texts))
     sampleText <- function(x) {
-        expect_match(x, "25 of 30", fixed = TRUE)
-        expect_match(x, "81 of 83", fixed = TRUE)
-        expect_false(grepl("80 of 83", x, fixed = TRUE))
-        expect_false(grepl("1 of 30", x, fixed = TRUE))
+        expect_match(x, "193 of 300", fixed = TRUE)
+        expect_match(x, "270 of 279", fixed = TRUE)
+        expect_false(grepl("258 of 279", x, fixed = TRUE))
+        expect_false(grepl("14 of 300", x, fixed = TRUE))
     }
     sampleText(integrationSupportText(kit404Support("sample"), texts))
     sampleText(integrationSupportText(kit404Support("sample", folds = 10L), texts))
     # Batches folded into ten groups: about a tenth left out, so the sample sentence.
     sampleText(integrationSupportText(kit404Support("batch", folds = 10L), texts))
     batch <- integrationSupportText(kit404Support("batch"), texts)
-    expect_match(batch, "1 of 30", fixed = TRUE)
-    expect_match(batch, "80 of 83", fixed = TRUE)
-    expect_match(batch, "21 of 24", fixed = TRUE)
-    expect_false(grepl("25 of 30", batch, fixed = TRUE))
-    expect_false(grepl("81 of 83", batch, fixed = TRUE))
+    expect_match(batch, "14 of 300", fixed = TRUE)
+    expect_match(batch, "258 of 279", fixed = TRUE)
+    expect_match(batch, "70 of 86", fixed = TRUE)
+    expect_false(grepl("193 of 300", batch, fixed = TRUE))
+    expect_false(grepl("270 of 279", batch, fixed = TRUE))
     expect_match(batch, "about a quarter of the samples", fixed = TRUE)
-    # "0 of 86" is quoted with its span in the same sentence.
-    sentence <- grep("0 of 86", strsplit(batch, "(?<=\\.) ", perl = TRUE)[[1L]], value = TRUE, fixed = TRUE)
+    # "0 of 86" (not "70 of 86") is quoted with its span in the same sentence.
+    sentence <- grep("(?<![0-9])0 of 86", strsplit(batch, "(?<=\\.) ", perl = TRUE)[[1L]], value = TRUE, perl = TRUE)
     expect_length(sentence, 1L)
     expect_match(sentence, "a sixth to two fifths of the samples", fixed = TRUE)
 })
@@ -56,13 +56,13 @@ test_that("KIT-404 (AC3): the counts come after the intro and before the batch n
     text <- integrationSupportText(kit404Support("sample", batch_problem = "a batch holds more than a quarter of the samples"), texts)
     pos <- function(x) regexpr(x, text, fixed = TRUE)[[1L]]
     expect_true(pos("have not been calibrated") > 0L)
-    expect_true(pos("have not been calibrated") < pos("25 of 30"))
-    expect_true(pos("25 of 30") > 0L && pos("25 of 30") < pos("The batch you declared was not used"))
+    expect_true(pos("have not been calibrated") < pos("193 of 300"))
+    expect_true(pos("193 of 300") > 0L && pos("193 of 300") < pos("The batch you declared was not used"))
 })
 
 test_that("KIT-404 (AC4): the Model tab help carries the quarter sentence and the caution, in order", {
     help <- integrationGuiTexts()[["help_support_check"]]
-    for (x in c("25 of 30", "1 of 30", "21 of 24", "13 of 24", "3 of 24", "2 of 24", "at least four")) {
+    for (x in c("193 of 300", "14 of 300", "70 of 86", "13 of 24", "16 of 86", "6 of 86", "at least four")) {
         expect_match(help, x, fixed = TRUE)
     }
     expect_false(grepl("at least three", help, fixed = TRUE))
