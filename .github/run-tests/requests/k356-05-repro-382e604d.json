@@ -1,0 +1,20 @@
+{
+  "requested_by": "K356-05 reproduction, one correction pass: test-k356-05-spectronaut-pep.R now on the resident path (first run 0c752271 errored in owner scaffolding the peptide option never reaches); head 382e604d = staging 98e1b82c plus the new test file only; no base run, nothing is fixed",
+  "label": "K356-05 Spectronaut PEP.Quantity design save reproduction, resident path",
+  "package_commit": "382e604d93ac2a41670378eb91641a690c21ef06",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-k356-05-spectronaut-pep.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
