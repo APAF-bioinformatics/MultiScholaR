@@ -11,6 +11,9 @@ kit353R13Session <- function() {
   workflow$data_cln <- data.frame(Protein.Ids = "P0", Run = "T1", Abundance = 1)
   workflow$contrasts_tbl <- data.frame(contrasts = "groupB-groupA")
   workflow$column_mapping <- list(protein_col = "Protein.Ids", run_col = "Run", quantity_col = "Abundance")
+  # the window's own organism, which the import (taxon 9606 below) overwrites before the type check can refuse
+  workflow$taxon_id <- 562L
+  workflow$organism_name <- "Escherichia coli"
   workflow
 }
 
@@ -47,7 +50,8 @@ test_that("KIT-353 R1-3: a refused import after the type is set puts back the ty
   expect_identical(workflow$data_cln, before$data_cln)
   expect_identical(workflow$contrasts_tbl, before$contrasts_tbl)
   expect_identical(workflow$column_mapping, before$column_mapping)
-  expect_null(workflow$taxon_id)
+  expect_identical(workflow$taxon_id, 562L)
+  expect_identical(workflow$organism_name, "Escherichia coli")
 })
 
 test_that("KIT-353 R1-3: a refusal that comes before the type is set also leaves the configuration as it was", {
@@ -77,4 +81,6 @@ test_that("KIT-353 R1-3: a successful import keeps what it set", {
   }))
   expect_identical(workflow$state_manager$workflow_type, "LFQ")
   expect_identical(workflow$design_matrix$Run, "L1")
+  expect_identical(workflow$taxon_id, 9606L)
+  expect_identical(workflow$organism_name, "Homo sapiens")
 })
