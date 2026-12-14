@@ -7,6 +7,16 @@
    panel before. Like the panel, it can contain your own run names, group names, sample column names and file paths, and also error messages, which can quote parts of your files, and file paths, which on Windows include your account name. API
    keys are never written. Errors raised inside a background step stay in that run's own log in the run folder.
 
+ * DRAFT WORDING FOR THE OWNER (KIT-359). A saved design folder now records the supplied RUV control list (the file
+   ruv_control_list.txt) and the order in which you added the groups (in manifest.json), for every omic. Reopening the folder
+   with Import Existing Design restores the control list for every omic, and the group order for transcriptomics, whose plots
+   and tables follow it; before, the control list was not restored from the folder, so a reopened design could run RUV without
+   the list you supplied, and the groups came back in the order they first appear in the design file. For lipidomics,
+   metabolomics and proteomics the order is recorded and the import tells you so, but their plots and tables still list the
+   groups alphabetically. A folder saved before this change has no record of either: the control list is left as it is, and
+   the import says which group order it used (transcriptomics) or that none was recorded. A control list file that cannot be
+   read stops the import.
+
  * DRAFT WORDING FOR THE OWNER (KIT-360). STRING enrichment now waits up to about 15 minutes for large gene lists, and a
    timeout now says how long it waited and STRING's last status.
 

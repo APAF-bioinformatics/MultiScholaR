@@ -17,6 +17,109 @@ omicsDesignRefuse <- function(message) {
 }
 
 # ------------------------------------------------------------------------------------------------
+# KIT-359: what a saved design folder records beyond the tables: the supplied RUV control list and the order of the groups.
+# ------------------------------------------------------------------------------------------------
+
+OMICS_DESIGN_CONTROL_LIST_FILE <- "ruv_control_list.txt"
+
+#' KIT-359. Record the supplied RUV control list in the design folder, one identifier per line. An empty list removes an
+#' earlier file, so a reopened folder never brings back a list the user has cleared. A result without a list field leaves
+#' the folder as it is.
+#' @param sourceDir The design folder.
+#' @param results A design save's result (`ruv_control_list`).
+#' @return The file's path, invisibly (NULL when the result carries no list field).
+#' @noRd
+writeOmicsDesignControlList <- function(sourceDir, results) {
+    if (!"ruv_control_list" %in% names(results)) return(invisible(NULL))
+    path <- file.path(sourceDir, OMICS_DESIGN_CONTROL_LIST_FILE)
+    ids <- omicsDesignControlIds(results$ruv_control_list)
+    if (length(ids)) writeLines(ids, path) else if (file.exists(path)) unlink(path)
+    invisible(path)
+}
+
+#' KIT-359. The supplied RUV control list a design folder records. A folder without the file (saved before the list was
+#' recorded, or saved without a list) gives NULL; a file that cannot be read or holds no identifiers is refused in plain
+#' words (`omics_design_refused`), never skipped: the analysis would otherwise run with other controls.
+#' @param folder The design folder.
+#' @return The identifiers, or NULL.
+#' @noRd
+readOmicsDesignControlList <- function(folder) {
+    path <- file.path(folder, OMICS_DESIGN_CONTROL_LIST_FILE)
+    if (!file.exists(path)) return(NULL)
+    ids <- tryCatch(omicsDesignControlIds(readLines(path, warn = FALSE)), error = function(e) {
+        logger::log_warn(paste("Could not read the RUV control list", path, "-", conditionMessage(e)))
+        NULL
+    })
+    if (is.null(ids)) {
+        omicsDesignRefuse(sprintf(paste("This design folder has a supplied list of RUV control features (%s), but the file",
+            "cannot be read or is empty, so the design was not opened. Repair the file, or delete it to open the design",
+            "without the list."), OMICS_DESIGN_CONTROL_LIST_FILE))
+    }
+    ids
+}
+
+#' KIT-359 (D11). The group order a design save records: the order the user added the groups (`group_order`, or
+#' transcriptomics' `group_levels`), as the manifest's additive `group_levels` entry. An empty list when none is known.
+#' @noRd
+omicsDesignGroupOrderEntry <- function(results) {
+    order <- results$group_order %||% results$group_levels
+    if (length(order)) list(group_levels = as.list(as.character(order))) else list()
+}
+
+#' KIT-359 (D11). The group order a design folder's manifest records, or NULL (a folder saved before it was recorded, or
+#' no manifest).
+#' @noRd
+readOmicsDesignGroupOrder <- function(folder) {
+    path <- file.path(folder, "manifest.json")
+    if (!file.exists(path)) return(NULL)
+    manifest <- tryCatch(jsonlite::read_json(path, simplifyVector = TRUE), error = function(e) {
+        logger::log_warn(paste("Could not read the group order from", path, "-", conditionMessage(e)))
+        NULL
+    })
+    if (!is.list(manifest)) return(NULL)
+    order <- manifest$group_levels
+    if (length(order)) as.character(unlist(order)) else NULL
+}
+
+#' KIT-359 (D11, DRAFT wording for the owner). The group order a reopened or imported design uses: the recorded order when
+#' it names exactly the groups of the design file, else the order the groups first appear in the file (never sorted), and
+#' the sentence telling the user which one was used.
+#' @param designMatrix The design table (`group`).
+#' @param recorded The recorded order, or NULL.
+#' @param used Whether the omic's plots and tables follow the order (transcriptomics only). When FALSE the note is a
+#'   record of the order and does not say it was used (K359-4).
+#' @return A list: `levels`, `source` (`recorded`, `first_appearance` or `mismatch`) and `note`.
+#' @noRd
+omicsDesignGroupOrder <- function(designMatrix, recorded = NULL, used = TRUE) {
+    assigned <- !is.na(designMatrix$group) & designMatrix$group != ""
+    inFile <- unique(as.character(designMatrix$group[assigned]))
+    source <- if (is.null(recorded)) {
+        "first_appearance"
+    } else if (!anyDuplicated(recorded) && setequal(recorded, inFile)) {
+        "recorded"
+    } else {
+        "mismatch"
+    }
+    levels <- if (identical(source, "recorded")) recorded else inFile
+    listed <- paste(levels, collapse = ", ")
+    note <- if (!isTRUE(used)) {
+        switch(source,
+            recorded = sprintf(paste("This design was saved with the groups added in this order: %s. Plots and tables for",
+                "this kind of data list the groups alphabetically."), listed),
+            first_appearance = paste("This design does not record the order in which the groups were added. Plots and",
+                "tables for this kind of data list the groups alphabetically."),
+            mismatch = paste("The group order saved with this design does not match the groups in the design file (the",
+                "file may have been edited). Plots and tables for this kind of data list the groups alphabetically."))
+    } else switch(source,
+        recorded = sprintf("The groups are in the order you added them when this design was saved: %s.", listed),
+        first_appearance = sprintf(paste("This design does not record the order in which the groups were added, so the groups",
+            "are in the order they first appear in the design file: %s."), listed),
+        mismatch = sprintf(paste("The group order saved with this design does not match the groups in the design file (the",
+            "file may have been edited), so the groups are in the order they first appear in the design file: %s."), listed))
+    list(levels = levels, source = source, note = note)
+}
+
+# ------------------------------------------------------------------------------------------------
 # C8: the commit.
 # ------------------------------------------------------------------------------------------------
 
@@ -55,9 +158,11 @@ writeOmicsDesignArtifacts <- function(sourceDir, results, columnMapping, configL
         jsonlite::write_json(columnMapping, paths$column_mapping, auto_unbox = TRUE)
     }
     paths$manifest <- file.path(sourceDir, "manifest.json")
-    jsonlite::write_json(list(data_path = "assay_manifest.txt", design_matrix_path = "design_matrix.tab",
+    jsonlite::write_json(c(list(data_path = "assay_manifest.txt", design_matrix_path = "design_matrix.tab",
         contrast_strings_path = "contrast_strings.tab", column_mapping_path = "column_mapping.json"),
-        paths$manifest, auto_unbox = TRUE, pretty = TRUE)
+        omicsDesignGroupOrderEntry(results)), paths$manifest, auto_unbox = TRUE, pretty = TRUE)
+    # KIT-359: the supplied RUV control list is recorded with the design.
+    writeOmicsDesignControlList(sourceDir, results)
     if (!is.null(configList)) {
         configPath <- file.path(sourceDir, "config.ini")
         tryCatch({
@@ -334,8 +439,18 @@ buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contra
     if (is.character(results)) omicsDesignRefuse(results)
     # The owner's OD-2 (as the resume import and proteomics): a design file without a tech_reps column declares technical
     # replicates by a shared replicate number. The imported design's group order, for transcriptomics, is the file's.
+    # KIT-359 (D11): the group order the folder records when it fits the file, else first appearance, and the sentence
+    # telling the user which was used; and the supplied RUV control list the folder records (none: the bus's stays).
+    folder <- dirname(designFile)
+    groupOrder <- omicsDesignGroupOrder(results$design_matrix, readOmicsDesignGroupOrder(folder),
+        used = !prot && is.function(design$group_levels))
+    results$group_order <- groupOrder$levels
+    results$group_order_note <- groupOrder$note
+    # K359-3: a folder that records no list carries the bus's, so the project folder written at commit matches the session.
+    recordedList <- readOmicsDesignControlList(folder)
+    results$ruv_control_list <- recordedList %||% shiny::isolate(workflowData$ruv_control_list) %||% character()
     if (!prot) {
-        results <- omicsDesignImportedLevels(design, results)
+        results <- omicsDesignImportedLevels(design, results, NULL, groupOrder$levels)
         results$design_file <- designFile  # R1-06: the provenance names the imported file
     }
     results$contrasts_tbl <- if (prot) readProtDesignImportedContrasts(contrastFile) else readOmicsDesignImportContrasts(contrastFile)
@@ -352,11 +467,13 @@ buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contra
 #' @param design The omic's `config$design`.
 #' @param results A builder-shaped result (`design_matrix`, ...).
 #' @param columnMapping The saved column mapping of a reopened folder; NULL for a design file applied to session data.
+#' @param recordedOrder The group order the folder records (KIT-359), or NULL.
 #' @return `results`, with `group_levels` and `excluded_runs` set when the omic records them.
 #' @noRd
-omicsDesignImportedLevels <- function(design, results, columnMapping = NULL) {
+omicsDesignImportedLevels <- function(design, results, columnMapping = NULL, recordedOrder = NULL) {
     if (isTRUE(design$record_excluded_runs) && is.function(design$group_levels)) {
-        results$group_levels <- design$group_levels(results$design_matrix, character())
+        # KIT-359 (D11): the recorded order when the folder has one that fits the file, else first appearance.
+        results$group_levels <- omicsDesignGroupOrder(results$design_matrix, recordedOrder)$levels
         tableColumns <- unique(unlist(lapply(results$data_cln, names), use.names = FALSE))
         removed <- setdiff(as.character(columnMapping$sample_columns), c(as.character(results$design_matrix$Run), tableColumns))
         results$excluded_runs <- if (is.null(results$data_cln)) character() else removed
@@ -420,7 +537,8 @@ readOmicsDesignTable <- function(path) {
 #' @param config The omic's GUI configuration.
 #' @param sourceDir The source directory (its `config.ini` is the fallback).
 #' @return A list: `config_list`, `design_matrix` (in file order), `assay_names`, `assay_list`,
-#'   `column_mapping`, `contrasts_tbl`, `design_file`. A missing or empty input signals
+#'   `column_mapping`, `contrasts_tbl`, `design_file`, and (KIT-359) `ruv_control_list` and `group_order` as the
+#'   folder records them (NULL when it records none). A missing or empty input signals
 #'   `omics_design_import_failed` with today's message.
 #' @noRd
 readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
@@ -454,7 +572,8 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
     }
     list(config_list = configList, design_matrix = designMatrix, assay_names = assayNames, assay_list = assayList,
         column_mapping = columnMapping, contrasts_tbl = readOmicsDesignImportContrasts(files$contrasts),
-        design_file = files$design)
+        design_file = files$design, ruv_control_list = readOmicsDesignControlList(importPath),
+        group_order = readOmicsDesignGroupOrder(importPath))
 }
 
 #' C10. Commit an imported design, as today's imports: the omic's preflight when
@@ -468,7 +587,8 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
 #' notifications stay in the GUI.
 #' @param imported What `readOmicsDesignImport()` returned.
 #' @param sourceDir The source directory (`experiment_paths$source_dir`).
-#' @return The object and the counts for the success text (`n_assays`, `n_samples`). A failed
+#' @return The object, the counts for the success text (`n_assays`, `n_samples`) and the sentence naming the group order
+#'   used (`group_order_note`, KIT-359). A failed
 #'   preflight is `omics_design_refused` ("Invalid <omic> design import: ..."), before the bus.
 #' @noRd
 commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
@@ -479,7 +599,7 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     if (isTRUE(importConfig$preflight)) {
         # KIT-354: the runs the builder removed before it saved are not unknown count columns.
         saved <- omicsDesignImportedLevels(design, list(design_matrix = imported$design_matrix,
-            data_cln = imported$assay_list), imported$column_mapping)
+            data_cln = imported$assay_list), imported$column_mapping, imported$group_order)
         preflight <- design$validate(list(design_matrix = imported$design_matrix, data_cln = imported$assay_list,
             contrasts_tbl = contrasts, config_list = imported$config_list, excluded_runs = saved$excluded_runs),
             imported$column_mapping)
@@ -503,6 +623,8 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     workflowData$column_mapping <- imported$column_mapping
     workflowData$design_matrix <- imported$design_matrix
     workflowData$contrasts_tbl <- contrasts
+    # KIT-359: the supplied RUV control list the folder records (a folder that records none leaves the bus's).
+    if (!is.null(imported$ruv_control_list)) workflowData$ruv_control_list <- imported$ruv_control_list
     # KIT-075: the owner is bound before the tables are held by reference.
     bindWorkflowOmicsOwnerAtImport(workflowData, route, workflowData$data_format)
     setWorkflowOmicsBusTables(workflowData, "data_tbl", imported$assay_list)
@@ -511,7 +633,7 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
         dplyr::mutate(tech_rep_group = paste(group, replicates, sep = "_"))
     object <- design$build_object(omicsDesignImportedLevels(design, list(data_cln = imported$assay_list,
         design_matrix = workflowData$design_matrix, config_list = workflowData$config_list),
-        workflowData$column_mapping), workflowData$column_mapping)
+        workflowData$column_mapping, imported$group_order), workflowData$column_mapping)
     # KIT-070: the session owner is bound to the omic's route here.
     bindWorkflowOwnerTypeAtDesign(workflowData, route, workflowData$data_format)
     manager <- workflowData$state_manager
@@ -530,7 +652,9 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
         logger::log_warn(paste("Could not initialize QC progress:", e$message))
     })
     logger::log_info(sprintf("Design import complete: '%s'", design$state_name))
-    invisible(list(object = object, n_assays = length(imported$assay_list), n_samples = nrow(imported$design_matrix)))
+    invisible(list(object = object, n_assays = length(imported$assay_list), n_samples = nrow(imported$design_matrix),
+        group_order_note = omicsDesignGroupOrder(imported$design_matrix, imported$group_order,
+            used = is.function(design$group_levels))$note))
 }
 
 # ------------------------------------------------------------------------------------------------

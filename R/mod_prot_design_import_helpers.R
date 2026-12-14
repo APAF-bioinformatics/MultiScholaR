@@ -256,10 +256,18 @@ loadProtDesignImportedConfigAndTables <- function(
   logger::log_info(paste("Workflow type read from the saved folder's config.ini:", savedType))
 
   logger::log_info("Loading imported design/data/contrast artifacts from disk.")
+  importedDesign <- readTabular(designFile)
+  # KIT-359: the supplied RUV control list and the group order the folder records (a folder that records none: NULL).
+  importedControlList <- readOmicsDesignControlList(dirname(designFile))
+  groupOrder <- omicsDesignGroupOrder(importedDesign, readOmicsDesignGroupOrder(dirname(designFile)),
+    used = FALSE)
+  showNotification(groupOrder$note, type = "message", duration = 15)
   list(
-    importedDesign = readTabular(designFile),
+    importedDesign = importedDesign,
     importedDataCln = readTabular(dataClnFile),
-    importedContrasts = readProtDesignImportedContrasts(contrastFile)
+    importedContrasts = readProtDesignImportedContrasts(contrastFile),
+    importedControlList = importedControlList,
+    importedGroupOrder = groupOrder$levels
   )
 }
 
@@ -423,8 +431,9 @@ runProtDesignImportConfirmationFlow <- function(
   if (inherits(manager, "DIAStateAdapter")) {
     stateName <- protDesignStateName(manager)
     later <- length(omicsDesignLaterStates(manager, stateName)) > 0L
-    verdict <- if (later) compareOmicsDesignResult(manager, list(design_matrix = importedArtifacts$importedDesign,
-      data = importedArtifacts$importedDataCln), stateName,
+    verdict <- if (later) compareOmicsDesignResult(manager, c(list(design_matrix = importedArtifacts$importedDesign,
+      data = importedArtifacts$importedDataCln), if (!is.null(importedArtifacts$importedControlList))
+      list(ruv_control_list = importedArtifacts$importedControlList)), stateName,
       omicsDesignCompared(manager, workflowData)) else "first"
     if (later && verdict %in% c("unchanged", "changed")) {
       importedConfig <- workflowData$config_list
@@ -438,7 +447,7 @@ runProtDesignImportConfirmationFlow <- function(
       flow <- function(cut) {
         # AUDIT C05: also the FASTA and UniProt tables the sidecars read from the folder before the checkpoint.
         fields <- c("design_matrix", "data_cln", "contrasts_tbl", "config_list", "taxon_id", "organism_name",
-          "aa_seq_tbl_final", "fasta_metadata", "uniprot_dat_cln")
+          "aa_seq_tbl_final", "fasta_metadata", "uniprot_dat_cln", "ruv_control_list")
         kept <- lapply(stats::setNames(fields, fields), function(field) shiny::isolate(workflowData[[field]]))
         # KIT-277 (C05): and the project's copies the hydrate writes, with the recorded `fasta` input.
         keptFiles <- readProtDesignProjectCopies(experimentPaths, manager)
@@ -511,6 +520,8 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     organismName = organismName
   )
 
+  # KIT-359: the supplied RUV control list the folder records (a folder that records none leaves the bus's).
+  if (!is.null(importedArtifacts$importedControlList)) workflowData$ruv_control_list <- importedArtifacts$importedControlList
   workflowData$prot_design_log2_counts <- NULL
   stateName <- buildStateCheckpointFn(
     workflowData = workflowData,
