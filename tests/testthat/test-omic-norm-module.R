@@ -182,7 +182,7 @@ omicNormFrozenUi <- list(
             "ITSD Selection", "RUV QC", "PCA", "PC1/PC2 box plots", "RLE", "Correlation",
             "Correlation Filtering", "Log")),
     trx = list(
-        html = "ea3a793db28fa7fdb1702a7db0adc1ea4e9649f001922b0b1e6a90bb4cbe2b0d",
+        html = "9ef776a470d762306ec468d3f84b2038acfae57568213f33b85a05f2c04db84b",
         inputs = c(
             "norm-auto_percentage_max", "norm-auto_percentage_min", "norm-auto_percentage_step",
             "norm-k_penalty_weight", "norm-norm_qc_tabs", "norm-reset_normalization",
