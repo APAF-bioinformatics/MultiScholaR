@@ -1,0 +1,25 @@
+{
+  "requested_by": "KIT-381 implementer: chooser new-folder hide rule and allowDirCreate guard; base 03cd0a01 (start 027ab88fa plus the new and changed test files) versus head db12107bb, with R CMD check on both",
+  "label": "KIT-381 chooser no new folder",
+  "package_commit": "db12107bb2dc8b2bc0d11b440bd9ef692ed82811",
+  "base_commit": "03cd0a01c98aff2b590e9afb93452df4a65b63f9",
+  "tests": [
+    "test-kit381-chooser-newdir.R",
+    "test-prot-04-design.R",
+    "test-app-shell-shared.R",
+    "test-omic-design-module.R",
+    "test-kit380-chooser-paths.R",
+    "test-kit373-setup-busy.R"
+  ],
+  "check": true,
+  "tools_ref": "",
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
