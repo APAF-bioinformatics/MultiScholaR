@@ -984,8 +984,19 @@ runWorkflowEnrichment <- function(workflow, config, manifest, parameters, paths,
     annotation_problem <- workflowEnrichmentAnnotationProblem(annotations, resolved)
     if (if (is.null(annotations)) !is_test_mode() else nrow(annotations) == 0L) {
         if (!is.null(annotation_problem)) notify(annotation_problem$notice, "warning", NULL)
-        rlang::abort(paste("Enrichment needs protein annotation and this project has none. Save the design again to",
-            "retrieve it, then run the later steps again."), class = "workflow_enrichment_annotation")
+        outcome <- attr(annotations, "annotation_outcome")
+        # KIT-422 (DRAFT; owner sets the final wording): saving the design again cannot help when no identifier is a
+        # UniProt accession. Same predicate as the design notice (uniprotAnnotationNotice); the reference route is left alone.
+        no_accessions <- is.null(reference) && identical(outcome$reason, "no_uniprot_accessions") &&
+            !identical(as.integer(outcome$requested %||% NA), 0L)
+        rlang::abort(if (no_accessions) {
+            paste("Enrichment needs protein annotation and this project has none. UniProt annotation needs UniProt",
+                "accessions (for example P04637) and none of your protein identifiers is one, so saving the design again",
+                "will not change this.")
+        } else {
+            paste("Enrichment needs protein annotation and this project has none. Save the design again to",
+                "retrieve it, then run the later steps again.")
+        }, class = "workflow_enrichment_annotation")
     }
     if (!is.null(annotation_problem)) notify(annotation_problem$notice, "warning", NULL)
     match_object <- source_object
