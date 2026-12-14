@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-410: rerun of test-kit410-parity.R only (test mechanics fix, VAL-54); other files valid in run 49214691015",
+  "label": "KIT-410 parity file on kit-410 04229cb3 vs base kit-410-base dbb44525",
+  "package_commit": "04229cb3884e44b9edb158b7519a0f8d233284b8",
+  "base_commit": "dbb445253b91b069b60c607fdf8400a1e2e94c28",
+  "tools_ref": "",
+  "tests": [
+    "test-kit410-parity.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
