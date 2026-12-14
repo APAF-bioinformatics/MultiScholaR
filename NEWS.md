@@ -49,6 +49,13 @@
    simulation numbers in the notes and in the explanation of how the number of factors is chosen are gone; each approach now
    has a short "When to use it" note. The reason an approach cannot be chosen is still shown. "What your data show" is
    closed until you open it and says that its plots are calculated from your own data.
+ * DRAFT WORDING FOR THE OWNER (KIT-380). Every "select file" and "select folder" button in the import steps, Import Existing
+   Design, the DIA peptide checkpoint and the DA saved session now has a box beside it, "Or type or paste the full path". On
+   Windows, paste the path that Explorer's "Copy as path" gives; the quotes are removed for you. Choosing a file with the
+   button fills the box. A path that is not complete, not found, a folder where a file is needed (or the reverse), or a file of
+   a type the step does not take is refused with a message, and nothing changes. The user's home folder is now the first place
+   in every file list (Import Existing Design lists the project folder first, then Home). No results change.
+
  * DRAFT WORDING FOR THE OWNER (KIT-360). STRING enrichment now waits up to about 15 minutes for large gene lists, and a
    timeout now says how long it waited and STRING's last status.
  * DRAFT WORDING FOR THE OWNER (KIT-401). Transcriptomics: the Technical Replicates tab of the design builder now explains

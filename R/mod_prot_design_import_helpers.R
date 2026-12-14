@@ -690,7 +690,8 @@ registerProtDesignImportModalShell <- function(
     session,
     resolvedVolumes,
     importFastaPath,
-    workflowData = NULL
+    workflowData = NULL,
+    importDirState = NULL
 ) {
   shiny::observeEvent(input$import_fasta_file, {
     if (!is.null(input$import_fasta_file) && !is.integer(input$import_fasta_file)) {
@@ -699,9 +700,34 @@ registerProtDesignImportModalShell <- function(
         selectedPath <- as.character(fileInfo$datapath[1])
         importFastaPath(selectedPath)
         output$import_fasta_file_path <- shiny::renderText(selectedPath)
+        # KIT-380: Browse fills the path box.
+        shiny::updateTextInput(session, "import_fasta_typed", value = selectedPath)
       }
     }
   })
+
+  # KIT-380: typed or pasted paths set the same state a Browse selection sets (the folder's state is `importDirState`).
+  if (!is_test_mode() && !is.null(importDirState)) {
+    registerChooserTypedPath(
+      input, session, "import_fasta_typed", "file", c("fasta", "fa", "faa"),
+      current = importFastaPath,
+      accept = function(path) {
+        importFastaPath(path)
+        output$import_fasta_file_path <- shiny::renderText(path)
+      }
+    )
+    shiny::observeEvent(input$import_dir, {
+      picked <- shinyFiles::parseDirPath(resolvedVolumes, input$import_dir)
+      if (length(picked) == 1L && nzchar(picked)) {
+        importDirState$path(as.character(picked))
+        shiny::updateTextInput(session, "import_dir_typed", value = as.character(picked))
+      }
+    })
+    shiny::observeEvent(input$import_dir_typed, {
+      syncChooserTypedPath(input$import_dir_typed, importDirState$seen, importDirState$path, importDirState$path,
+        "dir", NULL, session, "import_dir_typed")
+    })
+  }
 
   shiny::observeEvent(input$show_import_modal, {
     importFastaPath(NULL)
@@ -713,21 +739,28 @@ registerProtDesignImportModalShell <- function(
         , "prot-design-import-dir"
       )
     } else {
-      shinyFiles::shinyDirButton(ns("import_dir"), "Select Folder", "Choose a directory")
+      # KIT-380 (DRAFT): a box beside the button takes a typed or pasted folder path.
+      shiny::tagList(
+        shinyFiles::shinyDirButton(ns("import_dir"), "Select Folder", "Choose a directory")
+        , chooserPathInput(ns, "import_dir_typed", if (is.null(importDirState)) "" else importDirState$path() %||% "")
+      )
     }
 
     fastaWidget <- if (is_test_mode()) {
       shiny::p("(FASTA selection not available in test mode)")
     } else {
-      testid(
-        shinyFiles::shinyFilesButton(
-          ns("import_fasta_file")
-          , "Select FASTA file (if not in import folder)"
-          , "Choose File"
-          , multiple = FALSE
-          , icon = shiny::icon("file")
+      shiny::tagList(
+        testid(
+          shinyFiles::shinyFilesButton(
+            ns("import_fasta_file")
+            , "Select FASTA file (if not in import folder)"
+            , "Choose File"
+            , multiple = FALSE
+            , icon = shiny::icon("file")
+          )
+          , "prot-design-import-fasta"
         )
-        , "prot-design-import-fasta"
+        , chooserPathInput(ns, "import_fasta_typed") # KIT-380 (DRAFT)
       )
     }
 
@@ -773,15 +806,24 @@ registerProtDesignImportModalShell <- function(
     })
   } else {
     output$import_dir_path <- shiny::renderText({
-      shiny::req(input$import_dir)
-      shinyFiles::parseDirPath(resolvedVolumes, input$import_dir)
+      # KIT-380: the folder of the path box (typed, pasted or browsed); without a state, the browsed one.
+      if (!is.null(importDirState)) {
+        shiny::req(importDirState$path())
+      } else {
+        shiny::req(input$import_dir)
+        shinyFiles::parseDirPath(resolvedVolumes, input$import_dir)
+      }
     })
   }
 
   output$fasta_detection_status <- shiny::renderText({
     if (is_test_mode()) return("")
-    shiny::req(input$import_dir)
-    importPath <- shinyFiles::parseDirPath(resolvedVolumes, input$import_dir)
+    importPath <- if (!is.null(importDirState)) {
+      shiny::req(importDirState$path())
+    } else {
+      shiny::req(input$import_dir)
+      shinyFiles::parseDirPath(resolvedVolumes, input$import_dir)
+    }
 
     if (length(importPath) > 0 && dir.exists(importPath)) {
       fastaFiles <- list.files(importPath, pattern = "\\.fasta$|\\.fa$|\\.faa$", ignore.case = TRUE)
@@ -810,12 +852,22 @@ registerProtDesignImportConfirmationObserver <- function(
     reqFn = shiny::req,
     parseDirPathFn = shinyFiles::parseDirPath,
     removeModalFn = shiny::removeModal,
-    runImportObserverShell = runProtDesignImportObserverShell
+    runImportObserverShell = runProtDesignImportObserverShell,
+    importDirState = NULL
 ) {
   observeEventFn(input$confirm_import, {
     importPath <- if (is_test_mode()) {
       reqFn(input$import_dir_text)
       input$import_dir_text
+    } else if (!is.null(importDirState)) {
+      # KIT-380: the box's text is read when Import is clicked, so a path pasted in the same moment is the one used; a
+      # refused text imports nothing.
+      if (!isTRUE(syncChooserTypedPath(input$import_dir_typed, importDirState$seen, importDirState$path,
+        importDirState$path, "dir", NULL, session, "import_dir_typed"))) return(invisible(NULL))
+      val <- importDirState$path()
+      if (is.null(val) && !is.null(input$import_dir)) val <- parseDirPathFn(resolvedVolumes, input$import_dir)
+      reqFn(val)
+      val
     } else {
       reqFn(input$import_dir)
       val <- parseDirPathFn(resolvedVolumes, input$import_dir)
@@ -855,7 +907,8 @@ initializeProtDesignImportBootstrap <- function(
     baseVolumes <- if (is.function(volumes)) {
       volumes()
     } else if (is.null(volumes)) {
-      logTimedDriveListing("initializeProtDesignImportBootstrap", getVolumesFn()())
+      # KIT-380: the user's home folder leads the system's places.
+      chooserVolumesWithHome(logTimedDriveListing("initializeProtDesignImportBootstrap", getVolumesFn()()))
     } else {
       volumes
     }
@@ -884,7 +937,9 @@ initializeProtDesignImportBootstrap <- function(
 
   list(
     resolvedVolumes = resolvedVolumes,
-    importFastaPath = reactiveValFn(NULL)
+    importFastaPath = reactiveValFn(NULL),
+    # KIT-380: the folder of the path box, and the text last taken from it.
+    importDirState = list(path = reactiveValFn(NULL), seen = new.env(parent = emptyenv()))
   )
 }
 

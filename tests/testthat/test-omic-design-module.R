@@ -47,7 +47,9 @@ omicDesignFrozen <- list(
     builder = "ebb4a935d26c930ba474eb98773c51d6b17bb1631bcde64fc9e0390092c9f102",
     # KIT-350: the import modal's sentence names the design-file-only import (digests from the runner actuals, run 48463537857).
     modal_test = "bd1c000f934e977f700bf69aac3725252509dc2c495d8b9d669334ffed0bc4be",
-    modal_app = "137b3b2b3da9e0bc7224fdf9080f02b6e651b11daab8a3a7c48748d530269818",
+    # KIT-380: the production import window gains the path box ("Or type or paste the full path"); re-frozen once (runner
+    # actual, run 49198335017). It was "137b3b2b3da9e0bc7224fdf9080f02b6e651b11daab8a3a7c48748d530269818".
+    modal_app = "7832633d6e7666710b74dcc464a73978691ed29859eda2c7faebb455b66adb0d",
     reset_modal = "f574bf2d9c160d7d1771a6585a794a64cdf82ab7b3383bc0c6c23e4edb564fc4",
     outputs = c("assays_preview", "builder-available_factors_display", "builder-contrast_factors_info",
         "builder-data_table", "builder-defined_contrasts_display", "builder-range_preview",
@@ -58,7 +60,9 @@ omicDesignFrozen <- list(
     metab_frame = "79b380448d1343d80b06f1cd9c6158f1cd1920478d93fbcfc2267701a47d167f",
     metab_builder = "f5f6955717d252acc95480bf12014506673f5811a896d331f9feb38bb5c25f4a",
     metab_modal_test = "0d134fe74226ff30c545796c8068c77487a5843db1ee47b27602d426738ff7b6",
-    metab_modal_app = "8356c58873cbbbe2817c03b88875aec461f07d77e4d4a36a30ad983694c408fc")
+    # KIT-380: as modal_app, re-frozen once (run 49198335017). It was
+    # "8356c58873cbbbe2817c03b88875aec461f07d77e4d4a36a30ad983694c408fc".
+    metab_modal_app = "19c9596309394dd8e892104a3a1c07e1a4f64065bcf4c08487061c2f280a432d")
 
 test_that("W4 the design tab's UI through the lipid wrappers is today's bytes (lipid, trx; frame and builder)", {
     expect_identical(omicDesignUiDigest(mod_lipid_design_ui("design")), omicDesignFrozen$lipid_frame)

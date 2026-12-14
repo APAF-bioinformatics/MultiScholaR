@@ -121,7 +121,8 @@ omicImportAssayPanel <- function(ns, import, slot, label, value, placeholder, us
             shinyFiles::shinyFilesButton(id = ns(paste0(slot, "_file")), label = "Select File",
                 title = "Choose Data File", multiple = FALSE, icon = shiny::icon("file")),
             shiny::br(),
-            shiny::verbatimTextOutput(outputId = ns(paste0(slot, "_path")), placeholder = TRUE)
+            shiny::verbatimTextOutput(outputId = ns(paste0(slot, "_path")), placeholder = TRUE),
+            chooserPathInput(ns, paste0(slot, "_typed")) # KIT-380 (DRAFT)
         )
     } else {
         shiny::fileInput(inputId = ns(paste0(slot, "_file_std")), label = NULL,
@@ -513,14 +514,22 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         if (identical(.Platform$OS.type, "unix")) path <- sub("^/{2,}", "/", path)
         local_data[[paste0(slot, "_file")]] <- path
         output[[paste0(slot, "_path")]] <- shiny::renderText(path)
+        # KIT-380: the path box shows the chosen file, whichever way it was chosen.
+        if (omicImportUsesShinyFiles()) shiny::updateTextInput(session, paste0(slot, "_typed"), value = path)
         if (identical(slot, "assay1")) load_preview() else load_second_preview()
     }
 
     if (omicImportUsesShinyFiles()) {
-        if (is.null(volumes)) volumes <- logTimedDriveListing("omicImportFeatureTable", shinyFiles::getVolumes()())
+        # KIT-380: the user's home folder leads the default places.
+        if (is.null(volumes)) volumes <- chooserVolumesWithHome(logTimedDriveListing("omicImportFeatureTable", shinyFiles::getVolumes()()))
         for (slot in slots) local({
             slot <- slot
             file_id <- paste0(slot, "_file")
+            # KIT-380: a typed or pasted path goes through the same setter a Browse selection does.
+            registerChooserTypedPath(input, session, paste0(slot, "_typed"), "file",
+                c("tsv", "tab", "txt", "csv", "xlsx", "parquet"),
+                current = function() local_data[[paste0(slot, "_file")]],
+                accept = function(path) select_file(slot, path))
             shinyFiles::shinyFileChoose(omicImportFlatModalInput(input), file_id, roots = volumes, session = session,
                 filetypes = c("tsv", "tab", "txt", "csv", "xlsx", "parquet"))
             shiny::observeEvent(input[[file_id]], {

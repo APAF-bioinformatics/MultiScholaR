@@ -663,7 +663,8 @@ test_that("resolveProtImportShinyFileVolumes preserves explicit volumes and load
         function() list(project = "/tmp/project")
       }
     ),
-    list(project = "/tmp/project")
+    # KIT-380: the user's home folder leads the default places.
+    c(Home = as.character(fs::path_home()), list(project = "/tmp/project"))
   )
 })
 
