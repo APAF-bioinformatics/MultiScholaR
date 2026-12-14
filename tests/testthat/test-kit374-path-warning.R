@@ -8,6 +8,7 @@ kit374Harness <- function(windows = TRUE, long_paths = FALSE, default_dir = NULL
   seen <- new.env(parent = emptyenv())
   seen$enabled <- character()
   seen$notes <- list()
+  seen$modals <- character()
   seen$setup_calls <- 0L
   seen$created <- character()
   seen$workflow_data <- shiny::reactiveValues(
@@ -24,7 +25,10 @@ kit374Harness <- function(windows = TRUE, long_paths = FALSE, default_dir = NULL
     .package = "shinyjs", .env = envir
   )
   ui_mocks <- list(
-    showModal = function(ui, ...) invisible(NULL),
+    showModal = function(ui, ...) {
+      seen$modals <- c(seen$modals, as.character(ui))
+      invisible(NULL)
+    },
     removeModal = function(...) invisible(NULL),
     showNotification = function(ui, ..., type = "default", id = NULL) {
       seen$notes[[length(seen$notes) + 1L]] <- list(text = as.character(ui), type = type, id = id)
@@ -96,6 +100,8 @@ test_that("T1 the first Continue warns at 61 characters and keeps the window ope
     expect_identical(seen$notes[[1L]]$type, "warning")
     expect_identical(seen$notes[[1L]]$id, "setup_long_path_warning")
     expect_match(seen$notes[[1L]]$text, "61 characters long", fixed = TRUE)
+    expect_match(seen$notes[[1L]]$text, "With the experiment label, this folder's path is 61", fixed = TRUE)
+    expect_match(seen$notes[[1L]]$text, "may not be able to save", fixed = TRUE)
     expect_no_match(seen$notes[[1L]]$text, "lost", fixed = TRUE)
     expect_identical(seen$setup_calls, 0L)
     expect_null(values$project_base_dir)
@@ -191,5 +197,18 @@ test_that("T4 a typed folder that does not exist is still refused, and a default
     expect_match(seen$notes[[1L]]$text, "could not be created", fixed = TRUE)
     expect_identical(seen$setup_calls, 0L)
     expect_identical(seen$enabled, "confirm_setup")
+  }))
+})
+
+test_that("T5 the Experiment Setup window starts with the default folder from setupDefaultProjectDir", {
+  root <- withr::local_tempdir()
+  default_dir <- file.path(root, "MultiScholaR")
+  seen <- kit374Harness(default_dir = default_dir)
+  run374(testServer(app_server, {
+    session$setInputs(selected_omics = "proteomics")
+    session$setInputs(start_analysis = 1)
+    session$flushReact()
+    expect_length(seen$modals, 1L)
+    expect_match(seen$modals[[1L]], paste0("value=\"", default_dir, "\""), fixed = TRUE)
   }))
 })
