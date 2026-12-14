@@ -51,6 +51,10 @@
    closed until you open it and says that its plots are calculated from your own data.
  * DRAFT WORDING FOR THE OWNER (KIT-360). STRING enrichment now waits up to about 15 minutes for large gene lists, and a
    timeout now says how long it waited and STRING's last status.
+ * DRAFT WORDING FOR THE OWNER (KIT-401). Transcriptomics: the Technical Replicates tab of the design builder now explains
+   the two kinds of RNA-seq technical replicate (lanes of one library, and separate libraries or batches). This version adds
+   both kinds together when you mark them, and an unmarked repeat is counted as an independent sample. The reason shown for
+   the unavailable "within your technical replicates" RUV choice is reworded. Text only; no result changes.
 
 ### Test build 20261209, patch 2
 
