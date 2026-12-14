@@ -7,6 +7,7 @@
 //            --expect-launcher <in-process|process|systemd> [--expect-reason <text>] [--network-closed]
 //            [--expect-test-features <on|off>] [--expect-package-commit <sha>] [--expect-run-as-node-variable <value>]
 //            [--fault-cases]   (KIT-376, pass 1 only: forced faults and what the shell logs for each)
+//            [--dialog-cases]  (KIT-382, pass 1 only: the page-to-shell channel for the system's file and folder dialog)
 //
 // <application folder> is the installed or unpacked application; every process whose executable
 // lies under it counts as "from the bundle", and those under its resources/runtime as R.
@@ -169,7 +170,7 @@ function lenientEvents(file) {
 }
 const findEvent = (events, name) => events.find((event) => event.event === name);
 
-async function startFaultApp(workDir, name, word) {
+async function startFaultApp(workDir, name, word, extraEnv = {}) {
   for (const p of fromBundle()) { try { killHard(p.pid); } catch (error) { /* gone */ } }
   await waitFor(() => fromBundle().length === 0, 15000, 250);
   check(`${name}: no process from the bundle before the start`, fromBundle().length === 0, `${fromBundle().length} found`);
@@ -178,6 +179,7 @@ async function startFaultApp(workDir, name, word) {
   // The planted variable is a guard: the shell never logs its environment.
   const env = { MSR_LIFECYCLE_LOG: files.log, MSR_LIFECYCLE_CLOSE: files.close, STRING_API_KEY: SENTINEL };
   if (word) env.MSR_LIFECYCLE_FAULT = files.fault;
+  Object.assign(env, extraEnv);
   const app = launch(env);
   const log = reader(files.log);
   await waitFor(() => log.find('first-tab') || log.find('error') || app.exit !== undefined, 360000);
@@ -341,6 +343,78 @@ async function runFaultCases(workDir, logsDir) {
   check('case 5: every shell log line parses as JSON', unparsed.length === 0, unparsed.join(', ') || 'ok');
 }
 
+
+// ------------------------------------------------------------------ KIT-382: the dialog cases
+// Run on lifecycle pass 1 only (--dialog-cases). One start with MSR_LIFECYCLE_DIALOG (canned answers; the real dialog is
+// never opened) and MSR_LIFECYCLE_PROBE (steps the shell runs in each page it loads). The chosen paths hold a sentinel
+// folder name (C7). Results are read from the probe's line and the shell's own log lines.
+const dialogCases = flag('--dialog-cases');
+const DIALOG_SENTINEL = 'KIT382SENTINELFOLDER';
+
+async function runDialogCases(workDir, logsDir) {
+  const chosenFile = path.join(workDir, DIALOG_SENTINEL, 'chosen.tsv');
+  const chosenFolder = path.join(workDir, DIALOG_SENTINEL, 'folder');
+  const seamFolder = path.join(workDir, DIALOG_SENTINEL, 'seam');
+  const answers = path.join(workDir, 'dialog-answers.json');
+  const probe = path.join(workDir, 'dialog-probe.json');
+  // Answers in order: C2 file, C2 folder, C3 cancel, C6 the seam. The bad requests of C4 and the foreign call of C5 use none.
+  fs.writeFileSync(answers, JSON.stringify([chosenFile, chosenFolder, null, seamFolder]));
+  fs.writeFileSync(probe, JSON.stringify({
+    waiting: [{ type: 'call', name: 'foreign', request: { kind: 'file' } }],
+    app: [
+      { type: 'call', name: 'file', request: { kind: 'file', title: 'Select File' } },
+      { type: 'call', name: 'folder', request: { kind: 'folder', title: 'Choose a directory' } },
+      { type: 'call', name: 'cancel', request: { kind: 'file' } },
+      { type: 'call', name: 'bad-kind', request: { kind: 'both' } },
+      { type: 'call', name: 'bad-extra-key', request: { kind: 'file', defaultPath: '/' } },
+      { type: 'call', name: 'bad-non-object', request: 'file' },
+      { type: 'pair', name: 'seam' },
+    ],
+  }));
+  const run = await startFaultApp(workDir, 'dialog cases', null, { MSR_LIFECYCLE_DIALOG: answers, MSR_LIFECYCLE_PROBE: probe });
+  console.log(`dialog cases: noSandbox ${JSON.stringify(run.start.noSandbox)}`);
+  const probeLine = (page) => run.shell().find((event) => event.event === 'test-probe' && event.page === page);
+  const app = await waitFor(() => probeLine('app'), 90000, 500);
+  const waiting = probeLine('waiting');
+  const results = (line) => Object.fromEntries(((line && line.results) || []).map((r) => [r.name, r]));
+  const appResults = results(app);
+  const text = (value) => JSON.stringify(value === undefined ? null : value);
+  const isPath = (r) => Boolean(r) && r.status === 'resolved' && Boolean(r.value) && r.value.string === true && r.value.matchesStub === true;
+
+  const exposure = (app && app.exposure) || {};
+  check('C1: window.msrShell exposes exactly choosePath; require, process and ipcRenderer are undefined',
+    exposure.present === true && JSON.stringify(exposure.keys) === '["choosePath"]'
+      && exposure.require === 'undefined' && exposure.process === 'undefined' && exposure.ipcRenderer === 'undefined', text(exposure));
+
+  const stubs = run.shell().filter((event) => event.event === 'dialog-stub');
+  const sameOptions = (event, expected) => Boolean(event) && JSON.stringify(event.options) === JSON.stringify(expected);
+  check('C2: a file call and a folder call return the stub paths', isPath(appResults.file) && isPath(appResults.folder),
+    text({ file: appResults.file, folder: appResults.folder }));
+  check('C2: the stub saw only properties and title', sameOptions(stubs[0], { properties: ['openFile'], title: 'Select File' })
+    && sameOptions(stubs[1], { properties: ['openDirectory'], title: 'Choose a directory' }), text(stubs.slice(0, 2).map((event) => event.options)));
+  check('C3: a cancelled dialog returns null', Boolean(appResults.cancel) && appResults.cancel.status === 'resolved' && appResults.cancel.value === null,
+    text(appResults.cancel));
+  const bad = ['bad-kind', 'bad-extra-key', 'bad-non-object'];
+  check('C4: kind "both", an extra defaultPath key and a non-object are rejected', bad.every((name) => appResults[name] && appResults[name].status === 'rejected'),
+    text(bad.map((name) => appResults[name])));
+  check('C4: the stub was called for the four chosen calls only (not for a bad request or the foreign call)', stubs.length === 4, `${stubs.length} calls`);
+  const foreign = results(waiting).foreign;
+  const refusedLines = run.shell().filter((event) => event.event === 'choose-path' && event.outcome === 'refused');
+  check('C5: a call from the waiting page (data: URL) is rejected', Boolean(foreign) && foreign.status === 'rejected', text(foreign || 'no probe line'));
+  check('C5: a refused line with reason origin is in the shell log', refusedLines.some((event) => event.reason === 'origin'), text(refusedLines));
+  check('C5: the refusal reasons of the bad requests are arguments', refusedLines.filter((event) => event.reason === 'arguments').length === 3, text(refusedLines.map((e) => e.reason)));
+  const seam = appResults.seam;
+  check('C6: Browse (a pair that follows the page rule) fills the box with the stub path and no .sF-modal appears',
+    Boolean(seam) && Boolean(seam.boxValue) && seam.boxValue.matchesStub === true && seam.modals === 0, text(seam));
+  const lines = run.shell().filter((event) => event.event === 'choose-path');
+  check('every choose-path line is chosen, canceled or refused, and holds no path', lines.length > 0 && lines.every((event) => ['chosen', 'canceled', 'refused'].includes(event.outcome)
+    && Object.keys(event).every((key) => ['time', 'event', 'startedAt', 'kind', 'outcome', 'reason'].includes(key))), text(lines.slice(0, 3)));
+  await endFaultApp(run, 'dialog cases', true);
+  const logTexts = [...fs.readdirSync(logsDir).map((name) => path.join(logsDir, name)), run.files.log].filter((file) => fs.statSync(file).isFile());
+  const withSentinel = logTexts.filter((file) => fs.readFileSync(file, 'utf8').includes(DIALOG_SENTINEL)).map((file) => path.basename(file));
+  check('C7: the sentinel folder name of the stub paths is in no file of the logs folder or the test log', withSentinel.length === 0, withSentinel.join(', ') || 'none');
+}
+
 async function main() {
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kit134-lifecycle-'));
   console.log(`${label}: ${executable}\napplication folder: ${appFolder}`);
@@ -444,6 +518,10 @@ async function main() {
   if (faultCases) {
     // KIT-376: the fault cases, after the existing steps have shown the application starts and stops normally.
     await runFaultCases(workDir, startUp.logs);
+  }
+  if (dialogCases) {
+    // KIT-382: the page-to-shell channel for the system's file and folder dialog.
+    await runDialogCases(workDir, startUp.logs);
   }
 
   console.log('--- shell events (first start)');
