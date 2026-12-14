@@ -160,7 +160,7 @@ test_that("KIT-349 (S1, S2): a factor held by one sample is marked unsupported, 
     expect_match(two$batch_problem, "fewer than three batches")
     following <- integrationLeaveOutUnits(samples, stats::setNames(rep(1:4, c(5, 1, 5, 1)), samples), groups)
     expect_identical(following$unit, "sample")
-    expect_match(following$batch_problem, "too large a share")
+    expect_match(following$batch_problem, "more than a quarter of the samples (at least four batches are needed)", fixed = TRUE)
     losing <- integrationLeaveOutUnits(samples, stats::setNames(rep(1:6, c(3, 3, 2, 2, 1, 1)), samples), rep(c("A", "B"), c(10, 2)))
     expect_identical(losing$unit, "sample")
     expect_match(losing$batch_problem, "fewer than two samples")

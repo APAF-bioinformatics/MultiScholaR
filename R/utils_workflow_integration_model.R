@@ -1956,7 +1956,8 @@ integrationBatchUnitProblem <- function(samples, batch, group) {
     batch <- batch[samples]
     sizes <- table(batch)
     if (length(sizes) < 3L) return("fewer than three batches")
-    if (max(sizes) / length(samples) > INTEGRATION_SUPPORT_MAX_BATCH_SHARE) return("one batch holds too large a share of the samples")
+    # KIT-348 (DRAFT, R5; owner sets wording): the reason shown on the Results tab.
+    if (max(sizes) / length(samples) > INTEGRATION_SUPPORT_MAX_BATCH_SHARE) return("a batch holds more than a quarter of the samples (at least four batches are needed)")
     group <- ifelse(is.na(group), "(no group)", group)
     for (b in names(sizes)) {
         if (any(table(factor(group[batch != b], levels = unique(group))) < 2L)) return("leaving out a batch would leave a group with fewer than two samples")
@@ -2007,7 +2008,7 @@ integrationLeaveOutUnits <- function(samples, batch, group = NULL) {
 #' @param scaling The `scaling` parameter.
 #' @param enabled The `support_check` parameter: FALSE trains nothing and leaves every factor `not_assessed` with the
 #'   reason `turned_off` (KIT-349, VAL-864).
-#' @return `list(rule, enabled, unit, units_total, folds, batch_problem, refits, failed, table, correlations)`; the
+#' @return `list(rule, enabled, unit, units_total, folds, batch_problem, left_out_max, refits, failed, table, correlations)`; the
 #'   table's `reason` for a `not_assessed` factor is `turned_off`, `too_few_samples` or `refits_failed`. NULL without
 #'   weights in `fit`.
 #' @noRd
@@ -2070,8 +2071,12 @@ integrationSupport <- function(aligned, fit, trainer, options, scaling, enabled 
         sample_share_rule = "99th percentile of the largest single-sample share of n centred normal values",
         sample_share_quantile = INTEGRATION_SUPPORT_NULL_QUANTILE, null_seed = INTEGRATION_SUPPORT_NULL_SEED,
         null_draws = INTEGRATION_SUPPORT_NULL_DRAWS, sample_share_limits = limits[order(as.integer(names(limits)))],
-        folds = INTEGRATION_SUPPORT_FOLDS, units_for_folds = INTEGRATION_SUPPORT_UNITS_FOR_FOLDS), enabled = isTRUE(enabled),
+        folds = INTEGRATION_SUPPORT_FOLDS, units_for_folds = INTEGRATION_SUPPORT_UNITS_FOR_FOLDS,
+        # KIT-348 (VAL-913, R6): the provisional limit that chose the unit.
+        max_batch_share = INTEGRATION_SUPPORT_MAX_BATCH_SHARE), enabled = isTRUE(enabled),
         unit = plan$unit, units_total = plan$total, folds = plan$folds, batch_problem = plan$batch_problem,
+        # KIT-348 (VAL-913, R1): the largest share of the samples left out in one refit (a unit, or a fold of units).
+        left_out_max = max(lengths(plan$units)) / length(samples),
         refits = length(correlations), failed = failed, table = table, correlations = cor_matrix)
 }
 

@@ -599,8 +599,9 @@ integrationGuiTexts <- function() {
             "number of samples and groups."),
         # KIT-349 (VAL-850, VAL-851, VAL-860 to VAL-862, S1, S2; DRAFT).
         support_heading = "Which factors the data support",
-        # %d: refits; %s: what was left out (see support_left_out_*); %s, %s: the thresholds.
-        support_intro = paste("The model was trained again %d times, each time leaving out %s, and each factor was matched",
+        # %d: refits; %s: what was left out (see support_left_out_*); %d: the largest share left out (percent); %s, %s: the thresholds.
+        # KIT-348 (DRAFT, VAL-913, R1): the clause "(%d%% of the samples at most)" is dropped for a model that stored no share.
+        support_intro = paste("The model was trained again %d times, each time leaving out %s (%d%% of the samples at most), and each factor was matched",
             "to its closest factor in the new model by the weights of the features. A factor is marked as supported when",
             "the median of its correlations in these runs is at least %s, the lowest is at least %s, and no single sample",
             "carries more of it than 99%% of factors do in normally distributed data of the same size (the limit is shown",

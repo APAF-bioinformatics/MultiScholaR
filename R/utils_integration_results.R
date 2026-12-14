@@ -806,8 +806,14 @@ integrationSupportText <- function(results, texts = integrationGuiTexts()) {
     } else {
         texts[[paste0("support_left_out_", support$unit)]]
     }
-    text <- sprintf(texts[["support_intro"]], as.integer(support$refits), left_out,
-        sprintf("%.2f", support$rule$min_median), sprintf("%.2f", support$rule$min_lowest))
+    intro <- texts[["support_intro"]]
+    shares <- if (is.numeric(support$left_out_max) && length(support$left_out_max) == 1L && is.finite(support$left_out_max)) {
+        as.integer(round(100 * support$left_out_max))
+    }
+    # A model trained before the share was stored has no clause.
+    if (is.null(shares)) intro <- sub(" (%d%% of the samples at most)", "", intro, fixed = TRUE)
+    text <- do.call(sprintf, c(list(intro, as.integer(support$refits), left_out), as.list(shares),
+        list(sprintf("%.2f", support$rule$min_median), sprintf("%.2f", support$rule$min_lowest))))
     if (nzchar(support$batch_problem %||% "")) {
         text <- paste(text, sprintf(texts[["support_batch_not_used"]], support$batch_problem))
     }
