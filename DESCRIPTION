@@ -542,7 +542,7 @@ Imports:
     ruv,
     RUVIIIC,
     rvest,
-    shiny (>= 1.8.1),
+    shiny (>= 1.11.0),
     shinydashboard,
     shinyFiles,
     shinyjqui,

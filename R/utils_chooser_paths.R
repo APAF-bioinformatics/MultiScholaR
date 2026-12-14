@@ -98,8 +98,8 @@ resolveChooserPath <- function(path, kind = c("file", "dir"), extensions = NULL,
 
 #' Take the text of a path box when it is new (KIT-380): resolve it, hand an accepted path to `accept`, and put the accepted
 #' path back in the box; a refused path is shown as a notification, changes nothing, and the box goes back to the last
-#' accepted path (`current()`). An empty box does nothing; text already taken is not taken again, and answers as it did the
-#' first time (so a click that finds a refused text still stops, whichever of the two ran first).
+#' accepted path (`current()`). An empty box does nothing; any other text is resolved each time it is asked for, so a click
+#' that finds a refused text still stops, whichever of the two ran first.
 #' @param typed The box's text.
 #' @param seen An environment holding the text last taken (`seen$value`) and whether it was refused (`seen$refused`).
 #' @param current Function giving the last accepted path (NULL when there is none).
@@ -110,13 +110,14 @@ syncChooserTypedPath <- function(typed, seen, current, accept, kind, extensions 
                                  resolveFn = resolveChooserPath, notifyFn = shiny::showNotification) {
   typed <- if (is.null(typed) || length(typed) == 0L || is.na(typed[[1L]])) "" else as.character(typed[[1L]])
   if (!nzchar(trimws(typed))) return(invisible(TRUE))
-  if (identical(typed, seen$value)) return(invisible(!isTRUE(seen$refused)))
+  # KIT-380 (I380-02): the text is resolved every time (accepting is idempotent), so a path entered again after its cause
+  # is fixed is taken; the notification id keeps the observer and the click of one flush to one notification.
   seen$value <- typed
   seen$refused <- FALSE
   resolved <- resolveFn(typed, kind = kind, extensions = extensions)
   if (!isTRUE(resolved$ok)) {
     seen$refused <- TRUE
-    notifyFn(resolved$message, type = "error", duration = 10)
+    notifyFn(resolved$message, id = typedId, type = "error", duration = 10)
     shiny::updateTextInput(session, typedId, value = current() %||% "")
     return(invisible(FALSE))
   }
