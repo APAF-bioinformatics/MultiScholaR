@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-421 instrument rerun: same test file plus a definition-order check, head kit-421 against kit-421-base (run 49248749753 was the first request)",
+  "label": "KIT-421 run-lanes known differences test, order check",
+  "package_commit": "f5c7b7878e9faf432aa737ee7c70cf712357498f",
+  "base_commit": "cf684d514b5b104439afac0f77ebff1212b7a945",
+  "tools_ref": "",
+  "tests": [
+    "test-kit421-run-lanes-known-differences.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
