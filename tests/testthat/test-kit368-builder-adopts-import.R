@@ -37,11 +37,11 @@ kit368Import <- function(signal, design, order, contrasts = NULL, design_rv = NU
 
 # The shared builder under the transcriptomics configuration (a wide omic), over tables and an existing design that the
 # test sets as the session does: `tables`, `design` and `signal` are reactiveVals.
-kit368WideBuilder <- function(runs, omic = "transcriptomics") {
+kit368WideBuilder <- function(runs, omic = "transcriptomics", table_runs = runs) {
     h <- new.env(parent = emptyenv())
     h$runs <- runs
     h$assays <- list(counts = cbind(data.frame(GeneID = c("G1", "G2"), GeneName = c("N1", "N2")),
-        as.data.frame(matrix(seq_len(2L * length(runs)), nrow = 2L, dimnames = list(NULL, runs)))))
+        as.data.frame(matrix(seq_len(2L * length(table_runs)), nrow = 2L, dimnames = list(NULL, table_runs)))))
     h$tables <- shiny::reactiveVal(NULL)
     h$design <- shiny::reactiveVal(NULL)
     h$signal <- shiny::reactiveVal(NULL)
@@ -381,4 +381,173 @@ test_that("KIT-368: the proteomics resume import sets the signal once it is comm
     expect_identical(as.character(sent$design_matrix$Run), c("WT_1", "WT_2", "KO_1", "KO_2"))
     # the import does not bring the data: a fresh session still has no data table, so the builder stays hidden
     expect_null(workflow$data_tbl)
+})
+
+# --- second correction pass (I368-01 .. I368-04) -------------------------------------------------------------------------
+
+test_that("KIT-368 (I368-01): the wide commit signals only once the design is committed, not before the user confirms", {
+    kit368Events()
+    gate <- new.env(parent = emptyenv())
+    gate$commit <- NULL
+    called <- 0L
+    testthat::local_mocked_bindings(
+        compareOmicsDesignResult = function(...) "changed",
+        omicsDesignCompared = function(...) NULL,
+        omicsDesignLaterStates = function(...) "later",
+        runOmicsDesignResaveGate = function(session, verdict, later, commit, ...) {
+            gate$commit <- commit
+            invisible("asked")
+        })
+    manager <- new.env(parent = emptyenv())
+    workflow <- list(state_manager = manager)
+    config <- omicGuiConfig("transcriptomics")
+    results <- list(design_matrix = kit368Design("S1", "A"))
+    runOmicsDesignCommit(results, workflow, list(source_dir = tempdir()), NULL, config, session = NULL,
+        onCommitted = function() called <<- called + 1L)
+    # the question is open: nothing is signalled, however long the user takes
+    expect_identical(called, 0L)
+    expect_true(is.function(gate$commit))
+    # the user confirms and the commit is refused or fails: still no signal
+    testthat::local_mocked_bindings(runOmicsDesignCommitNow = function(...) invisible(NULL))
+    gate$commit(cut = TRUE)
+    expect_identical(called, 0L)
+    # the user confirms and the design is committed: the signal is set once
+    testthat::local_mocked_bindings(runOmicsDesignCommitNow = function(...) invisible(TRUE))
+    gate$commit(cut = TRUE)
+    expect_identical(called, 1L)
+})
+
+test_that("KIT-368 (I368-01): the proteomics design-only import signals from its commit, not when the commit is handed over", {
+    kit368Events()
+    shell <- new.env(parent = emptyenv())
+    shell$flow <- NULL
+    saved_by_flow <- TRUE
+    testthat::local_mocked_bindings(
+        omicsDesignSessionData = function(...) list(),
+        omicsDesignImportPickFile = function(...) list(ok = TRUE, file = "design_matrix.tab"),
+        buildOmicsDesignOnlyResults = function(...) list(design_matrix = kit368Design("S1", "A"),
+            group_order = "A", group_order_note = NULL),
+        runProtDesignBuilderObserverShell = function(results, workflowData, experimentPaths, session, qcTrigger,
+                                                     runBuilderSaveFlow, ...) {
+            shell$flow <- runBuilderSaveFlow
+            invisible(NULL)
+        },
+        runProtDesignBuilderSaveFlow = function(...) saved_by_flow,
+        recordDIAWorkflowInputs = function(...) invisible(NULL))
+    signal <- shiny::reactiveVal(NULL)
+    workflow <- list(state_manager = NULL)
+    runOmicsDesignOnlyImport(workflow, list(source_dir = tempdir()), tempdir(), NULL, omicGuiConfig("proteomics"),
+        session = NULL, designImported = signal)
+    # the commit has only been handed to the builder's save flow (which may ask first): nothing is signalled
+    expect_null(shiny::isolate(signal()))
+    expect_true(is.function(shell$flow))
+    saved_by_flow <- FALSE
+    shell$flow(results = list(), workflowData = workflow, experimentPaths = list(), session = NULL)
+    expect_null(shiny::isolate(signal()))
+    saved_by_flow <- TRUE
+    shell$flow(results = list(), workflowData = workflow, experimentPaths = list(), session = NULL)
+    expect_identical(shiny::isolate(signal())$count, 1L)
+    expect_identical(shiny::isolate(signal())$group_order, "A")
+})
+
+test_that("KIT-368 (I368-02): an import undoes a rename made in the builder before it, in the table and in the sample names", {
+    kit368Events()
+    runs <- paste0("S", 1:8)
+    h <- kit368WideBuilder(runs)
+    imported <- kit368Design(runs, c(rep("Ctrl", 4L), rep("Trt", 4L)))
+    shiny::testServer(mod_omic_design_builder_server, args = h$args, {
+        h$tables(h$assays)
+        session$flushReact()
+        session$setInputs(sample_to_rename = "S1", new_sample_name = "Z1")
+        session$setInputs(rename_sample = 1L)
+        expect_true("Z1" %in% shiny::isolate(sample_names_reactive()))
+        kit368Import(h$signal, imported, c("Ctrl", "Trt"), design_rv = h$design)
+        session$flushReact()
+        expect_identical(shiny::isolate(sample_names_reactive()), runs)
+        expect_identical(as.character(shiny::isolate(design_matrix())$Run), runs)
+        session$setInputs(formula_string = "~ 0 + group")
+        session$setInputs(save_results = 1L)
+        saved <- shiny::isolate(session$returned())
+        expect_identical(as.character(saved$design_matrix$Run), runs)
+        expect_false(any(grepl("Z1", unlist(lapply(saved$data_cln, names)), fixed = TRUE)))
+    })
+})
+
+test_that("KIT-368 (I368-03): the runs of an imported design are the data tables' own columns, not the column mapping's", {
+    kit368Events()
+    # the mapping still lists S7 and S8 (as a folder saved after runs were removed does); the tables hold S1 to S6
+    runs <- paste0("S", 1:8)
+    h <- kit368WideBuilder(runs, table_runs = runs[1:6])
+    imported <- kit368Design(runs[1:6], c(rep("Ctrl", 3L), rep("Trt", 3L)))
+    shiny::testServer(mod_omic_design_builder_server, args = h$args, {
+        h$tables(h$assays)
+        session$flushReact()
+        kit368Import(h$signal, imported, c("Ctrl", "Trt"), design_rv = h$design)
+        session$flushReact()
+        expect_identical(as.character(shiny::isolate(design_matrix())$Run), runs[1:6])
+        expect_identical(as.character(shiny::isolate(design_matrix())$group), imported$group)
+    })
+})
+
+# --- the frame wired to the builder, one test per builder type (I368-04) ---------------------------------------------
+
+test_that("KIT-368 (I368-04): in the wide frame an imported design reaches the builder, and the next Save keeps it after a rename", {
+    withr::local_envvar(MULTISCHOLAR_TEST_MODE = "true")
+    kit368Events()
+    payload <- module_ci_lipid_design_payload(kind = "three_group", layout = "lc_pair")
+    workflow <- module_ci_lipid_design_workflow(payload)
+    design <- payload$design_matrix
+    folder <- kit368Folder(design)
+    shiny::testServer(mod_lipid_design_server, args = list(workflow_data = workflow,
+        experiment_paths = module_ci_lipid_design_paths()), {
+        session$flushReact()
+        session$setInputs(`builder-sample_to_rename` = "WT_1", `builder-new_sample_name` = "ZZ_1")
+        session$setInputs(`builder-rename_sample` = 1L)
+        session$setInputs(import_dir = folder)
+        session$setInputs(confirm_import = 1L)
+        session$flushReact()
+        expect_setequal(as.character(workflow$design_matrix$Run), as.character(design$Run))
+        session$setInputs(`builder-formula_string` = "~ 0 + group")
+        session$setInputs(`builder-save_results` = 1L)
+        session$flushReact()
+        saved <- workflow$design_matrix
+        expect_setequal(as.character(saved$Run), as.character(design$Run))
+        expect_false("ZZ_1" %in% saved$Run)
+        expect_identical(as.character(saved$group[match(design$Run, saved$Run)]), as.character(design$group))
+    })
+})
+
+test_that("KIT-368 (I368-04): in the proteomics frame an imported design reaches the builder, and the next Save commits it", {
+    withr::local_envvar(MULTISCHOLAR_TEST_MODE = "true")
+    kit368Events()
+    runs <- paste0("S", 1:8)
+    owner <- kit368ProtOwner("kit368-frame", runs)
+    workflow <- shiny::reactiveValues(data_tbl = owner$reference, data_cln = owner$reference,
+        config_list = owner$settings, column_mapping = owner$mapping, design_matrix = NULL, contrasts_tbl = NULL,
+        state_manager = owner$manager, tab_status = list(design_matrix = "pending"))
+    imported <- kit368Design(runs[1:7], c(rep("Ctrl", 4L), rep("Trt", 3L)))
+    folder <- kit368Folder(imported)
+    flows <- list()
+    testthat::local_mocked_bindings(
+        runProtDesignBuilderSaveFlow = function(results, ...) {
+            flows[[length(flows) + 1L]] <<- results
+            TRUE
+        },
+        recordDIAWorkflowInputs = function(...) invisible(NULL))
+    suppressMessages(shiny::testServer(mod_prot_design_server, args = list(workflow_data = workflow,
+        experiment_paths = list(source_dir = tempdir()), volumes = c(Home = tempdir())), {
+        session$userData$dia_capacity_manager <- owner$manager
+        session$flushReact()
+        session$setInputs(import_dir = folder)
+        session$setInputs(confirm_import = 1L)
+        session$flushReact()
+        expect_length(flows, 1L)
+        session$setInputs(`builder-formula_string` = "~ 0 + group")
+        session$setInputs(`builder-save_results` = 1L)
+        session$flushReact()
+        expect_length(flows, 2L)
+        design <- flows[[2L]]$design_matrix
+        expect_setequal(as.character(design$Run), runs[1:7])
+        expect_identical(as.character(design$group[match(imported$Run, design$Run)]), imported$group)
+    }))
 })
