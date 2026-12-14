@@ -29,6 +29,8 @@ jobs:
     outputs:
       jobs: ${{ steps.plan.outputs.jobs }}
       stage: ${{ steps.plan.outputs.stage }}
+      from_run: ${{ steps.plan.outputs.from_run }}
+      expect: ${{ steps.plan.outputs.expect }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,11 +39,12 @@ jobs:
       - id: plan
         run: |
           f=.github/kit406/dispatch.json
-          jq -e 'type == "object" and (.stage | IN("lifecycle","counted"))' "$f" > /dev/null || { echo "::error::dispatch.json needs a stage"; exit 1; }
+          jq -e 'type == "object" and (.stage | IN("lifecycle","counted","reader"))' "$f" > /dev/null || { echo "::error::dispatch.json needs a stage"; exit 1; }
           g() { jq -r --arg k "$1" --arg d "$2" '.[$k] // $d | tostring' "$f"; }
-          stage=$(g stage lifecycle); only=$(g only "")
-          [[ "$only" =~ ^[A-Za-z0-9,]*$ ]] || { echo "::error::unexpected characters in the settings"; exit 1; }
+          stage=$(g stage lifecycle); only=$(g only ""); from_run=$(g from_run ""); expect=$(g expect "200,100,100,100")
+          [[ "$only$from_run$expect" =~ ^[A-Za-z0-9,\ ]*$ ]] || { echo "::error::unexpected characters in the settings"; exit 1; }
           case "$stage" in
+            reader) jobs='[]' ;;
             lifecycle) jobs='[{"name":"lifecycle","mode":"lifecycle","spec":"","limit":3300}]' ;;
             counted)
               jobs='[{"name":"check","mode":"check","spec":"","limit":0},
@@ -56,15 +59,17 @@ jobs:
               jobs=$(jq -c --arg o "$only" '($o | split(",") | map(select(. != ""))) as $s | if ($s | length) == 0 then . else map(select(.name as $n | $s | index($n))) end' <<< "$jobs") ;;
           esac
           jobs=$(jq -c . <<< "$jobs")
-          { echo "jobs=$jobs"; echo "stage=$stage"; } | tee -a "$GITHUB_OUTPUT"
+          { echo "jobs=$jobs"; echo "stage=$stage"; echo "from_run=$from_run"; echo "expect=$expect"; } | tee -a "$GITHUB_OUTPUT"
       - name: Syntax of the scripts and the pure self-test (plain R, no package)
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core
           Rscript --vanilla "$K/selftest.R"
+          Rscript --vanilla "$K/reader-test.R"
 
   prefetch:
     name: Prefetch public inputs
     needs: plan
+    if: ${{ needs.plan.outputs.stage != 'reader' }}
     runs-on: ubuntu-22.04
     env:
       K: docs/qa/workflow-execution/kit/kit-406
@@ -96,6 +101,7 @@ jobs:
   run:
     name: ${{ matrix.job.name }}
     needs: [plan, prefetch]
+    if: ${{ needs.plan.outputs.stage != 'reader' }}
     strategy:
       fail-fast: false
       matrix:
@@ -210,3 +216,40 @@ jobs:
       - name: The job fails when the driver did
         if: ${{ always() }}
         run: test "${DRIVER_STATUS:-1}" = 0
+
+  reader:
+    name: Reader of the counted outputs
+    needs: plan
+    if: ${{ needs.plan.outputs.stage == 'reader' }}
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      actions: read
+    env:
+      K: docs/qa/workflow-execution/kit/kit-406
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core
+      - name: Artifacts of the runs to read (run ids separated by spaces, in from_run)
+        env:
+          FROM_RUN: ${{ needs.plan.outputs.from_run }}
+        run: |
+          for id in $FROM_RUN; do gh run download "$id" --repo "$GITHUB_REPOSITORY" --pattern 'k406-*' --dir "$RUNNER_TEMP/in/$id"; done
+          find "$RUNNER_TEMP/in" -name units.tsv | head -20
+      - name: Read (expected unit numbers 200,100,100,100 for a counted run)
+        env:
+          EXPECT: ${{ needs.plan.outputs.expect }}
+        run: |
+          IFS=, read -r ea eb ec ed <<< "$EXPECT"
+          Rscript --vanilla "$K/summary.R" --in "$RUNNER_TEMP/in" --out "$RUNNER_TEMP/reader" --a "$ea" --b "$eb" --c "$ec" --d "$ed" | tee "$RUNNER_TEMP/reader-console.txt"
+          cp "$RUNNER_TEMP/reader-console.txt" "$RUNNER_TEMP/reader/"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: k406-reader
+          path: ${{ runner.temp }}/reader
+          retention-days: 30
