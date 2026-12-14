@@ -1,0 +1,18 @@
+{
+  "requested_by": "Owner-approved reproduction: Spectronaut PG.Quantity import with repeated precursor rows (not a ticket)",
+  "label": "pgq-repro Spectronaut PG.Quantity repeated rows 45eceb01",
+  "package_commit": "45eceb01b0215e9db1ea7935d04e327323c067c7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": ["test-pgq-repro.R"],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
