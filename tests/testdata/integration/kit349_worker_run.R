@@ -40,6 +40,14 @@ view_matrix <- function(p, centre) {
 }
 root <- file.path(out, "work")
 dirs <- character()
+# KIT-363: SHA-256 of each input matrix (serialised without compression, version 2); it draws no random number.
+sha256_of <- function(x) {
+    f <- tempfile()
+    on.exit(unlink(f))
+    saveRDS(x, f, compress = FALSE, version = 2L)
+    unname(tools::sha256sum(f))
+}
+input_hashes <- list()
 for (omic in names(views)) {
     runs <- sprintf("%s%02d", substr(omic, 1L, 1L), seq_len(n))
     matrices <- list()
@@ -48,6 +56,7 @@ for (omic in names(views)) {
         values <- view_matrix(config$features, if (identical(omic, "transcriptomics")) 6 else 12)
         ids <- sprintf("%s_f%04d", view, seq_len(config$features))
         dimnames(values) <- list(ids, runs)
+        input_hashes[[view]] <- sha256_of(values)
         matrices[[view]] <- data.frame(feature_id = ids, values, check.names = FALSE, stringsAsFactors = FALSE)
         features[[view]] <- data.frame(feature_id = ids, display_name = tolower(ids), stringsAsFactors = FALSE)
     }
@@ -123,5 +132,48 @@ row <- data.frame(mode = mode, samples = n, views = sum(lengths(views)), feature
     share_of_deadline = round(wall / deadline, 3), stringsAsFactors = FALSE)
 utils::write.table(row, file.path(out, "worker-run.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
 print(row)
+
+# --- KIT-363 (KIT-349 O1): which planted score each trained factor recovers (new files; worker-run.tsv is unchanged) ---
+planted <- scores
+dimnames(planted) <- list(biological, c("group", "continuous_1", "continuous_2"))
+utils::write.table(data.frame(item = c(names(input_hashes), "planted_scores"), sha256 = c(unlist(input_hashes), sha256_of(planted))),
+    file.path(out, "input-hashes.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+matching_file <- if (exists("kit363_matcher", inherits = FALSE)) kit363_matcher else {
+    candidates <- c(file.path(testthat::test_path("..", "testdata", "integration"), "factor_matching.R"),
+        file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L])), "factor_matching.R"))
+    candidates[file.exists(candidates)][1L]
+}
+source(matching_file, local = TRUE)
+kit363_threshold <- 0.95
+mapping <- NULL
+if (!is.null(value) && !is.null(support) && is.data.frame(value$factors)) {
+    trained <- as.matrix(value$factors[setdiff(names(value$factors), "biological_sample")])
+    rownames(trained) <- value$factors$biological_sample
+    matched <- matchFactorsToScores(planted, trained, kit363_threshold)
+    r <- matched$r
+    common <- rownames(trained)[rownames(trained) %in% rownames(planted)]
+    common <- common[stats::complete.cases(trained[common, , drop = FALSE])]
+    continuous <- planted[common, c("continuous_1", "continuous_2"), drop = FALSE]
+    canonical <- stats::cancor(trained[common, , drop = FALSE], continuous)$cor
+    subspace_r <- vapply(colnames(trained), function(f) sqrt(summary(stats::lm(trained[common, f] ~ continuous))$r.squared), numeric(1))
+    best_continuous <- matched$table$best_factor[matched$table$score %in% c("continuous_1", "continuous_2")]
+    trigger <- length(unique(best_continuous)) == 1L || any(r["continuous_1", ] > 0.5 & r["continuous_2", ] > 0.5)
+    table <- support$table
+    owner_of <- stats::setNames(matched$table$score[matched$table$matched], matched$table$factor[matched$table$matched])
+    mapping <- data.frame(mode = mode, factor = table$factor,
+        abs_r_group = unname(r["group", table$factor]), abs_r_continuous_1 = unname(r["continuous_1", table$factor]),
+        abs_r_continuous_2 = unname(r["continuous_2", table$factor]),
+        matched_score = unname(owner_of[table$factor]), status = table$status, reason = table$reason,
+        median_correlation = table$median_correlation, lowest_correlation = table$lowest_correlation,
+        largest_sample = table$largest_sample, largest_sample_share = table$largest_sample_share,
+        largest_sample_limit = table$largest_sample_limit, subspace_r = unname(subspace_r[table$factor]),
+        canonical_r1 = canonical[[1L]], canonical_r2 = canonical[[2L]], subspace_trigger = trigger,
+        threshold = kit363_threshold, stringsAsFactors = FALSE)
+    utils::write.table(mapping, file.path(out, "factor-mapping.tsv"), sep = "\t", quote = FALSE, row.names = FALSE, na = "")
+    utils::write.table(cbind(mode = mode, matched$table, threshold = kit363_threshold), file.path(out, "score-mapping.tsv"),
+        sep = "\t", quote = FALSE, row.names = FALSE, na = "")
+    print(mapping)
+    print(matched$table)
+}
 g("closeWorkflowExecutionController")(owner)
 invisible(row)
