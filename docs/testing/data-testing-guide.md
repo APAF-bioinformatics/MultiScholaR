@@ -44,12 +44,12 @@ steps without that limit. This is expected for the test build.
 ## 3. Where your projects and results go
 
 - **Your project:** on the first page you choose a *Project Output Directory* (your home folder, unless you change it;
-  on Windows `C:/Users/<your name>/MultiScholaR`, see section 4.1 [CHECK: kit-374]) and an *experiment label*.
+  on Windows `C:/Users/<your name>/MultiScholaR`, see section 4.1) and an *experiment label*.
   MultiScholaR creates a folder `<directory>/<label>` and writes everything for that project inside it: the results tables, figures, reports and the saved sessions.
 - **On Windows keep this path short**, for example `C:\MSR\study1`. With Windows' default settings, project paths longer
   than about 75 characters can make a step stop with a message that a path is too long. MultiScholaR warns you at
   **Continue** when the folder and label are longer than 60 characters and Windows long paths are switched off
-  (section 4.1). [CHECK: kit-374]
+  (section 4.1).
 - **Logs:** Help, *Open the logs folder*. One `shell-<time>.log` and one `r-<time>.log` per start
   (Linux `~/.config/MultiScholaR/logs`, Windows `%APPDATA%\MultiScholaR\logs`).
 - **Working files of a session:** `~/.local/state/multischolar/run/<time>` (Linux) or
@@ -57,7 +57,7 @@ steps without that limit. This is expected for the test build.
 
 ## 4. Importing your data
 
-**DRAFT. The owner sets the final wording. Sentences marked [CHECK] are verified again at the build commit.**
+**DRAFT. The owner sets the final wording.**
 
 The order is the same for every omic: start the project, import your results file, build or import the design, then
 carry on with quality control. You import the data once. Each later step has its own button, and you only press the import button again if the
@@ -71,14 +71,14 @@ import stopped with a message: correct the cause, then press it again.
 3. Look at **Directory Path**. This is the folder that will hold your project. To use another folder, press
    **Browse...**, or type or paste the full path into the box.
    - On Windows the box starts as `C:/Users/<your name>/MultiScholaR`. MultiScholaR creates it if it is not there yet.
-     Elsewhere it starts as your home folder. [CHECK: kit-374]
+     Elsewhere it starts as your home folder.
    - In the desktop app, **Browse...** opens your computer's own folder window and puts the folder you choose into the
-     box. [CHECK: kit-382]
+     box.
    - You do not need to create a folder: MultiScholaR makes a new folder named with your experiment label inside the
-     folder you choose. [CHECK: kit-381]
+     folder you choose.
 4. On Windows, keep the full path short. If the folder and label together are longer than 60 characters and Windows
    long paths are switched off, a warning appears when you press **Continue**. Shorten the folder or the label, or press
-   **Continue** again to go on with this folder. [CHECK: kit-374]
+   **Continue** again to go on with this folder.
 5. Press **Continue**. The analysis tabs open. Start with **Setup & Import**.
 
 ### 4.2 Choose a file with a button or by typing its path (all omics)
@@ -111,7 +111,7 @@ You need two files from the same search: the results table from your search prog
    build (section 7). Choose before you press **Process Imported Data**.
 4. Under **Step 2: Import FASTA File**, press **Select FASTA file**, or type or paste its path. Use the FASTA file your
    search used. A FASTA file downloaded from UniProt (headers start with `sp|` or `tr|`) gives UniProt gene names and
-   annotation. [CHECK: the line under the heading, kit-390]
+   annotation.
 5. Under **Step 3: Organism Information**, check the **Taxonomy ID** and **Organism Name**. The start values are 9606 and
    Homo sapiens (human). If every entry of your FASTA file carries the same organism number (`OX=`) and you have not typed in
    the boxes, the boxes are filled from the FASTA file when you press **Process Imported Data**.
@@ -124,7 +124,7 @@ You need two files from the same search: the results table from your search prog
    (Developer)** unticked. Leave **Sanitize Sample Names** ticked unless you need the names exactly as they are (it makes them lower case and replaces spaces and punctuation).
 7. Press **Process Imported Data** once. Wait for the green message **Data imported successfully!**. After the import,
    the next step is the **Design Matrix** tab; each later step has its own button. Press the import button again only if
-   the import stopped with a message; correct the cause first. [CHECK: the next-step sentence, kit-385]
+   the import stopped with a message; correct the cause first.
 
 ### 4.4 Lipidomics
 
@@ -144,7 +144,7 @@ You need the peak table (one row per feature, one column per sample) exported fr
    **Negative intensities**, the default sets a negative value to missing and lists the features; the other choice stops
    the import so you can correct the file.
 5. Check **Detected Sample Columns** and **Step 4: Validation**. A failed validation lists what to correct.
-6. Press **Process Imported Data** once. The next step is the **Design Matrix** tab. [CHECK: kit-385]
+6. Press **Process Imported Data** once. The next step is the **Design Matrix** tab.
 
 ### 4.5 Metabolomics
 
@@ -167,7 +167,7 @@ whole-number counts.
    **Assay Name** as `counts`.
 3. Under **Step 3: Column Mapping**, check **Gene ID Column** and **Gene Name Column**.
 4. Check **Step 4: Validation**. A missing, negative or fractional count is refused, and nothing is rounded.
-5. Press **Process Imported Data** once. The next step is the **Design Matrix** tab. [CHECK: kit-385]
+5. Press **Process Imported Data** once. The next step is the **Design Matrix** tab.
 
 ### 4.7 The design: which sample is in which group (all omics)
 
@@ -201,8 +201,8 @@ Matrix** tab. There are two ways.
    sample_5	treated	2
    ```
 
-   A file `contrast_strings.tab` in the same folder is optional; without it, add the comparisons in the builder's **Contrasts** tab and press **Save Design**
-   [CHECK: kit-368; see section 7]. It is a plain
+   A file `contrast_strings.tab` in the same folder is optional. After an import, the builder can still show the design from before the import, so do not add
+   comparisons in it and press **Save Design**; put them in this file instead (see section 7). It is a plain
    text file with no header and one comparison per line, written as `group<first group>-group<second group>`. For the
    example, to compare treated with control, the one line is (use group names made of letters, digits and `_`):
 
@@ -219,7 +219,7 @@ Matrix** tab. There are two ways.
    other, and nothing is changed.
 7. Check the saved design on the tab (the table headed **Current Design Matrix**, under **Saved Results Preview**).
    It lists your samples with the groups from your file, and it is the design the analysis uses. If the builder above it
-   still shows an earlier design, do not press **Save Design**. [CHECK: kit-368]
+   still shows an earlier design, do not press **Save Design** (section 7).
 
 ### 4.8 What comes next
 
@@ -257,7 +257,7 @@ anything you cannot share.
   simulated performance figures beside the RUV choices; each choice has a short note on when to use it.
 - **Design import and the builder:** if the design builder still shows the design from before an **Import Existing
   Design**, do not press **Save Design**: it would replace the imported design. Put your comparisons in
-  `contrast_strings.tab` instead. [CHECK: kit-368; drop this line if it landed]
+  `contrast_strings.tab` instead, and write that file before you import.
 - **DIA proteomics** (DIA, DIA with limpa, and enrichment after a DIA analysis) runs on **Linux only**; on Windows these
   routes stop with a message.
 - **Linux, DIA with limpa:** the fast engine is built for the processor of the build machine and can stop with
