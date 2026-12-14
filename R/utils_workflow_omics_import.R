@@ -271,8 +271,8 @@ omicsImportValuesAreNumericLike <- function(values) {
 #' KIT-410. A table read by vroom whose column the first rows left empty is typed logical, and the numbers in its other
 #' rows read as NA. Each logical column is read again from the file as text (`readImportColumnsAsText`, in one read, with
 #' the first read's delimiter and `skip`) and becomes double only if every value is empty, NA or a finite number and at
-#' least one is a number; any other column is left as it was read (an all-empty column stays logical: it is an
-#' annotation, not a sample; a column of numbers and other text is not changed). Each omic keeps its own missing-value
+#' least one is a number. A column of numbers and other text is kept as the text re-read; an all-empty column, and a
+#' column of logical marks (TRUE/FALSE), stay as they were read (an all-empty column is an annotation, not a sample). Each omic keeps its own missing-value
 #' rule: no token is added.
 #' @param data The table as vroom returned it.
 #' @param path The file it was read from.
@@ -288,7 +288,15 @@ recoverSparseNumericColumns <- function(data, path, skip = 0L, what = "sample co
     for (i in seq_along(logical_columns)) {
         trimmed <- trimws(text[[i]])
         numbers <- !is.na(trimmed) & nzchar(trimmed)
-        if (!any(numbers) || !omicsImportValuesAreNumericLike(trimmed)) next
+        if (!any(numbers)) next
+        if (!omicsImportValuesAreNumericLike(trimmed)) {
+            # Numbers and other text: kept as the text re-read, so a later check can report it (KIT-417); a column of
+            # logical marks (TRUE/FALSE) stays logical as read.
+            if (!all(trimmed[numbers] %in% c("T", "F", "TRUE", "FALSE", "true", "false", "True", "False"))) {
+                data[[logical_columns[[i]]]] <- text[[i]]
+            }
+            next
+        }
         data[[logical_columns[[i]]]] <- suppressWarnings(as.numeric(trimmed))
         logger::log_info(sprintf(paste("%s '%s' had no numbers in the rows first sampled; it was read again as text",
             "and %d values were read as numbers."), what, logical_columns[[i]], sum(numbers)))

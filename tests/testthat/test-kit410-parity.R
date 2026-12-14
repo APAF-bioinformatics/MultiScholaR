@@ -171,7 +171,7 @@ test_that("KIT-410 repro: the saved-design reload of proteomics keeps a sparse c
 for (name in names(k410Kinds)) {
     local({
         name <- name
-        test_that(paste0("KIT-410 guards: ", name, " leaves an all-empty column and a numbers-and-text column out of the samples"), {
+        test_that(paste0("KIT-410 guards: ", name, " leaves an all-empty column out and keeps a numbers-and-text column as text, out of the samples"), {
             skip_if_not(workflowOwnerCapable())
             kind <- k410Kinds[[name]]
             table <- k410Table(kind)
@@ -184,7 +184,9 @@ for (name in names(k410Kinds)) {
             expect_false("Comment" %in% result$sample_columns)
             expect_false("Sample_D" %in% result$sample_columns)
             expect_type(result$data$Comment, "logical")
-            expect_type(result$data$Sample_D, "logical")
+            # numbers and other text: kept as the text re-read (KIT-417 reports it); not a sample column
+            expect_type(result$data$Sample_D, "character")
+            expect_identical(result$data$Sample_D[k410Pair], c("abc", "12345.5"))
             expect_equal(result$data$Sample_B[k410Pair], k410Values)
         })
     })
@@ -196,4 +198,6 @@ test_that("KIT-410: the recovery reads a failed or misaligned second read as an 
     data <- vroom::vroom(path, show_col_types = FALSE)
     expect_error(recoverSparseNumericColumns(data, paste0(path, ".absent")), class = "import_column_reread_failed")
     expect_type(recoverSparseNumericColumns(data, path)$x, "logical")
+    flags <- k410Write(data.frame(id = c("a", "b"), flag = c("", "TRUE"), stringsAsFactors = FALSE), environment())
+    expect_type(recoverSparseNumericColumns(vroom::vroom(flags, show_col_types = FALSE), flags)$flag, "logical")
 })
