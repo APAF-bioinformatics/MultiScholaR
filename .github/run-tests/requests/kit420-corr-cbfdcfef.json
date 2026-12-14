@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-420 correction pass (I420-01): check 3c late taxid at row 1003; prediction: on base 3c recovery assertions pass and sample_columns fails with taxid, other base failures as before; head all pass",
+  "label": "KIT-420 corr on kit-420 cbfdcfef vs base kit-420-base 45334d82",
+  "package_commit": "cbfdcfefb5bf9625e6016dfd7af6b0395ff75d2c",
+  "base_commit": "45334d82bc7fc208b8d708b6a2e0b74c7251159a",
+  "tools_ref": "",
+  "tests": [
+    "test-kit420-maf-sample-columns.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
