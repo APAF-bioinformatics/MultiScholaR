@@ -163,11 +163,11 @@
    from the design. When every comparison has at least 20 samples in its smaller group (technical replicates counted once), the
    Wilcoxon rank-sum test is pre-selected, as recommended for large studies by Li and colleagues (Genome Biology 2022);
    limma-voom is pre-selected instead when the model has a batch or unwanted factors, or a comparison is not a plain difference
-   between two groups; otherwise the edgeR quasi-likelihood test stays pre-selected. A notice next to the selector says why and
+   between two groups; otherwise the edgeR quasi-likelihood test stays pre-selected. A notice above the Run button says why and
    gives the app's own check on shuffled labels (175 of 200 shuffles with a false result for edgeR against 7 for limma-voom and
    5 for the rank test, at 50 per group), and that the evidence at 20 per group is thin. Your own choice is never changed
-   during the session; a reopened project that already holds a result is not pre-selected (the test of that result stays in its record; select it
-   again to run it again). The Wilcoxon
+   during the session; a reopened project with no result gets the recommendation, while one that holds a result starts with the
+   edgeR test (its earlier test stays in its record; select a test to run it again). The Wilcoxon
    rank-sum test is now refused for a comparison whose two coefficients are not exactly +1 and -1 (for example A + B or
    (A - B)/2). No numeric result of any test changes.
 
