@@ -555,12 +555,13 @@ FormatMethodDetailsLFQ <- function(numbers) {
   # input role (numbers$report_facts$import_format); the Experiment Label (params$workflow_name) is used in the title only.
   import_format <- numbers$report_facts$import_format
   if (!ReportKnown(import_format)) import_format <- "none"
+  # DRAFT (owner sets the wording) for every string of the quantity and filter clauses below.
   # KIT-409: the quantity and filter clauses state only the import choices the record holds (numbers$report_facts$import_options,
   # the effective choice of the reader); a record without them, or with an unreadable block, says they are not recorded.
   import_opts <- numbers$report_facts$import_options
   flags_filtered <- as.character(unlist(import_opts$flags_filtered))
   mq_quantity <- as.character(import_opts$quantity_used %||% "")[1]
-  mq_valid <- identical(import_format, "maxquant") && is.list(import_opts) &&
+  mq_valid <- identical(import_format, "maxquant") && is.list(import_opts) && !is.null(import_opts$flags_filtered) &&
     mq_quantity %in% c("lfq", "intensity") && (isTRUE(import_opts$use_lfq) || isFALSE(import_opts$use_lfq)) &&
     (isTRUE(import_opts$filter_contaminants) || isFALSE(import_opts$filter_contaminants))
   fp_valid <- identical(import_format, "fragpipe") && is.list(import_opts) &&

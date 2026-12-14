@@ -787,6 +787,18 @@ test_that("KIT-409 check 8: only one kind of flag filtered names that kind, from
     expect_false(k236Has(contaminant_only, "reverse (decoy) hits"))
 })
 
+test_that("KIT-409 check 8b: flags_filtered written as one bare string (auto_unbox) is read, and an absent flags_filtered is not recorded", {
+    opts <- k409MQ()
+    opts$flags_filtered <- "Reverse"
+    got <- k409Import("maxquant_report", opts)
+    expect_true(k236Has(got, "Rows flagged as reverse (decoy) hits were removed at import; the file has no contaminant column."))
+    expect_false(k236Has(got, "potential contaminants"))
+    opts$flags_filtered <- NULL
+    got <- k409Import("maxquant_report", opts)
+    expect_true(k236Has(got, k409NotRecordedMQ))
+    expect_false(k236Has(got, "Contaminant filtering was requested"))
+})
+
 test_that("KIT-409: an atomic import_options leaves the record's design facts in use", {
     shared <- c("KO_1", "KO_1", "KO_3", "WT_1", "WT_1", "WT_3")
     rec <- k236Record(NULL, tech = shared, contrasts = k236ProtContrasts)
