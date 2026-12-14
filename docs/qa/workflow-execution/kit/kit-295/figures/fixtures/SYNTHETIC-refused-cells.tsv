@@ -1,0 +1,5 @@
+run	set	unit	option	outcome	condition_class	reason_class	message_sha256
+cox-full_first_pass_nulls	cox	cox-full	first_pass_nulls	refused	ruv_factors_follow_groups	ruv_factors_follow_groups	
+A15_legacy_manual	A15	A15	legacy_manual	failed	synthetic_failure	synthetic_failure	0000000000000000000000000000000000000000000000000000000000000000
+p15-full_groups_all_features	p15	p15-full	groups_all_features	refused	decoy_for_a_completed_cell	decoy_for_a_completed_cell	
+cox-full_legacy_manual	cox	cox-full	legacy_manual	reset	none	none	

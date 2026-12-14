@@ -1,3 +1,38 @@
-Ran 7 tests in 0.620s
+test_axis_limits_are_the_smallest_ladder_step_holding_every_drawn_mark (__main__.Figures.test_axis_limits_are_the_smallest_ladder_step_holding_every_drawn_mark) ... ok
+test_baseline_ticks_come_from_their_own_lane (__main__.Figures.test_baseline_ticks_come_from_their_own_lane)
+A square lane's none tick is the square's own none row, not the exemplar's (A15 design B). ... ok
+test_dataset_status_values (__main__.Figures.test_dataset_status_values) ... ok
+test_duplicate_unit_row_is_refused_not_averaged (__main__.Figures.test_duplicate_unit_row_is_refused_not_averaged) ... ok
+test_every_drawn_row_is_in_the_svg (__main__.Figures.test_every_drawn_row_is_in_the_svg) ... ok
+test_every_plotted_value_equals_its_source_row (__main__.Figures.test_every_plotted_value_equals_its_source_row) ... ok
+test_every_set_has_a_computed_truth_value_for_none_and_for_most_options (__main__.Figures.test_every_set_has_a_computed_truth_value_for_none_and_for_most_options)
+A wrong truth tag finds no rows and would leave only not-computable glyphs. ... ok
+test_every_source_row_is_the_declared_set_option_variant_contrast_and_tag (__main__.Figures.test_every_source_row_is_the_declared_set_option_variant_contrast_and_tag) ... ok
+test_every_x_is_recomputed_from_the_value_and_the_axis_and_is_where_the_svg_draws_it (__main__.Figures.test_every_x_is_recomputed_from_the_value_and_the_axis_and_is_where_the_svg_draws_it) ... ok
+test_exemplar_columns_are_chosen_by_rule_and_are_the_declared_sets (__main__.Figures.test_exemplar_columns_are_chosen_by_rule_and_are_the_declared_sets) ... ok
+test_filled_is_s_df_open_is_s_and_s_df_is_drawn_last (__main__.Figures.test_filled_is_s_df_open_is_s_and_s_df_is_drawn_last) ... ok
+test_fk_bias_mark_is_drawn_after_the_rmse_tick (__main__.Figures.test_fk_bias_mark_is_drawn_after_the_rmse_tick) ... ok
+test_fk_error_axis_is_one_symmetric_axis_per_block_row (__main__.Figures.test_fk_error_axis_is_one_symmetric_axis_per_block_row) ... ok
+test_generator_and_svg_print_checks_pass_for_all_four_figures (__main__.Figures.test_generator_and_svg_print_checks_pass_for_all_four_figures) ... ok
+test_hand_read_anchor (__main__.Figures.test_hand_read_anchor)
+p15, groups_all_features: S_df ratio 1.0962 in the twin, log2 axis of column c in layout B. ... ok
+test_intervals_are_minmax_below_ten_units_and_type7_2p5_97p5_from_ten (__main__.Figures.test_intervals_are_minmax_below_ten_units_and_type7_2p5_97p5_from_ten) ... ok
+test_not_computable_is_never_drawn_as_zero (__main__.Figures.test_not_computable_is_never_drawn_as_zero) ... ok
+test_primary_contrast_matches_twin (__main__.Figures.test_primary_contrast_matches_twin) ... ok
+test_proof_labels (__main__.Figures.test_proof_labels) ... ok
+test_refused_and_failed_cells_are_drawn_as_such_from_a_synthetic_list (__main__.Figures.test_refused_and_failed_cells_are_drawn_as_such_from_a_synthetic_list) ... ok
+test_seqc_error_is_uncentred_and_marked_so_while_centred_measures_are_absent (__main__.Figures.test_seqc_error_is_uncentred_and_marked_so_while_centred_measures_are_absent) ... ok
+test_undeclared_batch_options_are_not_drawn (__main__.Figures.test_undeclared_batch_options_are_not_drawn) ... ok
+test_variant_b_has_no_legacy_row (__main__.Figures.test_variant_b_has_no_legacy_row) ... ok
+test_worst_case_strings_pass_the_same_check (__main__.Figures.test_worst_case_strings_pass_the_same_check) ... ok
+test_a_missing_preset_is_a_refused_state (__main__.PanelA.test_a_missing_preset_is_a_refused_state) ... ok
+test_fixture_is_in_the_r1_format_and_synthetic (__main__.PanelA.test_fixture_is_in_the_r1_format_and_synthetic) ... ok
+test_marker_radius_and_slots (__main__.PanelA.test_marker_radius_and_slots) ... ok
+test_panel_a_draws_and_passes_the_print_check (__main__.PanelA.test_panel_a_draws_and_passes_the_print_check) ... ok
+test_shared_limit_is_1_05_times_the_largest_score_of_either_panel (__main__.PanelA.test_shared_limit_is_1_05_times_the_largest_score_of_either_panel) ... ok
+test_sign_rule_first_group_of_the_contrast_has_a_non_negative_centroid (__main__.PanelA.test_sign_rule_first_group_of_the_contrast_has_a_non_negative_centroid) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 1.718s
 
 OK

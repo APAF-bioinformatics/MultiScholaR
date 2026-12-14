@@ -1,0 +1,1114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1008" height="1320" viewBox="0 0 504 660" font-family="Arial, Helvetica, sans-serif" data-artwork="503" data-caption-lines="13" data-meta="F-J variant A valve 2; 0.9.2 aggregates, figure-code proof (VAL-963); not the paper's figure">
+<title>F-J (A): 0.9.2 aggregates, figure-code proof (VAL-963); not the paper's figure</title>
+<defs><pattern id="hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="3" stroke="#d2d2d2" stroke-width="0.6"/></pattern></defs>
+<rect x="0.00" y="0.00" width="504.00" height="660.00" fill="#ffffff" stroke="none" stroke-width="0.5" />
+<rect x="1.00" y="372.00" width="502.00" height="88.50" fill="#f3f3f3" stroke="none" stroke-width="0.5" />
+<rect x="1.00" y="1.00" width="502.00" height="9.50" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.6" />
+<text x="252.00" y="8.00" font-size="5.2" text-anchor="middle" fill="#1a1a1a" font-weight="bold" font-style="normal">0.9.2 aggregates, figure-code proof (VAL-963); not the paper's figure. DRAFT labels. Calls use Storey's q (0.9.2 code); the third run is on BH (VAL-714).</text>
+<line x1="16.00" y1="19.00" x2="120.00" y2="19.00" stroke="#1a1a1a" stroke-width="0.5"/>
+<text x="68.00" y="16.50" font-size="5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">THE PICTURE</text>
+<line x1="184.00" y1="19.00" x2="238.00" y2="19.00" stroke="#1a1a1a" stroke-width="0.5"/>
+<text x="211.00" y="16.50" font-size="5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">WHAT RAN</text>
+<line x1="243.00" y1="19.00" x2="366.00" y2="19.00" stroke="#1a1a1a" stroke-width="0.5"/>
+<text x="304.50" y="16.50" font-size="5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">WHAT THE OPTION DID TO THE DATA</text>
+<line x1="371.00" y1="19.00" x2="503.00" y2="19.00" stroke="#1a1a1a" stroke-width="0.5"/>
+<text x="437.00" y="16.50" font-size="5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">WHAT IT DID TO THE CALLS</text>
+<text x="16.00" y="26.50" font-size="8" text-anchor="start" fill="#1a1a1a" font-weight="bold" font-style="normal" data-m="1" data-cell="15.00,19.50,125.00,35.50" data-slot="column header" data-rot="">a</text>
+<text x="23.00" y="26.50" font-size="5.4" text-anchor="start" fill="#1a1a1a" font-weight="bold" font-style="normal" data-m="1" data-cell="15.00,19.50,125.00,35.50" data-slot="column header" data-rot="">PCA scores, exemplar set</text>
+<text x="23.00" y="32.50" font-size="4.6" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="15.00,19.50,125.00,35.50" data-slot="column header" data-rot="">none | recommended preset; display matrix</text>
+<text x="184.00" y="26.50" font-size="8" text-anchor="start" fill="#1a1a1a" font-weight="bold" font-style="normal" data-m="1" data-cell="183.00,19.50,242.00,35.50" data-slot="column header" data-rot="">b</text>
+<text x="191.00" y="26.50" font-size="5.4" text-anchor="start" fill="#1a1a1a" font-weight="bold" font-style="normal" data-m="1" data-cell="183.00,19.50,242.00,35.50" data-slot="column header" data-rot="">Outcome by set</text>
+<text x="191.00" y="32.50" font-size="4.6" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="183.00,19.50,242.00,35.50" data-slot="column header" data-rot="">and k (exemplar)</text>
+<text x="243.00" y="26.50" font-size="8" text-anchor="start" fill="#1a1a1a" font-weight="bold" font-style="normal" data-m="1" data-cell="242.00,19.50,315.00,35.50" data-slot="column header" data-rot="">c</text>
+<text x="250.00" y="26.50" font-size="5.4" text-anchor="start" fill="#1a1a1a" font-weight="bold" font-style="normal" data-m="1" data-cell="242.00,19.50,315.00,35.50" data-slot="column header" data-rot="">Group separation</text>
+<text x="250.00" y="32.50" font-size="4.6" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="242.00,19.50,315.00,35.50" data-slot="column header" data-rot="">ratio to none, log₂ axis</text>
+<text x="316.00" y="26.50" font-size="8" text-anchor="start" fill="#1a1a1a" font-weight="bold" font-style="normal" data-m="1" data-cell="315.00,19.50,370.00,35.50" data-slot="column header" data-rot="">d</text>
+<text x="323.00" y="26.50" font-size="5.4" text-anchor="start" fill="#1a1a1a" font-weight="bold" font-style="normal" data-m="1" data-cell="315.00,19.50,370.00,35.50" data-slot="column header" data-rot="">Batch association</text>
+<text x="323.00" y="32.50" font-size="4.6" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="315.00,19.50,370.00,35.50" data-slot="column header" data-rot="">median partial R²</text>
+<text x="371.00" y="26.50" font-size="8" text-anchor="start" fill="#1a1a1a" font-weight="bold" font-style="normal" data-m="1" data-cell="370.00,19.50,450.50,35.50" data-slot="column header" data-rot="">e</text>
+<text x="378.00" y="26.50" font-size="5.4" text-anchor="start" fill="#1a1a1a" font-weight="bold" font-style="normal" data-m="1" data-cell="370.00,19.50,450.50,35.50" data-slot="column header" data-rot="">False-side calls</text>
+<text x="378.00" y="32.50" font-size="4.6" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="370.00,19.50,450.50,35.50" data-slot="column header" data-rot="">quantity and axis differ by row</text>
+<text x="451.50" y="26.50" font-size="8" text-anchor="start" fill="#1a1a1a" font-weight="bold" font-style="normal" data-m="1" data-cell="450.50,19.50,504.00,35.50" data-slot="column header" data-rot="">f</text>
+<text x="458.50" y="26.50" font-size="5.4" text-anchor="start" fill="#1a1a1a" font-weight="bold" font-style="normal" data-m="1" data-cell="450.50,19.50,504.00,35.50" data-slot="column header" data-rot="">True calls</text>
+<text x="458.50" y="32.50" font-size="4.6" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="450.50,19.50,504.00,35.50" data-slot="column header" data-rot="">share; n tested beside</text>
+<line x1="1.60" y1="38.00" x2="1.60" y2="202.00" stroke="#1a1a1a" stroke-width="0.9"/>
+<text x="8.20" y="120.00" font-size="6.4" text-anchor="middle" fill="#1a1a1a" font-weight="bold" font-style="normal" transform="rotate(-90 8.20 120.00)" data-m="1" data-cell="" data-slot="" data-rot="-90">PROTEOMICS</text>
+<text x="13.80" y="78.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 13.80 78.00)" data-m="1" data-cell="2.00,36.00,15.00,120.00" data-slot="exemplar label" data-rot="-90">DIA · PXD055981 p15</text>
+<text x="41.00" y="47.30" font-size="4.8" text-anchor="middle" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="14.00,42.50,68.00,50.00" data-slot="PCA title" data-rot="">None</text>
+<rect x="16.00" y="50.00" width="50.00" height="50.00" fill="none" stroke="#c2c2c2" stroke-width="0.5" />
+<text x="41.00" y="69.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="17.00,64.00,65.00,88.00" data-slot="PCA placeholder" data-rot="">sample scores</text>
+<text x="41.00" y="75.20" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="17.00,64.00,65.00,88.00" data-slot="PCA placeholder" data-rot="">not in the 0.9.2</text>
+<text x="41.00" y="81.40" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="17.00,64.00,65.00,88.00" data-slot="PCA placeholder" data-rot="">aggregates</text>
+<text x="95.00" y="47.30" font-size="4.8" text-anchor="middle" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="68.00,42.50,122.00,50.00" data-slot="PCA title" data-rot="">Groups, all features</text>
+<rect x="70.00" y="50.00" width="50.00" height="50.00" fill="none" stroke="#c2c2c2" stroke-width="0.5" />
+<text x="95.00" y="69.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="71.00,64.00,119.00,88.00" data-slot="PCA placeholder" data-rot="">sample scores</text>
+<text x="95.00" y="75.20" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="71.00,64.00,119.00,88.00" data-slot="PCA placeholder" data-rot="">not in the 0.9.2</text>
+<text x="95.00" y="81.40" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="71.00,64.00,119.00,88.00" data-slot="PCA placeholder" data-rot="">aggregates</text>
+<text x="180.00" y="56.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="bold" font-style="normal" data-m="1" data-cell="125.00,50.00,181.00,60.00" data-slot="option label" data-rot="">Groups, all features</text>
+<text x="180.00" y="66.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,60.00,181.00,70.00" data-slot="option label" data-rot="">Technical replicates</text>
+<text x="180.00" y="76.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,70.00,181.00,80.00" data-slot="option label" data-rot="">Supplied controls</text>
+<text x="180.00" y="86.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,80.00,181.00,90.00" data-slot="option label" data-rot="">First-pass nulls</text>
+<text x="180.00" y="96.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,90.00,181.00,100.00" data-slot="option label" data-rot="">Legacy Automatic</text>
+<text x="180.00" y="106.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,100.00,181.00,110.00" data-slot="option label" data-rot="">Legacy Manual</text>
+<text x="180.00" y="116.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,110.00,181.00,120.00" data-slot="option label" data-rot="">None (baseline)</text>
+<line x1="139.00" y1="50.00" x2="503.00" y2="50.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="139.00" y1="60.00" x2="503.00" y2="60.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="139.00" y1="90.00" x2="503.00" y2="90.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="139.00" y1="110.00" x2="503.00" y2="110.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="139.00" y1="120.00" x2="503.00" y2="120.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<rect x="184.00" y="50.00" width="7.00" height="70.00" fill="#e6e6e6" stroke="none" stroke-width="0.5" />
+<text x="189.10" y="49.10" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="bold" font-style="normal" transform="rotate(-90 189.10 49.10)" data-m="1" data-cell="184.00,36.00,191.00,50.00" data-slot="set code" data-rot="-90">DIA</text>
+<circle cx="187.50" cy="55.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="1"/>
+<circle cx="187.50" cy="75.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="2"/>
+<circle cx="187.50" cy="85.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="3"/>
+<circle cx="187.50" cy="95.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="4"/>
+<circle cx="187.50" cy="105.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="5"/>
+<circle cx="187.50" cy="115.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="6"/>
+<text x="196.10" y="49.10" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 196.10 49.10)" data-m="1" data-cell="191.00,36.00,198.00,50.00" data-slot="set code" data-rot="-90">DIA-l</text>
+<circle cx="194.50" cy="55.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="7"/>
+<circle cx="194.50" cy="75.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="8"/>
+<circle cx="194.50" cy="85.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="9"/>
+<circle cx="194.50" cy="115.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="10"/>
+<text x="203.10" y="49.10" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 203.10 49.10)" data-m="1" data-cell="198.00,36.00,205.00,50.00" data-slot="set code" data-rot="-90">Cox</text>
+<circle cx="201.50" cy="55.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="11"/>
+<circle cx="201.50" cy="75.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="12"/>
+<path d="M199.90 83.40 L203.10 86.60 M203.10 83.40 L199.90 86.60" fill="none" stroke="#1a1a1a" stroke-width="0.8" data-row="13"/>
+<circle cx="201.50" cy="95.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="14"/>
+<circle cx="201.50" cy="105.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="15"/>
+<circle cx="201.50" cy="115.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="16"/>
+<text x="210.10" y="49.10" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 210.10 49.10)" data-m="1" data-cell="205.00,36.00,212.00,50.00" data-slot="set code" data-rot="-90">Ion</text>
+<circle cx="208.50" cy="55.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="17"/>
+<circle cx="208.50" cy="75.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="18"/>
+<circle cx="208.50" cy="85.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="19"/>
+<circle cx="208.50" cy="95.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="20"/>
+<circle cx="208.50" cy="105.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="21"/>
+<circle cx="208.50" cy="115.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="22"/>
+<text x="232.50" y="48.00" font-size="4.8" text-anchor="middle" fill="#666666" font-weight="normal" font-style="italic" data-m="1" data-cell="" data-slot="" data-rot="">k</text>
+<text x="243.00" y="47.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="242.00,43.00,313.00,50.00" data-slot="c header (n, G)" data-rot="">888 samples, 8 groups</text>
+<text x="316.00" y="40.80" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="315.00,36.00,370.00,42.20" data-slot="d header (nuisance, df)" data-rot="">run rank, 1 df</text>
+<text x="316.00" y="45.90" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="315.00,42.20,370.00,47.20" data-slot="d header (chance label)" data-rot="">chance 0.888</text>
+<line x1="318.12" y1="47.20" x2="318.12" y2="50.00" stroke="#1a1a1a" stroke-width="0.8" data-row="23"/>
+<text x="371.00" y="40.60" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="370.00,36.00,450.50,42.00" data-slot="e title" data-rot="">FDP = false calls / calls</text>
+<line x1="371.00" y1="48.00" x2="421.00" y2="48.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="371.00" y1="48.00" x2="371.00" y2="46.40" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="396.00" y1="48.00" x2="396.00" y2="46.40" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="421.00" y1="48.00" x2="421.00" y2="46.40" stroke="#c2c2c2" stroke-width="0.5"/>
+<text x="371.30" y="45.40" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">0</text>
+<text x="421.00" y="45.40" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="375.00,42.00,421.30,48.00" data-slot="e axis maximum" data-rot="">0.25</text>
+<text x="436.00" y="45.40" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,42.00,450.00,48.00" data-slot="e count header" data-rot="">count</text>
+<text x="451.50" y="47.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="450.50,36.00,504.00,50.00" data-slot="f header" data-rot="">weighed yeast amounts</text>
+<line x1="243.00" y1="50.00" x2="243.00" y2="120.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="260.00" y1="50.00" x2="260.00" y2="110.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="294.00" y1="50.00" x2="294.00" y2="110.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="311.00" y1="50.00" x2="311.00" y2="120.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="277.00" y1="50.00" x2="277.00" y2="120.00" stroke="#8c8c8c" stroke-width="0.7"/>
+<line x1="341.00" y1="50.00" x2="341.00" y2="120.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="366.00" y1="50.00" x2="366.00" y2="120.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="316.00" y1="50.00" x2="316.00" y2="120.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="396.00" y1="50.00" x2="396.00" y2="120.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="421.00" y1="50.00" x2="421.00" y2="120.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="371.00" y1="50.00" x2="371.00" y2="120.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="470.75" y1="50.00" x2="470.75" y2="120.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="490.00" y1="50.00" x2="490.00" y2="120.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="451.50" y1="50.00" x2="451.50" y2="120.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<text x="232.50" y="54.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,50.00,238.00,55.25" data-slot="k" data-rot="">88</text>
+<text x="232.50" y="58.90" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,55.25,238.00,60.00" data-slot="k" data-rot="">88</text>
+<line x1="277.86" y1="52.40" x2="277.86" y2="57.60" stroke="#b8b8b8" stroke-width="0.7" data-row="26"/>
+<line x1="277.04" y1="52.40" x2="277.04" y2="57.60" stroke="#b8b8b8" stroke-width="0.7" data-row="27"/>
+<line x1="278.13" y1="52.60" x2="286.76" y2="52.60" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="286.76" cy="52.60" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="28"/>
+<circle cx="278.13" cy="52.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="29"/>
+<line x1="277.53" y1="57.40" x2="288.78" y2="57.40" stroke="#8c8c8c" stroke-width="0.5"/>
+<path d="M288.78 55.30 L290.88 57.40 L288.78 59.50 L286.68 57.40 Z" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="30"/>
+<path d="M277.53 55.30 L279.63 57.40 L277.53 59.50 L275.43 57.40 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="31"/>
+<line x1="317.67" y1="50.60" x2="317.67" y2="54.60" stroke="#b8b8b8" stroke-width="0.9" data-row="32"/>
+<circle cx="318.97" cy="52.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="33"/>
+<line x1="404.46" y1="50.60" x2="404.46" y2="54.60" stroke="#b8b8b8" stroke-width="0.9" data-row="34"/>
+<circle cx="414.11" cy="52.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="35"/>
+<line x1="488.70" y1="50.60" x2="488.70" y2="54.60" stroke="#b8b8b8" stroke-width="0.9" data-row="36"/>
+<circle cx="488.49" cy="52.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="37"/>
+<line x1="317.96" y1="55.40" x2="317.96" y2="59.40" stroke="#b8b8b8" stroke-width="0.9" data-row="38"/>
+<path d="M319.38 55.30 L321.48 57.40 L319.38 59.50 L317.28 57.40 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="39"/>
+<line x1="410.03" y1="55.40" x2="410.03" y2="59.40" stroke="#b8b8b8" stroke-width="0.9" data-row="40"/>
+<path d="M413.60 55.30 L415.70 57.40 L413.60 59.50 L411.50 57.40 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="41"/>
+<line x1="487.41" y1="55.40" x2="487.41" y2="59.40" stroke="#b8b8b8" stroke-width="0.9" data-row="42"/>
+<path d="M487.95 55.30 L490.05 57.40 L487.95 59.50 L485.85 57.40 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="43"/>
+<text x="436.00" y="54.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,50.00,450.00,55.25" data-slot="e count, dia" data-rot="">8888/8888</text>
+<text x="497.00" y="54.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,50.00,503.50,55.25" data-slot="f count" data-rot="">8888</text>
+<text x="436.00" y="58.90" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,55.25,450.00,60.00" data-slot="e count, dia" data-rot="">8888/8888</text>
+<text x="497.00" y="58.90" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,55.25,503.50,60.00" data-slot="f count" data-rot="">8888</text>
+<rect x="184.00" y="60.80" width="319.00" height="8.40" fill="url(#hatch)" stroke="none" stroke-width="0.5" />
+<rect x="276.36" y="61.70" width="76.27" height="6.60" fill="#ffffff" stroke="none" stroke-width="0.5" />
+<text x="314.50" y="66.60" font-size="4.6" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="184.00,60.00,503.00,70.00" data-slot="status words" data-rot="">not applicable: one unit per group</text>
+<text x="232.50" y="74.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,70.00,238.00,75.25" data-slot="k" data-rot="">88</text>
+<text x="232.50" y="78.90" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,75.25,238.00,80.00" data-slot="k" data-rot="">88</text>
+<line x1="277.84" y1="72.40" x2="277.84" y2="77.60" stroke="#b8b8b8" stroke-width="0.7" data-row="48"/>
+<line x1="278.51" y1="72.40" x2="278.51" y2="77.60" stroke="#b8b8b8" stroke-width="0.7" data-row="49"/>
+<line x1="277.90" y1="72.60" x2="284.47" y2="72.60" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="284.47" cy="72.60" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="50"/>
+<circle cx="277.90" cy="72.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="51"/>
+<line x1="277.31" y1="77.40" x2="286.68" y2="77.40" stroke="#8c8c8c" stroke-width="0.5"/>
+<path d="M286.68 75.30 L288.78 77.40 L286.68 79.50 L284.58 77.40 Z" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="52"/>
+<path d="M277.31 75.30 L279.41 77.40 L277.31 79.50 L275.21 77.40 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="53"/>
+<line x1="317.67" y1="70.60" x2="317.67" y2="74.60" stroke="#b8b8b8" stroke-width="0.9" data-row="54"/>
+<circle cx="318.85" cy="72.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="55"/>
+<line x1="404.46" y1="70.60" x2="404.46" y2="74.60" stroke="#b8b8b8" stroke-width="0.9" data-row="56"/>
+<circle cx="409.07" cy="72.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="57"/>
+<line x1="488.70" y1="70.60" x2="488.70" y2="74.60" stroke="#b8b8b8" stroke-width="0.9" data-row="58"/>
+<circle cx="488.70" cy="72.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="59"/>
+<line x1="317.96" y1="75.40" x2="317.96" y2="79.40" stroke="#b8b8b8" stroke-width="0.9" data-row="60"/>
+<path d="M319.37 75.30 L321.47 77.40 L319.37 79.50 L317.27 77.40 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="61"/>
+<line x1="410.03" y1="75.40" x2="410.03" y2="79.40" stroke="#b8b8b8" stroke-width="0.9" data-row="62"/>
+<path d="M411.89 75.30 L413.99 77.40 L411.89 79.50 L409.79 77.40 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="63"/>
+<line x1="487.41" y1="75.40" x2="487.41" y2="79.40" stroke="#b8b8b8" stroke-width="0.9" data-row="64"/>
+<path d="M488.03 75.30 L490.13 77.40 L488.03 79.50 L485.93 77.40 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="65"/>
+<text x="436.00" y="74.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,70.00,450.00,75.25" data-slot="e count, dia" data-rot="">8888/8888</text>
+<text x="497.00" y="74.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,70.00,503.50,75.25" data-slot="f count" data-rot="">8888</text>
+<text x="436.00" y="78.90" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,75.25,450.00,80.00" data-slot="e count, dia" data-rot="">8888/8888</text>
+<text x="497.00" y="78.90" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,75.25,503.50,80.00" data-slot="f count" data-rot="">8888</text>
+<text x="367.20" y="76.80" font-size="5.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="366.30,70.00,370.70,80.00" data-slot="near-oracle mark" data-rot="">‡</text>
+<text x="232.50" y="84.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,80.00,238.00,85.25" data-slot="k" data-rot="">88</text>
+<text x="232.50" y="88.90" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,85.25,238.00,90.00" data-slot="k" data-rot="">88</text>
+<line x1="277.08" y1="82.40" x2="277.08" y2="87.60" stroke="#b8b8b8" stroke-width="0.7" data-row="70"/>
+<line x1="278.13" y1="82.60" x2="286.56" y2="82.60" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="286.56" cy="82.60" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="71"/>
+<circle cx="278.13" cy="82.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="72"/>
+<line x1="277.54" y1="87.40" x2="288.78" y2="87.40" stroke="#8c8c8c" stroke-width="0.5"/>
+<path d="M288.78 85.30 L290.88 87.40 L288.78 89.50 L286.68 87.40 Z" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="73"/>
+<path d="M277.54 85.30 L279.64 87.40 L277.54 89.50 L275.44 87.40 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="74"/>
+<line x1="317.67" y1="80.60" x2="317.67" y2="84.60" stroke="#b8b8b8" stroke-width="0.9" data-row="75"/>
+<circle cx="318.89" cy="82.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="76"/>
+<line x1="404.46" y1="80.60" x2="404.46" y2="84.60" stroke="#b8b8b8" stroke-width="0.9" data-row="77"/>
+<circle cx="412.67" cy="82.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="78"/>
+<line x1="488.70" y1="80.60" x2="488.70" y2="84.60" stroke="#b8b8b8" stroke-width="0.9" data-row="79"/>
+<circle cx="488.70" cy="82.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="80"/>
+<line x1="317.96" y1="85.40" x2="317.96" y2="89.40" stroke="#b8b8b8" stroke-width="0.9" data-row="81"/>
+<path d="M319.31 85.30 L321.41 87.40 L319.31 89.50 L317.21 87.40 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="82"/>
+<line x1="410.03" y1="85.40" x2="410.03" y2="89.40" stroke="#b8b8b8" stroke-width="0.9" data-row="83"/>
+<path d="M412.80 85.30 L414.90 87.40 L412.80 89.50 L410.70 87.40 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="84"/>
+<line x1="487.41" y1="85.40" x2="487.41" y2="89.40" stroke="#b8b8b8" stroke-width="0.9" data-row="85"/>
+<path d="M488.03 85.30 L490.13 87.40 L488.03 89.50 L485.93 87.40 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="86"/>
+<text x="436.00" y="84.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,80.00,450.00,85.25" data-slot="e count, dia" data-rot="">8888/8888</text>
+<text x="497.00" y="84.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,80.00,503.50,85.25" data-slot="f count" data-rot="">8888</text>
+<text x="436.00" y="88.90" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,85.25,450.00,90.00" data-slot="e count, dia" data-rot="">8888/8888</text>
+<text x="497.00" y="88.90" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,85.25,503.50,90.00" data-slot="f count" data-rot="">8888</text>
+<text x="232.50" y="96.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,90.00,238.00,100.00" data-slot="k" data-rot="">88</text>
+<line x1="277.65" y1="92.40" x2="277.65" y2="97.60" stroke="#b8b8b8" stroke-width="0.7" data-row="90"/>
+<line x1="278.26" y1="92.40" x2="278.26" y2="97.60" stroke="#b8b8b8" stroke-width="0.7" data-row="91"/>
+<line x1="276.87" y1="92.60" x2="276.97" y2="92.60" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="276.97" cy="92.60" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="92"/>
+<circle cx="276.87" cy="92.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="93"/>
+<line x1="317.67" y1="89.80" x2="317.67" y2="95.40" stroke="#b8b8b8" stroke-width="0.9" data-row="94"/>
+<circle cx="317.70" cy="92.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="95"/>
+<line x1="404.46" y1="89.80" x2="404.46" y2="95.40" stroke="#b8b8b8" stroke-width="0.9" data-row="96"/>
+<circle cx="403.32" cy="92.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="97"/>
+<line x1="488.70" y1="89.80" x2="488.70" y2="95.40" stroke="#b8b8b8" stroke-width="0.9" data-row="98"/>
+<circle cx="488.70" cy="92.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="99"/>
+<text x="436.00" y="96.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,90.00,450.00,100.00" data-slot="e count, dia" data-rot="">8888/8888</text>
+<text x="497.00" y="96.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,90.00,503.50,100.00" data-slot="f count" data-rot="">8888</text>
+<text x="232.50" y="106.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,100.00,238.00,110.00" data-slot="k" data-rot="">88</text>
+<line x1="278.80" y1="102.40" x2="278.80" y2="107.60" stroke="#b8b8b8" stroke-width="0.7" data-row="102"/>
+<line x1="279.85" y1="102.40" x2="279.85" y2="107.60" stroke="#b8b8b8" stroke-width="0.7" data-row="103"/>
+<line x1="277.91" y1="102.60" x2="284.09" y2="102.60" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="284.09" cy="102.60" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="104"/>
+<circle cx="277.91" cy="102.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="105"/>
+<line x1="317.67" y1="99.80" x2="317.67" y2="105.40" stroke="#b8b8b8" stroke-width="0.9" data-row="106"/>
+<circle cx="318.65" cy="102.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="107"/>
+<line x1="404.46" y1="99.80" x2="404.46" y2="105.40" stroke="#b8b8b8" stroke-width="0.9" data-row="108"/>
+<circle cx="411.66" cy="102.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="109"/>
+<line x1="488.70" y1="99.80" x2="488.70" y2="105.40" stroke="#b8b8b8" stroke-width="0.9" data-row="110"/>
+<circle cx="488.91" cy="102.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="111"/>
+<text x="436.00" y="106.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,100.00,450.00,110.00" data-slot="e count, dia" data-rot="">8888/8888</text>
+<text x="497.00" y="106.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,100.00,503.50,110.00" data-slot="f count" data-rot="">8888</text>
+<text x="232.50" y="114.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,110.00,238.00,115.25" data-slot="k" data-rot="">88</text>
+<text x="232.50" y="118.90" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,115.25,238.00,120.00" data-slot="k" data-rot="">88</text>
+<text x="275.00" y="114.00" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="243.00,110.00,276.65,115.25" data-slot="c none values" data-rot="">S 88.8</text>
+<text x="279.00" y="114.00" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="277.35,110.00,311.00,115.25" data-slot="c none values" data-rot="">S_df 88.8</text>
+<text x="275.00" y="118.90" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="243.00,115.25,276.65,120.00" data-slot="c none values" data-rot="">S 88.8</text>
+<text x="279.00" y="118.90" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="277.35,115.25,311.00,120.00" data-slot="c none values" data-rot="">S_df 88.8</text>
+<circle cx="317.67" cy="112.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="119"/>
+<circle cx="404.46" cy="112.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="120"/>
+<circle cx="488.70" cy="112.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="121"/>
+<path d="M317.96 115.30 L320.06 117.40 L317.96 119.50 L315.86 117.40 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="122"/>
+<path d="M410.03 115.30 L412.13 117.40 L410.03 119.50 L407.93 117.40 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="123"/>
+<path d="M487.41 115.30 L489.51 117.40 L487.41 119.50 L485.31 117.40 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="124"/>
+<text x="436.00" y="114.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,110.00,450.00,115.25" data-slot="e count, dia" data-rot="">8888/8888</text>
+<text x="497.00" y="114.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,110.00,503.50,115.25" data-slot="f count" data-rot="">8888</text>
+<text x="436.00" y="118.90" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,115.25,450.00,120.00" data-slot="e count, dia" data-rot="">8888/8888</text>
+<text x="497.00" y="118.90" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,115.25,503.50,120.00" data-slot="f count" data-rot="">8888</text>
+<text x="13.80" y="162.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 13.80 162.00)" data-m="1" data-cell="2.00,120.00,15.00,204.00" data-slot="exemplar label" data-rot="-90">TMT · PXD015258 tmt</text>
+<text x="41.00" y="131.30" font-size="4.8" text-anchor="middle" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="14.00,126.50,68.00,134.00" data-slot="PCA title" data-rot="">None</text>
+<rect x="16.00" y="134.00" width="50.00" height="50.00" fill="none" stroke="#c2c2c2" stroke-width="0.5" />
+<text x="41.00" y="153.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="17.00,148.00,65.00,172.00" data-slot="PCA placeholder" data-rot="">sample scores</text>
+<text x="41.00" y="159.20" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="17.00,148.00,65.00,172.00" data-slot="PCA placeholder" data-rot="">not in the 0.9.2</text>
+<text x="41.00" y="165.40" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="17.00,148.00,65.00,172.00" data-slot="PCA placeholder" data-rot="">aggregates</text>
+<text x="95.00" y="131.30" font-size="4.8" text-anchor="middle" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="68.00,126.50,122.00,134.00" data-slot="PCA title" data-rot="">Groups, all features</text>
+<rect x="70.00" y="134.00" width="50.00" height="50.00" fill="none" stroke="#c2c2c2" stroke-width="0.5" />
+<text x="95.00" y="153.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="71.00,148.00,119.00,172.00" data-slot="PCA placeholder" data-rot="">sample scores</text>
+<text x="95.00" y="159.20" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="71.00,148.00,119.00,172.00" data-slot="PCA placeholder" data-rot="">not in the 0.9.2</text>
+<text x="95.00" y="165.40" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="71.00,148.00,119.00,172.00" data-slot="PCA placeholder" data-rot="">aggregates</text>
+<text x="180.00" y="140.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="bold" font-style="normal" data-m="1" data-cell="125.00,134.00,181.00,144.00" data-slot="option label" data-rot="">Groups, all features</text>
+<text x="180.00" y="150.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,144.00,181.00,154.00" data-slot="option label" data-rot="">Technical replicates</text>
+<text x="180.00" y="160.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,154.00,181.00,164.00" data-slot="option label" data-rot="">Supplied controls</text>
+<text x="180.00" y="170.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,164.00,181.00,174.00" data-slot="option label" data-rot="">First-pass nulls</text>
+<text x="180.00" y="180.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,174.00,181.00,184.00" data-slot="option label" data-rot="">Legacy Automatic</text>
+<text x="180.00" y="190.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,184.00,181.00,194.00" data-slot="option label" data-rot="">Legacy Manual</text>
+<text x="180.00" y="200.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,194.00,181.00,204.00" data-slot="option label" data-rot="">None (baseline)</text>
+<line x1="139.00" y1="134.00" x2="503.00" y2="134.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="139.00" y1="144.00" x2="503.00" y2="144.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="139.00" y1="174.00" x2="503.00" y2="174.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="139.00" y1="194.00" x2="503.00" y2="194.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="139.00" y1="204.00" x2="503.00" y2="204.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<rect x="184.00" y="134.00" width="7.00" height="70.00" fill="#e6e6e6" stroke="none" stroke-width="0.5" />
+<text x="189.10" y="133.10" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="bold" font-style="normal" transform="rotate(-90 189.10 133.10)" data-m="1" data-cell="184.00,120.00,191.00,134.00" data-slot="set code" data-rot="-90">TMT</text>
+<circle cx="187.50" cy="139.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="127"/>
+<circle cx="187.50" cy="159.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="128"/>
+<circle cx="187.50" cy="169.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="129"/>
+<circle cx="187.50" cy="179.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="130"/>
+<circle cx="187.50" cy="189.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="131"/>
+<circle cx="187.50" cy="199.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="132"/>
+<text x="196.10" y="133.10" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 196.10 133.10)" data-m="1" data-cell="191.00,120.00,198.00,134.00" data-slot="set code" data-rot="-90">TMT-t</text>
+<circle cx="194.50" cy="149.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="133"/>
+<circle cx="194.50" cy="199.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="134"/>
+<text x="232.50" y="132.00" font-size="4.8" text-anchor="middle" fill="#666666" font-weight="normal" font-style="italic" data-m="1" data-cell="" data-slot="" data-rot="">k</text>
+<text x="243.00" y="131.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="242.00,127.00,313.00,134.00" data-slot="c header (n, G)" data-rot="">888 samples, 8 groups</text>
+<text x="316.00" y="124.80" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="315.00,120.00,370.00,126.20" data-slot="d header (nuisance, df)" data-rot="">plex, 4 df</text>
+<text x="316.00" y="129.90" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="315.00,126.20,370.00,131.20" data-slot="d header (chance label)" data-rot="">chance 0.888</text>
+<line x1="319.84" y1="131.20" x2="319.84" y2="134.00" stroke="#1a1a1a" stroke-width="0.8" data-row="135"/>
+<text x="371.00" y="124.60" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="370.00,120.00,450.50,126.00" data-slot="e title" data-rot="">FDP = false calls / calls</text>
+<line x1="371.00" y1="132.00" x2="421.00" y2="132.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="371.00" y1="132.00" x2="371.00" y2="130.40" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="396.00" y1="132.00" x2="396.00" y2="130.40" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="421.00" y1="132.00" x2="421.00" y2="130.40" stroke="#c2c2c2" stroke-width="0.5"/>
+<text x="371.30" y="129.40" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">0</text>
+<text x="421.00" y="129.40" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="375.00,126.00,421.30,132.00" data-slot="e axis maximum" data-rot="">0.25</text>
+<text x="436.00" y="129.40" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,126.00,450.00,132.00" data-slot="e count header" data-rot="">count</text>
+<text x="451.50" y="131.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="450.50,120.00,504.00,134.00" data-slot="f header" data-rot="">UPS1 spike-in truth</text>
+<line x1="243.00" y1="134.00" x2="243.00" y2="204.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="260.00" y1="134.00" x2="260.00" y2="194.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="294.00" y1="134.00" x2="294.00" y2="194.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="311.00" y1="134.00" x2="311.00" y2="204.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="277.00" y1="134.00" x2="277.00" y2="204.00" stroke="#8c8c8c" stroke-width="0.7"/>
+<line x1="341.00" y1="134.00" x2="341.00" y2="204.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="366.00" y1="134.00" x2="366.00" y2="204.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="316.00" y1="134.00" x2="316.00" y2="204.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="396.00" y1="134.00" x2="396.00" y2="204.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="421.00" y1="134.00" x2="421.00" y2="204.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="371.00" y1="134.00" x2="371.00" y2="204.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="470.75" y1="134.00" x2="470.75" y2="204.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="490.00" y1="134.00" x2="490.00" y2="204.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="451.50" y1="134.00" x2="451.50" y2="204.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<text x="232.50" y="140.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,134.00,238.00,144.00" data-slot="k" data-rot="">88</text>
+<line x1="298.94" y1="139.00" x2="311.00" y2="139.00" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="311.00" cy="139.00" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="137"/>
+<line x1="312.70" y1="141.00" x2="314.50" y2="137.00" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="314.30" y1="141.00" x2="316.10" y2="137.00" stroke="#1a1a1a" stroke-width="0.6"/>
+<circle cx="298.94" cy="139.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="138"/>
+<line x1="364.77" y1="136.20" x2="364.77" y2="141.80" stroke="#b8b8b8" stroke-width="0.9" data-row="139"/>
+<circle cx="320.21" cy="139.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="140"/>
+<line x1="371.00" y1="136.20" x2="371.00" y2="141.80" stroke="#b8b8b8" stroke-width="0.9" data-row="141"/>
+<circle cx="398.78" cy="139.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="142"/>
+<line x1="452.46" y1="136.20" x2="452.46" y2="141.80" stroke="#b8b8b8" stroke-width="0.9" data-row="143"/>
+<circle cx="484.23" cy="139.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="144"/>
+<text x="436.00" y="140.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,134.00,450.00,144.00" data-slot="e count, tmt" data-rot="">8888/8888</text>
+<text x="497.00" y="140.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,134.00,503.50,144.00" data-slot="f count" data-rot="">88</text>
+<text x="232.50" y="150.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,144.00,238.00,154.00" data-slot="k" data-rot="">88</text>
+<line x1="301.35" y1="149.00" x2="311.00" y2="149.00" stroke="#8c8c8c" stroke-width="0.5"/>
+<rect x="309.40" y="147.40" width="3.20" height="3.20" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7"  data-row="147"/>
+<line x1="312.70" y1="151.00" x2="314.50" y2="147.00" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="314.30" y1="151.00" x2="316.10" y2="147.00" stroke="#1a1a1a" stroke-width="0.6"/>
+<rect x="299.75" y="147.40" width="3.20" height="3.20" fill="#8c8c8c" stroke="none" stroke-width="0.7"  data-row="148"/>
+<line x1="329.19" y1="146.20" x2="329.19" y2="151.80" stroke="#b8b8b8" stroke-width="0.9" data-row="149"/>
+<rect x="315.79" y="147.40" width="3.20" height="3.20" fill="#8c8c8c" stroke="none" stroke-width="0.7"  data-row="150"/>
+<line x1="371.00" y1="146.20" x2="371.00" y2="151.80" stroke="#b8b8b8" stroke-width="0.9" data-row="151"/>
+<rect x="383.29" y="147.40" width="3.20" height="3.20" fill="#8c8c8c" stroke="none" stroke-width="0.7"  data-row="152"/>
+<line x1="458.24" y1="146.20" x2="458.24" y2="151.80" stroke="#b8b8b8" stroke-width="0.9" data-row="153"/>
+<rect x="483.59" y="147.40" width="3.20" height="3.20" fill="#8c8c8c" stroke="none" stroke-width="0.7"  data-row="154"/>
+<text x="436.00" y="150.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,144.00,450.00,154.00" data-slot="e count, tmt" data-rot="">8888/8888</text>
+<text x="497.00" y="150.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,144.00,503.50,154.00" data-slot="f count" data-rot="">88</text>
+<text x="232.50" y="160.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,154.00,238.00,164.00" data-slot="k" data-rot="">88</text>
+<circle cx="277.00" cy="159.00" r="1.8" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.7" data-row="157"/>
+<line x1="275.10" y1="160.90" x2="278.90" y2="157.10" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="364.77" y1="156.20" x2="364.77" y2="161.80" stroke="#b8b8b8" stroke-width="0.9" data-row="158"/>
+<circle cx="320.28" cy="159.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="159"/>
+<line x1="371.00" y1="156.20" x2="371.00" y2="161.80" stroke="#b8b8b8" stroke-width="0.9" data-row="160"/>
+<circle cx="391.00" cy="159.00" r="1.8" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.7" data-row="161"/>
+<line x1="389.10" y1="160.90" x2="392.90" y2="157.10" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="452.46" y1="156.20" x2="452.46" y2="161.80" stroke="#b8b8b8" stroke-width="0.9" data-row="162"/>
+<circle cx="489.04" cy="159.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="163"/>
+<text x="497.00" y="160.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,154.00,503.50,164.00" data-slot="f count" data-rot="">88</text>
+<text x="367.20" y="160.80" font-size="5.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="366.30,154.00,370.70,164.00" data-slot="near-oracle mark" data-rot="">‡</text>
+<text x="232.50" y="170.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,164.00,238.00,174.00" data-slot="k" data-rot="">88</text>
+<line x1="299.07" y1="169.00" x2="311.00" y2="169.00" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="311.00" cy="169.00" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="166"/>
+<line x1="312.70" y1="171.00" x2="314.50" y2="167.00" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="314.30" y1="171.00" x2="316.10" y2="167.00" stroke="#1a1a1a" stroke-width="0.6"/>
+<circle cx="299.07" cy="169.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="167"/>
+<line x1="364.77" y1="166.20" x2="364.77" y2="171.80" stroke="#b8b8b8" stroke-width="0.9" data-row="168"/>
+<circle cx="320.24" cy="169.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="169"/>
+<line x1="371.00" y1="166.20" x2="371.00" y2="171.80" stroke="#b8b8b8" stroke-width="0.9" data-row="170"/>
+<circle cx="398.03" cy="169.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="171"/>
+<line x1="452.46" y1="166.20" x2="452.46" y2="171.80" stroke="#b8b8b8" stroke-width="0.9" data-row="172"/>
+<circle cx="485.19" cy="169.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="173"/>
+<text x="436.00" y="170.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,164.00,450.00,174.00" data-slot="e count, tmt" data-rot="">8888/8888</text>
+<text x="497.00" y="170.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,164.00,503.50,174.00" data-slot="f count" data-rot="">88</text>
+<text x="232.50" y="180.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,174.00,238.00,184.00" data-slot="k" data-rot="">88</text>
+<line x1="298.37" y1="179.00" x2="311.00" y2="179.00" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="311.00" cy="179.00" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="176"/>
+<line x1="312.70" y1="181.00" x2="314.50" y2="177.00" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="314.30" y1="181.00" x2="316.10" y2="177.00" stroke="#1a1a1a" stroke-width="0.6"/>
+<circle cx="298.37" cy="179.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="177"/>
+<line x1="364.77" y1="176.20" x2="364.77" y2="181.80" stroke="#b8b8b8" stroke-width="0.9" data-row="178"/>
+<circle cx="316.00" cy="179.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="179"/>
+<line x1="371.00" y1="176.20" x2="371.00" y2="181.80" stroke="#b8b8b8" stroke-width="0.9" data-row="180"/>
+<circle cx="384.51" cy="179.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="181"/>
+<line x1="452.46" y1="176.20" x2="452.46" y2="181.80" stroke="#b8b8b8" stroke-width="0.9" data-row="182"/>
+<circle cx="486.15" cy="179.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="183"/>
+<text x="436.00" y="180.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,174.00,450.00,184.00" data-slot="e count, tmt" data-rot="">8888/8888</text>
+<text x="497.00" y="180.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,174.00,503.50,184.00" data-slot="f count" data-rot="">88</text>
+<text x="232.50" y="190.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,184.00,238.00,194.00" data-slot="k" data-rot="">88</text>
+<line x1="285.13" y1="189.00" x2="303.20" y2="189.00" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="303.20" cy="189.00" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="186"/>
+<circle cx="285.13" cy="189.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="187"/>
+<line x1="364.77" y1="186.20" x2="364.77" y2="191.80" stroke="#b8b8b8" stroke-width="0.9" data-row="188"/>
+<circle cx="357.11" cy="189.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="189"/>
+<line x1="371.00" y1="186.20" x2="371.00" y2="191.80" stroke="#b8b8b8" stroke-width="0.9" data-row="190"/>
+<circle cx="371.00" cy="189.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="191"/>
+<line x1="452.46" y1="186.20" x2="452.46" y2="191.80" stroke="#b8b8b8" stroke-width="0.9" data-row="192"/>
+<circle cx="481.34" cy="189.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="193"/>
+<text x="436.00" y="190.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,184.00,450.00,194.00" data-slot="e count, tmt" data-rot="">8888/8888</text>
+<text x="497.00" y="190.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,184.00,503.50,194.00" data-slot="f count" data-rot="">88</text>
+<text x="232.50" y="200.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,194.00,238.00,204.00" data-slot="k" data-rot="">88</text>
+<text x="275.00" y="200.60" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="243.00,194.00,276.65,204.00" data-slot="c none values" data-rot="">S 88.8</text>
+<text x="279.00" y="200.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="277.35,194.00,311.00,204.00" data-slot="c none values" data-rot="">S_df 88.8</text>
+<circle cx="364.77" cy="199.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="198"/>
+<circle cx="371.00" cy="199.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="199"/>
+<circle cx="452.46" cy="199.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="200"/>
+<text x="436.00" y="200.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,194.00,450.00,204.00" data-slot="e count, tmt" data-rot="">8888/8888</text>
+<text x="497.00" y="200.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,194.00,503.50,204.00" data-slot="f count" data-rot="">88</text>
+<text x="8.20" y="246.00" font-size="6.4" text-anchor="middle" fill="#1a1a1a" font-weight="bold" font-style="normal" transform="rotate(-90 8.20 246.00)" data-m="1" data-cell="2.00,204.00,15.00,288.00" data-slot="omic label" data-rot="-90">TRANSCRIPTOMICS</text>
+<text x="13.80" y="246.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 13.80 246.00)" data-m="1" data-cell="2.00,204.00,15.00,288.00" data-slot="exemplar label" data-rot="-90">exemplar: seqc, by the rule</text>
+<text x="41.00" y="215.30" font-size="4.8" text-anchor="middle" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="14.00,210.50,68.00,218.00" data-slot="PCA title" data-rot="">None</text>
+<rect x="16.00" y="218.00" width="50.00" height="50.00" fill="none" stroke="#c2c2c2" stroke-width="0.5" />
+<text x="41.00" y="237.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="17.00,232.00,65.00,256.00" data-slot="PCA placeholder" data-rot="">sample scores</text>
+<text x="41.00" y="243.20" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="17.00,232.00,65.00,256.00" data-slot="PCA placeholder" data-rot="">not in the 0.9.2</text>
+<text x="41.00" y="249.40" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="17.00,232.00,65.00,256.00" data-slot="PCA placeholder" data-rot="">aggregates</text>
+<text x="95.00" y="215.30" font-size="4.8" text-anchor="middle" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="68.00,210.50,122.00,218.00" data-slot="PCA title" data-rot="">Groups, all features</text>
+<rect x="70.00" y="218.00" width="50.00" height="50.00" fill="none" stroke="#c2c2c2" stroke-width="0.5" />
+<text x="95.00" y="237.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="71.00,232.00,119.00,256.00" data-slot="PCA placeholder" data-rot="">sample scores</text>
+<text x="95.00" y="243.20" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="71.00,232.00,119.00,256.00" data-slot="PCA placeholder" data-rot="">not in the 0.9.2</text>
+<text x="95.00" y="249.40" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="71.00,232.00,119.00,256.00" data-slot="PCA placeholder" data-rot="">aggregates</text>
+<text x="180.00" y="224.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="bold" font-style="normal" data-m="1" data-cell="125.00,218.00,181.00,228.00" data-slot="option label" data-rot="">Groups, all features</text>
+<text x="180.00" y="234.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,228.00,181.00,238.00" data-slot="option label" data-rot="">Technical replicates</text>
+<text x="180.00" y="244.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,238.00,181.00,248.00" data-slot="option label" data-rot="">Supplied controls</text>
+<text x="180.00" y="254.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,248.00,181.00,258.00" data-slot="option label" data-rot="">First-pass nulls</text>
+<text x="180.00" y="264.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,258.00,181.00,268.00" data-slot="option label" data-rot="">Legacy Automatic</text>
+<text x="180.00" y="274.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,268.00,181.00,278.00" data-slot="option label" data-rot="">Legacy Manual</text>
+<text x="180.00" y="284.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,278.00,181.00,288.00" data-slot="option label" data-rot="">None (baseline)</text>
+<line x1="139.00" y1="218.00" x2="503.00" y2="218.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="139.00" y1="228.00" x2="503.00" y2="228.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="139.00" y1="258.00" x2="503.00" y2="258.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="139.00" y1="278.00" x2="503.00" y2="278.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="139.00" y1="288.00" x2="503.00" y2="288.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<rect x="184.00" y="218.00" width="7.00" height="70.00" fill="#e6e6e6" stroke="none" stroke-width="0.5" />
+<text x="189.10" y="217.10" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="bold" font-style="normal" transform="rotate(-90 189.10 217.10)" data-m="1" data-cell="184.00,204.00,191.00,218.00" data-slot="set code" data-rot="-90">SEQC</text>
+<circle cx="187.50" cy="223.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="202"/>
+<circle cx="187.50" cy="243.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="203"/>
+<circle cx="187.50" cy="253.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="204"/>
+<circle cx="187.50" cy="263.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="205"/>
+<circle cx="187.50" cy="273.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="206"/>
+<circle cx="187.50" cy="283.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="207"/>
+<text x="196.10" y="217.10" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 196.10 217.10)" data-m="1" data-cell="191.00,204.00,198.00,218.00" data-slot="set code" data-rot="-90">Q-bal</text>
+<circle cx="194.50" cy="223.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="208"/>
+<circle cx="194.50" cy="253.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="209"/>
+<circle cx="194.50" cy="263.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="210"/>
+<circle cx="194.50" cy="273.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="211"/>
+<circle cx="194.50" cy="283.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="212"/>
+<text x="203.10" y="217.10" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 203.10 217.10)" data-m="1" data-cell="198.00,204.00,205.00,218.00" data-slot="set code" data-rot="-90">Q-pr</text>
+<circle cx="201.50" cy="223.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="213"/>
+<circle cx="201.50" cy="253.00" r="1.6" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.7" data-row="214"/>
+<path d="M201.50 251.40 A1.6 1.6 0 0 0 201.50 254.60 Z" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="214"/>
+<circle cx="201.50" cy="263.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="215"/>
+<circle cx="201.50" cy="273.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="216"/>
+<circle cx="201.50" cy="283.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="217"/>
+<text x="210.10" y="217.10" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 210.10 217.10)" data-m="1" data-cell="205.00,204.00,212.00,218.00" data-slot="set code" data-rot="-90">Sch-f</text>
+<circle cx="208.50" cy="223.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="218"/>
+<circle cx="208.50" cy="253.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="219"/>
+<circle cx="208.50" cy="263.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="220"/>
+<circle cx="208.50" cy="273.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="221"/>
+<circle cx="208.50" cy="283.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="222"/>
+<text x="217.10" y="217.10" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 217.10 217.10)" data-m="1" data-cell="212.00,204.00,219.00,218.00" data-slot="set code" data-rot="-90">Sch-6</text>
+<circle cx="215.50" cy="223.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="223"/>
+<circle cx="215.50" cy="253.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="224"/>
+<circle cx="215.50" cy="263.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="225"/>
+<circle cx="215.50" cy="273.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="226"/>
+<circle cx="215.50" cy="283.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="227"/>
+<text x="224.10" y="217.10" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 224.10 217.10)" data-m="1" data-cell="219.00,204.00,226.00,218.00" data-slot="set code" data-rot="-90">Airw</text>
+<circle cx="222.50" cy="223.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="228"/>
+<circle cx="222.50" cy="253.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="229"/>
+<circle cx="222.50" cy="263.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="230"/>
+<circle cx="222.50" cy="273.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="231"/>
+<circle cx="222.50" cy="283.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="232"/>
+<text x="232.50" y="216.00" font-size="4.8" text-anchor="middle" fill="#666666" font-weight="normal" font-style="italic" data-m="1" data-cell="" data-slot="" data-rot="">k</text>
+<text x="243.00" y="215.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="242.00,211.00,313.00,218.00" data-slot="c header (n, G)" data-rot="">888 samples, 8 groups</text>
+<text x="316.00" y="208.80" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="315.00,204.00,370.00,210.20" data-slot="d header (nuisance, df)" data-rot="">library, 3 df</text>
+<text x="316.00" y="213.90" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="315.00,210.20,370.00,215.20" data-slot="d header (chance label)" data-rot="">chance 0.888</text>
+<line x1="327.06" y1="215.20" x2="327.06" y2="218.00" stroke="#1a1a1a" stroke-width="0.8" data-row="233"/>
+<text x="371.00" y="208.60" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="370.00,204.00,450.50,210.00" data-slot="e title" data-rot="">FDP, ERCC spike-ins (DRAFT)</text>
+<line x1="371.00" y1="216.00" x2="421.00" y2="216.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="371.00" y1="216.00" x2="371.00" y2="214.40" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="396.00" y1="216.00" x2="396.00" y2="214.40" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="421.00" y1="216.00" x2="421.00" y2="214.40" stroke="#c2c2c2" stroke-width="0.5"/>
+<text x="371.30" y="213.40" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">0</text>
+<text x="421.00" y="213.40" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="375.00,210.00,421.30,216.00" data-slot="e axis maximum" data-rot="">50000</text>
+<text x="436.00" y="213.40" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,210.00,450.00,216.00" data-slot="e count header" data-rot="">count</text>
+<text x="451.50" y="209.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="450.50,204.00,504.00,218.00" data-slot="f header" data-rot="">ERCC spike-in truth,</text>
+<text x="451.50" y="215.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="450.50,204.00,504.00,218.00" data-slot="f header" data-rot="">A against B (DRAFT)</text>
+<line x1="243.00" y1="218.00" x2="243.00" y2="288.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="260.00" y1="218.00" x2="260.00" y2="278.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="294.00" y1="218.00" x2="294.00" y2="278.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="311.00" y1="218.00" x2="311.00" y2="288.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="277.00" y1="218.00" x2="277.00" y2="288.00" stroke="#8c8c8c" stroke-width="0.7"/>
+<line x1="341.00" y1="218.00" x2="341.00" y2="288.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="366.00" y1="218.00" x2="366.00" y2="288.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="316.00" y1="218.00" x2="316.00" y2="288.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="396.00" y1="218.00" x2="396.00" y2="288.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="421.00" y1="218.00" x2="421.00" y2="288.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="371.00" y1="218.00" x2="371.00" y2="288.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="470.75" y1="218.00" x2="470.75" y2="288.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="490.00" y1="218.00" x2="490.00" y2="288.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="451.50" y1="218.00" x2="451.50" y2="288.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<text x="232.50" y="224.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,218.00,238.00,228.00" data-slot="k" data-rot="">88</text>
+<line x1="283.89" y1="220.40" x2="283.89" y2="225.60" stroke="#b8b8b8" stroke-width="0.7" data-row="235"/>
+<line x1="279.22" y1="220.40" x2="279.22" y2="225.60" stroke="#b8b8b8" stroke-width="0.7" data-row="236"/>
+<line x1="283.29" y1="220.40" x2="283.29" y2="225.60" stroke="#b8b8b8" stroke-width="0.7" data-row="237"/>
+<line x1="281.80" y1="220.40" x2="281.80" y2="225.60" stroke="#b8b8b8" stroke-width="0.7" data-row="238"/>
+<line x1="284.27" y1="220.40" x2="284.27" y2="225.60" stroke="#b8b8b8" stroke-width="0.7" data-row="239"/>
+<line x1="278.25" y1="223.00" x2="286.97" y2="223.00" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="286.97" cy="223.00" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="240"/>
+<line x1="277.85" y1="223.00" x2="278.84" y2="223.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="277.85" y1="221.50" x2="277.85" y2="224.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="278.84" y1="221.50" x2="278.84" y2="224.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="278.25" cy="223.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="241"/>
+<line x1="330.65" y1="220.20" x2="330.65" y2="225.80" stroke="#b8b8b8" stroke-width="0.9" data-row="242"/>
+<line x1="332.37" y1="223.00" x2="343.94" y2="223.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="332.37" y1="221.50" x2="332.37" y2="224.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="343.94" y1="221.50" x2="343.94" y2="224.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="336.19" cy="223.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="243"/>
+<line x1="414.17" y1="220.20" x2="414.17" y2="225.80" stroke="#b8b8b8" stroke-width="0.9" data-row="244"/>
+<line x1="400.51" y1="223.00" x2="418.06" y2="223.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="400.51" y1="221.50" x2="400.51" y2="224.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="418.06" y1="221.50" x2="418.06" y2="224.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="411.13" cy="223.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="245"/>
+<line x1="489.66" y1="220.20" x2="489.66" y2="225.80" stroke="#b8b8b8" stroke-width="0.9" data-row="246"/>
+<line x1="486.98" y1="223.00" x2="490.00" y2="223.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="486.98" y1="221.50" x2="486.98" y2="224.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="490.00" y1="221.50" x2="490.00" y2="224.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="488.18" cy="223.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="247"/>
+<text x="436.00" y="224.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,218.00,450.00,228.00" data-slot="e count, trx" data-rot="">88888/88888</text>
+<text x="497.00" y="224.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,218.00,503.50,228.00" data-slot="f count" data-rot="">8888</text>
+<rect x="184.00" y="228.80" width="319.00" height="8.40" fill="url(#hatch)" stroke="none" stroke-width="0.5" />
+<rect x="258.99" y="229.70" width="111.03" height="6.60" fill="#ffffff" stroke="none" stroke-width="0.5" />
+<text x="314.50" y="234.60" font-size="4.6" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="184.00,228.00,503.00,238.00" data-slot="status words" data-rot="">not available: technical replicates are summed first</text>
+<text x="232.50" y="244.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,238.00,238.00,248.00" data-slot="k" data-rot="">88</text>
+<line x1="277.25" y1="243.00" x2="280.23" y2="243.00" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="280.23" cy="243.00" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="250"/>
+<line x1="277.09" y1="243.00" x2="277.30" y2="243.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="277.09" y1="241.50" x2="277.09" y2="244.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="277.30" y1="241.50" x2="277.30" y2="244.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="277.25" cy="243.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="251"/>
+<line x1="330.65" y1="240.20" x2="330.65" y2="245.80" stroke="#b8b8b8" stroke-width="0.9" data-row="252"/>
+<line x1="330.79" y1="243.00" x2="342.40" y2="243.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="330.79" y1="241.50" x2="330.79" y2="244.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="342.40" y1="241.50" x2="342.40" y2="244.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="339.21" cy="243.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="253"/>
+<line x1="414.17" y1="240.20" x2="414.17" y2="245.80" stroke="#b8b8b8" stroke-width="0.9" data-row="254"/>
+<circle cx="391.00" cy="243.00" r="1.8" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.7" data-row="255"/>
+<line x1="389.10" y1="244.90" x2="392.90" y2="241.10" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="489.66" y1="240.20" x2="489.66" y2="245.80" stroke="#b8b8b8" stroke-width="0.9" data-row="256"/>
+<line x1="481.75" y1="243.00" x2="489.23" y2="243.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="481.75" y1="241.50" x2="481.75" y2="244.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="489.23" y1="241.50" x2="489.23" y2="244.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="484.51" cy="243.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="257"/>
+<text x="497.00" y="244.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,238.00,503.50,248.00" data-slot="f count" data-rot="">8888</text>
+<text x="367.20" y="244.80" font-size="5.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="366.30,238.00,370.70,248.00" data-slot="near-oracle mark" data-rot="">‡</text>
+<text x="232.50" y="254.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,248.00,238.00,258.00" data-slot="k" data-rot="">88</text>
+<line x1="283.99" y1="250.40" x2="283.99" y2="255.60" stroke="#b8b8b8" stroke-width="0.7" data-row="260"/>
+<line x1="277.00" y1="250.40" x2="277.00" y2="255.60" stroke="#b8b8b8" stroke-width="0.7" data-row="261"/>
+<line x1="283.33" y1="250.40" x2="283.33" y2="255.60" stroke="#b8b8b8" stroke-width="0.7" data-row="262"/>
+<line x1="281.80" y1="250.40" x2="281.80" y2="255.60" stroke="#b8b8b8" stroke-width="0.7" data-row="263"/>
+<line x1="284.34" y1="250.40" x2="284.34" y2="255.60" stroke="#b8b8b8" stroke-width="0.7" data-row="264"/>
+<line x1="278.28" y1="253.00" x2="286.87" y2="253.00" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="286.87" cy="253.00" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="265"/>
+<line x1="277.87" y1="253.00" x2="278.85" y2="253.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="277.87" y1="251.50" x2="277.87" y2="254.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="278.85" y1="251.50" x2="278.85" y2="254.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="278.28" cy="253.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="266"/>
+<line x1="330.65" y1="250.20" x2="330.65" y2="255.80" stroke="#b8b8b8" stroke-width="0.9" data-row="267"/>
+<line x1="332.41" y1="253.00" x2="343.96" y2="253.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="332.41" y1="251.50" x2="332.41" y2="254.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="343.96" y1="251.50" x2="343.96" y2="254.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="336.27" cy="253.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="268"/>
+<line x1="414.17" y1="250.20" x2="414.17" y2="255.80" stroke="#b8b8b8" stroke-width="0.9" data-row="269"/>
+<line x1="407.07" y1="253.00" x2="416.16" y2="253.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="407.07" y1="251.50" x2="407.07" y2="254.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="416.16" y1="251.50" x2="416.16" y2="254.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="414.37" cy="253.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="270"/>
+<line x1="489.66" y1="250.20" x2="489.66" y2="255.80" stroke="#b8b8b8" stroke-width="0.9" data-row="271"/>
+<line x1="487.74" y1="253.00" x2="490.00" y2="253.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="487.74" y1="251.50" x2="487.74" y2="254.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="490.00" y1="251.50" x2="490.00" y2="254.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="489.25" cy="253.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="272"/>
+<text x="436.00" y="254.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,248.00,450.00,258.00" data-slot="e count, trx" data-rot="">88888/88888</text>
+<text x="497.00" y="254.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,248.00,503.50,258.00" data-slot="f count" data-rot="">8888</text>
+<text x="232.50" y="264.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,258.00,238.00,268.00" data-slot="k" data-rot="">88</text>
+<line x1="282.98" y1="260.40" x2="282.98" y2="265.60" stroke="#b8b8b8" stroke-width="0.7" data-row="275"/>
+<line x1="277.91" y1="260.40" x2="277.91" y2="265.60" stroke="#b8b8b8" stroke-width="0.7" data-row="276"/>
+<line x1="280.77" y1="260.40" x2="280.77" y2="265.60" stroke="#b8b8b8" stroke-width="0.7" data-row="277"/>
+<line x1="280.80" y1="260.40" x2="280.80" y2="265.60" stroke="#b8b8b8" stroke-width="0.7" data-row="278"/>
+<line x1="280.80" y1="260.40" x2="280.80" y2="265.60" stroke="#b8b8b8" stroke-width="0.7" data-row="279"/>
+<line x1="277.47" y1="263.00" x2="278.43" y2="263.00" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="278.43" cy="263.00" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="280"/>
+<line x1="277.16" y1="263.00" x2="278.07" y2="263.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="277.16" y1="261.50" x2="277.16" y2="264.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="278.07" y1="261.50" x2="278.07" y2="264.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="277.47" cy="263.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="281"/>
+<line x1="330.65" y1="260.20" x2="330.65" y2="265.80" stroke="#b8b8b8" stroke-width="0.9" data-row="282"/>
+<line x1="329.14" y1="263.00" x2="334.88" y2="263.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="329.14" y1="261.50" x2="329.14" y2="264.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="334.88" y1="261.50" x2="334.88" y2="264.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="330.21" cy="263.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="283"/>
+<line x1="414.17" y1="260.20" x2="414.17" y2="265.80" stroke="#b8b8b8" stroke-width="0.9" data-row="284"/>
+<line x1="407.07" y1="263.00" x2="417.58" y2="263.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="407.07" y1="261.50" x2="407.07" y2="264.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="417.58" y1="261.50" x2="417.58" y2="264.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="414.17" cy="263.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="285"/>
+<line x1="489.66" y1="260.20" x2="489.66" y2="265.80" stroke="#b8b8b8" stroke-width="0.9" data-row="286"/>
+<line x1="489.21" y1="263.00" x2="490.00" y2="263.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="489.21" y1="261.50" x2="489.21" y2="264.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="490.00" y1="261.50" x2="490.00" y2="264.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="489.66" cy="263.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="287"/>
+<text x="436.00" y="264.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,258.00,450.00,268.00" data-slot="e count, trx" data-rot="">88888/88888</text>
+<text x="497.00" y="264.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,258.00,503.50,268.00" data-slot="f count" data-rot="">8888</text>
+<text x="232.50" y="274.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,268.00,238.00,278.00" data-slot="k" data-rot="">88</text>
+<line x1="282.10" y1="270.40" x2="282.10" y2="275.60" stroke="#b8b8b8" stroke-width="0.7" data-row="290"/>
+<line x1="279.19" y1="270.40" x2="279.19" y2="275.60" stroke="#b8b8b8" stroke-width="0.7" data-row="291"/>
+<line x1="280.88" y1="270.40" x2="280.88" y2="275.60" stroke="#b8b8b8" stroke-width="0.7" data-row="292"/>
+<line x1="281.64" y1="270.40" x2="281.64" y2="275.60" stroke="#b8b8b8" stroke-width="0.7" data-row="293"/>
+<line x1="280.78" y1="270.40" x2="280.78" y2="275.60" stroke="#b8b8b8" stroke-width="0.7" data-row="294"/>
+<line x1="277.73" y1="273.00" x2="284.16" y2="273.00" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="284.16" cy="273.00" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="295"/>
+<line x1="277.29" y1="273.00" x2="278.49" y2="273.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="277.29" y1="271.50" x2="277.29" y2="274.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="278.49" y1="271.50" x2="278.49" y2="274.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="277.73" cy="273.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="296"/>
+<line x1="330.65" y1="270.20" x2="330.65" y2="275.80" stroke="#b8b8b8" stroke-width="0.9" data-row="297"/>
+<line x1="330.37" y1="273.00" x2="333.95" y2="273.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="330.37" y1="271.50" x2="330.37" y2="274.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="333.95" y1="271.50" x2="333.95" y2="274.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="332.39" cy="273.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="298"/>
+<line x1="414.17" y1="270.20" x2="414.17" y2="275.80" stroke="#b8b8b8" stroke-width="0.9" data-row="299"/>
+<line x1="407.07" y1="273.00" x2="417.58" y2="273.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="407.07" y1="271.50" x2="407.07" y2="274.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="417.58" y1="271.50" x2="417.58" y2="274.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="413.74" cy="273.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="300"/>
+<line x1="489.66" y1="270.20" x2="489.66" y2="275.80" stroke="#b8b8b8" stroke-width="0.9" data-row="301"/>
+<line x1="489.21" y1="273.00" x2="490.00" y2="273.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="489.21" y1="271.50" x2="489.21" y2="274.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="490.00" y1="271.50" x2="490.00" y2="274.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="489.66" cy="273.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="302"/>
+<text x="436.00" y="274.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,268.00,450.00,278.00" data-slot="e count, trx" data-rot="">88888/88888</text>
+<text x="497.00" y="274.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,268.00,503.50,278.00" data-slot="f count" data-rot="">8888</text>
+<text x="232.50" y="284.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,278.00,238.00,288.00" data-slot="k" data-rot="">88</text>
+<text x="275.00" y="284.60" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="243.00,278.00,276.65,288.00" data-slot="c none values" data-rot="">S 88.8</text>
+<text x="279.00" y="284.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="277.35,278.00,311.00,288.00" data-slot="c none values" data-rot="">S_df 88.8</text>
+<line x1="325.48" y1="283.00" x2="335.63" y2="283.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="325.48" y1="281.50" x2="325.48" y2="284.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="335.63" y1="281.50" x2="335.63" y2="284.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="330.65" cy="283.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="307"/>
+<line x1="407.07" y1="283.00" x2="417.58" y2="283.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="407.07" y1="281.50" x2="407.07" y2="284.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="417.58" y1="281.50" x2="417.58" y2="284.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="414.17" cy="283.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="308"/>
+<line x1="488.49" y1="283.00" x2="490.00" y2="283.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="488.49" y1="281.50" x2="488.49" y2="284.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="490.00" y1="281.50" x2="490.00" y2="284.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="489.66" cy="283.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="309"/>
+<text x="436.00" y="284.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,278.00,450.00,288.00" data-slot="e count, trx" data-rot="">88888/88888</text>
+<text x="497.00" y="284.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,278.00,503.50,288.00" data-slot="f count" data-rot="">8888</text>
+<text x="8.20" y="330.00" font-size="6.4" text-anchor="middle" fill="#1a1a1a" font-weight="bold" font-style="normal" transform="rotate(-90 8.20 330.00)" data-m="1" data-cell="2.00,288.00,15.00,372.00" data-slot="omic label" data-rot="-90">METABOLOMICS</text>
+<text x="13.80" y="330.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 13.80 330.00)" data-m="1" data-cell="2.00,288.00,15.00,372.00" data-slot="exemplar label" data-rot="-90">exemplar: tl4_a15, design A</text>
+<text x="41.00" y="299.30" font-size="4.8" text-anchor="middle" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="14.00,294.50,68.00,302.00" data-slot="PCA title" data-rot="">None</text>
+<rect x="16.00" y="302.00" width="50.00" height="50.00" fill="none" stroke="#c2c2c2" stroke-width="0.5" />
+<text x="41.00" y="321.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="17.00,316.00,65.00,340.00" data-slot="PCA placeholder" data-rot="">sample scores</text>
+<text x="41.00" y="327.20" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="17.00,316.00,65.00,340.00" data-slot="PCA placeholder" data-rot="">not in the 0.9.2</text>
+<text x="41.00" y="333.40" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="17.00,316.00,65.00,340.00" data-slot="PCA placeholder" data-rot="">aggregates</text>
+<text x="95.00" y="299.30" font-size="4.8" text-anchor="middle" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="68.00,294.50,122.00,302.00" data-slot="PCA title" data-rot="">Groups, all features</text>
+<rect x="70.00" y="302.00" width="50.00" height="50.00" fill="none" stroke="#c2c2c2" stroke-width="0.5" />
+<text x="95.00" y="321.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="71.00,316.00,119.00,340.00" data-slot="PCA placeholder" data-rot="">sample scores</text>
+<text x="95.00" y="327.20" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="71.00,316.00,119.00,340.00" data-slot="PCA placeholder" data-rot="">not in the 0.9.2</text>
+<text x="95.00" y="333.40" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="71.00,316.00,119.00,340.00" data-slot="PCA placeholder" data-rot="">aggregates</text>
+<text x="180.00" y="308.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="bold" font-style="normal" data-m="1" data-cell="125.00,302.00,181.00,312.00" data-slot="option label" data-rot="">Groups, all features</text>
+<text x="180.00" y="318.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,312.00,181.00,322.00" data-slot="option label" data-rot="">Technical replicates</text>
+<text x="180.00" y="328.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,322.00,181.00,332.00" data-slot="option label" data-rot="">Supplied controls</text>
+<text x="180.00" y="338.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,332.00,181.00,342.00" data-slot="option label" data-rot="">First-pass nulls</text>
+<text x="180.00" y="348.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,342.00,181.00,352.00" data-slot="option label" data-rot="">Legacy Automatic</text>
+<text x="180.00" y="358.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,352.00,181.00,362.00" data-slot="option label" data-rot="">Legacy Manual</text>
+<text x="180.00" y="368.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,362.00,181.00,372.00" data-slot="option label" data-rot="">None (baseline)</text>
+<line x1="139.00" y1="302.00" x2="503.00" y2="302.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="139.00" y1="312.00" x2="503.00" y2="312.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="139.00" y1="342.00" x2="503.00" y2="342.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="139.00" y1="362.00" x2="503.00" y2="362.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="139.00" y1="372.00" x2="503.00" y2="372.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<rect x="184.00" y="302.00" width="7.00" height="70.00" fill="#e6e6e6" stroke="none" stroke-width="0.5" />
+<text x="189.10" y="301.10" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="bold" font-style="normal" transform="rotate(-90 189.10 301.10)" data-m="1" data-cell="184.00,288.00,191.00,302.00" data-slot="set code" data-rot="-90">a15</text>
+<circle cx="187.50" cy="307.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="311"/>
+<circle cx="187.50" cy="327.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="312"/>
+<circle cx="187.50" cy="337.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="313"/>
+<circle cx="187.50" cy="347.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="314"/>
+<path d="M185.90 355.40 L189.10 358.60 M189.10 355.40 L185.90 358.60" fill="none" stroke="#1a1a1a" stroke-width="0.8" data-row="315"/>
+<circle cx="187.50" cy="367.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="316"/>
+<text x="196.10" y="301.10" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 196.10 301.10)" data-m="1" data-cell="191.00,288.00,198.00,302.00" data-slot="set code" data-rot="-90">c0</text>
+<circle cx="194.50" cy="307.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="317"/>
+<circle cx="194.50" cy="327.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="318"/>
+<circle cx="194.50" cy="337.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="319"/>
+<circle cx="194.50" cy="347.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="320"/>
+<circle cx="194.50" cy="357.00" r="1.6" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.7" data-row="321"/>
+<path d="M194.50 355.40 A1.6 1.6 0 0 0 194.50 358.60 Z" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="321"/>
+<circle cx="194.50" cy="367.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="322"/>
+<text x="203.10" y="301.10" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 203.10 301.10)" data-m="1" data-cell="198.00,288.00,205.00,302.00" data-slot="set code" data-rot="-90">c2</text>
+<circle cx="201.50" cy="307.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="323"/>
+<circle cx="201.50" cy="327.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="324"/>
+<circle cx="201.50" cy="337.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="325"/>
+<circle cx="201.50" cy="347.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="326"/>
+<circle cx="201.50" cy="357.00" r="1.6" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.7" data-row="327"/>
+<path d="M201.50 355.40 A1.6 1.6 0 0 0 201.50 358.60 Z" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="327"/>
+<circle cx="201.50" cy="367.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="328"/>
+<text x="210.10" y="301.10" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 210.10 301.10)" data-m="1" data-cell="205.00,288.00,212.00,302.00" data-slot="set code" data-rot="-90">a15 B</text>
+<circle cx="208.50" cy="317.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="329"/>
+<circle cx="208.50" cy="367.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="330"/>
+<text x="217.10" y="301.10" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 217.10 301.10)" data-m="1" data-cell="212.00,288.00,219.00,302.00" data-slot="set code" data-rot="-90">c0 B</text>
+<circle cx="215.50" cy="317.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="331"/>
+<circle cx="215.50" cy="367.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="332"/>
+<text x="224.10" y="301.10" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 224.10 301.10)" data-m="1" data-cell="219.00,288.00,226.00,302.00" data-slot="set code" data-rot="-90">c2 B</text>
+<circle cx="222.50" cy="317.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="333"/>
+<circle cx="222.50" cy="367.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="334"/>
+<text x="232.50" y="300.00" font-size="4.8" text-anchor="middle" fill="#666666" font-weight="normal" font-style="italic" data-m="1" data-cell="" data-slot="" data-rot="">k</text>
+<text x="243.00" y="299.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="242.00,295.00,313.00,302.00" data-slot="c header (n, G)" data-rot="">888 samples, 8 groups</text>
+<text x="316.00" y="292.80" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="315.00,288.00,370.00,294.20" data-slot="d header (nuisance, df)" data-rot="">batch, 14 df</text>
+<text x="316.00" y="297.90" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="315.00,294.20,370.00,299.20" data-slot="d header (chance label)" data-rot="">chance 0.888</text>
+<line x1="319.82" y1="299.20" x2="319.82" y2="302.00" stroke="#1a1a1a" stroke-width="0.8" data-row="335"/>
+<text x="371.00" y="292.60" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="370.00,288.00,450.50,294.00" data-slot="e title" data-rot="">false calls among 11 controls</text>
+<line x1="371.00" y1="300.00" x2="421.00" y2="300.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="371.00" y1="300.00" x2="371.00" y2="298.40" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="396.00" y1="300.00" x2="396.00" y2="298.40" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="421.00" y1="300.00" x2="421.00" y2="298.40" stroke="#c2c2c2" stroke-width="0.5"/>
+<text x="371.30" y="297.40" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">0</text>
+<text x="421.00" y="297.40" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="375.00,294.00,421.30,300.00" data-slot="e axis maximum" data-rot="">11</text>
+<text x="436.00" y="297.40" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,294.00,450.00,300.00" data-slot="e count header" data-rot="">count</text>
+<text x="451.50" y="299.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="450.50,288.00,504.00,302.00" data-slot="f header" data-rot="">consensus reference</text>
+<line x1="243.00" y1="302.00" x2="243.00" y2="372.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="260.00" y1="302.00" x2="260.00" y2="362.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="294.00" y1="302.00" x2="294.00" y2="362.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="311.00" y1="302.00" x2="311.00" y2="372.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="277.00" y1="302.00" x2="277.00" y2="372.00" stroke="#8c8c8c" stroke-width="0.7"/>
+<line x1="341.00" y1="302.00" x2="341.00" y2="372.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="366.00" y1="302.00" x2="366.00" y2="372.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="316.00" y1="302.00" x2="316.00" y2="372.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="396.00" y1="302.00" x2="396.00" y2="372.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="421.00" y1="302.00" x2="421.00" y2="372.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="371.00" y1="302.00" x2="371.00" y2="372.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="470.75" y1="302.00" x2="470.75" y2="372.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="490.00" y1="302.00" x2="490.00" y2="372.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="451.50" y1="302.00" x2="451.50" y2="372.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<text x="232.50" y="308.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,302.00,238.00,312.00" data-slot="k" data-rot="">88</text>
+<line x1="282.98" y1="304.40" x2="282.98" y2="309.60" stroke="#b8b8b8" stroke-width="0.7" data-row="337"/>
+<line x1="282.72" y1="304.40" x2="282.72" y2="309.60" stroke="#b8b8b8" stroke-width="0.7" data-row="338"/>
+<line x1="281.54" y1="307.00" x2="294.51" y2="307.00" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="294.51" cy="307.00" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="339"/>
+<circle cx="281.54" cy="307.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="340"/>
+<line x1="341.06" y1="304.20" x2="341.06" y2="309.80" stroke="#b8b8b8" stroke-width="0.9" data-row="341"/>
+<circle cx="332.82" cy="307.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="342"/>
+<line x1="384.64" y1="304.20" x2="384.64" y2="309.80" stroke="#b8b8b8" stroke-width="0.9" data-row="343"/>
+<circle cx="389.18" cy="307.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="344"/>
+<line x1="484.87" y1="304.20" x2="484.87" y2="309.80" stroke="#b8b8b8" stroke-width="0.9" data-row="345"/>
+<circle cx="484.87" cy="307.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="346"/>
+<text x="436.00" y="308.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,302.00,450.00,312.00" data-slot="e count, met" data-rot="">88; ws 888</text>
+<text x="497.00" y="308.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,302.00,503.50,312.00" data-slot="f count" data-rot="">888</text>
+<text x="232.50" y="318.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,312.00,238.00,322.00" data-slot="k" data-rot="">88</text>
+<line x1="277.00" y1="317.00" x2="277.00" y2="317.00" stroke="#8c8c8c" stroke-width="0.5"/>
+<rect x="275.40" y="315.40" width="3.20" height="3.20" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7"  data-row="349"/>
+<rect x="275.40" y="315.40" width="3.20" height="3.20" fill="#8c8c8c" stroke="none" stroke-width="0.7"  data-row="350"/>
+<line x1="341.06" y1="314.20" x2="341.06" y2="319.80" stroke="#b8b8b8" stroke-width="0.9" data-row="351"/>
+<rect x="339.46" y="315.40" width="3.20" height="3.20" fill="#8c8c8c" stroke="none" stroke-width="0.7"  data-row="352"/>
+<line x1="384.64" y1="314.20" x2="384.64" y2="319.80" stroke="#b8b8b8" stroke-width="0.9" data-row="353"/>
+<rect x="383.04" y="315.40" width="3.20" height="3.20" fill="#8c8c8c" stroke="none" stroke-width="0.7"  data-row="354"/>
+<line x1="484.87" y1="314.20" x2="484.87" y2="319.80" stroke="#b8b8b8" stroke-width="0.9" data-row="355"/>
+<rect x="483.27" y="315.40" width="3.20" height="3.20" fill="#8c8c8c" stroke="none" stroke-width="0.7"  data-row="356"/>
+<text x="436.00" y="318.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,312.00,450.00,322.00" data-slot="e count, met" data-rot="">88; ws 888</text>
+<text x="497.00" y="318.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,312.00,503.50,322.00" data-slot="f count" data-rot="">888</text>
+<text x="232.50" y="328.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,322.00,238.00,332.00" data-slot="k" data-rot="">88</text>
+<line x1="279.20" y1="324.40" x2="279.20" y2="329.60" stroke="#b8b8b8" stroke-width="0.7" data-row="359"/>
+<line x1="279.84" y1="324.40" x2="279.84" y2="329.60" stroke="#b8b8b8" stroke-width="0.7" data-row="360"/>
+<line x1="280.38" y1="327.00" x2="291.94" y2="327.00" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="291.94" cy="327.00" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="361"/>
+<circle cx="280.38" cy="327.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="362"/>
+<line x1="341.06" y1="324.20" x2="341.06" y2="329.80" stroke="#b8b8b8" stroke-width="0.9" data-row="363"/>
+<circle cx="336.57" cy="327.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="364"/>
+<line x1="384.64" y1="324.20" x2="384.64" y2="329.80" stroke="#b8b8b8" stroke-width="0.9" data-row="365"/>
+<circle cx="391.00" cy="327.00" r="1.8" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.7" data-row="366"/>
+<line x1="389.10" y1="328.90" x2="392.90" y2="325.10" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="484.87" y1="324.20" x2="484.87" y2="329.80" stroke="#b8b8b8" stroke-width="0.9" data-row="367"/>
+<circle cx="484.87" cy="327.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="368"/>
+<text x="497.00" y="328.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,322.00,503.50,332.00" data-slot="f count" data-rot="">888</text>
+<text x="232.50" y="338.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,332.00,238.00,342.00" data-slot="k" data-rot="">88</text>
+<line x1="282.98" y1="334.40" x2="282.98" y2="339.60" stroke="#b8b8b8" stroke-width="0.7" data-row="371"/>
+<line x1="282.72" y1="334.40" x2="282.72" y2="339.60" stroke="#b8b8b8" stroke-width="0.7" data-row="372"/>
+<line x1="281.55" y1="337.00" x2="294.54" y2="337.00" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="294.54" cy="337.00" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="373"/>
+<circle cx="281.55" cy="337.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="374"/>
+<line x1="341.06" y1="334.20" x2="341.06" y2="339.80" stroke="#b8b8b8" stroke-width="0.9" data-row="375"/>
+<circle cx="332.97" cy="337.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="376"/>
+<line x1="384.64" y1="334.20" x2="384.64" y2="339.80" stroke="#b8b8b8" stroke-width="0.9" data-row="377"/>
+<circle cx="389.18" cy="337.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="378"/>
+<line x1="484.87" y1="334.20" x2="484.87" y2="339.80" stroke="#b8b8b8" stroke-width="0.9" data-row="379"/>
+<circle cx="484.87" cy="337.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="380"/>
+<text x="436.00" y="338.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,332.00,450.00,342.00" data-slot="e count, met" data-rot="">88; ws 888</text>
+<text x="497.00" y="338.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,332.00,503.50,342.00" data-slot="f count" data-rot="">888</text>
+<text x="232.50" y="348.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,342.00,238.00,352.00" data-slot="k" data-rot="">88</text>
+<line x1="277.90" y1="344.40" x2="277.90" y2="349.60" stroke="#b8b8b8" stroke-width="0.7" data-row="383"/>
+<line x1="278.21" y1="344.40" x2="278.21" y2="349.60" stroke="#b8b8b8" stroke-width="0.7" data-row="384"/>
+<line x1="275.04" y1="347.00" x2="276.05" y2="347.00" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="275.04" cy="347.00" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="385"/>
+<circle cx="276.05" cy="347.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="386"/>
+<line x1="341.06" y1="344.20" x2="341.06" y2="349.80" stroke="#b8b8b8" stroke-width="0.9" data-row="387"/>
+<circle cx="327.01" cy="347.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="388"/>
+<line x1="384.64" y1="344.20" x2="384.64" y2="349.80" stroke="#b8b8b8" stroke-width="0.9" data-row="389"/>
+<circle cx="384.64" cy="347.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="390"/>
+<line x1="484.87" y1="344.20" x2="484.87" y2="349.80" stroke="#b8b8b8" stroke-width="0.9" data-row="391"/>
+<circle cx="482.30" cy="347.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="392"/>
+<text x="436.00" y="348.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,342.00,450.00,352.00" data-slot="e count, met" data-rot="">88; ws 888</text>
+<text x="497.00" y="348.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,342.00,503.50,352.00" data-slot="f count" data-rot="">888</text>
+<rect x="243.00" y="352.80" width="260.00" height="8.40" fill="url(#hatch)" stroke="none" stroke-width="0.5" />
+<rect x="329.10" y="353.70" width="87.81" height="6.60" fill="#ffffff" stroke="none" stroke-width="0.5" />
+<text x="373.00" y="358.60" font-size="4.6" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="243.00,352.00,503.00,362.00" data-slot="status words" data-rot="">refused: omics_ruv_insufficient_controls</text>
+<text x="232.50" y="368.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,362.00,238.00,372.00" data-slot="k" data-rot="">88</text>
+<text x="275.00" y="368.60" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="243.00,362.00,276.65,372.00" data-slot="c none values" data-rot="">S 88.8</text>
+<text x="279.00" y="368.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="277.35,362.00,311.00,372.00" data-slot="c none values" data-rot="">S_df 88.8</text>
+<circle cx="341.06" cy="367.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="398"/>
+<circle cx="384.64" cy="367.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="399"/>
+<circle cx="484.87" cy="367.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="400"/>
+<text x="436.00" y="368.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,362.00,450.00,372.00" data-slot="e count, met" data-rot="">88; ws 888</text>
+<text x="497.00" y="368.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="490.50,362.00,503.50,372.00" data-slot="f count" data-rot="">888</text>
+<text x="8.20" y="418.00" font-size="6.4" text-anchor="middle" fill="#1a1a1a" font-weight="bold" font-style="normal" transform="rotate(-90 8.20 418.00)" data-m="1" data-cell="2.00,376.00,15.00,460.00" data-slot="omic label" data-rot="-90">LIPIDOMICS</text>
+<text x="13.80" y="418.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 13.80 418.00)" data-m="1" data-cell="2.00,376.00,15.00,460.00" data-slot="exemplar label" data-rot="-90">exemplar: lipid_full, N1</text>
+<text x="16.00" y="378.40" font-size="4.8" text-anchor="start" fill="#1a1a1a" font-weight="bold" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">Null set: no group difference exists</text>
+<text x="41.00" y="387.30" font-size="4.8" text-anchor="middle" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="14.00,382.50,68.00,390.00" data-slot="PCA title" data-rot="">None</text>
+<rect x="16.00" y="390.00" width="50.00" height="50.00" fill="none" stroke="#c2c2c2" stroke-width="0.5" />
+<text x="41.00" y="409.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="17.00,404.00,65.00,428.00" data-slot="PCA placeholder" data-rot="">sample scores</text>
+<text x="41.00" y="415.20" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="17.00,404.00,65.00,428.00" data-slot="PCA placeholder" data-rot="">not in the 0.9.2</text>
+<text x="41.00" y="421.40" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="17.00,404.00,65.00,428.00" data-slot="PCA placeholder" data-rot="">aggregates</text>
+<text x="95.00" y="387.30" font-size="4.8" text-anchor="middle" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="68.00,382.50,122.00,390.00" data-slot="PCA title" data-rot="">Groups, all features</text>
+<rect x="70.00" y="390.00" width="50.00" height="50.00" fill="none" stroke="#c2c2c2" stroke-width="0.5" />
+<text x="95.00" y="409.00" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="71.00,404.00,119.00,428.00" data-slot="PCA placeholder" data-rot="">sample scores</text>
+<text x="95.00" y="415.20" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="71.00,404.00,119.00,428.00" data-slot="PCA placeholder" data-rot="">not in the 0.9.2</text>
+<text x="95.00" y="421.40" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="71.00,404.00,119.00,428.00" data-slot="PCA placeholder" data-rot="">aggregates</text>
+<text x="180.00" y="396.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="bold" font-style="normal" data-m="1" data-cell="125.00,390.00,181.00,400.00" data-slot="option label" data-rot="">Groups, all features</text>
+<text x="180.00" y="406.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,400.00,181.00,410.00" data-slot="option label" data-rot="">Technical replicates</text>
+<text x="180.00" y="416.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,410.00,181.00,420.00" data-slot="option label" data-rot="">Supplied controls</text>
+<text x="180.00" y="426.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,420.00,181.00,430.00" data-slot="option label" data-rot="">First-pass nulls</text>
+<text x="180.00" y="436.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,430.00,181.00,440.00" data-slot="option label" data-rot="">Legacy Automatic</text>
+<text x="180.00" y="446.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,440.00,181.00,450.00" data-slot="option label" data-rot="">Legacy Manual</text>
+<text x="180.00" y="456.90" font-size="5.4" text-anchor="end" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="125.00,450.00,181.00,460.00" data-slot="option label" data-rot="">None (baseline)</text>
+<line x1="139.00" y1="390.00" x2="503.00" y2="390.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="139.00" y1="400.00" x2="503.00" y2="400.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="139.00" y1="430.00" x2="503.00" y2="430.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="139.00" y1="450.00" x2="503.00" y2="450.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="139.00" y1="460.00" x2="503.00" y2="460.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<rect x="184.00" y="390.00" width="7.00" height="70.00" fill="#e6e6e6" stroke="none" stroke-width="0.5" />
+<text x="189.10" y="389.10" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="bold" font-style="normal" transform="rotate(-90 189.10 389.10)" data-m="1" data-cell="184.00,376.00,191.00,390.00" data-slot="set code" data-rot="-90">full</text>
+<circle cx="187.50" cy="395.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="402"/>
+<circle cx="187.50" cy="415.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="403"/>
+<circle cx="187.50" cy="425.00" r="1.6" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.7" data-row="404"/>
+<path d="M187.50 423.40 A1.6 1.6 0 0 0 187.50 426.60 Z" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="404"/>
+<circle cx="187.50" cy="435.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="405"/>
+<circle cx="187.50" cy="445.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="406"/>
+<circle cx="187.50" cy="455.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="407"/>
+<text x="196.10" y="389.10" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 196.10 389.10)" data-m="1" data-cell="191.00,376.00,198.00,390.00" data-slot="set code" data-rot="-90">s0</text>
+<circle cx="194.50" cy="395.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="408"/>
+<circle cx="194.50" cy="415.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="409"/>
+<circle cx="194.50" cy="425.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="410"/>
+<circle cx="194.50" cy="435.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="411"/>
+<circle cx="194.50" cy="445.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="412"/>
+<circle cx="194.50" cy="455.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="413"/>
+<text x="203.10" y="389.10" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 203.10 389.10)" data-m="1" data-cell="198.00,376.00,205.00,390.00" data-slot="set code" data-rot="-90">s1</text>
+<circle cx="201.50" cy="395.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="414"/>
+<circle cx="201.50" cy="415.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="415"/>
+<circle cx="201.50" cy="425.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="416"/>
+<circle cx="201.50" cy="435.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="417"/>
+<circle cx="201.50" cy="445.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="418"/>
+<circle cx="201.50" cy="455.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="419"/>
+<text x="210.10" y="389.10" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 210.10 389.10)" data-m="1" data-cell="205.00,376.00,212.00,390.00" data-slot="set code" data-rot="-90">s2</text>
+<circle cx="208.50" cy="395.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="420"/>
+<circle cx="208.50" cy="415.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="421"/>
+<circle cx="208.50" cy="425.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="422"/>
+<circle cx="208.50" cy="435.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="423"/>
+<circle cx="208.50" cy="445.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="424"/>
+<circle cx="208.50" cy="455.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="425"/>
+<text x="217.10" y="389.10" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" transform="rotate(-90 217.10 389.10)" data-m="1" data-cell="212.00,376.00,219.00,390.00" data-slot="set code" data-rot="-90">s3</text>
+<circle cx="215.50" cy="395.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="426"/>
+<circle cx="215.50" cy="415.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="427"/>
+<circle cx="215.50" cy="425.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="428"/>
+<circle cx="215.50" cy="435.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="429"/>
+<circle cx="215.50" cy="445.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="430"/>
+<circle cx="215.50" cy="455.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7" data-row="431"/>
+<text x="232.50" y="388.00" font-size="4.8" text-anchor="middle" fill="#666666" font-weight="normal" font-style="italic" data-m="1" data-cell="" data-slot="" data-rot="">k</text>
+<text x="243.00" y="387.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="242.00,383.00,313.00,390.00" data-slot="c header (n, G)" data-rot="">888 samples, 8 groups</text>
+<text x="316.00" y="380.80" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="315.00,376.00,370.00,382.20" data-slot="d header (nuisance, df)" data-rot="">plate, 2 df</text>
+<text x="316.00" y="385.90" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="315.00,382.20,370.00,387.20" data-slot="d header (chance label)" data-rot="">chance 0.888</text>
+<line x1="317.14" y1="387.20" x2="317.14" y2="390.00" stroke="#1a1a1a" stroke-width="0.8" data-row="432"/>
+<text x="371.00" y="380.60" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="370.00,376.00,450.50,382.00" data-slot="e title" data-rot="">false calls / tested (rate)</text>
+<line x1="371.00" y1="388.00" x2="421.00" y2="388.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="371.00" y1="388.00" x2="371.00" y2="386.40" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="396.00" y1="388.00" x2="396.00" y2="386.40" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="421.00" y1="388.00" x2="421.00" y2="386.40" stroke="#c2c2c2" stroke-width="0.5"/>
+<text x="371.30" y="385.40" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">0</text>
+<text x="421.00" y="385.40" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="375.00,382.00,421.30,388.00" data-slot="e axis maximum" data-rot="">0.25</text>
+<text x="436.00" y="385.40" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,382.00,450.00,388.00" data-slot="e count header" data-rot="">count</text>
+<line x1="243.00" y1="390.00" x2="243.00" y2="460.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="260.00" y1="390.00" x2="260.00" y2="450.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="294.00" y1="390.00" x2="294.00" y2="450.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="311.00" y1="390.00" x2="311.00" y2="460.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="277.00" y1="390.00" x2="277.00" y2="460.00" stroke="#8c8c8c" stroke-width="0.7"/>
+<line x1="341.00" y1="390.00" x2="341.00" y2="460.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="366.00" y1="390.00" x2="366.00" y2="460.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="316.00" y1="390.00" x2="316.00" y2="460.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="396.00" y1="390.00" x2="396.00" y2="460.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="421.00" y1="390.00" x2="421.00" y2="460.00" stroke="#e7e7e7" stroke-width="0.5"/>
+<line x1="371.00" y1="390.00" x2="371.00" y2="460.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<rect x="451.50" y="390.00" width="51.50" height="70.00" fill="url(#hatch)" stroke="none" stroke-width="0.5" />
+<rect x="454.50" y="414.00" width="45.50" height="18.00" fill="#ffffff" stroke="none" stroke-width="0.5" />
+<text x="477.25" y="421.50" font-size="4.6" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="454.50,414.00,500.00,432.00" data-slot="status words" data-rot="">not applicable:</text>
+<text x="477.25" y="428.00" font-size="4.6" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="454.50,414.00,500.00,432.00" data-slot="status words" data-rot="">no positives exist</text>
+<text x="232.50" y="396.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,390.00,238.00,400.00" data-slot="k" data-rot="">88</text>
+<line x1="275.77" y1="392.40" x2="275.77" y2="397.60" stroke="#b8b8b8" stroke-width="0.7" data-row="434"/>
+<line x1="272.30" y1="392.40" x2="272.30" y2="397.60" stroke="#b8b8b8" stroke-width="0.7" data-row="435"/>
+<line x1="270.81" y1="392.40" x2="270.81" y2="397.60" stroke="#b8b8b8" stroke-width="0.7" data-row="436"/>
+<line x1="282.93" y1="392.60" x2="285.24" y2="392.60" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="285.24" cy="392.60" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="437"/>
+<line x1="275.24" y1="392.60" x2="284.93" y2="392.60" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="275.24" y1="391.10" x2="275.24" y2="394.10" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="284.93" y1="391.10" x2="284.93" y2="394.10" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="282.93" cy="392.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="438"/>
+<line x1="277.28" y1="397.40" x2="286.24" y2="397.40" stroke="#8c8c8c" stroke-width="0.6"/>
+<path d="M279.19 395.56 L283.79 395.56 L281.49 399.70 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="439"/>
+<line x1="345.32" y1="392.20" x2="345.32" y2="397.80" stroke="#b8b8b8" stroke-width="0.9" data-row="440"/>
+<line x1="319.17" y1="395.00" x2="319.47" y2="395.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="319.17" y1="393.50" x2="319.17" y2="396.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="319.47" y1="393.50" x2="319.47" y2="396.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="319.40" cy="395.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="441"/>
+<line x1="371.00" y1="392.20" x2="371.00" y2="397.80" stroke="#b8b8b8" stroke-width="0.9" data-row="442"/>
+<line x1="371.00" y1="395.00" x2="371.00" y2="395.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="371.00" y1="393.50" x2="371.00" y2="396.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="371.00" y1="393.50" x2="371.00" y2="396.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="371.00" cy="395.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="443"/>
+<text x="436.00" y="396.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,390.00,450.00,400.00" data-slot="e count, lip" data-rot="">888/888</text>
+<rect x="184.00" y="400.80" width="319.00" height="8.40" fill="url(#hatch)" stroke="none" stroke-width="0.5" />
+<rect x="271.25" y="401.70" width="86.49" height="6.60" fill="#ffffff" stroke="none" stroke-width="0.5" />
+<text x="314.50" y="406.60" font-size="4.6" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="184.00,400.00,503.00,410.00" data-slot="status words" data-rot="">not applicable: aliquots of one material</text>
+<text x="232.50" y="416.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,410.00,238.00,420.00" data-slot="k" data-rot="">88</text>
+<line x1="275.78" y1="412.40" x2="275.78" y2="417.60" stroke="#b8b8b8" stroke-width="0.7" data-row="446"/>
+<line x1="272.68" y1="412.40" x2="272.68" y2="417.60" stroke="#b8b8b8" stroke-width="0.7" data-row="447"/>
+<line x1="270.68" y1="412.40" x2="270.68" y2="417.60" stroke="#b8b8b8" stroke-width="0.7" data-row="448"/>
+<line x1="282.77" y1="412.60" x2="284.46" y2="412.60" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="284.46" cy="412.60" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="449"/>
+<line x1="275.05" y1="412.60" x2="284.60" y2="412.60" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="275.05" y1="411.10" x2="275.05" y2="414.10" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="284.60" y1="411.10" x2="284.60" y2="414.10" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="282.77" cy="412.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="450"/>
+<line x1="274.70" y1="417.40" x2="286.09" y2="417.40" stroke="#8c8c8c" stroke-width="0.6"/>
+<path d="M278.92 415.56 L283.52 415.56 L281.22 419.70 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="451"/>
+<line x1="345.32" y1="412.20" x2="345.32" y2="417.80" stroke="#b8b8b8" stroke-width="0.9" data-row="452"/>
+<line x1="319.22" y1="415.00" x2="319.36" y2="415.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="319.22" y1="413.50" x2="319.22" y2="416.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="319.36" y1="413.50" x2="319.36" y2="416.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="319.34" cy="415.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="453"/>
+<line x1="371.00" y1="412.20" x2="371.00" y2="417.80" stroke="#b8b8b8" stroke-width="0.9" data-row="454"/>
+<line x1="371.00" y1="415.00" x2="371.00" y2="415.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="371.00" y1="413.50" x2="371.00" y2="416.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="371.00" y1="413.50" x2="371.00" y2="416.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="371.00" cy="415.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="455"/>
+<text x="436.00" y="416.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,410.00,450.00,420.00" data-slot="e count, lip" data-rot="">888/888</text>
+<text x="232.50" y="426.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,420.00,238.00,430.00" data-slot="k" data-rot="">88</text>
+<line x1="276.24" y1="422.40" x2="276.24" y2="427.60" stroke="#b8b8b8" stroke-width="0.7" data-row="458"/>
+<line x1="272.86" y1="422.40" x2="272.86" y2="427.60" stroke="#b8b8b8" stroke-width="0.7" data-row="459"/>
+<line x1="271.17" y1="422.40" x2="271.17" y2="427.60" stroke="#b8b8b8" stroke-width="0.7" data-row="460"/>
+<line x1="281.21" y1="422.60" x2="283.26" y2="422.60" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="283.26" cy="422.60" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="461"/>
+<line x1="275.93" y1="422.60" x2="283.83" y2="422.60" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="275.93" y1="421.10" x2="275.93" y2="424.10" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="283.83" y1="421.10" x2="283.83" y2="424.10" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="281.21" cy="422.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="462"/>
+<line x1="278.22" y1="427.40" x2="286.24" y2="427.40" stroke="#8c8c8c" stroke-width="0.6"/>
+<path d="M279.51 425.56 L284.11 425.56 L281.81 429.70 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="463"/>
+<line x1="345.32" y1="422.20" x2="345.32" y2="427.80" stroke="#b8b8b8" stroke-width="0.9" data-row="464"/>
+<line x1="318.86" y1="425.00" x2="319.49" y2="425.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="318.86" y1="423.50" x2="318.86" y2="426.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="319.49" y1="423.50" x2="319.49" y2="426.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="319.23" cy="425.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="465"/>
+<line x1="371.00" y1="422.20" x2="371.00" y2="427.80" stroke="#b8b8b8" stroke-width="0.9" data-row="466"/>
+<line x1="371.00" y1="425.00" x2="371.00" y2="425.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="371.00" y1="423.50" x2="371.00" y2="426.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="371.00" y1="423.50" x2="371.00" y2="426.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="371.00" cy="425.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="467"/>
+<text x="436.00" y="426.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,420.00,450.00,430.00" data-slot="e count, lip" data-rot="">888/888</text>
+<text x="232.50" y="436.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,430.00,238.00,440.00" data-slot="k" data-rot="">88</text>
+<line x1="279.48" y1="432.40" x2="279.48" y2="437.60" stroke="#b8b8b8" stroke-width="0.7" data-row="470"/>
+<line x1="278.33" y1="432.40" x2="278.33" y2="437.60" stroke="#b8b8b8" stroke-width="0.7" data-row="471"/>
+<line x1="277.23" y1="432.40" x2="277.23" y2="437.60" stroke="#b8b8b8" stroke-width="0.7" data-row="472"/>
+<line x1="276.52" y1="432.60" x2="276.67" y2="432.60" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="276.52" cy="432.60" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="473"/>
+<line x1="271.60" y1="432.60" x2="285.00" y2="432.60" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="271.60" y1="431.10" x2="271.60" y2="434.10" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="285.00" y1="431.10" x2="285.00" y2="434.10" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="276.67" cy="432.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="474"/>
+<line x1="278.43" y1="437.40" x2="286.69" y2="437.40" stroke="#8c8c8c" stroke-width="0.6"/>
+<path d="M280.82 435.56 L285.42 435.56 L283.12 439.70 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="475"/>
+<line x1="345.32" y1="432.20" x2="345.32" y2="437.80" stroke="#b8b8b8" stroke-width="0.9" data-row="476"/>
+<line x1="316.43" y1="435.00" x2="317.32" y2="435.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="316.43" y1="433.50" x2="316.43" y2="436.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="317.32" y1="433.50" x2="317.32" y2="436.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="316.67" cy="435.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="477"/>
+<line x1="371.00" y1="432.20" x2="371.00" y2="437.80" stroke="#b8b8b8" stroke-width="0.9" data-row="478"/>
+<line x1="371.00" y1="435.00" x2="371.00" y2="435.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="371.00" y1="433.50" x2="371.00" y2="436.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="371.00" y1="433.50" x2="371.00" y2="436.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="371.00" cy="435.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="479"/>
+<text x="436.00" y="436.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,430.00,450.00,440.00" data-slot="e count, lip" data-rot="">888/888</text>
+<text x="232.50" y="446.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,440.00,238.00,450.00" data-slot="k" data-rot="">88</text>
+<line x1="280.77" y1="442.40" x2="280.77" y2="447.60" stroke="#b8b8b8" stroke-width="0.7" data-row="482"/>
+<line x1="280.14" y1="442.40" x2="280.14" y2="447.60" stroke="#b8b8b8" stroke-width="0.7" data-row="483"/>
+<line x1="278.56" y1="442.40" x2="278.56" y2="447.60" stroke="#b8b8b8" stroke-width="0.7" data-row="484"/>
+<line x1="282.67" y1="442.60" x2="284.85" y2="442.60" stroke="#8c8c8c" stroke-width="0.5"/>
+<circle cx="284.85" cy="442.60" r="1.6" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7" data-row="485"/>
+<line x1="277.72" y1="442.60" x2="283.32" y2="442.60" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="277.72" y1="441.10" x2="277.72" y2="444.10" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="283.32" y1="441.10" x2="283.32" y2="444.10" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="282.67" cy="442.60" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="486"/>
+<line x1="279.02" y1="447.40" x2="286.99" y2="447.40" stroke="#8c8c8c" stroke-width="0.6"/>
+<path d="M281.89 445.56 L286.49 445.56 L284.19 449.70 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="487"/>
+<line x1="345.32" y1="442.20" x2="345.32" y2="447.80" stroke="#b8b8b8" stroke-width="0.9" data-row="488"/>
+<line x1="316.48" y1="445.00" x2="317.18" y2="445.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="316.48" y1="443.50" x2="316.48" y2="446.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="317.18" y1="443.50" x2="317.18" y2="446.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="316.83" cy="445.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="489"/>
+<line x1="371.00" y1="442.20" x2="371.00" y2="447.80" stroke="#b8b8b8" stroke-width="0.9" data-row="490"/>
+<line x1="371.00" y1="445.00" x2="374.47" y2="445.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="371.00" y1="443.50" x2="371.00" y2="446.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="374.47" y1="443.50" x2="374.47" y2="446.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="371.00" cy="445.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="491"/>
+<text x="436.00" y="446.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,440.00,450.00,450.00" data-slot="e count, lip" data-rot="">888/888</text>
+<text x="232.50" y="456.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,450.00,238.00,460.00" data-slot="k" data-rot="">88</text>
+<text x="275.00" y="456.60" font-size="4.5" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="243.00,450.00,276.65,460.00" data-slot="c none values" data-rot="">S 88.8</text>
+<text x="279.00" y="456.60" font-size="4.5" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="277.35,450.00,311.00,460.00" data-slot="c none values" data-rot="">S_df 88.8</text>
+<line x1="345.19" y1="455.00" x2="345.45" y2="455.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="345.19" y1="453.50" x2="345.19" y2="456.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="345.45" y1="453.50" x2="345.45" y2="456.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="345.32" cy="455.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="496"/>
+<line x1="371.00" y1="455.00" x2="371.00" y2="455.00" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="371.00" y1="453.50" x2="371.00" y2="456.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="371.00" y1="453.50" x2="371.00" y2="456.50" stroke="#8c8c8c" stroke-width="0.6"/>
+<circle cx="371.00" cy="455.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7" data-row="497"/>
+<text x="436.00" y="456.60" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="422.00,450.00,450.00,460.00" data-slot="e count, lip" data-rot="">888/888</text>
+<line x1="243.00" y1="460.50" x2="311.00" y2="460.50" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="243.00" y1="460.50" x2="243.00" y2="462.50" stroke="#c2c2c2" stroke-width="0.5"/>
+<text x="243.00" y="467.30" font-size="4.6" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">÷16</text>
+<line x1="260.00" y1="460.50" x2="260.00" y2="462.50" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="277.00" y1="460.50" x2="277.00" y2="462.50" stroke="#c2c2c2" stroke-width="0.5"/>
+<text x="277.00" y="467.30" font-size="4.6" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">1</text>
+<line x1="294.00" y1="460.50" x2="294.00" y2="462.50" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="311.00" y1="460.50" x2="311.00" y2="462.50" stroke="#c2c2c2" stroke-width="0.5"/>
+<text x="311.00" y="467.30" font-size="4.6" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">×16</text>
+<text x="277.00" y="472.90" font-size="4.6" text-anchor="middle" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,468.00,315.50,480.50" data-slot="axis title" data-rot="">ratio to none (none = baseline)</text>
+<text x="277.00" y="478.50" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="227.00,468.00,315.50,480.50" data-slot="axis title" data-rot="">← less separated · more separated →</text>
+<line x1="316.00" y1="460.50" x2="366.00" y2="460.50" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="316.00" y1="460.50" x2="316.00" y2="462.50" stroke="#c2c2c2" stroke-width="0.5"/>
+<text x="316.00" y="467.30" font-size="4.6" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">0</text>
+<line x1="341.00" y1="460.50" x2="341.00" y2="462.50" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="366.00" y1="460.50" x2="366.00" y2="462.50" stroke="#c2c2c2" stroke-width="0.5"/>
+<text x="366.00" y="467.30" font-size="4.6" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">1</text>
+<text x="341.00" y="472.90" font-size="4.6" text-anchor="middle" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="315.50,468.00,370.50,480.50" data-slot="axis title" data-rot="">partial R² of batch</text>
+<text x="341.00" y="478.50" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="315.50,468.00,370.50,480.50" data-slot="axis title" data-rot="">given the group</text>
+<text x="396.00" y="467.30" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">axis at the top</text>
+<text x="396.00" y="472.90" font-size="4.5" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">of each cell</text>
+<line x1="451.50" y1="460.50" x2="490.00" y2="460.50" stroke="#c2c2c2" stroke-width="0.5"/>
+<line x1="451.50" y1="460.50" x2="451.50" y2="462.50" stroke="#c2c2c2" stroke-width="0.5"/>
+<text x="451.50" y="467.30" font-size="4.6" text-anchor="start" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">0</text>
+<line x1="470.75" y1="460.50" x2="470.75" y2="462.50" stroke="#c2c2c2" stroke-width="0.5"/>
+<text x="470.75" y="467.30" font-size="4.6" text-anchor="middle" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">0.5</text>
+<line x1="490.00" y1="460.50" x2="490.00" y2="462.50" stroke="#c2c2c2" stroke-width="0.5"/>
+<text x="490.00" y="467.30" font-size="4.6" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">1</text>
+<text x="470.75" y="472.90" font-size="4.6" text-anchor="middle" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">true calls /</text>
+<text x="470.75" y="478.50" font-size="4.6" text-anchor="middle" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="" data-slot="" data-rot="">positives</text>
+<line x1="2.00" y1="481.00" x2="503.00" y2="481.00" stroke="#c2c2c2" stroke-width="0.5"/>
+<text x="4.00" y="487.00" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">Shape in c–f:</text>
+<circle cx="34.77" cy="485.40" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7"/>
+<text x="38.77" y="487.00" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">exemplar set</text>
+<path d="M69.22 483.30 L71.32 485.40 L69.22 487.50 L67.12 485.40 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7"/>
+<text x="73.52" y="487.00" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">DIA with limpa (legacy modes: supplement)</text>
+<rect x="162.95" y="483.80" width="3.20" height="3.20" fill="#8c8c8c" stroke="none" stroke-width="0.7" />
+<text x="168.55" y="487.00" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">design variant, own none</text>
+<path d="M221.18 483.26 L225.78 483.26 L223.48 487.40 Z" fill="#8c8c8c" stroke="none" stroke-width="0.7"/>
+<text x="228.08" y="487.00" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">lipid_s0, by-construction reference</text>
+<text x="304.10" y="487.00" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">‡ near-oracle</text>
+<line x1="339.11" y1="482.80" x2="339.11" y2="488.00" stroke="#b8b8b8" stroke-width="0.9"/>
+<text x="342.11" y="487.00" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">grey tick: c, another set (S_df); d–f, none (baseline)</text>
+<text x="4.00" y="493.60" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">Column c:</text>
+<circle cx="28.75" cy="492.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7"/>
+<text x="32.75" y="493.60" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">filled = S_df (main)</text>
+<circle cx="75.09" cy="492.00" r="2.0" fill="#ffffff" stroke="#8c8c8c" stroke-width="0.7"/>
+<text x="79.39" y="493.60" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">open = S, unadjusted</text>
+<circle cx="126.55" cy="492.00" r="1.6" fill="#8c8c8c" stroke="none" stroke-width="0.7"/>
+<line x1="128.25" y1="494.00" x2="130.05" y2="490.00" stroke="#1a1a1a" stroke-width="0.6"/>
+<line x1="129.85" y1="494.00" x2="131.65" y2="490.00" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="133.55" y="493.60" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">beyond the axis</text>
+<circle cx="169.77" cy="492.00" r="1.8" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.7"/>
+<line x1="167.87" y1="493.90" x2="171.67" y2="490.10" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="174.07" y="493.60" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">not computable or not tested</text>
+<text x="238.60" y="493.60" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">Panel b:</text>
+<circle cx="259.61" cy="492.00" r="1.6" fill="#1a1a1a" stroke="none" stroke-width="0.7"/>
+<text x="263.61" y="493.60" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">completed</text>
+<circle cx="288.87" cy="492.00" r="1.6" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.7"/>
+<path d="M288.87 490.40 A1.6 1.6 0 0 0 288.87 493.60 Z" fill="#1a1a1a" stroke="none" stroke-width="0.7"/>
+<text x="292.87" y="493.60" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">in some units</text>
+<path d="M322.3 490.4 L325.5 493.6 M325.5 490.4 L322.3 493.6" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>
+<text x="327.88" y="493.60" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">refused</text>
+<path d="M347.4 490.0 L349.4 493.6 L345.4 493.6 Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.6"/>
+<text x="351.88" y="493.60" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">failed</text>
+<line x1="365.54" y1="492.00" x2="368.74" y2="492.00" stroke="#8c8c8c" stroke-width="0.7"/>
+<rect x="371.14" y="489.70" width="8.00" height="4.60" fill="url(#hatch)" stroke="#c2c2c2" stroke-width="0.5" />
+<text x="381.64" y="493.60" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">not applicable or not offered</text>
+<line x1="4.00" y1="498.60" x2="13.00" y2="498.60" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="4.00" y1="497.10" x2="4.00" y2="500.10" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="13.00" y1="497.10" x2="13.00" y2="500.10" stroke="#8c8c8c" stroke-width="0.6"/>
+<text x="15.50" y="500.20" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">min–max across units</text>
+<line x1="61.51" y1="498.60" x2="70.51" y2="498.60" stroke="#8c8c8c" stroke-width="0.6"/>
+<text x="73.01" y="500.20" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">2.5th–97.5th percentile; no whisker = one run</text>
+<line x1="172.19" y1="496.20" x2="172.19" y2="500.20" stroke="#1a1a1a" stroke-width="0.8"/>
+<text x="175.69" y="500.20" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">chance = median expected with no batch effect</text>
+<text x="277.11" y="500.20" font-size="4.5" text-anchor="start" fill="#1a1a1a" font-weight="normal" font-style="normal" data-m="1" data-cell="2.00,481.50,503.00,503.50" data-slot="key" data-rot="">Hairlines: tiers (Recommended; Valid with conditions; Legacy; None)</text>
+<rect x="1.00" y="503.00" width="502.00" height="156.00" fill="#ffffff" stroke="#c2c2c2" stroke-width="0.5" stroke-dasharray="2 2"/>
+<text x="5" y="512.0" font-size="8" fill="#1a1a1a" data-caption="1">Figure [x]. RUV options on public benchmark data, by omic. Each set was run once to the state before RUV; from that state every option</text>
+<text x="5" y="524.0" font-size="8" fill="#1a1a1a" data-caption="1">ran through differential analysis. Rows show each omic's exemplar set, fixed by rule before any run; options follow the app's tier order and</text>
+<text x="5" y="536.0" font-size="8" fill="#1a1a1a" data-caption="1">are not sorted. (a) PCA scores without RUV and with the recommended preset (display matrix, not the values tested; shared limits). (b)</text>
+<text x="5" y="548.0" font-size="8" fill="#1a1a1a" data-caption="1">Outcome per set, and the number of factors k. (c) Group separation as a ratio to none on the same samples: S_df, adjusted for the k</text>
+<text x="5" y="560.0" font-size="8" fill="#1a1a1a" data-caption="1">factors removed (filled), and S (open); grey ticks are the omic's other sets. Removing k factors tightens groups by construction; the lipid row</text>
+<text x="5" y="572.0" font-size="8" fill="#1a1a1a" data-caption="1">has no group difference and shows the size of that effect (triangle: lipid_s0). (d) Median partial R² of batch given group; the short tick is the</text>
+<text x="5" y="584.0" font-size="8" fill="#1a1a1a" data-caption="1">chance level, the median partial R² expected with no batch effect; compare within a row. In the DIA band the nuisance is run rank, blocked</text>
+<text x="5" y="596.0" font-size="8" fill="#1a1a1a" data-caption="1">by mix; in transcriptomics d is a linear approximation of the test's model. (e, f) Calls against a truth or reference, as point values with counts;</text>
+<text x="5" y="608.0" font-size="8" fill="#1a1a1a" data-caption="1">the quantity in e differs by row. In d to f the grey tick is none and the mark is the option; none is the baseline, not a target. ‡ Near-oracle:</text>
+<text x="5" y="620.0" font-size="8" fill="#1a1a1a" data-caption="1">the supplied controls are the truth nulls. Diamonds in the DIA band are DIA with limpa; squares are design variants, each against its own</text>
+<text x="5" y="632.0" font-size="8" fill="#1a1a1a" data-caption="1">baseline. Whiskers: minimum to maximum of 5 units (lipid_s0: 2.5th to 97.5th percentile of 10); single runs have no interval. Hatched: option</text>
+<text x="5" y="644.0" font-size="8" fill="#1a1a1a" data-caption="1">not offered; a cross marks a refusal. Descriptive, not a benchmark verdict: options are not ranked and sets are not pooled.</text>
+<text x="499.00" y="656.00" font-size="4.6" text-anchor="end" fill="#666666" font-weight="normal" font-style="normal">artwork 503 pt deep; allowance 157 pt = 13 caption lines; caption wraps to 12 lines at 8 pt Arial; canvas 504 × 660 pt</text>
+</svg>

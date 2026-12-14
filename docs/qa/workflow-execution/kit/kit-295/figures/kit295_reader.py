@@ -60,7 +60,9 @@ def quantile7(xs, p):
 class Agg:
     """Median over units, with the interval over units (item 18). srcs = [(file, line), ...]."""
 
-    def __init__(self, vals, srcs):
+    def __init__(self, vals, srcs, units=None):
+        self.raw = list(vals)
+        self.units = list(units) if units is not None else [str(i) for i in range(len(vals))]
         pairs = [(v, s) for v, s in zip(vals, srcs) if v is not None]
         self.vals = [v for v, _ in pairs]
         self.srcs = [s for _, s in pairs]
@@ -78,12 +80,25 @@ class Agg:
     def ok(self):
         return self.value is not None
 
+    def nearest_index(self):
+        """Index (in raw) of the unit whose value is nearest the median; the first unit id on a tie."""
+        best = None
+        for i, v in enumerate(self.raw):
+            if v is None:
+                continue
+            key = (abs(v - self.value), self.units[i])
+            if best is None or key < best[0]:
+                best = (key, i)
+        return None if best is None else best[1]
+
 
 class Results:
     """The results-092 folder: twin rows and metrics rows with their file and line."""
 
-    def __init__(self, root):
+    def __init__(self, root, refused=None):
+        """refused: rows of a refused-cells list in the R2 format (see load_refused)."""
         self.root = root
+        self.refused = refused or []
         self._twin, self._met = {}, {}
 
     def path(self, d, name):
@@ -133,10 +148,24 @@ class Results:
         return out
 
 
+REFUSED_COLUMNS = ["run", "set", "unit", "option", "outcome", "condition_class", "reason_class", "message_sha256"]
+
+
+def load_refused(path):
+    """The refused-cells list of rule R2 (run, set, unit, option, outcome, condition class, reason class,
+    masked message sha256 for failed cells). outcome is refused, failed or reset."""
+    with open(path, encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh, delimiter="\t"))
+    missing = [c for c in REFUSED_COLUMNS if rows and c not in rows[0]]
+    if missing:
+        raise ValueError(f"refused-cells list lacks columns {missing}")
+    return rows
+
+
 class Dataset:
     """One column of panel b / one mark family: twin rows by option with the units they cover."""
 
-    def __init__(self, res, key, rows, set_name, assay=None):
+    def __init__(self, res, key, rows, set_name, assay=None, design=""):
         self.res, self.key, self.set = res, key, set_name
         if assay:
             rows = [r for r in rows if r["assay"] == assay]
@@ -148,20 +177,39 @@ class Dataset:
                 raise ValueError(f"duplicate unit row {key} {r['run']}")
             d[r["unit"]] = r
         self.units = sorted({r["unit"] for r in rows})
+        # refused or failed cells (R2): same unit, option, design and variant as this dataset's rows
+        self.refused = {}
+        for q in res.refused:
+            run = q["run"]
+            if q["unit"] not in self.units or "_N2" in run or ("_designBD" in run):
+                continue
+            if ("_designB" in run) != (design == "B"):
+                continue
+            if q["outcome"] in ("refused", "failed"):
+                self.refused.setdefault(q["option"], {})[q["unit"]] = (q["outcome"], q["condition_class"])
 
     def options(self):
         return set(self.by_opt)
 
     def status(self, opt):
-        """'completed' (every unit), 'partial' (some units) or None (no run in the aggregates)."""
+        """'completed' (every unit), 'partial' (some units completed), 'refused' or 'failed' (no unit
+        completed; the outcome of the listed cells), or None (not in the plan for this set)."""
         have = self.by_opt.get(opt)
-        if not have:
-            return None
-        return "completed" if len(have) == len(self.units) else "partial"
+        if have:
+            return "completed" if len(have) == len(self.units) else "partial"
+        out = self.refused.get(opt)
+        if out:
+            kinds = {k for k, _c in out.values()}
+            return "failed" if kinds == {"failed"} else "refused"
+        return None
+
+    def refusal_class(self, opt):
+        out = self.refused.get(opt, {})
+        return "; ".join(sorted({c for _k, c in out.values()}))
 
     def twin_agg(self, opt, col):
         rows = list(self.by_opt.get(opt, {}).values())
-        return Agg([num(r[col]) for r in rows], [(r["_file"], r["_line"]) for r in rows])
+        return Agg([num(r[col]) for r in rows], [(r["_file"], r["_line"]) for r in rows], [r["unit"] for r in rows])
 
     def metric_agg(self, opt, measure, contrast=None, detail=None, assay=None, transform=None):
         """Aggregate a metrics.tsv measure over the units of the option (value strings)."""
@@ -179,7 +227,7 @@ class Dataset:
             v = num(hit[0])
             vals.append(transform(v) if (transform and v is not None) else v)
             srcs.append((hit[2], hit[3]))
-        return Agg(vals, srcs)
+        return Agg(vals, srcs, [r["unit"] for r in rows])
 
     def metric_status(self, opt, measure, contrast=None, detail=None):
         rows = list(self.by_opt.get(opt, {}).values())
@@ -198,3 +246,14 @@ class Dataset:
             if m == "calls_calls" and c and run in {r["run"] for r in self.by_opt.get("none", {}).values()}:
                 names.update(c.split("-"))
         return len(names), sorted(names)
+
+
+def pick_exemplar(cands, declared):
+    """KIT-295 9.2 item 4. cands: (id, options, samples). The set with the most samples among the sets that run
+    the full declared list, ties by the alphabetically first id; if none runs it, the same among the sets that
+    run the most declared options."""
+    full = [c for c in cands if declared <= c[1]]
+    if not full:
+        top = max(len(declared & c[1]) for c in cands)
+        full = [c for c in cands if len(declared & c[1]) == top]
+    return sorted(full, key=lambda c: (-c[2], c[0]))[0]

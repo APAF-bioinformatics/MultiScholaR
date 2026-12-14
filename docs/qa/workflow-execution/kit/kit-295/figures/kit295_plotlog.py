@@ -6,7 +6,7 @@ import csv
 
 COLUMNS = ["id", "figure", "variant", "panel", "band", "set", "option", "shape", "measure", "value",
            "interval_lo", "interval_hi", "interval_kind", "n_units", "printed_text", "drawn_x",
-           "axis_kind", "axis_lo", "axis_hi", "drawn", "source_files", "source_rows", "note"]
+           "axis_kind", "axis_lo", "axis_hi", "axis_x0", "axis_x1", "drawn", "source_files", "source_rows", "note"]
 
 
 class PlotLog:
@@ -25,12 +25,13 @@ class PlotLog:
                 note = (note + "; " if note else "") + f"{agg.n_missing} unit(s) with no value, left out"
         else:
             val, lo, hi, kind, n, srcs = value, None, None, "", 1 if value is not None else 0, []
-        ax = axis or ("", "", "")
+        ax = (axis or ("", "", "", "", ""))
+        ax = tuple(ax) + ("",) * (5 - len(ax))
         self.rows.append(dict(
             id=rid, figure=self.figure, variant=self.variant, panel=panel, band=band, set=set_,
             option=option, shape=shape, measure=measure, value=val, interval_lo=lo, interval_hi=hi,
             interval_kind=kind, n_units=n, printed_text=text, drawn_x=None, axis_kind=ax[0],
-            axis_lo=ax[1], axis_hi=ax[2], drawn=drawn,
+            axis_lo=ax[1], axis_hi=ax[2], axis_x0=ax[3], axis_x1=ax[4], drawn=drawn,
             source_files=";".join(sorted({s[0] for s in srcs})),
             source_rows=";".join(f"{s[0]}:{s[1]}" for s in srcs), note=note))
         return rid

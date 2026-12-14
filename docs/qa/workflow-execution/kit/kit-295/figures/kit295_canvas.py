@@ -32,10 +32,11 @@ class Canvas:
         self.out = []
         self.reg = pc.Registry()
         self.rid = None            # the plot-row id the next marks belong to
+        self._norow = False
 
     # ---- attributes -------------------------------------------------------
     def _row(self):
-        return f' data-row="{self.rid}"' if self.rid is not None else ""
+        return f' data-row="{self.rid}"' if (self.rid is not None and not self._norow) else ""
 
     def text(self, x, y, s, size=5.4, anchor="start", fill=INK, weight="normal", rot=None,
              style="normal", cell=None, slot=None, measure=True):
@@ -103,22 +104,29 @@ class Canvas:
          "tri_down": self.tri_down, "tri_up": self.tri_up}[name](x, y, filled=filled)
 
     def whisker(self, x1, x2, y, caps=True):
+        """Interval over units; belongs to the mark's row but carries no row id of its own."""
+        self._norow = True
         self.line(x1, y, x2, y, MARK, 0.6)
         if caps:
             self.line(x1, y - 1.5, x1, y + 1.5, MARK, 0.6)
             self.line(x2, y - 1.5, x2, y + 1.5, MARK, 0.6)
+        self._norow = False
 
     def off_scale(self, x, y, side=1, shape="circle", filled=True):
         """RC3-05: the mark pinned at the axis limit, a double slash outside it."""
         self.shape(shape, x, y, filled)
+        self._norow = True
         for dx in (2.6, 4.2):
             xx = x + side * dx
             self.line(xx - 0.9, y + 2.0, xx + 0.9, y - 2.0, INK, 0.6)
+        self._norow = False
 
     def not_computable(self, x, y):
         """RC3-06: a slashed open circle."""
         self.circle(x, y, 1.8, filled=False, ink=INK)
+        self._norow = True
         self.line(x - 1.9, y + 1.9, x + 1.9, y - 1.9, INK, 0.6)
+        self._norow = False
 
     def open_tick(self, x, y, h=2.4):
         self.rect(x - 0.9, y - h, 1.8, 2 * h, fill="#ffffff", stroke=MARK, sw=0.6)

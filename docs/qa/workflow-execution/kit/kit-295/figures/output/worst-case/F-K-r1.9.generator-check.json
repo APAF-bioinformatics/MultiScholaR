@@ -1,0 +1,169 @@
+{
+ "fails": [],
+ "margins": {
+  "option label": [
+   1.0,
+   "Groups, all features",
+   50.716800000000006,
+   69,
+   10.0
+  ],
+  "omic spanner": [
+   1,
+   "PROTEOMICS",
+   30.9258,
+   141,
+   6.300000000000001
+  ],
+  "set name": [
+   0.36599999999998545,
+   "Schurch (schurch_full)",
+   58.8114,
+   141,
+   7.699999999999989
+  ],
+  "truth or reference label": [
+   0.5549999999999997,
+   "weighed yeast amounts; 16 runs",
+   64.782,
+   141,
+   6.0
+  ],
+  "false-side title": [
+   1,
+   "FDP = false / calls",
+   36.387,
+   63,
+   7.5
+  ],
+  "true-calls title": [
+   1,
+   "true / positives",
+   29.0115,
+   44,
+   7.5
+  ],
+  "error title": [
+   1,
+   "log2 error",
+   19.2555,
+   34,
+   7.5
+  ],
+  "axis label": [
+   1,
+   "0",
+   2.502,
+   141,
+   12.5
+  ],
+  "false-side count, PXD055981 p15": [
+   0.3200000000000003,
+   "8888.5/8888",
+   25.02,
+   27,
+   4.75
+  ],
+  "positives tested": [
+   0.3200000000000003,
+   "8888",
+   10.008,
+   12,
+   4.75
+  ],
+  "status words": [
+   2.454999999999984,
+   "not available: technical replicates are summed",
+   92.286,
+   139,
+   10.0
+  ],
+  "near-oracle mark": [
+   0.19999999999998863,
+   "‡",
+   3.058,
+   3.6000000000000227,
+   10.0
+  ],
+  "false-side count, Cox": [
+   0.9900000000000091,
+   "8888.5/8888",
+   25.02,
+   27,
+   10.0
+  ],
+  "false-side count, IonStar": [
+   0.3200000000000003,
+   "8888.5/8888",
+   25.02,
+   27,
+   4.75
+  ],
+  "false-side count, TMT": [
+   0.9899999999999949,
+   "8888.5/8888",
+   25.02,
+   27,
+   10.0
+  ],
+  "false-side count, SEQC": [
+   0.9900000000000091,
+   "8888.5/8888",
+   25.02,
+   27,
+   10.0
+  ],
+  "false-side count, Quartet RNA": [
+   2.2409999999999854,
+   "888.5/8888",
+   22.518,
+   27,
+   10.0
+  ],
+  "false-side count, Schurch": [
+   0.9899999999999949,
+   "8888.5/8888",
+   25.02,
+   27,
+   10.0
+  ],
+  "false-side count, Quartet T-L4": [
+   1.9934999999999832,
+   "88; ws 88.5",
+   23.013,
+   27,
+   10.0
+  ],
+  "false-side count, ST002402": [
+   3.2700000000000387,
+   "888.5/888",
+   20.016,
+   27,
+   10.0
+  ],
+  "key": [
+   2,
+   "log2 error:",
+   20.5065,
+   501,
+   23.0
+  ]
+ },
+ "worst_pair": [
+  1.3959999999999866,
+  "8888",
+  "‡"
+ ],
+ "min_text": 4.5,
+ "n_min_text": 237,
+ "min_stroke": 0.5,
+ "n_texts": 280,
+ "depth": 657,
+ "figure": "F-K",
+ "variant": "A",
+ "valve": 1,
+ "artwork": 393,
+ "caption_lines": 22,
+ "key_lines": 3,
+ "caption_wrapped": 9
+}

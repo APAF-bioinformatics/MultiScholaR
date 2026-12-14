@@ -7,7 +7,7 @@ import math
 
 from kit295_canvas import AXIS, GRID, H, INK, MARK, SEC, TICK, TINT, W, Canvas, tw
 from kit295_plotlog import PlotLog
-from kit295_fj import (OPT_A, OPT_B, LIMPA_OPTS, PROOF, ds, gfmt, ladder, count_ladder, lab)
+from kit295_fj import (SIG, OPT_A, OPT_B, LIMPA_OPTS, PROOF, ds, gfmt, ladder, count_ladder, lab, truth_cells)
 from kit295_reader import PRIMARY, TRUTH
 import printcheck as pc
 
@@ -18,6 +18,8 @@ CELL = {  # per set: kinds of the three columns
 def sets(res):
     la = "LCMS_Pos"
     p = PRIMARY
+    sl = ds(res, "r5a", "seqc")
+    seqc_c = seqc_centred(sl, p["seqc"])
     return [
         dict(omic="PROTEOMICS", name="PXD055981 p15 (DIA)", label="weighed yeast amounts; 16 runs", e_kind="twin_fdp",
              ftitle="FDP = false / calls", tr="hatched", tr_text="not applicable: one unit per group", oracle=True,
@@ -35,10 +37,12 @@ def sets(res):
              ftitle="FDP = false / calls", tr="variant", oracle=True,
              lanes={"circle": ds(res, "r2", "tmt"), "square": ds(res, "r3", "tmt_tech")}, c=p["tmt"], t="k162",
              err="positive"),
-        dict(omic="TRANSCRIPTOMICS", name="SEQC (6 sites)", label="ERCC, A against B; error: qPCR, uncentred",
+        dict(omic="TRANSCRIPTOMICS", name="SEQC (6 sites)", label=("ERCC, A against B; error: qPCR, centred" if seqc_c else
+                    "ERCC; uncentred: centred measure not in the 0.9.2 aggregates"),
+             centred=seqc_c,
              e_kind="truth_fdp", ftitle="FDP = false / calls", tr="hatched",
              tr_text="not available: technical replicates are summed", units=True,
-             lanes={"circle": ds(res, "r5a", "seqc")}, c=p["seqc"], t="k163ercc", err="qpcr"),
+             lanes={"circle": sl}, c=p["seqc"], t="k163ercc", err="qpcr"),
         dict(omic="TRANSCRIPTOMICS", name="Quartet RNA (quartet_bal)", label="reference built partly from these batches",
              e_kind="outside", ftitle="calls outside ref. DEG set", tr="hatched",
              tr_text="not available: technical replicates are summed",
@@ -58,19 +62,14 @@ def sets(res):
     ]
 
 
+def seqc_centred(d, c):
+    """True when the counted run has the centred qPCR measures for SEQC (the 0.9.2 aggregates do not)."""
+    return any(d.metric_agg(o, m, contrast=c, detail="k163qpcr").ok
+               for o in d.options() for m in ("qpcr_bias_centred", "qpcr_rmse_centred"))
+
+
 def pseudo_band(st, detail=None):
     return dict(e_kind="fdp" if st["e_kind"] == "twin_fdp" else st["e_kind"], contrast=st["c"], truth=detail or st["t"])
-
-
-def truth_cells(d, opt, st, detail):
-    """e and f for the sets read from metrics.tsv (IonStar's two truths, SEQC's ERCC)."""
-    c = st["c"]
-    fdp = d.metric_agg(opt, "truth_fdp", contrast=c, detail=detail)
-    fc = d.metric_agg(opt, "truth_n_false_calls", contrast=c, detail=detail)
-    nc = d.metric_agg(opt, "truth_n_calls", contrast=c, detail=detail)
-    tpr = d.metric_agg(opt, "truth_tpr", contrast=c, detail=detail)
-    den = d.metric_agg(opt, "truth_tpr_denominator", contrast=c, detail=detail)
-    return (fdp, f"{gfmt(fc.value)}/{gfmt(nc.value)}" if fdp.ok else ""), (tpr, gfmt(den.value) if tpr.ok else "")
 
 
 def cell_values(st, d, opt, shape):
@@ -79,7 +78,7 @@ def cell_values(st, d, opt, shape):
     kind = st["e_kind"]
     if kind == "truth_fdp":
         det = st.get("t2") if shape == "tri_up" else st["t"]
-        (ea, et), (fa, ft) = truth_cells(d, opt, st, det)
+        (ea, et), (fa, ft) = truth_cells(d, opt, st["c"], det)
         return (ea, et, "truth_fdp"), (fa, ft, "truth_tpr")
     ea, et = e_value(pseudo_band(st), d, opt)
     fa, ft = f_value(None, d, opt) if not st.get("null") else (d.twin_agg(opt, "tpr"), "")
@@ -94,12 +93,13 @@ def cell_values(st, d, opt, shape):
 
 
 def err_values(st, d, opt, shape):
-    """(bias Agg, RMSE Agg, measure label) in log2 units, uncentred frame."""
+    """(bias Agg, RMSE Agg, measure label) in log2 units; SEQC is centred when the centred measures exist."""
     c = st["c"]
     t = st.get("t2") if shape == "tri_up" else st["t"]
     if st["err"] == "qpcr":
-        return (d.metric_agg(opt, "qpcr_bias_uncentred", contrast=c, detail="k163qpcr"),
-                d.metric_agg(opt, "qpcr_rmse_uncentred", contrast=c, detail="k163qpcr"), "qpcr uncentred")
+        fr = "centred" if st["centred"] else "uncentred"
+        return (d.metric_agg(opt, f"qpcr_bias_{fr}", contrast=c, detail="k163qpcr"),
+                d.metric_agg(opt, f"qpcr_rmse_{fr}", contrast=c, detail="k163qpcr"), "qpcr " + fr)
     cls = st["err"]
     return (d.metric_agg(opt, "truth_bias", contrast=c, detail=f"{t} uncentred {cls}"),
             d.metric_agg(opt, "truth_rmse", contrast=c, detail=f"{t} uncentred {cls}"), f"uncentred {cls}")
@@ -110,8 +110,8 @@ class FK:
     LAB_R = 70
     BLOCK_TOP, B_HEAD, B_AXIS, B_GAP = 24, 28, 13, 6
 
-    def __init__(self, res, variant, valve):
-        self.res, self.variant, self.valve = res, variant, valve
+    def __init__(self, res, variant, valve, worst=False):
+        self.res, self.variant, self.valve, self.worst = res, variant, valve, worst
         self.OPT = OPT_A if variant == "A" else OPT_B
         self.NB = len(self.OPT)
         self.BAND = 70 / self.NB
@@ -135,39 +135,52 @@ class FK:
             return [(y + self.STACK[0], y - h, y + 0.25), (y + self.STACK[1], y + 0.25, y + h)]
         return [(y + 1.6, y - h, y + h)]
 
+    def drawn_lanes(self, st, opt):
+        out = []
+        for shape, d in st["lanes"].items():
+            if opt not in d.options() or (opt == "technical_replicates") != (shape == "square"):
+                continue
+            if shape == "diamond" and opt not in LIMPA_OPTS:
+                continue
+            out.append((shape, d))
+        return out
+
     def prepass(self):
-        self.emax, mx_err = {}, 0.0
+        self.emax, self.errmax = {}, {}
         for st in self.sets:
             mx = 0.0
             for opt, _ in self.OPT:
-                for shape, d in st["lanes"].items():
-                    if opt not in d.options() or (opt == "technical_replicates") != (shape == "square"):
-                        continue
+                for shape, d in self.drawn_lanes(st, opt):
                     (ea, _t, _m), _f = cell_values(st, d, opt, shape)
                     for x in (ea.value, ea.lo, ea.hi):
                         if x is not None:
                             mx = max(mx, x)
-                    b, r, _l = err_values(st, d, opt, shape)
-                    for x in (b.value, b.lo, b.hi, r.value, r.lo, r.hi):
-                        if x is not None:
-                            mx_err = max(mx_err, abs(x))
             if "e_max" in st:
                 self.emax[st["name"]] = st["e_max"]
             elif st["e_kind"] in ("twin_fdp", "truth_fdp", "rate"):
                 self.emax[st["name"]] = ladder(mx, (0.05, 0.1, 0.25, 0.5, 1))
             else:
                 self.emax[st["name"]] = count_ladder(mx)
-        self.errmax = ladder(mx_err, (0.5, 1, 2, 5))
+        for b in range(3):                                   # R5: one symmetric axis per block row
+            mx_err = 0.0
+            for st in self.sets[b * 3:b * 3 + 3]:
+                for opt, _ in self.OPT:
+                    for shape, d in self.drawn_lanes(st, opt):
+                        bi, rm, _l = err_values(st, d, opt, shape)
+                        for x in (bi.value, rm.value):       # marks and ticks only, not whiskers
+                            if x is not None:
+                                mx_err = max(mx_err, abs(x))
+            self.errmax[b] = ladder(mx_err, (0.5, 1, 2, 5))
 
     def xs(self, gx, strip, v, vmax):
         x0, x1 = gx + strip[0], gx + strip[1]
         t = v / vmax
         return (x1, 1) if t > 1 else (x0 + max(t, 0) * (x1 - x0), 0)
 
-    def xe(self, gx, v):
+    def xe(self, gx, v, b):
         mid = gx + (self.ERR[0] + self.ERR[1]) / 2
         half = (self.ERR[1] - self.ERR[0]) / 2
-        t = v / self.errmax
+        t = v / self.errmax[b]
         if t > 1:
             return mid + half, 1
         if t < -1:
@@ -180,7 +193,7 @@ class FK:
         cv.reg.stroke(0.6)
         cv.rect(0, 0, W, H, fill="#ffffff")
         cv.rect(1, 1, W - 2, 9.5, fill="#ffffff", stroke=INK, sw=0.6)
-        cv.text(252, 8, PROOF + ". Labels are DRAFT.", 5.4, "middle", weight="bold", measure=False)
+        cv.text(252, 8, PROOF + ". Labels are DRAFT. " + SIG + ".", 5.2, "middle", weight="bold", measure=False)
         cv.text(4, 19.5, "Calls and fold changes against each set's truth or reference. Same option rows as the "
                 "composite; point values with counts.", 5.4, weight="bold", measure=False)
         for b in range(3):
@@ -207,6 +220,7 @@ class FK:
     def draw_set(self, st, T, b0, by, bottom):
         cv, log, BAND, NB = self.cv, self.log, self.BAND, self.NB
         j = self.sets.index(st) % 3
+        self.b = self.sets.index(st) // 3
         gx = self.G_X0 + j * (self.G_W + self.G_GAP)
         G_W = self.G_W
         null = st.get("null", False)
@@ -250,7 +264,7 @@ class FK:
         if not null:
             cv.text(gx + TRUE[0], ay, "0", 4.5, "start", SEC, cell=acell, slot="axis label")
             cv.text(gx + TRUE[1], ay, "1", 4.5, "end", SEC, cell=acell, slot="axis label")
-        h = lab(self.errmax)
+        h = lab(self.errmax[self.b])
         cv.text(gx + ERR[0], ay, "−" + h, 4.5, "start", SEC, cell=acell, slot="axis label")
         cv.text(emid, ay, "0", 4.5, "middle", SEC, cell=acell, slot="axis label")
         cv.text(gx + ERR[1], ay, h, 4.5, "end", SEC, cell=acell, slot="axis label")
@@ -268,14 +282,9 @@ class FK:
 
     def draw_option(self, st, gx, opt, y, strips, emid, null):
         cv, log, LANE = self.cv, self.log, self.LANE
-        lanes = []
-        for shape, d in st["lanes"].items():
-            if opt not in d.options() or (opt == "technical_replicates") != (shape == "square"):
-                continue
-            if shape == "diamond" and opt not in LIMPA_OPTS:
-                continue
-            lanes.append((shape, d))
+        lanes = self.drawn_lanes(st, opt)
         if not lanes:
+            self.draw_refused(st, gx, opt, y)
             return
         multi = len(lanes) > 1
         ys = {}
@@ -297,21 +306,22 @@ class FK:
                     if nag.ok:
                         xn, _ = self.xs(gx, strip, nag.value, vmax)
                         cv.rid = log.add(pname, st["name"], d.set, "none", "none tick", mname, agg=nag,
-                                         axis=("linear", 0, vmax), drawn="tick")
+                                         axis=("linear", 0, vmax, gx + strip[0], gx + strip[1]), drawn="tick",
+                                         note=f"baseline of the {shape} lane")
                         log.set_x(cv.rid, xn)
                         cv.line(xn, yy - (2.0 if multi else 2.8), xn, yy + (2.0 if multi else 2.8), TICK, 0.9)
                         cv.rid = None
                 if not agg.ok:
                     note = "R-16 (EDITS.tsv): computed on 2 tested nulls, not a null-class FDP" \
                         if (st.get("r16") and opt == "supplied_controls" and pname == "e") \
-                        else "no value in the aggregates"
+                        else self.reason(st, mname, d, opt)
                     cv.rid = log.add(pname, st["name"], d.set, opt, shape, mname, value=None, note=note,
                                      drawn="not computable glyph")
                     cv.not_computable(gx + strip[0] + 0.4 * (strip[1] - strip[0]), yy)
                     cv.rid = None
                     continue
                 x, pin = self.xs(gx, strip, agg.value, vmax)
-                cv.rid = log.add(pname, st["name"], d.set, opt, shape, mname, agg=agg, axis=("linear", 0, vmax),
+                cv.rid = log.add(pname, st["name"], d.set, opt, shape, mname, agg=agg, axis=("linear", 0, vmax, gx + strip[0], gx + strip[1]),
                                  text=et if pname == "e" else ft)
                 log.set_x(cv.rid, x)
                 if agg.lo is not None:
@@ -323,15 +333,25 @@ class FK:
                 else:
                     cv.shape(shape, x, yy, True)
                 cv.rid = None
-            # error: bias (mark) and RMSE (open tick)
+            # error: RMSE (open tick) first, then the bias mark on top of it (F-04)
             bias, rmse, frame = err_values(st, d, opt, shape)
+            ax = ("linear", -self.errmax[self.b], self.errmax[self.b], gx + self.ERR[0], gx + self.ERR[1])
+            if rmse.ok:
+                xr, pr = self.xe(gx, rmse.value, self.b)
+                cv.rid = log.add("error", st["name"], d.set, opt, shape, "truth_rmse " + frame, agg=rmse,
+                                 axis=ax, drawn="open tick")
+                log.set_x(cv.rid, xr)
+                if pr:
+                    cv.off_scale(xr, yy, pr, shape)
+                else:
+                    cv.open_tick(xr, yy, h=1.9 if multi else 2.4)
+                cv.rid = None
             if bias.ok:
-                xb, pb = self.xe(gx, bias.value)
-                cv.rid = log.add("error", st["name"], d.set, opt, shape, "truth_bias " + frame, agg=bias,
-                                 axis=("linear", -self.errmax, self.errmax))
+                xb, pb = self.xe(gx, bias.value, self.b)
+                cv.rid = log.add("error", st["name"], d.set, opt, shape, "truth_bias " + frame, agg=bias, axis=ax)
                 log.set_x(cv.rid, xb)
                 if bias.lo is not None:
-                    cv.whisker(self.xe(gx, bias.lo)[0], self.xe(gx, bias.hi)[0], yy, caps=bias.caps)
+                    cv.whisker(self.xe(gx, bias.lo, self.b)[0], self.xe(gx, bias.hi, self.b)[0], yy, caps=bias.caps)
                 if pb:
                     cv.off_scale(xb, yy, pb, shape)
                 else:
@@ -339,15 +359,8 @@ class FK:
                 cv.rid = None
             else:
                 cv.rid = log.add("error", st["name"], d.set, opt, shape, "truth_bias " + frame, value=None,
-                                 note="no value in the aggregates", drawn="not computable glyph")
+                                 note=self.reason(st, "truth_bias", d, opt), drawn="not computable glyph")
                 cv.not_computable(emid, yy)
-                cv.rid = None
-            if rmse.ok:
-                xr, pr = self.xe(gx, rmse.value)
-                cv.rid = log.add("error", st["name"], d.set, opt, shape, "truth_rmse " + frame, agg=rmse,
-                                 axis=("linear", -self.errmax, self.errmax), drawn="open tick")
-                log.set_x(cv.rid, xr)
-                cv.open_tick(xr, yy, h=1.9 if multi else 2.4)
                 cv.rid = None
         # counts beside the marks
         FALSE_C, TRUE_C = self.FALSE_C, self.TRUE_C
@@ -355,14 +368,54 @@ class FK:
             yy, c0, c1 = tl[k] if multi else tl[0]
             (ea, et, _m), (fa, ft, _m2) = cell_values(st, d, opt, shape)
             if et:
-                cv.text(gx + (FALSE_C[0] + FALSE_C[1]) / 2, yy, et, 4.5, "middle", SEC,
+                cv.text(gx + (FALSE_C[0] + FALSE_C[1]) / 2, yy, self.W(st, "e", et), 4.5, "middle", SEC,
                         cell=(gx + FALSE_C[0], c0, gx + FALSE_C[1], c1),
                         slot=f"false-side count, {st['name'].split(' (')[0]}")
             if ft and not null:
-                cv.text(gx + (TRUE_C[0] + TRUE_C[1]) / 2, yy, ft, 4.5, "middle", SEC,
+                cv.text(gx + (TRUE_C[0] + TRUE_C[1]) / 2, yy, self.W(st, "f", ft), 4.5, "middle", SEC,
                         cell=(gx + TRUE_C[0], c0, gx + TRUE_C[1], c1), slot="positives tested")
         if st.get("oracle") and opt == "supplied_controls":
-            cv.text(gx + 0.4 * 34 + 4.5, y + 1.8, "‡", 5.5, "start", INK)
+            cv.text(gx + self.ERR[0] - 3.6, y + 1.8, "‡", 5.5, "start", INK,
+                    cell=(gx + self.ERR[0] - 3.8, y - self.BAND / 2, gx + self.ERR[0] - 0.2, y + self.BAND / 2),
+                    slot="near-oracle mark")
+
+    WORST = {"twin_fdp": ("8888.5/8888", "8888"), "truth_fdp": ("8888.5/8888", "8888"),
+             "outside": ("888.5/8888", "8888"), "controls": ("88; ws 88.5", "8888"), "rate": ("888.5/888", "")}
+
+    def W(self, st, slot, s):
+        """The printed string, or the declared worst-case string of the slot in worst-case mode (no new valve)."""
+        if not self.worst or not s:
+            return s
+        return self.WORST[st["e_kind"]][0 if slot == "e" else 1]
+
+    def reason(self, st, mname, d, opt):
+        """The metrics status of the measure, verbatim, as the table note (F-17)."""
+        meas = {"fdp": "truth_fdp", "tpr": "truth_tpr"}.get(mname, mname)
+        c, t = st["c"], st["t"]
+        if meas.startswith("truth_bias") or meas.startswith("truth_rmse"):
+            return "not computable or not tested: no value in the aggregates"
+        res = d.metric_status(opt, meas, contrast=c, detail=t)
+        res = sorted(set(x for x in res if x != "computed")) or ["no value in the aggregates"]
+        return "not computable or not tested: " + "; ".join(res)
+
+    def draw_refused(self, st, gx, opt, y):
+        """R2: a refused or failed cell is hatched across the set's panels, with its class."""
+        cv, log = self.cv, self.log
+        ref = [(k, d) for k, d in st["lanes"].items() if d.status(opt) in ("refused", "failed")
+               and ((opt == "technical_replicates") == (k == "square")) and (k != "diamond" or opt in LIMPA_OPTS)]
+        if not ref:
+            return
+        k, d = ref[0]
+        kind, cls = d.status(opt), d.refusal_class(opt)
+        txt = f"{kind}: {cls}"
+        cv.rect(gx, y - self.BAND / 2 + 0.8, self.G_W, self.BAND - 1.6, fill="url(#hatch)")
+        wbox = tw(txt, 4.5) + 4
+        cv.rect(gx + self.G_W / 2 - wbox / 2, y - 3.2, wbox, 6.4, fill="#ffffff")
+        cv.rid = log.add("e", st["name"], d.set, opt, "status", "outcome", value=kind, text=txt,
+                         note="cell record: " + cls, drawn="hatch")
+        cv.text(gx + self.G_W / 2, y + 1.6, txt, 4.5, "middle", SEC,
+                cell=(gx, y - self.BAND / 2, gx + self.G_W, y + self.BAND / 2), slot="status words")
+        cv.rid = None
 
     def draw_key(self):
         cv = self.cv
@@ -388,7 +441,7 @@ class FK:
              k_square, "design variant, against its own none"],
             ["log2 error:", k_circle, "mark = bias,", k_otick, "open tick = RMSE"],
             [k_caps, "min–max across units", k_plain, "2.5th–97.5th percentile; no whisker = one run"],
-            [k_hatch, "not applicable or not offered", k_nc, "not computable"],
+            [k_hatch, "not applicable, not offered, refused or failed (class named)", k_nc, "not computable or not tested"],
             ["‡ near-oracle"],
             ["Counts beside: false / calls (or as titled); positives tested"]]
 
@@ -421,8 +474,9 @@ class FK:
             "(false calls over calls; calls outside the reference for Quartet RNA; false calls among the 11 controls "
             "for T-L4; false calls over tested for the lipid null set), true calls over the positives tested by none, "
             "and the log2 fold-change error (mark: bias; open tick: RMSE; positives where they exist, nulls for "
-            "Schurch and the lipid set; SEQC: qPCR, uncentred). Point values with counts; no feature-resampling "
-            "interval. The grey tick is none, the baseline, not a target. ‡ Near-oracle: the supplied controls are the "
+            "Schurch and the lipid set; SEQC: qPCR, " + ("centred" if self.sets[4]["centred"] else "uncentred: centred measure not in the 0.9.2 aggregates") + "). Point values with counts; no feature-resampling "
+            "interval. The grey tick is none, the baseline, not a target; the default is no RUV when no control list is held "
+            "(with a list the app pre-selects supplied controls). ‡ Near-oracle: the supplied controls are the "
             "truth nulls. Cox, supplied controls: false-side not drawn (computed on 2 tested nulls). Whiskers: across "
             "units only (SEQC sites, lipid splits). Quartet RNA: reference built partly from these batches. Schurch: "
             "agreement with edgeR and DESeq2 on the same libraries, not truth. Diamonds are DIA with limpa; squares "

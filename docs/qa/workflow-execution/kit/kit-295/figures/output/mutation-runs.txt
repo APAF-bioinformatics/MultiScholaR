@@ -1,0 +1,13 @@
+baseline (no mutation): exit 0; OK
+M1 column c on a linear axis: KILLED; failing tests: test_every_x_is_recomputed_from_the_value_and_the_axis_and_is_where_the_svg_draws_it, test_hand_read_anchor; FAILED (failures=2)
+M2 a square lane's none tick taken from the exemplar (F-K): KILLED; failing tests: test_baseline_ticks_come_from_their_own_lane, test_every_source_row_is_the_declared_set_option_variant_contrast_and_tag; FAILED (failures=2)
+M3 5th to 95th percentile instead of 2.5th to 97.5th: KILLED; failing tests: test_intervals_are_minmax_below_ten_units_and_type7_2p5_97p5_from_ten; FAILED (failures=1)
+M4 filled and open marks swapped in column c: KILLED; failing tests: test_filled_is_s_df_open_is_s_and_s_df_is_drawn_last; FAILED (failures=1)
+M5 SEQC read against the wrong contrast: KILLED; failing tests: test_every_set_has_a_computed_truth_value_for_none_and_for_most_options, test_every_x_is_recomputed_from_the_value_and_the_axis_and_is_where_the_svg_draws_it; FAILED (failures=2)
+M6 T-L4 read against the wrong truth tag (F-K): KILLED; failing tests: test_every_set_has_a_computed_truth_value_for_none_and_for_most_options; FAILED (failures=1)
+M7 F-K error read in the wrong class (p15 as null): KILLED; failing tests: test_every_source_row_is_the_declared_set_option_variant_contrast_and_tag; FAILED (failures=1)
+M8 d axis fixed at 0.1: KILLED; failing tests: test_axis_limits_are_the_smallest_ladder_step_holding_every_drawn_mark; FAILED (failures=1)
+M9 mean instead of median over units: KILLED; failing tests: test_every_plotted_value_equals_its_source_row, test_generator_and_svg_print_checks_pass_for_all_four_figures, test_panel_a_draws_and_passes_the_print_check, test_refused_and_failed_cells_are_drawn_as_such_from_a_synthetic_list; FAILED (failures=4)
+M10 N2 rows admitted: KILLED; failing tests: test_panel_a_draws_and_passes_the_print_check; FAILED (errors=2)
+M11 S_df drawn before S (F-J): KILLED; failing tests: test_filled_is_s_df_open_is_s_and_s_df_is_drawn_last; FAILED (failures=1)
+M12 F-K bias drawn before the RMSE tick: KILLED; failing tests: test_fk_bias_mark_is_drawn_after_the_rmse_tick; FAILED (failures=1)
