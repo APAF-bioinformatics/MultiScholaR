@@ -25,6 +25,9 @@
 # application's own "Report generated successfully!". It then exits 0 when at least one lane
 # rendered its report and 1 when none did; the lanes' comparison with their oracles is still
 # written and printed, and does not decide the exit status in this mode (that is P5's).
+#
+# KIT-421: outside that mode a lane passes when its differences are exactly the known platform differences of the runner
+# (knownPlatformDifferences, classifyLanes below) and nothing else; the FPRINT LANES lines say which.
 
 arguments <- commandArgs(trailingOnly = TRUE)
 if (length(arguments) < 4L) stop("usage: Rscript --vanilla run-lanes.R <checkout> <test-tool library> <output directory> <lane id>...")
@@ -56,6 +59,13 @@ reached <- tryCatch({
     TRUE
 }, error = function(e) FALSE, warning = function(w) FALSE)
 cat(sprintf("network: %s\n", if (reached) "OPEN (cran.r-project.org reached)" else "closed (cran.r-project.org not reached)"))
+lane_platform <- detectLanePlatform()
+cat(sprintf("FPRINT LANES HOST platform=%s; cpu=%s; BLAS=%s; LAPACK=%s\n", lane_platform, tryCatch({
+    model <- if (identical(.Platform$OS.type, "windows")) Sys.getenv("PROCESSOR_IDENTIFIER") else
+        sub("^[^:]*:[ \t]*", "", grep("^model name", readLines("/proc/cpuinfo", warn = FALSE), value = TRUE)[[1L]])
+    if (nzchar(model)) model else "unknown"
+}, error = function(e) "unknown"), tryCatch(extSoftVersion()[["BLAS"]], error = function(e) "unknown"),
+    tryCatch(La_library(), error = function(e) "unknown")))
 cat(sprintf("DPC engine resolved by default: %s\n", tryCatch(MultiScholaR:::resolveLimpaDpcEngine(), error = conditionMessage)))
 
 report_check <- identical(Sys.getenv("MSR_REPORT_CHECK"), "1")
@@ -134,6 +144,119 @@ compareLane <- function(lane, recorded, frozen) {
     do.call(rbind, rows)
 }
 
+# KIT-421: the known platform differences of the bundle's lanes. The oracles are frozen on the reference-BLAS Linux runner
+# (ubuntu-22.04, run-tests); the installed bundle differs from them at the keys below, and nowhere else is a difference accepted.
+# A known row names its platforms, lane, field, key, kind, the exact steps and the oracle-side digest at each step (the frozen
+# file's, 64 characters). The runner-side digest is not pinned. A re-freeze of one of these oracles therefore makes its row
+# unexpected until the table is re-read from a bundle run. Inside a known key the content is not compared on that platform.
+# Authorities: VAL-133 (exclusion by name) and VAL-136 D6 (long_annot: at most 5.2e-11 relative, no call changes), VAL-478
+# (Windows RUV covariates, 6.58e-10 relative); the Windows long_annot rows and the ubuntu-24.04 prot_tmt and
+# prot_lfq_fragpipe rows are KIT-421's extension (coordinator, 2026-12-14); the 24.04 rows are an unmeasured host difference.
+# Top-level definitions use base R only (tests/testthat/test-kit421-run-lanes-known-differences.R extracts them by name).
+knownPlatformDifferences <- function() {
+    annot <- "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv"
+    annot_steps <- c("da", "summary_refusal", "summary_save", "summary_copy", "summary_report", "summary_export")
+    pin <- function(steps, digest) structure(rep(digest, length(steps)), names = steps)
+    ruv_early <- c("ruv_covariates", "session_export", "da_load")
+    list(
+        list(platforms = c("ubuntu-22.04", "ubuntu-24.04"), lane = "prot_dia_limpa", field = "artifacts", key = annot, kind = "digest",
+            oracle = pin(annot_steps, "b4255c8722aa357c916a7cfadac10a2e468f7ba7ec6c9b0bd82805e8bfed43d2"),
+            authority = "VAL-133, VAL-136 D6"),
+        list(platforms = "windows", lane = "prot_dia_limpa", field = "artifacts", key = annot, kind = "digest",
+            oracle = pin(annot_steps, "b4255c8722aa357c916a7cfadac10a2e468f7ba7ec6c9b0bd82805e8bfed43d2"),
+            authority = "VAL-136 D6 mechanism, KIT-421 extension of VAL-133"),
+        list(platforms = "windows", lane = "prot_dia_limpa", field = "states", key = "ruv_covariates", kind = "digest",
+            oracle = c(pin(ruv_early, "d10c9f4e994636372f7d3e616525bb8866bdad7413fb8b3c78a055c1416755ac"),
+                pin(c("da", "summary_refusal", "summary_save", "summary_copy", "summary_report", "summary_export"),
+                    "5496400672868af07bc252c0eded3a3efd6607b9fba6214a5301b9b153f106ab")),
+            authority = "VAL-478"),
+        list(platforms = "ubuntu-24.04", lane = "prot_tmt", field = "artifacts", key = annot, kind = "digest",
+            oracle = pin(annot_steps, "00f71c38ecc5faca64a16c7da9788492b52525a3e7a1b7cb764ba221350bdaf1"),
+            authority = "unmeasured host difference, KIT-421 extension of VAL-133"),
+        list(platforms = "ubuntu-24.04", lane = "prot_lfq_fragpipe", field = "artifacts", key = annot, kind = "digest",
+            oracle = pin(annot_steps, "3b79cbd51b0f6ca7c0c24f86d84be0ab17b25f73f09c3154c1143f2becd79ac6"),
+            authority = "unmeasured host difference, KIT-421 extension of VAL-133")
+    )
+}
+
+# The platform key of the runner: "windows", or "<ID>-<VERSION_ID>" from /etc/os-release (ubuntu-22.04, ubuntu-24.04), else "unknown".
+# An unknown platform has no known rows, so every difference there fails the step.
+detectLanePlatform <- function(os_type = .Platform$OS.type, os_release = "/etc/os-release") {
+    if (identical(os_type, "windows")) return("windows")
+    if (!identical(os_type, "unix") || !file.exists(os_release)) return("unknown")
+    lines <- readLines(os_release, warn = FALSE)
+    field <- function(name) {
+        hit <- grep(paste0("^", name, "="), lines, value = TRUE)
+        if (length(hit)) gsub("[\"']", "", sub(paste0("^", name, "="), "", hit[[1L]])) else ""
+    }
+    id <- field("ID")
+    version <- field("VERSION_ID")
+    if (nzchar(id) && nzchar(version)) paste0(id, "-", version) else "unknown"
+}
+
+# The verdict of the lanes step. `summary` (lane, passed, failed, errors), `differences` (lane, step, field, key, kind, oracle;
+# NULL when there is none) and `failures` (lane, class, message: the FULL message, not the 2,000 character one) are what the
+# script writes; `known` is knownPlatformDifferences(). A lane passes only when it has no errors, at least one passed
+# expectation, every difference row is a known row of this platform (exact steps, exact oracle digests, kind digest), and its
+# expectation failures are exactly one per known step, each naming `<lane> at step '<step>' (oracle`. Returns the log lines
+# (all FPRINT-prefixed), the counts and `passed`.
+classifyLanes <- function(platform, summary, differences, failures, known = knownPlatformDifferences()) {
+    if (is.null(differences)) differences <- data.frame(lane = character(), step = character(), field = character(),
+        key = character(), kind = character(), oracle = character(), stringsAsFactors = FALSE)
+    lines <- character()
+    n_known <- 0L
+    n_unexpected <- 0L
+    bad_lanes <- character()
+    unexpected <- function(lane, text) {
+        n_unexpected <<- n_unexpected + 1L
+        lines <<- c(lines, sprintf("FPRINT LANES UNEXPECTED %s %s", lane, text))
+    }
+    for (i in seq_len(nrow(summary))) {
+        lane <- summary$lane[[i]]
+        base <- sub("_r[0-9]+$", "", lane)
+        rows <- differences[differences$lane == lane, , drop = FALSE]
+        claimed <- rep(FALSE, nrow(rows))
+        known_steps <- character()
+        before <- n_unexpected
+        for (entry in known) {
+            if (!(platform %in% entry$platforms) || !identical(entry$lane, base)) next
+            hit <- rows$field == entry$field & rows$key == entry$key & rows$kind == entry$kind
+            steps <- rows$step[hit]
+            wanted <- names(entry$oracle)
+            exact <- sum(hit) == length(wanted) && !anyDuplicated(steps) && setequal(steps, wanted) &&
+                identical(unname(rows$oracle[hit][match(wanted, steps)]), unname(entry$oracle))
+            if (exact) {
+                claimed <- claimed | hit
+                known_steps <- c(known_steps, wanted)
+                n_known <- n_known + 1L
+                lines <- c(lines, sprintf("FPRINT LANES KNOWN %s %s %s %s: %d steps (%s); known platform difference on %s (%s)",
+                    lane, entry$field, entry$key, entry$kind, length(wanted), paste(wanted, collapse = ","), platform, entry$authority))
+            } else if (!any(hit)) {
+                unexpected(lane, sprintf("%s %s: known row absent (agrees with the oracle; table stale) on %s", entry$field, entry$key, platform))
+            } else {
+                unexpected(lane, sprintf("%s %s: does not match the known row on %s (%d rows against %d known steps, or other steps or oracle digests)",
+                    entry$field, entry$key, platform, sum(hit), length(wanted)))
+            }
+        }
+        for (r in which(!claimed)) unexpected(lane, sprintf("step %s %s %s kind %s on %s (not a known row)", rows$step[[r]], rows$field[[r]],
+            rows$key[[r]], rows$kind[[r]], platform))
+        known_steps <- unique(known_steps)
+        lane_failures <- failures[failures$lane == lane & failures$class == "expectation_failure", , drop = FALSE]
+        named <- vapply(lane_failures$message, function(text) {
+            at <- known_steps[vapply(known_steps, function(step) grepl(sprintf("%s at step '%s' (oracle ", base, step), text, fixed = TRUE), NA)]
+            if (length(at) == 1L) at else NA_character_
+        }, "", USE.NAMES = FALSE)
+        failures_ok <- nrow(lane_failures) == length(known_steps) && !anyNA(named) && !anyDuplicated(named) && setequal(named, known_steps)
+        if (!failures_ok) unexpected(lane, sprintf("expectation failures: %d, known steps %d, each failure must name one known step once", nrow(lane_failures), length(known_steps)))
+        if (summary$errors[[i]] > 0L || summary$passed[[i]] <= 0L) unexpected(lane, sprintf("errors %d, passed expectations %d", summary$errors[[i]], summary$passed[[i]]))
+        if (n_unexpected > before) bad_lanes <- c(bad_lanes, lane)
+    }
+    passed <- n_unexpected == 0L
+    lines <- c(lines, sprintf("FPRINT LANES VERDICT %s (platform %s; %d known rows, %d unexpected; known rows do not make the lanes identical to their oracles)",
+        if (passed) "passed" else "failed", platform, n_known, n_unexpected))
+    list(passed = passed, lines = lines, known = n_known, unexpected = n_unexpected, lanes = bad_lanes)
+}
+
 # KIT-134 open items. Run 44241609555: prot_lfq_fragpipe's da_proteins_groupKO-groupWT_long_annot.tsv (classified in
 # run 44275615462). Run 44275615462: trx_screen's top_de_genes.tsv differed from its oracle by digest in 7 steps on
 # ubuntu-22.04. Each copy of the table named below that the recorder reads (helper-gui-entry.R reads every .tsv with
@@ -157,11 +280,24 @@ captureTable <- function(con) {
     invisible()
 }
 invisible(suppressMessages(trace("readLines", tracer = quote(captureTable(con)), where = baseenv(), print = FALSE)))
-guiEntryMaskOf <- local({
-    helper <- parse(file.path(checkout, "tests", "testthat", "helper-gui-entry.R"), keep.source = FALSE)
-    found <- Filter(function(e) is.call(e) && identical(e[[1L]], as.name("<-")) && identical(e[[2L]], as.name("guiEntryMask")), as.list(helper))
-    if (length(found) != 1L) stop("guiEntryMask not found once in helper-gui-entry.R")
-    eval(found[[1L]][[3L]], envir = globalenv())
+# KIT-421: the mask and its helpers are evaluated into one private environment (guiEntryMask calls guiEntryRootForms, and
+# guiEntryLearnedIds where the helper has it). A failure here is a diagnostic's, never the step's: it prints one line and
+# switches the fingerprints off.
+guiEntryMaskOf <- tryCatch(local({
+    helper <- as.list(parse(file.path(checkout, "tests", "testthat", "helper-gui-entry.R"), keep.source = FALSE))
+    assigned <- function(name) Filter(function(e) is.call(e) && identical(e[[1L]], as.name("<-")) && identical(e[[2L]], as.name(name)), helper)
+    env <- new.env(parent = globalenv())
+    for (name in c("guiEntryRootForms", "guiEntryLearnedIds", "guiEntryMask")) {
+        found <- assigned(name)
+        if (length(found) == 1L) assign(name, eval(found[[1L]][[3L]], envir = env), envir = env)
+        else if (identical(name, "guiEntryMask")) stop("guiEntryMask not found once in helper-gui-entry.R")
+    }
+    missing <- setdiff(grep("^guiEntry", all.names(body(env$guiEntryMask)), value = TRUE), ls(env))
+    if (length(missing)) stop(sprintf("guiEntryMask needs %s, which was not extracted", paste(missing, collapse = ", ")))
+    env$guiEntryMask
+}), error = function(e) {
+    cat(sprintf("FPRINT LANES fingerprint helpers unavailable: %s\n", conditionMessage(e)))
+    NULL
 })
 
 fingerprintTables <- function(lane, oracle) {
@@ -243,6 +379,7 @@ reports <- list()
 # A lane named more than once (the trx_screen repeats of KIT-134's correction pass) is labelled <lane>_r<n> from its second run.
 runs <- integer()
 failures <- list()
+full_failures <- list()
 differences <- list()
 for (lane in lanes) {
     block <- blocks[startsWith(blocks, sprintf("KIT-101 entry lane %s:", lane))]
@@ -270,6 +407,8 @@ for (lane in lanes) {
     for (x in expectations[!classes %in% "expectation_success"]) {
         failures[[length(failures) + 1L]] <- data.frame(lane = label, class = class(x)[[1L]],
             message = truncate(conditionMessage(x), 2000L), stringsAsFactors = FALSE)
+        full_failures[[length(full_failures) + 1L]] <- data.frame(lane = label, class = class(x)[[1L]],
+            message = gsub("[\t\r\n]+", " ", conditionMessage(x)), stringsAsFactors = FALSE)
     }
     record_path <- file.path(out_dir, "records", paste0(lane, ".json"))
     oracle <- jsonlite::read_json(file.path(checkout, "tests", "testdata", "gui-entry", paste0(lane, ".json")), simplifyVector = FALSE)
@@ -287,7 +426,7 @@ for (lane in lanes) {
             error = function(e) data.frame(lane = label, step = "<comparison failed>", field = "", key = "", kind = "discrete",
                 runner = truncate(conditionMessage(e)), oracle = "", stringsAsFactors = FALSE))
     }
-    tryCatch(fingerprintTables(label, oracle), error = function(e) cat(sprintf("FPRINT %s failed: %s\n", label, conditionMessage(e))))
+    if (is.function(guiEntryMaskOf)) tryCatch(fingerprintTables(label, oracle), error = function(e) cat(sprintf("FPRINT %s failed: %s\n", label, conditionMessage(e))))
     # KIT-285 diagnostics written by the recorder during the lane (DIAG and ROLLUP lines): printed here, where the log reaches them.
     diag_file <- file.path(out_dir, "records", paste0(lane, ".diag"))
     if (file.exists(diag_file)) { writeLines(readLines(diag_file, warn = FALSE)); unlink(diag_file) }
@@ -323,7 +462,11 @@ for (row in seq_len(nrow(summary))) if (summary$failed[[row]] + summary$errors[[
     messages <- Filter(function(x) identical(x$lane, summary$lane[[row]]), failures)
     for (x in utils::head(messages, 5L)) cat("  ", x$class, ":", substr(x$message, 1L, 600L), "\n")
 }
-passed <- all(summary$failed == 0L & summary$errors == 0L & summary$passed > 0L)
+# KIT-421: the lanes pass when every difference is a known platform difference of this runner (classifyLanes), or none.
+verdict <- classifyLanes(lane_platform, summary, differences, if (length(full_failures)) do.call(rbind, full_failures) else
+    data.frame(lane = character(), class = character(), message = character(), stringsAsFactors = FALSE))
+cat(paste0(verdict$lines, "\n"), sep = "")
+passed <- verdict$passed
 cat(if (passed) "KIT-134 LANES PASSED" else "KIT-134 LANES FAILED", "\n")
 if (report_check) {
     rendered <- names(reports)[vapply(reports, isTRUE, logical(1))]
