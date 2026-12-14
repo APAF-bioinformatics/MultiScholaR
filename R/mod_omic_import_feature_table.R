@@ -362,6 +362,12 @@ omicImportValidationSummary <- function(validation, import, second = NULL) {
         shiny::tags$strong(" Validation Failed"), shiny::tags$ul(lapply(validation$errors, shiny::tags$li)))
 }
 
+# KIT-385 (DRAFT): the line under the finished-import boxes (all omics); the owner sets the final wording.
+OMIC_IMPORT_NEXT_STEP_TEXT <- paste(
+    "After the import, the next step is the Design Matrix tab.",
+    "You import the data once; each later step has its own button."
+)
+
 #' The completed import's line: format, assays and samples; NULL before the import completes.
 #' @noRd
 omicImportStatusDisplay <- function(workflow_data, labels = NULL) {
@@ -375,7 +381,9 @@ omicImportStatusDisplay <- function(workflow_data, labels = NULL) {
         # KIT-342 (T34): the format's own label ("Count table"), not its internal code; DRAFT wording from the label.
         sprintf("Format: %s | Assays: %d | Samples: %d",
             if (log_info$detected_format %in% names(labels)) labels[[log_info$detected_format]] else toupper(log_info$detected_format),
-            log_info$n_assays, log_info$n_samples)
+            log_info$n_assays, log_info$n_samples),
+        shiny::tags$br(),
+        OMIC_IMPORT_NEXT_STEP_TEXT
     )
 }
 
