@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-412 Run 2b rerun 3 (VAL-54: the responsiveness check ran before the launch finished): 120 s stub, Cancel twice; 2a already has its result",
+  "label": "KIT-412 Run 2b stub rerun 3 on kit-412-run3 eeb932f8",
+  "package_commit": "eeb932f8b72f989a2aa15cc6795274567c21a6c3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/kit412-gate/run2.R",
+      "args": [
+        "k412-run2b",
+        "stub"
+      ],
+      "env": {
+        "NOT_CRAN": "true"
+      },
+      "out": "k412-run2b",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
