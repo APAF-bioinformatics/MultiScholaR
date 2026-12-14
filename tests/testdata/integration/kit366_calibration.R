@@ -28,7 +28,17 @@
 # kit366-worker-<id>.tsv, and from `summarise` kit366-rates.tsv, kit366-cells.tsv, kit366-share.tsv, kit366-thresholds.tsv,
 # kit366-grid.tsv, kit366-decision.txt.
 #
-# JOB MAP: written here after the lifecycle run, from its measured seconds, before the counted run.
+# JOB MAP (written after the lifecycle run 49182718595, before the counted run). Lifecycle seconds per data set (all layouts of a
+# data set trained separately): n = 12 about 78 (21 trainings), n = 36 about 149 (19 trainings), n = 200 269 (19 trainings);
+# n = 24 not measured, taken as 240 (the interpolation is about 195). Job set-up (install, bundle) about 11 minutes. Projection:
+# n = 12 160 data sets x 78 s = 3.5 h; n = 24 120 x 240 s = 8.0 h; n = 36 120 x 149 s = 5.0 h (+5 worker arms of 59 s); n = 200
+# 7 x 269 s = 0.5 h; compute 17.0 h plus 17 jobs x 11 minutes = 3.1 h of set-up: about 20 runner-hours against the 35.7 ceiling.
+# Jobs (id: n, cells; cells are layout/p<planted replicates>/n<null replicates>, the layout being its position in the list above):
+#   c12-L1..L4        n = 12, "<L>/p1-30/n1-10" (one job per layout)
+#   c24-L1..L3-a      n = 24, "<L>/p1-20";  c24-L1..L3-b  n = 24, "<L>/p21-30/n1-10"
+#   c36-L1..L3-a      n = 36, "<L>/p1-20" (c36-L1-a also worker=1-5);  c36-L1..L3-b  n = 36, "<L>/p21-30/n1-10"
+#   c200              n = 200, "1/p1-5/n1-2"
+# Each job: deadline 6600 s (no data set starts later; the rest are written as budget_stop), timeout 130 minutes.
 
 kit366Layouts <- list(
     `12` = list(list(sizes = rep(2L, 6L), label = "6x2"), list(sizes = rep(3L, 4L), label = "4x3"),
