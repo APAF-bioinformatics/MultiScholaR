@@ -1,0 +1,28 @@
+{
+  "requested_by": "KIT-419: Data Summary follows the organism filter; prediction: checks 1, 2, 4a fail on base at assertions (8 protein groups/44 rows; 6 runs; 16 peptides), guards (gate input, 3, 4b, 5) pass on both; no other file changes",
+  "label": "KIT-419 on kit-419 e8a853a9 vs base kit-419-base 18960d60",
+  "package_commit": "e8a853a999dd609363ad7b7ae7927f36a1c7b1f3",
+  "base_commit": "18960d605c81eb1f59603e64fb216edc153f47c7",
+  "tools_ref": "",
+  "tests": [
+    "test-kit419-import-summary-after-filter.R",
+    "test-kit415-organism-filter-save-design.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-kit250-organism-dialog.R",
+    "test-kit345-prot-fixes.R",
+    "test-workflow-gui-memory-lifetimes.R",
+    "test-gui-entry-proteomics.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
