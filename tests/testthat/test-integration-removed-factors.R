@@ -1294,7 +1294,7 @@ test_that("KIT-184 K10: the record and its Methods name each entry's form; the i
     expect_match(sprintf(texts[["enrich_ranking_value_camera_ruv"]], 2L, 19L, 15L, 100L),
         "regression of each feature on the factor and 2 removed unwanted factor(s) over 19 biological samples (15 residual",
         fixed = TRUE)
-    expect_identical(ncol(tables$summary), 11L)
+    expect_identical(ncol(tables$summary), 12L)
     methods <- integrationMethodsEnrichment(block, texts)
     fragment <- sprintf(texts[["methods_test_covariates_ruv"]], 2L, detail$features, detail$input_sha256, detail$residual_df)
     expect_match(fragment, "an intercept and the 2 unwanted factors that the RUV correction removed from this data set",

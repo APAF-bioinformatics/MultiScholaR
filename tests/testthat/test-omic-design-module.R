@@ -263,7 +263,9 @@ test_that("W4 the shared import (MCI-019.4's path): the bus, the texts in order,
         import_root, function(value) qc <<- value, config))
     expect_identical(seen$events, c("remove_modal", "note[default|NULL|importing_design]: Importing design files...",
         "remove_note: importing_design",
-        "note[message|5|]: Design imported successfully! Loaded 2 assays with 4 samples."))
+        "note[message|5|]: Design imported successfully! Loaded 2 assays with 4 samples.",
+        paste("note[message|15|]: This design does not record the order in which the groups were added. Plots and tables",
+            "for this kind of data list the groups alphabetically.")))
     expect_true(qc)
     expect_identical(workflow$tab_status$design_matrix, "complete")
     expect_identical(workflow$design_matrix$Run, payload$design_matrix$Run)
@@ -423,7 +425,9 @@ test_that("W5 the shared import under the metab configuration: the bus, the stat
         import_root, function(value) qc <<- value, config))
     expect_identical(seen$events, c("remove_modal", "note[default|NULL|importing_design]: Importing design files...",
         "remove_note: importing_design",
-        "note[message|5|]: Design imported successfully! Loaded 2 assays with 4 samples."))
+        "note[message|5|]: Design imported successfully! Loaded 2 assays with 4 samples.",
+        paste("note[message|15|]: This design does not record the order in which the groups were added. Plots and tables",
+            "for this kind of data list the groups alphabetically.")))
     expect_true(qc)
     expect_identical(workflow$tab_status$design_matrix, "complete")
     expect_identical(workflow$design_matrix$Run, payload$design_matrix$Run)
