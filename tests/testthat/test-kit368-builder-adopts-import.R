@@ -530,14 +530,18 @@ test_that("KIT-368 (I368-04): in the proteomics frame an imported design reaches
     flows <- list()
     # DIAGNOSTIC (KIT-368 fourth pass): which steps of the import ran, and what each returned or raised.
     diag <- character()
-    trace <- function(name, original) function(...) {
-        diag <<- c(diag, paste("enter", name))
-        out <- tryCatch(original(...), error = function(e) {
-            diag <<- c(diag, paste("error in", name, ":", conditionMessage(e)))
-            stop(e)
-        })
-        diag <<- c(diag, paste("leave", name))
-        out
+    # `original` is forced before the mocks replace the bindings, or the wrapper would call itself.
+    trace <- function(name, original) {
+        force(original)
+        function(...) {
+            diag <<- c(diag, paste("enter", name))
+            out <- tryCatch(original(...), error = function(e) {
+                diag <<- c(diag, paste("error in", name, ":", conditionMessage(e)))
+                stop(e)
+            })
+            diag <<- c(diag, paste("leave", name))
+            out
+        }
     }
     testthat::local_mocked_bindings(
         runProtDesignBuilderSaveFlow = function(results, ...) {
