@@ -1,0 +1,20 @@
+{
+  "requested_by": "staging merge agent (owner approved batch merge 2026-12-14): full suite, merged tip vs v0.9-staging 98e1b82c0 plus new and changed tests",
+  "label": "staging-merge-20261214 0bf76e31 vs base 26ac710b full",
+  "package_commit": "0bf76e31b000051774d1415a6e07296904a75a82",
+  "base_commit": "26ac710b375d05c1101d6281572fab1646fe617d",
+  "tools_ref": "",
+  "tests": "all",
+  "shards": 20,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
