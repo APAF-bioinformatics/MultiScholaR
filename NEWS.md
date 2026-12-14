@@ -2,6 +2,11 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (KIT-375). The log file the desktop app writes (Help > Open the logs folder), which you can send us, now holds the same
+   messages as the log panel in the app (information, warnings and errors), including errors that were shown only in the
+   panel before. Like the panel, it can contain your own run names, group names, sample column names and file paths, and also error messages, which can quote parts of your files, and file paths, which on Windows include your account name. API
+   keys are never written. Errors raised inside a background step stay in that run's own log in the run folder.
+
  * DRAFT WORDING FOR THE OWNER (KIT-360). STRING enrichment now waits up to about 15 minutes for large gene lists, and a
    timeout now says how long it waited and STRING's last status.
 
