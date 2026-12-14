@@ -169,6 +169,8 @@ importMetabMSDIALData <- function(
         stop("Failed to read file: ", e$message)
     })
     
+    # KIT-417 (O2): the cells vroom could not parse as numbers, taken before the sparse columns are read again.
+    parse_problems <- omicsImportVroomProblems(data)
     data <- recoverSparseNumericColumns(data, filepath, skip_rows)
     headers <- names(data)
     logger::log_info(sprintf("Read %d rows and %d columns", nrow(data), ncol(data)))
@@ -222,6 +224,7 @@ importMetabMSDIALData <- function(
     
     sample_columns <- character(0)
     annotation_columns <- character(0)
+    unlisted_columns <- character(0)
     
     maf_layout <- isStandardMafLayout(headers)
     for (col in headers) {
@@ -233,6 +236,7 @@ importMetabMSDIALData <- function(
             sample_columns <- c(sample_columns, col)
         } else {
             annotation_columns <- c(annotation_columns, col)
+            if (!is_annotation) unlisted_columns <- c(unlisted_columns, col)
         }
     }
     
@@ -242,7 +246,7 @@ importMetabMSDIALData <- function(
         , length(annotation_columns)
     ))
     
-    return(list(
+    result <- list(
         data = as.data.frame(data)
         , headers = headers
         , detected_columns = detected_columns
@@ -250,7 +254,13 @@ importMetabMSDIALData <- function(
         , annotation_columns = annotation_columns
         , format = "msdial"
         , is_pattern = defaults$is_pattern
-    ))
+    )
+    # KIT-417: reported only when present (the frozen import digests hash this result); sample_columns is unchanged.
+    found <- omicsImportTextSampleColumns(data, unlisted_columns)
+    if (nrow(found)) result$text_sample_columns <- found
+    read_as_missing <- omicsImportTextCellsReadAsMissing(parse_problems, sample_columns)
+    if (nrow(read_as_missing)) result$text_cells_read_as_missing <- read_as_missing
+    return(result)
 }
 
 
@@ -282,6 +292,15 @@ importMetabolightsMafData <- function(filepath) {
         rt = NULL, mz = NULL, adduct = NULL)
     result$sample_columns <- sample_columns
     result$annotation_columns <- setdiff(headers, sample_columns)
+    # KIT-417: the notices are MAF's own, not the MS-DIAL patterns' of the inner read: columns of the layout's list are
+    # annotation, every other column is a run; the cells read as missing are the inner read's, kept for MAF's samples.
+    read_as_missing <- result$text_cells_read_as_missing
+    result$text_sample_columns <- NULL
+    result$text_cells_read_as_missing <- NULL
+    found <- omicsImportTextSampleColumns(result$data, setdiff(headers, c(annotation_columns, sample_columns)))
+    if (nrow(found)) result$text_sample_columns <- found
+    if (NROW(read_as_missing)) read_as_missing <- read_as_missing[read_as_missing$column %in% sample_columns, , drop = FALSE]
+    if (NROW(read_as_missing)) result$text_cells_read_as_missing <- read_as_missing
     result$format <- "metabolights_maf"
     result$is_pattern <- NA_character_
     result$is_flag_col <- if (length(flag)) flag[[1L]] else NULL
