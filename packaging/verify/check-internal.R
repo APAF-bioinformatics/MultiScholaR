@@ -67,6 +67,13 @@ if ("fastduckdb" %in% loadedNamespaces()) {
         counts = required)
 }
 
+# KIT-374: a print for the record, never a pass or fail: what the Windows branch of the setup window sees on this machine.
+if (is_windows) {
+    cat(sprintf("KIT-374 note: LongPathsEnabled as the app reads it: %s; default project folder: %s\n",
+        tryCatch(as.character(MultiScholaR:::windowsLongPathsEnabled()), error = function(e) conditionMessage(e)),
+        tryCatch(MultiScholaR:::setupDefaultProjectDir(), error = function(e) conditionMessage(e))))
+}
+
 # KIT-285: on Windows the DIA checks COUNT whatever the argument ("attempt" there since D4): DIA runs the same native routes
 # as on Linux, and a bundle that cannot is a failed build, not an installer that refuses DIA at run time.
 dia_required <- required || is_windows

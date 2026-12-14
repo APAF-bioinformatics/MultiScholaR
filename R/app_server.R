@@ -83,6 +83,74 @@ enableSetupContinue <- function() {
   invisible(NULL)
 }
 
+#' KIT-374. Windows path limits at project setup. Whether the Windows rules apply (a function, so tests can set it).
+#' @noRd
+setupOnWindows <- function() identical(.Platform$OS.type, "windows")
+
+#' KIT-374. Whether Windows has long paths switched on (`LongPathsEnabled` = 1). Any error, missing value or other value
+#' counts as off, so the user is warned rather than left unwarned. The key is the one packaging/verify/figure-paths.R reads.
+#' `readRegistry` exists in utils on Windows only, so it is looked up by name (a plain `utils::readRegistry` is reported by
+#' R CMD check on other systems).
+#' @param readFn Returns the registry value (injectable for tests).
+#' @noRd
+windowsLongPathsEnabled <- function(readFn = function() {
+                                      reader <- get("readRegistry", envir = asNamespace("utils"))
+                                      reader("SYSTEM\\CurrentControlSet\\Control\\FileSystem", "HLM")$LongPathsEnabled
+                                    }) {
+  value <- tryCatch(readFn(), error = function(e) NULL)
+  isTRUE(length(value) == 1L && !is.na(value) && suppressWarnings(as.numeric(value)) == 1)
+}
+
+#' KIT-374. The default "Directory Path". On Windows it is `<profile>/MultiScholaR`: a short folder the user can always
+#' create, outside the OneDrive-redirected Documents folder that `~` means to R on Windows. An empty profile path, and any
+#' other system, keep `normalizePath("~")`.
+#' @param windows Whether the Windows rules apply.
+#' @param home The user's profile folder.
+#' @noRd
+setupDefaultProjectDir <- function(windows = setupOnWindows(), home = fs::path_home()) {
+  home <- as.character(home)
+  if (windows && length(home) == 1L && !is.na(home) && nzchar(home)) {
+    return(file.path(gsub("\\\\", "/", home), "MultiScholaR"))
+  }
+  normalizePath("~", winslash = "/")
+}
+
+#' KIT-374. Create a folder (a function, so tests can make it fail).
+#' @noRd
+setupCreateFolder <- function(path) isTRUE(suppressWarnings(dir.create(path, recursive = TRUE, showWarnings = FALSE)))
+
+#' KIT-374. The length of the project folder as Windows sees it: the normalised base folder without a trailing separator,
+#' a backslash, and the experiment label, counted in characters.
+#' @noRd
+setupMeasuredPath <- function(project_dir, label) {
+  base <- sub("[\\\\/]+$", "", normalizePath(project_dir, winslash = "\\", mustWork = FALSE))
+  paste0(base, "\\", label)
+}
+
+#' KIT-374. The warning for a long project folder. DRAFT wording for the owner (WORDING-093.md rows 437 and 438).
+#' @param n Length of the project folder path in characters.
+#' @param is_default Whether the folder is the default one (then the folder itself is not suggested again).
+#' @noRd
+setupLongPathWarningText <- function(n, is_default = FALSE) {
+  advice <- if (is_default) {
+    # KIT-374 (DRAFT) row 438
+    "A shorter experiment label works best."
+  } else {
+    # KIT-374 (DRAFT) row 437
+    "A shorter folder or a shorter experiment label works best, for example C:\\Users\\<you>\\MultiScholaR. Avoid OneDrive folders."
+  }
+  paste0(
+    "With the experiment label, this folder's path is ", n, " characters long. With Windows' standard settings, some steps ",
+    "may not be able to save their files in folders this deep. ", advice, " Press Continue again to go on with this folder."
+  )
+}
+
+#' KIT-374. Refusal when the default folder cannot be created. DRAFT wording (WORDING-093.md row 439).
+#' @noRd
+setupDefaultFolderFailedText <- function(path) {
+  paste0("The folder ", path, " could not be created. Choose another folder.")
+}
+
 #' KIT-373. Evaluate a drive listing (for example `shinyFiles::getVolumes()()`) and log how long it took, to 0.1 s,
 #' because the logger stamps whole seconds. The listing is evaluated lazily, after the clock starts.
 #' @param site Where the listing is made (a function name).
@@ -257,7 +325,7 @@ app_server <- function(input, output, session) {
               testid(
                 shiny::textInput("project_dir",
                   "Directory Path:",
-                  value = normalizePath("~", winslash = "/"),
+                  value = setupDefaultProjectDir(),
                   placeholder = "Enter directory path",
                   width = "100%"
                 ),
@@ -339,6 +407,9 @@ app_server <- function(input, output, session) {
     })
   }
 
+  # KIT-374: the folder (with its label) the long-path warning was last shown for.
+  setup_path_warned <- reactiveVal(NULL)
+
   # Handle experiment setup confirmation
   observeEvent(input$confirm_setup, {
     # KIT-373: Continue was disabled in the browser at the click. Every exit that keeps this window open (the silent
@@ -354,6 +425,17 @@ app_server <- function(input, output, session) {
     )
     req(input$experiment_label)
     req(input$project_dir)
+
+    # KIT-374: on Windows the default folder (in the profile) is created here if it is not there yet. A typed folder that
+    # does not exist is still refused below.
+    on_windows <- setupOnWindows()
+    default_dir <- setupDefaultProjectDir(windows = on_windows)
+    path_key <- function(path) normalizePath(path, winslash = "/", mustWork = FALSE)
+    is_default_dir <- on_windows && identical(path_key(input$project_dir), path_key(default_dir))
+    if (is_default_dir && !dir.exists(input$project_dir) && !setupCreateFolder(input$project_dir)) {
+      showNotification(setupDefaultFolderFailedText(input$project_dir), type = "error", duration = NULL)
+      return()
+    }
 
     # Validate directory
     if (!dir.exists(input$project_dir)) {
@@ -372,6 +454,24 @@ app_server <- function(input, output, session) {
       !identical(normalizePath(new_base_dir, mustWork = FALSE), normalizePath(values$project_base_dir, mustWork = FALSE))) {
       showNotification(projectFolderLockedText(values$project_base_dir), type = "error", duration = NULL)
       return()
+    }
+
+    # KIT-374: a project folder longer than 60 characters is warned about on Windows when long paths are off (KIT-052
+    # measured the limits at 77 and about 99 characters; 60 is the documented margin). With long paths on every figure was
+    # present at 101 to 131 characters, so no warning is shown; beyond 131 is not measured. A registry read that fails
+    # counts as off. The first Continue shows the warning and keeps this window open; Continue again with the same folder
+    # goes on, and a changed folder is checked again. showNotification is the imported binding, as in the code around it
+    # (the same package-namespace mocks capture it), which diverges from conventions/R-shiny.md's shiny:: prefix rule.
+    if (on_windows) {
+      measured <- setupMeasuredPath(input$project_dir, input$experiment_label)
+      if (nchar(measured, type = "chars") > 60L && !windowsLongPathsEnabled() && !identical(setup_path_warned(), measured)) {
+        setup_path_warned(measured)
+        showNotification(
+          setupLongPathWarningText(nchar(measured, type = "chars"), is_default = is_default_dir),
+          type = "warning", duration = 30, id = "setup_long_path_warning"
+        )
+        return()
+      }
     }
 
     values$experiment_label <- input$experiment_label
