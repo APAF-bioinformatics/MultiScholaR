@@ -34,26 +34,20 @@ test_that("K356-05: a Spectronaut PEP.Quantity import is saved as one numeric ro
     for (p in paths) dir.create(p, recursive = TRUE, showWarnings = FALSE)
     # The GUI passes data_type "peptide" for the PEP.Quantity option (R/mod_prot_import_server_helpers.R).
     initializeDIANativeImport(workflow, paths, k35605Session(), "spectronaut", "iq", data_type = "peptide")
+    # The peptide option binds no owner (workflowTypeForImportFormat gives NA): the resident manager stays, as in the GUI.
     manager <- workflow$state_manager
-    withr::defer(closeDIAStateAdapter(manager))
+    expect_false(inherits(manager, "DIAStateAdapter"))
     testthat::local_mocked_bindings(persistProtDesignBuilderArtifacts = function(...) invisible(NULL),
         completeProtDesignPostCheckpoint = function(...) invisible(NULL), .package = "MultiScholaR")
-    initial <- withDIAStateScope(manager, function() {
-        registerDIAInputFiles(manager, c(spectronaut_report = report, fasta = fasta))
-        imported <- suppressMessages(importSpectronautData(report, quantity_type = "pep"))
-        applyProtImportResultToWorkflow(workflow, imported, "spectronaut", fasta, logInfo = function(...) NULL,
-            showNotification = function(...) NULL)
-        completeDIAInputFiles(manager)
-        buildDIAReferenceDesignState(manager, getDIAReactiveReference(function() workflow$data_tbl),
-            workflow$config_list, workflow$column_mapping)
-    })
-    expect_setequal(as.character(initial$design_matrix$Run), runs)
-    design <- as.data.frame(initial$design_matrix, stringsAsFactors = FALSE)
+    imported <- suppressMessages(importSpectronautData(report, quantity_type = "pep"))
+    applyProtImportResultToWorkflow(workflow, imported, "spectronaut", fasta, logInfo = function(...) NULL,
+        showNotification = function(...) NULL)
+    design <- data.frame(Run = runs, stringsAsFactors = FALSE)
     design$group <- sub("_[0-9]+$", "", design$Run)
     design$replicates <- as.integer(sub("^.*_", "", design$Run))
     workflow$design_matrix <- design
-    saved <- withDIAStateScope(manager, function() suppressMessages(runProtDesignBuilderSaveFlow(list(design_matrix = design,
-        contrasts_tbl = NULL, config_list = list()), workflow, paths, session = NULL)))
+    saved <- suppressMessages(runProtDesignBuilderSaveFlow(list(design_matrix = design,
+        contrasts_tbl = NULL, config_list = list()), workflow, paths, session = NULL))
     expect_true(saved)
     object <- manager$getState("protein_s4_initial")
     quant <- as.data.frame(object@protein_quant_table)
