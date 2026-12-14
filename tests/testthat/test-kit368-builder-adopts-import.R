@@ -519,7 +519,7 @@ test_that("KIT-368 (I368-04): in the wide frame an imported design reaches the b
 
 test_that("KIT-368 (I368-04): in the proteomics frame an imported design reaches the builder, and the next Save commits it", {
     withr::local_envvar(MULTISCHOLAR_TEST_MODE = "true")
-    kit368Events()
+    seen <- kit368Events()
     runs <- paste0("S", 1:8)
     owner <- kit368ProtOwner("kit368-frame", runs)
     workflow <- shiny::reactiveValues(data_tbl = owner$reference, data_cln = owner$reference,
@@ -528,14 +528,35 @@ test_that("KIT-368 (I368-04): in the proteomics frame an imported design reaches
     imported <- kit368Design(runs[1:7], c(rep("Ctrl", 4L), rep("Trt", 3L)))
     folder <- kit368Folder(imported)
     flows <- list()
+    # DIAGNOSTIC (KIT-368 fourth pass): which steps of the import ran, and what each returned or raised.
+    diag <- character()
+    trace <- function(name, original) function(...) {
+        diag <<- c(diag, paste("enter", name))
+        out <- tryCatch(original(...), error = function(e) {
+            diag <<- c(diag, paste("error in", name, ":", conditionMessage(e)))
+            stop(e)
+        })
+        diag <<- c(diag, paste("leave", name))
+        out
+    }
     testthat::local_mocked_bindings(
         runProtDesignBuilderSaveFlow = function(results, ...) {
             flows[[length(flows) + 1L]] <<- results
+            diag <<- c(diag, "enter runProtDesignBuilderSaveFlow")
             TRUE
         },
         hydrateProtDesignBuilderResults = function(...) invisible(NULL),
-        recordDIAWorkflowInputs = function(...) invisible(NULL))
-    suppressMessages(shiny::testServer(mod_prot_design_server, args = list(workflow_data = workflow,
+        recordDIAWorkflowInputs = function(...) invisible(NULL),
+        resolveProtDesignImportArtifacts = trace("resolveProtDesignImportArtifacts", resolveProtDesignImportArtifacts),
+        runProtDesignImportObserverShell = trace("runProtDesignImportObserverShell", runProtDesignImportObserverShell),
+        runOmicsDesignOnlyImport = trace("runOmicsDesignOnlyImport", runOmicsDesignOnlyImport),
+        omicsDesignSessionData = trace("omicsDesignSessionData", omicsDesignSessionData),
+        buildOmicsDesignOnlyResults = trace("buildOmicsDesignOnlyResults", buildOmicsDesignOnlyResults),
+        runProtDesignBuilderObserverShell = trace("runProtDesignBuilderObserverShell",
+            runProtDesignBuilderObserverShell))
+    withr::defer(message("KIT368DIAG flows=", length(flows), "\nKIT368DIAG trace: ", paste(diag, collapse = " | "),
+        "\nKIT368DIAG events: ", paste(seen$events, collapse = " || ")))
+    shiny::testServer(mod_prot_design_server, args = list(workflow_data = workflow,
         experiment_paths = list(source_dir = tempdir()), volumes = c(Home = tempdir())), {
         session$userData$dia_capacity_manager <- owner$manager
         session$flushReact()
@@ -543,6 +564,11 @@ test_that("KIT-368 (I368-04): in the proteomics frame an imported design reaches
         session$setInputs(import_dir_text = folder)
         session$setInputs(confirm_import = 1L)
         session$flushReact()
+        message("KIT368DIAG inputs: import_dir_text=", input$import_dir_text, " confirm_import=", input$confirm_import,
+            " test_mode=", is_test_mode(), " folder_files=", paste(list.files(folder), collapse = ","),
+            " state_manager_class=", paste(class(shiny::isolate(workflow$state_manager)), collapse = "/"),
+            " data_tbl_null=", is.null(shiny::isolate(workflow$data_tbl)),
+            " flows=", length(flows), " diag=", paste(diag, collapse = " | "))
         expect_length(flows, 1L)
         session$setInputs(`builder-formula_string` = "~ 0 + group")
         session$setInputs(`builder-save_results` = 1L)
@@ -551,5 +577,5 @@ test_that("KIT-368 (I368-04): in the proteomics frame an imported design reaches
         design <- flows[[2L]]$design_matrix
         expect_setequal(as.character(design$Run), runs[1:7])
         expect_identical(as.character(design$group[match(imported$Run, design$Run)]), imported$group)
-    }))
+    })
 })
