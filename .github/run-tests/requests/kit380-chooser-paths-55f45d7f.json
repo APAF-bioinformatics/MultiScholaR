@@ -1,0 +1,25 @@
+{
+  "requested_by": "KIT-380 second correction pass: head 55f45d7f vs base f01bf12c (98e1b82c plus the new test file only); shiny floor, re-entered path taken, two new tests; check on both",
+  "label": "KIT-380 second correction tests head 55f45d7f vs base f01bf12c",
+  "package_commit": "55f45d7f39a12f37f41b440a2f4d6372149135c7",
+  "base_commit": "f01bf12ccfcf0e91c69eb2bd50c5941da7ed8efa",
+  "tools_ref": "",
+  "tests": [
+    "test-kit380-chooser-paths.R",
+    "test-omic-design-module.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-module-ci-lipid-design.R",
+    "test-module-ci-metab-design.R",
+    "test-module-ci-prot-import.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
