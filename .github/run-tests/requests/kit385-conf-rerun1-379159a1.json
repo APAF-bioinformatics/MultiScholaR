@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-385 implementer: VAL-54 instrument rerun 1 of 3 of confirmation 49249978384 (prot_lfq scrubber flake), same commits, proteomics gui-entry file only; prediction in KIT-385.md",
+  "label": "KIT-385 confirmation rerun 1 (VAL-54)",
+  "package_commit": "379159a16c7249b63d3200aa990ad5b50bece978",
+  "base_commit": "0e1fb5e672c8d31b8cee33529df03a1f444bc062",
+  "tests": [
+    "test-gui-entry-proteomics.R"
+  ],
+  "check": true,
+  "tools_ref": "",
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
