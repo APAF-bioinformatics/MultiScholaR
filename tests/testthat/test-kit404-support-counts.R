@@ -34,10 +34,13 @@ test_that("KIT-404 (AC1): the counts follow the unit the model used", {
     expect_false(grepl("193 of 300", batch, fixed = TRUE))
     expect_false(grepl("270 of 279", batch, fixed = TRUE))
     expect_match(batch, "about a quarter of the samples", fixed = TRUE)
-    # "0 of 86" (not "70 of 86") is quoted with its span in the same sentence.
-    sentence <- grep("(?<![0-9])0 of 86", strsplit(batch, "(?<=\\.) ", perl = TRUE)[[1L]], value = TRUE, perl = TRUE)
+    # "0 of 151" and "0 of 88" are quoted with their batch shares in the same sentence.
+    sentence <- grep("0 of 151", strsplit(batch, "(?<=\\.) ", perl = TRUE)[[1L]], value = TRUE, fixed = TRUE)
     expect_length(sentence, 1L)
-    expect_match(sentence, "a sixth to two fifths of the samples", fixed = TRUE)
+    expect_match(sentence, "0 of 88", fixed = TRUE)
+    expect_match(sentence, "a quarter of the samples", fixed = TRUE)
+    expect_match(sentence, "with a third", fixed = TRUE)
+    expect_false(grepl("(?<![0-9])0 of 86", batch, perl = TRUE))
 })
 
 test_that("KIT-404 (AC2): the intro says stability, no error rate, not calibrated", {
