@@ -1686,6 +1686,9 @@ omicGuiRuvTexts <- function(features) {
         # KIT-312 (section C, DRAFT wording for the owner, VAL-41): the list is entered once, in the design tab; the
         # normalisation tab shows it read-only.
         control_list_design = "Control features for RUV (optional)",
+        # KIT-389 (DRAFT): one plain line saying what the box is, shown before the help; the owner sets the final wording.
+        control_list_what = sprintf(paste("Leave this empty unless you have %s known not to change between your groups (for example",
+            "spike-in standards); while a list is entered, RUV on the Normalization tab uses only these."), features),
         control_list_help = if (identical(features, "genes")) paste("Genes you list here are kept through the expression filter (a gene with the same count in every sample is still removed) so",
             "that RUV can use them as controls, and are not tested for differential expression. While a list is entered, the",
             "expression filter keeps it, and RUV runs only with the supplied controls approach: any other approach is refused",

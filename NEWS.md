@@ -5,6 +5,9 @@
  * DRAFT WORDING FOR THE OWNER (KIT-360). STRING enrichment now waits up to about 15 minutes for large gene lists, and a
    timeout now says how long it waited and STRING's last status.
 
+ * DRAFT WORDING FOR THE OWNER (KIT-389). The control-features box on the Design tab now has one line saying what it is:
+   leave it empty unless you have features known not to change between your groups.
+
 ### Test build 20261209, patch 2
 
  * DRAFT WORDING FOR THE OWNER (KIT-353). A label-free (LFQ) proteomics design saved by "Save Design" can now be reopened with

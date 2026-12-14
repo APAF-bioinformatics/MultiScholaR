@@ -66,6 +66,7 @@ omicsDesignControlListUi <- function(ns, config) {
     shiny::wellPanel(
         shiny::textAreaInput(ns("ruv_control_list"), texts[["control_list_design"]], value = "", rows = 4, width = "100%"),
         shiny::uiOutput(ns("ruv_control_list_count")),
+        shiny::p(class = "ruv-control-list-what", texts[["control_list_what"]]),
         shiny::helpText(texts[["control_list_help"]]))
 }
 
