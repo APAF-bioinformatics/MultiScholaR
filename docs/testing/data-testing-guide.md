@@ -1,9 +1,9 @@
 # MultiScholaR test build: a guide for testers
 
 This build is for testing MultiScholaR on public data before release. It is the normal application, with the
-**Integration module** (combining several omics with MOFA2) on for everyone, and one pre-release feature that you can
-switch on: the **RUV design panel** (new choices for removing unwanted variation, on each omic's Normalisation tab).
-It is off unless you switch on the test setting below.
+**Integration module** (combining several omics with MOFA2) and the **RUV design panel** (choices for removing unwanted
+variation, on each omic's Normalisation tab) on for everyone. The test setting below switches on only the test features
+that are still hidden (at present, the batch choices of the RUV panel).
 
 ## 1. Install
 
@@ -29,8 +29,8 @@ Nothing is downloaded when the application starts; everything it needs is inside
 ## 2. Switch on the test features
 
 The test setting is the environment variable `MULTISCHOLAR_TEST_FEATURES=1`. When it is on, the window title ends with
-**(test features on)** and each omic's Normalisation tab shows the RUV design choices. The Integration tile is on for
-everyone and needs no setting. Any other value, or no value, means off.
+**(test features on)** and the RUV panel on each omic's Normalisation tab also shows the batch choices. The RUV panel
+itself and the Integration tile are on for everyone and need no setting. Any other value, or no value, means off.
 
 - **Linux, once:** start from a terminal: `MULTISCHOLAR_TEST_FEATURES=1 ~/.local/share/multischolar/<version>/multischolar`
 - **Linux, always:** add the line `export MULTISCHOLAR_TEST_FEATURES=1` to `~/.profile`, log out and in again, then
@@ -43,17 +43,182 @@ steps without that limit. This is expected for the test build.
 
 ## 3. Where your projects and results go
 
-- **Your project:** on the first page you choose a *Project Output Directory* (your home folder unless you change it)
-  and an *experiment label*. MultiScholaR creates a folder `<directory>/<label>` and writes everything for that project
+- **Your project:** on the first page you choose a *Project Output Directory* (your home folder on Linux, and
+  `C:\Users\<your name>\MultiScholaR` on Windows, unless you change it) and an *experiment label*. MultiScholaR creates a folder `<directory>/<label>` and writes everything for that project
   inside it: the results tables, figures, reports and the saved sessions.
 - **On Windows keep this path short**, for example `C:\MSR\study1`. With Windows' default settings, project paths longer
-  than about 75 characters can make a step stop with a message that a path is too long.
+  than about 75 characters can make a step stop with a message that a path is too long. MultiScholaR warns you at
+  **Continue** when the folder and label are longer than 60 characters (section 4.1).
 - **Logs:** Help, *Open the logs folder*. One `shell-<time>.log` and one `r-<time>.log` per start
   (Linux `~/.config/MultiScholaR/logs`, Windows `%APPDATA%\MultiScholaR\logs`).
 - **Working files of a session:** `~/.local/state/multischolar/run/<time>` (Linux) or
   `%LOCALAPPDATA%\MultiScholaR\run\<time>` (Windows); the last five are kept.
 
-## 4. The STRING key, KEGG and Reactome
+## 4. Importing your data
+
+**DRAFT. The owner sets the final wording. Sentences marked [CHECK] are verified again at the build commit.**
+
+The order is the same for every omic: start the project, import your results file, build or import the design, then
+carry on with quality control. You import the data once. Each later step has its own button.
+
+### 4.1 Start the project (all omics)
+
+1. On the first page, click the tile of each analysis you want to run (Proteomics, Lipidomics, Metabolomics or
+   Transcriptomics), then press **Start Analysis**.
+2. In the window **Experiment Setup**, type an **Experiment Label** (a short name for this study, for example `study1`).
+3. Look at **Directory Path**. This is the folder that will hold your project. To use another folder, press
+   **Browse...**, or type or paste the full path into the box.
+   - On Windows the box starts as `C:\Users\<your name>\MultiScholaR`. MultiScholaR creates it if it is not there yet.
+     Elsewhere it starts as your home folder.
+   - In the desktop app, **Browse...** opens your computer's own folder window and puts the folder you choose into the
+     box. In a web browser it opens MultiScholaR's own list of places, with your home folder first.
+   - The folder window has no "Create new folder" button. You do not need one: MultiScholaR makes a new folder named
+     with your experiment label inside the folder you choose.
+4. On Windows, keep the full path short. If the folder and label together are longer than 60 characters and Windows
+   long paths are switched off, a warning appears when you press **Continue**. Shorten the folder or the label, or press
+   **Continue** again to go on with this folder.
+5. Press **Continue**. The analysis tabs open. Start with **Setup & Import**.
+
+### 4.2 Choose a file with a button or by typing its path (all omics)
+
+Every file or folder choice has a **Browse** or **Select ...** button and, below it, a box labelled **Or type or paste the
+full path**.
+
+1. Either press the button and pick the file, or type or paste the full path into the box.
+2. If you type the path, press Enter or click outside the box. The path is read then, not while you type.
+3. On Windows you can paste the path that Explorer gives with **Copy as path**. The quotes are removed for you.
+4. A path that is not complete, does not exist, is a folder where a file is needed (or the other way round), or is a file
+   type the step does not take, is refused with a message, and nothing changes.
+
+### 4.3 Proteomics
+
+You need two files from the same search: the results table from your search program, and the FASTA file the search used.
+
+1. Export the results table from your search program. **Auto-detect** recognises the format; if it picks the wrong one,
+   change it under **Override detected format**. The formats are:
+   - **DIA-NN**: the main report of the run (a `.parquet` or `.tsv` file with one row per precursor and run).
+   - **Spectronaut DIA**: a report with protein quantities. Under **Quantity type** keep **PG.Quantity**. A report with
+     **PEP.Quantity** (peptide-level) is refused in this build.
+   - **FragPipe LFQ**: the protein table with the MaxLFQ intensity columns. **Use MaxLFQ intensities** is ticked by default.
+   - **MaxQuant LFQ**: `proteinGroups.txt`. **Use LFQ intensities** and **Filter contaminants** are ticked by default.
+   - **Proteome Discoverer TMT**: the protein table with the `Abundance:` columns.
+2. Under **Step 1: Import Searched Data File**, press **Select proteomics search results file**, or type or paste its path
+   (section 4.2).
+3. For DIA-NN, choose the workflow under **DIA-NN workflow (choose before import)**. Choose before you press **Process
+   Imported Data**.
+4. Under **Step 2: Import FASTA File**, press **Select FASTA file**, or type or paste its path. Use the FASTA file your
+   search used. A FASTA file downloaded from UniProt (headers start with `sp|` or `tr|`) gives UniProt gene names and
+   annotation. [CHECK: the line under the heading, kit-390]
+5. Under **Step 3: Organism Information**, check the **Taxonomy ID** and **Organism Name**. The start values are 9606 and
+   Homo sapiens (human). If every entry of your FASTA file carries an organism number (`OX=`) and you have not typed in
+   the boxes, the boxes are filled from the FASTA file when you press **Process Imported Data**.
+   - The taxonomy ID is the NCBI number of the species, for example 9606 for human and 10090 for mouse. To find it by
+     name, search NCBI Taxonomy at https://www.ncbi.nlm.nih.gov/taxonomy .
+   - If your FASTA file holds several species, tick **Mixed species FASTA (analyze organism distribution)**. The boxes
+     are then switched off, and a window **Select Primary Organism** opens after processing, where you choose one organism
+     and press **Confirm Selection**. Only that organism is looked up in UniProt and tested for enrichment.
+6. The optional mapping files and **Configuration file (optional)** can stay empty. Leave **Sanitize Sample Names**
+   ticked unless you need the names exactly as they are (it makes them lower case and replaces spaces and punctuation).
+7. Press **Process Imported Data** once. Wait for the green message **Data imported successfully!**. After the import,
+   the next step is the **Design Matrix** tab; each later step has its own button, so do not press the import button
+   again. [CHECK: the sentence is kit-385]
+
+### 4.4 Lipidomics
+
+You need the peak table (one row per feature, one column per sample) exported from your program.
+
+1. Under **Step 1: Select Vendor Format**, choose the program that made the file: **MS-DIAL**, **Progenesis QI**,
+   **XCMS**, **Compound Discoverer**, **LipidSearch** or **Other/Custom**. The detected format is shown after you load the
+   file; the choice is yours.
+2. Under **Step 2: Import Data Files**, type an **Assay Name** (the default `LCMS_Pos` is fine for one file) and press
+   **Select File**, or type or paste the path (section 4.2). If you have a second file, for example the negative-mode
+   run, fill the second **Assay Name (Optional)** and its file the same way.
+3. Under **Step 3: Column Mapping**, check **Lipid ID Column** and **Annotation Column**. They are filled in for the known
+   programs. For **Other/Custom**, type the exact column names from your file.
+4. Leave **Exclude Vendor-Normalized Columns** and **Sanitize Sample Names** ticked unless you have a reason. Leave
+   **Internal Standard Pattern (advanced)** empty unless your internal standards have a common name pattern. Under
+   **Negative intensities**, the default sets a negative value to missing and lists the features; the other choice stops
+   the import so you can correct the file.
+5. Check **Detected Sample Columns** and **Step 4: Validation**. A failed validation lists what to correct.
+6. Press **Process Imported Data** once. The next step is the **Design Matrix** tab. [CHECK: kit-385]
+
+### 4.5 Metabolomics
+
+The same as lipidomics, with these differences.
+
+1. The formats are **MS-DIAL**, **Progenesis QI**, **XCMS**, **Compound Discoverer** and **Other/Custom** (there is no
+   LipidSearch).
+2. The column to check is **Metabolite ID Column**, then **Annotation Column**.
+3. There is no **Exclude Vendor-Normalized Columns** tick box. **Sanitize Sample Names**, **Internal Standard Pattern
+   (advanced)** and **Negative intensities** are as in lipidomics.
+
+Then follow steps 2, 4, 5 and 6 of section 4.4.
+
+### 4.6 Transcriptomics
+
+You need one count table: a column with the gene ID, a column with the gene name, and one column per sample holding
+whole-number counts.
+
+1. The only format is **Count table (gene ID, gene name, sample counts)**. Sample column names must be the same as the
+   sample names in your design.
+2. Under **Step 2: Import Data Files**, press **Select File**, or type or paste the path (section 4.2). Leave the
+   **Assay Name** as `counts`.
+3. Under **Step 3: Column Mapping**, check **Gene ID Column** and **Gene Name Column**.
+4. Check **Step 4: Validation**. A missing, negative or fractional count is refused, and nothing is rounded.
+5. Press **Process Imported Data** once. The next step is the **Design Matrix** tab. [CHECK: kit-385]
+
+### 4.7 The design: which sample is in which group (all omics)
+
+The design tells MultiScholaR which sample belongs to which group. You need at least two groups. Open the **Design
+Matrix** tab. There are two ways.
+
+**A. Build it in the app.** Follow the numbered steps in `docs/manual/how_to_use_the_design_matrix_builder.md`:
+**Factors** (add a name for each group), **Assign Metadata** (select the samples, choose the group, press **Assign**),
+**Contrasts** (choose Group 1 and Group 2, press **Add Contrast**), then press **Save Design**.
+
+**B. Import a design file you wrote.**
+
+1. Make a folder that holds a tab-separated text file named `design_matrix.tab` (a different `design*.tab` name also
+   works; the app then asks which file). The columns are:
+   - `Run`: the sample name, once per sample. Write it as it appears in your data. A name changed by **Sanitize Sample
+     Names** is also accepted.
+   - `group`: the group of that sample. Nothing may be blank.
+   - `replicates`: the replicate number of the sample inside its group. Give each biological replicate its own number.
+     Two samples of one group with the same number are read as technical replicates of one sample.
+
+   An example with two groups and five samples (the columns are separated by a tab):
+
+   ```
+   Run	group	replicates
+   sample_1	control	1
+   sample_2	control	2
+   sample_3	control	3
+   sample_4	treated	1
+   sample_5	treated	2
+   ```
+
+   A file `contrast_strings.tab` in the same folder is optional; without it, add the contrasts later.
+2. Make sure the data are already imported (section 4.3 to 4.6). The design is applied to the data you imported.
+3. On the **Design Matrix** tab press **Import Existing Design**.
+4. In the window **Import Existing Design Matrix**, press **Select Folder**, or type or paste the folder path in the box
+   **Or type or paste the full path**, and choose the folder from step 1.
+5. Proteomics only: the FASTA file and organism boxes in this window are used only for a folder that MultiScholaR saved
+   earlier. For a design file alone, the FASTA file and organism of your import are kept.
+6. Press **Import**. If the file does not match your data, a message lists the samples that are in one and not in the
+   other, and nothing is changed.
+7. Check the saved design on the tab (the table headed **Current Design Matrix**, under **Saved Results Preview**).
+   It lists your samples with the groups from your file, and it is the design the
+   analysis uses. If the builder above it still shows an earlier design, do not press **Save Design**. [CHECK: kit-368 correction pass;
+   the sentence must be true whichever way it lands]
+
+### 4.8 What comes next
+
+After the design, the tabs run in this order: **Quality Control**, **Normalization**, then the differential analysis
+(**Differential Expression** for proteomics and transcriptomics, **Differential Analysis** for lipidomics and
+metabolomics). Proteomics has an **Enrichment Analysis** tab after that. Each tab has its own buttons; work from left
+to right.
+
+## 5. The STRING key, KEGG and Reactome
 
 - STRING needs a personal key (free from string-db.org). In the application, type it into **Integration, Enrichment,
   Your STRING key**. It is used for that one query, the field is emptied straight after, and it is never saved in the
@@ -65,7 +230,7 @@ steps without that limit. This is expected for the test build.
 - STRING, KEGG and Reactome are online services: enrichment needs an internet connection. The rest of the application
   works offline.
 
-## 5. When something goes wrong: what to send
+## 6. When something goes wrong: what to send
 
 Send: what you did (omic, tab, button, the settings you chose), what you expected and what happened, the exact message
 on screen (a screenshot is best), the version (Help, *About MultiScholaR*), your operating system, and the two log files
@@ -76,10 +241,10 @@ Do **not** send: your data files, result tables, reports, saved sessions (`.tar`
 folder. Never send your STRING key. Logs can contain file and sample names: look through them first and replace
 anything you cannot share.
 
-## 6. Known limits of this build
+## 7. Known limits of this build
 
-- The RUV design panel is **pre-release**: its wording, defaults and figures may still change. The performance figures
-  shown beside the RUV choices come from simulations and will be updated with public data before release.
+- The RUV design panel is **pre-release**: its wording and defaults may still change. The screen no longer shows
+  simulated performance figures beside the RUV choices; each choice has a short note on when to use it.
 - **DIA proteomics** (DIA, DIA with limpa, and enrichment after a DIA analysis) runs on **Linux only**; on Windows these
   routes stop with a message.
 - **Linux, DIA with limpa:** the fast engine is built for the processor of the build machine and can stop with
