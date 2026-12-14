@@ -679,14 +679,20 @@ registerOmicsDesignImportAdoption <- function(session, initialState, state, adap
     shiny::observeEvent(designImported(), {
         adopted <- designImported()
         shiny::req(is.list(adopted), is.data.frame(adopted$design_matrix))
-        adapter$scope(function() {
+        # I368-12 (as KIT-351): an error here is logged and shown in one plain line; it does not end the session.
+        tryCatch(adapter$scope(function() {
             initial <- initialState()
             shiny::req(initial)
-            seeded <- adoptOmicsDesignImport(initial, adopted)
             # As the seed and Reset set them: the design is on the data's own run names, so the data and the sample
             # names are the initial ones (a rename made in the builder before the import is undone).
             state$data_cln(initial$data_reference %||% initial$data_cln)
-            if (!is.null(initial$sample_names)) state$sample_names(initial$sample_names)
+            if (!is.null(initial$sample_names)) {
+                state$sample_names(initial$sample_names)
+                # The wide omics keep their tables as a saved reference: the runs are read from the tables themselves
+                # (I368-10). Proteomics' long table is not read.
+                initial$data_cln <- adapter$read_data(state$data_cln)
+            }
+            seeded <- adoptOmicsDesignImport(initial, adopted)
             state$design_matrix(seeded$design_matrix)
             state$groups(seeded$groups)
             state$factors(seeded$factors)
@@ -705,6 +711,12 @@ registerOmicsDesignImportAdoption <- function(session, initialState, state, adap
                     if (length(seeded$left_out) == 1L) "was" else "were",
                     paste(utils::head(seeded$left_out, 10L), collapse = ", ")), type = "warning", duration = 15)
             }
+        }), error = function(e) {
+            if (inherits(e, "shiny.silent.error")) stop(e)
+            logOmicsDesignSaveError(e)
+            # DRAFT wording for the owner.
+            shiny::showNotification(paste("The design was imported, but the builder could not show it.",
+                "Use Reset to show it."), type = "error", duration = 15)
         })
     }, ignoreInit = TRUE, priority = -1)
     invisible(NULL)
