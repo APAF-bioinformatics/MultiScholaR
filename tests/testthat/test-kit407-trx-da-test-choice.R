@@ -522,6 +522,30 @@ test_that("the interactive volcano draws limma-voom with limma's status, and the
     ranked_assay <- names(ranked$contrasts_results)[[1L]]
     ranked_contrast <- names(ranked$contrasts_results[[ranked_assay]]$results)[[1L]]
     captured <- NULL
-    expect_error(trxVolcanoWidget(ranked, ranked_contrast, ranked_assay), "not available for the Wilcoxon rank-sum test")
+    expect_error(trxVolcanoWidget(ranked, ranked_contrast, ranked_assay), "not available for the Wilcoxon rank-sum test", class = "trx_volcano_unavailable")
     expect_null(captured)
+})
+
+test_that("the limma-voom interactive volcano is Glimma's own page: colours from the run's FDR, the default's columns, the test in the title", {
+    skip_if_not_installed("Glimma")
+    if (!kit407FitTakesTest()) return()
+    fixture <- kit407Owner()
+    kit407Run(fixture, da_test = "limma_voom")
+    results <- kit407Results(fixture)
+    assay <- names(results$contrasts_results)[[1L]]
+    contrast <- names(results$contrasts_results[[assay]]$results)[[1L]]
+    top <- results$contrasts_results[[assay]]$results[[contrast]]$top_table
+    # at least five calls whatever the fixture's signal (FDR ties do not matter: the fifth is below the threshold)
+    threshold <- max(0.05, sort(top$FDR)[[5L]] * (1 + 1e-9))
+    widget <- trxVolcanoWidget(results, contrast, assay, da_q_val_thresh = threshold) # no mock
+    expect_s3_class(widget, "htmlwidget")
+    data <- widget$x$data
+    expect_setequal(data$table$gene, rownames(top))
+    row <- top[match(data$table$gene, rownames(top)), , drop = FALSE]
+    expected <- ifelse(row$FDR < threshold, ifelse(row$logFC > 0, "upReg", "downReg"), "nonDE")
+    expect_identical(as.character(data$table$status), expected)
+    expect_true(any(expected != "nonDE"))
+    expect_identical(data$cols, c("gene", "Gene name", "Adjusted p-value (BH)", "log2 fold change", "-log10 p-value"))
+    expect_equal(data$table[["Adjusted p-value (BH)"]], signif(row$FDR, 4))
+    expect_identical(data$title, paste(trxParseContrastEntry(contrast)$name, "(limma-voom)"))
 })
