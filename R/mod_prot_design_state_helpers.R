@@ -195,7 +195,14 @@ protDesignUniprotState <- function(session) {
     state$extended <- shiny::ExtendedTask$new(function(spec) {
       launcher <- getOption("multischolar.background_launcher", backgroundTaskStart)
       state$task <- launcher(spec$code, spec$args)
-      backgroundTaskPromise(state$task)
+      ended <- backgroundTaskPromise(state$task)
+      # The end reaches the handler from the promise itself; the observer below is the same route through the task's
+      # result. The handler answers the current lookup once, so whichever comes first wins.
+      promises::then(ended, function(result) {
+        shiny::withReactiveDomain(session, if (is.function(state$handler)) state$handler(result))
+        invisible(NULL)
+      })
+      ended
     })
     shiny::observeEvent(state$extended$result(), {
       handler <- state$handler
