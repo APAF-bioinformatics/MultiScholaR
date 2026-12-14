@@ -221,7 +221,8 @@ w6ProtDesignOwner <- function(label, rows, envir = parent.frame()) {
 }
 
 w6ProtDesignFrozen <- list(
-  frame = "b41bce0ea349aabf078aead1336994673cfcd0a0e78ee9cc1b1bee2135626d5b",
+  # KIT-389 (DRAFT line in the control-features box): re-frozen once; digest from run-tests 49196506392 (was b41bce0ea349...).
+  frame = "ffdb2696d99014ced49bff12221324540b4bdd6b2c30573a96cb4dff3bbf2395",
   builder = "31b5a571e46377e2872afe03576f9c420e7be1858037f89b4ef6d424920e38b8",
   reset_modal = "569915cfbc737a3809925106609beeb062c0915cfc8bed7714d405199dcc2b7c",
   # KIT-350 changed the import window's text (a design file alone is accepted); digest from run 48625416200.
