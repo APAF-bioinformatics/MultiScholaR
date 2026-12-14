@@ -1,0 +1,20 @@
+{
+  "requested_by": "D2 (owner-approved): one reproduction of silent loss in a sparse quantity column read by vroom, five proteomics readers, test file only",
+  "label": "D2 sparse quantity column repro on d2-repro 5a5d4b04",
+  "package_commit": "5a5d4b045f8158584c787930b622c0b54e17d4db",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-d2-sparse-quantity-repro.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
