@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-403 text implementer: support-count help strings of KIT-403 (VAL-954), changed test file on base 42e24551 versus head 4b720dac, with R CMD check on both; prediction in tickets/kit/KIT-403.md",
+  "label": "KIT-403 text: support counts, changed test and check",
+  "package_commit": "4b720dac408f4321264070da1abb438564a701e9",
+  "base_commit": "42e245519149bb8af15d8f4654282501ae1acf01",
+  "tests": [
+    "test-kit404-support-counts.R",
+    "test-kit348-reconciliation.R"
+  ],
+  "check": true,
+  "tools_ref": "",
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
