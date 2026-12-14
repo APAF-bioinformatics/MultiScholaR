@@ -86,10 +86,10 @@ test_that("KIT-420 check 3d: lipidomics mirror, route and reader", {
   expect_identical(res$format, "msdial")
 })
 
-test_that("KIT-420 check 3c (guard): a taxid filled only in a late, unsampled row stays annotation", {
+test_that("KIT-420 check 3c (guard): a taxid filled only in a late, unsampled row (1003) stays annotation", {
   n <- 1100L
   taxid <- rep("", n)
-  taxid[n] <- "9606"
+  taxid[1003L] <- "9606"
   path <- tempfile(pattern = "kit420_sparse_", fileext = ".tsv")
   on.exit(unlink(path), add = TRUE)
   maf <- data.frame(
@@ -100,6 +100,10 @@ test_that("KIT-420 check 3c (guard): a taxid filled only in a late, unsampled ro
     stringsAsFactors = FALSE)
   utils::write.table(maf, path, sep = "\t", quote = FALSE, row.names = FALSE, na = "")
   res <- suppressMessages(importMetabMSDIALData(path))
+  # KIT-410's recovery read the late number (row 1003, off the sampled rows) as a number ...
+  expect_type(res$data$taxid, "double")
+  expect_identical(res$data$taxid[[1003L]], 9606)
+  # ... and the standard MAF rule still keeps taxid out of the samples.
   expect_identical(res$sample_columns, c("S1", "S2"))
   expect_true("taxid" %in% res$annotation_columns)
 })
