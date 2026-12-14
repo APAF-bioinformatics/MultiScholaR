@@ -2,6 +2,10 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (KIT-408). The LFQ report's import paragraph now names the search engine recorded for the
+   analysis (MaxQuant, FragPipe or Spectronaut) instead of reading it from the Experiment Label. When no engine is
+   recorded, it says so and names none.
+
  * DRAFT WORDING FOR THE OWNER (KIT-360). STRING enrichment now waits up to about 15 minutes for large gene lists, and a
    timeout now says how long it waited and STRING's last status.
 

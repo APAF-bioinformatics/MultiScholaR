@@ -39,7 +39,7 @@ k236Chunks <- function(path) {
 }
 
 #' The template's functions (every `name <- function` of every chunk) in one environment, with the report's paths
-k236Env <- function(name, root, side = "head") {
+k236Env <- function(name, root, side = "head", label = "kit236") {
     spec <- k236Spec[[name]]
     env <- new.env(parent = asNamespace("MultiScholaR"))
     for (chunk in k236Chunks(k236Path(name, side))) {
@@ -51,7 +51,7 @@ k236Env <- function(name, root, side = "head") {
     env$`%||%` <- function(a, b) if (!is.null(a)) a else b
     env$d66_log <- function(...) invisible(NULL)
     env$tibble <- tibble::tibble
-    env$params <- list(omic_type = spec$omic, experiment_label = "kit236", workflow_name = "kit236")
+    env$params <- list(omic_type = spec$omic, experiment_label = "kit236", workflow_name = label)
     env$report_source_dir <- file.path(root, "scripts")
     env$report_results_summary_dir <- file.path(root, "summary")
     env$report_qc_figures_dir <- file.path(root, "summary", "QC_figures")
@@ -174,10 +174,10 @@ k236Case <- function(name, lines = k236Lines(), design = k236Design(), record = 
 }
 
 #' One proteomics report's AnalyzeSamples and Format* functions
-k236Prot <- function(name, design = k236Design(), record = NULL, lines = NULL, side = "head") {
+k236Prot <- function(name, design = k236Design(), record = NULL, lines = NULL, side = "head", label = "kit236") {
     spec <- k236Spec[[name]]
     root <- withr::local_tempdir(pattern = "kit236-prot-")
-    env <- k236Env(name, root, side)
+    env <- k236Env(name, root, side, label)
     if (!is.null(record)) jsonlite::write_json(record, file.path(env$report_source_dir, "analysis_record.json"),
         auto_unbox = TRUE, null = "null", digits = NA)
     study <- list()
@@ -626,6 +626,71 @@ test_that("KIT-236 B6: DIA with limpa no longer says technical replicates were a
         contrasts = k236ProtContrasts))
     expect_false(k236Has(block$method, "Technical replicate averaging"))
     expect_true(k236Has(block$method, "Technical replicates were modelled as a block through limma's duplicateCorrelation."))
+})
+
+# KIT-408: the LFQ import paragraph follows the input role the analysis record holds, never the Experiment Label.
+k408Record <- function(roles) {
+    rec <- k236Record(NULL, contrasts = k236ProtContrasts)
+    rec$inputs <- lapply(roles, function(role) list(role = role, basename = "search_export.txt", sha256 = "abc123"))
+    rec
+}
+k408Import <- function(text) {
+    after <- strsplit(text, "**Data import and protein quantification**", fixed = TRUE)[[1L]]
+    if (length(after) < 2L) return(NA_character_)
+    strsplit(after[[2L]], "**Protein quality control and filtering**", fixed = TRUE)[[1L]][[1L]]
+}
+k408NoEngine <- paste("Protein-level label-free quantification was imported from the search engine's protein export,",
+    "one quantity per protein and sample, with missing values kept as missing. The search engine is not recorded for",
+    "this analysis.")
+
+test_that("KIT-408 case 1: the recorded role selects the existing paragraph, word for word as on base", {
+    for (engine in c("maxquant", "fragpipe", "spectronaut")) {
+        head <- k236Prot("LFQ", record = k408Record(paste0(engine, "_report")), label = "kit236")$method
+        base <- k236Prot("LFQ", record = k408Record(NULL), side = "base", label = engine)$method
+        head_text <- trimws(k408Import(head))
+        expect_false(is.na(head_text), info = paste(engine, "head headings"))
+        expect_identical(head_text, trimws(k408Import(base)), info = engine)
+    }
+})
+
+test_that("KIT-408 case 2: the role wins over the label", {
+    got <- k236Prot("LFQ", record = k408Record("fragpipe_report"), label = "MaxQuant")$method
+    expect_true(k236Has(got, "imported from the FragPipe combined protein export"))
+    expect_false(k236Has(got, "MaxQuant proteinGroups"))
+})
+
+test_that("KIT-408 case 3: no role gives the no-engine sentence and prints no label", {
+    got <- k236Prot("LFQ", record = k236Record(NULL, contrasts = k236ProtContrasts), label = "Spectronaut")$method
+    expect_true(k236Has(got, k408NoEngine))
+    expect_false(grepl("spectronaut", tolower(got), fixed = TRUE))
+})
+
+test_that("KIT-408 case 4: a role without an LFQ paragraph counts as no role", {
+    for (role in c("pd_tmt_report", "diann_report")) {
+        got <- k236Prot("LFQ", record = k408Record(role), label = "kit236")$method
+        expect_true(k236Has(got, k408NoEngine), info = role)
+        expect_false(grepl(sub("_report$", "", role), tolower(got), fixed = TRUE), info = role)
+        expect_false(grepl("kit236", tolower(got), fixed = TRUE), info = role)
+    }
+})
+
+test_that("KIT-408 case 5: a null role does not replace the record facts; empty numbers give the no-engine sentence", {
+    shared <- c("KO_1", "KO_1", "KO_3", "WT_1", "WT_1", "WT_3")
+    rec <- k236Record(NULL, tech = shared, contrasts = k236ProtContrasts)
+    rec$inputs <- list(list(role = NULL, basename = "other.txt", sha256 = "def456"),
+        list(role = "maxquant_report", basename = "search_export.txt", sha256 = "abc123"))
+    got <- k236Prot("LFQ", record = rec, label = "kit236")
+    expect_true(k236Has(got$method, "imported from the MaxQuant proteinGroups export"))
+    expect_true(k236Has(got$sample, "2 biological samples were measured more than once (technical replicates)"))
+    env <- k236Env("LFQ", withr::local_tempdir(pattern = "kit408-"))
+    expect_true(k236Has(env$FormatMethodDetailsLFQ(list()), k408NoEngine))
+})
+
+test_that("KIT-408 case 6: two different _report roles give the no-engine sentence", {
+    got <- k236Prot("LFQ", record = k408Record(c("maxquant_report", "fragpipe_report")), label = "maxquant")$method
+    expect_true(k236Has(got, k408NoEngine))
+    expect_false(k236Has(got, "MaxQuant proteinGroups"))
+    expect_false(k236Has(got, "FragPipe combined"))
 })
 
 # --- The correction pass (AUDIT-KIT-236-impl-20261125 I01, I02, I05 to I09, I12) -----------------------------------
