@@ -961,9 +961,12 @@ test_that("applyProtImportResultToWorkflow stores import state and delegates san
   expect_identical(sanitizeCalls[[1]]$runCol, "Run")
   expect_identical(sanitizeCalls[[1]]$rows, 2L)
 
+  # KIT-402 (Outcome 0): FragPipe is protein-level; the DIA-NN peptide mock is refused for it by the apply step.
+  proteinImportResult <- dataImportResult
+  proteinImportResult$data_type <- "protein"
   workflowTypeNoSanitize <- applyProtImportResultToWorkflow(
     workflowData = workflowData,
-    dataImportResult = dataImportResult,
+    dataImportResult = proteinImportResult,
     format = "fragpipe",
     fastaPath = "/tmp/proteins.fasta",
     sanitizeNames = FALSE,

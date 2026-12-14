@@ -196,9 +196,9 @@ test_that("Spectronaut parity: a character, numeric-like quantity column is conv
     expect_identical(protein$data$PEP.Quantity, report$PEP.Quantity)
     expect_identical(protein$column_mapping$quantity_col, "PG.Quantity")
 
-    peptide <- read("pep")
-    expect_identical(peptide$data$PEP.Quantity, c(4, NA, 0.5))
-    expect_identical(peptide$data$PG.Quantity, report$PG.Quantity)
+    # KIT-402 (Outcome 0, interim guard): a "pep" read is refused by class, before the file is read. After Outcome 1
+    # this assertion is replaced (the "pep" option then reads precursor quantities).
+    expect_error(read("pep"), class = "prot_import_spectronaut_peptide_unsupported")
 
     # GUI audit R4, P-05 (user-approved rule, 2026-11-11): this pinned "Non-numeric text stays as the reader leaves it
     # today (P-05)" (the column stayed character). Now "Filtered" is a missing-value token, read as NA, and other

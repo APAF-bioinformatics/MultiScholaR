@@ -252,7 +252,8 @@ test_that("E7: the organism window says that only the selected organism is looke
 
 # --- The observer: the module's own `process_data` observer in a Shiny test session -----------------------------
 # Pattern of test-kit250-organism-dialog.R E8. The owner session is typed "DIA" (a DIA-NN import); the non-owner
-# session (G6) has a plain WorkflowState and a Spectronaut peptide import, which no owner serves.
+# session (G6) has a plain WorkflowState (no DIA state adapter; the owner capability is mocked off) and a
+# Spectronaut protein import.
 
 k265Diann <- function() {
   list(data = data.frame(Run = c("A", "B", "A"), Protein.Group = c("P1", "P2", "P3"),
@@ -261,11 +262,13 @@ k265Diann <- function() {
       run_col = "Run", quantity_col = "Precursor.Normalised", qvalue_col = "Q.Value", pg_qvalue_col = "PG.Q.Value"))
 }
 
-k265SpectronautPeptide <- function() {
+# KIT-402 (Outcome 0): a Spectronaut peptide-level table is now refused by the apply step, so the non-owner premise
+# (a plain WorkflowState, no owner) uses a protein-level Spectronaut table.
+k265SpectronautProtein <- function() {
   list(data = data.frame(Run = c("A", "B", "A"), PG.ProteinGroups = c("P1", "P2", "P3"),
-      Stripped.Sequence = c("pep1", "pep2", "pep3"), Precursor.Normalised = c(1, 2, 3)),
-    data_type = "peptide", column_mapping = list(protein_col = "PG.ProteinGroups", peptide_col = "Stripped.Sequence",
-      run_col = "Run", quantity_col = "Precursor.Normalised"))
+      PG.Quantity = c(1, 2, 3)),
+    data_type = "protein", column_mapping = list(protein_col = "PG.ProteinGroups", peptide_col = NULL,
+      run_col = "Run", quantity_col = "PG.Quantity"))
 }
 
 k265Events <- function() {
@@ -278,7 +281,7 @@ k265Events <- function() {
 }
 
 k265Server <- function(root, ev, owner = TRUE, format = "diann", seams = list()) {
-  imported <- if (identical(format, "diann")) k265Diann() else k265SpectronautPeptide()
+  imported <- if (identical(format, "diann")) k265Diann() else k265SpectronautProtein()
   note <- function(message, type = "default", duration = 5, id = NULL, ...) {
     ev$notes[[length(ev$notes) + 1L]] <- list(message = message, type = type, duration = duration, id = id)
     ev$log <- c(ev$log, paste0("note:", type, ":", message))
@@ -418,13 +421,15 @@ test_that("G3: unticked with a failing FASTA step the import completes and the F
   })
 })
 
-test_that("G6: E5 on the non-owner path (no DIA owner, a Spectronaut peptide import): the same refusal and clearing", {
+test_that("G6: E5 on the non-owner path (no DIA owner, a Spectronaut protein import): the same refusal and clearing", {
+  testthat::local_mocked_bindings(workflowOwnerCapable = function() FALSE, .package = "MultiScholaR")
   root <- withr::local_tempdir()
   ev <- k265Events()
   shiny::testServer(k265Server(root, ev, owner = FALSE, format = "spectronaut",
     seams = list(processFastaFn = k265FailingFasta)), {
     session$setInputs(sanitize_names = TRUE, organism_name = "Mus musculus", taxon_id = 10090,
-      spectronaut_quantity = "pep", mixed_species_fasta = TRUE, process_data = 1L)
+      spectronaut_quantity = "pg", mixed_species_fasta = TRUE, process_data = 1L)
     k265ExpectRefused(ev, workflow, local_data, k265FastaFailed)
+    expect_false(inherits(workflow$state_manager, "DIAStateAdapter"))
   })
 })
