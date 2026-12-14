@@ -814,6 +814,9 @@ integrationSupportText <- function(results, texts = integrationGuiTexts()) {
     if (is.null(shares)) intro <- sub(" (%d%% of the samples at most)", "", intro, fixed = TRUE)
     text <- do.call(sprintf, c(list(intro, as.integer(support$refits), left_out), as.list(shares),
         list(sprintf("%.2f", support$rule$min_median), sprintf("%.2f", support$rule$min_lowest))))
+    # KIT-404 (VAL-917): whole batches (none folded) get the batch counts; samples, folds and batches folded into ten groups the sample counts.
+    counts_key <- if (identical(support$unit, "batch") && !folded) "support_counts_batch" else "support_counts_sample"
+    text <- paste(text, texts[[counts_key]])
     if (nzchar(support$batch_problem %||% "")) {
         text <- paste(text, sprintf(texts[["support_batch_not_used"]], support$batch_problem))
     }
