@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-370 implementer: panel route test (new), shell digest, kit380 chooser, gui-entry proteomics; base 855faafb (staging 027ab88f plus the new test) versus head 88f6e555, with R CMD check on both; prediction in KIT-370.md",
+  "label": "KIT-370 peptide panel route run 2 (digest re-record)",
+  "package_commit": "88f6e555b252a1749cf611fb36b868295ceb7cb8",
+  "base_commit": "855faafbeef563696249d6826e2fcdb018ca0d19",
+  "tests": [
+    "test-kit370-peptide-panel-route.R",
+    "test-workflow-ui-shared.R",
+    "test-kit380-chooser-paths.R",
+    "test-gui-entry-proteomics.R"
+  ],
+  "check": true,
+  "tools_ref": "",
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
