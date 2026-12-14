@@ -1,0 +1,9 @@
+{
+  "label": "k403-known-answer",
+  "package_commit": "e3fa27bd4d989d99d02717cf9e62ba1edd21397b",
+  "stage": "known-answer",
+  "timeout": 40,
+  "jobs": [
+    {"id": "ka-n12", "n": 12, "cells": "1/p1", "lifecycle": true, "failing": false, "deadline": 60}
+  ]
+}
