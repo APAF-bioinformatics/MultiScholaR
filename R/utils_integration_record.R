@@ -251,7 +251,7 @@ integrationRecordTexts <- function() {
             "other way of giving the samples to groups of the same sizes (or, where there are more than 100,000 such ways,",
             "10,000 random ways), so that a p-value is never smaller than the design allows; p-values were adjusted across all",
             "the factors of the model (%s)."),
-        # KIT-151 (plan item E). %s: the adjustment's name.
+        # KIT-151 (plan item E). KIT-348 (DRAFT, VAL-910/VAL-911). %s: the adjustment's name.
         methods_association_kruskal_wallis = paste("Each factor was related to the experimental groups after training: a",
             "Kruskal-Wallis rank test of the factor's values across the groups, with the share of the factor's variance that",
             "lies between the groups (R-squared of the values, also given adjusted for the numbers of samples and groups) as the",

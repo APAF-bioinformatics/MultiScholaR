@@ -485,7 +485,7 @@ integrationGuiTexts <- function() {
         col_agreement_median = "Median agreement across seeds",
         col_factor = "Factor",
         association_heading = "Factors and the groups",
-        # %s: the adjustment's name.
+        # KIT-348 (DRAFT, VAL-910/VAL-911). %s: the adjustment's name.
         association_intro = paste("For each factor: the share of its variation that lies between the groups (one-way",
             "analysis of variance of the factor's values on the group), the test's p-value, and the p-value adjusted for",
             "all the factors of the model, whichever are shown (%s).",
@@ -582,7 +582,7 @@ integrationGuiTexts <- function() {
         col_df = "Degrees of freedom",
         col_p = "p-value",
         col_p_adjusted = "Adjusted p-value",
-        # KIT-151 (plan item E): the Kruskal-Wallis columns.
+        # KIT-151 (plan item E): the Kruskal-Wallis columns. KIT-348 (DRAFT, VAL-910/VAL-911): col_epsilon2 relabelled.
         col_epsilon2 = "Rank-based share (%)",
         col_h = "Kruskal-Wallis H",
         # KIT-349 (VAL-852, S3; DRAFT).
@@ -664,7 +664,7 @@ integrationGuiTexts <- function() {
         col_concordance_rna = "RNA feature",
         col_concordance_lfc_protein = "Protein log2 fold change",
         col_concordance_lfc_rna = "RNA log2 fold change",
-        # %s: the adjustment's name.
+        # KIT-348 (DRAFT, VAL-910/VAL-911). %s: the adjustment's name.
         association_intro_kruskal_wallis = paste("For each factor: the share of its variation that lies between the groups",
             "(R-squared of the factor's values, the same as under the other tests, and the same adjusted for the number of",
             "samples and groups), then this test's rank-based share (the same share worked out on the order of the values",
