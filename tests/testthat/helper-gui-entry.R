@@ -83,6 +83,8 @@ guiEntryMask <- function(text, roots = character()) {
   # KIT-411: plotly's ids are basename(tempfile("")) and can be shorter than 10 characters. Learn them from where they stand in a
   # widget payload (cur_data, the visdat keys) and mask each standalone occurrence (the keys of visdat and attrs, cur_data), as <HEX>.
   for (id in guiEntryLearnedIds(text)) text <- gsub(paste0("(?<![0-9A-Za-z])", id, "(?![0-9A-Za-z])"), "<HEX>", text, perl = TRUE)
+  # Export ids (native-export-, dia-export-) have a random hex suffix of any length; mask it whole, as the 10-character rule below does.
+  text <- gsub("(?<![0-9A-Za-z])((?:native|dia)-export-)[0-9a-f]+(?![0-9A-Za-z])", "\\1<HEX>", text, perl = TRUE)
   # Hexadecimal identifiers of 10 or more characters: tempfile suffixes in file names and long ids. Short plotly ids are learned above.
   text <- gsub("(?<![0-9a-zA-Z])[0-9a-f]{10,}(?![0-9a-zA-Z])", "<HEX>", text, perl = TRUE)
   # shiny's random tabset ids (tabsetPanel / navlistPanel inside rendered UI).
