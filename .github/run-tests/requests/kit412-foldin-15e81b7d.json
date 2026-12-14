@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-412 fold-in (R412-11/13/14): new test file and kit364; base = 5b085003e code plus the new test file, so parity must fail on base at assertions and pass on head",
+  "label": "KIT-412 fold-in on kit-412 15e81b7d vs kit-412-pre 5ede00cf",
+  "package_commit": "15e81b7d33623fdb4f5b5ba104ee2e9bef244586",
+  "base_commit": "5ede00cf476e99c1265df8ac0eb0a7ef3c7b8d46",
+  "tools_ref": "",
+  "tests": [
+    "test-kit412-uniprot-background.R",
+    "test-kit364-wait-notices.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
