@@ -1,0 +1,44 @@
+{
+  "requested_by": "KIT-295 third run preparation, tests only: fail-first base: kit-295-restart plus the new and changed tests (expected: fail at the new assertions)",
+  "label": "fail-first base: kit-295-restart plus the new and changed tests (expected: fail at the new assertions)",
+  "package_commit": "554c1c64edc2ad9e40cc46fa5c4b88e6afe71f65",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k295r3-h-base"
+      ],
+      "env": {},
+      "out": "k295r3-h-base",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/scorer/run-scorer-tests-317.R",
+      "args": [
+        "k295r3-s-base",
+        "all"
+      ],
+      "env": {},
+      "out": "k295r3-s-base",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
