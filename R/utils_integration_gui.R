@@ -834,6 +834,9 @@ integrationGuiTexts <- function() {
         enrich_downloaded = "%s tables downloaded: %s, %d rows.",
         enrich_run = "Run the enrichment",
         enrich_running = "Running the enrichment.",
+        # KIT-364 (DRAFT): shown for STRING only (a web service that can take many minutes); the owner sets the wording.
+        enrich_running_string = paste("Running the enrichment. This is usually a few minutes, and sometimes 15 or more.",
+            "The window may not respond until it finishes; please leave it open."),
         # %s: the reason.
         enrich_refused = "The enrichment was not run. %s",
         # %s: factor, data set, database, release.
