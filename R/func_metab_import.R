@@ -122,6 +122,8 @@ getMetaboliteQuantData <- function(assay_data, sample_columns = NULL) {
 #' @title Import MS-DIAL Data
 #' @description Parses MS-DIAL exported data files (height or area matrix).
 #'              Handles the wide format with metabolite annotations and sample columns.
+#'              A standard MetaboLights MAF table (headers `metabolite_identification` and `database_identifier`) leaves the MAF
+#'              annotation columns (for example `mass_to_charge`, `charge`, `retention_time`) out of the samples.
 #'
 #' @param filepath Path to the MS-DIAL export file (TSV or CSV).
 #' @param metabolite_id_column Column to use as metabolite ID (default: auto-detect).
@@ -221,9 +223,11 @@ importMetabMSDIALData <- function(
     sample_columns <- character(0)
     annotation_columns <- character(0)
     
+    maf_layout <- isStandardMafLayout(headers)
     for (col in headers) {
         col_lower <- tolower(col)
         is_annotation <- any(sapply(known_annotation_patterns, function(p) grepl(p, col_lower)))
+        if (maf_layout && col_lower %in% METABOLIGHTS_MAF_ANNOTATION_COLUMNS) is_annotation <- TRUE
         
         if (!is_annotation && is.numeric(data[[col]])) {
             sample_columns <- c(sample_columns, col)

@@ -98,6 +98,11 @@
    keys; file paths outside the app's own folders are shortened to their last folder and file name, which can still hold a
    project or sample name. Full installer only.
 
+ * DRAFT WORDING FOR THE OWNER (KIT-420). A standard MetaboLights MAF table (one with the columns
+   `metabolite_identification` and `database_identifier`) imported as metabolomics or lipidomics no longer offers its
+   annotation columns (`mass_to_charge`, `charge`, `retention_time`, `smallmolecule_abundance_*`, and others on the MAF
+   list) as samples. Before, those that held numbers were imported and analysed as samples. Other table layouts are read
+   as before.
  * DRAFT WORDING FOR THE OWNER (KIT-410). A quantity or sample column that was empty in the rows the file reader first looks
    at no longer loses its numbers. Before, the numbers further down read as missing values with no message in every
    proteomics import (DIA-NN, Spectronaut, FragPipe, MaxQuant, Proteome Discoverer); in a Proteome Discoverer .xlsx they
