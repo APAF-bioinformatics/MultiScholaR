@@ -8,7 +8,7 @@ kit381Mode <- function(env = parent.frame()) {
   withr::local_options(multischolar.test_mode = FALSE, .local_envir = env)
 }
 
-test_that("KIT-381 the page stylesheet hides the new-folder control inside the chooser window", {
+test_that("KIT-381 the page stylesheet contains the rule that hides the new-folder control (presence only)", {
   rendered <- htmltools::renderTags(app_ui(NULL))
   head_text <- paste(as.character(rendered$head), as.character(rendered$html), collapse = " ")
   expect_match(head_text, "\\.sF-modalContainer\\s+\\.sF-newDir\\s*\\{\\s*display:\\s*none;?\\s*\\}")
