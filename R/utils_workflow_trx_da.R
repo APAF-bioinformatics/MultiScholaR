@@ -106,31 +106,50 @@ trxDaReportMethodSentence <- function(model) {
             "with glmQLFTest on that one fit."))
 }
 
-#' The groups a contrast expression involves (those with a non-zero coefficient), or NULL when it cannot be read (KIT-407).
+#' The non-zero coefficients of a contrast expression, named by the groups they involve, or NULL when it cannot be read (KIT-407;
+#' KIT-426 keeps the coefficients so that the rank test can check them).
 #' @param expression The contrast's expression (`groupB - groupA`). @param groups The design's groups.
 #' @noRd
-trxDaContrastGroups <- function(expression, groups) {
+trxDaContrastWeights <- function(expression, groups) {
     tryCatch({
         matrix <- limma::makeContrasts(contrasts = expression, levels = make.names(paste0("group", groups)))
-        groups[matrix[, 1L] != 0]
+        stats::setNames(matrix[matrix[, 1L] != 0, 1L], groups[matrix[, 1L] != 0])
     }, error = function(error) {
         logger::log_warn(sprintf("   the contrast '%s' could not be read for the test choice: %s", expression, conditionMessage(error)))
         NULL
     })
 }
 
+#' The groups a contrast expression involves (those with a non-zero coefficient), or NULL when it cannot be read (KIT-407).
+#' @param expression The contrast's expression (`groupB - groupA`). @param groups The design's groups.
+#' @noRd
+trxDaContrastGroups <- function(expression, groups) {
+    weights <- trxDaContrastWeights(expression, groups)
+    if (!is.null(weights)) names(weights)
+}
+
+#' The model's terms other than the group (an unwanted factor `W_k`, the batch): what the rank test cannot include.
+#' @noRd
+trxDaAdjustmentTerms <- function(formula) setdiff(all.vars(stats::as.formula(formula)), "group")
+
 #' The reasons the Wilcoxon rank-sum test cannot run each contrast (KIT-407, VAL-936): the contrast does not involve exactly two
-#' groups, a group of the two has fewer than 8 samples, or the model holds adjustment terms (unwanted factors, a batch). One
-#' sentence per failing contrast naming each failed condition. DRAFT WORDING FOR THE OWNER.
+#' groups, its two coefficients are not exactly +1 and -1 (KIT-426, R-04: the test reports the difference of the two groups' means,
+#' which is the contrast's value only then), a group of the two has fewer than 8 samples, or the model holds adjustment terms
+#' (unwanted factors, a batch). One sentence per failing contrast naming each failed condition. DRAFT WORDING FOR THE OWNER.
 #' @param group_sizes Samples per group, named by group. @param entries The contrast entries. @param formula The model formula.
 #' @return A character vector, empty when every contrast qualifies.
 #' @noRd
 trxDaRankTestRefusals <- function(group_sizes, entries, formula, boundary = TRX_DA_RANK_MIN_GROUP) {
-    adjustment <- setdiff(all.vars(stats::as.formula(formula)), "group")
+    adjustment <- trxDaAdjustmentTerms(formula)
     lines <- vapply(seq_len(nrow(entries)), function(i) {
-        involved <- trxDaContrastGroups(trxParseContrastEntry(entries$contrasts[[i]])$expr, names(group_sizes))
+        weights <- trxDaContrastWeights(trxParseContrastEntry(entries$contrasts[[i]])$expr, names(group_sizes))
+        involved <- names(weights)
         failed <- c(
             if (length(involved) != 2L) "the comparison does not involve exactly two groups",
+            # KIT-426 DRAFT: the reason of the refusal when the two coefficients are not +1 and -1 (WORDING-093 row 463).
+            if (length(involved) == 2L && !isTRUE(all.equal(sort(unname(weights)), c(-1, 1)))) {
+                "the comparison is not a plain difference between two groups (one group minus another)"
+            },
             if (length(involved) == 2L && any(group_sizes[involved] < boundary)) sprintf("fewer than %d samples in a group", as.integer(boundary)),
             if (length(adjustment)) sprintf("adjustment terms in the model (%s)", paste(adjustment, collapse = ", ")))
         if (!length(failed)) return(NA_character_)
