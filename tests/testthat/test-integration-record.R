@@ -428,6 +428,27 @@ test_that("KIT-142: reopened and replayed from its record, the same model; refus
     expect_error(replayIntegrationRecord(list(analyses = list()), scratch), class = "integration_replay_no_model")
 })
 
+test_that("KIT-413 (R2-02): the record holds the model's own batch-share limit and largest left-out share; an older model gives null", {
+    project <- intRecProject()
+    journey <- intRecJourney(project)
+    manager <- journey$manager
+    model <- withWorkflowStateScope(manager, function()
+        hydrateSavedWorkflowEntity(manager$.context$store, manager$.context$snapshot$exports$integration_mofa_model$reference)$value)
+    record <- buildWorkflowAnalysisRecord(manager)
+    support <- record$analyses$integration_mofa_model$integration$model$support
+    expect_identical(integrationRecordScalar(support$max_batch_share), model$support$rule$max_batch_share)
+    expect_identical(integrationRecordScalar(support$left_out_max), model$support$left_out_max)
+    expect_gt(model$support$left_out_max, 0)
+    # A record of a model trained before the two values were stored: they are absent (as the replay test deletes support_check),
+    # and the tables and the Methods text read exactly as before.
+    old <- record
+    for (key in c("max_batch_share", "left_out_max")) old$analyses$integration_mofa_model$integration$model$support[[key]] <- NULL
+    expect_null(old$analyses$integration_mofa_model$integration$model$support$left_out_max)
+    expect_identical(integrationRecordTables(old), integrationRecordTables(record))
+    expect_identical(integrationMethodsText(old), integrationMethodsText(record))
+    closeWorkflowStateOwner(manager)
+})
+
 test_that("KIT-349 (F3, VAL-864): trained with the support check off, the record, the Methods and a replay all say not assessed", {
     project <- intRecProject()
     journey <- intRecJourney(project, model_inputs = list(param_support_check = FALSE))
