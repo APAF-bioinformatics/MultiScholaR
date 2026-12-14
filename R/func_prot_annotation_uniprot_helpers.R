@@ -900,8 +900,16 @@ uniprotAnnotationSentence <- function(outcome) {
 uniprotAnnotationNotice <- function(outcome) {
   reason <- outcome$reason %||% ""
   consequence <- if (identical(reason, "no_uniprot_accessions") && !identical(as.integer(outcome$requested %||% NA), 0L)) {
-    paste("The analysis can continue. The results tables have no UniProt gene names and plots are labelled with",
-      "accessions. Enrichment can still run if the proteins are mapped to a reference organism on the import screen.")
+    if (referenceMappingEnabled()) {
+      paste("The analysis can continue. The results tables have no UniProt gene names and plots are labelled with",
+        "accessions. Enrichment can still run if the proteins are mapped to a reference organism on the import screen.")
+    } else {
+      # KIT-390 (DRAFT; owner sets the final wording): the reference-mapping panel is not shown in this build, so the
+      # notice does not point to it. The option is read here only (main process), never in the lookup.
+      paste("The analysis can continue. The results tables have no UniProt gene names, plots are labelled with your",
+        "protein identifiers, and enrichment cannot be run. UniProt annotation needs UniProt accessions (for example",
+        "P04637). If your proteins are in UniProt, a search against a FASTA file downloaded from UniProt reports them.")
+    }
   } else if (identical(reason, "incomplete")) {
     paste("The analysis can continue. The proteins not looked up have no UniProt annotation; their gene names come from",
       "the FASTA file where it has them. Enrichment that uses UniProt's GO terms leaves them out.")

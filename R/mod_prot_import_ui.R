@@ -68,6 +68,8 @@ protImportPanelUi <- function(ns, config) {
             shiny::helpText("Native DIA-IQ sessions keep this route fixed until a new project/import. Other formats are unchanged."),
             
             shiny::h4(import$help[["fasta"]]),
+            # KIT-390 (DRAFT; owner sets the final wording)
+            shiny::helpText("Use the FASTA file your search used. A FASTA file from UniProt (headers start with sp| or tr|) gives UniProt gene names and annotation."),
             shiny::div(
               `data-testid` = import$testids[["fasta_file"]],
               if (use_shiny_files) {
