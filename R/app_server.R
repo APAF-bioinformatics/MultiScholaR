@@ -140,15 +140,15 @@ setupLongPathWarningText <- function(n, is_default = FALSE) {
     "A shorter folder or a shorter experiment label works best, for example C:\\Users\\<you>\\MultiScholaR. Avoid OneDrive folders."
   }
   paste0(
-    "This folder's path is ", n, " characters long. With Windows' standard settings, some steps cannot save their files ",
-    "in folders this deep. ", advice, " Press Continue again to go on with this folder."
+    "With the experiment label, this folder's path is ", n, " characters long. With Windows' standard settings, some steps ",
+    "may not be able to save their files in folders this deep. ", advice, " Press Continue again to go on with this folder."
   )
 }
 
 #' KIT-374. Refusal when the default folder cannot be created. DRAFT wording (WORDING-093.md row 439).
 #' @noRd
 setupDefaultFolderFailedText <- function(path) {
-  paste("The folder could not be created:", path, "Choose another folder, or create this one yourself.")
+  paste0("The folder ", path, " could not be created. Choose another folder.")
 }
 
 #' KIT-373. Evaluate a drive listing (for example `shinyFiles::getVolumes()()`) and log how long it took, to 0.1 s,
