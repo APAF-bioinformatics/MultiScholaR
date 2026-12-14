@@ -1,0 +1,38 @@
+{
+  "requested_by": "KIT-411: gui-entry mask learns plotly ids of any length and a differing digest is explained at capture; prediction: test-kit411-gui-entry-mask.R fails on base at assertions and passes on head; every other file unchanged, no failure message changes, no oracle or digest moves (helper-gui-entry.R is changed on head only: base holds the old helper plus the new test file)",
+  "label": "KIT-411 on kit-411 3076c8f9 vs base kit-411-base d33abcab",
+  "package_commit": "3076c8f90960d00e09231f245f7618c4476c77d9",
+  "base_commit": "d33abcab044fe6ad0e24abfa711acd06b01323f0",
+  "tools_ref": "",
+  "tests": [
+    "test-kit411-gui-entry-mask.R",
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-kit247-design-resave.R",
+    "test-kit256-tech-rep-selection-cleared.R",
+    "test-kit277-resave-carried-through.R",
+    "test-omic-da-module.R",
+    "test-omic-enrich-module.R",
+    "test-omic-norm-module.R",
+    "test-omic-summary-module.R",
+    "test-omics-da-core.R",
+    "test-trx-norm-module.R"
+  ],
+  "shards": 10,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120,
+    "test-gui-entry-lipidomics.R": 90,
+    "test-gui-entry-metabolomics.R": 90,
+    "test-gui-entry-transcriptomics.R": 90
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
