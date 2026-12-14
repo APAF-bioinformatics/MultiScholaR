@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-369 bundle implementer, correction pass: digest re-freeze in test-prot-04b; test-kit247 timed out on both sides in run 49185436610, rerun with a longer limit",
+  "label": "KIT-369 bundle correction: head ccb3ea84 vs base 57038e81",
+  "package_commit": "ccb3ea8473435c39d31369ae55e2549a0c255101",
+  "base_commit": "57038e8137170e29112fbb51276db41aaff66c23",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-04b-design-server-shared.R",
+    "test-kit247-design-resave.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {"test-kit247-design-resave.R": 170},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
