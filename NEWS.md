@@ -2,6 +2,8 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (KIT-416). The TMT report no longer says the proteins were quantified by Proteome Discoverer when MultiScholaR rolled up a peptide-spectrum match export; it follows the recorded roll-up, and an analysis whose record names no Proteome Discoverer import file and holds no roll-up states that the route is not recorded. A protein-level Proteome Discoverer import keeps its current paragraph.
+
  * DRAFT WORDING FOR THE OWNER (KIT-408). The LFQ report's import paragraph now names the search engine recorded for the
    analysis (MaxQuant, FragPipe or Spectronaut) instead of reading it from the Experiment Label. When no engine is
    recorded, it says so and names none.
