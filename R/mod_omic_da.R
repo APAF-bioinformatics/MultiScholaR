@@ -110,7 +110,7 @@ omicDaRuvAssociationTags <- function(lines) {
 runOmicDaServer <- function(input, output, session, workflowData, experimentPaths, omicType, da) {
     tab <- omicDaTabState()
     binding <- omicGuiConfig(omicType)$binding$binding
-    registerOmicDaTextOutputs(output, workflowData, tab, da, binding)
+    registerOmicDaTextOutputs(output, workflowData, tab, da, binding, input)
     if ("load_session" %in% names(da$testids)) {
         shiny::observeEvent(input$load_filtered_session, loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding))
     }
@@ -184,14 +184,15 @@ omicDaFollowHead <- function(workflowData, tab, da) {
 #' The contrasts, the status and, when the model is shown, the model's text. The contrasts and the model read the bus
 #' (an environment for the MCI fixtures: computed once per session).
 #' @noRd
-registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding) {
+registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding, input = NULL) {
     output$contrasts_display <- shiny::renderPrint(cat(omicDaContrastsText(workflowData$contrasts_tbl, da$texts)))
     output$da_status <- shiny::renderPrint(cat(omicDaStatusText(tab$analysis_complete, tab$da_results_list,
         omicDaLoadedMetadata(tab, workflowData, binding), da$texts)))
     if (!isTRUE(da$model$editable)) {
         output[[da$model$output]] <- shiny::renderText({
             workflowData$tab_status
-            da$model$text(workflowData)
+            # KIT-407 (F407-07): the model text names the test selected.
+            if (isTRUE(da$test_choice)) da$model$text(workflowData, da_test = daTestMethod(input$da_test)) else da$model$text(workflowData)
         })
     }
     invisible(output)
@@ -380,6 +381,8 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
     settings <- list(formula_string = if (isTRUE(da$model$editable)) input$formula_string,
         da_q_val_thresh = input$da_q_val_thresh, treat_lfc_cutoff = input$treat_lfc_cutoff,
         da_significance_method = if (isTRUE(da$significance_choice)) daSignificanceMethod(input$da_significance_method))
+    # KIT-407 (VAL-925): the test of an omic that offers the choice (a setting only then, so the other omics' are as they were).
+    if (isTRUE(da$test_choice)) settings$da_test <- daTestMethod(input$da_test)
     logger::log_info("=== RUN DA ANALYSIS BUTTON CLICKED ===")
     loaded <- omicDaLoadedMetadata(tab, workflowData, binding)
     current <- loaded %||% (if (omicDaHeadFallbackAllowed(workflowData, binding)) omicDaReadSource(workflowData, da$source))

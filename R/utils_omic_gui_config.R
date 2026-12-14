@@ -324,7 +324,7 @@ omicGuiConfigSchema <- function() {
             download = "named_list"),
         da_optional = c(status_keys = "chr", nouns = "named_chr", status_text = "ref", preflight = "ref",
             preflight_first = "lgl1", contrast_entries = "ref", contrast_entry = "ref", plugins = "named_chr",
-            ruv_omic = "chr1", significance_choice = "lgl1"),
+            ruv_omic = "chr1", significance_choice = "lgl1", test_choice = "lgl1"),
         # `editable`: the formula input (its label, default and help); otherwise the model shown (its heading,
         # output and help), with its text and realised formula by type when present.
         da_model = c(editable = "lgl1", help = "chr"),
@@ -3528,9 +3528,10 @@ omicGuiTrxRuviiiExportStep <- function() {
 #' @noRd
 omicGuiTrxDa <- function() {
     list(module_id = "de", status_key = "differential_analysis", ruv_omic = "transcriptomics",
+        test_choice = TRUE, # KIT-407 (VAL-925): the selector of the test beside the default
         testids = c(run = "trx-da-run", download = "trx-da-download", results_tabs = "trx-da-results-tabs"),
         model = list(editable = FALSE, heading = "Model", output = "formula_display",
-            help = c("Each gene's counts are compared between your groups with the edgeR quasi-likelihood test, and the",
+            help = c("Each gene's counts are compared between your groups with the test you choose (the edgeR quasi-likelihood test unless changed), and the",
                 "false discovery rate is adjusted by the Benjamini-Hochberg method. The model has one average per group, plus the",
                 "unwanted factors from the normalisation when it added them, and the batch when your design adjusts for one.",
                 "No test is applied to the size of the fold change."),

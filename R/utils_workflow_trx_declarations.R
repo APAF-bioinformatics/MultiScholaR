@@ -701,7 +701,9 @@ trxDaModelMatrix <- function(pdata, formula) {
 
 #' The fit half of trxDaContrast (R/func_trx_da.R:50-61): TMM, the realised design, the robust dispersion and QL fit.
 #' @noRd
-trxDaFit <- function(counts, pdata, formula) {
+trxDaFit <- function(counts, pdata, formula, da_test = NULL) {
+    # KIT-407 (VAL-925): the test the DA runs; NULL or the default leaves the fit exactly as it was.
+    da_test <- daTestMethod(da_test)
     validateTrxCounts(counts)
     requireOptionalPackage("edgeR", "the transcriptomics differential expression")
     dge_final <- edgeR::DGEList(counts = counts, group = pdata$group)
@@ -712,8 +714,17 @@ trxDaFit <- function(counts, pdata, formula) {
     # group means of the normalised counts, whatever the dispersion), and nothing is tested.
     if (daFitHasNoResidualDf(list(design = design_final))) {
         poisson_fit <- edgeR::glmFit(dge_final, design_final, dispersion = 0)
-        return(list(no_test = TRUE, design = design_final, coefficients = poisson_fit$coefficients,
-            logCPM = as.numeric(edgeR::aveLogCPM(dge_final, dispersion = 0)), genes = rownames(counts)))
+        return(c(list(no_test = TRUE, design = design_final, coefficients = poisson_fit$coefficients,
+            logCPM = as.numeric(edgeR::aveLogCPM(dge_final, dispersion = 0)), genes = rownames(counts)),
+            # KIT-407: voom needs residual degrees of freedom too; the same table, with its statistic column named `t`.
+            if (identical(da_test, "limma_voom")) list(statistic = "t")))
+    }
+    if (identical(da_test, "limma_voom")) {
+        # KIT-407 (VAL-925): the same TMM factors and design, voom precision weights, the linear model; the contrast and
+        # the moderation are the apply half's. The test is on the fit, so that the apply half needs nothing else.
+        fit <- limma::lmFit(limma::voom(dge_final, design_final), design_final)
+        fit$da_test <- "limma_voom"
+        return(fit)
     }
     dge_final <- edgeR::estimateDisp(dge_final, design_final, robust = TRUE)
     edgeR::glmQLFit(dge_final, design_final, robust = TRUE)
@@ -728,13 +739,28 @@ trxDaApply <- function(fit, contrast_entry) {
         # KIT-331 (VAL-814): the fold change (log2) and the mean are kept; the statistics are missing.
         top_genes <- data.frame(logFC = as.numeric(fit$coefficients %*% contrasts_matrix[, parsed$name]) / log(2),
             logCPM = fit$logCPM, F = NA_real_, PValue = NA_real_, FDR = NA_real_, row.names = fit$genes)
+        if (!is.null(fit$statistic)) names(top_genes)[names(top_genes) == "F"] <- fit$statistic
         return(list(results = stats::setNames(list(list(top_table = top_genes, qlf = NULL, contrasts_matrix = contrasts_matrix)), contrast_entry),
             fit.eb = NULL, qvalue_warnings = list()))
     }
+    if (identical(fit$da_test, "limma_voom")) return(trxDaApplyVoom(fit, contrast_entry, parsed, contrasts_matrix))
     lrt <- edgeR::glmQLFTest(fit, contrast = contrasts_matrix[, parsed$name])
     top_genes <- edgeR::topTags(lrt, n = Inf, sort.by = "PValue")$table
     list(results = stats::setNames(list(list(top_table = top_genes, qlf = lrt, contrasts_matrix = contrasts_matrix)), contrast_entry),
         fit.eb = lrt, qvalue_warnings = list())
+}
+
+#' The limma-voom test of one contrast (KIT-407, VAL-925): the contrast on the voom fit, the empirical Bayes moderation, and the
+#' table in the shape of the default's (`logFC`, `logCPM` = limma's `AveExpr`, the statistic `t` in place of `F`, `PValue`,
+#' `FDR` = Benjamini-Hochberg), sorted by p-value as the default's top table is.
+#' @noRd
+trxDaApplyVoom <- function(fit, contrast_entry, parsed, contrasts_matrix) {
+    moderated <- limma::eBayes(limma::contrasts.fit(fit, contrasts_matrix[, parsed$name, drop = FALSE]))
+    tested <- limma::topTable(moderated, coef = 1L, number = Inf, sort.by = "P", adjust.method = "BH")
+    top_genes <- data.frame(logFC = tested$logFC, logCPM = tested$AveExpr, t = tested$t, PValue = tested$P.Value,
+        FDR = tested$adj.P.Val, row.names = rownames(tested))
+    list(results = stats::setNames(list(list(top_table = top_genes, qlf = moderated, contrasts_matrix = contrasts_matrix)), contrast_entry),
+        fit.eb = moderated, qvalue_warnings = list())
 }
 
 #' The preflight: the formula is the head's realised one, the design has full rank and the contrast is estimable.
@@ -766,9 +792,15 @@ trxDaCount <- function(table) {
     list(up = sum(table$significant == "Up"), down = sum(table$significant == "Down"), ns = sum(table$significant == "NS"))
 }
 
-#' The model record of the manifest (decision 2): edgeR QL, as the kernel runs it.
+#' The model record of the manifest (decision 2): edgeR QL, as the kernel runs it (limma-voom when chosen, KIT-407).
 #' @noRd
 trxDaModel <- function(parameters) {
+    # KIT-407 (VAL-925): the record names the test that was run; the default's record is as it was.
+    if (identical(daTestMethod(parameters$da_test), "limma_voom")) {
+        return(list(model = "limma_voom", dispersion = "voom precision weights (TMM factors)", fit = "lmFit",
+            test = "moderated t-test (eBayes)", adjust = "BH", formula_used = parameters$formula,
+            w_columns = regmatches(parameters$formula, gregexpr("W_[0-9]+", parameters$formula))[[1L]], treat_applied = FALSE))
+    }
     list(model = "edgeR_QL", dispersion = "estimateDisp(robust = TRUE)", fit = "glmQLFit(robust = TRUE)", test = "QL F-test (glmQLFTest)",
         adjust = "BH", formula_used = parameters$formula,
         w_columns = regmatches(parameters$formula, gregexpr("W_[0-9]+", parameters$formula))[[1L]], treat_applied = FALSE)
@@ -1495,7 +1527,9 @@ transcriptomicsDeclarationBinding <- list(
     da_design = trxDaDesign,
     da_preflight = trxDaPreflight,
     da_assay_input = trxDaAssayInput,
-    da_fit = function(data, design, formula_string, sample_id, ...) trxDaFit(data, design, formula_string),
+    da_fit = function(data, design, formula_string, sample_id, ..., da_test = NULL) trxDaFit(data, design, formula_string, da_test = da_test),
+    # KIT-407 (VAL-925): the DA declaration takes a `da_test` parameter and the screen offers the test (limma-voom beside the default).
+    test_choice = TRUE,
     da_apply = function(fit, contrast, ...) trxDaApply(fit, contrast),
     da_format = trxDaFormat,
     da_count = trxDaCount,

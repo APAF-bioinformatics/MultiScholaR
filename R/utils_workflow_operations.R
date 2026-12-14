@@ -575,7 +575,7 @@ workflowOperationDefaults <- local({
             manual_k = "no_shipped_default", manual_percentage = "no_shipped_default"),
         trx_ruvs = list(logcpm = "input", grid = "input"),
         trx_da_contrast = list(formula = "input", qvalue = "no_shipped_default", lfc = "no_shipped_default", contrast = "input",
-            friendly_name = "input"),
+            friendly_name = "input", da_test = "no_shipped_default"), # KIT-407 (VAL-925)
         trx_ruviii_export = list(logcpm = "input", grid = "input", ruviii_m_source = "no_shipped_default"),
         # KIT-062: the integration model. The inputs come from the import; every method parameter's default is the
         # model's own (`integrationMofaParameterSpec`, with the decision behind each), not config.ini's.
@@ -718,7 +718,9 @@ workflowParameterLabels <- local({
             manual_k = "Number of unwanted factors k (manual mode)", manual_percentage = "Negative-control percentage (manual mode)"),
         trx_ruvs = list(logcpm = "TMM logCPM (input)", grid = "RUV grid result (input)"),
         trx_da_contrast = list(formula = "Model formula (realised from the RUVs design)", qvalue = "FDR (BH) threshold",
-            lfc = "Log fold-change display threshold (no treat)", contrast = "Contrast (input)", friendly_name = "Contrast name (input)"),
+            lfc = "Log fold-change display threshold (no treat)", contrast = "Contrast (input)", friendly_name = "Contrast name (input)",
+            # KIT-407 (VAL-925): DRAFT WORDING FOR THE OWNER.
+            da_test = "Test (edgeR quasi-likelihood F-test or limma-voom)"),
         trx_ruviii_export = list(logcpm = "TMM logCPM (input)", grid = "RUV grid result (input)",
             ruviii_m_source = "RUVIII replicate matrix M (group or technical_replicate)"),
         # KIT-062: the integration model (MOFA2).

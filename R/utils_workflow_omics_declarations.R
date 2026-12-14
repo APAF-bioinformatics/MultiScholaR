@@ -1912,12 +1912,14 @@ omicsDaBlockRecord <- function(models) {
 #'   NULL, which leaves the identity as it was. A fit saved before KIT-128 on such a design is therefore not a hit.
 #' @return The store's scientific identity.
 #' @noRd
-newWorkflowOmicsDaFitIdentity <- function(data, design, formula_string, assay, software, block = NULL, ruv = NULL) {
+newWorkflowOmicsDaFitIdentity <- function(data, design, formula_string, assay, software, block = NULL, ruv = NULL, test = NULL) {
     newSavedWorkflowScientificIdentity(
         digest::digest(list(values = data, feature_order = rownames(data), sample_order = colnames(data)), algo = "sha256"),
         digest::digest(c(list(formula = formula_string, design = design), if (!is.null(block)) list(block = block)), algo = "sha256"),
         # KIT-129 integration item 1: a fit of a new RUV design names its method (NULL leaves today's identity as it was).
-        digest::digest(c(list(layer = "omics_da_base_fit"), if (!is.null(ruv)) list(ruv = ruv)), algo = "sha256"),
+        # KIT-407 (F407-02): a fit of a test other than the default names it (NULL leaves every identity as it was).
+        digest::digest(c(list(layer = "omics_da_base_fit"), if (!is.null(ruv)) list(ruv = ruv), if (!is.null(test)) list(test = test)),
+            algo = "sha256"),
         digest::digest(list(assay = assay), algo = "sha256"), software)
 }
 
@@ -1927,12 +1929,14 @@ newWorkflowOmicsDaFitIdentity <- function(data, design, formula_string, assay, s
 #' unsaved.
 #' @param ruv,fitFn KIT-129 integration item 1: the DA method of a new RUV design, named in the fit's identity (NULL:
 #'   today's identity), and the fit half (the binding's by default).
+#' @param test KIT-407: the transcriptomics test when it is not the default, named in the fit's identity (NULL: today's
+#'   identity, so that the saved fit of the default test is reused as it was).
 #' @param group_id,technical_replicate_id The object's declared columns (KIT-128), handed to the fit half; the default
 #'   NULL keeps the fit and its identity as they were.
 #' @return `list(fit, reference)`, or `list(error)` when the fit failed.
 #' @noRd
 omicsDaAssayFit <- function(binding, store, data, design, formula_string, sample_id, assay, group_id = NULL,
-                            technical_replicate_id = NULL, ruv = NULL, fitFn = binding$da_fit) {
+                            technical_replicate_id = NULL, ruv = NULL, fitFn = binding$da_fit, test = NULL) {
     manager <- store$manager
     # KIT-128: the block of the samples the fit reads, by the rule the fit half applies; only a technical one is in the
     # identity.
@@ -1941,7 +1945,8 @@ omicsDaAssayFit <- function(binding, store, data, design, formula_string, sample
             group_id, technical_replicate_id)
         if (isTRUE(replicate$technical)) replicate$block
     }
-    identity <- newWorkflowOmicsDaFitIdentity(data, design, formula_string, assay, manager$.context$software, block = block, ruv = ruv)
+    identity <- newWorkflowOmicsDaFitIdentity(data, design, formula_string, assay, manager$.context$software, block = block, ruv = ruv,
+        test = test)
     factors <- list(route = binding$prefix, layer = "base_fit")
     hit <- resolveSavedWorkflowEntity(manager$.context$store, "da_fit", identity, factors = factors)
     if (identical(hit$status, "hit")) return(list(fit = hit$value$fit, reference = hit$reference))
@@ -1977,10 +1982,13 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
     da_design <- binding$da_design %||% function(object) object@design_matrix
     newOmicsOperation(binding, paste0(binding$prefix, "_da_contrast"), "whole_matrix",
         parameters = c("formula", "qvalue", "lfc", "contrast", "friendly_name",
-            if (isTRUE(binding$significance_choice)) "significance_method"),
+            if (isTRUE(binding$significance_choice)) "significance_method", if (isTRUE(binding$test_choice)) "da_test"),
         product_type = paste0(binding$prefix, "-da-contrast-references"), output_class = NULL,
         fixed = binding$da_fixed %||% list(eBayes_trend = TRUE, eBayes_robust = TRUE),
         kernel = function(object, parameters, store) {
+            # KIT-407 (VAL-925): the test of an omic that offers the choice; NULL for the default (the fit and its identity as they were).
+            da_test <- if (isTRUE(binding$test_choice) && !identical(daTestMethod(parameters$da_test), daTestMethods()[[1L]])) daTestMethod(parameters$da_test)
+            da_fit_fn <- if (is.null(da_test)) binding$da_fit else function(...) binding$da_fit(..., da_test = da_test)
             contrast <- parameters$contrast
             accepted <- list(schema = paste0(binding$prefix, ".da_contrast_reference.v1"), source = store$source,
                 contrast = contrast, comparison = parameters$friendly_name, assays = list(), errors = list(),
@@ -2010,7 +2018,8 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                 fit <- omicsDaAssayFit(binding, store, expr_matrix, design, parameters$formula, object@sample_id, assay,
                     group_id = object@group_id, technical_replicate_id = object@technical_replicate_id,
                     ruv = if (legacy$k_apply > 0L) sprintf("ruv-df-adjusted-k%d", legacy$k_apply),
-                    fitFn = if (legacy$k_apply > 0L) function(...) binding$da_fit(..., ruv_removed_k = legacy$k_apply) else binding$da_fit)
+                    fitFn = if (legacy$k_apply > 0L) function(...) da_fit_fn(..., ruv_removed_k = legacy$k_apply) else da_fit_fn,
+                    test = da_test)
                 # KIT-128: a failed fit is named in the errors channel the contrast half uses; the other assays go on.
                 if (!is.null(fit$error)) {
                     accepted$errors[[assay]] <- fit$error
@@ -2985,6 +2994,14 @@ omicsDaSignificanceParameter <- function(binding, settings) {
     list(significance_method = daSignificanceMethod(settings$da_significance_method))
 }
 
+#' The test a binding's DA takes (KIT-407, VAL-925): `list(da_test)` for an omic that offers the choice (transcriptomics), from the
+#' run's settings (the edgeR quasi-likelihood test unless another is chosen); an empty list for the others (VAL-937).
+#' @noRd
+omicsDaTestParameter <- function(binding, settings) {
+    if (!isTRUE(binding$test_choice)) return(list())
+    list(da_test = daTestMethod(settings$da_test))
+}
+
 #' A contrast table through the binding's formatter, with the significance method for the omics that offer the choice.
 #' @noRd
 omicsDaFormatTable <- function(binding, parameters, ...) {
@@ -2999,7 +3016,7 @@ omicsDaContrastSteps <- function(binding, settings, contrasts) {
     names_of <- omicsDaContrastNames(as.data.frame(contrasts, stringsAsFactors = FALSE))
     lapply(seq_along(names_of$strings), function(i) list(operation = paste0(binding$prefix, "_da_contrast"), contrast = names_of$strings[[i]],
         parameters = c(list(formula = settings$formula_string, qvalue = settings$da_q_val_thresh, lfc = settings$treat_lfc_cutoff,
-            contrast = names_of$strings[[i]], friendly_name = names_of$friendly[[i]]), omicsDaSignificanceParameter(binding, settings))))
+            contrast = names_of$strings[[i]], friendly_name = names_of$friendly[[i]]), omicsDaSignificanceParameter(binding, settings), omicsDaTestParameter(binding, settings))))
 }
 
 #' Accept the per-contrast results' manifest on the head (KIT-078: the last step of the DA in process and under a managed
@@ -3013,7 +3030,7 @@ acceptWorkflowOmicsDaManifest <- function(binding, manager, source, settings, co
     metadata <- readWorkflowOmicsMetadata(binding, manager, source)
     contrasts <- as.data.frame(contrasts, stringsAsFactors = FALSE)
     parameters <- c(list(formula = settings$formula_string, qvalue = settings$da_q_val_thresh, lfc = settings$treat_lfc_cutoff),
-        omicsDaSignificanceParameter(binding, settings))
+        omicsDaSignificanceParameter(binding, settings), omicsDaTestParameter(binding, settings))
     clearWorkflowStepProvenance(manager)
     if (length(results) && all(vapply(results, function(entry) !length(entry$assays) && length(entry$errors) > 0L, logical(1)))) {
         stop(paste(unique(unlist(lapply(results, `[[`, "errors"))), collapse = "; "), call. = FALSE)

@@ -1399,6 +1399,8 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
             # KIT-325 (VAL-714): a record that names no significance method was made when Storey's q-value decided
             omics_settings <- list(formula_string = settings$formula, da_q_val_thresh = settings$qvalue, treat_lfc_cutoff = settings$lfc,
                 da_significance_method = daReplayMethod(settings$significance_method))
+            # KIT-407 (F407-06): a record that names no test replays as the edgeR quasi-likelihood test
+            if (isTRUE(omics_binding$test_choice)) omics_settings$da_test <- daReplayTest(settings$da_test)
             if (is.function(omics_binding$da_replay_check)) withWorkflowStateScope(manager, function() omics_binding$da_replay_check(manager, omics_settings))
             withr::with_options(treat_rule, withWorkflowStateScope(manager, function() runWorkflowOmicsReferenceDaAnalysis(omics_binding,
                 manager, getWorkflowStateReference(manager), omics_settings, contrasts)))

@@ -121,7 +121,7 @@ omicDaFeatureLayout <- function(da) {
             node("helpText", "Load the data you exported after normalisation, to start the differential analysis."), node("br"), node("br"))
     }
     sidebar <- c(list(node("h4", omicDaText(da, "title", "Differential Abundance Analysis"))), model_nodes, list(node("hr"),
-        node("h5", "Analysis Parameters"), numeric("da_q_val_thresh", da$threshold)), omicDaSignificanceChoiceNodes(da),
+        node("h5", "Analysis Parameters"), numeric("da_q_val_thresh", da$threshold)), omicDaSignificanceChoiceNodes(da), omicDaTestChoiceNodes(da),
         list(numeric("treat_lfc_cutoff", da$lfc),
         node("hr"),
         node("h5", "Available Contrasts"), node("verbatimTextOutput", id = "contrasts_display"),
@@ -162,6 +162,17 @@ omicDaSignificanceChoiceNodes <- function(da) {
         selected = daSignificanceMethods()[[1L]], width = "100%"),
         omicDaNode("helpText", paste("Both columns are always reported. Storey's q-value can call more features",
             "than the Benjamini-Hochberg adjusted p-value when many features change.")))
+}
+
+#' The setting that says which test the differential analysis runs (KIT-407, VAL-925): the selector and what each test is, for an
+#' omic that offers the choice (`da$test_choice`; transcriptomics). The edgeR quasi-likelihood test is pre-selected.
+#' DRAFT WORDING FOR THE OWNER.
+#' @return A list of nodes (empty when the omic offers no choice).
+#' @noRd
+omicDaTestChoiceNodes <- function(da) {
+    if (!isTRUE(da$test_choice)) return(list())
+    c(list(omicDaSelect("da_test", "Test:", daTestChoices(), selected = daTestMethods()[[1L]], width = "100%")),
+        lapply(daTestHelp()[daTestMethods()], function(text) omicDaNode("helpText", text)))
 }
 
 #' A fluid row of columns, each `list(width, node)`.
@@ -526,7 +537,7 @@ omicDaPluginLayout <- function(da) {
     sidebar <- node("wellPanel", children = c(list(node("h4", "DA Analysis Settings"),
         node("textAreaInput", da$model$label, value = da$model$default, height = "60px", id = "formula_string"),
         node("helpText", da$model$help), node("hr"),
-        node("h5", "Analysis Parameters"), numeric("da_q_val_thresh", da$threshold)), omicDaSignificanceChoiceNodes(da),
+        node("h5", "Analysis Parameters"), numeric("da_q_val_thresh", da$threshold)), omicDaSignificanceChoiceNodes(da), omicDaTestChoiceNodes(da),
         list(numeric("treat_lfc_cutoff", da$lfc),
         node("hr"),
         node("h5", "Available Contrasts"), node("verbatimTextOutput", id = "contrasts_display"),

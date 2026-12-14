@@ -22,7 +22,7 @@
 #' The realised formula and model text of the head (metadata only). KIT-186: a head without W columns shows its formula
 #' when its record carries the RUVs step's product (design none, or a k of 0); only then is that product read.
 #' @noRd
-trxDaModelText <- function(workflowData) {
+trxDaModelText <- function(workflowData, da_test = NULL) {
     manager <- workflowData$state_manager
     formula <- tryCatch(withWorkflowStateScope(manager, function() {
         realised <- trxRealisedFormula(manager, getWorkflowStateReference(manager))
@@ -36,7 +36,7 @@ trxDaModelText <- function(workflowData) {
         if (length(batch)) "the batch")
     sentence <- paste0("Each gene's counts are compared between groups",
         if (length(adjusted)) paste0(", adjusting for ", paste(adjusted, collapse = " and ")), ".")
-    paste(c(sentence, paste("Model:", formula), "Test: edgeR quasi-likelihood F-test",
+    paste(c(sentence, paste("Model:", formula), paste("Test:", if (identical(daTestMethod(da_test), "limma_voom")) "limma-voom (moderated t-test)" else "edgeR quasi-likelihood F-test"),
         "False discovery rate: Benjamini-Hochberg"), collapse = "\n")
 }
 
