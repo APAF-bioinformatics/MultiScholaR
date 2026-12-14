@@ -1,0 +1,47 @@
+{
+  "requested_by": "KIT-412 Run 2 rerun (VAL-54: the first run failed before any result, accession file missing on the branch): live app, 2a real child, 2b stub with Cancel twice",
+  "label": "KIT-412 Run 2 live app rerun on kit-412-run3 7199c302",
+  "package_commit": "7199c30265bb2b982db610e2c5f9d64f390ab335",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/kit412-gate/run2.R",
+      "args": [
+        "k412-run2a",
+        "real"
+      ],
+      "env": {
+        "NOT_CRAN": "true"
+      },
+      "out": "k412-run2a",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "tools/kit412-gate/run2.R",
+      "args": [
+        "k412-run2b",
+        "stub"
+      ],
+      "env": {
+        "NOT_CRAN": "true"
+      },
+      "out": "k412-run2b",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
