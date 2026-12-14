@@ -87,7 +87,7 @@ test_that("KIT-353 R1-3 (I353R-01): a refused import puts back the session's RUV
         importedContrasts = data.frame(contrasts = "groupA-groupB"), importedControlList = c("P1", "P2"))
     },
     runImportConfirmationFlow = function(workflowData, experimentPaths, importArtifacts, importedArtifacts, taxonId,
-        organismName, session, qcTrigger) {
+        organismName, session, qcTrigger, designImported = NULL) {
       runProtDesignImportConfirmationFlowNow(workflowData, experimentPaths, importArtifacts, importedArtifacts,
         taxonId, organismName, session, qcTrigger, "done", "importing_design",
         hydrateFastaSidecar = function(...) invisible(NULL), hydrateUniprotSidecar = function(...) invisible(NULL),

@@ -422,13 +422,16 @@ applyOmicsDesignResetState <- function(scope, initialState, state, updateFormula
 #'   session's DIA owner itself.)
 #' @param config An omic GUI configuration (`omicGuiConfig()`): the run order, the id key, the texts,
 #'   the level order and excluded runs (`record_excluded_runs`, `group_levels`).
+#' @param design_imported Optional reactiveVal owned by the design tab's frame (KIT-368). A committed import of a design
+#'   (`signalOmicsDesignImported()`) sets it, and the builder then adopts that design: its table, groups, factors (in
+#'   the order of the recorded group order) and contrasts. A builder Save never sets it.
 #' @return A reactiveVal holding the saved result (`design_matrix`, `data_cln` held by reference,
 #'   `contrasts_tbl`, `config_list`; with `group_levels` and `excluded_runs` when configured). For
 #'   `dia_long`, proteomics' saved holder, whose result names the table by `data_reference` under a
 #'   DIA owner.
 #' @noRd
 mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_mapping, existing_design_matrix = NULL,
-                                           existing_contrasts = NULL, state_owner = NULL, config) {
+                                           existing_contrasts = NULL, state_owner = NULL, config, design_imported = NULL) {
     adapter <- omicsDesignBuilderAdapter(config)
     builder_texts <- config$design$builder_texts
     replicate_testid <- unname(config$design$testids["replicate_start"])
@@ -470,7 +473,7 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
                 # KIT-359 (D11): every omic's folder records the order the groups were added.
                 value$group_order <- trxDesignGroupLevels(value$design_matrix, factors())
                 result_rv(adapter$keep_result(value, currentOwner()))
-            })
+            }, design_imported)
 
         result_rv
     })
@@ -529,8 +532,9 @@ runOmicsDesignGuardedSave <- function(operation) {
 #' @noRd
 registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl, initialState, columnMapping,
                                                 configList, state, adapter, builderTexts, replicateTestid,
-                                                setResult) {
+                                                setResult, designImported = NULL) {
     adapter$on_start(input, session, dataTbl, initialState, state)
+    registerOmicsDesignImportAdoption(session, initialState, state, adapter, designImported)
     proxyDataTable <- DT::dataTableProxy("data_table")
     registerOmicsDesignSelectionInputs(input, session, state)
     registerOmicsDesignOutputs(input, output, session, proxyDataTable, state, builderTexts, replicateTestid)
@@ -592,6 +596,132 @@ registerOmicsDesignInitialState <- function(input, session, dataTbl, initialStat
         shiny::updateTextInput(session, "formula_string", value = initial$formula)
     })
     shiny::bindEvent(initializationObserver, dataTbl(), input$reset_changes)
+    invisible(NULL)
+}
+
+#' KIT-368. Sets the design tab's import signal after a committed import of a design: the design the session now holds
+#' and the group order the import used, with a count that changes every time. Only the import routes call it (the
+#' design-only import and the two resume imports); a builder Save never does, so the builder is re-seeded by an import
+#' alone. The signal is a reactiveVal owned by the design frame and is not kept on the workflow bus.
+#' @param signal The frame's reactiveVal, or NULL (nothing is signalled).
+#' @param workflowData The workflow bus, read for the committed design and contrasts.
+#' @param groupOrder The group order the import used (the recorded one or first appearance), or NULL.
+#' @noRd
+signalOmicsDesignImported <- function(signal, workflowData, groupOrder = NULL) {
+    if (!is.function(signal)) return(invisible(NULL))
+    signal(list(count = (shiny::isolate(signal())$count %||% 0L) + 1L,
+        design_matrix = shiny::isolate(workflowData$design_matrix),
+        contrasts_tbl = shiny::isolate(workflowData$contrasts_tbl), group_order = groupOrder))
+    invisible(NULL)
+}
+
+#' KIT-368. The factor list that gives a recorded group order: the factor values of the groups, walked in that order
+#' (`factor1`, then `factor2`), then the other values the list already held. `trxDesignGroupLevels()` orders the groups
+#' by the positions of their factor values, so this is the list that reproduces the order. When it does not (a design
+#' edited outside the app), the list as it was is kept.
+#' @param design The design table.
+#' @param groupOrder The recorded group order, or NULL.
+#' @param factors The factor list when no order is recorded (first appearance).
+#' @noRd
+omicsDesignFactorsForOrder <- function(design, groupOrder, factors) {
+    if (!length(groupOrder)) return(factors)
+    walked <- character(0)
+    for (group in groupOrder) {
+        first <- design[match(group, design$group), , drop = FALSE]
+        for (column in intersect(c("factor1", "factor2"), names(first))) {
+            value <- as.character(first[[column]])
+            if (!is.na(value) && nzchar(value)) walked <- c(walked, value)
+        }
+    }
+    derived <- unique(c(walked, factors))
+    if (identical(trxDesignGroupLevels(design, derived), as.character(groupOrder))) derived else factors
+}
+
+#' KIT-368. The builder's state after an import: the committed design on the data's runs (the builder lists only runs of
+#' the data; a run of the data that the design does not hold is unassigned, a run of the design that the data does not
+#' hold is left out and named), the groups and factors in the recorded group order, and the contrasts.
+#' @param initial The builder's initial state (`sample_names`, else the table's `Run`).
+#' @param adopted The import signal's value (`design_matrix`, `contrasts_tbl`, `group_order`).
+#' @return A list: `design_matrix`, `groups`, `factors`, `contrasts` and `left_out` (runs of the design not in the data).
+#' @noRd
+adoptOmicsDesignImport <- function(initial, adopted) {
+    dataRuns <- as.character(initial$sample_names %||% initial$design_matrix$Run)
+    # The runs are the data tables' own columns: a folder saved after runs were removed still names them in the column
+    # mapping, but the saved tables no longer hold them (KIT-358).
+    if (!is.null(initial$sample_names) && is.list(initial$data_cln) && !is.data.frame(initial$data_cln)) {
+        dataRuns <- dataRuns[dataRuns %in% unlist(lapply(initial$data_cln, names))]
+    }
+    design <- adopted$design_matrix
+    design$Run <- as.character(design$Run)
+    leftOut <- setdiff(design$Run, dataRuns)
+    design <- design[design$Run %in% dataRuns, , drop = FALSE]
+    absent <- setdiff(dataRuns, design$Run)
+    if (length(absent)) design <- dplyr::bind_rows(design, tibble::tibble(Run = absent))
+    for (column in setdiff(c("group", "factor1", "factor2", "factor3", "batch"), names(design))) {
+        design[[column]] <- NA_character_
+    }
+    for (column in setdiff(c("replicates", "tech_reps"), names(design))) design[[column]] <- NA_integer_
+    assigned <- function(values) values[!is.na(values) & values != ""]
+    groups <- unique(as.character(assigned(design$group)))
+    factors <- character(0)
+    for (column in c("factor1", "factor2")) factors <- c(factors, unique(as.character(assigned(design[[column]]))))
+    groupOrder <- as.character(adopted$group_order)
+    list(design_matrix = design, groups = c(intersect(groupOrder, groups), setdiff(groups, groupOrder)),
+        factors = omicsDesignFactorsForOrder(design, groupOrder, unique(factors)),
+        contrasts = buildOmicsDesignContrastState(adopted$contrasts_tbl), left_out = leftOut)
+}
+
+#' KIT-368. The builder follows a committed import of a design (the frame's `design_imported` signal): its table, groups,
+#' factors, contrasts and formula are the imported design's, the sample selections are reset as the initial state resets
+#' them, and runs of the file that are not in the data are named. A Reset still returns to the initial state. This runs
+#' after the initial-state observer (lower priority), so when an import also replaces the data (the resume route) both
+#' give the same table and the group order wins.
+#' @noRd
+registerOmicsDesignImportAdoption <- function(session, initialState, state, adapter, designImported) {
+    if (!is.function(designImported)) return(invisible(NULL))
+    shiny::observeEvent(designImported(), {
+        adopted <- designImported()
+        shiny::req(is.list(adopted), is.data.frame(adopted$design_matrix))
+        # I368-12 (as KIT-351): an error here is logged and shown in one plain line; it does not end the session.
+        tryCatch(adapter$scope(function() {
+            initial <- initialState()
+            shiny::req(initial)
+            # As the seed and Reset set them: the design is on the data's own run names, so the data and the sample
+            # names are the initial ones (a rename made in the builder before the import is undone).
+            state$data_cln(initial$data_reference %||% initial$data_cln)
+            if (!is.null(initial$sample_names)) {
+                state$sample_names(initial$sample_names)
+                # The wide omics keep their tables as a saved reference: the runs are read from the tables themselves
+                # (I368-10). Proteomics' long table is not read.
+                initial$data_cln <- adapter$read_data(state$data_cln)
+            }
+            seeded <- adoptOmicsDesignImport(initial, adopted)
+            state$design_matrix(seeded$design_matrix)
+            state$groups(seeded$groups)
+            state$factors(seeded$factors)
+            state$contrasts(seeded$contrasts)
+            state$removed_samples(character(0))
+            for (inputId in c("sample_to_rename", "selected_runs", "samples_to_transform", "tech_rep_samples",
+                "samples_to_remove")) {
+                shiny::updateSelectizeInput(session, inputId, choices = seeded$design_matrix$Run, selected = "")
+            }
+            shiny::updateTextInput(session, "formula_string", value = initial$formula)
+            if (length(seeded$left_out)) {
+                # DRAFT wording for the owner.
+                shiny::showNotification(sprintf("%d %s in the design file %s not in your data and %s left out: %s.",
+                    length(seeded$left_out), if (length(seeded$left_out) == 1L) "run" else "runs",
+                    if (length(seeded$left_out) == 1L) "is" else "are",
+                    if (length(seeded$left_out) == 1L) "was" else "were",
+                    paste(utils::head(seeded$left_out, 10L), collapse = ", ")), type = "warning", duration = 15)
+            }
+        }), error = function(e) {
+            if (inherits(e, "shiny.silent.error")) stop(e)
+            logOmicsDesignSaveError(e)
+            # DRAFT wording for the owner.
+            shiny::showNotification(paste("The design was imported, but the builder could not show it.",
+                "Use Reset to show it."), type = "error", duration = 15)
+        })
+    }, ignoreInit = TRUE, priority = -1)
     invisible(NULL)
 }
 
