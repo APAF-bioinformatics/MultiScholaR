@@ -37,8 +37,10 @@ omicDesignFrozen <- list(
     # GUI audit R5, item 2 (P-12; user, 2026-11-11), re-frozen once: trx's two builder texts name transcriptomics. The
     # frame (which holds the builder) was "32e9a8da7eaa7bdf516456f77bce804b1f3b7967e8f2f6e78e62b398c4ef2b07"; trx's
     # builder was lipid's `builder`. The test below shows the two texts are the only difference from lipid's builder.
-    trx_frame = "bae8af3836a44aaf7b5f43a82b945719e7cc28b3fa8c55ba7680fd819ee67685",
-    trx_builder = "44f80655e4f08042712115a82b377c6f7b7ae740b091ba60789ba80a5a698a4c",
+    # KIT-401 (DRAFT text), re-frozen once from the runner actuals (run 49196606571): the Technical Replicates paragraph.
+    # Were "bae8af38..." (frame) and "44f80655..." (builder).
+    trx_frame = "2aa65363d0250ef833f5f1dcfd3b409872d384a9a202da8f22589f297c11287d",
+    trx_builder = "8455238028a87b72f51a0ddbf25e113cd6e3cc2f30474b9cbc71fd6a4aa1d43e",
     builder = "ebb4a935d26c930ba474eb98773c51d6b17bb1631bcde64fc9e0390092c9f102",
     # KIT-350: the import modal's sentence names the design-file-only import (digests from the runner actuals, run 48463537857).
     modal_test = "bd1c000f934e977f700bf69aac3725252509dc2c495d8b9d669334ffed0bc4be",
