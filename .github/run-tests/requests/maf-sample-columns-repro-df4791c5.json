@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-417 plan audit recorded discovery: standard MAF annotation columns read as samples; owner rule: reproduce once, ticket only if real",
+  "label": "MAF annotation columns as samples repro on maf-repro df4791c5",
+  "package_commit": "df4791c56932723d199001d2658430b9c254e6af",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-maf-sample-columns-repro.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
