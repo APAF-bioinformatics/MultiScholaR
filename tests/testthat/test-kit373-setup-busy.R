@@ -278,7 +278,9 @@ test_that("T10 (KIT-414) a failed folder setup in the watchdog keeps the session
   withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
     kit373Start(session, base)
     session$setInputs(confirm_setup = 1)
-    # The watchdog's setup throws (the second call): the error must not reach the session.
+    # The watchdog's setup throws (the second call) while the confirm above is flushed. An unhandled observer error closes
+    # the session (it is not rethrown), so the session must still be open.
+    expect_false(session$isClosed())
     expect_no_error(session$flushReact())
     expect_identical(seen$setup_calls, 2L)
     expect_identical(seen$events, c("show:setup_in_progress_notice", "hide:setup_in_progress_notice", "notification:error"))
@@ -293,5 +295,7 @@ test_that("T10 (KIT-414) a failed folder setup in the watchdog keeps the session
     session$flushReact()
     expect_identical(seen$setup_calls, 3L)
     expect_identical(values$initialized_omics, "proteomics")
+    # The module server itself started (the module-server error handler also marks an omic initialised).
+    expect_false(is.null(seen$events_at_server_start))
   }))
 })

@@ -1956,7 +1956,8 @@ integrationBatchUnitProblem <- function(samples, batch, group) {
     batch <- batch[samples]
     sizes <- table(batch)
     # KIT-414 (DRAFT, I404-06; owner sets wording): the rule in effect is at least four batches (the quarter limit refuses three).
-    if (length(sizes) < 3L) return(sprintf("only %d batches (at least four are needed)", length(sizes)))
+    n_batches <- length(sizes)
+    if (n_batches < 3L) return(sprintf("only %s (at least four are needed)", if (n_batches == 1L) "one batch" else sprintf("%d batches", n_batches)))
     # KIT-348 (DRAFT, R5; owner sets wording): the reason shown on the Results tab.
     if (max(sizes) / length(samples) > INTEGRATION_SUPPORT_MAX_BATCH_SHARE) return("a batch holds more than a quarter of the samples (at least four batches are needed)")
     group <- ifelse(is.na(group), "(no group)", group)

@@ -699,12 +699,13 @@ app_server <- function(input, output, session) {
             showNotification(
               sprintf(
                 paste(
-                  "The project folders could not be set up for %s, so that analysis was not started.",
+                  "The project folders could not be set up for %s, %s.",
                   "Your files were not changed.",
                   "Check that the project folder exists and can be written to,",
                   "then untick and tick the analysis again on the home page."
                 ),
-                paste(new_omics, collapse = ", ")
+                paste(new_omics, collapse = ", "),
+                if (length(new_omics) == 1L) "so that analysis was not started" else "so those analyses were not started"
               ),
               type = "error", duration = NULL, id = "project_setup_failed"
             )
