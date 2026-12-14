@@ -131,7 +131,8 @@ stopProtImport <- function(prefix, error) {
             column = error$column, examples = error$examples, call = NULL)
     }
     # KIT-302: the PSM-table refusals and the repeated-protein refusal keep their class for the caller.
-    kept <- grep("^prot_import_(psm_|repeated_protein$)", class(error), value = TRUE)
+    # KIT-402: the Spectronaut peptide-level refusal keeps its class too.
+    kept <- grep("^prot_import_(psm_|repeated_protein$|spectronaut_peptide_unsupported$)", class(error), value = TRUE)
     if (length(kept)) {
         rlang::abort(paste0(prefix, conditionMessage(error)), class = kept[[1L]], call = NULL)
     }
@@ -267,6 +268,14 @@ importDIANNData <- function(filepath, use_precursor_norm = TRUE) {
 #' @return List with data, data_type, and column_mapping
 #' @export
 importSpectronautData <- function(filepath, quantity_type = "pg") {
+  # KIT-402 (DRAFT; owner sets wording): the interim guard (Outcome 0). A peptide-level (PEP.Quantity) table has several
+  # rows per protein and run and no workflow owner, so it is refused before the file is read, as the first statement.
+  if (identical(quantity_type, "pep")) {
+    rlang::abort(paste0("This file has peptide-level quantities from Spectronaut (PEP.Quantity). This version of ",
+        "MultiScholaR cannot analyse them yet. Please export protein quantities (PG.Quantity), with one row per ",
+        "protein group and run, and import that file instead."),
+      class = "prot_import_spectronaut_peptide_unsupported", call = NULL)
+  }
   data <- vroom::vroom(filepath, show_col_types = FALSE)
   # KIT-102 parity: a text-numeric quantity column is read as numbers. P-05: missing-value tokens are read as NA with
   # a notice; other text refuses the import.

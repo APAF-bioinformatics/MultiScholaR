@@ -2,6 +2,11 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (KIT-402, interim guard). A Spectronaut report read with the PEP.Quantity (peptide-level)
+   option is now refused at import with "This file has peptide-level quantities from Spectronaut (PEP.Quantity). This version
+   of MultiScholaR cannot analyse them yet. Please export protein quantities (PG.Quantity), with one row per protein group and
+   run, and import that file instead." Before, the import was typed as a label-free (LFQ) analysis and failed later at Save
+   Design. Protein-level Spectronaut reports and every other format are unchanged.
  * DRAFT WORDING FOR THE OWNER (KIT-360). STRING enrichment now waits up to about 15 minutes for large gene lists, and a
    timeout now says how long it waited and STRING's last status.
 
