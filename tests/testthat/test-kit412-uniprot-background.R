@@ -120,7 +120,7 @@ test_that("KIT-412 (3): a cancel leaves no table, one failed row, the cancel not
     expect_identical(ran_after, 1L)
     # A second cancel, or a late result of the cancelled lookup, is a no-op.
     utils::capture.output(cancelProtDesignUniprot(log$session))
-    log$session$userData$prot_design_uniprot$handler(list(status = "ok", value = list()))
+    expect_null(log$session$userData$prot_design_uniprot$handler)
     expect_length(log$rows, 1L)
     expect_identical(log$qc, 1L)
     expect_false(log$session$userData$prot_design_uniprot$active)
@@ -184,7 +184,59 @@ test_that("KIT-412: a task that ended without a result gives the failure notice 
     expect_identical(log$rows[[1L]]$kind, "failed")
     warn <- Filter(function(note) identical(note$id, "prot_uniprot_annotation"), log$notes)
     expect_length(warn, 1L)
+    expect_match(warn[[1L]]$text, "was not retrieved: the lookup stopped before it finished", fixed = TRUE)
+    expect_false(grepl("retrieved but could not be processed", warn[[1L]]$text, fixed = TRUE))
     expect_identical(log$workflow_data$tab_status$design_matrix, "complete")
+})
+
+test_that("KIT-412 (I412-01): the end of a lookup on a real reactive bus sets the status and runs the continuation", {
+    done <- k412FakeTask(alive = FALSE, outcome = list(status = "ok", value = list(table = k412Table(),
+        last_condition = NULL, rows = list(), error = NULL)))
+    log <- k412Setup(fake = done)
+    bus <- shiny::reactiveValues(state_manager = "manager", data_cln = "reference",
+        column_mapping = list(protein_col = "Protein.Group"), taxon_id = 9606,
+        tab_status = list(design_matrix = "pending"), uniprot_dat_cln = NULL)
+    trigger <- shiny::reactiveVal(FALSE)
+    ran <- 0L
+    # Started inside isolate(), as an observer would; the end then arrives from the promise with no reactive context.
+    utils::capture.output(pending <- shiny::isolate(shiny::withReactiveDomain(log$session,
+        completeProtDesignPostCheckpoint(bus, log$paths, log$session, qcTrigger = trigger, successMessage = "saved"))))
+    shiny::isolate(afterProtDesignPostCheckpoint(pending, function() ran <<- ran + 1L))
+    deadline <- Sys.time() + 20
+    while (!identical(shiny::isolate(bus$tab_status$design_matrix), "complete") && Sys.time() < deadline) {
+        later::run_now(0.1)
+        log$session$flushReact()
+    }
+    expect_identical(shiny::isolate(bus$tab_status$design_matrix), "complete")
+    expect_identical(nrow(shiny::isolate(bus$uniprot_dat_cln)), 2L)
+    expect_true(shiny::isolate(trigger()))
+    expect_identical(ran, 1L)
+    texts <- vapply(log$notes, function(note) note$text, "")
+    expect_true("saved" %in% texts)
+})
+
+test_that("KIT-412 (I412-02): a child that cannot start gives one in-process lookup, no error", {
+    log <- k412Setup()
+    withr::local_options(multischolar.background_launcher = function(code, args) stop("cannot start"))
+    utils::capture.output(result <- log$run())
+    expect_false(inherits(result, "prot_design_uniprot_pending"))
+    expect_identical(log$full_calls, 1L)
+    expect_false(log$session$userData$prot_design_uniprot$active)
+    expect_identical(log$workflow_data$tab_status$design_matrix, "complete")
+})
+
+test_that("KIT-412 (I412-04): a condition crosses as an allowlist: class, redacted message, atomic scalar fields", {
+    cnd <- structure(class = c("my_class", "error", "condition"), list(message = "secret-token failed", call = quote(f(x)),
+        reason = "request_failed", n = 2L, trace = list(1, 2), parent = simpleError("p"), request = new.env(),
+        vec = c("a", "b")))
+    plain <- backgroundPlainCondition(cnd, function(x) sub("secret-token", "<redacted>", x))
+    expect_identical(plain$message, "<redacted> failed")
+    expect_identical(names(plain$fields), c("reason", "n"))
+    rebuilt <- backgroundRebuildCondition(unserialize(serialize(plain, NULL)))
+    expect_identical(class(rebuilt), class(cnd))
+    expect_identical(conditionMessage(rebuilt), "<redacted> failed")
+    expect_identical(rebuilt$reason, "request_failed")
+    expect_null(rebuilt$trace)
 })
 
 test_that("KIT-412: the task runs through the session's ExtendedTask and its end reaches the handler", {
