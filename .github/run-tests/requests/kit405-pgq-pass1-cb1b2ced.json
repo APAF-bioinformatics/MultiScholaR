@@ -1,0 +1,28 @@
+{
+  "requested_by": "KIT-405 correction pass 1 (I405-01,02,04) after merging kit-402-o0 8588e9f7b; prediction: no existing test moves, new test fails on base",
+  "label": "KIT-405 pass1 on kit-405 cb1b2ced vs base d664e878",
+  "package_commit": "cb1b2ced6729c0ca0cd937379b6efd8caa41a04a",
+  "base_commit": "d664e87806a111bdab1c622750309ecbf74398ee",
+  "tools_ref": "",
+  "tests": [
+    "test-kit405-spectronaut-protein-rows.R",
+    "test-prot-design-log2.R",
+    "test-kit402-spectronaut-peptide-guard.R",
+    "test-prot-import-core.R",
+    "test-kit356-spectronaut-runs.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-prot-04-design.R",
+    "test-prot-import-quantity-text.R",
+    "test-kit350-design-only-import.R"
+  ],
+  "shards": 9,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
