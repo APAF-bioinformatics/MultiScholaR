@@ -401,6 +401,19 @@ k408NewLfqImport <- paste0("Protein-level label-free quantification was imported
     "one quantity per protein and sample, with missing values kept as missing. ",
     "The search engine is not recorded for this analysis.")
 
+# KIT-416 (declared edit): the TMT import paragraph follows the recorded roll-up and import role; these records hold only
+# steps, so head prints the paragraph that names no route (raw base text, hard wraps and trailing spaces, matched once).
+k416OldTmtImport <- paste0("Protein-level quantification data was imported from Proteome Discoverer TMT \n",
+    "workflow output. The data contains isobaric tag-based (TMT) quantification \n",
+    "values for identified proteins across all samples. TMT-based quantification \n",
+    "provides relative abundance measurements through reporter ion intensities in \n",
+    "MS/MS spectra, with proteins already quantified at the protein level by the \n",
+    "upstream Proteome Discoverer workflow.")
+k416NewTmtImport <- paste0("Quantification data was imported from Proteome Discoverer TMT output; the data contains isobaric ",
+    "tag-based (TMT) reporter-ion abundances for identified proteins across all samples. Whether the protein values came ",
+    "from the Proteome Discoverer protein table or were rolled up from peptide-spectrum matches by MultiScholaR is not ",
+    "recorded for this analysis.")
+
 k272OldMethod <- "density boxplots"
 k272NewMethod <- "box plots of the principal component scores"
 
@@ -428,6 +441,7 @@ test_that("KIT-227 G1: Automatic on the group column prints the base text byte f
                 ".*?\\(Oberg et al\\., 2008\\)\\.\n\n"), "", base$method, perl = TRUE) else base$method
             base_method <- k272Substitute(base_method, k272OldMethod, k272NewMethod)
             if (identical(name, "LFQ")) base_method <- k272Substitute(base_method, k408OldLfqImport, k408NewLfqImport)
+            if (identical(name, "TMT")) base_method <- k272Substitute(base_method, k416OldTmtImport, k416NewTmtImport)
             if (identical(case, "file_only") && name %in% k227Proteomics) base_method <- k272Substitute(base_method,
                 k280OldFilterSentence(name), k280NewFilterSentence)
             expect_identical(head$method, base_method, info = info)

@@ -809,6 +809,85 @@ test_that("KIT-409: an atomic import_options leaves the record's design facts in
     expect_true(k236Has(got$method, k409NotRecordedMQ))
 })
 
+# KIT-416: the TMT import paragraph follows the recorded PSM roll-up and the recorded import role (DRAFT strings).
+k416Psm <- paste("Quantification data was imported from a Proteome Discoverer peptide-spectrum match (PSM) export with",
+    "isobaric tag-based (TMT) reporter-ion abundances. MultiScholaR summed the reporter-ion abundances of the retained",
+    "matches for each protein, channel and plex; the options of this roll-up (including the q-value and interference",
+    "options) and the number of matches at each step are listed in the analysis record.")
+k416Protein <- paste("Protein-level quantification data was imported from Proteome Discoverer TMT workflow output. The data",
+    "contains isobaric tag-based (TMT) quantification values for identified proteins across all samples. TMT-based",
+    "quantification provides relative abundance measurements through reporter ion intensities in MS/MS spectra, with",
+    "proteins already quantified at the protein level by the upstream Proteome Discoverer workflow.")
+k416NoRoute <- paste("Quantification data was imported from Proteome Discoverer TMT output; the data contains isobaric",
+    "tag-based (TMT) reporter-ion abundances for identified proteins across all samples. Whether the protein values came",
+    "from the Proteome Discoverer protein table or were rolled up from peptide-spectrum matches by MultiScholaR is not",
+    "recorded for this analysis.")
+k416Rollup <- list(options = list(q_threshold = 0.01),
+    counts = list(list(plex = "b1", step = "matches_in", n = 10)))
+k416Record <- function(roles = NULL, rollup = NULL, tech = k236Runs) {
+    rec <- k236Record(NULL, tech = tech, contrasts = k236ProtContrasts)
+    if (length(roles)) rec$inputs <- lapply(roles, function(role) list(role = role, basename = "pd.txt", sha256 = "abc123"))
+    if (!is.null(rollup)) rec$psm_rollup <- rollup
+    rec
+}
+k416Import <- function(record) k236Norm(k408Import(k236Prot("TMT", record = record)$method))
+k416Is <- function(got, expected) expect_identical(got, k236Norm(expected))
+
+test_that("KIT-416 check 1: a record with the PSM roll-up prints the PSM paragraph, with or without the role", {
+    for (roles in list("pd_tmt_report", NULL)) {
+        got <- k236Prot("TMT", record = k416Record(roles, k416Rollup))$method
+        expect_true(k236Has(got, k416Psm))
+        expect_false(k236Has(got, "already quantified"))
+        expect_false(k236Has(got, "Protein-level quantification data was imported"))
+    }
+})
+
+test_that("KIT-416 check 2: the role without a roll-up prints today's paragraph; no route prints the no-route paragraph", {
+    k416Is(k416Import(k416Record("pd_tmt_report")), k416Protein)
+    # A null role entry first must not replace the record facts (the guard before endsWith)
+    rec <- k416Record(c("pd_tmt_report"), tech = c("KO_1", "KO_1", "KO_3", "WT_1", "WT_1", "WT_3"))
+    rec$inputs <- c(list(list(role = NULL, basename = "other.txt", sha256 = "def456")), rec$inputs)
+    got <- k236Prot("TMT", record = rec)
+    k416Is(k236Norm(k408Import(got$method)), k416Protein)
+    expect_true(k236Has(got$sample, "2 biological samples were measured more than once (technical replicates)"))
+    rec_null <- k416Record()
+    rec_null["psm_rollup"] <- list(NULL)
+    for (rec in list(k416Record(c("pd_tmt_report", "diann_report")), k416Record("maxquant_report"), k416Record(), rec_null)) {
+        got <- k236Prot("TMT", record = rec)$method
+        k416Is(k236Norm(k408Import(got)), k416NoRoute)
+        for (phrase in c("already quantified", "upstream", "MultiScholaR summed")) expect_false(k236Has(got, phrase), info = phrase)
+    }
+    got <- k236Prot("TMT")$method
+    k416Is(k236Norm(k408Import(got)), k416NoRoute)
+    expect_false(k236Has(got, "already quantified"))
+})
+
+test_that("KIT-416 check 3: an atomic or empty roll-up gives no fact and does not replace the record facts", {
+    for (rollup in list("yes", list())) {
+        rec <- k416Record(rollup = rollup)
+        got <- k236Prot("TMT", record = rec)
+        k416Is(k236Norm(k408Import(got$method)), k416NoRoute)
+        expect_true(k236Has(got$sample, "The analysis included 6 samples"))
+        expect_false(k236Has(got$sample, "The design table lists"))
+        rec <- k416Record("pd_tmt_report", rollup)
+        k416Is(k416Import(rec), k416Protein)
+    }
+})
+
+test_that("KIT-416 check 4: empty numbers print the no-route paragraph without error", {
+    env <- k236Env("TMT", withr::local_tempdir(pattern = "kit416-"))
+    got <- env$FormatMethodDetailsTMT(list())
+    k416Is(k236Norm(k408Import(k236Norm(got))), k416NoRoute)
+})
+
+test_that("KIT-416 check 5b: outside the import paragraph the Methods text is the same in every branch", {
+    plain <- k236Prot("TMT", record = k416Record())$method
+    psm <- k236Prot("TMT", record = k416Record("pd_tmt_report", k416Rollup))$method
+    role <- k236Prot("TMT", record = k416Record("pd_tmt_report"))$method
+    expect_identical(k272Substitute(psm, k236Norm(k416Psm), k236Norm(k416NoRoute)), plain)
+    expect_identical(k272Substitute(role, k236Norm(k416Protein), k236Norm(k416NoRoute)), plain)
+})
+
 # --- The correction pass (AUDIT-KIT-236-impl-20261125 I01, I02, I05 to I09, I12) -----------------------------------
 
 test_that("KIT-236 T6, T6b (I12): the Methods say no normalisation was applied, or that the method is not recorded", {

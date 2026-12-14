@@ -65,6 +65,7 @@
    button fills the box. A path that is not complete, not found, a folder where a file is needed (or the reverse), or a file of
    a type the step does not take is refused with a message, and nothing changes. The user's home folder is now the first place
    in every file list (Import Existing Design lists the project folder first, then Home). No results change.
+ * DRAFT WORDING FOR THE OWNER (KIT-416). The TMT report no longer says the proteins were quantified by Proteome Discoverer when MultiScholaR rolled up a peptide-spectrum match export; it follows the recorded roll-up, and an analysis whose record names no Proteome Discoverer import file and holds no roll-up states that the route is not recorded. A protein-level Proteome Discoverer import keeps its current paragraph.
 
  * DRAFT WORDING FOR THE OWNER (KIT-408). The LFQ report's import paragraph now names the search engine recorded for the
    analysis (MaxQuant, FragPipe or Spectronaut) instead of reading it from the Experiment Label. When no engine is
