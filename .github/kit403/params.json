@@ -1,12 +1,9 @@
 {
-  "label": "k403-lifecycle",
-  "package_commit": "e3fa27bd4d989d99d02717cf9e62ba1edd21397b",
-  "stage": "lifecycle",
+  "label": "k403-known-answer-2",
+  "package_commit": "8ad9fd82ac7f5cebdc110e62d68e56fe44e4e1ca",
+  "stage": "known-answer",
   "timeout": 40,
   "jobs": [
-    {"id": "lc-n12", "n": 12, "cells": "1/p1-6;1/n1-2", "lifecycle": true, "failing": true, "deadline": 900},
-    {"id": "lc-n24", "n": 24, "cells": "1/n1;1/p1-2;2/p1", "lifecycle": true, "failing": false, "deadline": 900},
-    {"id": "lc-n36", "n": 36, "cells": "1/n1;1/p1;2/p1", "lifecycle": true, "failing": false, "deadline": 600},
-    {"id": "lc-n100", "n": 100, "cells": "1/n1;1/p1", "lifecycle": true, "failing": false, "deadline": 600}
+    {"id": "ka-n12", "n": 12, "cells": "1/p1", "lifecycle": true, "failing": false, "deadline": 60}
   ]
 }
