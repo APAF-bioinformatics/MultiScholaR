@@ -31,8 +31,10 @@
 #   MOFA2                         the shipped defaults (seed 20261119 and the next four); no other seed is tried
 #   folds                         no seed (deterministic dealing)
 #   (KIT-366's ranges end near 568,000; none overlaps.)
-# The batch-confined factor has scores N(0, s^2) in the first batch, s = sqrt(number of batches), so its sum of squares matches
-# the continuous factor's in expectation (about 6% of the variance each at three views of 500 features).
+# The batch-confined factor has scores N(0, 1) in the first batch, as KIT-366 (KIT403_CONFINED_SD; amendment 2026-12-14, owner
+# OD-1 option A): one batch pattern of about 1 to 2% of the variance against the continuous factor's 5 to 6% at three views of
+# 500 features. The equal-strength pattern of the first lifecycle (sd sqrt(number of batches)) made the two planted factors
+# identifiable only up to a rotation and is withdrawn.
 #
 # Run (through the bundle's launcher, which sets RETICULATE_PYTHON):
 #   Rscript kit403_calibration.R run out=<dir> id=<job id> n=<12|24|36|100> cells=<cells> [lifecycle=true] [failing=true]
@@ -48,7 +50,10 @@
 # `summarise` kit403-factors-all.tsv, kit403-studies.tsv, kit403-cells.tsv, kit403-arms.tsv, kit403-paired.tsv, kit403-side.tsv,
 # kit403-seconds.tsv and kit403-decision.txt (at the lifecycle stage marked "lifecycle, not a rate").
 #
-# JOB MAP: written after the lifecycle run, before the counted run (tickets/kit/KIT-403.md, Budget).
+# JOB MAP: written after the second lifecycle run, before the counted run, by a comment-only commit (tickets/kit/KIT-403.md,
+# Amendment 2026-12-14, items 4 and 10). Not yet written.
+
+KIT403_CONFINED_SD <- 1
 
 KIT403_LAYOUTS <- list(
     `12` = list(list(sizes = rep(3L, 4L), label = "4x3")),
@@ -197,7 +202,7 @@ kit403Data <- function(spec, design) {
     if (planted) {
         kit403SetSeed(seeds$confined)
         first <- which(design$batch == "B1")
-        confined[first] <- sqrt(length(design$sizes)) * stats::rnorm(length(first))
+        confined[first] <- KIT403_CONFINED_SD * stats::rnorm(length(first))
         for (v in seq_len(KIT403_VIEWS)) {
             at <- sample.int(p, k)
             loading <- numeric(p)
@@ -830,7 +835,12 @@ kit403Summarise <- function(o) {
         sizes = paste(names(verdicts[[arm]]$sizes), verdicts[[arm]]$sizes, sep = "=", collapse = " "), stringsAsFactors = FALSE)))
     put(arms, "kit403-arms.tsv")
     terminal <- kit403Terminal(verdicts$fold$verdict, verdicts$lowest07$verdict)
-    gate <- datasets[datasets$status == "ok" & datasets$type == "planted" & datasets$n == 12L & datasets$layout == 1L, , drop = FALSE]
+    gate <- datasets[datasets$status == "ok" & datasets$type == "planted" & datasets$layout == 1L, , drop = FALSE]
+    gate12 <- gate[gate$n == 12L & gate$r %in% 1:10, , drop = FALSE]
+    gate_pool <- gate[(gate$n == 24L & gate$r %in% 1:3) | (gate$n == 36L & gate$r %in% 1:2) | (gate$n == 100L & gate$r == 1L), , drop = FALSE]
+    gate12_k <- sum(gate12$recovered_continuous_90 %in% TRUE)
+    gate_pool_k <- sum(gate_pool$recovered_continuous_90 %in% TRUE)
+    gate_pass <- nrow(gate12) == 10L && nrow(gate_pool) == 6L && gate12_k >= 7L && gate_pool_k >= 5L
     mark <- if (lifecycle) "LIFECYCLE, NOT A RATE: no value below is a result of the calibration." else "COUNTED RUN"
     writeLines(c(mark,
         sprintf("stage %s; data sets %d (ok %d, instrument failures %d, budget stops %d, override failures %d)", stage, nrow(datasets),
@@ -844,8 +854,11 @@ kit403Summarise <- function(o) {
         sprintf("terminal outcome of the rule part: %s", terminal),
         sprintf("share, 25%% at four batches: %s", kit403ShareVerdict(verdicts$batch4, "batch4")),
         sprintf("share, a third at 24 and 36 samples: %s", kit403ShareVerdict(verdicts$batch3, "batch3")),
-        sprintf("batch-confined pattern recovered (|r| >= 0.9) at 12 samples: %d of %d planted data sets (lifecycle gate: at least 4 of 6; gates the P_B cells only)",
-            sum(gate$recovered_confined_90 %in% TRUE), nrow(gate)),
+        sprintf("continuous factor recovered (|r| >= 0.9): %d of %d four-batch planted data sets at 12 samples (lifecycle gate: at least 7 of 10); %d of %d pooled at 24, 36 and 100 samples (gate: at least 5 of 6)",
+            gate12_k, nrow(gate12), gate_pool_k, nrow(gate_pool)),
+        sprintf("continuous-recovery gate (lifecycle only; the counted run has no gate): %s", if (!lifecycle) "not applicable" else if (gate_pass) "PASS" else "FAIL"),
+        sprintf("batch-confined pattern recovered (|r| >= 0.9) at 12 samples: %d of %d four-batch planted data sets (descriptive; P_B decides nothing)",
+            sum(gate[gate$n == 12L, ]$recovered_confined_90 %in% TRUE), sum(gate$n == 12L)),
         sprintf("cells with an instrument failure by the 10%% rule: %s", paste(unique(paste(cells$arm, cells$n)[cells$instrument_failure_cell]), collapse = ", "))),
         file.path(out, "kit403-decision.txt"))
     if (!all(reconcile)) stop("the study table does not agree with the factor table")

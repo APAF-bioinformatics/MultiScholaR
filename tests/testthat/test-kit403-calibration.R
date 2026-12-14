@@ -303,7 +303,7 @@ test_that("KIT-403: the summary writes the study, cell, arm and decision tables 
                 class90 = if (planted) c("continuous", "confined", "unplanted") else rep("unplanted", 3L), stringsAsFactors = FALSE)
         }))))
         datasets <- data.frame(dataset_id = ids, lifecycle = flag, type = types, n = 12L, layout = 1L, status = "ok",
-            total_seconds = 10, fit_seconds = 5, recovered_confined_90 = TRUE, fit_round_limit = 0L, refits_failed_shipped = 0L,
+            total_seconds = 10, fit_seconds = 5, r = 1L, recovered_continuous_90 = TRUE, recovered_confined_90 = TRUE, fit_round_limit = 0L, refits_failed_shipped = 0L,
             refits_failed_fold = 0L, refits_failed_batch4 = 0L, refit_round_limit_shipped = 0L, refit_round_limit_fold = 0L,
             refit_round_limit_batch4 = 0L, stringsAsFactors = FALSE)
         utils::write.table(factors, file.path(path, "kit403-factors-x.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
@@ -315,6 +315,7 @@ test_that("KIT-403: the summary writes the study, cell, arm and decision tables 
         decision <- readLines(file.path(out, "kit403-decision.txt"))
         expect_true(any(grepl("study table agrees with the factor table: TRUE", decision, fixed = TRUE)))
         expect_match(decision[[1L]], if (flag) "LIFECYCLE, NOT A RATE" else "COUNTED RUN", fixed = TRUE)
+        expect_true(any(grepl(if (flag) "continuous-recovery gate (lifecycle only; the counted run has no gate): FAIL" else "gate (lifecycle only; the counted run has no gate): not applicable", decision, fixed = TRUE)))
         expect_identical(result$terminal, "Neither confirmed, unresolved")
     }
 })
