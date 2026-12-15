@@ -1,0 +1,55 @@
+{
+  "requested_by": "KIT-295 third counted run k295r3-r4a-trx-quartet-pairs at the bind merge f2c3656f; coordinator GO 2026-12-15 (18 requests at once)",
+  "package_commit": "f2c3656fbdd6093b27b56ca71f4c4a5cc125f998",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "transcriptomics",
+        "163",
+        "trx_screen",
+        "-",
+        "datasets=quartet_bal,quartet_pairs,quartet_batch",
+        "k295r3-r4a-trx-quartet-pairs-1",
+        "counted;units=re:^qpair-;opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,none;bd=batch_in_model,groups_all_features_batch"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score"
+      },
+      "out": "k295r3-r4a-trx-quartet-pairs-1",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 154
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "k295r3-r4a-trx-quartet-pairs-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score"
+      },
+      "out": "k295r3-r4a-trx-quartet-pairs-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 43
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "label": "KIT-295 run 3 counted k295r3-r4a-trx-quartet-pairs (f2c3656f)"
+}
