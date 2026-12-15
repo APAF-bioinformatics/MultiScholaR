@@ -1,0 +1,22 @@
+{
+  "requested_by": "staging merge agent (build 2): VAL-54 instrument rerun of the one head timeout (test-kit266-limpa-combined-qc-figure.R, base ok in 1739 s), head 8fb9c47a vs base 714a2139",
+  "label": "merge-20261215 rerun kit266 timeout",
+  "package_commit": "8fb9c47add0815a962166b4519be9ee91aa0ff8e",
+  "base_commit": "714a213990e15dfd234d8f7dd259b1d2cf4cf672",
+  "tools_ref": "",
+  "tests": [
+    "test-kit266-limpa-combined-qc-figure.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
