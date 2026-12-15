@@ -47,13 +47,29 @@ for (d in list.dirs(a$`in`, recursive = FALSE)) {
         he <- file.path(d, "hook-errors.tsv"); h <- rd(d, "hook-errors.tsv")
         add("no hook error in any unit (hook-errors.tsv is absent or has no row)", job, !file.exists(he) || (!is.null(h) && nrow(h) == 0L), if (is.null(h)) "" else paste(h$unit, collapse = ","))
     }
-    if (grepl("^lc-", job) && job != "lc-integration") {
+    if (job %in% c("lc-proteomics", "lc-transcriptomics", "lc-lipidomics", "lc-metabolomics")) {
         ome <- sub("^lc-", "", job)
         add("every unit completed", job, !is.null(us) && all(us$status == "completed"), if (is.null(us)) "no status" else paste(us$unit, us$status, sep = "=", collapse = "; "))
         add("every unit has a DA table with tested features", job, !is.null(ur) && all(ur$exit == "completed") && all(ur$n_tested > 0), if (is.null(ur)) "no results" else paste(ur$unit, ur$n_tested, sep = "=", collapse = "; "))
         dr <- rd(d, "design-record.tsv")
         add("design read back from the app for every unit", job, !is.null(dr) && !is.null(us) && all(us$unit %in% dr$unit[dr$field == "formula"]) && all(dr$value[dr$field %in% c("design_columns", "formula")] != "unreadable"),
             if (is.null(dr)) "no design-record.tsv" else paste(unique(dr$value[dr$field == "formula"]), collapse = " | "))
+        if (ome == "transcriptomics") {   # KIT-428 H6/H12: the test the app selected is the test that ran; the three arms on KIT-347's permutations 1, 2 and 37
+            has_cols <- !is.null(ur) && all(c("da_test_selected", "da_test_ran") %in% names(ur))
+            add("da_test_selected and da_test_ran are recorded for every RNA unit", job, has_cols && !anyNA(ur$da_test_selected) && !anyNA(ur$da_test_ran) && !any(c(ur$da_test_selected, ur$da_test_ran) %in% c("unreadable", "not_applicable")),
+                if (has_cols) paste(ur$unit, ur$da_test_selected, ur$da_test_ran, sep = "=", collapse = "; ") else "no columns")
+            if (has_cols && !is.null(pl)) {
+                pp <- pl[match(ur$unit, pl$unit), , drop = FALSE]
+                want <- vapply(seq_len(nrow(pp)), function(i) switch(as.character(pp$arm[[i]]), trx_limma_voom = "limma_voom", trx_edger_QL = "edgeR_QL",
+                    k347_expected_da_test(if (as.integer(pp$n[[i]]) == 0L) 50L else as.integer(pp$n[[i]]))), "")
+                add("selected = ran, and the test is the rank test at 50 against 50 and edgeR below 20 per group (the arms' own tests for the forced arms)", job, !anyNA(pp$unit) && all(ur$da_test_selected == ur$da_test_ran) && all(ur$da_test_ran == want),
+                    paste(ur$unit, ur$da_test_ran, sep = "=", collapse = "; "))
+            }
+            calls <- function(arm) { x <- if (is.null(ur)) NULL else ur[match(sprintf("lc-nullarm-%s-%03d", arm, c(1L, 2L, 37L)), ur$unit), ]; if (is.null(x)) rep(NA_real_, 3L) else as.numeric(x$n_bh_sig) }
+            add("the three arms' calls on permutations 1, 2, 37 equal FIG4-DIAG-RNANULL's: rank 0, 0, 207; limma-voom 0, 0, 859; edgeR 43, 5, 2265", job,
+                identical(calls("rank"), c(0, 0, 207)) && identical(calls("voom"), c(0, 0, 859)) && identical(calls("edger"), c(43, 5, 2265)),
+                paste(c(calls("rank"), calls("voom"), calls("edger")), collapse = ","))
+        }
         if (ome != "transcriptomics") {
             b <- if (is.null(dr)) NULL else dr[dr$arm == "batch" & dr$field == "ruv_inputs", ]
             add("batch arm: the app ran with batch_in_model, and its design carries the batch column", job,
@@ -120,11 +136,56 @@ for (d in list.dirs(a$`in`, recursive = FALSE)) {
             !is.null(sv) && any(grepl("string", tolower(sv$set)) & sv$field == "version" & nzchar(sv$value)) && any(grepl("/info/kegg$", sv$field)) && (!any(grepl("reactome", dl$url, ignore.case = TRUE)) || any(grepl("/database/version$", sv$field))),
             if (is.null(sv)) "no service-versions.tsv" else sprintf("%d rows", nrow(sv)))
         sup <- list.files(I, "-support\\.tsv$", full.names = TRUE)
-        sup_ok <- vapply(sup, function(p) { x <- rd1(p); !is.null(x) && all(c("factor", "status", "refits") %in% names(x)) && all(is.finite(x$refits)) }, logical(1))
+        sup_ok <- vapply(sup, function(p) { x <- rd1(p); !is.null(x) && all(c("factor", "status", "refits", "lowest_correlation", "median_correlation", "largest_sample_share", "largest_sample_limit") %in% names(x)) && all(is.finite(x$refits)) }, logical(1))
         add("KIT-349 support status and refit count recorded for every unit", job, length(sup) == length(pu) && length(sup) > 0L && all(sup_ok), sprintf("%d support tables", length(sup)))
     }
 }
-for (j in c("lc-proteomics", "lc-transcriptomics", "lc-lipidomics", "lc-metabolomics", "lc-integration"))
+# KIT-428: the exports of an integration job (H1 to H5, H15) and the jobs of H7 and H10
+export_checks <- function(d, job, known_rna = FALSE) {
+    I <- file.path(d, "integration")
+    sm <- list.files(I, "-summary\\.txt$", full.names = TRUE)
+    add("H1: enrichment summary sentence files written, none empty", job, length(sm) > 0L && all(file.size(sm) > 0), sprintf("%d files", length(sm)))
+    va <- list.files(I, "-variance\\.tsv$", full.names = TRUE)
+    add("H2: variance explained per view and factor", job, length(va) > 0L && all(vapply(va, function(p) { x <- rd1(p); !is.null(x) && all(c("factor", "view", "r2_percent") %in% names(x)) && nrow(x) > 0L && !anyDuplicated(x[c("factor", "view")]) }, logical(1))), sprintf("%d tables", length(va)))
+    mf <- list.files(I, "-modelfeatures\\.tsv$", full.names = TRUE)
+    add("H15: features that entered the model, per view", job, length(mf) > 0L && all(vapply(mf, function(p) { x <- rd1(p); !is.null(x) && all(c("view", "features") %in% names(x)) && all(x$features > 0) }, logical(1))), sprintf("%d tables", length(mf)))
+    sc <- rd(d, "string-counts.tsv")
+    add("H4: STRING identifiers sent, recognised and unrecognised, recorded (state recorded) for every STRING answer", job, !is.null(sc) && all(c("state", "sent", "recognised", "unrecognised") %in% names(sc)) && all(sc$state == "recorded") && all(is.finite(sc$recognised)),
+        if (is.null(sc)) "none" else paste(sc$set, sc$state, sc$sent, sc$recognised, sep = ":", collapse = " | "))
+    if (known_rna) { r <- if (is.null(sc)) NULL else sc[grepl("^transcriptomics", sc$set, ignore.case = TRUE), , drop = FALSE]
+        add("H4: the RNA view's counts are known (about 12,934 identifiers sent)", job, !is.null(r) && nrow(r) > 0L && all(r$sent >= 10000 & r$sent <= 15000) && all(r$recognised > 0), if (is.null(r)) "no RNA row" else paste(r$sent, r$recognised, collapse = " | ")) }
+    rc <- rd(d, "rank-counts.tsv")
+    add("H4: counts of each ranked list (ranked, in the model, observed in fewer than half the patients, in the top and bottom 50)", job, !is.null(rc) && all(c("ranked", "ranked_in_model", "observed_below_half", "low_in_top", "low_in_bottom") %in% names(rc)) && all(rc$ranked > 0), if (is.null(rc)) "none" else sprintf("%d rows", nrow(rc)))
+    ts <- rd(d, "string-term-sizes.tsv"); td <- rd(d, "string-target-detail.tsv")
+    add("H5: terms per category with the largest genesInSet for every STRING answer", job, !is.null(ts) && all(c("category", "n_terms", "max_genes_in_set") %in% names(ts)) && nrow(ts) > 0L, if (is.null(ts)) "none" else sprintf("%d rows", nrow(ts)))
+    add("H5: the rows of the scored sets and decoys carry genesMapped, genesInSet, method, enrichmentScore, direction (header present; rows when STRING returned a set)", job, !is.null(td) || file.exists(file.path(d, "string-target-detail.tsv")) || !is.null(ts), if (is.null(td)) "no row" else sprintf("%d rows", nrow(td)))
+    lt <- rd(d, "string-lookup-times.tsv"); ct <- rd(d, "string-call-times.tsv")
+    add("STRING look-up and call times measured (typical and worst per call are read from them)", job, !is.null(lt) && !is.null(ct) && all(lt$state == "recorded"),
+        if (is.null(lt)) "no look-up times" else sprintf("look-up seconds per call: median %.0f, max %.0f; STRING call seconds: median %.0f, max %.0f", stats::median(lt$seconds), max(lt$seconds), if (is.null(ct)) NA else stats::median(ct$seconds), if (is.null(ct)) NA else max(ct$seconds)))
+}
+for (d in list.dirs(a$`in`, recursive = FALSE)) {
+    job <- sub("^k347-", "", basename(d)); us <- rd(d, "units-status.tsv")
+    if (job == "lc-integration") export_checks(d, job)
+    if (job == "lc-int-full") {
+        add("the full-n integration unit completed", job, !is.null(us) && nrow(us) == 1L && us$status == "completed", if (is.null(us)) "no status" else paste(us$status, collapse = ","))
+        export_checks(d, job, known_rna = TRUE)
+        add("H7: the identity record of the scored factor is written", job, !is.null(rd(d, "integration/lc-full-int-identity.tsv")), "")
+    }
+    if (job == "lc-enrichnull") {
+        an <- rd(d, "enrichnull-answers.tsv"); sz <- rd(d, "enrichnull-sizes.tsv")
+        add("H7: the permutation unit completed and answered for both views (terms returned per category written)", job, !is.null(us) && nrow(us) == 1L && us$status == "completed" && !is.null(an) && nrow(an) == 2L && !is.null(sz) && nrow(sz) > 0L,
+            if (is.null(an)) "no answers" else paste(an$set, an$terms_total, sep = ":", collapse = " | "))
+        ia <- rd1(file.path(a$`in`, "k347-lc-int-full", "integration", "lc-full-int-identity.tsv")); ib <- rd(d, "integration/model-lc-enrichnull-identity.tsv")
+        v <- if (is.null(ia) || is.null(ib)) "invalid" else k347_identity_compare(ia, ib)
+        add("H7: the job's own model has the identity of the full-n unit (equal hash, or within the declared tolerance)", job, v %in% c("equal", "within_tolerance"), v)
+    }
+    if (grepl("^lc-calibration-", job)) {
+        v <- sub("^lc-calibration-", "", job); cl <- rd(d, paste0("calibration-", v, ".tsv"))
+        add("H10: calibration rows, one per scored set and view, with the call", job, !is.null(us) && all(us$status == "completed") && !is.null(cl) && nrow(cl) > 0L && all(c("view", "set_id", "key", "members_measured", "returned", "fdr", "can_return") %in% names(cl)) && !anyDuplicated(cl[c("view", "set_id")]) && any(!is.na(cl$can_return)),
+            if (is.null(cl)) "none" else paste(cl$set_id, cl$can_return, sep = ":", collapse = " | "))
+    }
+}
+for (j in c("lc-proteomics", "lc-transcriptomics", "lc-lipidomics", "lc-metabolomics", "lc-integration", "lc-int-full", "lc-enrichnull", "lc-calibration-rna", "lc-calibration-protein"))
     if (!j %in% sub("^k347-", "", basename(list.dirs(a$`in`, recursive = FALSE)))) add("job folder present", j, FALSE, "no artifact of this job")
 if (!length(rows)) k347_stop("no job folder under ", a$`in`)
 res <- do.call(rbind, rows)

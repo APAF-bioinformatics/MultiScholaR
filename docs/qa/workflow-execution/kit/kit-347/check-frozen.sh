@@ -14,6 +14,14 @@ done
 test -n "$gov" || { echo "::error::no run in prior_runs holds a freeze summary with pairs.sha256"; exit 1; }
 test "$(tr -d '[:space:]' < "$dir/$gov/pairs.sha256")" = "$got" || { echo "::error::run $gov (the newest freeze summary) wrote a different pairs.sha256 than the committed file"; exit 1; }
 echo "frozen pairs: sha256 $got, governed by freeze run $gov"
+# KIT-428 (H10): when the newest freeze summary wrote a calibration.sha256, the committed frozen/calibration.tsv (beside pairs.tsv) must have it
+if [ -s "$dir/$gov/calibration.sha256" ]; then
+  cal="$(dirname "$f")/calibration.tsv"
+  test -s "$cal" || { echo "::error::frozen/calibration.tsv is not committed, the freeze run wrote a calibration.sha256"; exit 1; }
+  calgot="$(sha256sum "$cal" | cut -d' ' -f1)"
+  test "$(tr -d '[:space:]' < "$dir/$gov/calibration.sha256")" = "$calgot" || { echo "::error::frozen/calibration.tsv has sha256 $calgot, run $gov wrote a different calibration.sha256"; exit 1; }
+  echo "frozen calibration: sha256 $calgot"
+fi
 
 # VAL-875 (T3): the freeze rule of VAL-867 (3), checked mechanically when a repo root is the 4th argument (the workflow passes .)
 # The freeze commit is named in ONE place: the last "[freeze-commit: <40 hex>]" in docs/methods-decision-ledger.md at HEAD (a row added in the
@@ -24,8 +32,8 @@ repo="$4"; K=docs/qa/workflow-execution/kit/kit-347; LEDGER=docs/methods-decisio
 fz="$(grep -o '\[freeze-commit: [0-9a-f]\{40\}\]' "$repo/$LEDGER" | tail -n 1 | grep -o '[0-9a-f]\{40\}')"
 test -n "$fz" || { echo "::error::no [freeze-commit: <sha>] in the ledger"; exit 1; }
 git -C "$repo" merge-base --is-ancestor "$fz" HEAD 2>/dev/null || { echo "::error::the named freeze commit $fz is not an ancestor of HEAD"; exit 1; }
-extra="$(git -C "$repo" diff --name-only "$fz" HEAD | grep -v -x -e ".github/kit347/dispatch.json" -e "$K/frozen/pairs.tsv" -e "$LEDGER")"
-test -z "$extra" || { echo "::error::files changed since the freeze commit $fz (only dispatch.json, frozen/pairs.tsv and the ledger may): $(echo $extra)"; exit 1; }
+extra="$(git -C "$repo" diff --name-only "$fz" HEAD | grep -v -x -e ".github/kit347/dispatch.json" -e "$K/frozen/pairs.tsv" -e "$K/frozen/calibration.tsv" -e "$LEDGER")"
+test -z "$extra" || { echo "::error::files changed since the freeze commit $fz (only dispatch.json, frozen/pairs.tsv, frozen/calibration.tsv and the ledger may): $(echo $extra)"; exit 1; }
 dels="$(git -C "$repo" diff --numstat "$fz" HEAD -- "$LEDGER" | cut -f2)"
 test -z "$dels" || test "$dels" = 0 || { echo "::error::the ledger lost or changed $dels line(s) since the freeze commit (it may only gain lines)"; exit 1; }
 while IFS=$'\t' read -r file sha; do

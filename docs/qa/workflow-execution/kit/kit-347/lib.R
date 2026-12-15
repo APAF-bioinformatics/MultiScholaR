@@ -114,7 +114,9 @@ k347_mean_overlap <- function(draws) {
 
 #' The seed of a unit: a fixed function of the base seed, the ome, the kind and the index (recorded in the manifest).
 k347_unit_seed <- function(kind, n, index) {
-    kinds <- c(draw = 1L, perm = 2L, full = 3L, integration_draw = 4L, integration_perm = 5L)
+    # KIT-428: integration_enrich_null (the permuted-factor enrichment null, H7) and perm_rel (the RNA null on the release build with fresh
+    # seeds, H12) have their own kinds, so that no seed of the KIT-347 kinds is reused (the kind spacing 100,003 keeps them apart).
+    kinds <- c(draw = 1L, perm = 2L, full = 3L, integration_draw = 4L, integration_perm = 5L, integration_enrich_null = 6L, perm_rel = 7L)
     as.integer((K347$base_seed + 100003L * kinds[[kind]] + 1009L * as.integer(n) + as.integer(index)) %% 2147483647L)
 }
 
@@ -359,3 +361,187 @@ k347_gate_integration <- function(rec, any_associated) {
     if (!nrow(sc)) return("NO GATE (no scored target)")
     if (any(sc$recovered)) "PASS" else "FAIL"
 }
+
+
+# --- KIT-428 (Figure 4 re-run): pure helpers of the new exports, the permuted-factor enrichment null and its rule -----------------
+# Each is called by run-job.R or aggregate.R and tested here and in test-aggregate.R without MultiScholaR.
+K347$enrich_perms <- 99L           # H7: permuted-factor answers per view (FD-5)
+K347$enrich_chunk <- 5L            # H7: permutations per job (the worst-case bound with KIT-429's look-up is recorded in KIT-428.md)
+K347$calibration_seed <- 20261216L # H10: the seed of the planted-set noise
+K347$calibration_spread <- 0.01    # H10: standard deviation of the noise
+K347$rule_alpha <- 0.05            # H8
+
+#' The test the app pre-selects for the RNA design of a unit (K428-12): the rank test with 20 or more per group, edgeR below.
+#' `n_group` is the smaller group's size (all 50 for a full-n unit).
+k347_expected_da_test <- function(n_group) if (as.integer(n_group) >= 20L) "wilcoxon" else "edgeR_QL"
+
+#' Values permuted among patients inside strata (sex); covariates stay with their patients. Returns the permuted vector.
+k347_permute_within <- function(x, strata, seed) {
+    set.seed(seed, kind = "Mersenne-Twister", sample.kind = "Rejection")
+    out <- x
+    for (s in unique(strata)) {
+        idx <- which(strata == s)
+        out[idx] <- x[idx][sample.int(length(idx))]
+    }
+    out
+}
+
+#' H1: the feature id that the direction sentence names is replaced, in every sentence, by "[feature]" (the view and the sign stay).
+k347_redact_summary <- function(lines, ids) {
+    lines <- as.character(lines)
+    for (id in unique(ids[!is.na(ids) & nzchar(ids)])) lines <- gsub(id, "[feature]", lines, fixed = TRUE)
+    lines
+}
+
+#' H4 (K428-07): counts of one ranked list, no identifier: ranked; ranked and in the model; ranked and observed in fewer than half
+#' the patients; of those how many fall in the top and bottom `top` ranks by correlation (rank 1 = highest).
+k347_rank_counts <- function(ranking, samples, model_ids, top = 50L) {
+    r <- ranking[ranking$status == "ranked", , drop = FALSE]
+    n <- nrow(r)
+    pos <- integer(n); pos[order(-r$correlation, r$feature_id)] <- seq_len(n)
+    low <- !is.na(r$n_samples) & r$n_samples < 0.5 * samples
+    data.frame(ranked = n, ranked_in_model = sum(r$feature_id %in% model_ids), observed_below_half = sum(low),
+        low_in_top = sum(low & pos <= top), low_in_bottom = sum(low & pos > n - top), samples = as.integer(samples))
+}
+
+#' H4: STRING's name look-up counts of one call (the fields KIT-429 adds to the product), one row.
+k347_lookup_row <- function(lookup) {
+    n <- function(x) if (is.null(x) || !length(x)) NA_integer_ else as.integer(x[[1L]])
+    data.frame(state = as.character(lookup$state %||% NA_character_), sent = n(lookup$sent), recognised = n(lookup$recognised),
+        unrecognised = n(lookup$unrecognised), stringsAsFactors = FALSE)
+}
+
+#' H5: terms returned per STRING category and the largest `genesInSet` of each (no gene-level row).
+k347_term_sizes <- function(terms) {
+    empty <- data.frame(category = character(), n_terms = integer(), max_genes_in_set = numeric(), stringsAsFactors = FALSE)
+    if (!is.data.frame(terms) || !nrow(terms)) return(empty)
+    if (!all(c("category", "genesInSet") %in% names(terms))) k347_stop("the STRING answer lacks category or genesInSet; it has ", paste(names(terms), collapse = ", "))
+    g <- split(terms, as.character(terms$category))
+    data.frame(category = names(g), n_terms = vapply(g, nrow, 1L),
+        max_genes_in_set = vapply(g, function(x) suppressWarnings(max(as.numeric(x$genesInSet), na.rm = TRUE)), 1), row.names = NULL, stringsAsFactors = FALSE)
+}
+
+#' H5: the rows of the scored sets and decoys (term keys) of one STRING answer: genes mapped, genes in the set, the method, the score.
+k347_target_detail <- function(terms, keys) {
+    cols <- c("category", "genesMapped", "genesInSet", "method", "enrichmentScore", "direction", "falseDiscoveryRate")
+    if (!is.data.frame(terms) || !nrow(terms) || !"termID" %in% names(terms)) return(NULL)
+    key <- k347_term_key(terms$termID)
+    t <- terms[!is.na(key) & key %in% keys, , drop = FALSE]
+    if (!nrow(t)) return(NULL)
+    out <- data.frame(key = key[!is.na(key) & key %in% keys], stringsAsFactors = FALSE)
+    for (cn in cols) out[[cn]] <- if (cn %in% names(t)) t[[cn]] else NA
+    out
+}
+
+#' H3: the support table with the leave-out correlations (one row per factor; no sample identifier).
+k347_support_frame <- function(sup) {
+    t <- if (!is.null(sup) && is.data.frame(sup$table) && nrow(sup$table)) sup$table else NULL
+    if (is.null(t)) return(data.frame(factor = NA_character_, status = "not_assessed", reason = NA_character_, refits = as.integer(sup$refits %||% 0L),
+        lowest_correlation = NA_real_, median_correlation = NA_real_, largest_sample_share = NA_real_, largest_sample_limit = NA_real_, stringsAsFactors = FALSE))
+    col <- function(n) if (n %in% names(t)) t[[n]] else rep(NA, nrow(t))
+    data.frame(factor = t$factor, status = t$status, reason = k347_clean_message(col("reason")), refits = as.integer(sup$refits %||% NA),
+        lowest_correlation = as.numeric(col("lowest_correlation")), median_correlation = as.numeric(col("median_correlation")),
+        largest_sample_share = as.numeric(col("largest_sample_share")), largest_sample_limit = as.numeric(col("largest_sample_limit")), stringsAsFactors = FALSE)
+}
+
+#' H2: variance explained, one row per factor and view.
+k347_variance_frame <- function(v) {
+    if (!is.data.frame(v) || !all(c("factor", "view", "r2_percent") %in% names(v))) k347_stop("the variance table lacks factor, view or r2_percent")
+    data.frame(factor = as.character(v$factor), view = as.character(v$view), r2_percent = as.numeric(v$r2_percent), stringsAsFactors = FALSE)
+}
+
+#' H15: features that entered the model, per view.
+k347_model_counts <- function(weights) {
+    if (!is.data.frame(weights) || !all(c("view", "feature_id") %in% names(weights))) k347_stop("the weights table lacks view or feature_id")
+    g <- split(as.character(weights$feature_id), as.character(weights$view))
+    data.frame(view = names(g), features = vapply(g, function(x) length(unique(x)), 1L), row.names = NULL, stringsAsFactors = FALSE)
+}
+
+#' H7: the identity record of the scored factor (long form): its position, a hash of its values, variance explained per view and the
+#' ICU association. `fv` has biological_sample and one column per factor.
+k347_identity <- function(fv, factor, fcols, variance, assoc) {
+    x <- fv[order(as.character(fv$biological_sample)), , drop = FALSE]
+    sha <- digest::digest(paste(sprintf("%s:%.10g", x$biological_sample, x[[factor]]), collapse = "|"), algo = "sha256", serialize = FALSE)
+    v <- variance[variance$factor == factor, , drop = FALSE]
+    data.frame(field = c("factor", "position", "factor_values_sha256", paste0("variance:", v$view), "association_p_adjusted"),
+        value = c(factor, match(factor, fcols), sha, sprintf("%.6f", v$r2_percent), sprintf("%.6g", assoc$p_adjusted[match(factor, assoc$factor)])), stringsAsFactors = FALSE)
+}
+
+#' H7 (K428-R1-01): two identity records equal (hash) or within the declared tolerance (position equal; variance within 0.5 points; the
+#' association p within a factor of 2), otherwise invalid. Returns "equal", "within_tolerance" or "invalid".
+k347_identity_compare <- function(a, b) {
+    g <- function(x, f) { v <- x$value[x$field == f]; if (length(v)) v[[1L]] else NA_character_ }
+    ha <- g(a, "factor_values_sha256"); hb <- g(b, "factor_values_sha256")
+    if (!is.na(ha) && identical(ha, hb)) return("equal")
+    if (is.na(g(a, "position")) || !identical(g(a, "position"), g(b, "position"))) return("invalid")
+    vf <- union(grep("^variance:", a$field, value = TRUE), grep("^variance:", b$field, value = TRUE))
+    for (f in vf) { x <- suppressWarnings(as.numeric(g(a, f))); y <- suppressWarnings(as.numeric(g(b, f))); if (is.na(x) || is.na(y) || abs(x - y) > 0.5) return("invalid") }
+    pa <- suppressWarnings(as.numeric(g(a, "association_p_adjusted"))); pb <- suppressWarnings(as.numeric(g(b, "association_p_adjusted")))
+    if (is.na(pa) || is.na(pb)) return("invalid")
+    if (!(max(pa, pb) < 1e-12 || (pa / pb <= 2 && pa / pb >= 0.5))) return("invalid")
+    "within_tolerance"
+}
+
+#' H8: e of one pathway in one answer: -log10 of STRING's FDR for the pathway in the expected direction (non-directional: any row,
+#' "both ends" included); a pathway not returned, or returned only in the unexpected direction, has e = 0. `rows`: key, p_adjusted,
+#' direction_icu. A pathway in several rows takes the largest e among the rows that count.
+k347_enrich_e <- function(rows, key, expected) {
+    r <- rows[!is.na(rows$key) & rows$key == key, , drop = FALSE]
+    if (!nrow(r)) return(0)
+    if (!expected %in% c("up", "down")) count <- rep(TRUE, nrow(r)) else count <- !is.na(r$direction_icu) & r$direction_icu == expected
+    p <- as.numeric(r$p_adjusted[count])
+    p <- p[!is.na(p)]
+    if (!length(p)) return(0)
+    max(-log10(pmax(p, 1e-300)))
+}
+
+#' H8: the rule. e0 of the real factor; `eb` the permuted values (one per valid permutation); ties count as reaching e0. p = (1 + k) / (B + 1).
+#' With fewer than `n_perm` valid permutations the rule is INCOMPLETE, never computed with a smaller B.
+k347_pathway_rule <- function(e0, eb, n_perm = K347$enrich_perms, alpha = K347$rule_alpha) {
+    if (length(eb) < n_perm) return(data.frame(e0 = e0, valid_permutations = length(eb), k = NA_integer_, p = NA_real_, above_base_rate = NA, status = "INCOMPLETE"))
+    k <- sum(eb >= e0 - 1e-12)
+    data.frame(e0 = e0, valid_permutations = length(eb), k = as.integer(k), p = (1 + k) / (n_perm + 1),
+        above_base_rate = (1 + k) <= alpha * (n_perm + 1) + 1e-9, status = "computed")
+}
+
+#' H9: the post hoc expected direction. `tp` (frozen/targets-posthoc.tsv) names the sets scored without direction in the new scoring only.
+k347_apply_posthoc <- function(pairs, tp) {
+    nd <- tp$set[tp$expected == "nondirectional"]
+    pairs$expected[pairs$set_id %in% nd] <- "nondirectional"
+    pairs
+}
+
+#' H10: the planted-set values: the identifiers sorted, members 1 + z, the others z, z normal with the declared spread and seed.
+k347_calibration_values <- function(ids, members, seed = K347$calibration_seed, spread = K347$calibration_spread) {
+    ids <- sort(unique(ids))
+    set.seed(seed, kind = "Mersenne-Twister", sample.kind = "Rejection")
+    z <- stats::rnorm(length(ids), 0, spread)
+    data.frame(identifier = ids, value = z + as.numeric(ids %in% members), stringsAsFactors = FALSE)
+}
+
+#' H10: one calibration row: can STRING return the planted set (FDR below 0.05 in the top direction)?
+k347_calibration_row <- function(view, set_id, key, members_measured, terms, alpha = K347$alpha) {
+    r <- if (is.data.frame(terms) && nrow(terms)) k347_enrich_rows(terms, "string") else NULL
+    r <- if (is.null(r)) r else r[!is.na(r$key) & r$key == key, , drop = FALSE]
+    top <- if (!is.null(r) && nrow(r)) k347_direction_icu(r$direction_raw, 1) == "up" & !is.na(r$p_adjusted) & r$p_adjusted < alpha else logical()
+    data.frame(view = view, set_id = set_id, key = key, members_measured = as.integer(members_measured), returned = !is.null(r) && nrow(r) > 0L,
+        fdr = if (length(top) && any(top)) min(r$p_adjusted[top]) else NA_real_, can_return = length(top) > 0L && any(top), stringsAsFactors = FALSE)
+}
+
+#' H8 (descriptive, VAL-975): the STRING category label to the g:Profiler source that holds its testable sets.
+K347_CATEGORY_SOURCE <- c(KEGG = "KEGG", Reactome = "REAC", RCTM = "REAC", Process = "GO:BP", Function = "GO:MF", Component = "GO:CC")
+
+#' H14: the files of a summary folder that are not aggregate: an inventory file (feature-level job output) or a table with a top20 column.
+#' Returns their names (empty when the folder is aggregate-only).
+k347_assert_aggregate_only <- function(dir) {
+    bad <- list.files(dir, "^(da-full|da-fullbatch|membership-|uniprot-cache|driver-console)", full.names = FALSE)
+    for (f in list.files(dir, "\\.tsv$", full.names = TRUE)) {
+        h <- tryCatch(readLines(f, n = 1L, warn = FALSE), error = function(e) "")
+        if (length(h) && grepl("(^|\t)top20(\t|$)", h)) bad <- c(bad, basename(f))
+    }
+    bad
+}
+
+#' H6 (K428-18): the sizes of the lists the app flagged as small (KIT-429: 1 to 4 proteins it can test), "" when none. `small` is the run's
+#' `small_list` (comparison, direction, proteins) or NULL.
+k347_small_sizes <- function(small) if (NROW(small)) paste(sort(as.integer(small$proteins)), collapse = ";") else ""
