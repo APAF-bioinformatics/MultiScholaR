@@ -118,9 +118,9 @@ function K371-Uninstall([int]$deadline) {
 }
 
 # Installer in the scratch folder, silent per-user install; waits for MultiScholaR.exe (reported separately).
-function K371-Install([string]$label, [int]$deadline) {
+function K371-Install([string]$label, [int]$deadline, [string[]]$arguments = @('/S')) {  # KIT-430: no arguments = the GUI-mode install
   $setup = Get-Item (Join-Path $script:K371 'MultiScholaR-Setup-*.exe') | Select-Object -First 1
-  $r = K371-Timed $label $setup.FullName @('/S') $deadline
+  $r = K371-Timed $label $setup.FullName $arguments $deadline
   $exe = Join-Path (K371-Folder) 'MultiScholaR.exe'
   $poll = [Diagnostics.Stopwatch]::StartNew()
   while (-not (Test-Path -LiteralPath $exe) -and $poll.Elapsed.TotalSeconds -lt 120 -and -not $r.Censored) { Start-Sleep -Seconds 5 }
