@@ -15,8 +15,9 @@ const NEW = [
   '    ClearErrors',
   '    SetOutPath "$INSTDIR"',
   '    Nsis7z::Extract "$PLUGINSDIR\\app-$packageArch.7z"',
-  '    IfFileExists "$INSTDIR\\${APP_EXECUTABLE_FILENAME}" +3',
+  '    IfFileExists "$INSTDIR\\${APP_EXECUTABLE_FILENAME}" +4',
   '      MessageBox MB_OK|MB_ICONEXCLAMATION "$(decompressionFailed)" /SD IDOK',
+  '      SetErrorLevel 2',
   '      Quit',
   ''
 ].join('\n');
