@@ -2,6 +2,14 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (KIT-430). The Windows installer now unpacks the program straight into its folder (before, it
+   unpacked into a temporary folder, copied every file and deleted the copy) and the program leaves out files it never reads
+   when it runs: Python test folders, caches and debug files, and R's help pages, vignettes, installed test files and C++
+   header files. The installer has about half as many files [PENDING: the measured file count, install time and installer
+   size of KIT-430]. The installer file is larger (its archive is now zip), and the installer keeps a copy of itself in your
+   user folder, so that copy is larger too. R's own help pages (the ? and help() commands) are not part of the bundled R any
+   more; the app does not use them. If an installation stops half-way, run the installer again. No result changes.
+
  * DRAFT WORDING FOR THE OWNER (KIT-422). When none of the protein identifiers is a UniProt accession, Enrichment's refusal no longer
    tells the user to save the design again (that cannot help); it says that UniProt annotation needs UniProt accessions. Other
    reasons keep the old text. No result changes.
