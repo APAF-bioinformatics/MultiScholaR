@@ -1,0 +1,20 @@
+{
+  "requested_by": "staging merge agent (build 2, KIT-429): full suite, head staging-merge-20261215 8fb9c47a vs base 714a2139 (dbd0bde2 plus kit-429 tests)",
+  "label": "staging-merge-20261215 8fb9c47a vs base full",
+  "package_commit": "8fb9c47add0815a962166b4519be9ee91aa0ff8e",
+  "base_commit": "714a213990e15dfd234d8f7dd259b1d2cf4cf672",
+  "tools_ref": "",
+  "tests": "all",
+  "shards": 20,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
