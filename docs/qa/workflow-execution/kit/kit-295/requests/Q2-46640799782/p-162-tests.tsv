@@ -1,0 +1,15 @@
+test	nb	failed	skipped	error	warning
+the spectrum file parser reads the run names and refuses any other	5	0	FALSE	FALSE	0
+the annotation parser gives the five groups and refuses an incomplete layout	8	0	FALSE	FALSE	0
+R1 and R2: the run set is the annotation's and a q-value above 0.01 is refused	3	0	FALSE	FALSE	0
+R0 on the hand table: each step keeps and drops what the ticket says	25	0	FALSE	FALSE	0
+the variants change one rule each (ticket 5.2)	14	0	FALSE	FALSE	0
+the roll-up is byte-identical on a second call and writes the R11 layout and hashes	11	0	FALSE	FALSE	0
+the per-injection roll-up keeps the three technical runs apart (KIT-296 3.3)	6	0	FALSE	FALSE	0
+the truth: every UPS key is a positive, the unique subset by marker and by rule	23	0	FALSE	FALSE	0
+the floor of 15 scored positives stops the preparation (ticket 6.3)	1	0	FALSE	FALSE	0
+inTaxon, featureKey and suppliedControls follow the accession naming	12	0	FALSE	FALSE	0
+the design: importer run names, groups, replicates and the 150-sample variant	15	0	FALSE	FALSE	0
+the unit generator: five deletion units drop one mixture each, and the lifecycle units	11	0	FALSE	FALSE	0
+the search FASTA copies the human entry under the UPS accession, or takes the deposit	8	0	FALSE	FALSE	0
+prepareInputs builds the units, the files and the counts (end to end, synthetic)	30	0	FALSE	FALSE	0

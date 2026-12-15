@@ -1,0 +1,6 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+qbatch-R_ILM_L1_B1_legacy_automatic	qbatch-R_ILM_L1_B1	qbatch-R_ILM_L1_B1_legacy_automatic	legacy_automatic	completed	NA	NA	NA	127.615689516068	FALSE	1830.78125	a01	FALSE
+qbatch-R_ILM_L1_B1_legacy_manual	qbatch-R_ILM_L1_B1	qbatch-R_ILM_L1_B1_legacy_manual	legacy_manual	completed	NA	NA	NA	125.608336448669	FALSE	1827.08203125	a02	FALSE
+qbatch-R_ILM_L1_B1_groups_all_features	qbatch-R_ILM_L1_B1	qbatch-R_ILM_L1_B1_groups_all_features	groups_all_features	completed	NA	NA	NA	282.03221654892	FALSE	2109.23046875	a03	FALSE
+qbatch-R_ILM_L1_B1_first_pass_nulls	qbatch-R_ILM_L1_B1	qbatch-R_ILM_L1_B1_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	291.730542182922	FALSE	1855.16796875	a04	FALSE
+qbatch-R_ILM_L1_B1_none	qbatch-R_ILM_L1_B1	qbatch-R_ILM_L1_B1_none	none	completed	NA	NA	NA	69.7156791687012	FALSE	2149.63671875	a01	FALSE

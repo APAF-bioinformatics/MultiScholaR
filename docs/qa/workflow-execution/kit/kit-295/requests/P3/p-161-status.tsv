@@ -1,0 +1,5 @@
+item	result	seconds	detail
+ticket_tests	pass	1.52612400054932	tests=17 failed=0 errors=0 skipped=0
+fetch	verified	217.592086553574	5 rows
+prepareInputs	completed	5.3978271484375	12 units; 53 prepared files
+total	done	224.520411491394	

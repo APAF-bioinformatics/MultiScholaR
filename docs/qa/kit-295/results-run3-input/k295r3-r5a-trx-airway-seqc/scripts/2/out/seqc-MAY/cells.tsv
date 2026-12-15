@@ -1,0 +1,10 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+seqc-MAY_legacy_automatic	seqc-MAY	seqc-MAY_legacy_automatic	legacy_automatic	completed	NA	NA	NA	174.41619849205	FALSE	2341.828125	a01	FALSE
+seqc-MAY_legacy_manual	seqc-MAY	seqc-MAY_legacy_manual	legacy_manual	completed	NA	NA	NA	175.078851222992	FALSE	2231.0703125	a02	FALSE
+seqc-MAY_groups_all_features	seqc-MAY	seqc-MAY_groups_all_features	groups_all_features	completed	NA	NA	NA	331.720106840134	FALSE	2400.1875	a03	FALSE
+seqc-MAY_first_pass_nulls	seqc-MAY	seqc-MAY_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	335.846716165543	FALSE	2422.3046875	a04	FALSE
+seqc-MAY_none	seqc-MAY	seqc-MAY_none	none	completed	NA	NA	NA	137.796316623688	FALSE	2642.9296875	a01	FALSE
+seqc-MAY_batch_in_model_designBD	seqc-MAY	seqc-MAY_batch_in_model_designBD	batch_in_model	completed	NA	NA	NA	150.896231174469	FALSE	2457.06640625	a02	FALSE
+seqc-MAY_groups_all_features_batch_designBD	seqc-MAY	seqc-MAY_groups_all_features_batch_designBD	groups_all_features_batch	completed	NA	NA	NA	203.948847532272	FALSE	2649.4765625	a03	FALSE
+seqc-MAY_none_designBD	seqc-MAY	seqc-MAY_none_designBD	none	completed	NA	NA	NA	93.2165627479553	FALSE	2743.45703125	a04	FALSE
+seqc-MAY_supplied_controls	seqc-MAY	seqc-MAY_supplied_controls	supplied_controls	completed	NA	NA	NA	209.66281914711	FALSE	2405.0078125	a01	FALSE

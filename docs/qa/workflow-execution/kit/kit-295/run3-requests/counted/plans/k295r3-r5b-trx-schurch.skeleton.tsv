@@ -1,0 +1,12 @@
+run	option	baseline_run	set	unit	variant	design	option_class	supplied_controls_file	controls_untested	controls_tested_label	null_error_summary	batch_in_model	split_pair	truth_modes	truth_frame_rules	pair_group	truth_dir	truth_ids	replica
+k295r3-r5b-trx-schurch-0-u1@legacy_automatic	legacy_automatic	k295r3-r5b-trx-schurch-0-u1@none	r5b-trx-schurch	u1	N1	A			FALSE	FALSE	TRUE	FALSE							FALSE
+k295r3-r5b-trx-schurch-0-u1@legacy_manual	legacy_manual	k295r3-r5b-trx-schurch-0-u1@none	r5b-trx-schurch	u1	N1	A			FALSE	FALSE	TRUE	FALSE							FALSE
+k295r3-r5b-trx-schurch-0-u1@groups_all_features	groups_all_features	k295r3-r5b-trx-schurch-0-u1@none	r5b-trx-schurch	u1	N1	A			FALSE	FALSE	TRUE	FALSE							FALSE
+k295r3-r5b-trx-schurch-0-u1@first_pass_nulls	first_pass_nulls	k295r3-r5b-trx-schurch-0-u1@none	r5b-trx-schurch	u1	N1	A			FALSE	FALSE	TRUE	FALSE							FALSE
+k295r3-r5b-trx-schurch-0-u1@none	none	k295r3-r5b-trx-schurch-0-u1@none	r5b-trx-schurch	u1	N1	A			FALSE	FALSE	TRUE	FALSE							FALSE
+k295r3-r5b-trx-schurch-1-u1@legacy_automatic	legacy_automatic	k295r3-r5b-trx-schurch-1-u1@none	r5b-trx-schurch	u1	N1	A			FALSE	FALSE	TRUE	FALSE							FALSE
+k295r3-r5b-trx-schurch-1-u1@legacy_manual	legacy_manual	k295r3-r5b-trx-schurch-1-u1@none	r5b-trx-schurch	u1	N1	A			FALSE	FALSE	TRUE	FALSE							FALSE
+k295r3-r5b-trx-schurch-1-u1@groups_all_features	groups_all_features	k295r3-r5b-trx-schurch-1-u1@none	r5b-trx-schurch	u1	N1	A			FALSE	FALSE	TRUE	FALSE							FALSE
+k295r3-r5b-trx-schurch-1-u1@first_pass_nulls	first_pass_nulls	k295r3-r5b-trx-schurch-1-u1@none	r5b-trx-schurch	u1	N1	A			FALSE	FALSE	TRUE	FALSE							FALSE
+k295r3-r5b-trx-schurch-1-u1@none	none	k295r3-r5b-trx-schurch-1-u1@none	r5b-trx-schurch	u1	N1	A			FALSE	FALSE	TRUE	FALSE							FALSE
+k295r3-r5b-trx-schurch-0-u1@none@WX	none	k295r3-r5b-trx-schurch-0-u1@none@WX	r5b-trx-schurch	u1	WX	A			FALSE	FALSE	TRUE	FALSE							FALSE

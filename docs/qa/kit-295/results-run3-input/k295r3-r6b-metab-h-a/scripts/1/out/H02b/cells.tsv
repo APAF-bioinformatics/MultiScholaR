@@ -1,0 +1,7 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+H02b_legacy_automatic	H02b	H02b_legacy_automatic	legacy_automatic	completed	NA	NA	NA	149.253865480423	FALSE	1108.80859375	a01	FALSE
+H02b_legacy_manual	H02b	H02b_legacy_manual	legacy_manual	completed	NA	NA	NA	141.278854131699	FALSE	1170.16796875	a02	FALSE
+H02b_none	H02b	H02b_none	none	completed	NA	NA	NA	129.461085319519	FALSE	1089.46484375	a03	FALSE
+H02b_batch_in_model_designBD	H02b	H02b_batch_in_model_designBD	batch_in_model	completed	NA	NA	NA	148.953105926514	FALSE	1152.82421875	a04	FALSE
+H02b_none_designBD	H02b	H02b_none_designBD	none	completed	NA	NA	NA	76.8331415653229	FALSE	1306.41796875	a01	FALSE
+H02b_supplied_controls	H02b	H02b_supplied_controls	supplied_controls	completed	NA	NA	NA	107.933171987534	FALSE	1501.85546875	a01	FALSE

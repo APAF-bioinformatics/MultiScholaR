@@ -1,0 +1,2 @@
+band	exemplar	rule	n_sets	full_option_list
+transcriptomics	seqc	full option list	2	batch_in_model,first_pass_nulls,groups_all_features,groups_all_features_batch,legacy_automatic,legacy_manual,none,supplied_controls

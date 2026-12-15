@@ -1,0 +1,5 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+airway-full_legacy_automatic	airway-full	airway-full_legacy_automatic	legacy_automatic	completed	NA	NA	NA	68.9228930473328	FALSE	1997.16015625	a01	FALSE
+airway-full_groups_all_features	airway-full	airway-full_groups_all_features	groups_all_features	completed	NA	NA	NA	136.287745475769	FALSE	1766.73828125	a02	FALSE
+airway-full_none	airway-full	airway-full_none	none	completed	NA	NA	NA	59.6547605991364	FALSE	1091.6328125	a03	FALSE
+airway-full_none_failure	airway-full	airway-full_none_failure	none	refused	NA	da	unclassed	41.4150047302246	FALSE	849.953125	a04	FALSE

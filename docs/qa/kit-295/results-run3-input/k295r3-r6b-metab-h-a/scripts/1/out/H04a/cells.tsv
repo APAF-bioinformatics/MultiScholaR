@@ -1,0 +1,7 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+H04a_legacy_automatic	H04a	H04a_legacy_automatic	legacy_automatic	completed	NA	NA	NA	145.617763519287	FALSE	1166.22265625	a01	FALSE
+H04a_legacy_manual	H04a	H04a_legacy_manual	legacy_manual	completed	NA	NA	NA	143.764466762543	FALSE	1182.73828125	a02	FALSE
+H04a_none	H04a	H04a_none	none	completed	NA	NA	NA	128.654309988022	FALSE	1096.65234375	a03	FALSE
+H04a_batch_in_model_designBD	H04a	H04a_batch_in_model_designBD	batch_in_model	completed	NA	NA	NA	150.245495080948	FALSE	1190.25	a04	FALSE
+H04a_none_designBD	H04a	H04a_none_designBD	none	completed	NA	NA	NA	77.3412024974823	FALSE	1337.43359375	a01	FALSE
+H04a_supplied_controls	H04a	H04a_supplied_controls	supplied_controls	completed	NA	NA	NA	108.834970235825	FALSE	1547.85546875	a01	FALSE

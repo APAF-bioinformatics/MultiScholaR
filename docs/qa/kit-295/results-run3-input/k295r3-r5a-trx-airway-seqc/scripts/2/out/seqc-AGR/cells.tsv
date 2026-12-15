@@ -1,0 +1,10 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+seqc-AGR_legacy_automatic	seqc-AGR	seqc-AGR_legacy_automatic	legacy_automatic	completed	NA	NA	NA	177.47865319252	FALSE	2357.5	a01	FALSE
+seqc-AGR_legacy_manual	seqc-AGR	seqc-AGR_legacy_manual	legacy_manual	completed	NA	NA	NA	176.840839624405	FALSE	2334.328125	a02	FALSE
+seqc-AGR_groups_all_features	seqc-AGR	seqc-AGR_groups_all_features	groups_all_features	completed	NA	NA	NA	336.859459877014	FALSE	2432.34375	a03	FALSE
+seqc-AGR_first_pass_nulls	seqc-AGR	seqc-AGR_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	339.497581005096	FALSE	2413.00390625	a04	FALSE
+seqc-AGR_none	seqc-AGR	seqc-AGR_none	none	completed	NA	NA	NA	142.489741802216	FALSE	2586.4296875	a01	FALSE
+seqc-AGR_batch_in_model_designBD	seqc-AGR	seqc-AGR_batch_in_model_designBD	batch_in_model	completed	NA	NA	NA	152.396878242493	FALSE	2587.7890625	a02	FALSE
+seqc-AGR_groups_all_features_batch_designBD	seqc-AGR	seqc-AGR_groups_all_features_batch_designBD	groups_all_features_batch	completed	NA	NA	NA	213.232491970062	FALSE	2707.56640625	a03	FALSE
+seqc-AGR_none_designBD	seqc-AGR	seqc-AGR_none_designBD	none	completed	NA	NA	NA	96.0234806537628	FALSE	2755.30859375	a04	FALSE
+seqc-AGR_supplied_controls	seqc-AGR	seqc-AGR_supplied_controls	supplied_controls	completed	NA	NA	NA	219.62890124321	FALSE	2413.35546875	a01	FALSE

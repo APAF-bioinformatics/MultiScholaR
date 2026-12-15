@@ -1,0 +1,12 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+A15_legacy_automatic	A15	A15_legacy_automatic	legacy_automatic	completed	NA	NA	NA	216.171151638031	FALSE	1214.98828125	a01	FALSE
+A15_legacy_manual	A15	A15_legacy_manual	legacy_manual	refused	NA	norm	omics_ruv_insufficient_controls	98.1813838481903	FALSE	919.2109375	a02	FALSE
+A15_groups_all_features	A15	A15_groups_all_features	groups_all_features	completed	NA	NA	NA	242.406013011932	FALSE	1576.58984375	a03	FALSE
+A15_first_pass_nulls	A15	A15_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	245.610787153244	FALSE	1594.09375	a04	FALSE
+A15_none	A15	A15_none	none	completed	NA	NA	NA	183.873610019684	FALSE	1368.69140625	a01	FALSE
+A15_technical_replicates_designB	A15	A15_technical_replicates_designB	technical_replicates	completed	NA	NA	NA	236.072334766388	FALSE	1350.14453125	a02	FALSE
+A15_none_designB	A15	A15_none_designB	none	completed	NA	NA	NA	212.113696336746	FALSE	1576.58984375	a03	FALSE
+A15_batch_in_model_designBD	A15	A15_batch_in_model_designBD	batch_in_model	completed	NA	NA	NA	242.186119794846	FALSE	1595.58203125	a04	FALSE
+A15_groups_all_features_batch_designBD	A15	A15_groups_all_features_batch_designBD	groups_all_features_batch	completed	NA	NA	NA	189.764822244644	FALSE	1677.16796875	a01	FALSE
+A15_none_designBD	A15	A15_none_designBD	none	completed	NA	NA	NA	171.625070095062	FALSE	1360.6796875	a02	FALSE
+A15_supplied_controls	A15	A15_supplied_controls	supplied_controls	completed	NA	NA	NA	162.424697160721	FALSE	1546.61328125	a01	FALSE

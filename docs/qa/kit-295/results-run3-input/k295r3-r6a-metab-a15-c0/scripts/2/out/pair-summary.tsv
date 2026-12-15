@@ -1,0 +1,199 @@
+pair_group	option	design	variant	assay	contrast	reading	measure	n_pairs	median	lower	upper	basis
+level:tl4_c0	legacy_automatic			tl4	D5-D6	all pairs	pearson	45	0.79582920268849	0.559008170943319	0.908239396617668	p2.5-p97.5
+level:tl4_c0	legacy_automatic			tl4	D5-D6	all pairs	spearman	45	0.769327022259069	0.653845212279655	0.863958483851864	p2.5-p97.5
+level:tl4_c0	legacy_automatic			tl4	D5-D6	all pairs	ccc	45	0.786485763487401	0.548264326166522	0.907209946158139	p2.5-p97.5
+level:tl4_c0	legacy_automatic			tl4	D5-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	legacy_automatic			tl4	D5-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	legacy_automatic			tl4	D5-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	legacy_automatic			tl4	F7-D6	all pairs	pearson	45	0.636024072458579	0.368407339821082	0.847123555578274	p2.5-p97.5
+level:tl4_c0	legacy_automatic			tl4	F7-D6	all pairs	spearman	45	0.762760163111064	0.541236057956484	0.875226377698879	p2.5-p97.5
+level:tl4_c0	legacy_automatic			tl4	F7-D6	all pairs	ccc	45	0.619354114158583	0.365892633782011	0.839984987187685	p2.5-p97.5
+level:tl4_c0	legacy_automatic			tl4	F7-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	legacy_automatic			tl4	F7-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	legacy_automatic			tl4	F7-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	legacy_automatic			tl4	M8-D6	all pairs	pearson	45	0.559745749133776	0.265063680304661	0.871516366997337	p2.5-p97.5
+level:tl4_c0	legacy_automatic			tl4	M8-D6	all pairs	spearman	45	0.658474941253806	0.402604764154126	0.837373256340798	p2.5-p97.5
+level:tl4_c0	legacy_automatic			tl4	M8-D6	all pairs	ccc	45	0.515349901043126	0.232872854129498	0.825216043275825	p2.5-p97.5
+level:tl4_c0	legacy_automatic			tl4	M8-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	legacy_automatic			tl4	M8-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	legacy_automatic			tl4	M8-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	legacy_manual			tl4	D5-D6	all pairs	pearson	36	0.707144565258115	0.500444912245029	0.913159899154877	p2.5-p97.5
+level:tl4_c0	legacy_manual			tl4	D5-D6	all pairs	spearman	36	0.734754375904251	0.593241637639876	0.856910077222683	p2.5-p97.5
+level:tl4_c0	legacy_manual			tl4	D5-D6	all pairs	ccc	36	0.689765145474872	0.496546448799668	0.911588402577332	p2.5-p97.5
+level:tl4_c0	legacy_manual			tl4	D5-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	legacy_manual			tl4	D5-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	legacy_manual			tl4	D5-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	legacy_manual			tl4	F7-D6	all pairs	pearson	36	0.537956034712057	-0.0257384589938964	0.889072481763974	p2.5-p97.5
+level:tl4_c0	legacy_manual			tl4	F7-D6	all pairs	spearman	36	0.653967918155785	0.369890790962557	0.858995042756599	p2.5-p97.5
+level:tl4_c0	legacy_manual			tl4	F7-D6	all pairs	ccc	36	0.53281876869305	-0.0236990917881489	0.888406085094534	p2.5-p97.5
+level:tl4_c0	legacy_manual			tl4	F7-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	legacy_manual			tl4	F7-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	legacy_manual			tl4	F7-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	legacy_manual			tl4	M8-D6	all pairs	pearson	36	0.529322440358507	-0.211087275358703	0.865327500747095	p2.5-p97.5
+level:tl4_c0	legacy_manual			tl4	M8-D6	all pairs	spearman	36	0.631410812738838	0.217980963210905	0.832416395939576	p2.5-p97.5
+level:tl4_c0	legacy_manual			tl4	M8-D6	all pairs	ccc	36	0.467094601651828	-0.183921829030606	0.862575838416808	p2.5-p97.5
+level:tl4_c0	legacy_manual			tl4	M8-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	legacy_manual			tl4	M8-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	legacy_manual			tl4	M8-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	groups_all_features			tl4	D5-D6	all pairs	pearson	45	0.859197958275302	0.644531183564796	0.929424996488058	p2.5-p97.5
+level:tl4_c0	groups_all_features			tl4	D5-D6	all pairs	spearman	45	0.819783300213829	0.711069974083673	0.891343342223968	p2.5-p97.5
+level:tl4_c0	groups_all_features			tl4	D5-D6	all pairs	ccc	45	0.849328005459846	0.630951008721246	0.92708135277707	p2.5-p97.5
+level:tl4_c0	groups_all_features			tl4	D5-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	groups_all_features			tl4	D5-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	groups_all_features			tl4	D5-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	groups_all_features			tl4	F7-D6	all pairs	pearson	45	0.787036801162639	0.67077764773677	0.902048878867218	p2.5-p97.5
+level:tl4_c0	groups_all_features			tl4	F7-D6	all pairs	spearman	45	0.832416565293278	0.761655924865318	0.901502060513465	p2.5-p97.5
+level:tl4_c0	groups_all_features			tl4	F7-D6	all pairs	ccc	45	0.779566801186555	0.662493040939659	0.900692475860288	p2.5-p97.5
+level:tl4_c0	groups_all_features			tl4	F7-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	groups_all_features			tl4	F7-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	groups_all_features			tl4	F7-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	groups_all_features			tl4	M8-D6	all pairs	pearson	45	0.845551635842865	0.677504049224278	0.933241465079981	p2.5-p97.5
+level:tl4_c0	groups_all_features			tl4	M8-D6	all pairs	spearman	45	0.853746533785673	0.801051009074493	0.92490120816931	p2.5-p97.5
+level:tl4_c0	groups_all_features			tl4	M8-D6	all pairs	ccc	45	0.843321102580376	0.66399182671375	0.932686468036774	p2.5-p97.5
+level:tl4_c0	groups_all_features			tl4	M8-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	groups_all_features			tl4	M8-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	groups_all_features			tl4	M8-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	first_pass_nulls			tl4	D5-D6	all pairs	pearson	45	0.85841279565254	0.661473887652039	0.929686397769316	p2.5-p97.5
+level:tl4_c0	first_pass_nulls			tl4	D5-D6	all pairs	spearman	45	0.810229015708468	0.703077469417978	0.89250554633374	p2.5-p97.5
+level:tl4_c0	first_pass_nulls			tl4	D5-D6	all pairs	ccc	45	0.851662572862885	0.650601423753972	0.927004441506732	p2.5-p97.5
+level:tl4_c0	first_pass_nulls			tl4	D5-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	first_pass_nulls			tl4	D5-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	first_pass_nulls			tl4	D5-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	first_pass_nulls			tl4	F7-D6	all pairs	pearson	45	0.793599665436028	0.690455081836531	0.917616566691909	p2.5-p97.5
+level:tl4_c0	first_pass_nulls			tl4	F7-D6	all pairs	spearman	45	0.835000642241347	0.773726284293799	0.90527657934703	p2.5-p97.5
+level:tl4_c0	first_pass_nulls			tl4	F7-D6	all pairs	ccc	45	0.788523819822971	0.686188229584597	0.916840171687597	p2.5-p97.5
+level:tl4_c0	first_pass_nulls			tl4	F7-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	first_pass_nulls			tl4	F7-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	first_pass_nulls			tl4	F7-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	first_pass_nulls			tl4	M8-D6	all pairs	pearson	45	0.839674612925101	0.669621033469303	0.922607349514933	p2.5-p97.5
+level:tl4_c0	first_pass_nulls			tl4	M8-D6	all pairs	spearman	45	0.835122863505346	0.777507418343507	0.912867494276496	p2.5-p97.5
+level:tl4_c0	first_pass_nulls			tl4	M8-D6	all pairs	ccc	45	0.834485221579664	0.654846213482575	0.922452262351839	p2.5-p97.5
+level:tl4_c0	first_pass_nulls			tl4	M8-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	first_pass_nulls			tl4	M8-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	first_pass_nulls			tl4	M8-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none			tl4	D5-D6	all pairs	pearson	45	0.864086985027736	0.745089471910203	0.911170953127653	p2.5-p97.5
+level:tl4_c0	none			tl4	D5-D6	all pairs	spearman	45	0.796802393671278	0.630817006550862	0.86447045312016	p2.5-p97.5
+level:tl4_c0	none			tl4	D5-D6	all pairs	ccc	45	0.858653548625838	0.743812636636332	0.910080131992848	p2.5-p97.5
+level:tl4_c0	none			tl4	D5-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none			tl4	D5-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none			tl4	D5-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none			tl4	F7-D6	all pairs	pearson	45	0.830610248899443	0.776260573408155	0.888688211054423	p2.5-p97.5
+level:tl4_c0	none			tl4	F7-D6	all pairs	spearman	45	0.834779674741885	0.770383984767546	0.895985236004806	p2.5-p97.5
+level:tl4_c0	none			tl4	F7-D6	all pairs	ccc	45	0.821273262514201	0.77294069712811	0.888195435869302	p2.5-p97.5
+level:tl4_c0	none			tl4	F7-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none			tl4	F7-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none			tl4	F7-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none			tl4	M8-D6	all pairs	pearson	45	0.833568835710697	0.751674732863511	0.896498695743612	p2.5-p97.5
+level:tl4_c0	none			tl4	M8-D6	all pairs	spearman	45	0.82509123605014	0.760391464990291	0.903326432387098	p2.5-p97.5
+level:tl4_c0	none			tl4	M8-D6	all pairs	ccc	45	0.829094556794401	0.746940166688121	0.891673967782851	p2.5-p97.5
+level:tl4_c0	none			tl4	M8-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none			tl4	M8-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none			tl4	M8-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none	B		tl4	D5-D6	all pairs	pearson	45	0.888911843729422	0.800729844747686	0.939400604128279	p2.5-p97.5
+level:tl4_c0	none	B		tl4	D5-D6	all pairs	spearman	45	0.825635252249734	0.728788657262239	0.895206612819137	p2.5-p97.5
+level:tl4_c0	none	B		tl4	D5-D6	all pairs	ccc	45	0.886121079805854	0.78980413998344	0.936514479069823	p2.5-p97.5
+level:tl4_c0	none	B		tl4	D5-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none	B		tl4	D5-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none	B		tl4	D5-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none	B		tl4	F7-D6	all pairs	pearson	45	0.841182352594405	0.778553655617623	0.921915241454838	p2.5-p97.5
+level:tl4_c0	none	B		tl4	F7-D6	all pairs	spearman	45	0.834895356347546	0.800914364085968	0.90711981201218	p2.5-p97.5
+level:tl4_c0	none	B		tl4	F7-D6	all pairs	ccc	45	0.834989612331389	0.773612986426304	0.921293982919127	p2.5-p97.5
+level:tl4_c0	none	B		tl4	F7-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none	B		tl4	F7-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none	B		tl4	F7-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none	B		tl4	M8-D6	all pairs	pearson	45	0.855060786435362	0.773911921012788	0.92586022332884	p2.5-p97.5
+level:tl4_c0	none	B		tl4	M8-D6	all pairs	spearman	45	0.8494284052014	0.783010449644501	0.907622649207777	p2.5-p97.5
+level:tl4_c0	none	B		tl4	M8-D6	all pairs	ccc	45	0.853308516631893	0.766139397182815	0.920623315460047	p2.5-p97.5
+level:tl4_c0	none	B		tl4	M8-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none	B		tl4	M8-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none	B		tl4	M8-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none	BD		tl4	D5-D6	all pairs	pearson	45	0.864086985027736	0.745089471910203	0.911170953127653	p2.5-p97.5
+level:tl4_c0	none	BD		tl4	D5-D6	all pairs	spearman	45	0.796802393671278	0.630817006550862	0.86447045312016	p2.5-p97.5
+level:tl4_c0	none	BD		tl4	D5-D6	all pairs	ccc	45	0.858653548625838	0.743812636636332	0.910080131992848	p2.5-p97.5
+level:tl4_c0	none	BD		tl4	D5-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none	BD		tl4	D5-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none	BD		tl4	D5-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none	BD		tl4	F7-D6	all pairs	pearson	45	0.830610248899443	0.776260573408155	0.888688211054423	p2.5-p97.5
+level:tl4_c0	none	BD		tl4	F7-D6	all pairs	spearman	45	0.834779674741885	0.770383984767546	0.895985236004806	p2.5-p97.5
+level:tl4_c0	none	BD		tl4	F7-D6	all pairs	ccc	45	0.821273262514201	0.77294069712811	0.888195435869302	p2.5-p97.5
+level:tl4_c0	none	BD		tl4	F7-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none	BD		tl4	F7-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none	BD		tl4	F7-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none	BD		tl4	M8-D6	all pairs	pearson	45	0.833568835710697	0.751674732863511	0.896498695743612	p2.5-p97.5
+level:tl4_c0	none	BD		tl4	M8-D6	all pairs	spearman	45	0.82509123605014	0.760391464990291	0.903326432387098	p2.5-p97.5
+level:tl4_c0	none	BD		tl4	M8-D6	all pairs	ccc	45	0.829094556794401	0.746940166688121	0.891673967782851	p2.5-p97.5
+level:tl4_c0	none	BD		tl4	M8-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none	BD		tl4	M8-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	none	BD		tl4	M8-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	technical_replicates	B		tl4	D5-D6	all pairs	pearson	45	0.876401118296371	0.783050660694527	0.939400604128279	p2.5-p97.5
+level:tl4_c0	technical_replicates	B		tl4	D5-D6	all pairs	spearman	45	0.823092732094689	0.728788657262239	0.893449893841283	p2.5-p97.5
+level:tl4_c0	technical_replicates	B		tl4	D5-D6	all pairs	ccc	45	0.86547469487916	0.780767372565474	0.936514479069823	p2.5-p97.5
+level:tl4_c0	technical_replicates	B		tl4	D5-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	technical_replicates	B		tl4	D5-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	technical_replicates	B		tl4	D5-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	technical_replicates	B		tl4	F7-D6	all pairs	pearson	45	0.837208043808332	0.676861187822807	0.921915241454838	p2.5-p97.5
+level:tl4_c0	technical_replicates	B		tl4	F7-D6	all pairs	spearman	45	0.830776960913947	0.707695333211225	0.90711981201218	p2.5-p97.5
+level:tl4_c0	technical_replicates	B		tl4	F7-D6	all pairs	ccc	45	0.830035634364839	0.672934374013076	0.921293982919127	p2.5-p97.5
+level:tl4_c0	technical_replicates	B		tl4	F7-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	technical_replicates	B		tl4	F7-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	technical_replicates	B		tl4	F7-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	technical_replicates	B		tl4	M8-D6	all pairs	pearson	45	0.848383132708454	0.735222275652638	0.92586022332884	p2.5-p97.5
+level:tl4_c0	technical_replicates	B		tl4	M8-D6	all pairs	spearman	45	0.838223182645883	0.738621372280864	0.904435998760852	p2.5-p97.5
+level:tl4_c0	technical_replicates	B		tl4	M8-D6	all pairs	ccc	45	0.842955150682479	0.733192960592459	0.920623315460047	p2.5-p97.5
+level:tl4_c0	technical_replicates	B		tl4	M8-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	technical_replicates	B		tl4	M8-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	technical_replicates	B		tl4	M8-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	batch_in_model	BD		tl4	D5-D6	all pairs	pearson	45	0.897772685906015	0.822628828862614	0.939431543616197	p2.5-p97.5
+level:tl4_c0	batch_in_model	BD		tl4	D5-D6	all pairs	spearman	45	0.826621281611497	0.746330535175936	0.891135180469818	p2.5-p97.5
+level:tl4_c0	batch_in_model	BD		tl4	D5-D6	all pairs	ccc	45	0.897157646895242	0.821651980822029	0.938490011808078	p2.5-p97.5
+level:tl4_c0	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	batch_in_model	BD		tl4	F7-D6	all pairs	pearson	45	0.86890089517315	0.779277753807594	0.925696284468395	p2.5-p97.5
+level:tl4_c0	batch_in_model	BD		tl4	F7-D6	all pairs	spearman	45	0.8766103257297	0.833421484106416	0.918687300374324	p2.5-p97.5
+level:tl4_c0	batch_in_model	BD		tl4	F7-D6	all pairs	ccc	45	0.862212438506751	0.773825362311592	0.924707955693331	p2.5-p97.5
+level:tl4_c0	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	batch_in_model	BD		tl4	M8-D6	all pairs	pearson	45	0.868959688478353	0.79093795849179	0.944898035618105	p2.5-p97.5
+level:tl4_c0	batch_in_model	BD		tl4	M8-D6	all pairs	spearman	45	0.869651451843233	0.819244195271593	0.923673016040922	p2.5-p97.5
+level:tl4_c0	batch_in_model	BD		tl4	M8-D6	all pairs	ccc	45	0.868389869732365	0.781861611837406	0.943999484729718	p2.5-p97.5
+level:tl4_c0	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	groups_all_features_batch	BD		tl4	D5-D6	all pairs	pearson	45	0.844419020763088	0.626207884706891	0.923508937457707	p2.5-p97.5
+level:tl4_c0	groups_all_features_batch	BD		tl4	D5-D6	all pairs	spearman	45	0.770217379806421	0.672566471979388	0.870501854944125	p2.5-p97.5
+level:tl4_c0	groups_all_features_batch	BD		tl4	D5-D6	all pairs	ccc	45	0.841946593854273	0.608783784230448	0.922429115430477	p2.5-p97.5
+level:tl4_c0	groups_all_features_batch	BD		tl4	D5-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	groups_all_features_batch	BD		tl4	D5-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	groups_all_features_batch	BD		tl4	D5-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	groups_all_features_batch	BD		tl4	F7-D6	all pairs	pearson	45	0.739474359833109	0.558258043573044	0.862183162234716	p2.5-p97.5
+level:tl4_c0	groups_all_features_batch	BD		tl4	F7-D6	all pairs	spearman	45	0.760043521295968	0.633546417635088	0.887117771951432	p2.5-p97.5
+level:tl4_c0	groups_all_features_batch	BD		tl4	F7-D6	all pairs	ccc	45	0.722958724696899	0.554483867647351	0.861455838030479	p2.5-p97.5
+level:tl4_c0	groups_all_features_batch	BD		tl4	F7-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	groups_all_features_batch	BD		tl4	F7-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	groups_all_features_batch	BD		tl4	F7-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	groups_all_features_batch	BD		tl4	M8-D6	all pairs	pearson	45	0.859162943906123	0.727492656894907	0.928288684657282	p2.5-p97.5
+level:tl4_c0	groups_all_features_batch	BD		tl4	M8-D6	all pairs	spearman	45	0.85436988568104	0.789199227955554	0.920610280395016	p2.5-p97.5
+level:tl4_c0	groups_all_features_batch	BD		tl4	M8-D6	all pairs	ccc	45	0.852765555268982	0.712837594848351	0.925466977057256	p2.5-p97.5
+level:tl4_c0	groups_all_features_batch	BD		tl4	M8-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	groups_all_features_batch	BD		tl4	M8-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	groups_all_features_batch	BD		tl4	M8-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	supplied_controls			tl4	D5-D6	all pairs	pearson	45	0.83794467559907	0.722266838047094	0.924938813159123	p2.5-p97.5
+level:tl4_c0	supplied_controls			tl4	D5-D6	all pairs	spearman	45	0.764654544775701	0.674297141897063	0.877983646648123	p2.5-p97.5
+level:tl4_c0	supplied_controls			tl4	D5-D6	all pairs	ccc	45	0.83253035560472	0.713870140120466	0.923343419402253	p2.5-p97.5
+level:tl4_c0	supplied_controls			tl4	D5-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	supplied_controls			tl4	D5-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	supplied_controls			tl4	D5-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	supplied_controls			tl4	F7-D6	all pairs	pearson	45	0.826911689798506	0.761716376194458	0.903983050817589	p2.5-p97.5
+level:tl4_c0	supplied_controls			tl4	F7-D6	all pairs	spearman	45	0.846553122465531	0.767232624563631	0.904698249129335	p2.5-p97.5
+level:tl4_c0	supplied_controls			tl4	F7-D6	all pairs	ccc	45	0.822989920270249	0.754014033784542	0.899010596636831	p2.5-p97.5
+level:tl4_c0	supplied_controls			tl4	F7-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	supplied_controls			tl4	F7-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	supplied_controls			tl4	F7-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	supplied_controls			tl4	M8-D6	all pairs	pearson	45	0.82129280616033	0.685147424676318	0.922579714054176	p2.5-p97.5
+level:tl4_c0	supplied_controls			tl4	M8-D6	all pairs	spearman	45	0.846190544344258	0.779440866370879	0.92539436593425	p2.5-p97.5
+level:tl4_c0	supplied_controls			tl4	M8-D6	all pairs	ccc	45	0.819308627985313	0.678638576510119	0.922216513364812	p2.5-p97.5
+level:tl4_c0	supplied_controls			tl4	M8-D6	pairs sharing nothing	pearson	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	supplied_controls			tl4	M8-D6	pairs sharing nothing	spearman	0	NA	NA	NA	not computed: no unit
+level:tl4_c0	supplied_controls			tl4	M8-D6	pairs sharing nothing	ccc	0	NA	NA	NA	not computed: no unit

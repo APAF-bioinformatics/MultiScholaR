@@ -1,0 +1,10 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+Z168_none_alone	Z168	Z168_none_alone	none	completed	NA	NA	NA	61.3367509841919	FALSE	1093.1640625	a01	FALSE
+Z168_legacy_automatic	Z168	Z168_legacy_automatic	legacy_automatic	completed	NA	NA	NA	128.110985994339	FALSE	1194.390625	a01	FALSE
+Z168_legacy_manual	Z168	Z168_legacy_manual	legacy_manual	completed	NA	NA	NA	95.0684053897858	FALSE	1130.74609375	a02	FALSE
+Z168_groups_all_features	Z168	Z168_groups_all_features	groups_all_features	completed	NA	NA	NA	125.77229809761	FALSE	1354.30859375	a03	FALSE
+Z168_first_pass_nulls	Z168	Z168_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	128.048960208893	FALSE	1359.19140625	a04	FALSE
+Z168_none	Z168	Z168_none	none	did_not_complete	error	NA	NA	0.0706832408905029	FALSE	1194.390625	a01	FALSE
+Z168_none_failure	Z168	Z168_none_failure	none	did_not_complete	error	NA	NA	0.0924701690673828	FALSE	1130.74609375	a02	FALSE
+Z168_technical_replicates_designB	Z168	Z168_technical_replicates_designB	technical_replicates	did_not_complete	error	NA	NA	0.0832438468933105	FALSE	1354.30859375	a03	FALSE
+Z168_none_designB	Z168	Z168_none_designB	none	did_not_complete	error	NA	NA	0.0544390678405762	FALSE	1359.19140625	a04	FALSE

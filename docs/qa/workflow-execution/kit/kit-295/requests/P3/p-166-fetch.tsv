@@ -1,0 +1,10 @@
+role	member	status
+omix_zip		verified
+zhang_af2		verified
+metqc_metreference		verified
+metqc_historical		verified
+metqc_metinfo		verified
+metqc_multibatch		verified
+metqc_spikein		verified
+metqc_sample_data		verified
+metqc_sample_metadata		verified

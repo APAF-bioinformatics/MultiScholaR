@@ -1,0 +1,17 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+lipid_s3-u001_legacy_automatic	lipid_s3-u001	lipid_s3-u001_legacy_automatic	legacy_automatic	completed	NA	NA	NA	183.587680101395	FALSE	1282.1640625	a01	FALSE
+lipid_s3-u001_legacy_manual	lipid_s3-u001	lipid_s3-u001_legacy_manual	legacy_manual	completed	NA	NA	NA	167.05671787262	FALSE	1308.4375	a02	FALSE
+lipid_s3-u001_groups_all_features	lipid_s3-u001	lipid_s3-u001_groups_all_features	groups_all_features	completed	NA	NA	NA	183.425601959229	FALSE	1692.69140625	a03	FALSE
+lipid_s3-u001_first_pass_nulls	lipid_s3-u001	lipid_s3-u001_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	190.284177780151	FALSE	1776.96484375	a04	FALSE
+lipid_s3-u001_none	lipid_s3-u001	lipid_s3-u001_none	none	completed	NA	NA	NA	128.063781023026	FALSE	1565.19921875	a01	FALSE
+lipid_s3-u001_legacy_automatic_N2	lipid_s3-u001	lipid_s3-u001_legacy_automatic_N2	legacy_automatic	completed	NA	NA	NA	174.165015935898	FALSE	1697.33203125	a02	FALSE
+lipid_s3-u001_legacy_manual_N2	lipid_s3-u001	lipid_s3-u001_legacy_manual_N2	legacy_manual	completed	NA	NA	NA	157.753611087799	FALSE	1740.82421875	a03	FALSE
+lipid_s3-u001_groups_all_features_N2	lipid_s3-u001	lipid_s3-u001_groups_all_features_N2	groups_all_features	completed	NA	NA	NA	188.654580116272	FALSE	1858.39453125	a04	FALSE
+lipid_s3-u001_first_pass_nulls_N2	lipid_s3-u001	lipid_s3-u001_first_pass_nulls_N2	first_pass_nulls	completed	NA	NA	NA	186.665373086929	FALSE	1742.44921875	a01	FALSE
+lipid_s3-u001_none_N2	lipid_s3-u001	lipid_s3-u001_none_N2	none	completed	NA	NA	NA	126.56631231308	FALSE	1697.33203125	a02	FALSE
+lipid_s3-u001_batch_in_model_designBD	lipid_s3-u001	lipid_s3-u001_batch_in_model_designBD	batch_in_model	did_not_complete	error	NA	NA	149.619575977325	FALSE	1740.82421875	a03	FALSE
+lipid_s3-u001_groups_all_features_batch_designBD	lipid_s3-u001	lipid_s3-u001_groups_all_features_batch_designBD	groups_all_features_batch	did_not_complete	error	NA	NA	138.870670557022	FALSE	1858.39453125	a04	FALSE
+lipid_s3-u001_batch_in_model_N2_designBD	lipid_s3-u001	lipid_s3-u001_batch_in_model_N2_designBD	batch_in_model	did_not_complete	error	NA	NA	95.0256164073944	FALSE	1742.44921875	a01	FALSE
+lipid_s3-u001_groups_all_features_batch_N2_designBD	lipid_s3-u001	lipid_s3-u001_groups_all_features_batch_N2_designBD	groups_all_features_batch	did_not_complete	error	NA	NA	105.091527938843	FALSE	1697.33203125	a02	FALSE
+lipid_s3-u001_supplied_controls	lipid_s3-u001	lipid_s3-u001_supplied_controls	supplied_controls	completed	NA	NA	NA	121.403866052628	FALSE	1723.5625	a01	FALSE
+lipid_s3-u001_supplied_controls_N2	lipid_s3-u001	lipid_s3-u001_supplied_controls_N2	supplied_controls	completed	NA	NA	NA	127.024405241013	FALSE	1762.04296875	a02	FALSE

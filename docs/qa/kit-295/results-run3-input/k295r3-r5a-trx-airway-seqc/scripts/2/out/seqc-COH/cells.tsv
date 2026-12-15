@@ -1,0 +1,10 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+seqc-COH_legacy_automatic	seqc-COH	seqc-COH_legacy_automatic	legacy_automatic	completed	NA	NA	NA	161.996710300446	FALSE	2174.53515625	a01	FALSE
+seqc-COH_legacy_manual	seqc-COH	seqc-COH_legacy_manual	legacy_manual	completed	NA	NA	NA	161.356756210327	FALSE	2226.4296875	a02	FALSE
+seqc-COH_groups_all_features	seqc-COH	seqc-COH_groups_all_features	groups_all_features	completed	NA	NA	NA	309.465063810349	FALSE	2378.30859375	a03	FALSE
+seqc-COH_first_pass_nulls	seqc-COH	seqc-COH_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	316.011086940765	FALSE	2373.25390625	a04	FALSE
+seqc-COH_none	seqc-COH	seqc-COH_none	none	completed	NA	NA	NA	127.022341489792	FALSE	2387.01953125	a01	FALSE
+seqc-COH_batch_in_model_designBD	seqc-COH	seqc-COH_batch_in_model_designBD	batch_in_model	completed	NA	NA	NA	135.632915735245	FALSE	2404.35546875	a02	FALSE
+seqc-COH_groups_all_features_batch_designBD	seqc-COH	seqc-COH_groups_all_features_batch_designBD	groups_all_features_batch	completed	NA	NA	NA	200.45813703537	FALSE	2565.21484375	a03	FALSE
+seqc-COH_none_designBD	seqc-COH	seqc-COH_none_designBD	none	completed	NA	NA	NA	87.3303849697113	FALSE	2504.10546875	a04	FALSE
+seqc-COH_supplied_controls	seqc-COH	seqc-COH_supplied_controls	supplied_controls	completed	NA	NA	NA	204.861511945724	FALSE	2369.36328125	a01	FALSE

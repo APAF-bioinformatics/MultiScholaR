@@ -1,0 +1,6 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+qbatch-R_BGI_L7_B1_legacy_automatic	qbatch-R_BGI_L7_B1	qbatch-R_BGI_L7_B1_legacy_automatic	legacy_automatic	completed	NA	NA	NA	121.066739559174	FALSE	1835.58984375	a01	FALSE
+qbatch-R_BGI_L7_B1_legacy_manual	qbatch-R_BGI_L7_B1	qbatch-R_BGI_L7_B1_legacy_manual	legacy_manual	completed	NA	NA	NA	120.039779901505	FALSE	1795.04296875	a02	FALSE
+qbatch-R_BGI_L7_B1_groups_all_features	qbatch-R_BGI_L7_B1	qbatch-R_BGI_L7_B1_groups_all_features	groups_all_features	completed	NA	NA	NA	261.311112165451	FALSE	2030.61328125	a03	FALSE
+qbatch-R_BGI_L7_B1_first_pass_nulls	qbatch-R_BGI_L7_B1	qbatch-R_BGI_L7_B1_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	252.201487064362	FALSE	2042.6484375	a04	FALSE
+qbatch-R_BGI_L7_B1_none	qbatch-R_BGI_L7_B1	qbatch-R_BGI_L7_B1_none	none	completed	NA	NA	NA	59.3071053028107	FALSE	1961.18359375	a01	FALSE

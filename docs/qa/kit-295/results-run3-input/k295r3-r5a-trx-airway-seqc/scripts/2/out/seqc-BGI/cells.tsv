@@ -1,0 +1,10 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+seqc-BGI_legacy_automatic	seqc-BGI	seqc-BGI_legacy_automatic	legacy_automatic	completed	NA	NA	NA	177.039310932159	FALSE	2338.1875	a01	FALSE
+seqc-BGI_legacy_manual	seqc-BGI	seqc-BGI_legacy_manual	legacy_manual	completed	NA	NA	NA	176.938133716583	FALSE	2226.3984375	a02	FALSE
+seqc-BGI_groups_all_features	seqc-BGI	seqc-BGI_groups_all_features	groups_all_features	completed	NA	NA	NA	332.588455915451	FALSE	2398.51171875	a03	FALSE
+seqc-BGI_first_pass_nulls	seqc-BGI	seqc-BGI_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	330.92565536499	FALSE	2445.91796875	a04	FALSE
+seqc-BGI_none	seqc-BGI	seqc-BGI_none	none	completed	NA	NA	NA	141.595411777496	FALSE	2551.640625	a01	FALSE
+seqc-BGI_batch_in_model_designBD	seqc-BGI	seqc-BGI_batch_in_model_designBD	batch_in_model	completed	NA	NA	NA	152.884234666824	FALSE	2511.4140625	a02	FALSE
+seqc-BGI_groups_all_features_batch_designBD	seqc-BGI	seqc-BGI_groups_all_features_batch_designBD	groups_all_features_batch	completed	NA	NA	NA	203.29781293869	FALSE	2652.06640625	a03	FALSE
+seqc-BGI_none_designBD	seqc-BGI	seqc-BGI_none_designBD	none	completed	NA	NA	NA	94.1497082710266	FALSE	2617.08203125	a04	FALSE
+seqc-BGI_supplied_controls	seqc-BGI	seqc-BGI_supplied_controls	supplied_controls	completed	NA	NA	NA	226.761415243149	FALSE	2128.34375	a01	FALSE

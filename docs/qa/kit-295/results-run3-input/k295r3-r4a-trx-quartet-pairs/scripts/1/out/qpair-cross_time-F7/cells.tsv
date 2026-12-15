@@ -1,0 +1,8 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+qpair-cross_time-F7_legacy_automatic	qpair-cross_time-F7	qpair-cross_time-F7_legacy_automatic	legacy_automatic	completed	NA	NA	NA	130.856353998184	FALSE	2148.06640625	a01	FALSE
+qpair-cross_time-F7_legacy_manual	qpair-cross_time-F7	qpair-cross_time-F7_legacy_manual	legacy_manual	completed	NA	NA	NA	129.455990076065	FALSE	2132.90234375	a02	FALSE
+qpair-cross_time-F7_groups_all_features	qpair-cross_time-F7	qpair-cross_time-F7_groups_all_features	groups_all_features	completed	NA	NA	NA	312.132741212845	FALSE	1988.0859375	a03	FALSE
+qpair-cross_time-F7_first_pass_nulls	qpair-cross_time-F7	qpair-cross_time-F7_first_pass_nulls	first_pass_nulls	refused	NA	norm	ruv_factors_follow_groups	252.815891981125	FALSE	1585.90625	a04	FALSE
+qpair-cross_time-F7_none	qpair-cross_time-F7	qpair-cross_time-F7_none	none	completed	NA	NA	NA	91.2576327323914	FALSE	2179.11328125	a01	FALSE
+qpair-cross_time-F7_batch_in_model_designBD	qpair-cross_time-F7	qpair-cross_time-F7_batch_in_model_designBD	batch_in_model	did_not_complete	error	NA	NA	91.486926317215	FALSE	2237.83203125	a02	FALSE
+qpair-cross_time-F7_groups_all_features_batch_designBD	qpair-cross_time-F7	qpair-cross_time-F7_groups_all_features_batch_designBD	groups_all_features_batch	did_not_complete	error	NA	NA	56.8120353221893	FALSE	2109.2109375	a03	FALSE

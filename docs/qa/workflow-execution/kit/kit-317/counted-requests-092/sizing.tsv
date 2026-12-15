@@ -1,0 +1,22 @@
+request	script	scaled_minutes	split_trigger_value	split_trigger_limit	timeout_minutes	score_timeout_minutes	fraction	bd_cell_factor	margin	replica
+k317-r1a-dia	1	63.9	105.8	280	106	30	1.0	1.0	1.66	
+k317-r1b-limpa	1	70.7	116.1	280	117	30	1.0	1.0	1.65	
+k317-r2-lfq-tmt	1	18.9	38.3	280	39	30	1.0	1.0	2.06	
+k317-r2-lfq-tmt	2	27.5	51.2	280	52	30	1.0	1.0	1.89	
+k317-r2-lfq-tmt	3	27.8	51.7	280	52	30	1.0	1.5	1.87	
+k317-r3-tmt-tech	1	40.9	71.4	280	72	30	1.0	2.5	1.76	
+k317-r4a-trx-quartet-bal-pairs	1	10.3	25.4	280	26	30	1.0	1.6	2.52	
+k317-r4a-trx-quartet-bal-pairs	2	104.9	167.3	280	168	90	1.0	1.32	1.6	
+k317-r4b-trx-quartet-batch	1	94.0	150.9	280	151	71	1.0	1.0	1.61	
+k317-r5a-trx-airway-seqc	1	4.6	16.9	280	17	69	1.0	1.6	3.7	
+k317-r5a-trx-airway-seqc	2	59.1	98.6	280	99	76	1.0	1.8	1.68	
+k317-r5b-trx-schurch	1	22.4	43.6	280	44	30	1.0	1.0	1.96	
+k317-r6a-metab-a15-c0	1	98.9	158.3	280	159	30	1.0	1.375	1.61	
+k317-r6b-metab-h-a	1	109.1	173.6	280	174	30	0.667	1.5	1.59	
+k317-r6b-metab-h-b	1	91.6	147.4	280	148	30	0.5	1.667	1.62	none
+k317-r6c-metab-c2	1	50.3	85.5	280	86	30	1.0	1.375	1.71	
+k317-r7a-lipid-s0	1	115.3	182.9	280	183	30	0.5	1.5	1.59	
+k317-r7b-lipid-s1	1	115.3	182.9	280	183	30	0.5	1.5	1.59	
+k317-r8a-lipid-s2	1	140.7	221.0	280	222	30	0.5	1.5	1.58	
+k317-r8b-lipid-s3	1	119.6	189.4	280	190	30	0.5	1.267	1.59	
+k317-r9-lipid-full	1	52.9	89.3	280	90	30	1.0	1.5	1.7	

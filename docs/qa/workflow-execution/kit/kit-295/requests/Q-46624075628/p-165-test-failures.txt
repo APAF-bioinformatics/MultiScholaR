@@ -1,0 +1,4 @@
+(T165-1) k165ReadBlock keeps the block's rows and drops zero-only and outside rows | expectation_failure | Expected `blk$num[4L, 6L]` to equal 0. Differences: `names(actual)` is a character vector ('S_R06') `names(expected)` is absent 
+(T165-1) k165ReadBlock keeps the block's rows and drops zero-only and outside rows | expectation_failure | Expected `blk$chr[3L, 5L]` to equal "". Differences: `names(actual)` is a character vector ('S_R05') `names(expected)` is absent 
+the deposit as the areas input keeps every block row; an unmatched row is UNANNOTATED | expectation_error | <k165_key_duplicate/val_error/rlang_error/error/condition> Error in `buildInputs(data_dir, areas_source)`: a feature identifier occurs in both assays
+featureKey maps an id to its assay key, after name cleaning, or reports it | expectation_error | <k165_key_duplicate/val_error/rlang_error/error/condition> Error in `buildInputs(data_dir, areas_source)`: a feature identifier occurs in both assays
