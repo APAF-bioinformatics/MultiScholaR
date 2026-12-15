@@ -1921,6 +1921,21 @@ jobs:
           if ($i.Censored) { K371-Line 'c0 : censored; c cannot be compared (no finite c0)' }
           K371-Line "c0 result: uninstall $($u.Seconds) s; install $($i.Seconds) s (censored: $($i.Censored))"
 
+      # KIT-430 (F430-06): one install in the GUI mode testers use (the one-click window, no /S), after c0 and under c0's Defender state.
+      # Report-only; nsisunz and Nsis7z update the details list for every file in this mode.
+      - name: "KIT-430 c0g: uninstall, then a GUI-mode install (no /S), Defender as the image"
+        id: k371c0g
+        if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && steps.install.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 30
+        run: |
+          . packaging\verify\kit371-install-timing.ps1
+          if (-not (K371-State 'present' 'c0g precondition')) { return }
+          $u = K371-Uninstall 240
+          if ($u.Censored -or -not $u.Gone -or -not (K371-State 'absent' 'c0g after uninstall')) { K371-Line 'c0g : not measurable (uninstall did not finish)'; return }
+          $i = K371-Install 'c0g GUI-mode install' 900 @()
+          K371-Line "c0g result: GUI-mode install $($i.Seconds) s (censored: $($i.Censored)); T = 900 s"
+
       - name: "KIT-371 c: uninstall, scanning on, reinstall"
         id: k371c
         if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && steps.install.outcome == 'success' }}
@@ -2003,7 +2018,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           $rows = [ordered]@{
-            "KIT-371 a to e and z (measurement, not conditions)" = '${{ steps.k371a.outcome }} ${{ steps.k371b.outcome }} ${{ steps.k371c0.outcome }} ${{ steps.k371c.outcome }} ${{ steps.k371d.outcome }} ${{ steps.k371e.outcome }} ${{ steps.k371z.outcome }}'
+            "KIT-371 a to e and z (measurement, not conditions)" = '${{ steps.k371a.outcome }} ${{ steps.k371b.outcome }} ${{ steps.k371c0.outcome }} ${{ steps.k371c0g.outcome }} ${{ steps.k371c.outcome }} ${{ steps.k371d.outcome }} ${{ steps.k371e.outcome }} ${{ steps.k371z.outcome }}'
             "library loads from the moved folder (reduced environment, network cut)" = '${{ steps.check.outcome }}'
             "internal packages" = '${{ steps.internal.outcome }}'
             "shell and NSIS installer" = '${{ steps.electron.outcome }}'
