@@ -17,7 +17,7 @@ protCell <- function() {
     da_dir <- file.path(dir, "da")
     dir.create(da_dir)
     writeTsv(data.frame(Protein.Group = c("P1", "P2", "P3"), gene_name = c("A", "B", "C"),
-                        fdr_qvalue = c(0.01, 0.2, 0.04), raw_pvalue = c(0.001, 0.1, 0.01),
+                        fdr_qvalue = c(0.01, 0.2, 0.04), fdr_value_bh_adjustment = c(0.02, 0.3, 0.06), raw_pvalue = c(0.001, 0.1, 0.01),
                         log2FC = c(1.5, -0.2, -2), comparison = "groupKO-groupWT",
                         log2norm.s1.KO = c(10, 11, 12), log2norm.s2.WT = c(12, 11, 10),
                         check.names = FALSE),
@@ -46,9 +46,9 @@ test_that("proteomics: da.tsv's columns and values, the matrices by stage, featu
     expect_identical(unique(da$contrast), "groupKO-groupWT")
     expect_identical(da$log2fc, c(1.5, -0.2, -2))
     expect_identical(da$p, c(0.001, 0.1, 0.01))
-    expect_identical(da$s_own, c(0.01, 0.2, 0.04))
-    expect_identical(unique(da$call_statistic), "qvalue")
-    expect_identical(da$called_own, c(TRUE, FALSE, TRUE))
+    expect_identical(da$s_own, c(0.02, 0.3, 0.06))      # the app's Benjamini-Hochberg column decides (VAL-981), not fdr_qvalue
+    expect_identical(unique(da$call_statistic), "BH")
+    expect_identical(da$called_own, c(TRUE, FALSE, FALSE))
     # Whole numbers read back from a TSV are integers: compared by value.
     expect_equal(da$mean_expression, c(11, 11, 11))
     pre <- readTsv(paths[["matrix_pre_ruv"]])
@@ -83,7 +83,7 @@ lipidCell <- function() {
     for (mode in c("posmode", "negmode")) {
         assay <- if (mode == "posmode") "LCMS_Pos" else "LCMS_Neg"
         writeTsv(data.frame(lipid_id = paste0(mode, 1:2), assay = assay, logFC = c(1, -1),
-                            raw_pvalue = c(0.01, 0.5), fdr_qvalue = c(0.02, 0.5),
+                            raw_pvalue = c(0.01, 0.5), fdr_qvalue = c(0.02, 0.5), fdr_value_bh = c(0.03, 0.5),
                             comparison = "groupKO-groupWT", intensity.s1 = c(5, 6),
                             intensity.s2 = c(7, 8), ITSD = NA, check.names = FALSE),
                  file.path(da_dir, sprintf("de_%s_lipids_groupKO-groupWT_long_annot.tsv", mode)))

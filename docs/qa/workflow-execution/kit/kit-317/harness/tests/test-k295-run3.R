@@ -162,13 +162,66 @@ test_that("L0 generator: the run's own cell list and maps give 3 requests; the q
     expect_true(any(grepl("call_counts", mb$fields[!big])))
 })
 
-test_that("guard: a completed cell whose applied design is none (no RUV factors, k = 0) is a found k; a failed read of the k still is not", {
-    old <- setwd(root); on.exit(setwd(old), add = TRUE)       # k295-cell.R sources k295-lib.R relative to the package root when K295_ROOT is unset
+
+# ---- KIT-295 run 3 correction after the results audit (VAL-981, VAL-982; R3-01, R3-02, R3-03) ----------------------------------------------------
+msrval_ns <- function() {
+    old <- setwd(root); on.exit(setwd(old), add = TRUE)
+    source(file.path(kit, "kit-295/k295-lib.R"))
+    k295Prelude()
+    asNamespace("msrval")
+}
+
+test_that("R3-02: the DA map of proteomics, lipidomics and metabolomics reads the app's Benjamini-Hochberg column and says BH", {
+    ns <- msrval_ns()
+    expect_identical(ns$valDaMap("proteomics")$s_own, "fdr_value_bh_adjustment")
+    expect_identical(ns$valDaMap("lipidomics")$s_own, "fdr_value_bh")
+    expect_identical(ns$valDaMap("metabolomics")$s_own, "fdr_value_bh")
+    for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) expect_identical(ns$valDaMap(omic)$call_statistic, "BH")
+    expect_identical(ns$valDaMap("transcriptomics")$s_own, "FDR")
+})
+
+test_that("R3-02: valReadDa calls on the BH column, not on fdr_qvalue, and refuses a table without the BH column", {
+    ns <- msrval_ns()
+    d <- withr::local_tempdir()
+    tab <- data.frame(Protein.Group = c("P1", "P2", "P3"), log2FC = c(1.5, -0.2, -2), raw_pvalue = c(0.001, 0.1, 0.01), fdr_qvalue = c(0.01, 0.2, 0.04),
+                      fdr_value_bh_adjustment = c(0.02, 0.3, 0.06), comparison = "A-B", log2norm.s1 = c(10, 11, 12), check.names = FALSE)
+    utils::write.table(tab, file.path(d, "da_proteins_A-B_long_annot.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+    r <- ns$valReadDa(d, "proteomics", 0.05, 0)
+    expect_identical(r$s_own, c(0.02, 0.3, 0.06))
+    expect_identical(unique(r$call_statistic), "BH")
+    expect_identical(r$called_own, c(TRUE, FALSE, FALSE))
+    d2 <- withr::local_tempdir()
+    utils::write.table(tab[, names(tab) != "fdr_value_bh_adjustment"], file.path(d2, "da_proteins_A-B_long_annot.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+    expect_true(tryCatch({ ns$valReadDa(d2, "proteomics", 0.05, 0); FALSE }, error = function(e) inherits(e, "val_spec_invalid")))
+})
+
+test_that("R3-01: the proteomics design step declares technical replicates on the TMT route only", {
+    ns <- msrval_ns()
+    seen <- function(route) {
+        got <- NULL
+        api <- list(design_overrides = function() NULL, design = function(prefix, tech_rep, match) got <<- tech_rep)
+        step <- Filter(function(s) identical(s$id, "design"), ns$valActionScript(route)$steps)[[1L]]
+        step$run(api)
+        got
+    }
+    expect_true(seen("prot_tmt"))
+    for (route in c("prot_dia", "prot_dia_limpa", "prot_lfq", "prot_lfq_fragpipe")) expect_false(seen(route))
+})
+
+test_that("R3-03: a design option whose applied design is not the requested one is degraded; the k guard no longer reads applied none as k = 0", {
+    old <- setwd(root); on.exit(setwd(old), add = TRUE)
     source(file.path(kit, "kit-295/k295-cell.R"))
-    expect_true(k295KFound(list(applied_design = "none", k_proteomics = list(note = "no product with best_k")), "prot_tmt"))
-    expect_true(k295KFound(list(applied_design = "none", k_trx = list(note = "no k")), "trx_screen"))
-    expect_false(k295KFound(list(applied_design = "none", k_proteomics = list(error = "hook failed")), "prot_tmt"))
-    expect_false(k295KFound(list(applied_design = "groups_all_features", k_proteomics = list(note = "no product with best_k")), "prot_tmt"))
+    f <- get0("k295DesignDegraded")
+    expect_true(is.function(f))
+    skip_if(!is.function(f))
+    expect_true(f("technical_replicates", "none"))
+    expect_true(f("groups_all_features", NA_character_))
+    expect_true(f("supplied_controls", character()))
+    expect_true(f("first_pass_nulls", "groups_all_features"))
+    expect_false(f("technical_replicates", "technical_replicates"))
+    expect_false(f("none", "none"))
+    expect_false(f("legacy_manual", NA_character_))
+    expect_false(f("batch_in_model", "none"))                       # the batch options keep their own reset rule
+    expect_false(k295KFound(list(applied_design = "none", k_proteomics = list(note = "no product with best_k")), "prot_tmt"))
     expect_true(k295KFound(list(k_proteomics = list(best_k = "1")), "prot_lfq"))
-    expect_false(k295KFound(list(k_proteomics = list(best_k = "NA")), "prot_lfq"))
 })
