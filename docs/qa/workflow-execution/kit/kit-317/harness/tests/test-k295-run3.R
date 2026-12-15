@@ -172,3 +172,15 @@ test_that("guard: a completed cell whose applied design is none (no RUV factors,
     expect_true(k295KFound(list(k_proteomics = list(best_k = "1")), "prot_lfq"))
     expect_false(k295KFound(list(k_proteomics = list(best_k = "NA")), "prot_lfq"))
 })
+
+test_that("R2: a reset cell without its record.json is listed as reset (exit invalid_option_reset in cells.tsv), not as failed", {
+    f <- get0("k317RefusedCells")
+    skip_if(!is.function(f))
+    d <- withr::local_tempdir(); u <- file.path(d, "unit1"); dir.create(u)
+    cells <- data.frame(cell = 1:2, unit = "unit1", run = c("r_ok", "r_reset"), arm = "x", exit = c("completed", "invalid_option_reset"), stop_reason = NA, step = NA, class = NA, stringsAsFactors = FALSE)
+    utils::write.table(cells, file.path(u, "cells.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+    r <- f(d)
+    expect_identical(r$run, "r_reset")
+    expect_identical(r$outcome, "reset")
+    expect_identical(r$condition_class, "reset, class in plan 13.t")
+})
