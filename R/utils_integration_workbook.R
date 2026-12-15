@@ -505,9 +505,13 @@ integrationEnrichFactor <- function(project, results, factor = NULL, api_key = N
             },
                 integration_refused = function(condition) skip(condition, conditionMessage(condition)))
             if (is.null(enrichment)) next
-            enrichments[[paste(view, database)]] <- list(summary = integrationEnrichmentSummary(enrichment$run$value,
+            # KIT-429: STRING's identifier counts as fields (sent, recognised, unrecognised, state).
+            lookup <- if (database == "string") integrationStringLookupCounts(list(
+                lookup = enrichment$run$value$service$identifier_lookup,
+                identifiers = enrichment$run$value$service$identifiers))
+            enrichments[[paste(view, database)]] <- c(list(summary = integrationEnrichmentSummary(enrichment$run$value,
                 entry = enrichment$entry),
-                terms = as.data.frame(enrichment$run$value$terms))
+                terms = as.data.frame(enrichment$run$value$terms)), if (!is.null(lookup)) list(identifiers = lookup))
         }
     }
     list(enrichments = enrichments, skipped = skipped)

@@ -22,9 +22,12 @@ stringFields <- function(request) {
 # httr2's own record of the last request, which the client must clear.
 newStringMock <- function(states = c("running", "success"), download_url = paste0(STRING_HOST,
     "/api/tsv/download?networkId=abc"), status_message = "done", results_tsv = paste0(
-    intStringAnswer("KEGG", "hsa00010", "Glycolysis", 1.5, 0.001)), overrides = list()) {
+    intStringAnswer("KEGG", "hsa00010", "Glycolysis", 1.5, 0.001)), overrides = list(), known = NULL,
+    duplicate_rows = FALSE) {
     log <- new.env()
     log$requests <- list()
+    log$lookups <- list()
+    log$hits <- integer()
     log$polls <- 0L
     json <- function(x, status = 200L) {
         httr2::response(status_code = status, headers = list(`Content-Type` = "application/json"),
@@ -38,6 +41,16 @@ newStringMock <- function(states = c("running", "success"), download_url = paste
         if (is.function(overrides[[endpoint]])) return(overrides[[endpoint]](req))
         switch(endpoint,
             version = json(list(list(string_version = "12.5", string_stable_address = STRING_HOST))),
+            # KIT-429: the name look-up: one row per identifier STRING knows (`known`: NULL = every one sent); a
+            # duplicated row for each when `duplicate_rows`.
+            get_string_ids = {
+                ids <- strsplit(stringFields(req)$identifiers, "\r", fixed = TRUE)[[1L]]
+                log$lookups[[length(log$lookups) + 1L]] <- ids
+                hit <- if (is.null(known)) ids else if (is.function(known)) known(ids) else ids[ids %in% known]
+                log$hits <- c(log$hits, length(hit))
+                rows <- lapply(hit, \(id) list(queryItem = id, queryIndex = match(id, ids) - 1L, stringId = paste0("9606.", id)))
+                json(if (duplicate_rows) c(rows, rows) else rows)
+            },
             valuesranks_enrichment_submit = json(list(list(job_id = "job42", status = "submitted"))),
             valuesranks_enrichment_status = {
                 log$polls <- log$polls + 1L
@@ -144,12 +157,12 @@ test_that("the STRING client sends the documented requests and returns the relea
     result <- runString(mock, ranked)
 
     requests <- mock$log$requests
-    expect_identical(vapply(requests, stringEndpoint, ""), c("version", "valuesranks_enrichment_submit",
+    expect_identical(vapply(requests, stringEndpoint, ""), c("version", "get_string_ids", "valuesranks_enrichment_submit",
         "valuesranks_enrichment_status", "valuesranks_enrichment_status", "download"))
     expect_true(all(startsWith(vapply(requests, httr2::req_get_url, ""), paste0(STRING_HOST, "/api/"))))
-    expect_identical(vapply(requests, httr2::req_get_method, ""), c("GET", "POST", "POST", "POST", "GET"))
+    expect_identical(vapply(requests, httr2::req_get_method, ""), c("GET", "POST", "POST", "POST", "POST", "GET"))
 
-    submit <- stringFields(requests[[2L]])
+    submit <- stringFields(requests[[3L]])
     expect_setequal(names(submit), c("species", "caller_identity", "identifiers", "api_key", "ge_fdr",
         "ge_enrichment_rank_direction"))
     expect_identical(submit$species, "9606")
@@ -157,8 +170,8 @@ test_that("the STRING client sends the documented requests and returns the relea
     expect_identical(submit$identifiers, paste(ranked$identifier, ranked$value, sep = "\t", collapse = "\n"))
     expect_identical(submit$ge_fdr, "0.05")
     expect_identical(submit$ge_enrichment_rank_direction, "-1")
-    expect_setequal(names(stringFields(requests[[3L]])), c("api_key", "job_id"))
-    expect_identical(stringFields(requests[[3L]])$job_id, "job42")
+    expect_setequal(names(stringFields(requests[[4L]])), c("api_key", "job_id"))
+    expect_identical(stringFields(requests[[4L]])$job_id, "job42")
 
     expect_identical(result$service, "STRING")
     expect_identical(result$version, list(string_version = "12.5", string_stable_address = STRING_HOST))
@@ -193,9 +206,9 @@ test_that("the STRING key travels only in POST bodies, never in an address or a 
     }
     with_key <- vapply(mock$log$requests, \(request) identical(stringFields(request)$api_key, SENTINEL_KEY), TRUE)
     expect_identical(vapply(mock$log$requests, stringEndpoint, "")[with_key],
-        c("valuesranks_enrichment_submit", "valuesranks_enrichment_status", "valuesranks_enrichment_status",
-            "download"))
-    download <- mock$log$requests[[5L]]
+        c("get_string_ids", "valuesranks_enrichment_submit", "valuesranks_enrichment_status",
+            "valuesranks_enrichment_status", "download"))
+    download <- mock$log$requests[[6L]]
     expect_identical(httr2::req_get_url(download), paste0(STRING_HOST, "/api/tsv/download?networkId=abc"))
 })
 
@@ -245,7 +258,7 @@ test_that("a planted sentinel key appears in no returned value, message, warning
     expect_gte(network$sent, 1L)
     expect_identical(network$transfers, 0L)
     # The double answered the version; the submission never reached it (the send function failed first).
-    expect_identical(vapply(unreachable$log$requests, stringEndpoint, ""), "version")
+    expect_identical(vapply(unreachable$log$requests, stringEndpoint, ""), c("version", "get_string_ids"))
     expect_false(containsSentinel(condition))
     expect_null(condition$parent)
     expect_false(grepl(SENTINEL_KEY, conditionMessage(condition), fixed = TRUE))
@@ -444,7 +457,8 @@ test_that("fewer than 10 mapped identifiers is refused with the counts", {
     expect_s3_class(condition, "integration_refused")
     expect_identical(condition$counts$mapped, 9L)
     expect_identical(condition$counts$unmapped, 1L)
-    expect_match(conditionMessage(condition), "9 of 10 features matched", fixed = TRUE)
+    expect_match(conditionMessage(condition), "9 of 10 features have an identifier in the right form", fixed = TRUE)
+    expect_false(grepl("matched", conditionMessage(condition), fixed = TRUE))
     ranked$feature_id[[10L]] <- "P10010"
     expect_identical(integrationEnrichmentMapIdentifiers(ranked, "proteomics")$counts$mapped, 10L)
 })
@@ -757,6 +771,49 @@ test_that("KIT-141: every measured feature is ranked by its correlation with the
     independent <- intEnrIndependentRanking(manager, fixture$run$value, "Factor1", "proteomics", 15L, "spearman")
     expect_equal(spearman$ranking$value$ranking$correlation, independent$correlation, tolerance = 1e-12)
     expect_identical(spearman$ranking$value$counts$too_few_samples, sum(spearman$ranking$value$ranking$status == "too_few_samples"))
+})
+
+test_that("KIT-429: the look-up counts are saved with the answer and read back; an older answer reads as not recorded", {
+    paths <- intEnrProject()
+    fixture <- intEnrModel(paths)
+    manager <- fixture$manager
+    mock <- newStringMock(results_tsv = intEnrTerms, known = \(ids) ids[seq_along(ids) %% 2L == 0L])
+    localNetworkFailure()
+    httr2::local_mocked_responses(mock$handler)
+    request <- list(factor = "Factor1", view = "proteomics", database = "string")
+    out <- runIntegrationEnrichment(manager, request, api_key = SENTINEL_KEY, query = intEnrQuery)
+    lookup <- out$run$value$service$identifier_lookup
+    # I429-04: the name look-up is recorded as an external resource beside the values/ranks call.
+    resources <- Filter(\(r) identical(r$service, "string-db"), manager$.context$snapshot$external_resources)
+    summaries <- vapply(resources, \(r) as.character(r$query_summary), "")
+    expect_identical(sum(startsWith(summaries, "name look-up")), 1L)
+    expect_identical(sum(startsWith(summaries, "values/ranks enrichment")), 1L)
+    expect_identical(lookup$state, "recorded")
+    expect_identical(lookup$sent, sum(lengths(mock$log$lookups)))
+    expect_identical(lookup$recognised, sum(mock$log$hits))
+    expect_identical(lookup$unrecognised, lookup$sent - lookup$recognised)
+    expect_identical(lookup$sent, as.integer(out$run$value$mapping_counts$mapped))
+    # Saved and read back: the same counts, and they reach the summary.
+    table <- withWorkflowStateScope(manager, function()
+        materializeWorkflowTable(manager$.context, out$entry$stored$reference))
+    back <- integrationServiceResponseFromTable(table)
+    expect_identical(integrationStringLookupCounts(back$request), lookup)
+    texts <- integrationGuiTexts()
+    expect_true(sprintf(texts[["enrich_string_lookup"]], lookup$sent, lookup$recognised, lookup$unrecognised) %in%
+        integrationEnrichmentSummary(out$run$value, texts, out$entry))
+    # An answer saved before the look-up (no `lookup` in its request) reads as not recorded and keeps its old checksum;
+    # a new answer has a new one, because the counts are part of the saved answer (the product itself is unchanged).
+    old <- table
+    row <- old$part == "request"
+    parsed <- jsonlite::fromJSON(old$text[row], simplifyVector = FALSE)
+    parsed$lookup <- NULL
+    old$text[row] <- as.character(jsonlite::toJSON(parsed, auto_unbox = TRUE, digits = NA, null = "null", na = "null"))
+    expect_identical(integrationStringLookupCounts(integrationServiceResponseFromTable(old)$request)$state, "not_recorded")
+    expect_false(identical(integrationEnrichmentTableSha256(old), out$entry$stored$sha256))
+    replayed <- runIntegrationEnrichment(manager, request, response = integrationServiceResponseFromTable(old))
+    expect_null(replayed$run$value$service$identifier_lookup)
+    expect_identical(replayed$run$value$terms, out$run$value$terms)
+    expect_true(texts[["enrich_string_lookup_not_recorded"]] %in% integrationEnrichmentSummary(replayed$run$value, texts))
 })
 
 test_that("KIT-141: the STRING key reaches no returned value, head, project file, temporary file or record; given as a setting it is refused", {

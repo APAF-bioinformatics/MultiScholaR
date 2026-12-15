@@ -156,12 +156,31 @@ enrichmentTestedRows <- function(de_data, significance_column = "fdr_qvalue") {
   list(rows = de_data[tested, , drop = FALSE], left_out = sum(!tested))
 }
 
+#' KIT-429 (FD-4, I429-09): the number of testable proteins below which a pathway test is flagged, not refused. A constant, not a setting, so
+#' identities and replay are unchanged.
+#' @noRd
+ENRICHMENT_SMALL_LIST_SIZE <- 5L
+
+#' KIT-429: the distinct proteins of a list that g:Profiler can test: those with a gene name (not NA, not empty), as
+#' `perform_enrichment` forms its query.
+#' @noRd
+enrichmentNamedCount <- function(data_subset, id_column) {
+  ids <- data_subset[[id_column]]
+  length(unique(ids[!is.na(ids) & ids != ""]))
+}
+
+#' KIT-429: the distinct proteins of a list that have a Gene Ontology annotation in the route's TERM2GENE (second column).
+#' @noRd
+enrichmentAnnotatedCount <- function(genes, term2gene) {
+  length(intersect(unique(as.character(genes)), unique(as.character(term2gene[[2L]]))))
+}
+
 #' Signal one enrichment list's or comparison's status (KIT-215, VAL-170)
 #'
 #' Through KIT-208's class `multischolar_enrichment_no_identifiers`, with `reason` and `route`. It does nothing unless
 #' a caller handles the class (`diaEnrichmentOperation`'s kernel collects the signals: it refuses a comparison that
 #' cannot be tested or a test that raised an error, and returns the lists not tested and the directions with no list).
-#' @param reason `"no_list"`, `"no_go_annotation"`, `"no_go_annotation_background"`, `"no_tested_term"` or `"error"`.
+#' @param reason `"no_list"`, `"small_list"` (KIT-429: 1 to 4 proteins the route can test; `list_size` is that count), `"no_go_annotation"`, `"no_go_annotation_background"`, `"no_tested_term"` or `"error"`.
 #' @param route `"gprofiler2"` or `"clusterprofiler"`.
 #' @param contrast The comparison's `da_data` name.
 #' @param direction `"up"`, `"down"`, or NA for a comparison.
@@ -405,6 +424,11 @@ processEnrichments <- function(da_results,
               message(sprintf("      Using threshold: %s", q_cutoff))
               message(sprintf("      Using exclude_iea: %s", exclude_iea))
               
+              # KIT-429 (I429-09): fewer than 5 proteins that g:Profiler can test (those with a gene name) are flagged.
+              tested_up <- enrichmentNamedCount(up_matrix, protein_col)
+              if (tested_up > 0L && tested_up < ENRICHMENT_SMALL_LIST_SIZE) {
+                signalEnrichmentListStatus("small_list", "gprofiler2", contrast_name, "up", tested_up)
+              }
               up_result <- perform_enrichment(
                 data_subset = up_matrix,
                 species = species,
@@ -446,6 +470,10 @@ processEnrichments <- function(da_results,
               message(sprintf("      Using threshold: %s", q_cutoff))
               message(sprintf("      Using exclude_iea: %s", exclude_iea))
               
+              tested_down <- enrichmentNamedCount(down_matrix, protein_col)
+              if (tested_down > 0L && tested_down < ENRICHMENT_SMALL_LIST_SIZE) {
+                signalEnrichmentListStatus("small_list", "gprofiler2", contrast_name, "down", tested_down)
+              }
               down_result <- perform_enrichment(
                 data_subset = down_matrix,
                 species = species,
@@ -670,6 +698,11 @@ processEnrichments <- function(da_results,
         # Perform enrichment for up-regulated genes
         up_enrich <- tryCatch({
           if(length(up_genes) > 0) {
+            # KIT-429 (I429-09): fewer than 5 GO-annotated proteins are flagged.
+            tested_up <- enrichmentAnnotatedCount(up_genes, term2gene)
+            if (tested_up > 0L && tested_up < ENRICHMENT_SMALL_LIST_SIZE) {
+              signalEnrichmentListStatus("small_list", "clusterprofiler", long_name, "up", tested_up)
+            }
             sortEnrichmentGeneIds(clusterProfiler::enricher(
               gene = up_genes,
               universe = background_IDs,
@@ -694,6 +727,10 @@ processEnrichments <- function(da_results,
         # Perform enrichment for down-regulated genes
         down_enrich <- tryCatch({
           if(length(down_genes) > 0) {
+            tested_down <- enrichmentAnnotatedCount(down_genes, term2gene)
+            if (tested_down > 0L && tested_down < ENRICHMENT_SMALL_LIST_SIZE) {
+              signalEnrichmentListStatus("small_list", "clusterprofiler", long_name, "down", tested_down)
+            }
             sortEnrichmentGeneIds(clusterProfiler::enricher(
               gene = down_genes,
               universe = background_IDs,

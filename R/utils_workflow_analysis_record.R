@@ -1833,6 +1833,9 @@ workflowRecordReportSources <- list(
     # KIT-215 (VAL-170): the lists not tested, on both routes ("<comparison>: <direction>", joined by "; "); a record
     # without it ("not recorded") was made with every list tested or before KIT-215.
     enrichment_lists_not_tested = list(record = c("outcomes", "enrichment", "enrichment_lists_not_tested")),
+    # KIT-429 (FD-4): the lists of 1 to 4 proteins, tested as they are ("<comparison>: <direction> (<proteins>)", joined
+    # by "; "); a record without it ("not recorded") had no such list or was made before KIT-429.
+    enrichment_lists_small = list(record = c("outcomes", "enrichment", "enrichment_lists_small")),
     # KIT-280: the rule of the protein filter on a value at or below the intensity threshold, a fixed constant of the step; a
     # record whose filter step lacks it was made with such a value counted as missing.
     threshold_values_rule = list(record = c("protein_intensity_filter", "threshold_values_in_filter")))

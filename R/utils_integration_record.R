@@ -377,7 +377,7 @@ integrationRecordTexts <- function() {
         col_enrich_release = "Release",
         col_enrich_ranking = "How features were ranked",
         col_enrich_direction = "Direction of the factor",
-        col_enrich_features = "Features (measured, ranked, matched)",
+        col_enrich_features = "Features (measured, ranked, in the right form, then found in the database)",
         col_enrich_tests = "Terms or pathways in the table",
         col_enrich_family = "Corrected together for multiple testing",
         col_enrich_term = "Term or pathway",
@@ -397,8 +397,29 @@ integrationRecordTexts <- function() {
         enrich_ranking_value = "%s correlation with the factor, a feature needing values in at least %d biological samples",
         # %s: the feature, its data set; %d: +1 or -1.
         enrich_direction_value = "oriented so that the largest weight (%s in %s) is positive (factor multiplied by %d)",
-        # %d: measured, ranked, matched.
-        enrich_counts_value = "%d measured, %d ranked, %d matched to the database",
+        # %d: measured, ranked, identifiers in the right form.
+        # KIT-429 (DRAFT, WORDING-093): "in the right form" is the shape of an identifier; "found" is a confirmed entry
+        # (the pathway table for KEGG and Reactome, STRING's name look-up for STRING).
+        enrich_counts_value = "%d measured, %d ranked, %d with an identifier in the right form",
+        # %d: found in the pathway table.
+        enrich_counts_in_table = ", %d found in the pathway table",
+        enrich_counts_in_table_not_recorded = ", found in the pathway table: not recorded",
+        # %d: with an entry in STRING's name look-up, with none.
+        enrich_counts_lookup = ", STRING's name look-up has an entry for %d and none for %d",
+        enrich_counts_lookup_unavailable = ", STRING's name look-up could not be reached",
+        enrich_counts_lookup_not_recorded = ", STRING's name look-up: not recorded",
+        # %d: with an entry, sent, with none.
+        methods_enrich_string_lookup = "STRING's name look-up has an entry for %d of the %d identifiers sent and none for %d.",
+        # %d: sent.
+        methods_enrich_string_lookup_unavailable = paste("STRING's name look-up could not be reached, so it is not known",
+            "how many of the %d identifiers sent STRING has an entry for."),
+        methods_enrich_string_lookup_not_recorded = paste("Not recorded: how many of the identifiers STRING has an entry",
+            "for, because this STRING answer was saved before the look-up was added."),
+        # KIT-429 (DRAFT): the Methods clause for STRING's own limits (no count in it).
+        methods_enrich_limits_string = paste("STRING tests each gene as if it were independent of the others, so genes that",
+            "vary together make its p-values too small, and when a large share of the data set follows the factor it",
+            "returns very many terms; the factor was learned from these same data, so STRING's results are exploratory,",
+            "and this app has not measured STRING's error rate."),
         # %s: the correlation (pearson or spearman); %d: the smallest number of samples.
         methods_enrich_ranking = paste("For enrichment, every measured feature of a data set (not only those given to the",
             "model) was ranked by the %s correlation of its values, the runs of each biological sample averaged, with the",
@@ -469,14 +490,14 @@ integrationRecordTexts <- function() {
             "correlation with the oriented factor against the other features, its p-value from %d random reorderings of",
             "the factor's values across the biological samples (PCGSE's permutation test, Frost et al. 2015; p = (1 + b) /",
             "(1 + %d), reorderings that leave the factor unchanged counted)"),
-        # %d: biological samples, identifiers used, matched identifiers.
+        # %d: biological samples, identifiers used, identifiers in the right form.
         methods_test_settings_camera_floor = paste("the correlation estimated for each term (negative estimates counted",
             "as zero), moderated variances with an abundance trend, an intercept and no other covariate, features",
-            "measured in every one of %d biological samples (%d of %d matched identifiers; several features on one",
+            "measured in every one of %d biological samples (%d of %d identifiers in the right form; several features on one",
             "identifier: the one with the largest mean value kept)"),
-        # %d: the seed, biological samples, identifiers used, matched identifiers.
+        # %d: the seed, biological samples, identifiers used, identifiers in the right form.
         methods_test_settings_permutation = paste("seed %d, the factor's values reordered with the model unchanged,",
-            "features measured in every one of %d biological samples (%d of %d matched identifiers; several features on",
+            "features measured in every one of %d biological samples (%d of %d identifiers in the right form; several features on",
             "one identifier: the one with the largest mean value kept)"),
         methods_test_name_camera = paste("a competitive gene-set test that allows for the correlation between a term's",
             "features (limma camera, the correlation estimated for each term from the residuals; Wu and Smyth 2012),",
@@ -486,14 +507,14 @@ integrationRecordTexts <- function() {
             "oriented factor)"),
         methods_test_name_gsea = paste("ranked gene-set enrichment (clusterProfiler GSEA) on each feature's correlation",
             "with the oriented factor"),
-        # %d: biological samples, identifiers used, matched identifiers.
+        # %d: biological samples, identifiers used, identifiers in the right form.
         methods_test_settings_camera = paste("the correlation estimated for each term (negative estimates kept),",
             "moderated variances with an abundance trend, an intercept and no other covariate, features measured in",
-            "every one of %d biological samples (%d of %d matched identifiers; several features on one identifier: the",
+            "every one of %d biological samples (%d of %d identifiers in the right form; several features on one identifier: the",
             "one with the largest mean value kept)"),
         methods_test_settings_camera_pr = paste("the correlation assumed to be 0.01, moderated variances with an",
             "abundance trend, an intercept and no other covariate, features measured in every one of %d biological",
-            "samples (%d of %d matched identifiers; several features on one identifier: the one with the largest mean",
+            "samples (%d of %d identifiers in the right form; several features on one identifier: the one with the largest mean",
             "value kept)"),
         # %d: the seed.
         methods_test_settings_gsea = "no random tie-breaking, seed %d",
