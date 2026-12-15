@@ -1252,6 +1252,9 @@ jobs:
         run: |
           $setup = Get-Item packaging\electron\dist\MultiScholaR-Setup-*.exe
           $hash = (Get-FileHash -Algorithm SHA256 $setup.FullName).Hash.ToLower()
+          # KIT-371: a copy outside the build tree and the upload folders, for the timing steps at the end of the job (deleted by the last of them)
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\k371" | Out-Null
+          Copy-Item -LiteralPath $setup.FullName -Destination "$env:RUNNER_TEMP\k371\" -Force -ErrorAction Continue
           "runner's own R on the PATH: $((Get-Command Rscript.exe -ErrorAction SilentlyContinue).Source)"
           $clock = [Diagnostics.Stopwatch]::StartNew()
           $process = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait -PassThru
@@ -1295,7 +1298,8 @@ jobs:
           if (-not $shortcut) { throw "no Start-menu shortcut" }
           Remove-Item -LiteralPath packaging\electron\dist -Recurse -Force -ErrorAction Continue
           $left = @($env:MOVED, 'packaging\electron\runtime', 'packaging\electron\dist') | Where-Object { Test-Path -LiteralPath $_ }
-          if ($left) { "::warning::not fully deleted (the runner is discarded with it): $($left -join ', ')" } else { "the installed copy is the only copy of the build left on this runner" }
+          if ($left) { "::warning::not fully deleted (the runner is discarded with it): $($left -join ', ')" } else { "the installed copy and the installer copy in $env:RUNNER_TEMP\k371 (KIT-371, deleted by its last step) are the only copies of the build left on this runner" }
+          "INSTALL_SECONDS=$seconds" >> $env:GITHUB_ENV
           "APP=$($application.FullName)" >> $env:GITHUB_ENV
           "APP_FOLDER=$folder" >> $env:GITHUB_ENV
 
@@ -1830,10 +1834,176 @@ jobs:
           if-no-files-found: error
           path: journey-out/
 
+      # KIT-371: where the installer's 25-30 minutes go. The last steps of the job, after every test and every upload decision, so that
+      # uninstalling, reinstalling and changing Defender cannot change the conditions of any of them. Each step is continue-on-error with its
+      # own timeout-minutes, which stays above its in-script deadlines; the in-script deadlines print "longer than T s" and kill the
+      # installer's process tree. No step is a condition of an upload. Results go to the log and the step summary only.
+      # Deadlines T (fixed before the run): uninstall 240 s; c0 install 600 s; c install 1500 s; d install 900 s; e extraction 600 s.
+      # Predictions (declared before the run): c0 300-440 s; uninstall 60-180 s; c 700-1100 s (2 to 3.5 times c0); d 450-650 s;
+      # e 120-300 s (below c0); tests, docs, html and caches 15-30 percent of the files.
+      - name: "KIT-371 a: the Defender state of the image"
+        id: k371a
+        if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && steps.install.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          . packaging\verify\kit371-install-timing.ps1
+          K371-Line 'predictions: c0 300-440 s; uninstall 60-180 s; c 700-1100 s; d 450-650 s; e 120-300 s; prunable files 15-30 percent'
+          K371-Line 'deadlines T: uninstall 240 s; c0 install 600 s; c install 1500 s; d install 900 s; e extraction 600 s'
+          K371-PrintDefender 'a image state'
+          $d = K371-Defender
+          $d | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'k371\defender-orig.json')
+          K371-Line "base install (step Silent per-user install): $env:INSTALL_SECONDS s; observed range of runs 48285117357 and the patch runs: 323-442 s (report only)"
+          K371-Line "free space on C: $([math]::Round((Get-PSDrive C).Free / 1GB, 1)) GiB"
+
+      - name: "KIT-371 b: file count and size per component"
+        id: k371b
+        if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && steps.install.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          . packaging\verify\kit371-install-timing.ps1
+          $root = $env:APP_FOLDER.TrimEnd('\')
+          $files = Get-ChildItem -LiteralPath $root -Recurse -File -Force
+          $runtime = "$root\resources\runtime\"
+          $rows = foreach ($f in $files) {
+            $rel = $f.FullName.Substring($root.Length + 1)
+            $inRuntime = $f.FullName.StartsWith($runtime, [StringComparison]::OrdinalIgnoreCase)
+            $parts = ($(if ($inRuntime) { $f.FullName.Substring($runtime.Length) } else { $rel })) -split '\\'
+            $component = if ($inRuntime) { 'runtime\' + $parts[0] } else { 'app other' }
+            if ($inRuntime -and $parts[0] -match '^(R|r)$' -and $parts.Count -gt 1) { $component = 'runtime\' + $parts[0] + '\' + $parts[1] }
+            $package = $null
+            if ($rel -match '\\library\\([^\\]+)\\') { $package = $Matches[1] }
+            # KIT-430: classes by folder enumeration of the path segments (the KIT-371 regexes missed Lib\test and a top-level site-packages\tests)
+            $kind = @()
+            $segs = $rel -split '\\'
+            $dirs = $(if ($segs.Count -gt 1) { $segs[0..($segs.Count - 2)] } else { @() })
+            $py = $inRuntime -and $parts[0] -ieq 'python'
+            $testDir = @($dirs | Where-Object { $_ -ieq 'tests' -or $_ -ieq 'test' }).Count -gt 0
+            if ($py -and $dirs -contains 'site-packages' -and $testDir) { $kind += 'python site-packages tests' }
+            if ($py -and $dirs -contains '__pycache__') { $kind += $(if ($testDir) { 'python __pycache__ in test dirs' } else { 'python __pycache__ outside tests' }) }
+            if ($py -and $dirs -notcontains 'site-packages' -and $testDir) { $kind += 'python stdlib tests' }
+            if ($py -and $dirs -notcontains 'site-packages' -and (@($dirs | Where-Object { $_ -in 'tcl', 'tkinter', 'idlelib', 'turtledemo', 'lib2to3', 'ensurepip' }).Count -gt 0)) { $kind += 'python tcl/tkinter/idle/2to3/ensurepip' }
+            if ($inRuntime -and $parts.Count -ge 5 -and $parts[0] -ieq 'R' -and $parts[1] -ieq 'library') {
+              $sub = $parts[3]
+              if ($parts.Count -gt 4 -and $sub -in 'help', 'html', 'doc', 'tests') { $kind += "R $sub" }
+              if ($parts.Count -gt 4 -and $sub -ieq 'include') { $kind += $(if ($parts[2] -in 'BH', 'AsioHeaders', 'RcppEigen', 'RcppArmadillo') { 'R include header-only set' } else { 'R include other packages' }); $kind += "R include of $($parts[2])" }
+            }
+            [pscustomobject]@{ Component = $component; Package = $package; Kind = $kind; Length = $f.Length; Ext = $f.Extension.ToLower() }
+          }
+          $total = $rows.Count; $totalMiB = [math]::Round(($rows | Measure-Object Length -Sum).Sum / 1MB)
+          K371-Line "b total: $total files, $totalMiB MiB"
+          K371-Line "b folders: $((Get-ChildItem -LiteralPath $root -Recurse -Directory -Force | Measure-Object).Count) (zip entries = files + folders; nsisunz reads at most 65535); non-ASCII path names: $(@($files | Where-Object { $_.FullName -match '[^\x00-\x7F]' }).Count)"
+          K371-Line 'b per component (files, MiB):'
+          $rows | Group-Object Component | Sort-Object Count -Descending | ForEach-Object { K371-Line ("  {0,7} files {1,7} MiB  {2}" -f $_.Count, [math]::Round(($_.Group | Measure-Object Length -Sum).Sum / 1MB), $_.Name) }
+          K371-Line 'b R library, top 15 packages by file count (files, MiB):'
+          $rows | Where-Object Package | Group-Object Package | Sort-Object Count -Descending | Select-Object -First 15 | ForEach-Object { K371-Line ("  {0,7} files {1,7} MiB  {2}" -f $_.Count, [math]::Round(($_.Group | Measure-Object Length -Sum).Sum / 1MB), $_.Name) }
+          K371-Line 'b candidate folders (files, MiB):'
+          $kinds = $rows | ForEach-Object { $r = $_; foreach ($k in $r.Kind) { [pscustomobject]@{ Kind = $k; Length = $r.Length } } }
+          $kinds | Group-Object Kind | Sort-Object Count -Descending | ForEach-Object { K371-Line ("  {0,7} files {1,7} MiB  {2}" -f $_.Count, [math]::Round(($_.Group | Measure-Object Length -Sum).Sum / 1MB), $_.Name) }
+          $prune = @($rows | Where-Object { $_.Kind.Count -gt 0 })
+          K371-Line ("b files in a candidate folder: {0} of {1} ({2} percent), {3} MiB" -f $prune.Count, $total, [math]::Round(100 * $prune.Count / $total, 1), [math]::Round(($prune | Measure-Object Length -Sum).Sum / 1MB))
+          K371-Line 'b by extension, top 8 (files, MiB):'
+          $rows | Group-Object Ext | Sort-Object Count -Descending | Select-Object -First 8 | ForEach-Object { K371-Line ("  {0,7} files {1,7} MiB  {2}" -f $_.Count, [math]::Round(($_.Group | Measure-Object Length -Sum).Sum / 1MB), $(if ($_.Name) { $_.Name } else { '(none)' })) }
+
+      - name: "KIT-371 c0: uninstall, then reinstall with Defender as the image has it (matched control)"
+        id: k371c0
+        if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && steps.install.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          . packaging\verify\kit371-install-timing.ps1
+          if (-not (K371-State 'present' 'c0 precondition')) { return }
+          K371-PrintDefender 'c0 Defender'
+          $u = K371-Uninstall 240
+          if ($u.Censored -or -not $u.Gone -or -not (K371-State 'absent' 'c0 after uninstall')) { K371-Line 'c0 : not measurable (uninstall did not finish)'; return }
+          $i = K371-Install 'c0 install, Defender as the image' 600
+          if ($i.Censored) { K371-Line 'c0 : censored; c cannot be compared (no finite c0)' }
+          K371-Line "c0 result: uninstall $($u.Seconds) s; install $($i.Seconds) s (censored: $($i.Censored))"
+
+      - name: "KIT-371 c: uninstall, scanning on, reinstall"
+        id: k371c
+        if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && steps.install.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 35
+        run: |
+          . packaging\verify\kit371-install-timing.ps1
+          if (-not (K371-State 'present' 'c precondition')) { return }
+          $u = K371-Uninstall 240
+          if ($u.Censored -or -not $u.Gone -or -not (K371-State 'absent' 'c after uninstall')) { K371-Line 'c : not measurable (uninstall did not finish)'; return }
+          "changed" | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'k371\defender-state.txt')
+          $on = K371-DefenderOn
+          K371-PrintDefender 'c Defender after Set-MpPreference'
+          if (-not $on) { K371-Line 'c : not measurable on this runner (scanning could not be turned on and read back; an instrument result, not a negative)'; $null = K371-DefenderRestore; $null = K371-Install 'c recovery install (not a measurement)' 600; return }
+          $i = K371-Install 'c install, scanning on' 1500
+          K371-Line "c result: uninstall $($u.Seconds) s (Defender off); install $($i.Seconds) s (censored: $($i.Censored)); T = 1500 s"
+
+      - name: "KIT-371 d: install over an existing install (the upgrade case), Defender as the image"
+        id: k371d
+        if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && steps.install.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          . packaging\verify\kit371-install-timing.ps1
+          # first action: Defender back to the image's state, read back with the 60 s poll
+          if (Test-Path -LiteralPath (Join-Path $env:RUNNER_TEMP 'k371\defender-state.txt')) {
+            $restored = $false
+            try { $restored = K371-DefenderRestore } catch { K371-Line "d restore failed: $($_.Exception.Message)" }
+            K371-PrintDefender 'd Defender after restore'
+            if (-not $restored) { 'failed' | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'k371\defender-state.txt'); K371-Line 'd : not measurable (Defender restore failed); e is not measurable either'; return }
+            Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'k371\defender-state.txt') -Force
+          }
+          if (-not (K371-State 'present' 'd precondition')) { return }
+          $i = K371-Install 'd install over an existing install' 900
+          K371-Line "d result: install over existing $($i.Seconds) s (censored: $($i.Censored)); T = 900 s"
+
+      - name: "KIT-371 e: plain 7-Zip extraction of the installer's inner archive, Defender as the image"
+        id: k371e
+        if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && steps.install.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          . packaging\verify\kit371-install-timing.ps1
+          $state = Join-Path $env:RUNNER_TEMP 'k371\defender-state.txt'
+          if (Test-Path -LiteralPath $state) { K371-Line 'e : not measurable (Defender restore failed in d)'; return }
+          $sevenZip = (Get-Command 7z.exe -ErrorAction SilentlyContinue).Source
+          if (-not $sevenZip) { $sevenZip = 'C:\Program Files\7-Zip\7z.exe' }
+          if (-not (Test-Path -LiteralPath $sevenZip)) { K371-Line 'e : not measurable (no 7-Zip on this runner)'; return }
+          $setup = (Get-Item (Join-Path $env:RUNNER_TEMP 'k371\MultiScholaR-Setup-*.exe') | Select-Object -First 1).FullName
+          $scratch = Join-Path $env:RUNNER_TEMP 'k371\inner'
+          New-Item -ItemType Directory -Force $scratch | Out-Null
+          $list = & $sevenZip l -ba $setup 2>&1 | Out-String
+          $entry = ($list -split "`r?`n" | ForEach-Object { if ($_ -match '(\S*app-[^\s\\/]*\.(?:7z|zip))\s*$') { $Matches[1] } } | Select-Object -First 1)
+          if (-not $entry) { K371-Line 'e : not measurable (no inner app archive in the installer); first lines of the listing:'; ($list -split "`r?`n" | Select-Object -First 15) | ForEach-Object { K371-Line "  $_" }; return }
+          K371-Line "e inner archive entry: $entry"
+          $clock = [Diagnostics.Stopwatch]::StartNew()
+          & $sevenZip x $setup "-o$scratch" $entry -y *> $null
+          K371-Line "e obtaining the inner archive from the installer: $([math]::Round($clock.Elapsed.TotalSeconds, 1)) s (not part of the comparison)"
+          $inner = Get-ChildItem -LiteralPath $scratch -Recurse -File | Where-Object { $_.Extension -in '.7z', '.zip' } | Select-Object -First 1
+          if (-not $inner) { K371-Line 'e : not measurable (inner archive not extracted)'; return }
+          K371-Line "e inner archive: $($inner.Length) bytes"
+          $target = Join-Path $env:RUNNER_TEMP 'k371\unpacked'
+          $r = K371-Timed 'e 7z x of the inner archive' $sevenZip @('x', $inner.FullName, "-o$target", '-y', '-bso0', '-bsp0') 600
+          $n = (Get-ChildItem -LiteralPath $target -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object).Count
+          K371-Line "e result: extraction $($r.Seconds) s (censored: $($r.Censored)); $n files extracted"
+
+      - name: "KIT-371 z: restore Defender, delete the installer copy and the scratch folder"
+        id: k371z
+        if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && steps.install.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          . packaging\verify\kit371-install-timing.ps1
+          K371-Kill $null
+          if (Test-Path -LiteralPath (Join-Path $env:RUNNER_TEMP 'k371\defender-state.txt')) { try { $null = K371-DefenderRestore } catch { }; K371-PrintDefender 'z Defender' }
+          Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'k371') -Recurse -Force -ErrorAction Continue
+          K371-Line "scratch folder deleted: $(-not (Test-Path -LiteralPath (Join-Path $env:RUNNER_TEMP 'k371')))"
+
       - name: Results
         if: ${{ !cancelled() }}
         run: |
           $rows = [ordered]@{
+            "KIT-371 a to e and z (measurement, not conditions)" = '${{ steps.k371a.outcome }} ${{ steps.k371b.outcome }} ${{ steps.k371c0.outcome }} ${{ steps.k371c.outcome }} ${{ steps.k371d.outcome }} ${{ steps.k371e.outcome }} ${{ steps.k371z.outcome }}'
             "library loads from the moved folder (reduced environment, network cut)" = '${{ steps.check.outcome }}'
             "internal packages" = '${{ steps.internal.outcome }}'
             "shell and NSIS installer" = '${{ steps.electron.outcome }}'
