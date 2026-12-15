@@ -1,1 +1,1 @@
-{"run":"","states":0,"label":"base: KIT-347 harness plus the KIT-428 tests (new checks must FAIL)"}
+{"run":"","states":0,"label":"head: KIT-428 harness changes H1-H15 (all checks must pass)"}
