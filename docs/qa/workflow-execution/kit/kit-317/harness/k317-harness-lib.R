@@ -320,6 +320,10 @@ k317L0UnitRows <- function(unit_out, cells_work) {
         row$supplied_check_a <- sa; row$supplied_check_b <- sb
         row$induced <- as.character(k317One(r$induced, ""))      # P-03: the induced cells (alone, failure, refusal, trace) are distinguishable
         row$analysis_record <- arstat
+        # KIT-295 run 3 (D5): the test the cell asked for and the test the app recorded (names only: edgeR_QL, limma_voom, wilcoxon; blank for an omic with no choice)
+        row$da_test_requested <- sub("^NA$", "", as.character(k317One(r$da_test_requested, "")))
+        row$da_test_applied <- sub("^NA$", "", as.character(k317One(r$da_test_applied, "")))
+        row$da_test_applied_equals_requested <- if (nzchar(row$da_test_requested)) as.character(identical(row$da_test_requested, row$da_test_applied)) else ""
         row$record_withheld_at <- as.character(k317One(r$ruv_record$record_withheld_at, ""))      # the path (digits masked) and the failed limit of a withheld record; empty otherwise
         # N-11 (explicit checks of the L0 lifecycle): (1) the lipid assay names of the import ids are the truth's (LCMS_Neg, LCMS_Pos); (2) every record field of K317_RECORD_FIELDS
         # the option writes is present (true only when the counted package commit carries the KIT-313 and KIT-314 branches that write them)
@@ -740,4 +744,26 @@ k317RefusedCells <- function(folders, exclude = character()) {
     out <- out[order(out$run), K317_REFUSED_COLS, drop = FALSE]
     rownames(out) <- NULL
     out
+}
+
+# ---- KIT-295 run 3: the checks of every unit, collated for the figure reader (coordinator ruling for P2-1) ---------------------
+
+K317_CHECKS_COLS <- c("unit", "check", "result", "n_cells_compared")
+
+#' One table of the per-unit `checks.tsv` files the counted script wrote (`<script out>/<unit>/checks.tsv`: check, result, n_cells_compared). The unit is the
+#' folder name; the rows are kept in the order of the unit folders and of the checks; `result` is the text the unit wrote (TRUE or FALSE; `NA` stays `NA`: a check that
+#' compared no cell). Refuses (`k317_collate_checks_none`) when the folders hold no checks.tsv: an empty table must never mean "nothing was read".
+#' @param folders The counted scripts' output folders (each holds one folder per unit).
+k317CollateChecks <- function(folders) {
+    files <- sort(unlist(lapply(folders, function(fo) list.files(fo, "^checks[.]tsv$", recursive = TRUE, full.names = TRUE))))
+    if (!length(files)) k317Halt("k317_collate_checks_none", "k317_collate_checks_none: the folders hold no checks.tsv; nothing is collated")
+    rows <- lapply(files, function(f) {
+        d <- utils::read.delim(f, colClasses = "character", na.strings = character(), quote = "", comment.char = "", check.names = FALSE)
+        miss <- setdiff(c("check", "result", "n_cells_compared"), names(d))
+        if (length(miss)) k317Halt("k317_collate_checks_columns", paste("a checks.tsv lacks the column(s):", paste(miss, collapse = ", ")))
+        data.frame(unit = rep(basename(dirname(f)), nrow(d)), d[, c("check", "result", "n_cells_compared"), drop = FALSE], stringsAsFactors = FALSE)
+    })
+    out <- do.call(rbind, rows)
+    rownames(out) <- NULL
+    out[, K317_CHECKS_COLS, drop = FALSE]
 }

@@ -18,7 +18,7 @@ COUNTED = KIT + "/kit-295/counted.R"
 SCORE_JOB = KIT + "/kit-295/score-job.R"
 BLIND = H + "/k317-blind-compare.R"
 PINNED = [COUNTED, SCORE_JOB, KIT + "/kit-295/k295-lib.R", KIT + "/kit-295/k295-cell.R", KIT + "/kit-295/plan-writer.R", KIT + "/kit-295/plan-config.tsv",
-          H + "/k317-harness-lib.R", PLAN_CHECK_HARNESS, PLAN_CHECK_SCORER, BLIND, H + "/k317-replica-check.R", H + "/k317-report-filter.R", H + "/k317-refused-cells.R", H + "/k317-check-artifacts.R",
+          H + "/k317-harness-lib.R", PLAN_CHECK_HARNESS, PLAN_CHECK_SCORER, BLIND, H + "/k317-replica-check.R", H + "/k317-report-filter.R", H + "/k317-refused-cells.R", H + "/k317-collate-checks.R", H + "/k317-check-artifacts.R",
           KIT + "/kit-317/k317-cache-lib.R", KIT + "/kit-317/input-manifest.tsv"]
 NETWORK_SCRIPTS = re.compile(r"(^|/)(lifecycle|fs-gate|fetch-check|prep-run|fr|dl-check|names-[A-Za-z0-9_.-]*|truth-16[03]-check|probe[A-Za-z0-9_.-]*)\.R$")
 ALLOWED_SCRIPTS = {COUNTED, SCORE_JOB, BLIND}
@@ -244,13 +244,15 @@ L0_PROVISIONAL = "the S3 cells (design BD: the TMT, SEQC, qpair and lipid_s3 bat
 L0_JOB_OVERHEAD_MIN = 15      # run-tests set-up with the cache restore, per job
 L0_SCORE_MIN = 5
 
+L0_CELLS = os.path.join(HERE, "l0-cells.tsv")      # KIT-295 run 3: --l0-cells names the run's own cell list (the pinned 0.9.2 one stays the default)
+
 def l0_cells_bytes(commit=None):
     """U-10: the bytes of l0-cells.tsv; with a real --package-commit they are `git show <commit>:<path>` (refused when untracked there), otherwise the working tree."""
     if commit and re.fullmatch(r"[0-9a-f]{7,40}", commit):
-        raw = git_show(commit, os.path.relpath(os.path.join(HERE, "l0-cells.tsv"), ROOT))
+        raw = git_show(commit, os.path.relpath(L0_CELLS, ROOT))
         if raw is None: refuse("l0-cells.tsv is not tracked at the package commit")
         return raw
-    with open(os.path.join(HERE, "l0-cells.tsv"), "rb") as fh: return fh.read()
+    with open(L0_CELLS, "rb") as fh: return fh.read()
 
 def l0_rows(commit=None):
     import io
@@ -262,6 +264,7 @@ def l0_only(r):
     if r["designb"]: s += f";designb={r['designb']}"
     if r.get("bd"): s += f";bd={r['bd']}"
     if r.get("bdn2"): s += f";bdn2={r['bdn2']}"
+    if r.get("wx"): s += f";wx={r['wx']}"
     return s
 
 def l0_est_check(rows):
@@ -411,17 +414,18 @@ def build_counted(a, work):
     return reqs, plans
 
 def main(argv=None):
-    global ROOT, SKIP_R_CHECKS
+    global ROOT, SKIP_R_CHECKS, L0_CELLS
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True); ap.add_argument("--package-commit", default="<FREEZE-COMMIT>"); ap.add_argument("--l0", action="store_true")
     ap.add_argument("--workflow-blob", default="d7d75265"); ap.add_argument("--prefix", default="k317", help="request name prefix (the third run uses k295r3)"); ap.add_argument("--root", default=".")
     ap.add_argument("--workflow-file", default="", help="the executed run-tests.yml; its git blob must start with --workflow-blob")
-    ap.add_argument("--l0-map-dir", default="", help="folder of l0-map-<job>.tsv and l0-maps.sha256 (default: the harness folder)"); ap.add_argument("--baseline-root", default=""); ap.add_argument("--manifest-sha256", default="")
+    ap.add_argument("--l0-map-dir", default="", help="folder of l0-map-<job>.tsv and l0-maps.sha256 (default: the harness folder)"); ap.add_argument("--baseline-root", default=""); ap.add_argument("--l0-cells", default="", help="the L0 cell list (default: the harness l0-cells.tsv)"); ap.add_argument("--manifest-sha256", default="")
     ap.add_argument("--skip-r-checks", action="store_true", help="no Rscript here: skip both plan checks and record that"); ap.add_argument("--accept-over-ceiling", action="store_true", help="only after the recorded decision of 8.1 (b)")
     ap.add_argument("--inject", default="", help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     ROOT = os.path.abspath(a.root)
     SKIP_R_CHECKS = a.skip_r_checks
+    if a.l0_cells: L0_CELLS = os.path.abspath(os.path.join(ROOT, a.l0_cells))
     if a.inject == "bd_token": a.inject = "unknown_token"
     outdir = os.path.abspath(a.out)
     if os.path.exists(outdir) and (not os.path.isdir(outdir) or os.listdir(outdir)): refuse("--out exists and is not empty")      # N-08
