@@ -1,6 +1,6 @@
 {
   "requested_by": "KIT-295 third run L0 request k295r3-l0-b; not pushed until the freeze and the coordinator's word",
-  "package_commit": "<BIND-COMMIT>",
+  "package_commit": "f2c3656fbdd6093b27b56ca71f4c4a5cc125f998",
   "base_commit": "none",
   "tools_ref": "",
   "tests": [],
@@ -44,7 +44,7 @@
         "-",
         "datasets=quartet_bal,quartet_pairs,quartet_batch",
         "k295r3-l0-b-2",
-        "counted;units=qbal;opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,none"
+        "counted;units=qbal;opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,none;wx=none"
       ],
       "env": {
         "OMP_NUM_THREADS": "1",
@@ -53,7 +53,7 @@
       },
       "out": "k295r3-l0-b-2",
       "out_pattern": "(^|/)(schema-check|l0-status|blind-compare)\\.tsv$|started\\.txt$|units-of-request\\.tsv$|error-class\\.txt$",
-      "timeout_minutes": 33
+      "timeout_minutes": 37
     },
     {
       "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
@@ -64,7 +64,7 @@
         "-",
         "datasets=schurch_full,schurch_n6",
         "k295r3-l0-b-3",
-        "counted;units=schurch-full;opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,none"
+        "counted;units=schurch-full;opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,none;wx=none"
       ],
       "env": {
         "OMP_NUM_THREADS": "1",
@@ -73,7 +73,7 @@
       },
       "out": "k295r3-l0-b-3",
       "out_pattern": "(^|/)(schema-check|l0-status|blind-compare)\\.tsv$|started\\.txt$|units-of-request\\.tsv$|error-class\\.txt$",
-      "timeout_minutes": 25
+      "timeout_minutes": 28
     },
     {
       "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
@@ -215,11 +215,11 @@
         "k295r3-l0-b-blind",
         "docs/qa/kit-317/baseline-091",
         "08884d4f3463ea6a98cdcc245a41ae89f73982a23eb99c40e911f12ba4b0bbca",
-        "docs/qa/workflow-execution/kit/kit-317/harness/l0-map-b.tsv"
+        "docs/qa/workflow-execution/kit/kit-295/run3-l0/l0-map-b.tsv"
       ],
       "env": {
         "OMP_NUM_THREADS": "1",
-        "K317_MAP_SHA256": "6d8a98a2f3413f2a5deaaadfd5fd93fefd883e3f24738c8cb8d879ce452e6928"
+        "K317_MAP_SHA256": "ee9138caad008049e7e83ab0463fc20eff3e263e2e1c3a30ff46bd3fa0bce347"
       },
       "out": "k295r3-l0-b-blind",
       "out_pattern": "(^|/)(schema-check|l0-status|blind-compare)\\.tsv$|started\\.txt$|units-of-request\\.tsv$|error-class\\.txt$",

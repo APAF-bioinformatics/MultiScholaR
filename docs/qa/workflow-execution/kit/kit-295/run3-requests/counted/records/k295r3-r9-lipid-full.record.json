@@ -1,7 +1,7 @@
 {
   "request": "k295r3-r9-lipid-full",
   "l0": false,
-  "package_commit": "<BIND-COMMIT>",
+  "package_commit": "f2c3656fbdd6093b27b56ca71f4c4a5cc125f998",
   "workflow_blob": "d7d75265",
   "instrument_git_blobs": {
     "docs/qa/workflow-execution/kit/kit-295/counted.R": "c2010c452a100d836f9a097a8e81414c794c50b8",
@@ -10,13 +10,14 @@
     "docs/qa/workflow-execution/kit/kit-295/k295-cell.R": "799a762f7a529572ab3a270f1668d4ae86b8ac1d",
     "docs/qa/workflow-execution/kit/kit-295/plan-writer.R": "cdf8e89e781c65ac5e71f28d017061b20f64dd40",
     "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv": "4f9dca59e8402d3996aa99c2bad5faa1dd49b7e1",
-    "docs/qa/workflow-execution/kit/kit-317/harness/k317-harness-lib.R": "2c48a8505d25430325407f9e022c214bb3a62d9b",
+    "docs/qa/workflow-execution/kit/kit-317/harness/k317-harness-lib.R": "7cb89c9dfb8990409c88afe94670d2f88a2b4dcf",
     "docs/qa/workflow-execution/kit/kit-317/harness/k317-plan-check.R": "95d6e22f88dad7d385bf8446d2a41e2bc7b25cd8",
     "docs/qa/workflow-execution/kit/kit-317/scorer/k317-plan-check.R": "5d4f1726a7f32528ac60756a82fb4b9712b2e100",
     "docs/qa/workflow-execution/kit/kit-317/harness/k317-blind-compare.R": "73ad47b23c37ee7fc4d4d0d4e29732f0e7d41b6f",
     "docs/qa/workflow-execution/kit/kit-317/harness/k317-replica-check.R": "35b77cb9063cf74beb20197ccb80d37869f436fa",
     "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R": "08551cbfd330056e1a7fc66749a6605ca017cb5e",
     "docs/qa/workflow-execution/kit/kit-317/harness/k317-refused-cells.R": "f5d3433d4a18c09309b95ece63418562d3e59648",
+    "docs/qa/workflow-execution/kit/kit-317/harness/k317-collate-checks.R": "3cd507fe8a9e81afcc5afa15eec9cc9135759b6b",
     "docs/qa/workflow-execution/kit/kit-317/harness/k317-check-artifacts.R": "ffb02e8671c8be87502a6cc2aa282bcdd04e205b",
     "docs/qa/workflow-execution/kit/kit-317/k317-cache-lib.R": "473aa8456e4710b80100dac34d206e35e0878813",
     "docs/qa/workflow-execution/kit/kit-317/input-manifest.tsv": "b5396096cbdc746cd04e799d69fec202fc2f33fb",
@@ -24,7 +25,7 @@
   },
   "sizing_rule": "split trigger 1.5 x scaled minutes + 10 > 280; every timeout <= 280 and >= 1.5 x scaled; script + score + 15 <= 345",
   "job_timeout_sum_minutes": 182,
-  "plan_checks_run_at_generation": false,
+  "plan_checks_run_at_generation": true,
   "plan_checks": [
     "docs/qa/workflow-execution/kit/kit-317/harness/k317-plan-check.R requests|plan",
     "docs/qa/workflow-execution/kit/kit-317/scorer/k317-plan-check.R (in the job, --files semantics; score-job.R refuses on its rows)"

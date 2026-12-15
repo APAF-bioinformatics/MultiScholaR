@@ -1,6 +1,6 @@
 {
   "requested_by": "KIT-295 third run request k295r3-r7b-lipid-s1; not pushed until the freeze and the coordinator's word",
-  "package_commit": "<BIND-COMMIT>",
+  "package_commit": "f2c3656fbdd6093b27b56ca71f4c4a5cc125f998",
   "base_commit": "none",
   "tools_ref": "",
   "tests": [],
