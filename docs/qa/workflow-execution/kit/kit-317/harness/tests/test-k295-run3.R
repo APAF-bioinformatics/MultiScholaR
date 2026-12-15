@@ -161,3 +161,14 @@ test_that("L0 generator: the run's own cell list and maps give 3 requests; the q
     expect_false(any(grepl("call_counts", mb$fields[big])))
     expect_true(any(grepl("call_counts", mb$fields[!big])))
 })
+
+test_that("guard: a completed cell whose applied design is none (no RUV factors, k = 0) is a found k; a failed read of the k still is not", {
+    old <- setwd(root); on.exit(setwd(old), add = TRUE)       # k295-cell.R sources k295-lib.R relative to the package root when K295_ROOT is unset
+    source(file.path(kit, "kit-295/k295-cell.R"))
+    expect_true(k295KFound(list(applied_design = "none", k_proteomics = list(note = "no product with best_k")), "prot_tmt"))
+    expect_true(k295KFound(list(applied_design = "none", k_trx = list(note = "no k")), "trx_screen"))
+    expect_false(k295KFound(list(applied_design = "none", k_proteomics = list(error = "hook failed")), "prot_tmt"))
+    expect_false(k295KFound(list(applied_design = "groups_all_features", k_proteomics = list(note = "no product with best_k")), "prot_tmt"))
+    expect_true(k295KFound(list(k_proteomics = list(best_k = "1")), "prot_lfq"))
+    expect_false(k295KFound(list(k_proteomics = list(best_k = "NA")), "prot_lfq"))
+})
