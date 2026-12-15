@@ -1,0 +1,688 @@
+{
+  "requested_by": "KIT-295 third run report step re-send once after the reset-without-record fix (coordinator approved 2026-12-15)",
+  "label": "KIT-295 run 3 report step re-send on 18 requests (7d6f6fba)",
+  "package_commit": "7d6f6fbaf4ede5a4ba20156e245efd95a6daf7c5",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-replica-check.R",
+      "args": [
+        "docs/qa/kit-295/results-run3-input/k295r3-r6b-metab-h-a/scripts/1/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r6b-metab-h-b/scripts/1/out",
+        "k295r3-replica-check"
+      ],
+      "env": {},
+      "out": "k295r3-replica-check",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-295/results-run3-input/k295r3-r1a-dia/scripts/2/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r1a-dia/scripts/2/out/plan-columns.tsv",
+        "k295r3-results-k295r3-r1a-dia"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r1a-dia",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-refused-cells.R",
+      "args": [
+        "k295r3-results-k295r3-r1a-dia/refused-cells.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r1a-dia/scripts/1/out",
+        "--exclude",
+        "docs/qa/kit-295/results-run3-input/k295r3-r1a-dia/scripts/2/out/replica-runs.txt"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r1a-dia",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-collate-checks.R",
+      "args": [
+        "k295r3-results-k295r3-r1a-dia/checks.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r1a-dia/scripts/1/out"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r1a-dia",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-295/results-run3-input/k295r3-r1b-limpa/scripts/2/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r1b-limpa/scripts/2/out/plan-columns.tsv",
+        "k295r3-results-k295r3-r1b-limpa"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r1b-limpa",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-refused-cells.R",
+      "args": [
+        "k295r3-results-k295r3-r1b-limpa/refused-cells.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r1b-limpa/scripts/1/out",
+        "--exclude",
+        "docs/qa/kit-295/results-run3-input/k295r3-r1b-limpa/scripts/2/out/replica-runs.txt"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r1b-limpa",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-collate-checks.R",
+      "args": [
+        "k295r3-results-k295r3-r1b-limpa/checks.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r1b-limpa/scripts/1/out"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r1b-limpa",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-295/results-run3-input/k295r3-r2-lfq-tmt/scripts/4/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r2-lfq-tmt/scripts/4/out/plan-columns.tsv",
+        "k295r3-results-k295r3-r2-lfq-tmt"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r2-lfq-tmt",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-refused-cells.R",
+      "args": [
+        "k295r3-results-k295r3-r2-lfq-tmt/refused-cells.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r2-lfq-tmt/scripts/1/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r2-lfq-tmt/scripts/2/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r2-lfq-tmt/scripts/3/out",
+        "--exclude",
+        "docs/qa/kit-295/results-run3-input/k295r3-r2-lfq-tmt/scripts/4/out/replica-runs.txt"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r2-lfq-tmt",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-collate-checks.R",
+      "args": [
+        "k295r3-results-k295r3-r2-lfq-tmt/checks.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r2-lfq-tmt/scripts/1/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r2-lfq-tmt/scripts/2/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r2-lfq-tmt/scripts/3/out"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r2-lfq-tmt",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-295/results-run3-input/k295r3-r3-tmt-tech/scripts/2/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r3-tmt-tech/scripts/2/out/plan-columns.tsv",
+        "k295r3-results-k295r3-r3-tmt-tech"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r3-tmt-tech",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-refused-cells.R",
+      "args": [
+        "k295r3-results-k295r3-r3-tmt-tech/refused-cells.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r3-tmt-tech/scripts/1/out",
+        "--exclude",
+        "docs/qa/kit-295/results-run3-input/k295r3-r3-tmt-tech/scripts/2/out/replica-runs.txt"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r3-tmt-tech",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-collate-checks.R",
+      "args": [
+        "k295r3-results-k295r3-r3-tmt-tech/checks.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r3-tmt-tech/scripts/1/out"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r3-tmt-tech",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-295/results-run3-input/k295r3-r4a-trx-quartet-bal/scripts/2/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r4a-trx-quartet-bal/scripts/2/out/plan-columns.tsv",
+        "k295r3-results-k295r3-r4a-trx-quartet-bal"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r4a-trx-quartet-bal",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-refused-cells.R",
+      "args": [
+        "k295r3-results-k295r3-r4a-trx-quartet-bal/refused-cells.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r4a-trx-quartet-bal/scripts/1/out",
+        "--exclude",
+        "docs/qa/kit-295/results-run3-input/k295r3-r4a-trx-quartet-bal/scripts/2/out/replica-runs.txt"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r4a-trx-quartet-bal",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-collate-checks.R",
+      "args": [
+        "k295r3-results-k295r3-r4a-trx-quartet-bal/checks.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r4a-trx-quartet-bal/scripts/1/out"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r4a-trx-quartet-bal",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-295/results-run3-input/k295r3-r4a-trx-quartet-pairs/scripts/2/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r4a-trx-quartet-pairs/scripts/2/out/plan-columns.tsv",
+        "k295r3-results-k295r3-r4a-trx-quartet-pairs"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r4a-trx-quartet-pairs",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-refused-cells.R",
+      "args": [
+        "k295r3-results-k295r3-r4a-trx-quartet-pairs/refused-cells.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r4a-trx-quartet-pairs/scripts/1/out",
+        "--exclude",
+        "docs/qa/kit-295/results-run3-input/k295r3-r4a-trx-quartet-pairs/scripts/2/out/replica-runs.txt"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r4a-trx-quartet-pairs",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-collate-checks.R",
+      "args": [
+        "k295r3-results-k295r3-r4a-trx-quartet-pairs/checks.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r4a-trx-quartet-pairs/scripts/1/out"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r4a-trx-quartet-pairs",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-295/results-run3-input/k295r3-r4b-trx-quartet-batch/scripts/2/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r4b-trx-quartet-batch/scripts/2/out/plan-columns.tsv",
+        "k295r3-results-k295r3-r4b-trx-quartet-batch"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r4b-trx-quartet-batch",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-refused-cells.R",
+      "args": [
+        "k295r3-results-k295r3-r4b-trx-quartet-batch/refused-cells.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r4b-trx-quartet-batch/scripts/1/out",
+        "--exclude",
+        "docs/qa/kit-295/results-run3-input/k295r3-r4b-trx-quartet-batch/scripts/2/out/replica-runs.txt"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r4b-trx-quartet-batch",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-collate-checks.R",
+      "args": [
+        "k295r3-results-k295r3-r4b-trx-quartet-batch/checks.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r4b-trx-quartet-batch/scripts/1/out"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r4b-trx-quartet-batch",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-295/results-run3-input/k295r3-r5a-trx-airway-seqc/scripts/3/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r5a-trx-airway-seqc/scripts/3/out/plan-columns.tsv",
+        "k295r3-results-k295r3-r5a-trx-airway-seqc"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r5a-trx-airway-seqc",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-refused-cells.R",
+      "args": [
+        "k295r3-results-k295r3-r5a-trx-airway-seqc/refused-cells.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r5a-trx-airway-seqc/scripts/1/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r5a-trx-airway-seqc/scripts/2/out",
+        "--exclude",
+        "docs/qa/kit-295/results-run3-input/k295r3-r5a-trx-airway-seqc/scripts/3/out/replica-runs.txt"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r5a-trx-airway-seqc",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-collate-checks.R",
+      "args": [
+        "k295r3-results-k295r3-r5a-trx-airway-seqc/checks.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r5a-trx-airway-seqc/scripts/1/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r5a-trx-airway-seqc/scripts/2/out"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r5a-trx-airway-seqc",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-295/results-run3-input/k295r3-r5b-trx-schurch/scripts/3/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r5b-trx-schurch/scripts/3/out/plan-columns.tsv",
+        "k295r3-results-k295r3-r5b-trx-schurch"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r5b-trx-schurch",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-refused-cells.R",
+      "args": [
+        "k295r3-results-k295r3-r5b-trx-schurch/refused-cells.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r5b-trx-schurch/scripts/1/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r5b-trx-schurch/scripts/2/out",
+        "--exclude",
+        "docs/qa/kit-295/results-run3-input/k295r3-r5b-trx-schurch/scripts/3/out/replica-runs.txt"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r5b-trx-schurch",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-collate-checks.R",
+      "args": [
+        "k295r3-results-k295r3-r5b-trx-schurch/checks.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r5b-trx-schurch/scripts/1/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r5b-trx-schurch/scripts/2/out"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r5b-trx-schurch",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-295/results-run3-input/k295r3-r6a-metab-a15-c0/scripts/2/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r6a-metab-a15-c0/scripts/2/out/plan-columns.tsv",
+        "k295r3-results-k295r3-r6a-metab-a15-c0"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r6a-metab-a15-c0",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-refused-cells.R",
+      "args": [
+        "k295r3-results-k295r3-r6a-metab-a15-c0/refused-cells.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r6a-metab-a15-c0/scripts/1/out",
+        "--exclude",
+        "docs/qa/kit-295/results-run3-input/k295r3-r6a-metab-a15-c0/scripts/2/out/replica-runs.txt"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r6a-metab-a15-c0",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-collate-checks.R",
+      "args": [
+        "k295r3-results-k295r3-r6a-metab-a15-c0/checks.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r6a-metab-a15-c0/scripts/1/out"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r6a-metab-a15-c0",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-295/results-run3-input/k295r3-r6b-metab-h-a/scripts/2/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r6b-metab-h-a/scripts/2/out/plan-columns.tsv",
+        "k295r3-results-k295r3-r6b-metab-h-a"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r6b-metab-h-a",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-refused-cells.R",
+      "args": [
+        "k295r3-results-k295r3-r6b-metab-h-a/refused-cells.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r6b-metab-h-a/scripts/1/out",
+        "--exclude",
+        "docs/qa/kit-295/results-run3-input/k295r3-r6b-metab-h-a/scripts/2/out/replica-runs.txt"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r6b-metab-h-a",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-collate-checks.R",
+      "args": [
+        "k295r3-results-k295r3-r6b-metab-h-a/checks.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r6b-metab-h-a/scripts/1/out"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r6b-metab-h-a",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-295/results-run3-input/k295r3-r6b-metab-h-b/scripts/2/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r6b-metab-h-b/scripts/2/out/plan-columns.tsv",
+        "k295r3-results-k295r3-r6b-metab-h-b",
+        "k295r3-replica-check/replica-check.tsv"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r6b-metab-h-b",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-refused-cells.R",
+      "args": [
+        "k295r3-results-k295r3-r6b-metab-h-b/refused-cells.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r6b-metab-h-b/scripts/1/out",
+        "--exclude",
+        "docs/qa/kit-295/results-run3-input/k295r3-r6b-metab-h-b/scripts/2/out/replica-runs.txt"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r6b-metab-h-b",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-collate-checks.R",
+      "args": [
+        "k295r3-results-k295r3-r6b-metab-h-b/checks.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r6b-metab-h-b/scripts/1/out"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r6b-metab-h-b",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-295/results-run3-input/k295r3-r6c-metab-c2/scripts/2/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r6c-metab-c2/scripts/2/out/plan-columns.tsv",
+        "k295r3-results-k295r3-r6c-metab-c2"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r6c-metab-c2",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-refused-cells.R",
+      "args": [
+        "k295r3-results-k295r3-r6c-metab-c2/refused-cells.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r6c-metab-c2/scripts/1/out",
+        "--exclude",
+        "docs/qa/kit-295/results-run3-input/k295r3-r6c-metab-c2/scripts/2/out/replica-runs.txt"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r6c-metab-c2",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-collate-checks.R",
+      "args": [
+        "k295r3-results-k295r3-r6c-metab-c2/checks.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r6c-metab-c2/scripts/1/out"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r6c-metab-c2",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-295/results-run3-input/k295r3-r7a-lipid-s0/scripts/2/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r7a-lipid-s0/scripts/2/out/plan-columns.tsv",
+        "k295r3-results-k295r3-r7a-lipid-s0"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r7a-lipid-s0",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-refused-cells.R",
+      "args": [
+        "k295r3-results-k295r3-r7a-lipid-s0/refused-cells.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r7a-lipid-s0/scripts/1/out",
+        "--exclude",
+        "docs/qa/kit-295/results-run3-input/k295r3-r7a-lipid-s0/scripts/2/out/replica-runs.txt"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r7a-lipid-s0",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-collate-checks.R",
+      "args": [
+        "k295r3-results-k295r3-r7a-lipid-s0/checks.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r7a-lipid-s0/scripts/1/out"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r7a-lipid-s0",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-295/results-run3-input/k295r3-r7b-lipid-s1/scripts/2/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r7b-lipid-s1/scripts/2/out/plan-columns.tsv",
+        "k295r3-results-k295r3-r7b-lipid-s1"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r7b-lipid-s1",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-refused-cells.R",
+      "args": [
+        "k295r3-results-k295r3-r7b-lipid-s1/refused-cells.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r7b-lipid-s1/scripts/1/out",
+        "--exclude",
+        "docs/qa/kit-295/results-run3-input/k295r3-r7b-lipid-s1/scripts/2/out/replica-runs.txt"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r7b-lipid-s1",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-collate-checks.R",
+      "args": [
+        "k295r3-results-k295r3-r7b-lipid-s1/checks.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r7b-lipid-s1/scripts/1/out"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r7b-lipid-s1",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-295/results-run3-input/k295r3-r8a-lipid-s2/scripts/2/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r8a-lipid-s2/scripts/2/out/plan-columns.tsv",
+        "k295r3-results-k295r3-r8a-lipid-s2"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r8a-lipid-s2",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-refused-cells.R",
+      "args": [
+        "k295r3-results-k295r3-r8a-lipid-s2/refused-cells.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r8a-lipid-s2/scripts/1/out",
+        "--exclude",
+        "docs/qa/kit-295/results-run3-input/k295r3-r8a-lipid-s2/scripts/2/out/replica-runs.txt"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r8a-lipid-s2",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-collate-checks.R",
+      "args": [
+        "k295r3-results-k295r3-r8a-lipid-s2/checks.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r8a-lipid-s2/scripts/1/out"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r8a-lipid-s2",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-295/results-run3-input/k295r3-r8b-lipid-s3/scripts/2/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r8b-lipid-s3/scripts/2/out/plan-columns.tsv",
+        "k295r3-results-k295r3-r8b-lipid-s3"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r8b-lipid-s3",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-refused-cells.R",
+      "args": [
+        "k295r3-results-k295r3-r8b-lipid-s3/refused-cells.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r8b-lipid-s3/scripts/1/out",
+        "--exclude",
+        "docs/qa/kit-295/results-run3-input/k295r3-r8b-lipid-s3/scripts/2/out/replica-runs.txt"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r8b-lipid-s3",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-collate-checks.R",
+      "args": [
+        "k295r3-results-k295r3-r8b-lipid-s3/checks.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r8b-lipid-s3/scripts/1/out"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r8b-lipid-s3",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-295/results-run3-input/k295r3-r9-lipid-full/scripts/2/out",
+        "docs/qa/kit-295/results-run3-input/k295r3-r9-lipid-full/scripts/2/out/plan-columns.tsv",
+        "k295r3-results-k295r3-r9-lipid-full"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r9-lipid-full",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-refused-cells.R",
+      "args": [
+        "k295r3-results-k295r3-r9-lipid-full/refused-cells.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r9-lipid-full/scripts/1/out",
+        "--exclude",
+        "docs/qa/kit-295/results-run3-input/k295r3-r9-lipid-full/scripts/2/out/replica-runs.txt"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r9-lipid-full",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-collate-checks.R",
+      "args": [
+        "k295r3-results-k295r3-r9-lipid-full/checks.tsv",
+        "docs/qa/kit-295/results-run3-input/k295r3-r9-lipid-full/scripts/1/out"
+      ],
+      "env": {},
+      "out": "k295r3-results-k295r3-r9-lipid-full",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
