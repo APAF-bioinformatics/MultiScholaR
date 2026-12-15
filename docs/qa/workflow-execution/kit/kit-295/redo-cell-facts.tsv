@@ -1,0 +1,75 @@
+lifecycle	unit	option	induced	variant	design	outcome	refusal_step	refusal_class	k	seconds	vmhwm_mib
+cox	cox-full	first_pass_nulls		N1	A	completed	NA	NA	1	586.840047121048	2339.2265625
+cox	cox-full	groups_all_features		N1	A	completed	NA	NA	1	579.249300956726	2307.4609375
+cox	cox-full	legacy_automatic		N1	A	completed	NA	NA	1	541.759791374207	1982.51953125
+cox	cox-full	legacy_manual		N1	A	completed	NA	NA	3	411.134811878204	1960.49609375
+cox	cox-full	none		N1	A	completed	NA	NA	NA	244.929973125458	2701.703125
+cox	cox-full	none	alone	N1	A	completed	NA	NA	NA	222.679587602615	1916.23046875
+cox	cox-full	none	failure	N1	A	refused	design	k295_design_term_absent	NA	104.319211006165	2095.49609375
+cox	cox-full	supplied_controls		N1	A	completed	NA	NA	1	373.14487361908	2324.8125
+ion	ion1-full	first_pass_nulls		N1	A	completed	NA	NA	1	454.092308521271	2308.16015625
+ion	ion1-full	groups_all_features		N1	A	completed	NA	NA	1	449.547505378723	2313.484375
+ion	ion1-full	legacy_automatic		N1	A	completed	NA	NA	2	405.35818529129	1928.01171875
+ion	ion1-full	legacy_manual		N1	A	completed	NA	NA	3	352.059796094894	1945.8671875
+ion	ion1-full	none		N1	A	completed	NA	NA	NA	247.294146060944	2808.33984375
+ion	ion1-full	none	alone	N1	A	completed	NA	NA	NA	195.531634569168	2019.703125
+ion	ion1-full	none	failure	N1	A	refused	design	k295_design_term_absent	NA	59.4945340156555	2139.2890625
+ion	ion1-full	supplied_controls		N1	A	completed	NA	NA	1	300.574038505554	2319.453125
+tmt	R0-full	first_pass_nulls		N1	A	completed	NA	NA	4	710.665743589401	2517.0390625
+tmt	R0-full	groups_all_features		N1	A	completed	NA	NA	4	707.985368728638	2325.08203125
+tmt	R0-full	legacy_automatic		N1	A	completed	NA	NA	4	626.661125421524	1924.50390625
+tmt	R0-full	legacy_manual		N1	A	completed	NA	NA	3	524.430364370346	1904.5703125
+tmt	R0-full	none		N1	A	completed	NA	NA	NA	373.546733379364	2495.08984375
+tmt	R0-full	none	alone	N1	A	completed	NA	NA	NA	299.842177391052	1848.15625
+tmt	R0-full	none	failure	N1	A	refused	design	k295_design_term_absent	NA	77.827089548111	2109.6796875
+tmt	R0-full	supplied_controls		N1	A	completed	NA	NA	4	492.873450517654	2329.40625
+tmttech	tmt_tech-full	none		N1	A	completed	NA	NA	NA	577.177026510239	2069.00390625
+tmttech	tmt_tech-full	none	alone	N1	A	completed	NA	NA	NA	521.19841337204	2021.64453125
+tmttech	tmt_tech-full	none	failure	N1	A	refused	design	k295_design_term_absent	NA	85.6200382709503	1062.65234375
+tmttech	tmt_tech-full	technical_replicates		N1	A	completed	NA	NA	14	842.127493143082	2595.01953125
+dia	lc-full	first_pass_nulls		N1	A	completed	NA	NA	2	1323.68916654587	2428.1171875
+dia	lc-full	groups_all_features		N1	A	completed	NA	NA	2	1329.28356456757	2437.76953125
+dia	lc-full	legacy_automatic		N1	A	completed	NA	NA	1	1275.07275652885	2174.78515625
+dia	lc-full	legacy_manual		N1	A	completed	NA	NA	3	1109.09400486946	2158.2109375
+dia	lc-full	none		N1	A	completed	NA	NA	NA	662.877338171005	3311.5390625
+dia	lc-full	none	alone	N1	A	completed	NA	NA	NA	589.438342571259	2096.3125
+dia	lc-full	none	failure	N1	A	refused	design	k295_design_term_absent	NA	184.627836942673	3238.8046875
+dia	lc-full	supplied_controls		N1	A	completed	NA	NA	2	773.16818356514	2461.76953125
+limpa	lc-full	first_pass_nulls		N1	A	completed	NA	NA	4	942.984255552292	2848.79296875
+limpa	lc-full	groups_all_features		N1	A	completed	NA	NA	4	943.020852327347	2762.09375
+limpa	lc-full	legacy_correction		N1	A	completed	NA	NA	1	1059.62415647507	2418.4609375
+limpa	lc-full	legacy_covariates		N1	A	completed	NA	NA	1	1054.38544726372	2432.97265625
+limpa	lc-full	none		N1	A	completed	NA	NA	NA	549.643080711365	3360.3359375
+limpa	lc-full	none	alone	N1	A	completed	NA	NA	NA	498.055786132812	2202.26953125
+limpa	lc-full	none	failure	N1	A	refused	design	k295_design_term_absent	NA	104.415841579437	3305.23046875
+limpa	lc-full	supplied_controls		N1	A	completed	NA	NA	4	596.646434545517	2598.2421875
+trx	airway-full	first_pass_nulls		N1	A	completed	NA	NA	3	202.515434265137	2069.75390625
+trx	airway-full	groups_all_features		N1	A	completed	NA	NA	3	206.031681060791	1725.64453125
+trx	airway-full	legacy_automatic		N1	A	completed	NA	NA	2	100.305592536926	1911.53515625
+trx	airway-full	legacy_manual		N1	A	completed	NA	NA	2	99.507185459137	2019.92578125
+trx	airway-full	none		N1	A	completed	NA	NA	0	68.1358027458191	2006.15234375
+trx	airway-full	none	alone	N1	A	completed	NA	NA	0	49.4715585708618	1163.40234375
+trx	airway-full	none	failure	N1	A	refused	da	k295_contrast_not_estimable	NA	50.0646829605103	2066.78515625
+lipid	lipid_s0-u921	first_pass_nulls		N1	A	completed	NA	NA	1	126.630710124969	1670.04296875
+lipid	lipid_s0-u921	groups_all_features		N1	A	completed	NA	NA	1	127.570700883865	1656.9375
+lipid	lipid_s0-u921	groups_all_features		N2	A	completed	NA	NA	2,1	93.4494252204895	1741.80078125
+lipid	lipid_s0-u921	legacy_automatic		N1	A	completed	NA	NA	2,2	132.407457113266	1302.33203125
+lipid	lipid_s0-u921	legacy_manual		N1	A	completed	NA	NA	2,2	119.257750988007	1270.609375
+lipid	lipid_s0-u921	none		N1	A	completed	NA	NA	NA	81.7799825668335	1489.015625
+lipid	lipid_s0-u921	none		N2	A	completed	NA	NA	NA	85.3174273967743	1656.9375
+lipid	lipid_s0-u921	none	alone	N1	A	completed	NA	NA	NA	62.2030582427979	1077.04296875
+lipid	lipid_s0-u921	none	failure	N1	A	refused	design	k295_design_term_absent	NA	3.85522294044495	1270.609375
+lipid	lipid_s0-u921	supplied_controls		N1	A	completed	NA	NA	1	86.77934217453	1497.92578125
+lipid	lipid_s0-u921	supplied_controls	refusal	N1	A	refused	norm	omics_ruv_controls_unmatched	NA	45.6098551750183	825.7734375
+metab	Z168	first_pass_nulls		N1	A	completed	NA	NA	4	217.882682561874	1333.0546875
+metab	Z168	groups_all_features		N1	A	completed	NA	NA	4	217.686231613159	1360.23828125
+metab	Z168	legacy_automatic		N1	A	completed	NA	NA	4	207.857288360596	1185.16796875
+metab	Z168	legacy_manual		N1	A	refused	norm	omics_ruv_insufficient_controls	NA	101.368703126907	854.87109375
+metab	Z168	none		N1	A	completed	NA	NA	NA	154.972722768784	1347.62890625
+metab	Z168	none	alone	N1	A	completed	NA	NA	NA	118.553984642029	1093.21484375
+metab	Z168	none		N1	B	completed	NA	NA	NA	175.996594905853	1401.78515625
+metab	Z168	none	failure	N1	A	refused	design	k295_design_term_absent	NA	6.13355588912964	854.87109375
+metab	Z168	none	trace	N1	A	completed	NA	NA	NA	132.345573186874	1111.41796875
+metab	Z168	supplied_controls		N1	A	completed	NA	NA	0	167.492375612259	1471.390625
+metab	Z168	supplied_controls	refusal	N1	A	refused	norm	omics_ruv_controls_unmatched	NA	77.521712064743	1471.390625
+metab	Z168	technical_replicates		N1	B	completed	NA	NA	0	201.95912361145	1453.81640625

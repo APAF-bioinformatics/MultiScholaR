@@ -1,0 +1,46 @@
+{
+ "run": "lipid_s0-u921_none_failure",
+ "set": "lipid_s0",
+ "unit": "lipid_s0-u921",
+ "option": "none",
+ "route": "lipid_canonical",
+ "induced": "failure",
+ "variant": "N1",
+ "design": "A",
+ "app_refusal_continued": false,
+ "seed": 20261201,
+ "outcome": "refused",
+ "exit": "refused",
+ "reason": "NA",
+ "steps": [
+  {
+   "step": "import",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "design",
+   "outcome": "refused",
+   "class": "unclassed",
+   "message_sha256": "515fcba6896feb30411eab38e15e4c0ca51a83a1c11a34a55453f421fb6218ad",
+   "message": "Invalid lipidomics design: Lipidomics DA contrast 'groupZZ-groupA' references terms absent from the model matrix: groupZZ"
+  }
+ ],
+ "hook": null,
+ "ruv_record": null,
+ "warning_classes": [],
+ "pre_ruv": {
+  "state": "lipid_qc_complete",
+  "held": "initial",
+  "sha256": "NA"
+ },
+ "matrix_pre_ruv_sha256": [],
+ "samples_retained": "NA",
+ "tables": [],
+ "ruv": null,
+ "treat_ledger": [],
+ "controls_sha256": "NA",
+ "seconds": 4.81401991844177
+}

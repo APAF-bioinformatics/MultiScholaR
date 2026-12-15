@@ -1,0 +1,10 @@
+run	option	baseline_run	set	unit	variant	design	option_class	supplied_controls_file	controls_untested	controls_tested_label	null_error_summary	batch_in_model	split_pair	truth_modes	truth_frame_rules	pair_group	truth_dir	truth_ids	replica
+k317-r6a-metab-a15-c0-0-u1@legacy_automatic	legacy_automatic	k317-r6a-metab-a15-c0-0-u1@none	r6a-metab-a15-c0	u1	N1	A			FALSE	FALSE	TRUE	FALSE							FALSE
+k317-r6a-metab-a15-c0-0-u1@legacy_manual	legacy_manual	k317-r6a-metab-a15-c0-0-u1@none	r6a-metab-a15-c0	u1	N1	A			FALSE	FALSE	TRUE	FALSE							FALSE
+k317-r6a-metab-a15-c0-0-u1@groups_all_features	groups_all_features	k317-r6a-metab-a15-c0-0-u1@none	r6a-metab-a15-c0	u1	N1	A			FALSE	FALSE	TRUE	FALSE							FALSE
+k317-r6a-metab-a15-c0-0-u1@first_pass_nulls	first_pass_nulls	k317-r6a-metab-a15-c0-0-u1@none	r6a-metab-a15-c0	u1	N1	A			FALSE	FALSE	TRUE	FALSE							FALSE
+k317-r6a-metab-a15-c0-0-u1@supplied_controls	supplied_controls	k317-r6a-metab-a15-c0-0-u1@none	r6a-metab-a15-c0	u1	N1	A		k317-skeleton-key-list.txt	TRUE	FALSE	TRUE	FALSE							FALSE
+k317-r6a-metab-a15-c0-0-u1@none	none	k317-r6a-metab-a15-c0-0-u1@none	r6a-metab-a15-c0	u1	N1	A			FALSE	FALSE	TRUE	FALSE							FALSE
+k317-r6a-metab-a15-c0-0-u1@batch_in_model@BD	batch_in_model	k317-r6a-metab-a15-c0-0-u1@none@BD	r6a-metab-a15-c0	u1	N1	BD			FALSE	FALSE	TRUE	TRUE							FALSE
+k317-r6a-metab-a15-c0-0-u1@groups_all_features_batch@BD	groups_all_features_batch	k317-r6a-metab-a15-c0-0-u1@none@BD	r6a-metab-a15-c0	u1	N1	BD			FALSE	FALSE	TRUE	TRUE							FALSE
+k317-r6a-metab-a15-c0-0-u1@none@BD	none	k317-r6a-metab-a15-c0-0-u1@none@BD	r6a-metab-a15-c0	u1	N1	BD			FALSE	FALSE	TRUE	FALSE							FALSE

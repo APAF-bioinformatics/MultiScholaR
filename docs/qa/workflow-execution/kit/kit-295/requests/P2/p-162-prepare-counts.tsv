@@ -1,0 +1,15 @@
+item	value
+psm_rows	317943
+runs_parsed	15
+protein_groups	4633
+protein_groups_R0	4633
+protein_groups_tmt_tech	4633
+keys_ups	40
+keys_hela	4593
+keys_ups_unique_marker	23
+keys_ups_unique_rule	21
+keys_ups_unique_fasta	NA
+ups_accessions	40
+ups_missing_from_fasta	2
+ups_fasta_deposited	0
+units	2

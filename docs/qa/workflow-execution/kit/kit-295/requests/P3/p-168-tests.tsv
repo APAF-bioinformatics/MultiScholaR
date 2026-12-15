@@ -1,0 +1,15 @@
+test	nb	failed	skipped	error	warning
+the exported length is the bases in the union of each gene's exons	2	0	FALSE	FALSE	0
+a rowRanges that is not a GRangesList is refused	1	0	FALSE	FALSE	0
+featureKey removes a version, maps an empty identifier to unmapped, ignores the arm	5	0	FALSE	FALSE	0
+the design is four cell lines x two groups, replicate by order, labels without hyphen	6	0	FALSE	FALSE	0
+a design that is not the eight-sample paired layout is refused	4	0	FALSE	FALSE	0
+counts must be whole, finite and non-negative with unique identifiers	6	0	FALSE	FALSE	0
+prepareInputs writes the integer count table, lengths, design and one unit	20	0	FALSE	FALSE	0
+prepareInputs keeps no gene out of the exported table, zero rows included	2	0	FALSE	FALSE	0
+a version on the identifier is removed and two ids that meet are refused	2	0	FALSE	FALSE	0
+prepareInputs refuses a directory with no airway input	1	0	FALSE	FALSE	0
+the member is read from the tarball when it has not been extracted	1	0	FALSE	FALSE	0
+the truth holds the six declared genes found by symbol and the declared term	10	0	FALSE	FALSE	0
+the truth falls back to gene_name and refuses a missing or repeated symbol	4	0	FALSE	FALSE	0
+workflowCall gives the counts file, the sample and group design and no forced input	7	0	FALSE	FALSE	0

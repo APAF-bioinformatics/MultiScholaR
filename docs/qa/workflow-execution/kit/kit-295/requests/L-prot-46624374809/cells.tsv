@@ -1,0 +1,8 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+cox-full_none_alone	cox-full	cox-full_none_alone	none	completed	NA	NA	NA	183.064568996429	FALSE	2122.15234375	a01	FALSE
+cox-full_legacy_automatic_	cox-full	cox-full_legacy_automatic_	legacy_automatic	completed	NA	NA	NA	488.279770851135	FALSE	1968.65625	a01	FALSE
+cox-full_legacy_manual_	cox-full	cox-full_legacy_manual_	legacy_manual	completed	NA	NA	NA	357.922526359558	FALSE	1973.47265625	a02	FALSE
+cox-full_groups_all_features_	cox-full	cox-full_groups_all_features_	groups_all_features	completed	NA	NA	NA	532.432063817978	FALSE	2289.5	a03	FALSE
+cox-full_first_pass_nulls_	cox-full	cox-full_first_pass_nulls_	first_pass_nulls	completed	NA	NA	NA	527.71154499054	FALSE	2285.2890625	a04	FALSE
+cox-full_none_	cox-full	cox-full_none_	none	completed	NA	NA	NA	213.161236047745	FALSE	2521.36328125	a01	FALSE
+cox-full_none_failure	cox-full	cox-full_none_failure	none	did_not_complete	error	NA	NA	92.4088909626007	FALSE	2004.140625	a02	FALSE

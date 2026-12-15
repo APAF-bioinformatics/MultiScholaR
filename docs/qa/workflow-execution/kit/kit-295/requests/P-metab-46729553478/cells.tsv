@@ -1,0 +1,12 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+Z168_none_alone	Z168	Z168_none_alone	none	completed	NA	NA	NA	95.8107147216797	FALSE	1091.328125	a01	FALSE
+Z168_legacy_automatic	Z168	Z168_legacy_automatic	legacy_automatic	completed	NA	NA	NA	183.577211856842	FALSE	1168.32421875	a01	FALSE
+Z168_legacy_manual	Z168	Z168_legacy_manual	legacy_manual	completed	NA	NA	NA	141.576950311661	FALSE	1126.9140625	a02	FALSE
+Z168_groups_all_features	Z168	Z168_groups_all_features	groups_all_features	completed	NA	NA	NA	186.291834354401	FALSE	1470.140625	a03	FALSE
+Z168_first_pass_nulls	Z168	Z168_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	189.626739025116	FALSE	1476.046875	a04	FALSE
+Z168_none	Z168	Z168_none	none	completed	NA	NA	NA	135.084922790527	FALSE	1337.5234375	a01	FALSE
+Z168_none_failure	Z168	Z168_none_failure	none	refused	NA	design	unclassed	5.19371151924133	FALSE	1127.3046875	a02	FALSE
+Z168_technical_replicates_designB	Z168	Z168_technical_replicates_designB	technical_replicates	completed	NA	NA	NA	166.49365234375	FALSE	1588.44921875	a03	FALSE
+Z168_none_designB	Z168	Z168_none_designB	none	completed	NA	NA	NA	148.12880396843	FALSE	1497.98828125	a04	FALSE
+Z168_supplied_controls	Z168	Z168_supplied_controls	supplied_controls	completed	NA	NA	NA	104.718926906586	FALSE	1131.21484375	a01	FALSE
+Z168_supplied_controls_refusal	Z168	Z168_supplied_controls_refusal	supplied_controls	completed	NA	NA	NA	104.590879440308	FALSE	1132.4140625	a02	FALSE

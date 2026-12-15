@@ -1,0 +1,6457 @@
+Registered S3 methods overwritten by 'readr':
+  method                    from 
+  as.data.frame.spec_tbl_df vroom
+  as_tibble.spec_tbl_df     vroom
+  format.col_spec           vroom
+  print.col_spec            vroom
+  print.collector           vroom
+  print.date_names          vroom
+  print.locale              vroom
+  str.col_spec              vroom
+
+Loading required package: shiny
+
+--- Entering mod_prot_design_server ---
+
+--- DEBUG66 [final_qc_plot]: Rendering ---
+
+[mod_prot_import] Mixed species FASTA disabled - organism inputs enabled
+
+========================================
+
+[mod_prot_import] Starting data import process
+
+========================================
+
+[mod_prot_import] Search results: /tmp/RtmpWqvmi5/file4cee21c96fc2/work/inputs/proteinGroups.txt
+
+[mod_prot_import] FASTA file: /tmp/RtmpWqvmi5/file4cee21c96fc2/work/inputs/proteins.fasta
+
+[mod_prot_import] Detected format: maxquant
+
+[mod_prot_import] Reading MAXQUANT data...
+
+[mod_prot_import] Data imported: 4000 rows
+
+[mod_prot_import] Storing imported data...
+
+[mod_prot_import] Sanitizing sample names...
+
+[mod_prot_import] Processing FASTA file...
+
+Reading FASTA file...
+
+Processing standard UniProt FASTA format...
+
+Reading FASTA file with seqinr...
+
+
+Processing 400 FASTA entries...
+
+
+Binding rows and creating final table...
+
+Saving results...
+
+[mod_prot_import] Loading configuration...
+
+[mod_prot_import] Loading configuration
+
+[mod_prot_import] Finalizing import...
+
+[mod_prot_import] Finalizing import
+
+========================================
+
+[mod_prot_import] Data import completed successfully!
+
+[mod_prot_import] Rows: 4000, Proteins: 400, Format: maxquant
+
+========================================
+
+   Data rows: 400
+
+   Protein column: Protein.Ids
+
+   Taxon ID: 9606
+
+   Cache dir: /tmp/RtmpWqvmi5/file4cee21c96fc2/work/project/prot_lfq/results/proteomics/cache/uniprot_annotations
+
+   Taxon ID: 9606
+
+   Input table rows: 400
+
+   Force download: FALSE
+
+   DEBUG66: Cache hit, loading from cache
+
+Loading cached UniProt annotations...
+
+   [updatePeptideFiltering] Step Name: 10_protein_accession_cleaned
+
+   [updatePeptideFiltering] filtering_progress size: 1.5 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4ceecfa8c21
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 1 data frames...
+
+      [P4] Combined data rows: 10
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4ceecfa8c21 in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 349
+
+      Combining protein plots (p1, p4)...
+
+      Memory after grid creation: 349.3
+
+      Saving combined grid plot in formats: png, pdf...
+
+Updated missing value parameters in both config_list and S4 object @args for function 'removeRowsWithMissingValuesPercent':
+    - Requiring at least 1 replicates in each passing group (varies by group size)
+    - Requiring at least 1 out of 2 groups to pass (50.000% failing groups allowed)
+    - groupwise_percentage_cutoff set to 80.000%
+    - max_groups_percentage_cutoff set to 50.000%
+
+
+Group details:
+    Group KO: 1 out of 5 replicates required (80.000% missing allowed)
+    Group WT: 1 out of 5 replicates required (80.000% missing allowed)
+
+[OK] S4 object @args and global config_list are now synchronized
+
+Updated @args$removeRowsWithMissingValuesPercent$proteins_intensity_cutoff_percentile in S4 object.
+
+Updated config_list$removeRowsWithMissingValuesPercent$proteins_intensity_cutoff_percentile in global environment.
+
+         Run, group, factor1, factor2, factor3, batch, replicates, tech_reps, tech_rep_group
+
+      Helper Args: cols = Protein.Ids
+
+      Helper Args: sample_id = Run
+
+      Helper Args: row_id = Protein.Ids
+
+      Helper Args: grouping_variable = group
+
+      Helper Args: groupwise_percentage_cutoff = 80
+
+      Helper Args: max_groups_percentage_cutoff = 50
+
+      Helper Args: proteins_intensity_cutoff_percentile = 0.1
+
+   [updatePeptideFiltering] Step Name: 11_protein_intensity_filtered
+
+   [updatePeptideFiltering] filtering_progress size: 5.5 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee36e7e763
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 2 data frames...
+
+      [P4] Combined data rows: 20
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee36e7e763 in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 352.5
+
+      Combining protein plots (p1, p4)...
+
+      Memory after grid creation: 352.7
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 12_duplicates_removed
+
+   [updatePeptideFiltering] filtering_progress size: 9.6 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee1041e0dc
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 3 data frames...
+
+      [P4] Combined data rows: 30
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee1041e0dc in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 355.3
+
+      Combining protein plots (p1, p4)...
+
+      Memory after grid creation: 355.5
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 13_protein_replicate_filtered
+
+   [updatePeptideFiltering] filtering_progress size: 13.8 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee2f0319fc
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 4 data frames...
+
+      [P4] Combined data rows: 40
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee2f0319fc in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 357.5
+
+      Combining protein plots (p1, p4)...
+
+      Memory after grid creation: 357.8
+
+      Saving combined grid plot in formats: png, pdf...
+
+=== NORMALIZATION TAB CLICKED ===
+
+workflow_data$state_manager is NULL: FALSE
+
+Current state: 'protein_replicate_filtered'
+
+Target trigger state: 'protein_replicate_filtered'
+
+Pre-norm QC generated: FALSE
+
+*** AUTO-TRIGGERING PRE-NORMALIZATION QC (chunk 24) ***
+
+=== GENERATING PRE-NORMALIZATION QC PLOTS ===
+
+Step 1: Getting current S4 object...
+
+Current state: 'protein_replicate_filtered'
+
+S4 object is NULL: FALSE
+
+S4 object class: list
+
+Step 2: S4 object retrieved successfully
+
+*** PRE-NORM QC: Generating PCA plot (Step 1/4) ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+*** PRE-NORM QC: PCA plot completed in 0.9 seconds ***
+
+*** PRE-NORM QC: Generating RLE plot (Step 2/4) ***
+
+*** PRE-NORM QC: RLE plot completed in 1.0 seconds ***
+
+*** PRE-NORM QC: Generating Density plot (Step 3/4) ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+*** PRE-NORM QC: Density plot completed in 1.2 seconds ***
+
+*** PRE-NORM QC: Generating Pearson correlation plot (Step 4/4) ***
+
+*** PRE-NORM QC: Sample count = 10, Expected pairs ~= 45 ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 400 proteins x 10 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 20
+
+*** PRE-NORM QC: Pearson correlation completed in 0.7 seconds ***
+
+*** PRE-NORM QC: Running garbage collection ***
+
+Pre-normalization QC plots generated successfully
+
+*** PRE-NORMALIZATION QC COMPLETED SUCCESSFULLY ***
+
+State is 'protein_replicate_filtered' and PCA already generated. skipping.
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+RUV is not applied: the estimated count found no unwanted factor (no component above the permutation null)
+=== GENERATING POST-NORMALIZATION QC PLOTS ===
+
+*** POST-NORM QC: Generating PCA plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+*** POST-NORM QC: Generating RLE plot ***
+
+*** POST-NORM QC: Generating Density plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+*** POST-NORM QC: Generating Pearson correlation plot ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 400 proteins x 10 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 20
+
+*** POST-NORM QC: Running garbage collection ***
+
+Post-normalization QC plots generated successfully
+
+=== GENERATING RUV-CORRECTED QC PLOTS ===
+
+*** RUV QC: Generating PCA plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+*** RUV QC: Generating RLE plot ***
+
+*** RUV QC: Generating Density plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+*** RUV QC: Generating Pearson correlation plot ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 400 proteins x 10 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 20
+
+*** RUV QC: Running garbage collection ***
+
+RUV-corrected QC plots generated successfully
+
+   [updatePeptideFiltering] Step Name: 11_RUV_filtered
+
+   [updatePeptideFiltering] filtering_progress size: 17.8 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/wfx-4cee24524334/time_dir
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 5 data frames...
+
+      [P4] Combined data rows: 50
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/wfx-4cee24524334/time_dir in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 573.1
+
+      Combining protein plots (p1, p4)...
+
+      Memory after grid creation: 573.4
+
+      Saving combined grid plot in formats: png, pdf...
+
+*** STEP 6B: Generating composite QC figure from saved images ***
+
+   [generateCompositeFromFiles] Generating composite from 15 files...
+
+   [generateCompositeFromFiles] Added column titles
+
+   [generateCompositeFromFiles] Added row: pca
+
+   [generateCompositeFromFiles] Added row: density
+
+   [generateCompositeFromFiles] Added row: rle
+
+   [generateCompositeFromFiles] Added row: correlation
+
+   [generateCompositeFromFiles] Added row: cancor
+
+   [generateCompositeFromFiles] Combining plot sections...
+
+*** STEP 6B: Composite QC figure saved to protein_qc_dir ***
+
+*** STEP 6: Clearing redundant plot objects from memory ***
+
+*** STEP 6: RUV-corrected workflow completed ***
+
+*** STEP 7: Enabling correlation filtering step ***
+
+*** STEP 7: Normalization and RUV workflow completed - ready for correlation filtering ***
+
+*** AUDIT: Logged automatic RUV parameters to config_list ***
+
+=== NORMALIZATION TAB CLICKED ===
+
+workflow_data$state_manager is NULL: FALSE
+
+Current state: 'ruv_corrected'
+
+Target trigger state: 'protein_replicate_filtered'
+
+Pre-norm QC generated: TRUE
+
+*** PEARSON: WARNING - tech_rep_remove_regex is deprecated, use exclude_pool_samples instead ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 400 proteins x 10 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 20
+
+   [filterSamplesByProteinCorrelationThresholdHelper] protein_intensity_table dims: 400 x 11
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Threshold: 0.50
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Total unique samples in pairs: 10
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Samples passing correlation threshold: 10
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Protein ID Column Name resolved to: 'Protein.Ids'
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Calculating 'samples_to_keep_anyway'...
+
+      - Total columns: 11
+
+      - Pair samples: 10
+
+      - Cols NOT in pairs: 1
+
+      - Final 'samples_to_keep_anyway' (excluding ID col): 0
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Samples from pairs to keep: 10
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Result dims: 400 x 11
+
+   [updatePeptideFiltering] Step Name: 12_correlation_filtered
+
+   [updatePeptideFiltering] filtering_progress size: 21.9 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/file4cee21c96fc2/work/project/prot_lfq/scripts/proteomics/.workflow-export/a-063a8ccb1507afcb/f/time_dir
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 6 data frames...
+
+      [P4] Combined data rows: 60
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/file4cee21c96fc2/work/project/prot_lfq/scripts/proteomics/.workflow-export/a-063a8ccb1507afcb/f/time_dir in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 579.9
+
+      Combining protein plots (p1, p4)...
+
+      Memory after grid creation: 580.2
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+*** CORRELATION: RUV was applied - using 'ruv_normalised' file names ***
+
+Correlation workflow completed
+
+--- DEBUG66 [final_qc_plot]: Rendering ---
+
+   [final_qc_plot] Drawing PCA + Filtering Progression...
+
+   [final_qc_plot] Render complete.
+
+*** ENTERING differentialAbundanceAnalysis METHOD ***
+
+*** METHOD SIGNATURE MATCHED: ProteinQuantitativeData ***
+
+*** Testing parameter access ***
+
+*** Parameter access successful ***
+
+   differentialAbundanceAnalysis: theObject class = ProteinQuantitativeData
+
+   differentialAbundanceAnalysis: contrasts_tbl provided = TRUE
+
+   differentialAbundanceAnalysis: contrasts_tbl dims = 1 x 1
+
+   differentialAbundanceAnalysis: contrasts_tbl content = KO_vs_WT=groupKO-groupWT
+
+   differentialAbundanceAnalysis: About to call differentialAbundanceAnalysisHelper...
+
+      theObject is NULL: FALSE
+
+      contrasts_tbl is NULL: FALSE
+
+      contrasts_tbl class: data.frame
+
+      contrasts_tbl type: list
+
+      contrasts_tbl print:
+
+      Trying to access contrasts_tbl[[1]]...
+
+      SUCCESS: contrasts_tbl[[1]] class: character
+
+      SUCCESS: contrasts_tbl[[1]] length: 1
+
+      SUCCESS: contrasts_tbl[[1]] content: KO_vs_WT=groupKO-groupWT
+
+   differentialAbundanceAnalysisHelper: formula_string = ~ 0 + group
+
+   differentialAbundanceAnalysisHelper: group_id = group
+
+   differentialAbundanceAnalysisHelper: da_q_val_thresh = 0.050000
+
+   differentialAbundanceAnalysisHelper: group_col length = 10
+
+   differentialAbundanceAnalysisHelper: group_col content = WT, WT, WT, WT, WT, KO, KO, KO, KO, KO
+
+   differentialAbundanceAnalysisHelper: any start with number? FALSE
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+   differentialAbundanceAnalysisHelper: About to call runTestsContrasts with 1 contrasts
+
+   differentialAbundanceAnalysisHelper: protein_quant_matrix dims = 400 x 10
+
+   differentialAbundanceAnalysisHelper: RUV factors in the model; testing the normalised matrix (KIT-126)
+
+   runTestsContrasts: No technical replicates detected (unique blocks). Running standard lmFit...
+
+   getSignificantData: list_of_da_tables class = list
+
+   getSignificantData: list_of_da_tables length = 1
+
+   getSignificantData: list_of_da_tables structure:
+
+   getSignificantData: About to call get_row_binded_table for each list element...
+
+      get_row_binded_table: de_table_list class = list
+
+      get_row_binded_table: de_table_list length = 1
+
+      get_row_binded_table: de_table_list names:
+
+         [map] Processing table, row_id_col = Protein.Ids
+
+         [map] Table class = data.frame
+
+         [map] Table is data.frame = TRUE
+
+         [map] row_id already in columns
+
+      get_row_binded_table: processed_list created
+
+      get_row_binded_table: processed_list length = 1
+
+         [map2] Processing element with name: KO_vs_WT=groupKO-groupWT
+
+         [map2] comparison_column already exists: TRUE
+
+      get_row_binded_table: output table created
+
+      get_row_binded_table: output dims = 400 x 10
+
+      get_row_binded_table: Checking comparison column values:
+
+      get_row_binded_table: Any values contain '=' ? TRUE
+
+      get_row_binded_table: Separating on '=' delimiter
+
+      get_row_binded_table: Separation complete
+
+   getSignificantData: All tables bound
+
+   getSignificantData: logfc_tbl_all dims = 400 x 11
+
+   countStatDaGenesHelper: da_table class = list
+
+   countStatDaGenesHelper: da_table is list = TRUE
+
+   countStatDaGenesHelper: da_table length = 1
+
+   countStatDaGenesHelper: da_table names:
+
+   countStatDaGenesHelper: da_table_updated created
+
+   countStatDaGenesHelper: da_table_updated length = 1
+
+   countStatDaGenesHelper: da_table_updated names:
+
+      [map2] Processing element with name: KO_vs_WT=groupKO-groupWT
+
+   countStatDaGenesHelper: list_of_tables created
+
+   countStatDaGenesHelper: About to bind_rows...
+
+   countStatDaGenesHelper: bound_tables dims = 3 x 3
+
+   countStatDaGenesHelper: facet column added
+
+   countStatDaGenesHelper: Checking comparison column values:
+
+   countStatDaGenesHelper: About to separate_wider_delim on column: comparison
+
+   countStatDaGenesHelper: Looking for delimiter: =
+
+   countStatDaGenesHelper: Any values contain '=' ? TRUE
+
+   countStatDaGenesHelper: Separation complete
+
+   createDaResultsLongFormat: Renaming columns for contrast KO vs WT
+
+   createDaResultsLongFormat: Renamed 20 columns
+
+   differentialAbundanceAnalysis: Helper function completed successfully!
+
+   outputDaResultsAllContrasts: da_output_dir = /tmp/RtmpWqvmi5/wfx-4cee1c806958/da_output_dir
+
+   outputDaResultsAllContrasts: file_prefix = da_proteins
+
+   outputDaResultsAllContrasts: Normalized da_output_dir = /tmp/RtmpWqvmi5/wfx-4cee1c806958/da_output_dir
+
+   outputDaResultsAllContrasts: Normalized publication_graphs_dir = /tmp/RtmpWqvmi5/wfx-4cee1c806958/publication_graphs_dir
+
+   outputDaResultsAllContrasts: Processing 1 contrasts
+
+   outputDaResultsAllContrasts: Writing files for contrast: groupKO-groupWT
+
+   outputDaResultsAllContrasts: Writing /tmp/RtmpWqvmi5/wfx-4cee1c806958/da_output_dir/da_proteins_groupKO-groupWT_long_annot.tsv
+
+   outputDaResultsAllContrasts: SUCCESS - File written: da_proteins_groupKO-groupWT_long_annot.tsv (253361 bytes)
+
+   outputDaResultsAllContrasts: Also wrote Excel: da_proteins_groupKO-groupWT_long_annot.xlsx
+
+   outputDaResultsAllContrasts: Generating volcano plot for contrast: groupKO-groupWT
+
+   outputDaResultsAllContrasts: Created volcano plots directory: /tmp/RtmpWqvmi5/wfx-4cee1c806958/publication_graphs_dir/Volcano_Plots
+
+   outputDaResultsAllContrasts: Saved volcano plot PNG: groupKO-groupWT.png
+
+   outputDaResultsAllContrasts: Saved volcano plot PDF: groupKO-groupWT.pdf
+
+   outputDaResultsAllContrasts: Creating combined volcano plots PDF...
+
+   outputDaResultsAllContrasts: Created combined PDF with 1 volcano plots: all_volcano_plots_combined.pdf
+
+   outputDaResultsAllContrasts: Processing NumSigDaMolecules figures...
+
+   outputDaResultsAllContrasts: Created NumSigDaMolecules directory: /tmp/RtmpWqvmi5/wfx-4cee1c806958/publication_graphs_dir/NumSigDaMolecules
+
+   outputDaResultsAllContrasts: Found NumSigDE table for contrast: groupKO-groupWT
+
+   outputDaResultsAllContrasts: Wrote NumSigDE table: da_proteins_num_sig_da_molecules.tab
+
+   outputDaResultsAllContrasts: Wrote NumSigDE Excel: da_proteins_num_sig_da_molecules.xlsx
+
+   outputDaResultsAllContrasts: Saved NumSigDE barplot PNG: da_proteins_num_sig_da_molecules.png
+
+   outputDaResultsAllContrasts: Saved NumSigDE barplot PDF: da_proteins_num_sig_da_molecules.pdf
+
+External counts supplied using counts argument will be transformed to log-cpm by default. Specify transform.counts='none' to override transformation.
+
+   generateProtDAVolcanoStatic: Using ID column = Protein.Ids
+
+--- Entering mod_prot_design_server ---
+
+--- DEBUG66 [final_qc_plot]: Rendering ---
+
+[mod_prot_import] Mixed species FASTA disabled - organism inputs enabled
+
+========================================
+
+[mod_prot_import] Starting data import process
+
+========================================
+
+[mod_prot_import] Search results: /tmp/RtmpWqvmi5/file4cee6f513050/work/inputs/proteinGroups.txt
+
+[mod_prot_import] FASTA file: /tmp/RtmpWqvmi5/file4cee6f513050/work/inputs/proteins.fasta
+
+[mod_prot_import] Detected format: maxquant
+
+[mod_prot_import] Reading MAXQUANT data...
+
+[mod_prot_import] Data imported: 4000 rows
+
+[mod_prot_import] Storing imported data...
+
+[mod_prot_import] Sanitizing sample names...
+
+[mod_prot_import] Processing FASTA file...
+
+Reading FASTA file...
+
+Processing standard UniProt FASTA format...
+
+Reading FASTA file with seqinr...
+
+
+Processing 400 FASTA entries...
+
+
+Binding rows and creating final table...
+
+Saving results...
+
+[mod_prot_import] Loading configuration...
+
+[mod_prot_import] Loading configuration
+
+[mod_prot_import] Finalizing import...
+
+[mod_prot_import] Finalizing import
+
+========================================
+
+[mod_prot_import] Data import completed successfully!
+
+[mod_prot_import] Rows: 4000, Proteins: 400, Format: maxquant
+
+========================================
+
+   Data rows: 400
+
+   Protein column: Protein.Ids
+
+   Taxon ID: 9606
+
+   Cache dir: /tmp/RtmpWqvmi5/file4cee6f513050/work/project/prot_lfq/results/proteomics/cache/uniprot_annotations
+
+   Taxon ID: 9606
+
+   Input table rows: 400
+
+   Force download: FALSE
+
+   DEBUG66: Cache hit, loading from cache
+
+Loading cached UniProt annotations...
+
+   [updatePeptideFiltering] Step Name: 10_protein_accession_cleaned
+
+   [updatePeptideFiltering] filtering_progress size: 1.5 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee43f40b47
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 1 data frames...
+
+      [P4] Combined data rows: 10
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee43f40b47 in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 791.1
+
+      Combining protein plots (p1, p4)...
+
+      Memory after grid creation: 791.3
+
+      Saving combined grid plot in formats: png, pdf...
+
+Updated missing value parameters in both config_list and S4 object @args for function 'removeRowsWithMissingValuesPercent':
+    - Requiring at least 1 replicates in each passing group (varies by group size)
+    - Requiring at least 1 out of 2 groups to pass (50.000% failing groups allowed)
+    - groupwise_percentage_cutoff set to 80.000%
+    - max_groups_percentage_cutoff set to 50.000%
+
+
+Group details:
+    Group KO: 1 out of 5 replicates required (80.000% missing allowed)
+    Group WT: 1 out of 5 replicates required (80.000% missing allowed)
+
+[OK] S4 object @args and global config_list are now synchronized
+
+Updated @args$removeRowsWithMissingValuesPercent$proteins_intensity_cutoff_percentile in S4 object.
+
+Updated config_list$removeRowsWithMissingValuesPercent$proteins_intensity_cutoff_percentile in global environment.
+
+         Run, group, factor1, factor2, factor3, batch, replicates, tech_reps, tech_rep_group
+
+      Helper Args: cols = Protein.Ids
+
+      Helper Args: sample_id = Run
+
+      Helper Args: row_id = Protein.Ids
+
+      Helper Args: grouping_variable = group
+
+      Helper Args: groupwise_percentage_cutoff = 80
+
+      Helper Args: max_groups_percentage_cutoff = 50
+
+      Helper Args: proteins_intensity_cutoff_percentile = 0.1
+
+   [updatePeptideFiltering] Step Name: 11_protein_intensity_filtered
+
+   [updatePeptideFiltering] filtering_progress size: 5.5 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee7f9ad969
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 2 data frames...
+
+      [P4] Combined data rows: 20
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee7f9ad969 in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 792.8
+
+      Combining protein plots (p1, p4)...
+
+      Memory after grid creation: 792.9
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 12_duplicates_removed
+
+   [updatePeptideFiltering] filtering_progress size: 9.6 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee1b58278e
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 3 data frames...
+
+      [P4] Combined data rows: 30
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee1b58278e in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 794.4
+
+      Combining protein plots (p1, p4)...
+
+      Memory after grid creation: 794.6
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 13_protein_replicate_filtered
+
+   [updatePeptideFiltering] filtering_progress size: 13.8 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee5b02f31a
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 4 data frames...
+
+      [P4] Combined data rows: 40
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee5b02f31a in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 796.4
+
+      Combining protein plots (p1, p4)...
+
+      Memory after grid creation: 796.5
+
+      Saving combined grid plot in formats: png, pdf...
+
+=== NORMALIZATION TAB CLICKED ===
+
+workflow_data$state_manager is NULL: FALSE
+
+Current state: 'protein_replicate_filtered'
+
+Target trigger state: 'protein_replicate_filtered'
+
+Pre-norm QC generated: FALSE
+
+*** AUTO-TRIGGERING PRE-NORMALIZATION QC (chunk 24) ***
+
+=== GENERATING PRE-NORMALIZATION QC PLOTS ===
+
+Step 1: Getting current S4 object...
+
+Current state: 'protein_replicate_filtered'
+
+S4 object is NULL: FALSE
+
+S4 object class: list
+
+Step 2: S4 object retrieved successfully
+
+*** PRE-NORM QC: Generating PCA plot (Step 1/4) ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+*** PRE-NORM QC: PCA plot completed in 1.1 seconds ***
+
+*** PRE-NORM QC: Generating RLE plot (Step 2/4) ***
+
+*** PRE-NORM QC: RLE plot completed in 1.3 seconds ***
+
+*** PRE-NORM QC: Generating Density plot (Step 3/4) ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+*** PRE-NORM QC: Density plot completed in 1.6 seconds ***
+
+*** PRE-NORM QC: Generating Pearson correlation plot (Step 4/4) ***
+
+*** PRE-NORM QC: Sample count = 10, Expected pairs ~= 45 ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 400 proteins x 10 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 20
+
+*** PRE-NORM QC: Pearson correlation completed in 1.1 seconds ***
+
+*** PRE-NORM QC: Running garbage collection ***
+
+Pre-normalization QC plots generated successfully
+
+*** PRE-NORMALIZATION QC COMPLETED SUCCESSFULLY ***
+
+State is 'protein_replicate_filtered' and PCA already generated. skipping.
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+         Run, group, factor1, factor2, factor3, batch, replicates, tech_reps, tech_rep_group
+
+      Helper Args: cols = Protein.Ids
+
+      Helper Args: sample_id = Run
+
+      Helper Args: row_id = Protein.Ids
+
+      Helper Args: grouping_variable = group
+
+      Helper Args: groupwise_percentage_cutoff = 80
+
+      Helper Args: max_groups_percentage_cutoff = 50
+
+      Helper Args: proteins_intensity_cutoff_percentile = 0.1
+
+=== GENERATING POST-NORMALIZATION QC PLOTS ===
+
+*** POST-NORM QC: Generating PCA plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+*** POST-NORM QC: Generating RLE plot ***
+
+*** POST-NORM QC: Generating Density plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+*** POST-NORM QC: Generating Pearson correlation plot ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 400 proteins x 10 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 20
+
+*** POST-NORM QC: Running garbage collection ***
+
+Post-normalization QC plots generated successfully
+
+=== GENERATING RUV-CORRECTED QC PLOTS ===
+
+*** RUV QC: Generating PCA plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+*** RUV QC: Generating RLE plot ***
+
+*** RUV QC: Generating Density plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+*** RUV QC: Generating Pearson correlation plot ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 400 proteins x 10 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 20
+
+*** RUV QC: Running garbage collection ***
+
+RUV-corrected QC plots generated successfully
+
+   [updatePeptideFiltering] Step Name: 11_RUV_filtered
+
+   [updatePeptideFiltering] filtering_progress size: 17.8 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/wfx-4cee2d223358/time_dir
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 5 data frames...
+
+      [P4] Combined data rows: 50
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/wfx-4cee2d223358/time_dir in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 799
+
+      Combining protein plots (p1, p4)...
+
+      Memory after grid creation: 799.3
+
+      Saving combined grid plot in formats: png, pdf...
+
+*** STEP 6B: Generating composite QC figure from saved images ***
+
+   [generateCompositeFromFiles] Generating composite from 15 files...
+
+   [generateCompositeFromFiles] Added column titles
+
+   [generateCompositeFromFiles] Added row: pca
+
+   [generateCompositeFromFiles] Added row: density
+
+   [generateCompositeFromFiles] Added row: rle
+
+   [generateCompositeFromFiles] Added row: correlation
+
+   [generateCompositeFromFiles] Added row: cancor
+
+   [generateCompositeFromFiles] Combining plot sections...
+
+*** STEP 6B: Composite QC figure saved to protein_qc_dir ***
+
+*** STEP 6: Clearing redundant plot objects from memory ***
+
+*** STEP 6: RUV-corrected workflow completed ***
+
+*** STEP 7: Enabling correlation filtering step ***
+
+*** STEP 7: Normalization and RUV workflow completed - ready for correlation filtering ***
+
+*** AUDIT: Logged automatic RUV parameters to config_list ***
+
+=== NORMALIZATION TAB CLICKED ===
+
+workflow_data$state_manager is NULL: FALSE
+
+Current state: 'ruv_corrected'
+
+Target trigger state: 'protein_replicate_filtered'
+
+Pre-norm QC generated: TRUE
+
+*** PEARSON: WARNING - tech_rep_remove_regex is deprecated, use exclude_pool_samples instead ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 400 proteins x 10 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 20
+
+   [filterSamplesByProteinCorrelationThresholdHelper] protein_intensity_table dims: 400 x 11
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Threshold: 0.50
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Total unique samples in pairs: 10
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Samples passing correlation threshold: 10
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Protein ID Column Name resolved to: 'Protein.Ids'
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Calculating 'samples_to_keep_anyway'...
+
+      - Total columns: 11
+
+      - Pair samples: 10
+
+      - Cols NOT in pairs: 1
+
+      - Final 'samples_to_keep_anyway' (excluding ID col): 0
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Samples from pairs to keep: 10
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Result dims: 400 x 11
+
+   [updatePeptideFiltering] Step Name: 12_correlation_filtered
+
+   [updatePeptideFiltering] filtering_progress size: 21.9 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/file4cee6f513050/work/project/prot_lfq/scripts/proteomics/.workflow-export/a-daea8d512dfcc049/f/time_dir
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 6 data frames...
+
+      [P4] Combined data rows: 60
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/file4cee6f513050/work/project/prot_lfq/scripts/proteomics/.workflow-export/a-daea8d512dfcc049/f/time_dir in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 801.5
+
+      Combining protein plots (p1, p4)...
+
+      Memory after grid creation: 801.8
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+*** CORRELATION: RUV was applied - using 'ruv_normalised' file names ***
+
+Correlation workflow completed
+
+--- DEBUG66 [final_qc_plot]: Rendering ---
+
+   [final_qc_plot] Drawing PCA + Filtering Progression...
+
+   [final_qc_plot] Render complete.
+
+*** ENTERING differentialAbundanceAnalysis METHOD ***
+
+*** METHOD SIGNATURE MATCHED: ProteinQuantitativeData ***
+
+*** Testing parameter access ***
+
+*** Parameter access successful ***
+
+   differentialAbundanceAnalysis: theObject class = ProteinQuantitativeData
+
+   differentialAbundanceAnalysis: contrasts_tbl provided = TRUE
+
+   differentialAbundanceAnalysis: contrasts_tbl dims = 1 x 1
+
+   differentialAbundanceAnalysis: contrasts_tbl content = KO_vs_WT=groupKO-groupWT
+
+   differentialAbundanceAnalysis: About to call differentialAbundanceAnalysisHelper...
+
+      theObject is NULL: FALSE
+
+      contrasts_tbl is NULL: FALSE
+
+      contrasts_tbl class: data.frame
+
+      contrasts_tbl type: list
+
+      contrasts_tbl print:
+
+      Trying to access contrasts_tbl[[1]]...
+
+      SUCCESS: contrasts_tbl[[1]] class: character
+
+      SUCCESS: contrasts_tbl[[1]] length: 1
+
+      SUCCESS: contrasts_tbl[[1]] content: KO_vs_WT=groupKO-groupWT
+
+   differentialAbundanceAnalysisHelper: formula_string = ~ 0 + group
+
+   differentialAbundanceAnalysisHelper: group_id = group
+
+   differentialAbundanceAnalysisHelper: da_q_val_thresh = 0.050000
+
+   differentialAbundanceAnalysisHelper: group_col length = 10
+
+   differentialAbundanceAnalysisHelper: group_col content = WT, WT, WT, WT, WT, KO, KO, KO, KO, KO
+
+   differentialAbundanceAnalysisHelper: any start with number? FALSE
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+   differentialAbundanceAnalysisHelper: About to call runTestsContrasts with 1 contrasts
+
+   differentialAbundanceAnalysisHelper: protein_quant_matrix dims = 400 x 10
+
+   runTestsContrasts: data dims = 400 x 10, 1 contrasts
+
+   runTestsContrasts: contrasts = KO_vs_WT=groupKO-groupWT
+
+   runTestsContrasts: treat_lfc_cutoff = 0
+
+   runTestsContrasts: design_m dims = 10 x 2
+
+   runTestsContrasts: data_subset dims = 400 x 10
+
+   runTestsContrasts: Creating contrast matrix...
+
+   runTestsContrasts: contr.matrix dims = 2 x 1
+
+   runTestsContrasts: Running lmFit...
+
+   runTestsContrasts: No technical replicates detected (unique blocks). Running standard lmFit...
+
+   runTestsContrasts: Running contrasts.fit...
+
+   runTestsContrasts: Running eBayes...
+
+   runTestsContrasts: Running treat analysis...
+
+   runTestsContrasts: Processing 1 contrasts with topTreat...
+
+      [map] Processing contrast: KO_vs_WT=groupKO-groupWT
+
+      About to call topTreat with coef = KO_vs_WT=groupKO-groupWT
+
+      [map] topTreat success: 400 rows
+
+      Adding qvalue column...
+
+      Diagnostic: Valid p-values: 400 of 400 total
+
+      Diagnostic: P-value range: [0.000000, 0.998162]
+
+      Diagnostic: P-value mean: 0.461844, median: 0.433111
+
+      qvalue() computation successful
+
+      Diagnostic: q_values_all has 400 non-NA values before assignment
+
+      Diagnostic: Assigned column has 400 non-NA values after mutate
+
+      qvalue column added
+
+      Adding FDR column...
+
+      FDR column added
+
+      Renaming P.Value column...
+
+      P.Value column renamed
+
+   [map] Completed processing contrast: KO_vs_WT=groupKO-groupWT
+
+   getSignificantData: list_of_da_tables class = list
+
+   getSignificantData: list_of_da_tables length = 1
+
+   getSignificantData: list_of_da_tables structure:
+
+   getSignificantData: About to call get_row_binded_table for each list element...
+
+      get_row_binded_table: de_table_list class = list
+
+      get_row_binded_table: de_table_list length = 1
+
+      get_row_binded_table: de_table_list names:
+
+         [map] Processing table, row_id_col = Protein.Ids
+
+         [map] Table class = data.frame
+
+         [map] Table is data.frame = TRUE
+
+         [map] row_id already in columns
+
+      get_row_binded_table: processed_list created
+
+      get_row_binded_table: processed_list length = 1
+
+         [map2] Processing element with name: KO_vs_WT=groupKO-groupWT
+
+         [map2] comparison_column already exists: TRUE
+
+      get_row_binded_table: output table created
+
+      get_row_binded_table: output dims = 400 x 10
+
+      get_row_binded_table: Checking comparison column values:
+
+      get_row_binded_table: Any values contain '=' ? TRUE
+
+      get_row_binded_table: Separating on '=' delimiter
+
+      get_row_binded_table: Separation complete
+
+   getSignificantData: All tables bound
+
+   getSignificantData: logfc_tbl_all dims = 400 x 11
+
+   countStatDaGenesHelper: da_table class = list
+
+   countStatDaGenesHelper: da_table is list = TRUE
+
+   countStatDaGenesHelper: da_table length = 1
+
+   countStatDaGenesHelper: da_table names:
+
+   countStatDaGenesHelper: da_table_updated created
+
+   countStatDaGenesHelper: da_table_updated length = 1
+
+   countStatDaGenesHelper: da_table_updated names:
+
+      [map2] Processing element with name: KO_vs_WT=groupKO-groupWT
+
+   countStatDaGenesHelper: list_of_tables created
+
+   countStatDaGenesHelper: About to bind_rows...
+
+   countStatDaGenesHelper: bound_tables dims = 3 x 3
+
+   countStatDaGenesHelper: facet column added
+
+   countStatDaGenesHelper: Checking comparison column values:
+
+   countStatDaGenesHelper: About to separate_wider_delim on column: comparison
+
+   countStatDaGenesHelper: Looking for delimiter: =
+
+   countStatDaGenesHelper: Any values contain '=' ? TRUE
+
+   countStatDaGenesHelper: Separation complete
+
+   createDaResultsLongFormat: Renaming columns for contrast KO vs WT
+
+   createDaResultsLongFormat: Renamed 20 columns
+
+   differentialAbundanceAnalysis: Helper function completed successfully!
+
+   outputDaResultsAllContrasts: da_output_dir = /tmp/RtmpWqvmi5/wfx-4cee9480fcc/da_output_dir
+
+   outputDaResultsAllContrasts: file_prefix = da_proteins
+
+   outputDaResultsAllContrasts: Normalized da_output_dir = /tmp/RtmpWqvmi5/wfx-4cee9480fcc/da_output_dir
+
+   outputDaResultsAllContrasts: Normalized publication_graphs_dir = /tmp/RtmpWqvmi5/wfx-4cee9480fcc/publication_graphs_dir
+
+   outputDaResultsAllContrasts: Processing 1 contrasts
+
+   outputDaResultsAllContrasts: Writing files for contrast: groupKO-groupWT
+
+   outputDaResultsAllContrasts: Writing /tmp/RtmpWqvmi5/wfx-4cee9480fcc/da_output_dir/da_proteins_groupKO-groupWT_long_annot.tsv
+
+   outputDaResultsAllContrasts: SUCCESS - File written: da_proteins_groupKO-groupWT_long_annot.tsv (253350 bytes)
+
+   outputDaResultsAllContrasts: Also wrote Excel: da_proteins_groupKO-groupWT_long_annot.xlsx
+
+   outputDaResultsAllContrasts: Generating volcano plot for contrast: groupKO-groupWT
+
+   outputDaResultsAllContrasts: Created volcano plots directory: /tmp/RtmpWqvmi5/wfx-4cee9480fcc/publication_graphs_dir/Volcano_Plots
+
+   outputDaResultsAllContrasts: Saved volcano plot PNG: groupKO-groupWT.png
+
+   outputDaResultsAllContrasts: Saved volcano plot PDF: groupKO-groupWT.pdf
+
+   outputDaResultsAllContrasts: Creating combined volcano plots PDF...
+
+   outputDaResultsAllContrasts: Created combined PDF with 1 volcano plots: all_volcano_plots_combined.pdf
+
+   outputDaResultsAllContrasts: Processing NumSigDaMolecules figures...
+
+   outputDaResultsAllContrasts: Created NumSigDaMolecules directory: /tmp/RtmpWqvmi5/wfx-4cee9480fcc/publication_graphs_dir/NumSigDaMolecules
+
+   outputDaResultsAllContrasts: Found NumSigDE table for contrast: groupKO-groupWT
+
+   outputDaResultsAllContrasts: Wrote NumSigDE table: da_proteins_num_sig_da_molecules.tab
+
+   outputDaResultsAllContrasts: Wrote NumSigDE Excel: da_proteins_num_sig_da_molecules.xlsx
+
+   outputDaResultsAllContrasts: Saved NumSigDE barplot PNG: da_proteins_num_sig_da_molecules.png
+
+   outputDaResultsAllContrasts: Saved NumSigDE barplot PDF: da_proteins_num_sig_da_molecules.pdf
+
+External counts supplied using counts argument will be transformed to log-cpm by default. Specify transform.counts='none' to override transformation.
+
+   generateProtDAVolcanoStatic: Using ID column = Protein.Ids
+
+--- Entering mod_prot_design_server ---
+
+--- DEBUG66 [final_qc_plot]: Rendering ---
+
+[mod_prot_import] Mixed species FASTA disabled - organism inputs enabled
+
+========================================
+
+[mod_prot_import] Starting data import process
+
+========================================
+
+[mod_prot_import] Search results: /tmp/RtmpWqvmi5/file4cee31453ae8/work/inputs/proteinGroups.txt
+
+[mod_prot_import] FASTA file: /tmp/RtmpWqvmi5/file4cee31453ae8/work/inputs/proteins.fasta
+
+[mod_prot_import] Detected format: maxquant
+
+[mod_prot_import] Reading MAXQUANT data...
+
+[mod_prot_import] Data imported: 4000 rows
+
+[mod_prot_import] Storing imported data...
+
+[mod_prot_import] Sanitizing sample names...
+
+[mod_prot_import] Processing FASTA file...
+
+Reading FASTA file...
+
+Processing standard UniProt FASTA format...
+
+Reading FASTA file with seqinr...
+
+
+Processing 400 FASTA entries...
+
+
+Binding rows and creating final table...
+
+Saving results...
+
+[mod_prot_import] Loading configuration...
+
+[mod_prot_import] Loading configuration
+
+[mod_prot_import] Finalizing import...
+
+[mod_prot_import] Finalizing import
+
+========================================
+
+[mod_prot_import] Data import completed successfully!
+
+[mod_prot_import] Rows: 4000, Proteins: 400, Format: maxquant
+
+========================================
+
+   Data rows: 400
+
+   Protein column: Protein.Ids
+
+   Taxon ID: 9606
+
+   Cache dir: /tmp/RtmpWqvmi5/file4cee31453ae8/work/project/prot_lfq/results/proteomics/cache/uniprot_annotations
+
+   Taxon ID: 9606
+
+   Input table rows: 400
+
+   Force download: FALSE
+
+   DEBUG66: Cache hit, loading from cache
+
+Loading cached UniProt annotations...
+
+   [updatePeptideFiltering] Step Name: 10_protein_accession_cleaned
+
+   [updatePeptideFiltering] filtering_progress size: 1.5 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee4af95e98
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 1 data frames...
+
+      [P4] Combined data rows: 10
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee4af95e98 in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 793.2
+
+      Combining protein plots (p1, p4)...
+
+      Memory after grid creation: 793.4
+
+      Saving combined grid plot in formats: png, pdf...
+
+Updated missing value parameters in both config_list and S4 object @args for function 'removeRowsWithMissingValuesPercent':
+    - Requiring at least 1 replicates in each passing group (varies by group size)
+    - Requiring at least 1 out of 2 groups to pass (50.000% failing groups allowed)
+    - groupwise_percentage_cutoff set to 80.000%
+    - max_groups_percentage_cutoff set to 50.000%
+
+
+Group details:
+    Group KO: 1 out of 5 replicates required (80.000% missing allowed)
+    Group WT: 1 out of 5 replicates required (80.000% missing allowed)
+
+[OK] S4 object @args and global config_list are now synchronized
+
+Updated @args$removeRowsWithMissingValuesPercent$proteins_intensity_cutoff_percentile in S4 object.
+
+Updated config_list$removeRowsWithMissingValuesPercent$proteins_intensity_cutoff_percentile in global environment.
+
+         Run, group, factor1, factor2, factor3, batch, replicates, tech_reps, tech_rep_group
+
+      Helper Args: cols = Protein.Ids
+
+      Helper Args: sample_id = Run
+
+      Helper Args: row_id = Protein.Ids
+
+      Helper Args: grouping_variable = group
+
+      Helper Args: groupwise_percentage_cutoff = 80
+
+      Helper Args: max_groups_percentage_cutoff = 50
+
+      Helper Args: proteins_intensity_cutoff_percentile = 0.1
+
+   [updatePeptideFiltering] Step Name: 11_protein_intensity_filtered
+
+   [updatePeptideFiltering] filtering_progress size: 5.5 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee362ec6be
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 2 data frames...
+
+      [P4] Combined data rows: 20
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee362ec6be in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 794.9
+
+      Combining protein plots (p1, p4)...
+
+      Memory after grid creation: 795
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 12_duplicates_removed
+
+   [updatePeptideFiltering] filtering_progress size: 9.6 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee231285d1
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 3 data frames...
+
+      [P4] Combined data rows: 30
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee231285d1 in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 796.5
+
+      Combining protein plots (p1, p4)...
+
+      Memory after grid creation: 796.7
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 13_protein_replicate_filtered
+
+   [updatePeptideFiltering] filtering_progress size: 13.8 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee53dc0f0e
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 4 data frames...
+
+      [P4] Combined data rows: 40
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee53dc0f0e in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 798.4
+
+      Combining protein plots (p1, p4)...
+
+      Memory after grid creation: 798.6
+
+      Saving combined grid plot in formats: png, pdf...
+
+=== NORMALIZATION TAB CLICKED ===
+
+workflow_data$state_manager is NULL: FALSE
+
+Current state: 'protein_replicate_filtered'
+
+Target trigger state: 'protein_replicate_filtered'
+
+Pre-norm QC generated: FALSE
+
+*** AUTO-TRIGGERING PRE-NORMALIZATION QC (chunk 24) ***
+
+=== GENERATING PRE-NORMALIZATION QC PLOTS ===
+
+Step 1: Getting current S4 object...
+
+Current state: 'protein_replicate_filtered'
+
+S4 object is NULL: FALSE
+
+S4 object class: list
+
+Step 2: S4 object retrieved successfully
+
+*** PRE-NORM QC: Generating PCA plot (Step 1/4) ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+*** PRE-NORM QC: PCA plot completed in 1.2 seconds ***
+
+*** PRE-NORM QC: Generating RLE plot (Step 2/4) ***
+
+*** PRE-NORM QC: RLE plot completed in 1.4 seconds ***
+
+*** PRE-NORM QC: Generating Density plot (Step 3/4) ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+*** PRE-NORM QC: Density plot completed in 1.7 seconds ***
+
+*** PRE-NORM QC: Generating Pearson correlation plot (Step 4/4) ***
+
+*** PRE-NORM QC: Sample count = 10, Expected pairs ~= 45 ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 400 proteins x 10 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 20
+
+*** PRE-NORM QC: Pearson correlation completed in 1.1 seconds ***
+
+*** PRE-NORM QC: Running garbage collection ***
+
+Pre-normalization QC plots generated successfully
+
+*** PRE-NORMALIZATION QC COMPLETED SUCCESSFULLY ***
+
+State is 'protein_replicate_filtered' and PCA already generated. skipping.
+
+=== GENERATING POST-NORMALIZATION QC PLOTS ===
+
+*** POST-NORM QC: Generating PCA plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+*** POST-NORM QC: Generating RLE plot ***
+
+*** POST-NORM QC: Generating Density plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+*** POST-NORM QC: Generating Pearson correlation plot ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 400 proteins x 10 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 20
+
+*** POST-NORM QC: Running garbage collection ***
+
+Post-normalization QC plots generated successfully
+
+*** STEP 6B: Generating composite QC figure from saved images ***
+
+   [generateCompositeFromFiles] Generating composite from 8 files...
+
+   [generateCompositeFromFiles] Added column titles
+
+   [generateCompositeFromFiles] Added row: pca
+
+   [generateCompositeFromFiles] Added row: density
+
+   [generateCompositeFromFiles] Added row: rle
+
+   [generateCompositeFromFiles] Added row: correlation
+
+   [generateCompositeFromFiles] Combining plot sections...
+
+*** STEP 6B: Composite QC figure saved to protein_qc_dir ***
+
+*** STEP 6: Clearing redundant plot objects from memory ***
+
+*** STEP 6: RUV-corrected workflow completed ***
+
+*** STEP 7: Enabling correlation filtering step ***
+
+*** STEP 7: Normalization and RUV workflow completed - ready for correlation filtering ***
+
+=== NORMALIZATION TAB CLICKED ===
+
+workflow_data$state_manager is NULL: FALSE
+
+Current state: 'normalized'
+
+Target trigger state: 'protein_replicate_filtered'
+
+Pre-norm QC generated: TRUE
+
+*** PEARSON: WARNING - tech_rep_remove_regex is deprecated, use exclude_pool_samples instead ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 400 proteins x 10 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 20
+
+   [filterSamplesByProteinCorrelationThresholdHelper] protein_intensity_table dims: 400 x 11
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Threshold: 0.50
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Total unique samples in pairs: 10
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Samples passing correlation threshold: 10
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Protein ID Column Name resolved to: 'Protein.Ids'
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Calculating 'samples_to_keep_anyway'...
+
+      - Total columns: 11
+
+      - Pair samples: 10
+
+      - Cols NOT in pairs: 1
+
+      - Final 'samples_to_keep_anyway' (excluding ID col): 0
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Samples from pairs to keep: 10
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Result dims: 400 x 11
+
+   [updatePeptideFiltering] Step Name: 12_correlation_filtered
+
+   [updatePeptideFiltering] filtering_progress size: 17.8 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/file4cee31453ae8/work/project/prot_lfq/scripts/proteomics/.workflow-export/a-125dfaf28c2d76dc/f/time_dir
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 5 data frames...
+
+      [P4] Combined data rows: 50
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/file4cee31453ae8/work/project/prot_lfq/scripts/proteomics/.workflow-export/a-125dfaf28c2d76dc/f/time_dir in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 801.2
+
+      Combining protein plots (p1, p4)...
+
+      Memory after grid creation: 801.4
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+*** CORRELATION: RUV was skipped - using 'normalised' file names ***
+
+Correlation workflow completed
+
+--- DEBUG66 [final_qc_plot]: Rendering ---
+
+   [final_qc_plot] Drawing PCA + Filtering Progression...
+
+   [final_qc_plot] Render complete.
+
+*** ENTERING differentialAbundanceAnalysis METHOD ***
+
+*** METHOD SIGNATURE MATCHED: ProteinQuantitativeData ***
+
+*** Testing parameter access ***
+
+*** Parameter access successful ***
+
+   differentialAbundanceAnalysis: theObject class = ProteinQuantitativeData
+
+   differentialAbundanceAnalysis: contrasts_tbl provided = TRUE
+
+   differentialAbundanceAnalysis: contrasts_tbl dims = 1 x 1
+
+   differentialAbundanceAnalysis: contrasts_tbl content = KO_vs_WT=groupKO-groupWT
+
+   differentialAbundanceAnalysis: About to call differentialAbundanceAnalysisHelper...
+
+      theObject is NULL: FALSE
+
+      contrasts_tbl is NULL: FALSE
+
+      contrasts_tbl class: data.frame
+
+      contrasts_tbl type: list
+
+      contrasts_tbl print:
+
+      Trying to access contrasts_tbl[[1]]...
+
+      SUCCESS: contrasts_tbl[[1]] class: character
+
+      SUCCESS: contrasts_tbl[[1]] length: 1
+
+      SUCCESS: contrasts_tbl[[1]] content: KO_vs_WT=groupKO-groupWT
+
+   differentialAbundanceAnalysisHelper: formula_string = ~ 0 + group
+
+   differentialAbundanceAnalysisHelper: group_id = group
+
+   differentialAbundanceAnalysisHelper: da_q_val_thresh = 0.050000
+
+   differentialAbundanceAnalysisHelper: group_col length = 10
+
+   differentialAbundanceAnalysisHelper: group_col content = WT, WT, WT, WT, WT, KO, KO, KO, KO, KO
+
+   differentialAbundanceAnalysisHelper: any start with number? FALSE
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+   [plotPcaHelper] Filtering by CV. Rows before: 400, Rows after: 40
+
+   differentialAbundanceAnalysisHelper: About to call runTestsContrasts with 1 contrasts
+
+   differentialAbundanceAnalysisHelper: protein_quant_matrix dims = 400 x 10
+
+   runTestsContrasts: data dims = 400 x 10, 1 contrasts
+
+   runTestsContrasts: contrasts = KO_vs_WT=groupKO-groupWT
+
+   runTestsContrasts: treat_lfc_cutoff = 0
+
+   runTestsContrasts: design_m dims = 10 x 2
+
+   runTestsContrasts: data_subset dims = 400 x 10
+
+   runTestsContrasts: Creating contrast matrix...
+
+   runTestsContrasts: contr.matrix dims = 2 x 1
+
+   runTestsContrasts: Running lmFit...
+
+   runTestsContrasts: No technical replicates detected (unique blocks). Running standard lmFit...
+
+   runTestsContrasts: Running contrasts.fit...
+
+   runTestsContrasts: Running eBayes...
+
+   runTestsContrasts: Running treat analysis...
+
+   runTestsContrasts: Processing 1 contrasts with topTreat...
+
+      [map] Processing contrast: KO_vs_WT=groupKO-groupWT
+
+      About to call topTreat with coef = KO_vs_WT=groupKO-groupWT
+
+      [map] topTreat success: 400 rows
+
+      Adding qvalue column...
+
+      Diagnostic: Valid p-values: 400 of 400 total
+
+      Diagnostic: P-value range: [0.000000, 0.997798]
+
+      Diagnostic: P-value mean: 0.495269, median: 0.493387
+
+      qvalue() computation successful
+
+      Diagnostic: q_values_all has 400 non-NA values before assignment
+
+      Diagnostic: Assigned column has 400 non-NA values after mutate
+
+      qvalue column added
+
+      Adding FDR column...
+
+      FDR column added
+
+      Renaming P.Value column...
+
+      P.Value column renamed
+
+   [map] Completed processing contrast: KO_vs_WT=groupKO-groupWT
+
+   getSignificantData: list_of_da_tables class = list
+
+   getSignificantData: list_of_da_tables length = 1
+
+   getSignificantData: list_of_da_tables structure:
+
+   getSignificantData: About to call get_row_binded_table for each list element...
+
+      get_row_binded_table: de_table_list class = list
+
+      get_row_binded_table: de_table_list length = 1
+
+      get_row_binded_table: de_table_list names:
+
+         [map] Processing table, row_id_col = Protein.Ids
+
+         [map] Table class = data.frame
+
+         [map] Table is data.frame = TRUE
+
+         [map] row_id already in columns
+
+      get_row_binded_table: processed_list created
+
+      get_row_binded_table: processed_list length = 1
+
+         [map2] Processing element with name: KO_vs_WT=groupKO-groupWT
+
+         [map2] comparison_column already exists: TRUE
+
+      get_row_binded_table: output table created
+
+      get_row_binded_table: output dims = 400 x 10
+
+      get_row_binded_table: Checking comparison column values:
+
+      get_row_binded_table: Any values contain '=' ? TRUE
+
+      get_row_binded_table: Separating on '=' delimiter
+
+      get_row_binded_table: Separation complete
+
+   getSignificantData: All tables bound
+
+   getSignificantData: logfc_tbl_all dims = 400 x 11
+
+   countStatDaGenesHelper: da_table class = list
+
+   countStatDaGenesHelper: da_table is list = TRUE
+
+   countStatDaGenesHelper: da_table length = 1
+
+   countStatDaGenesHelper: da_table names:
+
+   countStatDaGenesHelper: da_table_updated created
+
+   countStatDaGenesHelper: da_table_updated length = 1
+
+   countStatDaGenesHelper: da_table_updated names:
+
+      [map2] Processing element with name: KO_vs_WT=groupKO-groupWT
+
+   countStatDaGenesHelper: list_of_tables created
+
+   countStatDaGenesHelper: About to bind_rows...
+
+   countStatDaGenesHelper: bound_tables dims = 3 x 3
+
+   countStatDaGenesHelper: facet column added
+
+   countStatDaGenesHelper: Checking comparison column values:
+
+   countStatDaGenesHelper: About to separate_wider_delim on column: comparison
+
+   countStatDaGenesHelper: Looking for delimiter: =
+
+   countStatDaGenesHelper: Any values contain '=' ? TRUE
+
+   countStatDaGenesHelper: Separation complete
+
+   createDaResultsLongFormat: Renaming columns for contrast KO vs WT
+
+   createDaResultsLongFormat: Renamed 20 columns
+
+   differentialAbundanceAnalysis: Helper function completed successfully!
+
+   outputDaResultsAllContrasts: da_output_dir = /tmp/RtmpWqvmi5/wfx-4cee161dd908/da_output_dir
+
+   outputDaResultsAllContrasts: file_prefix = da_proteins
+
+   outputDaResultsAllContrasts: Normalized da_output_dir = /tmp/RtmpWqvmi5/wfx-4cee161dd908/da_output_dir
+
+   outputDaResultsAllContrasts: Normalized publication_graphs_dir = /tmp/RtmpWqvmi5/wfx-4cee161dd908/publication_graphs_dir
+
+   outputDaResultsAllContrasts: Processing 1 contrasts
+
+   outputDaResultsAllContrasts: Writing files for contrast: groupKO-groupWT
+
+   outputDaResultsAllContrasts: Writing /tmp/RtmpWqvmi5/wfx-4cee161dd908/da_output_dir/da_proteins_groupKO-groupWT_long_annot.tsv
+
+   outputDaResultsAllContrasts: SUCCESS - File written: da_proteins_groupKO-groupWT_long_annot.tsv (253361 bytes)
+
+   outputDaResultsAllContrasts: Also wrote Excel: da_proteins_groupKO-groupWT_long_annot.xlsx
+
+   outputDaResultsAllContrasts: Generating volcano plot for contrast: groupKO-groupWT
+
+   outputDaResultsAllContrasts: Created volcano plots directory: /tmp/RtmpWqvmi5/wfx-4cee161dd908/publication_graphs_dir/Volcano_Plots
+
+   outputDaResultsAllContrasts: Saved volcano plot PNG: groupKO-groupWT.png
+
+   outputDaResultsAllContrasts: Saved volcano plot PDF: groupKO-groupWT.pdf
+
+   outputDaResultsAllContrasts: Creating combined volcano plots PDF...
+
+   outputDaResultsAllContrasts: Created combined PDF with 1 volcano plots: all_volcano_plots_combined.pdf
+
+   outputDaResultsAllContrasts: Processing NumSigDaMolecules figures...
+
+   outputDaResultsAllContrasts: Created NumSigDaMolecules directory: /tmp/RtmpWqvmi5/wfx-4cee161dd908/publication_graphs_dir/NumSigDaMolecules
+
+   outputDaResultsAllContrasts: Found NumSigDE table for contrast: groupKO-groupWT
+
+   outputDaResultsAllContrasts: Wrote NumSigDE table: da_proteins_num_sig_da_molecules.tab
+
+   outputDaResultsAllContrasts: Wrote NumSigDE Excel: da_proteins_num_sig_da_molecules.xlsx
+
+   outputDaResultsAllContrasts: Saved NumSigDE barplot PNG: da_proteins_num_sig_da_molecules.png
+
+   outputDaResultsAllContrasts: Saved NumSigDE barplot PDF: da_proteins_num_sig_da_molecules.pdf
+
+External counts supplied using counts argument will be transformed to log-cpm by default. Specify transform.counts='none' to override transformation.
+
+   generateProtDAVolcanoStatic: Using ID column = Protein.Ids
+
+calcNormFactors has been renamed to normLibSizes
+
+calcNormFactors has been renamed to normLibSizes
+
+calcNormFactors has been renamed to normLibSizes
+
+calcNormFactors has been renamed to normLibSizes
+
+calcNormFactors has been renamed to normLibSizes
+
+calcNormFactors has been renamed to normLibSizes
+
+calcNormFactors has been renamed to normLibSizes
+
+calcNormFactors has been renamed to normLibSizes
+
+calcNormFactors has been renamed to normLibSizes
+
+calcNormFactors has been renamed to normLibSizes
+
+calcNormFactors has been renamed to normLibSizes
+
+calcNormFactors has been renamed to normLibSizes
+
+calcNormFactors has been renamed to normLibSizes
+
+calcNormFactors has been renamed to normLibSizes
+
+calcNormFactors has been renamed to normLibSizes
+
+calcNormFactors has been renamed to normLibSizes
+
+calcNormFactors has been renamed to normLibSizes
+
+Initialized global 'filtering_progress_metabolomics' object.
+
+Groups in design matrix: KO, WT
+
+Number of unique samples per group:
+
+  - KO: 3 samples
+
+  - WT: 3 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group KO:
+
+    Min: 3.3%, 1st Qu: 3.6%, Median: 3.9%, Mean: 4.1%, 3rd Qu: 4.5%, Max: 5.1%
+
+    Number of metabolites with CV: 3
+
+  - Group WT:
+
+    Min: 4.6%, 1st Qu: 4.9%, Median: 5.3%, Mean: 5.7%, 3rd Qu: 6.2%, Max: 7.1%
+
+    Number of metabolites with CV: 3
+
+ITSD detection: No matches found in column 'Feature.Name'. Sample values: LC_Pos_Feature_001, LC_Pos_Feature_002, LC_Pos_Feature_003
+
+Groups in design matrix: KO, WT
+
+Number of unique samples per group:
+
+  - KO: 3 samples
+
+  - WT: 3 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group KO:
+
+    Min: 3.3%, 1st Qu: 3.6%, Median: 3.9%, Mean: 4.1%, 3rd Qu: 4.5%, Max: 5.1%
+
+    Number of metabolites with CV: 3
+
+  - Group WT:
+
+    Min: 4.6%, 1st Qu: 4.9%, Median: 5.3%, Mean: 5.7%, 3rd Qu: 6.2%, Max: 7.1%
+
+    Number of metabolites with CV: 3
+
+ITSD detection: No matches found in column 'Feature.Name'. Sample values: LC_Neg_Feature_001, LC_Neg_Feature_002, LC_Neg_Feature_003
+
+--- Plot Saving Diagnostics ---
+
+Value of publication_graphs_dir argument in function call: NULL
+
+Value of omics_type argument in function call: metabolomics
+
+Value of time_dir argument in function call: NULL
+
+Attempting to determine save directory from project_dirs, omic_type, and experiment_label...
+
+Saving to the owner's run directory: '/tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916'
+
+Proceeding to save plots to derived directory: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/2_Intensity_Filtered_total_metabolites.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/2_Intensity_Filtered_metabolites_per_assay.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/2_Intensity_Filtered_detected_per_sample.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/2_Intensity_Filtered_missingness.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/2_Intensity_Filtered_sum_intensity.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/2_Intensity_Filtered_cv_distribution.png
+
+Saving combined grid plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/2_Intensity_Filtered_combined_plots.png
+
+Metabolomics QC plots saved to: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916
+
+--- End of Plot Saving Diagnostics ---
+
+No duplicate feature IDs found in any assay.
+
+Groups in design matrix: KO, WT
+
+Number of unique samples per group:
+
+  - KO: 3 samples
+
+  - WT: 3 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group KO:
+
+    Min: 3.3%, 1st Qu: 3.6%, Median: 3.9%, Mean: 4.1%, 3rd Qu: 4.5%, Max: 5.1%
+
+    Number of metabolites with CV: 3
+
+  - Group WT:
+
+    Min: 4.6%, 1st Qu: 4.9%, Median: 5.3%, Mean: 5.7%, 3rd Qu: 6.2%, Max: 7.1%
+
+    Number of metabolites with CV: 3
+
+ITSD detection: No matches found in column 'Feature.Name'. Sample values: LC_Pos_Feature_001, LC_Pos_Feature_002, LC_Pos_Feature_003
+
+Groups in design matrix: KO, WT
+
+Number of unique samples per group:
+
+  - KO: 3 samples
+
+  - WT: 3 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group KO:
+
+    Min: 3.3%, 1st Qu: 3.6%, Median: 3.9%, Mean: 4.1%, 3rd Qu: 4.5%, Max: 5.1%
+
+    Number of metabolites with CV: 3
+
+  - Group WT:
+
+    Min: 4.6%, 1st Qu: 4.9%, Median: 5.3%, Mean: 5.7%, 3rd Qu: 6.2%, Max: 7.1%
+
+    Number of metabolites with CV: 3
+
+ITSD detection: No matches found in column 'Feature.Name'. Sample values: LC_Neg_Feature_001, LC_Neg_Feature_002, LC_Neg_Feature_003
+
+--- Plot Saving Diagnostics ---
+
+Value of publication_graphs_dir argument in function call: NULL
+
+Value of omics_type argument in function call: metabolomics
+
+Value of time_dir argument in function call: NULL
+
+Attempting to determine save directory from project_dirs, omic_type, and experiment_label...
+
+Saving to the owner's run directory: '/tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916'
+
+Proceeding to save plots to derived directory: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/3_Duplicates_Resolved_total_metabolites.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/3_Duplicates_Resolved_metabolites_per_assay.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/3_Duplicates_Resolved_detected_per_sample.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/3_Duplicates_Resolved_missingness.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/3_Duplicates_Resolved_sum_intensity.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/3_Duplicates_Resolved_cv_distribution.png
+
+Saving combined grid plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/3_Duplicates_Resolved_combined_plots.png
+
+Metabolomics QC plots saved to: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916
+
+--- End of Plot Saving Diagnostics ---
+
+Groups in design matrix: KO, WT
+
+Number of unique samples per group:
+
+  - KO: 3 samples
+
+  - WT: 3 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group KO:
+
+    Min: 3.3%, 1st Qu: 3.6%, Median: 3.9%, Mean: 4.1%, 3rd Qu: 4.5%, Max: 5.1%
+
+    Number of metabolites with CV: 3
+
+  - Group WT:
+
+    Min: 4.6%, 1st Qu: 4.9%, Median: 5.3%, Mean: 5.7%, 3rd Qu: 6.2%, Max: 7.1%
+
+    Number of metabolites with CV: 3
+
+ITSD detection: No matches found in column 'Feature.Name'. Sample values: LC_Pos_Feature_001, LC_Pos_Feature_002, LC_Pos_Feature_003
+
+Groups in design matrix: KO, WT
+
+Number of unique samples per group:
+
+  - KO: 3 samples
+
+  - WT: 3 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group KO:
+
+    Min: 3.3%, 1st Qu: 3.6%, Median: 3.9%, Mean: 4.1%, 3rd Qu: 4.5%, Max: 5.1%
+
+    Number of metabolites with CV: 3
+
+  - Group WT:
+
+    Min: 4.6%, 1st Qu: 4.9%, Median: 5.3%, Mean: 5.7%, 3rd Qu: 6.2%, Max: 7.1%
+
+    Number of metabolites with CV: 3
+
+ITSD detection: No matches found in column 'Feature.Name'. Sample values: LC_Neg_Feature_001, LC_Neg_Feature_002, LC_Neg_Feature_003
+
+--- Plot Saving Diagnostics ---
+
+Value of publication_graphs_dir argument in function call: NULL
+
+Value of omics_type argument in function call: metabolomics
+
+Value of time_dir argument in function call: NULL
+
+Attempting to determine save directory from project_dirs, omic_type, and experiment_label...
+
+Saving to the owner's run directory: '/tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916'
+
+Proceeding to save plots to derived directory: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/4_QC_Complete_total_metabolites.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/4_QC_Complete_metabolites_per_assay.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/4_QC_Complete_detected_per_sample.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/4_QC_Complete_missingness.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/4_QC_Complete_sum_intensity.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/4_QC_Complete_cv_distribution.png
+
+Saving combined grid plot: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916/4_QC_Complete_combined_plots.png
+
+Metabolomics QC plots saved to: /tmp/RtmpWqvmi5/file4cee5a3dfc90/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_173916
+
+--- End of Plot Saving Diagnostics ---
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+--- Entering plotRle for MetaboliteAssayData ---
+
+   plotRle: grouping_variable = group
+
+   plotRle: yaxis_limit = -6, 6
+
+   plotRle: sample_label = NULL
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+--- Entering plotRle for MetaboliteAssayData ---
+
+   plotRle: grouping_variable = group
+
+   plotRle: yaxis_limit = -6, 6
+
+   plotRle: sample_label = NULL
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Applying Internal Standard (ITSD) normalization using REGEX pattern and 'median' aggregation.
+
+Using default annotation column 'NA' to identify ITSDs.
+
+-- Processing assay: LCMS_Pos
+
+-- Processing assay: LCMS_Neg
+
+ITSD normalization process complete for all applicable assays.
+
+-- Processing assay for normalization: LCMS_Pos
+
+   Applying cyclicloess normalization...
+
+   Assay 'LCMS_Pos' normalization complete.
+
+-- Processing assay for normalization: LCMS_Neg
+
+   Applying cyclicloess normalization...
+
+   Assay 'LCMS_Neg' normalization complete.
+
+--- Entering plotRle for MetaboliteAssayData ---
+
+   plotRle: grouping_variable = group
+
+   plotRle: yaxis_limit = -6, 6
+
+   plotRle: sample_label = NULL
+
+--- Entering plotRle for MetaboliteAssayData ---
+
+   plotRle: grouping_variable = group
+
+   plotRle: yaxis_limit = -6, 6
+
+   plotRle: sample_label = NULL
+
++===========================================================================+
+
+|        Metabolite Sample Filtering by Correlation Threshold (S4)          |
+
++===========================================================================+
+
+Initialized global 'filtering_progress_metabolomics' object.
+
+Groups in design matrix: KO, WT
+
+Number of unique samples per group:
+
+  - KO: 3 samples
+
+  - WT: 3 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group KO:
+
+    Min: 3.3%, 1st Qu: 3.6%, Median: 3.9%, Mean: 4.1%, 3rd Qu: 4.5%, Max: 5.1%
+
+    Number of metabolites with CV: 3
+
+  - Group WT:
+
+    Min: 4.6%, 1st Qu: 4.9%, Median: 5.3%, Mean: 5.7%, 3rd Qu: 6.2%, Max: 7.1%
+
+    Number of metabolites with CV: 3
+
+ITSD detection: No matches found in column 'Feature.Name'. Sample values: LC_Pos_Feature_001, LC_Pos_Feature_002, LC_Pos_Feature_003
+
+Groups in design matrix: KO, WT
+
+Number of unique samples per group:
+
+  - KO: 3 samples
+
+  - WT: 3 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group KO:
+
+    Min: 3.3%, 1st Qu: 3.6%, Median: 3.9%, Mean: 4.1%, 3rd Qu: 4.5%, Max: 5.1%
+
+    Number of metabolites with CV: 3
+
+  - Group WT:
+
+    Min: 4.6%, 1st Qu: 4.9%, Median: 5.3%, Mean: 5.7%, 3rd Qu: 6.2%, Max: 7.1%
+
+    Number of metabolites with CV: 3
+
+ITSD detection: No matches found in column 'Feature.Name'. Sample values: LC_Neg_Feature_001, LC_Neg_Feature_002, LC_Neg_Feature_003
+
+--- Plot Saving Diagnostics ---
+
+Value of publication_graphs_dir argument in function call: NULL
+
+Value of omics_type argument in function call: metabolomics
+
+Value of time_dir argument in function call: NULL
+
+Attempting to determine save directory from project_dirs, omic_type, and experiment_label...
+
+Saving to the owner's run directory: '/tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022'
+
+Proceeding to save plots to derived directory: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/2_Intensity_Filtered_total_metabolites.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/2_Intensity_Filtered_metabolites_per_assay.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/2_Intensity_Filtered_detected_per_sample.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/2_Intensity_Filtered_missingness.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/2_Intensity_Filtered_sum_intensity.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/2_Intensity_Filtered_cv_distribution.png
+
+Saving combined grid plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/2_Intensity_Filtered_combined_plots.png
+
+Metabolomics QC plots saved to: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022
+
+--- End of Plot Saving Diagnostics ---
+
+No duplicate feature IDs found in any assay.
+
+Groups in design matrix: KO, WT
+
+Number of unique samples per group:
+
+  - KO: 3 samples
+
+  - WT: 3 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group KO:
+
+    Min: 3.3%, 1st Qu: 3.6%, Median: 3.9%, Mean: 4.1%, 3rd Qu: 4.5%, Max: 5.1%
+
+    Number of metabolites with CV: 3
+
+  - Group WT:
+
+    Min: 4.6%, 1st Qu: 4.9%, Median: 5.3%, Mean: 5.7%, 3rd Qu: 6.2%, Max: 7.1%
+
+    Number of metabolites with CV: 3
+
+ITSD detection: No matches found in column 'Feature.Name'. Sample values: LC_Pos_Feature_001, LC_Pos_Feature_002, LC_Pos_Feature_003
+
+Groups in design matrix: KO, WT
+
+Number of unique samples per group:
+
+  - KO: 3 samples
+
+  - WT: 3 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group KO:
+
+    Min: 3.3%, 1st Qu: 3.6%, Median: 3.9%, Mean: 4.1%, 3rd Qu: 4.5%, Max: 5.1%
+
+    Number of metabolites with CV: 3
+
+  - Group WT:
+
+    Min: 4.6%, 1st Qu: 4.9%, Median: 5.3%, Mean: 5.7%, 3rd Qu: 6.2%, Max: 7.1%
+
+    Number of metabolites with CV: 3
+
+ITSD detection: No matches found in column 'Feature.Name'. Sample values: LC_Neg_Feature_001, LC_Neg_Feature_002, LC_Neg_Feature_003
+
+--- Plot Saving Diagnostics ---
+
+Value of publication_graphs_dir argument in function call: NULL
+
+Value of omics_type argument in function call: metabolomics
+
+Value of time_dir argument in function call: NULL
+
+Attempting to determine save directory from project_dirs, omic_type, and experiment_label...
+
+Saving to the owner's run directory: '/tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022'
+
+Proceeding to save plots to derived directory: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/3_Duplicates_Resolved_total_metabolites.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/3_Duplicates_Resolved_metabolites_per_assay.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/3_Duplicates_Resolved_detected_per_sample.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/3_Duplicates_Resolved_missingness.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/3_Duplicates_Resolved_sum_intensity.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/3_Duplicates_Resolved_cv_distribution.png
+
+Saving combined grid plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/3_Duplicates_Resolved_combined_plots.png
+
+Metabolomics QC plots saved to: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022
+
+--- End of Plot Saving Diagnostics ---
+
+Groups in design matrix: KO, WT
+
+Number of unique samples per group:
+
+  - KO: 3 samples
+
+  - WT: 3 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group KO:
+
+    Min: 3.3%, 1st Qu: 3.6%, Median: 3.9%, Mean: 4.1%, 3rd Qu: 4.5%, Max: 5.1%
+
+    Number of metabolites with CV: 3
+
+  - Group WT:
+
+    Min: 4.6%, 1st Qu: 4.9%, Median: 5.3%, Mean: 5.7%, 3rd Qu: 6.2%, Max: 7.1%
+
+    Number of metabolites with CV: 3
+
+ITSD detection: No matches found in column 'Feature.Name'. Sample values: LC_Pos_Feature_001, LC_Pos_Feature_002, LC_Pos_Feature_003
+
+Groups in design matrix: KO, WT
+
+Number of unique samples per group:
+
+  - KO: 3 samples
+
+  - WT: 3 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group KO:
+
+    Min: 3.3%, 1st Qu: 3.6%, Median: 3.9%, Mean: 4.1%, 3rd Qu: 4.5%, Max: 5.1%
+
+    Number of metabolites with CV: 3
+
+  - Group WT:
+
+    Min: 4.6%, 1st Qu: 4.9%, Median: 5.3%, Mean: 5.7%, 3rd Qu: 6.2%, Max: 7.1%
+
+    Number of metabolites with CV: 3
+
+ITSD detection: No matches found in column 'Feature.Name'. Sample values: LC_Neg_Feature_001, LC_Neg_Feature_002, LC_Neg_Feature_003
+
+--- Plot Saving Diagnostics ---
+
+Value of publication_graphs_dir argument in function call: NULL
+
+Value of omics_type argument in function call: metabolomics
+
+Value of time_dir argument in function call: NULL
+
+Attempting to determine save directory from project_dirs, omic_type, and experiment_label...
+
+Saving to the owner's run directory: '/tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022'
+
+Proceeding to save plots to derived directory: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/4_QC_Complete_total_metabolites.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/4_QC_Complete_metabolites_per_assay.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/4_QC_Complete_detected_per_sample.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/4_QC_Complete_missingness.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/4_QC_Complete_sum_intensity.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/4_QC_Complete_cv_distribution.png
+
+Saving combined grid plot: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022/4_QC_Complete_combined_plots.png
+
+Metabolomics QC plots saved to: /tmp/RtmpWqvmi5/file4cee222f440d/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174022
+
+--- End of Plot Saving Diagnostics ---
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+--- Entering plotRle for MetaboliteAssayData ---
+
+   plotRle: grouping_variable = group
+
+   plotRle: yaxis_limit = -6, 6
+
+   plotRle: sample_label = NULL
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+--- Entering plotRle for MetaboliteAssayData ---
+
+   plotRle: grouping_variable = group
+
+   plotRle: yaxis_limit = -6, 6
+
+   plotRle: sample_label = NULL
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Applying Internal Standard (ITSD) normalization using REGEX pattern and 'median' aggregation.
+
+Using default annotation column 'NA' to identify ITSDs.
+
+-- Processing assay: LCMS_Pos
+
+-- Processing assay: LCMS_Neg
+
+ITSD normalization process complete for all applicable assays.
+
+-- Processing assay for normalization: LCMS_Pos
+
+   Applying cyclicloess normalization...
+
+   Assay 'LCMS_Pos' normalization complete.
+
+-- Processing assay for normalization: LCMS_Neg
+
+   Applying cyclicloess normalization...
+
+   Assay 'LCMS_Neg' normalization complete.
+
+--- Entering plotRle for MetaboliteAssayData ---
+
+   plotRle: grouping_variable = group
+
+   plotRle: yaxis_limit = -6, 6
+
+   plotRle: sample_label = NULL
+
+--- Entering plotRle for MetaboliteAssayData ---
+
+   plotRle: grouping_variable = group
+
+   plotRle: yaxis_limit = -6, 6
+
+   plotRle: sample_label = NULL
+
++===========================================================================+
+
+|        Metabolite Sample Filtering by Correlation Threshold (S4)          |
+
++===========================================================================+
+
+LC-02 branch taken on the fixture: assay refused (read as off)
+
+Initialized global 'filtering_progress_metabolomics' object.
+
+Groups in design matrix: KO, WT
+
+Number of unique samples per group:
+
+  - KO: 3 samples
+
+  - WT: 3 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group KO:
+
+    Min: 3.3%, 1st Qu: 3.6%, Median: 3.9%, Mean: 4.1%, 3rd Qu: 4.5%, Max: 5.1%
+
+    Number of metabolites with CV: 3
+
+  - Group WT:
+
+    Min: 4.6%, 1st Qu: 4.9%, Median: 5.3%, Mean: 5.7%, 3rd Qu: 6.2%, Max: 7.1%
+
+    Number of metabolites with CV: 3
+
+ITSD detection: No matches found in column 'Feature.Name'. Sample values: LC_Pos_Feature_001, LC_Pos_Feature_002, LC_Pos_Feature_003
+
+Groups in design matrix: KO, WT
+
+Number of unique samples per group:
+
+  - KO: 3 samples
+
+  - WT: 3 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group KO:
+
+    Min: 3.3%, 1st Qu: 3.6%, Median: 3.9%, Mean: 4.1%, 3rd Qu: 4.5%, Max: 5.1%
+
+    Number of metabolites with CV: 3
+
+  - Group WT:
+
+    Min: 4.6%, 1st Qu: 4.9%, Median: 5.3%, Mean: 5.7%, 3rd Qu: 6.2%, Max: 7.1%
+
+    Number of metabolites with CV: 3
+
+ITSD detection: No matches found in column 'Feature.Name'. Sample values: LC_Neg_Feature_001, LC_Neg_Feature_002, LC_Neg_Feature_003
+
+--- Plot Saving Diagnostics ---
+
+Value of publication_graphs_dir argument in function call: NULL
+
+Value of omics_type argument in function call: metabolomics
+
+Value of time_dir argument in function call: NULL
+
+Attempting to determine save directory from project_dirs, omic_type, and experiment_label...
+
+Saving to the owner's run directory: '/tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118'
+
+Proceeding to save plots to derived directory: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/2_Intensity_Filtered_total_metabolites.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/2_Intensity_Filtered_metabolites_per_assay.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/2_Intensity_Filtered_detected_per_sample.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/2_Intensity_Filtered_missingness.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/2_Intensity_Filtered_sum_intensity.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/2_Intensity_Filtered_cv_distribution.png
+
+Saving combined grid plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/2_Intensity_Filtered_combined_plots.png
+
+Metabolomics QC plots saved to: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118
+
+--- End of Plot Saving Diagnostics ---
+
+No duplicate feature IDs found in any assay.
+
+Groups in design matrix: KO, WT
+
+Number of unique samples per group:
+
+  - KO: 3 samples
+
+  - WT: 3 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group KO:
+
+    Min: 3.3%, 1st Qu: 3.6%, Median: 3.9%, Mean: 4.1%, 3rd Qu: 4.5%, Max: 5.1%
+
+    Number of metabolites with CV: 3
+
+  - Group WT:
+
+    Min: 4.6%, 1st Qu: 4.9%, Median: 5.3%, Mean: 5.7%, 3rd Qu: 6.2%, Max: 7.1%
+
+    Number of metabolites with CV: 3
+
+ITSD detection: No matches found in column 'Feature.Name'. Sample values: LC_Pos_Feature_001, LC_Pos_Feature_002, LC_Pos_Feature_003
+
+Groups in design matrix: KO, WT
+
+Number of unique samples per group:
+
+  - KO: 3 samples
+
+  - WT: 3 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group KO:
+
+    Min: 3.3%, 1st Qu: 3.6%, Median: 3.9%, Mean: 4.1%, 3rd Qu: 4.5%, Max: 5.1%
+
+    Number of metabolites with CV: 3
+
+  - Group WT:
+
+    Min: 4.6%, 1st Qu: 4.9%, Median: 5.3%, Mean: 5.7%, 3rd Qu: 6.2%, Max: 7.1%
+
+    Number of metabolites with CV: 3
+
+ITSD detection: No matches found in column 'Feature.Name'. Sample values: LC_Neg_Feature_001, LC_Neg_Feature_002, LC_Neg_Feature_003
+
+--- Plot Saving Diagnostics ---
+
+Value of publication_graphs_dir argument in function call: NULL
+
+Value of omics_type argument in function call: metabolomics
+
+Value of time_dir argument in function call: NULL
+
+Attempting to determine save directory from project_dirs, omic_type, and experiment_label...
+
+Saving to the owner's run directory: '/tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118'
+
+Proceeding to save plots to derived directory: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/3_Duplicates_Resolved_total_metabolites.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/3_Duplicates_Resolved_metabolites_per_assay.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/3_Duplicates_Resolved_detected_per_sample.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/3_Duplicates_Resolved_missingness.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/3_Duplicates_Resolved_sum_intensity.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/3_Duplicates_Resolved_cv_distribution.png
+
+Saving combined grid plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/3_Duplicates_Resolved_combined_plots.png
+
+Metabolomics QC plots saved to: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118
+
+--- End of Plot Saving Diagnostics ---
+
+Groups in design matrix: KO, WT
+
+Number of unique samples per group:
+
+  - KO: 3 samples
+
+  - WT: 3 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group KO:
+
+    Min: 3.3%, 1st Qu: 3.6%, Median: 3.9%, Mean: 4.1%, 3rd Qu: 4.5%, Max: 5.1%
+
+    Number of metabolites with CV: 3
+
+  - Group WT:
+
+    Min: 4.6%, 1st Qu: 4.9%, Median: 5.3%, Mean: 5.7%, 3rd Qu: 6.2%, Max: 7.1%
+
+    Number of metabolites with CV: 3
+
+ITSD detection: No matches found in column 'Feature.Name'. Sample values: LC_Pos_Feature_001, LC_Pos_Feature_002, LC_Pos_Feature_003
+
+Groups in design matrix: KO, WT
+
+Number of unique samples per group:
+
+  - KO: 3 samples
+
+  - WT: 3 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group KO:
+
+    Min: 3.3%, 1st Qu: 3.6%, Median: 3.9%, Mean: 4.1%, 3rd Qu: 4.5%, Max: 5.1%
+
+    Number of metabolites with CV: 3
+
+  - Group WT:
+
+    Min: 4.6%, 1st Qu: 4.9%, Median: 5.3%, Mean: 5.7%, 3rd Qu: 6.2%, Max: 7.1%
+
+    Number of metabolites with CV: 3
+
+ITSD detection: No matches found in column 'Feature.Name'. Sample values: LC_Neg_Feature_001, LC_Neg_Feature_002, LC_Neg_Feature_003
+
+--- Plot Saving Diagnostics ---
+
+Value of publication_graphs_dir argument in function call: NULL
+
+Value of omics_type argument in function call: metabolomics
+
+Value of time_dir argument in function call: NULL
+
+Attempting to determine save directory from project_dirs, omic_type, and experiment_label...
+
+Saving to the owner's run directory: '/tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118'
+
+Proceeding to save plots to derived directory: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/4_QC_Complete_total_metabolites.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/4_QC_Complete_metabolites_per_assay.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/4_QC_Complete_detected_per_sample.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/4_QC_Complete_missingness.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/4_QC_Complete_sum_intensity.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/4_QC_Complete_cv_distribution.png
+
+Saving combined grid plot: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118/4_QC_Complete_combined_plots.png
+
+Metabolomics QC plots saved to: /tmp/RtmpWqvmi5/file4cee2221afca/work/project/metab_lc/results/metabolomics/publication_graphs/filtering_qc/20261201_174118
+
+--- End of Plot Saving Diagnostics ---
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+--- Entering plotRle for MetaboliteAssayData ---
+
+   plotRle: grouping_variable = group
+
+   plotRle: yaxis_limit = -6, 6
+
+   plotRle: sample_label = NULL
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+--- Entering plotRle for MetaboliteAssayData ---
+
+   plotRle: grouping_variable = group
+
+   plotRle: yaxis_limit = -6, 6
+
+   plotRle: sample_label = NULL
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+   [plotPcaHelper] Filtering by CV. Rows before: 3, Rows after: 1
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Applying Internal Standard (ITSD) normalization using REGEX pattern and 'median' aggregation.
+
+Using default annotation column 'NA' to identify ITSDs.
+
+-- Processing assay: LCMS_Pos
+
+-- Processing assay: LCMS_Neg
+
+ITSD normalization process complete for all applicable assays.
+
+-- Processing assay for normalization: LCMS_Pos
+
+   Applying cyclicloess normalization...
+
+   Assay 'LCMS_Pos' normalization complete.
+
+-- Processing assay for normalization: LCMS_Neg
+
+   Applying cyclicloess normalization...
+
+   Assay 'LCMS_Neg' normalization complete.
+
+--- Entering plotRle for MetaboliteAssayData ---
+
+   plotRle: grouping_variable = group
+
+   plotRle: yaxis_limit = -6, 6
+
+   plotRle: sample_label = NULL
+
+--- Entering plotRle for MetaboliteAssayData ---
+
+   plotRle: grouping_variable = group
+
+   plotRle: yaxis_limit = -6, 6
+
+   plotRle: sample_label = NULL
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Pos
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Neg
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for RUV Cancor Plot: LCMS_Pos
+
+-- Processing assay for RUV Cancor Plot: LCMS_Neg
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Pos
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Neg
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for RUV Cancor Plot: LCMS_Pos
+
+-- Processing assay for RUV Cancor Plot: LCMS_Neg
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Pos
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Neg
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for RUV Cancor Plot: LCMS_Pos
+
+-- Processing assay for RUV Cancor Plot: LCMS_Neg
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Pos
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Neg
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for RUV Cancor Plot: LCMS_Pos
+
+-- Processing assay for RUV Cancor Plot: LCMS_Neg
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Pos
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Neg
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for RUV Cancor Plot: LCMS_Pos
+
+-- Processing assay for RUV Cancor Plot: LCMS_Neg
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Pos
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Neg
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for RUV Cancor Plot: LCMS_Pos
+
+-- Processing assay for RUV Cancor Plot: LCMS_Neg
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Pos
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Neg
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for RUV Cancor Plot: LCMS_Pos
+
+-- Processing assay for RUV Cancor Plot: LCMS_Neg
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Pos
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Neg
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for RUV Cancor Plot: LCMS_Pos
+
+-- Processing assay for RUV Cancor Plot: LCMS_Neg
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Pos
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Neg
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for RUV Cancor Plot: LCMS_Pos
+
+-- Processing assay for RUV Cancor Plot: LCMS_Neg
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Pos
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Neg
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for RUV Cancor Plot: LCMS_Pos
+
+-- Processing assay for RUV Cancor Plot: LCMS_Neg
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Pos
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Neg
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for RUV Cancor Plot: LCMS_Pos
+
+-- Processing assay for RUV Cancor Plot: LCMS_Neg
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Pos
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Neg
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for RUV Cancor Plot: LCMS_Pos
+
+-- Processing assay for RUV Cancor Plot: LCMS_Neg
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Pos
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Neg
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for RUV Cancor Plot: LCMS_Pos
+
+-- Processing assay for RUV Cancor Plot: LCMS_Neg
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Pos
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Neg
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for RUV Cancor Plot: LCMS_Pos
+
+-- Processing assay for RUV Cancor Plot: LCMS_Neg
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Pos
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Neg
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for RUV Cancor Plot: LCMS_Pos
+
+-- Processing assay for RUV Cancor Plot: LCMS_Neg
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Pos
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Neg
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for RUV Cancor Plot: LCMS_Pos
+
+-- Processing assay for RUV Cancor Plot: LCMS_Neg
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Pos
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Neg
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for RUV Cancor Plot: LCMS_Pos
+
+-- Processing assay for RUV Cancor Plot: LCMS_Neg
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Pos
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Neg
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for RUV Cancor Plot: LCMS_Pos
+
+-- Processing assay for RUV Cancor Plot: LCMS_Neg
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Pos
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Neg
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for RUV Cancor Plot: LCMS_Pos
+
+-- Processing assay for RUV Cancor Plot: LCMS_Neg
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Pos
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for NegCtrl ANOVA: LCMS_Neg
+
+*** NEG CTRL ANOVA: No Pool/QC groups detected - using all samples for ANOVA ***
+
+-- Processing assay for RUV Cancor Plot: LCMS_Pos
+
+-- Processing assay for RUV Cancor Plot: LCMS_Neg
+
+--- Entering plotRle for MetaboliteAssayData ---
+
+   plotRle: grouping_variable = group
+
+   plotRle: yaxis_limit = -6, 6
+
+   plotRle: sample_label = NULL
+
+--- Entering plotRle for MetaboliteAssayData ---
+
+   plotRle: grouping_variable = group
+
+   plotRle: yaxis_limit = -6, 6
+
+   plotRle: sample_label = NULL
+
++===========================================================================+
+
+|        Metabolite Sample Filtering by Correlation Threshold (S4)          |
+
++===========================================================================+
+
+Initialized global 'filtering_progress_lipidomics' object.
+
+Groups in design matrix: A, B
+
+Number of unique samples per group:
+
+  - A: 6 samples
+
+  - B: 6 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group A:
+
+    Min: 42.3%, 1st Qu: 61.4%, Median: 72.3%, Mean: 81.7%, 3rd Qu: 103.2%, Max: 175.6%
+
+    Number of lipids with CV: 40
+
+  - Group B:
+
+    Min: 39.5%, 1st Qu: 60.2%, Median: 80.6%, Mean: 86.3%, 3rd Qu: 100.9%, Max: 166%
+
+    Number of lipids with CV: 40
+
+ITSD detection: No matches found in column 'feature_id'. Sample values: neg_001, neg_002, neg_003, neg_004, neg_005
+
+Groups in design matrix: A, B
+
+Number of unique samples per group:
+
+  - A: 6 samples
+
+  - B: 6 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group A:
+
+    Min: 45.9%, 1st Qu: 75%, Median: 94.1%, Mean: 98.3%, 3rd Qu: 124.3%, Max: 152.9%
+
+    Number of lipids with CV: 40
+
+  - Group B:
+
+    Min: 31.1%, 1st Qu: 61.4%, Median: 78.5%, Mean: 82.1%, 3rd Qu: 97.9%, Max: 150.6%
+
+    Number of lipids with CV: 40
+
+ITSD detection: No matches found in column 'feature_id'. Sample values: pos_001, pos_002, pos_003, pos_004, pos_005
+
+--- Plot Saving Diagnostics ---
+
+Value of publication_graphs_dir argument in function call: NULL
+
+Value of omics_type argument in function call: lipidomics
+
+Value of time_dir argument in function call: NULL
+
+Attempting to determine save directory from project_dirs, omic_type, and experiment_label...
+
+Proceeding to save plots to derived directory: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/2_Intensity_Filtered_total_lipids.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/2_Intensity_Filtered_lipids_per_assay.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/2_Intensity_Filtered_detected_per_sample.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/2_Intensity_Filtered_missingness.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/2_Intensity_Filtered_sum_intensity.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/2_Intensity_Filtered_cv_distribution.png
+
+Saving combined grid plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/2_Intensity_Filtered_combined_plots.png
+
+Lipidomics QC plots saved to: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240
+
+--- End of Plot Saving Diagnostics ---
+
+No duplicate feature IDs found in any assay.
+
+Groups in design matrix: A, B
+
+Number of unique samples per group:
+
+  - A: 6 samples
+
+  - B: 6 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group A:
+
+    Min: 42.3%, 1st Qu: 61.4%, Median: 72.3%, Mean: 81.7%, 3rd Qu: 103.2%, Max: 175.6%
+
+    Number of lipids with CV: 40
+
+  - Group B:
+
+    Min: 39.5%, 1st Qu: 60.2%, Median: 80.6%, Mean: 86.3%, 3rd Qu: 100.9%, Max: 166%
+
+    Number of lipids with CV: 40
+
+ITSD detection: No matches found in column 'feature_id'. Sample values: neg_001, neg_002, neg_003, neg_004, neg_005
+
+Groups in design matrix: A, B
+
+Number of unique samples per group:
+
+  - A: 6 samples
+
+  - B: 6 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group A:
+
+    Min: 45.9%, 1st Qu: 75%, Median: 94.1%, Mean: 98.3%, 3rd Qu: 124.3%, Max: 152.9%
+
+    Number of lipids with CV: 40
+
+  - Group B:
+
+    Min: 31.1%, 1st Qu: 61.4%, Median: 78.5%, Mean: 82.1%, 3rd Qu: 97.9%, Max: 150.6%
+
+    Number of lipids with CV: 40
+
+ITSD detection: No matches found in column 'feature_id'. Sample values: pos_001, pos_002, pos_003, pos_004, pos_005
+
+--- Plot Saving Diagnostics ---
+
+Value of publication_graphs_dir argument in function call: NULL
+
+Value of omics_type argument in function call: lipidomics
+
+Value of time_dir argument in function call: NULL
+
+Attempting to determine save directory from project_dirs, omic_type, and experiment_label...
+
+Proceeding to save plots to derived directory: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/3_Duplicates_Resolved_total_lipids.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/3_Duplicates_Resolved_lipids_per_assay.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/3_Duplicates_Resolved_detected_per_sample.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/3_Duplicates_Resolved_missingness.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/3_Duplicates_Resolved_sum_intensity.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/3_Duplicates_Resolved_cv_distribution.png
+
+Saving combined grid plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/3_Duplicates_Resolved_combined_plots.png
+
+Lipidomics QC plots saved to: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240
+
+--- End of Plot Saving Diagnostics ---
+
+ITSD detection: No matches found in column 'feature_id'. Sample values: neg_001, neg_002, neg_003, neg_004
+
+ITSD detection: No matches found in column 'feature_id'. Sample values: pos_001, pos_002, pos_003, pos_004
+
+Groups in design matrix: A, B
+
+Number of unique samples per group:
+
+  - A: 6 samples
+
+  - B: 6 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group A:
+
+    Min: 42.3%, 1st Qu: 61.4%, Median: 72.3%, Mean: 81.7%, 3rd Qu: 103.2%, Max: 175.6%
+
+    Number of lipids with CV: 40
+
+  - Group B:
+
+    Min: 39.5%, 1st Qu: 60.2%, Median: 80.6%, Mean: 86.3%, 3rd Qu: 100.9%, Max: 166%
+
+    Number of lipids with CV: 40
+
+ITSD detection: No matches found in column 'feature_id'. Sample values: neg_001, neg_002, neg_003, neg_004, neg_005
+
+Groups in design matrix: A, B
+
+Number of unique samples per group:
+
+  - A: 6 samples
+
+  - B: 6 samples
+
+CV calculation complete
+
+CV summary statistics per group:
+
+  - Group A:
+
+    Min: 45.9%, 1st Qu: 75%, Median: 94.1%, Mean: 98.3%, 3rd Qu: 124.3%, Max: 152.9%
+
+    Number of lipids with CV: 40
+
+  - Group B:
+
+    Min: 31.1%, 1st Qu: 61.4%, Median: 78.5%, Mean: 82.1%, 3rd Qu: 97.9%, Max: 150.6%
+
+    Number of lipids with CV: 40
+
+ITSD detection: No matches found in column 'feature_id'. Sample values: pos_001, pos_002, pos_003, pos_004, pos_005
+
+--- Plot Saving Diagnostics ---
+
+Value of publication_graphs_dir argument in function call: NULL
+
+Value of omics_type argument in function call: lipidomics
+
+Value of time_dir argument in function call: NULL
+
+Attempting to determine save directory from project_dirs, omic_type, and experiment_label...
+
+Proceeding to save plots to derived directory: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/4_QC_Complete_total_lipids.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/4_QC_Complete_lipids_per_assay.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/4_QC_Complete_detected_per_sample.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/4_QC_Complete_missingness.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/4_QC_Complete_sum_intensity.png
+
+Saving plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/4_QC_Complete_cv_distribution.png
+
+Saving combined grid plot: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240/4_QC_Complete_combined_plots.png
+
+Lipidomics QC plots saved to: /tmp/RtmpWqvmi5/file4cee5873dd56/work/project/lipid_canonical/results/lipidomics/publication_graphs/filtering_qc/20261201_174240
+
+--- End of Plot Saving Diagnostics ---
+
+   [plotPcaHelper] Filtering by CV. Rows before: 40, Rows after: 4
+
+   [plotPcaHelper] Filtering by CV. Rows before: 40, Rows after: 4
+
+   plotRle: grouping_variable = group
+
+   plotRle: yaxis_limit = -6, 6
+
+   plotRle: sample_label = NULL
+
+   [plotPcaHelper] Filtering by CV. Rows before: 40, Rows after: 4
+
+   [plotPcaHelper] Filtering by CV. Rows before: 40, Rows after: 4
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+   [plotPcaHelper] Filtering by CV. Rows before: 40, Rows after: 4
+
+   [plotPcaHelper] Filtering by CV. Rows before: 40, Rows after: 4
+
+   plotRle: grouping_variable = group
+
+   plotRle: yaxis_limit = -6, 6
+
+   plotRle: sample_label = NULL
+
+   [plotPcaHelper] Filtering by CV. Rows before: 40, Rows after: 4
+
+   [plotPcaHelper] Filtering by CV. Rows before: 40, Rows after: 4
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Applying Internal Standard (ITSD) normalization using REGEX pattern and 'median' aggregation.
+
+Using default annotation column 'annotation' to identify ITSDs.
+
+-- Processing assay: LCMS_Neg
+
+   Identified 4 ITSD features via regex.
+
+   Using 4 ITSD features for normalization.
+
+   Applying normalization to 36 non-ITSD features...
+
+   Removed 4 ITSD features after normalization.
+
+   Assay 'LCMS_Neg' normalization complete.
+
+-- Processing assay: LCMS_Pos
+
+   Identified 4 ITSD features via regex.
+
+   Using 4 ITSD features for normalization.
+
+   Applying normalization to 36 non-ITSD features...
+
+   Removed 4 ITSD features after normalization.
+
+   Assay 'LCMS_Pos' normalization complete.
+
+   Stored ITSD feature names for 2 assays
+
+ITSD normalization process complete for all applicable assays.
+
+-- Processing assay for normalization: LCMS_Neg
+
+   Applying cyclicloess normalization...
+
+   Assay 'LCMS_Neg' normalization complete.
+
+-- Processing assay for normalization: LCMS_Pos
+
+   Applying cyclicloess normalization...
+
+   Assay 'LCMS_Pos' normalization complete.
+
+   [plotPcaHelper] Filtering by CV. Rows before: 36, Rows after: 4
+
+   [plotPcaHelper] Filtering by CV. Rows before: 36, Rows after: 4
+
+   plotRle: grouping_variable = group
+
+   plotRle: yaxis_limit = -6, 6
+
+   plotRle: sample_label = NULL
+
+   [plotPcaHelper] Filtering by CV. Rows before: 36, Rows after: 4
+
+   [plotPcaHelper] Filtering by CV. Rows before: 36, Rows after: 4
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+   [plotPcaHelper] Filtering by CV. Rows before: 36, Rows after: 4
+
+   [plotPcaHelper] Filtering by CV. Rows before: 36, Rows after: 4
+
+   plotRle: grouping_variable = group
+
+   plotRle: yaxis_limit = -6, 6
+
+   plotRle: sample_label = NULL
+
+   [plotPcaHelper] Filtering by CV. Rows before: 36, Rows after: 4
+
+   [plotPcaHelper] Filtering by CV. Rows before: 36, Rows after: 4
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+   [plotPcaHelper] Filtering by CV. Rows before: 36, Rows after: 4
+
+   [plotPcaHelper] Filtering by CV. Rows before: 36, Rows after: 4
+
++---------------------------------------------------------------------------+
+
+|        Lipid Sample Filtering by Correlation Threshold (S4)          |
+
++---------------------------------------------------------------------------+
+
+  Removing 12 samples below correlation threshold: s_r02, s_r03, s_r04, s_r05, s_r06, s_r08, s_r09, s_r10, s_r11, s_r12, s_r01, s_r07
+
+  Removing 12 samples below correlation threshold: s_r02, s_r03, s_r04, s_r05, s_r06, s_r08, s_r09, s_r10, s_r11, s_r12, s_r01, s_r07
+
+Total samples removed across all assays: 12
+
+--- Entering mod_prot_design_server ---
+
+--- DEBUG66 [final_qc_plot]: Rendering ---
+
+[mod_prot_import] Mixed species FASTA disabled - organism inputs enabled
+
+========================================
+
+[mod_prot_import] Starting data import process
+
+========================================
+
+[mod_prot_import] Search results: /tmp/RtmpWqvmi5/file4cee454e2add/work/inputs/report.tsv
+
+[mod_prot_import] FASTA file: /tmp/RtmpWqvmi5/file4cee454e2add/work/inputs/proteins.fasta
+
+[mod_prot_import] Detected format: diann
+
+[mod_prot_import] Reading DIANN data...
+
+[mod_prot_import] Data imported: 8886 rows
+
+[mod_prot_import] Storing imported data...
+
+[mod_prot_import] Sanitizing sample names...
+
+[mod_prot_import] Processing FASTA file...
+
+Reading FASTA file...
+
+Processing standard UniProt FASTA format...
+
+Reading FASTA file with seqinr...
+
+
+Processing 400 FASTA entries...
+
+
+Binding rows and creating final table...
+
+Saving results...
+
+[mod_prot_import] Loading configuration...
+
+[mod_prot_import] Loading configuration
+
+[mod_prot_import] Finalizing import...
+
+[mod_prot_import] Finalizing import
+
+========================================
+
+[mod_prot_import] Data import completed successfully!
+
+[mod_prot_import] Rows: 8886, Proteins: 400, Format: diann
+
+========================================
+
+   Data rows: 400
+
+   Protein column: Protein.Group
+
+   Taxon ID: 9606
+
+   Cache dir: /tmp/RtmpWqvmi5/file4cee454e2add/work/project/prot_dia_limpa/results/proteomics/cache/uniprot_annotations
+
+   Taxon ID: 9606
+
+   Input table rows: 400
+
+   Force download: FALSE
+
+   DEBUG66: Cache hit, loading from cache
+
+Loading cached UniProt annotations...
+
+Updated @args$srlQvalueProteotypicPeptideClean$qvalue_threshold in S4 object.
+
+Updated config_list$srlQvalueProteotypicPeptideClean$qvalue_threshold in global environment.
+
+Updated @args$srlQvalueProteotypicPeptideClean$global_qvalue_threshold in S4 object.
+
+Updated config_list$srlQvalueProteotypicPeptideClean$global_qvalue_threshold in global environment.
+
+Updated @args$srlQvalueProteotypicPeptideClean$global_pg_qvalue_threshold in S4 object.
+
+Updated config_list$srlQvalueProteotypicPeptideClean$global_pg_qvalue_threshold in global environment.
+
+Updated @args$srlQvalueProteotypicPeptideClean$choose_only_proteotypic_peptide in S4 object.
+
+Updated config_list$srlQvalueProteotypicPeptideClean$choose_only_proteotypic_peptide in global environment.
+
+Updated @args$srlQvalueProteotypicPeptideClean$confidence_provenance_mode in S4 object.
+
+Updated config_list$srlQvalueProteotypicPeptideClean$confidence_provenance_mode in global environment.
+
+   [updatePeptideFiltering] Step Name: 2_qval_filtered
+
+   [updatePeptideFiltering] filtering_progress size: 1.5 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee7a3c6633
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 1 data frames...
+
+      [P4] Combined data rows: 8
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee7a3c6633 in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1026.7
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1027.1
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 4_precursor_rollup
+
+   [updatePeptideFiltering] filtering_progress size: 32.8 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee108d48c1
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 2 data frames...
+
+      [P4] Combined data rows: 16
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee108d48c1 in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1039.3
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1039.8
+
+      Saving combined grid plot in formats: png, pdf...
+
+Peptide data successfully log2 transformed. Raw intensities converted to log2 scale.
+
+is_logged_data flag set to: TRUE
+
+   [updatePeptideFiltering] Step Name: 4_log2_matrix
+
+   [updatePeptideFiltering] filtering_progress size: 64.2 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4ceec7058a4
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 3 data frames...
+
+      [P4] Combined data rows: 24
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4ceec7058a4 in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1045.4
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1045.9
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 7_annotation_cleanup
+
+   [updatePeptideFiltering] filtering_progress size: 95.7 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee162000a7
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 4 data frames...
+
+      [P4] Combined data rows: 32
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee162000a7 in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1050.5
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1051
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 9_protein_dpc_quant
+
+   [updatePeptideFiltering] filtering_progress size: 127 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee2a188a56
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 5 data frames...
+
+      [P4] Combined data rows: 40
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee2a188a56 in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1057.3
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1057.9
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 10_protein_normalised
+
+   [updatePeptideFiltering] filtering_progress size: 159 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee3b1299c9
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 6 data frames...
+
+      [P4] Combined data rows: 48
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee3b1299c9 in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1064.2
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1064.8
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 11_peptide_count_filtered
+
+   [updatePeptideFiltering] filtering_progress size: 190.8 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee4b65fb4b
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 7 data frames...
+
+      [P4] Combined data rows: 56
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee4b65fb4b in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1069.3
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1069.9
+
+      Saving combined grid plot in formats: png, pdf...
+
+=== NORMALIZATION TAB CLICKED ===
+
+workflow_data$state_manager is NULL: FALSE
+
+Current state: 'peptide_count_filtered'
+
+Target trigger state: 'protein_replicate_filtered'
+
+Pre-norm QC generated: FALSE
+
+=== GENERATING PRE-NORMALIZATION QC PLOTS ===
+
+Step 1: Getting current S4 object...
+
+Current state: 'peptide_count_filtered'
+
+S4 object is NULL: FALSE
+
+S4 object class: list
+
+Step 2: S4 object retrieved successfully
+
+*** PRE-NORM QC: Generating PCA plot (Step 1/4) ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+*** PRE-NORM QC: PCA plot completed in 1.5 seconds ***
+
+*** PRE-NORM QC: Generating RLE plot (Step 2/4) ***
+
+*** PRE-NORM QC: RLE plot completed in 1.7 seconds ***
+
+*** PRE-NORM QC: Generating Density plot (Step 3/4) ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+*** PRE-NORM QC: Density plot completed in 2.0 seconds ***
+
+*** PRE-NORM QC: Generating Pearson correlation plot (Step 4/4) ***
+
+*** PRE-NORM QC: Sample count = 8, Expected pairs ~= 28 ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 393 proteins x 8 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 12
+
+*** PRE-NORM QC: Pearson correlation completed in 1.6 seconds ***
+
+*** PRE-NORM QC: Running garbage collection ***
+
+Pre-normalization QC plots generated successfully
+
+=== GENERATING POST-NORMALIZATION QC PLOTS ===
+
+*** POST-NORM QC: Generating PCA plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+*** POST-NORM QC: Generating RLE plot ***
+
+*** POST-NORM QC: Generating Density plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+*** POST-NORM QC: Generating Pearson correlation plot ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 393 proteins x 8 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 12
+
+*** POST-NORM QC: Running garbage collection ***
+
+Post-normalization QC plots generated successfully
+
+*** STEP 6B: Generating composite QC figure from saved images ***
+
+   [generateCompositeFromFiles] Generating composite from 8 files...
+
+   [generateCompositeFromFiles] Added column titles
+
+   [generateCompositeFromFiles] Added row: pca
+
+   [generateCompositeFromFiles] Added row: density
+
+   [generateCompositeFromFiles] Added row: rle
+
+   [generateCompositeFromFiles] Added row: correlation
+
+   [generateCompositeFromFiles] Combining plot sections...
+
+*** STEP 6B: Composite QC figure saved to protein_qc_dir ***
+
+=== NORMALIZATION TAB CLICKED ===
+
+workflow_data$state_manager is NULL: FALSE
+
+Current state: 'peptide_count_filtered'
+
+Target trigger state: 'protein_replicate_filtered'
+
+Pre-norm QC generated: TRUE
+
+*** PEARSON: WARNING - tech_rep_remove_regex is deprecated, use exclude_pool_samples instead ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 393 proteins x 8 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 12
+
+   [filterSamplesByProteinCorrelationThresholdHelper] protein_intensity_table dims: 393 x 9
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Threshold: 0.50
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Total unique samples in pairs: 8
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Samples passing correlation threshold: 8
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Protein ID Column Name resolved to: 'Protein.Group'
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Calculating 'samples_to_keep_anyway'...
+
+      - Total columns: 9
+
+      - Pair samples: 8
+
+      - Cols NOT in pairs: 1
+
+      - Final 'samples_to_keep_anyway' (excluding ID col): 0
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Samples from pairs to keep: 8
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Result dims: 393 x 9
+
+   [updatePeptideFiltering] Step Name: 12_samplecorr_filtered
+
+   [updatePeptideFiltering] filtering_progress size: 222.7 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/file4cee454e2add/work/project/prot_dia_limpa/scripts/proteomics/.workflow-export/a-1ff44082419ab50a/f/time_dir
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 8 data frames...
+
+      [P4] Combined data rows: 64
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/file4cee454e2add/work/project/prot_dia_limpa/scripts/proteomics/.workflow-export/a-1ff44082419ab50a/f/time_dir in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1074.6
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1075.3
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+*** CORRELATION: DIA with limpa - the correlation filter's table precedes any RUV step; using 'normalised' file names ***
+
+Correlation workflow completed
+
+--- DEBUG66 [final_qc_plot]: Rendering ---
+
+   [final_qc_plot] Drawing PCA + Filtering Progression...
+
+   [final_qc_plot] Render complete.
+
+=== NORMALIZATION TAB CLICKED ===
+
+workflow_data$state_manager is NULL: FALSE
+
+Current state: 'correlation_filtered'
+
+Target trigger state: 'protein_replicate_filtered'
+
+Pre-norm QC generated: TRUE
+
+=== GENERATING RUV-CORRECTED QC PLOTS ===
+
+*** RUV QC: Generating PCA plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+*** RUV QC: Generating RLE plot ***
+
+*** RUV QC: Generating Density plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+*** RUV QC: Generating Pearson correlation plot ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 393 proteins x 8 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 12
+
+*** RUV QC: Running garbage collection ***
+
+RUV-corrected QC plots generated successfully
+
+*** STEP 6B: Generating composite QC figure from saved images ***
+
+   [generateCompositeFromFiles] Generating composite from 15 files...
+
+   [generateCompositeFromFiles] Added column titles
+
+   [generateCompositeFromFiles] Added row: pca
+
+   [generateCompositeFromFiles] Added row: density
+
+   [generateCompositeFromFiles] Added row: rle
+
+   [generateCompositeFromFiles] Added row: correlation
+
+   [generateCompositeFromFiles] Added row: cancor
+
+   [generateCompositeFromFiles] Combining plot sections...
+
+*** STEP 6B: Composite QC figure saved to protein_qc_dir ***
+
+*** AUDIT: Logged covariates RUV parameters to config_list ***
+
+*** ENTERING differentialAbundanceAnalysis METHOD ***
+
+*** METHOD SIGNATURE MATCHED: ProteinQuantitativeData ***
+
+*** Testing parameter access ***
+
+*** Parameter access successful ***
+
+   differentialAbundanceAnalysis: theObject class = ProteinQuantitativeData
+
+   differentialAbundanceAnalysis: contrasts_tbl provided = TRUE
+
+   differentialAbundanceAnalysis: contrasts_tbl dims = 1 x 1
+
+   differentialAbundanceAnalysis: contrasts_tbl content = KO_vs_WT=groupKO-groupWT
+
+   differentialAbundanceAnalysis: About to call differentialAbundanceAnalysisHelper...
+
+      theObject is NULL: FALSE
+
+      contrasts_tbl is NULL: FALSE
+
+      contrasts_tbl class: data.frame
+
+      contrasts_tbl type: list
+
+      contrasts_tbl print:
+
+      Trying to access contrasts_tbl[[1]]...
+
+      SUCCESS: contrasts_tbl[[1]] class: character
+
+      SUCCESS: contrasts_tbl[[1]] length: 1
+
+      SUCCESS: contrasts_tbl[[1]] content: KO_vs_WT=groupKO-groupWT
+
+   differentialAbundanceAnalysisHelper: formula_string = ~ 0 + group
+
+   differentialAbundanceAnalysisHelper: group_id = group
+
+   differentialAbundanceAnalysisHelper: da_q_val_thresh = 0.050000
+
+   differentialAbundanceAnalysisHelper: group_col length = 8
+
+   differentialAbundanceAnalysisHelper: group_col content = KO, KO, KO, KO, WT, WT, WT, WT
+
+   differentialAbundanceAnalysisHelper: any start with number? FALSE
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+   differentialAbundanceAnalysisHelper: About to call runTestsContrasts with 1 contrasts
+
+   differentialAbundanceAnalysisHelper: protein_quant_matrix dims = 393 x 8
+
+   differentialAbundanceAnalysisHelper: quantified EList present; fitting limpa::dpcDE (KIT-053)
+
+   getSignificantData: list_of_da_tables class = list
+
+   getSignificantData: list_of_da_tables length = 1
+
+   getSignificantData: list_of_da_tables structure:
+
+   getSignificantData: About to call get_row_binded_table for each list element...
+
+      get_row_binded_table: de_table_list class = list
+
+      get_row_binded_table: de_table_list length = 1
+
+      get_row_binded_table: de_table_list names:
+
+         [map] Processing table, row_id_col = Protein.Group
+
+         [map] Table class = data.frame
+
+         [map] Table is data.frame = TRUE
+
+         [map] row_id already in columns
+
+      get_row_binded_table: processed_list created
+
+      get_row_binded_table: processed_list length = 1
+
+         [map2] Processing element with name: KO_vs_WT=groupKO-groupWT
+
+         [map2] comparison_column already exists: TRUE
+
+      get_row_binded_table: output table created
+
+      get_row_binded_table: output dims = 393 x 13
+
+      get_row_binded_table: Checking comparison column values:
+
+      get_row_binded_table: Any values contain '=' ? TRUE
+
+      get_row_binded_table: Separating on '=' delimiter
+
+      get_row_binded_table: Separation complete
+
+   getSignificantData: All tables bound
+
+   getSignificantData: logfc_tbl_all dims = 393 x 14
+
+   countStatDaGenesHelper: da_table class = list
+
+   countStatDaGenesHelper: da_table is list = TRUE
+
+   countStatDaGenesHelper: da_table length = 1
+
+   countStatDaGenesHelper: da_table names:
+
+   countStatDaGenesHelper: da_table_updated created
+
+   countStatDaGenesHelper: da_table_updated length = 1
+
+   countStatDaGenesHelper: da_table_updated names:
+
+      [map2] Processing element with name: KO_vs_WT=groupKO-groupWT
+
+   countStatDaGenesHelper: list_of_tables created
+
+   countStatDaGenesHelper: About to bind_rows...
+
+   countStatDaGenesHelper: bound_tables dims = 3 x 3
+
+   countStatDaGenesHelper: facet column added
+
+   countStatDaGenesHelper: Checking comparison column values:
+
+   countStatDaGenesHelper: About to separate_wider_delim on column: comparison
+
+   countStatDaGenesHelper: Looking for delimiter: =
+
+   countStatDaGenesHelper: Any values contain '=' ? TRUE
+
+   countStatDaGenesHelper: Separation complete
+
+   createDaResultsLongFormat: Renaming columns for contrast KO vs WT
+
+   createDaResultsLongFormat: Renamed 16 columns
+
+   differentialAbundanceAnalysis: Helper function completed successfully!
+
+   outputDaResultsAllContrasts: da_output_dir = /tmp/RtmpWqvmi5/wfx-4cee5f2b4be/da_output_dir
+
+   outputDaResultsAllContrasts: file_prefix = da_proteins
+
+   outputDaResultsAllContrasts: Normalized da_output_dir = /tmp/RtmpWqvmi5/wfx-4cee5f2b4be/da_output_dir
+
+   outputDaResultsAllContrasts: Normalized publication_graphs_dir = /tmp/RtmpWqvmi5/wfx-4cee5f2b4be/publication_graphs_dir
+
+   outputDaResultsAllContrasts: Processing 1 contrasts
+
+   outputDaResultsAllContrasts: Writing files for contrast: groupKO-groupWT
+
+   outputDaResultsAllContrasts: Writing /tmp/RtmpWqvmi5/wfx-4cee5f2b4be/da_output_dir/da_proteins_groupKO-groupWT_long_annot.tsv
+
+   outputDaResultsAllContrasts: SUCCESS - File written: da_proteins_groupKO-groupWT_long_annot.tsv (226859 bytes)
+
+   outputDaResultsAllContrasts: Also wrote Excel: da_proteins_groupKO-groupWT_long_annot.xlsx
+
+   outputDaResultsAllContrasts: Generating volcano plot for contrast: groupKO-groupWT
+
+   outputDaResultsAllContrasts: Created volcano plots directory: /tmp/RtmpWqvmi5/wfx-4cee5f2b4be/publication_graphs_dir/Volcano_Plots
+
+   outputDaResultsAllContrasts: Saved volcano plot PNG: groupKO-groupWT.png
+
+   outputDaResultsAllContrasts: Saved volcano plot PDF: groupKO-groupWT.pdf
+
+   outputDaResultsAllContrasts: Creating combined volcano plots PDF...
+
+   outputDaResultsAllContrasts: Created combined PDF with 1 volcano plots: all_volcano_plots_combined.pdf
+
+   outputDaResultsAllContrasts: Processing NumSigDaMolecules figures...
+
+   outputDaResultsAllContrasts: Created NumSigDaMolecules directory: /tmp/RtmpWqvmi5/wfx-4cee5f2b4be/publication_graphs_dir/NumSigDaMolecules
+
+   outputDaResultsAllContrasts: Found NumSigDE table for contrast: groupKO-groupWT
+
+   outputDaResultsAllContrasts: Wrote NumSigDE table: da_proteins_num_sig_da_molecules.tab
+
+   outputDaResultsAllContrasts: Wrote NumSigDE Excel: da_proteins_num_sig_da_molecules.xlsx
+
+   outputDaResultsAllContrasts: Saved NumSigDE barplot PNG: da_proteins_num_sig_da_molecules.png
+
+   outputDaResultsAllContrasts: Saved NumSigDE barplot PDF: da_proteins_num_sig_da_molecules.pdf
+
+External counts supplied using counts argument will be transformed to log-cpm by default. Specify transform.counts='none' to override transformation.
+
+   generateProtDAVolcanoStatic: Using ID column = Protein.Ids
+
+--- Entering mod_prot_design_server ---
+
+--- DEBUG66 [final_qc_plot]: Rendering ---
+
+[mod_prot_import] Mixed species FASTA disabled - organism inputs enabled
+
+========================================
+
+[mod_prot_import] Starting data import process
+
+========================================
+
+[mod_prot_import] Search results: /tmp/RtmpWqvmi5/file4cee17768bba/work/inputs/report.tsv
+
+[mod_prot_import] FASTA file: /tmp/RtmpWqvmi5/file4cee17768bba/work/inputs/proteins.fasta
+
+[mod_prot_import] Detected format: diann
+
+[mod_prot_import] Reading DIANN data...
+
+[mod_prot_import] Data imported: 8886 rows
+
+[mod_prot_import] Storing imported data...
+
+[mod_prot_import] Sanitizing sample names...
+
+[mod_prot_import] Processing FASTA file...
+
+Reading FASTA file...
+
+Processing standard UniProt FASTA format...
+
+Reading FASTA file with seqinr...
+
+
+Processing 400 FASTA entries...
+
+
+Binding rows and creating final table...
+
+Saving results...
+
+[mod_prot_import] Loading configuration...
+
+[mod_prot_import] Loading configuration
+
+[mod_prot_import] Finalizing import...
+
+[mod_prot_import] Finalizing import
+
+========================================
+
+[mod_prot_import] Data import completed successfully!
+
+[mod_prot_import] Rows: 8886, Proteins: 400, Format: diann
+
+========================================
+
+   Data rows: 400
+
+   Protein column: Protein.Group
+
+   Taxon ID: 9606
+
+   Cache dir: /tmp/RtmpWqvmi5/file4cee17768bba/work/project/prot_dia_limpa/results/proteomics/cache/uniprot_annotations
+
+   Taxon ID: 9606
+
+   Input table rows: 400
+
+   Force download: FALSE
+
+   DEBUG66: Cache hit, loading from cache
+
+Loading cached UniProt annotations...
+
+Updated @args$srlQvalueProteotypicPeptideClean$qvalue_threshold in S4 object.
+
+Updated config_list$srlQvalueProteotypicPeptideClean$qvalue_threshold in global environment.
+
+Updated @args$srlQvalueProteotypicPeptideClean$global_qvalue_threshold in S4 object.
+
+Updated config_list$srlQvalueProteotypicPeptideClean$global_qvalue_threshold in global environment.
+
+Updated @args$srlQvalueProteotypicPeptideClean$global_pg_qvalue_threshold in S4 object.
+
+Updated config_list$srlQvalueProteotypicPeptideClean$global_pg_qvalue_threshold in global environment.
+
+Updated @args$srlQvalueProteotypicPeptideClean$choose_only_proteotypic_peptide in S4 object.
+
+Updated config_list$srlQvalueProteotypicPeptideClean$choose_only_proteotypic_peptide in global environment.
+
+Updated @args$srlQvalueProteotypicPeptideClean$confidence_provenance_mode in S4 object.
+
+Updated config_list$srlQvalueProteotypicPeptideClean$confidence_provenance_mode in global environment.
+
+   [updatePeptideFiltering] Step Name: 2_qval_filtered
+
+   [updatePeptideFiltering] filtering_progress size: 1.5 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee2ff2ae4e
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 1 data frames...
+
+      [P4] Combined data rows: 8
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee2ff2ae4e in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1046.3
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1046.8
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 4_precursor_rollup
+
+   [updatePeptideFiltering] filtering_progress size: 32.8 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee39a5834f
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 2 data frames...
+
+      [P4] Combined data rows: 16
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee39a5834f in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1049.8
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1050.2
+
+      Saving combined grid plot in formats: png, pdf...
+
+Peptide data successfully log2 transformed. Raw intensities converted to log2 scale.
+
+is_logged_data flag set to: TRUE
+
+   [updatePeptideFiltering] Step Name: 4_log2_matrix
+
+   [updatePeptideFiltering] filtering_progress size: 64.2 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee39183453
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 3 data frames...
+
+      [P4] Combined data rows: 24
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee39183453 in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1053.5
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1054
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 7_annotation_cleanup
+
+   [updatePeptideFiltering] filtering_progress size: 95.7 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee46996d96
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 4 data frames...
+
+      [P4] Combined data rows: 32
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee46996d96 in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1057.8
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1058.3
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 9_protein_dpc_quant
+
+   [updatePeptideFiltering] filtering_progress size: 127 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4ceec202fdc
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 5 data frames...
+
+      [P4] Combined data rows: 40
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4ceec202fdc in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1060.4
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1060.9
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 10_protein_normalised
+
+   [updatePeptideFiltering] filtering_progress size: 159 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee7dd7eece
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 6 data frames...
+
+      [P4] Combined data rows: 48
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee7dd7eece in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1067.1
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1067.7
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 11_peptide_count_filtered
+
+   [updatePeptideFiltering] filtering_progress size: 190.8 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee468c2910
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 7 data frames...
+
+      [P4] Combined data rows: 56
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee468c2910 in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1072.1
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1072.8
+
+      Saving combined grid plot in formats: png, pdf...
+
+=== NORMALIZATION TAB CLICKED ===
+
+workflow_data$state_manager is NULL: FALSE
+
+Current state: 'peptide_count_filtered'
+
+Target trigger state: 'protein_replicate_filtered'
+
+Pre-norm QC generated: FALSE
+
+=== GENERATING PRE-NORMALIZATION QC PLOTS ===
+
+Step 1: Getting current S4 object...
+
+Current state: 'peptide_count_filtered'
+
+S4 object is NULL: FALSE
+
+S4 object class: list
+
+Step 2: S4 object retrieved successfully
+
+*** PRE-NORM QC: Generating PCA plot (Step 1/4) ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+*** PRE-NORM QC: PCA plot completed in 1.6 seconds ***
+
+*** PRE-NORM QC: Generating RLE plot (Step 2/4) ***
+
+*** PRE-NORM QC: RLE plot completed in 1.8 seconds ***
+
+*** PRE-NORM QC: Generating Density plot (Step 3/4) ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+*** PRE-NORM QC: Density plot completed in 2.1 seconds ***
+
+*** PRE-NORM QC: Generating Pearson correlation plot (Step 4/4) ***
+
+*** PRE-NORM QC: Sample count = 8, Expected pairs ~= 28 ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 393 proteins x 8 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 12
+
+*** PRE-NORM QC: Pearson correlation completed in 1.5 seconds ***
+
+*** PRE-NORM QC: Running garbage collection ***
+
+Pre-normalization QC plots generated successfully
+
+=== GENERATING POST-NORMALIZATION QC PLOTS ===
+
+*** POST-NORM QC: Generating PCA plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+*** POST-NORM QC: Generating RLE plot ***
+
+*** POST-NORM QC: Generating Density plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+*** POST-NORM QC: Generating Pearson correlation plot ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 393 proteins x 8 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 12
+
+*** POST-NORM QC: Running garbage collection ***
+
+Post-normalization QC plots generated successfully
+
+*** STEP 6B: Generating composite QC figure from saved images ***
+
+   [generateCompositeFromFiles] Generating composite from 8 files...
+
+   [generateCompositeFromFiles] Added column titles
+
+   [generateCompositeFromFiles] Added row: pca
+
+   [generateCompositeFromFiles] Added row: density
+
+   [generateCompositeFromFiles] Added row: rle
+
+   [generateCompositeFromFiles] Added row: correlation
+
+   [generateCompositeFromFiles] Combining plot sections...
+
+*** STEP 6B: Composite QC figure saved to protein_qc_dir ***
+
+=== NORMALIZATION TAB CLICKED ===
+
+workflow_data$state_manager is NULL: FALSE
+
+Current state: 'peptide_count_filtered'
+
+Target trigger state: 'protein_replicate_filtered'
+
+Pre-norm QC generated: TRUE
+
+*** PEARSON: WARNING - tech_rep_remove_regex is deprecated, use exclude_pool_samples instead ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 393 proteins x 8 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 12
+
+   [filterSamplesByProteinCorrelationThresholdHelper] protein_intensity_table dims: 393 x 9
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Threshold: 0.50
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Total unique samples in pairs: 8
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Samples passing correlation threshold: 8
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Protein ID Column Name resolved to: 'Protein.Group'
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Calculating 'samples_to_keep_anyway'...
+
+      - Total columns: 9
+
+      - Pair samples: 8
+
+      - Cols NOT in pairs: 1
+
+      - Final 'samples_to_keep_anyway' (excluding ID col): 0
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Samples from pairs to keep: 8
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Result dims: 393 x 9
+
+   [updatePeptideFiltering] Step Name: 12_samplecorr_filtered
+
+   [updatePeptideFiltering] filtering_progress size: 222.7 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/file4cee17768bba/work/project/prot_dia_limpa/scripts/proteomics/.workflow-export/a-cef6bcebb4c36faa/f/time_dir
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 8 data frames...
+
+      [P4] Combined data rows: 64
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/file4cee17768bba/work/project/prot_dia_limpa/scripts/proteomics/.workflow-export/a-cef6bcebb4c36faa/f/time_dir in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1077.3
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1078
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+*** CORRELATION: DIA with limpa - the correlation filter's table precedes any RUV step; using 'normalised' file names ***
+
+Correlation workflow completed
+
+--- DEBUG66 [final_qc_plot]: Rendering ---
+
+   [final_qc_plot] Drawing PCA + Filtering Progression...
+
+   [final_qc_plot] Render complete.
+
+=== NORMALIZATION TAB CLICKED ===
+
+workflow_data$state_manager is NULL: FALSE
+
+Current state: 'correlation_filtered'
+
+Target trigger state: 'protein_replicate_filtered'
+
+Pre-norm QC generated: TRUE
+
+=== GENERATING RUV-CORRECTED QC PLOTS ===
+
+*** RUV QC: Generating PCA plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+*** RUV QC: Generating RLE plot ***
+
+*** RUV QC: Generating Density plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+*** RUV QC: Generating Pearson correlation plot ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 393 proteins x 8 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 12
+
+*** RUV QC: Running garbage collection ***
+
+RUV-corrected QC plots generated successfully
+
+*** STEP 6B: Generating composite QC figure from saved images ***
+
+   [generateCompositeFromFiles] Generating composite from 15 files...
+
+   [generateCompositeFromFiles] Added column titles
+
+   [generateCompositeFromFiles] Added row: pca
+
+   [generateCompositeFromFiles] Added row: density
+
+   [generateCompositeFromFiles] Added row: rle
+
+   [generateCompositeFromFiles] Added row: correlation
+
+   [generateCompositeFromFiles] Added row: cancor
+
+   [generateCompositeFromFiles] Combining plot sections...
+
+*** STEP 6B: Composite QC figure saved to protein_qc_dir ***
+
+*** AUDIT: Logged correction RUV parameters to config_list ***
+
+limpa fixture, legacy_correction: did_not_complete
+
+--- Entering mod_prot_design_server ---
+
+--- DEBUG66 [final_qc_plot]: Rendering ---
+
+[mod_prot_import] Mixed species FASTA disabled - organism inputs enabled
+
+========================================
+
+[mod_prot_import] Starting data import process
+
+========================================
+
+[mod_prot_import] Search results: /tmp/RtmpWqvmi5/file4cee56a6614d/work/inputs/report.tsv
+
+[mod_prot_import] FASTA file: /tmp/RtmpWqvmi5/file4cee56a6614d/work/inputs/proteins.fasta
+
+[mod_prot_import] Detected format: diann
+
+[mod_prot_import] Reading DIANN data...
+
+[mod_prot_import] Data imported: 8886 rows
+
+[mod_prot_import] Storing imported data...
+
+[mod_prot_import] Sanitizing sample names...
+
+[mod_prot_import] Processing FASTA file...
+
+Reading FASTA file...
+
+Processing standard UniProt FASTA format...
+
+Reading FASTA file with seqinr...
+
+
+Processing 400 FASTA entries...
+
+
+Binding rows and creating final table...
+
+Saving results...
+
+[mod_prot_import] Loading configuration...
+
+[mod_prot_import] Loading configuration
+
+[mod_prot_import] Finalizing import...
+
+[mod_prot_import] Finalizing import
+
+========================================
+
+[mod_prot_import] Data import completed successfully!
+
+[mod_prot_import] Rows: 8886, Proteins: 400, Format: diann
+
+========================================
+
+   Data rows: 400
+
+   Protein column: Protein.Group
+
+   Taxon ID: 9606
+
+   Cache dir: /tmp/RtmpWqvmi5/file4cee56a6614d/work/project/prot_dia_limpa/results/proteomics/cache/uniprot_annotations
+
+   Taxon ID: 9606
+
+   Input table rows: 400
+
+   Force download: FALSE
+
+   DEBUG66: Cache hit, loading from cache
+
+Loading cached UniProt annotations...
+
+Updated @args$srlQvalueProteotypicPeptideClean$qvalue_threshold in S4 object.
+
+Updated config_list$srlQvalueProteotypicPeptideClean$qvalue_threshold in global environment.
+
+Updated @args$srlQvalueProteotypicPeptideClean$global_qvalue_threshold in S4 object.
+
+Updated config_list$srlQvalueProteotypicPeptideClean$global_qvalue_threshold in global environment.
+
+Updated @args$srlQvalueProteotypicPeptideClean$global_pg_qvalue_threshold in S4 object.
+
+Updated config_list$srlQvalueProteotypicPeptideClean$global_pg_qvalue_threshold in global environment.
+
+Updated @args$srlQvalueProteotypicPeptideClean$choose_only_proteotypic_peptide in S4 object.
+
+Updated config_list$srlQvalueProteotypicPeptideClean$choose_only_proteotypic_peptide in global environment.
+
+Updated @args$srlQvalueProteotypicPeptideClean$confidence_provenance_mode in S4 object.
+
+Updated config_list$srlQvalueProteotypicPeptideClean$confidence_provenance_mode in global environment.
+
+   [updatePeptideFiltering] Step Name: 2_qval_filtered
+
+   [updatePeptideFiltering] filtering_progress size: 1.5 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee4bc10be3
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 1 data frames...
+
+      [P4] Combined data rows: 8
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee4bc10be3 in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1059.4
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1059.8
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 4_precursor_rollup
+
+   [updatePeptideFiltering] filtering_progress size: 32.8 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee4d5b5cf0
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 2 data frames...
+
+      [P4] Combined data rows: 16
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee4d5b5cf0 in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1062.7
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1063.3
+
+      Saving combined grid plot in formats: png, pdf...
+
+Peptide data successfully log2 transformed. Raw intensities converted to log2 scale.
+
+is_logged_data flag set to: TRUE
+
+   [updatePeptideFiltering] Step Name: 4_log2_matrix
+
+   [updatePeptideFiltering] filtering_progress size: 64.2 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee475de1c5
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 3 data frames...
+
+      [P4] Combined data rows: 24
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee475de1c5 in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1066.5
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1067
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 7_annotation_cleanup
+
+   [updatePeptideFiltering] filtering_progress size: 95.7 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee7d3cc82c
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 4 data frames...
+
+      [P4] Combined data rows: 32
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee7d3cc82c in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1070.8
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1071.4
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 9_protein_dpc_quant
+
+   [updatePeptideFiltering] filtering_progress size: 127 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee738dc457
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 5 data frames...
+
+      [P4] Combined data rows: 40
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee738dc457 in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1073.4
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1074
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 10_protein_normalised
+
+   [updatePeptideFiltering] filtering_progress size: 159 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee713c9471
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 6 data frames...
+
+      [P4] Combined data rows: 48
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee713c9471 in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1080.2
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1080.9
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [updatePeptideFiltering] Step Name: 11_peptide_count_filtered
+
+   [updatePeptideFiltering] filtering_progress size: 190.8 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/qvalue-4cee1ea0ac
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 7 data frames...
+
+      [P4] Combined data rows: 56
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/qvalue-4cee1ea0ac in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1085.2
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1085.9
+
+      Saving combined grid plot in formats: png, pdf...
+
+=== NORMALIZATION TAB CLICKED ===
+
+workflow_data$state_manager is NULL: FALSE
+
+Current state: 'peptide_count_filtered'
+
+Target trigger state: 'protein_replicate_filtered'
+
+Pre-norm QC generated: FALSE
+
+=== GENERATING PRE-NORMALIZATION QC PLOTS ===
+
+Step 1: Getting current S4 object...
+
+Current state: 'peptide_count_filtered'
+
+S4 object is NULL: FALSE
+
+S4 object class: list
+
+Step 2: S4 object retrieved successfully
+
+*** PRE-NORM QC: Generating PCA plot (Step 1/4) ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+*** PRE-NORM QC: PCA plot completed in 1.6 seconds ***
+
+*** PRE-NORM QC: Generating RLE plot (Step 2/4) ***
+
+*** PRE-NORM QC: RLE plot completed in 1.7 seconds ***
+
+*** PRE-NORM QC: Generating Density plot (Step 3/4) ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+*** PRE-NORM QC: Density plot completed in 2.0 seconds ***
+
+*** PRE-NORM QC: Generating Pearson correlation plot (Step 4/4) ***
+
+*** PRE-NORM QC: Sample count = 8, Expected pairs ~= 28 ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 393 proteins x 8 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 12
+
+*** PRE-NORM QC: Pearson correlation completed in 1.5 seconds ***
+
+*** PRE-NORM QC: Running garbage collection ***
+
+Pre-normalization QC plots generated successfully
+
+=== GENERATING POST-NORMALIZATION QC PLOTS ===
+
+*** POST-NORM QC: Generating PCA plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+*** POST-NORM QC: Generating RLE plot ***
+
+*** POST-NORM QC: Generating Density plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+*** POST-NORM QC: Generating Pearson correlation plot ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 393 proteins x 8 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 12
+
+*** POST-NORM QC: Running garbage collection ***
+
+Post-normalization QC plots generated successfully
+
+*** STEP 6B: Generating composite QC figure from saved images ***
+
+   [generateCompositeFromFiles] Generating composite from 8 files...
+
+   [generateCompositeFromFiles] Added column titles
+
+   [generateCompositeFromFiles] Added row: pca
+
+   [generateCompositeFromFiles] Added row: density
+
+   [generateCompositeFromFiles] Added row: rle
+
+   [generateCompositeFromFiles] Added row: correlation
+
+   [generateCompositeFromFiles] Combining plot sections...
+
+*** STEP 6B: Composite QC figure saved to protein_qc_dir ***
+
+=== NORMALIZATION TAB CLICKED ===
+
+workflow_data$state_manager is NULL: FALSE
+
+Current state: 'peptide_count_filtered'
+
+Target trigger state: 'protein_replicate_filtered'
+
+Pre-norm QC generated: TRUE
+
+*** PEARSON: WARNING - tech_rep_remove_regex is deprecated, use exclude_pool_samples instead ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 393 proteins x 8 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 12
+
+   [filterSamplesByProteinCorrelationThresholdHelper] protein_intensity_table dims: 393 x 9
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Threshold: 0.50
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Total unique samples in pairs: 8
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Samples passing correlation threshold: 8
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Protein ID Column Name resolved to: 'Protein.Group'
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Calculating 'samples_to_keep_anyway'...
+
+      - Total columns: 9
+
+      - Pair samples: 8
+
+      - Cols NOT in pairs: 1
+
+      - Final 'samples_to_keep_anyway' (excluding ID col): 0
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Samples from pairs to keep: 8
+
+   [filterSamplesByProteinCorrelationThresholdHelper] Result dims: 393 x 9
+
+   [updatePeptideFiltering] Step Name: 12_samplecorr_filtered
+
+   [updatePeptideFiltering] filtering_progress size: 222.7 Kb
+
+Plots will be saved to: /tmp/RtmpWqvmi5/file4cee56a6614d/work/project/prot_dia_limpa/scripts/proteomics/.workflow-export/a-8dcb97b5600bf19e/f/time_dir
+
+   [updateProteinFiltering] Generating P1 (Protein Count Bar)...
+
+   [updateProteinFiltering] Generating P4 (Proteins Per Run Line)...
+
+      [P4] Binding 8 data frames...
+
+      [P4] Combined data rows: 64
+
+   [updateProteinFiltering] P4 Generated.
+
+   [updateProteinFiltering] Saving individual plots to /tmp/RtmpWqvmi5/file4cee56a6614d/work/project/prot_dia_limpa/scripts/proteomics/.workflow-export/a-8dcb97b5600bf19e/f/time_dir in formats: png, pdf...
+
+      Saving proteins_total...
+
+      Saving proteins_per_run...
+
+      Saving peptides_total...
+
+      Saving peptides_per_protein...
+
+      Saving peptides_per_run...
+
+   [updateProteinFiltering] Generating final grid...
+
+      Memory before grid: 1090.3
+
+      Combining all 5 plots...
+
+      Memory after grid creation: 1091.1
+
+      Saving combined grid plot in formats: png, pdf...
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+*** CORRELATION: DIA with limpa - the correlation filter's table precedes any RUV step; using 'normalised' file names ***
+
+Correlation workflow completed
+
+--- DEBUG66 [final_qc_plot]: Rendering ---
+
+   [final_qc_plot] Drawing PCA + Filtering Progression...
+
+   [final_qc_plot] Render complete.
+
+=== NORMALIZATION TAB CLICKED ===
+
+workflow_data$state_manager is NULL: FALSE
+
+Current state: 'correlation_filtered'
+
+Target trigger state: 'protein_replicate_filtered'
+
+Pre-norm QC generated: TRUE
+
+=== GENERATING RUV-CORRECTED QC PLOTS ===
+
+*** RUV QC: Generating PCA plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+*** RUV QC: Generating RLE plot ***
+
+*** RUV QC: Generating Density plot ***
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+Notch went outside hinges
+i Do you want `notch = FALSE`?
+*** RUV QC: Generating Pearson correlation plot ***
+
+   [pearsonCorForSamplePairs] Matrix dimensions: 393 proteins x 8 samples
+
+   [pearsonCorForSamplePairs] Correlation matrix computed in 0.00 seconds
+
+*** PEARSON: No Pool/QC groups detected to exclude ***
+
+   [pearsonCorForSamplePairs] Final pair count: 12
+
+*** RUV QC: Running garbage collection ***
+
+RUV-corrected QC plots generated successfully
+
+*** STEP 6B: Generating composite QC figure from saved images ***
+
+   [generateCompositeFromFiles] Generating composite from 12 files...
+
+   [generateCompositeFromFiles] Added column titles
+
+   [generateCompositeFromFiles] Added row: pca
+
+   [generateCompositeFromFiles] Added row: density
+
+   [generateCompositeFromFiles] Added row: rle
+
+   [generateCompositeFromFiles] Added row: correlation
+
+   [generateCompositeFromFiles] Combining plot sections...
+
+*** STEP 6B: Composite QC figure saved to protein_qc_dir ***
+
+*** AUDIT: Logged covariates RUV parameters to config_list ***
+
+*** ENTERING differentialAbundanceAnalysis METHOD ***
+
+*** METHOD SIGNATURE MATCHED: ProteinQuantitativeData ***
+
+*** Testing parameter access ***
+
+*** Parameter access successful ***
+
+   differentialAbundanceAnalysis: theObject class = ProteinQuantitativeData
+
+   differentialAbundanceAnalysis: contrasts_tbl provided = TRUE
+
+   differentialAbundanceAnalysis: contrasts_tbl dims = 1 x 1
+
+   differentialAbundanceAnalysis: contrasts_tbl content = KO_vs_WT=groupKO-groupWT
+
+   differentialAbundanceAnalysis: About to call differentialAbundanceAnalysisHelper...
+
+      theObject is NULL: FALSE
+
+      contrasts_tbl is NULL: FALSE
+
+      contrasts_tbl class: data.frame
+
+      contrasts_tbl type: list
+
+      contrasts_tbl print:
+
+      Trying to access contrasts_tbl[[1]]...
+
+      SUCCESS: contrasts_tbl[[1]] class: character
+
+      SUCCESS: contrasts_tbl[[1]] length: 1
+
+      SUCCESS: contrasts_tbl[[1]] content: KO_vs_WT=groupKO-groupWT
+
+   differentialAbundanceAnalysisHelper: formula_string = ~ 0 + group
+
+   differentialAbundanceAnalysisHelper: group_id = group
+
+   differentialAbundanceAnalysisHelper: da_q_val_thresh = 0.050000
+
+   differentialAbundanceAnalysisHelper: group_col length = 8
+
+   differentialAbundanceAnalysisHelper: group_col content = KO, KO, KO, KO, WT, WT, WT, WT
+
+   differentialAbundanceAnalysisHelper: any start with number? FALSE
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+   [plotPcaHelper] Filtering by CV. Rows before: 393, Rows after: 40
+
+   differentialAbundanceAnalysisHelper: About to call runTestsContrasts with 1 contrasts
+
+   differentialAbundanceAnalysisHelper: protein_quant_matrix dims = 393 x 8
+
+   differentialAbundanceAnalysisHelper: quantified EList present; fitting limpa::dpcDE (KIT-053)
+
+   getSignificantData: list_of_da_tables class = list
+
+   getSignificantData: list_of_da_tables length = 1
+
+   getSignificantData: list_of_da_tables structure:
+
+   getSignificantData: About to call get_row_binded_table for each list element...
+
+      get_row_binded_table: de_table_list class = list
+
+      get_row_binded_table: de_table_list length = 1
+
+      get_row_binded_table: de_table_list names:
+
+         [map] Processing table, row_id_col = Protein.Group
+
+         [map] Table class = data.frame
+
+         [map] Table is data.frame = TRUE
+
+         [map] row_id already in columns
+
+      get_row_binded_table: processed_list created
+
+      get_row_binded_table: processed_list length = 1
+
+         [map2] Processing element with name: KO_vs_WT=groupKO-groupWT
+
+         [map2] comparison_column already exists: TRUE
+
+      get_row_binded_table: output table created
+
+      get_row_binded_table: output dims = 393 x 13
+
+      get_row_binded_table: Checking comparison column values:
+
+      get_row_binded_table: Any values contain '=' ? TRUE
+
+      get_row_binded_table: Separating on '=' delimiter
+
+      get_row_binded_table: Separation complete
+
+   getSignificantData: All tables bound
+
+   getSignificantData: logfc_tbl_all dims = 393 x 14
+
+   countStatDaGenesHelper: da_table class = list
+
+   countStatDaGenesHelper: da_table is list = TRUE
+
+   countStatDaGenesHelper: da_table length = 1
+
+   countStatDaGenesHelper: da_table names:
+
+   countStatDaGenesHelper: da_table_updated created
+
+   countStatDaGenesHelper: da_table_updated length = 1
+
+   countStatDaGenesHelper: da_table_updated names:
+
+      [map2] Processing element with name: KO_vs_WT=groupKO-groupWT
+
+   countStatDaGenesHelper: list_of_tables created
+
+   countStatDaGenesHelper: About to bind_rows...
+
+   countStatDaGenesHelper: bound_tables dims = 3 x 3
+
+   countStatDaGenesHelper: facet column added
+
+   countStatDaGenesHelper: Checking comparison column values:
+
+   countStatDaGenesHelper: About to separate_wider_delim on column: comparison
+
+   countStatDaGenesHelper: Looking for delimiter: =
+
+   countStatDaGenesHelper: Any values contain '=' ? TRUE
+
+   countStatDaGenesHelper: Separation complete
+
+   createDaResultsLongFormat: Renaming columns for contrast KO vs WT
+
+   createDaResultsLongFormat: Renamed 16 columns
+
+   differentialAbundanceAnalysis: Helper function completed successfully!
+
+   outputDaResultsAllContrasts: da_output_dir = /tmp/RtmpWqvmi5/wfx-4cee46f85ea5/da_output_dir
+
+   outputDaResultsAllContrasts: file_prefix = da_proteins
+
+   outputDaResultsAllContrasts: Normalized da_output_dir = /tmp/RtmpWqvmi5/wfx-4cee46f85ea5/da_output_dir
+
+   outputDaResultsAllContrasts: Normalized publication_graphs_dir = /tmp/RtmpWqvmi5/wfx-4cee46f85ea5/publication_graphs_dir
+
+   outputDaResultsAllContrasts: Processing 1 contrasts
+
+   outputDaResultsAllContrasts: Writing files for contrast: groupKO-groupWT
+
+   outputDaResultsAllContrasts: Writing /tmp/RtmpWqvmi5/wfx-4cee46f85ea5/da_output_dir/da_proteins_groupKO-groupWT_long_annot.tsv
+
+   outputDaResultsAllContrasts: SUCCESS - File written: da_proteins_groupKO-groupWT_long_annot.tsv (226850 bytes)
+
+   outputDaResultsAllContrasts: Also wrote Excel: da_proteins_groupKO-groupWT_long_annot.xlsx
+
+   outputDaResultsAllContrasts: Generating volcano plot for contrast: groupKO-groupWT
+
+   outputDaResultsAllContrasts: Created volcano plots directory: /tmp/RtmpWqvmi5/wfx-4cee46f85ea5/publication_graphs_dir/Volcano_Plots
+
+   outputDaResultsAllContrasts: Saved volcano plot PNG: groupKO-groupWT.png
+
+   outputDaResultsAllContrasts: Saved volcano plot PDF: groupKO-groupWT.pdf
+
+   outputDaResultsAllContrasts: Creating combined volcano plots PDF...
+
+   outputDaResultsAllContrasts: Created combined PDF with 1 volcano plots: all_volcano_plots_combined.pdf
+
+   outputDaResultsAllContrasts: Processing NumSigDaMolecules figures...
+
+   outputDaResultsAllContrasts: Created NumSigDaMolecules directory: /tmp/RtmpWqvmi5/wfx-4cee46f85ea5/publication_graphs_dir/NumSigDaMolecules
+
+   outputDaResultsAllContrasts: Found NumSigDE table for contrast: groupKO-groupWT
+
+   outputDaResultsAllContrasts: Wrote NumSigDE table: da_proteins_num_sig_da_molecules.tab
+
+   outputDaResultsAllContrasts: Wrote NumSigDE Excel: da_proteins_num_sig_da_molecules.xlsx
+
+   outputDaResultsAllContrasts: Saved NumSigDE barplot PNG: da_proteins_num_sig_da_molecules.png
+
+   outputDaResultsAllContrasts: Saved NumSigDE barplot PDF: da_proteins_num_sig_da_molecules.pdf
+
+External counts supplied using counts argument will be transformed to log-cpm by default. Specify transform.counts='none' to override transformation.
+
+   generateProtDAVolcanoStatic: Using ID column = Protein.Ids
+
+limpa fixture, groups_all_features: completed
+
