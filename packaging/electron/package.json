@@ -56,7 +56,6 @@
       "perMachine": false,
       "runAfterFinish": false,
       "differentialPackage": false,
-      "useZip": true,
       "shortcutName": "MultiScholaR",
       "createStartMenuShortcut": true,
       "artifactName": "MultiScholaR-Setup-${version}.exe"
