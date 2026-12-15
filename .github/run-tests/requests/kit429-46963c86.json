@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-429 implementer: fold-in re-run after test-only fix, head kit-429 46963c86 vs base kit-429-base 831412ed, 7 files, R CMD check on both",
+  "label": "KIT-429 fold-in rerun head vs base",
+  "package_commit": "46963c86e2e26c2d9bbcae723a5593709897737a",
+  "base_commit": "831412ed44db2093e4b3ea119fc5e1785200d09a",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-enrichment-small-list.R",
+    "test-omic-enrich-module.R",
+    "test-kit215-not-tested-lists.R",
+    "test-kit236-report-sentences.R",
+    "test-module-ci-prot-enrich.R",
+    "test-integration-enrichment-string-counts.R",
+    "test-integration-enrichment.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
