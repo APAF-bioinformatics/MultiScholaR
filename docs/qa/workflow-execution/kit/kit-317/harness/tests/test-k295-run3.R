@@ -91,3 +91,73 @@ test_that("generator: 18 requests for the third run, wx cells only on qbal and s
     expect_length(with_wx, 2L)
     expect_true(all(grepl("quartet-bal|schurch", basename(with_wx))))
 })
+
+test_that("report step: the per-unit checks are collated into one table (unit, check, result, n_cells_compared); an empty read is refused", {
+    f <- get0("k317CollateChecks")
+    expect_true(is.function(f))
+    skip_if(!is.function(f))
+    d <- withr::local_tempdir()
+    for (u in c("uB", "uA")) {
+        dir.create(file.path(d, u))
+        utils::write.table(data.frame(check = c("da_test_applied_equals_requested", "contrast_labels_all_mapped"), result = c("TRUE", if (u == "uA") "FALSE" else "TRUE"),
+                                      n_cells_compared = c("8", "3")), file.path(d, u, "checks.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+    }
+    r <- f(d)
+    expect_identical(names(r), c("unit", "check", "result", "n_cells_compared"))
+    expect_identical(r$unit, c("uA", "uA", "uB", "uB"))
+    expect_identical(r$result[r$unit == "uA" & r$check == "contrast_labels_all_mapped"], "FALSE")
+    expect_identical(r$result[r$check == "da_test_applied_equals_requested"], c("TRUE", "TRUE"))
+    expect_identical(tryCatch({ f(withr::local_tempdir()); "no error" }, error = function(e) class(e)[[1L]]), "k317_collate_checks_none")
+})
+
+test_that("report step: the report request runs the report filter, the refused-cells list and the checks collation per request", {
+    skip_if(Sys.which("python3") == "")
+    mk <- file.path(kit, "kit-295/run3-report/make-report-request.py")
+    expect_true(file.exists(mk))
+    skip_if(!file.exists(mk))
+    d <- withr::local_tempdir()
+    inp <- file.path(d, "in")
+    for (r in c("k295r3-r1a-dia", "k295r3-r2-lfq-tmt")) {
+        n <- if (r == "k295r3-r2-lfq-tmt") 3L else 1L
+        for (i in seq_len(n)) dir.create(file.path(inp, r, "scripts", i, "out", paste0("u", i)), recursive = TRUE)
+        for (i in seq_len(n)) writeLines("run\tx", file.path(inp, r, "scripts", i, "out", paste0("u", i), "cells.tsv"))
+        sc <- file.path(inp, r, "scripts", n + 1L, "out"); dir.create(sc, recursive = TRUE)
+        writeLines("run\toption\treplica", file.path(sc, "plan-columns.tsv")); writeLines(character(), file.path(sc, "replica-runs.txt"))
+    }
+    out <- file.path(d, "req.json")
+    withr::local_dir(d)
+    o <- suppressWarnings(system2("python3", c("-I", shQuote(mk), "--inputs", "in", "--package-commit", strrep("a", 40), "--out", shQuote(out)), stdout = TRUE, stderr = TRUE))
+    expect_null(attr(o, "status"))
+    skip_if(!file.exists(out))
+    q <- jsonlite::read_json(out, simplifyVector = FALSE)
+    paths <- vapply(q$scripts, function(s) basename(s$path), "")
+    expect_identical(paths, rep(c("k317-report-filter.R", "k317-refused-cells.R", "k317-collate-checks.R"), 2L))
+    refused <- Filter(function(s) basename(s$path) == "k317-refused-cells.R", q$scripts)
+    expect_length(refused[[2L]]$args, 1L + 3L + 2L)      # out file, the three counted folders of r2, --exclude and its file
+    expect_identical(refused[[1L]]$args[[2L]], "in/k295r3-r1a-dia/scripts/1/out")
+})
+
+test_that("L0 generator: the run's own cell list and maps give 3 requests; the qbal and schurch-full cells carry the wx token; the maps drop call_counts only for those two units", {
+    skip_if(Sys.which("python3") == "")
+    gen_py <- file.path(kit, "kit-317/harness/k317-make-requests.py")
+    cells <- file.path(kit, "kit-295/run3-l0/l0-cells.tsv")
+    expect_true(file.exists(cells))
+    skip_if(!file.exists(cells))
+    withr::local_envvar(c(RSCRIPT = file.path(R.home("bin"), "Rscript")))
+    d <- withr::local_tempdir()
+    man <- file.path(root, "docs/qa/kit-317/baseline-091/manifest.tsv")
+    rel <- function(p) sub(paste0("^", normalizePath(root), "/"), "", normalizePath(p))
+    o <- withr::with_dir(root, suppressWarnings(system2("python3", c("-I", shQuote(gen_py), "--root", shQuote(root), "--out", shQuote(file.path(d, "o")), "--prefix", "k295r3", "--l0",
+        "--baseline-root", "docs/qa/kit-317/baseline-091", "--manifest-sha256", digest::digest(file = man, algo = "sha256"),
+        "--l0-cells", rel(cells), "--l0-map-dir", rel(dirname(cells))), stdout = TRUE, stderr = TRUE)))
+    expect_null(attr(o, "status"))
+    reqs <- list.files(file.path(d, "o", "requests"), "^k295r3-l0-.*[.]json$", full.names = TRUE)
+    expect_length(reqs, 3L)
+    skip_if(length(reqs) != 3L)
+    txt <- paste(unlist(lapply(reqs, readLines, warn = FALSE)), collapse = "\n")
+    expect_equal(lengths(regmatches(txt, gregexpr("wx=none", txt, fixed = TRUE))), 2L)
+    mb <- utils::read.delim(file.path(dirname(cells), "l0-map-b.tsv"), colClasses = "character", quote = "")
+    big <- grepl("\\|(qbal|schurch-full)\\|", mb$l0_key) & mb$kind == "baseline"
+    expect_false(any(grepl("call_counts", mb$fields[big])))
+    expect_true(any(grepl("call_counts", mb$fields[!big])))
+})
