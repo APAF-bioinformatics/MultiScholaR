@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-295 run 3 at the bind, tests only: report step, L0 tooling (head)",
+  "label": "KIT-295 run 3 bind tooling tests head (27d56499)",
+  "package_commit": "27d56499cc76d654e8f49c70aa6274cb53767a76",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k295r3-h-d-head"
+      ],
+      "env": {},
+      "out": "k295r3-h-d-head",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
