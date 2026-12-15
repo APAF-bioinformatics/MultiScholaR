@@ -181,4 +181,69 @@ check("append shape: a did_not_run row appended after a ran row gives two rows",
 unlink(file.path(a$out, "prot-enrichment-status.tsv")); append_tsv(mk("did_not_run"), "prot-enrichment-status.tsv"); append_tsv(mk("ran"), "prot-enrichment-status.tsv")
 check("append shape: a ran row appended after a did_not_run row gives two rows", nrow(k347_read_tsv(file.path(a$out, "prot-enrichment-status.tsv"))) == 2L)
 check("append shape: the did_not_run row of run-job.R has the columns of the ran row", identical(by_file[["prot-enrichment-status.tsv"]][[1L]], by_file[["prot-enrichment-status.tsv"]][[2L]]))
+
+# ==== KIT-428 (Figure 4 re-run): each check evaluates inside tryCatch, so that on the KIT-347 harness a missing helper is a FAIL line, not a stop ====
+chk <- function(name, expr) check(name, tryCatch(isTRUE(expr), error = function(e) FALSE))
+# H1: the direction sentence names the factor's largest-weight feature; it is redacted to the view and the sign, in every line
+lines <- c("Factor1 in rna against STRING 12.5.", "The factor is oriented so that the largest weight (ENSG00000123 in rna) is positive (factor multiplied by -1).")
+red <- k347_redact_summary(lines, c("ENSG00000123", NA))
+chk("H1: an unnamed character vector of sentences is redacted: the feature id is gone, the view and the sign stay", !any(grepl("ENSG00000123", red, fixed = TRUE)) && grepl("[feature] in rna", red[[2L]], fixed = TRUE) && grepl("by -1", red[[2L]], fixed = TRUE))
+# H2, H3, H15
+chk("H2: variance explained has one row per factor and view", { v <- k347_variance_frame(data.frame(factor = rep(c("Factor1", "Factor2"), each = 2), view = rep(c("rna", "protein"), 2), r2_percent = c(49.1, 10, 5, 2), extra = 1)); nrow(v) == 4L && !anyDuplicated(v[c("factor", "view")]) && identical(names(v), c("factor", "view", "r2_percent")) })
+chk("H2: a variance table without r2_percent stops", inherits(try(k347_variance_frame(data.frame(factor = "a", view = "b")), silent = TRUE), "try-error"))
+sup <- list(refits = 12L, table = data.frame(factor = c("Factor1", "Factor2"), status = c("supported", "not supported"), reason = c("", "median below 0.8"), lowest_correlation = c(0.91, 0.4),
+    median_correlation = c(0.95, 0.7), largest_sample = c("p001", "p002"), largest_sample_share = c(0.04, 0.2), largest_sample_limit = c(0.1, 0.1), stringsAsFactors = FALSE))
+sf <- k347_support_frame(sup)
+chk("H3: the support rows carry the leave-out correlations and the largest-sample share and limit, and no sample identifier", all(c("lowest_correlation", "median_correlation", "largest_sample_share", "largest_sample_limit") %in% names(sf)) && sf$lowest_correlation[[1L]] == 0.91 && !"largest_sample" %in% names(sf))
+chk("H3: a model without support writes one not_assessed row", k347_support_frame(NULL)$status == "not_assessed")
+mc <- k347_model_counts(data.frame(view = c("rna", "rna", "rna", "protein"), feature_id = c("a", "b", "a", "c")))
+chk("H15: one count row per view (distinct features)", identical(mc$features[match(c("rna", "protein"), mc$view)], c(2L, 1L)))
+# H4: counts of the ranked list; the fields of the product
+rk <- data.frame(feature_id = paste0("g", 1:200), n_samples = c(rep(100L, 100), rep(30L, 100)), correlation = seq(1, -1, length.out = 200), status = "ranked", stringsAsFactors = FALSE)
+rk$status[200] <- "too_few_samples"
+rc <- k347_rank_counts(rk, 100L, paste0("g", 1:150), top = 50L)
+chk("H4: ranked, in the model, observed in fewer than half the patients, and how many of those are in the top and bottom 50", rc$ranked == 199L && rc$ranked_in_model == 150L && rc$observed_below_half == 99L && rc$low_in_top == 0L && rc$low_in_bottom == 50L)
+lr <- k347_lookup_row(list(state = "recorded", sent = 12934L, recognised = 12000L, unrecognised = 934L))
+chk("H4: the look-up row has state, sent, recognised, unrecognised", lr$state == "recorded" && lr$sent == 12934L && lr$unrecognised == 934L && is.na(k347_lookup_row(list(state = "unavailable", sent = 5L))$recognised))
+# H6
+chk("H6: the app selects the rank test at 50 against 50 and edgeR below 20 per group", k347_expected_da_test(50) == "wilcoxon" && k347_expected_da_test(20) == "wilcoxon" && all(vapply(c(3, 6, 10), k347_expected_da_test, "") == "edgeR_QL"))
+chk("H6: a one-protein list writes a flagged row with its size", { sm <- data.frame(comparison = "ICU vs nonICU", direction = "up", proteins = 1L); NROW(sm) == 1L && k347_small_sizes(sm) == "1" && k347_small_sizes(NULL) == "" })
+# H7: permutation inside strata; seeds
+vals <- as.numeric(1:100); sx <- rep(c("male", "female"), c(60, 40))
+p1 <- k347_permute_within(vals, sx, 11L); p2 <- k347_permute_within(vals, sx, 12L)
+chk("H7: the permutation stays inside the sex strata", setequal(p1[sx == "male"], vals[sx == "male"]) && setequal(p1[sx == "female"], vals[sx == "female"]) && sum(p1 != vals) > 20L)
+chk("H7: the permutation is repeatable and differs per seed", identical(p1, k347_permute_within(vals, sx, 11L)) && !identical(p1, p2))
+sd_new <- c(vapply(1:100, function(i) k347_unit_seed("integration_enrich_null", 0L, i), 1), vapply(1:100, function(i) k347_unit_seed("perm_rel", 0L, i), 1))
+sd_old <- unlist(lapply(c("draw", "perm", "full", "integration_draw", "integration_perm"), function(k) lapply(c(0L, 3L, 6L, 10L, 20L), function(n) vapply(1:100, function(i) k347_unit_seed(k, n, i), 1))))
+chk("H7/H12: the seeds of the new kinds collide with no seed of the other kinds, and the 200 are distinct", !anyDuplicated(sd_new) && !any(sd_new %in% sd_old))
+idf <- function(sha, pos = "1", v1 = "49.07", p = "1e-5") data.frame(field = c("factor", "position", "factor_values_sha256", "variance:rna", "association_p_adjusted"), value = c("Factor1", pos, sha, v1, p), stringsAsFactors = FALSE)
+chk("H7 identity: an equal hash is equal", k347_identity_compare(idf("a"), idf("a")) == "equal")
+chk("H7 identity: an unequal hash within the tolerance is within_tolerance", k347_identity_compare(idf("a"), idf("b", v1 = "49.4", p = "1.5e-5")) == "within_tolerance")
+chk("H7 identity: outside the tolerance is invalid (position, variance by more than 0.5 points, p by more than a factor of 2)", all(c(k347_identity_compare(idf("a"), idf("b", pos = "2")), k347_identity_compare(idf("a"), idf("b", v1 = "50.0")), k347_identity_compare(idf("a"), idf("b", p = "5e-5"))) == "invalid"))
+chk("H7: 98 valid permutations give INCOMPLETE, never a smaller B", k347_pathway_rule(3, rep(1, 98))$status == "INCOMPLETE" && is.na(k347_pathway_rule(3, rep(1, 98))$p))
+# H8 on the lib helpers (the fixtures of the rule are in test-aggregate.R)
+chk("H8: k = 4 passes and k = 5 does not (p = 0.05 and 0.06 of 99 permutations)", isTRUE(k347_pathway_rule(5, c(rep(5, 4), rep(1, 95)))$above_base_rate) && isFALSE(k347_pathway_rule(5, c(rep(5, 5), rep(1, 94)))$above_base_rate))
+# H10: the planted values
+cv <- k347_calibration_values(c("g3", "g1", "g2", "g4"), c("g1", "g2"))
+chk("H10: planted values: members near 1, the others near 0, ids sorted, repeatable", identical(cv$identifier, c("g1", "g2", "g3", "g4")) && all(abs(cv$value[1:2] - 1) < 0.1) && all(abs(cv$value[3:4]) < 0.1) && identical(cv, k347_calibration_values(c("g3", "g1", "g2", "g4"), c("g1", "g2"))))
+tt <- data.frame(category = "Process", termID = "GO:0006953", termDescription = "x", genesMapped = 12L, genesInSet = 40L, enrichmentScore = 0.5, direction = "top", falseDiscoveryRate = 0.001, method = "m", stringsAsFactors = FALSE)
+chk("H10: one calibration row per set and view: returned in the top direction at FDR < 0.05 can be returned; absent cannot", { a1 <- k347_calibration_row("rna", "GO:0006953", "GO:0006953", 40L, tt); a2 <- k347_calibration_row("rna", "R-HSA-6798695", "REAC:6798695", 453L, tt); a1$can_return && !a2$can_return && !a2$returned && nrow(a1) == 1L })
+# plan: the units and jobs of the counted matrix, the lifecycle and the freeze (plan.R run as the workflow runs it)
+plan <- function(...) { o <- file.path(tmp, "plan", paste(gsub("[^a-z0-9]", "", tolower(c(...))), collapse = "")); unlink(o, recursive = TRUE)
+    system2("Rscript", c(file.path(here, "plan.R"), "--out", o, c(...)), stdout = FALSE, stderr = FALSE)
+    jobs <- jsonlite::fromJSON(file.path(o, "jobs.json"), simplifyVector = FALSE)
+    list(jobs = jobs, units = do.call(rbind, lapply(jobs, function(j) cbind(k347_read_tsv(file.path(o, j$units)), job = j$name, integration = j$integration))), dir = o) }
+pm <- tryCatch(plan("--mode", "counted", "--stage", "matrix"), error = function(e) NULL)
+u <- pm$units
+chk("H7 plan: 99 permutations in jobs of 5 (20 jobs), every H7 job has integration = TRUE", sum(u$kind == "integration_enrich_null") == 99L && length(unique(u$job[u$kind == "integration_enrich_null"])) == 20L && all(u$integration[u$kind == "integration_enrich_null"]))
+chk("H12 plan: every H12 job has integration = FALSE; three arms of 100 fresh-seed permutations; no KIT-347 transcriptomics null unit", { r <- u[u$kind == "perm_rel", ]; nrow(r) == 300L && all(!r$integration) && all(table(r$arm) == 100L) && !any(grepl("^null-transcriptomics-", u$unit)) })
+chk("H11 plan: 20 permuted fits at each of 6, 10 and 20 per group, named intnull-n6-01, intnull-n10-01, intnull-01", { r <- u[u$kind == "integration_perm", ]; all(table(r$n) == 20L) && all(c("intnull-n6-01", "intnull-n10-20", "intnull-01") %in% r$unit) })
+chk("H13 plan: 400 RNA curve units (3, 6, 10, 20 per group x 100) plus the one extra full-n edgeR unit", sum(grepl("^curve-transcriptomics-", u$unit)) == 400L && sum(u$unit == "full-transcriptomics-edgeR") == 1L && u$arm[u$unit == "full-transcriptomics-edgeR"] == "trx_edger_QL")
+chk("the three RNA arms use the same fresh permutation seeds: arm and index, not arm, name the permutation", { r <- u[u$kind == "perm_rel", ]; identical(sort(r$index[r$arm == "primary"]), sort(r$index[r$arm == "trx_limma_voom"])) })
+pf <- tryCatch(plan("--mode", "counted", "--stage", "freeze"), error = function(e) NULL)
+chk("H10 plan: the freeze has two calibration jobs split by view, both integration jobs", { r <- pf$units[pf$units$kind == "integration_calibration", ]; setequal(r$arm, c("rna", "protein")) && nrow(r) == 2L && all(r$integration) })
+pl <- tryCatch(plan("--mode", "lifecycle"), error = function(e) NULL)
+chk("lifecycle plan: the three-permutation instrument check (permutations 1, 2, 37 of KIT-347's perm seeds in three arms), one H7 unit, two calibration units, a full-n integration unit", {
+    r <- pl$units; sum(grepl("^lc-nullarm-", r$unit)) == 9L && all(r$kind[grepl("^lc-nullarm-", r$unit)] == "perm") && all(c("lc-enrichnull-001", "lc-calib-rna", "lc-calib-protein", "lc-full-int") %in% r$unit) })
+
 quit(status = if (fails) 1L else 0L)
