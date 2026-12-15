@@ -1,0 +1,36 @@
+# KIT-430 (decisions D2, D3, D5 and audit fold-ins F430-03, -07, -08, -12): what the bundle leaves out because the application
+# never reads it at run time. Read by packaging/verify/prune-bundle.py after every package and Python wheel is installed and
+# before the library check, so the checks, the installer, the lifecycle and every lane run on the tree that ships.
+# One rule per line:  id  exempt-platforms  glob
+#   glob              relative to the bundle, "/" separators, "**" = any depth; a match is removed with everything under it
+#   exempt-platforms  "-" or a comma list: the rule may match nothing on those platforms (a layout difference);
+#                     anywhere else a rule that matches nothing fails the build
+#   keep <path>       a path (relative to the bundle) that is never removed, with everything under it
+# Kept inside a removed folder, and printed: any file named like licence/copying/copyright/notice/authors/patents (any
+# case); the "keep" paths below; the whole doc/ of a package whose top-level licence file or DESCRIPTION License mentions
+# "doc/".
+# Evidence per class: tickets/kit/KIT-430.md, section C. Not removed: R's own R/doc, R/Tcl, python tcl/tkinter, pandoc.
+# Python: test folders of the installed wheels, all bytecode caches (on Windows the shipped .pyc files fail their timestamp
+# check after install and are rewritten at first import; on Linux the files keep their times, so removing them moves a
+# one-time compile to the first Python start; results are unchanged), and debug symbols.
+py-tests        -           python/**/site-packages/**/tests
+py-test         -           python/**/site-packages/**/test
+py-pycache      -           python/**/__pycache__
+py-pdb          linux       python/**/*.pdb
+# R packages: vignettes, help pages, static help index, installed tests (the lanes read the checkout's tests/).
+R-doc           -           R/library/*/doc
+# The Matrix licence text says its licence files and copyrights are copied under inst/doc/SuiteSparse.
+keep R/library/Matrix/doc/SuiteSparse
+# The DIA native rollup hashes every .rdb/.rdx/.so/.dll file of the duckdb and duckplyr packages, help/duckdb.rdb and
+# help/duckplyr.rdb included (src/build_dia_rsum.R:23-29 writes the list, R/utils_workflow_dia_relational_rollup.R:57-60
+# checks it: "The file does not exist: .../duckdb/help/duckdb.rdb", run 49455073325). Their help folders stay.
+keep R/library/duckdb/help
+keep R/library/duckplyr/help
+R-help          -           R/library/*/help
+R-html          linux       R/library/*/html
+R-tests         linux       R/library/*/tests
+# Headers that only a compiler reads (no compiler ships; nothing compiles at run time).
+include-BH            -     R/library/BH/include
+include-AsioHeaders   -     R/library/AsioHeaders/include
+include-RcppEigen     -     R/library/RcppEigen/include
+include-RcppArmadillo -     R/library/RcppArmadillo/include

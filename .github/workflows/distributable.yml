@@ -477,6 +477,10 @@ jobs:
       - name: Assemble the bundle (run paths to the bundled libraries); remove R from its build prefix
         run: $BUILD_EXEC bash packaging/linux/build.sh assemble
 
+      - name: "KIT-430: leave out what the application never reads, then import every bundled Python package"
+        id: prune
+        run: $BUILD_EXEC bash packaging/linux/build.sh prune
+
       - name: Move the folder; the build container is removed
         id: move
         run: |
@@ -1009,6 +1013,21 @@ jobs:
           Get-Content "$env:OUT\test-tools.log" -Tail $(if ($status -ne 0) { 30 } else { 3 })
           if ($status -ne 0) { throw "the test tools were not installed" }
 
+      # KIT-430: leave out what the application never reads (packaging/bundle-exclude.txt) before the size table, the check, the
+      # notices, the installer and every lane, so all of them see the tree that ships. No stage condition (unlike the test tools
+      # above): the library and container checks must see the pruned tree in every stage. The bundle's Python runs with -I -B:
+      # no user site, and no bytecode written into the bundle after the counts.
+      - name: "KIT-430: leave out what the application never reads, then import every bundled Python package"
+        id: prune
+        run: |
+          $python = "$env:BUNDLE\python\python.exe"
+          $before = (Get-ChildItem -LiteralPath $env:BUNDLE -Recurse -File -Force | Measure-Object).Count
+          & $python -I -B packaging\verify\prune-bundle.py $env:BUNDLE windows "$env:OUT\prune.log"
+          if ($LASTEXITCODE -ne 0) { throw "the prune failed (a rule matched nothing, or a path was outside the bundle)" }
+          "bundle files: $before -> $((Get-ChildItem -LiteralPath $env:BUNDLE -Recurse -File -Force | Measure-Object).Count)"
+          & $python -I -B -c "import numpy, scipy, sklearn, pandas, h5py, threadpoolctl, dtw, mofapy2.run.entry_point; print('python imports ok')"
+          if ($LASTEXITCODE -ne 0) { throw "a bundled Python package no longer imports" }
+
       - name: Size; move the folder to a path with spaces
         id: move
         run: |
@@ -1139,6 +1158,8 @@ jobs:
           Move-Item -LiteralPath $env:MOVED -Destination runtime
           npm ci --no-audit --no-fund
           if ($LASTEXITCODE -ne 0) { throw "npm ci failed" }
+          node patch-nsis-extract.js
+          if ($LASTEXITCODE -ne 0) { throw "the NSIS extraction patch failed (KIT-430)" }
           $clock = [Diagnostics.Stopwatch]::StartNew()
           npx electron-builder --win nsis --publish never
           if ($LASTEXITCODE -ne 0) { throw "electron-builder failed" }
@@ -1152,6 +1173,30 @@ jobs:
         run: |
           pwsh -NoProfile -File packaging\windows\assemble.ps1 -Action pathlength -Folder packaging\electron\dist\win-unpacked -Limit 170
           if ($LASTEXITCODE -ne 0) { throw "a path is too long" }
+
+      # KIT-430 (F430-04): what the installer embeds is proved from the installer itself, and the limits of nsisunz (minizip 0.15: no
+      # Zip64, so at most 65,535 entries; 2 GiB archive; the UTF-8 name flag is ignored) are build-failing checks when useZip is on.
+      - name: "KIT-430: the installer's payload format, entry count, size and path names"
+        id: payload
+        if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && steps.electron.outcome == 'success' }}
+        run: |
+          $useZip = (node -p "Boolean(require('./packaging/electron/package.json').build.nsis.useZip === true)") -eq 'true'
+          $setup = Get-Item packaging\electron\dist\MultiScholaR-Setup-*.exe
+          $sevenZip = (Get-Command 7z.exe -ErrorAction SilentlyContinue).Source
+          if (-not $sevenZip) { $sevenZip = 'C:\Program Files\7-Zip\7z.exe' }
+          $names = @((& $sevenZip l -ba $setup.FullName | Out-String) -split "`r?`n" | ForEach-Object { if ($_ -match '(app-[^\s\\/]*\.(?:7z|zip))\s*$') { $Matches[1] } })
+          $expected = if ($useZip) { 'app-64.zip' } else { 'app-64.7z' }
+          "KIT430 payload: useZip $useZip; the installer embeds: $($names -join ', ')"
+          if (@($names).Count -ne 1 -or $names[0] -ne $expected) { throw "the installer should embed exactly $expected" }
+          $root = (Resolve-Path packaging\electron\dist\win-unpacked).Path.TrimEnd('\')
+          $entries = (Get-ChildItem -LiteralPath $root -Recurse -Force | Measure-Object).Count
+          $nonAscii = @(Get-ChildItem -LiteralPath $root -Recurse -Force | Where-Object { $_.FullName.Substring($root.Length) -match '[^\x00-\x7F]' })
+          "KIT430 payload: $entries entries (files and folders; nsisunz reads at most 65535); installer $($setup.Length) bytes ($([math]::Round($setup.Length / 1MB)) MiB); non-ASCII path names: $($nonAscii.Count)"
+          if ($useZip) {
+            if ($entries -ge 65000) { throw "$entries entries: too close to the 65535 an nsisunz zip can hold" }
+            if ($setup.Length -ge 1.9GB) { throw "the installer is $($setup.Length) bytes: too close to the 2 GiB an nsisunz zip can hold" }
+            if ($nonAscii.Count -gt 0) { $nonAscii | Select-Object -First 10 | ForEach-Object { $_.FullName }; throw "non-ASCII path names would be written under the wrong names by nsisunz" }
+          }
 
       # KIT-282 (VAL-410): the install step deletes the installer, so it is encrypted here, from where electron-builder
       # wrote it (no plaintext copy is made); uploaded only after the lifecycle and the lanes passed (k282-upload).
@@ -1205,6 +1250,7 @@ jobs:
       - name: Silent per-user install from the installer; the installer and the build's own copies are deleted
         id: install
         if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && steps.electron.outcome == 'success' }}
+        timeout-minutes: 30 # KIT-430: a failed unzip shows a message box even under /S (extractAppPackage.nsh:85, no /SD)
         run: |
           $setup = Get-Item packaging\electron\dist\MultiScholaR-Setup-*.exe
           $hash = (Get-FileHash -Algorithm SHA256 $setup.FullName).Hash.ToLower()
@@ -1212,6 +1258,7 @@ jobs:
           $clock = [Diagnostics.Stopwatch]::StartNew()
           $process = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait -PassThru
           $seconds = [math]::Round($clock.Elapsed.TotalSeconds)
+          if ($process.ExitCode -ne 0) { throw "the installer exited with $($process.ExitCode) after $seconds s" }
           $application = $null
           for ($waited = 0; -not $application -and $waited -lt 120; $waited += 5) {
             $application = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Depth 2 -Filter MultiScholaR.exe -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -1221,6 +1268,23 @@ jobs:
           $folder = $application.Directory.FullName
           $files = Get-ChildItem -LiteralPath $folder -Recurse -File -Force
           $shortcut = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter 'MultiScholaR*.lnk' -ErrorAction SilentlyContinue | Select-Object -First 1
+          # KIT-430 (F430-04): the installed folder is the packed folder, path for path (files and folders, ignoring case) and byte for byte;
+          # the only extras are the uninstaller the installer writes.
+          $packed = (Resolve-Path packaging\electron\dist\win-unpacked).Path.TrimEnd('\')
+          function Get-Entries($root) { Get-ChildItem -LiteralPath $root -Recurse -Force | ForEach-Object { [pscustomobject]@{ Key = ($(if ($_.PSIsContainer) { 'd|' } else { 'f|' }) + $_.FullName.Substring($root.Length + 1).ToLowerInvariant()); Bytes = $(if ($_.PSIsContainer) { 0 } else { $_.Length }) } } }
+          $packedEntries = @(Get-Entries $packed); $installedEntries = @(Get-Entries $folder.TrimEnd('\'))
+          $allowedExtra = @('f|uninstall multischolar.exe', 'f|uninstallericon.ico')
+          $packedKeys = [Collections.Generic.HashSet[string]]::new([string[]]($packedEntries | ForEach-Object Key))
+          $installedKeys = [Collections.Generic.HashSet[string]]::new([string[]]($installedEntries | ForEach-Object Key))
+          $missing = @($packedKeys | Where-Object { -not $installedKeys.Contains($_) })
+          $extra = @($installedKeys | Where-Object { -not $packedKeys.Contains($_) -and $allowedExtra -notcontains $_ })
+          $packedBytes = ($packedEntries | Measure-Object Bytes -Sum).Sum
+          $installedBytes = ($installedEntries | Where-Object { $allowedExtra -notcontains $_.Key } | Measure-Object Bytes -Sum).Sum
+          "KIT430 install check: packed $($packedEntries.Count) entries, $packedBytes bytes; installed $($installedEntries.Count) entries, $installedBytes bytes (less the uninstaller); missing $($missing.Count); extra $($extra.Count)"
+          if ($missing.Count -or $extra.Count -or $packedBytes -ne $installedBytes) {
+            $missing | Select-Object -First 20 | ForEach-Object { "missing: $_" }; $extra | Select-Object -First 20 | ForEach-Object { "extra: $_" }
+            throw "the installed folder is not the packed folder"
+          }
           $lines = @('### Windows installer and install (windows-2025; built, installed and discarded in this job)', '```',
             "$($setup.Name): $($setup.Length) bytes ($([math]::Round($setup.Length / 1MB)) MiB), sha256 $hash",
             "silent install: exit $($process.ExitCode) after $seconds s",
@@ -1231,6 +1295,23 @@ jobs:
           $lines | Out-File -Append $env:GITHUB_STEP_SUMMARY
           $lines
           if (-not $shortcut) { throw "no Start-menu shortcut" }
+          # KIT-430: the installer run over an install whose uninstaller is gone (the install before it is complete, checked above).
+          $uninstaller = Join-Path $folder 'Uninstall MultiScholaR.exe'
+          if (-not (Test-Path -LiteralPath $uninstaller)) { throw "the installed folder has no uninstaller to delete" }
+          Remove-Item -LiteralPath $uninstaller -Force
+          $clock = [Diagnostics.Stopwatch]::StartNew()
+          $process2 = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait -PassThru
+          $seconds2 = [math]::Round($clock.Elapsed.TotalSeconds)
+          $installed2 = @(Get-Entries $folder.TrimEnd('\'))
+          $keys2 = [Collections.Generic.HashSet[string]]::new([string[]]@($installed2 | ForEach-Object Key))
+          $missing2 = @($packedKeys | Where-Object { -not $keys2.Contains($_) })
+          $extra2 = @($keys2 | Where-Object { -not $packedKeys.Contains($_) -and $allowedExtra -notcontains $_ })
+          $bytes2 = ($installed2 | Where-Object { $allowedExtra -notcontains $_.Key } | Measure-Object Bytes -Sum).Sum
+          "KIT430 install over an install without its uninstaller: exit $($process2.ExitCode); $seconds2 s; MultiScholaR.exe present $(Test-Path -LiteralPath $application.FullName); uninstaller present $(Test-Path -LiteralPath $uninstaller); installed $($installed2.Count) entries, $bytes2 bytes; missing $($missing2.Count); extra $($extra2.Count)"
+          if ($process2.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $application.FullName) -or $missing2.Count -or $extra2.Count -or $bytes2 -ne $packedBytes) {
+            $missing2 | Select-Object -First 20 | ForEach-Object { "missing: $_" }; $extra2 | Select-Object -First 20 | ForEach-Object { "extra: $_" }
+            throw "the install over an install without its uninstaller failed"
+          }
           Remove-Item -LiteralPath packaging\electron\dist -Recurse -Force -ErrorAction Continue
           $left = @($env:MOVED, 'packaging\electron\runtime', 'packaging\electron\dist') | Where-Object { Test-Path -LiteralPath $_ }
           if ($left) { "::warning::not fully deleted (the runner is discarded with it): $($left -join ', ')" } else { "the installed copy is the only copy of the build left on this runner" }
