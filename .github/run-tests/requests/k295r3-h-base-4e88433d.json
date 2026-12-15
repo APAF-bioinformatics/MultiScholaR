@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-295 run 3 report-step correction, reset-without-record test (base)",
+  "label": "KIT-295 run 3 report-step fix tests base (4e88433d)",
+  "package_commit": "4e88433d30048c24429b5150271538d893a5fbbf",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k295r3-h-base"
+      ],
+      "env": {},
+      "out": "k295r3-h-base",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
