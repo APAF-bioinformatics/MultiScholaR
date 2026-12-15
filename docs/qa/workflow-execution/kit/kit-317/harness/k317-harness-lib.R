@@ -727,11 +727,11 @@ k317RefusedCells <- function(folders, exclude = character()) {
             rec_out <- one(rec$outcome)
             if (identical(exit, "completed") && (is.na(rec_out) || identical(rec_out, "completed"))) next
             if (identical(rec_out, "completed")) next
-            outcome <- if (identical(rec_out, "invalid_option_reset")) "reset" else if (identical(rec_out, "refused") || (is.na(rec_out) && identical(exit, "refused"))) "refused" else "failed"
+            outcome <- if (identical(rec_out, "invalid_option_reset") || (is.na(rec_out) && identical(exit, "invalid_option_reset"))) "reset" else if (identical(rec_out, "refused") || (is.na(rec_out) && identical(exit, "refused"))) "refused" else "failed"
             st <- rec$steps
             bad <- Filter(function(s) !identical(one(s$outcome), "ok"), if (length(st)) st else list())
             last_bad <- if (length(bad)) bad[[length(bad)]] else NULL
-            cond <- one(rec$refusal_class); if (is.na(cond)) cond <- one(last_bad$class); if (is.na(cond)) cond <- col("class", i); if (is.na(cond)) cond <- "unclassed"
+            cond <- one(rec$refusal_class); if (is.na(cond)) cond <- one(last_bad$class); if (is.na(cond)) cond <- col("class", i); if (is.na(cond)) cond <- if (identical(outcome, "reset")) "reset, class in plan 13.t" else "unclassed"   # a reset without its record (inputs committed without record.json)
             why <- one(rec$reason); if (is.na(why)) why <- one(rec$refusal_step); if (is.na(why)) why <- col("stop_reason", i); if (is.na(why)) why <- col("step", i); if (is.na(why)) why <- "unrecorded"
             sha <- if (identical(outcome, "failed")) { x <- one(last_bad$message_sha256); if (is.na(x) && length(st)) x <- one(st[[length(st)]]$message_sha256); if (is.na(x)) "" else x } else ""
             rows[[length(rows) + 1L]] <- data.frame(run = run, set = if (is.na(one(rec$set))) { x <- col("set", i); if (is.na(x)) "" else x } else one(rec$set), unit = if (is.na(one(rec$unit))) col("unit", i) else one(rec$unit),
