@@ -2244,6 +2244,13 @@ runIntegrationEnrichment <- function(manager, parameters, api_key = NULL, mappin
                 recordWorkflowExternalResource(manager, "string-db", response$version$string_version %||% NA_character_,
                     "database_version", query_summary = sprintf("values/ranks enrichment, %s, %s, species %s, %d identifiers",
                         p$factor, p$view, p$string_species, as.integer(response$request$identifiers)))
+                # KIT-429 (I429-04): the name look-up is a second request to the same service, recorded beside the first.
+                lookup <- integrationStringLookupCounts(response$request)
+                recordWorkflowExternalResource(manager, "string-db", response$version$string_version %||% NA_character_,
+                    "database_version", query_summary = sprintf("name look-up, %s, %s, species %s, %s identifiers in %d requests (%s)",
+                        p$factor, p$view, p$string_species, if (is.na(lookup$sent)) "an unknown number of" else as.character(lookup$sent),
+                        as.integer(ceiling(as.integer(response$request$identifiers) / INTEGRATION_STRING_LOOKUP_CHUNK)),
+                        gsub("_", " ", lookup$state)))
             }
             stored <- integrationStoreServiceResponse(context, response)
             extra <- list(response = response)

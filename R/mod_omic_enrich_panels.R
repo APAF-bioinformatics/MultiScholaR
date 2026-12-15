@@ -131,8 +131,9 @@ enrichmentNotTestedReason <- function(route, proteins) {
     sprintf("none of its %d proteins has a gene name, and g:Profiler tests gene names", proteins))
 }
 
-#' The summary's lines for the selected comparison's lists of 1 to 4 proteins (KIT-429, FD-4; DRAFT wording, WORDING-093):
-#' the list is tested as it is, and the note says that a result from so few proteins may be unstable.
+#' The summary's lines for the selected comparison's lists with 1 to 4 testable proteins (KIT-429, FD-4, I429-09; DRAFT
+#' wording, WORDING-093): the proteins the route can test are tested as they are, and the note says that a result from so
+#' few proteins may be unstable.
 #' @param smallList The tab's `enrichment_small_list` (NULL when absent).
 #' @param selectedContrast The selected comparison (display name).
 #' @param label `c(up =, down =)` labels.
@@ -143,7 +144,7 @@ protEnrichSmallListNotes <- function(smallList, selectedContrast, label) {
   rows <- smallList[smallList$comparison %in% selectedContrast, , drop = FALSE]
   vapply(seq_len(NROW(rows)), function(i) {
     n <- as.integer(rows$proteins[[i]])
-    sprintf("%s: this list has %d protein%s. A result from a list this small rests on one to four proteins and may be unstable.",
+    sprintf("%s: %d protein%s could be tested in this list. A result from a list this small rests on one to four proteins and may be unstable.",
       label[[rows$direction[[i]]]], n, if (n == 1L) "" else "s")
   }, character(1))
 }

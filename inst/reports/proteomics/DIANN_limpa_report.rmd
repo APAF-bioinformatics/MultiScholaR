@@ -959,16 +959,19 @@ FormatGOEnrichment <- function(numbers) {
       ": ", not_tested_reason, ". A list that was not tested has no result; its absence from the results does not ",
       "mean that no term is enriched.")
   }
-  # KIT-429 (FD-4; DRAFT wording): the lists of 1 to 4 proteins, tested as they are; printed only when the record holds
+  # KIT-429 (FD-4; DRAFT wording): the lists with 1 to 4 testable proteins, tested as they are; printed only when the record holds
   # the outcome (an absent outcome is "not recorded" and prints nothing).
   small_val <- numbers$enrichment_lists_small
   if (is.character(small_val) && length(small_val) == 1L && !is.na(small_val) && nzchar(small_val) &&
     !identical(small_val, "not recorded")) {
-    small_lists <- sub("^(.*): (up|down) \\(([0-9]+)\\)$", "\\1 (\\2-regulated, \\3 proteins)",
-      strsplit(small_val, "; ", fixed = TRUE)[[1L]])
+    small_lists <- vapply(strsplit(small_val, "; ", fixed = TRUE)[[1L]], function(item) {
+      m <- regmatches(item, regexec("^(.*): (up|down) \\(([0-9]+)\\)$", item))[[1L]]
+      if (length(m) != 4L) return(item)
+      sprintf("%s (%s-regulated, %s protein%s tested)", m[[2L]], m[[3L]], m[[4L]], if (identical(m[[4L]], "1")) "" else "s")
+    }, character(1), USE.NAMES = FALSE)
     parameter_bullets <- paste0(parameter_bullets, "\n", "• Small list: ", paste(small_lists, collapse = "; "),
-      ". The list was tested as it is; a result from a list this small rests on one to four proteins and may be ",
-      "unstable.")
+      ". Only the proteins that could be tested were tested; a result from a list this small rests on one to four ",
+      "proteins and may be unstable.")
   }
   
   glue::glue("

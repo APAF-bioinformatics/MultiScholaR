@@ -1075,6 +1075,9 @@ diaEnrichmentNoIdentifiers <- function(signals, da_results) {
     no_list <- reason == "no_list"
     # KIT-429: a list of 1 to 4 was tested as it is; it is reported beside the results, never refused or "not tested".
     small <- reason == "small_list"
+    # I429-01: a list that was then not tested is not "tested as it is"; its small_list row is dropped.
+    not_tested_key <- paste(raw, vapply(signals, label, "", field = "direction"))[reason %in% c("no_gene_name", "no_go_annotation")]
+    small <- small & !(paste(raw, vapply(signals, label, "", field = "direction")) %in% not_tested_key)
     list(not_tested = rows(reason %in% c("no_gene_name", "no_go_annotation")),
         small_list = if (any(small)) {
             data.frame(comparison = shown(raw[small]), contrast = raw[small],

@@ -1115,8 +1115,7 @@ runWorkflowEnrichment <- function(workflow, config, manifest, parameters, paths,
     # KIT-429 (FD-4): a list of 1 to 4 proteins was tested as it is; the run records which lists were that small.
     small_list <- declared$small_list
     if (NROW(small_list) > 0L) {
-        outcomes$enrichment_lists_small <- paste0(small_list$comparison, ": ", small_list$direction, " (",
-            small_list$proteins, ")", collapse = "; ")
+        outcomes$enrichment_lists_small <- workflowEnrichmentSmallListOutcome(small_list)
     }
     # KIT-208 (VAL-147 (3), SD-3 (c)): on the g:Profiler route, the proteins of each comparison without a gene name,
     # which leave its lists and its background; recorded only when there are some.
@@ -1171,6 +1170,14 @@ runWorkflowEnrichment <- function(workflow, config, manifest, parameters, paths,
     out$no_list <- declared$no_list
     out$small_list <- declared$small_list # KIT-429
     out
+}
+
+#' KIT-429: the recorded outcome of the lists with 1 to 4 testable proteins, "<comparison>: <direction> (<proteins>)"
+#' joined by "; ".
+#' @param small_list The run's `small_list` (`comparison`, `direction`, `proteins`).
+#' @noRd
+workflowEnrichmentSmallListOutcome <- function(small_list) {
+    paste0(small_list$comparison, ": ", small_list$direction, " (", small_list$proteins, ")", collapse = "; ")
 }
 
 #' The GO parent-term outcomes of a propagated clusterProfiler run (KIT-173)

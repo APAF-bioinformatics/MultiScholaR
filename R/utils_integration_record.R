@@ -415,7 +415,7 @@ integrationRecordTexts <- function() {
             "how many of the %d identifiers sent STRING has an entry for."),
         methods_enrich_string_lookup_not_recorded = paste("Not recorded: how many of the identifiers STRING has an entry",
             "for, because this STRING answer was saved before the look-up was added."),
-        # KIT-429 (DRAFT): the Methods clause for STRING's own limits, with the term count.
+        # KIT-429 (DRAFT): the Methods clause for STRING's own limits (no count in it).
         methods_enrich_limits_string = paste("STRING tests each gene as if it were independent of the others, so genes that",
             "vary together make its p-values too small, and when a large share of the data set follows the factor it",
             "returns very many terms; the factor was learned from these same data, so STRING's results are exploratory,",
