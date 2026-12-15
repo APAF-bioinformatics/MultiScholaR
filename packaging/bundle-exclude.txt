@@ -10,8 +10,9 @@
 # case); the "keep" paths below; the whole doc/ of a package whose top-level licence file or DESCRIPTION License mentions
 # "doc/".
 # Evidence per class: tickets/kit/KIT-430.md, section C. Not removed: R's own R/doc, R/Tcl, python tcl/tkinter, pandoc.
-# Python: test folders of the installed wheels, all bytecode caches (the shipped .pyc files fail their timestamp check
-# after install and are rewritten at first import), and debug symbols.
+# Python: test folders of the installed wheels, all bytecode caches (on Windows the shipped .pyc files fail their timestamp
+# check after install and are rewritten at first import; on Linux the files keep their times, so removing them moves a
+# one-time compile to the first Python start; results are unchanged), and debug symbols.
 py-tests        -           python/**/site-packages/**/tests
 py-test         -           python/**/site-packages/**/test
 py-pycache      -           python/**/__pycache__

@@ -1295,6 +1295,23 @@ jobs:
           $lines | Out-File -Append $env:GITHUB_STEP_SUMMARY
           $lines
           if (-not $shortcut) { throw "no Start-menu shortcut" }
+          # KIT-430: the installer run over an install whose uninstaller is gone (the install before it is complete, checked above).
+          $uninstaller = Join-Path $folder 'Uninstall MultiScholaR.exe'
+          if (-not (Test-Path -LiteralPath $uninstaller)) { throw "the installed folder has no uninstaller to delete" }
+          Remove-Item -LiteralPath $uninstaller -Force
+          $clock = [Diagnostics.Stopwatch]::StartNew()
+          $process2 = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait -PassThru
+          $seconds2 = [math]::Round($clock.Elapsed.TotalSeconds)
+          $installed2 = @(Get-Entries $folder.TrimEnd('\'))
+          $keys2 = [Collections.Generic.HashSet[string]]::new([string[]]@($installed2 | ForEach-Object Key))
+          $missing2 = @($packedKeys | Where-Object { -not $keys2.Contains($_) })
+          $extra2 = @($keys2 | Where-Object { -not $packedKeys.Contains($_) -and $allowedExtra -notcontains $_ })
+          $bytes2 = ($installed2 | Where-Object { $allowedExtra -notcontains $_.Key } | Measure-Object Bytes -Sum).Sum
+          "KIT430 install over an install without its uninstaller: exit $($process2.ExitCode); $seconds2 s; MultiScholaR.exe present $(Test-Path -LiteralPath $application.FullName); uninstaller present $(Test-Path -LiteralPath $uninstaller); installed $($installed2.Count) entries, $bytes2 bytes; missing $($missing2.Count); extra $($extra2.Count)"
+          if ($process2.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $application.FullName) -or $missing2.Count -or $extra2.Count -or $bytes2 -ne $packedBytes) {
+            $missing2 | Select-Object -First 20 | ForEach-Object { "missing: $_" }; $extra2 | Select-Object -First 20 | ForEach-Object { "extra: $_" }
+            throw "the install over an install without its uninstaller failed"
+          }
           Remove-Item -LiteralPath packaging\electron\dist -Recurse -Force -ErrorAction Continue
           $left = @($env:MOVED, 'packaging\electron\runtime', 'packaging\electron\dist') | Where-Object { Test-Path -LiteralPath $_ }
           if ($left) { "::warning::not fully deleted (the runner is discarded with it): $($left -join ', ')" } else { "the installed copy is the only copy of the build left on this runner" }
