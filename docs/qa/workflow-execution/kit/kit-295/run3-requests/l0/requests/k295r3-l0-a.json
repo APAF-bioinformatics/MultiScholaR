@@ -1,6 +1,6 @@
 {
   "requested_by": "KIT-295 third run L0 request k295r3-l0-a; not pushed until the freeze and the coordinator's word",
-  "package_commit": "<BIND-COMMIT>",
+  "package_commit": "f2c3656fbdd6093b27b56ca71f4c4a5cc125f998",
   "base_commit": "none",
   "tools_ref": "",
   "tests": [],
@@ -75,7 +75,7 @@
         "k295r3-l0-a-blind",
         "docs/qa/kit-317/baseline-091",
         "08884d4f3463ea6a98cdcc245a41ae89f73982a23eb99c40e911f12ba4b0bbca",
-        "docs/qa/workflow-execution/kit/kit-317/harness/l0-map-a.tsv"
+        "docs/qa/workflow-execution/kit/kit-295/run3-l0/l0-map-a.tsv"
       ],
       "env": {
         "OMP_NUM_THREADS": "1",

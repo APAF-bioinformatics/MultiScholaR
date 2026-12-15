@@ -1,7 +1,7 @@
 {
   "request": "k295r3-l0-b",
   "l0": true,
-  "package_commit": "<BIND-COMMIT>",
+  "package_commit": "f2c3656fbdd6093b27b56ca71f4c4a5cc125f998",
   "workflow_blob": "d7d75265",
   "instrument_git_blobs": {
     "docs/qa/workflow-execution/kit/kit-295/counted.R": "c2010c452a100d836f9a097a8e81414c794c50b8",
@@ -10,21 +10,22 @@
     "docs/qa/workflow-execution/kit/kit-295/k295-cell.R": "799a762f7a529572ab3a270f1668d4ae86b8ac1d",
     "docs/qa/workflow-execution/kit/kit-295/plan-writer.R": "cdf8e89e781c65ac5e71f28d017061b20f64dd40",
     "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv": "4f9dca59e8402d3996aa99c2bad5faa1dd49b7e1",
-    "docs/qa/workflow-execution/kit/kit-317/harness/k317-harness-lib.R": "2c48a8505d25430325407f9e022c214bb3a62d9b",
+    "docs/qa/workflow-execution/kit/kit-317/harness/k317-harness-lib.R": "7cb89c9dfb8990409c88afe94670d2f88a2b4dcf",
     "docs/qa/workflow-execution/kit/kit-317/harness/k317-plan-check.R": "95d6e22f88dad7d385bf8446d2a41e2bc7b25cd8",
     "docs/qa/workflow-execution/kit/kit-317/scorer/k317-plan-check.R": "5d4f1726a7f32528ac60756a82fb4b9712b2e100",
     "docs/qa/workflow-execution/kit/kit-317/harness/k317-blind-compare.R": "73ad47b23c37ee7fc4d4d0d4e29732f0e7d41b6f",
     "docs/qa/workflow-execution/kit/kit-317/harness/k317-replica-check.R": "35b77cb9063cf74beb20197ccb80d37869f436fa",
     "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R": "08551cbfd330056e1a7fc66749a6605ca017cb5e",
     "docs/qa/workflow-execution/kit/kit-317/harness/k317-refused-cells.R": "f5d3433d4a18c09309b95ece63418562d3e59648",
+    "docs/qa/workflow-execution/kit/kit-317/harness/k317-collate-checks.R": "3cd507fe8a9e81afcc5afa15eec9cc9135759b6b",
     "docs/qa/workflow-execution/kit/kit-317/harness/k317-check-artifacts.R": "ffb02e8671c8be87502a6cc2aa282bcdd04e205b",
     "docs/qa/workflow-execution/kit/kit-317/k317-cache-lib.R": "473aa8456e4710b80100dac34d206e35e0878813",
     "docs/qa/workflow-execution/kit/kit-317/input-manifest.tsv": "b5396096cbdc746cd04e799d69fec202fc2f33fb",
     "docs/qa/workflow-execution/kit/kit-317/harness/l0-cells.tsv": "27850d7ba80129ac71c28305324555ec13398eca"
   },
   "sizing_rule": "split trigger 1.5 x scaled minutes + 10 > 280; every timeout <= 280 and >= 1.5 x scaled; script + score + 15 <= 345",
-  "job_timeout_sum_minutes": 305,
-  "plan_checks_run_at_generation": false,
+  "job_timeout_sum_minutes": 312,
+  "plan_checks_run_at_generation": true,
   "plan_checks": [
     "docs/qa/workflow-execution/kit/kit-317/harness/k317-plan-check.R requests|plan",
     "docs/qa/workflow-execution/kit/kit-317/scorer/k317-plan-check.R (in the job, --files semantics; score-job.R refuses on its rows)"
@@ -35,16 +36,16 @@
     "r0.5 re-pin DONE (package commit 694cc9326: KIT-316, KIT-320 and KIT-321 merged, KIT-318 and KIT-313 head B landed): H-01 map b drops call_counts on the ten transcriptomics legacy pairs, H-02 pattern row ruv_factors_follow_groups, H-03 l0-quartet-batch-refusal unit, L0 ceiling 29.5 (projection 26.8, 402 min); still to come: the 7 frame digests and 4 trx norm UI checks that KIT-314 changed stay for the VAL-410 re-record (VAL-629); the 8.1 (j) sha256s at the freeze commit",
     "the S3 cells (design BD: the TMT, SEQC, qpair and lipid_s3 batch cells), their maps and the projection are final at the r0.5 re-pin (KIT-314 landed, VAL-629; KIT-316, KIT-320 and KIT-321 merged, package commit 694cc9326); a later change needs a recorded re-pin"
   ],
-  "l0_cells_sha256": "77bca74c8bbfd4d8148a094a0d8764fbefa7f0ccb8cddabba95822d92081031d",
+  "l0_cells_sha256": "268768865ef0d5f0b8246d23142296b2ae9eb6467f6897575f299cb5ce04b852",
   "l0_provisional": "the S3 cells (design BD: the TMT, SEQC, qpair and lipid_s3 batch cells), their maps and the projection are final at the r0.5 re-pin (KIT-314 landed, VAL-629; KIT-316, KIT-320 and KIT-321 merged, package commit 694cc9326); a later change needs a recorded re-pin",
   "map_sha256_by_job": {
     "a": "ac63915e94b970a533df85d3b4709bef78ca055d58d7223ac3e3d4bf2ca1ab37",
-    "b": "6d8a98a2f3413f2a5deaaadfd5fd93fefd883e3f24738c8cb8d879ce452e6928",
+    "b": "ee9138caad008049e7e83ab0463fc20eff3e263e2e1c3a30ff46bd3fa0bce347",
     "c": "f02dbd8778ca947d04223af1fe61ca775f4a2c8cf0053f8237948692bf899b0d"
   },
   "stop_rule": "cancel a request whose run exceeds 1.5 x its projected minutes, or any request still running once the cumulative L0 core-h reaches 29.5; whichever binds first: the L0 cap (VAL-610: the final projection x 1.1 = L0_CEILING_CORE_H, 29.5 at the r0.5 re-pin 694cc9326) or the per-job 1.5 x rule",
   "baseline_manifest_sha256": "08884d4f3463ea6a98cdcc245a41ae89f73982a23eb99c40e911f12ba4b0bbca",
   "l0_ceiling_decision": "VAL-610: L0 ceiling = final projection 26.8 core-h x 1.1 = 29.5 (r0.5 re-pin 694cc9326)",
-  "projection_core_h": 26.8,
+  "projection_core_h": 27.1,
   "open_cells": []
 }

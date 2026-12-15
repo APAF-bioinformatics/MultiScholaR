@@ -267,6 +267,12 @@ k295OmicsK <- function(manager, route) {
 #' recorded). A note, an error or a missing record never passes.
 k295KFound <- function(value, route) {
     if (is.null(value)) return(FALSE)
+    # KIT-295 run 3 (coordinator, VAL-821/814): the app applied no RUV design to the cell (`applied_design` none, so no factors: k = 0), which is the cell's
+    # result, not a missing read; only a failed read (an error in the k record) still stops the request
+    if (identical(as.character(value$applied_design %||% "")[[1L]], "none")) {
+        rec <- if (route %in% c("lipid_canonical", "metab_lc")) value$k_omics else if (startsWith(route, "prot")) value$k_proteomics else value$k_trx
+        if (is.null(rec$error)) return(TRUE)
+    }
     if (route %in% c("lipid_canonical", "metab_lc")) {
         if (isTRUE(value$assay_without_factors)) return(TRUE)
         ko <- value$k_omics
