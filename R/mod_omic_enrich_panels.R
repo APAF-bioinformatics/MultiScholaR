@@ -212,13 +212,7 @@ formatProtEnrichGprofilerSummaryText <- function(gprofilerResults,
       )
     }
 
-    paste(
-      messageText,
-      if (length(small)) c("", small),
-      "",
-      "Results displayed in table below.",
-      sep = "\n"
-    )
+    paste(c(messageText, small, "", "Results displayed in table below."), collapse = "\n")
   }, error = function(e) {
     paste("Error calculating statistics:", e$message)
   })
@@ -265,13 +259,7 @@ formatProtEnrichClusterProfilerSummaryText <- function(clusterprofilerResults,
       )
     }
 
-    paste(
-      messageText,
-      if (length(small)) c("", small),
-      "",
-      "Results displayed in table below.",
-      sep = "\n"
-    )
+    paste(c(messageText, small, "", "Results displayed in table below."), collapse = "\n")
   }, error = function(e) {
     paste("Error calculating statistics:", e$message)
   })

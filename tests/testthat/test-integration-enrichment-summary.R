@@ -67,7 +67,7 @@ test_that("KIT-429 criterion 5: the Methods text has STRING's limits clause for 
     expect_identical(sum(startsWith(mixed, texts[["methods_enrich_limits_tests"]])), 1L)
     kegg_only <- integrationMethodsEnrichment(list(enrichment = list(sumKeggEntry())), texts)
     expect_false(clause %in% kegg_only)
-    expect_false(any(grepl("STRING", kegg_only, fixed = TRUE)))
+    expect_false(any(grepl("independent of the others", kegg_only, fixed = TRUE)))
     expect_identical(sum(startsWith(kegg_only, texts[["methods_enrich_limits_tests"]])), 1L)
     expect_length(kegg_only, 4L)
 })

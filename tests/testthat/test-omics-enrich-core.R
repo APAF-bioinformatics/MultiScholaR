@@ -152,7 +152,7 @@ for (case in names(omicsEnrichCoreCases)) {
                 frozen$run$notes[[2L]], info = case)
             expect_identical(run$result[["names"]], paste(c("results", "method", "contrasts", "selected", "raw_contrast",
                 "contrasts_tbl", "pathway_dir", "annotation_match", "organism_filter", "service", "reference", "parameters",
-                "saved"), collapse = ","))
+                "saved", "small_list"), collapse = ","))
             expect_identical(run$result[["method"]], if (identical(omicsEnrichCoreCases[[case]]$taxon, "9606"))
                 "gprofiler2" else "clusterprofiler")
             expect_identical(run$result[["raw_contrast"]], "groupB-groupA")

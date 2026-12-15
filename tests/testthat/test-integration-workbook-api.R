@@ -233,7 +233,8 @@ test_that("KIT-154: the workbook functions, step by step on the corpus, return w
     expect_named(enriched, c("enrichments", "skipped"))
     expect_setequal(names(enriched$enrichments), c("proteomics string", "transcriptomics string"))
     for (enrichment in enriched$enrichments) {
-        expect_named(enrichment, c("summary", "terms"))
+        expect_named(enrichment, c("summary", "terms", "identifiers")) # KIT-429: STRING counts as fields
+        expect_named(enrichment$identifiers, c("sent", "recognised", "unrecognised", "state"))
         expect_type(enrichment$summary, "character")
         expect_s3_class(enrichment$terms, "data.frame")
         expect_gt(nrow(enrichment$terms), 0L)
