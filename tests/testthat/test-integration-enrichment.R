@@ -783,6 +783,11 @@ test_that("KIT-429: the look-up counts are saved with the answer and read back; 
     request <- list(factor = "Factor1", view = "proteomics", database = "string")
     out <- runIntegrationEnrichment(manager, request, api_key = SENTINEL_KEY, query = intEnrQuery)
     lookup <- out$run$value$service$identifier_lookup
+    # I429-04: the name look-up is recorded as an external resource beside the values/ranks call.
+    resources <- Filter(\(r) identical(r$service, "string-db"), manager$.context$snapshot$external_resources)
+    summaries <- vapply(resources, \(r) as.character(r$query_summary), "")
+    expect_identical(sum(startsWith(summaries, "name look-up")), 1L)
+    expect_identical(sum(startsWith(summaries, "values/ranks enrichment")), 1L)
     expect_identical(lookup$state, "recorded")
     expect_identical(lookup$sent, sum(lengths(mock$log$lookups)))
     expect_identical(lookup$recognised, sum(mock$log$hits))
