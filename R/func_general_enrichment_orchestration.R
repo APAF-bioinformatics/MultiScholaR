@@ -156,12 +156,17 @@ enrichmentTestedRows <- function(de_data, significance_column = "fdr_qvalue") {
   list(rows = de_data[tested, , drop = FALSE], left_out = sum(!tested))
 }
 
+#' KIT-429 (FD-4): the list size below which a pathway test is flagged, not refused. A constant, not a setting, so
+#' identities and replay are unchanged.
+#' @noRd
+ENRICHMENT_SMALL_LIST_SIZE <- 5L
+
 #' Signal one enrichment list's or comparison's status (KIT-215, VAL-170)
 #'
 #' Through KIT-208's class `multischolar_enrichment_no_identifiers`, with `reason` and `route`. It does nothing unless
 #' a caller handles the class (`diaEnrichmentOperation`'s kernel collects the signals: it refuses a comparison that
 #' cannot be tested or a test that raised an error, and returns the lists not tested and the directions with no list).
-#' @param reason `"no_list"`, `"no_go_annotation"`, `"no_go_annotation_background"`, `"no_tested_term"` or `"error"`.
+#' @param reason `"no_list"`, `"small_list"` (KIT-429: a list of 1 to 4, tested as it is), `"no_go_annotation"`, `"no_go_annotation_background"`, `"no_tested_term"` or `"error"`.
 #' @param route `"gprofiler2"` or `"clusterprofiler"`.
 #' @param contrast The comparison's `da_data` name.
 #' @param direction `"up"`, `"down"`, or NA for a comparison.
@@ -405,6 +410,10 @@ processEnrichments <- function(da_results,
               message(sprintf("      Using threshold: %s", q_cutoff))
               message(sprintf("      Using exclude_iea: %s", exclude_iea))
               
+              # KIT-429: a list of 1 to 4 is tested as it is and flagged.
+              if (nrow(up_matrix) < ENRICHMENT_SMALL_LIST_SIZE) {
+                signalEnrichmentListStatus("small_list", "gprofiler2", contrast_name, "up", nrow(up_matrix))
+              }
               up_result <- perform_enrichment(
                 data_subset = up_matrix,
                 species = species,
@@ -446,6 +455,9 @@ processEnrichments <- function(da_results,
               message(sprintf("      Using threshold: %s", q_cutoff))
               message(sprintf("      Using exclude_iea: %s", exclude_iea))
               
+              if (nrow(down_matrix) < ENRICHMENT_SMALL_LIST_SIZE) {
+                signalEnrichmentListStatus("small_list", "gprofiler2", contrast_name, "down", nrow(down_matrix))
+              }
               down_result <- perform_enrichment(
                 data_subset = down_matrix,
                 species = species,
@@ -670,6 +682,9 @@ processEnrichments <- function(da_results,
         # Perform enrichment for up-regulated genes
         up_enrich <- tryCatch({
           if(length(up_genes) > 0) {
+            if (length(up_genes) < ENRICHMENT_SMALL_LIST_SIZE) {
+              signalEnrichmentListStatus("small_list", "clusterprofiler", long_name, "up", length(up_genes)) # KIT-429
+            }
             sortEnrichmentGeneIds(clusterProfiler::enricher(
               gene = up_genes,
               universe = background_IDs,
@@ -694,6 +709,9 @@ processEnrichments <- function(da_results,
         # Perform enrichment for down-regulated genes
         down_enrich <- tryCatch({
           if(length(down_genes) > 0) {
+            if (length(down_genes) < ENRICHMENT_SMALL_LIST_SIZE) {
+              signalEnrichmentListStatus("small_list", "clusterprofiler", long_name, "down", length(down_genes)) # KIT-429
+            }
             sortEnrichmentGeneIds(clusterProfiler::enricher(
               gene = down_genes,
               universe = background_IDs,

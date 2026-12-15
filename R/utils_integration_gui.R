@@ -914,8 +914,27 @@ integrationGuiTexts <- function() {
         # %d: measured, ranked, too few samples, no spread, internal standards.
         enrich_counts = paste("Features: %d measured, %d ranked, %d left out for too few samples, %d left out for no",
             "spread, %d internal standards left out."),
-        # %d: matched, not matched, several on one identifier.
-        enrich_mapping = "Matched to the database: %d; not matched: %d; set aside as a second feature on one identifier: %d.",
+        # KIT-429 (DRAFT, WORDING-093): the form of an identifier is checked here, not its presence in a database.
+        # %d: identifiers in the right form, not in the right form, set aside as a second feature on one identifier.
+        enrich_mapping = paste("Identifiers in the right form for the database: %d; not in the right form: %d; set aside",
+            "as a second feature on one identifier: %d."),
+        # %s: the database; %d: found in its pathway table, with an identifier in the right form, not in the table.
+        enrich_in_table = paste("Found in the downloaded %s pathway table for this organism: %d of the %d identifiers in",
+            "the right form; %d are not in the table."),
+        enrich_in_table_not_recorded = paste("Found in the pathway table: not recorded (this result was made before the",
+            "count was added)."),
+        # %d: sent, with an entry in STRING's name look-up, with none.
+        enrich_string_lookup = paste("Sent to STRING: %d identifiers. STRING's name look-up has an entry for %d of them and",
+            "none for %d."),
+        # %d: sent.
+        enrich_string_lookup_unavailable = paste("STRING's name look-up could not be reached, so it is not known how many",
+            "of the %d identifiers STRING has an entry for."),
+        enrich_string_lookup_not_recorded = "Not recorded: this STRING answer was saved before the look-up was added.",
+        # %s, %s: terms returned, of them publications (one count sentence for STRING).
+        enrich_string_tests = "STRING returned %s terms, of them %s publications.",
+        enrich_string_caution = paste("STRING tests each gene as if it were independent of the others. Genes that vary",
+            "together make its p-values too small, and when a large share of your data set follows the factor it returns",
+            "very many terms. This app has not measured STRING's error rate."),
         # %s: the feature, its data set; %d: +1 or -1.
         enrich_direction = paste("Direction: the factor is oriented so that its largest weight (%s in %s) is positive",
             "(multiplied by %d). Terms at the top of the list follow the factor; terms at the bottom go against it."),

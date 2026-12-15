@@ -2,6 +2,14 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (KIT-429). Integration enrichment no longer says that features "matched" a database when only the
+   form of the identifier was checked. For STRING, a name look-up before the submission counts the identifiers sent, those STRING has an
+   entry for and those it has none for; the counts are saved with the answer (a new STRING answer has a new checksum; an older one
+   reads as "not recorded") and are returned by integrationEnrichFactor(). For KEGG and Reactome, the identifiers found in the
+   downloaded pathway table are counted apart from those in the right form. STRING results now carry the independence caution, the
+   publication count and a limits clause in the Methods text. Per-omic enrichment tests a list of 1 to 4 proteins as before and
+   flags it (tab, record and report). No ranking, p-value or term list changes.
+
  * DRAFT WORDING FOR THE OWNER (KIT-422). When none of the protein identifiers is a UniProt accession, Enrichment's refusal no longer
    tells the user to save the design again (that cannot help); it says that UniProt annotation needs UniProt accessions. Other
    reasons keep the old text. No result changes.

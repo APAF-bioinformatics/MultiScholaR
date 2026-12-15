@@ -985,6 +985,7 @@ diaEnrichmentOperation <- function() {
             value <- list(results = results, service = diaEnrichmentServiceIdentity(results))
             value$not_tested <- judged$not_tested
             value$no_list <- judged$no_list # KIT-215: absent when every direction has a list
+            value$small_list <- judged$small_list # KIT-429: absent when no list has 1 to 4 proteins
             value
         })
 }
@@ -1014,12 +1015,13 @@ enrichmentContrastDisplayNames <- function(contrasts_tbl, ids) {
 #' `"no_go_annotation"`) is not tested and returned, and a direction with no list (`"no_list"`) is returned apart.
 #' @param signals The `multischolar_enrichment_no_identifiers` conditions the kernel signalled, in order.
 #' @param da_results The run's `da_results_for_enrichment` (its contrasts table and DA tables name and count).
-#' @return `list(not_tested, no_list)`, each NULL when empty. `not_tested`: one row per list in signal order,
+#' @return `list(not_tested, no_list, small_list)`, each NULL when empty (KIT-429: `small_list`: `comparison`, `contrast`,
+#'   `direction`, `proteins`, `route`). `not_tested`: one row per list in signal order,
 #'   `comparison` (display name), `direction` ("up" or "down"), `proteins` (the list's size), `contrast` (the `da_data`
 #'   name), `route` ("gprofiler2" or "clusterprofiler"). `no_list`: `comparison`, `contrast`, `direction`.
 #' @noRd
 diaEnrichmentNoIdentifiers <- function(signals, da_results) {
-    if (!length(signals)) return(list(not_tested = NULL, no_list = NULL))
+    if (!length(signals)) return(list(not_tested = NULL, no_list = NULL, small_list = NULL))
     contrasts_tbl <- tryCatch(da_results@contrasts, error = function(e) NULL)
     tables <- tryCatch(da_results@da_data, error = function(e) list())
     label <- function(signal, field) as.character(signal[[field]] %||% NA_character_)[[1L]]
@@ -1071,7 +1073,16 @@ diaEnrichmentNoIdentifiers <- function(signals, da_results) {
                 as.character(signal$route %||% "gprofiler2")[[1L]], ""), stringsAsFactors = FALSE)
     }
     no_list <- reason == "no_list"
+    # KIT-429: a list of 1 to 4 was tested as it is; it is reported beside the results, never refused or "not tested".
+    small <- reason == "small_list"
     list(not_tested = rows(reason %in% c("no_gene_name", "no_go_annotation")),
+        small_list = if (any(small)) {
+            data.frame(comparison = shown(raw[small]), contrast = raw[small],
+                direction = vapply(signals[small], label, "", field = "direction"),
+                proteins = vapply(signals[small], function(signal) as.integer(signal$list_size), 1L),
+                route = vapply(signals[small], function(signal) as.character(signal$route %||% "gprofiler2")[[1L]], ""),
+                stringsAsFactors = FALSE)
+        },
         no_list = if (any(no_list)) data.frame(comparison = shown(raw[no_list]), contrast = raw[no_list],
             direction = vapply(signals[no_list], label, "", field = "direction"), stringsAsFactors = FALSE))
 }
@@ -1160,6 +1171,7 @@ runDIAReferenceEnrichment <- function(workflow, manifest, arguments, process_fn 
         parameters = declared_values) # KIT-107 D4 (F-16): the declared values the identity used
     out$not_tested <- value$not_tested # KIT-208: absent when every list was sent; neither identity nor product
     out$no_list <- value$no_list # KIT-215: absent when every direction has a list; neither identity nor product
+    out$small_list <- value$small_list # KIT-429: absent when no list has 1 to 4 proteins; neither identity nor product
     out
 }
 

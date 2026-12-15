@@ -720,7 +720,8 @@ holdOmicEnrichRun <- function(tab, run) {
 #' @noRd
 holdOmicEnrichOptionalFields <- function(tab, source) {
   held <- shiny::isolate(names(tab))
-  fields <- c(not_tested = "enrichment_not_tested", no_list = "enrichment_no_list")
+  fields <- c(not_tested = "enrichment_not_tested", no_list = "enrichment_no_list",
+    small_list = "enrichment_small_list") # KIT-429
   for (name in names(fields)) {
     value <- source[[name]]
     if (!is.null(value) || fields[[name]] %in% held) tab[[fields[[name]]]] <- value
@@ -765,7 +766,7 @@ registerOmicEnrichResultOutputs <- function(output, input, tab, workflowData, co
     output$gprofiler_summary_stats <- shiny::renderText(formatProtEnrichGprofilerSummaryText(
       gprofilerResults = tab$gprofiler_results, directionFilter = input$gprofiler_direction_filter,
       notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list,
-      selectedContrast = input$selected_contrast)) # KIT-215
+      selectedContrast = input$selected_contrast, smallList = tab$enrichment_small_list)) # KIT-215, KIT-429
   }
   if ("clusterprofiler" %in% services) {
     output$clusterprofiler_results_table <- renderProtEnrichClusterProfilerResultsTable(
@@ -776,7 +777,7 @@ registerOmicEnrichResultOutputs <- function(output, input, tab, workflowData, co
     output$clusterprofiler_summary_stats <- shiny::renderText(formatProtEnrichClusterProfilerSummaryText(
       clusterprofilerResults = tab$clusterprofiler_results, directionFilter = input$clusterprofiler_direction_filter,
       notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list,
-      selectedContrast = input$selected_contrast)) # KIT-215
+      selectedContrast = input$selected_contrast, smallList = tab$enrichment_small_list)) # KIT-215, KIT-429
   }
   if ("stringdb" %in% services) {
     # KIT-064 (roar BUG-07): the threshold is the tab's declared `q_cutoff` control (default 0.05).

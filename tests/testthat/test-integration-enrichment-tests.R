@@ -381,6 +381,9 @@ test_that("KIT-183 T7: too few complete identifiers or samples are refused; no o
     expect_s3_class(condition, "integration_refused")
     expect_lt(condition$counts$universe, 10L)
     expect_match(conditionMessage(condition), "pre-ranked test can use features with missing values", fixed = TRUE)
+    # KIT-429: the count is of identifiers in the right form, not of identifiers matched to a database.
+    expect_match(conditionMessage(condition), "identifiers in the right form measured in all", fixed = TRUE)
+    expect_false(grepl("matched", conditionMessage(condition), fixed = TRUE))
     # Three biological samples.
     small <- unit
     small$object@design_matrix$biological_sample <- rep(sprintf("s%02d", 1:3), each = 4L)
@@ -839,14 +842,15 @@ test_that("KIT-183 T11: the tab: the test selector, its default, notes, counts, 
         hidden <- paste(as.character(output$test_ui$html), collapse = "")
         expect_false(grepl(sprintf('id="%s"', session$ns("test")), hidden, fixed = TRUE))
     })
-    # The summary of a STRING result carries neither the caution nor the factor-strength sentence.
+    # The summary of a STRING result carries no factor-strength sentence; KIT-429: its caution is one paragraph with
+    # STRING's own sentence.
     string <- list(database = "string", factor = "Factor1", view = "proteomics", service = list(version = list(string_version = "12.5")),
         ranking_counts = list(features = 1L, ranked = 1L, too_few_samples = 0L, no_variation = 0L, internal_standard = 0L),
         mapping_counts = list(mapped = 1L, unmapped = 0L, duplicated = 0L),
         direction = list(feature_id = "P1", view = "proteomics", sign = 1L), tests = 1L)
     summary <- integrationEnrichmentSummary(string, texts, list(database = "string", factor_r2_percent = 10,
         largest_r2_percent = 20))
-    expect_false(texts[["enrich_caution"]] %in% summary)
+    expect_true(paste(texts[["enrich_caution"]], texts[["enrich_string_caution"]]) %in% summary)
     expect_false(any(grepl("this factor explains", summary, fixed = TRUE)))
     # The notes: the few-samples sentence below 11 samples. KIT-184: the RUV note for a model trained on RUV-corrected
     # values stays with the tests that have no design (the pre-ranked and permutation tests); camera has the setting
@@ -898,8 +902,10 @@ test_that("KIT-183 T12: the workbook: the gsea override gives base's terms; the 
     expect_identical(names(head_terms), names(base))
     expect_equal(head_terms, base, tolerance = 1e-10, ignore_attr = TRUE)
     base_summary <- readLines(file.path(intEtBaseStore(), "base-summary.txt"))
-    added <- c(texts[["enrich_caution"]], gsea$summary[grepl("this factor explains", gsea$summary, fixed = TRUE)])
-    expect_identical(setdiff(gsea$summary, added), base_summary)
+    # KIT-429: the mapping sentence is renamed and the found-in-table sentence is new; the other lines are the base's.
+    added <- c(texts[["enrich_caution"]], gsea$summary[grepl("this factor explains", gsea$summary, fixed = TRUE)],
+        grep("^Identifiers in the right form|^Found in the downloaded", gsea$summary, value = TRUE))
+    expect_identical(setdiff(gsea$summary, added), base_summary[!startsWith(base_summary, "Matched to the database")])
 })
 
 # --- The cross-platform record (ticket 7): T1's fixture with camera and gsea; the terms printed at full precision (the
