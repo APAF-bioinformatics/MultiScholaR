@@ -1,6 +1,6 @@
 cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
-tmt_tech-full_technical_replicates	tmt_tech-full	tmt_tech-full_technical_replicates	technical_replicates	completed	NA	NA	NA	1117.44476795197	FALSE	2211.49609375	a01	FALSE
-tmt_tech-full_none	tmt_tech-full	tmt_tech-full_none	none	completed	NA	NA	NA	1077.11610007286	FALSE	2088.6953125	a02	FALSE
-tmt_tech-full_batch_in_model_designBD	tmt_tech-full	tmt_tech-full_batch_in_model_designBD	batch_in_model	completed	NA	NA	NA	1126.42671585083	FALSE	2240.24609375	a03	FALSE
-tmt_tech-full_groups_all_features_batch_designBD	tmt_tech-full	tmt_tech-full_groups_all_features_batch_designBD	groups_all_features_batch	completed	NA	NA	NA	1491.17193889618	FALSE	2513.60546875	a04	FALSE
-tmt_tech-full_none_designBD	tmt_tech-full	tmt_tech-full_none_designBD	none	completed	NA	NA	NA	829.220266580582	FALSE	2645.60546875	a01	FALSE
+tmt_tech-full_technical_replicates	tmt_tech-full	tmt_tech-full_technical_replicates	technical_replicates	completed	NA	NA	NA	943.766990661621	FALSE	2385.57421875	a01	FALSE
+tmt_tech-full_none	tmt_tech-full	tmt_tech-full_none	none	completed	NA	NA	NA	675.036191225052	FALSE	2130.80859375	a02	FALSE
+tmt_tech-full_batch_in_model_designBD	tmt_tech-full	tmt_tech-full_batch_in_model_designBD	batch_in_model	completed	NA	NA	NA	724.948882579803	FALSE	2151.04296875	a03	FALSE
+tmt_tech-full_groups_all_features_batch_designBD	tmt_tech-full	tmt_tech-full_groups_all_features_batch_designBD	groups_all_features_batch	completed	NA	NA	NA	965.835710048676	FALSE	2514.8359375	a04	FALSE
+tmt_tech-full_none_designBD	tmt_tech-full	tmt_tech-full_none_designBD	none	completed	NA	NA	NA	557.636565923691	FALSE	2756.046875	a01	FALSE

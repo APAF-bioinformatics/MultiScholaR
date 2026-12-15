@@ -1,7 +1,7 @@
 cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
-p15-full_legacy_automatic	p15-full	p15-full_legacy_automatic	legacy_automatic	completed	NA	NA	NA	1010.38580989838	FALSE	2323.33203125	a01	FALSE
-p15-full_legacy_manual	p15-full	p15-full_legacy_manual	legacy_manual	completed	NA	NA	NA	912.087424039841	FALSE	2207.734375	a02	FALSE
-p15-full_groups_all_features	p15-full	p15-full_groups_all_features	groups_all_features	completed	NA	NA	NA	1074.65401315689	FALSE	2690.51953125	a03	FALSE
-p15-full_first_pass_nulls	p15-full	p15-full_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	1073.70063114166	FALSE	2660.51171875	a04	FALSE
-p15-full_none	p15-full	p15-full_none	none	completed	NA	NA	NA	598.2116522789	FALSE	3417.62890625	a01	FALSE
-p15-full_supplied_controls	p15-full	p15-full_supplied_controls	supplied_controls	completed	NA	NA	NA	691.618931055069	FALSE	2664.67578125	a01	FALSE
+p15-full_legacy_automatic	p15-full	p15-full_legacy_automatic	legacy_automatic	completed	NA	NA	NA	1314.81647324562	FALSE	2314.68359375	a01	FALSE
+p15-full_legacy_manual	p15-full	p15-full_legacy_manual	legacy_manual	completed	NA	NA	NA	1196.18377661705	FALSE	2154.203125	a02	FALSE
+p15-full_groups_all_features	p15-full	p15-full_groups_all_features	groups_all_features	completed	NA	NA	NA	1407.47150588036	FALSE	2571.9140625	a03	FALSE
+p15-full_first_pass_nulls	p15-full	p15-full_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	1406.08001899719	FALSE	2664.98046875	a04	FALSE
+p15-full_none	p15-full	p15-full_none	none	completed	NA	NA	NA	745.974582910538	FALSE	3553.4609375	a01	FALSE
+p15-full_supplied_controls	p15-full	p15-full_supplied_controls	supplied_controls	completed	NA	NA	NA	859.526138305664	FALSE	2821.9453125	a01	FALSE

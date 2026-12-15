@@ -1,6 +1,6 @@
 run	set	unit	level	option	variant	design	measure	assay	contrast	detail	value	status
 lipid_full-sp1_legacy_automatic	lipid_full	lipid_full-sp1	lipid_full	legacy_automatic			cell_status			completed	NA	completed
-lipid_full-sp1_legacy_automatic	lipid_full	lipid_full-sp1	lipid_full	legacy_automatic			seconds				202.095140218735	computed
+lipid_full-sp1_legacy_automatic	lipid_full	lipid_full-sp1	lipid_full	legacy_automatic			seconds				155.73825097084	computed
 lipid_full-sp1_legacy_automatic	lipid_full	lipid_full-sp1	lipid_full	legacy_automatic			samples_retained				64	computed
 lipid_full-sp1_legacy_automatic	lipid_full	lipid_full-sp1	lipid_full	legacy_automatic			k_recorded			4,1	NA	computed
 lipid_full-sp1_legacy_automatic	lipid_full	lipid_full-sp1	lipid_full	legacy_automatic			n_unmapped_keys				0	computed
@@ -254,7 +254,7 @@ lipid_full-sp1_legacy_automatic	lipid_full	lipid_full-sp1	lipid_full	legacy_auto
 lipid_full-sp1_legacy_automatic	lipid_full	lipid_full-sp1	lipid_full	legacy_automatic			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_legacy_automatic	lipid_full	lipid_full-sp1	lipid_full	legacy_automatic			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_legacy_manual	lipid_full	lipid_full-sp1	lipid_full	legacy_manual			cell_status			completed	NA	completed
-lipid_full-sp1_legacy_manual	lipid_full	lipid_full-sp1	lipid_full	legacy_manual			seconds				187.747881174088	computed
+lipid_full-sp1_legacy_manual	lipid_full	lipid_full-sp1	lipid_full	legacy_manual			seconds				140.302956342697	computed
 lipid_full-sp1_legacy_manual	lipid_full	lipid_full-sp1	lipid_full	legacy_manual			samples_retained				64	computed
 lipid_full-sp1_legacy_manual	lipid_full	lipid_full-sp1	lipid_full	legacy_manual			k_recorded			2,2	NA	computed
 lipid_full-sp1_legacy_manual	lipid_full	lipid_full-sp1	lipid_full	legacy_manual			n_unmapped_keys				0	computed
@@ -508,7 +508,7 @@ lipid_full-sp1_legacy_manual	lipid_full	lipid_full-sp1	lipid_full	legacy_manual	
 lipid_full-sp1_legacy_manual	lipid_full	lipid_full-sp1	lipid_full	legacy_manual			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_legacy_manual	lipid_full	lipid_full-sp1	lipid_full	legacy_manual			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_groups_all_features	lipid_full	lipid_full-sp1	lipid_full	groups_all_features			cell_status			completed	NA	completed
-lipid_full-sp1_groups_all_features	lipid_full	lipid_full-sp1	lipid_full	groups_all_features			seconds				223.664038658142	computed
+lipid_full-sp1_groups_all_features	lipid_full	lipid_full-sp1	lipid_full	groups_all_features			seconds				171.223814487457	computed
 lipid_full-sp1_groups_all_features	lipid_full	lipid_full-sp1	lipid_full	groups_all_features			samples_retained				64	computed
 lipid_full-sp1_groups_all_features	lipid_full	lipid_full-sp1	lipid_full	groups_all_features			k_recorded			2,1	NA	computed
 lipid_full-sp1_groups_all_features	lipid_full	lipid_full-sp1	lipid_full	groups_all_features			n_unmapped_keys				0	computed
@@ -776,7 +776,7 @@ lipid_full-sp1_groups_all_features	lipid_full	lipid_full-sp1	lipid_full	groups_a
 lipid_full-sp1_groups_all_features	lipid_full	lipid_full-sp1	lipid_full	groups_all_features			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_groups_all_features	lipid_full	lipid_full-sp1	lipid_full	groups_all_features			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_none	lipid_full	lipid_full-sp1	lipid_full	none			cell_status			completed	NA	completed
-lipid_full-sp1_none	lipid_full	lipid_full-sp1	lipid_full	none			seconds				166.918705940247	computed
+lipid_full-sp1_none	lipid_full	lipid_full-sp1	lipid_full	none			seconds				115.836672067642	computed
 lipid_full-sp1_none	lipid_full	lipid_full-sp1	lipid_full	none			samples_retained				64	computed
 lipid_full-sp1_none	lipid_full	lipid_full-sp1	lipid_full	none			k_recorded				NA	computed
 lipid_full-sp1_none	lipid_full	lipid_full-sp1	lipid_full	none			n_unmapped_keys				0	computed
@@ -1030,7 +1030,7 @@ lipid_full-sp1_none	lipid_full	lipid_full-sp1	lipid_full	none			true_null_share	
 lipid_full-sp1_none	lipid_full	lipid_full-sp1	lipid_full	none			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_none	lipid_full	lipid_full-sp1	lipid_full	none			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_legacy_automatic_N2	lipid_full	lipid_full-sp1	lipid_full	legacy_automatic	N2		cell_status			completed	NA	completed
-lipid_full-sp1_legacy_automatic_N2	lipid_full	lipid_full-sp1	lipid_full	legacy_automatic	N2		seconds				220.521735191345	computed
+lipid_full-sp1_legacy_automatic_N2	lipid_full	lipid_full-sp1	lipid_full	legacy_automatic	N2		seconds				154.954307317734	computed
 lipid_full-sp1_legacy_automatic_N2	lipid_full	lipid_full-sp1	lipid_full	legacy_automatic	N2		samples_retained				64	computed
 lipid_full-sp1_legacy_automatic_N2	lipid_full	lipid_full-sp1	lipid_full	legacy_automatic	N2		k_recorded			NA, 1	NA	computed
 lipid_full-sp1_legacy_automatic_N2	lipid_full	lipid_full-sp1	lipid_full	legacy_automatic	N2		n_unmapped_keys				0	computed
@@ -1284,7 +1284,7 @@ lipid_full-sp1_legacy_automatic_N2	lipid_full	lipid_full-sp1	lipid_full	legacy_a
 lipid_full-sp1_legacy_automatic_N2	lipid_full	lipid_full-sp1	lipid_full	legacy_automatic	N2		control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_legacy_automatic_N2	lipid_full	lipid_full-sp1	lipid_full	legacy_automatic	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_legacy_manual_N2	lipid_full	lipid_full-sp1	lipid_full	legacy_manual	N2		cell_status			completed	NA	completed
-lipid_full-sp1_legacy_manual_N2	lipid_full	lipid_full-sp1	lipid_full	legacy_manual	N2		seconds				215.288805007935	computed
+lipid_full-sp1_legacy_manual_N2	lipid_full	lipid_full-sp1	lipid_full	legacy_manual	N2		seconds				141.303173065186	computed
 lipid_full-sp1_legacy_manual_N2	lipid_full	lipid_full-sp1	lipid_full	legacy_manual	N2		samples_retained				64	computed
 lipid_full-sp1_legacy_manual_N2	lipid_full	lipid_full-sp1	lipid_full	legacy_manual	N2		k_recorded			2,2	NA	computed
 lipid_full-sp1_legacy_manual_N2	lipid_full	lipid_full-sp1	lipid_full	legacy_manual	N2		n_unmapped_keys				0	computed
@@ -1538,7 +1538,7 @@ lipid_full-sp1_legacy_manual_N2	lipid_full	lipid_full-sp1	lipid_full	legacy_manu
 lipid_full-sp1_legacy_manual_N2	lipid_full	lipid_full-sp1	lipid_full	legacy_manual	N2		control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_legacy_manual_N2	lipid_full	lipid_full-sp1	lipid_full	legacy_manual	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_groups_all_features_N2	lipid_full	lipid_full-sp1	lipid_full	groups_all_features	N2		cell_status			completed	NA	completed
-lipid_full-sp1_groups_all_features_N2	lipid_full	lipid_full-sp1	lipid_full	groups_all_features	N2		seconds				233.987187385559	computed
+lipid_full-sp1_groups_all_features_N2	lipid_full	lipid_full-sp1	lipid_full	groups_all_features	N2		seconds				173.191316604614	computed
 lipid_full-sp1_groups_all_features_N2	lipid_full	lipid_full-sp1	lipid_full	groups_all_features	N2		samples_retained				64	computed
 lipid_full-sp1_groups_all_features_N2	lipid_full	lipid_full-sp1	lipid_full	groups_all_features	N2		k_recorded			3,2	NA	computed
 lipid_full-sp1_groups_all_features_N2	lipid_full	lipid_full-sp1	lipid_full	groups_all_features	N2		n_unmapped_keys				0	computed
@@ -1806,7 +1806,7 @@ lipid_full-sp1_groups_all_features_N2	lipid_full	lipid_full-sp1	lipid_full	group
 lipid_full-sp1_groups_all_features_N2	lipid_full	lipid_full-sp1	lipid_full	groups_all_features	N2		control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_groups_all_features_N2	lipid_full	lipid_full-sp1	lipid_full	groups_all_features	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_first_pass_nulls_N2	lipid_full	lipid_full-sp1	lipid_full	first_pass_nulls	N2		cell_status			completed	NA	completed
-lipid_full-sp1_first_pass_nulls_N2	lipid_full	lipid_full-sp1	lipid_full	first_pass_nulls	N2		seconds				232.579304218292	computed
+lipid_full-sp1_first_pass_nulls_N2	lipid_full	lipid_full-sp1	lipid_full	first_pass_nulls	N2		seconds				173.359362840652	computed
 lipid_full-sp1_first_pass_nulls_N2	lipid_full	lipid_full-sp1	lipid_full	first_pass_nulls	N2		samples_retained				64	computed
 lipid_full-sp1_first_pass_nulls_N2	lipid_full	lipid_full-sp1	lipid_full	first_pass_nulls	N2		k_recorded			3,2	NA	computed
 lipid_full-sp1_first_pass_nulls_N2	lipid_full	lipid_full-sp1	lipid_full	first_pass_nulls	N2		n_unmapped_keys				0	computed
@@ -2074,7 +2074,7 @@ lipid_full-sp1_first_pass_nulls_N2	lipid_full	lipid_full-sp1	lipid_full	first_pa
 lipid_full-sp1_first_pass_nulls_N2	lipid_full	lipid_full-sp1	lipid_full	first_pass_nulls	N2		control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_first_pass_nulls_N2	lipid_full	lipid_full-sp1	lipid_full	first_pass_nulls	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_none_N2	lipid_full	lipid_full-sp1	lipid_full	none	N2		cell_status			completed	NA	completed
-lipid_full-sp1_none_N2	lipid_full	lipid_full-sp1	lipid_full	none	N2		seconds				171.302391767502	computed
+lipid_full-sp1_none_N2	lipid_full	lipid_full-sp1	lipid_full	none	N2		seconds				118.4956407547	computed
 lipid_full-sp1_none_N2	lipid_full	lipid_full-sp1	lipid_full	none	N2		samples_retained				64	computed
 lipid_full-sp1_none_N2	lipid_full	lipid_full-sp1	lipid_full	none	N2		k_recorded				NA	computed
 lipid_full-sp1_none_N2	lipid_full	lipid_full-sp1	lipid_full	none	N2		n_unmapped_keys				0	computed
@@ -2328,7 +2328,7 @@ lipid_full-sp1_none_N2	lipid_full	lipid_full-sp1	lipid_full	none	N2		true_null_s
 lipid_full-sp1_none_N2	lipid_full	lipid_full-sp1	lipid_full	none	N2		control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_none_N2	lipid_full	lipid_full-sp1	lipid_full	none	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_batch_in_model_designBD	lipid_full	lipid_full-sp1	lipid_full	batch_in_model		BD	cell_status			completed	NA	completed
-lipid_full-sp1_batch_in_model_designBD	lipid_full	lipid_full-sp1	lipid_full	batch_in_model		BD	seconds				221.296895027161	computed
+lipid_full-sp1_batch_in_model_designBD	lipid_full	lipid_full-sp1	lipid_full	batch_in_model		BD	seconds				150.16942191124	computed
 lipid_full-sp1_batch_in_model_designBD	lipid_full	lipid_full-sp1	lipid_full	batch_in_model		BD	samples_retained				64	computed
 lipid_full-sp1_batch_in_model_designBD	lipid_full	lipid_full-sp1	lipid_full	batch_in_model		BD	k_recorded			0	NA	computed
 lipid_full-sp1_batch_in_model_designBD	lipid_full	lipid_full-sp1	lipid_full	batch_in_model		BD	n_unmapped_keys				0	computed
@@ -2552,7 +2552,7 @@ lipid_full-sp1_batch_in_model_designBD	lipid_full	lipid_full-sp1	lipid_full	batc
 lipid_full-sp1_batch_in_model_designBD	lipid_full	lipid_full-sp1	lipid_full	batch_in_model		BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_batch_in_model_designBD	lipid_full	lipid_full-sp1	lipid_full	batch_in_model		BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_groups_all_features_batch_designBD	lipid_full	lipid_full-sp1	lipid_full	groups_all_features_batch		BD	cell_status			completed	NA	completed
-lipid_full-sp1_groups_all_features_batch_designBD	lipid_full	lipid_full-sp1	lipid_full	groups_all_features_batch		BD	seconds				238.848500013351	computed
+lipid_full-sp1_groups_all_features_batch_designBD	lipid_full	lipid_full-sp1	lipid_full	groups_all_features_batch		BD	seconds				170.607968091965	computed
 lipid_full-sp1_groups_all_features_batch_designBD	lipid_full	lipid_full-sp1	lipid_full	groups_all_features_batch		BD	samples_retained				64	computed
 lipid_full-sp1_groups_all_features_batch_designBD	lipid_full	lipid_full-sp1	lipid_full	groups_all_features_batch		BD	k_recorded			2,1	NA	computed
 lipid_full-sp1_groups_all_features_batch_designBD	lipid_full	lipid_full-sp1	lipid_full	groups_all_features_batch		BD	n_unmapped_keys				0	computed
@@ -2822,7 +2822,7 @@ lipid_full-sp1_groups_all_features_batch_designBD	lipid_full	lipid_full-sp1	lipi
 lipid_full-sp1_groups_all_features_batch_designBD	lipid_full	lipid_full-sp1	lipid_full	groups_all_features_batch		BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_groups_all_features_batch_designBD	lipid_full	lipid_full-sp1	lipid_full	groups_all_features_batch		BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_none_designBD	lipid_full	lipid_full-sp1	lipid_full	none		BD	cell_status			completed	NA	completed
-lipid_full-sp1_none_designBD	lipid_full	lipid_full-sp1	lipid_full	none		BD	seconds				183.167693376541	computed
+lipid_full-sp1_none_designBD	lipid_full	lipid_full-sp1	lipid_full	none		BD	seconds				119.662006378174	computed
 lipid_full-sp1_none_designBD	lipid_full	lipid_full-sp1	lipid_full	none		BD	samples_retained				64	computed
 lipid_full-sp1_none_designBD	lipid_full	lipid_full-sp1	lipid_full	none		BD	k_recorded				NA	computed
 lipid_full-sp1_none_designBD	lipid_full	lipid_full-sp1	lipid_full	none		BD	n_unmapped_keys				0	computed
@@ -3076,7 +3076,7 @@ lipid_full-sp1_none_designBD	lipid_full	lipid_full-sp1	lipid_full	none		BD	true_
 lipid_full-sp1_none_designBD	lipid_full	lipid_full-sp1	lipid_full	none		BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_none_designBD	lipid_full	lipid_full-sp1	lipid_full	none		BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_batch_in_model_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	batch_in_model	N2	BD	cell_status			completed	NA	completed
-lipid_full-sp1_batch_in_model_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	batch_in_model	N2	BD	seconds				213.70209312439	computed
+lipid_full-sp1_batch_in_model_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	batch_in_model	N2	BD	seconds				147.702414512634	computed
 lipid_full-sp1_batch_in_model_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	batch_in_model	N2	BD	samples_retained				64	computed
 lipid_full-sp1_batch_in_model_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	batch_in_model	N2	BD	k_recorded			0	NA	computed
 lipid_full-sp1_batch_in_model_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	batch_in_model	N2	BD	n_unmapped_keys				0	computed
@@ -3300,7 +3300,7 @@ lipid_full-sp1_batch_in_model_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	b
 lipid_full-sp1_batch_in_model_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	batch_in_model	N2	BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_batch_in_model_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	batch_in_model	N2	BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	groups_all_features_batch	N2	BD	cell_status			completed	NA	completed
-lipid_full-sp1_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	groups_all_features_batch	N2	BD	seconds				212.209151744843	computed
+lipid_full-sp1_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	groups_all_features_batch	N2	BD	seconds				150.230023860931	computed
 lipid_full-sp1_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	groups_all_features_batch	N2	BD	samples_retained				64	computed
 lipid_full-sp1_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	groups_all_features_batch	N2	BD	k_recorded			3,2	NA	computed
 lipid_full-sp1_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	groups_all_features_batch	N2	BD	n_unmapped_keys				0	computed
@@ -3570,7 +3570,7 @@ lipid_full-sp1_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp1	l
 lipid_full-sp1_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	groups_all_features_batch	N2	BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	groups_all_features_batch	N2	BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_none_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	none	N2	BD	cell_status			completed	NA	completed
-lipid_full-sp1_none_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	none	N2	BD	seconds				182.05296254158	computed
+lipid_full-sp1_none_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	none	N2	BD	seconds				122.008198261261	computed
 lipid_full-sp1_none_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	none	N2	BD	samples_retained				64	computed
 lipid_full-sp1_none_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	none	N2	BD	k_recorded				NA	computed
 lipid_full-sp1_none_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	none	N2	BD	n_unmapped_keys				0	computed
@@ -3824,7 +3824,7 @@ lipid_full-sp1_none_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	none	N2	BD	
 lipid_full-sp1_none_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	none	N2	BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_none_N2_designBD	lipid_full	lipid_full-sp1	lipid_full	none	N2	BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp1_supplied_controls	lipid_full	lipid_full-sp1	lipid_full	supplied_controls			cell_status			completed	NA	completed
-lipid_full-sp1_supplied_controls	lipid_full	lipid_full-sp1	lipid_full	supplied_controls			seconds				164.760355234146	computed
+lipid_full-sp1_supplied_controls	lipid_full	lipid_full-sp1	lipid_full	supplied_controls			seconds				121.971390008926	computed
 lipid_full-sp1_supplied_controls	lipid_full	lipid_full-sp1	lipid_full	supplied_controls			samples_retained				64	computed
 lipid_full-sp1_supplied_controls	lipid_full	lipid_full-sp1	lipid_full	supplied_controls			k_recorded			2,1	NA	computed
 lipid_full-sp1_supplied_controls	lipid_full	lipid_full-sp1	lipid_full	supplied_controls			n_unmapped_keys				0	computed
@@ -4106,7 +4106,7 @@ lipid_full-sp1_supplied_controls	lipid_full	lipid_full-sp1	lipid_full	supplied_c
 lipid_full-sp1_supplied_controls	lipid_full	lipid_full-sp1	lipid_full	supplied_controls			control_calls	LCMS_Pos	B-A		NA	not tested: the option leaves them out
 lipid_full-sp1_supplied_controls	lipid_full	lipid_full-sp1	lipid_full	supplied_controls			control_call_share	LCMS_Pos	B-A		NA	not tested: the option leaves them out
 lipid_full-sp1_supplied_controls_N2	lipid_full	lipid_full-sp1	lipid_full	supplied_controls	N2		cell_status			completed	NA	completed
-lipid_full-sp1_supplied_controls_N2	lipid_full	lipid_full-sp1	lipid_full	supplied_controls	N2		seconds				166.61279630661	computed
+lipid_full-sp1_supplied_controls_N2	lipid_full	lipid_full-sp1	lipid_full	supplied_controls	N2		seconds				122.245527982712	computed
 lipid_full-sp1_supplied_controls_N2	lipid_full	lipid_full-sp1	lipid_full	supplied_controls	N2		samples_retained				64	computed
 lipid_full-sp1_supplied_controls_N2	lipid_full	lipid_full-sp1	lipid_full	supplied_controls	N2		k_recorded			3,2	NA	computed
 lipid_full-sp1_supplied_controls_N2	lipid_full	lipid_full-sp1	lipid_full	supplied_controls	N2		n_unmapped_keys				0	computed
@@ -4388,7 +4388,7 @@ lipid_full-sp1_supplied_controls_N2	lipid_full	lipid_full-sp1	lipid_full	supplie
 lipid_full-sp1_supplied_controls_N2	lipid_full	lipid_full-sp1	lipid_full	supplied_controls	N2		control_calls	LCMS_Pos	B-A		NA	not tested: the option leaves them out
 lipid_full-sp1_supplied_controls_N2	lipid_full	lipid_full-sp1	lipid_full	supplied_controls	N2		control_call_share	LCMS_Pos	B-A		NA	not tested: the option leaves them out
 lipid_full-sp2_legacy_automatic	lipid_full	lipid_full-sp2	lipid_full	legacy_automatic			cell_status			completed	NA	completed
-lipid_full-sp2_legacy_automatic	lipid_full	lipid_full-sp2	lipid_full	legacy_automatic			seconds				223.368433475494	computed
+lipid_full-sp2_legacy_automatic	lipid_full	lipid_full-sp2	lipid_full	legacy_automatic			seconds				166.874596118927	computed
 lipid_full-sp2_legacy_automatic	lipid_full	lipid_full-sp2	lipid_full	legacy_automatic			samples_retained				64	computed
 lipid_full-sp2_legacy_automatic	lipid_full	lipid_full-sp2	lipid_full	legacy_automatic			k_recorded			1,4	NA	computed
 lipid_full-sp2_legacy_automatic	lipid_full	lipid_full-sp2	lipid_full	legacy_automatic			n_unmapped_keys				0	computed
@@ -4642,7 +4642,7 @@ lipid_full-sp2_legacy_automatic	lipid_full	lipid_full-sp2	lipid_full	legacy_auto
 lipid_full-sp2_legacy_automatic	lipid_full	lipid_full-sp2	lipid_full	legacy_automatic			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_legacy_automatic	lipid_full	lipid_full-sp2	lipid_full	legacy_automatic			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_legacy_manual	lipid_full	lipid_full-sp2	lipid_full	legacy_manual			cell_status			completed	NA	completed
-lipid_full-sp2_legacy_manual	lipid_full	lipid_full-sp2	lipid_full	legacy_manual			seconds				205.387030601501	computed
+lipid_full-sp2_legacy_manual	lipid_full	lipid_full-sp2	lipid_full	legacy_manual			seconds				151.061609506607	computed
 lipid_full-sp2_legacy_manual	lipid_full	lipid_full-sp2	lipid_full	legacy_manual			samples_retained				64	computed
 lipid_full-sp2_legacy_manual	lipid_full	lipid_full-sp2	lipid_full	legacy_manual			k_recorded			2,2	NA	computed
 lipid_full-sp2_legacy_manual	lipid_full	lipid_full-sp2	lipid_full	legacy_manual			n_unmapped_keys				0	computed
@@ -4896,7 +4896,7 @@ lipid_full-sp2_legacy_manual	lipid_full	lipid_full-sp2	lipid_full	legacy_manual	
 lipid_full-sp2_legacy_manual	lipid_full	lipid_full-sp2	lipid_full	legacy_manual			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_legacy_manual	lipid_full	lipid_full-sp2	lipid_full	legacy_manual			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_groups_all_features	lipid_full	lipid_full-sp2	lipid_full	groups_all_features			cell_status			completed	NA	completed
-lipid_full-sp2_groups_all_features	lipid_full	lipid_full-sp2	lipid_full	groups_all_features			seconds				245.866420984268	computed
+lipid_full-sp2_groups_all_features	lipid_full	lipid_full-sp2	lipid_full	groups_all_features			seconds				188.94463467598	computed
 lipid_full-sp2_groups_all_features	lipid_full	lipid_full-sp2	lipid_full	groups_all_features			samples_retained				64	computed
 lipid_full-sp2_groups_all_features	lipid_full	lipid_full-sp2	lipid_full	groups_all_features			k_recorded			3,1	NA	computed
 lipid_full-sp2_groups_all_features	lipid_full	lipid_full-sp2	lipid_full	groups_all_features			n_unmapped_keys				0	computed
@@ -5164,7 +5164,7 @@ lipid_full-sp2_groups_all_features	lipid_full	lipid_full-sp2	lipid_full	groups_a
 lipid_full-sp2_groups_all_features	lipid_full	lipid_full-sp2	lipid_full	groups_all_features			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_groups_all_features	lipid_full	lipid_full-sp2	lipid_full	groups_all_features			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_first_pass_nulls	lipid_full	lipid_full-sp2	lipid_full	first_pass_nulls			cell_status			completed	NA	completed
-lipid_full-sp2_first_pass_nulls	lipid_full	lipid_full-sp2	lipid_full	first_pass_nulls			seconds				244.430813789368	computed
+lipid_full-sp2_first_pass_nulls	lipid_full	lipid_full-sp2	lipid_full	first_pass_nulls			seconds				187.262696504593	computed
 lipid_full-sp2_first_pass_nulls	lipid_full	lipid_full-sp2	lipid_full	first_pass_nulls			samples_retained				64	computed
 lipid_full-sp2_first_pass_nulls	lipid_full	lipid_full-sp2	lipid_full	first_pass_nulls			k_recorded			3,1	NA	computed
 lipid_full-sp2_first_pass_nulls	lipid_full	lipid_full-sp2	lipid_full	first_pass_nulls			n_unmapped_keys				0	computed
@@ -5432,7 +5432,7 @@ lipid_full-sp2_first_pass_nulls	lipid_full	lipid_full-sp2	lipid_full	first_pass_
 lipid_full-sp2_first_pass_nulls	lipid_full	lipid_full-sp2	lipid_full	first_pass_nulls			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_first_pass_nulls	lipid_full	lipid_full-sp2	lipid_full	first_pass_nulls			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_none	lipid_full	lipid_full-sp2	lipid_full	none			cell_status			completed	NA	completed
-lipid_full-sp2_none	lipid_full	lipid_full-sp2	lipid_full	none			seconds				186.697268724442	computed
+lipid_full-sp2_none	lipid_full	lipid_full-sp2	lipid_full	none			seconds				133.778284311295	computed
 lipid_full-sp2_none	lipid_full	lipid_full-sp2	lipid_full	none			samples_retained				64	computed
 lipid_full-sp2_none	lipid_full	lipid_full-sp2	lipid_full	none			k_recorded				NA	computed
 lipid_full-sp2_none	lipid_full	lipid_full-sp2	lipid_full	none			n_unmapped_keys				0	computed
@@ -5686,7 +5686,7 @@ lipid_full-sp2_none	lipid_full	lipid_full-sp2	lipid_full	none			true_null_share	
 lipid_full-sp2_none	lipid_full	lipid_full-sp2	lipid_full	none			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_none	lipid_full	lipid_full-sp2	lipid_full	none			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_legacy_automatic_N2	lipid_full	lipid_full-sp2	lipid_full	legacy_automatic	N2		cell_status			completed	NA	completed
-lipid_full-sp2_legacy_automatic_N2	lipid_full	lipid_full-sp2	lipid_full	legacy_automatic	N2		seconds				230.585776805878	computed
+lipid_full-sp2_legacy_automatic_N2	lipid_full	lipid_full-sp2	lipid_full	legacy_automatic	N2		seconds				182.527213335037	computed
 lipid_full-sp2_legacy_automatic_N2	lipid_full	lipid_full-sp2	lipid_full	legacy_automatic	N2		samples_retained				64	computed
 lipid_full-sp2_legacy_automatic_N2	lipid_full	lipid_full-sp2	lipid_full	legacy_automatic	N2		k_recorded			1,4	NA	computed
 lipid_full-sp2_legacy_automatic_N2	lipid_full	lipid_full-sp2	lipid_full	legacy_automatic	N2		n_unmapped_keys				0	computed
@@ -5940,7 +5940,7 @@ lipid_full-sp2_legacy_automatic_N2	lipid_full	lipid_full-sp2	lipid_full	legacy_a
 lipid_full-sp2_legacy_automatic_N2	lipid_full	lipid_full-sp2	lipid_full	legacy_automatic	N2		control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_legacy_automatic_N2	lipid_full	lipid_full-sp2	lipid_full	legacy_automatic	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_legacy_manual_N2	lipid_full	lipid_full-sp2	lipid_full	legacy_manual	N2		cell_status			completed	NA	completed
-lipid_full-sp2_legacy_manual_N2	lipid_full	lipid_full-sp2	lipid_full	legacy_manual	N2		seconds				219.202491044998	computed
+lipid_full-sp2_legacy_manual_N2	lipid_full	lipid_full-sp2	lipid_full	legacy_manual	N2		seconds				173.574635505676	computed
 lipid_full-sp2_legacy_manual_N2	lipid_full	lipid_full-sp2	lipid_full	legacy_manual	N2		samples_retained				64	computed
 lipid_full-sp2_legacy_manual_N2	lipid_full	lipid_full-sp2	lipid_full	legacy_manual	N2		k_recorded			2,2	NA	computed
 lipid_full-sp2_legacy_manual_N2	lipid_full	lipid_full-sp2	lipid_full	legacy_manual	N2		n_unmapped_keys				0	computed
@@ -6194,7 +6194,7 @@ lipid_full-sp2_legacy_manual_N2	lipid_full	lipid_full-sp2	lipid_full	legacy_manu
 lipid_full-sp2_legacy_manual_N2	lipid_full	lipid_full-sp2	lipid_full	legacy_manual	N2		control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_legacy_manual_N2	lipid_full	lipid_full-sp2	lipid_full	legacy_manual	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_groups_all_features_N2	lipid_full	lipid_full-sp2	lipid_full	groups_all_features	N2		cell_status			completed	NA	completed
-lipid_full-sp2_groups_all_features_N2	lipid_full	lipid_full-sp2	lipid_full	groups_all_features	N2		seconds				253.041272640228	computed
+lipid_full-sp2_groups_all_features_N2	lipid_full	lipid_full-sp2	lipid_full	groups_all_features	N2		seconds				204.55265879631	computed
 lipid_full-sp2_groups_all_features_N2	lipid_full	lipid_full-sp2	lipid_full	groups_all_features	N2		samples_retained				64	computed
 lipid_full-sp2_groups_all_features_N2	lipid_full	lipid_full-sp2	lipid_full	groups_all_features	N2		k_recorded			4,2	NA	computed
 lipid_full-sp2_groups_all_features_N2	lipid_full	lipid_full-sp2	lipid_full	groups_all_features	N2		n_unmapped_keys				0	computed
@@ -6462,7 +6462,7 @@ lipid_full-sp2_groups_all_features_N2	lipid_full	lipid_full-sp2	lipid_full	group
 lipid_full-sp2_groups_all_features_N2	lipid_full	lipid_full-sp2	lipid_full	groups_all_features	N2		control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_groups_all_features_N2	lipid_full	lipid_full-sp2	lipid_full	groups_all_features	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_none_N2	lipid_full	lipid_full-sp2	lipid_full	none	N2		cell_status			completed	NA	completed
-lipid_full-sp2_none_N2	lipid_full	lipid_full-sp2	lipid_full	none	N2		seconds				188.048198461533	computed
+lipid_full-sp2_none_N2	lipid_full	lipid_full-sp2	lipid_full	none	N2		seconds				139.239315986633	computed
 lipid_full-sp2_none_N2	lipid_full	lipid_full-sp2	lipid_full	none	N2		samples_retained				64	computed
 lipid_full-sp2_none_N2	lipid_full	lipid_full-sp2	lipid_full	none	N2		k_recorded				NA	computed
 lipid_full-sp2_none_N2	lipid_full	lipid_full-sp2	lipid_full	none	N2		n_unmapped_keys				0	computed
@@ -6716,7 +6716,7 @@ lipid_full-sp2_none_N2	lipid_full	lipid_full-sp2	lipid_full	none	N2		true_null_s
 lipid_full-sp2_none_N2	lipid_full	lipid_full-sp2	lipid_full	none	N2		control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_none_N2	lipid_full	lipid_full-sp2	lipid_full	none	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_batch_in_model_designBD	lipid_full	lipid_full-sp2	lipid_full	batch_in_model		BD	cell_status			completed	NA	completed
-lipid_full-sp2_batch_in_model_designBD	lipid_full	lipid_full-sp2	lipid_full	batch_in_model		BD	seconds				237.727245807648	computed
+lipid_full-sp2_batch_in_model_designBD	lipid_full	lipid_full-sp2	lipid_full	batch_in_model		BD	seconds				170.927644014359	computed
 lipid_full-sp2_batch_in_model_designBD	lipid_full	lipid_full-sp2	lipid_full	batch_in_model		BD	samples_retained				64	computed
 lipid_full-sp2_batch_in_model_designBD	lipid_full	lipid_full-sp2	lipid_full	batch_in_model		BD	k_recorded			0	NA	computed
 lipid_full-sp2_batch_in_model_designBD	lipid_full	lipid_full-sp2	lipid_full	batch_in_model		BD	n_unmapped_keys				0	computed
@@ -6940,7 +6940,7 @@ lipid_full-sp2_batch_in_model_designBD	lipid_full	lipid_full-sp2	lipid_full	batc
 lipid_full-sp2_batch_in_model_designBD	lipid_full	lipid_full-sp2	lipid_full	batch_in_model		BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_batch_in_model_designBD	lipid_full	lipid_full-sp2	lipid_full	batch_in_model		BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_groups_all_features_batch_designBD	lipid_full	lipid_full-sp2	lipid_full	groups_all_features_batch		BD	cell_status			completed	NA	completed
-lipid_full-sp2_groups_all_features_batch_designBD	lipid_full	lipid_full-sp2	lipid_full	groups_all_features_batch		BD	seconds				268.236303567886	computed
+lipid_full-sp2_groups_all_features_batch_designBD	lipid_full	lipid_full-sp2	lipid_full	groups_all_features_batch		BD	seconds				191.971551179886	computed
 lipid_full-sp2_groups_all_features_batch_designBD	lipid_full	lipid_full-sp2	lipid_full	groups_all_features_batch		BD	samples_retained				64	computed
 lipid_full-sp2_groups_all_features_batch_designBD	lipid_full	lipid_full-sp2	lipid_full	groups_all_features_batch		BD	k_recorded			3,1	NA	computed
 lipid_full-sp2_groups_all_features_batch_designBD	lipid_full	lipid_full-sp2	lipid_full	groups_all_features_batch		BD	n_unmapped_keys				0	computed
@@ -7210,7 +7210,7 @@ lipid_full-sp2_groups_all_features_batch_designBD	lipid_full	lipid_full-sp2	lipi
 lipid_full-sp2_groups_all_features_batch_designBD	lipid_full	lipid_full-sp2	lipid_full	groups_all_features_batch		BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_groups_all_features_batch_designBD	lipid_full	lipid_full-sp2	lipid_full	groups_all_features_batch		BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_none_designBD	lipid_full	lipid_full-sp2	lipid_full	none		BD	cell_status			completed	NA	completed
-lipid_full-sp2_none_designBD	lipid_full	lipid_full-sp2	lipid_full	none		BD	seconds				198.824681520462	computed
+lipid_full-sp2_none_designBD	lipid_full	lipid_full-sp2	lipid_full	none		BD	seconds				131.764204978943	computed
 lipid_full-sp2_none_designBD	lipid_full	lipid_full-sp2	lipid_full	none		BD	samples_retained				64	computed
 lipid_full-sp2_none_designBD	lipid_full	lipid_full-sp2	lipid_full	none		BD	k_recorded				NA	computed
 lipid_full-sp2_none_designBD	lipid_full	lipid_full-sp2	lipid_full	none		BD	n_unmapped_keys				0	computed
@@ -7464,7 +7464,7 @@ lipid_full-sp2_none_designBD	lipid_full	lipid_full-sp2	lipid_full	none		BD	true_
 lipid_full-sp2_none_designBD	lipid_full	lipid_full-sp2	lipid_full	none		BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_none_designBD	lipid_full	lipid_full-sp2	lipid_full	none		BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_batch_in_model_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	batch_in_model	N2	BD	cell_status			completed	NA	completed
-lipid_full-sp2_batch_in_model_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	batch_in_model	N2	BD	seconds				230.432092189789	computed
+lipid_full-sp2_batch_in_model_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	batch_in_model	N2	BD	seconds				156.595992088318	computed
 lipid_full-sp2_batch_in_model_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	batch_in_model	N2	BD	samples_retained				64	computed
 lipid_full-sp2_batch_in_model_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	batch_in_model	N2	BD	k_recorded			0	NA	computed
 lipid_full-sp2_batch_in_model_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	batch_in_model	N2	BD	n_unmapped_keys				0	computed
@@ -7688,7 +7688,7 @@ lipid_full-sp2_batch_in_model_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	b
 lipid_full-sp2_batch_in_model_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	batch_in_model	N2	BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_batch_in_model_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	batch_in_model	N2	BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	groups_all_features_batch	N2	BD	cell_status			completed	NA	completed
-lipid_full-sp2_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	groups_all_features_batch	N2	BD	seconds				223.110586643219	computed
+lipid_full-sp2_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	groups_all_features_batch	N2	BD	seconds				160.390231370926	computed
 lipid_full-sp2_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	groups_all_features_batch	N2	BD	samples_retained				64	computed
 lipid_full-sp2_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	groups_all_features_batch	N2	BD	k_recorded			4,2	NA	computed
 lipid_full-sp2_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	groups_all_features_batch	N2	BD	n_unmapped_keys				0	computed
@@ -7958,7 +7958,7 @@ lipid_full-sp2_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp2	l
 lipid_full-sp2_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	groups_all_features_batch	N2	BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	groups_all_features_batch	N2	BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_none_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	none	N2	BD	cell_status			completed	NA	completed
-lipid_full-sp2_none_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	none	N2	BD	seconds				160.1985912323	computed
+lipid_full-sp2_none_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	none	N2	BD	seconds				101.471890687943	computed
 lipid_full-sp2_none_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	none	N2	BD	samples_retained				64	computed
 lipid_full-sp2_none_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	none	N2	BD	k_recorded				NA	computed
 lipid_full-sp2_none_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	none	N2	BD	n_unmapped_keys				0	computed
@@ -8212,7 +8212,7 @@ lipid_full-sp2_none_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	none	N2	BD	
 lipid_full-sp2_none_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	none	N2	BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_none_N2_designBD	lipid_full	lipid_full-sp2	lipid_full	none	N2	BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp2_supplied_controls	lipid_full	lipid_full-sp2	lipid_full	supplied_controls			cell_status			completed	NA	completed
-lipid_full-sp2_supplied_controls	lipid_full	lipid_full-sp2	lipid_full	supplied_controls			seconds				171.15012717247	computed
+lipid_full-sp2_supplied_controls	lipid_full	lipid_full-sp2	lipid_full	supplied_controls			seconds				127.363421201706	computed
 lipid_full-sp2_supplied_controls	lipid_full	lipid_full-sp2	lipid_full	supplied_controls			samples_retained				64	computed
 lipid_full-sp2_supplied_controls	lipid_full	lipid_full-sp2	lipid_full	supplied_controls			k_recorded			3,1	NA	computed
 lipid_full-sp2_supplied_controls	lipid_full	lipid_full-sp2	lipid_full	supplied_controls			n_unmapped_keys				0	computed
@@ -8494,7 +8494,7 @@ lipid_full-sp2_supplied_controls	lipid_full	lipid_full-sp2	lipid_full	supplied_c
 lipid_full-sp2_supplied_controls	lipid_full	lipid_full-sp2	lipid_full	supplied_controls			control_calls	LCMS_Pos	B-A		NA	not tested: the option leaves them out
 lipid_full-sp2_supplied_controls	lipid_full	lipid_full-sp2	lipid_full	supplied_controls			control_call_share	LCMS_Pos	B-A		NA	not tested: the option leaves them out
 lipid_full-sp2_supplied_controls_N2	lipid_full	lipid_full-sp2	lipid_full	supplied_controls	N2		cell_status			completed	NA	completed
-lipid_full-sp2_supplied_controls_N2	lipid_full	lipid_full-sp2	lipid_full	supplied_controls	N2		seconds				172.56655049324	computed
+lipid_full-sp2_supplied_controls_N2	lipid_full	lipid_full-sp2	lipid_full	supplied_controls	N2		seconds				128.360490322113	computed
 lipid_full-sp2_supplied_controls_N2	lipid_full	lipid_full-sp2	lipid_full	supplied_controls	N2		samples_retained				64	computed
 lipid_full-sp2_supplied_controls_N2	lipid_full	lipid_full-sp2	lipid_full	supplied_controls	N2		k_recorded			4,2	NA	computed
 lipid_full-sp2_supplied_controls_N2	lipid_full	lipid_full-sp2	lipid_full	supplied_controls	N2		n_unmapped_keys				0	computed
@@ -8776,7 +8776,7 @@ lipid_full-sp2_supplied_controls_N2	lipid_full	lipid_full-sp2	lipid_full	supplie
 lipid_full-sp2_supplied_controls_N2	lipid_full	lipid_full-sp2	lipid_full	supplied_controls	N2		control_calls	LCMS_Pos	B-A		NA	not tested: the option leaves them out
 lipid_full-sp2_supplied_controls_N2	lipid_full	lipid_full-sp2	lipid_full	supplied_controls	N2		control_call_share	LCMS_Pos	B-A		NA	not tested: the option leaves them out
 lipid_full-sp3_legacy_automatic	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic			cell_status			completed	NA	completed
-lipid_full-sp3_legacy_automatic	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic			seconds				216.493221521378	computed
+lipid_full-sp3_legacy_automatic	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic			seconds				167.073836088181	computed
 lipid_full-sp3_legacy_automatic	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic			samples_retained				64	computed
 lipid_full-sp3_legacy_automatic	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic			k_recorded			1,4	NA	computed
 lipid_full-sp3_legacy_automatic	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic			n_unmapped_keys				0	computed
@@ -9030,7 +9030,7 @@ lipid_full-sp3_legacy_automatic	lipid_full	lipid_full-sp3	lipid_full	legacy_auto
 lipid_full-sp3_legacy_automatic	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_legacy_automatic	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_legacy_manual	lipid_full	lipid_full-sp3	lipid_full	legacy_manual			cell_status			completed	NA	completed
-lipid_full-sp3_legacy_manual	lipid_full	lipid_full-sp3	lipid_full	legacy_manual			seconds				201.102363586426	computed
+lipid_full-sp3_legacy_manual	lipid_full	lipid_full-sp3	lipid_full	legacy_manual			seconds				156.375775575638	computed
 lipid_full-sp3_legacy_manual	lipid_full	lipid_full-sp3	lipid_full	legacy_manual			samples_retained				64	computed
 lipid_full-sp3_legacy_manual	lipid_full	lipid_full-sp3	lipid_full	legacy_manual			k_recorded			2,2	NA	computed
 lipid_full-sp3_legacy_manual	lipid_full	lipid_full-sp3	lipid_full	legacy_manual			n_unmapped_keys				0	computed
@@ -9284,7 +9284,7 @@ lipid_full-sp3_legacy_manual	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	
 lipid_full-sp3_legacy_manual	lipid_full	lipid_full-sp3	lipid_full	legacy_manual			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_legacy_manual	lipid_full	lipid_full-sp3	lipid_full	legacy_manual			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_groups_all_features	lipid_full	lipid_full-sp3	lipid_full	groups_all_features			cell_status			completed	NA	completed
-lipid_full-sp3_groups_all_features	lipid_full	lipid_full-sp3	lipid_full	groups_all_features			seconds				238.153885364532	computed
+lipid_full-sp3_groups_all_features	lipid_full	lipid_full-sp3	lipid_full	groups_all_features			seconds				187.919276952744	computed
 lipid_full-sp3_groups_all_features	lipid_full	lipid_full-sp3	lipid_full	groups_all_features			samples_retained				64	computed
 lipid_full-sp3_groups_all_features	lipid_full	lipid_full-sp3	lipid_full	groups_all_features			k_recorded			3,1	NA	computed
 lipid_full-sp3_groups_all_features	lipid_full	lipid_full-sp3	lipid_full	groups_all_features			n_unmapped_keys				0	computed
@@ -9552,7 +9552,7 @@ lipid_full-sp3_groups_all_features	lipid_full	lipid_full-sp3	lipid_full	groups_a
 lipid_full-sp3_groups_all_features	lipid_full	lipid_full-sp3	lipid_full	groups_all_features			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_groups_all_features	lipid_full	lipid_full-sp3	lipid_full	groups_all_features			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_first_pass_nulls	lipid_full	lipid_full-sp3	lipid_full	first_pass_nulls			cell_status			completed	NA	completed
-lipid_full-sp3_first_pass_nulls	lipid_full	lipid_full-sp3	lipid_full	first_pass_nulls			seconds				241.538380861282	computed
+lipid_full-sp3_first_pass_nulls	lipid_full	lipid_full-sp3	lipid_full	first_pass_nulls			seconds				186.156244277954	computed
 lipid_full-sp3_first_pass_nulls	lipid_full	lipid_full-sp3	lipid_full	first_pass_nulls			samples_retained				64	computed
 lipid_full-sp3_first_pass_nulls	lipid_full	lipid_full-sp3	lipid_full	first_pass_nulls			k_recorded			3,1	NA	computed
 lipid_full-sp3_first_pass_nulls	lipid_full	lipid_full-sp3	lipid_full	first_pass_nulls			n_unmapped_keys				0	computed
@@ -9820,7 +9820,7 @@ lipid_full-sp3_first_pass_nulls	lipid_full	lipid_full-sp3	lipid_full	first_pass_
 lipid_full-sp3_first_pass_nulls	lipid_full	lipid_full-sp3	lipid_full	first_pass_nulls			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_first_pass_nulls	lipid_full	lipid_full-sp3	lipid_full	first_pass_nulls			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_none	lipid_full	lipid_full-sp3	lipid_full	none			cell_status			completed	NA	completed
-lipid_full-sp3_none	lipid_full	lipid_full-sp3	lipid_full	none			seconds				185.035257339478	computed
+lipid_full-sp3_none	lipid_full	lipid_full-sp3	lipid_full	none			seconds				120.472744703293	computed
 lipid_full-sp3_none	lipid_full	lipid_full-sp3	lipid_full	none			samples_retained				64	computed
 lipid_full-sp3_none	lipid_full	lipid_full-sp3	lipid_full	none			k_recorded				NA	computed
 lipid_full-sp3_none	lipid_full	lipid_full-sp3	lipid_full	none			n_unmapped_keys				0	computed
@@ -10074,7 +10074,7 @@ lipid_full-sp3_none	lipid_full	lipid_full-sp3	lipid_full	none			true_null_share	
 lipid_full-sp3_none	lipid_full	lipid_full-sp3	lipid_full	none			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_none	lipid_full	lipid_full-sp3	lipid_full	none			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		cell_status			completed	NA	completed
-lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		seconds				234.329582929611	computed
+lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		seconds				166.128947257996	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		samples_retained				64	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		k_recorded			4,4	NA	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		n_unmapped_keys				0	computed
@@ -10260,10 +10260,10 @@ lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_a
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		control_calls	LCMS_Neg	B-A		0	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		control_call_share	LCMS_Neg	B-A		0	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		calls_tested	LCMS_Pos	B-A		328	computed
-lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		calls_calls	LCMS_Pos	B-A		34	computed
-lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		calls_up	LCMS_Pos	B-A		29	computed
-lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		calls_down	LCMS_Pos	B-A		5	computed
-lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		calls_call_rate	LCMS_Pos	B-A		0.103658536585366	computed
+lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		calls_calls	LCMS_Pos	B-A		0	computed
+lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		calls_up	LCMS_Pos	B-A		0	computed
+lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		calls_down	LCMS_Pos	B-A		0	computed
+lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		calls_call_rate	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		p_hist	LCMS_Pos	B-A	bin01	84	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		p_hist	LCMS_Pos	B-A	bin02	52	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		p_hist	LCMS_Pos	B-A	bin03	31	computed
@@ -10293,23 +10293,23 @@ lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_a
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_n_scored	LCMS_Pos	B-A	k165	317	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_n_positives_tested	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_n_nulls_tested	LCMS_Pos	B-A	k165	317	computed
-lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_n_calls	LCMS_Pos	B-A	k165	32	computed
+lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_n_calls	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_n_true_calls	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_n_true_calls_in_denominator	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_n_true_calls_outside_denominator	LCMS_Pos	B-A	k165	0	computed
-lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_n_false_calls	LCMS_Pos	B-A	k165	32	computed
+lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_n_false_calls	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_n_wrong_sign_calls	LCMS_Pos	B-A	k165	0	computed
-lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_n_null_calls	LCMS_Pos	B-A	k165	32	computed
+lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_n_null_calls	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_tpr_denominator	LCMS_Pos	B-A	k165	0	computed
-lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_calls_outside_reference	LCMS_Pos	B-A	k165	32	computed
-lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	2	computed
+lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_calls_outside_reference	LCMS_Pos	B-A	k165	0	computed
+lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_n_positive_no_sign	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_n_positive_direction_only	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_n_unmapped	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_n_truth_not_scored	LCMS_Pos	B-A	k165	45	computed
-lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_fdp	LCMS_Pos	B-A	k165	1	not applicable: every call is false by construction
+lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_fdp	LCMS_Pos	B-A	k165	0	not applicable: every call is false by construction
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_tpr	LCMS_Pos	B-A	k165	NA	not applicable: no positives exist
-lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_null_call_rate	LCMS_Pos	B-A	k165	0.100946372239748	computed
+lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_null_call_rate	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_bias	LCMS_Pos	B-A	k165 uncentred positive	NA	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_rmse	LCMS_Pos	B-A	k165 uncentred positive	NA	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		truth_error_n	LCMS_Pos	B-A	k165 uncentred positive	0	computed
@@ -10325,10 +10325,10 @@ lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_a
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		null_abs_error_exceed_count	LCMS_Pos	B-A	k165 uncentred null > 1	0	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		null_abs_error_exceed_share	LCMS_Pos	B-A	k165 uncentred null > 1	0	computed
 lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		true_null_share	LCMS_Pos	B-A	share of the tested features that are truth nulls	NA	not applicable: the reference defines no complete null class (0 tested features have no unique truth key)
-lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		control_calls	LCMS_Pos	B-A		32	computed
-lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		control_call_share	LCMS_Pos	B-A		0.100946372239748	computed
+lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		control_calls	LCMS_Pos	B-A		0	computed
+lipid_full-sp3_legacy_automatic_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_automatic	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		cell_status			completed	NA	completed
-lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		seconds				238.413192033768	computed
+lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		seconds				155.786225795746	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		samples_retained				64	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		k_recorded			2,2	NA	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		n_unmapped_keys				0	computed
@@ -10514,10 +10514,10 @@ lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manu
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		control_calls	LCMS_Neg	B-A		1	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		control_call_share	LCMS_Neg	B-A		0.00540540540540541	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		calls_tested	LCMS_Pos	B-A		328	computed
-lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		calls_calls	LCMS_Pos	B-A		91	computed
-lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		calls_up	LCMS_Pos	B-A		53	computed
-lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		calls_down	LCMS_Pos	B-A		38	computed
-lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		calls_call_rate	LCMS_Pos	B-A		0.277439024390244	computed
+lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		calls_calls	LCMS_Pos	B-A		0	computed
+lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		calls_up	LCMS_Pos	B-A		0	computed
+lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		calls_down	LCMS_Pos	B-A		0	computed
+lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		calls_call_rate	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		p_hist	LCMS_Pos	B-A	bin01	112	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		p_hist	LCMS_Pos	B-A	bin02	46	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		p_hist	LCMS_Pos	B-A	bin03	19	computed
@@ -10547,23 +10547,23 @@ lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manu
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_n_scored	LCMS_Pos	B-A	k165	317	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_n_positives_tested	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_n_nulls_tested	LCMS_Pos	B-A	k165	317	computed
-lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_n_calls	LCMS_Pos	B-A	k165	87	computed
+lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_n_calls	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_n_true_calls	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_n_true_calls_in_denominator	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_n_true_calls_outside_denominator	LCMS_Pos	B-A	k165	0	computed
-lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_n_false_calls	LCMS_Pos	B-A	k165	87	computed
+lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_n_false_calls	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_n_wrong_sign_calls	LCMS_Pos	B-A	k165	0	computed
-lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_n_null_calls	LCMS_Pos	B-A	k165	87	computed
+lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_n_null_calls	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_tpr_denominator	LCMS_Pos	B-A	k165	0	computed
-lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_calls_outside_reference	LCMS_Pos	B-A	k165	87	computed
-lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	4	computed
+lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_calls_outside_reference	LCMS_Pos	B-A	k165	0	computed
+lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_n_positive_no_sign	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_n_positive_direction_only	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_n_unmapped	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_n_truth_not_scored	LCMS_Pos	B-A	k165	45	computed
-lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_fdp	LCMS_Pos	B-A	k165	1	not applicable: every call is false by construction
+lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_fdp	LCMS_Pos	B-A	k165	0	not applicable: every call is false by construction
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_tpr	LCMS_Pos	B-A	k165	NA	not applicable: no positives exist
-lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_null_call_rate	LCMS_Pos	B-A	k165	0.274447949526814	computed
+lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_null_call_rate	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_bias	LCMS_Pos	B-A	k165 uncentred positive	NA	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_rmse	LCMS_Pos	B-A	k165 uncentred positive	NA	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		truth_error_n	LCMS_Pos	B-A	k165 uncentred positive	0	computed
@@ -10579,10 +10579,10 @@ lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manu
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		null_abs_error_exceed_count	LCMS_Pos	B-A	k165 uncentred null > 1	0	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		null_abs_error_exceed_share	LCMS_Pos	B-A	k165 uncentred null > 1	0	computed
 lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		true_null_share	LCMS_Pos	B-A	share of the tested features that are truth nulls	NA	not applicable: the reference defines no complete null class (0 tested features have no unique truth key)
-lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		control_calls	LCMS_Pos	B-A		87	computed
-lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		control_call_share	LCMS_Pos	B-A		0.274447949526814	computed
+lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		control_calls	LCMS_Pos	B-A		0	computed
+lipid_full-sp3_legacy_manual_N2	lipid_full	lipid_full-sp3	lipid_full	legacy_manual	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_groups_all_features_N2	lipid_full	lipid_full-sp3	lipid_full	groups_all_features	N2		cell_status			completed	NA	completed
-lipid_full-sp3_groups_all_features_N2	lipid_full	lipid_full-sp3	lipid_full	groups_all_features	N2		seconds				262.431495904922	computed
+lipid_full-sp3_groups_all_features_N2	lipid_full	lipid_full-sp3	lipid_full	groups_all_features	N2		seconds				185.814326524734	computed
 lipid_full-sp3_groups_all_features_N2	lipid_full	lipid_full-sp3	lipid_full	groups_all_features	N2		samples_retained				64	computed
 lipid_full-sp3_groups_all_features_N2	lipid_full	lipid_full-sp3	lipid_full	groups_all_features	N2		k_recorded			4,2	NA	computed
 lipid_full-sp3_groups_all_features_N2	lipid_full	lipid_full-sp3	lipid_full	groups_all_features	N2		n_unmapped_keys				0	computed
@@ -10850,7 +10850,7 @@ lipid_full-sp3_groups_all_features_N2	lipid_full	lipid_full-sp3	lipid_full	group
 lipid_full-sp3_groups_all_features_N2	lipid_full	lipid_full-sp3	lipid_full	groups_all_features	N2		control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_groups_all_features_N2	lipid_full	lipid_full-sp3	lipid_full	groups_all_features	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_none_N2	lipid_full	lipid_full-sp3	lipid_full	none	N2		cell_status			completed	NA	completed
-lipid_full-sp3_none_N2	lipid_full	lipid_full-sp3	lipid_full	none	N2		seconds				194.106417655945	computed
+lipid_full-sp3_none_N2	lipid_full	lipid_full-sp3	lipid_full	none	N2		seconds				162.592679738998	computed
 lipid_full-sp3_none_N2	lipid_full	lipid_full-sp3	lipid_full	none	N2		samples_retained				64	computed
 lipid_full-sp3_none_N2	lipid_full	lipid_full-sp3	lipid_full	none	N2		k_recorded				NA	computed
 lipid_full-sp3_none_N2	lipid_full	lipid_full-sp3	lipid_full	none	N2		n_unmapped_keys				0	computed
@@ -11104,7 +11104,7 @@ lipid_full-sp3_none_N2	lipid_full	lipid_full-sp3	lipid_full	none	N2		true_null_s
 lipid_full-sp3_none_N2	lipid_full	lipid_full-sp3	lipid_full	none	N2		control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_none_N2	lipid_full	lipid_full-sp3	lipid_full	none	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_batch_in_model_designBD	lipid_full	lipid_full-sp3	lipid_full	batch_in_model		BD	cell_status			completed	NA	completed
-lipid_full-sp3_batch_in_model_designBD	lipid_full	lipid_full-sp3	lipid_full	batch_in_model		BD	seconds				246.632879257202	computed
+lipid_full-sp3_batch_in_model_designBD	lipid_full	lipid_full-sp3	lipid_full	batch_in_model		BD	seconds				183.862051725388	computed
 lipid_full-sp3_batch_in_model_designBD	lipid_full	lipid_full-sp3	lipid_full	batch_in_model		BD	samples_retained				64	computed
 lipid_full-sp3_batch_in_model_designBD	lipid_full	lipid_full-sp3	lipid_full	batch_in_model		BD	k_recorded			0	NA	computed
 lipid_full-sp3_batch_in_model_designBD	lipid_full	lipid_full-sp3	lipid_full	batch_in_model		BD	n_unmapped_keys				0	computed
@@ -11328,7 +11328,7 @@ lipid_full-sp3_batch_in_model_designBD	lipid_full	lipid_full-sp3	lipid_full	batc
 lipid_full-sp3_batch_in_model_designBD	lipid_full	lipid_full-sp3	lipid_full	batch_in_model		BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_batch_in_model_designBD	lipid_full	lipid_full-sp3	lipid_full	batch_in_model		BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_groups_all_features_batch_designBD	lipid_full	lipid_full-sp3	lipid_full	groups_all_features_batch		BD	cell_status			completed	NA	completed
-lipid_full-sp3_groups_all_features_batch_designBD	lipid_full	lipid_full-sp3	lipid_full	groups_all_features_batch		BD	seconds				268.951347112656	computed
+lipid_full-sp3_groups_all_features_batch_designBD	lipid_full	lipid_full-sp3	lipid_full	groups_all_features_batch		BD	seconds				201.786497116089	computed
 lipid_full-sp3_groups_all_features_batch_designBD	lipid_full	lipid_full-sp3	lipid_full	groups_all_features_batch		BD	samples_retained				64	computed
 lipid_full-sp3_groups_all_features_batch_designBD	lipid_full	lipid_full-sp3	lipid_full	groups_all_features_batch		BD	k_recorded			3,1	NA	computed
 lipid_full-sp3_groups_all_features_batch_designBD	lipid_full	lipid_full-sp3	lipid_full	groups_all_features_batch		BD	n_unmapped_keys				0	computed
@@ -11598,7 +11598,7 @@ lipid_full-sp3_groups_all_features_batch_designBD	lipid_full	lipid_full-sp3	lipi
 lipid_full-sp3_groups_all_features_batch_designBD	lipid_full	lipid_full-sp3	lipid_full	groups_all_features_batch		BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_groups_all_features_batch_designBD	lipid_full	lipid_full-sp3	lipid_full	groups_all_features_batch		BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_none_designBD	lipid_full	lipid_full-sp3	lipid_full	none		BD	cell_status			completed	NA	completed
-lipid_full-sp3_none_designBD	lipid_full	lipid_full-sp3	lipid_full	none		BD	seconds				195.017625808716	computed
+lipid_full-sp3_none_designBD	lipid_full	lipid_full-sp3	lipid_full	none		BD	seconds				154.160440921783	computed
 lipid_full-sp3_none_designBD	lipid_full	lipid_full-sp3	lipid_full	none		BD	samples_retained				64	computed
 lipid_full-sp3_none_designBD	lipid_full	lipid_full-sp3	lipid_full	none		BD	k_recorded				NA	computed
 lipid_full-sp3_none_designBD	lipid_full	lipid_full-sp3	lipid_full	none		BD	n_unmapped_keys				0	computed
@@ -11852,7 +11852,7 @@ lipid_full-sp3_none_designBD	lipid_full	lipid_full-sp3	lipid_full	none		BD	true_
 lipid_full-sp3_none_designBD	lipid_full	lipid_full-sp3	lipid_full	none		BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_none_designBD	lipid_full	lipid_full-sp3	lipid_full	none		BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_batch_in_model_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	batch_in_model	N2	BD	cell_status			completed	NA	completed
-lipid_full-sp3_batch_in_model_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	batch_in_model	N2	BD	seconds				224.001423835754	computed
+lipid_full-sp3_batch_in_model_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	batch_in_model	N2	BD	seconds				142.980962514877	computed
 lipid_full-sp3_batch_in_model_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	batch_in_model	N2	BD	samples_retained				64	computed
 lipid_full-sp3_batch_in_model_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	batch_in_model	N2	BD	k_recorded			0	NA	computed
 lipid_full-sp3_batch_in_model_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	batch_in_model	N2	BD	n_unmapped_keys				0	computed
@@ -12076,7 +12076,7 @@ lipid_full-sp3_batch_in_model_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	b
 lipid_full-sp3_batch_in_model_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	batch_in_model	N2	BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_batch_in_model_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	batch_in_model	N2	BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	groups_all_features_batch	N2	BD	cell_status			completed	NA	completed
-lipid_full-sp3_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	groups_all_features_batch	N2	BD	seconds				218.437312841415	computed
+lipid_full-sp3_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	groups_all_features_batch	N2	BD	seconds				146.79008102417	computed
 lipid_full-sp3_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	groups_all_features_batch	N2	BD	samples_retained				64	computed
 lipid_full-sp3_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	groups_all_features_batch	N2	BD	k_recorded			4,2	NA	computed
 lipid_full-sp3_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	groups_all_features_batch	N2	BD	n_unmapped_keys				0	computed
@@ -12346,7 +12346,7 @@ lipid_full-sp3_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp3	l
 lipid_full-sp3_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	groups_all_features_batch	N2	BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	groups_all_features_batch	N2	BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_none_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	none	N2	BD	cell_status			completed	NA	completed
-lipid_full-sp3_none_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	none	N2	BD	seconds				159.083879232407	computed
+lipid_full-sp3_none_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	none	N2	BD	seconds				98.2873947620392	computed
 lipid_full-sp3_none_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	none	N2	BD	samples_retained				64	computed
 lipid_full-sp3_none_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	none	N2	BD	k_recorded				NA	computed
 lipid_full-sp3_none_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	none	N2	BD	n_unmapped_keys				0	computed
@@ -12600,7 +12600,7 @@ lipid_full-sp3_none_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	none	N2	BD	
 lipid_full-sp3_none_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	none	N2	BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_none_N2_designBD	lipid_full	lipid_full-sp3	lipid_full	none	N2	BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp3_supplied_controls	lipid_full	lipid_full-sp3	lipid_full	supplied_controls			cell_status			completed	NA	completed
-lipid_full-sp3_supplied_controls	lipid_full	lipid_full-sp3	lipid_full	supplied_controls			seconds				169.248810052872	computed
+lipid_full-sp3_supplied_controls	lipid_full	lipid_full-sp3	lipid_full	supplied_controls			seconds				123.096729755402	computed
 lipid_full-sp3_supplied_controls	lipid_full	lipid_full-sp3	lipid_full	supplied_controls			samples_retained				64	computed
 lipid_full-sp3_supplied_controls	lipid_full	lipid_full-sp3	lipid_full	supplied_controls			k_recorded			3,1	NA	computed
 lipid_full-sp3_supplied_controls	lipid_full	lipid_full-sp3	lipid_full	supplied_controls			n_unmapped_keys				0	computed
@@ -12882,7 +12882,7 @@ lipid_full-sp3_supplied_controls	lipid_full	lipid_full-sp3	lipid_full	supplied_c
 lipid_full-sp3_supplied_controls	lipid_full	lipid_full-sp3	lipid_full	supplied_controls			control_calls	LCMS_Pos	B-A		NA	not tested: the option leaves them out
 lipid_full-sp3_supplied_controls	lipid_full	lipid_full-sp3	lipid_full	supplied_controls			control_call_share	LCMS_Pos	B-A		NA	not tested: the option leaves them out
 lipid_full-sp3_supplied_controls_N2	lipid_full	lipid_full-sp3	lipid_full	supplied_controls	N2		cell_status			completed	NA	completed
-lipid_full-sp3_supplied_controls_N2	lipid_full	lipid_full-sp3	lipid_full	supplied_controls	N2		seconds				169.021302938461	computed
+lipid_full-sp3_supplied_controls_N2	lipid_full	lipid_full-sp3	lipid_full	supplied_controls	N2		seconds				122.495244503021	computed
 lipid_full-sp3_supplied_controls_N2	lipid_full	lipid_full-sp3	lipid_full	supplied_controls	N2		samples_retained				64	computed
 lipid_full-sp3_supplied_controls_N2	lipid_full	lipid_full-sp3	lipid_full	supplied_controls	N2		k_recorded			4,2	NA	computed
 lipid_full-sp3_supplied_controls_N2	lipid_full	lipid_full-sp3	lipid_full	supplied_controls	N2		n_unmapped_keys				0	computed
@@ -13164,7 +13164,7 @@ lipid_full-sp3_supplied_controls_N2	lipid_full	lipid_full-sp3	lipid_full	supplie
 lipid_full-sp3_supplied_controls_N2	lipid_full	lipid_full-sp3	lipid_full	supplied_controls	N2		control_calls	LCMS_Pos	B-A		NA	not tested: the option leaves them out
 lipid_full-sp3_supplied_controls_N2	lipid_full	lipid_full-sp3	lipid_full	supplied_controls	N2		control_call_share	LCMS_Pos	B-A		NA	not tested: the option leaves them out
 lipid_full-sp4_legacy_automatic	lipid_full	lipid_full-sp4	lipid_full	legacy_automatic			cell_status			completed	NA	completed
-lipid_full-sp4_legacy_automatic	lipid_full	lipid_full-sp4	lipid_full	legacy_automatic			seconds				231.551348686218	computed
+lipid_full-sp4_legacy_automatic	lipid_full	lipid_full-sp4	lipid_full	legacy_automatic			seconds				171.751760005951	computed
 lipid_full-sp4_legacy_automatic	lipid_full	lipid_full-sp4	lipid_full	legacy_automatic			samples_retained				64	computed
 lipid_full-sp4_legacy_automatic	lipid_full	lipid_full-sp4	lipid_full	legacy_automatic			k_recorded			NA, 4	NA	computed
 lipid_full-sp4_legacy_automatic	lipid_full	lipid_full-sp4	lipid_full	legacy_automatic			n_unmapped_keys				0	computed
@@ -13418,7 +13418,7 @@ lipid_full-sp4_legacy_automatic	lipid_full	lipid_full-sp4	lipid_full	legacy_auto
 lipid_full-sp4_legacy_automatic	lipid_full	lipid_full-sp4	lipid_full	legacy_automatic			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_legacy_automatic	lipid_full	lipid_full-sp4	lipid_full	legacy_automatic			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_legacy_manual	lipid_full	lipid_full-sp4	lipid_full	legacy_manual			cell_status			completed	NA	completed
-lipid_full-sp4_legacy_manual	lipid_full	lipid_full-sp4	lipid_full	legacy_manual			seconds				215.812055826187	computed
+lipid_full-sp4_legacy_manual	lipid_full	lipid_full-sp4	lipid_full	legacy_manual			seconds				158.132385253906	computed
 lipid_full-sp4_legacy_manual	lipid_full	lipid_full-sp4	lipid_full	legacy_manual			samples_retained				64	computed
 lipid_full-sp4_legacy_manual	lipid_full	lipid_full-sp4	lipid_full	legacy_manual			k_recorded			2,2	NA	computed
 lipid_full-sp4_legacy_manual	lipid_full	lipid_full-sp4	lipid_full	legacy_manual			n_unmapped_keys				0	computed
@@ -13672,7 +13672,7 @@ lipid_full-sp4_legacy_manual	lipid_full	lipid_full-sp4	lipid_full	legacy_manual	
 lipid_full-sp4_legacy_manual	lipid_full	lipid_full-sp4	lipid_full	legacy_manual			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_legacy_manual	lipid_full	lipid_full-sp4	lipid_full	legacy_manual			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_groups_all_features	lipid_full	lipid_full-sp4	lipid_full	groups_all_features			cell_status			completed	NA	completed
-lipid_full-sp4_groups_all_features	lipid_full	lipid_full-sp4	lipid_full	groups_all_features			seconds				256.855568408966	computed
+lipid_full-sp4_groups_all_features	lipid_full	lipid_full-sp4	lipid_full	groups_all_features			seconds				194.424968004227	computed
 lipid_full-sp4_groups_all_features	lipid_full	lipid_full-sp4	lipid_full	groups_all_features			samples_retained				64	computed
 lipid_full-sp4_groups_all_features	lipid_full	lipid_full-sp4	lipid_full	groups_all_features			k_recorded			3,1	NA	computed
 lipid_full-sp4_groups_all_features	lipid_full	lipid_full-sp4	lipid_full	groups_all_features			n_unmapped_keys				0	computed
@@ -13940,7 +13940,7 @@ lipid_full-sp4_groups_all_features	lipid_full	lipid_full-sp4	lipid_full	groups_a
 lipid_full-sp4_groups_all_features	lipid_full	lipid_full-sp4	lipid_full	groups_all_features			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_groups_all_features	lipid_full	lipid_full-sp4	lipid_full	groups_all_features			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_first_pass_nulls	lipid_full	lipid_full-sp4	lipid_full	first_pass_nulls			cell_status			completed	NA	completed
-lipid_full-sp4_first_pass_nulls	lipid_full	lipid_full-sp4	lipid_full	first_pass_nulls			seconds				254.943681955338	computed
+lipid_full-sp4_first_pass_nulls	lipid_full	lipid_full-sp4	lipid_full	first_pass_nulls			seconds				196.447901248932	computed
 lipid_full-sp4_first_pass_nulls	lipid_full	lipid_full-sp4	lipid_full	first_pass_nulls			samples_retained				64	computed
 lipid_full-sp4_first_pass_nulls	lipid_full	lipid_full-sp4	lipid_full	first_pass_nulls			k_recorded			3,1	NA	computed
 lipid_full-sp4_first_pass_nulls	lipid_full	lipid_full-sp4	lipid_full	first_pass_nulls			n_unmapped_keys				0	computed
@@ -14208,7 +14208,7 @@ lipid_full-sp4_first_pass_nulls	lipid_full	lipid_full-sp4	lipid_full	first_pass_
 lipid_full-sp4_first_pass_nulls	lipid_full	lipid_full-sp4	lipid_full	first_pass_nulls			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_first_pass_nulls	lipid_full	lipid_full-sp4	lipid_full	first_pass_nulls			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_none	lipid_full	lipid_full-sp4	lipid_full	none			cell_status			completed	NA	completed
-lipid_full-sp4_none	lipid_full	lipid_full-sp4	lipid_full	none			seconds				187.299984931946	computed
+lipid_full-sp4_none	lipid_full	lipid_full-sp4	lipid_full	none			seconds				145.411859512329	computed
 lipid_full-sp4_none	lipid_full	lipid_full-sp4	lipid_full	none			samples_retained				64	computed
 lipid_full-sp4_none	lipid_full	lipid_full-sp4	lipid_full	none			k_recorded				NA	computed
 lipid_full-sp4_none	lipid_full	lipid_full-sp4	lipid_full	none			n_unmapped_keys				0	computed
@@ -14462,7 +14462,7 @@ lipid_full-sp4_none	lipid_full	lipid_full-sp4	lipid_full	none			true_null_share	
 lipid_full-sp4_none	lipid_full	lipid_full-sp4	lipid_full	none			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_none	lipid_full	lipid_full-sp4	lipid_full	none			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_legacy_automatic_N2	lipid_full	lipid_full-sp4	lipid_full	legacy_automatic	N2		cell_status			completed	NA	completed
-lipid_full-sp4_legacy_automatic_N2	lipid_full	lipid_full-sp4	lipid_full	legacy_automatic	N2		seconds				240.142714500427	computed
+lipid_full-sp4_legacy_automatic_N2	lipid_full	lipid_full-sp4	lipid_full	legacy_automatic	N2		seconds				190.670229673386	computed
 lipid_full-sp4_legacy_automatic_N2	lipid_full	lipid_full-sp4	lipid_full	legacy_automatic	N2		samples_retained				64	computed
 lipid_full-sp4_legacy_automatic_N2	lipid_full	lipid_full-sp4	lipid_full	legacy_automatic	N2		k_recorded			4,4	NA	computed
 lipid_full-sp4_legacy_automatic_N2	lipid_full	lipid_full-sp4	lipid_full	legacy_automatic	N2		n_unmapped_keys				0	computed
@@ -14716,7 +14716,7 @@ lipid_full-sp4_legacy_automatic_N2	lipid_full	lipid_full-sp4	lipid_full	legacy_a
 lipid_full-sp4_legacy_automatic_N2	lipid_full	lipid_full-sp4	lipid_full	legacy_automatic	N2		control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_legacy_automatic_N2	lipid_full	lipid_full-sp4	lipid_full	legacy_automatic	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_legacy_manual_N2	lipid_full	lipid_full-sp4	lipid_full	legacy_manual	N2		cell_status			completed	NA	completed
-lipid_full-sp4_legacy_manual_N2	lipid_full	lipid_full-sp4	lipid_full	legacy_manual	N2		seconds				236.372479438782	computed
+lipid_full-sp4_legacy_manual_N2	lipid_full	lipid_full-sp4	lipid_full	legacy_manual	N2		seconds				183.427415847778	computed
 lipid_full-sp4_legacy_manual_N2	lipid_full	lipid_full-sp4	lipid_full	legacy_manual	N2		samples_retained				64	computed
 lipid_full-sp4_legacy_manual_N2	lipid_full	lipid_full-sp4	lipid_full	legacy_manual	N2		k_recorded			2,2	NA	computed
 lipid_full-sp4_legacy_manual_N2	lipid_full	lipid_full-sp4	lipid_full	legacy_manual	N2		n_unmapped_keys				0	computed
@@ -14970,7 +14970,7 @@ lipid_full-sp4_legacy_manual_N2	lipid_full	lipid_full-sp4	lipid_full	legacy_manu
 lipid_full-sp4_legacy_manual_N2	lipid_full	lipid_full-sp4	lipid_full	legacy_manual	N2		control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_legacy_manual_N2	lipid_full	lipid_full-sp4	lipid_full	legacy_manual	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_groups_all_features_N2	lipid_full	lipid_full-sp4	lipid_full	groups_all_features	N2		cell_status			completed	NA	completed
-lipid_full-sp4_groups_all_features_N2	lipid_full	lipid_full-sp4	lipid_full	groups_all_features	N2		seconds				270.162381410599	computed
+lipid_full-sp4_groups_all_features_N2	lipid_full	lipid_full-sp4	lipid_full	groups_all_features	N2		seconds				211.894454717636	computed
 lipid_full-sp4_groups_all_features_N2	lipid_full	lipid_full-sp4	lipid_full	groups_all_features	N2		samples_retained				64	computed
 lipid_full-sp4_groups_all_features_N2	lipid_full	lipid_full-sp4	lipid_full	groups_all_features	N2		k_recorded			4,2	NA	computed
 lipid_full-sp4_groups_all_features_N2	lipid_full	lipid_full-sp4	lipid_full	groups_all_features	N2		n_unmapped_keys				0	computed
@@ -15238,7 +15238,7 @@ lipid_full-sp4_groups_all_features_N2	lipid_full	lipid_full-sp4	lipid_full	group
 lipid_full-sp4_groups_all_features_N2	lipid_full	lipid_full-sp4	lipid_full	groups_all_features	N2		control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_groups_all_features_N2	lipid_full	lipid_full-sp4	lipid_full	groups_all_features	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_none_N2	lipid_full	lipid_full-sp4	lipid_full	none	N2		cell_status			completed	NA	completed
-lipid_full-sp4_none_N2	lipid_full	lipid_full-sp4	lipid_full	none	N2		seconds				195.11540722847	computed
+lipid_full-sp4_none_N2	lipid_full	lipid_full-sp4	lipid_full	none	N2		seconds				152.964567422867	computed
 lipid_full-sp4_none_N2	lipid_full	lipid_full-sp4	lipid_full	none	N2		samples_retained				64	computed
 lipid_full-sp4_none_N2	lipid_full	lipid_full-sp4	lipid_full	none	N2		k_recorded				NA	computed
 lipid_full-sp4_none_N2	lipid_full	lipid_full-sp4	lipid_full	none	N2		n_unmapped_keys				0	computed
@@ -15492,7 +15492,7 @@ lipid_full-sp4_none_N2	lipid_full	lipid_full-sp4	lipid_full	none	N2		true_null_s
 lipid_full-sp4_none_N2	lipid_full	lipid_full-sp4	lipid_full	none	N2		control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_none_N2	lipid_full	lipid_full-sp4	lipid_full	none	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_batch_in_model_designBD	lipid_full	lipid_full-sp4	lipid_full	batch_in_model		BD	cell_status			completed	NA	completed
-lipid_full-sp4_batch_in_model_designBD	lipid_full	lipid_full-sp4	lipid_full	batch_in_model		BD	seconds				246.036388874054	computed
+lipid_full-sp4_batch_in_model_designBD	lipid_full	lipid_full-sp4	lipid_full	batch_in_model		BD	seconds				191.893528699875	computed
 lipid_full-sp4_batch_in_model_designBD	lipid_full	lipid_full-sp4	lipid_full	batch_in_model		BD	samples_retained				64	computed
 lipid_full-sp4_batch_in_model_designBD	lipid_full	lipid_full-sp4	lipid_full	batch_in_model		BD	k_recorded			0	NA	computed
 lipid_full-sp4_batch_in_model_designBD	lipid_full	lipid_full-sp4	lipid_full	batch_in_model		BD	n_unmapped_keys				0	computed
@@ -15716,7 +15716,7 @@ lipid_full-sp4_batch_in_model_designBD	lipid_full	lipid_full-sp4	lipid_full	batc
 lipid_full-sp4_batch_in_model_designBD	lipid_full	lipid_full-sp4	lipid_full	batch_in_model		BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_batch_in_model_designBD	lipid_full	lipid_full-sp4	lipid_full	batch_in_model		BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_groups_all_features_batch_designBD	lipid_full	lipid_full-sp4	lipid_full	groups_all_features_batch		BD	cell_status			completed	NA	completed
-lipid_full-sp4_groups_all_features_batch_designBD	lipid_full	lipid_full-sp4	lipid_full	groups_all_features_batch		BD	seconds				271.316141843796	computed
+lipid_full-sp4_groups_all_features_batch_designBD	lipid_full	lipid_full-sp4	lipid_full	groups_all_features_batch		BD	seconds				214.433927297592	computed
 lipid_full-sp4_groups_all_features_batch_designBD	lipid_full	lipid_full-sp4	lipid_full	groups_all_features_batch		BD	samples_retained				64	computed
 lipid_full-sp4_groups_all_features_batch_designBD	lipid_full	lipid_full-sp4	lipid_full	groups_all_features_batch		BD	k_recorded			3,1	NA	computed
 lipid_full-sp4_groups_all_features_batch_designBD	lipid_full	lipid_full-sp4	lipid_full	groups_all_features_batch		BD	n_unmapped_keys				0	computed
@@ -15986,7 +15986,7 @@ lipid_full-sp4_groups_all_features_batch_designBD	lipid_full	lipid_full-sp4	lipi
 lipid_full-sp4_groups_all_features_batch_designBD	lipid_full	lipid_full-sp4	lipid_full	groups_all_features_batch		BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_groups_all_features_batch_designBD	lipid_full	lipid_full-sp4	lipid_full	groups_all_features_batch		BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_none_designBD	lipid_full	lipid_full-sp4	lipid_full	none		BD	cell_status			completed	NA	completed
-lipid_full-sp4_none_designBD	lipid_full	lipid_full-sp4	lipid_full	none		BD	seconds				204.647085905075	computed
+lipid_full-sp4_none_designBD	lipid_full	lipid_full-sp4	lipid_full	none		BD	seconds				151.250200033188	computed
 lipid_full-sp4_none_designBD	lipid_full	lipid_full-sp4	lipid_full	none		BD	samples_retained				64	computed
 lipid_full-sp4_none_designBD	lipid_full	lipid_full-sp4	lipid_full	none		BD	k_recorded				NA	computed
 lipid_full-sp4_none_designBD	lipid_full	lipid_full-sp4	lipid_full	none		BD	n_unmapped_keys				0	computed
@@ -16240,7 +16240,7 @@ lipid_full-sp4_none_designBD	lipid_full	lipid_full-sp4	lipid_full	none		BD	true_
 lipid_full-sp4_none_designBD	lipid_full	lipid_full-sp4	lipid_full	none		BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_none_designBD	lipid_full	lipid_full-sp4	lipid_full	none		BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_batch_in_model_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	batch_in_model	N2	BD	cell_status			completed	NA	completed
-lipid_full-sp4_batch_in_model_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	batch_in_model	N2	BD	seconds				230.045743465424	computed
+lipid_full-sp4_batch_in_model_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	batch_in_model	N2	BD	seconds				172.576511859894	computed
 lipid_full-sp4_batch_in_model_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	batch_in_model	N2	BD	samples_retained				64	computed
 lipid_full-sp4_batch_in_model_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	batch_in_model	N2	BD	k_recorded			0	NA	computed
 lipid_full-sp4_batch_in_model_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	batch_in_model	N2	BD	n_unmapped_keys				0	computed
@@ -16464,7 +16464,7 @@ lipid_full-sp4_batch_in_model_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	b
 lipid_full-sp4_batch_in_model_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	batch_in_model	N2	BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_batch_in_model_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	batch_in_model	N2	BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	groups_all_features_batch	N2	BD	cell_status			completed	NA	completed
-lipid_full-sp4_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	groups_all_features_batch	N2	BD	seconds				221.279749631882	computed
+lipid_full-sp4_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	groups_all_features_batch	N2	BD	seconds				172.682429552078	computed
 lipid_full-sp4_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	groups_all_features_batch	N2	BD	samples_retained				64	computed
 lipid_full-sp4_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	groups_all_features_batch	N2	BD	k_recorded			4,2	NA	computed
 lipid_full-sp4_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	groups_all_features_batch	N2	BD	n_unmapped_keys				0	computed
@@ -16734,7 +16734,7 @@ lipid_full-sp4_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp4	l
 lipid_full-sp4_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	groups_all_features_batch	N2	BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	groups_all_features_batch	N2	BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_none_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	none	N2	BD	cell_status			completed	NA	completed
-lipid_full-sp4_none_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	none	N2	BD	seconds				157.321917772293	computed
+lipid_full-sp4_none_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	none	N2	BD	seconds				118.00538611412	computed
 lipid_full-sp4_none_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	none	N2	BD	samples_retained				64	computed
 lipid_full-sp4_none_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	none	N2	BD	k_recorded				NA	computed
 lipid_full-sp4_none_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	none	N2	BD	n_unmapped_keys				0	computed
@@ -16988,7 +16988,7 @@ lipid_full-sp4_none_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	none	N2	BD	
 lipid_full-sp4_none_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	none	N2	BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_none_N2_designBD	lipid_full	lipid_full-sp4	lipid_full	none	N2	BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp4_supplied_controls	lipid_full	lipid_full-sp4	lipid_full	supplied_controls			cell_status			completed	NA	completed
-lipid_full-sp4_supplied_controls	lipid_full	lipid_full-sp4	lipid_full	supplied_controls			seconds				176.609790563583	computed
+lipid_full-sp4_supplied_controls	lipid_full	lipid_full-sp4	lipid_full	supplied_controls			seconds				138.798523426056	computed
 lipid_full-sp4_supplied_controls	lipid_full	lipid_full-sp4	lipid_full	supplied_controls			samples_retained				64	computed
 lipid_full-sp4_supplied_controls	lipid_full	lipid_full-sp4	lipid_full	supplied_controls			k_recorded			3,1	NA	computed
 lipid_full-sp4_supplied_controls	lipid_full	lipid_full-sp4	lipid_full	supplied_controls			n_unmapped_keys				0	computed
@@ -17270,7 +17270,7 @@ lipid_full-sp4_supplied_controls	lipid_full	lipid_full-sp4	lipid_full	supplied_c
 lipid_full-sp4_supplied_controls	lipid_full	lipid_full-sp4	lipid_full	supplied_controls			control_calls	LCMS_Pos	B-A		NA	not tested: the option leaves them out
 lipid_full-sp4_supplied_controls	lipid_full	lipid_full-sp4	lipid_full	supplied_controls			control_call_share	LCMS_Pos	B-A		NA	not tested: the option leaves them out
 lipid_full-sp4_supplied_controls_N2	lipid_full	lipid_full-sp4	lipid_full	supplied_controls	N2		cell_status			completed	NA	completed
-lipid_full-sp4_supplied_controls_N2	lipid_full	lipid_full-sp4	lipid_full	supplied_controls	N2		seconds				177.788448810577	computed
+lipid_full-sp4_supplied_controls_N2	lipid_full	lipid_full-sp4	lipid_full	supplied_controls	N2		seconds				137.812981128693	computed
 lipid_full-sp4_supplied_controls_N2	lipid_full	lipid_full-sp4	lipid_full	supplied_controls	N2		samples_retained				64	computed
 lipid_full-sp4_supplied_controls_N2	lipid_full	lipid_full-sp4	lipid_full	supplied_controls	N2		k_recorded			4,2	NA	computed
 lipid_full-sp4_supplied_controls_N2	lipid_full	lipid_full-sp4	lipid_full	supplied_controls	N2		n_unmapped_keys				0	computed
@@ -17552,7 +17552,7 @@ lipid_full-sp4_supplied_controls_N2	lipid_full	lipid_full-sp4	lipid_full	supplie
 lipid_full-sp4_supplied_controls_N2	lipid_full	lipid_full-sp4	lipid_full	supplied_controls	N2		control_calls	LCMS_Pos	B-A		NA	not tested: the option leaves them out
 lipid_full-sp4_supplied_controls_N2	lipid_full	lipid_full-sp4	lipid_full	supplied_controls	N2		control_call_share	LCMS_Pos	B-A		NA	not tested: the option leaves them out
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			cell_status			completed	NA	completed
-lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			seconds				233.586017370224	computed
+lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			seconds				178.432332992554	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			samples_retained				64	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			k_recorded			4,4	NA	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			n_unmapped_keys				0	computed
@@ -17738,10 +17738,10 @@ lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_auto
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			control_calls	LCMS_Neg	B-A		0	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			control_call_share	LCMS_Neg	B-A		0	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			calls_tested	LCMS_Pos	B-A		328	computed
-lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			calls_calls	LCMS_Pos	B-A		1	computed
-lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			calls_up	LCMS_Pos	B-A		1	computed
+lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			calls_calls	LCMS_Pos	B-A		0	computed
+lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			calls_up	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			calls_down	LCMS_Pos	B-A		0	computed
-lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			calls_call_rate	LCMS_Pos	B-A		0.00304878048780488	computed
+lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			calls_call_rate	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			p_hist	LCMS_Pos	B-A	bin01	31	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			p_hist	LCMS_Pos	B-A	bin02	20	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			p_hist	LCMS_Pos	B-A	bin03	18	computed
@@ -17771,23 +17771,23 @@ lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_auto
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_n_scored	LCMS_Pos	B-A	k165	317	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_n_positives_tested	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_n_nulls_tested	LCMS_Pos	B-A	k165	317	computed
-lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_n_calls	LCMS_Pos	B-A	k165	1	computed
+lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_n_calls	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_n_true_calls	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_n_true_calls_in_denominator	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_n_true_calls_outside_denominator	LCMS_Pos	B-A	k165	0	computed
-lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_n_false_calls	LCMS_Pos	B-A	k165	1	computed
+lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_n_false_calls	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_n_wrong_sign_calls	LCMS_Pos	B-A	k165	0	computed
-lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_n_null_calls	LCMS_Pos	B-A	k165	1	computed
+lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_n_null_calls	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_tpr_denominator	LCMS_Pos	B-A	k165	0	computed
-lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_calls_outside_reference	LCMS_Pos	B-A	k165	1	computed
+lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_calls_outside_reference	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_n_positive_no_sign	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_n_positive_direction_only	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_n_unmapped	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_n_truth_not_scored	LCMS_Pos	B-A	k165	45	computed
-lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_fdp	LCMS_Pos	B-A	k165	1	not applicable: every call is false by construction
+lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_fdp	LCMS_Pos	B-A	k165	0	not applicable: every call is false by construction
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_tpr	LCMS_Pos	B-A	k165	NA	not applicable: no positives exist
-lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_null_call_rate	LCMS_Pos	B-A	k165	0.00315457413249211	computed
+lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_null_call_rate	LCMS_Pos	B-A	k165	0	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_bias	LCMS_Pos	B-A	k165 uncentred positive	NA	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_rmse	LCMS_Pos	B-A	k165 uncentred positive	NA	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			truth_error_n	LCMS_Pos	B-A	k165 uncentred positive	0	computed
@@ -17803,10 +17803,10 @@ lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_auto
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			null_abs_error_exceed_count	LCMS_Pos	B-A	k165 uncentred null > 1	0	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			null_abs_error_exceed_share	LCMS_Pos	B-A	k165 uncentred null > 1	0	computed
 lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			true_null_share	LCMS_Pos	B-A	share of the tested features that are truth nulls	NA	not applicable: the reference defines no complete null class (0 tested features have no unique truth key)
-lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			control_calls	LCMS_Pos	B-A		1	computed
-lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			control_call_share	LCMS_Pos	B-A		0.00315457413249211	computed
+lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			control_calls	LCMS_Pos	B-A		0	computed
+lipid_full-sp5_legacy_automatic	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_legacy_manual	lipid_full	lipid_full-sp5	lipid_full	legacy_manual			cell_status			completed	NA	completed
-lipid_full-sp5_legacy_manual	lipid_full	lipid_full-sp5	lipid_full	legacy_manual			seconds				219.180585622787	computed
+lipid_full-sp5_legacy_manual	lipid_full	lipid_full-sp5	lipid_full	legacy_manual			seconds				163.694847583771	computed
 lipid_full-sp5_legacy_manual	lipid_full	lipid_full-sp5	lipid_full	legacy_manual			samples_retained				64	computed
 lipid_full-sp5_legacy_manual	lipid_full	lipid_full-sp5	lipid_full	legacy_manual			k_recorded			2,2	NA	computed
 lipid_full-sp5_legacy_manual	lipid_full	lipid_full-sp5	lipid_full	legacy_manual			n_unmapped_keys				0	computed
@@ -18060,7 +18060,7 @@ lipid_full-sp5_legacy_manual	lipid_full	lipid_full-sp5	lipid_full	legacy_manual	
 lipid_full-sp5_legacy_manual	lipid_full	lipid_full-sp5	lipid_full	legacy_manual			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_legacy_manual	lipid_full	lipid_full-sp5	lipid_full	legacy_manual			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_groups_all_features	lipid_full	lipid_full-sp5	lipid_full	groups_all_features			cell_status			completed	NA	completed
-lipid_full-sp5_groups_all_features	lipid_full	lipid_full-sp5	lipid_full	groups_all_features			seconds				257.614170074463	computed
+lipid_full-sp5_groups_all_features	lipid_full	lipid_full-sp5	lipid_full	groups_all_features			seconds				194.883320093155	computed
 lipid_full-sp5_groups_all_features	lipid_full	lipid_full-sp5	lipid_full	groups_all_features			samples_retained				64	computed
 lipid_full-sp5_groups_all_features	lipid_full	lipid_full-sp5	lipid_full	groups_all_features			k_recorded			3,1	NA	computed
 lipid_full-sp5_groups_all_features	lipid_full	lipid_full-sp5	lipid_full	groups_all_features			n_unmapped_keys				0	computed
@@ -18328,7 +18328,7 @@ lipid_full-sp5_groups_all_features	lipid_full	lipid_full-sp5	lipid_full	groups_a
 lipid_full-sp5_groups_all_features	lipid_full	lipid_full-sp5	lipid_full	groups_all_features			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_groups_all_features	lipid_full	lipid_full-sp5	lipid_full	groups_all_features			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_first_pass_nulls	lipid_full	lipid_full-sp5	lipid_full	first_pass_nulls			cell_status			completed	NA	completed
-lipid_full-sp5_first_pass_nulls	lipid_full	lipid_full-sp5	lipid_full	first_pass_nulls			seconds				263.224773645401	computed
+lipid_full-sp5_first_pass_nulls	lipid_full	lipid_full-sp5	lipid_full	first_pass_nulls			seconds				198.773973941803	computed
 lipid_full-sp5_first_pass_nulls	lipid_full	lipid_full-sp5	lipid_full	first_pass_nulls			samples_retained				64	computed
 lipid_full-sp5_first_pass_nulls	lipid_full	lipid_full-sp5	lipid_full	first_pass_nulls			k_recorded			3,1	NA	computed
 lipid_full-sp5_first_pass_nulls	lipid_full	lipid_full-sp5	lipid_full	first_pass_nulls			n_unmapped_keys				0	computed
@@ -18596,7 +18596,7 @@ lipid_full-sp5_first_pass_nulls	lipid_full	lipid_full-sp5	lipid_full	first_pass_
 lipid_full-sp5_first_pass_nulls	lipid_full	lipid_full-sp5	lipid_full	first_pass_nulls			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_first_pass_nulls	lipid_full	lipid_full-sp5	lipid_full	first_pass_nulls			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_none	lipid_full	lipid_full-sp5	lipid_full	none			cell_status			completed	NA	completed
-lipid_full-sp5_none	lipid_full	lipid_full-sp5	lipid_full	none			seconds				195.73736000061	computed
+lipid_full-sp5_none	lipid_full	lipid_full-sp5	lipid_full	none			seconds				139.166558027267	computed
 lipid_full-sp5_none	lipid_full	lipid_full-sp5	lipid_full	none			samples_retained				64	computed
 lipid_full-sp5_none	lipid_full	lipid_full-sp5	lipid_full	none			k_recorded				NA	computed
 lipid_full-sp5_none	lipid_full	lipid_full-sp5	lipid_full	none			n_unmapped_keys				0	computed
@@ -18850,7 +18850,7 @@ lipid_full-sp5_none	lipid_full	lipid_full-sp5	lipid_full	none			true_null_share	
 lipid_full-sp5_none	lipid_full	lipid_full-sp5	lipid_full	none			control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_none	lipid_full	lipid_full-sp5	lipid_full	none			control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_legacy_automatic_N2	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic	N2		cell_status			completed	NA	completed
-lipid_full-sp5_legacy_automatic_N2	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic	N2		seconds				252.955036878586	computed
+lipid_full-sp5_legacy_automatic_N2	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic	N2		seconds				185.076706647873	computed
 lipid_full-sp5_legacy_automatic_N2	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic	N2		samples_retained				64	computed
 lipid_full-sp5_legacy_automatic_N2	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic	N2		k_recorded			4,4	NA	computed
 lipid_full-sp5_legacy_automatic_N2	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic	N2		n_unmapped_keys				0	computed
@@ -19104,7 +19104,7 @@ lipid_full-sp5_legacy_automatic_N2	lipid_full	lipid_full-sp5	lipid_full	legacy_a
 lipid_full-sp5_legacy_automatic_N2	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic	N2		control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_legacy_automatic_N2	lipid_full	lipid_full-sp5	lipid_full	legacy_automatic	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_legacy_manual_N2	lipid_full	lipid_full-sp5	lipid_full	legacy_manual	N2		cell_status			completed	NA	completed
-lipid_full-sp5_legacy_manual_N2	lipid_full	lipid_full-sp5	lipid_full	legacy_manual	N2		seconds				249.561321020126	computed
+lipid_full-sp5_legacy_manual_N2	lipid_full	lipid_full-sp5	lipid_full	legacy_manual	N2		seconds				181.226798772812	computed
 lipid_full-sp5_legacy_manual_N2	lipid_full	lipid_full-sp5	lipid_full	legacy_manual	N2		samples_retained				64	computed
 lipid_full-sp5_legacy_manual_N2	lipid_full	lipid_full-sp5	lipid_full	legacy_manual	N2		k_recorded			2,2	NA	computed
 lipid_full-sp5_legacy_manual_N2	lipid_full	lipid_full-sp5	lipid_full	legacy_manual	N2		n_unmapped_keys				0	computed
@@ -19358,7 +19358,7 @@ lipid_full-sp5_legacy_manual_N2	lipid_full	lipid_full-sp5	lipid_full	legacy_manu
 lipid_full-sp5_legacy_manual_N2	lipid_full	lipid_full-sp5	lipid_full	legacy_manual	N2		control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_legacy_manual_N2	lipid_full	lipid_full-sp5	lipid_full	legacy_manual	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_groups_all_features_N2	lipid_full	lipid_full-sp5	lipid_full	groups_all_features	N2		cell_status			completed	NA	completed
-lipid_full-sp5_groups_all_features_N2	lipid_full	lipid_full-sp5	lipid_full	groups_all_features	N2		seconds				283.533042192459	computed
+lipid_full-sp5_groups_all_features_N2	lipid_full	lipid_full-sp5	lipid_full	groups_all_features	N2		seconds				206.131880283356	computed
 lipid_full-sp5_groups_all_features_N2	lipid_full	lipid_full-sp5	lipid_full	groups_all_features	N2		samples_retained				64	computed
 lipid_full-sp5_groups_all_features_N2	lipid_full	lipid_full-sp5	lipid_full	groups_all_features	N2		k_recorded			4,2	NA	computed
 lipid_full-sp5_groups_all_features_N2	lipid_full	lipid_full-sp5	lipid_full	groups_all_features	N2		n_unmapped_keys				0	computed
@@ -19626,7 +19626,7 @@ lipid_full-sp5_groups_all_features_N2	lipid_full	lipid_full-sp5	lipid_full	group
 lipid_full-sp5_groups_all_features_N2	lipid_full	lipid_full-sp5	lipid_full	groups_all_features	N2		control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_groups_all_features_N2	lipid_full	lipid_full-sp5	lipid_full	groups_all_features	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_first_pass_nulls_N2	lipid_full	lipid_full-sp5	lipid_full	first_pass_nulls	N2		cell_status			completed	NA	completed
-lipid_full-sp5_first_pass_nulls_N2	lipid_full	lipid_full-sp5	lipid_full	first_pass_nulls	N2		seconds				277.886260032654	computed
+lipid_full-sp5_first_pass_nulls_N2	lipid_full	lipid_full-sp5	lipid_full	first_pass_nulls	N2		seconds				210.313331842422	computed
 lipid_full-sp5_first_pass_nulls_N2	lipid_full	lipid_full-sp5	lipid_full	first_pass_nulls	N2		samples_retained				64	computed
 lipid_full-sp5_first_pass_nulls_N2	lipid_full	lipid_full-sp5	lipid_full	first_pass_nulls	N2		k_recorded			4,2	NA	computed
 lipid_full-sp5_first_pass_nulls_N2	lipid_full	lipid_full-sp5	lipid_full	first_pass_nulls	N2		n_unmapped_keys				0	computed
@@ -19894,7 +19894,7 @@ lipid_full-sp5_first_pass_nulls_N2	lipid_full	lipid_full-sp5	lipid_full	first_pa
 lipid_full-sp5_first_pass_nulls_N2	lipid_full	lipid_full-sp5	lipid_full	first_pass_nulls	N2		control_calls	LCMS_Pos	B-A		5	computed
 lipid_full-sp5_first_pass_nulls_N2	lipid_full	lipid_full-sp5	lipid_full	first_pass_nulls	N2		control_call_share	LCMS_Pos	B-A		0.0157728706624606	computed
 lipid_full-sp5_none_N2	lipid_full	lipid_full-sp5	lipid_full	none	N2		cell_status			completed	NA	completed
-lipid_full-sp5_none_N2	lipid_full	lipid_full-sp5	lipid_full	none	N2		seconds				215.168873548508	computed
+lipid_full-sp5_none_N2	lipid_full	lipid_full-sp5	lipid_full	none	N2		seconds				159.873893260956	computed
 lipid_full-sp5_none_N2	lipid_full	lipid_full-sp5	lipid_full	none	N2		samples_retained				64	computed
 lipid_full-sp5_none_N2	lipid_full	lipid_full-sp5	lipid_full	none	N2		k_recorded				NA	computed
 lipid_full-sp5_none_N2	lipid_full	lipid_full-sp5	lipid_full	none	N2		n_unmapped_keys				0	computed
@@ -20148,7 +20148,7 @@ lipid_full-sp5_none_N2	lipid_full	lipid_full-sp5	lipid_full	none	N2		true_null_s
 lipid_full-sp5_none_N2	lipid_full	lipid_full-sp5	lipid_full	none	N2		control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_none_N2	lipid_full	lipid_full-sp5	lipid_full	none	N2		control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_batch_in_model_designBD	lipid_full	lipid_full-sp5	lipid_full	batch_in_model		BD	cell_status			completed	NA	completed
-lipid_full-sp5_batch_in_model_designBD	lipid_full	lipid_full-sp5	lipid_full	batch_in_model		BD	seconds				260.451923370361	computed
+lipid_full-sp5_batch_in_model_designBD	lipid_full	lipid_full-sp5	lipid_full	batch_in_model		BD	seconds				197.605430841446	computed
 lipid_full-sp5_batch_in_model_designBD	lipid_full	lipid_full-sp5	lipid_full	batch_in_model		BD	samples_retained				64	computed
 lipid_full-sp5_batch_in_model_designBD	lipid_full	lipid_full-sp5	lipid_full	batch_in_model		BD	k_recorded			0	NA	computed
 lipid_full-sp5_batch_in_model_designBD	lipid_full	lipid_full-sp5	lipid_full	batch_in_model		BD	n_unmapped_keys				0	computed
@@ -20372,7 +20372,7 @@ lipid_full-sp5_batch_in_model_designBD	lipid_full	lipid_full-sp5	lipid_full	batc
 lipid_full-sp5_batch_in_model_designBD	lipid_full	lipid_full-sp5	lipid_full	batch_in_model		BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_batch_in_model_designBD	lipid_full	lipid_full-sp5	lipid_full	batch_in_model		BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_groups_all_features_batch_designBD	lipid_full	lipid_full-sp5	lipid_full	groups_all_features_batch		BD	cell_status			completed	NA	completed
-lipid_full-sp5_groups_all_features_batch_designBD	lipid_full	lipid_full-sp5	lipid_full	groups_all_features_batch		BD	seconds				286.68857383728	computed
+lipid_full-sp5_groups_all_features_batch_designBD	lipid_full	lipid_full-sp5	lipid_full	groups_all_features_batch		BD	seconds				218.210295915604	computed
 lipid_full-sp5_groups_all_features_batch_designBD	lipid_full	lipid_full-sp5	lipid_full	groups_all_features_batch		BD	samples_retained				64	computed
 lipid_full-sp5_groups_all_features_batch_designBD	lipid_full	lipid_full-sp5	lipid_full	groups_all_features_batch		BD	k_recorded			3,1	NA	computed
 lipid_full-sp5_groups_all_features_batch_designBD	lipid_full	lipid_full-sp5	lipid_full	groups_all_features_batch		BD	n_unmapped_keys				0	computed
@@ -20642,7 +20642,7 @@ lipid_full-sp5_groups_all_features_batch_designBD	lipid_full	lipid_full-sp5	lipi
 lipid_full-sp5_groups_all_features_batch_designBD	lipid_full	lipid_full-sp5	lipid_full	groups_all_features_batch		BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_groups_all_features_batch_designBD	lipid_full	lipid_full-sp5	lipid_full	groups_all_features_batch		BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_none_designBD	lipid_full	lipid_full-sp5	lipid_full	none		BD	cell_status			completed	NA	completed
-lipid_full-sp5_none_designBD	lipid_full	lipid_full-sp5	lipid_full	none		BD	seconds				209.48673915863	computed
+lipid_full-sp5_none_designBD	lipid_full	lipid_full-sp5	lipid_full	none		BD	seconds				156.569172620773	computed
 lipid_full-sp5_none_designBD	lipid_full	lipid_full-sp5	lipid_full	none		BD	samples_retained				64	computed
 lipid_full-sp5_none_designBD	lipid_full	lipid_full-sp5	lipid_full	none		BD	k_recorded				NA	computed
 lipid_full-sp5_none_designBD	lipid_full	lipid_full-sp5	lipid_full	none		BD	n_unmapped_keys				0	computed
@@ -20896,7 +20896,7 @@ lipid_full-sp5_none_designBD	lipid_full	lipid_full-sp5	lipid_full	none		BD	true_
 lipid_full-sp5_none_designBD	lipid_full	lipid_full-sp5	lipid_full	none		BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_none_designBD	lipid_full	lipid_full-sp5	lipid_full	none		BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_batch_in_model_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	batch_in_model	N2	BD	cell_status			completed	NA	completed
-lipid_full-sp5_batch_in_model_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	batch_in_model	N2	BD	seconds				250.385390996933	computed
+lipid_full-sp5_batch_in_model_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	batch_in_model	N2	BD	seconds				186.999037265778	computed
 lipid_full-sp5_batch_in_model_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	batch_in_model	N2	BD	samples_retained				64	computed
 lipid_full-sp5_batch_in_model_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	batch_in_model	N2	BD	k_recorded			0	NA	computed
 lipid_full-sp5_batch_in_model_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	batch_in_model	N2	BD	n_unmapped_keys				0	computed
@@ -21120,7 +21120,7 @@ lipid_full-sp5_batch_in_model_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	b
 lipid_full-sp5_batch_in_model_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	batch_in_model	N2	BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_batch_in_model_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	batch_in_model	N2	BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	groups_all_features_batch	N2	BD	cell_status			completed	NA	completed
-lipid_full-sp5_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	groups_all_features_batch	N2	BD	seconds				248.204962968826	computed
+lipid_full-sp5_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	groups_all_features_batch	N2	BD	seconds				184.966555833817	computed
 lipid_full-sp5_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	groups_all_features_batch	N2	BD	samples_retained				64	computed
 lipid_full-sp5_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	groups_all_features_batch	N2	BD	k_recorded			4,2	NA	computed
 lipid_full-sp5_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	groups_all_features_batch	N2	BD	n_unmapped_keys				0	computed
@@ -21390,7 +21390,7 @@ lipid_full-sp5_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp5	l
 lipid_full-sp5_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	groups_all_features_batch	N2	BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_groups_all_features_batch_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	groups_all_features_batch	N2	BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_none_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	none	N2	BD	cell_status			completed	NA	completed
-lipid_full-sp5_none_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	none	N2	BD	seconds				180.086809635162	computed
+lipid_full-sp5_none_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	none	N2	BD	seconds				125.931258201599	computed
 lipid_full-sp5_none_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	none	N2	BD	samples_retained				64	computed
 lipid_full-sp5_none_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	none	N2	BD	k_recorded				NA	computed
 lipid_full-sp5_none_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	none	N2	BD	n_unmapped_keys				0	computed
@@ -21644,7 +21644,7 @@ lipid_full-sp5_none_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	none	N2	BD	
 lipid_full-sp5_none_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	none	N2	BD	control_calls	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_none_N2_designBD	lipid_full	lipid_full-sp5	lipid_full	none	N2	BD	control_call_share	LCMS_Pos	B-A		0	computed
 lipid_full-sp5_supplied_controls	lipid_full	lipid_full-sp5	lipid_full	supplied_controls			cell_status			completed	NA	completed
-lipid_full-sp5_supplied_controls	lipid_full	lipid_full-sp5	lipid_full	supplied_controls			seconds				177.995616197586	computed
+lipid_full-sp5_supplied_controls	lipid_full	lipid_full-sp5	lipid_full	supplied_controls			seconds				129.450873851776	computed
 lipid_full-sp5_supplied_controls	lipid_full	lipid_full-sp5	lipid_full	supplied_controls			samples_retained				64	computed
 lipid_full-sp5_supplied_controls	lipid_full	lipid_full-sp5	lipid_full	supplied_controls			k_recorded			3,1	NA	computed
 lipid_full-sp5_supplied_controls	lipid_full	lipid_full-sp5	lipid_full	supplied_controls			n_unmapped_keys				0	computed
@@ -21926,7 +21926,7 @@ lipid_full-sp5_supplied_controls	lipid_full	lipid_full-sp5	lipid_full	supplied_c
 lipid_full-sp5_supplied_controls	lipid_full	lipid_full-sp5	lipid_full	supplied_controls			control_calls	LCMS_Pos	B-A		NA	not tested: the option leaves them out
 lipid_full-sp5_supplied_controls	lipid_full	lipid_full-sp5	lipid_full	supplied_controls			control_call_share	LCMS_Pos	B-A		NA	not tested: the option leaves them out
 lipid_full-sp5_supplied_controls_N2	lipid_full	lipid_full-sp5	lipid_full	supplied_controls	N2		cell_status			completed	NA	completed
-lipid_full-sp5_supplied_controls_N2	lipid_full	lipid_full-sp5	lipid_full	supplied_controls	N2		seconds				176.613895177841	computed
+lipid_full-sp5_supplied_controls_N2	lipid_full	lipid_full-sp5	lipid_full	supplied_controls	N2		seconds				127.416340827942	computed
 lipid_full-sp5_supplied_controls_N2	lipid_full	lipid_full-sp5	lipid_full	supplied_controls	N2		samples_retained				64	computed
 lipid_full-sp5_supplied_controls_N2	lipid_full	lipid_full-sp5	lipid_full	supplied_controls	N2		k_recorded			4,2	NA	computed
 lipid_full-sp5_supplied_controls_N2	lipid_full	lipid_full-sp5	lipid_full	supplied_controls	N2		n_unmapped_keys				0	computed

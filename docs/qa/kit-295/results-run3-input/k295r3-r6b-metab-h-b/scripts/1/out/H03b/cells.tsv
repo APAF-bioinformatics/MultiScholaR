@@ -1,6 +1,6 @@
 cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
-H03b_groups_all_features	H03b	H03b_groups_all_features	groups_all_features	completed	NA	NA	NA	140.006995201111	FALSE	1547.63671875	a01	FALSE
-H03b_first_pass_nulls	H03b	H03b_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	139.67841553688	FALSE	1565.625	a02	FALSE
-H03b_none	H03b	H03b_none	none	completed	NA	NA	NA	107.457289934158	FALSE	1091.90234375	a03	FALSE
-H03b_groups_all_features_batch_designBD	H03b	H03b_groups_all_features_batch_designBD	groups_all_features_batch	completed	NA	NA	NA	143.753845214844	FALSE	1518.3203125	a04	FALSE
-H03b_none_designBD	H03b	H03b_none_designBD	none	completed	NA	NA	NA	80.3022425174713	FALSE	1547.63671875	a01	FALSE
+H03b_groups_all_features	H03b	H03b_groups_all_features	groups_all_features	completed	NA	NA	NA	169.370039463043	FALSE	1562.1640625	a01	FALSE
+H03b_first_pass_nulls	H03b	H03b_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	169.879566669464	FALSE	1570.1015625	a02	FALSE
+H03b_none	H03b	H03b_none	none	completed	NA	NA	NA	129.492067575455	FALSE	1099.10546875	a03	FALSE
+H03b_groups_all_features_batch_designBD	H03b	H03b_groups_all_features_batch_designBD	groups_all_features_batch	completed	NA	NA	NA	169.328637599945	FALSE	1566.78515625	a04	FALSE
+H03b_none_designBD	H03b	H03b_none_designBD	none	completed	NA	NA	NA	86.5997862815857	FALSE	1562.1640625	a01	FALSE

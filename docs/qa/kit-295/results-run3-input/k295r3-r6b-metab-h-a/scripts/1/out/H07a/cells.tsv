@@ -1,7 +1,7 @@
 cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
-H07a_legacy_automatic	H07a	H07a_legacy_automatic	legacy_automatic	completed	NA	NA	NA	148.008233308792	FALSE	1165.546875	a01	FALSE
-H07a_legacy_manual	H07a	H07a_legacy_manual	legacy_manual	completed	NA	NA	NA	140.608687877655	FALSE	1179.40234375	a02	FALSE
-H07a_none	H07a	H07a_none	none	completed	NA	NA	NA	128.081649541855	FALSE	1097.1171875	a03	FALSE
-H07a_batch_in_model_designBD	H07a	H07a_batch_in_model_designBD	batch_in_model	completed	NA	NA	NA	147.752086400986	FALSE	1153.80078125	a04	FALSE
-H07a_none_designBD	H07a	H07a_none_designBD	none	completed	NA	NA	NA	76.7263686656952	FALSE	1347.53515625	a01	FALSE
-H07a_supplied_controls	H07a	H07a_supplied_controls	supplied_controls	completed	NA	NA	NA	108.481464624405	FALSE	1495.19140625	a01	FALSE
+H07a_legacy_automatic	H07a	H07a_legacy_automatic	legacy_automatic	completed	NA	NA	NA	156.858611106873	FALSE	1160	a01	FALSE
+H07a_legacy_manual	H07a	H07a_legacy_manual	legacy_manual	completed	NA	NA	NA	153.209219932556	FALSE	1197.796875	a02	FALSE
+H07a_none	H07a	H07a_none	none	completed	NA	NA	NA	137.288349628448	FALSE	1091.796875	a03	FALSE
+H07a_batch_in_model_designBD	H07a	H07a_batch_in_model_designBD	batch_in_model	completed	NA	NA	NA	157.794154644012	FALSE	1152.609375	a04	FALSE
+H07a_none_designBD	H07a	H07a_none_designBD	none	completed	NA	NA	NA	87.2794616222382	FALSE	1332.59375	a01	FALSE
+H07a_supplied_controls	H07a	H07a_supplied_controls	supplied_controls	completed	NA	NA	NA	118.765952110291	FALSE	1563.10546875	a01	FALSE

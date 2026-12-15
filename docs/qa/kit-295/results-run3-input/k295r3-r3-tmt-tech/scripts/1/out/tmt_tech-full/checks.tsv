@@ -6,7 +6,7 @@ induced_refusal_ends_at_norm_with_class	NA	NA
 da_test_applied_equals_requested	NA	0
 pre_ruv_state_identical_within_N1_BD	TRUE	3
 design_samples_match_matrix_columns	TRUE	5
-matrix_differs_from_pre_ruv_for_correcting_cells	FALSE	2
+matrix_differs_from_pre_ruv_for_correcting_cells	TRUE	2
 contrast_labels_all_mapped	TRUE	30
 plan_check_files_clean	TRUE	0
 plan_rows_equal_completed_cells	TRUE	5

@@ -188,7 +188,7 @@ lipid_s2			first_pass_nulls	S_mean	LCMS_Pos		baseline	10	1.00956059809541	0.5562
 lipid_s2			first_pass_nulls	S_mean	LCMS_Pos		option	10	0.809380541902118	0.560905378136759	1.19764348760008	p2.5-p97.5
 lipid_s2			first_pass_nulls	samples_matched			lowercased	10	12	12	12	p2.5-p97.5
 lipid_s2			first_pass_nulls	samples_retained				10	12	12	12	p2.5-p97.5
-lipid_s2			first_pass_nulls	seconds				10	219.03197479248	206.215034294128	223.795938116312	p2.5-p97.5
+lipid_s2			first_pass_nulls	seconds				10	126.179683446884	118.575220739841	130.903724265099	p2.5-p97.5
 lipid_s2			first_pass_nulls	silhouette_batch	LCMS_Neg		baseline	10	0.0235394636555346	-0.0532397906922726	0.128854192107997	p2.5-p97.5
 lipid_s2			first_pass_nulls	silhouette_batch	LCMS_Neg		option	10	0.00103410205348025	-0.0352354020214267	0.129196283845365	p2.5-p97.5
 lipid_s2			first_pass_nulls	silhouette_batch	LCMS_Pos		baseline	10	0.329384803970134	0.220555422507977	0.566058074087575	p2.5-p97.5
@@ -432,7 +432,7 @@ lipid_s2			groups_all_features	S_mean	LCMS_Pos		baseline	10	1.00956059809541	0.5
 lipid_s2			groups_all_features	S_mean	LCMS_Pos		option	10	0.789031889766731	0.515689944928219	1.08812799336956	p2.5-p97.5
 lipid_s2			groups_all_features	samples_matched			lowercased	10	12	12	12	p2.5-p97.5
 lipid_s2			groups_all_features	samples_retained				10	12	12	12	p2.5-p97.5
-lipid_s2			groups_all_features	seconds				10	219.141027092934	204.033033716679	225.079341179132	p2.5-p97.5
+lipid_s2			groups_all_features	seconds				10	126.220346331597	119.451790559292	130.412996590137	p2.5-p97.5
 lipid_s2			groups_all_features	silhouette_batch	LCMS_Neg		baseline	10	0.0235394636555346	-0.0532397906922726	0.128854192107997	p2.5-p97.5
 lipid_s2			groups_all_features	silhouette_batch	LCMS_Neg		option	10	0.00273105633647136	-0.0374593391556768	0.129072320803348	p2.5-p97.5
 lipid_s2			groups_all_features	silhouette_batch	LCMS_Pos		baseline	10	0.329384803970134	0.220555422507977	0.566058074087575	p2.5-p97.5
@@ -488,23 +488,23 @@ lipid_s2			groups_all_features	truth_rmse	LCMS_Pos	B-A	k165 uncentred null	10	0.
 lipid_s2			groups_all_features	truth_tpr_denominator	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2			groups_all_features	truth_tpr_denominator	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2			legacy_automatic	calls_call_rate	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2			legacy_automatic	calls_call_rate	LCMS_Pos	B-A		10	0.566425188334452	0.0280395136778116	0.816889964197807	p2.5-p97.5
+lipid_s2			legacy_automatic	calls_call_rate	LCMS_Pos	B-A		10	0.204268292682927	0	0.388490853658537	p2.5-p97.5
 lipid_s2			legacy_automatic	calls_calls	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2			legacy_automatic	calls_calls	LCMS_Pos	B-A		10	185.5	9.225	267.3	p2.5-p97.5
+lipid_s2			legacy_automatic	calls_calls	LCMS_Pos	B-A		10	67	0	127.425	p2.5-p97.5
 lipid_s2			legacy_automatic	calls_down	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2			legacy_automatic	calls_down	LCMS_Pos	B-A		10	86	6.075	108.1	p2.5-p97.5
+lipid_s2			legacy_automatic	calls_down	LCMS_Pos	B-A		10	48.5	0	83.875	p2.5-p97.5
 lipid_s2			legacy_automatic	calls_tested	LCMS_Neg	B-A		10	195	195	195.775	p2.5-p97.5
 lipid_s2			legacy_automatic	calls_tested	LCMS_Pos	B-A		10	328	327	329	p2.5-p97.5
 lipid_s2			legacy_automatic	calls_up	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2			legacy_automatic	calls_up	LCMS_Pos	B-A		10	99.5	3.15	159.2	p2.5-p97.5
+lipid_s2			legacy_automatic	calls_up	LCMS_Pos	B-A		10	12.5	0	46.525	p2.5-p97.5
 lipid_s2			legacy_automatic	chance_level	LCMS_Neg		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2			legacy_automatic	chance_level	LCMS_Neg		option	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2			legacy_automatic	chance_level	LCMS_Pos		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2			legacy_automatic	chance_level	LCMS_Pos		option	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2			legacy_automatic	control_call_share	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2			legacy_automatic	control_call_share	LCMS_Pos	B-A		10	0.560840354590105	0.0275943396226415	0.810521153615781	p2.5-p97.5
+lipid_s2			legacy_automatic	control_call_share	LCMS_Pos	B-A		10	0.205047318611987	0	0.388643533123028	p2.5-p97.5
 lipid_s2			legacy_automatic	control_calls	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2			legacy_automatic	control_calls	LCMS_Pos	B-A		10	177.5	8.775	256.3	p2.5-p97.5
+lipid_s2			legacy_automatic	control_calls	LCMS_Pos	B-A		10	65	0	123.2	p2.5-p97.5
 lipid_s2			legacy_automatic	D_b_full	LCMS_Neg		baseline	10	1.45484791925302	1.26278256917152	1.8457843837516	p2.5-p97.5
 lipid_s2			legacy_automatic	D_b_full	LCMS_Neg		option	10	1.44068091508099	1.24690536032144	1.86131831433312	p2.5-p97.5
 lipid_s2			legacy_automatic	D_b_full	LCMS_Pos		baseline	10	6.38166264315227	4.24323909643078	10.171895952298	p2.5-p97.5
@@ -660,7 +660,7 @@ lipid_s2			legacy_automatic	S_mean	LCMS_Pos		baseline	10	1.00956059809541	0.5562
 lipid_s2			legacy_automatic	S_mean	LCMS_Pos		option	10	1.62085051193223	0.850072569944497	2.35912697194842	p2.5-p97.5
 lipid_s2			legacy_automatic	samples_matched			lowercased	10	12	12	12	p2.5-p97.5
 lipid_s2			legacy_automatic	samples_retained				10	12	12	12	p2.5-p97.5
-lipid_s2			legacy_automatic	seconds				10	208.713981866836	200.320089548826	218.952438384294	p2.5-p97.5
+lipid_s2			legacy_automatic	seconds				10	120.355255246162	114.815739107132	127.091802543401	p2.5-p97.5
 lipid_s2			legacy_automatic	silhouette_batch	LCMS_Neg		baseline	10	0.0235394636555346	-0.0532397906922726	0.128854192107997	p2.5-p97.5
 lipid_s2			legacy_automatic	silhouette_batch	LCMS_Neg		option	10	0.0111657422832546	-0.0488849610300023	0.16263259128563	p2.5-p97.5
 lipid_s2			legacy_automatic	silhouette_batch	LCMS_Pos		baseline	10	0.329384803970134	0.220555422507977	0.566058074087575	p2.5-p97.5
@@ -672,19 +672,19 @@ lipid_s2			legacy_automatic	silhouette_group	LCMS_Pos		option	10	0.2775127000812
 lipid_s2			legacy_automatic	truth_bias	LCMS_Neg	B-A	k165 uncentred null	10	-0.00533085493387147	-0.0147642423240432	0.0086991034262454	p2.5-p97.5
 lipid_s2			legacy_automatic	truth_bias	LCMS_Pos	B-A	k165 uncentred null	10	-0.0670785509962925	-0.156532240045012	-0.0170974811042755	p2.5-p97.5
 lipid_s2			legacy_automatic	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2			legacy_automatic	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	7.5	0.45	11	p2.5-p97.5
+lipid_s2			legacy_automatic	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	2	0	5	p2.5-p97.5
 lipid_s2			legacy_automatic	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2			legacy_automatic	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	177.5	8.775	256.3	p2.5-p97.5
+lipid_s2			legacy_automatic	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	65	0	123.2	p2.5-p97.5
 lipid_s2			legacy_automatic	truth_error_n	LCMS_Neg	B-A	k165 uncentred null	10	185	185	185.775	p2.5-p97.5
 lipid_s2			legacy_automatic	truth_error_n	LCMS_Neg	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
 lipid_s2			legacy_automatic	truth_error_n	LCMS_Pos	B-A	k165 uncentred null	10	317	316	318	p2.5-p97.5
 lipid_s2			legacy_automatic	truth_error_n	LCMS_Pos	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
 lipid_s2			legacy_automatic	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2			legacy_automatic	truth_n_calls	LCMS_Pos	B-A	k165	10	177.5	8.775	256.3	p2.5-p97.5
+lipid_s2			legacy_automatic	truth_n_calls	LCMS_Pos	B-A	k165	10	65	0	123.2	p2.5-p97.5
 lipid_s2			legacy_automatic	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2			legacy_automatic	truth_n_false_calls	LCMS_Pos	B-A	k165	10	177.5	8.775	256.3	p2.5-p97.5
+lipid_s2			legacy_automatic	truth_n_false_calls	LCMS_Pos	B-A	k165	10	65	0	123.2	p2.5-p97.5
 lipid_s2			legacy_automatic	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2			legacy_automatic	truth_n_null_calls	LCMS_Pos	B-A	k165	10	177.5	8.775	256.3	p2.5-p97.5
+lipid_s2			legacy_automatic	truth_n_null_calls	LCMS_Pos	B-A	k165	10	65	0	123.2	p2.5-p97.5
 lipid_s2			legacy_automatic	truth_n_nulls_tested	LCMS_Neg	B-A	k165	10	185	185	185.775	p2.5-p97.5
 lipid_s2			legacy_automatic	truth_n_nulls_tested	LCMS_Pos	B-A	k165	10	317	316	318	p2.5-p97.5
 lipid_s2			legacy_automatic	truth_n_positive_direction_only	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
@@ -710,29 +710,29 @@ lipid_s2			legacy_automatic	truth_n_unmapped	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97
 lipid_s2			legacy_automatic	truth_n_wrong_sign_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2			legacy_automatic	truth_n_wrong_sign_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2			legacy_automatic	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2			legacy_automatic	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0.560840354590105	0.0275943396226415	0.810521153615781	p2.5-p97.5
+lipid_s2			legacy_automatic	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0.205047318611987	0	0.388643533123028	p2.5-p97.5
 lipid_s2			legacy_automatic	truth_rmse	LCMS_Neg	B-A	k165 uncentred null	10	0.117653710339905	0.106379241088802	0.138651045484671	p2.5-p97.5
 lipid_s2			legacy_automatic	truth_rmse	LCMS_Pos	B-A	k165 uncentred null	10	0.369312087421893	0.21854151778146	0.507834769216957	p2.5-p97.5
 lipid_s2			legacy_automatic	truth_tpr_denominator	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2			legacy_automatic	truth_tpr_denominator	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2			legacy_manual	calls_call_rate	LCMS_Neg	B-A		10	0	0	0.00397435897435898	p2.5-p97.5
-lipid_s2			legacy_manual	calls_call_rate	LCMS_Pos	B-A		10	0.580200641455956	0	0.81695173230402	p2.5-p97.5
+lipid_s2			legacy_manual	calls_call_rate	LCMS_Pos	B-A		10	0.00305344223167002	0	0.37797256097561	p2.5-p97.5
 lipid_s2			legacy_manual	calls_calls	LCMS_Neg	B-A		10	0	0	0.775	p2.5-p97.5
-lipid_s2			legacy_manual	calls_calls	LCMS_Pos	B-A		10	190	0	267.325	p2.5-p97.5
+lipid_s2			legacy_manual	calls_calls	LCMS_Pos	B-A		10	1	0	123.975	p2.5-p97.5
 lipid_s2			legacy_manual	calls_down	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2			legacy_manual	calls_down	LCMS_Pos	B-A		10	86	0	108	p2.5-p97.5
+lipid_s2			legacy_manual	calls_down	LCMS_Pos	B-A		10	0	0	81.75	p2.5-p97.5
 lipid_s2			legacy_manual	calls_tested	LCMS_Neg	B-A		10	195	195	195.775	p2.5-p97.5
 lipid_s2			legacy_manual	calls_tested	LCMS_Pos	B-A		10	328	327	329	p2.5-p97.5
 lipid_s2			legacy_manual	calls_up	LCMS_Neg	B-A		10	0	0	0.775	p2.5-p97.5
-lipid_s2			legacy_manual	calls_up	LCMS_Pos	B-A		10	109	0	159.325	p2.5-p97.5
+lipid_s2			legacy_manual	calls_up	LCMS_Pos	B-A		10	1	0	43.55	p2.5-p97.5
 lipid_s2			legacy_manual	chance_level	LCMS_Neg		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2			legacy_manual	chance_level	LCMS_Neg		option	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2			legacy_manual	chance_level	LCMS_Pos		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2			legacy_manual	chance_level	LCMS_Pos		option	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2			legacy_manual	control_call_share	LCMS_Neg	B-A		10	0	0	0.00418918918918919	p2.5-p97.5
-lipid_s2			legacy_manual	control_call_share	LCMS_Pos	B-A		10	0.580527028102858	0	0.810584544583317	p2.5-p97.5
+lipid_s2			legacy_manual	control_call_share	LCMS_Pos	B-A		10	0.00315956554725871	0	0.37602523659306	p2.5-p97.5
 lipid_s2			legacy_manual	control_calls	LCMS_Neg	B-A		10	0	0	0.775	p2.5-p97.5
-lipid_s2			legacy_manual	control_calls	LCMS_Pos	B-A		10	184	0	256.325	p2.5-p97.5
+lipid_s2			legacy_manual	control_calls	LCMS_Pos	B-A		10	1	0	119.2	p2.5-p97.5
 lipid_s2			legacy_manual	D_b_full	LCMS_Neg		baseline	10	1.45484791925302	1.26278256917152	1.8457843837516	p2.5-p97.5
 lipid_s2			legacy_manual	D_b_full	LCMS_Neg		option	10	1.44844728268506	1.25883878203905	1.86863624495748	p2.5-p97.5
 lipid_s2			legacy_manual	D_b_full	LCMS_Pos		baseline	10	6.38166264315227	4.24323909643078	10.171895952298	p2.5-p97.5
@@ -888,7 +888,7 @@ lipid_s2			legacy_manual	S_mean	LCMS_Pos		baseline	10	1.00956059809541	0.5562263
 lipid_s2			legacy_manual	S_mean	LCMS_Pos		option	10	1.44967888062788	1.10111095964822	2.6095410765791	p2.5-p97.5
 lipid_s2			legacy_manual	samples_matched			lowercased	10	12	12	12	p2.5-p97.5
 lipid_s2			legacy_manual	samples_retained				10	12	12	12	p2.5-p97.5
-lipid_s2			legacy_manual	seconds				10	187.323219060898	176.092303425074	198.442416346073	p2.5-p97.5
+lipid_s2			legacy_manual	seconds				10	110.113353252411	99.6467241764069	115.205032902956	p2.5-p97.5
 lipid_s2			legacy_manual	silhouette_batch	LCMS_Neg		baseline	10	0.0235394636555346	-0.0532397906922726	0.128854192107997	p2.5-p97.5
 lipid_s2			legacy_manual	silhouette_batch	LCMS_Neg		option	10	0.00032308199606248	-0.0921548192127959	0.142354716085451	p2.5-p97.5
 lipid_s2			legacy_manual	silhouette_batch	LCMS_Pos		baseline	10	0.329384803970134	0.220555422507977	0.566058074087575	p2.5-p97.5
@@ -900,19 +900,19 @@ lipid_s2			legacy_manual	silhouette_group	LCMS_Pos		option	10	0.261068270841281	
 lipid_s2			legacy_manual	truth_bias	LCMS_Neg	B-A	k165 uncentred null	10	-0.00671044151166874	-0.0159244360389276	0.00877814121123562	p2.5-p97.5
 lipid_s2			legacy_manual	truth_bias	LCMS_Pos	B-A	k165 uncentred null	10	-0.0715200931197447	-0.18418825870434	-0.00692336369983155	p2.5-p97.5
 lipid_s2			legacy_manual	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2			legacy_manual	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	7.5	0	11	p2.5-p97.5
+lipid_s2			legacy_manual	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	0	0	5	p2.5-p97.5
 lipid_s2			legacy_manual	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	0.775	p2.5-p97.5
-lipid_s2			legacy_manual	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	184	0	256.325	p2.5-p97.5
+lipid_s2			legacy_manual	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	1	0	119.2	p2.5-p97.5
 lipid_s2			legacy_manual	truth_error_n	LCMS_Neg	B-A	k165 uncentred null	10	185	185	185.775	p2.5-p97.5
 lipid_s2			legacy_manual	truth_error_n	LCMS_Neg	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
 lipid_s2			legacy_manual	truth_error_n	LCMS_Pos	B-A	k165 uncentred null	10	317	316	318	p2.5-p97.5
 lipid_s2			legacy_manual	truth_error_n	LCMS_Pos	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
 lipid_s2			legacy_manual	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	0.775	p2.5-p97.5
-lipid_s2			legacy_manual	truth_n_calls	LCMS_Pos	B-A	k165	10	184	0	256.325	p2.5-p97.5
+lipid_s2			legacy_manual	truth_n_calls	LCMS_Pos	B-A	k165	10	1	0	119.2	p2.5-p97.5
 lipid_s2			legacy_manual	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	0.775	p2.5-p97.5
-lipid_s2			legacy_manual	truth_n_false_calls	LCMS_Pos	B-A	k165	10	184	0	256.325	p2.5-p97.5
+lipid_s2			legacy_manual	truth_n_false_calls	LCMS_Pos	B-A	k165	10	1	0	119.2	p2.5-p97.5
 lipid_s2			legacy_manual	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	0.775	p2.5-p97.5
-lipid_s2			legacy_manual	truth_n_null_calls	LCMS_Pos	B-A	k165	10	184	0	256.325	p2.5-p97.5
+lipid_s2			legacy_manual	truth_n_null_calls	LCMS_Pos	B-A	k165	10	1	0	119.2	p2.5-p97.5
 lipid_s2			legacy_manual	truth_n_nulls_tested	LCMS_Neg	B-A	k165	10	185	185	185.775	p2.5-p97.5
 lipid_s2			legacy_manual	truth_n_nulls_tested	LCMS_Pos	B-A	k165	10	317	316	318	p2.5-p97.5
 lipid_s2			legacy_manual	truth_n_positive_direction_only	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
@@ -938,29 +938,29 @@ lipid_s2			legacy_manual	truth_n_unmapped	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2			legacy_manual	truth_n_wrong_sign_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2			legacy_manual	truth_n_wrong_sign_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2			legacy_manual	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0.00418918918918919	p2.5-p97.5
-lipid_s2			legacy_manual	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0.580527028102858	0	0.810584544583317	p2.5-p97.5
+lipid_s2			legacy_manual	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0.00315956554725871	0	0.37602523659306	p2.5-p97.5
 lipid_s2			legacy_manual	truth_rmse	LCMS_Neg	B-A	k165 uncentred null	10	0.121186705193193	0.10479512358723	0.135047391650207	p2.5-p97.5
 lipid_s2			legacy_manual	truth_rmse	LCMS_Pos	B-A	k165 uncentred null	10	0.361011757445684	0.229397795249999	0.575619859790581	p2.5-p97.5
 lipid_s2			legacy_manual	truth_tpr_denominator	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2			legacy_manual	truth_tpr_denominator	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2			none	calls_call_rate	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2			none	calls_call_rate	LCMS_Pos	B-A		10	0.207317073170732	0	0.832558010230558	p2.5-p97.5
+lipid_s2			none	calls_call_rate	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2			none	calls_calls	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2			none	calls_calls	LCMS_Pos	B-A		10	68	0	273.25	p2.5-p97.5
+lipid_s2			none	calls_calls	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2			none	calls_down	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2			none	calls_down	LCMS_Pos	B-A		10	36.5	0	108.2	p2.5-p97.5
+lipid_s2			none	calls_down	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2			none	calls_tested	LCMS_Neg	B-A		10	195	195	195.775	p2.5-p97.5
 lipid_s2			none	calls_tested	LCMS_Pos	B-A		10	328	327	329	p2.5-p97.5
 lipid_s2			none	calls_up	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2			none	calls_up	LCMS_Pos	B-A		10	31.5	0	166.85	p2.5-p97.5
+lipid_s2			none	calls_up	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2			none	chance_level	LCMS_Neg		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2			none	chance_level	LCMS_Neg		option	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2			none	chance_level	LCMS_Pos		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2			none	chance_level	LCMS_Pos		option	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2			none	control_call_share	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2			none	control_call_share	LCMS_Pos	B-A		10	0.20820189274448	0	0.82746116302601	p2.5-p97.5
+lipid_s2			none	control_call_share	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2			none	control_calls	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2			none	control_calls	LCMS_Pos	B-A		10	66	0	262.475	p2.5-p97.5
+lipid_s2			none	control_calls	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2			none	D_b_full	LCMS_Neg		baseline	10	1.45484791925302	1.26278256917152	1.8457843837516	p2.5-p97.5
 lipid_s2			none	D_b_full	LCMS_Neg		option	10	1.45484791925302	1.26278256917152	1.8457843837516	p2.5-p97.5
 lipid_s2			none	D_b_full	LCMS_Pos		baseline	10	6.38166264315227	4.24323909643078	10.171895952298	p2.5-p97.5
@@ -1116,7 +1116,7 @@ lipid_s2			none	S_mean	LCMS_Pos		baseline	10	1.00956059809541	0.556226306095901	
 lipid_s2			none	S_mean	LCMS_Pos		option	10	1.00956059809541	0.556226306095901	1.4196839044889	p2.5-p97.5
 lipid_s2			none	samples_matched			lowercased	10	12	12	12	p2.5-p97.5
 lipid_s2			none	samples_retained				10	12	12	12	p2.5-p97.5
-lipid_s2			none	seconds				10	144.135814905167	138.802091282606	146.449421030283	p2.5-p97.5
+lipid_s2			none	seconds				10	81.8409072160721	77.0825188159943	85.7595213055611	p2.5-p97.5
 lipid_s2			none	silhouette_batch	LCMS_Neg		baseline	10	0.0235394636555346	-0.0532397906922726	0.128854192107997	p2.5-p97.5
 lipid_s2			none	silhouette_batch	LCMS_Neg		option	10	0.0235394636555346	-0.0532397906922726	0.128854192107997	p2.5-p97.5
 lipid_s2			none	silhouette_batch	LCMS_Pos		baseline	10	0.329384803970134	0.220555422507977	0.566058074087575	p2.5-p97.5
@@ -1128,19 +1128,19 @@ lipid_s2			none	silhouette_group	LCMS_Pos		option	10	0.15274321487891	0.01039128
 lipid_s2			none	truth_bias	LCMS_Neg	B-A	k165 uncentred null	10	-0.00560269023567283	-0.0161048623884709	0.00686144183822891	p2.5-p97.5
 lipid_s2			none	truth_bias	LCMS_Pos	B-A	k165 uncentred null	10	-0.0694228612405066	-0.177410705559292	-0.0184930026361981	p2.5-p97.5
 lipid_s2			none	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2			none	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	2	0	10.775	p2.5-p97.5
+lipid_s2			none	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2			none	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2			none	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	66	0	262.475	p2.5-p97.5
+lipid_s2			none	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2			none	truth_error_n	LCMS_Neg	B-A	k165 uncentred null	10	185	185	185.775	p2.5-p97.5
 lipid_s2			none	truth_error_n	LCMS_Neg	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
 lipid_s2			none	truth_error_n	LCMS_Pos	B-A	k165 uncentred null	10	317	316	318	p2.5-p97.5
 lipid_s2			none	truth_error_n	LCMS_Pos	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
 lipid_s2			none	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2			none	truth_n_calls	LCMS_Pos	B-A	k165	10	66	0	262.475	p2.5-p97.5
+lipid_s2			none	truth_n_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2			none	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2			none	truth_n_false_calls	LCMS_Pos	B-A	k165	10	66	0	262.475	p2.5-p97.5
+lipid_s2			none	truth_n_false_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2			none	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2			none	truth_n_null_calls	LCMS_Pos	B-A	k165	10	66	0	262.475	p2.5-p97.5
+lipid_s2			none	truth_n_null_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2			none	truth_n_nulls_tested	LCMS_Neg	B-A	k165	10	185	185	185.775	p2.5-p97.5
 lipid_s2			none	truth_n_nulls_tested	LCMS_Pos	B-A	k165	10	317	316	318	p2.5-p97.5
 lipid_s2			none	truth_n_positive_direction_only	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
@@ -1166,7 +1166,7 @@ lipid_s2			none	truth_n_unmapped	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2			none	truth_n_wrong_sign_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2			none	truth_n_wrong_sign_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2			none	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2			none	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0.20820189274448	0	0.82746116302601	p2.5-p97.5
+lipid_s2			none	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2			none	truth_rmse	LCMS_Neg	B-A	k165 uncentred null	10	0.116588892660259	0.107093375848231	0.135520876266846	p2.5-p97.5
 lipid_s2			none	truth_rmse	LCMS_Pos	B-A	k165 uncentred null	10	0.367270719925231	0.247227604353278	0.579326675808523	p2.5-p97.5
 lipid_s2			none	truth_tpr_denominator	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
@@ -1356,7 +1356,7 @@ lipid_s2			supplied_controls	S_mean	LCMS_Pos		baseline	10	1.00509792314383	0.553
 lipid_s2			supplied_controls	S_mean	LCMS_Pos		option	10	0.775739994132098	0.476480961908641	1.08243304351553	p2.5-p97.5
 lipid_s2			supplied_controls	samples_matched			lowercased	10	12	12	12	p2.5-p97.5
 lipid_s2			supplied_controls	samples_retained				10	12	12	12	p2.5-p97.5
-lipid_s2			supplied_controls	seconds				10	139.175973534584	131.509188169241	143.240006232262	p2.5-p97.5
+lipid_s2			supplied_controls	seconds				10	84.5849808454514	80.029620796442	87.1676770031452	p2.5-p97.5
 lipid_s2			supplied_controls	silhouette_batch	LCMS_Neg		baseline	10	0.00647817276309235	-0.0645299155450811	0.0979468527430065	p2.5-p97.5
 lipid_s2			supplied_controls	silhouette_batch	LCMS_Neg		option	10	0.013586712483099	-0.0426746731498941	0.0947186820741807	p2.5-p97.5
 lipid_s2			supplied_controls	silhouette_batch	LCMS_Pos		baseline	10	0.328401180985377	0.219477123978607	0.565002734163998	p2.5-p97.5
@@ -1558,7 +1558,7 @@ lipid_s2		BD	batch_in_model	S_mean	LCMS_Neg		baseline	10	0.679573275576028	0.312
 lipid_s2		BD	batch_in_model	S_mean	LCMS_Pos		baseline	10	1.00956059809541	0.556226306095901	1.4196839044889	p2.5-p97.5
 lipid_s2		BD	batch_in_model	samples_matched			lowercased	10	12	12	12	p2.5-p97.5
 lipid_s2		BD	batch_in_model	samples_retained				10	12	12	12	p2.5-p97.5
-lipid_s2		BD	batch_in_model	seconds				10	191.769166469574	184.326690930128	197.043504571915	p2.5-p97.5
+lipid_s2		BD	batch_in_model	seconds				10	112.392626285553	107.376407724619	117.492982828617	p2.5-p97.5
 lipid_s2		BD	batch_in_model	silhouette_batch	LCMS_Neg		baseline	10	0.0235394636555346	-0.0532397906922726	0.128854192107997	p2.5-p97.5
 lipid_s2		BD	batch_in_model	silhouette_batch	LCMS_Pos		baseline	10	0.329384803970134	0.220555422507977	0.566058074087575	p2.5-p97.5
 lipid_s2		BD	batch_in_model	silhouette_group	LCMS_Neg		baseline	10	0.0199990969108287	-0.0416636418486717	0.170166469110857	p2.5-p97.5
@@ -1798,7 +1798,7 @@ lipid_s2		BD	groups_all_features_batch	S_mean	LCMS_Pos		baseline	10	1.0095605980
 lipid_s2		BD	groups_all_features_batch	S_mean	LCMS_Pos		option	10	0.789031889766731	0.515689944928219	1.08812799336956	p2.5-p97.5
 lipid_s2		BD	groups_all_features_batch	samples_matched			lowercased	10	12	12	12	p2.5-p97.5
 lipid_s2		BD	groups_all_features_batch	samples_retained				10	12	12	12	p2.5-p97.5
-lipid_s2		BD	groups_all_features_batch	seconds				10	216.008673787117	208.461618101597	227.232332581282	p2.5-p97.5
+lipid_s2		BD	groups_all_features_batch	seconds				10	126.106888413429	120.802973616123	132.41297557354	p2.5-p97.5
 lipid_s2		BD	groups_all_features_batch	silhouette_batch	LCMS_Neg		baseline	10	0.0235394636555346	-0.0532397906922726	0.128854192107997	p2.5-p97.5
 lipid_s2		BD	groups_all_features_batch	silhouette_batch	LCMS_Neg		option	10	0.00273105633647136	-0.0374593391556768	0.129072320803348	p2.5-p97.5
 lipid_s2		BD	groups_all_features_batch	silhouette_batch	LCMS_Pos		baseline	10	0.329384803970134	0.220555422507977	0.566058074087575	p2.5-p97.5
@@ -1854,23 +1854,23 @@ lipid_s2		BD	groups_all_features_batch	truth_rmse	LCMS_Pos	B-A	k165 uncentred nu
 lipid_s2		BD	groups_all_features_batch	truth_tpr_denominator	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2		BD	groups_all_features_batch	truth_tpr_denominator	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2		BD	none	calls_call_rate	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2		BD	none	calls_call_rate	LCMS_Pos	B-A		10	0.207317073170732	0	0.832558010230558	p2.5-p97.5
+lipid_s2		BD	none	calls_call_rate	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2		BD	none	calls_calls	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2		BD	none	calls_calls	LCMS_Pos	B-A		10	68	0	273.25	p2.5-p97.5
+lipid_s2		BD	none	calls_calls	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2		BD	none	calls_down	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2		BD	none	calls_down	LCMS_Pos	B-A		10	36.5	0	108.2	p2.5-p97.5
+lipid_s2		BD	none	calls_down	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2		BD	none	calls_tested	LCMS_Neg	B-A		10	195	195	195.775	p2.5-p97.5
 lipid_s2		BD	none	calls_tested	LCMS_Pos	B-A		10	328	327	329	p2.5-p97.5
 lipid_s2		BD	none	calls_up	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2		BD	none	calls_up	LCMS_Pos	B-A		10	31.5	0	166.85	p2.5-p97.5
+lipid_s2		BD	none	calls_up	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2		BD	none	chance_level	LCMS_Neg		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2		BD	none	chance_level	LCMS_Neg		option	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2		BD	none	chance_level	LCMS_Pos		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2		BD	none	chance_level	LCMS_Pos		option	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2		BD	none	control_call_share	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2		BD	none	control_call_share	LCMS_Pos	B-A		10	0.20820189274448	0	0.82746116302601	p2.5-p97.5
+lipid_s2		BD	none	control_call_share	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2		BD	none	control_calls	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2		BD	none	control_calls	LCMS_Pos	B-A		10	66	0	262.475	p2.5-p97.5
+lipid_s2		BD	none	control_calls	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2		BD	none	D_b_full	LCMS_Neg		baseline	10	1.45484791925302	1.26278256917152	1.8457843837516	p2.5-p97.5
 lipid_s2		BD	none	D_b_full	LCMS_Neg		option	10	1.45484791925302	1.26278256917152	1.8457843837516	p2.5-p97.5
 lipid_s2		BD	none	D_b_full	LCMS_Pos		baseline	10	6.38166264315227	4.24323909643078	10.171895952298	p2.5-p97.5
@@ -2026,7 +2026,7 @@ lipid_s2		BD	none	S_mean	LCMS_Pos		baseline	10	1.00956059809541	0.55622630609590
 lipid_s2		BD	none	S_mean	LCMS_Pos		option	10	1.00956059809541	0.556226306095901	1.4196839044889	p2.5-p97.5
 lipid_s2		BD	none	samples_matched			lowercased	10	12	12	12	p2.5-p97.5
 lipid_s2		BD	none	samples_retained				10	12	12	12	p2.5-p97.5
-lipid_s2		BD	none	seconds				10	150.187420368194	145.199655783176	157.441742795705	p2.5-p97.5
+lipid_s2		BD	none	seconds				10	87.9218633174897	81.7999394893646	92.6057063281536	p2.5-p97.5
 lipid_s2		BD	none	silhouette_batch	LCMS_Neg		baseline	10	0.0235394636555346	-0.0532397906922726	0.128854192107997	p2.5-p97.5
 lipid_s2		BD	none	silhouette_batch	LCMS_Neg		option	10	0.0235394636555346	-0.0532397906922726	0.128854192107997	p2.5-p97.5
 lipid_s2		BD	none	silhouette_batch	LCMS_Pos		baseline	10	0.329384803970134	0.220555422507977	0.566058074087575	p2.5-p97.5
@@ -2038,19 +2038,19 @@ lipid_s2		BD	none	silhouette_group	LCMS_Pos		option	10	0.15274321487891	0.010391
 lipid_s2		BD	none	truth_bias	LCMS_Neg	B-A	k165 uncentred null	10	-0.00560269023567283	-0.0161048623884709	0.00686144183822891	p2.5-p97.5
 lipid_s2		BD	none	truth_bias	LCMS_Pos	B-A	k165 uncentred null	10	-0.0694228612405066	-0.177410705559292	-0.0184930026361981	p2.5-p97.5
 lipid_s2		BD	none	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2		BD	none	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	2	0	10.775	p2.5-p97.5
+lipid_s2		BD	none	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2		BD	none	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2		BD	none	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	66	0	262.475	p2.5-p97.5
+lipid_s2		BD	none	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2		BD	none	truth_error_n	LCMS_Neg	B-A	k165 uncentred null	10	185	185	185.775	p2.5-p97.5
 lipid_s2		BD	none	truth_error_n	LCMS_Neg	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
 lipid_s2		BD	none	truth_error_n	LCMS_Pos	B-A	k165 uncentred null	10	317	316	318	p2.5-p97.5
 lipid_s2		BD	none	truth_error_n	LCMS_Pos	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
 lipid_s2		BD	none	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2		BD	none	truth_n_calls	LCMS_Pos	B-A	k165	10	66	0	262.475	p2.5-p97.5
+lipid_s2		BD	none	truth_n_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2		BD	none	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2		BD	none	truth_n_false_calls	LCMS_Pos	B-A	k165	10	66	0	262.475	p2.5-p97.5
+lipid_s2		BD	none	truth_n_false_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2		BD	none	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2		BD	none	truth_n_null_calls	LCMS_Pos	B-A	k165	10	66	0	262.475	p2.5-p97.5
+lipid_s2		BD	none	truth_n_null_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2		BD	none	truth_n_nulls_tested	LCMS_Neg	B-A	k165	10	185	185	185.775	p2.5-p97.5
 lipid_s2		BD	none	truth_n_nulls_tested	LCMS_Pos	B-A	k165	10	317	316	318	p2.5-p97.5
 lipid_s2		BD	none	truth_n_positive_direction_only	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
@@ -2076,29 +2076,29 @@ lipid_s2		BD	none	truth_n_unmapped	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2		BD	none	truth_n_wrong_sign_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2		BD	none	truth_n_wrong_sign_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2		BD	none	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2		BD	none	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0.20820189274448	0	0.82746116302601	p2.5-p97.5
+lipid_s2		BD	none	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2		BD	none	truth_rmse	LCMS_Neg	B-A	k165 uncentred null	10	0.116588892660259	0.107093375848231	0.135520876266846	p2.5-p97.5
 lipid_s2		BD	none	truth_rmse	LCMS_Pos	B-A	k165 uncentred null	10	0.367270719925231	0.247227604353278	0.579326675808523	p2.5-p97.5
 lipid_s2		BD	none	truth_tpr_denominator	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2		BD	none	truth_tpr_denominator	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	calls_call_rate	LCMS_Neg	B-A		10	0	0	0.0352387493458922	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	calls_call_rate	LCMS_Pos	B-A		10	0.00151975683890578	0	0.259970160871822	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	calls_calls	LCMS_Neg	B-A		10	0	0	6.875	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	calls_calls	LCMS_Pos	B-A		10	0.5	0	85.275	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	calls_down	LCMS_Neg	B-A		10	0	0	0.775	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	calls_down	LCMS_Pos	B-A		10	0.5	0	65.9	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	calls_call_rate	LCMS_Neg	B-A		10	0	0	0.0118622448979592	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	calls_call_rate	LCMS_Pos	B-A		10	0	0	0.0178613129216399	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	calls_calls	LCMS_Neg	B-A		10	0	0	2.325	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	calls_calls	LCMS_Pos	B-A		10	0	0	5.875	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	calls_down	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	calls_down	LCMS_Pos	B-A		10	0	0	5.875	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	calls_tested	LCMS_Neg	B-A		10	195	195	195.775	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	calls_tested	LCMS_Pos	B-A		10	328	327	329	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	calls_up	LCMS_Neg	B-A		10	0	0	6.1	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	calls_up	LCMS_Pos	B-A		10	0	0	19.375	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	calls_up	LCMS_Neg	B-A		10	0	0	2.325	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	calls_up	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	chance_level	LCMS_Neg		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	chance_level	LCMS_Neg		option	10	0.2062994740159	0.163729823076653	0.281474130848006	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	chance_level	LCMS_Pos		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	chance_level	LCMS_Pos		option	10	0.179664643992362	0.179664643992362	0.200306637260604	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	control_call_share	LCMS_Neg	B-A		10	0	0	0.0329533565823888	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	control_call_share	LCMS_Pos	B-A		10	0.00157232704402516	0	0.261656300220225	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	control_calls	LCMS_Neg	B-A		10	0	0	6.1	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	control_calls	LCMS_Pos	B-A		10	0.5	0	82.95	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	control_call_share	LCMS_Neg	B-A		10	0	0	0.0125	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	control_call_share	LCMS_Pos	B-A		10	0	0	0.0184793067872944	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	control_calls	LCMS_Neg	B-A		10	0	0	2.325	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	control_calls	LCMS_Pos	B-A		10	0	0	5.875	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	D_b_full	LCMS_Neg		baseline	10	1.69489490751969	1.33267503266806	2.11493297971621	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	D_b_full	LCMS_Neg		option	10	1.50737272661312	1.27565713968581	2.05297768386923	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	D_b_full	LCMS_Pos		baseline	10	6.90424049781672	5.22844705902035	11.2040500098224	p2.5-p97.5
@@ -2270,7 +2270,7 @@ lipid_s2	N2		first_pass_nulls	S_mean	LCMS_Pos		baseline	10	0.953422276699809	0.6
 lipid_s2	N2		first_pass_nulls	S_mean	LCMS_Pos		option	10	0.963639206880758	0.551502766602278	1.24183242401207	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	samples_matched			lowercased	10	12	12	12	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	samples_retained				10	12	12	12	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	seconds				10	214.869076728821	207.96071510315	219.102031481266	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	seconds				10	126.642074346542	120.651120978594	130.390885955095	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	silhouette_batch	LCMS_Neg		baseline	10	0.0407899561664768	0.00654841541642423	0.108051945881514	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	silhouette_batch	LCMS_Neg		option	10	0.0479294905492262	-0.0326308856250554	0.158203665796409	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	silhouette_batch	LCMS_Pos		baseline	10	0.353232913132604	0.245417571180968	0.598991360264627	p2.5-p97.5
@@ -2281,20 +2281,20 @@ lipid_s2	N2		first_pass_nulls	silhouette_group	LCMS_Pos		baseline	10	0.122025570
 lipid_s2	N2		first_pass_nulls	silhouette_group	LCMS_Pos		option	10	0.16427681590067	-0.044296191858599	0.236162872076099	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	truth_bias	LCMS_Neg	B-A	k165 uncentred null	10	0.0346826215520709	-0.0425892938010321	0.0734645105273176	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	truth_bias	LCMS_Pos	B-A	k165 uncentred null	10	-0.0562780444218336	-0.124948502554689	0.0551444247411884	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	10	0	0	0.775	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	0	0	2.325	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	6.1	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	0.5	0	82.95	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	2.325	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	0	0	5.875	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	truth_error_n	LCMS_Neg	B-A	k165 uncentred null	10	185	185	185.775	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	truth_error_n	LCMS_Neg	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	truth_error_n	LCMS_Pos	B-A	k165 uncentred null	10	317	316	318	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	truth_error_n	LCMS_Pos	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	6.1	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	truth_n_calls	LCMS_Pos	B-A	k165	10	0.5	0	82.95	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	6.1	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	truth_n_false_calls	LCMS_Pos	B-A	k165	10	0.5	0	82.95	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	6.1	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	truth_n_null_calls	LCMS_Pos	B-A	k165	10	0.5	0	82.95	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	2.325	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	truth_n_calls	LCMS_Pos	B-A	k165	10	0	0	5.875	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	2.325	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	truth_n_false_calls	LCMS_Pos	B-A	k165	10	0	0	5.875	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	2.325	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	truth_n_null_calls	LCMS_Pos	B-A	k165	10	0	0	5.875	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	truth_n_nulls_tested	LCMS_Neg	B-A	k165	10	185	185	185.775	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	truth_n_nulls_tested	LCMS_Pos	B-A	k165	10	317	316	318	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	truth_n_positive_direction_only	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
@@ -2319,30 +2319,30 @@ lipid_s2	N2		first_pass_nulls	truth_n_unmapped	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p
 lipid_s2	N2		first_pass_nulls	truth_n_unmapped	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	truth_n_wrong_sign_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	truth_n_wrong_sign_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0.0329533565823888	p2.5-p97.5
-lipid_s2	N2		first_pass_nulls	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0.00157232704402516	0	0.261656300220225	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0.0125	p2.5-p97.5
+lipid_s2	N2		first_pass_nulls	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0	0	0.0184793067872944	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	truth_rmse	LCMS_Neg	B-A	k165 uncentred null	10	0.125486397360679	0.107622543051114	0.154550543582502	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	truth_rmse	LCMS_Pos	B-A	k165 uncentred null	10	0.184869288771109	0.164189521764809	0.296278576814248	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	truth_tpr_denominator	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		first_pass_nulls	truth_tpr_denominator	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2		groups_all_features	calls_call_rate	LCMS_Neg	B-A		10	0	0	0.0352387493458922	p2.5-p97.5
-lipid_s2	N2		groups_all_features	calls_call_rate	LCMS_Pos	B-A		10	0	0	0.00540950033360516	p2.5-p97.5
-lipid_s2	N2		groups_all_features	calls_calls	LCMS_Neg	B-A		10	0	0	6.875	p2.5-p97.5
-lipid_s2	N2		groups_all_features	calls_calls	LCMS_Pos	B-A		10	0	0	1.775	p2.5-p97.5
-lipid_s2	N2		groups_all_features	calls_down	LCMS_Neg	B-A		10	0	0	0.775	p2.5-p97.5
-lipid_s2	N2		groups_all_features	calls_down	LCMS_Pos	B-A		10	0	0	1.775	p2.5-p97.5
+lipid_s2	N2		groups_all_features	calls_call_rate	LCMS_Neg	B-A		10	0	0	0.0118622448979592	p2.5-p97.5
+lipid_s2	N2		groups_all_features	calls_call_rate	LCMS_Pos	B-A		10	0	0	0.00235562310030395	p2.5-p97.5
+lipid_s2	N2		groups_all_features	calls_calls	LCMS_Neg	B-A		10	0	0	2.325	p2.5-p97.5
+lipid_s2	N2		groups_all_features	calls_calls	LCMS_Pos	B-A		10	0	0	0.775	p2.5-p97.5
+lipid_s2	N2		groups_all_features	calls_down	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2		groups_all_features	calls_down	LCMS_Pos	B-A		10	0	0	0.775	p2.5-p97.5
 lipid_s2	N2		groups_all_features	calls_tested	LCMS_Neg	B-A		10	195	195	195.775	p2.5-p97.5
 lipid_s2	N2		groups_all_features	calls_tested	LCMS_Pos	B-A		10	328	327	329	p2.5-p97.5
-lipid_s2	N2		groups_all_features	calls_up	LCMS_Neg	B-A		10	0	0	6.1	p2.5-p97.5
+lipid_s2	N2		groups_all_features	calls_up	LCMS_Neg	B-A		10	0	0	2.325	p2.5-p97.5
 lipid_s2	N2		groups_all_features	calls_up	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2	N2		groups_all_features	chance_level	LCMS_Neg		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2	N2		groups_all_features	chance_level	LCMS_Neg		option	10	0.2062994740159	0.163729823076653	0.281474130848006	p2.5-p97.5
 lipid_s2	N2		groups_all_features	chance_level	LCMS_Pos		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2	N2		groups_all_features	chance_level	LCMS_Pos		option	10	0.179664643992362	0.179664643992362	0.200306637260604	p2.5-p97.5
-lipid_s2	N2		groups_all_features	control_call_share	LCMS_Neg	B-A		10	0	0	0.0329533565823888	p2.5-p97.5
-lipid_s2	N2		groups_all_features	control_call_share	LCMS_Pos	B-A		10	0	0	0.0055971370751741	p2.5-p97.5
-lipid_s2	N2		groups_all_features	control_calls	LCMS_Neg	B-A		10	0	0	6.1	p2.5-p97.5
-lipid_s2	N2		groups_all_features	control_calls	LCMS_Pos	B-A		10	0	0	1.775	p2.5-p97.5
+lipid_s2	N2		groups_all_features	control_call_share	LCMS_Neg	B-A		10	0	0	0.0125	p2.5-p97.5
+lipid_s2	N2		groups_all_features	control_call_share	LCMS_Pos	B-A		10	0	0	0.00243710691823899	p2.5-p97.5
+lipid_s2	N2		groups_all_features	control_calls	LCMS_Neg	B-A		10	0	0	2.325	p2.5-p97.5
+lipid_s2	N2		groups_all_features	control_calls	LCMS_Pos	B-A		10	0	0	0.775	p2.5-p97.5
 lipid_s2	N2		groups_all_features	D_b_full	LCMS_Neg		baseline	10	1.69489490751969	1.33267503266806	2.11493297971621	p2.5-p97.5
 lipid_s2	N2		groups_all_features	D_b_full	LCMS_Neg		option	10	1.49406206384122	1.24669228662307	2.05229541274802	p2.5-p97.5
 lipid_s2	N2		groups_all_features	D_b_full	LCMS_Pos		baseline	10	6.90424049781672	5.22844705902035	11.2040500098224	p2.5-p97.5
@@ -2514,7 +2514,7 @@ lipid_s2	N2		groups_all_features	S_mean	LCMS_Pos		baseline	10	0.953422276699809	
 lipid_s2	N2		groups_all_features	S_mean	LCMS_Pos		option	10	0.816118083619518	0.395902745440263	0.977025127210812	p2.5-p97.5
 lipid_s2	N2		groups_all_features	samples_matched			lowercased	10	12	12	12	p2.5-p97.5
 lipid_s2	N2		groups_all_features	samples_retained				10	12	12	12	p2.5-p97.5
-lipid_s2	N2		groups_all_features	seconds				10	214.693657040596	204.549929630757	218.633295696974	p2.5-p97.5
+lipid_s2	N2		groups_all_features	seconds				10	123.810603022575	116.232883143425	126.205024248361	p2.5-p97.5
 lipid_s2	N2		groups_all_features	silhouette_batch	LCMS_Neg		baseline	10	0.0407899561664768	0.00654841541642423	0.108051945881514	p2.5-p97.5
 lipid_s2	N2		groups_all_features	silhouette_batch	LCMS_Neg		option	10	0.0443164824558183	-0.0373382299491786	0.157505678615902	p2.5-p97.5
 lipid_s2	N2		groups_all_features	silhouette_batch	LCMS_Pos		baseline	10	0.353232913132604	0.245417571180968	0.598991360264627	p2.5-p97.5
@@ -2525,20 +2525,20 @@ lipid_s2	N2		groups_all_features	silhouette_group	LCMS_Pos		baseline	10	0.122025
 lipid_s2	N2		groups_all_features	silhouette_group	LCMS_Pos		option	10	0.0837122253069266	-0.0677905677364111	0.130611582651385	p2.5-p97.5
 lipid_s2	N2		groups_all_features	truth_bias	LCMS_Neg	B-A	k165 uncentred null	10	0.0189848516766329	-0.043023157640411	0.0701592294091302	p2.5-p97.5
 lipid_s2	N2		groups_all_features	truth_bias	LCMS_Pos	B-A	k165 uncentred null	10	-0.00527924513893824	-0.088506316849145	0.0813929075573914	p2.5-p97.5
-lipid_s2	N2		groups_all_features	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	10	0	0	0.775	p2.5-p97.5
+lipid_s2	N2		groups_all_features	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		groups_all_features	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2		groups_all_features	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	6.1	p2.5-p97.5
-lipid_s2	N2		groups_all_features	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	0	0	1.775	p2.5-p97.5
+lipid_s2	N2		groups_all_features	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	2.325	p2.5-p97.5
+lipid_s2	N2		groups_all_features	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	0	0	0.775	p2.5-p97.5
 lipid_s2	N2		groups_all_features	truth_error_n	LCMS_Neg	B-A	k165 uncentred null	10	185	185	185.775	p2.5-p97.5
 lipid_s2	N2		groups_all_features	truth_error_n	LCMS_Neg	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		groups_all_features	truth_error_n	LCMS_Pos	B-A	k165 uncentred null	10	317	316	318	p2.5-p97.5
 lipid_s2	N2		groups_all_features	truth_error_n	LCMS_Pos	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
-lipid_s2	N2		groups_all_features	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	6.1	p2.5-p97.5
-lipid_s2	N2		groups_all_features	truth_n_calls	LCMS_Pos	B-A	k165	10	0	0	1.775	p2.5-p97.5
-lipid_s2	N2		groups_all_features	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	6.1	p2.5-p97.5
-lipid_s2	N2		groups_all_features	truth_n_false_calls	LCMS_Pos	B-A	k165	10	0	0	1.775	p2.5-p97.5
-lipid_s2	N2		groups_all_features	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	6.1	p2.5-p97.5
-lipid_s2	N2		groups_all_features	truth_n_null_calls	LCMS_Pos	B-A	k165	10	0	0	1.775	p2.5-p97.5
+lipid_s2	N2		groups_all_features	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	2.325	p2.5-p97.5
+lipid_s2	N2		groups_all_features	truth_n_calls	LCMS_Pos	B-A	k165	10	0	0	0.775	p2.5-p97.5
+lipid_s2	N2		groups_all_features	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	2.325	p2.5-p97.5
+lipid_s2	N2		groups_all_features	truth_n_false_calls	LCMS_Pos	B-A	k165	10	0	0	0.775	p2.5-p97.5
+lipid_s2	N2		groups_all_features	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	2.325	p2.5-p97.5
+lipid_s2	N2		groups_all_features	truth_n_null_calls	LCMS_Pos	B-A	k165	10	0	0	0.775	p2.5-p97.5
 lipid_s2	N2		groups_all_features	truth_n_nulls_tested	LCMS_Neg	B-A	k165	10	185	185	185.775	p2.5-p97.5
 lipid_s2	N2		groups_all_features	truth_n_nulls_tested	LCMS_Pos	B-A	k165	10	317	316	318	p2.5-p97.5
 lipid_s2	N2		groups_all_features	truth_n_positive_direction_only	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
@@ -2563,30 +2563,30 @@ lipid_s2	N2		groups_all_features	truth_n_unmapped	LCMS_Neg	B-A	k165	10	0	0	0	p2.
 lipid_s2	N2		groups_all_features	truth_n_unmapped	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		groups_all_features	truth_n_wrong_sign_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		groups_all_features	truth_n_wrong_sign_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2		groups_all_features	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0.0329533565823888	p2.5-p97.5
-lipid_s2	N2		groups_all_features	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0	0	0.0055971370751741	p2.5-p97.5
+lipid_s2	N2		groups_all_features	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0.0125	p2.5-p97.5
+lipid_s2	N2		groups_all_features	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0	0	0.00243710691823899	p2.5-p97.5
 lipid_s2	N2		groups_all_features	truth_rmse	LCMS_Neg	B-A	k165 uncentred null	10	0.125502795577027	0.106548871264676	0.155455825938048	p2.5-p97.5
 lipid_s2	N2		groups_all_features	truth_rmse	LCMS_Pos	B-A	k165 uncentred null	10	0.167569412509226	0.14856291768323	0.215658374452039	p2.5-p97.5
 lipid_s2	N2		groups_all_features	truth_tpr_denominator	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		groups_all_features	truth_tpr_denominator	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	calls_call_rate	LCMS_Neg	B-A		10	0	0	0.257015306122449	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	calls_call_rate	LCMS_Pos	B-A		10	0	0	0.420379846258238	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	calls_calls	LCMS_Neg	B-A		10	0	0	50.375	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	calls_calls	LCMS_Pos	B-A		10	0	0	137.575	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	calls_down	LCMS_Neg	B-A		10	0	0	1.55	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	calls_down	LCMS_Pos	B-A		10	0	0	74.425	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	calls_call_rate	LCMS_Neg	B-A		10	0	0	0.0395408163265306	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	calls_call_rate	LCMS_Pos	B-A		10	0	0	0.209942323601312	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	calls_calls	LCMS_Neg	B-A		10	0	0	7.75	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	calls_calls	LCMS_Pos	B-A		10	0	0	68.725	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	calls_down	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	calls_down	LCMS_Pos	B-A		10	0	0	66.05	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	calls_tested	LCMS_Neg	B-A		10	195	195	195.775	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	calls_tested	LCMS_Pos	B-A		10	328	327	329	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	calls_up	LCMS_Neg	B-A		10	0	0	48.825	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	calls_up	LCMS_Pos	B-A		10	0	0	68.575	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	calls_up	LCMS_Neg	B-A		10	0	0	7.75	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	calls_up	LCMS_Pos	B-A		10	0	0	4.325	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	chance_level	LCMS_Neg		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	chance_level	LCMS_Neg		option	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	chance_level	LCMS_Pos		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	chance_level	LCMS_Pos		option	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	control_call_share	LCMS_Neg	B-A		10	0	0	0.2625	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	control_call_share	LCMS_Pos	B-A		10	0	0	0.421323441604968	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	control_calls	LCMS_Neg	B-A		10	0	0	48.825	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	control_calls	LCMS_Pos	B-A		10	0	0	133.25	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	control_call_share	LCMS_Neg	B-A		10	0	0	0.0375	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	control_call_share	LCMS_Pos	B-A		10	0	0	0.211629746835443	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	control_calls	LCMS_Neg	B-A		10	0	0	6.975	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	control_calls	LCMS_Pos	B-A		10	0	0	66.95	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	D_b_full	LCMS_Neg		baseline	10	1.69489490751969	1.33267503266806	2.11493297971621	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	D_b_full	LCMS_Neg		option	10	1.68627944407817	1.33198771569675	2.12320402010015	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	D_b_full	LCMS_Pos		baseline	10	6.90424049781672	5.22844705902035	11.2040500098224	p2.5-p97.5
@@ -2742,7 +2742,7 @@ lipid_s2	N2		legacy_automatic	S_mean	LCMS_Pos		baseline	10	0.953422276699809	0.6
 lipid_s2	N2		legacy_automatic	S_mean	LCMS_Pos		option	10	0.874808684308519	0.408520980588367	1.99007410458101	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	samples_matched			lowercased	10	12	12	12	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	samples_retained				10	12	12	12	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	seconds				10	201.556181550026	190.516713398695	205.16505535841	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	seconds				10	114.876575469971	106.692825472355	120.095693141222	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	silhouette_batch	LCMS_Neg		baseline	10	0.0407899561664768	0.00654841541642423	0.108051945881514	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	silhouette_batch	LCMS_Neg		option	10	0.0153118240260396	-0.0216686694115414	0.229455922427784	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	silhouette_batch	LCMS_Pos		baseline	10	0.353232913132604	0.245417571180968	0.598991360264627	p2.5-p97.5
@@ -2753,20 +2753,20 @@ lipid_s2	N2		legacy_automatic	silhouette_group	LCMS_Pos		baseline	10	0.122025570
 lipid_s2	N2		legacy_automatic	silhouette_group	LCMS_Pos		option	10	0.0979891250493978	-0.0411282769428354	0.364421166525934	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	truth_bias	LCMS_Neg	B-A	k165 uncentred null	10	0.0613144276760255	-0.0669019309603812	0.101686198274663	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	truth_bias	LCMS_Pos	B-A	k165 uncentred null	10	-0.162679158777446	-0.316510290160173	-0.0773817117645906	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	10	0	0	1.55	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	0	0	4.325	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	48.825	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	0	0	133.25	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	10	0	0	0.775	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	0	0	1.775	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	6.975	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	0	0	66.95	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	truth_error_n	LCMS_Neg	B-A	k165 uncentred null	10	185	185	185.775	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	truth_error_n	LCMS_Neg	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	truth_error_n	LCMS_Pos	B-A	k165 uncentred null	10	317	316	318	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	truth_error_n	LCMS_Pos	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	48.825	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	truth_n_calls	LCMS_Pos	B-A	k165	10	0	0	133.25	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	48.825	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	truth_n_false_calls	LCMS_Pos	B-A	k165	10	0	0	133.25	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	48.825	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	truth_n_null_calls	LCMS_Pos	B-A	k165	10	0	0	133.25	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	6.975	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	truth_n_calls	LCMS_Pos	B-A	k165	10	0	0	66.95	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	6.975	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	truth_n_false_calls	LCMS_Pos	B-A	k165	10	0	0	66.95	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	6.975	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	truth_n_null_calls	LCMS_Pos	B-A	k165	10	0	0	66.95	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	truth_n_nulls_tested	LCMS_Neg	B-A	k165	10	185	185	185.775	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	truth_n_nulls_tested	LCMS_Pos	B-A	k165	10	317	316	318	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	truth_n_positive_direction_only	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
@@ -2791,30 +2791,30 @@ lipid_s2	N2		legacy_automatic	truth_n_unmapped	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p
 lipid_s2	N2		legacy_automatic	truth_n_unmapped	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	truth_n_wrong_sign_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	truth_n_wrong_sign_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0.2625	p2.5-p97.5
-lipid_s2	N2		legacy_automatic	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0	0	0.421323441604968	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0.0375	p2.5-p97.5
+lipid_s2	N2		legacy_automatic	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0	0	0.211629746835443	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	truth_rmse	LCMS_Neg	B-A	k165 uncentred null	10	0.136051562595101	0.110265189226335	0.170816215757894	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	truth_rmse	LCMS_Pos	B-A	k165 uncentred null	10	0.388361347654643	0.297519922582107	0.639347665121287	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	truth_tpr_denominator	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		legacy_automatic	truth_tpr_denominator	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2		legacy_manual	calls_call_rate	LCMS_Neg	B-A		10	0	0	0.257015306122449	p2.5-p97.5
-lipid_s2	N2		legacy_manual	calls_call_rate	LCMS_Pos	B-A		10	0	0	0.381457107535577	p2.5-p97.5
-lipid_s2	N2		legacy_manual	calls_calls	LCMS_Neg	B-A		10	0	0	50.375	p2.5-p97.5
-lipid_s2	N2		legacy_manual	calls_calls	LCMS_Pos	B-A		10	0	0	124.85	p2.5-p97.5
-lipid_s2	N2		legacy_manual	calls_down	LCMS_Neg	B-A		10	0	0	1.55	p2.5-p97.5
-lipid_s2	N2		legacy_manual	calls_down	LCMS_Pos	B-A		10	0	0	79.975	p2.5-p97.5
+lipid_s2	N2		legacy_manual	calls_call_rate	LCMS_Neg	B-A		10	0	0	0.0395408163265306	p2.5-p97.5
+lipid_s2	N2		legacy_manual	calls_call_rate	LCMS_Pos	B-A		10	0	0	0.163030524872118	p2.5-p97.5
+lipid_s2	N2		legacy_manual	calls_calls	LCMS_Neg	B-A		10	0	0	7.75	p2.5-p97.5
+lipid_s2	N2		legacy_manual	calls_calls	LCMS_Pos	B-A		10	0	0	53.5	p2.5-p97.5
+lipid_s2	N2		legacy_manual	calls_down	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2		legacy_manual	calls_down	LCMS_Pos	B-A		10	0	0	53.5	p2.5-p97.5
 lipid_s2	N2		legacy_manual	calls_tested	LCMS_Neg	B-A		10	195	195	195.775	p2.5-p97.5
 lipid_s2	N2		legacy_manual	calls_tested	LCMS_Pos	B-A		10	328	327	329	p2.5-p97.5
-lipid_s2	N2		legacy_manual	calls_up	LCMS_Neg	B-A		10	0	0	48.825	p2.5-p97.5
-lipid_s2	N2		legacy_manual	calls_up	LCMS_Pos	B-A		10	0	0	55.25	p2.5-p97.5
+lipid_s2	N2		legacy_manual	calls_up	LCMS_Neg	B-A		10	0	0	7.75	p2.5-p97.5
+lipid_s2	N2		legacy_manual	calls_up	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2	N2		legacy_manual	chance_level	LCMS_Neg		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2	N2		legacy_manual	chance_level	LCMS_Neg		option	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2	N2		legacy_manual	chance_level	LCMS_Pos		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2	N2		legacy_manual	chance_level	LCMS_Pos		option	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
-lipid_s2	N2		legacy_manual	control_call_share	LCMS_Neg	B-A		10	0	0	0.2625	p2.5-p97.5
-lipid_s2	N2		legacy_manual	control_call_share	LCMS_Pos	B-A		10	0	0	0.381753045139718	p2.5-p97.5
-lipid_s2	N2		legacy_manual	control_calls	LCMS_Neg	B-A		10	0	0	48.825	p2.5-p97.5
-lipid_s2	N2		legacy_manual	control_calls	LCMS_Pos	B-A		10	0	0	120.75	p2.5-p97.5
+lipid_s2	N2		legacy_manual	control_call_share	LCMS_Neg	B-A		10	0	0	0.0375	p2.5-p97.5
+lipid_s2	N2		legacy_manual	control_call_share	LCMS_Pos	B-A		10	0	0	0.166240104755669	p2.5-p97.5
+lipid_s2	N2		legacy_manual	control_calls	LCMS_Neg	B-A		10	0	0	6.975	p2.5-p97.5
+lipid_s2	N2		legacy_manual	control_calls	LCMS_Pos	B-A		10	0	0	52.725	p2.5-p97.5
 lipid_s2	N2		legacy_manual	D_b_full	LCMS_Neg		baseline	10	1.69489490751969	1.33267503266806	2.11493297971621	p2.5-p97.5
 lipid_s2	N2		legacy_manual	D_b_full	LCMS_Neg		option	10	1.69861279554025	1.34424467174496	2.12320402010015	p2.5-p97.5
 lipid_s2	N2		legacy_manual	D_b_full	LCMS_Pos		baseline	10	6.90424049781672	5.22844705902035	11.2040500098224	p2.5-p97.5
@@ -2970,7 +2970,7 @@ lipid_s2	N2		legacy_manual	S_mean	LCMS_Pos		baseline	10	0.953422276699809	0.6710
 lipid_s2	N2		legacy_manual	S_mean	LCMS_Pos		option	10	0.915757112367215	0.63618858808764	1.8563347160126	p2.5-p97.5
 lipid_s2	N2		legacy_manual	samples_matched			lowercased	10	12	12	12	p2.5-p97.5
 lipid_s2	N2		legacy_manual	samples_retained				10	12	12	12	p2.5-p97.5
-lipid_s2	N2		legacy_manual	seconds				10	183.791578173638	181.117511743307	193.356278955937	p2.5-p97.5
+lipid_s2	N2		legacy_manual	seconds				10	106.634543776513	103.192194992304	111.878769481182	p2.5-p97.5
 lipid_s2	N2		legacy_manual	silhouette_batch	LCMS_Neg		baseline	10	0.0407899561664768	0.00654841541642423	0.108051945881514	p2.5-p97.5
 lipid_s2	N2		legacy_manual	silhouette_batch	LCMS_Neg		option	10	0.0451724465383407	-0.05500738234578	0.229455922427784	p2.5-p97.5
 lipid_s2	N2		legacy_manual	silhouette_batch	LCMS_Pos		baseline	10	0.353232913132604	0.245417571180968	0.598991360264627	p2.5-p97.5
@@ -2981,20 +2981,20 @@ lipid_s2	N2		legacy_manual	silhouette_group	LCMS_Pos		baseline	10	0.122025570592
 lipid_s2	N2		legacy_manual	silhouette_group	LCMS_Pos		option	10	0.126163926165474	0.0175864861919927	0.305657206098241	p2.5-p97.5
 lipid_s2	N2		legacy_manual	truth_bias	LCMS_Neg	B-A	k165 uncentred null	10	0.0608582188685326	-0.065875510372927	0.101710340909556	p2.5-p97.5
 lipid_s2	N2		legacy_manual	truth_bias	LCMS_Pos	B-A	k165 uncentred null	10	-0.16520465652493	-0.321606094197026	-0.0687872806295881	p2.5-p97.5
-lipid_s2	N2		legacy_manual	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	10	0	0	1.55	p2.5-p97.5
-lipid_s2	N2		legacy_manual	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	0	0	4.325	p2.5-p97.5
-lipid_s2	N2		legacy_manual	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	48.825	p2.5-p97.5
-lipid_s2	N2		legacy_manual	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	0	0	120.75	p2.5-p97.5
+lipid_s2	N2		legacy_manual	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	10	0	0	0.775	p2.5-p97.5
+lipid_s2	N2		legacy_manual	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	0	0	0.775	p2.5-p97.5
+lipid_s2	N2		legacy_manual	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	6.975	p2.5-p97.5
+lipid_s2	N2		legacy_manual	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	0	0	52.725	p2.5-p97.5
 lipid_s2	N2		legacy_manual	truth_error_n	LCMS_Neg	B-A	k165 uncentred null	10	185	185	185.775	p2.5-p97.5
 lipid_s2	N2		legacy_manual	truth_error_n	LCMS_Neg	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		legacy_manual	truth_error_n	LCMS_Pos	B-A	k165 uncentred null	10	317	316	318	p2.5-p97.5
 lipid_s2	N2		legacy_manual	truth_error_n	LCMS_Pos	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
-lipid_s2	N2		legacy_manual	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	48.825	p2.5-p97.5
-lipid_s2	N2		legacy_manual	truth_n_calls	LCMS_Pos	B-A	k165	10	0	0	120.75	p2.5-p97.5
-lipid_s2	N2		legacy_manual	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	48.825	p2.5-p97.5
-lipid_s2	N2		legacy_manual	truth_n_false_calls	LCMS_Pos	B-A	k165	10	0	0	120.75	p2.5-p97.5
-lipid_s2	N2		legacy_manual	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	48.825	p2.5-p97.5
-lipid_s2	N2		legacy_manual	truth_n_null_calls	LCMS_Pos	B-A	k165	10	0	0	120.75	p2.5-p97.5
+lipid_s2	N2		legacy_manual	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	6.975	p2.5-p97.5
+lipid_s2	N2		legacy_manual	truth_n_calls	LCMS_Pos	B-A	k165	10	0	0	52.725	p2.5-p97.5
+lipid_s2	N2		legacy_manual	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	6.975	p2.5-p97.5
+lipid_s2	N2		legacy_manual	truth_n_false_calls	LCMS_Pos	B-A	k165	10	0	0	52.725	p2.5-p97.5
+lipid_s2	N2		legacy_manual	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	6.975	p2.5-p97.5
+lipid_s2	N2		legacy_manual	truth_n_null_calls	LCMS_Pos	B-A	k165	10	0	0	52.725	p2.5-p97.5
 lipid_s2	N2		legacy_manual	truth_n_nulls_tested	LCMS_Neg	B-A	k165	10	185	185	185.775	p2.5-p97.5
 lipid_s2	N2		legacy_manual	truth_n_nulls_tested	LCMS_Pos	B-A	k165	10	317	316	318	p2.5-p97.5
 lipid_s2	N2		legacy_manual	truth_n_positive_direction_only	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
@@ -3019,30 +3019,30 @@ lipid_s2	N2		legacy_manual	truth_n_unmapped	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.
 lipid_s2	N2		legacy_manual	truth_n_unmapped	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		legacy_manual	truth_n_wrong_sign_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		legacy_manual	truth_n_wrong_sign_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2		legacy_manual	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0.2625	p2.5-p97.5
-lipid_s2	N2		legacy_manual	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0	0	0.381753045139718	p2.5-p97.5
+lipid_s2	N2		legacy_manual	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0.0375	p2.5-p97.5
+lipid_s2	N2		legacy_manual	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0	0	0.166240104755669	p2.5-p97.5
 lipid_s2	N2		legacy_manual	truth_rmse	LCMS_Neg	B-A	k165 uncentred null	10	0.134967212775925	0.111457501464952	0.17077433392162	p2.5-p97.5
 lipid_s2	N2		legacy_manual	truth_rmse	LCMS_Pos	B-A	k165 uncentred null	10	0.386723883050064	0.291292192116863	0.641050375090868	p2.5-p97.5
 lipid_s2	N2		legacy_manual	truth_tpr_denominator	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		legacy_manual	truth_tpr_denominator	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2		none	calls_call_rate	LCMS_Neg	B-A		10	0	0	0.0352387493458922	p2.5-p97.5
-lipid_s2	N2		none	calls_call_rate	LCMS_Pos	B-A		10	0	0	0.120871559633028	p2.5-p97.5
-lipid_s2	N2		none	calls_calls	LCMS_Neg	B-A		10	0	0	6.875	p2.5-p97.5
-lipid_s2	N2		none	calls_calls	LCMS_Pos	B-A		10	0	0	39.525	p2.5-p97.5
-lipid_s2	N2		none	calls_down	LCMS_Neg	B-A		10	0	0	0.775	p2.5-p97.5
-lipid_s2	N2		none	calls_down	LCMS_Pos	B-A		10	0	0	0.775	p2.5-p97.5
+lipid_s2	N2		none	calls_call_rate	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2		none	calls_call_rate	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2		none	calls_calls	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2		none	calls_calls	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2		none	calls_down	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2		none	calls_down	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2	N2		none	calls_tested	LCMS_Neg	B-A		10	195	195	195.775	p2.5-p97.5
 lipid_s2	N2		none	calls_tested	LCMS_Pos	B-A		10	328	327	329	p2.5-p97.5
-lipid_s2	N2		none	calls_up	LCMS_Neg	B-A		10	0	0	6.1	p2.5-p97.5
-lipid_s2	N2		none	calls_up	LCMS_Pos	B-A		10	0	0	38.75	p2.5-p97.5
+lipid_s2	N2		none	calls_up	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2		none	calls_up	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2	N2		none	chance_level	LCMS_Neg		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2	N2		none	chance_level	LCMS_Neg		option	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2	N2		none	chance_level	LCMS_Pos		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2	N2		none	chance_level	LCMS_Pos		option	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
-lipid_s2	N2		none	control_call_share	LCMS_Neg	B-A		10	0	0	0.031743679163034	p2.5-p97.5
-lipid_s2	N2		none	control_call_share	LCMS_Pos	B-A		10	0	0	0.125079113924051	p2.5-p97.5
-lipid_s2	N2		none	control_calls	LCMS_Neg	B-A		10	0	0	5.875	p2.5-p97.5
-lipid_s2	N2		none	control_calls	LCMS_Pos	B-A		10	0	0	39.525	p2.5-p97.5
+lipid_s2	N2		none	control_call_share	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2		none	control_call_share	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2		none	control_calls	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2		none	control_calls	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2	N2		none	D_b_full	LCMS_Neg		baseline	10	1.69489490751969	1.33267503266806	2.11493297971621	p2.5-p97.5
 lipid_s2	N2		none	D_b_full	LCMS_Neg		option	10	1.69489490751969	1.33267503266806	2.11493297971621	p2.5-p97.5
 lipid_s2	N2		none	D_b_full	LCMS_Pos		baseline	10	6.90424049781672	5.22844705902035	11.2040500098224	p2.5-p97.5
@@ -3198,7 +3198,7 @@ lipid_s2	N2		none	S_mean	LCMS_Pos		baseline	10	0.953422276699809	0.6710901632835
 lipid_s2	N2		none	S_mean	LCMS_Pos		option	10	0.953422276699809	0.6710901632835	1.37606954815223	p2.5-p97.5
 lipid_s2	N2		none	samples_matched			lowercased	10	12	12	12	p2.5-p97.5
 lipid_s2	N2		none	samples_retained				10	12	12	12	p2.5-p97.5
-lipid_s2	N2		none	seconds				10	145.927790880203	140.138149666786	151.425234681368	p2.5-p97.5
+lipid_s2	N2		none	seconds				10	85.3523250818253	78.4965384125709	88.4341299772263	p2.5-p97.5
 lipid_s2	N2		none	silhouette_batch	LCMS_Neg		baseline	10	0.0407899561664768	0.00654841541642423	0.108051945881514	p2.5-p97.5
 lipid_s2	N2		none	silhouette_batch	LCMS_Neg		option	10	0.0407899561664768	0.00654841541642423	0.108051945881514	p2.5-p97.5
 lipid_s2	N2		none	silhouette_batch	LCMS_Pos		baseline	10	0.353232913132604	0.245417571180968	0.598991360264627	p2.5-p97.5
@@ -3209,20 +3209,20 @@ lipid_s2	N2		none	silhouette_group	LCMS_Pos		baseline	10	0.122025570592519	0.040
 lipid_s2	N2		none	silhouette_group	LCMS_Pos		option	10	0.122025570592519	0.0404652462498691	0.227950722838771	p2.5-p97.5
 lipid_s2	N2		none	truth_bias	LCMS_Neg	B-A	k165 uncentred null	10	0.061589498823113	-0.0657736283359512	0.101720902110836	p2.5-p97.5
 lipid_s2	N2		none	truth_bias	LCMS_Pos	B-A	k165 uncentred null	10	-0.170586016244814	-0.318697152817647	-0.0899697315293064	p2.5-p97.5
-lipid_s2	N2		none	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	10	0	0	1	p2.5-p97.5
+lipid_s2	N2		none	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		none	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2		none	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	5.875	p2.5-p97.5
-lipid_s2	N2		none	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	0	0	39.525	p2.5-p97.5
+lipid_s2	N2		none	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
+lipid_s2	N2		none	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		none	truth_error_n	LCMS_Neg	B-A	k165 uncentred null	10	185	185	185.775	p2.5-p97.5
 lipid_s2	N2		none	truth_error_n	LCMS_Neg	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		none	truth_error_n	LCMS_Pos	B-A	k165 uncentred null	10	317	316	318	p2.5-p97.5
 lipid_s2	N2		none	truth_error_n	LCMS_Pos	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
-lipid_s2	N2		none	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	5.875	p2.5-p97.5
-lipid_s2	N2		none	truth_n_calls	LCMS_Pos	B-A	k165	10	0	0	39.525	p2.5-p97.5
-lipid_s2	N2		none	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	5.875	p2.5-p97.5
-lipid_s2	N2		none	truth_n_false_calls	LCMS_Pos	B-A	k165	10	0	0	39.525	p2.5-p97.5
-lipid_s2	N2		none	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	5.875	p2.5-p97.5
-lipid_s2	N2		none	truth_n_null_calls	LCMS_Pos	B-A	k165	10	0	0	39.525	p2.5-p97.5
+lipid_s2	N2		none	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
+lipid_s2	N2		none	truth_n_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
+lipid_s2	N2		none	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
+lipid_s2	N2		none	truth_n_false_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
+lipid_s2	N2		none	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
+lipid_s2	N2		none	truth_n_null_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		none	truth_n_nulls_tested	LCMS_Neg	B-A	k165	10	185	185	185.775	p2.5-p97.5
 lipid_s2	N2		none	truth_n_nulls_tested	LCMS_Pos	B-A	k165	10	317	316	318	p2.5-p97.5
 lipid_s2	N2		none	truth_n_positive_direction_only	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
@@ -3247,21 +3247,21 @@ lipid_s2	N2		none	truth_n_unmapped	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		none	truth_n_unmapped	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		none	truth_n_wrong_sign_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		none	truth_n_wrong_sign_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2		none	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0.031743679163034	p2.5-p97.5
-lipid_s2	N2		none	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0	0	0.125079113924051	p2.5-p97.5
+lipid_s2	N2		none	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
+lipid_s2	N2		none	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		none	truth_rmse	LCMS_Neg	B-A	k165 uncentred null	10	0.133114593469693	0.111946974942896	0.166556737488809	p2.5-p97.5
 lipid_s2	N2		none	truth_rmse	LCMS_Pos	B-A	k165 uncentred null	10	0.393150578066163	0.299224700177779	0.63810038795975	p2.5-p97.5
 lipid_s2	N2		none	truth_tpr_denominator	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		none	truth_tpr_denominator	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2		supplied_controls	calls_call_rate	LCMS_Neg	B-A		10	0	0	0.031743679163034	p2.5-p97.5
-lipid_s2	N2		supplied_controls	calls_call_rate	LCMS_Pos	B-A		10	0	0	0.0055971370751741	p2.5-p97.5
-lipid_s2	N2		supplied_controls	calls_calls	LCMS_Neg	B-A		10	0	0	5.875	p2.5-p97.5
-lipid_s2	N2		supplied_controls	calls_calls	LCMS_Pos	B-A		10	0	0	1.775	p2.5-p97.5
+lipid_s2	N2		supplied_controls	calls_call_rate	LCMS_Neg	B-A		10	0	0	0.00539886660854403	p2.5-p97.5
+lipid_s2	N2		supplied_controls	calls_call_rate	LCMS_Pos	B-A		10	0	0	0.00243710691823899	p2.5-p97.5
+lipid_s2	N2		supplied_controls	calls_calls	LCMS_Neg	B-A		10	0	0	1	p2.5-p97.5
+lipid_s2	N2		supplied_controls	calls_calls	LCMS_Pos	B-A		10	0	0	0.775	p2.5-p97.5
 lipid_s2	N2		supplied_controls	calls_down	LCMS_Neg	B-A		10	0	0	0.775	p2.5-p97.5
-lipid_s2	N2		supplied_controls	calls_down	LCMS_Pos	B-A		10	0	0	1.775	p2.5-p97.5
+lipid_s2	N2		supplied_controls	calls_down	LCMS_Pos	B-A		10	0	0	0.775	p2.5-p97.5
 lipid_s2	N2		supplied_controls	calls_tested	LCMS_Neg	B-A		10	185	185	185.775	p2.5-p97.5
 lipid_s2	N2		supplied_controls	calls_tested	LCMS_Pos	B-A		10	317	316	318	p2.5-p97.5
-lipid_s2	N2		supplied_controls	calls_up	LCMS_Neg	B-A		10	0	0	5.875	p2.5-p97.5
+lipid_s2	N2		supplied_controls	calls_up	LCMS_Neg	B-A		10	0	0	0.775	p2.5-p97.5
 lipid_s2	N2		supplied_controls	calls_up	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2	N2		supplied_controls	chance_level	LCMS_Neg		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2	N2		supplied_controls	chance_level	LCMS_Neg		option	10	0.2062994740159	0.163729823076653	0.281474130848006	p2.5-p97.5
@@ -3438,7 +3438,7 @@ lipid_s2	N2		supplied_controls	S_mean	LCMS_Pos		baseline	10	0.946596653333573	0.
 lipid_s2	N2		supplied_controls	S_mean	LCMS_Pos		option	10	0.819405099075823	0.477146895355844	1.01988099748184	p2.5-p97.5
 lipid_s2	N2		supplied_controls	samples_matched			lowercased	10	12	12	12	p2.5-p97.5
 lipid_s2	N2		supplied_controls	samples_retained				10	12	12	12	p2.5-p97.5
-lipid_s2	N2		supplied_controls	seconds				10	140.401193499565	136.897634577751	144.397627109289	p2.5-p97.5
+lipid_s2	N2		supplied_controls	seconds				10	84.7235571146011	82.3996627211571	87.7477802991867	p2.5-p97.5
 lipid_s2	N2		supplied_controls	silhouette_batch	LCMS_Neg		baseline	10	0.0343477844201614	-0.0267359273671737	0.103072513559643	p2.5-p97.5
 lipid_s2	N2		supplied_controls	silhouette_batch	LCMS_Neg		option	10	0.0941106911736346	-0.0026616039104059	0.279222236700995	p2.5-p97.5
 lipid_s2	N2		supplied_controls	silhouette_batch	LCMS_Pos		baseline	10	0.352558736276328	0.243683524820391	0.597990138445573	p2.5-p97.5
@@ -3453,8 +3453,8 @@ lipid_s2	N2		supplied_controls	truth_bias	LCMS_Neg	B-A	k165 uncentred null	10	0.
 lipid_s2	N2		supplied_controls	truth_bias	LCMS_Pos	B-A	k165 uncentred null	10	-0.00166381110199578	-0.0939488881550272	0.107489582897777	p2.5-p97.5
 lipid_s2	N2		supplied_controls	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		supplied_controls	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2		supplied_controls	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	5.875	p2.5-p97.5
-lipid_s2	N2		supplied_controls	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	0	0	1.775	p2.5-p97.5
+lipid_s2	N2		supplied_controls	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	1	p2.5-p97.5
+lipid_s2	N2		supplied_controls	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	0	0	0.775	p2.5-p97.5
 lipid_s2	N2		supplied_controls	truth_error_n	LCMS_Neg	B-A	k165 uncentred null	10	185	185	185.775	p2.5-p97.5
 lipid_s2	N2		supplied_controls	truth_error_n	LCMS_Neg	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		supplied_controls	truth_error_n	LCMS_Pos	B-A	k165 uncentred null	10	317	316	318	p2.5-p97.5
@@ -3463,12 +3463,12 @@ lipid_s2	N2		supplied_controls	truth_family_positive_share	LCMS_Neg	B-A	k165	10	
 lipid_s2	N2		supplied_controls	truth_family_positive_share	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		supplied_controls	truth_family_size	LCMS_Neg	B-A	k165	10	185	185	185.775	p2.5-p97.5
 lipid_s2	N2		supplied_controls	truth_family_size	LCMS_Pos	B-A	k165	10	317	316	318	p2.5-p97.5
-lipid_s2	N2		supplied_controls	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	5.875	p2.5-p97.5
-lipid_s2	N2		supplied_controls	truth_n_calls	LCMS_Pos	B-A	k165	10	0	0	1.775	p2.5-p97.5
-lipid_s2	N2		supplied_controls	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	5.875	p2.5-p97.5
-lipid_s2	N2		supplied_controls	truth_n_false_calls	LCMS_Pos	B-A	k165	10	0	0	1.775	p2.5-p97.5
-lipid_s2	N2		supplied_controls	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	5.875	p2.5-p97.5
-lipid_s2	N2		supplied_controls	truth_n_null_calls	LCMS_Pos	B-A	k165	10	0	0	1.775	p2.5-p97.5
+lipid_s2	N2		supplied_controls	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	1	p2.5-p97.5
+lipid_s2	N2		supplied_controls	truth_n_calls	LCMS_Pos	B-A	k165	10	0	0	0.775	p2.5-p97.5
+lipid_s2	N2		supplied_controls	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	1	p2.5-p97.5
+lipid_s2	N2		supplied_controls	truth_n_false_calls	LCMS_Pos	B-A	k165	10	0	0	0.775	p2.5-p97.5
+lipid_s2	N2		supplied_controls	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	1	p2.5-p97.5
+lipid_s2	N2		supplied_controls	truth_n_null_calls	LCMS_Pos	B-A	k165	10	0	0	0.775	p2.5-p97.5
 lipid_s2	N2		supplied_controls	truth_n_null_in_list	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		supplied_controls	truth_n_null_in_list	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		supplied_controls	truth_n_null_tested	LCMS_Neg	B-A	k165	10	185	185	185.775	p2.5-p97.5
@@ -3499,17 +3499,17 @@ lipid_s2	N2		supplied_controls	truth_n_unmapped	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-
 lipid_s2	N2		supplied_controls	truth_n_unmapped	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		supplied_controls	truth_n_wrong_sign_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		supplied_controls	truth_n_wrong_sign_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2		supplied_controls	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0.031743679163034	p2.5-p97.5
-lipid_s2	N2		supplied_controls	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0	0	0.0055971370751741	p2.5-p97.5
+lipid_s2	N2		supplied_controls	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0.00539886660854403	p2.5-p97.5
+lipid_s2	N2		supplied_controls	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0	0	0.00243710691823899	p2.5-p97.5
 lipid_s2	N2		supplied_controls	truth_rmse	LCMS_Neg	B-A	k165 uncentred null	10	0.148082836568582	0.112619651935164	0.203288663134928	p2.5-p97.5
 lipid_s2	N2		supplied_controls	truth_rmse	LCMS_Pos	B-A	k165 uncentred null	10	0.16938659054625	0.149986370450634	0.219867122771153	p2.5-p97.5
 lipid_s2	N2		supplied_controls	truth_tpr_denominator	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2		supplied_controls	truth_tpr_denominator	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2	BD	batch_in_model	calls_call_rate	LCMS_Neg	B-A		10	0	0	0.00914353687549564	p2.5-p97.5
+lipid_s2	N2	BD	batch_in_model	calls_call_rate	LCMS_Neg	B-A		10	0	0	0.00798969072164949	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	calls_call_rate	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2	N2	BD	batch_in_model	calls_calls	LCMS_Neg	B-A		10	0	0	1.775	p2.5-p97.5
+lipid_s2	N2	BD	batch_in_model	calls_calls	LCMS_Neg	B-A		10	0	0	1.55	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	calls_calls	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2	N2	BD	batch_in_model	calls_down	LCMS_Neg	B-A		10	0	0	1	p2.5-p97.5
+lipid_s2	N2	BD	batch_in_model	calls_down	LCMS_Neg	B-A		10	0	0	0.775	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	calls_down	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	calls_tested	LCMS_Neg	B-A		10	195	194	195.775	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	calls_tested	LCMS_Pos	B-A		10	328	327	328.775	p2.5-p97.5
@@ -3519,9 +3519,9 @@ lipid_s2	N2	BD	batch_in_model	chance_level	LCMS_Neg		baseline	10	0.1591035847462
 lipid_s2	N2	BD	batch_in_model	chance_level	LCMS_Neg		option	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	chance_level	LCMS_Pos		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	chance_level	LCMS_Pos		option	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
-lipid_s2	N2	BD	batch_in_model	control_call_share	LCMS_Neg	B-A		10	0	0	0.00964012925969448	p2.5-p97.5
+lipid_s2	N2	BD	batch_in_model	control_call_share	LCMS_Neg	B-A		10	0	0	0.00842391304347826	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	control_call_share	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2	N2	BD	batch_in_model	control_calls	LCMS_Neg	B-A		10	0	0	1.775	p2.5-p97.5
+lipid_s2	N2	BD	batch_in_model	control_calls	LCMS_Neg	B-A		10	0	0	1.55	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	control_calls	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	D_b_full	LCMS_Neg		baseline	10	1.69489490751969	1.33267503266806	2.11493297971621	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	D_b_full	LCMS_Pos		baseline	10	6.90424049781672	5.22844705902035	11.2040500098224	p2.5-p97.5
@@ -3640,7 +3640,7 @@ lipid_s2	N2	BD	batch_in_model	S_mean	LCMS_Neg		baseline	10	0.720831047965353	0.3
 lipid_s2	N2	BD	batch_in_model	S_mean	LCMS_Pos		baseline	10	0.953422276699809	0.6710901632835	1.37606954815223	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	samples_matched			lowercased	10	12	12	12	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	samples_retained				10	12	12	12	p2.5-p97.5
-lipid_s2	N2	BD	batch_in_model	seconds				10	186.599940896034	181.821726614237	189.745298922062	p2.5-p97.5
+lipid_s2	N2	BD	batch_in_model	seconds				10	108.160843372345	103.796110349894	113.702312797308	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	silhouette_batch	LCMS_Neg		baseline	10	0.0407899561664768	0.00654841541642423	0.108051945881514	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	silhouette_batch	LCMS_Pos		baseline	10	0.353232913132604	0.245417571180968	0.598991360264627	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	silhouette_group	LCMS_Neg		baseline	10	0.024874013331044	-0.0499840301868083	0.184466638290418	p2.5-p97.5
@@ -3649,17 +3649,17 @@ lipid_s2	N2	BD	batch_in_model	truth_bias	LCMS_Neg	B-A	k165 uncentred null	10	0.0
 lipid_s2	N2	BD	batch_in_model	truth_bias	LCMS_Pos	B-A	k165 uncentred null	10	0.0375995655872448	-0.0813427262666049	0.0594220536691949	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2	BD	batch_in_model	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	1.775	p2.5-p97.5
+lipid_s2	N2	BD	batch_in_model	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	1.55	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	truth_error_n	LCMS_Neg	B-A	k165 uncentred null	10	185	184	185.775	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	truth_error_n	LCMS_Neg	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	truth_error_n	LCMS_Pos	B-A	k165 uncentred null	10	317	316	317.775	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	truth_error_n	LCMS_Pos	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
-lipid_s2	N2	BD	batch_in_model	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	1.775	p2.5-p97.5
+lipid_s2	N2	BD	batch_in_model	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	1.55	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	truth_n_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2	BD	batch_in_model	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	1.775	p2.5-p97.5
+lipid_s2	N2	BD	batch_in_model	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	1.55	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	truth_n_false_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2	BD	batch_in_model	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	1.775	p2.5-p97.5
+lipid_s2	N2	BD	batch_in_model	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	1.55	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	truth_n_null_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	truth_n_nulls_tested	LCMS_Neg	B-A	k165	10	185	184	185.775	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	truth_n_nulls_tested	LCMS_Pos	B-A	k165	10	317	316	317.775	p2.5-p97.5
@@ -3685,18 +3685,18 @@ lipid_s2	N2	BD	batch_in_model	truth_n_unmapped	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p
 lipid_s2	N2	BD	batch_in_model	truth_n_unmapped	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	truth_n_wrong_sign_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	truth_n_wrong_sign_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2	BD	batch_in_model	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0.00964012925969448	p2.5-p97.5
+lipid_s2	N2	BD	batch_in_model	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0.00842391304347826	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	truth_rmse	LCMS_Neg	B-A	k165 uncentred null	10	0.179495597712607	0.148429140878262	0.214953387204579	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	truth_rmse	LCMS_Pos	B-A	k165 uncentred null	10	0.208451179169117	0.188133129665619	0.393316471807837	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	truth_tpr_denominator	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	batch_in_model	truth_tpr_denominator	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	calls_call_rate	LCMS_Neg	B-A		10	0	0	0.00395408163265306	p2.5-p97.5
-lipid_s2	N2	BD	groups_all_features_batch	calls_call_rate	LCMS_Pos	B-A		10	0	0	0.0047112462006079	p2.5-p97.5
+lipid_s2	N2	BD	groups_all_features_batch	calls_call_rate	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	calls_calls	LCMS_Neg	B-A		10	0	0	0.775	p2.5-p97.5
-lipid_s2	N2	BD	groups_all_features_batch	calls_calls	LCMS_Pos	B-A		10	0	0	1.55	p2.5-p97.5
+lipid_s2	N2	BD	groups_all_features_batch	calls_calls	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	calls_down	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
-lipid_s2	N2	BD	groups_all_features_batch	calls_down	LCMS_Pos	B-A		10	0	0	1.55	p2.5-p97.5
+lipid_s2	N2	BD	groups_all_features_batch	calls_down	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	calls_tested	LCMS_Neg	B-A		10	195	194	195.775	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	calls_tested	LCMS_Pos	B-A		10	328	327	328.775	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	calls_up	LCMS_Neg	B-A		10	0	0	0.775	p2.5-p97.5
@@ -3706,9 +3706,9 @@ lipid_s2	N2	BD	groups_all_features_batch	chance_level	LCMS_Neg		option	10	0.2062
 lipid_s2	N2	BD	groups_all_features_batch	chance_level	LCMS_Pos		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	chance_level	LCMS_Pos		option	10	0.179664643992362	0.179664643992362	0.200306637260604	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	control_call_share	LCMS_Neg	B-A		10	0	0	0.00416666666666667	p2.5-p97.5
-lipid_s2	N2	BD	groups_all_features_batch	control_call_share	LCMS_Pos	B-A		10	0	0	0.00243710691823899	p2.5-p97.5
+lipid_s2	N2	BD	groups_all_features_batch	control_call_share	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	control_calls	LCMS_Neg	B-A		10	0	0	0.775	p2.5-p97.5
-lipid_s2	N2	BD	groups_all_features_batch	control_calls	LCMS_Pos	B-A		10	0	0	0.775	p2.5-p97.5
+lipid_s2	N2	BD	groups_all_features_batch	control_calls	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	D_b_full	LCMS_Neg		baseline	10	1.69489490751969	1.33267503266806	2.11493297971621	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	D_b_full	LCMS_Neg		option	10	1.49406206384122	1.24669228662307	2.05229541274802	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	D_b_full	LCMS_Pos		baseline	10	6.90424049781672	5.22844705902035	11.2040500098224	p2.5-p97.5
@@ -3880,7 +3880,7 @@ lipid_s2	N2	BD	groups_all_features_batch	S_mean	LCMS_Pos		baseline	10	0.95342227
 lipid_s2	N2	BD	groups_all_features_batch	S_mean	LCMS_Pos		option	10	0.816118083619518	0.395902745440263	0.977025127210812	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	samples_matched			lowercased	10	12	12	12	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	samples_retained				10	12	12	12	p2.5-p97.5
-lipid_s2	N2	BD	groups_all_features_batch	seconds				10	184.940663695336	179.352101892233	189.30368617177	p2.5-p97.5
+lipid_s2	N2	BD	groups_all_features_batch	seconds				10	109.12647151947	101.693008989096	116.333224272728	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	silhouette_batch	LCMS_Neg		baseline	10	0.0407899561664768	0.00654841541642423	0.108051945881514	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	silhouette_batch	LCMS_Neg		option	10	0.0443164824558183	-0.0373382299491786	0.157505678615902	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	silhouette_batch	LCMS_Pos		baseline	10	0.353232913132604	0.245417571180968	0.598991360264627	p2.5-p97.5
@@ -3892,19 +3892,19 @@ lipid_s2	N2	BD	groups_all_features_batch	silhouette_group	LCMS_Pos		option	10	0.
 lipid_s2	N2	BD	groups_all_features_batch	truth_bias	LCMS_Neg	B-A	k165 uncentred null	10	0.0155802213166758	-0.0135083114862229	0.093612965558786	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	truth_bias	LCMS_Pos	B-A	k165 uncentred null	10	-0.000436613709532049	-0.0867323439171474	0.0587733861326593	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2	BD	groups_all_features_batch	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	0	0	0.775	p2.5-p97.5
+lipid_s2	N2	BD	groups_all_features_batch	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	0.775	p2.5-p97.5
-lipid_s2	N2	BD	groups_all_features_batch	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	0	0	0.775	p2.5-p97.5
+lipid_s2	N2	BD	groups_all_features_batch	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	truth_error_n	LCMS_Neg	B-A	k165 uncentred null	10	185	184	185.775	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	truth_error_n	LCMS_Neg	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	truth_error_n	LCMS_Pos	B-A	k165 uncentred null	10	317	316	317.775	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	truth_error_n	LCMS_Pos	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	0.775	p2.5-p97.5
-lipid_s2	N2	BD	groups_all_features_batch	truth_n_calls	LCMS_Pos	B-A	k165	10	0	0	0.775	p2.5-p97.5
+lipid_s2	N2	BD	groups_all_features_batch	truth_n_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	0.775	p2.5-p97.5
-lipid_s2	N2	BD	groups_all_features_batch	truth_n_false_calls	LCMS_Pos	B-A	k165	10	0	0	0.775	p2.5-p97.5
+lipid_s2	N2	BD	groups_all_features_batch	truth_n_false_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	0.775	p2.5-p97.5
-lipid_s2	N2	BD	groups_all_features_batch	truth_n_null_calls	LCMS_Pos	B-A	k165	10	0	0	0.775	p2.5-p97.5
+lipid_s2	N2	BD	groups_all_features_batch	truth_n_null_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	truth_n_nulls_tested	LCMS_Neg	B-A	k165	10	185	184	185.775	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	truth_n_nulls_tested	LCMS_Pos	B-A	k165	10	317	316	317.775	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	truth_n_positive_direction_only	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
@@ -3930,29 +3930,29 @@ lipid_s2	N2	BD	groups_all_features_batch	truth_n_unmapped	LCMS_Pos	B-A	k165	10	0
 lipid_s2	N2	BD	groups_all_features_batch	truth_n_wrong_sign_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	truth_n_wrong_sign_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0.00416666666666667	p2.5-p97.5
-lipid_s2	N2	BD	groups_all_features_batch	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0	0	0.00243710691823899	p2.5-p97.5
+lipid_s2	N2	BD	groups_all_features_batch	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	truth_rmse	LCMS_Neg	B-A	k165 uncentred null	10	0.17217249854019	0.15496773018022	0.205443539700695	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	truth_rmse	LCMS_Pos	B-A	k165 uncentred null	10	0.199241516842194	0.164110406042368	0.257035715266183	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	truth_tpr_denominator	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	groups_all_features_batch	truth_tpr_denominator	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2	BD	none	calls_call_rate	LCMS_Neg	B-A		10	0	0	0.0352387493458922	p2.5-p97.5
-lipid_s2	N2	BD	none	calls_call_rate	LCMS_Pos	B-A		10	0	0	0.120871559633028	p2.5-p97.5
-lipid_s2	N2	BD	none	calls_calls	LCMS_Neg	B-A		10	0	0	6.875	p2.5-p97.5
-lipid_s2	N2	BD	none	calls_calls	LCMS_Pos	B-A		10	0	0	39.525	p2.5-p97.5
-lipid_s2	N2	BD	none	calls_down	LCMS_Neg	B-A		10	0	0	0.775	p2.5-p97.5
-lipid_s2	N2	BD	none	calls_down	LCMS_Pos	B-A		10	0	0	0.775	p2.5-p97.5
+lipid_s2	N2	BD	none	calls_call_rate	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2	BD	none	calls_call_rate	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2	BD	none	calls_calls	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2	BD	none	calls_calls	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2	BD	none	calls_down	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2	BD	none	calls_down	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	none	calls_tested	LCMS_Neg	B-A		10	195	195	195.775	p2.5-p97.5
 lipid_s2	N2	BD	none	calls_tested	LCMS_Pos	B-A		10	328	327	329	p2.5-p97.5
-lipid_s2	N2	BD	none	calls_up	LCMS_Neg	B-A		10	0	0	6.1	p2.5-p97.5
-lipid_s2	N2	BD	none	calls_up	LCMS_Pos	B-A		10	0	0	38.75	p2.5-p97.5
+lipid_s2	N2	BD	none	calls_up	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2	BD	none	calls_up	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	none	chance_level	LCMS_Neg		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2	N2	BD	none	chance_level	LCMS_Neg		option	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2	N2	BD	none	chance_level	LCMS_Pos		baseline	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
 lipid_s2	N2	BD	none	chance_level	LCMS_Pos		option	10	0.159103584746285	0.159103584746285	0.159103584746285	p2.5-p97.5
-lipid_s2	N2	BD	none	control_call_share	LCMS_Neg	B-A		10	0	0	0.031743679163034	p2.5-p97.5
-lipid_s2	N2	BD	none	control_call_share	LCMS_Pos	B-A		10	0	0	0.125079113924051	p2.5-p97.5
-lipid_s2	N2	BD	none	control_calls	LCMS_Neg	B-A		10	0	0	5.875	p2.5-p97.5
-lipid_s2	N2	BD	none	control_calls	LCMS_Pos	B-A		10	0	0	39.525	p2.5-p97.5
+lipid_s2	N2	BD	none	control_call_share	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2	BD	none	control_call_share	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2	BD	none	control_calls	LCMS_Neg	B-A		10	0	0	0	p2.5-p97.5
+lipid_s2	N2	BD	none	control_calls	LCMS_Pos	B-A		10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	none	D_b_full	LCMS_Neg		baseline	10	1.69489490751969	1.33267503266806	2.11493297971621	p2.5-p97.5
 lipid_s2	N2	BD	none	D_b_full	LCMS_Neg		option	10	1.69489490751969	1.33267503266806	2.11493297971621	p2.5-p97.5
 lipid_s2	N2	BD	none	D_b_full	LCMS_Pos		baseline	10	6.90424049781672	5.22844705902035	11.2040500098224	p2.5-p97.5
@@ -4108,7 +4108,7 @@ lipid_s2	N2	BD	none	S_mean	LCMS_Pos		baseline	10	0.953422276699809	0.67109016328
 lipid_s2	N2	BD	none	S_mean	LCMS_Pos		option	10	0.953422276699809	0.6710901632835	1.37606954815223	p2.5-p97.5
 lipid_s2	N2	BD	none	samples_matched			lowercased	10	12	12	12	p2.5-p97.5
 lipid_s2	N2	BD	none	samples_retained				10	12	12	12	p2.5-p97.5
-lipid_s2	N2	BD	none	seconds				10	121.107186198235	116.57916970849	134.487998449802	p2.5-p97.5
+lipid_s2	N2	BD	none	seconds				10	73.1641124486923	67.6095034718514	78.7677297651768	p2.5-p97.5
 lipid_s2	N2	BD	none	silhouette_batch	LCMS_Neg		baseline	10	0.0407899561664768	0.00654841541642423	0.108051945881514	p2.5-p97.5
 lipid_s2	N2	BD	none	silhouette_batch	LCMS_Neg		option	10	0.0407899561664768	0.00654841541642423	0.108051945881514	p2.5-p97.5
 lipid_s2	N2	BD	none	silhouette_batch	LCMS_Pos		baseline	10	0.353232913132604	0.245417571180968	0.598991360264627	p2.5-p97.5
@@ -4119,20 +4119,20 @@ lipid_s2	N2	BD	none	silhouette_group	LCMS_Pos		baseline	10	0.122025570592519	0.0
 lipid_s2	N2	BD	none	silhouette_group	LCMS_Pos		option	10	0.122025570592519	0.0404652462498691	0.227950722838771	p2.5-p97.5
 lipid_s2	N2	BD	none	truth_bias	LCMS_Neg	B-A	k165 uncentred null	10	0.061589498823113	-0.0657736283359512	0.101720902110836	p2.5-p97.5
 lipid_s2	N2	BD	none	truth_bias	LCMS_Pos	B-A	k165 uncentred null	10	-0.170586016244814	-0.318697152817647	-0.0899697315293064	p2.5-p97.5
-lipid_s2	N2	BD	none	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	10	0	0	1	p2.5-p97.5
+lipid_s2	N2	BD	none	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	none	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2	BD	none	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	5.875	p2.5-p97.5
-lipid_s2	N2	BD	none	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	0	0	39.525	p2.5-p97.5
+lipid_s2	N2	BD	none	truth_calls_outside_reference	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
+lipid_s2	N2	BD	none	truth_calls_outside_reference	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	none	truth_error_n	LCMS_Neg	B-A	k165 uncentred null	10	185	185	185.775	p2.5-p97.5
 lipid_s2	N2	BD	none	truth_error_n	LCMS_Neg	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	none	truth_error_n	LCMS_Pos	B-A	k165 uncentred null	10	317	316	318	p2.5-p97.5
 lipid_s2	N2	BD	none	truth_error_n	LCMS_Pos	B-A	k165 uncentred positive	10	0	0	0	p2.5-p97.5
-lipid_s2	N2	BD	none	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	5.875	p2.5-p97.5
-lipid_s2	N2	BD	none	truth_n_calls	LCMS_Pos	B-A	k165	10	0	0	39.525	p2.5-p97.5
-lipid_s2	N2	BD	none	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	5.875	p2.5-p97.5
-lipid_s2	N2	BD	none	truth_n_false_calls	LCMS_Pos	B-A	k165	10	0	0	39.525	p2.5-p97.5
-lipid_s2	N2	BD	none	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	5.875	p2.5-p97.5
-lipid_s2	N2	BD	none	truth_n_null_calls	LCMS_Pos	B-A	k165	10	0	0	39.525	p2.5-p97.5
+lipid_s2	N2	BD	none	truth_n_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
+lipid_s2	N2	BD	none	truth_n_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
+lipid_s2	N2	BD	none	truth_n_false_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
+lipid_s2	N2	BD	none	truth_n_false_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
+lipid_s2	N2	BD	none	truth_n_null_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
+lipid_s2	N2	BD	none	truth_n_null_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	none	truth_n_nulls_tested	LCMS_Neg	B-A	k165	10	185	185	185.775	p2.5-p97.5
 lipid_s2	N2	BD	none	truth_n_nulls_tested	LCMS_Pos	B-A	k165	10	317	316	318	p2.5-p97.5
 lipid_s2	N2	BD	none	truth_n_positive_direction_only	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
@@ -4157,8 +4157,8 @@ lipid_s2	N2	BD	none	truth_n_unmapped	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	none	truth_n_unmapped	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	none	truth_n_wrong_sign_calls	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	none	truth_n_wrong_sign_calls	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
-lipid_s2	N2	BD	none	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0.031743679163034	p2.5-p97.5
-lipid_s2	N2	BD	none	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0	0	0.125079113924051	p2.5-p97.5
+lipid_s2	N2	BD	none	truth_null_call_rate	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5
+lipid_s2	N2	BD	none	truth_null_call_rate	LCMS_Pos	B-A	k165	10	0	0	0	p2.5-p97.5
 lipid_s2	N2	BD	none	truth_rmse	LCMS_Neg	B-A	k165 uncentred null	10	0.133114593469693	0.111946974942896	0.166556737488809	p2.5-p97.5
 lipid_s2	N2	BD	none	truth_rmse	LCMS_Pos	B-A	k165 uncentred null	10	0.393150578066163	0.299224700177779	0.63810038795975	p2.5-p97.5
 lipid_s2	N2	BD	none	truth_tpr_denominator	LCMS_Neg	B-A	k165	10	0	0	0	p2.5-p97.5

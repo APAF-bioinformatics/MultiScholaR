@@ -184,7 +184,7 @@ lipid_full			first_pass_nulls	S_mean	LCMS_Pos		baseline	4	0.184673691222341	0.10
 lipid_full			first_pass_nulls	S_mean	LCMS_Pos		option	4	0.282206328409871	0.244225780953036	0.327208870418438	min-max
 lipid_full			first_pass_nulls	samples_matched			lowercased	4	64	64	64	min-max
 lipid_full			first_pass_nulls	samples_retained				4	64	64	64	min-max
-lipid_full			first_pass_nulls	seconds				4	249.687247872353	241.538380861282	263.224773645401	min-max
+lipid_full			first_pass_nulls	seconds				4	191.855298876763	186.156244277954	198.773973941803	min-max
 lipid_full			first_pass_nulls	silhouette_batch	LCMS_Neg		baseline	4	0.0108042651881215	0.0108042651881215	0.0108042651881215	min-max
 lipid_full			first_pass_nulls	silhouette_batch	LCMS_Neg		option	4	-0.00164083067483867	-0.012704743583555	0.00312730597331267	min-max
 lipid_full			first_pass_nulls	silhouette_batch	LCMS_Pos		baseline	4	0.373732542762313	0.373732542762313	0.373734474151074	min-max
@@ -424,7 +424,7 @@ lipid_full			groups_all_features	S_mean	LCMS_Pos		baseline	5	0.120050583818618	0
 lipid_full			groups_all_features	S_mean	LCMS_Pos		option	5	0.240199418181785	0.155750909440471	0.289359705491134	min-max
 lipid_full			groups_all_features	samples_matched			lowercased	5	64	64	64	min-max
 lipid_full			groups_all_features	samples_retained				5	64	64	64	min-max
-lipid_full			groups_all_features	seconds				5	245.866420984268	223.664038658142	257.614170074463	min-max
+lipid_full			groups_all_features	seconds				5	188.94463467598	171.223814487457	194.883320093155	min-max
 lipid_full			groups_all_features	silhouette_batch	LCMS_Neg		baseline	5	0.0108042651881215	0.0108042651881215	0.0108042651881215	min-max
 lipid_full			groups_all_features	silhouette_batch	LCMS_Neg		option	5	-0.00173803612518796	-0.00676041038375511	0.00351994881349323	min-max
 lipid_full			groups_all_features	silhouette_batch	LCMS_Pos		baseline	5	0.373732542762313	0.373732542762313	0.373734474151074	min-max
@@ -480,23 +480,23 @@ lipid_full			groups_all_features	truth_rmse	LCMS_Pos	B-A	k165 uncentred null	5	0
 lipid_full			groups_all_features	truth_tpr_denominator	LCMS_Neg	B-A	k165	5	0	0	0	min-max
 lipid_full			groups_all_features	truth_tpr_denominator	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full			legacy_automatic	calls_call_rate	LCMS_Neg	B-A		5	0	0	0	min-max
-lipid_full			legacy_automatic	calls_call_rate	LCMS_Pos	B-A		5	0	0	0.00304878048780488	min-max
+lipid_full			legacy_automatic	calls_call_rate	LCMS_Pos	B-A		5	0	0	0	min-max
 lipid_full			legacy_automatic	calls_calls	LCMS_Neg	B-A		5	0	0	0	min-max
-lipid_full			legacy_automatic	calls_calls	LCMS_Pos	B-A		5	0	0	1	min-max
+lipid_full			legacy_automatic	calls_calls	LCMS_Pos	B-A		5	0	0	0	min-max
 lipid_full			legacy_automatic	calls_down	LCMS_Neg	B-A		5	0	0	0	min-max
 lipid_full			legacy_automatic	calls_down	LCMS_Pos	B-A		5	0	0	0	min-max
 lipid_full			legacy_automatic	calls_tested	LCMS_Neg	B-A		5	195	195	195	min-max
 lipid_full			legacy_automatic	calls_tested	LCMS_Pos	B-A		5	328	327	328	min-max
 lipid_full			legacy_automatic	calls_up	LCMS_Neg	B-A		5	0	0	0	min-max
-lipid_full			legacy_automatic	calls_up	LCMS_Pos	B-A		5	0	0	1	min-max
+lipid_full			legacy_automatic	calls_up	LCMS_Pos	B-A		5	0	0	0	min-max
 lipid_full			legacy_automatic	chance_level	LCMS_Neg		baseline	5	0.022840031565754	0.022840031565754	0.022840031565754	min-max
 lipid_full			legacy_automatic	chance_level	LCMS_Neg		option	5	0.022840031565754	0.022840031565754	0.022840031565754	min-max
 lipid_full			legacy_automatic	chance_level	LCMS_Pos		baseline	5	0.022840031565754	0.022840031565754	0.022840031565754	min-max
 lipid_full			legacy_automatic	chance_level	LCMS_Pos		option	5	0.022840031565754	0.022840031565754	0.022840031565754	min-max
 lipid_full			legacy_automatic	control_call_share	LCMS_Neg	B-A		5	0	0	0	min-max
-lipid_full			legacy_automatic	control_call_share	LCMS_Pos	B-A		5	0	0	0.00315457413249211	min-max
+lipid_full			legacy_automatic	control_call_share	LCMS_Pos	B-A		5	0	0	0	min-max
 lipid_full			legacy_automatic	control_calls	LCMS_Neg	B-A		5	0	0	0	min-max
-lipid_full			legacy_automatic	control_calls	LCMS_Pos	B-A		5	0	0	1	min-max
+lipid_full			legacy_automatic	control_calls	LCMS_Pos	B-A		5	0	0	0	min-max
 lipid_full			legacy_automatic	D_b_full	LCMS_Neg		baseline	5	0.495642048056366	0.394924815676271	0.528221051362022	min-max
 lipid_full			legacy_automatic	D_b_full	LCMS_Neg		option	5	0.495258368142137	0.394924815676271	0.52741898153585	min-max
 lipid_full			legacy_automatic	D_b_full	LCMS_Pos		baseline	5	1.12916363994008	0.848023547562384	1.88793260696827	min-max
@@ -652,7 +652,7 @@ lipid_full			legacy_automatic	S_mean	LCMS_Pos		baseline	5	0.120050583818618	0.03
 lipid_full			legacy_automatic	S_mean	LCMS_Pos		option	5	0.11340814489855	0.0664097898288813	0.195687780650638	min-max
 lipid_full			legacy_automatic	samples_matched			lowercased	5	64	64	64	min-max
 lipid_full			legacy_automatic	samples_retained				5	64	64	64	min-max
-lipid_full			legacy_automatic	seconds				5	223.368433475494	202.095140218735	233.586017370224	min-max
+lipid_full			legacy_automatic	seconds				5	167.073836088181	155.73825097084	178.432332992554	min-max
 lipid_full			legacy_automatic	silhouette_batch	LCMS_Neg		baseline	5	0.0108042651881215	0.0108042651881215	0.0108042651881215	min-max
 lipid_full			legacy_automatic	silhouette_batch	LCMS_Neg		option	5	0.0103132012452575	-0.0185616226370876	0.0220341027693571	min-max
 lipid_full			legacy_automatic	silhouette_batch	LCMS_Pos		baseline	5	0.373732542762313	0.373732542762313	0.373734474151074	min-max
@@ -666,17 +666,17 @@ lipid_full			legacy_automatic	truth_bias	LCMS_Pos	B-A	k165 uncentred null	5	-0.0
 lipid_full			legacy_automatic	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	5	0	0	0	min-max
 lipid_full			legacy_automatic	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full			legacy_automatic	truth_calls_outside_reference	LCMS_Neg	B-A	k165	5	0	0	0	min-max
-lipid_full			legacy_automatic	truth_calls_outside_reference	LCMS_Pos	B-A	k165	5	0	0	1	min-max
+lipid_full			legacy_automatic	truth_calls_outside_reference	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full			legacy_automatic	truth_error_n	LCMS_Neg	B-A	k165 uncentred null	5	185	185	185	min-max
 lipid_full			legacy_automatic	truth_error_n	LCMS_Neg	B-A	k165 uncentred positive	5	0	0	0	min-max
 lipid_full			legacy_automatic	truth_error_n	LCMS_Pos	B-A	k165 uncentred null	5	317	316	317	min-max
 lipid_full			legacy_automatic	truth_error_n	LCMS_Pos	B-A	k165 uncentred positive	5	0	0	0	min-max
 lipid_full			legacy_automatic	truth_n_calls	LCMS_Neg	B-A	k165	5	0	0	0	min-max
-lipid_full			legacy_automatic	truth_n_calls	LCMS_Pos	B-A	k165	5	0	0	1	min-max
+lipid_full			legacy_automatic	truth_n_calls	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full			legacy_automatic	truth_n_false_calls	LCMS_Neg	B-A	k165	5	0	0	0	min-max
-lipid_full			legacy_automatic	truth_n_false_calls	LCMS_Pos	B-A	k165	5	0	0	1	min-max
+lipid_full			legacy_automatic	truth_n_false_calls	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full			legacy_automatic	truth_n_null_calls	LCMS_Neg	B-A	k165	5	0	0	0	min-max
-lipid_full			legacy_automatic	truth_n_null_calls	LCMS_Pos	B-A	k165	5	0	0	1	min-max
+lipid_full			legacy_automatic	truth_n_null_calls	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full			legacy_automatic	truth_n_nulls_tested	LCMS_Neg	B-A	k165	5	185	185	185	min-max
 lipid_full			legacy_automatic	truth_n_nulls_tested	LCMS_Pos	B-A	k165	5	317	316	317	min-max
 lipid_full			legacy_automatic	truth_n_positive_direction_only	LCMS_Neg	B-A	k165	5	0	0	0	min-max
@@ -702,7 +702,7 @@ lipid_full			legacy_automatic	truth_n_unmapped	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full			legacy_automatic	truth_n_wrong_sign_calls	LCMS_Neg	B-A	k165	5	0	0	0	min-max
 lipid_full			legacy_automatic	truth_n_wrong_sign_calls	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full			legacy_automatic	truth_null_call_rate	LCMS_Neg	B-A	k165	5	0	0	0	min-max
-lipid_full			legacy_automatic	truth_null_call_rate	LCMS_Pos	B-A	k165	5	0	0	0.00315457413249211	min-max
+lipid_full			legacy_automatic	truth_null_call_rate	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full			legacy_automatic	truth_rmse	LCMS_Neg	B-A	k165 uncentred null	5	0.0531236250629515	0.0461325817367761	0.0758174893485688	min-max
 lipid_full			legacy_automatic	truth_rmse	LCMS_Pos	B-A	k165 uncentred null	5	0.0733161081378505	0.0546270077903248	0.119840462528102	min-max
 lipid_full			legacy_automatic	truth_tpr_denominator	LCMS_Neg	B-A	k165	5	0	0	0	min-max
@@ -880,7 +880,7 @@ lipid_full			legacy_manual	S_mean	LCMS_Pos		baseline	5	0.120050583818618	0.03023
 lipid_full			legacy_manual	S_mean	LCMS_Pos		option	5	0.212526357932224	0.0708763136414004	0.466170224033513	min-max
 lipid_full			legacy_manual	samples_matched			lowercased	5	64	64	64	min-max
 lipid_full			legacy_manual	samples_retained				5	64	64	64	min-max
-lipid_full			legacy_manual	seconds				5	205.387030601501	187.747881174088	219.180585622787	min-max
+lipid_full			legacy_manual	seconds				5	156.375775575638	140.302956342697	163.694847583771	min-max
 lipid_full			legacy_manual	silhouette_batch	LCMS_Neg		baseline	5	0.0108042651881215	0.0108042651881215	0.0108042651881215	min-max
 lipid_full			legacy_manual	silhouette_batch	LCMS_Neg		option	5	0.00782544779002352	-0.0106822904761209	0.0104944763792935	min-max
 lipid_full			legacy_manual	silhouette_batch	LCMS_Pos		baseline	5	0.373732542762313	0.373732542762313	0.373734474151074	min-max
@@ -1108,7 +1108,7 @@ lipid_full			none	S_mean	LCMS_Pos		baseline	5	0.120050583818618	0.03023304889141
 lipid_full			none	S_mean	LCMS_Pos		option	5	0.120050583818618	0.0302330488914157	0.272682188838747	min-max
 lipid_full			none	samples_matched			lowercased	5	64	64	64	min-max
 lipid_full			none	samples_retained				5	64	64	64	min-max
-lipid_full			none	seconds				5	186.697268724442	166.918705940247	195.73736000061	min-max
+lipid_full			none	seconds				5	133.778284311295	115.836672067642	145.411859512329	min-max
 lipid_full			none	silhouette_batch	LCMS_Neg		baseline	5	0.0108042651881215	0.0108042651881215	0.0108042651881215	min-max
 lipid_full			none	silhouette_batch	LCMS_Neg		option	5	0.0108042651881215	0.0108042651881215	0.0108042651881215	min-max
 lipid_full			none	silhouette_batch	LCMS_Pos		baseline	5	0.373732542762313	0.373732542762313	0.373734474151074	min-max
@@ -1344,7 +1344,7 @@ lipid_full			supplied_controls	S_mean	LCMS_Pos		baseline	5	0.122249141336676	0.0
 lipid_full			supplied_controls	S_mean	LCMS_Pos		option	5	0.230541082392481	0.155891457789365	0.352037996439032	min-max
 lipid_full			supplied_controls	samples_matched			lowercased	5	64	64	64	min-max
 lipid_full			supplied_controls	samples_retained				5	64	64	64	min-max
-lipid_full			supplied_controls	seconds				5	171.15012717247	164.760355234146	177.995616197586	min-max
+lipid_full			supplied_controls	seconds				5	127.363421201706	121.971390008926	138.798523426056	min-max
 lipid_full			supplied_controls	silhouette_batch	LCMS_Neg		baseline	5	-0.000639063476869825	-0.000639063476869825	-0.000639063476869825	min-max
 lipid_full			supplied_controls	silhouette_batch	LCMS_Neg		option	5	0.0329762480079458	-0.0125768431056535	0.0395289844884773	min-max
 lipid_full			supplied_controls	silhouette_batch	LCMS_Pos		baseline	5	0.371403096211483	0.371403096211483	0.371406722424133	min-max
@@ -1546,7 +1546,7 @@ lipid_full		BD	batch_in_model	S_mean	LCMS_Neg		baseline	5	0.122512128483026	0.07
 lipid_full		BD	batch_in_model	S_mean	LCMS_Pos		baseline	5	0.120050583818618	0.0302330488914157	0.272682188838747	min-max
 lipid_full		BD	batch_in_model	samples_matched			lowercased	5	64	64	64	min-max
 lipid_full		BD	batch_in_model	samples_retained				5	64	64	64	min-max
-lipid_full		BD	batch_in_model	seconds				5	246.036388874054	221.296895027161	260.451923370361	min-max
+lipid_full		BD	batch_in_model	seconds				5	183.862051725388	150.16942191124	197.605430841446	min-max
 lipid_full		BD	batch_in_model	silhouette_batch	LCMS_Neg		baseline	5	0.0108042651881215	0.0108042651881215	0.0108042651881215	min-max
 lipid_full		BD	batch_in_model	silhouette_batch	LCMS_Pos		baseline	5	0.373732542762313	0.373732542762313	0.373734474151074	min-max
 lipid_full		BD	batch_in_model	silhouette_group	LCMS_Neg		baseline	5	-0.0138136347190905	-0.0196854330243984	0.0176427649717153	min-max
@@ -1782,7 +1782,7 @@ lipid_full		BD	groups_all_features_batch	S_mean	LCMS_Pos		baseline	5	0.120050583
 lipid_full		BD	groups_all_features_batch	S_mean	LCMS_Pos		option	5	0.240199418181785	0.155750909440471	0.289359705491134	min-max
 lipid_full		BD	groups_all_features_batch	samples_matched			lowercased	5	64	64	64	min-max
 lipid_full		BD	groups_all_features_batch	samples_retained				5	64	64	64	min-max
-lipid_full		BD	groups_all_features_batch	seconds				5	268.951347112656	238.848500013351	286.68857383728	min-max
+lipid_full		BD	groups_all_features_batch	seconds				5	201.786497116089	170.607968091965	218.210295915604	min-max
 lipid_full		BD	groups_all_features_batch	silhouette_batch	LCMS_Neg		baseline	5	0.0108042651881215	0.0108042651881215	0.0108042651881215	min-max
 lipid_full		BD	groups_all_features_batch	silhouette_batch	LCMS_Neg		option	5	-0.00173803612518796	-0.00676041038375511	0.00351994881349323	min-max
 lipid_full		BD	groups_all_features_batch	silhouette_batch	LCMS_Pos		baseline	5	0.373732542762313	0.373732542762313	0.373734474151074	min-max
@@ -2010,7 +2010,7 @@ lipid_full		BD	none	S_mean	LCMS_Pos		baseline	5	0.120050583818618	0.030233048891
 lipid_full		BD	none	S_mean	LCMS_Pos		option	5	0.120050583818618	0.0302330488914157	0.272682188838747	min-max
 lipid_full		BD	none	samples_matched			lowercased	5	64	64	64	min-max
 lipid_full		BD	none	samples_retained				5	64	64	64	min-max
-lipid_full		BD	none	seconds				5	198.824681520462	183.167693376541	209.48673915863	min-max
+lipid_full		BD	none	seconds				5	151.250200033188	119.662006378174	156.569172620773	min-max
 lipid_full		BD	none	silhouette_batch	LCMS_Neg		baseline	5	0.0108042651881215	0.0108042651881215	0.0108042651881215	min-max
 lipid_full		BD	none	silhouette_batch	LCMS_Neg		option	5	0.0108042651881215	0.0108042651881215	0.0108042651881215	min-max
 lipid_full		BD	none	silhouette_batch	LCMS_Pos		baseline	5	0.373732542762313	0.373732542762313	0.373734474151074	min-max
@@ -2250,7 +2250,7 @@ lipid_full	N2		first_pass_nulls	S_mean	LCMS_Pos		baseline	2	0.0884990185853533	0
 lipid_full	N2		first_pass_nulls	S_mean	LCMS_Pos		option	2	0.215759108936141	0.107934502586014	0.323583715286268	min-max
 lipid_full	N2		first_pass_nulls	samples_matched			lowercased	2	64	64	64	min-max
 lipid_full	N2		first_pass_nulls	samples_retained				2	64	64	64	min-max
-lipid_full	N2		first_pass_nulls	seconds				2	255.232782125473	232.579304218292	277.886260032654	min-max
+lipid_full	N2		first_pass_nulls	seconds				2	191.836347341537	173.359362840652	210.313331842422	min-max
 lipid_full	N2		first_pass_nulls	silhouette_batch	LCMS_Neg		baseline	2	0.0306563172673141	0.0306563172673141	0.0306563172673141	min-max
 lipid_full	N2		first_pass_nulls	silhouette_batch	LCMS_Neg		option	2	0.0210108904755236	-0.00973023828602318	0.0517520192370704	min-max
 lipid_full	N2		first_pass_nulls	silhouette_batch	LCMS_Pos		baseline	2	0.371941856879963	0.371941856879963	0.371941856879963	min-max
@@ -2490,7 +2490,7 @@ lipid_full	N2		groups_all_features	S_mean	LCMS_Pos		baseline	5	0.164118510426278
 lipid_full	N2		groups_all_features	S_mean	LCMS_Pos		option	5	0.301640462711484	0.103607658947701	0.326414662350726	min-max
 lipid_full	N2		groups_all_features	samples_matched			lowercased	5	64	64	64	min-max
 lipid_full	N2		groups_all_features	samples_retained				5	64	64	64	min-max
-lipid_full	N2		groups_all_features	seconds				5	262.431495904922	233.987187385559	283.533042192459	min-max
+lipid_full	N2		groups_all_features	seconds				5	204.55265879631	173.191316604614	211.894454717636	min-max
 lipid_full	N2		groups_all_features	silhouette_batch	LCMS_Neg		baseline	5	0.0306563172673141	0.0306563172673141	0.0306563172673141	min-max
 lipid_full	N2		groups_all_features	silhouette_batch	LCMS_Neg		option	5	0.010148977562101	0.00214643202880856	0.0569496911047425	min-max
 lipid_full	N2		groups_all_features	silhouette_batch	LCMS_Pos		baseline	5	0.371941856879963	0.371941856879963	0.371941856879963	min-max
@@ -2546,23 +2546,23 @@ lipid_full	N2		groups_all_features	truth_rmse	LCMS_Pos	B-A	k165 uncentred null	5
 lipid_full	N2		groups_all_features	truth_tpr_denominator	LCMS_Neg	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		groups_all_features	truth_tpr_denominator	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		legacy_automatic	calls_call_rate	LCMS_Neg	B-A		5	0	0	0	min-max
-lipid_full	N2		legacy_automatic	calls_call_rate	LCMS_Pos	B-A		5	0	0	0.103658536585366	min-max
+lipid_full	N2		legacy_automatic	calls_call_rate	LCMS_Pos	B-A		5	0	0	0	min-max
 lipid_full	N2		legacy_automatic	calls_calls	LCMS_Neg	B-A		5	0	0	0	min-max
-lipid_full	N2		legacy_automatic	calls_calls	LCMS_Pos	B-A		5	0	0	34	min-max
+lipid_full	N2		legacy_automatic	calls_calls	LCMS_Pos	B-A		5	0	0	0	min-max
 lipid_full	N2		legacy_automatic	calls_down	LCMS_Neg	B-A		5	0	0	0	min-max
-lipid_full	N2		legacy_automatic	calls_down	LCMS_Pos	B-A		5	0	0	5	min-max
+lipid_full	N2		legacy_automatic	calls_down	LCMS_Pos	B-A		5	0	0	0	min-max
 lipid_full	N2		legacy_automatic	calls_tested	LCMS_Neg	B-A		5	195	195	195	min-max
 lipid_full	N2		legacy_automatic	calls_tested	LCMS_Pos	B-A		5	328	327	328	min-max
 lipid_full	N2		legacy_automatic	calls_up	LCMS_Neg	B-A		5	0	0	0	min-max
-lipid_full	N2		legacy_automatic	calls_up	LCMS_Pos	B-A		5	0	0	29	min-max
+lipid_full	N2		legacy_automatic	calls_up	LCMS_Pos	B-A		5	0	0	0	min-max
 lipid_full	N2		legacy_automatic	chance_level	LCMS_Neg		baseline	5	0.022840031565754	0.022840031565754	0.022840031565754	min-max
 lipid_full	N2		legacy_automatic	chance_level	LCMS_Neg		option	5	0.022840031565754	0.022840031565754	0.022840031565754	min-max
 lipid_full	N2		legacy_automatic	chance_level	LCMS_Pos		baseline	5	0.022840031565754	0.022840031565754	0.022840031565754	min-max
 lipid_full	N2		legacy_automatic	chance_level	LCMS_Pos		option	5	0.022840031565754	0.022840031565754	0.022840031565754	min-max
 lipid_full	N2		legacy_automatic	control_call_share	LCMS_Neg	B-A		5	0	0	0	min-max
-lipid_full	N2		legacy_automatic	control_call_share	LCMS_Pos	B-A		5	0	0	0.100946372239748	min-max
+lipid_full	N2		legacy_automatic	control_call_share	LCMS_Pos	B-A		5	0	0	0	min-max
 lipid_full	N2		legacy_automatic	control_calls	LCMS_Neg	B-A		5	0	0	0	min-max
-lipid_full	N2		legacy_automatic	control_calls	LCMS_Pos	B-A		5	0	0	32	min-max
+lipid_full	N2		legacy_automatic	control_calls	LCMS_Pos	B-A		5	0	0	0	min-max
 lipid_full	N2		legacy_automatic	D_b_full	LCMS_Neg		baseline	5	0.517029875811694	0.396209903514325	0.567992045444347	min-max
 lipid_full	N2		legacy_automatic	D_b_full	LCMS_Neg		option	5	0.517357016946491	0.39812135537881	0.576693734128448	min-max
 lipid_full	N2		legacy_automatic	D_b_full	LCMS_Pos		baseline	5	1.45885850236867	0.839195259583389	1.86041046172259	min-max
@@ -2718,7 +2718,7 @@ lipid_full	N2		legacy_automatic	S_mean	LCMS_Pos		baseline	5	0.164118510426278	0.
 lipid_full	N2		legacy_automatic	S_mean	LCMS_Pos		option	5	0.133187208086877	0.0798774764093677	0.415946148063154	min-max
 lipid_full	N2		legacy_automatic	samples_matched			lowercased	5	64	64	64	min-max
 lipid_full	N2		legacy_automatic	samples_retained				5	64	64	64	min-max
-lipid_full	N2		legacy_automatic	seconds				5	234.329582929611	220.521735191345	252.955036878586	min-max
+lipid_full	N2		legacy_automatic	seconds				5	182.527213335037	154.954307317734	190.670229673386	min-max
 lipid_full	N2		legacy_automatic	silhouette_batch	LCMS_Neg		baseline	5	0.0306563172673141	0.0306563172673141	0.0306563172673141	min-max
 lipid_full	N2		legacy_automatic	silhouette_batch	LCMS_Neg		option	5	0.00940889940528416	-0.00550106570825798	0.0306563172673141	min-max
 lipid_full	N2		legacy_automatic	silhouette_batch	LCMS_Pos		baseline	5	0.371941856879963	0.371941856879963	0.371941856879963	min-max
@@ -2730,19 +2730,19 @@ lipid_full	N2		legacy_automatic	silhouette_group	LCMS_Pos		option	5	-0.007636628
 lipid_full	N2		legacy_automatic	truth_bias	LCMS_Neg	B-A	k165 uncentred null	5	-0.0114929834912116	-0.0221947197205328	0.0176718539704974	min-max
 lipid_full	N2		legacy_automatic	truth_bias	LCMS_Pos	B-A	k165 uncentred null	5	0.021415412924096	-0.00745682766911227	0.0600896582033704	min-max
 lipid_full	N2		legacy_automatic	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	5	0	0	0	min-max
-lipid_full	N2		legacy_automatic	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	5	0	0	2	min-max
+lipid_full	N2		legacy_automatic	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		legacy_automatic	truth_calls_outside_reference	LCMS_Neg	B-A	k165	5	0	0	0	min-max
-lipid_full	N2		legacy_automatic	truth_calls_outside_reference	LCMS_Pos	B-A	k165	5	0	0	32	min-max
+lipid_full	N2		legacy_automatic	truth_calls_outside_reference	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		legacy_automatic	truth_error_n	LCMS_Neg	B-A	k165 uncentred null	5	185	185	185	min-max
 lipid_full	N2		legacy_automatic	truth_error_n	LCMS_Neg	B-A	k165 uncentred positive	5	0	0	0	min-max
 lipid_full	N2		legacy_automatic	truth_error_n	LCMS_Pos	B-A	k165 uncentred null	5	317	316	317	min-max
 lipid_full	N2		legacy_automatic	truth_error_n	LCMS_Pos	B-A	k165 uncentred positive	5	0	0	0	min-max
 lipid_full	N2		legacy_automatic	truth_n_calls	LCMS_Neg	B-A	k165	5	0	0	0	min-max
-lipid_full	N2		legacy_automatic	truth_n_calls	LCMS_Pos	B-A	k165	5	0	0	32	min-max
+lipid_full	N2		legacy_automatic	truth_n_calls	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		legacy_automatic	truth_n_false_calls	LCMS_Neg	B-A	k165	5	0	0	0	min-max
-lipid_full	N2		legacy_automatic	truth_n_false_calls	LCMS_Pos	B-A	k165	5	0	0	32	min-max
+lipid_full	N2		legacy_automatic	truth_n_false_calls	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		legacy_automatic	truth_n_null_calls	LCMS_Neg	B-A	k165	5	0	0	0	min-max
-lipid_full	N2		legacy_automatic	truth_n_null_calls	LCMS_Pos	B-A	k165	5	0	0	32	min-max
+lipid_full	N2		legacy_automatic	truth_n_null_calls	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		legacy_automatic	truth_n_nulls_tested	LCMS_Neg	B-A	k165	5	185	185	185	min-max
 lipid_full	N2		legacy_automatic	truth_n_nulls_tested	LCMS_Pos	B-A	k165	5	317	316	317	min-max
 lipid_full	N2		legacy_automatic	truth_n_positive_direction_only	LCMS_Neg	B-A	k165	5	0	0	0	min-max
@@ -2768,29 +2768,29 @@ lipid_full	N2		legacy_automatic	truth_n_unmapped	LCMS_Pos	B-A	k165	5	0	0	0	min-m
 lipid_full	N2		legacy_automatic	truth_n_wrong_sign_calls	LCMS_Neg	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		legacy_automatic	truth_n_wrong_sign_calls	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		legacy_automatic	truth_null_call_rate	LCMS_Neg	B-A	k165	5	0	0	0	min-max
-lipid_full	N2		legacy_automatic	truth_null_call_rate	LCMS_Pos	B-A	k165	5	0	0	0.100946372239748	min-max
+lipid_full	N2		legacy_automatic	truth_null_call_rate	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		legacy_automatic	truth_rmse	LCMS_Neg	B-A	k165 uncentred null	5	0.0541765851912786	0.047843786705853	0.0586077847981171	min-max
 lipid_full	N2		legacy_automatic	truth_rmse	LCMS_Pos	B-A	k165 uncentred null	5	0.0946997658681692	0.0546101376857657	0.111717801061522	min-max
 lipid_full	N2		legacy_automatic	truth_tpr_denominator	LCMS_Neg	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		legacy_automatic	truth_tpr_denominator	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		legacy_manual	calls_call_rate	LCMS_Neg	B-A		5	0	0	0.00512820512820513	min-max
-lipid_full	N2		legacy_manual	calls_call_rate	LCMS_Pos	B-A		5	0	0	0.277439024390244	min-max
+lipid_full	N2		legacy_manual	calls_call_rate	LCMS_Pos	B-A		5	0	0	0	min-max
 lipid_full	N2		legacy_manual	calls_calls	LCMS_Neg	B-A		5	0	0	1	min-max
-lipid_full	N2		legacy_manual	calls_calls	LCMS_Pos	B-A		5	0	0	91	min-max
+lipid_full	N2		legacy_manual	calls_calls	LCMS_Pos	B-A		5	0	0	0	min-max
 lipid_full	N2		legacy_manual	calls_down	LCMS_Neg	B-A		5	0	0	1	min-max
-lipid_full	N2		legacy_manual	calls_down	LCMS_Pos	B-A		5	0	0	38	min-max
+lipid_full	N2		legacy_manual	calls_down	LCMS_Pos	B-A		5	0	0	0	min-max
 lipid_full	N2		legacy_manual	calls_tested	LCMS_Neg	B-A		5	195	195	195	min-max
 lipid_full	N2		legacy_manual	calls_tested	LCMS_Pos	B-A		5	328	327	328	min-max
 lipid_full	N2		legacy_manual	calls_up	LCMS_Neg	B-A		5	0	0	0	min-max
-lipid_full	N2		legacy_manual	calls_up	LCMS_Pos	B-A		5	0	0	53	min-max
+lipid_full	N2		legacy_manual	calls_up	LCMS_Pos	B-A		5	0	0	0	min-max
 lipid_full	N2		legacy_manual	chance_level	LCMS_Neg		baseline	5	0.022840031565754	0.022840031565754	0.022840031565754	min-max
 lipid_full	N2		legacy_manual	chance_level	LCMS_Neg		option	5	0.022840031565754	0.022840031565754	0.022840031565754	min-max
 lipid_full	N2		legacy_manual	chance_level	LCMS_Pos		baseline	5	0.022840031565754	0.022840031565754	0.022840031565754	min-max
 lipid_full	N2		legacy_manual	chance_level	LCMS_Pos		option	5	0.022840031565754	0.022840031565754	0.022840031565754	min-max
 lipid_full	N2		legacy_manual	control_call_share	LCMS_Neg	B-A		5	0	0	0.00540540540540541	min-max
-lipid_full	N2		legacy_manual	control_call_share	LCMS_Pos	B-A		5	0	0	0.274447949526814	min-max
+lipid_full	N2		legacy_manual	control_call_share	LCMS_Pos	B-A		5	0	0	0	min-max
 lipid_full	N2		legacy_manual	control_calls	LCMS_Neg	B-A		5	0	0	1	min-max
-lipid_full	N2		legacy_manual	control_calls	LCMS_Pos	B-A		5	0	0	87	min-max
+lipid_full	N2		legacy_manual	control_calls	LCMS_Pos	B-A		5	0	0	0	min-max
 lipid_full	N2		legacy_manual	D_b_full	LCMS_Neg		baseline	5	0.517029875811694	0.396209903514325	0.567992045444347	min-max
 lipid_full	N2		legacy_manual	D_b_full	LCMS_Neg		option	5	0.517947142669535	0.396609227498728	0.563852015709843	min-max
 lipid_full	N2		legacy_manual	D_b_full	LCMS_Pos		baseline	5	1.45885850236867	0.839195259583389	1.86041046172259	min-max
@@ -2946,7 +2946,7 @@ lipid_full	N2		legacy_manual	S_mean	LCMS_Pos		baseline	5	0.164118510426278	0.031
 lipid_full	N2		legacy_manual	S_mean	LCMS_Pos		option	5	0.219134658973649	0.0883683287561597	0.577329511317408	min-max
 lipid_full	N2		legacy_manual	samples_matched			lowercased	5	64	64	64	min-max
 lipid_full	N2		legacy_manual	samples_retained				5	64	64	64	min-max
-lipid_full	N2		legacy_manual	seconds				5	236.372479438782	215.288805007935	249.561321020126	min-max
+lipid_full	N2		legacy_manual	seconds				5	173.574635505676	141.303173065186	183.427415847778	min-max
 lipid_full	N2		legacy_manual	silhouette_batch	LCMS_Neg		baseline	5	0.0306563172673141	0.0306563172673141	0.0306563172673141	min-max
 lipid_full	N2		legacy_manual	silhouette_batch	LCMS_Neg		option	5	0.0073287242508496	-0.0148762128080027	0.0247224653548444	min-max
 lipid_full	N2		legacy_manual	silhouette_batch	LCMS_Pos		baseline	5	0.371941856879963	0.371941856879963	0.371941856879963	min-max
@@ -2958,19 +2958,19 @@ lipid_full	N2		legacy_manual	silhouette_group	LCMS_Pos		option	5	-0.007516068800
 lipid_full	N2		legacy_manual	truth_bias	LCMS_Neg	B-A	k165 uncentred null	5	-0.0117202650102609	-0.0194972497320441	0.017040310672855	min-max
 lipid_full	N2		legacy_manual	truth_bias	LCMS_Pos	B-A	k165 uncentred null	5	0.0248216876408287	-0.00717875373040693	0.0600451688438835	min-max
 lipid_full	N2		legacy_manual	truth_calls_on_excluded_reference	LCMS_Neg	B-A	k165	5	0	0	0	min-max
-lipid_full	N2		legacy_manual	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	5	0	0	4	min-max
+lipid_full	N2		legacy_manual	truth_calls_on_excluded_reference	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		legacy_manual	truth_calls_outside_reference	LCMS_Neg	B-A	k165	5	0	0	1	min-max
-lipid_full	N2		legacy_manual	truth_calls_outside_reference	LCMS_Pos	B-A	k165	5	0	0	87	min-max
+lipid_full	N2		legacy_manual	truth_calls_outside_reference	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		legacy_manual	truth_error_n	LCMS_Neg	B-A	k165 uncentred null	5	185	185	185	min-max
 lipid_full	N2		legacy_manual	truth_error_n	LCMS_Neg	B-A	k165 uncentred positive	5	0	0	0	min-max
 lipid_full	N2		legacy_manual	truth_error_n	LCMS_Pos	B-A	k165 uncentred null	5	317	316	317	min-max
 lipid_full	N2		legacy_manual	truth_error_n	LCMS_Pos	B-A	k165 uncentred positive	5	0	0	0	min-max
 lipid_full	N2		legacy_manual	truth_n_calls	LCMS_Neg	B-A	k165	5	0	0	1	min-max
-lipid_full	N2		legacy_manual	truth_n_calls	LCMS_Pos	B-A	k165	5	0	0	87	min-max
+lipid_full	N2		legacy_manual	truth_n_calls	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		legacy_manual	truth_n_false_calls	LCMS_Neg	B-A	k165	5	0	0	1	min-max
-lipid_full	N2		legacy_manual	truth_n_false_calls	LCMS_Pos	B-A	k165	5	0	0	87	min-max
+lipid_full	N2		legacy_manual	truth_n_false_calls	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		legacy_manual	truth_n_null_calls	LCMS_Neg	B-A	k165	5	0	0	1	min-max
-lipid_full	N2		legacy_manual	truth_n_null_calls	LCMS_Pos	B-A	k165	5	0	0	87	min-max
+lipid_full	N2		legacy_manual	truth_n_null_calls	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		legacy_manual	truth_n_nulls_tested	LCMS_Neg	B-A	k165	5	185	185	185	min-max
 lipid_full	N2		legacy_manual	truth_n_nulls_tested	LCMS_Pos	B-A	k165	5	317	316	317	min-max
 lipid_full	N2		legacy_manual	truth_n_positive_direction_only	LCMS_Neg	B-A	k165	5	0	0	0	min-max
@@ -2996,7 +2996,7 @@ lipid_full	N2		legacy_manual	truth_n_unmapped	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		legacy_manual	truth_n_wrong_sign_calls	LCMS_Neg	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		legacy_manual	truth_n_wrong_sign_calls	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		legacy_manual	truth_null_call_rate	LCMS_Neg	B-A	k165	5	0	0	0.00540540540540541	min-max
-lipid_full	N2		legacy_manual	truth_null_call_rate	LCMS_Pos	B-A	k165	5	0	0	0.274447949526814	min-max
+lipid_full	N2		legacy_manual	truth_null_call_rate	LCMS_Pos	B-A	k165	5	0	0	0	min-max
 lipid_full	N2		legacy_manual	truth_rmse	LCMS_Neg	B-A	k165 uncentred null	5	0.0522870860715365	0.0469246472874419	0.054278100559771	min-max
 lipid_full	N2		legacy_manual	truth_rmse	LCMS_Pos	B-A	k165 uncentred null	5	0.0910131040184235	0.0542830007271793	0.117970201919814	min-max
 lipid_full	N2		legacy_manual	truth_tpr_denominator	LCMS_Neg	B-A	k165	5	0	0	0	min-max
@@ -3174,7 +3174,7 @@ lipid_full	N2		none	S_mean	LCMS_Pos		baseline	5	0.164118510426278	0.031533239392
 lipid_full	N2		none	S_mean	LCMS_Pos		option	5	0.164118510426278	0.0315332393928025	0.226093131365884	min-max
 lipid_full	N2		none	samples_matched			lowercased	5	64	64	64	min-max
 lipid_full	N2		none	samples_retained				5	64	64	64	min-max
-lipid_full	N2		none	seconds				5	194.106417655945	171.302391767502	215.168873548508	min-max
+lipid_full	N2		none	seconds				5	152.964567422867	118.4956407547	162.592679738998	min-max
 lipid_full	N2		none	silhouette_batch	LCMS_Neg		baseline	5	0.0306563172673141	0.0306563172673141	0.0306563172673141	min-max
 lipid_full	N2		none	silhouette_batch	LCMS_Neg		option	5	0.0306563172673141	0.0306563172673141	0.0306563172673141	min-max
 lipid_full	N2		none	silhouette_batch	LCMS_Pos		baseline	5	0.371941856879963	0.371941856879963	0.371941856879963	min-max
@@ -3410,7 +3410,7 @@ lipid_full	N2		supplied_controls	S_mean	LCMS_Pos		baseline	5	0.165184271881928	0
 lipid_full	N2		supplied_controls	S_mean	LCMS_Pos		option	5	0.257657899881836	0.0886267347805803	0.30636824001084	min-max
 lipid_full	N2		supplied_controls	samples_matched			lowercased	5	64	64	64	min-max
 lipid_full	N2		supplied_controls	samples_retained				5	64	64	64	min-max
-lipid_full	N2		supplied_controls	seconds				5	172.56655049324	166.61279630661	177.788448810577	min-max
+lipid_full	N2		supplied_controls	seconds				5	127.416340827942	122.245527982712	137.812981128693	min-max
 lipid_full	N2		supplied_controls	silhouette_batch	LCMS_Neg		baseline	5	0.0214958639016306	0.0214958639016306	0.0214958639016306	min-max
 lipid_full	N2		supplied_controls	silhouette_batch	LCMS_Neg		option	5	0.0159337167793057	-0.00635089970048049	0.0250860176735473	min-max
 lipid_full	N2		supplied_controls	silhouette_batch	LCMS_Pos		baseline	5	0.37054384519112	0.37054384519112	0.37054384519112	min-max
@@ -3612,7 +3612,7 @@ lipid_full	N2	BD	batch_in_model	S_mean	LCMS_Neg		baseline	5	0.136865059743161	0.
 lipid_full	N2	BD	batch_in_model	S_mean	LCMS_Pos		baseline	5	0.164118510426278	0.0315332393928025	0.226093131365884	min-max
 lipid_full	N2	BD	batch_in_model	samples_matched			lowercased	5	64	64	64	min-max
 lipid_full	N2	BD	batch_in_model	samples_retained				5	64	64	64	min-max
-lipid_full	N2	BD	batch_in_model	seconds				5	230.045743465424	213.70209312439	250.385390996933	min-max
+lipid_full	N2	BD	batch_in_model	seconds				5	156.595992088318	142.980962514877	186.999037265778	min-max
 lipid_full	N2	BD	batch_in_model	silhouette_batch	LCMS_Neg		baseline	5	0.0306563172673141	0.0306563172673141	0.0306563172673141	min-max
 lipid_full	N2	BD	batch_in_model	silhouette_batch	LCMS_Pos		baseline	5	0.371941856879963	0.371941856879963	0.371941856879963	min-max
 lipid_full	N2	BD	batch_in_model	silhouette_group	LCMS_Neg		baseline	5	-0.0124393958496658	-0.0167526921284801	0.00237815349111388	min-max
@@ -3848,7 +3848,7 @@ lipid_full	N2	BD	groups_all_features_batch	S_mean	LCMS_Pos		baseline	5	0.1641185
 lipid_full	N2	BD	groups_all_features_batch	S_mean	LCMS_Pos		option	5	0.301640462711484	0.103607658947701	0.326414662350726	min-max
 lipid_full	N2	BD	groups_all_features_batch	samples_matched			lowercased	5	64	64	64	min-max
 lipid_full	N2	BD	groups_all_features_batch	samples_retained				5	64	64	64	min-max
-lipid_full	N2	BD	groups_all_features_batch	seconds				5	221.279749631882	212.209151744843	248.204962968826	min-max
+lipid_full	N2	BD	groups_all_features_batch	seconds				5	160.390231370926	146.79008102417	184.966555833817	min-max
 lipid_full	N2	BD	groups_all_features_batch	silhouette_batch	LCMS_Neg		baseline	5	0.0306563172673141	0.0306563172673141	0.0306563172673141	min-max
 lipid_full	N2	BD	groups_all_features_batch	silhouette_batch	LCMS_Neg		option	5	0.010148977562101	0.00214643202880856	0.0569496911047425	min-max
 lipid_full	N2	BD	groups_all_features_batch	silhouette_batch	LCMS_Pos		baseline	5	0.371941856879963	0.371941856879963	0.371941856879963	min-max
@@ -4076,7 +4076,7 @@ lipid_full	N2	BD	none	S_mean	LCMS_Pos		baseline	5	0.164118510426278	0.0315332393
 lipid_full	N2	BD	none	S_mean	LCMS_Pos		option	5	0.164118510426278	0.0315332393928025	0.226093131365884	min-max
 lipid_full	N2	BD	none	samples_matched			lowercased	5	64	64	64	min-max
 lipid_full	N2	BD	none	samples_retained				5	64	64	64	min-max
-lipid_full	N2	BD	none	seconds				5	160.1985912323	157.321917772293	182.05296254158	min-max
+lipid_full	N2	BD	none	seconds				5	118.00538611412	98.2873947620392	125.931258201599	min-max
 lipid_full	N2	BD	none	silhouette_batch	LCMS_Neg		baseline	5	0.0306563172673141	0.0306563172673141	0.0306563172673141	min-max
 lipid_full	N2	BD	none	silhouette_batch	LCMS_Neg		option	5	0.0306563172673141	0.0306563172673141	0.0306563172673141	min-max
 lipid_full	N2	BD	none	silhouette_batch	LCMS_Pos		baseline	5	0.371941856879963	0.371941856879963	0.371941856879963	min-max

@@ -1,7 +1,7 @@
 cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
-cox-full_legacy_automatic	cox-full	cox-full_legacy_automatic	legacy_automatic	completed	NA	NA	NA	415.316669225693	FALSE	1900.4375	a01	FALSE
-cox-full_legacy_manual	cox-full	cox-full_legacy_manual	legacy_manual	completed	NA	NA	NA	334.522183418274	FALSE	1886.3359375	a02	FALSE
-cox-full_groups_all_features	cox-full	cox-full_groups_all_features	groups_all_features	completed	NA	NA	NA	455.144698143005	FALSE	2604.9921875	a03	FALSE
-cox-full_first_pass_nulls	cox-full	cox-full_first_pass_nulls	first_pass_nulls	refused	NA	norm	ruv_factors_follow_groups	350.446906328201	FALSE	1570.515625	a04	FALSE
-cox-full_none	cox-full	cox-full_none	none	completed	NA	NA	NA	208.424112796783	FALSE	2759.328125	a01	FALSE
-cox-full_supplied_controls	cox-full	cox-full_supplied_controls	supplied_controls	completed	NA	NA	NA	331.966098070145	FALSE	2376.640625	a01	FALSE
+cox-full_legacy_automatic	cox-full	cox-full_legacy_automatic	legacy_automatic	completed	NA	NA	NA	326.538567304611	FALSE	1893.87890625	a01	FALSE
+cox-full_legacy_manual	cox-full	cox-full_legacy_manual	legacy_manual	completed	NA	NA	NA	267.841213941574	FALSE	1891.578125	a02	FALSE
+cox-full_groups_all_features	cox-full	cox-full_groups_all_features	groups_all_features	completed	NA	NA	NA	364.020884990692	FALSE	2566.94140625	a03	FALSE
+cox-full_first_pass_nulls	cox-full	cox-full_first_pass_nulls	first_pass_nulls	refused	NA	norm	ruv_factors_follow_groups	276.472420215607	FALSE	1548.5	a04	FALSE
+cox-full_none	cox-full	cox-full_none	none	completed	NA	NA	NA	159.872977495193	FALSE	2711.87109375	a01	FALSE
+cox-full_supplied_controls	cox-full	cox-full_supplied_controls	supplied_controls	completed	NA	NA	NA	256.990685462952	FALSE	2389.1484375	a01	FALSE
