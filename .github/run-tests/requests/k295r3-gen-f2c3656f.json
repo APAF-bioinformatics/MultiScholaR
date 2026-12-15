@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-295 run 3 request generation at the bind merge commit f2c3656f (plan checks with Rscript; nothing is sent from the result)",
+  "label": "KIT-295 run 3 request generation at f2c3656f",
+  "package_commit": "f2c3656fbdd6093b27b56ca71f4c4a5cc125f998",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/run3-requests/generate-run3.R",
+      "args": [
+        "k295r3-gen-out",
+        "f2c3656fbdd6093b27b56ca71f4c4a5cc125f998"
+      ],
+      "env": {},
+      "out": "k295r3-gen-out",
+      "out_pattern": "\\.(json|tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
