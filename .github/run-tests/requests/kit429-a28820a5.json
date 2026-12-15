@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-429 implementer: fold-in pass, head kit-429 a28820a5 vs base kit-429-base 8027a61a, 7 files, R CMD check on both",
+  "label": "KIT-429 fold-in head vs base",
+  "package_commit": "a28820a5fe781caf0db79129dad4db0a27630650",
+  "base_commit": "8027a61ae14b9c4ca0f87a9f96041b9a8e42f66c",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-enrichment-small-list.R",
+    "test-omic-enrich-module.R",
+    "test-kit215-not-tested-lists.R",
+    "test-kit236-report-sentences.R",
+    "test-module-ci-prot-enrich.R",
+    "test-integration-enrichment-string-counts.R",
+    "test-integration-enrichment.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
