@@ -1158,6 +1158,8 @@ jobs:
           Move-Item -LiteralPath $env:MOVED -Destination runtime
           npm ci --no-audit --no-fund
           if ($LASTEXITCODE -ne 0) { throw "npm ci failed" }
+          node patch-nsis-extract.js
+          if ($LASTEXITCODE -ne 0) { throw "the NSIS extraction patch failed (KIT-430)" }
           $clock = [Diagnostics.Stopwatch]::StartNew()
           npx electron-builder --win nsis --publish never
           if ($LASTEXITCODE -ne 0) { throw "electron-builder failed" }
