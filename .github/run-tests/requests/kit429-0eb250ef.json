@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-429 implementer, bounded test-only fix: head kit-429 0eb250ef vs base kit-429-base e82f2e19, test-omics-enrich-core.R, R CMD check on both",
+  "label": "KIT-429 core names fix 0eb250ef",
+  "package_commit": "0eb250ef3bd1f8b65734b12c0897630de4e2d13f",
+  "base_commit": "e82f2e19fa9c35677935bb824e553103fc1dbc0b",
+  "tools_ref": "",
+  "tests": [
+    "test-omics-enrich-core.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
