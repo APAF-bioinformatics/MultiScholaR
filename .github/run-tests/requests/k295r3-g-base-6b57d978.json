@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-295 run 3 r3 rerun, guard fix tests only (base)",
+  "label": "KIT-295 run 3 guard-fix tests base (6b57d978)",
+  "package_commit": "6b57d978f1c154dddd70e35472d04c0bf0dafc1a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k295r3-g-base"
+      ],
+      "env": {},
+      "out": "k295r3-g-base",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
