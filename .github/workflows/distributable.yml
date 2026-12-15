@@ -1182,7 +1182,7 @@ jobs:
           $setup = Get-Item packaging\electron\dist\MultiScholaR-Setup-*.exe
           $sevenZip = (Get-Command 7z.exe -ErrorAction SilentlyContinue).Source
           if (-not $sevenZip) { $sevenZip = 'C:\Program Files\7-Zip\7z.exe' }
-          $names = (& $sevenZip l -ba $setup.FullName | Out-String) -split "`r?`n" | ForEach-Object { if ($_ -match '(app-[^\s\\/]*\.(?:7z|zip))\s*$') { $Matches[1] } }
+          $names = @((& $sevenZip l -ba $setup.FullName | Out-String) -split "`r?`n" | ForEach-Object { if ($_ -match '(app-[^\s\\/]*\.(?:7z|zip))\s*$') { $Matches[1] } })
           $expected = if ($useZip) { 'app-64.zip' } else { 'app-64.7z' }
           "KIT430 payload: useZip $useZip; the installer embeds: $($names -join ', ')"
           if (@($names).Count -ne 1 -or $names[0] -ne $expected) { throw "the installer should embed exactly $expected" }

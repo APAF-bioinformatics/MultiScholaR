@@ -8,7 +8,7 @@ files, folders and MiB it removed. It fails when a rule matches nothing on this 
 names the platform (a layout difference), and it refuses to touch anything outside the bundle.
 
 Kept inside an excluded folder (printed): a file whose name matches licen[cs]e|copying|copyright|notice|authors|patents
-(case-insensitive); the subtree R/library/Matrix/doc/SuiteSparse; and the whole doc/ of a package whose top-level
+(case-insensitive); every path named by a "keep" line of the rules file; and the whole doc/ of a package whose top-level
 licence file or DESCRIPTION License field mentions "doc/" (Matrix: "Licence files and copyrights are copied under
 inst/doc/SuiteSparse").
 """
@@ -19,21 +19,24 @@ import shutil
 import sys
 
 KEEP_NAME = re.compile(r"licen[cs]e|copying|copyright|notice|authors|patents", re.IGNORECASE)
-KEEP_SUBTREES = ["R/library/Matrix/doc/SuiteSparse"]
 LICENCE_FILES = re.compile(r"^(licen[cs]e|copyrights?|copying|notice)(\.[A-Za-z]+)?$", re.IGNORECASE)
 
 
 def read_rules(path):
     rules = []
+    keeps = []
     for line in open(path, encoding="utf-8"):
         line = line.rstrip("\n")
         if not line.strip() or line.lstrip().startswith("#"):
             continue
         fields = line.split()
+        if fields[0] == "keep" and len(fields) == 2:
+            keeps.append(fields[1])
+            continue
         if len(fields) != 3:
-            sys.exit("prune-bundle: bad rule line (id exempt-platforms glob): %r" % line)
+            sys.exit("prune-bundle: bad rule line (id exempt-platforms glob, or keep path): %r" % line)
         rules.append((fields[0], set() if fields[1] == "-" else set(fields[1].split(",")), fields[2]))
-    return rules
+    return rules, keeps
 
 
 def licence_mentions_doc(package_dir):
@@ -92,14 +95,14 @@ def main():
     platform = sys.argv[2]
     log = open(sys.argv[3], "a", encoding="utf-8") if len(sys.argv) > 3 else None
     here = os.path.dirname(os.path.abspath(__file__))
-    rules = read_rules(os.path.join(here, "..", "bundle-exclude.txt"))
+    rules, keeps = read_rules(os.path.join(here, "..", "bundle-exclude.txt"))
 
     def say(text):
         print(text, flush=True)
         if log:
             log.write(text + "\n")
 
-    keep_roots = [os.path.join(bundle, *p.split("/")) for p in KEEP_SUBTREES]
+    keep_roots = [os.path.join(bundle, *p.split("/")) for p in keeps]
     total = [0, 0, 0]
     kept = []
     failures = []

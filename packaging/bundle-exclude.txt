@@ -5,9 +5,10 @@
 #   glob              relative to the bundle, "/" separators, "**" = any depth; a match is removed with everything under it
 #   exempt-platforms  "-" or a comma list: the rule may match nothing on those platforms (a layout difference);
 #                     anywhere else a rule that matches nothing fails the build
+#   keep <path>       a path (relative to the bundle) that is never removed, with everything under it
 # Kept inside a removed folder, and printed: any file named like licence/copying/copyright/notice/authors/patents (any
-# case); R/library/Matrix/doc/SuiteSparse (the Matrix licence text points to it); the whole doc/ of a package whose
-# top-level licence file or DESCRIPTION License mentions "doc/".
+# case); the "keep" paths below; the whole doc/ of a package whose top-level licence file or DESCRIPTION License mentions
+# "doc/".
 # Evidence per class: tickets/kit/KIT-430.md, section C. Not removed: R's own R/doc, R/Tcl, python tcl/tkinter, pandoc.
 # Python: test folders of the installed wheels, all bytecode caches (the shipped .pyc files fail their timestamp check
 # after install and are rewritten at first import), and debug symbols.
@@ -17,6 +18,13 @@ py-pycache      -           python/**/__pycache__
 py-pdb          linux       python/**/*.pdb
 # R packages: vignettes, help pages, static help index, installed tests (the lanes read the checkout's tests/).
 R-doc           -           R/library/*/doc
+# The Matrix licence text says its licence files and copyrights are copied under inst/doc/SuiteSparse.
+keep R/library/Matrix/doc/SuiteSparse
+# The DIA native rollup hashes every .rdb/.rdx/.so/.dll file of the duckdb and duckplyr packages, help/duckdb.rdb and
+# help/duckplyr.rdb included (src/build_dia_rsum.R:23-29 writes the list, R/utils_workflow_dia_relational_rollup.R:57-60
+# checks it: "The file does not exist: .../duckdb/help/duckdb.rdb", run 49455073325). Their help folders stay.
+keep R/library/duckdb/help
+keep R/library/duckplyr/help
 R-help          -           R/library/*/help
 R-html          linux       R/library/*/html
 R-tests         linux       R/library/*/tests
