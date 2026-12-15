@@ -1,0 +1,43 @@
+{
+  "requested_by": "KIT-295 run 3 correction VAL-981/982, tests only (base)",
+  "label": "KIT-295 run 3 correction tests base 2 (bc0fc930)",
+  "package_commit": "bc0fc93094af8c63b52e41771fb7c917d26e1dbc",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k295r3-j-base"
+      ],
+      "env": {},
+      "out": "k295r3-j-base",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/run-msrval-arm-tests.R",
+      "args": [
+        "k295r3-j-base-msrval"
+      ],
+      "env": {},
+      "out": "k295r3-j-base-msrval",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
