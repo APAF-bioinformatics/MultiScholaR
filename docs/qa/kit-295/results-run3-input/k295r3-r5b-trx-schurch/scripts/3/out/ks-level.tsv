@@ -1,0 +1,6 @@
+level	variant	design	option	assay	contrast	n_units	ks_median_units	ks_mean_ecdf
+schurch_n6			legacy_automatic	all	Snf2-WT	10	0.592554878116697	0.595009498556124
+schurch_n6			legacy_manual	all	Snf2-WT	10	0.61878284192021	0.613776787925634
+schurch_n6			groups_all_features	all	Snf2-WT	10	0.542246889808752	0.541891538723614
+schurch_n6			first_pass_nulls	all	Snf2-WT	10	0.586241142696645	0.577789073514381
+schurch_n6			none	all	Snf2-WT	10	0.507619881791782	0.503103978633806

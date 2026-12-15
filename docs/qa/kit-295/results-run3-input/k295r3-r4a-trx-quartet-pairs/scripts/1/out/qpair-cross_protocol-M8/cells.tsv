@@ -1,0 +1,8 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+qpair-cross_protocol-M8_legacy_automatic	qpair-cross_protocol-M8	qpair-cross_protocol-M8_legacy_automatic	legacy_automatic	completed	NA	NA	NA	128.583856582642	FALSE	2099.8203125	a01	FALSE
+qpair-cross_protocol-M8_legacy_manual	qpair-cross_protocol-M8	qpair-cross_protocol-M8_legacy_manual	legacy_manual	completed	NA	NA	NA	131.19925737381	FALSE	1791.546875	a02	FALSE
+qpair-cross_protocol-M8_groups_all_features	qpair-cross_protocol-M8	qpair-cross_protocol-M8_groups_all_features	groups_all_features	completed	NA	NA	NA	293.211688041687	FALSE	2111.40234375	a03	FALSE
+qpair-cross_protocol-M8_first_pass_nulls	qpair-cross_protocol-M8	qpair-cross_protocol-M8_first_pass_nulls	first_pass_nulls	refused	NA	norm	ruv_factors_follow_groups	243.31426024437	FALSE	1476.39453125	a04	FALSE
+qpair-cross_protocol-M8_none	qpair-cross_protocol-M8	qpair-cross_protocol-M8_none	none	completed	NA	NA	NA	93.3663578033447	FALSE	2263.4296875	a01	FALSE
+qpair-cross_protocol-M8_batch_in_model_designBD	qpair-cross_protocol-M8	qpair-cross_protocol-M8_batch_in_model_designBD	batch_in_model	did_not_complete	error	NA	NA	90.2219319343567	FALSE	2142.796875	a02	FALSE
+qpair-cross_protocol-M8_groups_all_features_batch_designBD	qpair-cross_protocol-M8	qpair-cross_protocol-M8_groups_all_features_batch_designBD	groups_all_features_batch	did_not_complete	error	NA	NA	57.9886012077332	FALSE	2176.0234375	a03	FALSE

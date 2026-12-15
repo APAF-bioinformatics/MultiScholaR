@@ -1,0 +1,6 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+schurch-n6-d5_legacy_automatic	schurch-n6-d5	schurch-n6-d5_legacy_automatic	legacy_automatic	completed	NA	NA	NA	80.8049075603485	FALSE	1796.80859375	a01	FALSE
+schurch-n6-d5_legacy_manual	schurch-n6-d5	schurch-n6-d5_legacy_manual	legacy_manual	completed	NA	NA	NA	80.0091648101807	FALSE	1825.7421875	a02	FALSE
+schurch-n6-d5_groups_all_features	schurch-n6-d5	schurch-n6-d5_groups_all_features	groups_all_features	completed	NA	NA	NA	116.626130342484	FALSE	2034.29296875	a03	FALSE
+schurch-n6-d5_first_pass_nulls	schurch-n6-d5	schurch-n6-d5_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	118.542484045029	FALSE	1853.91015625	a04	FALSE
+schurch-n6-d5_none	schurch-n6-d5	schurch-n6-d5_none	none	completed	NA	NA	NA	42.9289133548737	FALSE	1823.64453125	a01	FALSE

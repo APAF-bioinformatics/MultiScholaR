@@ -1,0 +1,10 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+seqc-NVS_legacy_automatic	seqc-NVS	seqc-NVS_legacy_automatic	legacy_automatic	completed	NA	NA	NA	177.435552835464	FALSE	2349.62109375	a01	FALSE
+seqc-NVS_legacy_manual	seqc-NVS	seqc-NVS_legacy_manual	legacy_manual	completed	NA	NA	NA	180.50185751915	FALSE	2314.07421875	a02	FALSE
+seqc-NVS_groups_all_features	seqc-NVS	seqc-NVS_groups_all_features	groups_all_features	completed	NA	NA	NA	340.941833257675	FALSE	2310.37890625	a03	FALSE
+seqc-NVS_first_pass_nulls	seqc-NVS	seqc-NVS_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	343.914119005203	FALSE	2398.7109375	a04	FALSE
+seqc-NVS_none	seqc-NVS	seqc-NVS_none	none	completed	NA	NA	NA	145.081454753876	FALSE	2539.859375	a01	FALSE
+seqc-NVS_batch_in_model_designBD	seqc-NVS	seqc-NVS_batch_in_model_designBD	batch_in_model	completed	NA	NA	NA	153.391545534134	FALSE	2592.8203125	a02	FALSE
+seqc-NVS_groups_all_features_batch_designBD	seqc-NVS	seqc-NVS_groups_all_features_batch_designBD	groups_all_features_batch	completed	NA	NA	NA	219.653592824936	FALSE	2560.93359375	a03	FALSE
+seqc-NVS_none_designBD	seqc-NVS	seqc-NVS_none_designBD	none	completed	NA	NA	NA	99.284200668335	FALSE	2624.8203125	a04	FALSE
+seqc-NVS_supplied_controls	seqc-NVS	seqc-NVS_supplied_controls	supplied_controls	completed	NA	NA	NA	221.519283294678	FALSE	2456.9375	a01	FALSE

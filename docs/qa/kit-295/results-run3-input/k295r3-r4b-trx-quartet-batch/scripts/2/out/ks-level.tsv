@@ -1,0 +1,6 @@
+level	variant	design	option	assay	contrast	n_units	ks_median_units	ks_mean_ecdf
+quartet_batch			legacy_automatic	all	D5-D6	21	0.386392077448361	0.382798361993067
+quartet_batch			legacy_manual	all	D5-D6	21	0.38544022519778	0.38249349962578
+quartet_batch			groups_all_features	all	D5-D6	21	0.39734093906127	0.379718023477118
+quartet_batch			first_pass_nulls	all	D5-D6	12	0.367921009196866	0.363117416176438
+quartet_batch			none	all	D5-D6	21	0.375363078214487	0.360176678455954

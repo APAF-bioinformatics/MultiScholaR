@@ -1,0 +1,7 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+p15-full_legacy_covariates	p15-full	p15-full_legacy_covariates	legacy_covariates	completed	NA	NA	NA	1074.48963499069	FALSE	2541.15625	a01	FALSE
+p15-full_legacy_correction	p15-full	p15-full_legacy_correction	legacy_correction	completed	NA	NA	NA	1087.66360569	FALSE	2841.3515625	a02	FALSE
+p15-full_groups_all_features	p15-full	p15-full_groups_all_features	groups_all_features	completed	NA	NA	NA	977.654630422592	FALSE	3347.5390625	a03	FALSE
+p15-full_first_pass_nulls	p15-full	p15-full_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	983.118751764297	FALSE	2449.48046875	a04	FALSE
+p15-full_none	p15-full	p15-full_none	none	completed	NA	NA	NA	557.725558280945	FALSE	3319.54296875	a01	FALSE
+p15-full_supplied_controls	p15-full	p15-full_supplied_controls	supplied_controls	completed	NA	NA	NA	612.220859766006	FALSE	2793.1484375	a01	FALSE

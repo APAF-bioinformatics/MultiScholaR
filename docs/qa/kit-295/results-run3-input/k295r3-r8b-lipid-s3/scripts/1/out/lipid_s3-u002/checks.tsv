@@ -1,0 +1,16 @@
+check	result	n_cells_compared
+pre_ruv_state_identical_across_completed_options	FALSE	6
+matrix_pre_ruv_identical_across_completed_options	TRUE	6
+induced_failure_recorded_failed	NA	NA
+induced_refusal_ends_at_norm_with_class	NA	NA
+da_test_applied_equals_requested	NA	0
+pre_ruv_state_identical_within_N2_A	FALSE	6
+design_samples_match_matrix_columns	TRUE	12
+matrix_differs_from_pre_ruv_for_correcting_cells	TRUE	4
+contrast_labels_all_mapped	TRUE	16
+plan_check_files_clean	TRUE	0
+plan_rows_equal_completed_cells	TRUE	12
+supplied_listed_count_equals_app_listed	TRUE	2
+supplied_kept_equals_last_protected_kept	TRUE	2
+supplied_found_count_as_expected	TRUE	2
+k_guard_not_triggered	TRUE	NA

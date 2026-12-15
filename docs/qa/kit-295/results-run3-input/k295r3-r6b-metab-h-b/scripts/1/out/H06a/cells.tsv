@@ -1,0 +1,6 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+H06a_groups_all_features	H06a	H06a_groups_all_features	groups_all_features	completed	NA	NA	NA	135.943469047546	FALSE	1519.55078125	a01	FALSE
+H06a_first_pass_nulls	H06a	H06a_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	135.497413396835	FALSE	1566.30859375	a02	FALSE
+H06a_none	H06a	H06a_none	none	completed	NA	NA	NA	106.556705474854	FALSE	1094.4140625	a03	FALSE
+H06a_groups_all_features_batch_designBD	H06a	H06a_groups_all_features_batch_designBD	groups_all_features_batch	completed	NA	NA	NA	137.429961442947	FALSE	1533.28515625	a04	FALSE
+H06a_none_designBD	H06a	H06a_none_designBD	none	completed	NA	NA	NA	72.1822097301483	FALSE	1519.8359375	a01	FALSE

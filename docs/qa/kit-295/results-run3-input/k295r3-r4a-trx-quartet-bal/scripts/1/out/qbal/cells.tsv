@@ -1,0 +1,10 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+qbal_legacy_automatic	qbal	qbal_legacy_automatic	legacy_automatic	completed	NA	NA	NA	426.887182712555	FALSE	5122.68359375	a01	FALSE
+qbal_legacy_manual	qbal	qbal_legacy_manual	legacy_manual	completed	NA	NA	NA	412.497983694077	FALSE	5018.85546875	a02	FALSE
+qbal_groups_all_features	qbal	qbal_groups_all_features	groups_all_features	completed	NA	NA	NA	1341.84168601036	FALSE	4622.765625	a03	FALSE
+qbal_first_pass_nulls	qbal	qbal_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	1345.79916000366	FALSE	4823.3203125	a04	FALSE
+qbal_none	qbal	qbal_none	none	completed	NA	NA	NA	381.302342414856	FALSE	5639.8359375	a01	FALSE
+qbal_batch_in_model_designBD	qbal	qbal_batch_in_model_designBD	batch_in_model	completed	NA	NA	NA	462.879858732224	FALSE	5372.58984375	a02	FALSE
+qbal_groups_all_features_batch_designBD	qbal	qbal_groups_all_features_batch_designBD	groups_all_features_batch	completed	NA	NA	NA	999.801954984665	FALSE	5240.88671875	a03	FALSE
+qbal_none_designBD	qbal	qbal_none_designBD	none	completed	NA	NA	NA	304.152772188187	FALSE	5625.16796875	a04	FALSE
+qbal_none_WX	qbal	qbal_none_WX	none	completed	NA	NA	NA	363.85637140274	FALSE	5640.91796875	a01	FALSE

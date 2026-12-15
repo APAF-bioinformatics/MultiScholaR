@@ -1,0 +1,8 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+qpair-cross_platform-F7_legacy_automatic	qpair-cross_platform-F7	qpair-cross_platform-F7_legacy_automatic	legacy_automatic	completed	NA	NA	NA	122.699796915054	FALSE	1850.578125	a01	FALSE
+qpair-cross_platform-F7_legacy_manual	qpair-cross_platform-F7	qpair-cross_platform-F7_legacy_manual	legacy_manual	completed	NA	NA	NA	123.274883747101	FALSE	1848.0625	a02	FALSE
+qpair-cross_platform-F7_groups_all_features	qpair-cross_platform-F7	qpair-cross_platform-F7_groups_all_features	groups_all_features	completed	NA	NA	NA	273.032660007477	FALSE	2075.83984375	a03	FALSE
+qpair-cross_platform-F7_first_pass_nulls	qpair-cross_platform-F7	qpair-cross_platform-F7_first_pass_nulls	first_pass_nulls	refused	NA	norm	ruv_factors_follow_groups	219.359446525574	FALSE	1633.40234375	a04	FALSE
+qpair-cross_platform-F7_none	qpair-cross_platform-F7	qpair-cross_platform-F7_none	none	completed	NA	NA	NA	87.3616509437561	FALSE	1911.8515625	a01	FALSE
+qpair-cross_platform-F7_batch_in_model_designBD	qpair-cross_platform-F7	qpair-cross_platform-F7_batch_in_model_designBD	batch_in_model	did_not_complete	error	NA	NA	88.0677218437195	FALSE	1980.5234375	a02	FALSE
+qpair-cross_platform-F7_groups_all_features_batch_designBD	qpair-cross_platform-F7	qpair-cross_platform-F7_groups_all_features_batch_designBD	groups_all_features_batch	did_not_complete	error	NA	NA	54.6665654182434	FALSE	2185.65234375	a03	FALSE

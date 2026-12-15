@@ -1,0 +1,12 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+C0_04_legacy_automatic	C0_04	C0_04_legacy_automatic	legacy_automatic	completed	NA	NA	NA	161.307007074356	FALSE	1147.12890625	a01	FALSE
+C0_04_legacy_manual	C0_04	C0_04_legacy_manual	legacy_manual	completed	NA	NA	NA	152.526871681213	FALSE	1152.2109375	a02	FALSE
+C0_04_groups_all_features	C0_04	C0_04_groups_all_features	groups_all_features	completed	NA	NA	NA	182.592522621155	FALSE	1350.28125	a03	FALSE
+C0_04_first_pass_nulls	C0_04	C0_04_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	182.068303585052	FALSE	1372.39453125	a04	FALSE
+C0_04_none	C0_04	C0_04_none	none	completed	NA	NA	NA	129.716396093369	FALSE	1300.3046875	a01	FALSE
+C0_04_technical_replicates_designB	C0_04	C0_04_technical_replicates_designB	technical_replicates	completed	NA	NA	NA	163.018969774246	FALSE	1396.015625	a02	FALSE
+C0_04_none_designB	C0_04	C0_04_none_designB	none	completed	NA	NA	NA	134.629937171936	FALSE	1496.12109375	a03	FALSE
+C0_04_batch_in_model_designBD	C0_04	C0_04_batch_in_model_designBD	batch_in_model	completed	NA	NA	NA	157.353553533554	FALSE	1597.296875	a04	FALSE
+C0_04_groups_all_features_batch_designBD	C0_04	C0_04_groups_all_features_batch_designBD	groups_all_features_batch	completed	NA	NA	NA	127.274101257324	FALSE	1573.171875	a01	FALSE
+C0_04_none_designBD	C0_04	C0_04_none_designBD	none	completed	NA	NA	NA	88.7973246574402	FALSE	1396.015625	a02	FALSE
+C0_04_supplied_controls	C0_04	C0_04_supplied_controls	supplied_controls	completed	NA	NA	NA	111.053965330124	FALSE	1562.6328125	a01	FALSE

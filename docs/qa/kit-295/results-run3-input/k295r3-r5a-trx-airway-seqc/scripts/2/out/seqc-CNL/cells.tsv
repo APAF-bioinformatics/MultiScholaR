@@ -1,0 +1,10 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+seqc-CNL_legacy_automatic	seqc-CNL	seqc-CNL_legacy_automatic	legacy_automatic	completed	NA	NA	NA	171.485504627228	FALSE	2328.96484375	a01	FALSE
+seqc-CNL_legacy_manual	seqc-CNL	seqc-CNL_legacy_manual	legacy_manual	completed	NA	NA	NA	171.410250663757	FALSE	2145.53125	a02	FALSE
+seqc-CNL_groups_all_features	seqc-CNL	seqc-CNL_groups_all_features	groups_all_features	completed	NA	NA	NA	323.493715763092	FALSE	2369.08984375	a03	FALSE
+seqc-CNL_first_pass_nulls	seqc-CNL	seqc-CNL_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	326.689220666885	FALSE	2387.1171875	a04	FALSE
+seqc-CNL_none	seqc-CNL	seqc-CNL_none	none	completed	NA	NA	NA	136.172090530396	FALSE	2624.65234375	a01	FALSE
+seqc-CNL_batch_in_model_designBD	seqc-CNL	seqc-CNL_batch_in_model_designBD	batch_in_model	completed	NA	NA	NA	146.738509893417	FALSE	2372.78515625	a02	FALSE
+seqc-CNL_groups_all_features_batch_designBD	seqc-CNL	seqc-CNL_groups_all_features_batch_designBD	groups_all_features_batch	completed	NA	NA	NA	204.700897932053	FALSE	2626.0625	a03	FALSE
+seqc-CNL_none_designBD	seqc-CNL	seqc-CNL_none_designBD	none	completed	NA	NA	NA	93.1487216949463	FALSE	2617	a04	FALSE
+seqc-CNL_supplied_controls	seqc-CNL	seqc-CNL_supplied_controls	supplied_controls	completed	NA	NA	NA	213.847172737122	FALSE	2370.984375	a01	FALSE
