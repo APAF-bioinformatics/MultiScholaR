@@ -2014,6 +2014,7 @@ jobs:
           . packaging\verify\kit371-install-timing.ps1
           if (-not (K371-State 'present' 'f precondition')) { return }
           function Get-Entries($root) { Get-ChildItem -LiteralPath $root -Recurse -Force | ForEach-Object { [pscustomobject]@{ Key = ($(if ($_.PSIsContainer) { 'd|' } else { 'f|' }) + $_.FullName.Substring($root.Length + 1).ToLowerInvariant()); Bytes = $(if ($_.PSIsContainer) { 0 } else { $_.Length }) } } }
+          function New-Set($items) { $h = [Collections.Generic.HashSet[string]]::new(); foreach ($i in @($items)) { [void]$h.Add([string]$i) }; return ,$h }
           $reference = @(Get-Entries (K371-Folder).TrimEnd('\'))
           $allowed = @('f|uninstall multischolar.exe', 'f|uninstallericon.ico')
           $unicode = [string]::Concat([char]0x00DC, 'n', [char]0x00EF, [char]0x6D4B, [char]0x8BD5)
@@ -2039,8 +2040,8 @@ jobs:
             K371-Line "$label : exit $(if ($done) { $p.ExitCode } else { 'none' }); $seconds s; MultiScholaR.exe present: $(Test-Path -LiteralPath $exe); TEMP $tempFolder; /D= $appFolder"
             if (Test-Path -LiteralPath $appFolder) {
               $installed = @(Get-Entries $appFolder)
-              $refKeys = [Collections.Generic.HashSet[string]]::new([string[]]($reference | ForEach-Object Key))
-              $newKeys = [Collections.Generic.HashSet[string]]::new([string[]]($installed | ForEach-Object Key))
+              $refKeys = New-Set ($reference | ForEach-Object Key)
+              $newKeys = New-Set ($installed | ForEach-Object Key)
               $missing = @($refKeys | Where-Object { -not $newKeys.Contains($_) })
               $extra = @($newKeys | Where-Object { -not $refKeys.Contains($_) -and $allowed -notcontains $_ })
               K371-Line "$label completeness: reference $($reference.Count) entries; installed $($installed.Count) entries; missing $($missing.Count); extra $($extra.Count)"
