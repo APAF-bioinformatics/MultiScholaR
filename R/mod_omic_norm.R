@@ -1116,7 +1116,7 @@ omicNormPreNormalisationStep <- function(binding, manager) {
 #' @noRd
 omicNormStepName <- function(binding, state) {
     titles <- c(raw_data_s4 = "the design step (before quality control)", intensity_filtered = "Intensity Filter",
-        duplicates_resolved = "Duplicate Resolution", qc_complete = "Finalize QC", expression_filtered = "Expression Filter",
+        duplicates_resolved = "Duplicate Resolution", samples_removed = "Sample Quality", qc_complete = "Finalize QC", expression_filtered = "Expression Filter",
         reset = "the table saved by Reset to Pre-Normalization")
     own <- paste0(binding$prefix, "_")
     suffix <- if (startsWith(state, own)) substring(state, nchar(own) + 1L) else ""
@@ -1217,11 +1217,13 @@ omicNormOwnFiles <- function(binding, experimentPaths, assayNames = NULL) {
     if (omicNormIsTrx(binding)) {
         return(file.path(experimentPaths$publication_graphs_dir, c("canonical_correlation_panels.png",
             "canonical_correlation_panels.pdf", "canonical_correlation_optimization_summary.xlsx",
-            "ruviii_before_and_after.png", "ruviii_before_and_after.pdf")))
+            "ruviii_before_and_after.png", "ruviii_before_and_after.pdf", ruvFactorsDesignFileName())))
     }
     safe <- gsub("[^A-Za-z0-9]", "_", tolower(as.character(assayNames)))
+    # KIT-327: with them each assay's figure of the RUV factors against the design
     file.path(experimentPaths[[binding$qc_dir_role]],
-        sprintf("%s_ruv_corrected_%s.png", rep(safe, each = 4L), c("pca", "density", "rle", "correlation")))
+        c(sprintf("%s_ruv_corrected_%s.png", rep(safe, each = 4L), c("pca", "density", "rle", "correlation")),
+            vapply(as.character(assayNames), ruvFactorsDesignFileName, character(1), USE.NAMES = FALSE)))
 }
 
 #' KIT-254: before a correlation Apply or Skip at a correlation-step head (one `assertOmicNormHeadIsResult` accepted),

@@ -132,9 +132,11 @@ analyzeOrganismDistribution <- function(protein_ids, organism_mapping) {
   
   # Handle protein groups (semicolon-separated IDs)
   # Extract all unique accessions from protein groups
-  all_accessions <- unique(unlist(stringr::str_split(protein_ids, ";")))
+  # KIT-329: a DIA-NN 1.6 group ("N/sp|ACC|NAME/...") is read as its accessions; decoy entries are not proteins and
+  # are not counted (the accession cleanup leaves them out of a group's accession in the same way).
+  all_accessions <- unique(unlist(stringr::str_split(normaliseProteinGroupText(protein_ids), ";")))
   all_accessions <- trimws(all_accessions)
-  all_accessions <- all_accessions[all_accessions != ""]
+  all_accessions <- all_accessions[all_accessions != "" & !startsWith(all_accessions, "REV__")]
   
   log_info(sprintf("Expanded to %d unique accessions", length(all_accessions)))
   
@@ -262,7 +264,7 @@ filterProtImportDataToOrganism <- function(
   original_count <- nrow(table)
 
   filterByOrganism <- function(proteinIds) {
-    ids <- unlist(strsplit(as.character(proteinIds), ";"))
+    ids <- unlist(strsplit(normaliseProteinGroupText(as.character(proteinIds)), ";")) # KIT-329
     ids_clean <- cleanAcc(trimws(ids))
     any(ids_clean %in% organism_proteins_clean)
   }
@@ -270,6 +272,20 @@ filterProtImportDataToOrganism <- function(
   keep_rows <- sapply(table[[protein_col]], filterByOrganism)
   table <- table[keep_rows, ]
   workflowData <- setDIAOwnedPayload(workflowData, "data_tbl", table)
+
+  # KIT-415: on the owner path the stored import metadata names the replaced table; record it again for the filtered
+  # table (column mapping, roll-up and import options kept; samples, proteins and counts recomputed from `table`).
+  manager <- getDIAActiveManager()
+  stored <- if (inherits(manager, "DIAStateAdapter")) getDIAImportMetadata(manager) else NULL
+  if (!is.null(stored)) {
+    recordDIAImportMetadata(manager, table, list(
+      data = table
+      , data_type = stored$data_type
+      , column_mapping = stored$column_mapping
+      , psm_rollup = stored$import_summary$psm_rollup
+      , import_options = stored$import_summary$import_options
+    ), workflowData$data_tbl)
+  }
 
   if (!is.null(workflowData$data_cln)) {
     cleaned <- getDIAOwnedPayload(workflowData, "data_cln")

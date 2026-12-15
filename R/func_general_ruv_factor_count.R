@@ -226,8 +226,8 @@ plotRuvFactorCount <- function(estimate, max_components = 15L) {
         ggplot2::labs(x = "Component of the residuals (groups removed)", y = "Share of residual variance",
             title = "Number of unwanted factors: estimated count",
             subtitle = sprintf("Estimated number of factors: %d", estimate$k),
-            caption = sprintf(paste0("sva::num.sv, method \"be\": a component is counted while at most %s%% of %d ",
-                "permutations reach its share.\n%d features observed in every sample; seed %d."),
+            caption = sprintf(paste0("Permutation method of Buja and Eyuboglu: a component is counted while at most %s%% of %d ",
+                "permutations reach its share.\n%d features measured in every sample; random start value (seed) %d."),
                 format(100 * estimate$p_threshold), estimate$permutations, estimate$features_used, estimate$seed)) +
         ggplot2::theme_bw() +
         ggplot2::theme(legend.position = "bottom")
@@ -581,7 +581,8 @@ ruvGroupAssociationCheck <- function(W, group, omic, ruv_design, ruv_k_rule, k =
     out <- list(ruv_group_association = NA_real_, ruv_group_association_factors = numeric(), ruv_group_association_threshold = NA_real_,
         ruv_group_association_flag = NA, ruv_group_association_outcome = "no_factors", ruv_group_association_source = NA_character_,
         ruv_group_association_basis = NA_character_, ruv_group_association_fdp_0 = NA_real_, ruv_group_association_fdp_03 = NA_real_,
-        ruv_group_association_fdp_06 = NA_real_, ruv_group_association_uncorrected_06 = NA_real_)
+        ruv_group_association_fdp_06 = NA_real_, ruv_group_association_uncorrected_06 = NA_real_,
+        ruv_group_association_reference = NA_real_)
     if (is.null(W) || !NCOL(W)) return(out)
     if (length(group) != NROW(W) || anyNA(group)) {
         out$ruv_group_association_outcome <- "not_computed"
@@ -614,6 +615,11 @@ ruvGroupAssociationCheck <- function(W, group, omic, ruv_design, ruv_k_rule, k =
     out$ruv_group_association_threshold <- row$threshold
     out$ruv_group_association_flag <- out$ruv_group_association > row$threshold
     out$ruv_group_association_outcome <- if (out$ruv_group_association_flag) "detectable" else "not_detectable"
+    # VAL-833: the value the largest of k factors unrelated to the groups stays under in 95 of 100 (k = 1: the diagnostics'
+    # reference); kept for the wording only: it decides no outcome.
+    if (out$ruv_group_association_flag) {
+        out$ruv_group_association_reference <- ruvMaxFactorAssociationReference(group, NCOL(W), draws = RUV_DIAGNOSTICS_REFERENCE_DRAWS, level = 0.95)
+    }
     out$ruv_group_association_source <- sprintf("%s (simulator %s, arm %d; set on run %s, validated on run %s)", row$source,
         row$simulator, row$arm, row$setting_run, row$validation_run)
     consequences <- ruvGroupAssociationConsequences()
@@ -639,7 +645,20 @@ ruvFactorGroups <- function(W, design, sample_id, group_id) {
 #' @noRd
 ruvGroupAssociationRecordFields <- c("ruv_group_association", "ruv_group_association_threshold", "ruv_group_association_flag",
     "ruv_group_association_outcome", "ruv_group_association_source", "ruv_group_association_basis", "ruv_group_association_fdp_0",
-    "ruv_group_association_fdp_03", "ruv_group_association_fdp_06", "ruv_group_association_uncorrected_06")
+    "ruv_group_association_fdp_03", "ruv_group_association_fdp_06", "ruv_group_association_uncorrected_06",
+    "ruv_group_association_reference")
+
+#' Whether a recorded check is above both its detection limit and the 95-in-100 value of a factor unrelated to the groups
+#' (VAL-833). A record without the reference (earlier runs) keeps the detection-limit verdict.
+#' @param outcome,value,reference The recorded outcome, largest association and reference (any may be NULL or NA).
+#' @noRd
+ruvAssociationIsAssociated <- function(outcome, value, reference = NULL) {
+    if (!identical(outcome, "detectable")) return(FALSE)
+    reference <- suppressWarnings(as.numeric(unlist(reference, use.names = FALSE)))
+    value <- suppressWarnings(as.numeric(unlist(value, use.names = FALSE)))
+    if (length(reference) != 1L || is.na(reference) || length(value) != 1L || is.na(value)) return(TRUE)
+    value > reference
+}
 
 #' The new designs' record fields, one set in every omic (KIT-129 sixth pass item 4, W8, ticket section 1e): the design,
 #' the replicate structure and its column, the k rule, the typed k, the applied k, the estimated number with its seed and
@@ -784,9 +803,12 @@ QC_PROTECTED_IDENTITY_PARAMETERS <- RUV_SUPPLIED_LIST_PARAMETERS
 #' filters of every omic. Lipidomics, metabolomics and transcriptomics are declared by their bindings; the four
 #' proteomics filters (DIA peptide intensity and replicate, protein missingness and replicate; DIA, TMT and LFQ) run
 #' through their compute functions and the replay handler branch, which write the list into the object's `args`.
+#' KIT-322: the proteomics accession clean-up also runs a protected variant; it does not filter, it records its key map
+#' for the supplied list.
 #' @noRd
 QC_PROTECTED_OPERATIONS <- c("lipid_intensity_filter", "metab_intensity_filter", "trx_expression_filter",
-    "peptide_intensity_filter", "peptide_replicate_filter", "protein_intensity_filter", "protein_replicate_filter")
+    "peptide_intensity_filter", "peptide_replicate_filter", "protein_intensity_filter", "protein_replicate_filter",
+    "protein_accession_cleanup")
 
 #' A proteomics quality filter's request split into the supplied controls it protects and its own parameters (KIT-312):
 #' the list and its identity (`RUV_SUPPLIED_LIST_PARAMETERS`) are not arguments of the exported methods, so they leave
@@ -1018,4 +1040,142 @@ warnRuvSuppliedListUnmatched <- function(listed, present, what) {
             class = "ruv_control_ids_unmatched", matched = matched, listed = length(listed), unmatched = unmatched)
     }
     unmatched
+}
+
+#' The reasons a supplied control entry can be not found after the accession clean-up (KIT-322), by the record's names.
+#' @noRd
+RUV_CONTROL_NOT_FOUND_REASONS <- c("removed_by_a_step", "in_a_group_only", "merged_not_all_listed", "dropped_by_cleanup",
+    "not_in_table")
+
+#' The accessions of each id, split on the clean-up's delimiter, as one comparable string per id (sorted, distinct, no
+#' isoform stripping; KIT-322, VAL-700 R2).
+#' @param ids Character ids. @param delim The delimiter the clean-up used.
+#' @return Character, one per id.
+#' @noRd
+ruvAccessionSetKey <- function(ids, delim) {
+    vapply(stringr::str_split(ids, delim), function(parts) {
+        parts <- parts[!is.na(parts) & nzchar(parts)]
+        paste(sort(unique(parts), method = "radix"), collapse = "\n")
+    }, character(1))
+}
+
+#' The accessions of each id, split on the delimiter, with isoform suffixes stripped as the clean-up strips them (KIT-322;
+#' only the member-only test uses it).
+#' @noRd
+ruvAccessionMembers <- function(ids, delim) {
+    lapply(stringr::str_split(ids, delim), function(parts) {
+        parts <- parts[!is.na(parts) & nzchar(parts)]
+        if (length(parts)) unique(cleanIsoformNumber(parts)) else character()
+    })
+}
+
+#' For each present row, the originals of the accession clean-up's key map that the clean-up merged into it (KIT-322).
+#' @param map The clean-up's map (the chosen accession named by the original key). @param present_ids The table's keys.
+#' @return A named list: row key to the originals that contributed to it.
+#' @noRd
+ruvKeyMapRows <- function(map, present_ids) {
+    chosen <- unname(map)
+    kept <- !is.na(chosen) & chosen %in% present_ids
+    split(names(map)[kept], chosen[kept])
+}
+
+#' What becomes of each listed control entry when the table's keys were rewritten by the accession clean-up (KIT-322): the
+#' row it resolves to and its status, in the order of `resolve` (VAL-697, VAL-698 Q1, VAL-700 R2): a present key is that
+#' row; an original of the map resolves to its chosen accession, or is dropped by the clean-up (`NA`, checked first) or
+#' removed by a step; a chosen accession that is not present was removed by a step; a whole group in another accession
+#' order resolves as that group only when exactly one original has that set of accessions; otherwise an entry that
+#' shares an accession with an original (isoform suffixes stripped) is only inside a group, else not in the table.
+#' @param listed The listed entries (canonical). @param present_ids The table's keys. @param map,delim The clean-up's map and delimiter.
+#' @return `list(row, status, originals_listed)`: per entry the row it resolves to (NA when none) and its status
+#'   (`direct`, `translated` or a `RUV_CONTROL_NOT_FOUND_REASONS` name); the originals some entry names (R3).
+#' @noRd
+ruvClassifyControlEntries <- function(listed, present_ids, map, delim) {
+    originals <- names(map)
+    chosen <- unname(map)
+    original_sets <- ruvAccessionSetKey(originals, delim)
+    members <- unique(unlist(ruvAccessionMembers(originals, delim), use.names = FALSE))
+    original_of <- function(entry) {
+        if (entry %in% originals) return(entry)
+        found <- originals[original_sets == ruvAccessionSetKey(entry, delim)]
+        if (length(found) == 1L) found else NA_character_
+    }
+    one <- function(entry) {
+        if (entry %in% present_ids) return(c(row = entry, status = "direct", original = original_of(entry)))
+        original <- original_of(entry)
+        if (!is.na(original)) {
+            selected <- map[[original]]
+            if (is.na(selected)) return(c(row = NA, status = "dropped_by_cleanup", original = original))
+            if (selected %in% present_ids) return(c(row = selected, status = "translated", original = original))
+            return(c(row = NA, status = "removed_by_a_step", original = original))
+        }
+        if (entry %in% chosen[!is.na(chosen)]) return(c(row = NA, status = "removed_by_a_step", original = NA))
+        shared <- any(ruvAccessionMembers(entry, delim)[[1L]] %in% members)
+        c(row = NA, status = if (shared) "in_a_group_only" else "not_in_table", original = NA)
+    }
+    resolved <- vapply(listed, one, c(row = "", status = "", original = ""))
+    if (!length(listed)) resolved <- matrix(character(), nrow = 3L, dimnames = list(c("row", "status", "original"), NULL))
+    named <- unname(resolved["original", ])
+    list(row = unname(resolved["row", ]), status = unname(resolved["status", ]), originals_listed = unique(named[!is.na(named)]))
+}
+
+#' A supplied control list matched against the table as the accession clean-up left it (KIT-322): the rows that are
+#' controls, each entry's status and the merged rows left out. Without the clean-up's key map in `args` (a run with no
+#' supplied list at the clean-up, every route that keeps its key) the entries match as listed, as before. A row into which
+#' the clean-up merged several original groups is a control only if every one of them is listed (some entry equals the
+#' original's string or matches it as the same set of accessions; VAL-698 Q2, VAL-699, VAL-700 R3).
+#' @param listed The canonical list. @param present_ids The table's keys. @param args The object's `args`.
+#' @return `list(in_force, rows, found, status, left_out, left_out_were_controls)`: `rows` flags the table's control rows,
+#'   `found` the entries that name one, `status` the entries' status (NULL without the map).
+#' @noRd
+ruvTranslateControlList <- function(listed, present_ids, args) {
+    present_ids <- as.character(present_ids)
+    map <- args[["protein_accession_key_map", exact = TRUE]]
+    delim <- args[["protein_accession_key_delim", exact = TRUE]]
+    if (is.null(map) || is.null(delim)) {
+        return(list(in_force = FALSE, rows = present_ids %in% listed, found = listed %in% present_ids, status = NULL,
+            left_out = character(), left_out_were_controls = character()))
+    }
+    entries <- ruvClassifyControlEntries(listed, present_ids, map, delim)
+    candidates <- unique(entries$row[!is.na(entries$row)])
+    members <- ruvKeyMapRows(map, present_ids)
+    complete <- vapply(candidates, function(row) length(members[[row]]) < 2L || all(members[[row]] %in% entries$originals_listed),
+        logical(1))
+    left_out <- candidates[!complete]
+    status <- entries$status
+    status[!is.na(entries$row) & entries$row %in% left_out] <- "merged_not_all_listed"
+    list(in_force = TRUE, rows = present_ids %in% setdiff(candidates, left_out), found = status %in% c("direct", "translated"),
+        status = status, left_out = left_out, left_out_were_controls = intersect(left_out, listed))
+}
+
+#' The protected list of a proteomics quality filter as rows of the table it filters (KIT-322): the supplied controls the
+#' filters kept, matched by the rule the RUV step uses (`ruvTranslateControlList`), so a filter protects exactly the rows
+#' that step will use. The list as saved when the table carries no key map.
+#' @param object The `ProteinQuantitativeData` object the filter runs on.
+#' @return Character identifiers, or NULL without a protected list.
+#' @noRd
+qcProtectedRows <- function(object) {
+    listed <- object@args[[QC_PROTECTED_ARGS_KEY]]
+    if (!length(listed)) return(listed)
+    present <- as.character(object@protein_quant_table[[object@protein_id_column]])
+    translation <- ruvTranslateControlList(listed, present, object@args)
+    if (translation$in_force) present[translation$rows] else listed
+}
+
+#' The fields of a record written only when the accession clean-up's key map was in force (KIT-322).
+#' @noRd
+RUV_TRANSLATION_RECORD_FIELDS <- c("ruv_control_list_translated", "ruv_control_list_not_found_reasons",
+    "ruv_control_rows_left_out_merged", "ruv_control_rows_left_out_were_controls")
+
+#' The record fields of a translated control list (KIT-322), written only when the clean-up's map was in force: the entries
+#' that matched through the map, the not-found entries by reason (all five names, a count each) and the merged rows left
+#' out (and, of those, the rows an entry equal to their accession made a control before KIT-322).
+#' @param translation `ruvTranslateControlList()`'s value.
+#' @return A named list.
+#' @noRd
+ruvTranslationRecordFields <- function(translation) {
+    list(ruv_control_list_translated = sum(translation$status == "translated"),
+        ruv_control_list_not_found_reasons = lapply(stats::setNames(RUV_CONTROL_NOT_FOUND_REASONS, RUV_CONTROL_NOT_FOUND_REASONS),
+            function(reason) sum(translation$status == reason)),
+        ruv_control_rows_left_out_merged = length(translation$left_out),
+        ruv_control_rows_left_out_were_controls = length(translation$left_out_were_controls))
 }

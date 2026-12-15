@@ -16,13 +16,14 @@ delete process.env.ELECTRON_RUN_AS_NODE;
 // folder (the application's working files) to %LOCALAPPDATA%\MultiScholaR\run\<stamp> or
 // $XDG_STATE_HOME/multischolar/run/<stamp>, the last five kept.
 
-const { app, BrowserWindow, Menu, dialog, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const http = require('http');
 const net = require('net');
 const os = require('os');
 const path = require('path');
+const { checkChoosePathCall, dialogOptions } = require('./choose-path');
 
 const isWindows = process.platform === 'win32';
 const resources = app.isPackaged ? process.resourcesPath : __dirname;
@@ -36,6 +37,13 @@ const KEEP_RUN_FOLDERS = 5;
 // to, and a file whose appearance closes the window (the same path as the user closing it).
 const testLog = process.env.MSR_LIFECYCLE_LOG;
 const testCloseFile = process.env.MSR_LIFECYCLE_CLOSE;
+// KIT-376: a file holding one fault word (renderer, throw, reject or hang). It acts only when the lifecycle log is
+// set as well, so it stays idle in a normal start; its content is compared with the four words and never evaluated.
+const testFaultFile = testLog ? process.env.MSR_LIFECYCLE_FAULT : undefined;
+// KIT-382: a JSON list of canned dialog answers (a path or null, used in order) and a JSON file of probe steps that the
+// shell runs in each page it loads. Both act only when the lifecycle log is set; with it set the real dialog is never opened.
+const testDialogFile = testLog ? process.env.MSR_LIFECYCLE_DIALOG : undefined;
+const testProbeFile = testLog ? process.env.MSR_LIFECYCLE_PROBE : undefined;
 if (testLog) app.disableHardwareAcceleration(); // the runners have no GPU
 
 let shellLog = null;
@@ -63,6 +71,71 @@ function record(event, data = {}) {
   if (testLog) fs.appendFileSync(testLog, `${line}\n`);
   if (!app.isPackaged) console.log(line);
 }
+
+// ------------------------------------------------- KIT-376: dying processes and shell exceptions
+// Lines for these events are written with fs.appendFileSync (to the shell log and the test log), because the async
+// stream is not flushed when the process ends or while a synchronous dialog is open. Before the shell log exists
+// (before ready) nothing is written and the dialog still appears.
+let shellLogFile = null;
+let startedMs = null;
+let inFatalHandler = false; // one-shot guard against re-entry if a handler itself throws
+
+function recordSync(event, data = {}) {
+  const line = JSON.stringify({ time: new Date().toISOString(), event, startedAt, ...data });
+  try {
+    if (shellLogFile) fs.appendFileSync(shellLogFile, `${line}\n`);
+    if (testLog) fs.appendFileSync(testLog, `${line}\n`);
+    if (!app.isPackaged) console.log(line);
+  } catch (error) { /* a failed write must not end the process */ }
+}
+
+const WITHHOLD_PATTERN = /authorization|bearer|key=|api_key|apikey|token|secret|password/i;
+// A path is quoted (it may then hold spaces) or runs to the next space, quote, bracket or colon.
+const PATH_PATTERN = /(?<![\w.:/\\])(?:(['"`])((?:[A-Za-z]:[\\/]|\\\\|\/)[^\r\n]*?)\1|((?:[A-Za-z]:[\\/]|\\\\|\/)[^\s'"`()<>|*?:]*))/g;
+
+function allowedFolders() {
+  const folders = [resources, stateRoot()];
+  try { folders.push(app.getPath('logs')); } catch (error) { /* before the path is known */ }
+  return folders.map((folder) => (isWindows ? folder.toLowerCase() : folder).replace(/\\/g, '/').replace(/\/+$/, ''));
+}
+
+// Any absolute path outside the install, logs and run folders is cut to its last two segments.
+function shortenPaths(text) {
+  const allowed = allowedFolders();
+  const cut = (found) => {
+    const normal = (isWindows ? found.toLowerCase() : found).replace(/\\/g, '/').replace(/\/+$/, '');
+    if (allowed.some((folder) => normal === folder || normal.startsWith(`${folder}/`))) return found;
+    return `.../${found.split(/[\\/]+/).filter(Boolean).slice(-2).join('/')}`;
+  };
+  return text.replace(PATH_PATTERN, (all, quote, quoted, bare) => (quote ? `${quote}${cut(quoted)}${quote}` : cut(bare)));
+}
+
+// name, message and stack of a thrown value; message and stack are both withheld when either holds a key-like word.
+function describeError(reason) {
+  const isError = reason instanceof Error;
+  let message;
+  try { message = isError ? String(reason.message) : String(reason); } catch (error) { message = 'unreadable'; }
+  const stack = isError ? String(reason.stack || '').split('\n').slice(0, 20).join('\n') : '';
+  const name = isError ? String(reason.name) : 'NotAnError';
+  if (WITHHOLD_PATTERN.test(message) || WITHHOLD_PATTERN.test(stack)) return { name, message: 'withheld', stack: 'withheld' };
+  return { name, message: shortenPaths(message), stack: shortenPaths(stack) };
+}
+
+// Logged, never an exit beyond today's behaviour. Outside test mode an uncaught exception keeps Electron's own box
+// (a handler removes it); a rejection shows none (the base runs show Electron 45 shows none either; see the ledger row).
+function onShellError(event, reason, showBox) {
+  if (inFatalHandler) return;
+  inFatalHandler = true;
+  try {
+    recordSync(event, describeError(reason));
+    if (showBox && !testLog) {
+      dialog.showErrorBox('A JavaScript error occurred in the main process', String((reason && reason.stack) || reason));
+    }
+  } catch (error) { /* the process goes on as it did before the handler */ }
+  inFatalHandler = false;
+}
+process.on('uncaughtException', (error) => onShellError('uncaught-exception', error, true));
+process.on('unhandledRejection', (reason) => onShellError('unhandled-rejection', reason, false));
 
 // ------------------------------------------------------------------- folders
 function stateRoot() {
@@ -186,8 +259,12 @@ function startR(port, runFolder, probe) {
     rExited = true;
     rExitCode = code;
     record('r-exited', { code, signal });
+    // KIT-376: an exit while the shell is not quitting is written synchronously, before the synchronous box.
+    if (!quitting) {
+      recordSync('r-exited-unexpectedly', { code, signal, windowOpen: Boolean(mainWindow), msSinceStart: startedMs === null ? null : Date.now() - startedMs });
+    }
     if (!quitting && mainWindow) {
-      dialog.showErrorBox('MultiScholaR stopped', `The analysis engine stopped (exit ${code ?? signal}). Details are in the log:\n${app.getPath('logs')}`);
+      if (!testLog) dialog.showErrorBox('MultiScholaR stopped', `The analysis engine stopped (exit ${code ?? signal}). Details are in the log:\n${app.getPath('logs')}`);
       app.quit();
     }
   });
@@ -214,7 +291,7 @@ function startR(port, runFolder, probe) {
 }
 
 // Stops the R process tree: Linux, the process group, then SIGKILL after 5 s; Windows,
-// taskkill /T /F (Rscript.exe runs Rterm.exe as a child; ending the parent alone leaves R running).
+// taskkill /T /F (bin\Rscript.exe runs bin\x64\Rscript.exe as a child; ending the parent alone leaves R running).
 // Under the systemd worker the application runs in units of the user manager, outside R's process
 // group: their slice (named on the MSR-LAUNCHER line) is stopped first.
 function stopR() {
@@ -267,6 +344,137 @@ function waitForApplication(port, timeoutMs = 300000) {
     attempt();
   });
 }
+
+// KIT-376 test faults (lifecycle test only). The messages carry paths outside the installation (throw) and a
+// token-like text (reject) so the test can see what is cut or withheld from the log lines.
+const FAULT_PATHS = isWindows
+  ? "'C:\\KIT376 projects\\private data\\input.csv' and '\\\\kit376-server\\share\\project\\input.csv'"
+  : "'/home/kit376 user/private data/input.csv'";
+const HANG_SCRIPT = '(() => { const end = Date.now() + 45000; while (Date.now() < end) { /* busy */ } return true; })()';
+
+function runTestFault(word, contents) {
+  if (!['renderer', 'throw', 'reject', 'hang'].includes(word)) return;
+  record('test-fault', { fault: word });
+  if (word === 'renderer') {
+    contents.forcefullyCrashRenderer();
+  } else if (word === 'throw') {
+    setTimeout(() => { throw new Error(`KIT-376 fault: cannot read ${FAULT_PATHS}`); }, 0);
+  } else if (word === 'reject') {
+    setTimeout(() => { Promise.reject(new Error('KIT-376 fault: the request carried token=KIT376SENTINEL')); }, 0);
+  } else {
+    // Not awaited; one input event during the loop, which Chromium must acknowledge for 'unresponsive' to be raised.
+    contents.executeJavaScript(HANG_SCRIPT).catch(() => {});
+    setTimeout(() => contents.sendInputEvent({ type: 'mouseMove', x: 5, y: 5 }), 1000);
+  }
+}
+
+// ------------------------------------------------------------------- KIT-382: the dialog stub and probe (lifecycle test only)
+// The stub answers choose-path calls from the canned list, in order (then null), and logs the options it received (never a
+// path). Without a readable list the call is refused. The probe runs fixed page code with the steps of the probe file as
+// data (JSON.parse of a string literal; the file is never evaluated), and logs what came back without any path.
+let stubIndex = 0;
+
+function stubbedChoice(options) {
+  const answers = readJson(testDialogFile || '');
+  if (!Array.isArray(answers)) return undefined;
+  record('dialog-stub', { options });
+  const next = stubIndex < answers.length ? answers[stubIndex] : null;
+  stubIndex += 1;
+  return typeof next === 'string' ? next : null;
+}
+
+const DIALOG_PROBE = `async (steps) => {
+  const exposed = window.msrShell;
+  const exposure = { present: Boolean(exposed), keys: exposed ? Object.keys(exposed) : null, require: typeof window.require,
+    process: typeof window.process, ipcRenderer: typeof window.ipcRenderer };
+  const results = [];
+  for (const step of steps) {
+    if (step.type === 'call') {
+      try { results.push({ name: step.name, status: 'resolved', value: await window.msrShell.choosePath(step.request) }); }
+      catch (error) { results.push({ name: step.name, status: 'rejected', message: String(error && error.message).slice(0, 160) }); }
+    } else if (step.type === 'pair') {
+      const box = document.createElement('input');
+      box.id = 'kit382probe_typed';
+      document.body.appendChild(box);
+      const button = document.createElement('button');
+      button.id = 'kit382probe';
+      button.className = 'shinyFiles btn';
+      button.setAttribute('data-title', 'KIT-382 probe');
+      document.body.appendChild(button);
+      button.click();
+      const started = Date.now();
+      while (!box.value && Date.now() - started < 4000) await new Promise((resolve) => setTimeout(resolve, 100));
+      results.push({ name: step.name, status: 'clicked', boxValue: box.value, modals: document.querySelectorAll('.sF-modal').length });
+    }
+  }
+  return { exposure, results };
+}`;
+
+async function runDialogProbe(contents, page) {
+  const spec = readJson(testProbeFile || '');
+  const steps = spec && spec[page];
+  if (!Array.isArray(steps)) return;
+  const answers = readJson(testDialogFile || '') || [];
+  const tidy = (value) => (typeof value === 'string' ? { string: true, matchesStub: answers.includes(value) } : value);
+  try {
+    const out = await contents.executeJavaScript(`(${DIALOG_PROBE})(JSON.parse(${JSON.stringify(JSON.stringify(steps))}))`);
+    record('test-probe', { page, exposure: out.exposure, results: out.results.map((r) => ({ ...r, value: tidy(r.value), boxValue: tidy(r.boxValue) })) });
+  } catch (error) {
+    record('test-probe', { page, error: String(error).slice(0, 200) });
+  }
+}
+
+// ------------------------------------------------------------------- KIT-382: the system's file and folder dialog
+// The one channel from the page to the shell (preload.js exposes window.msrShell.choosePath). The call is refused unless it
+// comes from the top frame of the application's own window at exactly the application's origin (choose-path.js; checked
+// before any await). It returns one chosen path or null, and nothing else. One line per call goes to the shell log with
+// the kind and the outcome, never a path. With the lifecycle log set the real dialog is never opened (the stub answers).
+let choosePathOpen = false;
+
+function recordChoosePath(kind, outcome, reason) {
+  record('choose-path', { kind, outcome, ...(reason ? { reason } : {}) });
+}
+
+ipcMain.handle('msr-choose-path', async (event, request) => {
+  const frame = event.senderFrame;
+  const verdict = checkChoosePathCall({
+    senderUrl: frame ? frame.url : null,
+    isMainFrame: Boolean(frame) && frame === event.sender.mainFrame,
+    isOurWindow: Boolean(mainWindow) && event.sender === mainWindow.webContents,
+    origin,
+    request,
+  });
+  if (!verdict.ok) {
+    recordChoosePath(undefined, 'refused', verdict.reason);
+    throw new Error('The system dialog is not available to this page.');
+  }
+  if (choosePathOpen) {
+    recordChoosePath(request.kind, 'refused', 'busy');
+    return null;
+  }
+  choosePathOpen = true;
+  try {
+    const options = dialogOptions(request);
+    let chosen = null;
+    if (testLog) {
+      const answer = stubbedChoice(options);
+      if (answer === undefined) {
+        recordChoosePath(request.kind, 'refused', 'no-stub');
+        throw new Error('The system dialog is not available to this page.');
+      }
+      chosen = answer;
+    } else {
+      const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), options);
+      chosen = !result.canceled && result.filePaths.length === 1 ? result.filePaths[0] : null;
+    }
+    chosen = typeof chosen === 'string' && chosen !== '' ? chosen : null;
+    recordChoosePath(request.kind, chosen === null ? 'canceled' : 'chosen');
+    return chosen;
+  } finally {
+    choosePathOpen = false;
+  }
+});
+
 
 // ------------------------------------------------------------------- window
 function title() {
@@ -375,7 +583,7 @@ function createWindow() {
     height: 900,
     title: title(),
     show: true,
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.js') },
   });
   mainWindow.on('page-title-updated', (event) => event.preventDefault());
   const contents = mainWindow.webContents;
@@ -393,19 +601,38 @@ function createWindow() {
     return { action: 'deny' };
   });
   contents.on('did-fail-load', (event, code, description, url) => record('did-fail-load', { code, description, url }));
+  // KIT-376: a renderer that dies, and a window that stops answering and answers again.
+  contents.on('render-process-gone', (event, details) => record('render-process-gone', { startedAt, reason: details.reason, exitCode: details.exitCode }));
+  let lastResponseChange = Date.now();
+  const responseChanged = (name) => {
+    const now = Date.now();
+    record(name, { startedAt, msSincePrevious: now - lastResponseChange });
+    lastResponseChange = now;
+  };
+  mainWindow.on('unresponsive', () => responseChanged('window-unresponsive'));
+  mainWindow.on('responsive', () => responseChanged('window-responsive'));
   contents.on('did-finish-load', async () => {
     const url = contents.getURL();
     record('did-finish-load', { url });
+    if (testProbeFile && url.startsWith('data:')) runDialogProbe(contents, 'waiting');
     if (!origin || !url.startsWith(origin)) return;
     applyLauncher();
     const firstTab = await contents.executeJavaScript(FIRST_TAB).catch((error) => ({ error: String(error) }));
     record('first-tab', firstTab);
+    if (testProbeFile) runDialogProbe(contents, 'app');
     if (testCloseFile) {
       const watcher = setInterval(() => {
         if (fs.existsSync(testCloseFile)) {
           clearInterval(watcher);
           if (mainWindow) mainWindow.close();
         }
+      }, 300);
+    }
+    if (testFaultFile) {
+      const faultWatcher = setInterval(() => {
+        if (!fs.existsSync(testFaultFile)) return;
+        clearInterval(faultWatcher);
+        runTestFault(String(fs.readFileSync(testFaultFile, 'utf8')).trim(), contents);
       }, 300);
     }
   });
@@ -428,6 +655,10 @@ if (!app.requestSingleInstanceLock()) {
     }
   });
 
+  app.on('child-process-gone', (event, details) => record('child-process-gone', {
+    startedAt, type: details.type, reason: details.reason, exitCode: details.exitCode, serviceName: details.serviceName, name: details.name,
+  }));
+
   app.on('window-all-closed', async () => {
     quitting = true;
     record('window-closed');
@@ -440,7 +671,9 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(async () => {
     fs.mkdirSync(app.getPath('logs'), { recursive: true });
-    shellLog = fs.createWriteStream(path.join(app.getPath('logs'), `shell-${startedAt}.log`), { flags: 'a' });
+    shellLogFile = path.join(app.getPath('logs'), `shell-${startedAt}.log`);
+    shellLog = fs.createWriteStream(shellLogFile, { flags: 'a' });
+    startedMs = Date.now();
     record('start', {
       release: stamp.release, resources, runtime, packaged: app.isPackaged, platform: process.platform,
       electron: process.versions.electron, pid: process.pid, noSandbox: app.commandLine.hasSwitch('no-sandbox'),

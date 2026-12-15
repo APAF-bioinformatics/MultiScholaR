@@ -78,7 +78,7 @@ test_that("KIT-093: validateTrxCounts refuses KIT-040's invalid fixtures and the
     skipWithoutTrxGenerator()
     b <- trxDesignBindings()
     corpus <- trxDesignCorpus(3L)
-    expect_identical(digest::digest(file = file.path(corpus$dir, "manifest.json"), algo = "sha256"), b$corpora$trx_edge_12$manifest_sha256)
+    expect_identical(digest::digest(file = file.path(corpus$dir, "manifest.json"), algo = "sha256"), readRDS(file.path(trxDesignRoot(), "docs/qa/workflow-execution/kit/kit-040/reference-trx_edge_12.rds"))$corpus_manifest_sha256)
     fixtures <- corpus$tool$writeKitTrxFixtures(corpus$dir, withr::local_tempdir())
     matrixOf <- function(dir) {
         counts <- vroom::vroom(file.path(dir, "counts.tsv"), show_col_types = FALSE)
@@ -110,7 +110,7 @@ test_that("KIT-093: createTranscriptomicsAssayData builds a valid object from th
     skipWithoutTrxGenerator()
     b <- trxDesignBindings()
     corpus <- trxDesignCorpus(6L)
-    expect_identical(digest::digest(file = file.path(corpus$dir, "manifest.json"), algo = "sha256"), b$corpora$trx_screen$manifest_sha256)
+    expect_identical(digest::digest(file = file.path(corpus$dir, "manifest.json"), algo = "sha256"), readRDS(file.path(trxDesignRoot(), "docs/qa/workflow-execution/kit/kit-040/reference-trx_screen.rds"))$corpus_manifest_sha256)
     input <- trxDesignRead(corpus$dir)
     object <- createTranscriptomicsAssayData(list(counts = input$counts), input$design, c("RPMI", "Sera"))
     expect_s4_class(object, "TranscriptomicsAssayData")

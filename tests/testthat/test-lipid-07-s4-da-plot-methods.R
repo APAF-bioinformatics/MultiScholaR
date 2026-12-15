@@ -146,7 +146,10 @@ test_that("plotVolcanoS4 stores one named plot per contrast with classified poin
     )
 
     volcano_calls <- list()
-    volcano_mock <- function(input_data, input_title, log_q_value_column, log_fc_column) {
+    volcano_mock <- function(input_data, input_title, log_q_value_column, log_fc_column, q_val_thresh = NULL, y_label = NULL) {
+        # KIT-333: the table has a raw p-value, so the plot goes through plotProtVolcanoAtPValue, which passes symbols
+        log_q_value_column <- rlang::as_name(rlang::enquo(log_q_value_column))
+        log_fc_column <- rlang::as_name(rlang::enquo(log_fc_column))
         volcano_calls <<- append(volcano_calls, list(list(
             data = input_data,
             title = input_title,

@@ -14,6 +14,37 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+#' KIT-351. The text of the box shown when the page loses its connection to the analysis engine (DRAFT; the owner sets
+#' the final wording).
+#' @noRd
+disconnectNoticeText <- function() {
+  paste("The connection to the analysis engine was lost. Any work up to the last completed step is saved in your",
+    "project folder. Close MultiScholaR and start it again.")
+}
+
+#' KIT-351. Plain JavaScript (no dependency): on `shiny:disconnected` a visible box is added above Shiny's grey overlay.
+#' @noRd
+disconnectNoticeScript <- function() {
+  paste0(
+    "(function() {\n",
+    "  function arm() {\n",
+    "    window.jQuery(document).on('shiny:disconnected', function() {\n",
+    "      if (document.getElementById('msr-disconnect-box')) return;\n",
+    "      var box = document.createElement('div');\n",
+    "      box.id = 'msr-disconnect-box';\n",
+    "      box.setAttribute('role', 'alert');\n",
+    "      box.style.cssText = 'position:fixed;top:20%;left:50%;transform:translateX(-50%);z-index:2147483647;",
+    "max-width:560px;padding:20px 24px;background:#fff;color:#222;border:3px solid #c0392b;border-radius:6px;",
+    "font-size:16px;line-height:1.4;box-shadow:0 4px 20px rgba(0,0,0,0.5);';\n",
+    "      box.textContent = ", jsonlite::toJSON(disconnectNoticeText(), auto_unbox = TRUE), ";\n",
+    "      document.body.appendChild(box);\n",
+    "    });\n",
+    "  }\n",
+    "  if (window.jQuery) { arm(); } else { document.addEventListener('DOMContentLoaded', arm); }\n",
+    "})();\n"
+  )
+}
+
 #' The application User-Interface
 #'
 #' @param request Internal parameter for `{shiny}`.
@@ -57,14 +88,25 @@ app_ui <- function(request) {
     ),
     dashboardBody(
       useShinyjs(),
+      # KIT-373: a spinner while the server is busy (setup after "Continue" runs in the one R process, so the
+      # screen otherwise shows nothing). It also marks every recalculating output across the app.
+      shiny::useBusyIndicators(),
+      # KIT-373 (DRAFT wording, WORDING-093 row 385): shown by app_server while the project is set up.
+      setupInProgressNoticeUi(),
 
       shiny::tags$head(
-        shiny::tags$script(shiny::HTML(workflowPeptideSampleAckScript()))
+        shiny::tags$script(shiny::HTML(workflowPeptideSampleAckScript())),
+        # KIT-351: a visible notice above Shiny's grey overlay when the connection is lost.
+        shiny::tags$script(shiny::HTML(disconnectNoticeScript())),
+        # KIT-382: Browse opens the system's own file or folder window in the desktop app (window.msrShell).
+        shiny::tags$script(shiny::HTML(chooserShellScript()))
       ),
 
       # CSS for better styling - use shiny:: prefix
       shiny::tags$head(
         shiny::tags$style(shiny::HTML("
+        /* KIT-381: the folder choosers do not offer new-folder creation (shinyFiles 0.9.3 cannot hide the button by argument) */
+        .sF-modalContainer .sF-newDir { display: none; }
         /* ========== DARK MODE STYLES ========== */
         body.dark-mode {
           background-color: #1a1a2e !important;
@@ -403,7 +445,7 @@ app_ui <- function(request) {
           --ruv-muted: #555;
           --ruv-selected: #d1ecf1;
           --ruv-accent: #3c8dbc;
-          --ruv-columns: 140px minmax(0, 1.7fr) 170px 110px minmax(0, 1.5fr);
+          --ruv-columns: 140px minmax(0, 1.7fr) minmax(0, 2fr);
           background-color: #fff;
         }
         body.dark-mode .ruv-design {
@@ -468,52 +510,16 @@ app_ui <- function(request) {
           font-weight: 400;
           line-height: 1.45;
         }
-        .ruv-design-header .ruv-design-where {
-          font-weight: 400;
-        }
-        .ruv-design-fdp > strong,
-        .ruv-design-power > strong {
-          display: block;
-          font-size: 16px;
-          line-height: 20px;
-          font-variant-numeric: tabular-nums;
-        }
-        .ruv-design-where,
         .ruv-design-note,
         .ruv-design-status {
           color: var(--ruv-muted);
           font-size: 13px;
           line-height: 1.45;
         }
-        .ruv-design-where {
-          display: block;
-          font-size: 12px;
-        }
+        /* The reason an approach cannot be chosen, under its note. */
         .ruv-design-status {
-          grid-column: span 2;
-        }
-        /* A row's figures span the two figure columns and keep them; the figure with the other rule for k is a
-           line under the two cells. */
-        .ruv-design-figures {
-          display: grid;
-          grid-column: span 2;
-          grid-template-columns: subgrid;
-          align-content: start;
-        }
-        .ruv-design-alt {
-          grid-column: span 2;
-          margin-top: 6px;
-          padding-top: 4px;
-          border-top: 1px dotted var(--ruv-rule);
-          color: var(--ruv-muted);
-          font-size: 12px;
-          line-height: 1.45;
-        }
-        .ruv-design-alt > span {
           display: block;
-        }
-        .ruv-design-option.is-pending .ruv-design-status {
-          font-style: italic;
+          margin-top: 4px;
         }
         .ruv-design-option.is-unavailable .ruv-design-label {
           color: var(--ruv-muted);
@@ -617,9 +623,9 @@ app_ui <- function(request) {
           max-width: 34em;
         }
         @media (max-width: 1279px) {
-          /* Narrow window: the tier, the design and its note share the first column; the figures stay aligned. */
+          /* Narrow window: the tier, the design and its note share one column. */
           .ruv-design {
-            --ruv-columns: minmax(0, 1fr) 160px 110px;
+            --ruv-columns: minmax(0, 1fr);
           }
           .ruv-design-header > .ruv-design-tier,
           .ruv-design-header > .ruv-design-note {
@@ -635,10 +641,6 @@ app_ui <- function(request) {
           }
           .ruv-design-option > .ruv-design-note {
             margin-top: 4px;
-          }
-          .ruv-design-option > .ruv-design-figures {
-            grid-column: 2 / span 2;
-            grid-row: 1 / span 3;
           }
           /* The k rules one under another, each rule's name beside its texts. */
           .ruv-design-k-rules {
@@ -658,6 +660,46 @@ app_ui <- function(request) {
             grid-column: 1;
             grid-row: 1 / span 4;
           }
+        }
+
+        /* KIT-344 (DRAFT wording): long status lines wrap instead of being cut off (M13, M20) */
+        pre.shiny-text-output {
+          white-space: pre-wrap;
+          word-break: break-word;
+        }
+        /* KIT-344 (T16, DRAFT wording): a plot that is not there shows a plain note, not a broken image with its file name */
+        .shiny-image-output img[alt^='Plot not generated yet'],
+        .shiny-image-output img[alt^='Plot could not be drawn'],
+        .shiny-image-output img[alt^='Plot not produced for this route'],
+        .shiny-image-output img[alt='Assay not detected yet'],
+        .shiny-image-output img[alt='QC directory not configured'],
+        .shiny-image-output img[alt='RUVIII export not run yet'] {
+          display: none;
+        }
+        .shiny-image-output:has(img[alt^='Plot not generated yet'])::before,
+        .shiny-image-output:has(img[alt^='Plot could not be drawn'])::before,
+        .shiny-image-output:has(img[alt^='Plot not produced for this route'])::before,
+        .shiny-image-output:has(img[alt='Assay not detected yet'])::before,
+        .shiny-image-output:has(img[alt='QC directory not configured'])::before,
+        .shiny-image-output:has(img[alt='RUVIII export not run yet'])::before {
+          color: #8a94a6;
+          font-style: italic;
+        }
+        .shiny-image-output:has(img[alt^='Plot not generated yet'])::before {
+          content: 'This plot appears after you run normalisation.';
+        }
+        .shiny-image-output:has(img[alt^='Plot could not be drawn'])::before,
+        .shiny-image-output:has(img[alt='QC directory not configured'])::before {
+          content: 'This plot could not be drawn.';
+        }
+        .shiny-image-output:has(img[alt^='Plot not produced for this route'])::before {
+          content: 'Not produced for this route.';
+        }
+        .shiny-image-output:has(img[alt='Assay not detected yet'])::before {
+          content: 'No assay in this row.';
+        }
+        .shiny-image-output:has(img[alt='RUVIII export not run yet'])::before {
+          content: 'This figure appears after you run the RUVIII export.';
         }
       "))
       ),
@@ -782,6 +824,22 @@ app_ui <- function(request) {
 
       # App-level state digest for test automation; NULL uses identity NS (no module prefix)
       test_mode_digest_ui(NULL),
+
+      # KIT-342 (T13): the omic's menu entry and workflow page are rendered inside uiOutput wrappers, so Bootstrap's tab
+      # switch never deactivates the Home page or Home entry, and the sidebar's own padding rule does not reach the entry.
+      shiny::tags$style(shiny::HTML("
+        #dynamic_menu > li > a { display: block; position: relative; padding: 12px 5px 12px 15px; }
+        #dynamic_menu > li > a > .fa, #dynamic_menu > li > a > .fas { width: 20px; }
+      ")),
+      shiny::tags$script(shiny::HTML("
+        $(document).on('show.bs.tab', '.sidebar-menu a[data-toggle=\"tab\"]', function(e) {
+          var link = $(e.target);
+          var value = link.attr('data-value');
+          $('.sidebar-menu li').not(link.closest('li')).removeClass('active');
+          // only the dashboard's own pages (shiny-tab-*), never the nested step tabs
+          $('.tab-pane[id^=\"shiny-tab-\"]').not('#shiny-tab-' + value).removeClass('active');
+        });
+      ")),
 
       # JavaScript for handling omics selection - use shiny:: prefix
       # KIT-138: the selection script as it is; with the integration gate on, Integration is selectable.

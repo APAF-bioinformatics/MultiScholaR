@@ -47,6 +47,11 @@ setMethod(
 
     message(sprintf("   outputDaResultsAllContrasts: Processing %d contrasts", length(da_results_list_all_contrasts)))
 
+    # KIT-325 (VAL-714): the default deciding column comes from the results (as for the scripted output pair); results that
+    # record no method were decided by Storey's q-value. The app passes the column explicitly.
+    results_default_column <- daSignificanceColumn(daResultsSignificanceMethod(
+      if (length(da_results_list_all_contrasts)) da_results_list_all_contrasts[[1L]] else NULL))
+
     # Write results for each contrast with UNIQUE filenames
     for (contrast_name in names(da_results_list_all_contrasts)) {
       message(sprintf("   outputDaResultsAllContrasts: Writing files for contrast: %s", contrast_name))
@@ -163,7 +168,7 @@ setMethod(
         fdr_column <- if (!is.null(theObject@args$outputDaResultsAllContrasts$fdr_column)) {
           theObject@args$outputDaResultsAllContrasts$fdr_column
         } else {
-          checkParamsObjectFunctionSimplify(theObject, "fdr_column", "fdr_qvalue")
+          checkParamsObjectFunctionSimplify(theObject, "fdr_column", results_default_column)
         }
 
         log2fc_column <- if (!is.null(theObject@args$outputDaResultsAllContrasts$log2fc_column)) {
@@ -186,12 +191,8 @@ setMethod(
           dplyr::mutate(colour = factor(colour, levels = c("black", "purple")))
 
         # Generate the volcano plot
-        volcano_plot <- plotOneVolcanoNoVerticalLines(
-          volcano_data,
-          contrast_name,
-          log_q_value_column = lqm,
-          log_fc_column = !!sym(log2fc_column)
-        )
+        volcano_plot <- plotProtVolcanoAtPValue(volcano_data, contrast_name, log_fc_column = log2fc_column,
+          fdr_column = fdr_column, q_val_thresh = da_q_val_thresh)
 
         # Create Volcano_Plots directory if it doesn't exist
         volcano_dir <- file.path(publication_graphs_dir, "Volcano_Plots")
@@ -246,7 +247,7 @@ setMethod(
         fdr_column <- if (!is.null(theObject@args$outputDaResultsAllContrasts$fdr_column)) {
           theObject@args$outputDaResultsAllContrasts$fdr_column
         } else {
-          "fdr_qvalue"
+          results_default_column
         }
 
         log2fc_column <- if (!is.null(theObject@args$outputDaResultsAllContrasts$log2fc_column)) {
@@ -261,7 +262,7 @@ setMethod(
         for (contrast_name in names(da_results_list_all_contrasts)) {
           contrast_result <- da_results_list_all_contrasts[[contrast_name]]
           columns <- if (identical(contrast_result$schema, "dia.contrast_reference.v1"))
-            intersect(c("comparison", "log2FC", "fdr_qvalue", "gene_names", "gene_name"), contrast_result$columns) else NULL
+            intersect(unique(c("comparison", "log2FC", "fdr_qvalue", fdr_column, "raw_pvalue", "gene_names", "gene_name")), contrast_result$columns) else NULL
           contrast_result <- readDIAContrastOutput(contrast_result, "da_proteins_long", columns)
 
           if (!is.null(contrast_result$da_proteins_long)) {
@@ -278,12 +279,8 @@ setMethod(
               )) |>
               dplyr::mutate(colour = factor(colour, levels = c("black", "purple")))
 
-            volcano_plot <- plotOneVolcanoNoVerticalLines(
-              volcano_data,
-              contrast_name,
-              log_q_value_column = lqm,
-              log_fc_column = !!sym(log2fc_column)
-            )
+            volcano_plot <- plotProtVolcanoAtPValue(volcano_data, contrast_name, log_fc_column = log2fc_column,
+          fdr_column = fdr_column, q_val_thresh = da_q_val_thresh)
 
             all_volcano_plots[[contrast_name]] <- volcano_plot
           }
@@ -351,6 +348,10 @@ setMethod(
           } else {
             checkParamsObjectFunctionSimplify(theObject, "da_q_val_thresh", 0.05)
           })
+
+          # KIT-325 (VAL-714): the table states which method decided (plain words; draft wording for the owner)
+          combined_numsig_table$significance_method <- daSignificanceLabel(daSignificanceMethodOfColumn(
+            theObject@args$outputDaResultsAllContrasts$fdr_column %||% results_default_column))
 
           # Write the combined table
           table_path <- file.path(numsigde_dir, paste0(file_prefix, "_num_sig_da_molecules.tab"))

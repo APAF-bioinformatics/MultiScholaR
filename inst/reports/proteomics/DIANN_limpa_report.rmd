@@ -575,12 +575,33 @@ Test conditions, deviations from the method and critical reagent details: [to be
 ```
 
 ```{r Result Section, echo=FALSE}
+# KIT-327 (VAL-775; DRAFT wording): the row of Figure 1 that shows the estimated unwanted factors against the study
+# design. The normalisation run writes that figure only when it estimated factors and kept them, and Copy carries it
+# beside the combined figure (`ruv_factors_design.png` in the QC figures folder). The texts describe what the row
+# shows and draw no conclusion (KIT-055). No such file: both texts are empty and the report is as before.
+FormatRuvFactorsDesignRow <- function(qc_figures_dir = get0("report_qc_figures_dir", ifnotfound = NULL)) {
+  if (is.null(qc_figures_dir) || !file.exists(file.path(qc_figures_dir, "ruv_factors_design.png"))) {
+    return(list(clause = "", paragraph = ""))
+  }
+  list(clause = "; the last row (panel n) shows the estimated unwanted factors against the study design",
+    paragraph = paste0("The last row of Figure 1 (panel n) shows the unwanted factors estimated in this analysis against the study design. ",
+      "Left: the value of each factor in each sample, by group. Middle: how strongly each factor follows ",
+      "the groups, from 0 to 1; a line marks the detection limit where one was checked in simulation for ",
+      "the approach used, and no line is drawn where none was. Right: how strongly each factor follows each ",
+      "column of the design, such as batch or replicate number; the dashed line in a column is the value ",
+      "that a factor unrelated to that column stays below 95 times in 100. A factor that follows the groups ",
+      "can mean that unwanted variation is mixed up with the groups, or that the factor has picked up real ",
+      "differences between the groups; these numbers cannot tell the two apart. The figure describes the ",
+      "data and changed no result.", "  \n\n"))
+}
+
 # Results function - focuses on correlation data
 FormatResults <- function(correlation_data, figures_dir = file.path(results_dir, "protein_qc"), ruv_applied = TRUE,
                           ruv_column = "after RUVIII-C correction", stages_known = TRUE, limpa_norm = NULL) {
   # KIT-227: ruv_applied NA = not recorded; stages_known FALSE when the figure's column layout is not known (the limpa
   # route without RUV).
   ruv_state <- if (isTRUE(ruv_applied)) TRUE else if (isFALSE(ruv_applied)) FALSE else NA
+  factors_row <- FormatRuvFactorsDesignRow() # KIT-327
   # KIT-266 (VAL-308, VAL-316): on DIA with limpa (`limpa_norm` given: the recorded between-sample method, "none" when absent)
   # Figure 1's columns are DPC-Quant's estimates, the table after the peptide count filter (and the recorded between-sample
   # normalisation), both before the sample-correlation filter, and, with a RUV step, the RUV-III result after that filter. The
@@ -593,13 +614,13 @@ FormatResults <- function(correlation_data, figures_dir = file.path(results_dir,
       return(glue::glue("
 Quality Control  
 
-Figure 1 shows four quality-control views at three stages of processing: {left} (left column: panels a, d, g, j); {centre}, before the sample-correlation filter (centre column: b, e, h, k); and {ruv_column} (right column: c, f, i, l).  
+Figure 1 shows four quality-control views at three stages of processing: {left} (left column: panels a, d, g, j); {centre}, before the sample-correlation filter (centre column: b, e, h, k); and {ruv_column} (right column: c, f, i, l){factors_row$clause}.  
 • Principal component analysis (panels a-c): samples plotted on the first two principal components of the log2 protein values (centred, not scaled), computed at each stage from the tenth of the proteins with the largest ratio of standard deviation to mean of their log2 values; coloured by experimental group.  
 • Principal component scores by group (panels d-f): for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that panels a-c plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and scores beyond them are drawn as points. The notch spans the median plus and minus 1.58 times the interquartile range divided by the square root of the number of samples in the group: as a rough guide, two groups whose notches do not overlap have medians that differ at about the 5% level (McGill, Tukey and Larsen, 1978). With fewer than about ten samples in a group the notch extends beyond the box and should not be read. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
 • Relative log expression (panels g-i): per-sample deviations from the protein-wise median.  
 • Pearson correlation (panels j-l): the distribution of between-sample correlations within groups.  
 
-Whether technical variation was reduced and biological signal retained is assessed from these panels
+{factors_row$paragraph}Whether technical variation was reduced and biological signal retained is assessed from these panels
 by the analyst; this report draws no automated conclusion from them. ",
 .trim = FALSE))
     }
@@ -624,13 +645,13 @@ Quality Control
 
 Figure 1 shows four quality-control views at three stages of processing: after log2 transformation
 (left column: panels a, d, g, j), after between-sample normalisation (centre column: b, e, h, k) and
-{ruv_column} (right column: c, f, i, l).  
+{ruv_column} (right column: c, f, i, l){factors_row$clause}.  
 • Principal component analysis (panels a-c): samples plotted on the first two principal components of the log2 protein values (centred, not scaled), computed at each stage from the tenth of the proteins with the largest ratio of standard deviation to mean of their log2 values; coloured by experimental group.  
 • Principal component scores by group (panels d-f): for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that panels a-c plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and scores beyond them are drawn as points. The notch spans the median plus and minus 1.58 times the interquartile range divided by the square root of the number of samples in the group: as a rough guide, two groups whose notches do not overlap have medians that differ at about the 5% level (McGill, Tukey and Larsen, 1978). With fewer than about ten samples in a group the notch extends beyond the box and should not be read. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
 • Relative log expression (panels g-i): per-sample deviations from the protein-wise median.  
 • Pearson correlation (panels j-l): the distribution of between-sample correlations within groups.  
 
-Whether technical variation was reduced and biological signal retained is assessed from these panels
+{factors_row$paragraph}Whether technical variation was reduced and biological signal retained is assessed from these panels
 by the analyst; this report draws no automated conclusion from them. ",
 .trim = FALSE)
   } else if (is.na(ruv_state) || !isTRUE(stages_known)) {
@@ -640,13 +661,13 @@ by the analyst; this report draws no automated conclusion from them. ",
     glue::glue("
 Quality Control  
 
-Figure 1 shows four quality-control views at each stage of processing drawn for this analysis. {ruv_note}  
+Figure 1 shows four quality-control views at each stage of processing drawn for this analysis{factors_row$clause}. {ruv_note}  
 • Principal component analysis: samples plotted on the first two principal components of the log2 protein values (centred, not scaled), computed at each stage from the tenth of the proteins with the largest ratio of standard deviation to mean of their log2 values; coloured by experimental group.  
 • Principal component scores by group: for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that the principal component analysis panels plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and scores beyond them are drawn as points. The notch spans the median plus and minus 1.58 times the interquartile range divided by the square root of the number of samples in the group: as a rough guide, two groups whose notches do not overlap have medians that differ at about the 5% level (McGill, Tukey and Larsen, 1978). With fewer than about ten samples in a group the notch extends beyond the box and should not be read. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
 • Relative log expression: per-sample deviations from the protein-wise median.  
 • Pearson correlation: the distribution of between-sample correlations within groups.  
 
-Whether technical variation was reduced and biological signal retained is assessed from these panels
+{factors_row$paragraph}Whether technical variation was reduced and biological signal retained is assessed from these panels
 by the analyst; this report draws no automated conclusion from them. ",
 .trim = FALSE)
   } else {
@@ -688,6 +709,9 @@ generated automatically.]  ",
 FormatDEDetails <- function(numbers) {
   # Get UI parameters with S4 fallbacks
   ui_q_val_thresh <- numbers$ui_de_q_value_threshold %||% numbers$s4_de_q_val_thresh %||% 0.05
+  # KIT-325 (VAL-714): the wording follows the method that decided significance. DRAFT WORDING FOR THE OWNER.
+  q_noun <- ReportQNoun(numbers)
+  q_nouns <- ReportQNoun(numbers, plural = TRUE)
   
   # S4 parameters
   ebayes_trend_val <- numbers$s4_ebayes_trend %||% TRUE
@@ -702,6 +726,8 @@ FormatDEDetails <- function(numbers) {
   pvalue_text <- ReportPvalueClause(treat_state)
   # KIT-236 (D11): the FDR method of each comparison where the record names it, else the rule.
   fdr_text <- ReportFdrSentence(numbers)
+  # KIT-331 (VAL-810): the residual degrees of freedom of the DA model, from the analysis record (a paragraph, or nothing for a record without it)
+  residual_df_text <- MultiScholaR:::daResidualDfReportParagraph(get0("report_source_dir", ifnotfound = NULL), "proteins")
   
   trend_robust <- c()
   if(isTRUE(ebayes_trend_val)) trend_robust <- c(trend_robust, "trended")
@@ -744,12 +770,12 @@ package's 'dpcDE' function (Li et al., 2025) fitted a linear model using the for
 (imputed values down-weighted), with the 'limma' R package (Ritchie et al., 2015) 
 underneath.{k_text}{block_text} {contrast_text} {trend_robust_text} {fdr_text} 
 No log-fold-change threshold (TREAT) applies on this model. Significant differentially 
-expressed proteins were defined as those with q-values less than {ui_q_val_thresh}.
+expressed proteins were defined as those with {q_nouns} less than {ui_q_val_thresh}.
 
 Volcano plots of differentially expressed proteins across all groups are shown 
-in Figure 2, with a threshold of q-value < {ui_q_val_thresh} and no log fold-change 
+in Figure 2, with a threshold of {q_noun} < {ui_q_val_thresh} and no log fold-change 
 threshold. Full details of all proteins are provided in the supplementary results
-table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.",
+table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.{residual_df_text}",
 .trim = FALSE))
   }
   
@@ -762,12 +788,12 @@ package (Ritchie et al., 2015) was used. A linear model was fitted using the for
 'lmFit' function, and {pvalue_text}. 
 {trend_robust_text} {fdr_text} 
 {treat_desc} Significant differentially expressed proteins were defined as those 
-with q-values less than {ui_q_val_thresh}.
+with {q_nouns} less than {ui_q_val_thresh}.
 
 Volcano plots of differentially expressed proteins across all groups are shown 
-in Figure 2, with a threshold of q-value < {ui_q_val_thresh} and no log fold-change 
+in Figure 2, with a threshold of {q_noun} < {ui_q_val_thresh} and no log fold-change 
 threshold. Full details of all proteins are provided in the supplementary results
-table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.",
+table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.{residual_df_text}",
 .trim = FALSE)
 }
 ```
@@ -775,6 +801,8 @@ table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.",
 ```{r GO Enrichment Section, echo=FALSE}
 # UPDATED: GO enrichment using new organism and UI parameters
 FormatGOEnrichment <- function(numbers) {
+  # KIT-325 (VAL-714): the noun for the deciding value, from the record fact (DRAFT WORDING FOR THE OWNER)
+  q_noun <- if (any(numbers$report_facts$fdr$fdr_method == "BH_decides", na.rm = TRUE)) "adjusted p-value (Benjamini-Hochberg)" else "q-value"
   # Extract organism info (if available in future iterations)
   organism_name_val <- "the species under study" # Default since not in current format
   taxon_id_val <- numbers$ui_enrichment_organism_selected %||% NA
@@ -829,7 +857,7 @@ FormatGOEnrichment <- function(numbers) {
 
   if (is_clusterprofiler || is_gprofiler) {
     # KIT-173 (B15): the cutoffs the kernel applies (log2FC > up, log2FC < -down, among DA q-values below the cutoff).
-    lfc_text <- if (up_lfc_val > 0 || abs(down_lfc_val) > 0) glue::glue("• Up-regulated proteins were those with a log2 fold-change above {up_lfc_val} and down-regulated proteins those below -{abs(down_lfc_val)}, among proteins with a differential-abundance q-value below {q_val_cutoff_val}.") else glue::glue("• Up- and down-regulated proteins were those with a positive or negative log2 fold-change among proteins with a differential-abundance q-value below {q_val_cutoff_val}; no fold-change cutoff was applied.")
+    lfc_text <- if (up_lfc_val > 0 || abs(down_lfc_val) > 0) glue::glue("• Up-regulated proteins were those with a log2 fold-change above {up_lfc_val} and down-regulated proteins those below -{abs(down_lfc_val)}, among proteins with a differential-abundance {q_noun} below {q_val_cutoff_val}.") else glue::glue("• Up- and down-regulated proteins were those with a positive or negative log2 fold-change among proteins with a differential-abundance {q_noun} below {q_val_cutoff_val}; no fold-change cutoff was applied.")
   }
   if (is_clusterprofiler) {
     # KIT-173 (D3, D7): the route's sets, family, significance flag and background, as the run recorded them.
@@ -930,6 +958,20 @@ FormatGOEnrichment <- function(numbers) {
     parameter_bullets <- paste0(parameter_bullets, "\n", "• Not tested: ", paste(not_tested_lists, collapse = "; "),
       ": ", not_tested_reason, ". A list that was not tested has no result; its absence from the results does not ",
       "mean that no term is enriched.")
+  }
+  # KIT-429 (FD-4; DRAFT wording): the lists with 1 to 4 testable proteins, tested as they are; printed only when the record holds
+  # the outcome (an absent outcome is "not recorded" and prints nothing).
+  small_val <- numbers$enrichment_lists_small
+  if (is.character(small_val) && length(small_val) == 1L && !is.na(small_val) && nzchar(small_val) &&
+    !identical(small_val, "not recorded")) {
+    small_lists <- vapply(strsplit(small_val, "; ", fixed = TRUE)[[1L]], function(item) {
+      m <- regmatches(item, regexec("^(.*): (up|down) \\(([0-9]+)\\)$", item))[[1L]]
+      if (length(m) != 4L) return(item)
+      sprintf("%s (%s-regulated, %s protein%s tested)", m[[2L]], m[[3L]], m[[4L]], if (identical(m[[4L]], "1")) "" else "s")
+    }, character(1), USE.NAMES = FALSE)
+    parameter_bullets <- paste0(parameter_bullets, "\n", "• Small list: ", paste(small_lists, collapse = "; "),
+      ". Only the proteins that could be tested were tested; a result from a list this small rests on one to four ",
+      "proteins and may be unstable.")
   }
   
   glue::glue("
@@ -1237,15 +1279,26 @@ ReportTreatSentence <- function(treat) {
   "Whether a fold-change threshold (TREAT) was used is not recorded for this analysis."
 }
 
+#' The noun the report uses for the deciding adjusted value (KIT-325, VAL-714). It is computed from the record fact, at top
+#' level, so every text function sees it. DRAFT WORDING FOR THE OWNER.
+ReportQNoun <- function(numbers, plural = FALSE) {
+  bh <- any(numbers$report_facts$fdr$fdr_method == "BH_decides", na.rm = TRUE)
+  if (bh) {
+    if (plural) "adjusted p-values (Benjamini-Hochberg)" else "adjusted p-value (Benjamini-Hochberg)"
+  } else {
+    if (plural) "q-values" else "q-value"
+  }
+}
+
 #' The definition of a significant feature (D21)
-ReportSignificanceSentence <- function(treat, q_value, features) {
+ReportSignificanceSentence <- function(treat, q_value, features, q_noun = "q-value") {
   if (identical(treat$state, "treat") && !is.na(treat$cutoff)) {
-    return(paste0("Differentially abundant ", features, " were those with a q-value below ", q_value,
+    return(paste0("Differentially abundant ", features, " were those with a ", q_noun, " below ", q_value,
       " and an absolute log2 fold change of at least ", treat$cutoff, "."))
   }
-  if (identical(treat$state, "zero")) return(paste0("Differentially abundant ", features, " were those with a q-value below ",
+  if (identical(treat$state, "zero")) return(paste0("Differentially abundant ", features, " were those with a ", q_noun, " below ",
     q_value, "."))
-  paste0("Differentially abundant ", features, " were those with a q-value below ", q_value,
+  paste0("Differentially abundant ", features, " were those with a ", q_noun, " below ", q_value,
     "; whether a fold-change threshold also applied is not recorded.")
 }
 
@@ -1256,6 +1309,11 @@ ReportFdrSentence <- function(numbers) {
   if (is.null(fdr) || !nrow(fdr)) {
     return(paste("False discovery rates were estimated as q-values (Storey, 2002); where they cannot be computed,",
       "Benjamini-Hochberg adjusted p-values are used."))
+  }
+  # KIT-325 (VAL-714): Benjamini-Hochberg adjusted p-values decided significance (the default). DRAFT WORDING FOR THE OWNER.
+  if (any(fdr$fdr_method == "BH_decides", na.rm = TRUE)) {
+    return(paste("Significance was decided by Benjamini-Hochberg adjusted p-values (Benjamini and Hochberg, 1995);",
+      "Storey q-values (Storey, 2002) are reported beside them."))
   }
   fallback <- fdr[fdr$fdr_method == "BH", , drop = FALSE]
   if (!nrow(fallback)) return("False discovery rates were estimated as q-values (Storey, 2002).")
@@ -1555,6 +1613,7 @@ FormatPlaceholderPanels <- function(qc_figures_dir, omic_type) {
     correlation = "Pearson correlation")
   describe <- function(figure) {
     if (figure %in% c("ruv_corrected_cancor", "ruv_covariates_cancor")) return("RUV-III canonical correlation")
+    if (identical(figure, "ruv_factors_design")) return("the estimated unwanted factors against the study design") # KIT-327
     stage <- sub("_(pca|density|rle|correlation)$", "", figure)
     kind <- sub("^.*_", "", figure)
     if (!stage %in% names(stages) || !kind %in% names(kinds)) return(figure)

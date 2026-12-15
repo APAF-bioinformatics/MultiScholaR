@@ -155,12 +155,30 @@ kit095WithoutTranscriptomics <- function(current, expected) {
         "enrichment_significance_rule", # KIT-203
         "enrichment_background", # KIT-205
         "enrichment_lists_not_tested", # KIT-215
+        "enrichment_lists_small", # KIT-429
         "ruvcov_se_method") # KIT-320
     testthat::expect_true(all(kit173 %in% names(current$report_sources)))
     testthat::expect_false(any(kit173 %in% names(expected$report_sources)))
     stripped$report_sources[kit173] <- NULL
     for (name in c("ruv_applied", "best_k", "best_percentage", "num_neg_ctrl")) {
         stripped$report_sources[[name]]$record <- Filter(function(r) !identical(r[[2L]], "trx_ruvs"), stripped$report_sources[[name]]$record)
+    }
+    # KIT-325 (VAL-714): the DA's recorded settings gain the significance method (lipid and metab); named here, checked to be
+    # new, and taken out for the comparison.
+    for (omic in c("lipidomics", "metabolomics")) {
+        recorded <- vapply(stripped$records[[omic]]$da$parameters, function(parameter) as.character(parameter$name), character(1))
+        testthat::expect_true("significance_method" %in% recorded, info = omic)
+        stripped$records[[omic]]$da$parameters <- stripped$records[[omic]]$da$parameters[recorded != "significance_method"]
+    }
+    # KIT-341: the user-chosen sample removal is a new step of both omics; named here, checked to be new, taken out.
+    for (omic in c("lipidomics", "metabolomics")) {
+        removal <- paste0(if (identical(omic, "lipidomics")) "lipid" else "metab", "_sample_removal")
+        for (part in c("steps", "registry")) {
+            value <- stripped[[part]][[omic]]
+            testthat::expect_true(removal %in% c(names(value), as.character(unlist(value, use.names = FALSE))), info = paste(part, omic))
+            if (removal %in% names(value)) value[[removal]] <- NULL else value <- value[as.character(value) != removal]
+            stripped[[part]][[omic]] <- value
+        }
     }
     stripped$steps$transcriptomics <- NULL
     stripped$registry$transcriptomics <- NULL

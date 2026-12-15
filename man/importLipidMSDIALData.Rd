@@ -33,4 +33,6 @@ A list containing:
 \description{
 Parses MS-DIAL exported data files (height or area matrix).
 Handles the wide format with lipid annotations and sample columns.
+A standard MetaboLights MAF table (headers \code{metabolite_identification} and \code{database_identifier}) leaves the MAF
+annotation columns (for example \code{mass_to_charge}, \code{charge}, \code{retention_time}) out of the samples.
 }

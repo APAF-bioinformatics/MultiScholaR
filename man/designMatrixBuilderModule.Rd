@@ -9,7 +9,13 @@
 \usage{
 mod_prot_design_builder_ui(id)
 
-mod_prot_design_builder_server(id, data_tbl, config_list, column_mapping)
+mod_prot_design_builder_server(
+  id,
+  data_tbl,
+  config_list,
+  column_mapping,
+  design_imported = NULL
+)
 }
 \arguments{
 \item{id}{Module ID.}
@@ -19,6 +25,9 @@ mod_prot_design_builder_server(id, data_tbl, config_list, column_mapping)
 \item{config_list}{A reactive expression that returns the main configuration list.}
 
 \item{column_mapping}{A reactive expression that returns the column mapping list.}
+
+\item{design_imported}{Optional reactiveVal set by the design tab after a committed import of a design; the
+builder then adopts that design. NULL (the default) leaves the builder as it was.}
 }
 \value{
 A fluidPage containing the UI for the design matrix builder.

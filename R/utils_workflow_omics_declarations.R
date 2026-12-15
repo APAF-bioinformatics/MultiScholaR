@@ -277,6 +277,14 @@ omicsIntensityFilterCountsInForce <- function() {
     !identical(getOption(marker$option), marker$earlier)
 }
 
+#' Whether the lipid and metabolite intensity filter judges the share of low values within each group (KIT-335, VAL-822):
+#' FALSE only while a record made before is replayed under its earlier rule (`workflowReplayRuleMarkers$intensity_filter_share`).
+#' @noRd
+omicsIntensityFilterShareGroupAware <- function() {
+    marker <- workflowReplayRuleMarkers$intensity_filter_share
+    !identical(getOption(marker$option), marker$earlier)
+}
+
 #' Refuse a setting or a design the per-group count cannot use (KIT-217, 5.1; texts W-12 to W-15 of the ticket's 5.4).
 #' @noRd
 omicsIntensityFilterCountsRefuse <- function(message, setting = NULL, value = NULL) {
@@ -358,9 +366,11 @@ omicsIntensityFilterGroupsPass <- function(values, groups, min_values_per_group,
 }
 
 #' The lipid and metabolite intensity filter's decision per feature (KIT-217, 5.1), shared by the two exported helpers,
-#' so the whole and partitioned variants decide alike: today's share (values strictly below the threshold over the
-#' samples counted; a missing value is not below, `<` unchanged, VAL-112) under the proportion, and, unless a record
-#' made before is replayed under its earlier rule, the per-group count of present values.
+#' so the whole and partitioned variants decide alike: the share of values strictly below the threshold (a missing value is
+#' not below, `<` unchanged, VAL-112) is under the proportion in at least one experimental group (KIT-335, VAL-822; pool,
+#' QC and blank groups and samples without a group are left out; a group with no value for the feature cannot qualify it;
+#' a record made before replays with the share over all samples counted), and, unless a record made before is replayed
+#' under its earlier rule, the per-group count of present values.
 #' @param values The samples' values of one table or page, one column per sample.
 #' @param groups The counted group of each column (NA for pool and unassigned samples), or NULL (no groups given).
 #' @param threshold The assay's percentile threshold.
@@ -373,8 +383,26 @@ omicsIntensityFilterGroupsPass <- function(values, groups, min_values_per_group,
 omicsIntensityFilterKeep <- function(values, groups, threshold, proportion, min_values_per_group, min_groups,
                                      protected = NULL) {
     values <- as.matrix(values)
-    share <- rowSums(values < threshold, na.rm = TRUE) / ncol(values)
-    keep <- share < proportion
+    # KIT-335 (VAL-822): only experimental groups can qualify a feature: a group named like "pool", "QC" or "blank"
+    # (case-insensitive, as the correlation filter detects pool/QC groups) and a sample without a group are left out.
+    experimental <- if (!is.null(groups)) unique(groups[!is.na(groups) & !grepl("pool|qc|blank", groups, ignore.case = TRUE)])
+    keep <- if (!length(experimental) || !omicsIntensityFilterShareGroupAware()) {
+        rowSums(values < threshold, na.rm = TRUE) / ncol(values) < proportion
+    } else {
+        # Kept when, in at least one experimental group, the share of its samples below the cutoff is under the
+        # proportion (a missing value is not below, its sample still counts in the group's total). A group where the
+        # feature has no value at all cannot qualify it.
+        below <- values < threshold
+        below[is.na(below)] <- FALSE
+        present <- is.finite(values)
+        qualifies <- logical(nrow(values))
+        for (group in experimental) {
+            columns <- which(!is.na(groups) & groups == group)
+            qualifies <- qualifies | (rowSums(present[, columns, drop = FALSE]) > 0L &
+                rowSums(below[, columns, drop = FALSE]) / length(columns) < proportion)
+        }
+        qualifies
+    }
     if (omicsIntensityFilterCountsInForce()) keep <- keep & omicsIntensityFilterGroupsPass(values, groups, min_values_per_group, min_groups)
     # KIT-312: a supplied control is exempt from both rules; a feature with no value in any sample is not.
     if (length(protected)) {
@@ -449,7 +477,8 @@ omicsIntensityFilterOperation <- function(binding, protected = FALSE) {
     declaration <- newOmicsOperation(binding, paste0(binding$prefix, "_intensity_filter"), "row",
         parameters = c(binding$intensity_parameters, if (protected) QC_PROTECTED_IDENTITY_PARAMETERS),
         product_type = paste0(binding$prefix, ".intensity_filter_result"),
-        fixed = list(intensity_filter_samples = "design", intensity_filter_missing = "group_counts"),
+        fixed = list(intensity_filter_samples = "design", intensity_filter_missing = "group_counts",
+            intensity_filter_share = "group_aware"),
         global_statistics = stats::setNames(
             "the percentile of the design's sample intensities of one assay table, computed once per assay before any row",
             binding$intensity_threshold),
@@ -1827,7 +1856,7 @@ omicsDaOperation <- function(binding) {
     # the proteomics `DA-contrast-output`'s); the kernel receives them under its own argument names.
     long_table <- binding$long_table
     newOmicsOperation(binding, paste0(binding$prefix, "_da_output"), "whole_matrix",
-        parameters = c("formula", "qvalue", "lfc", "contrasts"),
+        parameters = c("formula", "qvalue", "lfc", "contrasts", if (isTRUE(binding$significance_choice)) "significance_method"),
         product_type = paste0(binding$prefix, "-da-references"), output_class = NULL,
         fixed = list(eBayes_trend = TRUE, eBayes_robust = TRUE),
         kernel = function(object, parameters, store) {
@@ -1883,12 +1912,14 @@ omicsDaBlockRecord <- function(models) {
 #'   NULL, which leaves the identity as it was. A fit saved before KIT-128 on such a design is therefore not a hit.
 #' @return The store's scientific identity.
 #' @noRd
-newWorkflowOmicsDaFitIdentity <- function(data, design, formula_string, assay, software, block = NULL, ruv = NULL) {
+newWorkflowOmicsDaFitIdentity <- function(data, design, formula_string, assay, software, block = NULL, ruv = NULL, test = NULL) {
     newSavedWorkflowScientificIdentity(
         digest::digest(list(values = data, feature_order = rownames(data), sample_order = colnames(data)), algo = "sha256"),
         digest::digest(c(list(formula = formula_string, design = design), if (!is.null(block)) list(block = block)), algo = "sha256"),
         # KIT-129 integration item 1: a fit of a new RUV design names its method (NULL leaves today's identity as it was).
-        digest::digest(c(list(layer = "omics_da_base_fit"), if (!is.null(ruv)) list(ruv = ruv)), algo = "sha256"),
+        # KIT-407 (F407-02): a fit of a test other than the default names it (NULL leaves every identity as it was).
+        digest::digest(c(list(layer = "omics_da_base_fit"), if (!is.null(ruv)) list(ruv = ruv), if (!is.null(test)) list(test = test)),
+            algo = "sha256"),
         digest::digest(list(assay = assay), algo = "sha256"), software)
 }
 
@@ -1898,12 +1929,14 @@ newWorkflowOmicsDaFitIdentity <- function(data, design, formula_string, assay, s
 #' unsaved.
 #' @param ruv,fitFn KIT-129 integration item 1: the DA method of a new RUV design, named in the fit's identity (NULL:
 #'   today's identity), and the fit half (the binding's by default).
+#' @param test KIT-407: the transcriptomics test when it is not the default, named in the fit's identity (NULL: today's
+#'   identity, so that the saved fit of the default test is reused as it was).
 #' @param group_id,technical_replicate_id The object's declared columns (KIT-128), handed to the fit half; the default
 #'   NULL keeps the fit and its identity as they were.
 #' @return `list(fit, reference)`, or `list(error)` when the fit failed.
 #' @noRd
 omicsDaAssayFit <- function(binding, store, data, design, formula_string, sample_id, assay, group_id = NULL,
-                            technical_replicate_id = NULL, ruv = NULL, fitFn = binding$da_fit) {
+                            technical_replicate_id = NULL, ruv = NULL, fitFn = binding$da_fit, test = NULL) {
     manager <- store$manager
     # KIT-128: the block of the samples the fit reads, by the rule the fit half applies; only a technical one is in the
     # identity.
@@ -1912,7 +1945,8 @@ omicsDaAssayFit <- function(binding, store, data, design, formula_string, sample
             group_id, technical_replicate_id)
         if (isTRUE(replicate$technical)) replicate$block
     }
-    identity <- newWorkflowOmicsDaFitIdentity(data, design, formula_string, assay, manager$.context$software, block = block, ruv = ruv)
+    identity <- newWorkflowOmicsDaFitIdentity(data, design, formula_string, assay, manager$.context$software, block = block, ruv = ruv,
+        test = test)
     factors <- list(route = binding$prefix, layer = "base_fit")
     hit <- resolveSavedWorkflowEntity(manager$.context$store, "da_fit", identity, factors = factors)
     if (identical(hit$status, "hit")) return(list(fit = hit$value$fit, reference = hit$reference))
@@ -1925,6 +1959,9 @@ omicsDaAssayFit <- function(binding, store, data, design, formula_string, sample
         NULL
     })
     if (!is.null(failure)) return(list(error = failure))
+    # KIT-407: the Wilcoxon rank-sum test's fit (a plain list of its own class, about 2.5 s to compute) is not saved; any other
+    # fit that is not an `MArrayLM` or a `DGEGLM` is saved, or refused by the envelope, as it was.
+    if (inherits(fit, "multischolar_rank_fit")) return(list(fit = fit, reference = NULL))
     features <- rownames(fit$coefficients)
     if (anyDuplicated(features) || anyNA(features) || !all(nzchar(features))) return(list(fit = fit, reference = NULL))
     reference <- saveWorkflowConsumerEntity(manager$.context$store,
@@ -1947,10 +1984,14 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
     long_table <- binding$long_table
     da_design <- binding$da_design %||% function(object) object@design_matrix
     newOmicsOperation(binding, paste0(binding$prefix, "_da_contrast"), "whole_matrix",
-        parameters = c("formula", "qvalue", "lfc", "contrast", "friendly_name"),
+        parameters = c("formula", "qvalue", "lfc", "contrast", "friendly_name",
+            if (isTRUE(binding$significance_choice)) "significance_method", if (isTRUE(binding$test_choice)) "da_test"),
         product_type = paste0(binding$prefix, "-da-contrast-references"), output_class = NULL,
         fixed = binding$da_fixed %||% list(eBayes_trend = TRUE, eBayes_robust = TRUE),
         kernel = function(object, parameters, store) {
+            # KIT-407 (VAL-925): the test of an omic that offers the choice; NULL for the default (the fit and its identity as they were).
+            da_test <- if (isTRUE(binding$test_choice) && !identical(daTestMethod(parameters$da_test), daTestMethods()[[1L]])) daTestMethod(parameters$da_test)
+            da_fit_fn <- if (is.null(da_test)) binding$da_fit else function(...) binding$da_fit(..., da_test = da_test)
             contrast <- parameters$contrast
             accepted <- list(schema = paste0(binding$prefix, ".da_contrast_reference.v1"), source = store$source,
                 contrast = contrast, comparison = parameters$friendly_name, assays = list(), errors = list(),
@@ -1980,7 +2021,8 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                 fit <- omicsDaAssayFit(binding, store, expr_matrix, design, parameters$formula, object@sample_id, assay,
                     group_id = object@group_id, technical_replicate_id = object@technical_replicate_id,
                     ruv = if (legacy$k_apply > 0L) sprintf("ruv-df-adjusted-k%d", legacy$k_apply),
-                    fitFn = if (legacy$k_apply > 0L) function(...) binding$da_fit(..., ruv_removed_k = legacy$k_apply) else binding$da_fit)
+                    fitFn = if (legacy$k_apply > 0L) function(...) da_fit_fn(..., ruv_removed_k = legacy$k_apply) else da_fit_fn,
+                    test = da_test)
                 # KIT-128: a failed fit is named in the errors channel the contrast half uses; the other assays go on.
                 if (!is.null(fit$error)) {
                     accepted$errors[[assay]] <- fit$error
@@ -1991,9 +2033,13 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                     accepted$model$block_reason[[assay]] <- fit$fit$block_reason
                     accepted$model$uses_duplicate_correlation[[assay]] <- isTRUE(fit$fit$uses_duplicate_correlation)
                 }
+                # KIT-331 (VAL-810): the residual degrees of freedom of the matrix this assay's fit used (a record only).
+                accepted$model$da_residual_df[[assay]] <- omicsDaResidualDfRecord(fit$fit, design, parameters$formula,
+                    object@sample_id, object@group_id, object@technical_replicate_id,
+                    batch_column = object@args$ruvBatchDeclaration$ruv_batch_column, removed_k = legacy$k_apply)
                 outcome <- tryCatch({
                     applied <- binding$da_apply(fit$fit, contrast, if (parameters$lfc > 0) parameters$lfc else NA, TRUE, TRUE)
-                    list(applied = applied, table = binding$da_format(applied$results[[contrast]], contrast, assay,
+                    list(applied = applied, table = omicsDaFormatTable(binding, parameters, applied$results[[contrast]], contrast, assay,
                         parameters$friendly_name, input$annotation_info, expr_matrix, design, object@sample_id,
                         object@group_id, parameters$qvalue, parameters$lfc))
                 }, error = function(e) {
@@ -2059,7 +2105,8 @@ omicsDaContrastDeclaredOperation <- function(binding) {
     long_table <- binding$long_table
     da_design <- binding$da_design %||% function(object) object@design_matrix
     newOmicsOperation(binding, paste0(binding$prefix, "_da_contrast"), "whole_matrix",
-        parameters = c("formula", "qvalue", "lfc", "contrast", "friendly_name", "ruv_da_method"),
+        parameters = c("formula", "qvalue", "lfc", "contrast", "friendly_name", "ruv_da_method",
+            if (isTRUE(binding$significance_choice)) "significance_method"),
         product_type = paste0(binding$prefix, "-da-contrast-references"), output_class = NULL,
         fixed = binding$da_fixed %||% list(eBayes_trend = TRUE, eBayes_robust = TRUE),
         kernel = function(object, parameters, store) {
@@ -2110,6 +2157,10 @@ omicsDaContrastDeclaredOperation <- function(binding) {
                     accepted$model$block_reason[[assay]] <- fit$fit$block_reason
                     accepted$model$uses_duplicate_correlation[[assay]] <- isTRUE(fit$fit$uses_duplicate_correlation)
                 }
+                # KIT-331 (VAL-810): the residual degrees of freedom of the matrix this assay's fit used (a record only).
+                accepted$model$da_residual_df[[assay]] <- omicsDaResidualDfRecord(fit$fit, ruv_input$design_matrix,
+                    ruv_input$formula_string, object@sample_id, object@group_id, object@technical_replicate_id,
+                    batch_column = ruv_factors[[assay]][["ruv_batch_column", exact = TRUE]])
                 # Decision M29: an assay with W in the model forms each comparison's standard error exactly; KIT-320: so does an
                 # assay whose entry declares the batch alone in the model (`ruv_batch_se`).
                 contrasts_fit <- if (is.null(ruv_factors[[assay]]$W) &&
@@ -2118,7 +2169,7 @@ omicsDaContrastDeclaredOperation <- function(binding) {
                 outcome <- tryCatch({
                     applied <- binding$da_apply(fit$fit, contrast, if (parameters$lfc > 0) parameters$lfc else NA, TRUE, TRUE,
                         contrastsFitFn = contrasts_fit)
-                    list(applied = applied, table = binding$da_format(applied$results[[contrast]], contrast, assay,
+                    list(applied = applied, table = omicsDaFormatTable(binding, parameters, applied$results[[contrast]], contrast, assay,
                         parameters$friendly_name, input$annotation_info, ruv_input$expr_matrix, design, object@sample_id,
                         object@group_id, parameters$qvalue, parameters$lfc))
                 }, error = function(e) {
@@ -2190,6 +2241,8 @@ readWorkflowOmicsDaResults <- function(binding, manager, manifest) {
     c(list(contrasts_results = contrasts_results), stats::setNames(list(dplyr::bind_rows(per_assay)), binding$long_table),
         list(per_assay_results = per_assay, significant_counts = lapply(per_assay, binding$da_count), qvalue_warnings = warnings,
             da_q_val_thresh = manifest$parameters$qvalue, treat_lfc_cutoff = manifest$parameters$lfc, failed_contrasts = failed),
+        # KIT-325 (VAL-714): what decided significance in the run (omics with the choice only)
+        if (!is.null(manifest$parameters$significance_method)) list(da_significance_method = manifest$parameters$significance_method),
         # KIT-309 (VAL-531): per assay, the not-tested features RUV could not correct (the tab's second not-tested line)
         omicsDaRuvNotTested(manifest))
 }
@@ -2253,7 +2306,7 @@ writeWorkflowOmicsDaDownload <- function(binding, manager, manifest, columns, fi
 #' @noRd
 omicsRouteSteps <- function(binding) {
     prefix <- binding$prefix
-    list(omicsIntensityFilterOperation(binding), omicsDuplicateResolutionOperation(binding),
+    list(omicsIntensityFilterOperation(binding), omicsDuplicateResolutionOperation(binding), omicsSampleRemovalOperation(binding),
         omicsStoreOperation(binding, paste0(prefix, "_qc_finalize")), omicsItsdNormalisationOperation(binding),
         omicsLog2Operation(binding), omicsBetweenSampleNormalisationOperation(binding), omicsRuvOperation(binding),
         omicsPearsonPairsOperation(binding), omicsPearsonSelectionOperation(binding),
@@ -2304,6 +2357,7 @@ omicsRoutePublications <- list(c("qc_figures", "computeWorkflowOmicsQcFiguresAct
 #' @return `outcomes`, with the step's own.
 #' @noRd
 omicsRouteRecordOutcomes <- function(binding, context, operation, record, outcomes) {
+    outcomes <- omicsSampleRemovalRecordOutcomes(binding, operation, record, outcomes) # KIT-341
     if (identical(operation, paste0(binding$prefix, "_ruv"))) {
         product <- record$data$products[[paste0(operation, "_science")]]
         saved <- if (isSavedWorkflowReference(product)) tryCatch({
@@ -2726,7 +2780,9 @@ omicsIntensityFilterStep <- function(binding, percentile, proportion, descriptio
 omicsDuplicateResolutionStep <- function(binding, description = NULL, state_name = NULL) {
     list(operation = paste0(binding$prefix, "_duplicate_resolution"), parameters = list(),
         state_name = state_name %||% paste0(binding$prefix, "_duplicates_resolved"),
-        description = description %||% sprintf("Resolved duplicate %s features: kept the row measured in the most design samples, then the highest average of its measured values", binding$feature_noun))
+        description = description %||% if (identical(binding$omic_type, "transcriptomics")) {
+            "Resolved duplicate gene rows: kept the row with the highest mean count across the design's samples"
+        } else sprintf("Resolved duplicate %s features: kept the row measured in the most design samples, then the highest average of its measured values", binding$feature_noun))
 }
 
 #' @noRd
@@ -2878,10 +2934,13 @@ commitWorkflowOmicsStoreStep <- function(manager, operation, state_name, config,
 #' @noRd
 recordWorkflowOmicsDesignProvenance <- function(binding, manager, object, source_dir = NULL, design_file = NULL) {
     if (!inherits(manager, "DIAStateAdapter")) cli::cli_abort("the design step needs the session's state owner", class = "saved_entity_scope")
+    # KIT-326 (VAL-754): lipid and metab record how the import handled negative intensities, when it was asked.
+    negative <- object@args$negative_handling
+    recorded <- is.character(negative) && length(negative) == 1L && !is.na(negative)
     setWorkflowStepProvenance(manager, "design_builder",
-        parameter_names = c("sample_id", "group_id", "technical_replicate_id"),
-        values = list(sample_id = object@sample_id, group_id = object@group_id,
-            technical_replicate_id = object@technical_replicate_id))
+        parameter_names = c("sample_id", "group_id", "technical_replicate_id", if (recorded) "negative_handling"),
+        values = c(list(sample_id = object@sample_id, group_id = object@group_id,
+            technical_replicate_id = object@technical_replicate_id), if (recorded) list(negative_handling = negative)))
     paths <- character()
     if (!is.null(source_dir) && dir.exists(file.path(source_dir, "import_sources"))) {
         sources <- sort(list.files(file.path(source_dir, "import_sources"), full.names = TRUE))
@@ -2910,6 +2969,7 @@ runWorkflowOmicsReferenceDaAnalysis <- function(binding, manager, source, settin
     if (!isSavedWorkflowReference(source)) {
         cli::cli_abort(paste(binding$da_scope, "needs a saved state reference"), class = "saved_entity_scope")
     }
+    if (is.function(binding$da_test_refusal)) binding$da_test_refusal(manager, source, settings, contrasts)
     withWorkflowStateScope(manager, function() {
         context <- manager$.context
         steps <- omicsDaContrastSteps(binding, settings, contrasts)
@@ -2929,14 +2989,38 @@ runWorkflowOmicsReferenceDaAnalysis <- function(binding, manager, source, settin
     })
 }
 
+#' The significance method a binding's DA takes (KIT-325, VAL-714): `list(significance_method)` for an omic that offers the
+#' choice (lipidomics, metabolomics), from the run's settings (Benjamini-Hochberg unless Storey's q-value is chosen);
+#' an empty list for the others (transcriptomics decides by edgeR's Benjamini-Hochberg FDR).
+#' @noRd
+omicsDaSignificanceParameter <- function(binding, settings) {
+    if (!isTRUE(binding$significance_choice)) return(list())
+    list(significance_method = daSignificanceMethod(settings$da_significance_method))
+}
+
+#' The test a binding's DA takes (KIT-407, VAL-925): `list(da_test)` for an omic that offers the choice (transcriptomics), from the
+#' run's settings (the edgeR quasi-likelihood test unless another is chosen); an empty list for the others (VAL-937).
+#' @noRd
+omicsDaTestParameter <- function(binding, settings) {
+    if (!isTRUE(binding$test_choice)) return(list())
+    list(da_test = daTestMethod(settings$da_test))
+}
+
+#' A contrast table through the binding's formatter, with the significance method for the omics that offer the choice.
+#' @noRd
+omicsDaFormatTable <- function(binding, parameters, ...) {
+    do.call(binding$da_format, c(list(...),
+        if (isTRUE(binding$significance_choice)) list(significance_method = daSignificanceMethod(parameters$significance_method))))
+}
+
 #' One contrast's declaration parameters per row of the contrasts table (KIT-078: in process or a managed action each).
 #' @return A list of `list(operation, contrast, parameters)`.
 #' @noRd
 omicsDaContrastSteps <- function(binding, settings, contrasts) {
     names_of <- omicsDaContrastNames(as.data.frame(contrasts, stringsAsFactors = FALSE))
     lapply(seq_along(names_of$strings), function(i) list(operation = paste0(binding$prefix, "_da_contrast"), contrast = names_of$strings[[i]],
-        parameters = list(formula = settings$formula_string, qvalue = settings$da_q_val_thresh, lfc = settings$treat_lfc_cutoff,
-            contrast = names_of$strings[[i]], friendly_name = names_of$friendly[[i]])))
+        parameters = c(list(formula = settings$formula_string, qvalue = settings$da_q_val_thresh, lfc = settings$treat_lfc_cutoff,
+            contrast = names_of$strings[[i]], friendly_name = names_of$friendly[[i]]), omicsDaSignificanceParameter(binding, settings), omicsDaTestParameter(binding, settings))))
 }
 
 #' Accept the per-contrast results' manifest on the head (KIT-078: the last step of the DA in process and under a managed
@@ -2949,7 +3033,8 @@ acceptWorkflowOmicsDaManifest <- function(binding, manager, source, settings, co
     context <- manager$.context
     metadata <- readWorkflowOmicsMetadata(binding, manager, source)
     contrasts <- as.data.frame(contrasts, stringsAsFactors = FALSE)
-    parameters <- list(formula = settings$formula_string, qvalue = settings$da_q_val_thresh, lfc = settings$treat_lfc_cutoff)
+    parameters <- c(list(formula = settings$formula_string, qvalue = settings$da_q_val_thresh, lfc = settings$treat_lfc_cutoff),
+        omicsDaSignificanceParameter(binding, settings), omicsDaTestParameter(binding, settings))
     clearWorkflowStepProvenance(manager)
     if (length(results) && all(vapply(results, function(entry) !length(entry$assays) && length(entry$errors) > 0L, logical(1)))) {
         stop(paste(unique(unlist(lapply(results, `[[`, "errors"))), collapse = "; "), call. = FALSE)
@@ -2967,6 +3052,13 @@ acceptWorkflowOmicsDaManifest <- function(binding, manager, source, settings, co
         adjustment[[assay]] <- adjustment[[assay]] %||% entry$model$ruv_df_adjustment[[assay]]
     }
     if (length(adjustment)) model$ruv_df_adjustment <- adjustment
+    # KIT-331 (VAL-810): the residual degrees of freedom of each assay's fit, from the first comparison that holds it (every
+    # comparison reads the one saved fit)
+    residual <- list()
+    for (entry in results) for (assay in names(entry$model$da_residual_df)) {
+        residual[[assay]] <- residual[[assay]] %||% entry$model$da_residual_df[[assay]]
+    }
+    if (length(residual)) model$da_residual_df <- residual
     manifest <- c(list(schema = paste0(binding$prefix, ".da_results.v2"), source = source),
         stats::setNames(list(metadata$slots[[binding$id_slot]]), binding$id_slot),
         list(sample_id = metadata$slots$sample_id, assays = metadata$assay_names, contrasts = contrasts, results = results,
@@ -3111,7 +3203,10 @@ omicsRuvDiagnosticsRunInputs <- function(binding, manager, source) {
             association_factors = unlist(record[["ruv_group_association"]][["ruv_group_association_factors"]]),
             first_pass_check = !is.null(record[["ruv_first_pass"]]),
             # KIT-314's batch designs: the test carries the declared batch as a model term, which D7 describes
-            batch_in_model = !is.null(declaration$ruv_batch_column))
+            batch_in_model = !is.null(declaration$ruv_batch_column),
+            # KIT-327: the whole recorded check of the assay and the setting's ids, for D6's limit
+            association = record[["ruv_group_association"]],
+            setting = list(omic = binding$omic_type, ruv_design = design, ruv_k_rule = declaration$ruv_k_rule, earlier_approach = FALSE))
         assay
     })
     inputs
@@ -3121,7 +3216,8 @@ omicsRuvDiagnosticsRunInputs <- function(binding, manager, source) {
 #' head keeps its reference once it is accepted, `acceptRuvDiagnosticsProduct`); commits nothing. Parameters: `stage` (`before`: the state as the tab finds it, on the diagnostic scale;
 #' `after`: the state the RUV step committed, with what the run saved), `part` (`cheap` or `shuffle`), `requested`
 #' (the analyst asked for the shuffle part), `control_ids` (the design's control list, of which the product keeps the
-#' count and the hash), `offset` (the panel's log2 offset), `state` (a state's name; the request's state when absent)
+#' count and the hash), `offset` (the panel's log2 offset), `match_ids` (KIT-322: the control rows the list names in a table whose keys the
+#' accession clean-up rewrote; the list itself when absent), `state` (a state's name; the request's state when absent)
 #' and, from the record's replay only, `no_deadline` and `recorded_timeout`.
 #' @param inputs The `inputs` of `buildRuvDiagnosticsProduct`.
 #' @return The action's display: `product` (the saved product's reference) and `source` (the state's).
@@ -3132,7 +3228,7 @@ ruvDiagnosticsActionDisplay <- function(manager, source, parameters, inputs) {
     product <- buildRuvDiagnosticsProduct(parameters$stage, parameters$part, inputs,
         control_ids = unlist(parameters$control_ids, use.names = FALSE), requested = isTRUE(parameters$requested),
         state = source$entity_id, deadline = if (isTRUE(parameters$no_deadline)) NULL else ruvDiagnosticsDeadline(),
-        recorded_timeout = parameters$recorded_timeout)
+        recorded_timeout = parameters$recorded_timeout, match_ids = parameters$match_ids)
     list(product = saveWorkflowStateValue(manager$.context, product, "ruv-diagnostics", codec = "rds"), source = source)
 }
 
@@ -3299,7 +3395,7 @@ computeWorkflowOmicsVolcanoPageAction <- function(manager, request, variant) {
     manifest_reference <- context$snapshot$da_results
     if (is.null(manifest_reference)) cli::cli_abort("no accepted DA manifest", class = "workflow_execution_invalid")
     identity <- newSavedWorkflowScientificIdentity(manifest_reference$entity_id, "omics-volcano-page",
-        digest::digest(list(parameters$contrast, parameters$assay, as.numeric(parameters$qvalue)), algo = "sha256"), "omics-volcano-page-v1", context$software)
+        digest::digest(list(parameters$contrast, parameters$assay, as.numeric(parameters$qvalue)), algo = "sha256"), "omics-volcano-page-v2", context$software)
     hit <- resolveSavedWorkflowEntity(context$store, "rendered_asset", identity, hydrate = FALSE)
     if (identical(hit$status, "hit")) {
         rootWorkflowProduct(manager, hit$reference, list(source))
@@ -3637,6 +3733,10 @@ omicsRouteReplay <- local({
         },
         duplicate_resolution = function(binding, manager, step, parameters, config, description) {
             runWorkflowOmicsReferenceDuplicateResolution(binding, manager, config, description, state_name = step$state, hydrate = FALSE)
+        },
+        sample_removal = function(binding, manager, step, parameters, config, description) {
+            runWorkflowOmicsReferenceSampleRemoval(binding, manager, parameters$samples, config, description, state_name = step$state,
+                hydrate = FALSE)
         },
         qc_finalize = store_step,
         norm_complete = store_step,

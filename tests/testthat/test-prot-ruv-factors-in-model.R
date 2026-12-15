@@ -61,7 +61,7 @@ ruvModelDa <- function(object, formula = "~ 0 + group") {
 }
 
 # The limma kernel as the default path calls it (the simulator's `da`): `covariates` join the design and the formula.
-ruvModelKernel <- function(matrix, design, covariates = NULL) {
+ruvModelKernel <- function(matrix, design, covariates = NULL, ruv_removed_k = 0L) {
     rownames(design) <- design$Run
     formula <- "~ 0 + group"
     if (!is.null(covariates)) {
@@ -71,7 +71,7 @@ ruvModelKernel <- function(matrix, design, covariates = NULL) {
     value <- NULL
     utils::capture.output(value <- suppressWarnings(suppressMessages(runTestsContrasts(matrix, contrast_strings = ruvModelContrast,
         design_matrix = design, formula_string = formula, weights = NA, treat_lfc_cutoff = 0, eBayes_trend = TRUE,
-        eBayes_robust = TRUE, group_id = "group", technical_replicate_id = "tech_rep_group"))))
+        eBayes_robust = TRUE, group_id = "group", technical_replicate_id = "tech_rep_group", ruv_removed_k = ruv_removed_k))))
     value
 }
 
@@ -191,7 +191,7 @@ ruvModelThroughOperations <- function(fixture, k) {
         contrast <- runSavedOperation(manager, diaContrastOperation(), chosen$value$final, list(formula = "~ 0 + group",
             qvalue = 0.05, lfc = 0, weights = NA, contrast = contrasts$full_format[[1L]],
             annotations = spec$components$protein_id_table$entity_id, name = contrasts$contrasts[[1L]],
-            comparison = contrasts$friendly_names[[1L]]))
+            comparison = contrasts$friendly_names[[1L]], significance_method = "bh")) # KIT-325 (VAL-714)
         list(value = chosen$value, state = readDIAExecutionComponents(manager, chosen$value$final),
             normalised = readDIAExecutionComponents(manager, chosen$value$normalized), model = contrast$value$model,
             tables = lapply(contrast$value$tables, function(reference) as.data.frame(materializeDIATable(manager$.context, reference))))
@@ -329,10 +329,20 @@ test_that("an object without the declaration is tested exactly as today", {
     expect_null(legacy@args$ruv_uncorrected_quant)
     expect_null(legacy@args$ruvCovariates)
     result <- ruvModelDa(legacy)
-    today <- ruvModelKernel(as.matrix(tibble::column_to_rownames(legacy@protein_quant_table, "Protein.Group")), legacy@design_matrix)
+    # KIT-303 (VAL-499): the legacy route tests the RUV-III-C-corrected values with the residual degrees of freedom and
+    # the variance adjusted for the factors RUV-III-C removed, and records the adjustment in `da_model$ruv_df_adjustment`
+    # (it is `runTestsContrasts(ruv_removed_k = )`, which test-kit303-legacy-da-adjustment.R ties to the closed form). So
+    # the kernel is called with k = 1. This fixture's design is nested in RUV's replicate sets: `tech_rep_group` holds one
+    # value per sample (`resolveProtTechnicalReplicateBlock`: no duplicates, so no technical replicates), the replicate
+    # sets are the groups, and the model `~ 0 + group` has no term outside them (`ruvDaAdjustmentStatus`); the correction
+    # was run with k = 1 (`ruvIII_C_Varying`, `ruv_correction_applied$k`), so the status is "applied" with k_apply = 1.
+    expect_identical(result$da_model$ruv_df_adjustment$k_recorded, 1L)
+    expect_identical(result$da_model$ruv_df_adjustment$k_apply, 1L)
+    today <- ruvModelKernel(as.matrix(tibble::column_to_rownames(legacy@protein_quant_table, "Protein.Group")), legacy@design_matrix,
+        ruv_removed_k = 1L)
     expect_identical(result$contrasts_results, today)
     # KIT-201 (VAL-131, D3): the legacy route records the TREAT moderation it ran under (the replay rule marker).
-    expect_identical(result$da_model, list(model = "limma", formula_used = "~ 0 + group", w_terms = character(), k = 0L,
+    expect_identical(result$da_model[setdiff(names(result$da_model), c("ruv_df_adjustment", "da_residual_df"))], list(model = "limma", formula_used = "~ 0 + group", w_terms = character(), k = 0L,
         ruv_mode = "none", treat_applied = FALSE, treat_lfc_cutoff_requested = 0, treat_moderation = "as_main_test"))
     # no declaration of the design: W columns and a DIA_LIMPA state's declaration (`ruv_mode` with no `ruv_design`)
     # select nothing, and the object is tested as today
@@ -452,7 +462,8 @@ test_that("through the operations: the RUV state carries the factors and the DA 
             spec <- readDIAStateMetadata(manager, final)$data
             runSavedOperation(manager, diaContrastOperation(), final, list(formula = "~ 0 + group", qvalue = 0.05, lfc = 0,
                 weights = NA, contrast = contrasts$full_format[[1L]], annotations = spec$components$protein_id_table$entity_id,
-                name = contrasts$contrasts[[1L]], comparison = contrasts$friendly_names[[1L]]))
+                name = contrasts$contrasts[[1L]], comparison = contrasts$friendly_names[[1L]],
+                significance_method = "bh")) # KIT-325 (VAL-714)
         }
         legacy <- runSavedOperation(manager, diaNormalizationOperation(), source, parameters)
         expect_error(runSavedOperation(manager, diaNormalizationOperation("declared"), source, parameters),
@@ -563,7 +574,7 @@ test_that("through the operations the DA table is arm 7 on every protein of the 
     }
 })
 
-test_that("the DA refuses a model with no residual degree of freedom at test time (audit F-04)", {
+test_that("a model with no residual degree of freedom at test time reports the fold changes and tests nothing (audit F-04; KIT-331, VAL-814)", {
     fixture <- ruvModelFixture(proteins = 120L, per_group = 3L)
     state <- ruvModelPackageState(fixture, 3L)$state # k_max = 6 - 2 - 1: one residual degree of freedom, groups only
     expect_identical(resolveProtRuvModelInput(state, "~ 0 + group")$formula_used, "~ 0 + group + W1 + W2 + W3")
@@ -571,13 +582,20 @@ test_that("the DA refuses a model with no residual degree of freedom at test tim
     fewer <- state
     fewer@design_matrix <- fewer@design_matrix[-1L, ]
     fewer@protein_quant_table$run_001 <- NULL
-    expect_error(resolveProtRuvModelInput(fewer, "~ 0 + group"), "no residual degree of freedom", class = "omics_ruv_no_residual_df")
-    expect_error(ruvModelDa(fewer), class = "omics_ruv_no_residual_df")
+    expect_no_error(resolveProtRuvModelInput(fewer, "~ 0 + group"))
+    expectNoTest <- function(result) {
+        table <- result$contrasts_results$results[[1L]]
+        expect_false(anyNA(table$logFC))
+        expect_true(all(is.na(table$raw_pvalue)))
+        expect_true(all(is.na(table$fdr_qvalue)))
+        expect_lte(result$da_model$da_residual_df$residual_df, 0L)
+    }
+    expectNoTest(ruvModelDa(fewer))
     # a covariate in the formula
     with_batch <- state
     with_batch@design_matrix$batch <- rep(c("b1", "b2", "b1"), 2L)
-    expect_error(resolveProtRuvModelInput(with_batch, "~ 0 + group + batch"), class = "omics_ruv_no_residual_df")
-    expect_error(ruvModelDa(with_batch, "~ 0 + group + batch"), class = "omics_ruv_no_residual_df")
+    expect_no_error(resolveProtRuvModelInput(with_batch, "~ 0 + group + batch"))
+    expectNoTest(ruvModelDa(with_batch, "~ 0 + group + batch"))
     # the same covariate with a factor fewer leaves one: accepted
     two <- ruvModelPackageState(fixture, 2L)$state
     two@design_matrix$batch <- rep(c("b1", "b2", "b1"), 2L)
@@ -810,9 +828,13 @@ test_that("with technical replicates the biological units limit k, in the kernel
     # at the test: k = 5 fits beside the groups; a covariate between units leaves no unit-level degree of freedom
     state <- ruvModelPackageState(fixture, 5L)$state
     expect_gt(nrow(ruvModelDa(state)$contrasts_results$results[[1L]]), 0L)
-    covariate <- tryCatch(ruvModelDa(state, "~ 0 + group + batch"), error = function(e) e)
-    expect_s3_class(covariate, "omics_ruv_no_residual_df")
-    expect_match(conditionMessage(covariate), "biological units", fixed = TRUE)
+    # KIT-331 (VAL-814): not refused; the fold changes are kept, nothing is tested, the replicates are not taken as independent
+    covariate <- ruvModelDa(state, "~ 0 + group + batch")
+    table <- covariate$contrasts_results$results[[1L]]
+    expect_false(anyNA(table$logFC))
+    expect_true(all(is.na(table$raw_pvalue)) && all(is.na(table$fdr_qvalue)))
+    expect_identical(covariate$da_model$da_residual_df$level, "none")
+    expect_lte(covariate$da_model$da_residual_df$residual_df_units, 0L)
     # without the declaration the injections' limit is as before
     undeclared <- ruvModelObject(fixture$x, fixture$design, technical = NA_character_)
     expect_identical(computeProtRuvModelFactors(undeclared, ruv_k = 12L, ruv_k_rule = "user")$k_max, 13L)

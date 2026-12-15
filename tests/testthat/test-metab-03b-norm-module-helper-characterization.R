@@ -3061,7 +3061,7 @@ test_that("metabolomics normalization module RUV optimization helper preserves o
   expect_identical(capture$extract_ctrl, ruv_results)
   expect_identical(
     capture$log,
-    "RUV optimization complete. Best k per assay: Plasma = 2, Urine = 4"
+    "RUV finished. Unwanted factors removed per assay: Plasma = 2, Urine = 4"
   )
   expect_identical(
     visible$value,
@@ -3080,7 +3080,7 @@ test_that("metabolomics normalization module RUV optimization helper preserves o
       ruvResults = ruv_results,
       bestKPerAssay = best_k_list,
       ctrlPerAssay = ctrl_list,
-      logEntry = "RUV optimization complete. Best k per assay: Plasma = 2, Urine = 4"
+      logEntry = "RUV finished. Unwanted factors removed per assay: Plasma = 2, Urine = 4"
     )
   )
 })

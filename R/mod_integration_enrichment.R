@@ -280,7 +280,9 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
             # The key is read here and handed to this call only; the field is emptied straight after.
             key <- input$string_key
             shiny::updateTextInput(session, "string_key", value = "")
-            run <- tryCatch(withProgressFn(message = texts[["enrich_running"]], value = 0.5,
+            # KIT-364: STRING is the call that can take many minutes; KEGG and Reactome run locally and are short.
+            running <- texts[[if (identical(request$database, "string")) "enrich_running_string" else "enrich_running"]]
+            run <- tryCatch(withProgressFn(message = running, value = 0.5,
                 runIntegrationEnrichment(manager, request, api_key = if (identical(request$database, "string")) key,
                     mapping = state$mapping[[request$database %||% ""]], query = query,
                     time_limit = INTEGRATION_ENRICHMENT_TAB_SECONDS)),
@@ -377,6 +379,25 @@ integrationEnrichmentEvidenceUi <- function(omic, texts = integrationGuiTexts())
         shiny::tags$table(class = "table table-condensed table-bordered", shiny::tags$thead(header), shiny::tags$tbody(rows)))
 }
 
+#' KIT-429: the sentence on what the database holds of the identifiers sent: STRING's name look-up counts (three states),
+#' or, for KEGG and Reactome, the identifiers found in the organism's downloaded pathway table (or "not recorded").
+#' @noRd
+integrationEnrichmentFoundSentence <- function(value, texts = integrationGuiTexts()) {
+    m <- value$mapping_counts
+    if (identical(value$database, "string")) {
+        lookup <- if (is.null(value$service$identifier_lookup)) list(state = "not_recorded") else value$service$identifier_lookup
+        sent <- as.integer(lookup$sent %||% value$service$identifiers)
+        return(switch(lookup$state,
+            recorded = sprintf(texts[["enrich_string_lookup"]], sent, as.integer(lookup$recognised),
+                as.integer(lookup$unrecognised)),
+            unavailable = sprintf(texts[["enrich_string_lookup_unavailable"]], sent),
+            texts[["enrich_string_lookup_not_recorded"]]))
+    }
+    if (is.null(m$in_table)) return(texts[["enrich_in_table_not_recorded"]])
+    sprintf(texts[["enrich_in_table"]], integrationEnrichmentDatabaseName(value$database), as.integer(m$in_table),
+        as.integer(m$mapped), as.integer(m$not_in_table))
+}
+
 #' An enrichment's facts in words (KIT-141): what was enriched against which release, the counts, the mapping, the
 #' direction and the number of tests. KIT-183: for a correlated test the counts it used and the relative direction;
 #' for KEGG and Reactome, whatever the test, the caution and, with the accepted entry, the factor's strength and the
@@ -405,16 +426,22 @@ integrationEnrichmentSummary <- function(value, texts = integrationGuiTexts(), e
         sprintf(texts[["enrich_counts"]], as.integer(r$features), as.integer(r$ranked), as.integer(r$too_few_samples),
             as.integer(r$no_variation), as.integer(r$internal_standard)),
         sprintf(texts[["enrich_mapping"]], as.integer(m$mapped), as.integer(m$unmapped), as.integer(m$duplicated)),
+        integrationEnrichmentFoundSentence(value, texts),
         if (correlated) sprintf(texts[[if (permutation) "enrich_test_counts_permutation" else "enrich_test_counts"]],
             as.integer(counts$universe), as.integer(counts$samples), as.integer(counts$incomplete),
             as.integer(counts$collapsed)),
         if (correlated) paste(sprintf(texts[["enrich_direction_oriented"]], as.character(d$feature_id), as.character(d$view),
             as.integer(d$sign)), texts[["enrich_direction_camera"]]) else
             sprintf(texts[["enrich_direction"]], as.character(d$feature_id), as.character(d$view), as.integer(d$sign)),
-        if (as.integer(value$tests) > 0L) sprintf(texts[["enrich_tests"]], as.integer(value$tests)) else texts[["enrich_none"]],
+        if (as.integer(value$tests) <= 0L) texts[["enrich_none"]] else if (!pathways) {
+            publications <- sum(as.character(value$terms$category) %in% "Publications")
+            sprintf(texts[["enrich_string_tests"]], format(as.integer(value$tests), big.mark = ",", trim = TRUE),
+                format(as.integer(publications), big.mark = ",", trim = TRUE))
+        } else sprintf(texts[["enrich_tests"]], as.integer(value$tests)),
         # KIT-191 (5.2 step 8): the permutation test's floor of p-values and of BH.
         if (permutation) integrationEnrichmentPermutationFloorText(value$permutation, as.integer(value$tests), texts),
-        if (pathways) texts[["enrich_caution"]],
+        # KIT-429: STRING carries the same caution, with its own sentence, in one paragraph.
+        if (pathways) texts[["enrich_caution"]] else paste(texts[["enrich_caution"]], texts[["enrich_string_caution"]]),
         if (pathways && !is.null(entry)) {
             strength <- integrationEnrichmentStrengthText(entry, texts)
             if (nzchar(strength)) strength

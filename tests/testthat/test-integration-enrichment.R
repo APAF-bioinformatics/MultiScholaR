@@ -22,9 +22,12 @@ stringFields <- function(request) {
 # httr2's own record of the last request, which the client must clear.
 newStringMock <- function(states = c("running", "success"), download_url = paste0(STRING_HOST,
     "/api/tsv/download?networkId=abc"), status_message = "done", results_tsv = paste0(
-    "category\tterm\tdescription\tfalse_discovery_rate\n", "KEGG\thsa00010\tGlycolysis\t0.001\n"), overrides = list()) {
+    intStringAnswer("KEGG", "hsa00010", "Glycolysis", 1.5, 0.001)), overrides = list(), known = NULL,
+    duplicate_rows = FALSE) {
     log <- new.env()
     log$requests <- list()
+    log$lookups <- list()
+    log$hits <- integer()
     log$polls <- 0L
     json <- function(x, status = 200L) {
         httr2::response(status_code = status, headers = list(`Content-Type` = "application/json"),
@@ -38,6 +41,16 @@ newStringMock <- function(states = c("running", "success"), download_url = paste
         if (is.function(overrides[[endpoint]])) return(overrides[[endpoint]](req))
         switch(endpoint,
             version = json(list(list(string_version = "12.5", string_stable_address = STRING_HOST))),
+            # KIT-429: the name look-up: one row per identifier STRING knows (`known`: NULL = every one sent); a
+            # duplicated row for each when `duplicate_rows`.
+            get_string_ids = {
+                ids <- strsplit(stringFields(req)$identifiers, "\r", fixed = TRUE)[[1L]]
+                log$lookups[[length(log$lookups) + 1L]] <- ids
+                hit <- if (is.null(known)) ids else if (is.function(known)) known(ids) else ids[ids %in% known]
+                log$hits <- c(log$hits, length(hit))
+                rows <- lapply(hit, \(id) list(queryItem = id, queryIndex = match(id, ids) - 1L, stringId = paste0("9606.", id)))
+                json(if (duplicate_rows) c(rows, rows) else rows)
+            },
             valuesranks_enrichment_submit = json(list(list(job_id = "job42", status = "submitted"))),
             valuesranks_enrichment_status = {
                 log$polls <- log$polls + 1L
@@ -144,12 +157,12 @@ test_that("the STRING client sends the documented requests and returns the relea
     result <- runString(mock, ranked)
 
     requests <- mock$log$requests
-    expect_identical(vapply(requests, stringEndpoint, ""), c("version", "valuesranks_enrichment_submit",
+    expect_identical(vapply(requests, stringEndpoint, ""), c("version", "get_string_ids", "valuesranks_enrichment_submit",
         "valuesranks_enrichment_status", "valuesranks_enrichment_status", "download"))
     expect_true(all(startsWith(vapply(requests, httr2::req_get_url, ""), paste0(STRING_HOST, "/api/"))))
-    expect_identical(vapply(requests, httr2::req_get_method, ""), c("GET", "POST", "POST", "POST", "GET"))
+    expect_identical(vapply(requests, httr2::req_get_method, ""), c("GET", "POST", "POST", "POST", "POST", "GET"))
 
-    submit <- stringFields(requests[[2L]])
+    submit <- stringFields(requests[[3L]])
     expect_setequal(names(submit), c("species", "caller_identity", "identifiers", "api_key", "ge_fdr",
         "ge_enrichment_rank_direction"))
     expect_identical(submit$species, "9606")
@@ -157,8 +170,8 @@ test_that("the STRING client sends the documented requests and returns the relea
     expect_identical(submit$identifiers, paste(ranked$identifier, ranked$value, sep = "\t", collapse = "\n"))
     expect_identical(submit$ge_fdr, "0.05")
     expect_identical(submit$ge_enrichment_rank_direction, "-1")
-    expect_setequal(names(stringFields(requests[[3L]])), c("api_key", "job_id"))
-    expect_identical(stringFields(requests[[3L]])$job_id, "job42")
+    expect_setequal(names(stringFields(requests[[4L]])), c("api_key", "job_id"))
+    expect_identical(stringFields(requests[[4L]])$job_id, "job42")
 
     expect_identical(result$service, "STRING")
     expect_identical(result$version, list(string_version = "12.5", string_stable_address = STRING_HOST))
@@ -171,8 +184,8 @@ test_that("the STRING client sends the documented requests and returns the relea
     expect_identical(result$response$submission$job_id, "job42")
     expect_identical(result$response$status$status, "success")
     expect_s3_class(result$terms, "data.frame")
-    expect_identical(result$terms$term, "hsa00010")
-    expect_identical(result$terms$false_discovery_rate, 0.001)
+    expect_identical(result$terms$termID, "hsa00010")
+    expect_identical(result$terms$falseDiscoveryRate, 0.001)
 })
 
 test_that("the STRING key travels only in POST bodies, never in an address or a header", {
@@ -193,9 +206,9 @@ test_that("the STRING key travels only in POST bodies, never in an address or a 
     }
     with_key <- vapply(mock$log$requests, \(request) identical(stringFields(request)$api_key, SENTINEL_KEY), TRUE)
     expect_identical(vapply(mock$log$requests, stringEndpoint, "")[with_key],
-        c("valuesranks_enrichment_submit", "valuesranks_enrichment_status", "valuesranks_enrichment_status",
-            "download"))
-    download <- mock$log$requests[[5L]]
+        c("get_string_ids", "valuesranks_enrichment_submit", "valuesranks_enrichment_status",
+            "valuesranks_enrichment_status", "download"))
+    download <- mock$log$requests[[6L]]
     expect_identical(httr2::req_get_url(download), paste0(STRING_HOST, "/api/tsv/download?networkId=abc"))
 })
 
@@ -221,7 +234,7 @@ test_that("a planted sentinel key appears in no returned value, message, warning
     # The service echoes the key everywhere it could: in the download address, the status message, the table.
     echo <- newStringMock(download_url = paste0(STRING_HOST, "/api/tsv/download?networkId=abc&api_key=",
         SENTINEL_KEY), status_message = paste("job of key", SENTINEL_KEY, "finished"),
-        results_tsv = paste0("term\tdescription\nhsa00010\tsubmitted with ", SENTINEL_KEY, "\n"))
+        results_tsv = intStringAnswer("KEGG", "hsa00010", paste("submitted with", SENTINEL_KEY), 1.5, 0.001))
     result <- capture(runString(echo))
     expect_false(containsSentinel(result))
     expect_true(grepl("[removed]", result$response$status$message, fixed = TRUE))
@@ -245,7 +258,7 @@ test_that("a planted sentinel key appears in no returned value, message, warning
     expect_gte(network$sent, 1L)
     expect_identical(network$transfers, 0L)
     # The double answered the version; the submission never reached it (the send function failed first).
-    expect_identical(vapply(unreachable$log$requests, stringEndpoint, ""), "version")
+    expect_identical(vapply(unreachable$log$requests, stringEndpoint, ""), c("version", "get_string_ids"))
     expect_false(containsSentinel(condition))
     expect_null(condition$parent)
     expect_false(grepl(SENTINEL_KEY, conditionMessage(condition), fixed = TRUE))
@@ -261,6 +274,91 @@ test_that("a planted sentinel key appears in no returned value, message, warning
     on_disk <- vapply(files, \(path) length(grepRaw(SENTINEL_KEY, readBin(path, "raw", file.info(path)$size),
         fixed = TRUE)) > 0L, TRUE)
     expect_identical(sum(on_disk), 0L)
+})
+
+# KIT-375 (375-4): with the log file's stderr appender active, the planted key reaches the captured stderr stream in
+# neither the refusal nor the network-failure case. A guard for the new sink, not expected to fail on base.
+test_that("with setup_shiny_logger() active, a planted sentinel key does not appear on stderr", {
+    skip_if_not_installed("httr2")
+    withr::local_dir(withr::local_tempdir())
+    withr::defer({
+        logger::log_appender(logger::appender_console)
+        logger::log_layout(logger::layout_simple)
+        logger::log_formatter(logger::formatter_glue_or_sprintf)
+        logger::log_threshold(logger::INFO)
+        logger::delete_logger_index(index = 2)
+    })
+    setup_shiny_logger()
+    refused <- newStringMock(overrides = list(valuesranks_enrichment_submit = function(request) {
+        httr2::response(status_code = 200L, headers = list(`Content-Type` = "application/json"),
+            body = charToRaw(sprintf('[{"status":"error","message":"key %s is not valid"}]', SENTINEL_KEY)))
+    }))
+    unreachable <- newStringMock(overrides = list(valuesranks_enrichment_submit = networkFailure))
+    echo <- newStringMock(download_url = paste0(STRING_HOST, "/api/tsv/download?networkId=abc&api_key=",
+        SENTINEL_KEY), status_message = paste("job of key", SENTINEL_KEY, "finished"))
+    stream <- utils::capture.output({
+        logger::log_info("kit375 guard canary")
+        suppressWarnings(suppressMessages(try(runString(echo), silent = TRUE)))
+        try(runString(refused), silent = TRUE)
+        try(runString(unreachable, failing = "valuesranks_enrichment_submit"), silent = TRUE)
+    }, type = "message")
+    expect_true(any(grepl("kit375 guard canary", stream, fixed = TRUE)))
+    expect_false(any(grepl(SENTINEL_KEY, stream, fixed = TRUE)))
+})
+
+test_that("KIT-360: STRING is polled up to 90 times, 10 s apart, and a timeout keeps its elapsed time and last status", {
+    skip_if_not_installed("httr2")
+    defaults <- integrationStringOptions()
+    expect_identical(defaults$max_polls, 90L)
+    expect_identical(defaults$poll_interval_seconds, 10)
+    # The default ceiling is reached: 90 status queries, all answered "running" (no waiting between them).
+    mock <- newStringMock(states = "running")
+    localNetworkFailure()
+    httr2::local_mocked_responses(mock$handler)
+    condition <- expect_error(integrationStringRankedEnrichment(stringRanked(), SENTINEL_KEY, 9606,
+        integrationStringOptions(poll_interval_seconds = 0)), class = "integration_enrichment_service_timeout")
+    expect_identical(sum(vapply(mock$log$requests, stringEndpoint, "") == "valuesranks_enrichment_status"), 90L)
+    expect_match(conditionMessage(condition), "asked 90 times over [0-9]+ seconds", perl = TRUE)
+    expect_match(conditionMessage(condition), "last status was \"running\"", fixed = TRUE)
+    expect_identical(condition$polls, 90L)
+    expect_identical(condition$last_status, "running")
+    expect_true(is.numeric(condition$elapsed_seconds) && condition$elapsed_seconds >= 0)
+    expect_false(grepl(SENTINEL_KEY, conditionMessage(condition), fixed = TRUE))
+})
+
+test_that("KIT-360: the timeout's elapsed seconds are measured, and a status reply holding the key is redacted", {
+    skip_if_not_installed("httr2")
+    # The clock cannot be mocked (Sys.time is a base function with no binding in the package), so the wait is real:
+    # two polls one second apart make at least 2 s, and the message and the condition state the same figure.
+    mock <- newStringMock(states = "running")
+    localNetworkFailure()
+    httr2::local_mocked_responses(mock$handler)
+    condition <- expect_error(integrationStringRankedEnrichment(stringRanked(), SENTINEL_KEY, 9606,
+        integrationStringOptions(poll_interval_seconds = 1, max_polls = 2L)),
+        class = "integration_enrichment_service_timeout")
+    expect_identical(condition$polls, 2L)
+    expect_gte(condition$elapsed_seconds, 2)
+    expect_lt(condition$elapsed_seconds, 30)
+    expect_match(conditionMessage(condition), sprintf("asked 2 times over %d seconds", as.integer(condition$elapsed_seconds)),
+        fixed = TRUE)
+    # A status reply that contains the key: it is removed from the message and from every field of the condition.
+    leaking <- function(request) {
+        httr2::response(status_code = 200L, headers = list(`Content-Type` = "application/json"),
+            body = charToRaw(as.character(jsonlite::toJSON(list(list(job_id = "job42",
+                status = paste("running", SENTINEL_KEY))), auto_unbox = TRUE))))
+    }
+    mock <- newStringMock(overrides = list(valuesranks_enrichment_status = leaking))
+    httr2::local_mocked_responses(mock$handler)
+    # Captured as the redaction test above does (tryCatch on the class), not through expect_error's returned value.
+    condition <- tryCatch(integrationStringRankedEnrichment(stringRanked(), SENTINEL_KEY, 9606,
+        integrationStringOptions(poll_interval_seconds = 0, max_polls = 2L)),
+        integration_enrichment_service_timeout = \(e) e)
+    expect_s3_class(condition, "integration_enrichment_service_timeout")
+    expect_match(conditionMessage(condition), "[removed]", fixed = TRUE)
+    expect_false(grepl(SENTINEL_KEY, conditionMessage(condition), fixed = TRUE))
+    expect_false(containsSentinel(condition))
+    expect_false(containsSentinel(condition$last_status))
+    expect_match(condition$last_status, "[removed]", fixed = TRUE)
 })
 
 test_that("STRING failures are classed refusals with no partial result", {
@@ -359,7 +457,8 @@ test_that("fewer than 10 mapped identifiers is refused with the counts", {
     expect_s3_class(condition, "integration_refused")
     expect_identical(condition$counts$mapped, 9L)
     expect_identical(condition$counts$unmapped, 1L)
-    expect_match(conditionMessage(condition), "9 of 10 features matched", fixed = TRUE)
+    expect_match(conditionMessage(condition), "9 of 10 features have an identifier in the right form", fixed = TRUE)
+    expect_false(grepl("matched", conditionMessage(condition), fixed = TRUE))
     ranked$feature_id[[10L]] <- "P10010"
     expect_identical(integrationEnrichmentMapIdentifiers(ranked, "proteomics")$counts$mapped, 10L)
 })
@@ -574,8 +673,8 @@ intEnrModel <- function(paths, close = TRUE, .local_envir = parent.frame()) {
     list(manager = manager, run = run)
 }
 
-intEnrTerms <- paste0("category\tterm\tdescription\tenrichment_score\tfalse_discovery_rate\n",
-    "KEGG\thsa00010\tGlycolysis\t1.5\t0.001\n", "Process\tGO:0008150\tbiological_process\t-1.2\t0.01\n")
+intEnrTerms <- intStringAnswer(c("KEGG", "Process"), c("hsa00010", "GO:0008150"), c("Glycolysis", "biological_process"),
+    c(1.5, -1.2), c(0.001, 0.01))
 
 # The STRING double active in the caller's scope: every request answered, nothing can reach the network.
 intEnrLocalString <- function(results_tsv = intEnrTerms, env = parent.frame()) {
@@ -674,6 +773,49 @@ test_that("KIT-141: every measured feature is ranked by its correlation with the
     expect_identical(spearman$ranking$value$counts$too_few_samples, sum(spearman$ranking$value$ranking$status == "too_few_samples"))
 })
 
+test_that("KIT-429: the look-up counts are saved with the answer and read back; an older answer reads as not recorded", {
+    paths <- intEnrProject()
+    fixture <- intEnrModel(paths)
+    manager <- fixture$manager
+    mock <- newStringMock(results_tsv = intEnrTerms, known = \(ids) ids[seq_along(ids) %% 2L == 0L])
+    localNetworkFailure()
+    httr2::local_mocked_responses(mock$handler)
+    request <- list(factor = "Factor1", view = "proteomics", database = "string")
+    out <- runIntegrationEnrichment(manager, request, api_key = SENTINEL_KEY, query = intEnrQuery)
+    lookup <- out$run$value$service$identifier_lookup
+    # I429-04: the name look-up is recorded as an external resource beside the values/ranks call.
+    resources <- Filter(\(r) identical(r$service, "string-db"), manager$.context$snapshot$external_resources)
+    summaries <- vapply(resources, \(r) as.character(r$query_summary), "")
+    expect_identical(sum(startsWith(summaries, "name look-up")), 1L)
+    expect_identical(sum(startsWith(summaries, "values/ranks enrichment")), 1L)
+    expect_identical(lookup$state, "recorded")
+    expect_identical(lookup$sent, sum(lengths(mock$log$lookups)))
+    expect_identical(lookup$recognised, sum(mock$log$hits))
+    expect_identical(lookup$unrecognised, lookup$sent - lookup$recognised)
+    expect_identical(lookup$sent, as.integer(out$run$value$mapping_counts$mapped))
+    # Saved and read back: the same counts, and they reach the summary.
+    table <- withWorkflowStateScope(manager, function()
+        materializeWorkflowTable(manager$.context, out$entry$stored$reference))
+    back <- integrationServiceResponseFromTable(table)
+    expect_identical(integrationStringLookupCounts(back$request), lookup)
+    texts <- integrationGuiTexts()
+    expect_true(sprintf(texts[["enrich_string_lookup"]], lookup$sent, lookup$recognised, lookup$unrecognised) %in%
+        integrationEnrichmentSummary(out$run$value, texts, out$entry))
+    # An answer saved before the look-up (no `lookup` in its request) reads as not recorded and keeps its old checksum;
+    # a new answer has a new one, because the counts are part of the saved answer (the product itself is unchanged).
+    old <- table
+    row <- old$part == "request"
+    parsed <- jsonlite::fromJSON(old$text[row], simplifyVector = FALSE)
+    parsed$lookup <- NULL
+    old$text[row] <- as.character(jsonlite::toJSON(parsed, auto_unbox = TRUE, digits = NA, null = "null", na = "null"))
+    expect_identical(integrationStringLookupCounts(integrationServiceResponseFromTable(old)$request)$state, "not_recorded")
+    expect_false(identical(integrationEnrichmentTableSha256(old), out$entry$stored$sha256))
+    replayed <- runIntegrationEnrichment(manager, request, response = integrationServiceResponseFromTable(old))
+    expect_null(replayed$run$value$service$identifier_lookup)
+    expect_identical(replayed$run$value$terms, out$run$value$terms)
+    expect_true(texts[["enrich_string_lookup_not_recorded"]] %in% integrationEnrichmentSummary(replayed$run$value, texts))
+})
+
 test_that("KIT-141: the STRING key reaches no returned value, head, project file, temporary file or record; given as a setting it is refused", {
     paths <- intEnrProject()
     fixture <- intEnrModel(paths, close = FALSE)
@@ -697,7 +839,7 @@ test_that("KIT-141: the STRING key reaches no returned value, head, project file
     expect_true(isWorkflowTableReference(entry$stored$reference))
     expect_no_error(collectWorkflowNativeReferences(entry))
     expect_identical(out$run$value$service$version$string_version, "12.5")
-    expect_identical(out$run$value$terms$term, c("hsa00010", "GO:0008150"))
+    expect_identical(out$run$value$terms$termID, c("hsa00010", "GO:0008150"))
     # The record bundle (report renderer stood in) and the whole project folder, its store decoded, and R's temporary
     # folder hold no copy.
     bundle <- integrationWriteRecordBundle(manager, file.path(paths$base_dir, "report"), format = "html",
@@ -771,8 +913,8 @@ test_that("KIT-141: the record, its sheets, study parameters, methods paragraph 
     expect_identical(network$sent + network$transfers, 0L)
     # Query again: STRING asked anew (the double answers with another table); the differences are reported.
     local({
-        intEnrLocalString(results_tsv = paste0("category\tterm\tdescription\tenrichment_score\tfalse_discovery_rate\n",
-            "KEGG\thsa00010\tGlycolysis\t1.5\t0.001\n", "KEGG\thsa00020\tTCA cycle\t1.1\t0.02\n"))
+        intEnrLocalString(results_tsv = intStringAnswer("KEGG", c("hsa00010", "hsa00020"), c("Glycolysis", "TCA cycle"), c(1.5, 1.1),
+            c(0.001, 0.02)))
         again <- suppressWarnings(replayIntegrationProject(root, file.path(paths$base_dir, "replay-again"),
             trainer = intEnrTrainer(), enrichment_mode = "query_again", enrichment_api_key = SENTINEL_KEY,
             enrichment_query = intEnrQuery))
@@ -962,4 +1104,110 @@ test_that("KIT-141: the pathway tables are downloaded with their release read be
     # A failed download is refused in words.
     expect_error(integrationDownloadKeggMapping("hsa", function(url, ...) integrationEnrichmentRefuse(
         "integration_enrichment_download_failed", url)), class = "integration_enrichment_download_failed")
+})
+
+# KIT-357 I04 (owner decision D12, 2026-12-14): the analysis record keeps STRING's short columns per term, no member
+# lists, and the category "Publications" as a count; the saved answer and the product keep everything. The header is
+# STRING's own 14 columns (helper-integration-string.R); the member lists are its five protein* columns, filled here
+# with invented identifiers of a realistic width.
+intEnrWideAnswer <- function(publications = 30L, others = 3L, members = 120L) {
+    n <- publications + others
+    intStringAnswer(category = c(rep("Publications", publications), rep(c("KEGG", "Process", "Reactome"), length.out = others)),
+        termID = c(paste0("PMID:", seq_len(publications)), paste0("TERM:", seq_len(others))),
+        termDescription = paste("description of term", seq_len(n)), enrichmentScore = round(seq_len(n) / 7, 3),
+        falseDiscoveryRate = round(seq_len(n) / 1000, 4), direction = rep(c("top", "bottom"), length.out = n), members = members)
+}
+intEnrMemberColumns <- c("proteinIDs", "proteinLabels", "proteinInputLabels", "proteinInputValues", "proteinRanks")
+
+# Bytes per column of a table as text (UTF-8 bytes of every cell and one separator), and the size of the record's rows.
+intEnrBytesPerColumn <- function(terms) vapply(terms, function(x) sum(nchar(as.character(x), type = "bytes") + 1L), numeric(1))
+intEnrRowsJsonBytes <- function(rows) nchar(as.character(jsonlite::toJSON(unname(lapply(seq_len(nrow(rows)), function(i)
+    as.list(rows[i, , drop = FALSE]))), auto_unbox = TRUE, digits = I(17))), type = "bytes")
+
+test_that("KIT-357 I04: the record keeps the short columns, drops the member lists, and counts Publications; bytes per column measured", {
+    answer <- intEnrWideAnswer()
+    terms <- integrationStringTermsTable(answer)
+    expect_identical(names(terms), INT_STRING_ANSWER_HEADER)
+    kept <- integrationRecordStringTerms(terms)
+    expect_identical(names(kept$rows), c("category", "termID", "termDescription", "genesMapped", "genesInSet", "enrichmentScore",
+        "direction", "falseDiscoveryRate", "method"))
+    expect_identical(kept$columns_dropped, intEnrMemberColumns)
+    expect_identical(nrow(kept$rows), 3L)
+    expect_false("Publications" %in% kept$rows$category)
+    expect_identical(kept$publications_terms, 30L)
+    expect_identical(kept$terms_returned, 33L)
+    expect_identical(kept$terms_by_category, list(KEGG = 1L, Process = 1L, Publications = 30L, Reactome = 1L))
+    # The size of the answer's table, as text: exact for this answer.
+    expect_equal(kept$answer_bytes, nchar(answer, type = "bytes"))
+    # The measurement behind the decision (a fixture; the real answer's figures come from the lifecycle run).
+    per_column <- intEnrBytesPerColumn(terms)
+    before <- intEnrRowsJsonBytes(terms)
+    after <- intEnrRowsJsonBytes(kept$rows)
+    message("KIT-357 I04 bytes per column (fixture, ", nrow(terms), " terms): ",
+        paste(names(per_column), per_column, sep = "=", collapse = " "))
+    message("KIT-357 I04 record terms JSON bytes (fixture): before=", before, " after=", after,
+        " bytes_per_term_before=", round(before / nrow(terms), 1))
+    expect_gt(sum(per_column[intEnrMemberColumns]), 0.8 * sum(per_column))
+    expect_lt(after, 0.02 * before)
+    # An answer without Publications keeps its rows; without member columns it keeps every column named by STRING.
+    plain <- integrationStringTermsTable(intEnrTerms)
+    same <- integrationRecordStringTerms(plain)
+    expect_identical(same$rows, plain[names(same$rows)])
+    expect_identical(same$publications_terms, 0L)
+    expect_identical(same$columns_dropped, intEnrMemberColumns)
+    # The sentence of the record (DRAFT wording): terms returned, terms per category, size.
+    note <- integrationRecordStringNote(kept)
+    expect_match(note, "STRING returned 33 terms (Publications: 30; KEGG: 1; Process: 1; Reactome: 1)", fixed = TRUE)
+    expect_match(note, "The complete answer \\(about [0-9,]+ bytes\\)")
+    expect_match(note, "publications are counted, not listed", fixed = TRUE)
+})
+
+test_that("KIT-357 I04: the stored answer and the product keep every row and column; the record is trimmed; replay is unchanged", {
+    paths <- intEnrProject()
+    fixture <- intEnrModel(paths, close = FALSE)
+    manager <- fixture$manager
+    results_tsv <- intEnrWideAnswer()
+    first <- local({
+        intEnrLocalString(results_tsv = results_tsv)
+        runIntegrationEnrichment(manager, list(factor = "Factor1", view = "proteomics", database = "string"),
+            api_key = SENTINEL_KEY, query = intEnrQuery)
+    })
+    # The product holds the whole answer.
+    expect_identical(nrow(first$run$value$terms), 33L)
+    expect_true(all(intEnrMemberColumns %in% names(first$run$value$terms)))
+    # The record holds the short columns, the non-Publications rows, the counts and the sentence.
+    record <- buildWorkflowAnalysisRecord(manager)
+    entry <- record$analyses$integration_mofa_model$integration$enrichment[[1L]]
+    expect_identical(entry$tests, 33L)
+    expect_identical(entry$terms_returned, 33L)
+    expect_identical(entry$publications_terms, 30L)
+    expect_equal(entry$answer_bytes, nchar(results_tsv, type = "bytes"))
+    expect_match(entry$terms_note, "STRING returned 33 terms", fixed = TRUE)
+    expect_length(entry$terms, 3L)
+    expect_false(any(intEnrMemberColumns %in% names(entry$terms[[1L]])))
+    expect_identical(names(entry$terms[[1L]]), c("category", "termID", "termDescription", "genesMapped", "genesInSet",
+        "enrichmentScore", "direction", "falseDiscoveryRate", "method"))
+    expect_identical(entry$stored_sha256, first$entry$stored$sha256)
+    # The record workbook's and the report's terms sheet read STRING's own column names (the old picks `term`,
+    # `description`, `enrichment_score` and `false_discovery_rate` find nothing in a real header and give NA).
+    json <- file.path(paths$base_dir, "record-i04.json")
+    jsonlite::write_json(record, json, auto_unbox = TRUE, digits = I(17), null = "null", na = "null")
+    texts <- integrationRecordTexts()
+    tables <- integrationRecordTables(jsonlite::read_json(json, simplifyVector = FALSE))
+    sheet <- tables$integration_enrichment_terms
+    expect_identical(sheet[[texts[["col_enrich_term"]]]], c("TERM:1", "TERM:2", "TERM:3"))
+    expect_identical(sheet[[texts[["col_enrich_description"]]]], paste("description of term", 31:33))
+    expect_identical(sheet[[texts[["col_enrich_fdr"]]]], as.character(round(31:33 / 1000, 4)))
+    expect_false(anyNA(sheet))
+    expect_match(tables$integration_enrichment[[texts[["col_enrich_kept"]]]], "STRING returned 33 terms", fixed = TRUE)
+    # Replay reads the store: the terms are identical to the recorded product's, offline.
+    root <- dirname(manager$.context$store$directory)
+    closeWorkflowStateOwner(manager)
+    no_query <- function(...) stop("STRING was queried during an offline replay")
+    localNetworkFailure()
+    replay <- suppressWarnings(replayIntegrationProject(root, file.path(paths$base_dir, "replay"), trainer = intEnrTrainer(),
+        enrichment_query = no_query))
+    expect_true(replay$enrichment_comparison$terms_identical)
+    expect_true(replay$enrichment_comparison$ranking_equal)
+    expect_identical(intEnrFilesHoldingKey(c(paths$base_dir, tempdir())), character())
 })

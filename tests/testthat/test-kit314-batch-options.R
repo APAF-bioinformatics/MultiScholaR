@@ -65,7 +65,7 @@ test_that("T3 the tables validate with the new rows, and lipidomics/metabolomics
   for (features in c("lipids", "metabolites")) {
     table <- omicGuiRuvTableFeature(features)
     expect_true(all(kit314Batch %in% kit314Ids(table)), label = features)
-    expect_identical(table$selected, "groups_all_features")
+    expect_identical(table$selected, "none")
   }
   expect_no_error(omicGuiConfig("proteomics"))
   expect_no_error(omicGuiConfig("transcriptomics"))
@@ -96,11 +96,11 @@ test_that("T3 the combined option has its own availability: batch alone fits wit
 })
 
 test_that("T4 guard: without a batch argument the pre-selection and the recommended tier are the 0.9.1 ones", {
-  expect_identical(omicNormRuvMarkTable(omicGuiRuvTableClassic(), technical = FALSE)$selected, "groups_all_features")
-  expect_identical(omicNormRuvMarkTable(omicGuiRuvTableClassic(), technical = TRUE)$selected, "technical_replicates")
+  expect_identical(omicNormRuvMarkTable(omicGuiRuvTableClassic(), technical = FALSE)$selected, "none")
+  expect_identical(omicNormRuvMarkTable(omicGuiRuvTableClassic(), technical = TRUE)$selected, "none")
   expect_identical(omicNormRuvMarkTable(omicGuiRuvTableDiaLimpa(), technical = FALSE)$selected, "groups_all_features")
   expect_identical(omicNormRuvMarkTable(omicGuiRuvTableDiaLimpa(), technical = TRUE)$selected, "technical_replicates")
-  expect_identical(omicNormRuvMarkTable(omicGuiRuvTableTrx(), technical = FALSE)$selected, "groups_all_features")
+  expect_identical(omicNormRuvMarkTable(omicGuiRuvTableTrx(), technical = FALSE)$selected, "none")
   for (table in kit314Tables()) {
     expect_identical(table$recommended, "groups_all_features")
     expect_identical(kit314Option(table, "groups_all_features")$tier, "recommended")
@@ -131,9 +131,9 @@ test_that("T5 a change only in the batch options keeps a still-available choice;
   expect_identical(key(none)[c("name", "closed", "selected")], key(open)[c("name", "closed", "selected")])
   expect_identical(omicNormRuvChoiceKept(open, "supplied_controls"), "supplied_controls")
   expect_identical(omicNormRuvChoiceKept(open, "batch_in_model"), "batch_in_model")
-  expect_identical(omicNormRuvChoiceKept(closed, "batch_in_model"), "groups_all_features")
-  expect_identical(omicNormRuvChoiceKept(none, "batch_in_model"), "groups_all_features")
-  expect_identical(omicNormRuvChoiceKept(open, NULL), "groups_all_features")
+  expect_identical(omicNormRuvChoiceKept(closed, "batch_in_model"), "none")
+  expect_identical(omicNormRuvChoiceKept(none, "batch_in_model"), "none")
+  expect_identical(omicNormRuvChoiceKept(open, NULL), "none")
   # A technical-replicate change moves the non-batch part of the key: the default is re-applied as before.
   technical <- omicNormRuvMarkTable(table, technical = TRUE, batch = kit314Declaration("estimable"))
   expect_false(identical(key(open)[c("name", "closed", "selected")], key(technical)[c("name", "closed", "selected")]))

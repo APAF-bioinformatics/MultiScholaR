@@ -12,7 +12,8 @@ directUniprotDownload(
   timeout = 600,
   api_delay = 1,
   progress_callback = NULL,
-  label = NULL
+  label = NULL,
+  organism_filter = TRUE
 )
 }
 \arguments{
@@ -31,6 +32,8 @@ directUniprotDownload(
 \item{progress_callback}{Runtime inputs used by this function; see the usage section for accepted values.}
 
 \item{label}{NULL, or a text appended to the \code{query_summary} of every analysis-record row written (KIT-167).}
+
+\item{organism_filter}{FALSE asks for the accessions of every organism, without the organism term (a mixed species FASTA; KIT-351).}
 }
 \value{
 A data frame containing the raw UniProt results

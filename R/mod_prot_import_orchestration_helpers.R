@@ -272,7 +272,7 @@ readProtImportDataWithStatus <- function(
   if (!is.null(psmRollup)) import_arguments$psmRollup <- psmRollup
   data_import_result <- withCallingHandlers(do.call(importDataByFormat, import_arguments), prot_import_missing_tokens = function(notice) {
     logInfo(conditionMessage(notice))
-    showNotification(conditionMessage(notice), type = "warning", duration = NULL)
+    showNotification(conditionMessage(notice), type = "warning", duration = 15) # KIT-345 (P16): closes itself
     rlang::cnd_muffle(notice)
   })
 

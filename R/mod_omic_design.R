@@ -66,6 +66,7 @@ omicsDesignControlListUi <- function(ns, config) {
     shiny::wellPanel(
         shiny::textAreaInput(ns("ruv_control_list"), texts[["control_list_design"]], value = "", rows = 4, width = "100%"),
         shiny::uiOutput(ns("ruv_control_list_count")),
+        shiny::p(class = "ruv-control-list-what", texts[["control_list_what"]]),
         shiny::helpText(texts[["control_list_help"]]))
 }
 
@@ -142,7 +143,9 @@ mod_omic_design_server <- function(id, workflow_data, experiment_paths, volumes 
 #' @noRd
 registerOmicsDesignServer <- function(input, output, session, workflow_data, experiment_paths, volumes, qc_trigger,
                                       config, plugins = omicsDesignServerPlugins(config)) {
-    plugins$import(input, output, session, workflow_data, experiment_paths, volumes, qc_trigger, config)
+    # KIT-368: set only by a committed import of a design (never by a builder Save), kept off the workflow bus.
+    design_imported <- shiny::reactiveVal(NULL)
+    plugins$import(input, output, session, workflow_data, experiment_paths, volumes, qc_trigger, config, design_imported)
 
     output$data_available <- shiny::reactive({
         !is.null(workflow_data$data_tbl) && !is.null(workflow_data$config_list)
@@ -153,7 +156,7 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
     })
     shiny::outputOptions(output, "design_matrix_exists", suspendWhenHidden = FALSE)
 
-    builder_results <- plugins$builder(workflow_data, config)
+    builder_results <- plugins$builder(workflow_data, config, design_imported)
     registerOmicsDesignControlList(input, output, session, workflow_data, config)
     plugins$commit(omicsDesignResultsWithControlList(builder_results, input), workflow_data, experiment_paths, session,
         qc_trigger, config)
@@ -191,7 +194,8 @@ registerOmicsDesignControlList <- function(input, output, session, workflow_data
 #' builder (`data_adapter`), the commit's observer (`commit`) and the previews. Proteomics'
 #' (`proteomics`, `dia_long`, `prot_hook`) are `protDesignServerPlugins()`'.
 #' @return A list of functions: `import(input, output, session, workflow_data, experiment_paths,
-#'   volumes, qc_trigger, config)`, `builder(workflow_data, config)` (the results reactiveVal),
+#'   volumes, qc_trigger, config, design_imported)`, `builder(workflow_data, config, design_imported)` (the results
+#'   reactiveVal; `design_imported` is the frame's import signal, KIT-368),
 #'   `commit(builder_results, workflow_data, experiment_paths, session, qc_trigger, config)` and
 #'   `previews(output, workflow_data, config)`.
 #' @noRd
@@ -200,7 +204,7 @@ omicsDesignServerPlugins <- function(config) {
     list(
         import = omicsDesignImportPluginServer(config),
         builder = switch(config$design$data_adapter,
-            wide_assay_list = function(workflow_data, config) {
+            wide_assay_list = function(workflow_data, config, design_imported = NULL) {
                 # KIT-075: the tables are read per use and never cached (a function, not a reactive).
                 mod_omic_design_builder_server("builder",
                     data_tbl = function() getWorkflowOmicsBusTables(workflow_data, "data_tbl"),
@@ -208,7 +212,8 @@ omicsDesignServerPlugins <- function(config) {
                     column_mapping = shiny::reactive(workflow_data$column_mapping),
                     existing_design_matrix = shiny::reactive(workflow_data$design_matrix),
                     existing_contrasts = shiny::reactive(workflow_data$contrasts_tbl),
-                    state_owner = function() shiny::isolate(workflow_data$state_manager), config = config)
+                    state_owner = function() shiny::isolate(workflow_data$state_manager), config = config,
+                    design_imported = design_imported)
             },
             # The DIA table's provider, read by reference (KIT-075/082).
             dia_long = proteomics$builder),
@@ -217,7 +222,10 @@ omicsDesignServerPlugins <- function(config) {
                 shiny::observeEvent(builder_results(), {
                     results <- builder_results()
                     shiny::req(results)
-                    runOmicsDesignCommit(results, workflow_data, experiment_paths, qc_trigger, config)
+                    # KIT-351 (D1): an error in the commit is shown and logged; it does not end the session.
+                    runOmicsDesignGuardedSave(function() {
+                        runOmicsDesignCommit(results, workflow_data, experiment_paths, qc_trigger, config)
+                    })
                 }, ignoreNULL = TRUE)
             },
             # Proteomics' own commit, on the result's reference (KIT-075/082).
@@ -261,11 +269,12 @@ omicsDesignProcessingModal <- function() {
 
 #' A failed save, as today: logged, the modal removed, then the error notification.
 #' @noRd
-omicsDesignSaveFailed <- function(message) {
-    msg <- paste("Error saving design matrix results:", message)
-    logger::log_error(msg)
+omicsDesignSaveFailed <- function(message, cond = NULL) {
+    # KIT-351 (K351-10): the one plain text is shown; the message, class and call are in the log.
+    if (is.null(cond)) cond <- simpleError(message)
+    logOmicsDesignSaveError(cond)
     shiny::removeModal()
-    shiny::showNotification(msg, type = "error", duration = 15)
+    shiny::showNotification(omicsDesignSaveFailureText(), type = "error", duration = 15)
     invisible(NULL)
 }
 
@@ -282,10 +291,12 @@ omicsDesignSaveFailed <- function(message) {
 #' @param qcTrigger Optional QC trigger.
 #' @param config An omic GUI configuration with its design function fields.
 #' @param session The design tab's session (proteomics' UniProt progress messages).
+#' @param onCommitted Optional function called after the design is committed, whether at once or after the user
+#'   confirmed it over later steps (KIT-368: the import's signal). Not used by proteomics' commit.
 #' @return NULL, invisibly (proteomics: its save flow's result).
 #' @noRd
 runOmicsDesignCommit <- function(results, workflowData, experimentPaths, qcTrigger, config,
-                                 session = shiny::getDefaultReactiveDomain()) {
+                                 session = shiny::getDefaultReactiveDomain(), onCommitted = NULL) {
     if (identical(config$design$commit, "prot_hook")) {
         return(runProtDesignBuilderObserverShell(results, workflowData, experimentPaths, session, qcTrigger))
     }
@@ -299,7 +310,11 @@ runOmicsDesignCommit <- function(results, workflowData, experimentPaths, qcTrigg
     formula <- if (identical(verdict, "unchanged")) omicsDesignFormulaChange(manager, workflowData, results$config_list)
     asks <- !is.null(formula) && !identical(config$shell$omic_type, "transcriptomics")
     runOmicsDesignResaveGate(session, verdict, length(omicsDesignLaterStates(manager, stateName)) > 0L,
-        commit = function(cut) runOmicsDesignCommitNow(results, workflowData, experimentPaths, qcTrigger, config, cut),
+        commit = function(cut) {
+            done <- runOmicsDesignCommitNow(results, workflowData, experimentPaths, qcTrigger, config, cut)
+            if (isTRUE(done) && is.function(onCommitted)) onCommitted()
+            invisible(done)
+        },
         unchanged = function() {
             written <- results
             written$data_cln <- resolveWorkflowOwnedValue(results$data_cln, manager)
@@ -312,7 +327,8 @@ runOmicsDesignCommit <- function(results, workflowData, experimentPaths, qcTrigg
 }
 
 #' The commit itself (KIT-247: `runOmicsDesignCommit` decides first); `cut` sets the previous design's later states
-#' aside after the commit (`cutOmicsDesignHistory`, `completeOmicsDesignCut`).
+#' aside after the commit (`cutOmicsDesignHistory`, `completeOmicsDesignCut`). Returns TRUE, invisibly, once the design is
+#' committed (KIT-368), NULL when the commit was refused or failed.
 #' @noRd
 runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTrigger, config, cut = FALSE) {
     shiny::showModal(omicsDesignProcessingModal())
@@ -323,7 +339,12 @@ runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTr
             shiny::removeModal()
             NULL
         },
-        omics_design_save_failed = function(e) omicsDesignSaveFailed(e$message))
+        omics_design_save_failed = function(e) omicsDesignSaveFailed(e$message, e),
+        # KIT-351 (D1, D2): any other error removes the modal and shows the plain text; the session stays alive.
+        error = function(e) {
+            if (inherits(e, c("shiny.silent.error", "validation"))) stop(e)
+            omicsDesignSaveFailed(conditionMessage(e), e)
+        })
     if (is.null(committed)) return(invisible(NULL))
     rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
         workflowData$config_list, workflowData$ruv_control_list)
@@ -342,8 +363,8 @@ runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTr
             shiny::showNotification(sprintf("Technical replicates: %d runs summed into %d samples.",
                 length(unlist(summed)), length(summed)), type = "message", duration = NULL)
         }
-    }, error = function(e) omicsDesignSaveFailed(e$message))
-    invisible(NULL)
+    }, error = function(e) omicsDesignSaveFailed(e$message, e))
+    invisible(TRUE)
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -368,11 +389,11 @@ omicsDesignImportPluginServer <- function(config) {
         cli::cli_abort("the {.val {plugin}} design import plugin is unknown.", class = "omic_gui_config_invalid"))
 }
 
-#' The import's volumes: the given ones (or the system's), with the project's base directory first
-#' when it exists.
+#' The import's volumes: the given ones (or the system's, with the user's home folder first, KIT-380), with the
+#' project's base directory first when it exists.
 #' @noRd
 omicsDesignImportVolumes <- function(volumes, experimentPaths) {
-    baseVolumes <- if (is.function(volumes)) volumes() else if (is.null(volumes)) shinyFiles::getVolumes()() else volumes
+    baseVolumes <- if (is.function(volumes)) volumes() else if (is.null(volumes)) chooserVolumesWithHome(logTimedDriveListing("omicsDesignImportVolumes", shinyFiles::getVolumes()())) else volumes
     baseDir <- experimentPaths$base_dir
     if (is.null(baseDir) || !dir.exists(baseDir)) return(baseVolumes)
     logger::log_info(paste("Added base_dir to volumes:", baseDir))
@@ -382,16 +403,19 @@ omicsDesignImportVolumes <- function(volumes, experimentPaths) {
 #' The import modal: the directory chooser (a text input in test mode) and the confirm button, with
 #' the omic's test ids.
 #' @noRd
-buildOmicsDesignImportModal <- function(ns, config, testMode = is_test_mode()) {
+buildOmicsDesignImportModal <- function(ns, config, testMode = is_test_mode(), dirValue = "") {
     design <- config$design
     dirChooser <- if (testMode) {
         omicsDesignTestid(shiny::textInput(ns("import_dir"), "Import Directory Path:", value = ""), design, "import_dir")
     } else {
-        shinyFiles::shinyDirButton(ns("import_dir"), "Select Folder", "Choose a directory")
+        # KIT-380 (DRAFT): a box beside the button takes a typed or pasted folder path.
+        shiny::tagList(
+            shinyFiles::shinyDirButton(ns("import_dir"), "Select Folder", "Choose a directory"),
+            chooserPathInput(ns, "import_dir_typed", dirValue))
     }
     shiny::modalDialog(title = "Import Existing Design Matrix",
-        shiny::p("Select the folder containing 'design_matrix.tab', assay data files, and optionally 'contrast_strings.tab'."),
-        shiny::helpText("Required files: design_matrix.tab, assay_manifest.txt, data_cln_*.tab files"),
+        # KIT-342 (M23): one statement of the required files (the import needs the first three); DRAFT wording.
+        shiny::p("Choose the folder with your design file (design_matrix.tab, or another design*.tab file you will then pick); contrast_strings.tab is optional. The design is applied to the data you have already imported. A folder saved earlier by MultiScholaR, with assay_manifest.txt and the data_cln_*.tab files, is restored as it was saved."),
         dirChooser,
         shiny::verbatimTextOutput(ns("import_dir_path"), placeholder = TRUE),
         footer = shiny::tagList(shiny::modalButton("Cancel"), omicsDesignTestid(
@@ -402,23 +426,147 @@ buildOmicsDesignImportModal <- function(ns, config, testMode = is_test_mode()) {
 #' path as typed in test mode), the modal, the chosen path and the confirmation.
 #' @noRd
 registerOmicsDesignFeatureImport <- function(input, output, session, workflow_data, experiment_paths, volumes,
-                                             qc_trigger, config) {
+                                             qc_trigger, config, design_imported = NULL) {
     testMode <- is_test_mode()
     resolvedVolumes <- shiny::isolate(omicsDesignImportVolumes(volumes, experiment_paths))
-    if (!testMode) shinyFiles::shinyDirChoose(input, "import_dir", roots = resolvedVolumes, session = session)
+    if (!testMode) shinyFiles::shinyDirChoose(input, "import_dir", roots = resolvedVolumes, session = session, allowDirCreate = FALSE)
     parseDir <- if (testMode) function(roots, selection) selection else shinyFiles::parseDirPath
+    # KIT-380: the folder is the path box's; Browse fills the box and sets the same state.
+    dirState <- list(path = shiny::reactiveVal(NULL), seen = new.env(parent = emptyenv()))
+    syncTypedDir <- function() {
+        syncChooserTypedPath(input$import_dir_typed, dirState$seen, dirState$path, dirState$path, "dir", NULL,
+            session, "import_dir_typed")
+    }
+    importDir <- function() {
+        if (testMode) return(parseDir(resolvedVolumes, input$import_dir))
+        chosen <- dirState$path()
+        if (is.null(chosen) && !is.null(input$import_dir)) chosen <- parseDir(resolvedVolumes, input$import_dir)
+        chosen
+    }
+    if (!testMode) {
+        shiny::observeEvent(input$import_dir, {
+            picked <- parseDir(resolvedVolumes, input$import_dir)
+            if (length(picked) == 1L && nzchar(picked)) {
+                dirState$path(as.character(picked))
+                shiny::updateTextInput(session, "import_dir_typed", value = as.character(picked))
+            }
+        })
+        shiny::observeEvent(input$import_dir_typed, syncTypedDir())
+    }
     shiny::observeEvent(input$show_import_modal, {
-        shiny::showModal(buildOmicsDesignImportModal(session$ns, config, testMode))
+        shiny::showModal(buildOmicsDesignImportModal(session$ns, config, testMode, dirValue = dirState$path() %||% ""))
     })
     output$import_dir_path <- shiny::renderText({
-        shiny::req(input$import_dir)
-        parseDir(resolvedVolumes, input$import_dir)
+        if (testMode) shiny::req(input$import_dir) else shiny::req(importDir())
+        importDir()
     })
     shiny::observeEvent(input$confirm_import, {
-        shiny::req(input$import_dir)
-        importPath <- parseDir(resolvedVolumes, input$import_dir)
+        # KIT-380: the box's text is read when Import is clicked, so a path pasted in the same moment is the one used.
+        if (testMode) shiny::req(input$import_dir) else if (!isTRUE(syncTypedDir())) return(invisible(NULL))
+        importPath <- importDir()
         shiny::req(importPath)
-        runOmicsDesignImport(workflow_data, experiment_paths, importPath, qc_trigger, config)
+        runOmicsDesignImport(workflow_data, experiment_paths, importPath, qc_trigger, config,
+            designImported = design_imported)
+    })
+    registerOmicsDesignFileChoice(input, session, workflow_data, experiment_paths, qc_trigger, config, design_imported)
+    invisible(NULL)
+}
+
+#' KIT-350. A design file applied to the data already imported in this session, for every omic: the design file (the
+#' one the user chose when there is no design_matrix.tab or there are several design*.tab files), the file's design as the
+#' builder's save result (`buildOmicsDesignOnlyResults`), then the design builder's own commit (proteomics:
+#' `runProtDesignBuilderObserverShell`; the others: `runOmicsDesignCommit`). The committed state, the project files and
+#' the later-states question are the builder Save's. A refusal is shown in plain words and nothing is changed.
+#' @param designFileName The design file's name in the folder, when chosen; NULL asks when it is not obvious.
+#' @param designImported The frame's import signal (KIT-368), set after the design is committed so that the builder
+#'   adopts it; NULL signals nothing.
+#' @return A list, invisibly: `ok`, `stage` ("data", "pick", "choose", "refused" or "commit") and, when not ok,
+#'   `errorMessage` (`candidates` at "choose").
+#' @noRd
+runOmicsDesignOnlyImport <- function(workflowData, experimentPaths, importPath, qcTrigger, config,
+                                     session = shiny::getDefaultReactiveDomain(), designFileName = NULL,
+                                     designImported = NULL) {
+    refuse <- function(stage, message) {
+        logger::log_error(message)
+        shiny::removeNotification("importing_design")
+        shiny::showNotification(message, type = "error", duration = 15)
+        invisible(list(ok = FALSE, stage = stage, errorMessage = message))
+    }
+    # R1-03: an error before the commit (reading the session's data, the file or the contrasts) is shown, as the resume
+    # route shows it, and changes nothing; it never leaves the observer.
+    hasData <- tryCatch(!is.null(omicsDesignSessionData(workflowData, config)), error = function(e) e)
+    if (inherits(hasData, "error")) return(refuse("error", paste("Error during import:", conditionMessage(hasData))))
+    if (!hasData) return(refuse("data", omicsDesignImportText("no_data")))
+    picked <- omicsDesignImportPickFile(importPath, designFileName)
+    if (!isTRUE(picked$ok)) return(refuse("pick", picked$message))
+    if (isTRUE(picked$needs_choice)) {
+        showOmicsDesignFileChoice(session, importPath, picked$candidates)
+        return(invisible(list(ok = FALSE, stage = "choose", candidates = picked$candidates)))
+    }
+    shiny::showNotification("Importing design files...", id = "importing_design", duration = NULL)
+    results <- tryCatch(buildOmicsDesignOnlyResults(workflowData, config, picked$file,
+        file.path(importPath, "contrast_strings.tab")),
+        omics_design_refused = function(e) e,
+        error = function(e) structure(list(message = paste("Error during import:", conditionMessage(e))),
+            class = c("simpleError", "error", "condition")))
+    if (inherits(results, "error")) return(refuse("refused", conditionMessage(results)))
+    shiny::removeNotification("importing_design")
+    committed <- FALSE
+    if (identical(config$design$commit, "prot_hook")) {
+        recordDesign <- function(...) {
+            saved <- runProtDesignBuilderSaveFlow(...)
+            committed <<- isTRUE(saved)
+            if (isTRUE(saved)) {
+                tryCatch(recordDIAWorkflowInputs(workflowData$state_manager, c(design_file = picked$file)),
+                    error = function(e) logger::log_warn(paste("Design file not recorded as an input:", conditionMessage(e))))
+                # KIT-368: signalled by the commit itself, so an import that asked first (over later steps) signals
+                # only after the user confirmed and the design was saved.
+                signalOmicsDesignImported(designImported, workflowData, results$group_order)
+            }
+            saved
+        }
+        runProtDesignBuilderObserverShell(results, workflowData, experimentPaths, session, qcTrigger,
+            runBuilderSaveFlow = recordDesign)
+    } else {
+        # KIT-351 (D1): an error in the commit is shown and logged; it does not end the session.
+        runOmicsDesignGuardedSave(function() {
+            # KIT-368: the builder adopts the design once it is committed (after the user's answer when it asks first).
+            runOmicsDesignCommit(results, workflowData, experimentPaths, qcTrigger, config, session,
+                onCommitted = function() signalOmicsDesignImported(designImported, workflowData, results$group_order))
+        })
+        # The commit reports through notifications; what it did is read from the committed state.
+        committed <- tryCatch(!is.null(workflowData$state_manager$getState(config$design$state_name)) &&
+            identical(as.character(shiny::isolate(workflowData$design_matrix)$Run), as.character(results$design_matrix$Run)),
+            error = function(e) FALSE)
+    }
+    # KIT-359 (D11): which group order the import used.
+    if (committed && !is.null(results$group_order_note)) shiny::showNotification(results$group_order_note, type = "message", duration = 15)
+    invisible(list(ok = committed, stage = "commit", design_file = picked$file))
+}
+
+#' KIT-350. The question when a folder has no design_matrix.tab, or several design files: which one is the design. The
+#' folder travels in a hidden input; `registerOmicsDesignFileChoice` runs the import with the answer.
+#' @noRd
+showOmicsDesignFileChoice <- function(session, importPath, candidates) {
+    ns <- session$ns
+    shiny::showModal(shiny::modalDialog(title = "Which file is the design?",
+        shiny::p("This folder has more than one design file, or none named design_matrix.tab. Choose the one to use."),
+        shiny::selectInput(ns("design_file_choice"), "Design file:", choices = candidates),
+        shiny::div(style = "display: none;", shiny::textInput(ns("design_choice_dir"), NULL, value = importPath)),
+        footer = shiny::tagList(shiny::modalButton("Cancel"),
+            shiny::actionButton(ns("confirm_design_file"), "Use this file", class = "btn-primary"))))
+}
+
+#' KIT-350. The answer to `showOmicsDesignFileChoice`: the design-only import with the chosen file. Registered by every
+#' omic's import plugin.
+#' @noRd
+registerOmicsDesignFileChoice <- function(input, session, workflow_data, experiment_paths, qc_trigger, config,
+                                          design_imported = NULL) {
+    shiny::observeEvent(input$confirm_design_file, {
+        shiny::req(input$design_choice_dir, input$design_file_choice)
+        shiny::removeModal()
+        runOmicsDesignOnlyImport(workflow_data, experiment_paths, input$design_choice_dir, qc_trigger, config, session,
+            designFileName = input$design_file_choice, designImported = design_imported)
     })
     invisible(NULL)
 }
@@ -430,15 +578,25 @@ registerOmicsDesignFeatureImport <- function(input, output, session, workflow_da
 #' `design_import$check_files_first` (metab, P-11) the files are checked before the modal closes,
 #' and a missing one leaves it open.
 #' @param importPath The exported design directory.
+#' @param designImported The frame's import signal (KIT-368), set after a committed import; NULL signals nothing.
 #' @return NULL, invisibly.
 #' @noRd
 runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTrigger, config,
-                                 session = shiny::getDefaultReactiveDomain()) {
+                                 session = shiny::getDefaultReactiveDomain(), designFileName = NULL,
+                                 designImported = NULL) {
     importConfig <- config$design$design_import
     shiny::req(importConfig)
     checkFirst <- isTRUE(importConfig$check_files_first)
     if (!checkFirst) shiny::removeModal()
     check <- checkOmicsDesignImportFiles(importPath)
+    if (isTRUE(check$design_only)) {
+        # KIT-350: a design file without saved analysis data is applied to the data imported in this session.
+        # The dialog stays open when there is no data to apply it to, as it does for any other missing file.
+        if (checkFirst && isTRUE(tryCatch(!is.null(omicsDesignSessionData(workflowData, config)),
+            error = function(e) FALSE))) shiny::removeModal()
+        return(runOmicsDesignOnlyImport(workflowData, experimentPaths, importPath, qcTrigger, config, session,
+            designFileName, designImported))
+    }
     if (!isTRUE(check$ok)) {
         logger::log_error(check$message)
         shiny::showNotification(check$message, type = "error", duration = 10)
@@ -461,9 +619,14 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
         status <- workflowData$tab_status
         status$design_matrix <- "complete"
         workflowData$tab_status <- status
+        # KIT-368: the builder adopts the imported design, in the group order the import used (K359-5).
+        signalOmicsDesignImported(designImported, workflowData, omicsDesignGroupOrder(imported$design_matrix,
+            imported$group_order, used = is.function(config$design$group_levels))$levels)
         shiny::removeNotification("importing_design")
         shiny::showNotification(sprintf("Design imported successfully! Loaded %d assays with %d samples.",
             committed$n_assays, committed$n_samples), type = "message")
+        # KIT-359 (D11): which group order the import used.
+        shiny::showNotification(committed$group_order_note, type = "message", duration = 15)
         if (didCut) completeOmicsDesignCut(workflowData, config$shell$omic_type, experimentPaths)
     }, error = failed)
     imported <- NULL
@@ -472,7 +635,8 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
         # KIT-247 (VAL-239, OD-1 (D)): compared before the bus is hydrated; a changed design over later steps asks first.
         manager <- workflowData$state_manager
         stateName <- config$design$state_name
-        verdict <- compareOmicsDesignResult(manager, list(design_matrix = imported$design_matrix, data = imported$assay_list),
+        verdict <- compareOmicsDesignResult(manager, c(list(design_matrix = imported$design_matrix, data = imported$assay_list),
+            if (!is.null(imported$ruv_control_list)) list(ruv_control_list = imported$ruv_control_list)),
             stateName, omicsDesignCompared(manager, workflowData))
         later <- length(omicsDesignLaterStates(manager, stateName)) > 0L
         # KIT-277 (stage 1): a formula-only change asks (not transcriptomics) and is carried through on Save.

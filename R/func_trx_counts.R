@@ -50,7 +50,11 @@ validateTrxCounts <- function(counts) {
 #' @param import The omic's `config$import`; not used (the count table has one format and reader).
 #' @noRd
 previewTrxCountsImport <- function(path, import = NULL) {
-    data <- vroom::vroom(path, show_col_types = FALSE, progress = FALSE)
+    # KIT-237 R2: read in full (altrep = FALSE); a lazy read keeps the file mapped, and Windows then refuses to
+    # overwrite or delete it while the session holds the table. The values are the same.
+    data <- vroom::vroom(path, show_col_types = FALSE, progress = FALSE, altrep = FALSE)
+    # KIT-410: a count column the first rows left empty is read again, so the refusal counts only its blank cells.
+    data <- recoverSparseNumericColumns(data, path)
     # The reader's lazy problems pointer is not a value the session can hold by reference.
     attr(data, "problems") <- NULL
     headers <- names(data)

@@ -214,10 +214,10 @@ attachReferenceMapping <- function(da_results, mapping, id_column, q_cutoff = 0.
         table <- da_results@da_data[[contrast]]
         if (!is.data.frame(table) || !id_column %in% names(table)) next
         # Audit K167-I09 (KIT-205): only the rows the comparison tested form the lists and the background.
-        tested <- enrichmentTestedRows(table)
+        tested <- enrichmentTestedRows(table, daEnrichmentColumn(da_results@da_data))
         table <- tested$rows
         joined <- referenceAccessionForGroups(table[[id_column]], mapping)
-        changed <- referenceMappingChanged(table, q_cutoff, up_cutoff, down_cutoff)
+        changed <- referenceMappingChanged(table, q_cutoff, up_cutoff, down_cutoff, daEnrichmentColumn(da_results@da_data))
         mapped <- joined$group_class == "mapped"
         counts[[contrast]] <- list(
             groups = nrow(table), untested = as.integer(tested$left_out), mapped = sum(mapped), ambiguous_group = sum(joined$group_class == "ambiguous_group"),
@@ -234,8 +234,8 @@ attachReferenceMapping <- function(da_results, mapping, id_column, q_cutoff = 0.
 #' Which rows of a DA table are changed, by the rule that forms the lists (`processEnrichments`): q below the cutoff
 #' and log2 fold change strictly above the up cutoff or strictly below minus the down cutoff (audit K167-I09)
 #' @noRd
-referenceMappingChanged <- function(table, q_cutoff, up_cutoff, down_cutoff) {
-    q <- table[["fdr_qvalue"]] %||% rep(NA_real_, nrow(table))
+referenceMappingChanged <- function(table, q_cutoff, up_cutoff, down_cutoff, significance_column = "fdr_qvalue") {
+    q <- table[[significance_column]] %||% rep(NA_real_, nrow(table))
     fc <- table[["log2FC"]] %||% rep(NA_real_, nrow(table))
     !is.na(q) & !is.na(fc) & q < q_cutoff & (fc > up_cutoff | fc < -down_cutoff)
 }

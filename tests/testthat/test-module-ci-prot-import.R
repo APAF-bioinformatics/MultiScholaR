@@ -172,6 +172,19 @@ test_that("MCI-004.4 FragPipe LFQ matrix covers MaxLFQ columns, alternate names,
   module_ci_prot_assert_workflow_state(state$workflow_data, "fragpipe")
 })
 
+test_that("importFragPipeData records the quantity columns it used (KIT-409): MaxLFQ, box off and the fallback", {
+  maxlfq <- suppressMessages(importFragPipeData(module_ci_prot_make_fragpipe(variant = "canonical")))
+  expect_identical(maxlfq$import_options,
+    list(format = "fragpipe", use_maxlfq = TRUE, quantity_used = "maxlfq"))
+  regular <- module_ci_prot_make_fragpipe(variant = "regular_intensity")
+  off <- suppressMessages(importFragPipeData(regular, use_maxlfq = FALSE))
+  expect_identical(off$import_options,
+    list(format = "fragpipe", use_maxlfq = FALSE, quantity_used = "intensity"))
+  fallback <- suppressMessages(importFragPipeData(regular))
+  expect_identical(fallback$import_options,
+    list(format = "fragpipe", use_maxlfq = TRUE, quantity_used = "intensity"))
+})
+
 test_that("MCI-004.5 proteomics import UI exposes test-mode uploads and production shinyFiles controls", {
   old_option <- getOption("multischolar.test_mode", FALSE)
   on.exit(options(multischolar.test_mode = old_option), add = TRUE)

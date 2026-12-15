@@ -111,8 +111,8 @@ protImportFastaLacksDataProteins <- function(organismMapping, proteinIds) {
   }
 
   cleanAccessions <- function(x) {
-    accessions <- trimws(unlist(strsplit(as.character(x), ";", fixed = TRUE)))
-    accessions <- accessions[!is.na(accessions) & accessions != ""]
+    accessions <- trimws(unlist(strsplit(normaliseProteinGroupText(as.character(x)), ";", fixed = TRUE)))
+    accessions <- accessions[!is.na(accessions) & accessions != "" & !startsWith(accessions, "REV__")] # KIT-329
     unique(normalizeUniprotAccession(accessions, remove_isoform = TRUE))
   }
 

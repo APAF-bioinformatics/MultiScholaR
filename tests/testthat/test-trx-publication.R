@@ -4,9 +4,9 @@
 # test-trx-kernels.R (each test file runs on its own).
 
 TRX_STORE_SHA256 <- c(
-    trx_edge_12 = "f460b376008219c667fdca32bd1184813ff1f5b8ba8c53d31f45c63b728cb12c",
-    trx_edge_16 = "ac118c0ada3411ad5510efdd385e0ae08a4b6b3cecfb6c9a4ba436c75a7ecf59",
-    trx_screen = "dd058d7bd344e606899f95dac67786ef8a60df473ffede1e71918bdca0d66840")
+    trx_edge_12 = "bf2a7d4560f0cee784cc944be5bb982d2b2266a2311f91882452272108eef0e4",
+    trx_edge_16 = "22332c51b37ec6fa8042def49a0ab4c93bb8381e5c89637016184ca25961690c",
+    trx_screen = "466a41c3c5520992fd58a760d337f8e08482947b1d53e77a9b626bfcc896aeef")
 TRX_PER_GROUP <- c(trx_edge_12 = 3L, trx_edge_16 = 4L, trx_screen = 6L)
 
 trxTestRoot <- function() normalizePath(testthat::test_path("..", ".."), mustWork = FALSE)
@@ -81,7 +81,7 @@ trxRendererProducts <- function(p) {
     cca <- trxCcaPanels(p$grid$best, p$grid$grid_summary, nrow(p$norm$log_cpm_tmm))
     norm <- trxNormStageGrid(p$norm$log_cpm_raw, p$norm$log_cpm_tmm, p$ruvs$log_cpm_ruvs, p$inputs$design, p$grid$best$best_k)
     ruviii <- trxRuviiiGrid(p$norm$log_cpm_tmm, p$ruviii$newY, p$inputs$design)
-    volcano <- trxVolcano(p$annot$de_annotated, contrast_name)
+    volcano <- trxVolcano(p$annot$de_annotated, contrast_name, lfc_lines = 1) # the notebook's lines (KIT-326)
     bar <- trxSignificanceBar(p$annot$de_annotated, contrast_name)
     tables <- trxDeTables(p$annot$de_annotated, p$annot$top_de)
     glimma <- trxGlimmaInputs(p$annot$de_annotated, p$da$qlf, contrast_name)
@@ -108,8 +108,14 @@ trxTestSummaryText <- function(summary) {
 
 expectTrxRendererProducts <- function(products, reference) {
     prints <- reference$store$fingerprints
-    for (name in names(products)) {
-        expect_identical(trxSha(products[[name]]), prints$sha256[prints$product == sub(" .*$", "", name)], info = paste(reference$corpus, name))
+    for (name in setdiff(names(products), "volcano_layers")) {
+        # KIT-333 (VAL-820, owner decision 2026-12-09): the volcano height is -log10 of the raw p-value, no longer the
+        # notebook's -log10 FDR, so `volcano_layers` (y, the line, the label positions) leaves the notebook comparison.
+        # `volcano_data` stays: it is the notebook's table plus the one new `height` column, compared without it against
+        # the unchanged KIT-040 hash. test-kit333-pca-share-volcano-height.R tests the heights directly.
+        product <- products[[name]]
+        if (identical(name, "volcano_data")) product <- product[setdiff(names(product), "height")]
+        expect_identical(trxSha(product), prints$sha256[prints$product == sub(" .*$", "", name)], info = paste(reference$corpus, name))
     }
 }
 
@@ -133,7 +139,7 @@ test_that("KIT-093: every renderer product is identical to its KIT-040 reference
     }
 })
 
-test_that("KIT-093: the renderers return figures with their data, write no files, label FDR (BH) and keep zero-count bars", {
+test_that("KIT-093: the renderers return figures with their data, write no files, label the raw p-value height and the FDR (BH) calls, and keep zero-count bars", {
     skipWithoutTrxReference()
     reference <- trxTestReference("trx_edge_12")
     p <- trxTestPipeline(trxTestInput(reference$dir))
@@ -141,7 +147,7 @@ test_that("KIT-093: the renderers return figures with their data, write no files
     volcano <- trxVolcano(p$annot$de_annotated, "Sera_vs_RPMI")
     expect_s3_class(volcano$plot, "ggplot")
     expect_identical(volcano$layers, lapply(seq_along(volcano$plot$layers), function(i) ggplot2::layer_data(volcano$plot, i)))
-    expect_match(paste(deparse(ggplot2::get_labs(volcano$plot)$y), collapse = ""), "BH")
+    expect_match(paste(deparse(ggplot2::get_labs(volcano$plot)$y), collapse = ""), "value")
     none <- p$annot$de_annotated
     none$FDR <- 1
     bar <- trxSignificanceBar(none, "Sera_vs_RPMI")

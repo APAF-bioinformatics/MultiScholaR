@@ -16,7 +16,7 @@
 #   E3  route C (run, export, select trx_qc_complete), record built directly: no entry; the export's source entity is in
 #       `snapshot$states` but in no state of the history.                                               base: listed
 #   E6  route A with ruviii_before_and_after.png and .pdf in publication_graphs_dir: removed at the second run's start, the
-#       log says so; `omicNormOwnFiles` returns five names.                                      base: both remain, three names
+#       log says so; `omicNormOwnFiles` returns six names (KIT-327: with the factor figure).  base: both remain, three names
 #   E7  run k = 2, export, `resetTrxNormalisation`, run with the design none: no entry (the entity was replaced under the
 #       same name `trx_ruvs`; a name test would keep it).                                               base: listed, "k = 2"
 #   E8  the owner's route B through the mounted tabs (run k = 2, DA, export; design none, run, DA; Save, Copy, Report): the
@@ -325,7 +325,9 @@ test_that("KIT-264 E6: route A with the export's figure files in publication_gra
         paste(k264FigureNames[file.exists(files)], collapse = ","), "log removed line:",
         grepl("Removed the earlier run's files this run replaces:", log, fixed = TRUE))
     expect_identical(own, c("canonical_correlation_panels.png", "canonical_correlation_panels.pdf",
-        "canonical_correlation_optimization_summary.xlsx", k264FigureNames), info = "E6 omicNormOwnFiles")
+        "canonical_correlation_optimization_summary.xlsx", k264FigureNames,
+        # KIT-327: the figure of the RUV factors against the design is the stage's own file too
+        "ruv_factors_design.png"), info = "E6 omicNormOwnFiles")
     expect_false(any(file.exists(files)), info = "E6 files removed")
     expect_true(grepl(paste(k264FigureNames, collapse = ", "), log, fixed = TRUE), info = paste("E6 log:", log))
 })

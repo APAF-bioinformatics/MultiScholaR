@@ -47,6 +47,8 @@ generateMetabDAVolcanoPlotGlimma <- function(
 
     # Get data
     da_metabolites_long <- da_results_list$da_metabolites_long
+    # KIT-325 (VAL-714): the column that decided the run's significance (results that record none were decided by Storey's q-value)
+    fdr_col <- daSignificanceColumn(daResultsSignificanceMethod(da_results_list), "fdr_value_bh")
     contrasts_results <- da_results_list$contrasts_results
 
 
@@ -151,15 +153,20 @@ generateMetabDAVolcanoPlotGlimma <- function(
     # Prepare volcano plot annotation table with Inf/NaN protection.
     # Zero FDR values stand in at a tenth of the smallest positive FDR; when no positive FDR exists
     # the floor is .Machine$double.xmin (KIT-069, roar BUG-17: min(numeric(0)) is Inf and dropped every row).
-    positive_fdr <- contrast_data$fdr_qvalue[is.finite(contrast_data$fdr_qvalue) & contrast_data$fdr_qvalue > 0]
+    positive_fdr <- contrast_data[[fdr_col]][is.finite(contrast_data[[fdr_col]]) & contrast_data[[fdr_col]] > 0]
     zero_fdr_floor <- if (length(positive_fdr) > 0) min(positive_fdr) * 0.1 else .Machine$double.xmin
     volcano_tab <- contrast_data |>
         dplyr::mutate(
             # Protect against zero FDR causing Inf in -log10
-            fdr_safe = ifelse(fdr_qvalue == 0, zero_fdr_floor, fdr_qvalue),
+            fdr_safe = ifelse(.data[[fdr_col]] == 0, zero_fdr_floor, .data[[fdr_col]]),
             # Handle NA FDR
             fdr_safe = ifelse(is.na(fdr_safe), 1e-10, fdr_safe),
-            lqm = -log10(fdr_safe),
+            # KIT-333 (VAL-820): the height is -log10 of the raw p-value; the call above stays with the adjusted value
+            lqm = if ("raw_pvalue" %in% names(contrast_data)) {
+                volcanoRawPHeight(ifelse(is.na(raw_pvalue), 1e-10, raw_pvalue))
+            } else {
+                -log10(fdr_safe)
+            },
             # Ensure logFC is numeric and non-NA for status calculation
             logFC_safe = as.numeric(ifelse(is.na(logFC) | is.nan(logFC), 0, logFC)),
             label = dplyr::case_when(
@@ -184,7 +191,7 @@ generateMetabDAVolcanoPlotGlimma <- function(
             assay,
             logFC = logFC_safe,
             raw_pvalue,
-            fdr_qvalue,
+            dplyr::any_of(unique(c("fdr_qvalue", fdr_col))),
             lqm,
             label,
             significant
@@ -237,7 +244,7 @@ generateMetabDAVolcanoPlotGlimma <- function(
     # 2. Sanitize the annotation dataframe to prevent D3.js / DataTables crashing
     # Convert to character, replace NAs with empty strings, and rename columns to avoid dots
     clean_anno <- volcano_tab |>
-        dplyr::select(-any_of(c("logFC", "raw_pvalue", "fdr_qvalue", "lqm", "label", "significant", "log2FC", "negLog10FDR"))) |>
+        dplyr::select(-any_of(c("logFC", "raw_pvalue", "fdr_qvalue", fdr_col, "lqm", "label", "significant", "log2FC", "negLog10FDR"))) |>
         dplyr::rename_with(~ gsub("[\\. ]", "_", .)) |>
         dplyr::mutate(dplyr::across(everything(), as.character)) |>
         dplyr::mutate(dplyr::across(everything(), ~ ifelse(is.na(.), "", .))) |>
@@ -264,7 +271,7 @@ generateMetabDAVolcanoPlotGlimma <- function(
                 x = volcano_tab$logFC,
                 y = volcano_tab$lqm,
                 xlab = "log2FC",
-                ylab = "negLog10FDR",
+                ylab = "negLog10PValue",
                 status = status_vec,
                 counts = counts_mat,
                 groups = groups,
@@ -276,6 +283,7 @@ generateMetabDAVolcanoPlotGlimma <- function(
 
             # CRITICAL: Inject CSS fix to re-unify the split DataTables layout
             css_fix <- "<style> .dataTables_wrapper { overflow-x: auto !important; } .dataTables_scroll { display: table !important; width: auto !important; min-width: 100% !important; } .dataTables_scrollHead, .dataTables_scrollBody, .dataTables_scrollHeadInner, .dataTables_scrollHeadInner > table, .dataTables_scrollBody > table { display: contents !important; } .dataTables_scrollBody thead { display: none !important; } .dataTable th, .dataTable td { white-space: nowrap !important; } </style>"
+            glimma_widget <- glimmaReadableLabels(glimma_widget) # KIT-344 (T23)
             glimma_widget <- htmlwidgets::prependContent(glimma_widget, htmltools::HTML(css_fix))
             if (missing_drawn_at_zero) {
                 glimma_widget <- htmlwidgets::prependContent(glimma_widget,

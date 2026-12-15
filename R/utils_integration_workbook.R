@@ -485,25 +485,33 @@ integrationEnrichFactor <- function(project, results, factor = NULL, api_key = N
                 request$test <- NULL
                 request$adjust_ruv_factors <- NULL
             }
-            mapping <- NULL
-            if (database != "string") {
-                request$id_column <- id_columns[[view]]
-                mapping <- if (database == "kegg") {
-                    integrationDownloadKeggMapping(enrichment_settings$kegg_organism)
-                } else {
-                    integrationDownloadReactomeMapping()
-                }
+            # KIT-357: a refusal of the download or of the run skips this data set and database with
+            # its class and reason; the other data sets keep their results. Nothing else is caught: a store limit stops the call.
+            skip <- function(condition, reason) {
+                skipped <<- c(skipped, sprintf("%s, %s: %s (%s)", view, database, reason, class(condition)[[1L]]))
+                NULL
             }
-            enrichment <- tryCatch(runIntegrationEnrichment(manager, request,
-                api_key = if (database == "string") api_key, mapping = mapping),
-                integration_refused = function(condition) {
-                    skipped <<- c(skipped, sprintf("%s, %s: %s", view, database, conditionMessage(condition)))
-                    NULL
-                })
+            enrichment <- tryCatch({
+                mapping <- NULL
+                if (database != "string") {
+                    request$id_column <- id_columns[[view]]
+                    mapping <- if (database == "kegg") {
+                        integrationDownloadKeggMapping(enrichment_settings$kegg_organism)
+                    } else {
+                        integrationDownloadReactomeMapping()
+                    }
+                }
+                runIntegrationEnrichment(manager, request, api_key = if (database == "string") api_key, mapping = mapping)
+            },
+                integration_refused = function(condition) skip(condition, conditionMessage(condition)))
             if (is.null(enrichment)) next
-            enrichments[[paste(view, database)]] <- list(summary = integrationEnrichmentSummary(enrichment$run$value,
+            # KIT-429: STRING's identifier counts as fields (sent, recognised, unrecognised, state).
+            lookup <- if (database == "string") integrationStringLookupCounts(list(
+                lookup = enrichment$run$value$service$identifier_lookup,
+                identifiers = enrichment$run$value$service$identifiers))
+            enrichments[[paste(view, database)]] <- c(list(summary = integrationEnrichmentSummary(enrichment$run$value,
                 entry = enrichment$entry),
-                terms = as.data.frame(enrichment$run$value$terms))
+                terms = as.data.frame(enrichment$run$value$terms)), if (!is.null(lookup)) list(identifiers = lookup))
         }
     }
     list(enrichments = enrichments, skipped = skipped)
@@ -560,7 +568,8 @@ integrationCloseProject <- function(project) {
 #' @return A list: `comparison`, the repeated model against the saved one (`equal`, `identical`,
 #'   `largest_relative` and a data frame `tables`, one row per table compared); `outputs_comparison`, the repeated
 #'   results against the saved ones (`equal`, `identical`, `tables`; `NULL` when none were saved);
-#'   `enrichment_comparison`, a data frame with one row per enrichment repeated (`NULL` when there was none).
+#'   `enrichment_comparison`, a data frame with one row per enrichment repeated (`NULL` when there was none); `notes`,
+#'   plain sentences on why the repeat can differ from an older record (`NULL` when none).
 #' @examples
 #' \dontrun{
 #' store_root <- integrationCloseProject(project)
@@ -576,5 +585,5 @@ integrationReplayProject <- function(store_root, scratch = NULL) {
     if (!integrationApiString(scratch)) integrationApiRefuse("scratch must be NULL or the path of a folder")
     replay <- replayIntegrationProject(store_root, scratch)
     list(comparison = replay$comparison, outputs_comparison = replay$outputs_comparison,
-        enrichment_comparison = replay$enrichment_comparison)
+        enrichment_comparison = replay$enrichment_comparison, notes = replay$notes)
 }

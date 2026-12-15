@@ -1,3 +1,31 @@
+#' KIT-410. readxl types a column from its first 1,000 rows, and a column empty there is logical: a number in a later row
+#' is read as TRUE (1) unless it is 0. The abundance columns readxl typed logical are read again as text (those columns
+#' only, from the same sheet), so the P-05 rule in `checkProtImportQuantityColumns` converts, counts or refuses them.
+#' A failed read, or a row count that differs from the first read's, is an error.
+#' @param data The sheet as `readxl::read_excel` returned it.
+#' @param path The workbook.
+#' @return `data`, with those columns as text.
+#' @noRd
+readXlsxLogicalAbundanceAsText <- function(data, path) {
+  abundance <- names(data)[grepl("^Abundance: |^Abundance\\.", names(data))]
+  logical_columns <- abundance[vapply(abundance, function(column) is.logical(data[[column]]), logical(1))]
+  if (!length(logical_columns)) return(data)
+  # DRAFT wording (KIT-410, WORDING-093 row 427); the owner sets the final text.
+  fail <- function(reason) rlang::abort(sprintf("The workbook could not be read a second time to check abundance columns that were empty at the start: %s",
+    reason), class = "import_column_reread_failed", call = NULL)
+  text <- tryCatch({
+    header <- names(readxl::read_excel(path, n_max = 0L))
+    col_types <- rep("skip", length(header))
+    col_types[match(logical_columns, header)] <- "text"
+    readxl::read_excel(path, col_types = col_types)
+  }, error = function(e) fail(conditionMessage(e)))
+  if (nrow(text) != nrow(data) || !identical(names(text), logical_columns)) {
+    fail(sprintf("it returned %d row(s), expected %d", nrow(text), nrow(data)))
+  }
+  for (column in logical_columns) data[[column]] <- text[[column]]
+  data
+}
+
 # ----------------------------------------------------------------------------
 # importProteomeDiscovererTMTData
 # ----------------------------------------------------------------------------
@@ -49,6 +77,7 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL) {
         message(sprintf("      ERROR reading Excel file: %s", e$message))
         stop("Failed to read Excel file: ", e$message, call. = FALSE)
       })
+      data <- readXlsxLogicalAbundanceAsText(data, file_path)
     } else {
       data <- tryCatch({
         vroom::vroom(file_path, show_col_types = FALSE)

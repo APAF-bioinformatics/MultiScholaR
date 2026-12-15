@@ -475,3 +475,21 @@ test_that("KIT-205 B9: KIT-203's label, note, notice and legend say tested prote
         "enrichment_analysis-gprofiler_summary_stats", "enrichment_analysis-stringdb_plot",
         "enrichment_analysis-stringdb_results_table", "enrichment_analysis-stringdb_summary_stats"))
 })
+
+test_that("KIT-325: FormatGOEnrichment names the method that decided the lists", {
+    numbers <- function(lfc, facts) c(list(ui_enrichment_organism_selected = "999999", ui_enrichment_up_lfc = lfc,
+        ui_enrichment_down_lfc = lfc, ui_enrichment_q_value_cutoff = 0.05, ui_enrichment_database_source = "clusterprofiler"),
+        facts)
+    bh <- list(report_facts = list(fdr = data.frame(fdr_method = "BH_decides")))
+    for (template in c("LFQ_report.rmd", "TMT_report.rmd", "DIANN_report.rmd", "DIANN_limpa_report.rmd")) {
+        format <- k205Formatter(template)
+        for (lfc in c(0, 1)) {
+            info <- paste(template, "lfc", lfc)
+            decided <- as.character(format(numbers(lfc, bh)))
+            expect_true(grepl("differential-abundance adjusted p-value (Benjamini-Hochberg) below", decided, fixed = TRUE), info = info)
+            expect_false(grepl("differential-abundance q-value", decided, fixed = TRUE), info = info)
+            storey <- as.character(format(numbers(lfc, list())))
+            expect_true(grepl("differential-abundance q-value below", storey, fixed = TRUE), info = info)
+        }
+    }
+})

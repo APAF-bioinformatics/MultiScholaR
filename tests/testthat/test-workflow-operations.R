@@ -54,7 +54,7 @@ test_that("operation declarations are validated against the class registry", {
     }
     expect_identical(diaNormalizationOperation()$name, "normalization-ruv")
     expect_identical(diaContrastOperation()$factors, list(route = "iq", layer = "contrast_references"))
-    expect_identical(diaContrastOperation()$parameters, c("formula", "qvalue", "lfc", "weights", "contrast", "annotations"))
+    expect_identical(diaContrastOperation()$parameters, c("formula", "qvalue", "lfc", "weights", "contrast", "annotations", "significance_method"))
 })
 
 test_that("the runner computes once under the existing identity and reuses the saved product on a hit", {
@@ -208,7 +208,7 @@ test_that("the three DIA declarations run in a fresh R session with no Shiny ses
                 dependencies = list(pairs$reference))
             spec <- readDIAStateMetadata(manager, selection$value)$data
             contrast <- runSavedOperation(manager, diaContrastOperation(), selection$value,
-                list(formula = "~ 0 + group", qvalue = 0.05, lfc = 0, weights = NA,
+                list(formula = "~ 0 + group", qvalue = 0.05, lfc = 0, weights = NA, significance_method = "storey",
                     contrast = contrasts$full_format[[1L]], annotations = spec$components$protein_id_table$entity_id,
                     name = contrasts$contrasts[[1L]], comparison = contrasts$friendly_names[[1L]]))
             list(statuses = c(normalization$status, pairs$status, selection$status, contrast$status),

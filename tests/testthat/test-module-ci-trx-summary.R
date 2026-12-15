@@ -116,7 +116,7 @@ test_that("MCI-032.3 a design without technical replicates disables the option, 
   expect_null(fixture$owner$.context$snapshot$exports$trx_ruviii_export)
   shown <- vapply(out$notes, `[[`, "", "message")
   expect_true(any(grepl("trx_ruviii_replicates_invalid", shown, fixed = TRUE)), info = paste(shown, collapse = " | "))
-  expect_identical(trxRuviiiMChoices(FALSE), c(`Group (the notebook)` = "group"))
+  expect_identical(trxRuviiiMChoices(FALSE), c(`Group` = "group"))
   expect_true("technical_replicate" %in% trxRuviiiMChoices(TRUE))
 })
 

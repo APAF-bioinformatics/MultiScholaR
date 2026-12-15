@@ -45,7 +45,7 @@ generateProtDAHeatmap <- function(
   color_scheme = "RdBu",
   show_gene_names = FALSE,
   da_q_val_thresh = 0.05,
-  qvalue_column = "fdr_qvalue",
+  qvalue_column = NULL,
   log2fc_column = "log2FC",
   tree_cut_method = "none",
   n_clusters = 4,
@@ -53,6 +53,9 @@ generateProtDAHeatmap <- function(
   min_cluster_size = 3,
   show_dendrogram = TRUE
 ) {
+  # KIT-325 (VAL-714): the column that decided the run's significance (results that record none were decided by Storey's q-value)
+  qvalue_column <- qvalue_column %||%
+    daSignificanceColumn(daResultsSignificanceMethod(da_results_list), bh_column = "fdr_value_bh_adjustment")
   if (isDIAResultManifest(da_results_list)) {
     return(generateDIAReferenceHeatmap(da_results_list, selected_contrast,
       list(top_n_genes = top_n_genes, clustering_method = clustering_method,

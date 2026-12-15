@@ -19,40 +19,39 @@ test_that("restoreRuvFeatureLevels removes a constant shift per feature and noth
     expect_error(restoreRuvFeatureLevels(corrected, original[, 4:1]))
 })
 
-test_that("ruvIII_C_Varying keeps every protein's mean and still corrects within proteins", {
+# KIT-301 (VAL-484, ticket section 5 (d)): this four-sample fixture has missing values (NA, NaN, Inf), so the
+# correction needs the NIPALS fill of 5 components, which needs at least 5 samples: it stops with the classed error
+# `ruv_nipals_ncomp_too_large` instead of returning a correction. That every protein keeps its mean and the correction
+# is RUV-III-C's own up to a constant per protein is asserted on data with and without missing values by the W1 test
+# below.
+test_that("ruvIII_C_Varying refuses a four-sample design with missing values with the classed error", {
     object <- module_ci_prot_norm_object()
-    samples <- as.character(object@design_matrix[[object@sample_id]])
     ids <- object@protein_quant_table[[object@protein_id_column]]
-    before <- as.matrix(object@protein_quant_table[, samples]); rownames(before) <- ids
     ctrl <- stats::setNames(rep(TRUE, length(ids)), ids)
-    corrected <- ruvIII_C_Varying(object, ruv_grouping_variable = "group", ruv_number_k = 1L, ctrl = ctrl)
-    # proteins and samples the correction gave no value to are dropped by the method
-    samples <- intersect(samples, names(corrected@protein_quant_table))
-    after <- as.matrix(corrected@protein_quant_table[, samples]); rownames(after) <- corrected@protein_quant_table[[corrected@protein_id_column]]
-    kept <- intersect(rownames(before), rownames(after))
-    expect_gt(length(kept), 0L)
-    before_all <- before
-    before <- before[, samples, drop = FALSE]
-    both <- is.finite(before[kept, , drop = FALSE]) & is.finite(after[kept, , drop = FALSE])
-    mean_in <- function(m) rowSums(replace(m[kept, , drop = FALSE], !both, 0)) / rowSums(both)
-    expect_equal(mean_in(after), mean_in(before), tolerance = 1e-9)
-    # the correction itself is still applied: values move within proteins
-    centred <- function(m) (m[kept, , drop = FALSE] - mean_in(m))[both]
-    expect_gt(max(abs(centred(after) - centred(before))), 1e-6)
-    # and it is RUV-III-C's own output up to a constant per protein
-    Y <- t(before_all)
-    blocks <- resolveProtRuvReplicateBlocks(object@design_matrix, object@sample_id, object@group_id, object@technical_replicate_id, "group")
-    M <- getRuvIIIReplicateMatrixHelper(blocks$design, !!rlang::sym(object@sample_id), .ruv_replicate_block)
-    raw <- t(RUVIIIC::RUVIII_C_Varying(k = 1L, Y = Y, M = M, toCorrect = colnames(Y), potentialControls = names(ctrl), progress = FALSE))
-    difference <- after[kept, samples, drop = FALSE] - raw[kept, samples, drop = FALSE]
-    spread <- apply(difference, 1L, function(row) if (sum(is.finite(row)) > 1L) diff(range(row, na.rm = TRUE)) else 0)
-    expect_lt(max(spread), 1e-8)
-    expect_gt(max(abs(rowMeans(raw[kept, samples, drop = FALSE], na.rm = TRUE) - rowMeans(before[kept, samples, drop = FALSE], na.rm = TRUE))), 0.01)
+    expect_error(
+        ruvIII_C_Varying(object, ruv_grouping_variable = "group", ruv_number_k = 1L, ctrl = ctrl),
+        class = "ruv_nipals_ncomp_too_large"
+    )
 })
 
 # KIT-124 W1: the reference match on complete data and on data with missing values, k of 1 and 2 (the test above is one
 # four-sample fixture at k 1). The reference's replicate matrix is built here (`ruv::replicate.matrix`), not by the
 # package's helper.
+# The KIT-210 reference, read from the repository at its recorded SHA-256 (copied from test-kit301-ruv-missing-fill.R).
+protRuvKit301Reference <- function() {
+    path <- "docs/qa/workflow-execution/kit/kit-210/ruviiic-ref210.R"
+    sha256 <- "61b86b48c67c8d9b2dd36416242f44a085eefd921e430c2cac7e09c9b4f89add"
+    candidates <- c(file.path("..", "..", path), file.path(getwd(), path), file.path(path))
+    found <- candidates[file.exists(candidates)][1L]
+    if (is.na(found)) stop("KIT-301: the KIT-210 reference file ", path, " is not on this checkout")
+    if (!identical(digest::digest(found, algo = "sha256", file = TRUE), sha256)) {
+        stop("KIT-301: the KIT-210 reference file differs from its recorded SHA-256")
+    }
+    env <- new.env(parent = globalenv())
+    sys.source(found, envir = env)
+    env$ruviiicRef
+}
+
 protRuvReferenceInput <- function(missing) {
     set.seed(20261116)
     samples <- sprintf("S%02d", 1:8); ids <- sprintf("P%02d", 1:30)
@@ -80,8 +79,15 @@ test_that("(KIT-124 W1) ruvIII_C_Varying is RUVIIIC::RUVIII_C_Varying up to a co
         Y <- t(input$values)
         M <- ruv::replicate.matrix(input$group)
         rownames(M) <- rownames(Y)
-        raw <- t(RUVIIIC::RUVIII_C_Varying(k = k, Y = Y, M = M, toCorrect = colnames(Y), potentialControls = names(input$ctrl)[input$ctrl],
-            progress = FALSE))
+        raw <- if (missing) {
+            # KIT-301 (VAL-484, ticket section 5 (b)): with missing values the reference is the KIT-210 reference's C7
+            # (directions from the NIPALS fill, 5 components), not the library's zero fill.
+            t(suppressWarnings(suppressMessages(protRuvKit301Reference()(k = k, Y = Y, M = M, toCorrect = colnames(Y),
+                potentialControls = names(input$ctrl)[input$ctrl], directions = "nipals", nipals = imputeNipalsMatrix, ncomp = 5L))))
+        } else {
+            t(RUVIIIC::RUVIII_C_Varying(k = k, Y = Y, M = M, toCorrect = colnames(Y), potentialControls = names(input$ctrl)[input$ctrl],
+                progress = FALSE))
+        }
         expect_identical(is.na(after), is.na(raw), info = case)
         expect_identical(sum(is.na(after)), if (missing) 7L else 0L, info = case)
         # equal up to a constant per protein

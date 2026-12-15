@@ -242,7 +242,7 @@ setGeneric(name="differentialAbundanceAnalysis"
                            , eBayes_robust = NULL
                            , args_group_pattern = NULL
                            , args_row_id = NULL
-                           , qvalue_column = "fdr_qvalue"
+                           , qvalue_column = NULL
                            , raw_pvalue_column = "raw_pvalue" ) {
              standardGeneric("differentialAbundanceAnalysis")
            }
@@ -259,7 +259,7 @@ setGeneric(name="differentialAbundanceAnalysisHelper"
                            , eBayes_robust = NULL
                            , args_group_pattern = NULL
                            , args_row_id = NULL
-                           , qvalue_column = "fdr_qvalue"
+                           , qvalue_column = NULL
                            , raw_pvalue_column = "raw_pvalue" ) {
              standardGeneric("differentialAbundanceAnalysisHelper")
            }

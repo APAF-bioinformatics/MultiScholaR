@@ -66,11 +66,21 @@
                     group_by(comparison, title) |>
                     nest() |>
                     mutate(plot = purrr::map2(data, title, \(x, y) {
-                        plotOneVolcanoNoVerticalLines(x,
-                            paste0(idx, " - ", y),
-                            log_q_value_column = "lqm",
-                            log_fc_column = log2fc_column
-                        ) +
+                        # KIT-333 (VAL-820): the height is -log10 of the raw p-value when the table has one
+                        volcano <- if ("raw_pvalue" %in% names(x)) {
+                            plotProtVolcanoAtPValue(x, paste0(idx, " - ", y),
+                                log_fc_column = log2fc_column,
+                                fdr_column = qvalue_column,
+                                q_val_thresh = da_q_val_thresh
+                            )
+                        } else {
+                            plotOneVolcanoNoVerticalLines(x,
+                                paste0(idx, " - ", y),
+                                log_q_value_column = "lqm",
+                                log_fc_column = log2fc_column
+                            )
+                        }
+                        volcano +
                             scale_color_manual(
                                 values = volcano_colors,
                                 name = "Significance",

@@ -2694,13 +2694,15 @@ validateWorkflowProteinIQRollupParameters <- function(parameters, policy, resolv
     invisible(NULL)
 }
 
-#' The accession cleanup's delimiter, aggregation method and optional FASTA table path (KIT-015).
+#' The accession cleanup's delimiter, aggregation method and optional FASTA table path (KIT-015), and the supplied
+#' controls it carries through (KIT-322, `protected_features`).
 #' @noRd
 validateWorkflowProteinAccessionParameters <- function(parameters, policy, resolved = TRUE) {
     allowed <- c("delimiter", "aggregation_method", "fasta_table", "fasta_sha256")
     required <- allowed[1:2]
+    assertWorkflowProtectedFeaturesParameter(parameters)
     if (length(parameters) && (is.null(names(parameters)) || anyNA(names(parameters)) ||
-        any(!names(parameters) %in% allowed)) || resolved && !all(required %in% names(parameters)))
+        any(!names(parameters) %in% c(allowed, "protected_features"))) || resolved && !all(required %in% names(parameters)))
         cli::cli_abort("accession cleanup parameters required or unknown parameter supplied")
     for (name in allowed) {
         value <- parameters[[name]]
@@ -3368,7 +3370,10 @@ publishWorkflowProteinResult <- function(owner, paths, result) {
     grDevices::pdf(NULL)
     device <- grDevices::dev.cur()
     on.exit(if (device %in% grDevices::dev.list()) grDevices::dev.off(device))
-    arguments <- list(data = display$filteringSummary, step_name = entry$step_label,
+    # KIT-329: the proteins the step holds are put on the copy shown; the saved summary is unchanged.
+    arguments <- list(data = withDIAProteinProgressIds(manager, display$stateReference, display$filteringSummary,
+            step = entry$step_label),
+        step_name = entry$step_label,
         omic_type = publication$omic_type, experiment_label = publication$experiment_label,
         return_grid = TRUE, overwrite = TRUE, project_dirs = publication$directories,
         progress_owner = new.env(parent = emptyenv()))

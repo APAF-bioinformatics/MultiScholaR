@@ -7,7 +7,7 @@
 library(testthat)
 
 test_that("KIT-032: the metabolomics declarations are registered with the units, merges and statistics of the step map", {
-    units <- c(metab_intensity_filter = "row", metab_duplicate_resolution = "feature_group", metab_qc_finalize = "store",
+    units <- c(metab_intensity_filter = "row", metab_duplicate_resolution = "feature_group", metab_sample_removal = "whole_matrix", metab_qc_finalize = "store",
         metab_itsd_normalisation = "complete_sample", metab_log2 = "row", metab_between_sample_normalisation = "whole_matrix",
         metab_ruv = "whole_matrix", metab_pearson_pairs = "whole_matrix", metab_pearson_selection = "whole_matrix",
         metab_norm_complete = "store", metab_reset = "store", metab_da_output = "whole_matrix", metab_da_contrast = "whole_matrix")
@@ -23,7 +23,7 @@ test_that("KIT-032: the metabolomics declarations are registered with the units,
         entry <- workflowActionSpec(name)
         # KIT-078: the compute steps run on the worker's `omics` role; the store steps and the v1 DA stay in process.
         # KIT-094: the nine worker steps by name, not read from the binding.
-        worker <- name %in% c("metab_intensity_filter", "metab_duplicate_resolution", "metab_itsd_normalisation", "metab_log2",
+        worker <- name %in% c("metab_intensity_filter", "metab_duplicate_resolution", "metab_sample_removal", "metab_itsd_normalisation", "metab_log2",
             "metab_between_sample_normalisation", "metab_ruv", "metab_pearson_pairs", "metab_pearson_selection", "metab_da_contrast")
         expect_identical(entry$compute, if (worker) "omics" else "in_process", info = name)
         expect_identical(entry$omic_type, "metabolomics", info = name)

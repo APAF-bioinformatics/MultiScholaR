@@ -14,12 +14,14 @@ persistProtDesignBuilderArtifacts <- function(results, workflowData, sourceDir) 
   }
 
   manifestPath <- file.path(sourceDir, "manifest.json")
-  manifestData <- list(
+  manifestData <- c(list(
     data_path = "data_cln.tab",
     design_matrix_path = "design_matrix.tab",
     contrast_strings_path = "contrast_strings.tab"
-  )
+  ), omicsDesignGroupOrderEntry(results))
   jsonlite::write_json(manifestData, manifestPath, auto_unbox = TRUE, pretty = TRUE)
+  # KIT-359: the supplied RUV control list is recorded with the design.
+  writeOmicsDesignControlList(sourceDir, results)
   logger::log_info(paste("Saved manifest.json to:", manifestPath))
 
   if (!is.null(workflowData$config_list)) {
@@ -64,6 +66,8 @@ runProtDesignBuilderSaveFlow <- function(
   if (is.null(sourceDir) || !dir.exists(sourceDir)) {
     msg <- "Could not find the source directory to save files. Check experiment paths."
     logger::log_error(msg)
+    # KIT-351 (K351-01): a refusal closes the Processing window too.
+    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
     shiny::showNotification(msg, type = "error", duration = 15)
     return(FALSE)
   }
@@ -80,6 +84,7 @@ runProtDesignBuilderSaveFlow <- function(
   if (!isTRUE(preflight$valid)) {
     msg <- paste("Invalid proteomics design:", paste(preflight$errors, collapse = "; "))
     logger::log_error(msg)
+    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
     shiny::showNotification(msg, type = "error", duration = 15)
     return(FALSE)
   }
@@ -104,7 +109,7 @@ runProtDesignBuilderSaveFlow <- function(
     didCut <- isTRUE(cut) && cutOmicsDesignHistory(workflowData$state_manager, stateName)
     # KIT-177: the values the design step set to missing, named and counted.
     notifyProtDesignLog2Counts(workflowData)
-    completeProtDesignPostCheckpoint(
+    pending <- completeProtDesignPostCheckpoint(
       workflowData = workflowData,
       experimentPaths = experimentPaths,
       session = session,
@@ -112,16 +117,20 @@ runProtDesignBuilderSaveFlow <- function(
       successMessage = "Design matrix and contrasts saved successfully!",
       debugQcTrigger = TRUE
     )
-    if (didCut) completeOmicsDesignCut(workflowData, "proteomics", experimentPaths)
+    # KIT-412: after a background UniProt lookup these run when it ends, in today's order.
+    afterProtDesignPostCheckpoint(pending, function() {
+      if (didCut) completeOmicsDesignCut(workflowData, "proteomics", experimentPaths)
 
-    manager <- workflowData$state_manager
-    reference <- getDIAStateReference(manager)
-    requestDIAReclamation(manager, reference, paste0("design-", reference$entity_id), "design")
+      manager <- workflowData$state_manager
+      reference <- getDIAStateReference(manager)
+      requestDIAReclamation(manager, reference, paste0("design-", reference$entity_id), "design")
+    })
     TRUE
   }, error = function(e) {
-    msg <- paste("Error saving design matrix results:", e$message)
-    logger::log_error(msg)
-    shiny::showNotification(msg, type = "error", duration = 15)
+    # KIT-351 (D2, K351-10): the processing modal is closed with the one plain text shown; the detail is in the log.
+    logOmicsDesignSaveError(e)
+    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
+    shiny::showNotification(omicsDesignSaveFailureText(), type = "error", duration = 15)
     FALSE
   })
 }
@@ -155,7 +164,7 @@ runProtDesignBuilderObserverShell <- function(
     }
   }
 
-  commit <- function(cut) {
+  commit <- function(cut) runOmicsDesignGuardedSave(function() {
     showProcessingModal()
     logInfo("Received results from design matrix builder module. Now saving to workflow and disk.")
 
@@ -176,7 +185,7 @@ runProtDesignBuilderObserverShell <- function(
         qcTrigger = qcTrigger
       )
     }
-  }
+  })
   # KIT-247 (VAL-239, OD-1 (D)): compared before the bus is hydrated; a changed design over later steps asks first.
   manager <- workflowData$state_manager
   if (!inherits(manager, "DIAStateAdapter")) return(commit(FALSE))
@@ -225,7 +234,8 @@ registerProtDesignBuilderModule <- function(
     builderServerExists = exists("mod_prot_design_builder_server"),
     builderServerFn = NULL,
     reactiveFn = shiny::reactive,
-    reactiveValFn = shiny::reactiveVal
+    reactiveValFn = shiny::reactiveVal,
+    designImported = NULL
 ) {
   if (isTRUE(builderServerExists)) {
     if (is.null(builderServerFn)) {
@@ -235,12 +245,15 @@ registerProtDesignBuilderModule <- function(
     data_reference <- reactiveFn(workflowData$data_tbl)
     data_provider <- function() resolveDIAOwnedValue(data_reference())
     attr(data_provider, "dia_reference") <- data_reference
-    return(builderServerFn(
+    builderArgs <- list(
       moduleId,
       data_tbl = data_provider,
       config_list = reactiveFn(workflowData$config_list),
       column_mapping = reactiveFn(workflowData$column_mapping)
-    ))
+    )
+    # KIT-368: the design tab's import signal, when it has one (the builder then adopts a committed import).
+    if (!is.null(designImported)) builderArgs$design_imported <- designImported
+    return(do.call(builderServerFn, builderArgs))
   }
 
   reactiveValFn(NULL)
@@ -257,7 +270,9 @@ registerProtDesignBuilderResultsObserver <- function(
     runBuilderObserverShell = runProtDesignBuilderObserverShell
 ) {
   observeEventFn(getDIAReactiveReference(builderResultsRv), {
-    withDIAStateScope(workflowData$state_manager, function() {
+    # KIT-351 (D1, K351-03): the guard is outermost, so an error in the commit, or in entering or leaving the
+    # owner's scope, is shown and logged and does not end the session.
+    runOmicsDesignGuardedSave(function() withDIAStateScope(workflowData$state_manager, function() {
     results <- builderResultsRv()
     reqFn(results)
 
@@ -268,6 +283,6 @@ registerProtDesignBuilderResultsObserver <- function(
       session = session,
       qcTrigger = qcTrigger
     )
-    })
+    }))
   }, ignoreNULL = TRUE)
 }

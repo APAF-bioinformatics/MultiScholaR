@@ -120,6 +120,8 @@ previewOmicsImport <- function(path, import) {
     if (length(headers) == 0L) omicsImportAbort("Could not read headers from file")
     format_info <- import$detect(headers = headers, filename = basename(path))
     result <- omicsImportReader(import$readers, format_info$format)(path)
+    # KIT-417: a column left out of the samples, or cells read as missing, are logged once here (the readers do not log).
+    logOmicsImportTextColumns(result, path)
     # The readers propose the id column as `lipid_id` or `metabolite_id`: the mapping key's stem.
     id_key <- sub("_col$", "", import$id_mapping_key)
     is_pattern <- result$is_pattern
@@ -268,6 +270,155 @@ omicsImportValuesAreNumericLike <- function(values) {
     all(missing_like | (!is.na(coerced) & is.finite(coerced) & !hexadecimal))
 }
 
+#' KIT-417. The cell rule of `omicsImportValuesAreNumericLike`, per cell: TRUE for a non-empty cell that, trimmed, is a
+#' finite number not written in hexadecimal. Empty cells and NA are the file's own missing value and are FALSE here.
+#' @param values A vector read from a table.
+#' @return A logical vector the length of `values`.
+#' @noRd
+omicsImportNumberCells <- function(values) {
+    trimmed <- trimws(as.character(values))
+    coerced <- suppressWarnings(as.numeric(trimmed))
+    !is.na(trimmed) & nzchar(trimmed) & !is.na(coerced) & is.finite(coerced) & !grepl("^[+-]?0[xX]", trimmed)
+}
+
+#' KIT-417. The candidate columns a vendor reader left out of the sample columns that hold both numbers and other text.
+#' A candidate is a column that is not annotation by the format's header rule and was read as text; a column with no
+#' number in any cell stays an annotation column and is not reported. Nothing is changed and nothing is logged.
+#' @param data The table the reader returned.
+#' @param candidate_columns The columns to examine (not annotation by header, not numeric as read).
+#' @return A data frame, one row per reported column: `column`, `first_value` (the first non-empty cell that is not a
+#'   number), `n_numbers` and `n_text`; zero rows when none.
+#' @noRd
+omicsImportTextSampleColumns <- function(data, candidate_columns) {
+    rows <- lapply(intersect(candidate_columns, names(data)), function(column) {
+        values <- data[[column]]
+        if (!is.character(values)) return(NULL)
+        trimmed <- trimws(values)
+        numbers <- omicsImportNumberCells(trimmed)
+        text <- !is.na(trimmed) & nzchar(trimmed) & !numbers
+        if (!any(numbers) || !any(text)) return(NULL)
+        data.frame(column = column, first_value = trimmed[text][[1L]], n_numbers = sum(numbers), n_text = sum(text),
+            stringsAsFactors = FALSE)
+    })
+    rows <- Filter(Negate(is.null), rows)
+    if (!length(rows)) {
+        return(data.frame(column = character(), first_value = character(), n_numbers = integer(), n_text = integer(),
+            stringsAsFactors = FALSE))
+    }
+    do.call(rbind, rows)
+}
+
+#' KIT-417 (O2). The cells vroom could not parse as numbers in a table it has just read: column name and the value as
+#' written. vroom's own "parsing issues" warning is replaced by the notice built from these. A row-length problem (its
+#' actual value is "<k> columns") is not a text cell and is dropped. Taken before `recoverSparseNumericColumns`.
+#' @param data The table as vroom returned it.
+#' @return A data frame with `column` and `actual`; zero rows when the table did not come from vroom or had no problems.
+#' @noRd
+omicsImportVroomProblems <- function(data) {
+    none <- data.frame(column = character(), actual = character(), stringsAsFactors = FALSE)
+    if (!identical(typeof(attr(data, "problems")), "externalptr")) return(none)
+    problems <- withCallingHandlers(vroom::problems(data), warning = function(w) {
+        if (grepl("parsing issues", conditionMessage(w), fixed = TRUE)) invokeRestart("muffleWarning")
+    })
+    keep <- !is.na(problems$col) & !grepl("^[0-9]+ columns?$", trimws(problems$actual))
+    if (!any(keep)) return(none)
+    data.frame(column = names(data)[problems$col[keep]], actual = trimws(problems$actual[keep]),
+        stringsAsFactors = FALSE)
+}
+
+#' KIT-417 (O2). The cells of the sample columns read as missing because they were text: per column the first value and
+#' the count. A problem whose value is a number by the cell rule is dropped (after KIT-410 a recovered column's numbers
+#' are imported). The values stay missing as read; nothing is changed.
+#' @param problems `omicsImportVroomProblems()` of the table.
+#' @param sample_columns The reader's sample columns.
+#' @return A data frame: `column`, `first_value`, `count`; zero rows when none.
+#' @noRd
+omicsImportTextCellsReadAsMissing <- function(problems, sample_columns) {
+    problems <- problems[problems$column %in% sample_columns & !omicsImportNumberCells(problems$actual), , drop = FALSE]
+    columns <- intersect(sample_columns, problems$column)
+    data.frame(column = columns,
+        first_value = unname(vapply(columns, function(column) problems$actual[problems$column == column][[1L]], "")),
+        count = unname(vapply(columns, function(column) sum(problems$column == column), 1L)),
+        stringsAsFactors = FALSE, row.names = NULL)
+}
+
+#' KIT-417. DRAFT string for the log, one per column (the owner sets the final wording).
+#' @noRd
+omicsImportTextSampleLogLines <- function(found, file) {
+    sprintf("%s: column '%s' has %d number(s) and %d cell(s) that are not numbers (first: \"%s\"); it was left out of the sample columns.",
+        file, found$column, found$n_numbers, found$n_text, found$first_value)
+}
+
+#' KIT-417 (O2). DRAFT string for the card and the log, one per sample column; `prefix` names the file.
+#' @noRd
+omicsImportTextMissingLines <- function(missing, prefix = "") {
+    one <- missing$count == 1L
+    sprintf("%sSample '%s': %d cell%s %s not a number and %s read as missing (first: \"%s\").", prefix, missing$column,
+        missing$count, ifelse(one, "", "s"), ifelse(one, "is", "are"), ifelse(one, "was", "were"), missing$first_value)
+}
+
+#' KIT-417. DRAFT strings for the card: one line per column up to `max_lines`, then one "and N more" line.
+#' @noRd
+omicsImportTextSampleCardLines <- function(found, max_lines = 10L) {
+    one_text <- found$n_text == 1L
+    numbers <- ifelse(found$n_numbers == 1L, "1 cell is a number", sprintf("%d cells are numbers", found$n_numbers))
+    lines <- sprintf("Column '%s' was not imported as a sample: %d of its cells %s not a number (first: \"%s\"); %s. If %s is a sample, correct the file and import it again; otherwise you can ignore this.",
+        found$column, found$n_text, ifelse(one_text, "is", "are"), found$first_value, numbers, found$column)
+    if (length(lines) <= max_lines) return(lines)
+    c(lines[seq_len(max_lines)], sprintf("and %d more column(s) were not imported as samples because some of their cells are not numbers.",
+        length(lines) - max_lines))
+}
+
+#' KIT-417. The log, once per reported column, where a reader's result is consumed (the readers do not log).
+#' @noRd
+logOmicsImportTextColumns <- function(result, path) {
+    file <- basename(path)
+    if (NROW(result$text_sample_columns)) {
+        for (line in omicsImportTextSampleLogLines(result$text_sample_columns, file)) logger::log_warn(line)
+    }
+    if (NROW(result$text_cells_read_as_missing)) {
+        for (line in omicsImportTextMissingLines(result$text_cells_read_as_missing, paste0(file, ": "))) logger::log_warn(line)
+    }
+    invisible(result)
+}
+
+#' KIT-410. A table read by vroom whose column the first rows left empty is typed logical, and the numbers in its other
+#' rows read as NA. Each logical column is read again from the file as text (`readImportColumnsAsText`, in one read, with
+#' the first read's delimiter and `skip`) and becomes double only if every value is empty, NA or a finite number and at
+#' least one is a number. A column of numbers and other text is kept as the text re-read; an all-empty column, and a
+#' column of logical marks (TRUE/FALSE), stay as they were read (an all-empty column is an annotation, not a sample).
+#' Each omic keeps its own missing-value rule: no token is added.
+#' @param data The table as vroom returned it.
+#' @param path The file it was read from.
+#' @param skip The lines the first read skipped.
+#' @param what The word for a column in the processing-log line.
+#' @return `data`, with the recovered columns as doubles (every cell blank, NA or a number, at least one a number) or,
+#'   where numbers and other text are mixed, as the text read; all-empty and TRUE/FALSE columns stay as read.
+#' @noRd
+recoverSparseNumericColumns <- function(data, path, skip = 0L, what = "sample column") {
+    spec <- attr(data, "spec")
+    logical_columns <- names(data)[vapply(data, is.logical, logical(1))]
+    if (!length(logical_columns) || is.null(spec)) return(data)
+    text <- readImportColumnsAsText(path, match(logical_columns, names(data)), spec$delim, nrow(data), skip)
+    for (i in seq_along(logical_columns)) {
+        trimmed <- trimws(text[[i]])
+        numbers <- !is.na(trimmed) & nzchar(trimmed)
+        if (!any(numbers)) next
+        if (!omicsImportValuesAreNumericLike(trimmed)) {
+            # Numbers and other text: kept as the text re-read, so a later check can report it (KIT-417); a column of
+            # logical marks (TRUE/FALSE) stays logical as read.
+            if (!all(trimmed[numbers] %in% c("T", "F", "TRUE", "FALSE", "true", "false", "True", "False"))) {
+                data[[logical_columns[[i]]]] <- text[[i]]
+            }
+            next
+        }
+        data[[logical_columns[[i]]]] <- suppressWarnings(as.numeric(trimmed))
+        logger::log_info(sprintf(paste("%s '%s' had no numbers in the rows first sampled; it was read again as text",
+            "and %d values were read as numbers."), what, logical_columns[[i]], sum(numbers)))
+    }
+    data
+}
+
 #' I9. The shared parity conversion (KIT-102): each named column that is text or factor and
 #' numeric-like is converted with `as.numeric` (empty text becomes NA). Other columns are not
 #' touched; the omic's validation refuses them. A table with nothing to convert is returned as is.
@@ -390,6 +541,49 @@ omicsImportZerosAsMissing <- function(assays, sample_columns) {
     list(assays = assays, zeros = zeros, negative = negative)
 }
 
+#' KIT-326 (VAL-754): the features with a negative intensity, per assay: the feature id and the number of its negative
+#' cells. Only the assays in `names` that hold any.
+#' @param assays The validated assays. @param sample_columns The sample columns. @param id_col The id column.
+#' @return A named list (by assay) of named integer vectors (feature id -> negative cells).
+#' @noRd
+omicsImportNegativeFeatures <- function(assays, sample_columns, id_col) {
+    found <- lapply(assays, function(assay) {
+        present <- intersect(sample_columns, names(assay))
+        if (!length(present)) return(integer())
+        cells <- rowSums(as.matrix(assay[present]) < 0, na.rm = TRUE)
+        rows <- which(cells > 0)
+        ids <- if (id_col %in% names(assay)) as.character(assay[[id_col]][rows]) else as.character(rows)
+        stats::setNames(as.integer(cells[rows]), ids)
+    })
+    Filter(length, found)
+}
+
+#' KIT-326 (VAL-754): the features named, with their cell counts, for a notice or a refusal: the first ten, then a count.
+#' @param features A named integer vector (feature id -> negative cells).
+#' @noRd
+omicsImportNegativeFeatureText <- function(features) {
+    shown <- utils::head(features, 10L)
+    text <- paste(sprintf("%s (%d)", names(shown), shown), collapse = ", ")
+    if (length(features) > length(shown)) text <- paste0(text, sprintf(", and %d more", length(features) - length(shown)))
+    text
+}
+
+#' KIT-326 (VAL-754): every negative intensity in the sample columns set to missing.
+#' @noRd
+omicsImportNegativeToMissing <- function(assays, sample_columns) {
+    for (name in names(assays)) {
+        for (column in intersect(sample_columns, names(assays[[name]]))) {
+            values <- assays[[name]][[column]]
+            at <- which(values < 0)
+            if (length(at)) {
+                values[at] <- NA
+                assays[[name]][[column]] <- values
+            }
+        }
+    }
+    assays
+}
+
 # ------------------------------------------------------------------------------------------------
 # I10 to I12: the column mapping, the artifacts and the processing log.
 # ------------------------------------------------------------------------------------------------
@@ -398,12 +592,31 @@ omicsImportZerosAsMissing <- function(assays, sample_columns) {
 #' `metabolite_id_col` for metab).
 #' @noRd
 buildOmicsImportColumnMapping <- function(id_key, id_col, annotation_col, sample_columns,
-                                          is_pattern) {
-    stats::setNames(list(id_col,
+                                          is_pattern, is_flag_col = NULL, negative_handling = NULL, is_flag_ids = NULL) {
+    mapping <- stats::setNames(list(id_col,
         if (omicsImportScalarString(annotation_col)) annotation_col else NULL,
         sample_columns,
         if (omicsImportScalarString(is_pattern)) is_pattern else NA_character_),
         c(id_key, "annotation_col", "sample_columns", "is_pattern"))
+    # KIT-326: the table's own internal-standard flag column, when the import declares one; the negative-intensity handling.
+    if (omicsImportScalarString(is_flag_col)) mapping$is_flag_col <- is_flag_col
+    if (omicsImportScalarString(negative_handling)) mapping$negative_handling <- negative_handling
+    if (omicsImportScalarString(is_flag_col) && length(is_flag_ids)) mapping$is_flag_ids <- is_flag_ids
+    mapping
+}
+
+#' KIT-326: the ids the table's own internal-standard flag column marks TRUE, per assay (assays without one are left out);
+#' resolved at import because the design save keeps only the id, annotation and sample columns.
+#' @return A named list of id vectors; empty without a flag column.
+#' @noRd
+omicsImportFlaggedIds <- function(assays, id_col, is_flag_col) {
+    if (!omicsImportScalarString(is_flag_col)) return(list())
+    ids <- lapply(assays, function(assay) {
+        if (!all(c(is_flag_col, id_col) %in% names(assay))) return(character())
+        on <- as.character(assay[[is_flag_col]]) %in% c("TRUE", "true", "T", "1")
+        as.character(assay[[id_col]][on])
+    })
+    Filter(length, ids)
 }
 
 #' I11. The import's source artifacts in `experiment_paths$source_dir`: each assay as
@@ -480,7 +693,8 @@ describeOmicsImport <- function(assays, data_format, id_col, sample_columns, cou
 #' @param request A list: `assay1_name`, `assay1_data`, `assay1_file`, `assay2_file`,
 #'   `assay2_name`, `vendor_format`, `detected_format`, `id_col`, `annotation_col`,
 #'   `sample_columns` (ignored for trx, whose samples are every column but the id and name),
-#'   `sanitize_names`, `is_pattern`, `experiment_paths`.
+#'   `sanitize_names`, `is_pattern`, `experiment_paths`; KIT-326: `is_flag_col` (the table's own internal-standard
+#'   flag column, or NULL) and `negative_handling` (lipid and metab: `"missing"`, the default, or `"refuse"`).
 #' @param config The omic's `omicGuiConfig()`.
 #' @return A list: `assays`, `sample_columns`, `data_format`, `column_mapping`, `processing_log`,
 #'   `validation`, `artifacts` and `sanitized`; and `zeros_as_missing` when a lipid or metab zero was read as missing. A refusal is an `omics_import_invalid` error (trx:
@@ -525,12 +739,34 @@ importOmicsTables <- function(request, config) {
             paste(validation$errors, collapse = "; "), suffix), rules$refusal_class)
     }
     zeros <- NULL
+    negative <- NULL
+    negative_handling <- NULL
     if (isTRUE(rules$zero_is_missing)) {
+        # KIT-326 (VAL-754): "missing" (the default) sets a negative cell to missing and names the features; "refuse" refuses
+        # the import and names them.
+        negative_handling <- if (is.null(request$negative_handling)) "missing" else {
+            if (!is.character(request$negative_handling) || length(request$negative_handling) != 1L ||
+                !request$negative_handling %in% c("missing", "refuse")) {
+                omicsImportAbort(paste0(import$refusal_prefix, ": negative_handling must be \"missing\" or \"refuse\""), rules$refusal_class)
+            }
+            request$negative_handling
+        }
         missing <- omicsImportZerosAsMissing(assays, sample_columns)
         if (length(missing$negative)) {
-            omicsImportAbort(paste0(import$refusal_prefix, ": ", paste(sprintf(
-                "Assay '%s' has %d negative value(s) in its sample columns; intensities must be zero or positive",
-                names(missing$negative), missing$negative), collapse = "; ")), rules$refusal_class)
+            features <- omicsImportNegativeFeatures(assays, sample_columns, id_col)
+            if (identical(negative_handling, "refuse")) {
+                omicsImportAbort(paste0(import$refusal_prefix, ": ", paste(sprintf(
+                    "Assay '%s' has %d negative value(s) in its sample columns; intensities must be zero or positive (features: %s)",
+                    names(missing$negative), missing$negative,
+                    vapply(names(missing$negative), \(name) omicsImportNegativeFeatureText(features[[name]]), "")),
+                    collapse = "; ")), rules$refusal_class)
+            }
+            missing$assays <- omicsImportNegativeToMissing(missing$assays, sample_columns)
+            negative <- list(cells = missing$negative, features = features[names(missing$negative)])
+            validation$warnings <- c(validation$warnings, sprintf(
+                "Assay '%s': %d negative value(s) set to missing in %d feature(s): %s", names(missing$negative),
+                missing$negative, lengths(negative$features),
+                vapply(names(missing$negative), \(name) omicsImportNegativeFeatureText(features[[name]]), "")))
         }
         assays <- missing$assays
         zeros <- missing$zeros
@@ -541,7 +777,9 @@ importOmicsTables <- function(request, config) {
     }
     data_format <- if (custom) "custom" else request$detected_format
     column_mapping <- buildOmicsImportColumnMapping(import$id_mapping_key, id_col, annotation_col,
-        sample_columns, request$is_pattern)
+        sample_columns, request$is_pattern, request$is_flag_col,
+        if (!is.null(request$negative_handling)) negative_handling,
+        omicsImportFlaggedIds(assays, id_col, request$is_flag_col))
     source_files <- list(assay1 = request$assay1_file,
         assay2 = if (omicsImportSecondAssayCounts(assay2_file, assay2_name)) assay2_file)
     artifacts <- writeOmicsImportArtifacts(assays, column_mapping, request$experiment_paths,
@@ -553,5 +791,19 @@ importOmicsTables <- function(request, config) {
         validation = validation, artifacts = artifacts, sanitized = sanitized$sanitized)
     # KIT-118 M3: the zero counts by assay, present only when a zero was read as missing.
     if (length(zeros)) result$zeros_as_missing <- zeros
+    # KIT-326: the negative-intensity handling applied (lipid and metab; "missing" when the request names none). The column
+    # mapping records it only when the request names one, because the frozen import digests hash the mapping.
+    if (!is.null(negative_handling)) result$negative_handling <- negative_handling
+    # KIT-326 (VAL-754): the negative cells set to missing, by assay, and the features named; in the processing log too.
+    if (length(negative)) {
+        result$negative_as_missing <- negative
+        result$processing_log$negative_intensities <- c(list(handling = negative_handling), negative)
+    }
+    # KIT-417: the columns a vendor reader left out of the samples, and the text cells read as missing, present only when
+    # the request carries them (the frozen import digests hash the processing log).
+    if (NROW(request$text_sample_columns)) result$processing_log$text_sample_columns <- request$text_sample_columns
+    if (NROW(request$text_cells_read_as_missing)) {
+        result$processing_log$text_cells_read_as_missing <- request$text_cells_read_as_missing
+    }
     result
 }

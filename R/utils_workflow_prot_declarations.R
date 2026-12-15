@@ -141,12 +141,19 @@ computeDIAReferenceIQRollup <- function(manager, reference, parameters = list(),
 #' @param seqinr The FASTA table (`aa_seq_tbl_final`) when the caller holds it (the GUI's bus); NULL reads
 #'   `parameters$fasta_table`, else the owner's source directory, else the cleanup is skipped as the module
 #'   skips it without FASTA data.
+#' @param parameters Also `protected_features` (KIT-322): the supplied RUV controls, a KIT-312 protected variant. With a
+#'   list the cleaned state keeps the method's key map (`protein_accession_key_map`, `protein_accession_key_delim`) in
+#'   its `args`; without one the two entries are removed before the checkpoint, so a no-list state is what it was.
 #' @param fasta_metadata The import's FASTA metadata when the caller holds it (recorded in the result only).
 #' @return Compute-only protein contract.
 #' @noRd
 computeDIAReferenceAccessionCleanup <- function(manager, reference, parameters, worker_cap = 12 * 1024^3,
     variant = "whole", seqinr = NULL, fasta_metadata = NULL, now_fn = Sys.time) {
     if (!identical(variant, "whole")) cli::cli_abort("unsupported accession cleanup variant", class = "workflow_execution_unsupported")
+    # KIT-322: the supplied controls travel as the request's protected list, never as a method argument.
+    request <- qcSplitProtectedRequest(parameters)
+    parameters <- request$parameters
+    protected <- request$protected
     delimiter <- parameters$delimiter
     aggregation <- parameters$aggregation_method
     # KIT-026: the FASTA the import hashed (the head's `fasta` input) unless the caller declares one.
@@ -172,8 +179,13 @@ computeDIAReferenceAccessionCleanup <- function(manager, reference, parameters, 
     }
     key_after <- .proteinCleanupActiveKey(cleaned)
     protein_count <- nrow(dplyr::distinct(cleaned@protein_quant_table, !!rlang::sym(key_after)))
+    # KIT-322: a run without a supplied list keeps no key map (only entries that are present are removed).
+    if (!length(protected)) for (map_key in c("protein_accession_key_map", "protein_accession_key_delim")) {
+        if (!is.null(cleaned@args[[map_key]])) cleaned@args[[map_key]] <- NULL
+    }
     checkpoint <- checkpointDIAReferenceProteinObject(manager, reference, cleaned)
     object <- cleaned <- NULL
+    qcRecordProtectedProvenance(manager, "protein_accession_cleanup", variant, protected)
     results <- list(cleanup_applied = applied, delimiter_used = delimiter, aggregation_method = aggregation,
         active_protein_key_before = key_before, active_protein_key_after = key_after,
         proteins_before = proteins_before, proteins_after = protein_count,
@@ -453,15 +465,17 @@ diaProteinIQRollupOperation <- function() {
 
 #' The accession cleanup as a declaration (KIT-015): unit row of `protein_id_table` (the DIA branch ranks
 #' accessions per protein group and annotates the id table; the quant table is unchanged), placed whole.
+#' @param protected The KIT-312 variant that carries the supplied controls through the clean-up (KIT-322).
 #' @noRd
-diaProteinAccessionCleanupOperation <- function() {
+diaProteinAccessionCleanupOperation <- function(protected = FALSE) {
     newWorkflowOperation(name = "protein_accession_cleanup", input_class = "ProteinQuantitativeData",
         fields = c("protein_quant_table", "design_matrix", "protein_id_table"), unit = "row",
         kernel = function(object, parameters, store) computeDIAReferenceAccessionCleanup(store$manager, store$source,
-            parameters[c("delimiter", "aggregation_method", "fasta_table", "fasta_sha256")],
+            qcProtectedKernelParameters(parameters, c("delimiter", "aggregation_method", "fasta_table", "fasta_sha256"), protected),
             worker_cap = parameters$worker_cap %||% 12 * 1024^3, variant = parameters$variant %||% "whole",
             seqinr = parameters$seqinr, fasta_metadata = parameters$fasta_metadata),
-        output_class = "ProteinQuantitativeData", parameters = c("delimiter", "aggregation_method", "fasta_sha256"),
+        output_class = "ProteinQuantitativeData",
+        parameters = c("delimiter", "aggregation_method", "fasta_sha256", if (protected) QC_PROTECTED_IDENTITY_PARAMETERS),
         product_type = "dia.protein_accession_cleanup_result",
         merge = c(protein_id_table = "concatenate", protein_quant_table = "concatenate"))
 }

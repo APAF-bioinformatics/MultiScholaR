@@ -164,16 +164,19 @@ for (omic in c("lipid", "metab")) {
     expect_identical(newWorkflowOmicsDaFitIdentity(values, object@design_matrix, "~ 0 + group", "pos", software, block = NULL), without)
   })
 
-  test_that(paste("KIT-128 K128-1:", omic, "every group one biological unit: refused, naming the groups, on both paths"), {
+  test_that(paste("KIT-128 K128-1:", omic, "every group one biological unit: the no-test result on both paths (KIT-331, VAL-814)"), {
     object <- kit128Object(omic, 1L, replicates = "spanned")
-    expect_error(kit128RunLoud(omic, object), "groups A, B", class = "omics_da_no_biological_replication")
-    # The fit half refuses too, so the per-contrast path stops with the same words.
+    spanned <- kit128RunLoud(omic, object)[[long_table]]
+    expect_false(anyNA(spanned$logFC))
+    expect_true(all(is.na(spanned$raw_pvalue)))
+    # The fit half flags it too, so the per-contrast path gives the same.
     table <- methods::slot(object, data_slot)$pos
     values <- as.matrix(table[, object@design_matrix$Run])
     rownames(values) <- table[[id_column]]
-    expect_error(suppressMessages(fit_half(values, object@design_matrix, "~ 0 + group", "Run", group_id = "group",
-      technical_replicate_id = "tech_rep_group")), "groups A, B", class = "omics_da_no_biological_replication")
-    expect_error(kit128ContrastRun(omic, object), "no biological replication")
+    flagged <- suppressMessages(fit_half(values, object@design_matrix, "~ 0 + group", "Run", group_id = "group",
+      technical_replicate_id = "tech_rep_group"))
+    expect_true(isTRUE(flagged$da_no_test))
+    expect_no_error(kit128ContrastRun(omic, object))
     # Technical replicates with biological replication: fitted.
     expect_identical(names(kit128RunLoud(omic, kit128Object(omic, 1L))$per_assay_results), c("pos", "neg"))
   })

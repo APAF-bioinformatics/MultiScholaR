@@ -22,7 +22,7 @@ generateProtDAVolcanoPlotGlimma <- function(
   selected_contrast = NULL,
   uniprot_tbl = NULL,
   args_row_id = "uniprot_acc",
-  fdr_column = "fdr_qvalue",
+  fdr_column = NULL,
   raw_p_value_column = "raw_pvalue",
   log2fc_column = "log2FC",
   da_q_val_thresh = 0.05,
@@ -33,6 +33,8 @@ generateProtDAVolcanoPlotGlimma <- function(
   lfc_thresh = 1,
   ...
 ) {
+  # KIT-325 (VAL-714): the column that decided the run's significance (results that record none were decided by Storey's q-value)
+  fdr_column <- fdr_column %||% daSignificanceColumn(daResultsSignificanceMethod(da_results_list))
   if (isDIAResultManifest(da_results_list) && !is.null(selected_contrast)) {
     # KIT-016: the page published at DA time is a saved rendered asset; the module shows it without rebuilding
     # the widget and without loading Glimma in the application process (the fallback below rebuilds it for a
@@ -215,7 +217,12 @@ generateProtDAVolcanoPlotGlimma <- function(
       FDR = as.numeric(!!sym(fdr_column)),
       # Avoid having zero FDR which leads to Inf in -log10
       FDR = ifelse(FDR == 0, min(FDR[FDR > 0], na.rm = TRUE) * 0.1, FDR),
-      negLog10FDR = -log10(FDR),
+      # KIT-333 (VAL-820): the height is -log10 of the raw p-value; Status below stays with the adjusted value
+      negLog10FDR = if (raw_p_value_column %in% names(plot_data)) {
+        volcanoRawPHeight(as.numeric(!!sym(raw_p_value_column)))
+      } else {
+        -log10(FDR)
+      },
       logFC = as.numeric(!!sym(log2fc_column)),
       # KIT-220 (VAL-191 (6)): the user's q and fold-change cutoff, the lipidomics and metabolomics rule (it was
       # |log2FC| >= 1 whatever cutoff was set).
@@ -228,7 +235,7 @@ generateProtDAVolcanoPlotGlimma <- function(
 
   # Quantitative identity is the declared key; accessions remain annotations.
   plot_data <- plot_data |>
-    dplyr::filter(!is.infinite(negLog10FDR), !is.na(negLog10FDR), !is.na(logFC)) |>
+    dplyr::filter(!is.infinite(negLog10FDR), !is.na(negLog10FDR), !is.na(FDR), !is.na(logFC)) |>
     dplyr::filter(!is.na(.data[[args_row_id]]), .data[[args_row_id]] != "") |>
     dplyr::distinct(.data[[args_row_id]], .keep_all = TRUE)
 
@@ -341,6 +348,11 @@ generateProtDAVolcanoPlotGlimma <- function(
     clean_anno <- clean_anno |> dplyr::relocate(Protein_Ids)
   }
 
+  # KIT-345 (P17): each identifier appears once; the accession's helper copy goes, and a gene_name that only repeats the
+  # accession (no gene name known) is left out. Display only: the plotted values are untouched.
+  clean_anno <- clean_anno[, setdiff(names(clean_anno), "best_uniprot_acc_base"), drop = FALSE]
+  clean_anno <- clean_anno[, !duplicated(as.list(clean_anno)), drop = FALSE]
+
   # Sync counts_mat rows to plot_data exactly
   if (!is.null(counts_mat)) {
     counts_mat <- counts_mat[as.character(plot_data[[args_row_id]]), , drop = FALSE]
@@ -361,7 +373,7 @@ generateProtDAVolcanoPlotGlimma <- function(
     x = plot_data$logFC,
     y = plot_data$negLog10FDR,
     xlab = "logFC",
-    ylab = "negLog10FDR",
+    ylab = if (raw_p_value_column %in% names(plot_data)) "negLog10PValue" else "negLog10FDR",
     status = status_vec,
     counts = counts_mat,
     groups = groups_vec,

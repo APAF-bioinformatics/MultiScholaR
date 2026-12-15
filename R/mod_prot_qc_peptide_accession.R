@@ -37,7 +37,7 @@ mod_prot_qc_peptide_accession_ui <- function(id) {
     shiny::fluidRow(
       shiny::column(4,
         shiny::wellPanel(
-          shiny::h4("Best Protein Accession per Peptide Group"),
+          shiny::h4("Peptide Accession Cleanup"),
           shiny::p("Choose the best protein accession for each protein group using the FASTA metadata, then aggregate duplicate peptides within the resolved group."),
           shiny::hr(),
           shiny::textInput(ns("delimiter"), "Protein ID Delimiter", value = ";", width = "100%"),
@@ -71,10 +71,25 @@ runPeptideAccessionApplyStep <- function(workflowData, delimiter, aggregationMet
   runDIAReferencePeptideAccessionCleanup(workflowData, parameters)
 }
 
+#' A notice when the accession cleanup changed nothing (KIT-345, P22; DRAFT): the counts of the result text are equal before and after.
+#' @param resultText The step's result text, or NULL.
+#' @return The notice's text, or NULL when something changed; NULL invisibly when there is no running session.
+#' @noRd
+notifyPeptideAccessionNoChange <- function(resultText, showNotificationFn = shiny::showNotification) {
+  text <- paste(resultText, collapse = "\n")
+  groups <- regmatches(text, regexec("Protein groups before / after: (\\d+) / (\\d+)", text))[[1L]]
+  rows <- regmatches(text, regexec("Peptide rows before / after: (\\d+) / (\\d+)", text))[[1L]]
+  if (length(groups) != 3L || length(rows) != 3L || groups[[2L]] != groups[[3L]] || rows[[2L]] != rows[[3L]]) return(invisible(NULL))
+  notice <- sprintf("No change: every peptide already had one protein accession (%s proteins).", format(as.integer(groups[[2L]]), big.mark = ","))
+  tryCatch(showNotificationFn(notice, type = "message", duration = 10), error = function(e) NULL)
+  invisible(notice)
+}
+
 updatePeptideAccessionOutputs <- function(output, accessionPlot, accessionResult, omicType, experimentLabel,
                                           renderTextFn = shiny::renderText,
                                           updateProteinFilteringFn = updateProteinFiltering, projectDirs = NULL) {
   output$peptide_accession_results <- renderPeptideQcResultText(accessionResult$resultText, renderTextFn)
+  notifyPeptideAccessionNoChange(accessionResult$resultText)
   plot_arguments <- list(
     data = accessionResult$filteringSummary %||% accessionResult$cleanedS4@peptide_data,
     step_name = "7_annotation_cleanup", omic_type = omicType, experiment_label = experimentLabel,

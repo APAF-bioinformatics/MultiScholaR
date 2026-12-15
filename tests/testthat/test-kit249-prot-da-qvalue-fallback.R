@@ -241,7 +241,8 @@ kit249Da <- function(fixture, managed = FALSE) {
     fixture$workflow$contrasts_tbl <- contrasts
     fixture$da$contrasts_available <- contrasts$contrasts
     fixture$da$current_s4_object <- getDIAStateReference(manager)
-    settings <- list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0)
+    # KIT-325 (VAL-714): this oracle was recorded with Storey deciding; BH is the default now, so it asks for Storey
+    settings <- list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0, da_significance_method = "storey")
     run <- tryCatch(list(value = kit249Quiet(if (managed)
         kit249Managed(fixture, kit249Dispatcher(fixture), settings, contrasts) else
         runDIAReferenceDaAnalysis(settings, fixture$da, fixture$workflow, fixture$paths, contrasts, NULL))),

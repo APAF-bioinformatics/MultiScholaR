@@ -78,12 +78,13 @@ test_that("MCI-027.1 the level order is the order the user entered", {
 test_that("MCI-027.2 the design commit's state and provenance are those of KIT-095's journey setup", {
   skip_if_not(workflowOwnerCapable())
   fixture <- module_ci_trx_fixture_owner()
-  module_ci_trx_designed(fixture)
+  built <- module_ci_trx_designed(fixture)
   gui <- fixture$workflow$state_manager
-  committed <- trxDesignStateObject(gui)@design_matrix
-  # The journey's setup (helper-workflow-trx-declarations.R) on the same corpus and the design the GUI committed.
-  journey <- trxDeclarationsOwner(withr::local_tempdir(), module_ci_trx_corpus(), design = committed,
-    technical_replicate_id = "tech_rep_group")
+  # The journey's setup (helper-workflow-trx-declarations.R) on the same corpus and the design the builder saved (one row
+  # per run, as written to the design file). KIT-355: the app sums the corpus's technical replicates in the state
+  # (KIT-128), so the setup sums them the same way; compared before, an unsummed state met the summed one.
+  journey <- trxDeclarationsOwner(withr::local_tempdir(), module_ci_trx_corpus(), design = built$design_matrix,
+    technical_replicate_id = "tech_rep_group", sum_technical = TRUE)
   withr::defer(closeDIAStateAdapter(journey$owner))
   owner <- journey$owner
   expect_identical(gui$getHistory(), owner$getHistory())
@@ -167,7 +168,7 @@ test_that("MCI-027.3 removed runs leave the design and the counts; three groups 
 test_that("MCI-027.4 the design tab under the transcriptomics profile: the shared builder ids, matching by name stated", {
   html <- htmltools::renderTags(mod_omic_design_ui("design", omicGuiConfig("transcriptomics")))$html
   expect_match(html, "by sample name", fixed = TRUE)
-  expect_false(grepl("design-show_import_modal", html, fixed = TRUE))
+  expect_true(grepl("design-show_import_modal", html, fixed = TRUE))  # KIT-350: transcriptomics has Import Existing Design
   expect_false(grepl("Multi-Assay Workflow", html, fixed = TRUE))
   for (id in c("main_tabs", "new_factor", "add_factor", "selected_runs", "factor1_select", "assign_metadata", "save_results")) {
     expect_match(html, sprintf("id=\"design-builder-%s\"", id), fixed = TRUE)

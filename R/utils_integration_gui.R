@@ -297,15 +297,54 @@ integrationGuiTexts <- function() {
         # Methods paragraph (`integrationScalingEvidenceText`).
         help_scaling = paste("Each selected feature is scaled to mean 0 and standard deviation 1, after the features are",
             "chosen (the choice uses the values as saved).", integrationScalingEvidenceText()),
-        # KIT-151 (audit SCI-12): what scale_views does.
+        # KIT-151 (audit SCI-12): what scale_views does. KIT-348 (E8): its last sentence, a DRAFT for the owner.
         param_scale_views = "Divide each data set by its overall standard deviation",
         help_scale_views = paste("Each data set is divided by one number, the standard deviation of all its values, so that",
             "data sets measured on different scales become comparable. It does not balance data sets with different",
-            "numbers of features; the feature selection does that."),
+            "numbers of features; the feature selection does that. It makes almost no difference when each feature is",
+            "scaled to mean 0 and standard deviation 1 (the default): each data set's overall standard deviation is then",
+            "already close to 1."),
         param_center_groups = "Centre each feature on its mean",
         help_center_groups = paste("Required unless each feature is scaled to mean 0 and standard deviation 1, which",
             "centres it already."),
         param_num_factors = "Number of factors",
+        # KIT-349 (VAL-853, S4; DRAFT). %s: the lowest log2 counts per million, then the share in words.
+        param_min_expression = "Lowest expression of a gene in the transcriptomics data",
+        choice_min_expression_rna_log2cpm = paste("genes are used only when their log2 counts per million reach 2 (4 counts per",
+            "million) in at least as many samples as the smallest group has"),
+        choice_min_expression_none = "all genes",
+        help_min_expression = paste("Genes with very few reads are noisy, and choosing the genes that vary most favours them.",
+            "This rule leaves out the genes with too few reads before the genes are chosen. The cut-off was calibrated on",
+            "bacterial RNA data (DRAFT)."),
+        # KIT-349 (VAL-855, S6; DRAFT).
+        param_remove_before_training = "Remove before training",
+        choice_remove_before_training_none = "nothing",
+        choice_remove_before_training_group_means = "the average of each group, from every feature",
+        choice_remove_before_training_group_means_and_batch = paste("the average of each group and the batch you declared,",
+            "from every feature"),
+        help_remove_before_training = paste("With two groups, the first factor is often the difference between them.",
+            "Removing the group averages (and the declared batch) before training lets the model look for patterns shared",
+            "between the data sets inside the groups. The factors are then no longer related to the groups by construction,",
+            "so the test against the groups is not informative. Off by default."),
+        # KIT-349 (VAL-864; DRAFT).
+        param_support_check = "Check which factors the data support",
+        # KIT-404 (DRAFT, VAL-917; owner sets wording); counts of the KIT-403 counted run 49223274712 (VAL-954), except "13 of 24" (a third; KIT-366, not re-counted).
+        help_support_check = paste("Trains the model again with part of the study left out each time (one sample or batch at a",
+            "time, or a tenth of the samples for a larger study) and marks the factors that change. If every sample has a",
+            "batch (for example a preparation day), the check can leave out one whole batch at a time instead of one sample;",
+            "that is a harder and more useful test, and a factor that exists in one batch only will fail it. Batches are used",
+            "only when there are at least four, none holds more than a quarter of the samples, and every group still has at",
+            "least two samples whichever batch is removed. Otherwise one sample is left out at a time.",
+            "The quarter is a working limit. In simulated studies of 12 samples a real pattern that the model had found",
+            "passed the batch test in 70 of 86 studies when each batch held a quarter of the samples, and in 13 of 24 when",
+            "each held a third. With 12 samples a real pattern failed the batch test in 16 of 86 studies and the",
+            "single-sample test in 6 of 86, and studies of fewer than 12 samples were not examined.",
+            "Passing this check does not show that a factor is real: in simulated studies with no real pattern, leaving out",
+            "single samples (or a tenth of the samples) still marked a factor as supported in 193 of 300 studies, and leaving",
+            "out whole batches in 14 of 300.",
+            "This adds up to 24 more",
+            "trainings of the model, so a large study takes longer; untick it to skip the check. The factors are then shown",
+            "as not assessed."),
         param_convergence_mode = "How closely training must settle before it stops",
         choice_convergence_mode_fast = "fast",
         choice_convergence_mode_medium = "medium",
@@ -395,26 +434,45 @@ integrationGuiTexts <- function() {
             "is recorded as set by you."),
         advisories_heading = "Notes from the model",
         # %s: the factors (Factor1, Factor2).
-        advisory_overall_level = paste("%s rises and falls with each sample's overall level in at least one data set.",
-            "Such a factor often reflects differences in overall level between samples, for example from normalisation,",
-            "rather than biology. Read it with care."),
-        advisory_other = "MOFA2 gave a warning while training; its text is under Technical detail.",
+        # KIT-348 (E3, E7); DRAFT wording for the owner. %s: the factors; %s: where (`advisory_in_data_sets`).
+        advisory_in_data_sets = "the data set(s) %s",
+        advisory_in_a_data_set = "at least one data set",
+        advisory_overall_level = paste("%s rises and falls with each sample's overall level in %s. Such a factor often",
+            "reflects differences in overall level between samples, for example from normalisation, rather than biology.",
+            "Read it with care."),
+        advisory_overall_level_group = paste("%s rises and falls with each sample's overall level in %s, and most of this factor's",
+            "variation lies between the groups of your design (%s). Here the overall level may itself differ between the groups,",
+            "so this does not by itself mean that the factor is not biological. Read it with care."),
+        # %s: the warning's text (from the preparation or the training of the model).
+        advisory_other = "MOFA2 gave this warning while preparing or training the model: %s",
         variance_heading = "Variance explained",
         variance_intro = paste("The percentage of the variation of each data set's selected features (the features given",
             "to the model, not all features measured) that each factor explains. A factor that explains variation in data",
             "sets of different omics is shared across those omics; one that explains variation in only one data set is",
             "specific to it. Two data sets of one omic (for example positive and negative mode) measure related",
             "molecules, so a factor active in both is not by itself shared across omics."),
+        # KIT-348 (E8); DRAFT wording for the owner.
+        variance_not_additive = paste("Each factor's share is worked out on its own, so the shares of the factors in one",
+            "data set do not add up to the total for that data set: factors that overlap can add up to more, and the",
+            "total is the one to quote."),
         variance_total_heading = "All factors together, per data set (its selected features)",
         # KIT-151 (INT-14): each factor's agreement across the training seeds.
-        stability_heading = "How stable each factor is across training seeds",
+        # KIT-348: renamed heading, DRAFT wording for the owner.
+        stability_heading = "Agreement of each factor across training seeds",
         # %d: models; %s: the seeds; %d: the seed of the results shown.
         stability_intro = paste("The model was trained %d times, each from a different random seed (%s); the results",
             "shown are those of seed %d. For each factor: its agreement with the most similar factor of each other model,",
             "that is the correlation of the two factors' values across the biological samples (sign ignored), each factor",
-            "paired with one factor only, the most similar pair first. Near 1, the factor is found whatever the seed; well",
-            "below 1, it depends on the seed, so read it with care."),
-        stability_single = paste("The model was trained from one seed only, so how stable the factors are across seeds",
+            "paired with one factor only, the most similar pair first."),
+        # KIT-348 (E4); DRAFT wording for the owner. %s: the lowest agreement over all factors and models.
+        stability_identical = paste("MOFA2 starts its training from a principal component analysis of the data, not from",
+            "random values, so every seed gave the identical model (the lowest agreement of any factor was %s). Agreement",
+            "across seeds is therefore not a measure of how stable the factors are, and it does not show that a factor is",
+            "supported by the samples."),
+        stability_differs = paste("Agreement across seeds shows only whether training reaches the same solution from",
+            "different starting points. It does not show that a factor is supported by the samples: another sample set",
+            "could give other factors."),
+        stability_single = paste("The model was trained from one seed only, so the agreement of the factors across seeds",
             "was not measured."),
         # KIT-240 (VAL-221 (1)). %d: the rank, the seeds; %s: the distance below the highest final ELBO, the range of the
         # final ELBOs (both in ELBO units).
@@ -435,10 +493,13 @@ integrationGuiTexts <- function() {
         col_agreement_median = "Median agreement across seeds",
         col_factor = "Factor",
         association_heading = "Factors and the groups",
-        # %s: the adjustment's name.
+        # KIT-348 (DRAFT, VAL-910/VAL-911). %s: the adjustment's name.
         association_intro = paste("For each factor: the share of its variation that lies between the groups (one-way",
             "analysis of variance of the factor's values on the group), the test's p-value, and the p-value adjusted for",
-            "all the factors of the model, whichever are shown (%s)."),
+            "all the factors of the model, whichever are shown (%s).",
+            "100%% means all samples of a group have the same value; 0%% means the groups have the same average. In a small",
+            "study this share is too high on average even when the groups do not differ (about 20%% for 3 against 3",
+            "samples), so the next column gives it adjusted for the number of samples and groups."),
         padjust_BH = "Benjamini-Hochberg",
         padjust_holm = "Holm",
         padjust_bonferroni = "Bonferroni",
@@ -514,20 +575,127 @@ integrationGuiTexts <- function() {
         # The Model tab, after training.
         model_limits_pointer = "Read the limitations of this model on the Results tab before drawing conclusions from it.",
         col_samples_tested = "Samples",
+        # KIT-348 (E5); DRAFT wording for the owner.
+        col_views_missing = "Data sets without this sample",
+        col_samples_lacking = "Samples missing a data set",
+        col_share_lacking = "Largest share of the factor in data sets a sample lacks (%)",
+        plot_view_present = "measured in every data set",
+        plot_view_missing = "missing from a data set (its value comes from the other data sets)",
         col_groups_n = "Groups",
         col_group_r2 = "Variation between groups (%)",
+        # VAL-910 / VAL-912 (owner 2026-12-14; DRAFT wording).
+        col_group_r2_adjusted = "Variation between groups, adjusted for the number of samples and groups (%)",
+        col_rank_share_max = "Largest possible rank-based share for this design (%)",
         col_f = "F",
         col_df = "Degrees of freedom",
         col_p = "p-value",
         col_p_adjusted = "Adjusted p-value",
-        # KIT-151 (plan item E): the Kruskal-Wallis columns.
-        col_epsilon2 = "Effect size, epsilon-squared (%)",
+        # KIT-151 (plan item E): the Kruskal-Wallis columns. KIT-348 (DRAFT, VAL-910/VAL-911): col_epsilon2 relabelled.
+        col_epsilon2 = "Rank-based share (%)",
         col_h = "Kruskal-Wallis H",
+        # KIT-349 (VAL-852, S3; DRAFT).
+        col_permutations = "Arrangements compared",
+        col_p_floor = "Smallest possible p-value",
         # %s: the adjustment's name.
-        association_intro_kruskal_wallis = paste("For each factor: the effect size epsilon-squared (the Kruskal-Wallis",
-            "statistic H divided by the number of samples minus one, as a percentage: how much of the ordering of the",
-            "factor's values lies between the groups), the Kruskal-Wallis test's p-value, and the p-value adjusted for all",
-            "the factors of the model, whichever are shown (%s)."),
+        association_intro_permutation = paste("For each factor: the share of its variation that lies between the groups (R-squared),",
+            "and a p-value from comparing it with the same share for every other way of giving the samples to groups of",
+            "the same sizes (or, for a larger study, 10,000 random ways). The last two columns say how many arrangements",
+            "were compared and the smallest p-value that this comparison can give (with random arrangements, about",
+            "1 in 10,000), so a p-value cannot look smaller than the design allows. The p-value is adjusted for all the",
+            "factors of the model, whichever are shown (%s). In a small study the share is too high on average even when",
+            "the groups do not differ (about 20%% for 3 against 3 samples), so the next column gives it adjusted for the",
+            "number of samples and groups."),
+        # KIT-349 (VAL-850, VAL-851, VAL-860 to VAL-862, S1, S2; DRAFT).
+        support_heading = "Which factors the data support",
+        # %d: refits; %s: what was left out (see support_left_out_*); %d: the largest share left out (percent); %s, %s: the thresholds.
+        # KIT-348 (DRAFT, VAL-913, R1): the clause "(%d%% of the samples at most)" is dropped for a model that stored no share.
+        # KIT-404 (DRAFT, VAL-917; owner sets wording): the last sentences say "supported" is stability with no error rate.
+        support_intro = paste("The model was trained again %d times, each time leaving out %s (%d%% of the samples at most), and each factor was matched",
+            "to its closest factor in the new model by the weights of the features. A factor is marked as supported when",
+            "the median of its correlations in these runs is at least %s, the lowest is at least %s, and no single sample",
+            "carries more of it than 99%% of factors do in normally distributed data of the same size (the limit is shown",
+            "beside each share). Supported means only that the factor stays the same when part",
+            "of the study is left out and does not rest on one sample. It does not show that the factor is a real",
+            "biological pattern, and it carries no error rate. A factor that fails may describe one sample or one run rather",
+            "than a pattern in the study; treat it as unsupported. A factor that passes still needs other evidence, such as",
+            "a clear difference between the groups. The cut-offs are provisional and have not been calibrated."),
+        # KIT-404 (DRAFT, VAL-917; owner sets wording): counts of the KIT-403 counted run 49223274712 (VAL-954); no format slot.
+        support_counts_sample = paste("How far to trust a pass: with single samples (or a tenth of the samples, or a tenth of the",
+            "batches) left out this is a weak test. In simulated studies of 12, 24 and 36 samples that contained only noise,",
+            "at least one of the five factors was still marked as supported in 193 of 300 studies. A real pattern that the model",
+            "had found was marked as supported in 270 of 279 studies. These are counts from simulated studies, not an error",
+            "rate for your study."),
+        # KIT-404 (DRAFT, VAL-917; owner sets wording): whole batches, none folded; counts of the KIT-403 counted run 49223274712 (VAL-954); "0 of 62" (four-batch studies of 12, 24 and 36 samples: 7 + 17 + 38) and "0 of 88" count the studies where the one-batch pattern was found (KIT-403 audit A403-10).
+        support_counts_batch = paste("How far to trust a pass: with whole batches of about a quarter of the samples left out this is",
+            "a stricter test. In simulated studies of 12, 24 and 36 samples that contained only noise, with a quarter of the",
+            "samples in each batch, a factor was marked as supported in 14 of 300 studies. A real pattern that the model had found",
+            "was marked as supported in 258 of 279 studies (70 of 86 with 12 samples). A pattern present in one batch only was",
+            "never marked as supported (0 of 62 studies of 12, 24 and 36 samples with batches of a quarter of the samples, and 0 of 88 with a third). These are",
+            "counts from simulated studies, not an error rate for your study."),
+        support_left_out_sample = "one sample",
+        support_left_out_batch = "one batch",
+        # %d: the number of folds.
+        support_left_out_fold_sample = "one of %d groups of samples",
+        support_left_out_fold_batch = "one of %d groups of batches",
+        # %s: why the declared batch was not used.
+        # DRAFT (VAL-913): says what the single-sample check cannot see.
+        support_batch_not_used = paste("The batch you declared was not used to leave samples out: %s. With single samples left",
+            "out, this check cannot tell a pattern of the study from a pattern of one batch."),
+        # One text per cause (R5): an older model, the check turned off, fewer than four samples, every refit failed.
+        support_not_assessed = paste("The support of the factors could not be assessed for this model (models trained before",
+            "this check was added do not have it; train the model again to get it)."),
+        support_not_assessed_turned_off = "Not assessed (turned off by the user).",
+        support_not_assessed_too_few_samples = "Not assessed: the check needs at least four samples.",
+        support_not_assessed_refits_failed = "Not assessed: every training with part of the study left out failed.",
+        support_reason_turned_off = "turned off by the user",
+        support_reason_too_few_samples = "fewer than four samples",
+        support_reason_refits_failed = "every training with part left out failed",
+        col_support_lowest = "Lowest correlation when part is left out",
+        col_support_median = "Median correlation when part is left out",
+        col_support_sample = "Sample holding most of the factor",
+        col_support_share = "Share held by that sample",
+        col_support_status = "Support",
+        support_status_supported = "supported",
+        support_status_not_supported = "not supported",
+        support_status_not_assessed = "not assessed",
+        support_reason_unstable = "changes when part of the study is left out",
+        support_reason_single_sample = "rests mostly on one sample",
+        # KIT-349 (VAL-854, S5; DRAFT). %s: the shares, data set by data set; %d: the number of features per data set.
+        balance_statement = paste("Share of the model by data set: %s. Choosing at most %d features from each data set makes",
+            "large data sets equal in size, but a small data set stays small, so data sets with fewer features have less",
+            "weight in the factors. The data sets are not re-weighted."),
+        # %s: the shares (no feature selection, so no cap).
+        balance_statement_uncapped = paste("Share of the model by data set: %s. All features are used, so data sets with",
+            "more features have more weight in the factors. The data sets are not re-weighted."),
+        # KIT-349 (VAL-856, S9; DRAFT).
+        concordance_heading = "Do protein and RNA agree gene by gene?",
+        # %d: genes in both; %s: the groups compared; %s: Pearson r; %s: Spearman rho; %s: share with the same sign.
+        concordance_intro = paste("%d genes have both a protein and an RNA measurement. Each log2 fold change is the average",
+            "in %s minus the average in %s (the groups taken in alphabetical order, whatever order you declared; positive means",
+            "higher in the first named group). Correlation of protein and RNA fold changes: %s (Pearson), %s (Spearman); the",
+            "two agree in direction for %s of the genes."),
+        concordance_low = paste("Protein and RNA fold changes agree poorly for these genes (correlation below %s). The",
+            "factors of the model describe patterns shared by the data sets, and this gene-by-gene disagreement does not",
+            "appear in them."),
+        concordance_unavailable = "A protein-against-RNA table could not be made: %s.",
+        # %s: the reason (DRAFT).
+        concordance_reason_views = "the model does not have both a proteomics and a transcriptomics data set",
+        concordance_reason_groups = "the samples do not fall in exactly two groups",
+        concordance_reason_values = "the values of the data sets are not available here",
+        concordance_reason_match = "too few genes could be matched between the two data sets",
+        col_concordance_gene = "Gene",
+        col_concordance_protein = "Protein",
+        col_concordance_rna = "RNA feature",
+        col_concordance_lfc_protein = "Protein log2 fold change",
+        col_concordance_lfc_rna = "RNA log2 fold change",
+        # KIT-348 (DRAFT, VAL-910/VAL-911). %s: the adjustment's name.
+        association_intro_kruskal_wallis = paste("For each factor: the share of its variation that lies between the groups",
+            "(R-squared of the factor's values, the same as under the other tests, and the same adjusted for the number of",
+            "samples and groups), then this test's rank-based share (the same share worked out on the order of the values",
+            "instead of the values themselves, so that one extreme sample cannot dominate it), the Kruskal-Wallis test's",
+            "p-value, and the p-value adjusted for all the factors of the model, whichever are shown (%s). The rank-based",
+            "share has a largest possible value below 100%% that depends on the group sizes (shown beside it), so do not read",
+            "it against 50%%."),
         cell_not_tested = "not given (see How to read this)",
         cell_cannot_test = "cannot be computed (fewer than two groups or too few samples)",
         factor_values_heading = "Factor values per biological sample",
@@ -580,12 +748,14 @@ integrationGuiTexts <- function() {
         param_design_covariate = "Groups the factors are compared with",
         choice_design_covariate_group = "the group of each biological sample",
         param_association_test = "Test of each factor against the groups",
+        choice_association_test_permutation = "variation between groups, with a permutation p-value",
         choice_association_test_anova = "one-way analysis of variance",
         # KIT-151 (plan item E).
         choice_association_test_kruskal_wallis = paste("Kruskal-Wallis rank test (does not assume the factor's values are",
             "normally distributed)"),
-        help_association_test = paste("Choose the test before looking at the results. Analysis of variance is the default;",
-            "the Kruskal-Wallis test compares the ranks of the factor's values instead."),
+        help_association_test = paste("Choose the test before looking at the results. The default compares each factor with every",
+            "other way of giving the samples to the groups, so its p-value cannot be smaller than the design allows; the",
+            "analysis of variance assumes normally distributed values, and the Kruskal-Wallis test compares ranks instead."),
         param_p_adjust_method = "Adjustment of the p-values",
         choice_p_adjust_method_BH = "Benjamini-Hochberg",
         choice_p_adjust_method_holm = "Holm",
@@ -734,6 +904,9 @@ integrationGuiTexts <- function() {
         enrich_downloaded = "%s tables downloaded: %s, %d rows.",
         enrich_run = "Run the enrichment",
         enrich_running = "Running the enrichment.",
+        # KIT-364 (DRAFT): shown for STRING only (a web service that can take many minutes); the owner sets the wording.
+        enrich_running_string = paste("Running the enrichment. This is usually a few minutes, and sometimes 15 or more.",
+            "The window may not respond until it finishes; please leave it open."),
         # %s: the reason.
         enrich_refused = "The enrichment was not run. %s",
         # %s: factor, data set, database, release.
@@ -741,8 +914,27 @@ integrationGuiTexts <- function() {
         # %d: measured, ranked, too few samples, no spread, internal standards.
         enrich_counts = paste("Features: %d measured, %d ranked, %d left out for too few samples, %d left out for no",
             "spread, %d internal standards left out."),
-        # %d: matched, not matched, several on one identifier.
-        enrich_mapping = "Matched to the database: %d; not matched: %d; set aside as a second feature on one identifier: %d.",
+        # KIT-429 (DRAFT, WORDING-093): the form of an identifier is checked here, not its presence in a database.
+        # %d: identifiers in the right form, not in the right form, set aside as a second feature on one identifier.
+        enrich_mapping = paste("Identifiers in the right form for the database: %d; not in the right form: %d; set aside",
+            "as a second feature on one identifier: %d."),
+        # %s: the database; %d: found in its pathway table, with an identifier in the right form, not in the table.
+        enrich_in_table = paste("Found in the downloaded %s pathway table for this organism: %d of the %d identifiers in",
+            "the right form; %d are not in the table."),
+        enrich_in_table_not_recorded = paste("Found in the pathway table: not recorded (this result was made before the",
+            "count was added)."),
+        # %d: sent, with an entry in STRING's name look-up, with none.
+        enrich_string_lookup = paste("Sent to STRING: %d identifiers. STRING's name look-up has an entry for %d of them and",
+            "none for %d."),
+        # %d: sent.
+        enrich_string_lookup_unavailable = paste("STRING's name look-up could not be reached, so it is not known how many",
+            "of the %d identifiers STRING has an entry for."),
+        enrich_string_lookup_not_recorded = "Not recorded: this STRING answer was saved before the look-up was added.",
+        # %s, %s: terms returned, of them publications (one count sentence for STRING).
+        enrich_string_tests = "STRING returned %s terms, of them %s publications.",
+        enrich_string_caution = paste("STRING tests each gene as if it were independent of the others. Genes that vary",
+            "together make its p-values too small, and when a large share of your data set follows the factor it returns",
+            "very many terms. This app has not measured STRING's error rate."),
         # %s: the feature, its data set; %d: +1 or -1.
         enrich_direction = paste("Direction: the factor is oriented so that its largest weight (%s in %s) is positive",
             "(multiplied by %d). Terms at the top of the list follow the factor; terms at the bottom go against it."),
@@ -1135,7 +1327,36 @@ integrationHomeScript <- function(script) {
     if (!integrationGuiEnabled()) return(script)
     edits <- c("if (omic === 'integration') return; // Integration is auto-enabled" =
             "// Integration is selected like an omic (KIT-138)",
-        "if (selectedOmics.length >= 2) {" = "if (true) { // KIT-138: the Integration tile stays enabled")
+        "if (selectedOmics.length >= 2) {" = "if (true) { // KIT-138: the Integration tile stays enabled",
+        # KIT-323 (VAL-708): with two or more omics selected Integration is selected too, unless the user took it off
+        # (until the count falls below two); an automatic selection goes when the count falls below two, a manual one stays.
+        "var selectedOmics = [];" = "var selectedOmics = []; var integrationAuto = false; var integrationDeclined = false;",
+        "// Enable/disable integration based on selection count" = paste(
+            "// KIT-323: Integration is on by default with two or more omics",
+            "var omicCount = selectedOmics.filter(function(item) { return item !== 'integration'; }).length;",
+            "var integrationOn = selectedOmics.includes('integration');",
+            "if (omic === 'integration') {",
+            "  integrationAuto = false;",
+            "  integrationDeclined = !integrationOn && omicCount >= 2;",
+            "} else if (omicCount >= 2) {",
+            "  if (!integrationOn && !integrationDeclined) {",
+            "    selectedOmics.push('integration');",
+            "    integrationAuto = true;",
+            "    document.getElementById('integration_box').classList.add('selected');",
+            "    document.getElementById('integration_selected').checked = true;",
+            "    document.getElementById('integration_selected').dispatchEvent(new Event('change'));",
+            "  }",
+            "} else {",
+            "  integrationDeclined = false;",
+            "  if (integrationOn && integrationAuto) {",
+            "    selectedOmics = selectedOmics.filter(function(item) { return item !== 'integration'; });",
+            "    integrationAuto = false;",
+            "    document.getElementById('integration_box').classList.remove('selected');",
+            "    document.getElementById('integration_selected').checked = false;",
+            "    document.getElementById('integration_selected').dispatchEvent(new Event('change'));",
+            "  }",
+            "}",
+            "// Enable/disable integration based on selection count", sep = "\n        "))
     for (from in names(edits)) {
         if (!grepl(from, script, fixed = TRUE)) {
             cli::cli_abort("the home page script no longer holds {.val {from}}", class = "integration_gui_invalid")

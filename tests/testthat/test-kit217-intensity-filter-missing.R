@@ -133,8 +133,9 @@ k217Param <- function(record, state, name) {
 k217Earlier <- list(MultiScholaR.intensity_filter_missing = "not_counted")
 
 # The kept sets of ticket 5.6 (T2 on the commit before the fix: today's rule).
-k217HeadDefault <- c("F1", "F4", "F5", "F7", "F8", "F9")
-k217HeadG2 <- c("F1", "F5", "F7", "F9")
+# KIT-335 (VAL-822): the share of low values is judged within each group, so F2 (low in A, high in B) is kept.
+k217HeadDefault <- c("F1", "F2", "F4", "F5", "F7", "F8", "F9")
+k217HeadG2 <- c("F1", "F2", "F5", "F7", "F9")
 k217Base <- c("F1", "F3", "F4", "F5", "F6", "F7", "F8", "F9")
 
 # ---- T1: the exported helpers ----------------------------------------------------------------------------------------
@@ -226,7 +227,7 @@ for (omic in c("lipid", "metab")) {
       if (!is.null(m)) expect_equal(m$value, 2)
       if (!is.null(g)) expect_equal(g$value, 1)
       expect_equal(unname(run$value$removed_missing[["LCMS_Pos"]]), 2)
-      expect_equal(unname(run$value$removed_low[["LCMS_Pos"]]), 2)
+      expect_equal(unname(run$value$removed_low[["LCMS_Pos"]]), 1)
     })
   }
 }
@@ -620,6 +621,22 @@ k217Oracle <- function(table, samples, percentile, proportion) {
   rowSums(values < threshold, na.rm = TRUE) / length(samples) < proportion
 }
 
+# KIT-335 (VAL-822): the group-aware rule written from the ledger row: kept when, in at least one counted group (pool groups
+# not counted), the share of the group's samples below the percentile threshold is under the proportion; a group with no
+# value for the feature cannot qualify it.
+k217OracleGroups <- function(table, samples, groups, percentile, proportion) {
+  values <- as.matrix(as.data.frame(table)[, samples, drop = FALSE])
+  threshold <- unname(stats::quantile(as.vector(values), probs = percentile / 100, na.rm = TRUE, type = 7))
+  keep <- logical(nrow(values))
+  counted <- !is.na(groups) & !grepl("pool", groups, ignore.case = TRUE)
+  for (group in unique(groups[counted])) {
+    columns <- which(counted & groups == group)
+    keep <- keep | (rowSums(!is.na(values[, columns, drop = FALSE])) > 0L &
+      rowSums(values[, columns, drop = FALSE] < threshold, na.rm = TRUE) / length(columns) < proportion)
+  }
+  keep
+}
+
 # Groups required, passed only where the method has the formal (after the fix); before it the call is today's.
 k217HasCounts <- function(object) {
   k217Names(object)$g %in% names(formals(if (k217Lipid(object)) lipidIntensityFiltering else metaboliteIntensityFiltering))
@@ -641,13 +658,19 @@ for (name in names(k217Complete)) {
     for (percentile in c(1, 10)) for (proportion in c(0.2, 0.5)) for (g in k217Complete[[name]]) {
       info <- sprintf("%s at (%s, %s, g = %s)", name, percentile, proportion, g)
       shipped <- k217Method(object, percentile, proportion, g = if (k217HasCounts(object)) g)
-      earlier <- withr::with_options(k217Earlier, k217Method(object, percentile, proportion))
+      earlier <- withr::with_options(c(k217Earlier, list(MultiScholaR.intensity_filter_share = "all_samples")),
+        k217Method(object, percentile, proportion))
       for (assay in names(methods::slot(object, binding$data_slot))) {
         table <- methods::slot(object, binding$data_slot)[[assay]]
-        keep <- k217Oracle(table, intersect(samples, names(table)), percentile, proportion)
+        in_table <- intersect(samples, names(table))
+        keep_old <- k217Oracle(table, in_table, percentile, proportion)
+        keep <- k217OracleGroups(table, in_table,
+          as.character(object@design_matrix[[object@group_id]])[match(in_table, samples)], percentile, proportion)
         filtered <- methods::slot(shipped, binding$data_slot)[[assay]]
         expect_identical(as.character(filtered[[id]]), as.character(table[[id]][keep]), info = paste(info, assay))
-        expect_identical(filtered, methods::slot(earlier, binding$data_slot)[[assay]], info = paste(info, assay))
+        # KIT-335: a record made before (both earlier rules) still gives today's whole-table decision.
+        expect_identical(as.character(methods::slot(earlier, binding$data_slot)[[assay]][[id]]),
+          as.character(table[[id]][keep_old]), info = paste(info, assay))
       }
     }
   })

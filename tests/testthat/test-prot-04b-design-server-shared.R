@@ -221,10 +221,13 @@ w6ProtDesignOwner <- function(label, rows, envir = parent.frame()) {
 }
 
 w6ProtDesignFrozen <- list(
-  frame = "ea430ba0ac834aa312f15c36fb3a95d1603ed1f01ec2d942b2f263a8962305ac",
-  builder = "6e5270e8272ae7c0034c40bfc06fb2030a5f3688b408442211bb8a1c02b281f5",
+  # KIT-389 (DRAFT line in the control-features box): re-frozen once; digest from run-tests 49196506392 (was b41bce0ea349...).
+  frame = "ffdb2696d99014ced49bff12221324540b4bdd6b2c30573a96cb4dff3bbf2395",
+  builder = "31b5a571e46377e2872afe03576f9c420e7be1858037f89b4ef6d424920e38b8",
   reset_modal = "569915cfbc737a3809925106609beeb062c0915cfc8bed7714d405199dcc2b7c",
-  import_modal = "7b79b991cc614fcaed0e891ef3ad51deaf48b34ac022c9e02522a384c62ba5ee",
+  # KIT-350 changed the import window's text (a design file alone is accepted); digest from run 48625416200.
+  # KIT-369/387/384 changed its text only (the organism prefill falls back to 9606 here); digest from run 49185436610.
+  import_modal = "53160ac08ec643b2a8e6dec6549a86060759e4eb5efc0449e4cdb815bfbdd150",
   processing_modal = "9ad0b3a27c566f3d714fe0c2f02153b20664ec93a92c7f64e1c0228502167270",
   saved_design = "ca8372feb95399452c3bdf39ee3d2d4e",
   saved_data = "d19c795299505d59ee598a34b802ca29c02297f6dcac657556ce82a59eda4319",
@@ -232,7 +235,7 @@ w6ProtDesignFrozen <- list(
   saved_config = "c36b9360aa43c39a08e22b919202b1a8",
   frame_outputs = c("builder-available_factors_display", "builder-contrast_factors_info", "builder-data_table",
     "builder-defined_contrasts_display", "builder-range_preview", "builder-removed_samples_display",
-    "builder-replicate_inputs", "builder-tech_rep_summary", "contrasts_preview", "data_available",
+    "builder-replicate_inputs", "builder-residual_df_line", "builder-tech_rep_summary", "contrasts_preview", "data_available",
     "design_matrix_exists", "design_matrix_preview", "fasta_detection_status", "import_dir_path",
     "ruv_control_list_count"))
 
@@ -306,7 +309,7 @@ test_that("W6 the proteomics builder over a DIA reference: texts, edits, save an
     # The renames and the save rewrite the table by reference, without reading it.
     expect_identical(w6_owner$manager$.context$hydrates, w6_reads)
     w6_result <- shiny::isolate(session$returned())
-    expect_identical(names(w6_result), c("design_matrix", "contrasts_tbl", "config_list", "data_reference"))
+    expect_identical(names(w6_result), c("design_matrix", "contrasts_tbl", "config_list", "data_reference", "group_order"))
     expect_true(isSavedWorkflowReference(w6_result$data_reference))
     expect_identical(digest::digest(w6_result$design_matrix), w6ProtDesignFrozen$saved_design)
     expect_identical(typeof(w6_result$design_matrix$replicates), "integer")
@@ -329,7 +332,8 @@ test_that("W6 the proteomics builder over a DIA reference: texts, edits, save an
     paste("note[message|5|]: Assigned 2 samples as technical replicates with biological replicate number 1",
       "and adjusted subsequent replicate numbers"),
     "note[message|5|]: Removed 1 sample(s) from analysis.",
-    "note[message|5|]: Design saved successfully. You can close this builder.",
+    paste("note[message|5|]: Saving the design. If protein annotations need to be fetched from UniProt,",
+      "this can take several minutes."),
     paste("modal", w6ProtDesignFrozen$reset_modal), "remove_modal",
     "note[message|5|]: Reset of removed_samples completed."))
 })
@@ -378,7 +382,10 @@ test_that("W6 the proteomics design tab's server: today's outputs and the commit
   expect_identical(shiny::isolate(w6_workflow$tab_status), list(design_matrix = "pending"))
   expect_null(w6_qc)
   expect_identical(w6_seen$events, c(paste("modal", w6ProtDesignFrozen$import_modal),
-    "note[message|5|]: Design saved successfully. You can close this builder.",
+    paste("note[message|5|]: Saving the design. If protein annotations need to be fetched from UniProt,",
+      "this can take several minutes."),
     paste("modal", w6ProtDesignFrozen$processing_modal),
+    # KIT-351 (K351-01): the refusal closes the Processing window before its message.
+    "remove_modal",
     "note[error|15|]: Could not find the source directory to save files. Check experiment paths."))
 })

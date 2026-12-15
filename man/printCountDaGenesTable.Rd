@@ -12,7 +12,8 @@ printCountDaGenesTable(
   comparison_column = "comparison",
   expression_column = "expression",
   q_val_thresh = 0.05,
-  p_value_column = NULL
+  p_value_column = NULL,
+  q_value_column = fdr_qvalue
 )
 }
 \arguments{
@@ -33,6 +34,8 @@ printCountDaGenesTable(
 
 \item{p_value_column}{The name of the raw p-value column (tidyverse style), or NULL (the default); when given, rows
 without a p-value are counted as Not tested (\code{countStatDaGenes}).}
+
+\item{q_value_column}{The column that decides significance (KIT-325; default \code{fdr_qvalue}, Storey's q-value).}
 }
 \description{
 Format results table for use in volcano plots, counting number of significant proteins, p-values distribution histogram.

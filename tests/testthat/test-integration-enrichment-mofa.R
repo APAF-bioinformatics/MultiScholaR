@@ -45,8 +45,8 @@ intEnrMofaProject <- function(.local_envir = parent.frame()) {
     paths
 }
 
-intEnrMofaTerms <- paste0("category\tterm\tdescription\tenrichment_score\tfalse_discovery_rate\n",
-    "Process\tGO:0008150\tbiological_process\t1.4\t0.002\n", "KEGG\thsa04110\tCell cycle\t-1.1\t0.03\n")
+intEnrMofaTerms <- intStringAnswer(c("Process", "KEGG"), c("GO:0008150", "hsa04110"), c("biological_process", "Cell cycle"),
+    c(1.4, -1.1), c(0.002, 0.03))
 
 # STRING stood in, in the client's form; it notes the keys it was given.
 intEnrMofaQuery <- function(seen) {
@@ -115,7 +115,7 @@ test_that("KIT-141: with MOFA2, a factor is enriched through the tab, recorded, 
     object <- integrationImportedObject(manager)
     expect_identical(nrow(ranking$ranking), nrow(object@views$transcriptomics))
     expect_gte(ranking$counts$ranked, 0.9 * ranking$counts$features)
-    expect_identical(value$terms$term, c("GO:0008150", "hsa04110"))
+    expect_identical(value$terms$termID, c("GO:0008150", "hsa04110"))
     expect_false(grepl(intEnrMofaKey, paste(deparse(manager$.context$snapshot), collapse = ""), fixed = TRUE))
     # The record and the report (the package's template, as html).
     bundle <- integrationWriteRecordBundle(manager, paths$study_report_dir, format = "html")

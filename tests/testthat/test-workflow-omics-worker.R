@@ -49,16 +49,19 @@ test_that("KIT-078: every omics compute declaration runs from a frozen request t
     pairs <- omicsWorkerRun(fixture, paste0(binding$prefix, "_pearson_pairs"), list(correlation_group = "group"))
     expect_identical(pairs$status, "complete", info = pairs$error)
     expect_identical(pairs$result$checkpoint, source, info = omic)
-    contrast <- omicsWorkerRun(fixture, paste0(binding$prefix, "_da_contrast"), list(formula = "~ 0 + group", qvalue = 0.05, lfc = 0,
+    contrast <- omicsWorkerRun(fixture, paste0(binding$prefix, "_da_contrast"), c(list(formula = "~ 0 + group", qvalue = 0.05, lfc = 0,
       contrast = as.character(fixture$workflow$contrasts_tbl$contrasts[[1L]]),
-      friendly_name = as.character(fixture$workflow$contrasts_tbl$friendly_names[[1L]])))
+      friendly_name = as.character(fixture$workflow$contrasts_tbl$friendly_names[[1L]])),
+      # KIT-325 (VAL-714): lipidomics and metabolomics declare the method
+      if (isTRUE(binding$significance_choice)) list(significance_method = "bh")))
     expect_identical(contrast$status, "complete", info = contrast$error)
     expect_identical(contrast$result$checkpoint, source, info = omic)
     expect_true(length(contrast$result$native) >= 1L, info = omic)
     # Every declaration the registry puts on the role is covered above; the store steps refuse dispatch.
     expect_setequal(Filter(function(name) identical(workflowActionSpec(name)$omic_type, omic) && identical(workflowActionSpec(name)$compute, "omics") &&
       !is.null(workflowActionSpec(name)$declaration), workflowOperationNames()), c(vapply(steps, `[[`, "", "operation"),
-      paste0(binding$prefix, c("_pearson_pairs", "_pearson_selection", "_da_contrast"))))
+      paste0(binding$prefix, c("_pearson_pairs", "_pearson_selection", "_da_contrast", "_sample_removal"))))
+    # KIT-341: the sample removal is a user-chosen step, so it is not in the fixture journey; test-kit341-sample-qc.R runs it.
     for (name in paste0(binding$prefix, c("_qc_finalize", "_norm_complete", "_reset", "_da_output")))
       expect_error(assertWorkflowOperationDispatchable(name), class = "workflow_execution_unsupported")
   }

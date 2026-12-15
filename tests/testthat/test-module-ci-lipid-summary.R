@@ -56,7 +56,7 @@ test_that("MCI-023.1 summary parameters roundtrip for lipid assay branches", {
     expect_equal(saved_object@args$normalisation_method, config$normalization_method, info = branch_name)
     expect_equal(saved_object@args$daAnalysisParameters$q_cutoff, config$da_q_cutoff, info = branch_name)
     expect_equal(saved_object@args$ITSDNormalization$method_type, config$itsd_method, info = branch_name)
-    expect_true("Saved Integration S4 Object" %in% notifications, info = branch_name)
+    expect_true("Saved the analysis file for combining with other omics." %in% notifications, info = branch_name)
 
     study_text <- paste(readLines(result$studyParamsFile, warn = FALSE), collapse = "\n")
     expect_match(study_text, "Assay Information", info = branch_name)

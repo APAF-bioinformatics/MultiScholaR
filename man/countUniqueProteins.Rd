@@ -10,7 +10,8 @@ countUniqueProteins(data)
 \item{data}{A data frame or S4 object containing protein/peptide data}
 }
 \value{
-Integer count of unique proteins
+Integer count of unique proteins. For a peptide object it counts the object's active protein key
+(\code{protein_id_column}, the protein groups of DIA data) when that is a column of its data, else \code{Protein.Ids}.
 }
 \description{
 Count unique proteins in peptide or protein data

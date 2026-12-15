@@ -324,3 +324,21 @@ test_that("generateLimpaQCPlots covers protein-level comparison and no-save bran
   )
   expect_true(all(vapply(plot_list, inherits, logical(1), what = "ggplot")))
 })
+
+test_that("KIT-345 P12: the DPC-Quant missing-values figure colours its two stages", {
+  localFakeLimpaQc()
+  before_object <- makeSharedPeptideLimpaObject(matrix(
+    c(NA_real_, 4, 2, NA_real_, 3, 5), nrow = 3, byrow = TRUE,
+    dimnames = list(c("P1%pep1", "P2%pep2", "P3%pep3"), c("S1", "S2"))))
+  after_object <- makeSharedProteinLimpaQcObject(
+    matrix(c(1, 4, 2, 3), nrow = 2, byrow = TRUE, dimnames = list(c("P1", "P2"), c("S1", "S2"))),
+    args = list(limpa_dpc_quant_results = list(dpc_parameters_used = c(0.1, 0.9), dpc_object_used = list(tag = "protein"),
+      slope_interpretation = "MNAR", missing_percentage_before = 33.3, dpc_method = "limpa_dpc_quant")))
+  plot_list <- generateLimpaQCPlots(after_object = after_object, before_object = before_object, save_plots = FALSE,
+    save_dir = "not_used", plot_prefix = "protein_limpa", verbose = FALSE)
+  warned <- character()
+  built <- withCallingHandlers(ggplot2::ggplot_build(plot_list$missing_comparison),
+    warning = function(w) { warned <<- c(warned, conditionMessage(w)); invokeRestart("muffleWarning") })
+  expect_false(any(grepl("No shared levels", warned, fixed = TRUE)))
+  expect_setequal(unique(built$data[[1L]]$fill), c("#E74C3C", "#3498DB"))
+})

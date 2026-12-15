@@ -308,3 +308,34 @@ test_that("KIT-171 T4: filtering requested on a file without a contaminant colum
   expect_true(any(grepl(paste0("MaxQuant import: contaminant filtering requested but no contaminant column found ",
     "('Potential contaminant' or 'Contaminant'); no contaminant rows removed"), logged, fixed = TRUE)))
 })
+
+test_that("importMaxQuantData records the import choices it applied (KIT-409): box on, box off and the fallbacks", {
+  with_flags <- tempfile(fileext = ".txt")
+  writeMaxQuantDelimited(
+    with_flags,
+    data.frame(
+      Protein.IDs = c("P1", "P2", "P3"),
+      LFQ.intensity.WT_1 = c(10, 20, 30),
+      Intensity.WT_1 = c(11, 21, 31),
+      Potential.contaminant = c("", "+", ""),
+      Reverse = c("", "", "+"),
+      check.names = FALSE
+    )
+  )
+  on <- suppressWarnings(importMaxQuantData(with_flags))
+  expect_identical(on$import_options, list(format = "maxquant", use_lfq = TRUE, quantity_used = "lfq",
+    filter_contaminants = TRUE, flags_filtered = c("Potential.contaminant", "Reverse")))
+  off <- suppressWarnings(importMaxQuantData(with_flags, use_lfq = FALSE, filter_contaminants = FALSE))
+  expect_identical(off$import_options, list(format = "maxquant", use_lfq = FALSE, quantity_used = "intensity",
+    filter_contaminants = FALSE, flags_filtered = character(0)))
+  expect_equal(nrow(off$data), 3L)
+
+  no_lfq_no_flags <- tempfile(fileext = ".txt")
+  writeMaxQuantDelimited(
+    no_lfq_no_flags,
+    data.frame(Protein.IDs = c("P1", "P2"), Intensity.WT_1 = c(11, 21), check.names = FALSE)
+  )
+  fallback <- suppressWarnings(importMaxQuantData(no_lfq_no_flags))
+  expect_identical(fallback$import_options, list(format = "maxquant", use_lfq = TRUE, quantity_used = "intensity",
+    filter_contaminants = TRUE, flags_filtered = character(0)))
+})

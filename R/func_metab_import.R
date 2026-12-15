@@ -122,6 +122,8 @@ getMetaboliteQuantData <- function(assay_data, sample_columns = NULL) {
 #' @title Import MS-DIAL Data
 #' @description Parses MS-DIAL exported data files (height or area matrix).
 #'              Handles the wide format with metabolite annotations and sample columns.
+#'              A standard MetaboLights MAF table (headers `metabolite_identification` and `database_identifier`) leaves the MAF
+#'              annotation columns (for example `mass_to_charge`, `charge`, `retention_time`) out of the samples.
 #'
 #' @param filepath Path to the MS-DIAL export file (TSV or CSV).
 #' @param metabolite_id_column Column to use as metabolite ID (default: auto-detect).
@@ -167,6 +169,9 @@ importMetabMSDIALData <- function(
         stop("Failed to read file: ", e$message)
     })
     
+    # KIT-417 (O2): the cells vroom could not parse as numbers, taken before the sparse columns are read again.
+    parse_problems <- omicsImportVroomProblems(data)
+    data <- recoverSparseNumericColumns(data, filepath, skip_rows)
     headers <- names(data)
     logger::log_info(sprintf("Read %d rows and %d columns", nrow(data), ncol(data)))
     
@@ -219,15 +224,19 @@ importMetabMSDIALData <- function(
     
     sample_columns <- character(0)
     annotation_columns <- character(0)
+    unlisted_columns <- character(0)
     
+    maf_layout <- isStandardMafLayout(headers)
     for (col in headers) {
         col_lower <- tolower(col)
         is_annotation <- any(sapply(known_annotation_patterns, function(p) grepl(p, col_lower)))
+        if (maf_layout && col_lower %in% METABOLIGHTS_MAF_ANNOTATION_COLUMNS) is_annotation <- TRUE
         
         if (!is_annotation && is.numeric(data[[col]])) {
             sample_columns <- c(sample_columns, col)
         } else {
             annotation_columns <- c(annotation_columns, col)
+            if (!is_annotation) unlisted_columns <- c(unlisted_columns, col)
         }
     }
     
@@ -237,7 +246,7 @@ importMetabMSDIALData <- function(
         , length(annotation_columns)
     ))
     
-    return(list(
+    result <- list(
         data = as.data.frame(data)
         , headers = headers
         , detected_columns = detected_columns
@@ -245,7 +254,55 @@ importMetabMSDIALData <- function(
         , annotation_columns = annotation_columns
         , format = "msdial"
         , is_pattern = defaults$is_pattern
-    ))
+    )
+    # KIT-417: reported only when present (the frozen import digests hash this result); sample_columns is unchanged.
+    found <- omicsImportTextSampleColumns(data, unlisted_columns)
+    if (nrow(found)) result$text_sample_columns <- found
+    read_as_missing <- omicsImportTextCellsReadAsMissing(parse_problems, sample_columns)
+    if (nrow(read_as_missing)) result$text_cells_read_as_missing <- read_as_missing
+    return(result)
 }
 
 
+
+
+# ----------------------------------------------------------------------------
+# importMetabolightsMafData
+# ----------------------------------------------------------------------------
+#' @title Import a MetaboLights MAF Table
+#' @description Reads a MetaboLights metabolite assignment file (columns `metabolite`, `metabolite_identification`,
+#'   `database_identifier`, `chemical_formula`, `smiles`, `inchi`, `is_internal_standard`, then one numeric column per
+#'   run). KIT-326: the id and annotation columns and the sample columns are proposed from that layout, and the table's
+#'   own `is_internal_standard` column is declared as the internal-standard flag (`is_flag_col`).
+#'
+#' @param filepath Path to the table.
+#' @return As `importMetabMSDIALData`, with `is_flag_col` and `format = "metabolights_maf"`.
+#' @noRd
+importMetabolightsMafData <- function(filepath) {
+    result <- importMetabMSDIALData(filepath)
+    headers <- result$headers
+    maf <- getMetabolomicsColumnDefaults("metabolights_maf")
+    annotation_columns <- headers[tolower(headers) %in% METABOLIGHTS_MAF_ANNOTATION_COLUMNS]
+    sample_columns <- headers[!headers %in% annotation_columns &
+        vapply(result$data[headers], is.numeric, logical(1))]
+    flag <- headers[tolower(headers) == "is_internal_standard"]
+    result$detected_columns <- list(
+        metabolite_id = headers[match(maf$metabolite_id, tolower(headers))],
+        annotation = headers[match(maf$annotation, tolower(headers))],
+        rt = NULL, mz = NULL, adduct = NULL)
+    result$sample_columns <- sample_columns
+    result$annotation_columns <- setdiff(headers, sample_columns)
+    # KIT-417: the notices are MAF's own, not the MS-DIAL patterns' of the inner read: columns of the layout's list are
+    # annotation, every other column is a run; the cells read as missing are the inner read's, kept for MAF's samples.
+    read_as_missing <- result$text_cells_read_as_missing
+    result$text_sample_columns <- NULL
+    result$text_cells_read_as_missing <- NULL
+    found <- omicsImportTextSampleColumns(result$data, setdiff(headers, c(annotation_columns, sample_columns)))
+    if (nrow(found)) result$text_sample_columns <- found
+    if (NROW(read_as_missing)) read_as_missing <- read_as_missing[read_as_missing$column %in% sample_columns, , drop = FALSE]
+    if (NROW(read_as_missing)) result$text_cells_read_as_missing <- read_as_missing
+    result$format <- "metabolights_maf"
+    result$is_pattern <- NA_character_
+    result$is_flag_col <- if (length(flag)) flag[[1L]] else NULL
+    result
+}

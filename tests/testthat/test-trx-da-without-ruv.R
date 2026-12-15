@@ -24,7 +24,7 @@ trxNoRuvTop <- function(out) {
     if (!is.null(first)) module_ci_trx_top_table(first)
 }
 
-trxNoRuvNotNormalised <- "Run the normalisation (RUVs) first; the formula is realised from its design."
+trxNoRuvNotNormalised <- "Run the normalisation first; the model is built from its design."
 trxNoRuvRefusalW1 <- "Run the normalisation first: the differential analysis runs on the normalised data."
 
 #' The first contrast's table computed with edgeR's own functions on the counts and design of `trx_qc_complete` (no
@@ -62,7 +62,7 @@ test_that("KIT-186 T1 T2: design none, in process and managed: the DA runs on ~ 
     expect_identical(da$source_state, "trx_ruvs")
     expect_identical(fixture$workflow$tab_status$differential_analysis, "complete")
     expect_identical(trxNoRuvNotes(out), character())
-    expect_true(startsWith(trxDaModelText(fixture$workflow), "Formula: ~ 0 + group\n"))
+    expect_true(startsWith(trxDaModelText(fixture$workflow), "Each gene's counts are compared between groups.\nModel: ~ 0 + group\n"))
     expect_false(is.null(out$da))
     top <- trxNoRuvTop(out)
     expected <- trxNoRuvEdgeRTable(owner)
@@ -160,7 +160,7 @@ test_that("KIT-186 T5: a RUV head (today's grid, gate off) takes today's branch"
     expect_identical(out$errors, character())
     expect_identical(owner$current_state, "trx_ruvs")
     expect_identical(trxDaReadMetadata(fixture$workflow), readWorkflowOmicsMetadata(transcriptomicsDeclarationBinding, owner))
-    expect_true(startsWith(trxDaModelText(fixture$workflow), "Formula: ~ 0 + group + W_1"))
+    expect_match(trxDaModelText(fixture$workflow), "^Each gene's counts are compared between groups, adjusting for [0-9]+ unwanted factors?\\.\nModel: ~ 0 \\+ group \\+ W_1")
 })
 
 test_that("KIT-186 T6: the scripted path and replay of a none run: the formula check passes and the DA replays exactly", {
@@ -220,7 +220,7 @@ test_that("KIT-186 T6: the scripted path and replay of a none run: the formula c
 # and T6 fails at an expectation: the tab's last notification is the save warning and the publication's display is
 # `saved = FALSE` (ticket section 9).
 
-trxExportSaved <- "DA results saved to disk (tables, volcano plots, heatmaps)"
+trxExportSaved <- "DA results saved to disk (tables and volcano plots)"
 trxExportWarning <- "Warning: Could not save results to disk: non-numeric argument to mathematical function"
 
 #' The last three notifications as "[type] message".

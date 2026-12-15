@@ -445,7 +445,10 @@ test_that("KIT-148: MOFA2's overall-level check is applied to the views with MOF
     expect_match(warning, "^Factor\\(s\\) 2 are strongly correlated with the average expression of features")
     advisory <- integrationModelAdvisories(list(messages = paste("WARNING:", warning)))
     expect_identical(advisory[[1L]]$kind, "overall_level")
-    expect_identical(advisory[[1L]]$sentence, sprintf(integrationGuiTexts()[["advisory_overall_level"]], "Factor2"))
+    # KIT-348 (E7): the data set that triggered it is named (b is not).
+    expect_match(warning, "Data sets over the limit: Factor 2 in a \\(absolute r [01]\\.[0-9]+\\)\\.$")
+    expect_identical(advisory[[1L]]$sentence, sprintf(integrationGuiTexts()[["advisory_overall_level"]], "Factor2",
+        sprintf(integrationGuiTexts()[["advisory_in_data_sets"]], "a")))
     # The samples are matched by the factors' names, not their positions; without centring the data are as given.
     expect_identical(integrationMofaOverallLevelWarning(views, factors[rev(samples), ], center = TRUE), warning)
     expect_identical(integrationMofaOverallLevelWarning(views, factors, center = FALSE), warning)
@@ -709,8 +712,9 @@ test_that("KIT-151 (INT-14): the model is trained from several seeds and each fa
     }
     run <- suppressWarnings(runIntegrationModel(manager, list(num_factors = 3L), trainer = trainer))
     # One model per seed, the declared seed's first and in full; the others factors only.
-    expect_identical(vapply(calls, `[[`, integer(1), "seed"), 20261119L + 0:4)
-    expect_identical(vapply(calls, `[[`, logical(1), "factors_only"), c(FALSE, TRUE, TRUE, TRUE, TRUE))
+    # KIT-349: the five seeds' models come first; the leave-out refits of the support check follow (VAL-851).
+    expect_identical(vapply(calls[1:5], `[[`, integer(1), "seed"), 20261119L + 0:4)
+    expect_identical(vapply(calls[1:5], `[[`, logical(1), "factors_only"), c(FALSE, TRUE, TRUE, TRUE, TRUE))
     seeds <- run$value$seeds
     expect_identical(seeds$seeds, 20261119L + 0:4)
     expect_identical(seeds$models$iterations, c(2L, 7L, 7L, 7L, 7L))
@@ -737,7 +741,11 @@ test_that("KIT-151 (INT-14): the model is trained from several seeds and each fa
     # One seed: one model, nothing to compare.
     calls <- list()
     single <- suppressWarnings(runIntegrationModel(manager, list(training_seeds = 1L), trainer = trainer))
-    expect_length(calls, 1L)
+    # KIT-349: one model of the seed, then the support check's five leave-one-out refits. This stand-in always gives a
+    # five-sample factor matrix, so every refit is counted as failed (a real MOFA2 check is in test-integration-mofa-model.R).
+    expect_length(calls, 1L + 5L)
+    expect_identical(single$value$support$failed, 5L)
+    expect_identical(single$value$support$refits, 0L)
     expect_identical(nrow(single$value$seeds$agreement), 0L)
     expect_true(all(is.na(single$value$seeds$stability$agreement_lowest)))
 })

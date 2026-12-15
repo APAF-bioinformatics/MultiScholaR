@@ -100,6 +100,14 @@ applyProtImportResultToWorkflow <- function(
     , showNotification = shiny::showNotification
     , sanitizeRunNames = sanitizeProtImportRunNames
 ) {
+  # KIT-402 (DRAFT; owner sets wording): the interim guard's backstop. A table with no workflow type (for example a
+  # peptide-level table of a format that has no peptide route) is refused here, before any import state is written;
+  # it was typed "LFQ" and failed at Save Design.
+  if (is.na(workflowTypeForImportFormat(format, dataImportResult$data_type))) {
+    rlang::abort(paste0("This file has peptide-level quantities, which this version of MultiScholaR cannot analyse yet. ",
+        "Please export protein quantities, with one row per protein group and run, and import that file instead."),
+      class = "prot_import_peptide_table_unsupported", call = NULL)
+  }
   manager <- getDIAActiveManager()
   # KIT-020: every format the owner serves (DIA-NN and the protein-level readers) takes the owned path.
   candidate <- inherits(manager, "DIAStateAdapter") && !is.na(workflowTypeForImportFormat(format, dataImportResult$data_type))
@@ -137,8 +145,7 @@ applyProtImportResultToWorkflow <- function(
   # KIT-046: a DIA-NN import keeps the route type the entry point set on the manager (`DIA` or `DIA_LIMPA`;
   # on an owner it is the store's identity); every other format's type follows the format.
   manager_type <- tryCatch(workflowData$state_manager$workflow_type, error = function(e) NULL)
-  workflowType <- if (identical(format, "diann") && identical(manager_type, "DIA_LIMPA")) "DIA_LIMPA" else workflowTypeForImportFormat(format)
-  if (is.na(workflowType)) workflowType <- "LFQ"
+  workflowType <- if (identical(format, "diann") && identical(manager_type, "DIA_LIMPA")) "DIA_LIMPA" else workflowTypeForImportFormat(format, dataImportResult$data_type)
   workflowData$state_manager$setWorkflowType(workflowType)
   workflowData$fasta_file_path <- fastaPath
 

@@ -1186,6 +1186,8 @@ describeProtImportData <- function(result) {
         n_peptides = count(result$column_mapping$peptide_col))
     # KIT-302: the options and step counts of a PSM roll-up, only for an import that had one (any other summary is unchanged).
     if (!is.null(result$psm_rollup)) summary$psm_rollup <- result$psm_rollup
+    # KIT-409: the import choices a FragPipe or MaxQuant reader actually applied, the same way.
+    if (!is.null(result$import_options)) summary$import_options <- result$import_options
     summary
 }
 
@@ -1760,7 +1762,9 @@ collectDIANativeGuiFiles <- function(manager, metadata) {
     protein_names <- c("normalized_protein_matrix_pre_ruv.tsv", "remove_proteins_with_only_one_rep.tsv",
         paste0("proteomics_composite_QC_figure.", c("png", "pdf", "rds", "placeholders")),
         paste0(rep(c("pre_norm", "post_norm", "ruv_corrected"), each = 4L), "_",
-            rep(c("pca", "density", "rle", "correlation"), 3L), ".png"), "ruv_corrected_cancor.png")
+            rep(c("pca", "density", "rle", "correlation"), 3L), ".png"), "ruv_corrected_cancor.png",
+        # KIT-327: the figure of the RUV factors against the design, when the run wrote one
+        ruvFactorsDesignFileName())
     for (name in protein_names[file.exists(file.path(roots$protein_qc, protein_names))]) add("protein_qc", name)
     source_files <- c(accession_cleanup_results = "accession_cleanup_results.RDS",
         qc_params = "qc_params.RDS", fasta_metadata = "fasta_metadata.RDS",

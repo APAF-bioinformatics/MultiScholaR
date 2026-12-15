@@ -16,7 +16,9 @@ PROT_IMPORT_MISSING_TOKENS <- c("", "NA", "NaN", "Filtered", "n.q.")
 #' decimal comma moves the decimal point) is refused. A column of plain numbers is returned as it was read.
 #' @param data The table as the file read returned it, with its columns in file order.
 #' @param columns The quantity columns' names in `data`; absent names are ignored.
-#' @param path The file, read again only for the example values of a refused "number" column; NULL for none.
+#' @param path The file; NULL for none. It is read again (a) as text, for the columns vroom typed logical because the
+#'   rows it sampled held no value (`readImportColumnsAsText`; the numbers in their other rows would otherwise read as
+#'   NA), and (b) for the example values of a refused "number" column. Without a file a logical column is skipped.
 #' @return `data`. The text tokens read as NA (NaN, Filtered, n.q.) are signalled as a message of class
 #'   `prot_import_missing_tokens` (field `counts`: the count per token); empty cells and "NA", the file format's own
 #'   missing value, are not counted. Other text is an error of class `prot_import_non_numeric_quantity` naming the
@@ -25,6 +27,8 @@ PROT_IMPORT_MISSING_TOKENS <- c("", "NA", "NaN", "Filtered", "n.q.")
 checkProtImportQuantityColumns <- function(data, columns, path = NULL) {
     columns <- intersect(columns, names(data))
     from_vroom <- identical(typeof(attr(data, "problems")), "externalptr")
+    # Taken once: the loop below replaces columns.
+    spec <- attr(data, "spec")
     # vroom's own "parsing issues" warning is replaced by the notice or the refusal below.
     quiet <- function(expr) withCallingHandlers(expr, warning = function(w) {
         if (grepl("parsing issues", conditionMessage(w), fixed = TRUE)) invokeRestart("muffleWarning")
@@ -47,13 +51,25 @@ checkProtImportQuantityColumns <- function(data, columns, path = NULL) {
         problems <- quiet(vroom::problems(data, lazy = TRUE))
         unparsed <- split(trimws(problems$actual), names(data)[problems$col])
     }
+    # A column vroom typed logical (KIT-410): its cells that are numbers read as NA. The columns are read again as text
+    # in one read, with the first read's delimiter; the loop below replaces columns, so the specification is taken here.
+    reread <- character()
+    if (from_vroom && !is.null(path)) {
+        logical_columns <- columns[vapply(columns, function(column) is.logical(data[[column]]), logical(1))]
+        if (length(logical_columns)) {
+            indices <- match(logical_columns, names(data))
+            text <- readImportColumnsAsText(path, indices, spec$delim, nrow(data))
+            for (i in seq_along(logical_columns)) data[[logical_columns[[i]]]] <- text[[i]]
+            reread <- logical_columns
+        }
+    }
     for (column in columns) {
         values <- data[[column]]
         if (is.logical(values) || is.integer(values)) next
         if (is.double(values) && !is.object(values)) {
             if (!from_vroom) next
-            if (inherits(attr(data, "spec")$cols[[match(column, names(data))]], "collector_number")) {
-                refused[[column]] <- protImportNumberColumnExamples(path, match(column, names(data)), attr(data, "spec")$delim)
+            if (inherits(spec$cols[[match(column, names(data))]], "collector_number")) {
+                refused[[column]] <- protImportNumberColumnExamples(path, match(column, names(data)), spec$delim)
                 next
             }
             if (!any(missing[[column]])) next
@@ -82,6 +98,10 @@ checkProtImportQuantityColumns <- function(data, columns, path = NULL) {
         number <- rep(NA_real_, length(text))
         number[!token] <- as.numeric(text[!token])
         data[[column]] <- number
+        if (column %in% reread) {
+            logger::log_info(sprintf(paste("Quantity column '%s' had no numbers in the rows first sampled; it was read",
+                "again as text and %d values were read as numbers."), column, sum(!token)))
+        }
     }
     if (length(refused)) {
         examples <- utils::head(refused[[1L]], 3L)
@@ -101,6 +121,36 @@ checkProtImportQuantityColumns <- function(data, columns, path = NULL) {
             class = "prot_import_missing_tokens", counts = counts)
     }
     data
+}
+
+#' Read columns of a delimited file again as text, in one read (KIT-410): for a column vroom typed logical because the
+#' rows it sampled held no value, so the numbers in its other rows read as NA. The read uses the first read's options:
+#' the delimiter and `skip` as given, vroom's defaults for `na`, `quote`, `trim_ws` and `skip_empty_rows`, and no
+#' `n_max`. A failed read, or a column whose length is not `rows`, is an error, never a fallback.
+#' @param path The file.
+#' @param indices The columns' positions in the file.
+#' @param delim The delimiter the first read used.
+#' @param rows The number of rows the first read returned.
+#' @param skip The lines the first read skipped.
+#' @return A list of character vectors, one per element of `indices`, in that order, each `rows` long (an empty cell
+#'   and "NA" are NA).
+#' @noRd
+readImportColumnsAsText <- function(path, indices, delim, rows, skip = 0L) {
+    wanted <- sort(unique(indices))
+    # DRAFT wording (KIT-410, WORDING-093 row 426); the owner sets the final text.
+    fail <- function(reason) rlang::abort(
+        sprintf("The file could not be read a second time to check columns that were empty at the start: %s", reason),
+        class = "import_column_reread_failed", call = NULL)
+    # altrep = FALSE (I410-03): a lazy read would keep the file mapped and defer read errors outside this tryCatch.
+    text <- tryCatch(vroom::vroom(path, delim = delim, skip = skip, col_select = dplyr::all_of(wanted),
+        altrep = FALSE, show_col_types = FALSE, progress = FALSE,
+        col_types = vroom::cols(.default = vroom::col_character())),
+        error = function(e) fail(conditionMessage(e)))
+    if (ncol(text) != length(wanted) || nrow(text) != rows) {
+        fail(sprintf("it returned %d row(s) and %d column(s), expected %d and %d", nrow(text), ncol(text), rows,
+            length(wanted)))
+    }
+    lapply(indices, function(index) text[[match(index, wanted)]])
 }
 
 #' Up to the first 100 values of a column vroom read as a "number" that are not plain numbers, as the file writes them
@@ -131,7 +181,10 @@ stopProtImport <- function(prefix, error) {
             column = error$column, examples = error$examples, call = NULL)
     }
     # KIT-302: the PSM-table refusals and the repeated-protein refusal keep their class for the caller.
-    kept <- grep("^prot_import_(psm_|repeated_protein$)", class(error), value = TRUE)
+    # KIT-402: the Spectronaut peptide-level refusal keeps its class too.
+    # KIT-405: so does the Spectronaut protein-level refusal of repeated rows that disagree.
+    kept <- grep("^prot_import_(psm_|repeated_protein$|spectronaut_peptide_unsupported$|spectronaut_pgq_conflict$)",
+        class(error), value = TRUE)
     if (length(kept)) {
         rlang::abort(paste0(prefix, conditionMessage(error)), class = kept[[1L]], call = NULL)
     }
@@ -258,6 +311,48 @@ importDIANNData <- function(filepath, use_precursor_norm = TRUE) {
 }
 
 # ----------------------------------------------------------------------------
+# collapseSpectronautProteinRows
+# ----------------------------------------------------------------------------
+#' Read a Spectronaut protein-level report once per protein group and run (KIT-405, VAL-921).
+#'
+#' A long report has one row per precursor and repeats the protein-group columns on each. When no (protein group, run)
+#' has more than one row the table is returned as read. Otherwise PG.Quantity is kept once, never summed; repeated rows
+#' that disagree (a value against a missing cell included) refuse the file. One row is kept per group and run (the first
+#' in file order) with the columns that are equal on every row of every group and run.
+#' @param data The report as read, with the run column named `Run`.
+#' @return `data`, one row per protein group and run.
+#' @noRd
+collapseSpectronautProteinRows <- function(data) {
+  if (!"PG.ProteinGroups" %in% names(data)) {
+    return(data)
+  }
+  key <- paste(data$PG.ProteinGroups, data$Run, sep = "\r")
+  group <- match(key, unique(key))
+  first <- match(seq_len(max(group, 0L)), group)
+  if (length(first) == nrow(data)) {
+    return(data)
+  }
+  reference <- first[group]
+  differs <- function(x) {
+    ref <- x[reference]
+    xor(is.na(x), is.na(ref)) | (!is.na(x) & !is.na(ref) & x != ref)
+  }
+  conflict <- unique(group[differs(data$PG.Quantity)])
+  if (length(conflict)) {
+    example <- first[conflict[[1L]]]
+    # KIT-405 (DRAFT; owner sets wording)
+    rlang::abort(paste0("This Spectronaut file gives more than one PG.Quantity for the same protein group in the same run (",
+        length(conflict), if (length(conflict) == 1L) " case; for example " else " cases; for example ", data$PG.ProteinGroups[[example]], " in ", data$Run[[example]],
+        "). MultiScholaR cannot tell which one is right. Please export the report again with one PG.Quantity for each ",
+        "protein group in each run."), class = "prot_import_spectronaut_pgq_conflict", call = NULL)
+  }
+  keep <- vapply(data, function(x) !any(differs(x)), logical(1))
+  logger::log_info(sprintf("Spectronaut protein report: %d rows read, %d protein group and run pairs kept (first row of each).",
+      nrow(data), length(first)))
+  data[first, keep, drop = FALSE]
+}
+
+# ----------------------------------------------------------------------------
 # importSpectronautData
 # ----------------------------------------------------------------------------
 #' Import Spectronaut Data
@@ -267,11 +362,25 @@ importDIANNData <- function(filepath, use_precursor_norm = TRUE) {
 #' @return List with data, data_type, and column_mapping
 #' @export
 importSpectronautData <- function(filepath, quantity_type = "pg") {
+  # KIT-402 (DRAFT; owner sets wording): the interim guard (Outcome 0). A peptide-level (PEP.Quantity) table has several
+  # rows per protein and run and no workflow owner, so it is refused before the file is read, as the first statement.
+  if (identical(quantity_type, "pep")) {
+    rlang::abort(paste0("This file has peptide-level quantities from Spectronaut (PEP.Quantity). This version of ",
+        "MultiScholaR cannot analyse them yet. Please export protein quantities (PG.Quantity), with one row per ",
+        "protein group and run, and import that file instead."),
+      class = "prot_import_spectronaut_peptide_unsupported", call = NULL)
+  }
   data <- vroom::vroom(filepath, show_col_types = FALSE)
   # KIT-102 parity: a text-numeric quantity column is read as numbers. P-05: missing-value tokens are read as NA with
   # a notice; other text refuses the import.
   data <- checkProtImportQuantityColumns(data, if (quantity_type == "pg") "PG.Quantity" else "PEP.Quantity", filepath)
-  
+  # KIT-356: the design step reads the runs from a column named `Run`, as the other readers name theirs.
+  data <- dplyr::rename(data, Run = dplyr::all_of("R.FileName"))
+  # KIT-405: a long report repeats the protein group's PG.Quantity on every precursor row; read it once per group and run.
+  if (identical(quantity_type, "pg")) {
+    data <- collapseSpectronautProteinRows(data)
+  }
+
   data_type <- if (quantity_type == "pg") "protein" else "peptide"
   
   return(list(
@@ -280,7 +389,7 @@ importSpectronautData <- function(filepath, quantity_type = "pg") {
     column_mapping = list(
       protein_col = "PG.ProteinGroups",
       peptide_col = if (quantity_type == "pep") "EG.ModifiedSequence" else NULL,
-      run_col = "R.FileName",
+      run_col = "Run",
       quantity_col = if (quantity_type == "pg") "PG.Quantity" else "PEP.Quantity",
       qvalue_col = if (quantity_type == "pg") "PG.Qvalue" else "EG.Qvalue"
     )
@@ -294,7 +403,8 @@ importSpectronautData <- function(filepath, quantity_type = "pg") {
 #' 
 #' @param filepath Path to FragPipe output file
 #' @param use_maxlfq Whether to use MaxLFQ intensities
-#' @return List with data, data_type, and column_mapping
+#' @return List with data, data_type, column_mapping, and import_options (KIT-409: `format`, `use_maxlfq` as asked and
+#'   `quantity_used`, "maxlfq" or "intensity", as read).
 #' @export
 importFragPipeData <- function(filepath, use_maxlfq = TRUE) {
   log_info(paste("Starting FragPipe LFQ import from:", filepath))
@@ -416,6 +526,11 @@ importFragPipeData <- function(filepath, use_maxlfq = TRUE) {
       run_col = "Run",
       quantity_col = "Intensity",
       qvalue_col = NULL  # FragPipe doesn't typically include q-values
+    ),
+    import_options = list(
+      format = "fragpipe",
+      use_maxlfq = isTRUE(use_maxlfq),
+      quantity_used = if (isTRUE(use_maxlfq) && length(maxlfq_cols) > 0) "maxlfq" else "intensity"
     )
   ))
 }
@@ -448,7 +563,9 @@ normaliseMaxQuantColumnNames <- function(names) {
 #' @param filepath Path to MaxQuant proteinGroups.txt file
 #' @param use_lfq Whether to use LFQ intensities
 #' @param filter_contaminants Whether to drop rows marked "+" in the contaminant column ("Potential contaminant", or "Contaminant" in MaxQuant 1.4 and earlier) and in "Reverse"; the rows removed per column are logged
-#' @return List with data, data_type, and column_mapping
+#' @return List with data, data_type, column_mapping, and import_options (KIT-409: `format`, `use_lfq` and
+#'   `filter_contaminants` as asked, `quantity_used` ("lfq" or "intensity") as read, and `flags_filtered`, the
+#'   contaminant and reverse columns whose "+" rows were removed).
 #' @export
 importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = TRUE) {
   # The flag columns are typed explicitly: vroom guesses a column's type from a sample of rows across the file,
@@ -475,7 +592,9 @@ importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = T
   # "Contaminant" (from 1.5.2.8 at the latest "Potential contaminant"); both are filtered (KIT-171). The whole group
   # goes when MaxQuant marked it; accession prefixes are not consulted. A row marked in two columns is counted at the
   # first, so the logged counts sum to the rows removed.
+  flags_filtered <- character(0)
   if (filter_contaminants) {
+    flags_filtered <- intersect(c("Potential.contaminant", "Contaminant", "Reverse"), names(data))
     if (!any(c("Potential.contaminant", "Contaminant") %in% names(data))) {
       log_info("MaxQuant import: contaminant filtering requested but no contaminant column found ('Potential contaminant' or 'Contaminant'); no contaminant rows removed")
     }
@@ -549,6 +668,13 @@ importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = T
       run_col = "Run",
       quantity_col = "Intensity",
       qvalue_col = "Q.value"  # If Perseus was used
+    ),
+    import_options = list(
+      format = "maxquant",
+      use_lfq = isTRUE(use_lfq),
+      quantity_used = if (isTRUE(use_lfq) && length(lfq_cols) > 0) "lfq" else "intensity",
+      filter_contaminants = isTRUE(filter_contaminants),
+      flags_filtered = flags_filtered
     )
   ))
 }
@@ -564,7 +690,8 @@ importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = T
 #'   confirmed roll-up options of a PSM export, KIT-302). A missing option takes the GUI's default.
 #' @param readers The reader for each format, by format name; replaceable in tests.
 #' @param logError Error logger.
-#' @return The reader's result: `data`, `data_type` and `column_mapping`. A failure is re-signalled as
+#' @return The reader's result: `data`, `data_type` and `column_mapping`, and for FragPipe and MaxQuant `import_options`
+#'   (the choices as read, KIT-409). A failure is re-signalled as
 #'   "Failed to import data: <reason>".
 #' @noRd
 importProteomicsData <- function(

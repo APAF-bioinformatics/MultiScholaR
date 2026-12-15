@@ -380,7 +380,7 @@ for (class in c("lipid", "metab")) {
   })
 
   # ---- E10: the record names the FDR method per comparison and assay (outcome 7; proteomics' rule) -------------------
-  test_that(paste("KIT-242 E10:", class, "the record's DA entries carry fdr_method, BH with its reason after the q-value fallback"), {
+  test_that(paste("KIT-242 E10:", class, "the record's DA entries carry fdr_method, with the fallback reason after the q-value fallback"), {
     skip_if_not(workflowOwnerCapable())
     v <- kit242Draw(7L, n = c(A1 = 40L, A2 = 10L), n_is = c(A1 = 0L, A2 = 0L))
     v$A2[1:8, startsWith(kit242Runs(), "B_")] <- NA_real_
@@ -394,11 +394,13 @@ for (class in c("lipid", "metab")) {
     expect_length(entries, 2L)
     for (entry in entries) {
       fell_back <- length(manifest$results[[entry$contrast]]$qvalue_warnings[[entry$assay]]) > 0L
-      expect_identical(entry$fdr_method, if (fell_back) "BH" else "qvalue", info = paste(entry$contrast, entry$assay))
+      # KIT-325 (VAL-714): Benjamini-Hochberg decides by default, so the entry says so, and still keeps the fallback reason.
+      expect_identical(entry$fdr_method, "BH_decides", info = paste(entry$contrast, entry$assay))
       if (fell_back) expect_true(is.character(entry$fdr_fallback_reason) && nzchar(entry$fdr_fallback_reason), info = entry$assay)
     }
     a2 <- Filter(function(entry) identical(entry$assay, "A2"), entries)
-    expect_identical(a2[[1L]]$fdr_method, "BH") # A2 has 2 valid p-values: the fallback is certain
+    expect_identical(a2[[1L]]$fdr_method, "BH_decides") # A2 has 2 valid p-values: the fallback is certain
+    expect_true(nzchar(a2[[1L]]$fdr_fallback_reason))
   })
 
   # ---- E11: older records (OD-4 (c)): the normalisation marker and its earlier rule -----------------------------------

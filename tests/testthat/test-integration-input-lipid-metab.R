@@ -70,7 +70,7 @@ for (omic in c("lipidomics", "metabolomics")) local({
         expect_identical(owner$current_state, final)
         run <- integrationOmicsSummarySave(omic, fixture, root)
         # Today's file and notice are unchanged; the input is the omic's folder beside it.
-        expect_true("Saved Integration S4 Object" %in% run$shown)
+        expect_true("Saved the analysis file for combining with other omics." %in% run$shown)
         expect_identical(run$saved$integrationFile, sprintf("%s_kit135_final_s4.RDS", omic))
         expect_s4_class(readRDS(run$rds), omicsDeclarationBindings()[[omic]]$class)
         expect_setequal(list.files(run$integration_dir), c(omic, basename(run$rds)))

@@ -48,6 +48,12 @@ integrationRecordTexts <- function() {
         section_inputs = "Data sets combined",
         section_matching = "Sample matching",
         section_samples = "Biological samples in the model",
+        # KIT-348 (E2); DRAFT wording for the owner.
+        section_run_match = "Run behind each biological sample, per omic",
+        run_match_intro = paste("Every run that entered the model and the biological sample it was given. Check that the runs of",
+            "each biological sample are the ones you expect in every omic."),
+        col_run = "Run",
+        col_biological_sample = "Biological sample",
         section_settings = "Settings",
         section_model = "The trained model",
         section_variance = "Variance explained in each data set's selected features (all factors together)",
@@ -169,6 +175,10 @@ integrationRecordTexts <- function() {
         methods_model = paste("The model was asked for %d factors (convergence mode %s, at most %d training rounds, seed",
             "%d; each data set divided by its overall standard deviation: %s; features centred: %s). Variance explained",
             "refers to the selected features of each data set, not to every feature measured."),
+        # KIT-348 (E8); DRAFT wording for the owner.
+        methods_scale_views_no_effect = paste("Because each feature was scaled to mean 0 and standard deviation 1,",
+            "every data set's overall standard deviation was already close to 1, so dividing each data set by it made almost",
+            "no difference."),
         # %d: rounds, factors kept, samples, samples in every data set.
         methods_trained_settled = paste("Training settled after %d rounds, stopped by its convergence rule, and kept %d",
             "factors; %d biological samples entered the model, %d of them measured in every data set."),
@@ -195,7 +205,7 @@ integrationRecordTexts <- function() {
             "processor models, its matched factors correlated 0.999998, ended 0.676 apart when one run stopped five rounds",
             "later, and in a simulation with 20 samples and slow training five seeds' final values spanned 0.015, with the",
             "declared seed ranked 5 of 5."),
-        methods_seeds_limit = paste("The stability figures describe only the reported model's factors: a factor that other",
+        methods_seeds_limit = paste("The agreement figures describe only the reported model's factors: a factor that other",
             "seeds find but the reported model lacks is not listed."),
         # KIT-151 (INT-17). %s: the variables set.
         methods_pin_applied = paste("Training ran with the maths library on one thread and one fixed code path (%s), under",
@@ -205,15 +215,48 @@ integrationRecordTexts <- function() {
         methods_pin_not_applied = paste("The maths library could not be fixed to one thread and one code path for this",
             "training (%s); the model is identical on the same computer and software, agrees to about 1e-12 on other",
             "processors, and a factor near the detection limit can differ between processor models."),
+        # KIT-349 (VAL-864; DRAFT).
+        replay_support_check_not_recorded = paste("This record was saved before the check of which factors the data support",
+            "existed. The repeat does not run it, as the recorded model did not, so the support of its factors is not assessed."),
+        # KIT-349 (VAL-853; DRAFT).
+        replay_min_expression_new_default = paste("This record was saved before transcriptomics genes with very few reads were",
+            "left out before the features were selected (VAL-853). The repeat applies that rule, so its model can differ from",
+            "the recorded one."),
+        # KIT-349 (VAL-853; DRAFT). %s: the log2 counts per million; %d: the samples; %s: the genes removed, data set by data set.
+        methods_min_expression = paste("Before the features were selected, transcriptomics genes were kept only when their log2",
+            "counts per million reached %s in at least %d samples (set from the size of the smallest group, as edgeR's filterByExpr does); genes removed: %s."),
+        # KIT-349 (VAL-855; DRAFT). %s: what was removed.
+        methods_remove_before_training = paste("Before the features were selected and the model was trained, %s was removed from",
+            "every feature (residuals of a per-feature fit), so the factors describe what is shared inside the groups."),
+        methods_remove_group_means = "the average of each group",
+        methods_remove_group_means_and_batch = "the average of each group and the declared batch",
+        # KIT-349 (VAL-850, VAL-851, VAL-860 to VAL-862; DRAFT). %d: refits; %s: what was left out; %s, %s: the cut-offs.
+        methods_support = paste("To see which factors the data support, the model was trained again %d times, each time leaving",
+            "out %s, and each factor was matched to its closest factor by its feature weights; a factor was called supported when",
+            "the median of its correlations was at least %s, the lowest was at least %s and it was not flagged as resting on one",
+            "sample. A factor was flagged when one sample carries more of the factor than 99%% of factors do in normally",
+            "distributed data of the same size. This does not show that a factor is a real biological pattern."),
+        methods_support_off = "Which factors the data support was not assessed (turned off by the user).",
+        methods_support_sample = "one sample",
+        methods_support_batch = "one batch",
+        methods_support_fold_sample = "one of %d groups of samples",
+        methods_support_fold_batch = "one of %d groups of batches",
         # %s: the adjustment's name.
         methods_association = paste("Each factor was related to the experimental groups after training: a one-way analysis",
             "of variance of the factor's values on the group, with the share of the factor's variance that lies between",
             "the groups (R-squared) as the effect size, and p-values adjusted across all the factors of the model (%s)."),
-        # KIT-151 (plan item E). %s: the adjustment's name.
+        # KIT-349 (VAL-852; DRAFT). %s: the adjustment's name.
+        methods_association_permutation = paste("Each factor was related to the experimental groups after training: the share",
+            "of the factor's variance that lies between the groups (R-squared), with a p-value from the same share for every",
+            "other way of giving the samples to groups of the same sizes (or, where there are more than 100,000 such ways,",
+            "10,000 random ways), so that a p-value is never smaller than the design allows; p-values were adjusted across all",
+            "the factors of the model (%s)."),
+        # KIT-151 (plan item E). KIT-348 (DRAFT, VAL-910/VAL-911). %s: the adjustment's name.
         methods_association_kruskal_wallis = paste("Each factor was related to the experimental groups after training: a",
-            "Kruskal-Wallis rank test of the factor's values across the groups, with epsilon-squared (H divided by the",
-            "number of samples minus one) as the effect size, and p-values adjusted across all the factors of the model",
-            "(%s)."),
+            "Kruskal-Wallis rank test of the factor's values across the groups, with the share of the factor's variance that",
+            "lies between the groups (R-squared of the values, also given adjusted for the numbers of samples and groups) as the",
+            "effect size, the test's own rank-based share (H divided by the number of samples minus one) beside it, and",
+            "p-values adjusted across all the factors of the model (%s)."),
         # %s: the data sets.
         methods_claim_limit = paste("In %s, unwanted variation had been removed with the groups as replicate sets, which",
             "keeps the differences between groups by construction; p-values for the association of the factors with the",
@@ -334,7 +377,7 @@ integrationRecordTexts <- function() {
         col_enrich_release = "Release",
         col_enrich_ranking = "How features were ranked",
         col_enrich_direction = "Direction of the factor",
-        col_enrich_features = "Features (measured, ranked, matched)",
+        col_enrich_features = "Features (measured, ranked, in the right form, then found in the database)",
         col_enrich_tests = "Terms or pathways in the table",
         col_enrich_family = "Corrected together for multiple testing",
         col_enrich_term = "Term or pathway",
@@ -345,12 +388,38 @@ integrationRecordTexts <- function() {
         col_enrich_fdr = "False discovery rate (adjusted p-value)",
         # %s: STRING's version, its address.
         enrich_string_release = "STRING %s (%s)",
+        # KIT-357 I04 (DRAFT, owner sets the final wording). %d: terms returned; %s: terms per category; %s: bytes.
+        col_enrich_kept = "What the record lists of the terms",
+        enrich_string_kept = paste("STRING returned %d terms (%s). The record lists them without their member genes;",
+            "publications are counted, not listed. The complete answer (about %s bytes), with the member lists and the",
+            "publication terms, is kept in the project's saved data under the checksum above."),
         # %s: the correlation; %d: the smallest number of samples.
         enrich_ranking_value = "%s correlation with the factor, a feature needing values in at least %d biological samples",
         # %s: the feature, its data set; %d: +1 or -1.
         enrich_direction_value = "oriented so that the largest weight (%s in %s) is positive (factor multiplied by %d)",
-        # %d: measured, ranked, matched.
-        enrich_counts_value = "%d measured, %d ranked, %d matched to the database",
+        # %d: measured, ranked, identifiers in the right form.
+        # KIT-429 (DRAFT, WORDING-093): "in the right form" is the shape of an identifier; "found" is a confirmed entry
+        # (the pathway table for KEGG and Reactome, STRING's name look-up for STRING).
+        enrich_counts_value = "%d measured, %d ranked, %d with an identifier in the right form",
+        # %d: found in the pathway table.
+        enrich_counts_in_table = ", %d found in the pathway table",
+        enrich_counts_in_table_not_recorded = ", found in the pathway table: not recorded",
+        # %d: with an entry in STRING's name look-up, with none.
+        enrich_counts_lookup = ", STRING's name look-up has an entry for %d and none for %d",
+        enrich_counts_lookup_unavailable = ", STRING's name look-up could not be reached",
+        enrich_counts_lookup_not_recorded = ", STRING's name look-up: not recorded",
+        # %d: with an entry, sent, with none.
+        methods_enrich_string_lookup = "STRING's name look-up has an entry for %d of the %d identifiers sent and none for %d.",
+        # %d: sent.
+        methods_enrich_string_lookup_unavailable = paste("STRING's name look-up could not be reached, so it is not known",
+            "how many of the %d identifiers sent STRING has an entry for."),
+        methods_enrich_string_lookup_not_recorded = paste("Not recorded: how many of the identifiers STRING has an entry",
+            "for, because this STRING answer was saved before the look-up was added."),
+        # KIT-429 (DRAFT): the Methods clause for STRING's own limits (no count in it).
+        methods_enrich_limits_string = paste("STRING tests each gene as if it were independent of the others, so genes that",
+            "vary together make its p-values too small, and when a large share of the data set follows the factor it",
+            "returns very many terms; the factor was learned from these same data, so STRING's results are exploratory,",
+            "and this app has not measured STRING's error rate."),
         # %s: the correlation (pearson or spearman); %d: the smallest number of samples.
         methods_enrich_ranking = paste("For enrichment, every measured feature of a data set (not only those given to the",
             "model) was ranked by the %s correlation of its values, the runs of each biological sample averaged, with the",
@@ -421,14 +490,14 @@ integrationRecordTexts <- function() {
             "correlation with the oriented factor against the other features, its p-value from %d random reorderings of",
             "the factor's values across the biological samples (PCGSE's permutation test, Frost et al. 2015; p = (1 + b) /",
             "(1 + %d), reorderings that leave the factor unchanged counted)"),
-        # %d: biological samples, identifiers used, matched identifiers.
+        # %d: biological samples, identifiers used, identifiers in the right form.
         methods_test_settings_camera_floor = paste("the correlation estimated for each term (negative estimates counted",
             "as zero), moderated variances with an abundance trend, an intercept and no other covariate, features",
-            "measured in every one of %d biological samples (%d of %d matched identifiers; several features on one",
+            "measured in every one of %d biological samples (%d of %d identifiers in the right form; several features on one",
             "identifier: the one with the largest mean value kept)"),
-        # %d: the seed, biological samples, identifiers used, matched identifiers.
+        # %d: the seed, biological samples, identifiers used, identifiers in the right form.
         methods_test_settings_permutation = paste("seed %d, the factor's values reordered with the model unchanged,",
-            "features measured in every one of %d biological samples (%d of %d matched identifiers; several features on",
+            "features measured in every one of %d biological samples (%d of %d identifiers in the right form; several features on",
             "one identifier: the one with the largest mean value kept)"),
         methods_test_name_camera = paste("a competitive gene-set test that allows for the correlation between a term's",
             "features (limma camera, the correlation estimated for each term from the residuals; Wu and Smyth 2012),",
@@ -438,14 +507,14 @@ integrationRecordTexts <- function() {
             "oriented factor)"),
         methods_test_name_gsea = paste("ranked gene-set enrichment (clusterProfiler GSEA) on each feature's correlation",
             "with the oriented factor"),
-        # %d: biological samples, identifiers used, matched identifiers.
+        # %d: biological samples, identifiers used, identifiers in the right form.
         methods_test_settings_camera = paste("the correlation estimated for each term (negative estimates kept),",
             "moderated variances with an abundance trend, an intercept and no other covariate, features measured in",
-            "every one of %d biological samples (%d of %d matched identifiers; several features on one identifier: the",
+            "every one of %d biological samples (%d of %d identifiers in the right form; several features on one identifier: the",
             "one with the largest mean value kept)"),
         methods_test_settings_camera_pr = paste("the correlation assumed to be 0.01, moderated variances with an",
             "abundance trend, an intercept and no other covariate, features measured in every one of %d biological",
-            "samples (%d of %d matched identifiers; several features on one identifier: the one with the largest mean",
+            "samples (%d of %d identifiers in the right form; several features on one identifier: the one with the largest mean",
             "value kept)"),
         # %d: the seed.
         methods_test_settings_gsea = "no random tie-breaking, seed %d",
@@ -786,7 +855,8 @@ integrationRecordAnalysis <- function(manager, analysis, export) {
             status = integrationParameterStatus(name, results$parameters[[name]], results_spec, results$factors),
             settled_by = results_spec[[name]]$settled_by %||% NA_character_))
     }
-    advisories <- lapply(integrationModelAdvisories(value, gui), function(advisory) advisory[c("kind", "sentence", "detail")])
+    advisories <- lapply(integrationModelAdvisories(value, gui, if (!is.null(results)) results$association),
+        function(advisory) advisory[c("kind", "sentence", "detail")])
     if (length(value$notes)) advisories <- c(advisories, list(list(kind = "few_samples",
         sentence = sprintf(integrationRecordTexts()[["note_few_samples"]], as.integer(value$shared_samples),
             INTEGRATION_FEW_SAMPLES), detail = paste(value$notes, collapse = " "))))
@@ -821,6 +891,20 @@ integrationRecordAnalysis <- function(manager, analysis, export) {
             uncorrected = claim_facts$uncorrected, text = integrationClaimLimitText(list(claim = claim_facts), gui)),
         # KIT-141: the enrichments of the factors (references stay in the store; the record keeps their facts and terms).
         enrichment = integrationRecordEnrichmentBlock(context, export))
+    # KIT-349: the leave-out check's design and cut-offs, for the Methods text (absent for a model without the check).
+    support <- value$support
+    if (!is.null(support)) {
+        analysis$integration$model$support <- list(unit = support$unit, folds = support$folds, refits = support$refits,
+            failed = support$failed, enabled = isTRUE(support$enabled), min_median = support$rule$min_median,
+            min_lowest = support$rule$min_lowest,
+            # VAL-863: the single-sample flag's rule, its limit at each n, the seed and the number of draws.
+            sample_share_rule = support$rule$sample_share_rule, sample_share_quantile = support$rule$sample_share_quantile,
+            sample_share_limits = as.list(support$rule$sample_share_limits), null_seed = support$rule$null_seed,
+            null_draws = support$rule$null_draws,
+            # KIT-413 (VAL-913): the provisional batch-share limit in force and the largest share left out in one refit,
+            # from the model only (NULL, recorded as null, for a model trained before they were stored).
+            max_batch_share = support$rule$max_batch_share, left_out_max = support$left_out_max)
+    }
     analysis
 }
 
@@ -1025,17 +1109,29 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
     sparse <- if (selected && !is.na(fraction)) sprintf(texts[["methods_sparse_selected"]],
         integrationMinObserved(list(feature_selection = selection, min_observed_fraction = fraction), samples_n), samples_n,
         format(fraction)) else texts[["methods_sparse"]]
+    # KIT-349 (VAL-853, VAL-855): the RNA minimum-expression rule and the removal before training, when they applied.
+    rna <- if (nrow(summary) && "low_expression_dropped" %in% names(summary)) summary[summary$omic %in% "transcriptomics", , drop = FALSE]
+    expression <- if (identical(as.character(p("min_expression")), "rna_log2cpm") && !is.null(rna) && nrow(rna)) {
+        sprintf(texts[["methods_min_expression"]], format(INTEGRATION_RNA_MIN_LOG2CPM),
+            integrationMinExpressionSamples(integrationRecordFrame(m$samples)$group),
+            paste(sprintf("%s %d", rna$view, as.integer(rna$low_expression_dropped)), collapse = ", "))
+    }
+    removed <- as.character(p("remove_before_training"))
+    removal <- if (length(removed) == 1L && removed %in% c("group_means", "group_means_and_batch")) {
+        sprintf(texts[["methods_remove_before_training"]], texts[[paste0("methods_remove_", removed)]])
+    }
     sentences <- c(sentences,
         if (identical(p("internal_standards"), "drop")) sprintf(texts[["methods_standards_drop"]], standards) else
             texts[["methods_standards_keep"]],
         integrationTextOr(texts, paste0("methods_missing_", p("missing_samples")), NULL),
-        sparse,
+        sparse, expression, removal,
         paste(if (selected) sprintf(texts[[paste0("methods_selection_", selection)]], as.integer(p("features_per_view")),
             as.integer(p("features_per_view"))) else texts[["methods_selection_none"]],
             integrationTextOr(texts, paste0("methods_scaling_", p("scaling")), as.character(p("scaling"))), sep = ", "),
         sprintf(texts[["methods_model"]], as.integer(p("num_factors")), as.character(p("convergence_mode")),
             as.integer(p("maxiter")), as.integer(p("seed")), if (isTRUE(p("scale_views"))) texts[["yes"]] else texts[["no"]],
             if (isTRUE(p("center_groups"))) texts[["yes"]] else texts[["no"]]),
+        if (isTRUE(p("scale_views")) && identical(p("scaling"), "feature_zscore")) texts[["methods_scale_views_no_effect"]],
         if (isTRUE(as.logical(s(model$converged)))) sprintf(texts[["methods_trained_settled"]], as.integer(s(model$iterations)),
             as.integer(s(model$factors_kept)), nrow(integrationRecordFrame(m$samples)), as.integer(s(m$shared_samples))) else
             sprintf(texts[["methods_trained_not_settled"]], as.integer(s(model$maxiter)), as.integer(s(model$factors_kept)),
@@ -1053,7 +1149,9 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
     if (length(seeds) > 1L && nrow(stability)) {
         sentences <- c(sentences, sprintf(texts[["methods_seeds"]], length(seeds), seeds[[1L]], seeds[[length(seeds)]],
             seeds[[1L]], paste(sprintf("%s %.3f", stability$factor, as.numeric(stability$agreement_lowest)), collapse = ", ")),
-            texts[["methods_seeds_limit"]])
+            texts[["methods_seeds_limit"]],
+            # KIT-348 (E4): what the agreement across seeds does and does not show.
+            integrationStabilityStatement(stability, integrationGuiTexts()))
     } else if (length(seeds) == 1L) {
         sentences <- c(sentences, sprintf(texts[["methods_seeds_single"]], seeds[[1L]]))
     }
@@ -1063,12 +1161,24 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
         sentences <- c(sentences, sprintf(texts[["methods_seeds_elbo"]], as.integer(s(rank$rank)), as.integer(s(rank$of)),
             integrationElboText(s(rank$below_best)), integrationElboText(s(rank$range))), texts[["methods_seeds_elbo_slack"]])
     }
+    # KIT-349: the leave-out check of the factors (nothing said for a model without it).
+    support <- model$support
+    if (!is.null(support) && identical(as.logical(s(support$enabled)), FALSE)) {
+        sentences <- c(sentences, texts[["methods_support_off"]])
+    } else if (!is.null(support) && isTRUE(as.integer(s(support$refits)) > 0L)) {
+        unit <- as.character(s(support$unit))
+        folds <- suppressWarnings(as.integer(s(support$folds)))
+        left_out <- if (!is.na(folds)) sprintf(texts[[paste0("methods_support_fold_", unit)]], folds) else
+            texts[[paste0("methods_support_", unit)]]
+        sentences <- c(sentences, sprintf(texts[["methods_support"]], as.integer(s(support$refits)), left_out,
+            sprintf("%.2f", as.numeric(s(support$min_median))), sprintf("%.2f", as.numeric(s(support$min_lowest)))))
+    }
     results <- block$results
     if (!is.null(results)) {
         adjust <- integrationRecordParameter(results$parameters, "p_adjust_method")
         test <- integrationRecordParameter(results$parameters, "association_test")
-        sentences <- c(sentences, sprintf(texts[[if (identical(test, "kruskal_wallis")) "methods_association_kruskal_wallis" else
-            "methods_association"]],
+        sentences <- c(sentences, sprintf(texts[[switch(if (length(test) == 1L) as.character(test) else "", kruskal_wallis = "methods_association_kruskal_wallis",
+            permutation = "methods_association_permutation", "methods_association")]],
             integrationTextOr(integrationGuiTexts(), paste0("padjust_", adjust), as.character(adjust))))
         sentences <- c(sentences, integrationMethodsOutputs(results$outputs, block$claim_limit, texts))
     }
@@ -1209,11 +1319,39 @@ renderIntegrationReport <- function(record_path, output_dir, format = c("docx", 
         params = list(record_path = record_path), envir = new.env(parent = globalenv()), quiet = TRUE)
 }
 
+#' The run behind each biological sample in each omic (KIT-348, E2), from the record's aligned sample table
+#' (`<data set>_runs`, the runs of a sample joined by ";"): one row per omic, run and biological sample. It is the
+#' effective match, whether it came from the saved names or from an uploaded table, so a run counted up differently in
+#' one omic is seen as a different biological sample beside the others.
+#' @param record An analysis record.
+#' @return `data.frame(omic, run, biological_sample)`, no rows for a record without the model.
+#' @noRd
+integrationRecordRunMatch <- function(record) {
+    block <- integrationRecordAnalysisOf(record)$integration
+    empty <- data.frame(omic = character(), run = character(), biological_sample = character(), stringsAsFactors = FALSE)
+    if (is.null(block) || !isTRUE(integrationRecordScalar(block$complete))) return(empty)
+    samples <- integrationRecordFrame(block$matching$samples)
+    rows <- lapply(block$inputs, function(input) {
+        omic <- as.character(integrationRecordScalar(input$omic))
+        do.call(rbind, c(list(empty), lapply(as.character(unlist(input$views_in_model)), function(view) {
+            runs <- as.character(samples[[paste0(view, "_runs")]])
+            runs[is.na(runs)] <- ""
+            split <- strsplit(runs, ";", fixed = TRUE)
+            data.frame(omic = omic, run = unlist(split), biological_sample = rep(as.character(samples$biological_sample), lengths(split)),
+                stringsAsFactors = FALSE)
+        })))
+    })
+    out <- do.call(rbind, c(list(empty), rows))
+    out <- out[nzchar(out$run) & !duplicated(out), , drop = FALSE]
+    rownames(out) <- NULL
+    out
+}
+
 #' Save the integration's record and report into a folder (KIT-142): `analysis_record.json`, the record's workbook
 #' (`analysis_record.xlsx`, with the integration sheets), `study_parameters.txt` and the rendered report; KIT-148: with
 #' them the model file MOFA2 wrote (`model.hdf5`, the trained model without the training data; its SHA-256 is the
-#' record's) and the uploaded sample match (`sample_match.tsv`: the runs it gives another biological sample, `omic`,
-#' `run`, `biological_sample`; the header alone when none was uploaded). Everything is
+#' record's) and the run match (`sample_match.tsv`, KIT-348: every run in the model with its biological sample, `omic`,
+#' `run`, `biological_sample`, whether from the saved names or from an uploaded table). Everything is
 #' written in a short temporary folder and copied into `directory` with every file checked
 #' (`withWorkflowShortFigureFolder`, KIT-052): a path too long for Windows, or a file the renderer did not write, stops
 #' the save by name instead of losing the file silently.
@@ -1232,9 +1370,7 @@ integrationWriteRecordBundle <- function(manager, directory, format = "docx", re
     }
     export <- manager$.context$snapshot$exports[[INTEGRATION_MODEL_OPERATION]]
     value <- withWorkflowStateScope(manager, function() hydrateSavedWorkflowEntity(manager$.context$store, export$reference)$value)
-    match <- export$parameters$sample_match_table
-    match <- if (is.null(match)) data.frame(omic = character(), run = character(), biological_sample = character()) else
-        data.frame(omic = match$omic, run = match$run, biological_sample = match$biological_sample, stringsAsFactors = FALSE)
+    match <- integrationRecordRunMatch(record)
     dir.create(directory, recursive = TRUE, showWarnings = FALSE)
     out <- withWorkflowShortFigureFolder(directory, function(scratch) {
         writeBin(integrationModelFileBytes(manager, value), file.path(scratch, "model.hdf5"))
@@ -1290,7 +1426,12 @@ integrationReplayVersions <- function(recorded, current) {
 #' @return `list(tables, largest_relative, equal, identical)`.
 #' @noRd
 integrationCompareModels <- function(recorded, replayed, tolerance = 1e-5) {
-    tables <- do.call(rbind, lapply(c("factors", "weights", "variance_explained", "variance_total", "samples", "view_summary"),
+    # KIT-349: a data set summary saved before a column was added is compared on the columns it recorded.
+    columns <- names(recorded$view_summary)
+    if (length(columns) && all(columns %in% names(replayed$view_summary))) {
+        replayed$view_summary <- as.data.frame(replayed$view_summary)[columns]
+    }
+    tables <-do.call(rbind, lapply(c("factors", "weights", "variance_explained", "variance_total", "samples", "view_summary"),
         \(name) integrationCompareTable(name, recorded[[name]], replayed[[name]], tolerance)))
     list(tables = tables, largest_relative = max(tables$largest_relative), equal = all(tables$within_tolerance),
         identical = all(tables$identical))
@@ -1337,8 +1478,19 @@ integrationCompareOutputs <- function(recorded, results, tolerance = 1e-5) {
     })
     # The columns compared as they are; a table read back from the store may carry other attributes.
     plain <- function(x) if (is.null(x)) data.frame() else data.frame(as.list(x), check.names = FALSE, stringsAsFactors = FALSE)
-    tables <- do.call(rbind, lapply(names, function(name) integrationCompareTable(if (name == "feature_values")
-        "top_feature_values" else name, plain(recorded[[name]]), plain(replayed[[name]]), tolerance)))
+    # KIT-348 (A2): a project saved before KIT-348 is compared on the columns it recorded (the replay adds `views_missing`
+    # to the maps), and without the display name, which KIT-348 changed for proteins (the feature id identifies the row).
+    compared <- function(name) {
+        old <- plain(recorded[[name]])
+        new <- plain(replayed[[name]])
+        if (ncol(old)) new <- new[names(old)[names(old) %in% names(new)]]
+        drop <- function(x) x[setdiff(names(x), "display_name")]
+        list(old = drop(old), new = drop(new))
+    }
+    tables <- do.call(rbind, lapply(names, function(name) {
+        both <- compared(name)
+        integrationCompareTable(if (name == "feature_values") "top_feature_values" else name, both$old, both$new, tolerance)
+    }))
     tables$same_computer_only <- startsWith(names, "map_")
     list(tables = tables, equal = all(tables$within_tolerance), identical = all(tables$identical))
 }
@@ -1419,6 +1571,9 @@ replayIntegrationRecord <- function(record, scratch, recorded = NULL, manifests 
     importIntegrationInputs(manager, dirname(unname(paths)), description = "Integration inputs imported (replay)")
     entry <- workflowOperationEntry(INTEGRATION_MODEL_OPERATION)
     parameters <- workflowReplayParameters(analysis$parameters, c(entry$parameters, "sample_match", "sample_match_table"))
+    # KIT-349 (VAL-864; F2): a record saved before the check existed was not assessed; its replay is not assessed either.
+    support_recorded <- !is.null(integrationRecordParameter(analysis$parameters, "support_check"))
+    if (!support_recorded) parameters$support_check <- FALSE
     run <- runIntegrationModel(manager, parameters, probe = probe, trainer = trainer)
     results <- NULL
     if (!is.null(block$results)) {
@@ -1432,7 +1587,13 @@ replayIntegrationRecord <- function(record, scratch, recorded = NULL, manifests 
     enrichment_api_key <- NULL
     # KIT-148: read from the replay's store before it is closed.
     replayed <- integrationModelComparable(manager, run$value)
-    list(replayed = replayed, results = results, enrichment_comparison = enrichment_comparison,
+    # KIT-349 (VAL-853): a record saved before the RNA rule has no `min_expression`; its replay uses the new rule.
+    notes <- if (is.null(integrationRecordParameter(analysis$parameters, "min_expression")) &&
+        any(vapply(block$inputs, \(input) identical(as.character(s(input$omic)), "transcriptomics"), logical(1)))) {
+        texts[["replay_min_expression_new_default"]]
+    }
+    if (!support_recorded) notes <- c(notes, texts[["replay_support_check_not_recorded"]])
+    list(replayed = replayed, results = results, enrichment_comparison = enrichment_comparison, notes = notes,
         comparison = if (!is.null(recorded)) integrationCompareModels(recorded, replayed, tolerance),
         versions = versions, parameters = manager$.context$snapshot$exports[[INTEGRATION_MODEL_OPERATION]]$parameters,
         outputs_comparison = if (!is.null(recorded_outputs) && !is.null(results))

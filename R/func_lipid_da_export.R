@@ -99,7 +99,12 @@ outputLipidDaResultsAllContrasts <- function(
     # list the files a DA made; the names are unchanged.
 
     # What every heatmap is drawn with: part of its identity, since the data alone would serve the old colours.
-    heatmap_parameters <- list(top_n = heatmap_top_n, clustering = heatmap_clustering, color_scheme = heatmap_color_scheme, q = da_q_val_thresh)
+    # KIT-325 (VAL-714): the deciding method changes the plotted values, so it is part of a figure's identity (added only
+    # when it is not Storey's, which keeps the identity of figures made before the setting existed).
+    figure_method <- daResultsSignificanceMethod(da_results_list)
+    method_parameter <- if (identical(figure_method, "storey")) list() else list(method = figure_method)
+    heatmap_parameters <- c(list(top_n = heatmap_top_n, clustering = heatmap_clustering, color_scheme = heatmap_color_scheme,
+        q = da_q_val_thresh), method_parameter)
 
     # Storage for combined PDFs
     all_volcano_plots <- list()
@@ -132,7 +137,7 @@ outputLipidDaResultsAllContrasts <- function(
                     # Reorder columns: ID, name first, then stats, then intensity columns
                     priority_cols <- c(
                         "lipid_id", "lipid_name", "assay",
-                        "logFC", "raw_pvalue", "fdr_qvalue", "significant",
+                        "logFC", "raw_pvalue", "fdr_qvalue", "fdr_value_bh", "significant",
                         "comparison", "friendly_name", "numerator", "denominator"
                     )
                     priority_cols <- intersect(priority_cols, colnames(assay_contrast_data))
@@ -203,7 +208,7 @@ outputLipidDaResultsAllContrasts <- function(
                             ggplot2::ggsave(target, plot, width = 8, height = 7, dpi = 300)
                             TRUE
                         }, "lipidomics", content = volcano_content, figure = paste0(volcano_base, "_volcano"),
-                            assay = assay_name, type = "volcano", parameters = list(q = da_q_val_thresh, lfc = lfc_threshold),
+                            assay = assay_name, type = "volcano", parameters = c(list(q = da_q_val_thresh, lfc = lfc_threshold), method_parameter),
                             width = 8, height = 7, dpi = 300)
                     }
 
@@ -311,7 +316,9 @@ outputLipidDaResultsAllContrasts <- function(
                             assay = assay_name,
                             mode = mode_prefix,
                             contrast = contrast_name,
-                            q_threshold = da_q_val_thresh
+                            q_threshold = da_q_val_thresh,
+                            # KIT-325 (VAL-714): the table states what decided significance (draft wording for the owner)
+                            significance_method = daSignificanceLabel(daResultsSignificanceMethod(da_results_list))
                         )
 
                     table_key <- paste0(mode_prefix, "_", contrast_name)
@@ -340,7 +347,7 @@ outputLipidDaResultsAllContrasts <- function(
                     tryCatch(purrr::walk(plots, print), finally = grDevices::dev.off())
                     TRUE
                 }, "lipidomics", content = lapply(all_volcano_plots, function(entry) entry$content), figure = "all_volcano_plots_combined",
-                    type = "volcano_combined", parameters = list(q = da_q_val_thresh, lfc = lfc_threshold), width = 8, height = 7)
+                    type = "volcano_combined", parameters = c(list(q = da_q_val_thresh, lfc = lfc_threshold), method_parameter), width = 8, height = 7)
                 logger::log_info(sprintf(
                     "   Created combined volcano PDF: %d plots",
                     length(all_volcano_plots)

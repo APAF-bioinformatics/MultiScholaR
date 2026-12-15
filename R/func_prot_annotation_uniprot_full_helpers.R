@@ -90,12 +90,16 @@
 #' annotation table is returned. Requests carry a time-out and up to three attempts (see `directUniprotDownload`).
 #' @export
 #' @param chunk_size,progress_callback Runtime inputs used by this function; see the usage section for accepted values.
+#' @param api_delay Seconds between requests (KIT-351: 0.1; failed requests are retried with back-off).
+#' @param organism_filter FALSE asks for the accessions of every organism (a mixed species FASTA; KIT-351).
 getUniprotAnnotationsFull <- function(data_tbl,
                                      protein_id_column,
                                      cache_dir,
                                      taxon_id = 9606,
-                                     chunk_size = 25,
-                                     progress_callback = NULL) {
+                                     chunk_size = 100,
+                                     progress_callback = NULL,
+                                     api_delay = 0.1,
+                                     organism_filter = TRUE) {
   
   message(sprintf("   Data rows: %d", nrow(data_tbl)))
   message(sprintf("   Protein column: %s", protein_id_column))
@@ -138,7 +142,8 @@ getUniprotAnnotationsFull <- function(data_tbl,
   for (group in raw_protein_groups) {
     if (!is.na(group) && group != "") {
       # Split by semicolon
-      individual_proteins <- strsplit(group, ";")[[1]]
+      individual_proteins <- strsplit(normaliseProteinGroupText(group), ";")[[1]] # KIT-329: "N/sp|ACC|NAME/..." groups
+      individual_proteins <- individual_proteins[!startsWith(individual_proteins, "REV__")]
       # Clean up (remove whitespace, empty strings)
       individual_proteins <- trimws(individual_proteins)
       individual_proteins <- individual_proteins[individual_proteins != "" & !is.na(individual_proteins)]
@@ -262,7 +267,10 @@ getUniprotAnnotationsFull <- function(data_tbl,
         input_tbl = temp_protein_table,
         cache_dir = cache_dir,
         taxon_id = taxon_id,
-        progress_callback = progress_callback
+        batch_size = chunk_size,
+        api_delay = api_delay,
+        progress_callback = progress_callback,
+        organism_filter = organism_filter
       ),
       prot_annotation_uniprot_empty = function(w) {
         if (!is.null(conversion_failed) && identical(w$reason, "no_uniprot_accessions")) {
@@ -358,6 +366,53 @@ getUniprotAnnotationsFull <- function(data_tbl,
   })
 }
 
+#' Fill the gene names UniProt did not give from the FASTA `GN=` field of each accession (KIT-324).
+#' @description An accession UniProt has no gene name for (RefSeq `WP_` accessions, or a blank value) takes the `GN=`
+#'   gene of its own FASTA record. Each accession gets its own gene (no gene is matched to an accession by position);
+#'   an accession whose FASTA record has no `GN=` stays blank. Gene names UniProt gave stay as they are.
+#' @param annotations The UniProt annotation table (`Entry`, `gene_names`, ...).
+#' @param identifiers The protein identifiers of the data (character; groups may list accessions joined by `;`), or
+#'   NULL for every accession of the FASTA table.
+#' @param fasta The FASTA table (`aa_seq_tbl_final`: `database_id`, `gene_name`), or NULL.
+#' @return The annotation table with a row for each filled accession that it did not list; its attributes are kept.
+#' @noRd
+fillAnnotationGeneNamesFromFasta <- function(annotations, identifiers, fasta) {
+  if (!is.data.frame(fasta) || !all(c("database_id", "gene_name") %in% names(fasta))) return(annotations)
+  if (is.null(identifiers)) identifiers <- as.character(fasta$database_id)
+  accessions <- unique(trimws(unlist(strsplit(normaliseProteinGroupText(as.character(identifiers)), ";", fixed = TRUE))))
+  accessions <- accessions[!is.na(accessions) & nzchar(accessions)]
+  gene <- trimws(as.character(fasta$gene_name[match(accessions, as.character(fasta$database_id))]))
+  known <- !is.na(gene) & nzchar(gene)
+  pairs <- data.frame(Entry = accessions[known], gene_names = gene[known], stringsAsFactors = FALSE)
+  if (!nrow(pairs)) return(annotations)
+  if (!"gene_names" %in% names(annotations)) annotations$gene_names <- rep(NA_character_, nrow(annotations))
+  annotations$gene_names <- as.character(annotations$gene_names)
+  entry <- as.character(annotations$Entry)
+  blank <- is.na(annotations$gene_names) | !nzchar(annotations$gene_names)
+  at <- match(entry, pairs$Entry)
+  fill_existing <- blank & !is.na(at)
+  annotations$gene_names[fill_existing] <- pairs$gene_names[at[fill_existing]]
+  added <- pairs[!pairs$Entry %in% entry, , drop = FALSE]
+  kept <- attributes(annotations)
+  if (nrow(added)) annotations <- dplyr::bind_rows(annotations, added)
+  for (name in setdiff(names(kept), c("names", "row.names", "class"))) attr(annotations, name) <- kept[[name]]
+  annotations
+}
+
+#' The annotation the differential analysis publishes with (KIT-324, VAL-716): the project's UniProt table, with the FASTA
+#' `GN=` gene of every accession that has no gene name in it, including when UniProt gave no row. A copy for the
+#' results tables and plots only: the project's `uniprot_dat_cln` (and so the saved file and enrichment) is not changed.
+#' @param annotations The project's annotation table, or NULL.
+#' @param workflow The workflow bus; its `aa_seq_tbl_final` is the FASTA table.
+#' @return The table to publish with; `annotations` unchanged when there is no FASTA table or no gene to add.
+#' @noRd
+protDaDisplayAnnotations <- function(annotations, workflow) {
+  fasta <- workflow$aa_seq_tbl_final
+  if (!is.data.frame(fasta)) return(annotations)
+  filled <- fillAnnotationGeneNamesFromFasta(annotations %||% createEmptyUniprotTable(), NULL, fasta)
+  if (is.null(annotations) && !nrow(filled)) NULL else filled
+}
+
 #' The design step's UniProt annotation (KIT-103 W3), without its GUI.
 #' @description The cache directory, the retrieval and the scripts-directory copy that
 #'   `completeProtDesignPostCheckpoint` ran inline; its modal, progress messages and notifications stay there.
@@ -368,10 +423,15 @@ getUniprotAnnotationsFull <- function(data_tbl,
 #' @param resultsDir Experiment results directory, or NULL for the session's temporary cache.
 #' @param sourceDir Experiment scripts directory, or NULL to skip the `uniprot_dat_cln.RDS` copy.
 #' @param progressCallback Optional `function(current, total)`.
+#' @param fastaTable Optional FASTA table (`aa_seq_tbl_final`); its `GN=` genes fill the names UniProt did not give.
+#' @param organismFilter FALSE (a mixed species FASTA, KIT-351) asks for the accessions of every organism.
+#' @param lookup NULL (the lookup runs here, as `getUniprotAnnotationsFull`), or (KIT-412) a function with no arguments
+#'   that replays a background lookup's collected outcome and returns its table or signals its conditions.
 #' @return The UniProt annotation table.
 #' @noRd
 retrieveProtDesignUniprotAnnotations <- function(manager, dataCln, proteinColumn, taxonId,
-    resultsDir = NULL, sourceDir = NULL, progressCallback = NULL) {
+    resultsDir = NULL, sourceDir = NULL, progressCallback = NULL, fastaTable = NULL, organismFilter = TRUE,
+    lookup = NULL) {
     # KIT-175: an error before any request is recorded as `not_attempted` and re-raised, message unchanged.
     notAttempted <- function(e, detail) {
         recordUniprotOutcome(NA_character_, "not_queried", sprintf("not queried: annotation was not attempted (%s)", detail))
@@ -382,13 +442,7 @@ retrieveProtDesignUniprotAnnotations <- function(manager, dataCln, proteinColumn
             "no protein identifier column is selected")
     }
 
-    cacheDir <- if (!is.null(resultsDir)) {
-        file.path(resultsDir, "cache")
-    } else {
-        file.path(tempdir(), "proteomics_cache")
-    }
-
-    uniprotCacheDir <- file.path(cacheDir, "uniprot_annotations")
+    uniprotCacheDir <- protDesignUniprotCacheDir(resultsDir)
     if (!dir.exists(uniprotCacheDir)) {
         dir.create(uniprotCacheDir, recursive = TRUE)
     }
@@ -400,12 +454,13 @@ retrieveProtDesignUniprotAnnotations <- function(manager, dataCln, proteinColumn
     keep <- function(w) lastCondition <<- w
     uniprotDatCln <- tryCatch(
         withCallingHandlers(
-            getUniprotAnnotationsFull(
+            if (!is.null(lookup)) lookup() else getUniprotAnnotationsFull(
                 data_tbl = readDIAAnnotationIdentifiers(manager, dataCln, proteinColumn),
                 protein_id_column = proteinColumn,
                 cache_dir = uniprotCacheDir,
                 taxon_id = taxonId,
-                progress_callback = progressCallback
+                progress_callback = progressCallback,
+                organism_filter = organismFilter
             ),
             prot_annotation_uniprot_empty = keep,
             prot_annotation_uniprot_incomplete = keep
@@ -430,6 +485,12 @@ retrieveProtDesignUniprotAnnotations <- function(manager, dataCln, proteinColumn
     }
 
     # KIT-115 (A101-09): an empty table is a failed retrieval (F-28) and is not written as the project's annotations.
+    # KIT-324 (VAL-716): only a table UniProt itself filled gets the FASTA gene names, after that test, so that a
+    # retrieval that gave nothing stays empty (it is retried and enrichment refuses it).
+    if (nrow(uniprotDatCln) > 0 && is.data.frame(fastaTable)) {
+        uniprotDatCln <- fillAnnotationGeneNamesFromFasta(uniprotDatCln,
+            readDIAAnnotationIdentifiers(manager, dataCln, proteinColumn)[[proteinColumn]], fastaTable)
+    }
     if (!is.null(sourceDir) && nrow(uniprotDatCln) > 0) {
         scriptsUniprotPath <- file.path(sourceDir, "uniprot_dat_cln.RDS")
         tryCatch({
@@ -447,4 +508,76 @@ retrieveProtDesignUniprotAnnotations <- function(manager, dataCln, proteinColumn
     }
 
     uniprotDatCln
+}
+
+#' The folder of the project's UniProt cache (KIT-412: one place for the retrieval and the Save Design router).
+#' @noRd
+protDesignUniprotCacheDir <- function(resultsDir = NULL) {
+    cacheDir <- if (!is.null(resultsDir)) {
+        file.path(resultsDir, "cache")
+    } else {
+        file.path(tempdir(), "proteomics_cache")
+    }
+    file.path(cacheDir, "uniprot_annotations")
+}
+
+#' The body of a background UniProt lookup (KIT-412), run in the child process (and in process by the parity test).
+#' It runs the lookup on the plain identifier table with the record rows collected, not written (the child has no
+#' state owner), and returns plain data only.
+#' @param args `list(identifiers, proteinColumn, cacheDir, taxonId, organismFilter)`.
+#' @param progress `function(current, total)` or NULL.
+#' @return `list(table, last_condition, rows, error)`; the main process replays it (`uniprotBackgroundLookup`).
+#' @noRd
+uniprotBackgroundBody <- function(args, progress = NULL) {
+    rows <- list()
+    lastCondition <- NULL
+    keep <- function(w) lastCondition <<- w
+    old <- options(multischolar.uniprot_record_sink = function(release, release_kind, summary) {
+        rows[[length(rows) + 1L]] <<- list(release = release, kind = release_kind, summary = summary)
+        invisible(NULL)
+    })
+    on.exit(options(old), add = TRUE)
+    error <- NULL
+    table <- tryCatch(
+        withCallingHandlers(
+            getUniprotAnnotationsFull(
+                data_tbl = args$identifiers,
+                protein_id_column = args$proteinColumn,
+                cache_dir = args$cacheDir,
+                taxon_id = args$taxonId,
+                progress_callback = if (is.function(progress)) function(current, total) progress(current, total),
+                organism_filter = args$organismFilter
+            ),
+            prot_annotation_uniprot_empty = keep,
+            prot_annotation_uniprot_incomplete = keep
+        ),
+        error = function(e) {
+            error <<- backgroundPlainCondition(e, redactUniprotDetail)
+            NULL
+        }
+    )
+    list(table = table,
+        last_condition = if (!is.null(lastCondition)) backgroundPlainCondition(lastCondition, redactUniprotDetail),
+        rows = rows, error = error)
+}
+
+#' The replay of a background lookup's outcome in the main process (KIT-412): the `lookup` argument of
+#' `retrieveProtDesignUniprotAnnotations`. It writes the collected record rows in order, signals the last classed
+#' condition and re-raises the error exactly as the in-process lookup does, then returns the table.
+#' @param result `uniprotBackgroundBody`'s value, or a `crashed` collection (`status`, `message`).
+#' @return A function with no arguments.
+#' @noRd
+uniprotBackgroundLookup <- function(result) {
+    function() {
+        if (!identical(result$status, "ok")) {
+            detail <- redactUniprotDetail(result$message %||% "the background lookup ended without a result")
+            recordUniprotOutcome(NA_character_, "failed", sprintf("annotation failed: %s", detail))
+            stop(markUniprotRecorded(simpleError(detail), "processing_failed", list(detail = detail, stage = "background")))
+        }
+        value <- result$value
+        for (row in value$rows) recordUniprotOutcome(row$release, row$kind, row$summary)
+        if (!is.null(value$last_condition)) warning(backgroundRebuildCondition(value$last_condition))
+        if (!is.null(value$error)) stop(backgroundRebuildCondition(value$error))
+        value$table
+    }
 }

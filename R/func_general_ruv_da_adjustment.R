@@ -107,6 +107,8 @@ ruvAdjustFitForRemovedFactors <- function(fit, k, drop = FALSE) {
   fit$sigma[ok] <- fit$sigma[ok] * sqrt(d[ok] / (d[ok] - k))
   fit$df.residual[ok] <- d[ok] - k
   names_bad <- rownames(fit$coefficients)[bad]
+  # KIT-331 (VAL-814): when no feature can be tested the fold changes are still reported, with their observed mean
+  if (all(bad) && !isTRUE(drop)) fit$ruv_amean_observed <- fit$Amean
   if (isTRUE(drop)) {
     if (any(bad)) fit <- fit[ok, ]
   } else if (any(bad)) {

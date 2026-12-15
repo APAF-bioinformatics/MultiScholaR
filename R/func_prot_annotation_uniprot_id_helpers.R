@@ -51,6 +51,35 @@ normalizeUniprotAccession <- function(string,
 }
 
 # ----------------------------------------------------------------------------
+# normaliseProteinGroupText
+# ----------------------------------------------------------------------------
+#' Read the entry-listing shape of a DIA-NN protein group as bare accessions (KIT-329)
+#' @description A DIA-NN 1.6 report names a protein group as a count and its entries, `N/db|ACC|NAME[/db|ACC|NAME...]`
+#'   (`db` is `sp` or `tr`; a decoy entry carries the prefix `reverse_`). Such a text is rewritten as its accessions
+#'   joined by `delim`, in the entry order, with the entry name dropped. A decoy entry becomes `REV__<ACC>`, the decoy
+#'   tag the accession cleanup and `normalizeUniprotAccession(remove_decoy = TRUE)` already know, so the decoy
+#'   entries of a group are left out of the cleaned accession by the code that exists. Any other text (plain
+#'   accessions joined by `;`, MaxQuant ids, RefSeq ids, `NA`) is returned unchanged.
+#' @param x Character vector of protein group or protein id texts.
+#' @param delim The separator of the returned accessions (default `";"`).
+#' @return Character vector, same length as `x`.
+#' @noRd
+normaliseProteinGroupText <- function(x, delim = ";") {
+  if (is.null(x) || length(x) == 0L) return(x)
+  text <- as.character(x)
+  listed <- !is.na(text) & grepl("^[0-9]+/(?:reverse_)?[A-Za-z]{2}\\|", text, perl = TRUE)
+  if (!any(listed)) return(x)
+  text[listed] <- vapply(strsplit(sub("^[0-9]+/", "", text[listed]), "/", fixed = TRUE), function(entries) {
+    decoy <- startsWith(entries, "reverse_")
+    entries <- sub("^reverse_", "", entries)
+    fields <- strsplit(entries, "|", fixed = TRUE)
+    accession <- vapply(fields, function(f) if (length(f) >= 2L) f[[2L]] else f[[1L]], character(1))
+    paste(ifelse(decoy, paste0("REV__", accession), accession), collapse = delim)
+  }, character(1))
+  text
+}
+
+# ----------------------------------------------------------------------------
 # cleanIsoformNumber
 # ----------------------------------------------------------------------------
 #' @title Clean Isoform Number

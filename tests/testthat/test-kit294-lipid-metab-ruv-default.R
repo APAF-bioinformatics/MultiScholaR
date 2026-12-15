@@ -25,7 +25,7 @@ test_that("KIT-294 T1: the lipidomics and metabolomics tabs keep Skip as the leg
         # panel on (the option unset) the authoritative pre-selection is the design radio, whose `none` entry is Skip; the
         # legacy mode radio is reachable only under the `legacy` design and defaults to Automatic there. With the option
         # FALSE (today's tab) the mode radio is the pre-selection.
-        expect_identical(omicsUiInputDefaults(kit294Ui(omic))[["norm-ruv_design"]], "groups_all_features", info = omic)  # VAL-643
+        expect_identical(omicsUiInputDefaults(kit294Ui(omic))[["norm-ruv_design"]], "none", info = omic)  # VAL-643
         expect_identical(withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE),
             omicsUiInputDefaults(kit294Ui(omic))[["norm-ruv_mode"]]), "skip", info = omic)
     }

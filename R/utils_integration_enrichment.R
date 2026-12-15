@@ -43,11 +43,11 @@ INTEGRATION_ENRICHMENT_REFUSALS <- c(
     integration_enrichment_parameters_invalid = "An enrichment setting is not valid.",
     integration_enrichment_key_missing = "A STRING key is needed. Enter your own STRING key and try again.",
     integration_enrichment_too_few_mapped = paste(
-        "Too few features could be matched to a database identifier for an enrichment test:",
+        "Too few features have an identifier in the form the database uses for an enrichment test:",
         "at least 10 are needed."
     ),
     integration_enrichment_no_overlap = paste(
-        "None of the matched features is in a pathway of the chosen database and organism,",
+        "None of the features with an identifier in the right form is in a pathway of the chosen database and organism,",
         "so the pathway test cannot be run."
     ),
     integration_enrichment_service_unreachable = paste(
@@ -292,7 +292,7 @@ integrationEnrichmentMapIdentifiers <- function(ranked, omic, id_type = INTEGRAT
         minimum_mapped = INTEGRATION_ENRICHMENT_MIN_MAPPED)
     if (counts$mapped < INTEGRATION_ENRICHMENT_MIN_MAPPED) {
         integrationEnrichmentRefuse("integration_enrichment_too_few_mapped",
-            sprintf("%d of %d features matched", counts$mapped, counts$features), counts = counts, rule = rule)
+            sprintf("%d of %d features have an identifier in the right form", counts$mapped, counts$features), counts = counts, rule = rule)
     }
     list(table = table, mapping = mapping, counts = counts, rule = rule)
 }
@@ -323,7 +323,7 @@ integrationEnrichmentCheckRanked <- function(ranked) {
 #' @return A named list.
 #' @noRd
 integrationStringOptions <- function(ge_fdr = 0.05, rank_direction = -1L, host = INTEGRATION_STRING_DEFAULT_HOST,
-    poll_interval_seconds = 10, max_polls = 30L, timeout_seconds = 60, caller_identity = "MultiScholaR") {
+    poll_interval_seconds = 10, max_polls = 90L, timeout_seconds = 60, caller_identity = "MultiScholaR") {
     list(ge_fdr = ge_fdr, rank_direction = rank_direction, host = host, poll_interval_seconds = poll_interval_seconds,
         max_polls = max_polls, timeout_seconds = timeout_seconds, caller_identity = caller_identity)
 }
@@ -430,6 +430,63 @@ integrationStringDownload <- function(download_url, api_key, options) {
     list(text = reply$body, terms = integrationRedactKey(terms, api_key))
 }
 
+#' KIT-429: the most identifiers one name look-up request carries. STRING's API help (https://string-db.org/help/api/,
+#' read 2026-12-15) gives no number for `get_string_ids` ("some API methods will allow only a limited number of
+#' proteins in each query"), so 1,000 is a cautious choice of this package; the 12,934 identifiers of an RNA view go in
+#' 13 requests.
+#' @noRd
+INTEGRATION_STRING_LOOKUP_CHUNK <- 1000L
+
+#' KIT-429: how many of the identifiers sent to STRING its name look-up has an entry for (`get_string_ids`, one match
+#' per identifier, the input echoed). Chunked, with at most one second between requests (STRING's help asks for one
+#' second between calls). A chunk that fails after the client's retries stops the look-up at once: no later chunk is
+#' sent and the whole call is `unavailable`, never a partial count. The look-up never changes the submission.
+#' @param identifiers The distinct identifiers sent.
+#' @param species STRING species number (text).
+#' @param api STRING's API address, ending in `/api/json/`.
+#' @param options `integrationStringOptions()`.
+#' @param api_key The key, used in the POST bodies only.
+#' @param chunk The most identifiers per request.
+#' @return `list(sent, recognised, unrecognised, state)`; `state` "recorded" or "unavailable" (counts NA).
+#' @noRd
+integrationStringLookup <- function(identifiers, species, api, options, api_key, chunk = INTEGRATION_STRING_LOOKUP_CHUNK) {
+    sent <- length(identifiers)
+    unavailable <- list(sent = sent, recognised = NA_integer_, unrecognised = NA_integer_, state = "unavailable")
+    chunks <- split(identifiers, ceiling(seq_along(identifiers) / chunk))
+    found <- character()
+    for (i in seq_along(chunks)) {
+        if (i > 1L) Sys.sleep(min(1, options$poll_interval_seconds))
+        reply <- tryCatch(
+            integrationStringRequest(paste0(api, "get_string_ids"),
+                list(identifiers = paste(chunks[[i]], collapse = "\r"), species = species, limit = 1L, echo_query = 1L,
+                    caller_identity = options$caller_identity, api_key = api_key), options, api_key),
+            integration_enrichment_refused = \(e) NULL)
+        rows <- if (!is.null(reply)) tryCatch(jsonlite::fromJSON(reply$body, simplifyVector = FALSE), error = \(e) NULL)
+        if (!is.list(rows) || !is.null(names(rows))) return(unavailable)
+        items <- vapply(rows, \(row) if (is.list(row) && length(row$queryItem) == 1L) as.character(row$queryItem) else NA_character_,
+            character(1))
+        if (anyNA(items)) return(unavailable)
+        found <- c(found, items)
+    }
+    recognised <- length(intersect(unique(found), identifiers))
+    list(sent = sent, recognised = recognised, unrecognised = sent - recognised, state = "recorded")
+}
+
+#' KIT-429: the name look-up counts of a STRING answer's request, in one form for every state: "recorded", "unavailable"
+#' or "not recorded" (an answer saved before the look-up was added has no `lookup` part; its counts are NA).
+#' @param request The answer's `request` part.
+#' @return `list(sent, recognised, unrecognised, state)`, state "recorded", "unavailable" or "not_recorded".
+#' @noRd
+integrationStringLookupCounts <- function(request) {
+    lookup <- request$lookup
+    number <- function(x) if (is.null(x) || length(x) != 1L || is.na(x)) NA_integer_ else as.integer(x)
+    state <- if (is.list(lookup) && is.character(lookup$state) && lookup$state %in% c("recorded", "unavailable")) lookup$state else
+        "not_recorded"
+    list(sent = number(if (state == "not_recorded") request$identifiers else lookup$sent),
+        recognised = if (state == "recorded") number(lookup$recognised) else NA_integer_,
+        unrecognised = if (state == "recorded") number(lookup$unrecognised) else NA_integer_, state = state)
+}
+
 #' STRING values/ranks enrichment of a mapped ranked table (KIT-141).
 #'
 #' Queries the release's version, submits the identifiers and values, polls the job and fetches the results table.
@@ -465,6 +522,9 @@ integrationStringRankedEnrichment <- function(ranked, api_key, species, options 
             key = api_key)
     }
 
+    # --- KIT-429: the name look-up (counts only; the submission below is unchanged) ---
+    lookup <- integrationStringLookup(ranked$identifier, species, api, options, api_key)
+
     # --- Submission ---
     identifiers <- integrationStringIdentifiersText(ranked)
     submission <- integrationStringRecord(integrationStringRequest(paste0(api, "valuesranks_enrichment_submit"),
@@ -481,16 +541,23 @@ integrationStringRankedEnrichment <- function(ranked, api_key, species, options 
     # --- Polling ---
     status <- NULL
     polls <- 0L
+    last_status <- NA_character_
+    polling_started <- Sys.time()
     repeat {
         if (polls >= options$max_polls) {
+            # KIT-360 (DRAFT wording): the time spent and STRING's last status are kept, so a timeout can be read.
+            elapsed <- round(as.numeric(difftime(Sys.time(), polling_started, units = "secs")))
             integrationEnrichmentRefuse("integration_enrichment_service_timeout",
-                sprintf("%d status queries", polls), key = api_key)
+                sprintf("STRING was asked %d times over %d seconds and its last status was \"%s\"", polls,
+                    as.integer(elapsed), if (is.na(last_status)) "none" else last_status),
+                key = api_key, polls = polls, elapsed_seconds = elapsed, last_status = last_status)
         }
         Sys.sleep(options$poll_interval_seconds)
         polls <- polls + 1L
         status <- integrationStringRecord(integrationStringRequest(paste0(api, "valuesranks_enrichment_status"),
             list(api_key = api_key, job_id = job_id), options, api_key)$body, api_key, "status")
         state <- integrationStringField(status, "status")
+        last_status <- state
         if (identical(state, "success")) break
         if (!is.na(state) && state %in% c("failed", "error")) {
             integrationEnrichmentRefuse("integration_enrichment_service_failed",
@@ -502,7 +569,7 @@ integrationStringRankedEnrichment <- function(ranked, api_key, species, options 
     results <- integrationStringDownload(integrationStringField(status, "download_url"), api_key, options)
     request <- list(host = options$host, method = "valuesranks_enrichment", species = species,
         ge_fdr = options$ge_fdr, rank_direction = as.integer(options$rank_direction),
-        caller_identity = options$caller_identity, identifiers = nrow(ranked),
+        caller_identity = options$caller_identity, identifiers = nrow(ranked), lookup = lookup,
         identifiers_sha256 = digest::digest(identifiers, algo = "sha256", serialize = FALSE),
         poll_interval_seconds = options$poll_interval_seconds, max_polls = options$max_polls, polls = polls,
         queried_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%OS3%z"))
@@ -1640,7 +1707,7 @@ integrationEnrichmentTestValues <- function(object, manager, source, value, mode
         collapsed = nrow(x) - length(kept), universe = length(kept))
     if (counts$universe < INTEGRATION_ENRICHMENT_MIN_MAPPED) {
         integrationEnrichmentRefuse("integration_enrichment_too_few_complete",
-            sprintf("%d of %d matched identifiers measured in all %d biological samples", counts$universe,
+            sprintf("%d of %d identifiers in the right form measured in all %d biological samples", counts$universe,
                 length(unique(ids)), n), counts = counts)
     }
     # KIT-184 states the canonical text of a design with covariates (`integrationResolveEnrichmentCovariates()`).
@@ -1892,7 +1959,31 @@ integrationStoreServiceResponse <- function(context, response) {
         text = c(response$service, response$method, json(response$version), json(response$request),
             json(response$response$submission), json(response$response$status), response$response$results_tsv),
         stringsAsFactors = FALSE)
-    list(reference = saveWorkflowOwnedTable(context, table), sha256 = integrationEnrichmentTableSha256(table))
+    # KIT-357: the identity is that of the whole answer (the table above), whatever the form it is saved in.
+    list(reference = saveWorkflowOwnedTable(context, integrationChunkServiceAnswer(table)),
+        sha256 = integrationEnrichmentTableSha256(table))
+}
+
+#' KIT-357: the most characters of a STRING answer's results one saved row holds. The saved-table codec refuses a row
+#' above 64 MiB, and an answer can be larger (a 106 MB one was met); 8 million characters are at most 32 MiB.
+#' @noRd
+integrationServiceAnswerChunkChars <- function() 8000000L
+
+#' KIT-357: the saved form of an answer's table. An answer whose results text fits in one row is saved as it is. A
+#' longer one has its `results_tsv` row replaced by rows `results_tsv.00001`, `results_tsv.00002`, ... holding
+#' consecutive pieces of the text, which `integrationServiceResponseFromTable()` joins again without change.
+#' @param table The answer's table (`part`, `text`).
+#' @noRd
+integrationChunkServiceAnswer <- function(table) {
+    chunk <- integrationServiceAnswerChunkChars()
+    row <- match("results_tsv", table$part)
+    text <- table$text[[row]]
+    size <- nchar(text, type = "chars")
+    if (is.na(size) || size <= chunk) return(table)
+    starts <- seq.int(1L, size, by = chunk)
+    pieces <- data.frame(part = sprintf("results_tsv.%05d", seq_along(starts)),
+        text = substring(text, starts, pmin(starts + chunk - 1L, size)), stringsAsFactors = FALSE)
+    rbind(table[-row, , drop = FALSE], pieces)
 }
 
 #' The SHA-256 of a saved table's content (its columns, values as text), the identity the enrichment declares.
@@ -1906,11 +1997,29 @@ integrationEnrichmentTableSha256 <- function(table) {
 #' @noRd
 integrationServiceResponseFromTable <- function(table) {
     text <- stats::setNames(as.character(table$text), as.character(table$part))
+    # KIT-357: an answer saved in pieces is joined again, in the order of the pieces' names.
+    pieces <- sort(grep("^results_tsv\\.[0-9]{5}$", names(text), value = TRUE), method = "radix")
+    if (length(pieces)) text[["results_tsv"]] <- paste0(text[pieces], collapse = "")
     parse <- function(x) jsonlite::fromJSON(x, simplifyVector = FALSE)
     list(service = text[["service"]], method = text[["method"]], version = parse(text[["version"]]),
         request = parse(text[["request"]]), response = list(submission = parse(text[["submission"]]),
             status = parse(text[["status"]]), results_tsv = text[["results_tsv"]]),
         terms = integrationStringTermsTable(text[["results_tsv"]]))
+}
+
+#' KIT-429: the identifiers of the organism's downloaded pathway table (KEGG compounds without the "cpd:" prefix; Reactome
+#' ChEBI identifiers as "CHEBI:n"), the table against which "found in the pathway table" is counted.
+#' @noRd
+integrationEnrichmentTableIdentifiers <- function(p, table) {
+    if (identical(p$database, "kegg")) {
+        organism_links <- grepl(paste0("^path:", p$kegg_organism, "[0-9]{5}$"), table$pathway)
+        return(unique(sub("^cpd:", "", table$compound[organism_links])))
+    }
+    rows <- table[as.character(table$organism) == resolveReactomeOrganism(p$reactome_organism, as.character(table$organism)), ,
+        drop = FALSE]
+    has <- grepl("[0-9]", as.character(rows$chebi_id))
+    unique(paste0("CHEBI:", suppressWarnings(as.integer(regmatches(as.character(rows$chebi_id[has]),
+        regexpr("[0-9]+", as.character(rows$chebi_id[has])))))))
 }
 
 #' The enrichment kernel (KIT-141): the ranked list mapped to the database's identifiers, then for STRING the terms of
@@ -1946,6 +2055,8 @@ integrationEnrichmentKernel <- function(object, parameters) {
         out$service <- list(name = "STRING", method = response$method, version = response$version, host = request$host,
             species = as.character(request$species), ge_fdr = request$ge_fdr, rank_direction = request$rank_direction,
             identifiers = request$identifiers, identifiers_sha256 = request$identifiers_sha256, queried_at = request$queried_at)
+        # KIT-429: an answer saved before the look-up has no counts and its product stays as it was.
+        if (!is.null(request$lookup)) out$service$identifier_lookup <- integrationStringLookupCounts(request)
         out$family <- "terms of one STRING category, for one factor and one data set (STRING's Benjamini-Hochberg adjustment)"
         out$tests <- nrow(terms)
         out$terms <- terms
@@ -1953,6 +2064,10 @@ integrationEnrichmentKernel <- function(object, parameters) {
     }
     table <- parameters$mapping_table
     meta <- parameters$mapping_meta
+    # KIT-429: the identifiers of valid form that the organism's pathway table holds, and those it does not.
+    in_table <- sum(ranked$identifier %in% integrationEnrichmentTableIdentifiers(p, table))
+    out$mapping_counts$in_table <- in_table
+    out$mapping_counts$not_in_table <- nrow(ranked) - in_table
     settings <- integrationGseaSettings(p_adjust_method = "BH", min_size = p$min_set_size, max_size = p$max_set_size,
         p_cutoff = 1, tie_jitter = 0)
     # KIT-183: a correlated test counts and tests the sets on U_cam (the complete identifiers), never on the ranked list.
@@ -2129,6 +2244,13 @@ runIntegrationEnrichment <- function(manager, parameters, api_key = NULL, mappin
                 recordWorkflowExternalResource(manager, "string-db", response$version$string_version %||% NA_character_,
                     "database_version", query_summary = sprintf("values/ranks enrichment, %s, %s, species %s, %d identifiers",
                         p$factor, p$view, p$string_species, as.integer(response$request$identifiers)))
+                # KIT-429 (I429-04): the name look-up is a second request to the same service, recorded beside the first.
+                lookup <- integrationStringLookupCounts(response$request)
+                recordWorkflowExternalResource(manager, "string-db", response$version$string_version %||% NA_character_,
+                    "database_version", query_summary = sprintf("name look-up, %s, %s, species %s, %s identifiers in %d requests (%s)",
+                        p$factor, p$view, p$string_species, if (is.na(lookup$sent)) "an unknown number of" else as.character(lookup$sent),
+                        as.integer(ceiling(as.integer(response$request$identifiers) / INTEGRATION_STRING_LOOKUP_CHUNK)),
+                        gsub("_", " ", lookup$state)))
             }
             stored <- integrationStoreServiceResponse(context, response)
             extra <- list(response = response)
@@ -2359,8 +2481,96 @@ integrationDownloadKeggMapping <- function(organism, download = integrationEnric
 
 # --- The record (audit ENG-15) ---
 
+# KIT-357 I04 (owner decision D12, 2026-12-14): the STRING columns the record keeps per term. Every other column of the
+# answer (the member lists) stays in the project's saved answer, under the recorded SHA-256.
+# The names are STRING's own (api/tsv/downloadenrichmentresults; as the KIT-347 freeze run read them from the live answer
+# and as Bioconductor STRINGdb lists them): the 14 columns are category, termID, termDescription, genesMapped, genesInSet,
+# enrichmentScore, direction, falseDiscoveryRate, method, and the member lists proteinIDs, proteinLabels,
+# proteinInputLabels, proteinInputValues, proteinRanks.
+INTEGRATION_RECORD_STRING_COLUMNS <- c("category", "termID", "termDescription", "genesMapped", "genesInSet", "enrichmentScore",
+    "direction", "falseDiscoveryRate", "method")
+
+#' The STRING terms as the record keeps them (KIT-357 I04): the short columns only, the rows of the category
+#' "Publications" left out and counted. The saved answer and the enrichment product keep every row and column.
+#' @param terms STRING's terms table.
+#' @return `list(rows, terms_returned, terms_by_category, publications_terms, columns_dropped)`.
+#' @noRd
+integrationRecordStringTerms <- function(terms) {
+    terms <- as.data.frame(terms)
+    category <- if ("category" %in% names(terms)) as.character(terms$category) else rep(NA_character_, nrow(terms))
+    publications <- category %in% "Publications"
+    counts <- table(category[!is.na(category)])
+    list(rows = terms[!publications, intersect(INTEGRATION_RECORD_STRING_COLUMNS, names(terms)), drop = FALSE],
+        terms_returned = nrow(terms), terms_by_category = as.list(stats::setNames(as.integer(counts), names(counts))),
+        publications_terms = sum(publications), columns_dropped = setdiff(names(terms), INTEGRATION_RECORD_STRING_COLUMNS),
+        answer_bytes = integrationRecordStringTableBytes(terms))
+}
+
+#' The size, in bytes, of STRING's results table as tab-separated text: the header, every cell and the separators
+#' (the saved answer is this table plus its few small replies). Read from the table, so no stored answer is read.
+#' @noRd
+integrationRecordStringTableBytes <- function(terms) {
+    cells <- sum(vapply(terms, function(x) sum(nchar(as.character(x), type = "bytes")), numeric(1)))
+    sum(nchar(names(terms), type = "bytes")) + cells + (nrow(terms) + 1) * ncol(terms)
+}
+
+#' KIT-429: the record's counts cell of an entry: measured, ranked, identifiers in the right form, then what was found
+#' in the database (the pathway table for KEGG and Reactome, STRING's name look-up for STRING), or "not recorded" for an
+#' entry made before the counts existed.
+#' @param entry An entry of the record's enrichment block.
+#' @noRd
+integrationRecordCountsText <- function(entry, texts = integrationRecordTexts()) {
+    s <- integrationRecordScalar
+    base <- sprintf(texts[["enrich_counts_value"]], as.integer(s(entry$ranking_counts$features)),
+        as.integer(s(entry$ranking_counts$ranked)), as.integer(s(entry$mapping_counts$mapped)))
+    if (identical(s(entry$database), "string")) {
+        lookup <- integrationRecordLookup(entry$service)
+        return(paste0(base, switch(lookup$state,
+            recorded = sprintf(texts[["enrich_counts_lookup"]], lookup$recognised, lookup$unrecognised),
+            unavailable = texts[["enrich_counts_lookup_unavailable"]],
+            texts[["enrich_counts_lookup_not_recorded"]])))
+    }
+    in_table <- as.integer(s(entry$mapping_counts$in_table))
+    paste0(base, if (is.na(in_table)) texts[["enrich_counts_in_table_not_recorded"]] else
+        sprintf(texts[["enrich_counts_in_table"]], in_table))
+}
+
+#' KIT-429: a record entry's STRING look-up counts as plain integers, in `integrationStringLookupCounts()`'s form.
+#' @noRd
+integrationRecordLookup <- function(service) {
+    s <- integrationRecordScalar
+    state <- as.character(s(service$identifier_lookup$state))
+    if (!isTRUE(state %in% c("recorded", "unavailable"))) state <- "not_recorded"
+    list(state = state, sent = as.integer(s(service$identifier_lookup$sent %||% service$identifiers)),
+        recognised = as.integer(s(service$identifier_lookup$recognised)),
+        unrecognised = as.integer(s(service$identifier_lookup$unrecognised)))
+}
+
+#' KIT-429: the Methods sentence of a STRING entry's name look-up, one for each of its three states.
+#' @noRd
+integrationRecordLookupSentence <- function(service, texts = integrationRecordTexts()) {
+    lookup <- integrationRecordLookup(service)
+    switch(lookup$state,
+        recorded = sprintf(texts[["methods_enrich_string_lookup"]], lookup$recognised, lookup$sent, lookup$unrecognised),
+        unavailable = sprintf(texts[["methods_enrich_string_lookup_unavailable"]], lookup$sent),
+        texts[["methods_enrich_string_lookup_not_recorded"]])
+}
+
+#' The record's sentence on what is listed of STRING's terms (KIT-357 I04, DRAFT wording of decision D12).
+#' @param entry An entry of the record's enrichment block.
+#' @noRd
+integrationRecordStringNote <- function(entry, texts = integrationRecordTexts()) {
+    s <- integrationRecordScalar
+    by_category <- unlist(entry$terms_by_category)
+    by_category <- if (length(by_category)) by_category[order(-by_category, names(by_category))] else integer(0)
+    sprintf(texts[["enrich_string_kept"]], as.integer(s(entry$terms_returned)),
+        paste(sprintf("%s: %d", names(by_category), as.integer(by_category)), collapse = "; "),
+        format(s(entry$answer_bytes), big.mark = ",", scientific = FALSE))
+}
+
 #' The enrichment entries of the record (KIT-141): per entry the settings, the direction, the counts, the service and
-#' release, the family and number of tests, and the terms (as rows). Read from the store; plain values.
+#' release, the family and number of tests, and the terms (as rows). Read from the store; plain values. STRING's terms
+#' are the short columns without the "Publications" rows (KIT-357 I04).
 #' @param context The owner's context.
 #' @param export The model's entry of the head.
 #' @return A list of entries (empty when none).
@@ -2371,7 +2581,10 @@ integrationRecordEnrichmentBlock <- function(context, export) {
         value <- tryCatch(hydrateSavedWorkflowEntity(context$store, entry$reference)$value, error = function(error) NULL)
         if (!is.list(value)) return(list(factor = entry$factor, view = entry$view, database = entry$database, complete = FALSE))
         terms <- as.data.frame(value$terms)
-        list(factor = value$factor, view = value$view, omic = value$omic, database = value$database, complete = TRUE,
+        string <- identical(value$database, "string")
+        kept <- if (string) integrationRecordStringTerms(terms)
+        if (string) terms <- kept$rows
+        c(list(factor = value$factor, view = value$view, omic = value$omic, database = value$database, complete = TRUE,
             settings = entry$settings, direction = value$direction, ranking_counts = value$ranking_counts,
             mapping_counts = value$mapping_counts, mapping_rule = value$mapping_rule, service = value$service,
             stored_sha256 = entry$stored$sha256, family = value$family, tests = value$tests, entity_id = entry$reference$entity_id,
@@ -2387,7 +2600,9 @@ integrationRecordEnrichmentBlock <- function(context, export) {
             factor_r2_percent = entry$factor_r2_percent, largest_r2_percent = entry$largest_r2_percent,
             input_matrix = entry$input_matrix,
             terms = unname(lapply(seq_len(nrow(terms)), function(i) lapply(as.list(terms[i, , drop = FALSE]), function(x)
-                if (is.factor(x)) as.character(x) else x))))
+                if (is.factor(x)) as.character(x) else x)))),
+            if (string) c(kept[c("terms_returned", "terms_by_category", "publications_terms", "columns_dropped", "answer_bytes")],
+                list(terms_note = integrationRecordStringNote(kept))))
     }))
 }
 
@@ -2407,27 +2622,29 @@ integrationRecordEnrichmentTables <- function(block, texts = integrationRecordTe
             release = release, ranking = integrationRecordEnrichmentRanking(entry, texts),
             direction = sprintf(texts[["enrich_direction_value"]], text(entry$direction$feature_id), text(entry$direction$view),
                 as.integer(s(entry$direction$sign))),
-            features = sprintf(texts[["enrich_counts_value"]], as.integer(s(entry$ranking_counts$features)),
-                as.integer(s(entry$ranking_counts$ranked)), as.integer(s(entry$mapping_counts$mapped))),
+            features = integrationRecordCountsText(entry, texts),
             tests = as.character(as.integer(s(entry$tests))), family = text(entry$family), checksum = text(entry$stored_sha256),
-            strength = integrationEnrichmentStrengthText(entry, texts), stringsAsFactors = FALSE)
+            strength = integrationEnrichmentStrengthText(entry, texts),
+            # KIT-357 I04: what the record lists of STRING's terms (empty for KEGG and Reactome).
+            kept = if (identical(s(entry$database), "string") && !is.na(s(entry$terms_returned))) integrationRecordStringNote(entry, texts) else "",
+            stringsAsFactors = FALSE)
     })
     # Without an enrichment, one row saying so.
     none <- function(n) as.data.frame(as.list(c(texts[["none_recorded"]], rep("", n - 1L))), stringsAsFactors = FALSE)
-    summary <- if (length(summary)) do.call(rbind, summary) else none(11L)
+    summary <- if (length(summary)) do.call(rbind, summary) else none(12L)
     names(summary) <- unname(texts[c("col_factor", "col_view", "col_enrich_database", "col_enrich_release", "col_enrich_ranking",
         "col_enrich_direction", "col_enrich_features", "col_enrich_tests", "col_enrich_family", "col_checksum",
-        "col_enrich_strength")])
+        "col_enrich_strength", "col_enrich_kept")])
     terms <- lapply(entries, function(entry) {
         rows <- integrationRecordFrame(entry$terms)
         if (!nrow(rows)) return(NULL)
         string <- identical(s(entry$database), "string")
         pick <- function(name) if (name %in% names(rows)) as.character(rows[[name]]) else rep(NA_character_, nrow(rows))
         data.frame(factor = text(entry$factor), view = text(entry$view), database = integrationEnrichmentDatabaseName(s(entry$database)),
-            term = if (string) pick("term") else pick("ID"), description = if (string) pick("description") else pick("Description"),
-            category = if (string) pick("category") else "", score = if (string) pick("enrichment_score") else
+            term = if (string) pick("termID") else pick("ID"), description = if (string) pick("termDescription") else pick("Description"),
+            category = if (string) pick("category") else "", score = if (string) pick("enrichmentScore") else
                 if ("effect" %in% names(rows)) pick("effect") else pick("NES"),
-            fdr = if (string) pick("false_discovery_rate") else pick("p.adjust"), stringsAsFactors = FALSE)
+            fdr = if (string) pick("falseDiscoveryRate") else pick("p.adjust"), stringsAsFactors = FALSE)
     })
     terms <- do.call(rbind, Filter(Negate(is.null), terms))
     if (is.null(terms)) terms <- none(8L)
@@ -2588,15 +2805,14 @@ integrationMethodsEnrichment <- function(block, texts = integrationRecordTexts()
     first <- entries[[1L]]
     sentences <- sprintf(texts[["methods_enrich_ranking"]], as.character(s(first$settings$correlation_method)),
         as.integer(s(first$settings$min_samples)))
-    pathways <- FALSE
     for (entry in entries) {
         service <- entry$service
         database <- s(entry$database)
         test <- s(entry[["test", exact = TRUE]])
-        pathways <- pathways || !identical(database, "string")
-        sentences <- c(sentences, if (identical(database, "string")) sprintf(texts[["methods_enrich_string"]], s(entry$factor),
+        sentences <- c(sentences, if (identical(database, "string")) paste(sprintf(texts[["methods_enrich_string"]], s(entry$factor),
             s(entry$view), as.integer(s(entry$mapping_counts$mapped)), as.character(s(service$version$string_version)),
-            as.character(s(service$species)), as.character(s(service$queried_at))) else
+            as.character(s(service$species)), as.character(s(service$queried_at))),
+            integrationRecordLookupSentence(service, texts)) else
             if (isTRUE(test %in% INTEGRATION_ENRICHMENT_CORRELATED_TESTS)) {
                 # KIT-183: the correlated test's sentence, composed from its name and settings fragments; KIT-191: the
                 # permutation test's name holds its number of reorderings (twice) and its settings its seed first.
@@ -2638,7 +2854,7 @@ integrationMethodsEnrichment <- function(block, texts = integrationRecordTexts()
     # whatever the model was trained on (implementation audit K184-I02: the limit is stated wherever it applies).
     ruv_clause <- any(vapply(entries, function(entry) identical(as.character(s(entry$input_matrix)), "ruv_corrected") ||
         (!identical(s(entry$database), "string") && integrationEnrichmentEntryForm(entry)$adjusted), logical(1)))
-    c(sentences, if (pathways) integrationMethodsEnrichmentLimits(entries, texts, ruv_clause),
+    c(sentences, integrationMethodsEnrichmentLimits(entries, texts, ruv_clause),
         texts[["methods_enrich_family"]])
 }
 
@@ -2715,9 +2931,13 @@ integrationEnrichmentFloorFraction <- function(identity_draws, permutations) {
 #' @noRd
 integrationMethodsEnrichmentLimits <- function(entries, texts = integrationRecordTexts(), ruv_clause = FALSE) {
     s <- integrationRecordScalar
+    # KIT-429: STRING makes the same independence assumption; its clause stands once, after the pathway tests' paragraph.
+    string_clause <- if (any(vapply(entries, function(entry) identical(s(entry$database), "string"), logical(1)))) {
+        texts[["methods_enrich_limits_string"]]
+    }
     pathway <- Filter(function(entry) !identical(s(entry$database), "string"), entries)
     pathway <- Filter(function(entry) !is.na(integrationEnrichmentEntryTest(entry)), pathway)
-    if (!length(pathway)) return(character())
+    if (!length(pathway)) return(string_clause %||% character())
     pairs <- unique(do.call(rbind, lapply(pathway, function(entry) {
         omic <- s(entry$omic)
         data.frame(test = integrationEnrichmentEntryTest(entry), kind = integrationEnrichmentEvidenceKind(omic),
@@ -2733,9 +2953,9 @@ integrationMethodsEnrichmentLimits <- function(entries, texts = integrationRecor
             texts[[paste0("enrich_strength_kind_", if (pairs$lipids[[i]]) "lipids" else kind)]], figure("A"), figure("B"),
             texts[[paste0("enrich_strength_terms_", kind)]], figure("E"))
     }, character(1))
-    paste0(texts[["methods_enrich_limits_tests"]], " ", paste(clauses, collapse = "; "), ". ",
+    c(paste0(texts[["methods_enrich_limits_tests"]], " ", paste(clauses, collapse = "; "), ". ",
         texts[["methods_enrich_limits_end"]], " ", if (ruv_clause) paste0(texts[["methods_enrich_limits_ruv"]], " "),
-        texts[["methods_enrich_limits_family"]])
+        texts[["methods_enrich_limits_family"]]), string_clause)
 }
 
 #' KIT-191 (5.4, A15): one sentence per factor, data set and database with more than one test's entry.
@@ -2799,13 +3019,16 @@ integrationReplayEnrichment <- function(manager, recorded, mode = c("recorded", 
         if (identical(database, "string")) {
             if (mode == "recorded") response <- integrationServiceResponseFromTable(item$stored)
         } else {
-            mapping <- if (mode == "recorded") c(lapply(item$entry$mapping, identity), list(table = item$stored)) else
+            # KIT-357: a refused download is this row's note, like a refused run; anything else is raised.
+            mapping <- tryCatch(if (mode == "recorded") c(lapply(item$entry$mapping, identity), list(table = item$stored)) else
                 if (database == "kegg") integrationDownloadKeggMapping(settings$kegg_organism, download) else
-                    integrationDownloadReactomeMapping(download)
+                    integrationDownloadReactomeMapping(download),
+                integration_refused = function(condition) condition)
         }
-        outcome <- tryCatch(runIntegrationEnrichment(manager, parameters, api_key = api_key, mapping = mapping,
-            response = response, query = query, host = item$value$service$host %||% INTEGRATION_STRING_DEFAULT_HOST),
-            integration_enrichment_refused = function(condition) condition)
+        outcome <- if (inherits(mapping, "condition")) mapping else
+            tryCatch(runIntegrationEnrichment(manager, parameters, api_key = api_key, mapping = mapping,
+                response = response, query = query, host = item$value$service$host %||% INTEGRATION_STRING_DEFAULT_HOST),
+                integration_enrichment_refused = function(condition) condition)
         ranking_cmp <- NULL
         if (inherits(outcome, "condition")) {
             return(data.frame(enrichment = key, mode = mode, ranking_equal = NA, terms_equal = FALSE, terms_identical = FALSE,
@@ -2815,7 +3038,7 @@ integrationReplayEnrichment <- function(manager, recorded, mode = c("recorded", 
         ranking_cmp <- integrationCompareTable("ranking", item$ranking$ranking, outcome$ranking$value$ranking, tolerance)
         a <- as.data.frame(item$value$terms)
         b <- as.data.frame(outcome$run$value$terms)
-        id <- if (identical(database, "string")) "term" else "ID"
+        id <- if (identical(database, "string")) "termID" else "ID"
         terms_cmp <- integrationCompareTable("terms", a, b, tolerance)
         data.frame(enrichment = key, mode = mode, ranking_equal = ranking_cmp$within_tolerance,
             terms_equal = terms_cmp$within_tolerance, terms_identical = terms_cmp$identical,

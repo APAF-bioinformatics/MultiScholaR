@@ -132,7 +132,7 @@ test_that("lipid summary template and output helpers preserve current text varia
       projectDirs = project_dirs,
       omicType = "lipidomics"
     ),
-    "[WARNING] Report template will be downloaded when generating report"
+    "[WARNING] The report template is not in your project yet; it will be added when you create the report."
   )
 
   writeLines("report", file.path(template_dir, "lipidomics_report.rmd"))
@@ -363,7 +363,7 @@ test_that("lipid summary save-workflow helper preserves success and fallback sid
   expect_identical(
     notifications,
     list(
-      list(message = "Saved Integration S4 Object", type = "message", duration = NULL),
+      list(message = "Saved the analysis file for combining with other omics.", type = "message", duration = NULL),
       list(message = "Study parameters saved successfully", type = "message", duration = NULL)
     )
   )
@@ -710,7 +710,7 @@ test_that("lipid summary report helper preserves template retrieval and render f
   expect_identical(
     captured$notifications,
     list(
-      list(message = "lipidomics_report.rmd template copied from package", type = "message", duration = NULL),
+      list(message = "A copy of the lipidomics_report.rmd report template was added to your project.", type = "message", duration = NULL),
       list(message = "Report generation failed - no output file created", type = "error", duration = 10)
     )
   )

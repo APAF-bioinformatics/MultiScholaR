@@ -383,6 +383,28 @@ validateOmicsDesignDaPreflight <- function(designMatrix, assayList, rules, contr
         model_terms = contrastValidation$model_terms)
 }
 
+#' KIT-358 (decision of 2026-12-11). The runs of the builder's design that have no group and were not removed by the
+#' user. Lipidomics and metabolomics refuse them at save, as before KIT-358 and as transcriptomics does; a removed run
+#' is allowed. DRAFT wording for the owner.
+#' @return The run names; character(0) when there are none.
+#' @noRd
+omicsDesignUnassignedRuns <- function(designMatrix, removedSamples = character(0)) {
+    if (!is.data.frame(designMatrix) || !all(c("Run", "group") %in% names(designMatrix))) return(character())
+    unassigned <- is.na(designMatrix$group) | trimws(as.character(designMatrix$group)) == ""
+    runs <- setdiff(as.character(designMatrix$Run[unassigned]), as.character(removedSamples))
+    # No run assigned at all is the save's own "No samples have been assigned to groups." refusal, as before.
+    if (length(runs) == length(setdiff(as.character(designMatrix$Run), as.character(removedSamples)))) return(character())
+    runs
+}
+
+#' KIT-358. DRAFT: the refusal text for runs left without a group.
+#' @noRd
+omicsDesignUnassignedText <- function(runs) {
+    paste0("These samples have no group: ", paste(utils::head(runs, 10L), collapse = ", "),
+        if (length(runs) > 10L) sprintf(" and %d more", length(runs) - 10L) else "",
+        ". Give each one a group, or remove it from the design, then save again.")
+}
+
 #' C1. The save-time preflight of a builder result or an imported design (lipid's and metab's
 #' commit, and lipid's import): the DA preflight under the result's formula, contrasts optional.
 #' The shape of a configuration's `design$validate(results, columnMapping)`.
@@ -390,6 +412,19 @@ validateOmicsDesignDaPreflight <- function(designMatrix, assayList, rules, contr
 #' @param omic_type `lipidomics` or `metabolomics`.
 #' @noRd
 validateOmicsDesignSave <- function(results, columnMapping, omic_type) {
+    # KIT-358 (as KIT-354): a run the builder removed is still in the mapping but no longer in the design or the saved
+    # tables. It is not a missing column. A column that is still in the tables but not in the design stays refused.
+    if (length(columnMapping$sample_columns)) {
+        tableColumns <- unique(unlist(lapply(results$data_cln, names), use.names = FALSE))
+        mapped <- as.character(columnMapping$sample_columns)
+        kept <- mapped[mapped %in% c(as.character(results$design_matrix$Run), tableColumns)]
+        # A mapping that matches nothing stays as it is, so it is refused as before (not read as "no mapping").
+        if (length(kept) && length(kept) < length(mapped)) {
+            logger::log_info(gsub("[{}]", "", sprintf("Design save preflight: %d mapped sample column(s) are in neither the design nor the saved tables (removed runs): %s",
+                length(mapped) - length(kept), paste(setdiff(mapped, kept), collapse = ", "))))
+            columnMapping$sample_columns <- kept
+        }
+    }
     validateOmicsDesignDaPreflight(designMatrix = results$design_matrix, assayList = results$data_cln,
         rules = omicsDesignRules(omic_type), contrastsTbl = results$contrasts_tbl,
         formulaString = resolveOmicsDesignFormula(results$config_list), columnMapping = columnMapping,
@@ -587,6 +622,88 @@ buildOmicsDesignReplicateNumbers <- function(selectedRuns, replicateStart) {
     NA_integer_
 }
 
+#' KIT-337. The replicate numbers a set of sample names declare: the number at the end of each name, when every name
+#' is the same text followed by a different whole number of at least 1 (`Sera_5`, `Sera_6` give 5 and 6). NULL when
+#' any name does not fit, so that nothing is guessed. The numbers follow the order of `runs`.
+#' @noRd
+omicsDesignReplicateNumbersFromNames <- function(runs) {
+    runs <- as.character(runs)
+    if (length(runs) == 0L || anyNA(runs)) return(NULL)
+    parts <- regmatches(runs, regexec("^(.*[^0-9])([0-9]+)$", runs))
+    if (any(lengths(parts) != 3L)) return(NULL)
+    stems <- vapply(parts, function(part) part[[2L]], character(1))
+    numbers <- as.numeric(vapply(parts, function(part) part[[3L]], character(1)))
+    if (length(unique(stems)) != 1L || anyDuplicated(numbers) > 0L || any(numbers < 1) ||
+        any(numbers > .Machine$integer.max)) {
+        return(NULL)
+    }
+    as.integer(numbers)
+}
+
+#' KIT-337. DRAFT wording: the refusal when "take the replicate numbers from the sample names" is ticked and the names
+#' of the selected samples do not carry them.
+#' @noRd
+omicsDesignReplicateNamesRefusalText <- function() {
+    paste0("The replicate numbers were not assigned: the selected sample names must all be the same text followed by a ",
+        "different number (for example Sera_5 and Sera_6). Untick the box to number the samples from the starting ",
+        "number, or rename the samples.")
+}
+
+#' KIT-337. DRAFT wording: the box beside the starting replicate number. Off by default, so the numbering one after
+#' another from the starting number stays as it was.
+#' @noRd
+omicsDesignReplicateNameControl <- function(ns) {
+    shiny::checkboxInput(ns("replicate_from_names"),
+        "Take the replicate numbers from the sample names (Sera_5 is replicate 5) instead of the starting number",
+        value = FALSE)
+}
+
+#' KIT-337 (VAL-826). The warning for an Assign that numbers by position while the names skip a number: every selected
+#' name is the same text (possibly none: bare run ids) followed by a different whole number, and the sorted numbers
+#' are not consecutive. NULL (no warning) when the numbers are consecutive, when any name carries no trailing number,
+#' or when the texts differ or a number repeats. Display only: it changes no number.
+#' @param runs The selected sample names.
+#' @param assigned The replicate numbers the Assign gave them, in the order of `runs`.
+#' @noRd
+omicsDesignReplicateGapWarning <- function(runs, assigned) {
+    runs <- as.character(runs)
+    parts <- regmatches(runs, regexec("^(.*?)([0-9]+)$", runs))
+    if (length(runs) < 2L || anyNA(runs) || any(lengths(parts) != 3L)) return(NULL)
+    stems <- vapply(parts, function(part) part[[2L]], character(1))
+    numbers <- as.numeric(vapply(parts, function(part) part[[3L]], character(1)))
+    if (length(unique(stems)) != 1L || anyDuplicated(numbers) > 0L) return(NULL)
+    ordered <- sort(unique(numbers))
+    gap_at <- which(diff(ordered) > 1)
+    if (length(gap_at) == 0L) return(NULL)
+    # Only the first 6 missing numbers are built, so a long trailing number never makes a huge range.
+    missing <- numeric()
+    for (i in gap_at) {
+        missing <- c(missing, ordered[[i]] + seq_len(min(ordered[[i + 1L]] - ordered[[i]] - 1, 6L)))
+        if (length(missing) > 5L) break
+    }
+    shown <- format(utils::head(missing, 5L), scientific = FALSE, trim = TRUE)
+    paste0("The sample names skip a number: ", paste(format(sort(numbers), scientific = FALSE, trim = TRUE),
+        collapse = ", "), " has no ", paste(shown, collapse = ", "), if (length(missing) > 5L) ", ..." else "",
+        ". The samples were numbered ", paste(assigned[order(numbers)], collapse = ", "),
+        " one after another from the starting number, so these replicate numbers do not follow the names. To keep ",
+        "the numbers of the names, tick \"Take the replicate numbers from the sample names\" (only possible when ",
+        "the names are the same text followed by a number); or assign the samples before and after the gap in two ",
+        "steps, each with its own starting number; or import a design that declares the replicate numbers.")
+}
+
+#' KIT-337. The replicate numbers of an assignment, in the order of the design's selected rows: from the sample names
+#' when asked (stop when the names do not carry them), else consecutive from the start (`buildOmicsDesignReplicateNumbers`).
+#' @noRd
+resolveOmicsDesignReplicateNumbers <- function(designMatrix, selected, selectedRuns, replicateStart, fromNames = FALSE,
+                                               consecutive = buildOmicsDesignReplicateNumbers) {
+    if (!isTRUE(fromNames)) return(consecutive(selectedRuns, replicateStart))
+    numbers <- omicsDesignReplicateNumbersFromNames(designMatrix$Run[selected])
+    if (is.null(numbers)) {
+        cli::cli_abort(omicsDesignReplicateNamesRefusalText(), class = "omics_design_replicate_names_refused")
+    }
+    numbers
+}
+
 #' C4. The group name: the chosen factor levels joined by `_`, NA when none.
 #' @noRd
 buildOmicsDesignGroupName <- function(factor1Selection, factor2Selection = NULL, factor3Selection = NULL) {
@@ -608,7 +725,7 @@ listOmicsDesignAssignedGroups <- function(designMatrix) {
 #' C4. Assign factor levels, group and replicate numbers to the selected runs.
 #' @noRd
 applyOmicsDesignMetadataAssignment <- function(designMatrix, selectedRuns, factor1Selection, factor2Selection = NULL,
-                                               factor3Selection = NULL, replicateStart = NULL) {
+                                               factor3Selection = NULL, replicateStart = NULL, replicateFromNames = FALSE) {
     selected <- which(designMatrix$Run %in% selectedRuns)
     designMatrix$factor1[selected] <- factor1Selection
     designMatrix$factor2[selected] <- factor2Selection
@@ -617,7 +734,10 @@ applyOmicsDesignMetadataAssignment <- function(designMatrix, selectedRuns, facto
     } else {
         NA_character_
     }
-    designMatrix$replicates[selected] <- buildOmicsDesignReplicateNumbers(selectedRuns, replicateStart)
+    numbers <- resolveOmicsDesignReplicateNumbers(designMatrix, selected, selectedRuns, replicateStart,
+        replicateFromNames)
+    # KIT-337: the positional path gives the start's type (a double from the GUI); the names path matches it.
+    designMatrix$replicates[selected] <- if (isTRUE(replicateFromNames)) as.numeric(numbers) else numbers
     designMatrix$group[selected] <- buildOmicsDesignGroupName(factor1Selection, factor2Selection, factor3Selection)
     # KIT-222 (OD-1): a new assignment ends the runs' technical-replicate marking.
     if ("tech_reps" %in% names(designMatrix)) designMatrix$tech_reps[selected] <- NA
@@ -1005,10 +1125,12 @@ omicsDesignSaveRefusal <- function(designMatrixFinal, unmarkedWithoutColumn = TR
 #' @return A list (`design_matrix`, `data_cln`, `contrasts_tbl`, `config_list`), NULL, or the refusal's text.
 #' @noRd
 buildOmicsDesignSavePayload <- function(designMatrix, removedSamples = character(0), dataCln, colMap, contrastData,
-                                        configList, formulaString, idKey) {
+                                        configList, formulaString, idKey, unmarkedWithoutColumn = TRUE) {
+    # KIT-237 R2: no design yet (no data imported) is the same refusal as no assigned run, not an error.
+    if (is.null(designMatrix)) return(NULL)
     designMatrixFinal <- buildOmicsDesignSaveDesignMatrix(designMatrix, removedSamples)
     if (nrow(designMatrixFinal) == 0) return(NULL)
-    refusal <- omicsDesignSaveRefusal(designMatrixFinal)
+    refusal <- omicsDesignSaveRefusal(designMatrixFinal, unmarkedWithoutColumn = unmarkedWithoutColumn)
     if (!is.null(refusal)) return(refusal)
     configList[["deAnalysisParameters"]][["formula_string"]] <- formulaString
     list(design_matrix = designMatrixFinal,

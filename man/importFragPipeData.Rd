@@ -12,7 +12,8 @@ importFragPipeData(filepath, use_maxlfq = TRUE)
 \item{use_maxlfq}{Whether to use MaxLFQ intensities}
 }
 \value{
-List with data, data_type, and column_mapping
+List with data, data_type, column_mapping, and import_options (KIT-409: \code{format}, \code{use_maxlfq} as asked and
+\code{quantity_used}, "maxlfq" or "intensity", as read).
 }
 \description{
 Import FragPipe Data

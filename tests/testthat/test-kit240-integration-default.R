@@ -208,12 +208,15 @@ test_that("KIT-240 T6: the marks name the decision behind each default; the eigh
         features_per_view = d(1000L), min_observed_fraction = d(0.5),
         scaling = d("feature_zscore", c("none", "feature_zscore")),
         scale_views = d(TRUE), center_groups = d(TRUE), num_factors = d(5L),
+        min_expression = d("rna_log2cpm", c("rna_log2cpm", "none")),
+        remove_before_training = d("none", c("none", "group_means", "group_means_and_batch")),
+        support_check = d(TRUE),
         convergence_mode = d("slow", c("fast", "medium", "slow")),
         maxiter = d(10000L), seed = d(20261119L), training_seeds = d(5L),
         precision = d("double", c("double", "single"))))
     expect_identical(values(integrationResultsParameterSpec()), list(
         factors_shown = d("all"), top_features = d(10L), weight_scale = d("scaled", c("scaled", "raw")),
-        design_covariate = d("group", "group"), association_test = d("anova", c("anova", "kruskal_wallis")),
+        design_covariate = d("group", "group"), association_test = d("permutation", c("permutation", "anova", "kruskal_wallis")),
         p_adjust_method = d("BH", c("BH", "holm", "bonferroni", "none")), figure_format = d("png", c("png", "pdf")),
         figure_width = d(8), figure_height = d(6), figure_dpi = d(300L), feature_values = d("model_input", "model_input"),
         heatmap_scaling = d("centre", c("centre", "centre_scale")), umap = d(FALSE), umap_n_neighbors = d(15L),
@@ -365,4 +368,31 @@ test_that("KIT-240 T12: the alignment note, the report legend and the ELBO sente
     expect_match(record[["methods_seeds_elbo"]], "units", fixed = TRUE)
     # I09: the rank sentence no longer carries the limitation; it is a sentence of its own.
     expect_false(grepl("stability figures", record[["methods_seeds_elbo"]], fixed = TRUE))
+})
+
+# KIT-323 (VAL-708): with two or more omics selected Integration is selected too (never required to proceed); the gate
+# set FALSE gives the home script unchanged. Base (a88e1570): neither assertion on the new lines holds, as the script
+# never selects the tile and holds no `integrationAuto`.
+test_that("KIT-323: with the gate on the home script selects Integration from two omics and keeps the user's choice", {
+    withr::local_options(MultiScholaR.integration_gui = TRUE)
+    page <- k240Html(app_ui(NULL))
+    expect_match(page, "var integrationAuto = false; var integrationDeclined = false;", fixed = TRUE)
+    expect_match(page, "// KIT-323: Integration is on by default with two or more omics", fixed = TRUE)
+    expect_match(page, "} else if (omicCount >= 2) {", fixed = TRUE)
+    expect_match(page, "if (!integrationOn && !integrationDeclined) {", fixed = TRUE)
+    expect_match(page, "integrationDeclined = !integrationOn && omicCount >= 2;", fixed = TRUE)
+    expect_match(page, "if (integrationOn && integrationAuto) {", fixed = TRUE)
+    # The tile stays selectable by hand with fewer than two omics, and the page still reports the selection to the server.
+    expect_match(page, "if (true) { // KIT-138: the Integration tile stays enabled", fixed = TRUE)
+    expect_match(page, "Shiny.setInputValue('selected_omics', selectedOmics);", fixed = TRUE)
+})
+
+test_that("KIT-323: with the gate off the home script is byte for byte the page before", {
+    withr::local_options(MultiScholaR.integration_gui = FALSE)
+    page <- k240Html(app_ui(NULL))
+    for (added in c("KIT-323", "integrationAuto", "integrationDeclined", "omicCount")) {
+        expect_false(grepl(added, page, fixed = TRUE), info = added)
+    }
+    script <- "var selectedOmics = [];\n// Enable/disable integration based on selection count\nif (selectedOmics.length >= 2) {"
+    expect_identical(integrationHomeScript(script), script)
 })

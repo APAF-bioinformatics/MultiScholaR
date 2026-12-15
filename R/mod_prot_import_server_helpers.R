@@ -26,7 +26,8 @@ registerProtImportShinyFileInputs <- function(
     volumes,
     registerChooserFn = registerProtImportShinyFileChooser,
     handleSelectionFn = handleProtImportShinyFileSelection,
-    observeEventFn = shiny::observeEvent
+    observeEventFn = shiny::observeEvent,
+    registerTypedPathFn = registerChooserTypedPath
 ) {
   specs <- list(
     list(
@@ -77,6 +78,7 @@ registerProtImportShinyFileInputs <- function(
 
     local({
       current_spec <- spec
+      typed_id <- paste0(current_spec$inputId, "_typed")
       observeEventFn(input[[current_spec$inputId]], {
         handleSelectionFn(
           selectedInput = input[[current_spec$inputId]],
@@ -85,9 +87,24 @@ registerProtImportShinyFileInputs <- function(
           localField = current_spec$localField,
           output = output,
           outputId = current_spec$outputId,
-          catchErrors = current_spec$catchErrors
+          catchErrors = current_spec$catchErrors,
+          session = session,
+          typedId = typed_id
         )
       })
+      # KIT-380: a typed or pasted path sets the same state a Browse selection sets.
+      registerTypedPathFn(
+        input = input,
+        session = session,
+        typedId = typed_id,
+        kind = "file",
+        extensions = current_spec$filetypes,
+        current = function() localData[[current_spec$localField]],
+        accept = function(path) {
+          localData[[current_spec$localField]] <- path
+          output[[current_spec$outputId]] <- shiny::renderText(path)
+        }
+      )
     })
   }
 
@@ -124,6 +141,19 @@ createProtImportPathResolvers <- function(
       )
     })
   )
+}
+
+# KIT-419: after the mixed-species organism filter on the owner path, the Data Summary counts come from the import
+# metadata re-recorded for the filtered table (KIT-415). Every other case returns the import-time log unchanged.
+protImportSummaryLogAfterFilter <- function(setupImportLog) {
+  if (!isTRUE(setupImportLog$mixed_species_selection$filter_applied)) return(setupImportLog)
+  manager <- getDIAActiveManager()
+  if (!inherits(manager, "DIAStateAdapter")) return(setupImportLog)
+  recorded <- getDIAImportMetadata(manager)$import_summary
+  for (field in c("n_rows", "n_runs", "n_proteins", "n_peptides")) {
+    if (!is.null(recorded[[field]])) setupImportLog[[field]] <- recorded[[field]]
+  }
+  setupImportLog
 }
 
 registerProtImportOutputs <- function(
@@ -180,7 +210,7 @@ registerProtImportOutputs <- function(
   output$data_summary <- renderUiFn({
     buildDataSummaryUiFn(
       dataTbl = workflowData$data_tbl,
-      setupImportLog = workflowData$processing_log$setup_import,
+      setupImportLog = protImportSummaryLogAfterFilter(workflowData$processing_log$setup_import),
       organismPending = isTRUE(localData$waiting_for_organism_selection) || isTRUE(localData$organism_unconfirmed)
     )
   })
@@ -281,12 +311,34 @@ registerProtImportObservers <- function(
     )
   })
 
+  # KIT-345 (VAL-835): whether the user has edited the organism boxes; the app's own updates (`app`) do not count.
+  organism_state <- new.env(parent = emptyenv())
+  organism_state$touched <- FALSE
+  organism_state$app_taxon <- NULL
+  organism_state$app_name <- NULL
+  registerProtImportOrganismTouched(input, organism_state, observeEventFn)
+
   # KIT-302 (VAL-593): the import is one function with two triggers. The Import button passes no roll-up options, so a
   # PSM export is refused by the reader; only the confirmation box's button passes the confirmed options.
   runImport <- function(psmRollup = NULL) {
     search_results_path <- searchResultsPathReactive()
     fasta_path <- fastaPathReactive()
     format <- activeFormatReactive()
+    # KIT-345 (VAL-835): the organism boxes still at their default take the FASTA's unanimous OX= taxon.
+    organism <- resolveProtImportOrganism(input$taxon_id, input$organism_name, fasta_path, input$mixed_species_fasta,
+      touched = organism_state$touched, inferredBefore = isTRUE(organism_state$inferred))
+    organism_state$inferred <- identical(organism$source, "fasta")
+    # The app's own updates are remembered so that their echo is not taken for the user's edit.
+    if (organism$source %in% c("fasta", "default") && inherits(session, c("ShinySession", "session_proxy", "MockShinySession"))) {
+      if (!identical(as.numeric(input$taxon_id), as.numeric(organism$taxon_id))) {
+        organism_state$app_taxon <- as.numeric(organism$taxon_id)
+        shiny::updateNumericInput(session, "taxon_id", value = organism$taxon_id)
+      }
+      if (!identical(input$organism_name, organism$organism_name)) {
+        organism_state$app_name <- organism$organism_name
+        shiny::updateTextInput(session, "organism_name", value = organism$organism_name)
+      }
+    }
 
     startProcessingFn(
       searchResultsPath = search_results_path,
@@ -336,7 +388,7 @@ registerProtImportObservers <- function(
           dataImportResult = data_import_result,
           format = format,
           fastaPath = fasta_path,
-          organismName = input$organism_name,
+          organismName = organism$organism_name,
           experimentPaths = experimentPaths,
           sanitizeNames = input$sanitize_names,
           updateStatus = updateStatusFn,
@@ -360,7 +412,7 @@ registerProtImportObservers <- function(
           observeDIAOwnerBoundary(manager$.context, "import_table_released_before_fasta")
           updateStatusFn("Processing FASTA file...")
           processFastaDataFn(workflowData = workflowData, fastaPath = fasta_path,
-            organismName = input$organism_name, experimentPaths = experimentPaths,
+            organismName = organism$organism_name, experimentPaths = experimentPaths,
             processFasta = processFastaFn, logInfo = logInfo, logWarn = logWarn)
         }
 
@@ -381,8 +433,8 @@ registerProtImportObservers <- function(
           analyzeDistribution = analyzeDistributionFn,
           buildSelectionModal = buildSelectionModalFn,
           showModal = showModalFn,
-          organismName = input$organism_name,
-          taxonId = input$taxon_id
+          organismName = organism$organism_name,
+          taxonId = organism$taxon_id
         )
 
         loadConfigurationResourcesFn(
@@ -419,13 +471,16 @@ registerProtImportObservers <- function(
           fastaPath = fasta_path,
           searchResultsStandard = input$search_results_standard,
           fastaFileStandard = input$fasta_file_standard,
-          taxonId = input$taxon_id,
-          organismName = input$organism_name,
+          taxonId = organism$taxon_id,
+          organismName = organism$organism_name,
           mixedSpeciesFasta = input$mixed_species_fasta,
           resolveFilename = resolveFilenameFn,
           finalizeSetupState = finalizeSetupStateFn,
           logInfo = logInfo
         )
+
+        # KIT-345: where the organism came from, for the import summary's warning.
+        tryCatch(workflowData$processing_log$setup_import$organism_source <- organism$source, error = function(e) NULL)
 
         completeDIAInputFiles(workflowData$state_manager)
         finalizeProcessingFn(
@@ -513,4 +568,26 @@ recordProtImportPsmRollup <- function(localData, rollup, sourceDir, logInfo = lo
     logInfo(paste("PSM roll-up counts written to", path))
   }
   invisible(rollup)
+}
+
+#' Tracks whether the user has edited the organism boxes (KIT-345, VAL-835). Each box's first value (the render's own, arriving after
+#' this server started) and the app's own updates are not edits.
+#' @param organism_state Environment with `touched`, `app_taxon`, `app_name`.
+#' @noRd
+registerProtImportOrganismTouched <- function(input, organism_state, observeEventFn = shiny::observeEvent) {
+  seen <- character()
+  first <- function(box) if (box %in% seen) FALSE else { seen <<- c(seen, box); TRUE }
+  observeEventFn(input$taxon_id, {
+    if (first("taxon_id")) return(invisible(NULL))
+    if (!is.null(organism_state$app_taxon) && identical(as.numeric(input$taxon_id), organism_state$app_taxon)) {
+      organism_state$app_taxon <- NULL
+    } else organism_state$touched <- TRUE
+  }, ignoreInit = FALSE)
+  observeEventFn(input$organism_name, {
+    if (first("organism_name")) return(invisible(NULL))
+    if (!is.null(organism_state$app_name) && identical(input$organism_name, organism_state$app_name)) {
+      organism_state$app_name <- NULL
+    } else organism_state$touched <- TRUE
+  }, ignoreInit = FALSE)
+  invisible(NULL)
 }

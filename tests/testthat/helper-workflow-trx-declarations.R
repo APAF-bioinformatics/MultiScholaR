@@ -4,9 +4,9 @@
 # test file runs on its own).
 
 TRX_DECL_STORE_SHA256 <- c(
-  trx_edge_12 = "f460b376008219c667fdca32bd1184813ff1f5b8ba8c53d31f45c63b728cb12c",
-  trx_edge_16 = "ac118c0ada3411ad5510efdd385e0ae08a4b6b3cecfb6c9a4ba436c75a7ecf59",
-  trx_screen = "dd058d7bd344e606899f95dac67786ef8a60df473ffede1e71918bdca0d66840")
+  trx_edge_12 = "bf2a7d4560f0cee784cc944be5bb982d2b2266a2311f91882452272108eef0e4",
+  trx_edge_16 = "22332c51b37ec6fa8042def49a0ab4c93bb8381e5c89637016184ca25961690c",
+  trx_screen = "466a41c3c5520992fd58a760d337f8e08482947b1d53e77a9b626bfcc896aeef")
 TRX_DECL_PER_GROUP <- c(trx_edge_12 = 3L, trx_edge_16 = 4L, trx_screen = 6L)
 
 trxDeclRoot <- function() normalizePath(testthat::test_path("..", ".."), mustWork = FALSE)
@@ -71,7 +71,9 @@ expectTrxDeclProducts <- function(products, reference, what = "") {
 #' A transcriptomics session owner on a corpus: the counts and the design read as the notebook reads them (rmd:121, 136),
 #' the import's source copy and the design file on disk, the design state committed with its provenance and inputs.
 #' @param design A design to use instead of the corpus's `design_matrix.tab` (written to the design file).
-trxDeclarationsOwner <- function(root, dir, design = NULL, technical_replicate_id = NA_character_) {
+#' @param sum_technical When TRUE, the state's object holds the technical replicates summed as the design step does
+#'   (`trxSumTechnicalReplicates`, KIT-128); the design file keeps the runs. KIT-355.
+trxDeclarationsOwner <- function(root, dir, design = NULL, technical_replicate_id = NA_character_, sum_technical = FALSE) {
   source_dir <- file.path(root, "source")
   dir.create(file.path(source_dir, "import_sources"), recursive = TRUE, showWarnings = FALSE)
   file.copy(file.path(dir, "counts.tsv"), file.path(source_dir, "import_sources", "counts.tsv"))
@@ -91,8 +93,17 @@ trxDeclarationsOwner <- function(root, dir, design = NULL, technical_replicate_i
     tab_status = list(quality_control = "pending", normalization = "pending")))
   workflow$state_manager <- createDIASessionOwner(workflow, paths, session, omic_type = "transcriptomics")
   shiny::withReactiveDomain(session, bindWorkflowOwnerTypeAtDesign(workflow, "TRANSCRIPTOMICS", "trx_counts"))
-  object <- createTranscriptomicsAssayData(list(counts = counts), design, c("RPMI", "Sera"),
-    roles = list(technical_replicate_id = technical_replicate_id))
+  state_counts <- list(counts = counts)
+  state_design <- design
+  state_args <- list()
+  if (isTRUE(sum_technical)) {
+    summed <- trxSumTechnicalReplicates(state_counts, design, technical_replicate_id)
+    state_counts <- summed$count_data
+    state_design <- summed$design
+    if (!is.null(summed$summed)) state_args <- list(technical_replicates_summed = summed$summed)
+  }
+  object <- createTranscriptomicsAssayData(state_counts, state_design, c("RPMI", "Sera"),
+    roles = list(technical_replicate_id = technical_replicate_id), args = state_args)
   owner <- workflow$state_manager
   recordTrxDesignProvenance(owner, object, source_dir = source_dir)
   owner$saveState("trx_raw_data_s4", object, list(), "Initial TranscriptomicsAssayData S4 object created after design matrix")

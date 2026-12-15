@@ -18,7 +18,13 @@ encodeWorkflowRecordValue <- function(value) {
         out <- list(type = typeof(value), value = if (is.factor(value)) as.integer(value) else as.vector(unclass(value)))
         if (!is.null(names(value))) out$names <- names(value)
         if (is.factor(value)) out$levels <- levels(value)
-        extra <- setdiff(class(value), c(class(as.vector(unclass(value))), "factor"))
+        # KIT-326: a matrix or array is recorded with its dimensions, not with the class "matrix" alone, which cannot be set
+        # on a plain vector (the decoder failed on every RUV-III factor matrix, which the study parameters then showed as an error).
+        if (!is.null(dim(value))) out$dim <- as.integer(dim(value))
+        if (!is.null(dim(value)) && !is.null(dimnames(value))) {
+            out$dimnames <- lapply(dimnames(value), function(x) if (is.null(x)) list() else as.character(x))
+        }
+        extra <- setdiff(class(value), c(class(as.vector(unclass(value))), "factor", if (!is.null(dim(value))) c("matrix", "array")))
         if (!is.factor(value) && length(extra) && !identical(class(value), class(as.vector(unclass(value)))))
             out$class <- class(value)
         out$length <- length(value)
@@ -54,7 +60,13 @@ decodeWorkflowRecordValue <- function(encoded) {
     if (length(value) != (encoded$length %||% length(value))) value <- rep_len(value, encoded$length)
     if (!is.null(encoded$levels)) value <- factor(unlist(encoded$levels)[value], levels = unlist(encoded$levels))
     if (!is.null(encoded$names)) names(value) <- unlist(encoded$names)
-    if (!is.null(encoded$class)) class(value) <- unlist(encoded$class)
+    if (!is.null(encoded$dim)) dim(value) <- as.integer(unlist(encoded$dim))
+    if (!is.null(encoded$dimnames)) {
+        dimnames(value) <- lapply(unname(encoded$dimnames), function(x) if (length(x)) as.character(unlist(x)))
+    }
+    # A record written before KIT-326 holds the class "matrix" or "array" with no dimensions; it decodes as the plain vector.
+    if (!is.null(encoded$class) && is.null(encoded$dim)) encoded$class <- setdiff(unlist(encoded$class), c("matrix", "array"))
+    if (length(encoded$class)) class(value) <- unlist(encoded$class)
     value
 }
 
@@ -199,6 +211,9 @@ workflowRecordStepOutcomes <- function(context, state, operation, record, sizes)
                 ruv_first_pass_rule = if (identical(saved$parameters$ruv_design, "first_pass_nulls")) "limma_f_test_groups",
                 ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args),
                 ruv_batch_column = saved$parameters$ruv_batch_column, ruv_batch_levels = saved$parameters$ruv_batch_levels)
+            # KIT-322: what the accession clean-up's key map did to a supplied list (written only when the map was in force).
+            translated <- result[intersect(names(result), RUV_TRANSLATION_RECORD_FIELDS)]
+            if (length(translated)) outcomes[names(translated)] <- translated
             # KIT-313: the first-pass rule's share, floor and estimator as their own fields, and the joint check (this design only).
             if (!is.null(result$ruv_first_pass)) outcomes[names(result$ruv_first_pass)] <- result$ruv_first_pass
         }
@@ -271,10 +286,14 @@ workflowRuvDesignSummary <- function(record) {
     design <- one(o$ruv_design)
     if (!checkmate::test_string(design, min.chars = 1L)) return(NULL)
     t <- omicGuiRuvRecordTexts()
+    # KIT-407 (R-01): a transcriptomics record whose DA ran limma-voom or the rank test names that test in the "Standard
+    # errors" and "Test" rows and the methods sentence; a record with no recorded test, or the default's, is as before.
+    da_test <- if (identical(record$omic_type, "transcriptomics")) one(record$analyses$differential_abundance$model$model)
+    da_test <- if (isTRUE(da_test %in% c("limma_voom", "wilcoxon"))) da_test
     word <- function(prefix, code) {
         code <- one(code)
         if (is.null(code)) return(NULL)
-        key <- paste0(prefix, code)
+        key <- paste0(prefix, if (!is.null(da_test) && prefix %in% c("se_", "test_")) paste0("da_", da_test) else code)
         if (key %in% names(t)) t[[key]] else as.character(code)
     }
     features <- switch(record$omic_type %||% "", proteomics = "proteins", transcriptomics = "genes", lipidomics = "lipids",
@@ -356,10 +375,12 @@ workflowRuvDesignSummary <- function(record) {
         sentence <- if (identical(one(o$ruv_method), "RUVg")) do.call(sprintf, c(list(t[["methods_applied_ruvg"]], method, control_words), tail)) else
             do.call(sprintf, c(list(t[["methods_applied"]], method, word("sets_", o$ruv_replicate_structure) %||% t[["sets_group"]], control_words), tail))
         detected <- if (length(assays)) {
-            hits <- Filter(function(assay) identical(one(o$ruv_group_association_outcome_per_assay[[assay]]), "detectable"), assays)
+            hits <- Filter(function(assay) ruvAssociationIsAssociated(one(o$ruv_group_association_outcome_per_assay[[assay]]),
+                one(o$ruv_group_association_per_assay[[assay]]), o$ruv_group_association_reference_per_assay[[assay]]), assays)
             if (length(hits)) list(value = max(unlist(o$ruv_group_association_per_assay[hits])),
                 limit = one(o$ruv_group_association_threshold_per_assay[[hits[[1L]]]]))
-        } else if (identical(one(o$ruv_group_association_outcome), "detectable")) {
+        } else if (ruvAssociationIsAssociated(one(o$ruv_group_association_outcome), one(o$ruv_group_association),
+            o$ruv_group_association_reference)) {
             list(value = one(o$ruv_group_association), limit = one(o$ruv_group_association_threshold))
         }
         paste(c(sentence, if (!is.null(kept) && kept > 0) sprintf(t[["methods_kept"]], kept),
@@ -383,6 +404,49 @@ workflowRuvDesignStudyLines <- function(record) {
     if (is.null(summary)) return(character())
     heading <- paste0(omicGuiRuvRecordTexts()[["section"]], ":")
     c(heading, strrep("-", nchar(heading)), sprintf("* %s: %s", summary$rows$field, summary$rows$value), "")
+}
+
+#' The samples the analyst removed in the sample quality check (KIT-341, VAL-834), in words: one row per removed sample
+#' (the step, the sample and its group) and one methods sentence. DRAFT wording; the owner sets the final text.
+#' @param record An analysis record (as built, or read from JSON).
+#' @return NULL for a record without a sample removal; else `list(rows, methods)`.
+#' @noRd
+workflowSampleRemovalSummary <- function(record) {
+    steps <- Filter(function(step) isTRUE(grepl("_sample_removal$", step$operation %||% "")), record$steps)
+    if (!length(steps)) return(NULL)
+    rows <- list()
+    sentences <- character()
+    for (step in steps) {
+        samples <- as.character(unlist(step$outcomes$sample_removal_samples))
+        if (!length(samples)) {
+            hit <- Filter(function(parameter) identical(parameter$name, "samples"), step$parameters)
+            samples <- if (length(hit)) as.character(unlist(decodeWorkflowRecordValue(hit[[1L]]$value))) else character()
+        }
+        if (!length(samples)) next
+        groups <- as.character(unlist(step$outcomes$sample_removal_groups))
+        if (length(groups) != length(samples)) groups <- rep("", length(samples))
+        label <- as.character(step$step_label %||% step$state %||% "")
+        for (i in seq_along(samples)) rows[[length(rows) + 1L]] <- list(step = label, sample = samples[[i]], group = groups[[i]])
+        named <- ifelse(nzchar(groups), sprintf("%s (group %s)", samples, groups), samples)
+        sentences <- c(sentences, sprintf("At the sample quality check (step %s) the analyst removed %d sample(s) before normalisation, namely %s.",
+            label, length(samples), paste(named, collapse = ", ")))
+    }
+    if (!length(rows)) return(NULL)
+    list(rows = data.frame(step = vapply(rows, `[[`, "", "step"), sample = vapply(rows, `[[`, "", "sample"),
+        group = vapply(rows, `[[`, "", "group"), stringsAsFactors = FALSE), methods = paste(sentences, collapse = " "))
+}
+
+#' The saved study parameters' section for the removed samples (KIT-341): "Sample removal:" with the samples and the methods
+#' sentence. No line for a record without a removal (the file is then as before, byte for byte).
+#' @param record An analysis record, or NULL.
+#' @return A character vector.
+#' @noRd
+workflowSampleRemovalStudyLines <- function(record) {
+    summary <- if (!is.null(record)) workflowSampleRemovalSummary(record)
+    if (is.null(summary)) return(character())
+    named <- ifelse(nzchar(summary$rows$group), sprintf("%s (group %s)", summary$rows$sample, summary$rows$group), summary$rows$sample)
+    c("Sample removal:", strrep("-", nchar("Sample removal:")), sprintf("* Samples removed: %s", paste(named, collapse = ", ")),
+        sprintf("* Methods text: %s", summary$methods), "")
 }
 
 #' Read the shipped `config.ini` as strings, section by key.
@@ -455,8 +519,17 @@ workflowRecordExportAnalysis <- function(context, snapshot, export, shipped) {
 #' @return `list(fdr_method)`, with `fdr_fallback_reason` after a fallback; NULL for another omic's operation, whose
 #'   result entries are unchanged.
 #' @noRd
-workflowRecordDaFdrMethod <- function(operation, result) {
+workflowRecordDaFdrMethod <- function(operation, result, significance_method = "storey") {
     if (!identical(operation, "DA-contrast-output")) return(NULL)
+    # KIT-325 (VAL-714): with Benjamini-Hochberg deciding (the default) the fallback changed no call, but the record keeps
+    # it: for such a contrast the q-value column holds Benjamini-Hochberg values. DRAFT WORDING FOR THE OWNER.
+    if (identical(significance_method, "bh")) {
+        decided <- list(fdr_method = "BH_decides",
+            fdr_decides = "Benjamini-Hochberg adjusted p-values decided significance; the Storey q-value is reported beside them.")
+        if (length(result$qvalue_warnings)) decided$fdr_fallback_reason <- paste("For this contrast qvalue() could not be used,",
+            "so the q-value column holds Benjamini-Hochberg adjusted p-values (the decision is unaffected).")
+        return(decided)
+    }
     if (!length(result$qvalue_warnings)) return(list(fdr_method = "qvalue"))
     list(fdr_method = "BH", fdr_fallback_reason = paste("qvalue() could not be used for this contrast (it failed, or",
         "fewer than 3 p-values were valid, or every p-value was 0 or 1); fdr_qvalue holds Benjamini-Hochberg adjusted",
@@ -611,11 +684,13 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
                     # KIT-242 (outcome 7): the lipid and metabolite entries name the FDR method per comparison and assay, by
                     # proteomics' rule (`workflowRecordDaFdrMethod`), from the contrast's q-value fallbacks.
                     if (da_operation %in% c("lipid_da_contrast", "metab_da_contrast")) workflowRecordDaFdrMethod("DA-contrast-output",
-                        list(qvalue_warnings = manifest$results[[name]]$qvalue_warnings[[entry$assay]]))))
+                        list(qvalue_warnings = manifest$results[[name]]$qvalue_warnings[[entry$assay]]),
+                        daSignificanceMethod(manifest$parameters$significance_method %||% "storey"))))
             }), recursive = FALSE, use.names = FALSE) else lapply(names(manifest$results), function(name) c(list(contrast = name,
                 entity_id = manifest$results[[name]]$tables[[long_table]]$entity_id %||% NA_character_,
                 rows = manifest$results[[name]]$rows %||% NA_integer_),
-                workflowRecordDaFdrMethod(da_operation, manifest$results[[name]]))))
+                workflowRecordDaFdrMethod(da_operation, manifest$results[[name]],
+                    daSignificanceMethod(manifest$parameters$significance_method %||% "storey")))))
         if (identical(output$version, 2L)) {
             analyses$differential_abundance$failures <- unlist(lapply(names(manifest$results), function(name) {
                 errors <- manifest$results[[name]]$errors
@@ -691,7 +766,19 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
     # without it is unchanged; never a NULL element, the record is written with null = "null").
     psm_rollup <- workflowRecordPsmRollup(manager)
     if (length(psm_rollup)) record$psm_rollup <- psm_rollup
+    # KIT-409: the LFQ import choices as the reader applied them (FragPipe, MaxQuant); absent for any other import and
+    # for a store written before this element, never a NULL element.
+    import_options <- workflowRecordImportOptions(manager)
+    if (length(import_options)) record$import_options <- import_options
     record
+}
+
+#' The import options (quantity columns, contaminant and decoy filter) stored with the import, or NULL.
+#' @param manager On-disk DIA owner.
+#' @noRd
+workflowRecordImportOptions <- function(manager) {
+    if (is.null(manager$.context)) return(NULL)
+    getDIAImportMetadata(manager)$import_summary$import_options
 }
 
 #' The PSM roll-up (options and step counts) stored with the import, or NULL when the import had none.
@@ -952,7 +1039,12 @@ workflowReplayRuleMarkers <- list(
     # KIT-320 (VAL-651 (3)): a RUV step of a batch design without factors declares the exact per-comparison standard
     # error in the state ("exact_per_comparison"); records made before tested the batch alone with contrasts.fit
     # ("contrasts_fit"). Classic, limpa, lipidomics and metabolomics RUV steps (not transcriptomics: edgeR is exact).
-    ruv_batch_se = list(option = "MultiScholaR.ruv_batch_se", current = "exact_per_comparison", earlier = "contrasts_fit"))
+    ruv_batch_se = list(option = "MultiScholaR.ruv_batch_se", current = "exact_per_comparison", earlier = "contrasts_fit"),
+    # KIT-335 (VAL-822, A-19): the lipid and metabolite intensity filter keeps a feature when, in at least one counted
+    # group, its share of values below the cutoff is under the proportion ("group_aware"); records made before took that
+    # share over all the design's samples at once ("all_samples"), which removed a feature low in one group only.
+    intensity_filter_share = list(option = "MultiScholaR.intensity_filter_share", current = "group_aware",
+        earlier = "all_samples"))
 
 #' Whether TREAT takes the moderated test's trend and robust settings (KIT-201, VAL-131): TRUE under the current rule,
 #' FALSE only while a DA recorded before the change replays (`workflowReplayRuleMarkers$treat_moderation`).
@@ -1320,13 +1412,18 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
         if (!is.null(omics_binding)) {
             # KIT-031/032 (KIT-073: one branch): the omics DA from the record's settings and contrasts on the replayed head.
             # KIT-095: a binding that realises its formula from the head checks the record's against it first.
-            omics_settings <- list(formula_string = settings$formula, da_q_val_thresh = settings$qvalue, treat_lfc_cutoff = settings$lfc)
+            # KIT-325 (VAL-714): a record that names no significance method was made when Storey's q-value decided
+            omics_settings <- list(formula_string = settings$formula, da_q_val_thresh = settings$qvalue, treat_lfc_cutoff = settings$lfc,
+                da_significance_method = daReplayMethod(settings$significance_method))
+            # KIT-407 (F407-06): a record that names no test replays as the edgeR quasi-likelihood test
+            if (isTRUE(omics_binding$test_choice)) omics_settings$da_test <- daReplayTest(settings$da_test)
             if (is.function(omics_binding$da_replay_check)) withWorkflowStateScope(manager, function() omics_binding$da_replay_check(manager, omics_settings))
             withr::with_options(treat_rule, withWorkflowStateScope(manager, function() runWorkflowOmicsReferenceDaAnalysis(omics_binding,
                 manager, getWorkflowStateReference(manager), omics_settings, contrasts)))
         } else {
             da_manifest <- withr::with_options(treat_rule, runDIAReferenceDaAnalysis(list(formula_string = settings$formula,
-                da_q_val_thresh = settings$qvalue, treat_lfc_cutoff = settings$lfc), da_data, da_workflow, paths,
+                da_q_val_thresh = settings$qvalue, treat_lfc_cutoff = settings$lfc,
+                da_significance_method = daReplayMethod(settings$significance_method)), da_data, da_workflow, paths,
                 contrasts = contrasts, publish = FALSE))
         }
         if (is.function(on_step)) on_step(list(state = manager$current_state, operation = da$operation %||% "DA-contrast-output"), manager)
@@ -1561,6 +1658,9 @@ workflowAnalysisRecordTables <- function(record) {
     # KIT-129 sixth pass item 6: a new RUV design in words, as the study parameters state it (none for today's design).
     ruv <- workflowRuvDesignSummary(record)
     if (!is.null(ruv)) out$ruv_design <- ruv$rows
+    # KIT-341: the samples the analyst removed (no sheet for a record without a removal).
+    removal <- workflowSampleRemovalSummary(record)
+    if (!is.null(removal)) out$sample_removal <- removal$rows
     # KIT-316: the RUV choice diagnostics the record holds (no sheet for a record without the section).
     diagnostics <- workflowRuvDiagnosticsRows(record)
     if (!is.null(diagnostics)) out$ruv_diagnostics <- diagnostics
@@ -1581,7 +1681,7 @@ workflowAnalysisRecordTables <- function(record) {
 writeWorkflowAnalysisRecordWorkbook <- function(record, path) {
     tables <- workflowAnalysisRecordTables(record)
     openxlsx::write.xlsx(tables[intersect(c("software", "inputs", "design", "parameters", "external_resources", "steps", "analyses",
-        "packages", "ruv_design", "ruv_diagnostics", "psm_rollup", INTEGRATION_RECORD_SHEETS, INTEGRATION_RECORD_EVIDENCE_SHEET), names(tables))], path,
+        "packages", "ruv_design", "sample_removal", "ruv_diagnostics", "psm_rollup", INTEGRATION_RECORD_SHEETS, INTEGRATION_RECORD_EVIDENCE_SHEET), names(tables))], path,
         overwrite = TRUE)
     invisible(path)
 }
@@ -1733,6 +1833,9 @@ workflowRecordReportSources <- list(
     # KIT-215 (VAL-170): the lists not tested, on both routes ("<comparison>: <direction>", joined by "; "); a record
     # without it ("not recorded") was made with every list tested or before KIT-215.
     enrichment_lists_not_tested = list(record = c("outcomes", "enrichment", "enrichment_lists_not_tested")),
+    # KIT-429 (FD-4): the lists of 1 to 4 proteins, tested as they are ("<comparison>: <direction> (<proteins>)", joined
+    # by "; "); a record without it ("not recorded") had no such list or was made before KIT-429.
+    enrichment_lists_small = list(record = c("outcomes", "enrichment", "enrichment_lists_small")),
     # KIT-280: the rule of the protein filter on a value at or below the intensity threshold, a fixed constant of the step; a
     # record whose filter step lacks it was made with such a value counted as missing.
     threshold_values_rule = list(record = c("protein_intensity_filter", "threshold_values_in_filter")))
@@ -1798,6 +1901,9 @@ workflowRecordReportParameters <- function(record_path, params, study_params = l
             shown <- c(shown, sprintf("%s = %s", variable, paste(format(params[[variable]]), collapse = ", ")))
         }
     }
+    # KIT-341: the methods sentence for the samples the analyst removed (none for a record without a removal).
+    removal <- workflowSampleRemovalSummary(record)
+    if (!is.null(removal)) params$sample_removal_methods <- removal$methods
     params$record_present <- TRUE
     params$record_defaults_note <- if (length(shown)) paste0(" Parameter not recorded; default shown: ", paste(shown, collapse = "; "), ".") else ""
     params

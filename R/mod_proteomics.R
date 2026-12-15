@@ -61,11 +61,16 @@ mod_proteomics_server <- function(id, project_dirs, omic_type, experiment_label,
 #' @noRd
 protPeptideCheckpointUi <- function(ns) {
   shiny::wellPanel(
+    id = ns("peptide_checkpoint_panel"), # KIT-370: the server hides the whole panel on a non-DIA route
     shiny::h4("DIA peptide checkpoints"),
-    shiny::actionButton(ns("save_peptide_checkpoint"), "Save peptide checkpoint"),
+    # KIT-370: Save starts hidden; the server shows it on a DIA route once the design is complete.
+    shinyjs::hidden(shiny::actionButton(ns("save_peptide_checkpoint"), "Save peptide checkpoint")),
     if (requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()) {
-      shinyFiles::shinyFilesButton(ns("peptide_checkpoint_file"), "Choose checkpoint",
-        "Choose a peptide checkpoint", multiple = FALSE)
+      shiny::tagList(
+        shinyFiles::shinyFilesButton(ns("peptide_checkpoint_file"), "Choose checkpoint",
+          "Choose a peptide checkpoint", multiple = FALSE),
+        chooserPathInput(ns, "peptide_checkpoint_typed") # KIT-380 (DRAFT)
+      )
     } else {
       shiny::fileInput(ns("peptide_checkpoint_upload"), "Checkpoint archive", accept = ".msdia.tar")
     },
@@ -87,13 +92,37 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
     qc_trigger(TRUE)
   }, ignoreNULL = TRUE)
 
+  # KIT-370: the route is read from the state owner (as registerOmicQcShell does), not from the bus. Before the import
+  # the panel shows with Open and Choose only; after a non-DIA import it is hidden; on DIA, Save shows once the design is
+  # complete. A re-import rewrites processing_log$setup_import and the owner changes its type in place, so both are read.
+  shiny::observe({
+    workflow_data$processing_log
+    workflow_data$state_update_trigger
+    status <- workflow_data$tab_status
+    imported <- identical(status$setup_import, "complete")
+    route <- tryCatch(workflow_data$state_manager$workflow_type, error = function(e) NULL)
+    on_dia <- imported && identical(route, "DIA")
+    if (imported && !is.null(route) && !on_dia) {
+      shinyjs::hide("peptide_checkpoint_panel")
+    } else {
+      shinyjs::show("peptide_checkpoint_panel")
+    }
+    if (on_dia && identical(status$design_matrix, "complete")) {
+      shinyjs::show("save_peptide_checkpoint")
+    } else {
+      shinyjs::hide("save_peptide_checkpoint")
+    }
+  })
+
   checkpoint_status <- shiny::reactiveVal("")
   output$peptide_checkpoint_status <- shiny::renderText(checkpoint_status())
-  checkpoint_volumes <- NULL
+  checkpoint_chooser <- NULL
   if (requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()) {
-    checkpoint_volumes <- shinyFiles::getVolumes()
-    shinyFiles::shinyFileChoose(input, "peptide_checkpoint_file", roots = checkpoint_volumes,
+    # KIT-380: the user's home folder leads the places; Browse and the path box set one chosen file.
+    shinyFiles::shinyFileChoose(input, "peptide_checkpoint_file", roots = chooserDefaultVolumes,
       session = session, filetypes = "tar")
+    checkpoint_chooser <- registerChooserFilePath(input, session, "peptide_checkpoint_file",
+      "peptide_checkpoint_typed", chooserDefaultVolumes, "tar")
   }
   shiny::observeEvent(input$save_peptide_checkpoint, {
     tryCatch({
@@ -105,11 +134,12 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
     })
   })
   shiny::observeEvent(input$open_peptide_checkpoint, {
+    # KIT-380: the box's text is read when the button is clicked; a refused text opens nothing.
+    if (!is.null(checkpoint_chooser) && !isTRUE(checkpoint_chooser$sync())) return(invisible(NULL))
     tryCatch({
       path <- NULL
-      if (!is.null(checkpoint_volumes) && !is.null(input$peptide_checkpoint_file)) {
-        selected <- shinyFiles::parseFilePaths(checkpoint_volumes, input$peptide_checkpoint_file)
-        if (nrow(selected) == 1L) path <- as.character(selected$datapath[[1L]])
+      if (!is.null(checkpoint_chooser)) {
+        path <- checkpoint_chooser$path()
       } else path <- input$peptide_checkpoint_upload$datapath
       if (is.null(path) || !file.exists(path)) stop("choose a peptide checkpoint first")
       state <- openDIAPeptideCheckpoint(path, workflow_data, session, experiment_paths)

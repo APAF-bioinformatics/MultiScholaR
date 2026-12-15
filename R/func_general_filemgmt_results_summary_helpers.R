@@ -358,6 +358,13 @@ copyToResultsSummary <- function(omic_type,
             files_to_copy <- c(files_to_copy, list(list(source = composite_placeholders, dest = "QC_figures", is_dir = FALSE,
                 display_name = "Composite QC (replaced panels)", new_name = paste0(omic_type, "_composite_QC_figure.placeholders"))))
         }
+        # KIT-327: the figure of the RUV factors against the design, when the run wrote one (the report's paragraph on
+        # it is printed exactly when this copy exists).
+        factors_design <- file.path(current_paths$feature_qc_dir, ruvFactorsDesignFileName())
+        if (file.exists(factors_design)) {
+            files_to_copy <- c(files_to_copy, list(list(source = factors_design, dest = "QC_figures", is_dir = FALSE,
+                display_name = "RUV factors against the study design")))
+        }
         files_to_copy <- c(files_to_copy, list(
             list(source = composite_pdf, dest = "QC_figures", is_dir = FALSE, display_name = "Composite QC (PDF)", new_name = paste0(omic_type, "_composite_QC_figure.pdf")),
             list(source = composite_png, dest = "QC_figures", is_dir = FALSE, display_name = "Composite QC (PNG)", new_name = paste0(omic_type, "_composite_QC_figure.png")),
@@ -492,6 +499,12 @@ copyToResultsSummary <- function(omic_type,
             }
             cat(sprintf("COPY: Added %d metabolomics stage-based QC files\n", length(stage_qc_files)))
         }
+        # KIT-327: each assay's figure of the RUV factors against the design, when the run wrote one
+        for (qc_file in list.files(current_paths$feature_qc_dir, pattern = "_ruv_factors_design\\.png$", full.names = TRUE)) {
+            files_to_copy <- c(files_to_copy, list(
+                list(source = qc_file, dest = "QC_figures", is_dir = FALSE, display_name = sprintf("Metab QC: %s", basename(qc_file)))
+            ))
+        }
 
         # Legacy patterns: Per-assay QC composites (pattern: *_assay_metrics.png, *_combined_plots.png)
         metab_qc_files <- list.files(current_paths$feature_qc_dir, pattern = "(assay_metrics|combined_plots)\\.png$", full.names = TRUE)
@@ -593,6 +606,12 @@ copyToResultsSummary <- function(omic_type,
                 ))
             }
             cat(sprintf("COPY: Added %d lipidomics stage-based QC files\n", length(stage_qc_files)))
+        }
+        # KIT-327: each assay's figure of the RUV factors against the design, when the run wrote one
+        for (qc_file in list.files(current_paths$feature_qc_dir, pattern = "_ruv_factors_design\\.png$", full.names = TRUE)) {
+            files_to_copy <- c(files_to_copy, list(
+                list(source = qc_file, dest = "QC_figures", is_dir = FALSE, display_name = sprintf("Lipid QC: %s", basename(qc_file)))
+            ))
         }
 
         lipid_qc_files <- list.files(
@@ -777,7 +796,9 @@ copyToResultsSummary <- function(omic_type,
         }
     )
 
-    tryCatch(
+    # KIT-326: no enrichment tables, no enrichment workbook (it held an empty index sheet; transcriptomics and metabolomics
+    # have no enrichment step).
+    if (length(enrichment_tsv_files) > 0L) tryCatch(
         {
             openxlsx::saveWorkbook(enrichment_wb, enrichment_excel_path, overwrite = TRUE)
             cat(paste("Successfully saved Enrichment results to:", enrichment_excel_path, "\n"))
@@ -996,7 +1017,7 @@ transcriptomicsResultsSummaryFiles <- function(current_paths) {
     folder <- function(name, label) list(source = file.path(graphs, name), dest = file.path("Publication_figures", name), is_dir = TRUE, display_name = label)
     figures <- function(dir, stem, dest, label) lapply(c(".png", ".pdf"), function(ext) file(dir, paste0(stem, ext), dest, paste(label, ext)))
     de_tables <- list.files(da, pattern = "^de_results_.+\\.csv$")
-    c(list(file(graphs, "canonical_correlation_optimization_summary.xlsx", "Publication_tables", "RUV Grid Optimization Workbook"),
+    specs <- c(list(file(graphs, "canonical_correlation_optimization_summary.xlsx", "Publication_tables", "RUV Grid Optimization Workbook"),
             file(qc, "ruv_normalised_log_values.tsv", "Publication_tables", "RUVs-corrected logCPM (display only)"),
             file(da, "top_de_genes.tsv", "Publication_tables", "Top DE Genes"),
             folder("Volcano_Plots", "Volcano Plots"), folder("NumSigDeMolecules", "Num Sig DE Molecules")),
@@ -1004,4 +1025,13 @@ transcriptomicsResultsSummaryFiles <- function(current_paths) {
         figures(graphs, "normalization_comparison_grid", "QC_figures", "Normalization Comparison Grid"),
         figures(graphs, "ruviii_before_and_after", "QC_figures", "RUVIII Before and After"),
         lapply(de_tables, function(name) file(da, name, "Publication_tables", paste("DE Results", name))))
+    # KIT-326: the canonical-correlation workbook and panels are written only by the earlier RUV grid (the declared RUV
+    # design, the default, has none), so they are listed only when they exist; every other file is still required.
+    grid_only <- startsWith(vapply(specs, function(spec) spec$display_name, ""), "CCA Panels") |
+        vapply(specs, function(spec) identical(spec$display_name, "RUV Grid Optimization Workbook"), logical(1))
+    specs <- specs[!(grid_only & !vapply(specs, function(spec) file.exists(spec$source), logical(1)))]
+    # KIT-327: the figure of the RUV factors against the design, listed only when the run wrote one
+    factors_design <- file.path(graphs, ruvFactorsDesignFileName())
+    c(specs, if (file.exists(factors_design)) list(file(graphs, ruvFactorsDesignFileName(), "QC_figures",
+        "RUV factors against the study design")))
 }

@@ -336,6 +336,9 @@ generateLipidFilteringPlots <- function(prog_met = NULL) {
         return(list())
     }
 
+    # KIT-344 (M09): readable step names on the axes and legends (display only; the stored steps are unchanged).
+    prog_met@steps <- qcStepDisplayLabels(prog_met@steps)
+
     plot_list <- list()
 
     # --- 1. Total Lipids Plot (All Assays Combined) --- #

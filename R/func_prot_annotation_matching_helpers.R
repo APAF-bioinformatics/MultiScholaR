@@ -215,7 +215,7 @@ matchAnnotations <- function(da_results_s4,
   cleaned_protein_ids <- protein_ids |>
     purrr::map_chr(\(x) {
       # Split by semicolon and take first protein
-      first_protein <- stringr::str_split(x, ";")[[1]][1]
+      first_protein <- stringr::str_split(normaliseProteinGroupText(x), ";")[[1]][1] # KIT-329
       # [OK] REFACTORED: Use centralized UniProt normalization
       normalizeUniprotAccession(first_protein, remove_isoform = TRUE)
     })

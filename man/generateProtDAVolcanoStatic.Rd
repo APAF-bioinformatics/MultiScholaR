@@ -10,7 +10,8 @@ generateProtDAVolcanoStatic(
   da_q_val_thresh = 0.05,
   lfc_threshold = 1,
   show_labels = TRUE,
-  n_labels = 10
+  n_labels = 10,
+  fdr_column = NULL
 )
 }
 \arguments{
@@ -25,6 +26,8 @@ generateProtDAVolcanoStatic(
 \item{show_labels}{Logical, whether to label top significant proteins.}
 
 \item{n_labels}{Number of top proteins to label (default: 10).}
+
+\item{fdr_column}{The column that decides significance; NULL (the default) takes it from the results' recorded method (KIT-325: Benjamini-Hochberg adjusted p-value, or Storey's q-value for results made with that setting).}
 }
 \value{
 A ggplot2 object.

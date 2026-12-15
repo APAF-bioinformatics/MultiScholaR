@@ -16,7 +16,7 @@ generateProtDAHeatmap(
   color_scheme = "RdBu",
   show_gene_names = FALSE,
   da_q_val_thresh = 0.05,
-  qvalue_column = "fdr_qvalue",
+  qvalue_column = NULL,
   log2fc_column = "log2FC",
   tree_cut_method = "none",
   n_clusters = 4,

@@ -37,7 +37,7 @@ hydrateProtDesignImportedUniprotSidecar <- function(workflowData, importPath, so
     ))
 
     shiny::showNotification(
-      sprintf("UniProt annotations loaded: %d protein annotations available", nrow(uniprotDatCln)),
+      sprintf("Protein annotations loaded for %d proteins (UniProt, and FASTA gene names where UniProt gave none).", nrow(uniprotDatCln)),
       type = "message",
       duration = 5
     )
@@ -50,7 +50,7 @@ hydrateProtDesignImportedUniprotSidecar <- function(workflowData, importPath, so
     workflowData$uniprot_dat_cln <- uniprotDatCln
 
     shiny::showNotification(
-      sprintf("UniProt annotations loaded: %d protein annotations available", nrow(uniprotDatCln)),
+      sprintf("Protein annotations loaded for %d proteins (UniProt, and FASTA gene names where UniProt gave none).", nrow(uniprotDatCln)),
       type = "message",
       duration = 5
     )
@@ -172,6 +172,49 @@ hydrateProtDesignImportedFastaSidecar <- function(
   invisible(workflowData$aa_seq_tbl_final)
 }
 
+#' KIT-353. The workflow type the design builder recorded in a saved folder's config.ini, or NULL when the file or the
+#' key is absent or empty.
+#' @noRd
+readProtDesignSavedWorkflowType <- function(configPath, fileExists = file.exists) {
+  if (!fileExists(configPath)) return(NULL)
+  saved <- tryCatch(ini::read.ini(configPath)$globalParameters$workflow_type, error = function(e) {
+    logger::log_warn(paste("The saved folder's config.ini could not be read:", conditionMessage(e)))
+    NULL
+  })
+  if (is.null(saved) || length(saved) != 1L || is.na(saved) || !nzchar(trimws(as.character(saved)))) return(NULL)
+  trimws(as.character(saved))
+}
+
+#' KIT-353 (owner's decision, VAL-866). A saved proteomics folder that records no workflow type is refused.
+#' DRAFT wording for the owner.
+#' @noRd
+abortProtDesignNoRecordedType <- function() {
+  rlang::abort(paste("This saved design folder does not record its workflow type (DIA, DIA-limpa, LFQ or TMT).",
+    "Save the design again from the original import."), class = c("prot_design_no_recorded_workflow_type", "error"))
+}
+
+#' KIT-353 (audit R1-3). What a refused import must put back: the bus fields it sets and the state owner's workflow type.
+#' @noRd
+protDesignImportKeptFields <- c("design_matrix", "data_cln", "contrasts_tbl", "config_list", "taxon_id", "organism_name",
+  "aa_seq_tbl_final", "fasta_metadata", "uniprot_dat_cln", "column_mapping",
+  "ruv_control_list")
+
+#' @noRd
+snapshotProtDesignImportState <- function(workflowData) {
+  list(
+    fields = lapply(stats::setNames(protDesignImportKeptFields, protDesignImportKeptFields),
+      function(field) shiny::isolate(workflowData[[field]])),
+    type = shiny::isolate(workflowData$state_manager$workflow_type)
+  )
+}
+
+#' @noRd
+restoreProtDesignImportState <- function(workflowData, snapshot) {
+  for (field in protDesignImportKeptFields) workflowData[[field]] <- snapshot$fields[[field]]
+  if (!is.null(snapshot$type)) workflowData$state_manager$setWorkflowType(snapshot$type)
+  invisible(workflowData)
+}
+
 loadProtDesignImportedConfigAndTables <- function(
     workflowData,
     experimentPaths,
@@ -179,7 +222,7 @@ loadProtDesignImportedConfigAndTables <- function(
     dataClnFile,
     contrastFile,
     readConfig = readProtGuiConfig,
-    readTabular = function(path) vroom::vroom(path, show_col_types = FALSE),
+    readTabular = function(path) recoverSparseNumericColumns(vroom::vroom(path, show_col_types = FALSE), path, what = "Column"),
     systemFileFn = system.file,
     fileExists = file.exists,
     fileCopy = file.copy,
@@ -216,12 +259,56 @@ loadProtDesignImportedConfigAndTables <- function(
   logger::log_info("Loading config.ini from project.")
   workflowData$config_list <- readConfig(file = configPath)
 
+  # KIT-353: the saved folder's own config.ini records the workflow type the design builder wrote, and that is the type
+  # the saved data belongs to; it wins over the session's configuration (a fresh session's has none).
+  # A folder that records none is refused (owner's decision, VAL-866): there is no guess and no fallback to the session's.
+  savedType <- readProtDesignSavedWorkflowType(file.path(dirname(designFile), "config.ini"), fileExists)
+  if (is.null(savedType)) abortProtDesignNoRecordedType()
+  if (!savedType %in% c("LFQ", "TMT", "DIA", "DIA_LIMPA")) {
+    stop(sprintf(paste("The saved design's config.ini names the workflow type '%s', which proteomics does not use.",
+      "It must be one of LFQ, TMT, DIA or DIA_LIMPA."), savedType), call. = FALSE)
+  }
+  sessionType <- workflowData$config_list$globalParameters$workflow_type
+  if (!is.null(sessionType) && nzchar(as.character(sessionType)[1L]) &&
+      !identical(as.character(sessionType)[1L], savedType)) {
+    logger::log_warn(sprintf("The session's configuration has workflow type %s; the saved folder's is %s. Using %s.",
+      as.character(sessionType)[1L], savedType, savedType))
+  }
+  workflowData$config_list$globalParameters$workflow_type <- savedType
+  logger::log_info(paste("Workflow type read from the saved folder's config.ini:", savedType))
+
   logger::log_info("Loading imported design/data/contrast artifacts from disk.")
+  importedDesign <- readTabular(designFile)
+  # KIT-359: the supplied RUV control list and the group order the folder records (a folder that records none: NULL).
+  importedControlList <- readOmicsDesignControlList(dirname(designFile))
+  groupOrder <- omicsDesignGroupOrder(importedDesign, readOmicsDesignGroupOrder(dirname(designFile)),
+    used = FALSE)
+  showNotification(groupOrder$note, type = "message", duration = 15)
   list(
-    importedDesign = readTabular(designFile),
+    importedDesign = importedDesign,
     importedDataCln = readTabular(dataClnFile),
-    importedContrasts = readProtDesignImportedContrasts(contrastFile)
+    importedContrasts = readProtDesignImportedContrasts(contrastFile),
+    importedControlList = importedControlList,
+    importedGroupOrder = groupOrder$levels
   )
+}
+
+#' KIT-350. The imported data of this session as a design-only import takes it, from what the design builder starts from:
+#' the runs and the cleaned table (held by reference under a session owner). NULL when no data is imported.
+#' @noRd
+protDesignSessionData <- function(workflowData) {
+  data <- shiny::isolate(workflowData$data_tbl)
+  if (is.null(data)) return(NULL)
+  manager <- shiny::isolate(workflowData$state_manager)
+  configList <- shiny::isolate(workflowData$config_list)
+  columnMapping <- shiny::isolate(workflowData$column_mapping)
+  state <- if (inherits(manager, "DIAStateAdapter") && isSavedWorkflowReference(data)) {
+    withDIAStateScope(manager, function() buildDIAReferenceDesignState(manager, data, configList, columnMapping))
+  } else {
+    buildProtDesignInitialState(dataTbl = resolveDIAOwnedValue(data), configList = configList,
+      columnMapping = columnMapping)
+  }
+  list(runs = as.character(state$design_matrix$Run), data = state$data_reference %||% state$data_cln)
 }
 
 resolveProtDesignImportArtifacts <- function(
@@ -253,10 +340,26 @@ resolveProtDesignImportArtifacts <- function(
   dataClnFile <- file.path(importPath, "data_cln.tab")
   contrastFile <- file.path(importPath, "contrast_strings.tab")
 
+  # KIT-350: a folder without data_cln.tab but with design files is a design to apply to the data imported in this
+  # session (the shell routes it: `runOmicsDesignOnlyImport`); the saved-design resume below is unchanged.
+  if (!fileExists(dataClnFile)) {
+    designFiles <- listFiles(importPath, pattern = "^design.*\\.tab$", ignore.case = TRUE)
+    if (length(designFiles) > 0) {
+      return(list(
+        ok = FALSE,
+        designOnly = TRUE,
+        errorMessage = omicsDesignImportText("no_data")
+      ))
+    }
+  }
   if (!fileExists(designFile) || !fileExists(dataClnFile)) {
     return(list(
       ok = FALSE,
-      errorMessage = "Import failed: 'design_matrix.tab' and/or 'data_cln.tab' not found in the selected directory."
+      errorMessage = omicsDesignImportText(
+        # R1-07: a folder saved by the app whose design file has another name is not "without a design file".
+        if (fileExists(dataClnFile) && length(listFiles(importPath, pattern = "^design.*\\.tab$", ignore.case = TRUE)) > 0) {
+          "saved_design_name"
+        } else "no_design")
     ))
   }
 
@@ -290,25 +393,12 @@ initializeProtDesignImportedWorkflowState <- function(
     taxonId
   ))
 
-  # KIT-064 (roar BUG-03): the type is the config's when present, else detected from the data. The former branch
-  # `else if (workflowType == "LFQ" || ...)` compared a NULL and aborted every protein-level import without the key.
+  # KIT-353 (owner's decision, VAL-866): the type is the config's, which the loader takes from the saved folder; with
+  # none the import is refused. This replaces KIT-064 (roar BUG-03)'s detection from the data (peptide columns DIA,
+  # else TMT), which mis-typed LFQ and limpa projects.
   workflowType <- workflowData$config_list$globalParameters$workflow_type
-  if (!is.null(workflowType)) {
-    logger::log_info(paste("Loaded workflow_type from config.ini:", workflowType))
-  } else {
-    logger::log_warn("workflow_type not found in config.ini. Attempting to detect from data structure.")
-
-    hasPrecursorCols <- any(c("Precursor.Id", "Precursor.Charge", "Precursor.Quantity") %in% names(importedDataCln))
-    hasPeptideCols <- any(c("Stripped.Sequence", "Modified.Sequence") %in% names(importedDataCln))
-
-    if (hasPrecursorCols && hasPeptideCols) {
-      workflowType <- "DIA"
-      logger::log_info("Detected peptide-level data. Setting workflow_type to DIA.")
-    } else {
-      workflowType <- "TMT"
-      logger::log_info("Detected protein-level data. Setting workflow_type to TMT.")
-    }
-  }
+  if (is.null(workflowType) || !nzchar(as.character(workflowType)[1L])) abortProtDesignNoRecordedType()
+  logger::log_info(paste("Loaded workflow_type from config.ini:", workflowType))
 
   workflowData$state_manager$setWorkflowType(workflowType)
   logger::log_info(paste("Workflow type set to:", workflowType))
@@ -356,15 +446,17 @@ runProtDesignImportConfirmationFlow <- function(
     hydrateUniprotSidecar = hydrateProtDesignImportedUniprotSidecar,
     initializeWorkflowState = initializeProtDesignImportedWorkflowState,
     buildStateCheckpointFn = buildProtDesignStateCheckpoint,
-    completePostCheckpointFn = completeProtDesignPostCheckpoint
+    completePostCheckpointFn = completeProtDesignPostCheckpoint,
+    designImported = NULL
 ) {
   # KIT-247 (VAL-239, OD-1 (D)): compared before the bus is hydrated; a changed design over later steps asks first.
   manager <- workflowData$state_manager
   if (inherits(manager, "DIAStateAdapter")) {
     stateName <- protDesignStateName(manager)
     later <- length(omicsDesignLaterStates(manager, stateName)) > 0L
-    verdict <- if (later) compareOmicsDesignResult(manager, list(design_matrix = importedArtifacts$importedDesign,
-      data = importedArtifacts$importedDataCln), stateName,
+    verdict <- if (later) compareOmicsDesignResult(manager, c(list(design_matrix = importedArtifacts$importedDesign,
+      data = importedArtifacts$importedDataCln), if (!is.null(importedArtifacts$importedControlList))
+      list(ruv_control_list = importedArtifacts$importedControlList)), stateName,
       omicsDesignCompared(manager, workflowData)) else "first"
     if (later && verdict %in% c("unchanged", "changed")) {
       importedConfig <- workflowData$config_list
@@ -377,9 +469,8 @@ runProtDesignImportConfirmationFlow <- function(
       # in the shell: an error after Save is shown as "Error during import: ...", and the bus is put back as it was.
       flow <- function(cut) {
         # AUDIT C05: also the FASTA and UniProt tables the sidecars read from the folder before the checkpoint.
-        fields <- c("design_matrix", "data_cln", "contrasts_tbl", "config_list", "taxon_id", "organism_name",
-          "aa_seq_tbl_final", "fasta_metadata", "uniprot_dat_cln")
-        kept <- lapply(stats::setNames(fields, fields), function(field) shiny::isolate(workflowData[[field]]))
+        # KIT-353 (R1-3): and the workflow type the import sets on the state owner, and the inferred column mapping.
+        kept <- snapshotProtDesignImportState(workflowData)
         # KIT-277 (C05): and the project's copies the hydrate writes, with the recorded `fasta` input.
         keptFiles <- readProtDesignProjectCopies(experimentPaths, manager)
         tryCatch({
@@ -387,9 +478,9 @@ runProtDesignImportConfirmationFlow <- function(
           runProtDesignImportConfirmationFlowNow(workflowData, experimentPaths, importArtifacts,
           importedArtifacts, taxonId, organismName, session, qcTrigger, successMessage, successNotificationId,
           hydrateFastaSidecar, hydrateUniprotSidecar, initializeWorkflowState, buildStateCheckpointFn,
-          completePostCheckpointFn, cut = cut)
+          completePostCheckpointFn, cut = cut, designImported = designImported)
         }, error = function(e) {
-          for (field in fields) workflowData[[field]] <- kept[[field]]
+          restoreProtDesignImportState(workflowData, kept)
           restoreProtDesignProjectCopies(keptFiles, manager)
           msg <- paste("Error during import:", conditionMessage(e))
           logger::log_error(msg)
@@ -415,15 +506,18 @@ runProtDesignImportConfirmationFlow <- function(
   }
   runProtDesignImportConfirmationFlowNow(workflowData, experimentPaths, importArtifacts, importedArtifacts, taxonId,
     organismName, session, qcTrigger, successMessage, successNotificationId, hydrateFastaSidecar,
-    hydrateUniprotSidecar, initializeWorkflowState, buildStateCheckpointFn, completePostCheckpointFn)
+    hydrateUniprotSidecar, initializeWorkflowState, buildStateCheckpointFn, completePostCheckpointFn,
+    designImported = designImported)
 }
 
 #' The import's commit (KIT-247: `runProtDesignImportConfirmationFlow` decides first); `cut` sets the previous design's
-#' later states aside after the commit.
+#' later states aside after the commit. KIT-368: `designImported` is the design tab's import signal, set once the
+#' import is committed so that the builder adopts the imported design (NULL signals nothing).
 #' @noRd
 runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths, importArtifacts, importedArtifacts,
     taxonId, organismName, session, qcTrigger, successMessage, successNotificationId, hydrateFastaSidecar,
-    hydrateUniprotSidecar, initializeWorkflowState, buildStateCheckpointFn, completePostCheckpointFn, cut = FALSE) {
+    hydrateUniprotSidecar, initializeWorkflowState, buildStateCheckpointFn, completePostCheckpointFn, cut = FALSE,
+    designImported = NULL) {
   # KIT-277 (AUDIT Q03): the file the hydrate applies (decided on the state before it), recorded as the project's input.
   appliedFasta <- protDesignFastaSource(workflowData, importArtifacts$importPath, experimentPaths$source_dir,
     importArtifacts$fastaPath)$file
@@ -451,6 +545,8 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     organismName = organismName
   )
 
+  # KIT-359: the supplied RUV control list the folder records (a folder that records none leaves the bus's).
+  if (!is.null(importedArtifacts$importedControlList)) workflowData$ruv_control_list <- importedArtifacts$importedControlList
   workflowData$prot_design_log2_counts <- NULL
   stateName <- buildStateCheckpointFn(
     workflowData = workflowData,
@@ -465,6 +561,8 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
   rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
     workflowData$config_list, workflowData$ruv_control_list)
   didCut <- isTRUE(cut) && cutOmicsDesignHistory(workflowData$state_manager, stateName)
+  # KIT-368: the builder adopts the imported design, in the group order the folder records (or first appearance).
+  signalOmicsDesignImported(designImported, workflowData, importedArtifacts$importedGroupOrder)
   # KIT-177: the values the design step set to missing, named and counted.
   notifyProtDesignLog2Counts(workflowData)
 
@@ -472,7 +570,7 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
   logger::log_info("Import: This state is now ACTIVE - QC modules will read from it")
   logger::log_info("Import: User can proceed to QC -> Accession Cleanup")
 
-  completePostCheckpointFn(
+  pending <- completePostCheckpointFn(
     workflowData = workflowData,
     experimentPaths = experimentPaths,
     session = session,
@@ -480,7 +578,10 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     successMessage = successMessage,
     successNotificationId = successNotificationId
   )
-  if (didCut) completeOmicsDesignCut(workflowData, "proteomics", experimentPaths)
+  # KIT-412: after a background UniProt lookup this runs when it ends, in today's order.
+  afterProtDesignPostCheckpoint(pending, function() {
+    if (didCut) completeOmicsDesignCut(workflowData, "proteomics", experimentPaths)
+  })
 
   invisible(list(
     workflowType = workflowType,
@@ -501,12 +602,22 @@ runProtDesignImportObserverShell <- function(
     loadImportedArtifacts = loadProtDesignImportedConfigAndTables,
     runImportConfirmationFlow = runProtDesignImportConfirmationFlow,
     showNotification = shiny::showNotification,
-    removeNotification = shiny::removeNotification
+    removeNotification = shiny::removeNotification,
+    runDesignOnlyImport = runOmicsDesignOnlyImport,
+    designFileName = NULL,
+    designImported = NULL
 ) {
   importArtifacts <- resolveImportArtifacts(
     importPath = importPath,
     selectedFastaPath = selectedFastaPath
   )
+
+  if (isTRUE(importArtifacts$designOnly)) {
+    # KIT-350: the design builder's own save, on the data already imported (the organism, the configuration and the
+    # FASTA of the data import stay).
+    return(invisible(runDesignOnlyImport(workflowData, experimentPaths, importPath, qcTrigger,
+      omicGuiConfig("proteomics"), session, designFileName, designImported)))
+  }
 
   if (!isTRUE(importArtifacts$ok)) {
     logger::log_error(importArtifacts$errorMessage)
@@ -520,10 +631,13 @@ runProtDesignImportObserverShell <- function(
 
   showNotification("Importing design files...", id = "importing_design", duration = NULL)
 
+  previousState <- NULL
   tryCatch({
     # KIT-247: the import reads the folder's config.ini into the bus; a changed design waiting for confirmation keeps
     # the session's own until Save (Cancel then changes nothing).
     previousConfig <- workflowData$config_list
+    # KIT-353 (R1-3): a refused import puts back the type, the data and the configuration it found.
+    previousState <- snapshotProtDesignImportState(workflowData)
     importedArtifacts <- loadImportedArtifacts(
       workflowData = workflowData,
       experimentPaths = experimentPaths,
@@ -540,7 +654,8 @@ runProtDesignImportObserverShell <- function(
       taxonId = taxonId,
       organismName = organismName,
       session = session,
-      qcTrigger = qcTrigger
+      qcTrigger = qcTrigger,
+      designImported = designImported
     )
     if (is.character(flowResult) && length(flowResult) == 1L && flowResult %in% c("changed", "limited")) {
       workflowData$config_list <- previousConfig
@@ -555,6 +670,7 @@ runProtDesignImportObserverShell <- function(
   }, error = function(e) {
     msg <- paste("Error during import:", e$message)
     logger::log_error(msg)
+    if (!is.null(previousState)) restoreProtDesignImportState(workflowData, previousState)
     showNotification(msg, type = "error", duration = 15)
     removeNotification("importing_design")
     invisible(list(
@@ -565,12 +681,28 @@ runProtDesignImportObserverShell <- function(
   })
 }
 
+#' The import window's organism boxes (KIT-369): the session's organism when it is set, else human.
+#' "Set" is a finite positive taxon and a non-empty name; each falls back on its own.
+#' @noRd
+protDesignModalOrganismDefaults <- function(workflowData = NULL) {
+  taxon <- if (is.null(workflowData)) NULL else shiny::isolate(workflowData$taxon_id)
+  name <- if (is.null(workflowData)) NULL else shiny::isolate(workflowData$organism_name)
+  taxon <- if (is.atomic(taxon) && length(taxon) == 1L) suppressWarnings(as.numeric(taxon)) else NA_real_
+  name <- if (is.character(name) && length(name) == 1L && !is.na(name) && nzchar(trimws(name))) name else NULL
+  list(
+    taxon_id = if (is.finite(taxon) && taxon > 0) taxon else 9606,
+    organism_name = if (is.null(name)) "Homo sapiens" else name
+  )
+}
+
 registerProtDesignImportModalShell <- function(
     input,
     output,
     session,
     resolvedVolumes,
-    importFastaPath
+    importFastaPath,
+    workflowData = NULL,
+    importDirState = NULL
 ) {
   shiny::observeEvent(input$import_fasta_file, {
     if (!is.null(input$import_fasta_file) && !is.integer(input$import_fasta_file)) {
@@ -579,9 +711,34 @@ registerProtDesignImportModalShell <- function(
         selectedPath <- as.character(fileInfo$datapath[1])
         importFastaPath(selectedPath)
         output$import_fasta_file_path <- shiny::renderText(selectedPath)
+        # KIT-380: Browse fills the path box.
+        shiny::updateTextInput(session, "import_fasta_typed", value = selectedPath)
       }
     }
   })
+
+  # KIT-380: typed or pasted paths set the same state a Browse selection sets (the folder's state is `importDirState`).
+  if (!is_test_mode() && !is.null(importDirState)) {
+    registerChooserTypedPath(
+      input, session, "import_fasta_typed", "file", c("fasta", "fa", "faa"),
+      current = importFastaPath,
+      accept = function(path) {
+        importFastaPath(path)
+        output$import_fasta_file_path <- shiny::renderText(path)
+      }
+    )
+    shiny::observeEvent(input$import_dir, {
+      picked <- shinyFiles::parseDirPath(resolvedVolumes, input$import_dir)
+      if (length(picked) == 1L && nzchar(picked)) {
+        importDirState$path(as.character(picked))
+        shiny::updateTextInput(session, "import_dir_typed", value = as.character(picked))
+      }
+    })
+    shiny::observeEvent(input$import_dir_typed, {
+      syncChooserTypedPath(input$import_dir_typed, importDirState$seen, importDirState$path, importDirState$path,
+        "dir", NULL, session, "import_dir_typed")
+    })
+  }
 
   shiny::observeEvent(input$show_import_modal, {
     importFastaPath(NULL)
@@ -593,32 +750,44 @@ registerProtDesignImportModalShell <- function(
         , "prot-design-import-dir"
       )
     } else {
-      shinyFiles::shinyDirButton(ns("import_dir"), "Select Folder", "Choose a directory")
+      # KIT-380 (DRAFT): a box beside the button takes a typed or pasted folder path.
+      shiny::tagList(
+        shinyFiles::shinyDirButton(ns("import_dir"), "Select Folder", "Choose a directory")
+        , chooserPathInput(ns, "import_dir_typed", if (is.null(importDirState)) "" else importDirState$path() %||% "")
+      )
     }
 
     fastaWidget <- if (is_test_mode()) {
       shiny::p("(FASTA selection not available in test mode)")
     } else {
-      testid(
-        shinyFiles::shinyFilesButton(
-          ns("import_fasta_file")
-          , "Select FASTA file (if not in import folder)"
-          , "Choose File"
-          , multiple = FALSE
-          , icon = shiny::icon("file")
+      shiny::tagList(
+        testid(
+          shinyFiles::shinyFilesButton(
+            ns("import_fasta_file")
+            , "Select FASTA file (if not in import folder)"
+            , "Choose File"
+            , multiple = FALSE
+            , icon = shiny::icon("file")
+          )
+          , "prot-design-import-fasta"
         )
-        , "prot-design-import-fasta"
+        , chooserPathInput(ns, "import_fasta_typed") # KIT-380 (DRAFT)
       )
     }
 
+    # KIT-369: the boxes show the session's organism (a saved folder's resume writes them back).
+    organismDefaults <- protDesignModalOrganismDefaults(workflowData)
+
     shiny::showModal(shiny::modalDialog(
       title = "Import Existing Design Matrix",
-      shiny::p("Select the folder containing 'design_matrix.tab' and 'data_cln.tab' files."),
+      shiny::p("Select the folder with your design file ('design_matrix.tab', or another design*.tab file you will then pick; 'contrast_strings.tab' is optional). The design is applied to the data you have already imported; the organism and annotation file of that import stay. A folder saved earlier by MultiScholaR, with 'data_cln.tab', is restored as it was saved, and then the FASTA and organism below apply."),
       dirWidget,
       shiny::verbatimTextOutput(ns("import_dir_path"), placeholder = TRUE),
       shiny::hr(),
+      # KIT-387 (DRAFT)
+      shiny::p("Only for a folder saved earlier by MultiScholaR. For a design file alone these are not used: the FASTA file and organism of your import are kept."),
       shiny::h5("FASTA File (Optional)"),
-      shiny::p("Required for protein accession cleanup. Will be auto-detected from import folder if available."),
+      shiny::p("Used for protein accession cleanup. Found automatically in the import folder when it is there."),
       fastaWidget,
       shiny::br(),
       shiny::verbatimTextOutput(ns("import_fasta_file_path"), placeholder = TRUE),
@@ -626,9 +795,14 @@ registerProtDesignImportModalShell <- function(
       shiny::hr(),
       shiny::h5("Organism Information"),
       shiny::p("Required for UniProt annotation lookups:"),
-      testid(shiny::numericInput(ns("import_taxon_id"), "Taxonomy ID:", value = 9606, min = 1), "prot-design-import-taxon"),
-      shiny::helpText("e.g., 9606 for Homo sapiens, 10090 for Mus musculus"),
-      testid(shiny::textInput(ns("import_organism_name"), "Organism Name:", value = "Homo sapiens"), "prot-design-import-organism"),
+      testid(shiny::numericInput(ns("import_taxon_id"), "Taxonomy ID:", value = organismDefaults$taxon_id, min = 1), "prot-design-import-taxon"),
+      # KIT-384 (DRAFT): the design window's line, without the import screen's FASTA clause.
+      shiny::helpText(
+        "The taxonomy ID is the NCBI number of the species, for example 9606 for human and 10090 for mouse. To find it by name, search ",
+        shiny::tags$a("NCBI Taxonomy", href = "https://www.ncbi.nlm.nih.gov/taxonomy", target = "_blank"),
+        "."
+      ),
+      testid(shiny::textInput(ns("import_organism_name"), "Organism Name:", value = organismDefaults$organism_name), "prot-design-import-organism"),
       footer = shiny::tagList(
         shiny::modalButton("Cancel"),
         testid(shiny::actionButton(ns("confirm_import"), "Import", class = "btn-primary"), "prot-design-import-confirm")
@@ -643,15 +817,24 @@ registerProtDesignImportModalShell <- function(
     })
   } else {
     output$import_dir_path <- shiny::renderText({
-      shiny::req(input$import_dir)
-      shinyFiles::parseDirPath(resolvedVolumes, input$import_dir)
+      # KIT-380: the folder of the path box (typed, pasted or browsed); without a state, the browsed one.
+      if (!is.null(importDirState)) {
+        shiny::req(importDirState$path())
+      } else {
+        shiny::req(input$import_dir)
+        shinyFiles::parseDirPath(resolvedVolumes, input$import_dir)
+      }
     })
   }
 
   output$fasta_detection_status <- shiny::renderText({
     if (is_test_mode()) return("")
-    shiny::req(input$import_dir)
-    importPath <- shinyFiles::parseDirPath(resolvedVolumes, input$import_dir)
+    importPath <- if (!is.null(importDirState)) {
+      shiny::req(importDirState$path())
+    } else {
+      shiny::req(input$import_dir)
+      shinyFiles::parseDirPath(resolvedVolumes, input$import_dir)
+    }
 
     if (length(importPath) > 0 && dir.exists(importPath)) {
       fastaFiles <- list.files(importPath, pattern = "\\.fasta$|\\.fa$|\\.faa$", ignore.case = TRUE)
@@ -680,12 +863,23 @@ registerProtDesignImportConfirmationObserver <- function(
     reqFn = shiny::req,
     parseDirPathFn = shinyFiles::parseDirPath,
     removeModalFn = shiny::removeModal,
-    runImportObserverShell = runProtDesignImportObserverShell
+    runImportObserverShell = runProtDesignImportObserverShell,
+    importDirState = NULL,
+    designImported = NULL
 ) {
   observeEventFn(input$confirm_import, {
     importPath <- if (is_test_mode()) {
       reqFn(input$import_dir_text)
       input$import_dir_text
+    } else if (!is.null(importDirState)) {
+      # KIT-380: the box's text is read when Import is clicked, so a path pasted in the same moment is the one used; a
+      # refused text imports nothing.
+      if (!isTRUE(syncChooserTypedPath(input$import_dir_typed, importDirState$seen, importDirState$path,
+        importDirState$path, "dir", NULL, session, "import_dir_typed"))) return(invisible(NULL))
+      val <- importDirState$path()
+      if (is.null(val) && !is.null(input$import_dir)) val <- parseDirPathFn(resolvedVolumes, input$import_dir)
+      reqFn(val)
+      val
     } else {
       reqFn(input$import_dir)
       val <- parseDirPathFn(resolvedVolumes, input$import_dir)
@@ -703,7 +897,8 @@ registerProtDesignImportConfirmationObserver <- function(
       taxonId = input$import_taxon_id,
       organismName = input$import_organism_name,
       session = session,
-      qcTrigger = qcTrigger
+      qcTrigger = qcTrigger,
+      designImported = designImported
     )
   })
 }
@@ -725,7 +920,8 @@ initializeProtDesignImportBootstrap <- function(
     baseVolumes <- if (is.function(volumes)) {
       volumes()
     } else if (is.null(volumes)) {
-      getVolumesFn()()
+      # KIT-380: the user's home folder leads the system's places.
+      chooserVolumesWithHome(logTimedDriveListing("initializeProtDesignImportBootstrap", getVolumesFn()()))
     } else {
       volumes
     }
@@ -742,7 +938,7 @@ initializeProtDesignImportBootstrap <- function(
   })
 
   if (!is_test_mode()) {
-    dirChooseFn(input, "import_dir", roots = resolvedVolumes, session = session)
+    dirChooseFn(input, "import_dir", roots = resolvedVolumes, session = session, allowDirCreate = FALSE)
     fileChooseFn(
       input,
       "import_fasta_file",
@@ -754,7 +950,9 @@ initializeProtDesignImportBootstrap <- function(
 
   list(
     resolvedVolumes = resolvedVolumes,
-    importFastaPath = reactiveValFn(NULL)
+    importFastaPath = reactiveValFn(NULL),
+    # KIT-380: the folder of the path box, and the text last taken from it.
+    importDirState = list(path = reactiveValFn(NULL), seen = new.env(parent = emptyenv()))
   )
 }
 

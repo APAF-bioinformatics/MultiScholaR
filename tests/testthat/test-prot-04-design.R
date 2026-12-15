@@ -878,7 +878,7 @@ test_that("runProtDesignImportObserverShell loads imported artifacts and routes 
         importedContrasts = NULL
       )
     },
-    runImportConfirmationFlow = function(workflowData, experimentPaths, importArtifacts, importedArtifacts, taxonId, organismName, session, qcTrigger = NULL) {
+    runImportConfirmationFlow = function(workflowData, experimentPaths, importArtifacts, importedArtifacts, taxonId, organismName, session, qcTrigger = NULL, designImported = NULL) {
       expect_identical(workflowData, workflow_data)
       expect_identical(experimentPaths, experiment_paths)
       expect_identical(importArtifacts$importPath, "/tmp/prot-design-import")
@@ -5317,8 +5317,8 @@ test_that("initializeProtDesignImportBootstrap resolves volumes and wires shinyF
     session = session_obj,
     experimentPaths = experiment_paths,
     volumes = function() c(Home = "/tmp/home-volume"),
-    dirChooseFn = function(input, id, roots, session) {
-      dir_choose_call <<- list(input = input, id = id, roots = roots, session = session)
+    dirChooseFn = function(input, id, roots, session, allowDirCreate) {
+      dir_choose_call <<- list(input = input, id = id, roots = roots, session = session, allowDirCreate = allowDirCreate)
       invisible(NULL)
     },
     fileChooseFn = function(input, id, roots, session, filetypes) {
@@ -5355,6 +5355,7 @@ test_that("initializeProtDesignImportBootstrap resolves volumes and wires shinyF
   expect_identical(dir_choose_call$id, "import_dir")
   expect_identical(dir_choose_call$roots, bootstrap$resolvedVolumes)
   expect_identical(dir_choose_call$session, session_obj)
+  expect_identical(dir_choose_call$allowDirCreate, FALSE)
   expect_identical(file_choose_call$id, "import_fasta_file")
   expect_identical(file_choose_call$roots, bootstrap$resolvedVolumes)
   expect_identical(file_choose_call$session, session_obj)
@@ -5413,7 +5414,7 @@ test_that("registerProtDesignImportConfirmationObserver registers the import han
       call_log <<- c(call_log, "remove")
       invisible(NULL)
     },
-    runImportObserverShell = function(workflowData, experimentPaths, importPath, selectedFastaPath = NULL, taxonId, organismName, session, qcTrigger = NULL) {
+    runImportObserverShell = function(workflowData, experimentPaths, importPath, selectedFastaPath = NULL, taxonId, organismName, session, qcTrigger = NULL, designImported = NULL) {
       expect_identical(workflowData, workflow_data)
       expect_identical(experimentPaths, experiment_paths)
       expect_identical(importPath, "/tmp/prot-design-import")
@@ -5515,7 +5516,7 @@ test_that("registerProtDesignServerShells wires the wrapper shell seam in order"
         importFastaPath = import_fasta_seed
       )
     },
-    registerImportModalShell = function(input, output, session, resolvedVolumes, importFastaPath) {
+    registerImportModalShell = function(input, output, session, resolvedVolumes, importFastaPath, ...) {
       expect_identical(input, fake_input)
       expect_identical(output, fake_output)
       expect_identical(session, fake_session)
@@ -5524,7 +5525,7 @@ test_that("registerProtDesignServerShells wires the wrapper shell seam in order"
       call_log <<- c(call_log, "modal")
       invisible(NULL)
     },
-    registerImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL) {
+    registerImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL, designImported = NULL) {
       expect_identical(input, fake_input)
       expect_identical(resolvedVolumes, resolved_volumes)
       expect_identical(importFastaPath, import_fasta_seed)
@@ -5541,7 +5542,7 @@ test_that("registerProtDesignServerShells wires the wrapper shell seam in order"
       call_log <<- c(call_log, "preview")
       invisible(output)
     },
-    registerBuilderModule = function(workflowData) {
+    registerBuilderModule = function(workflowData, designImported = NULL) {
       expect_identical(workflowData, workflow_data)
       call_log <<- c(call_log, "builderModule")
       builder_results_rv
@@ -5616,7 +5617,7 @@ test_that("registerProtDesignServerShells passes callback seeds opaquely through
         importFastaPath = import_fasta_seed
       )
     },
-    registerImportModalShell = function(input, output, session, resolvedVolumes, importFastaPath) {
+    registerImportModalShell = function(input, output, session, resolvedVolumes, importFastaPath, ...) {
       expect_identical(input, fake_input)
       expect_identical(output, fake_output)
       expect_identical(session, fake_session)
@@ -5625,7 +5626,7 @@ test_that("registerProtDesignServerShells passes callback seeds opaquely through
       call_log <<- c(call_log, "modal")
       invisible(NULL)
     },
-    registerImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL) {
+    registerImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL, designImported = NULL) {
       expect_identical(input, fake_input)
       expect_identical(resolvedVolumes, resolved_volumes_seed)
       expect_identical(importFastaPath, import_fasta_seed)
@@ -5642,7 +5643,7 @@ test_that("registerProtDesignServerShells passes callback seeds opaquely through
       call_log <<- c(call_log, "preview")
       invisible(output)
     },
-    registerBuilderModule = function(workflowData) {
+    registerBuilderModule = function(workflowData, designImported = NULL) {
       expect_identical(workflowData, workflow_data)
       call_log <<- c(call_log, "builderModule")
       builder_results_rv
@@ -5702,7 +5703,7 @@ test_that("registerProtDesignServerShells forwards NULL optional inputs through 
         importFastaPath = NULL
       )
     },
-    registerImportModalShell = function(input, output, session, resolvedVolumes, importFastaPath) {
+    registerImportModalShell = function(input, output, session, resolvedVolumes, importFastaPath, ...) {
       expect_identical(input, fake_input)
       expect_identical(output, fake_output)
       expect_identical(session, fake_session)
@@ -5711,7 +5712,7 @@ test_that("registerProtDesignServerShells forwards NULL optional inputs through 
       call_log <<- c(call_log, "modal")
       invisible(NULL)
     },
-    registerImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL) {
+    registerImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL, designImported = NULL) {
       expect_identical(input, fake_input)
       expect_null(resolvedVolumes)
       expect_null(importFastaPath)
@@ -5728,7 +5729,7 @@ test_that("registerProtDesignServerShells forwards NULL optional inputs through 
       call_log <<- c(call_log, "preview")
       invisible(output)
     },
-    registerBuilderModule = function(workflowData) {
+    registerBuilderModule = function(workflowData, designImported = NULL) {
       expect_identical(workflowData, workflow_data)
       call_log <<- c(call_log, "builderModule")
       builder_results_rv
@@ -5791,7 +5792,7 @@ test_that("registerProtDesignServerShells uses the current default callback seed
         call_log <<- c(call_log, "modal")
         invisible(NULL)
       },
-      registerProtDesignImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL) {
+      registerProtDesignImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL, designImported = NULL) {
         expect_identical(input, fake_input)
         expect_identical(resolvedVolumes, resolved_volumes)
         expect_identical(importFastaPath, import_fasta_seed)
@@ -5808,7 +5809,7 @@ test_that("registerProtDesignServerShells uses the current default callback seed
         call_log <<- c(call_log, "preview")
         invisible(output)
       },
-      registerProtDesignBuilderModule = function(workflowData) {
+      registerProtDesignBuilderModule = function(workflowData, designImported = NULL) {
         expect_identical(workflowData, workflow_data)
         call_log <<- c(call_log, "builderModule")
         builder_results_rv
@@ -5871,7 +5872,7 @@ test_that("mod_prot_design_server wires the wrapper helper seams in order", {
       call_log <<- c(call_log, "modal")
       invisible(NULL)
     },
-    registerProtDesignImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL) {
+    registerProtDesignImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL, designImported = NULL) {
       expect_identical(resolvedVolumes, c(Home = tempdir()))
       expect_identical(importFastaPath(), "/tmp/prot-design-selected.fasta")
       expect_identical(workflowData, workflow_data)
@@ -5885,7 +5886,7 @@ test_that("mod_prot_design_server wires the wrapper helper seams in order", {
       call_log <<- c(call_log, "preview")
       invisible(output)
     },
-    registerProtDesignBuilderModule = function(workflowData) {
+    registerProtDesignBuilderModule = function(workflowData, designImported = NULL) {
       expect_identical(workflowData, workflow_data)
       call_log <<- c(call_log, "builderModule")
       builder_results_rv
@@ -5955,7 +5956,7 @@ test_that("mod_prot_design_server forwards the wrapper entry id into moduleServe
       call_log <<- c(call_log, "modal")
       invisible(NULL)
     },
-    registerProtDesignImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL) {
+    registerProtDesignImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL, designImported = NULL) {
       expect_identical(input, fake_input)
       expect_identical(resolvedVolumes, c(Home = tempdir()))
       expect_identical(importFastaPath(), "/tmp/prot-design-selected.fasta")
@@ -5972,7 +5973,7 @@ test_that("mod_prot_design_server forwards the wrapper entry id into moduleServe
       call_log <<- c(call_log, "preview")
       invisible(output)
     },
-    registerProtDesignBuilderModule = function(workflowData) {
+    registerProtDesignBuilderModule = function(workflowData, designImported = NULL) {
       expect_identical(workflowData, workflow_data)
       call_log <<- c(call_log, "builderModule")
       builder_results_rv
@@ -6040,7 +6041,7 @@ test_that("mod_prot_design_server forwards NULL optional inputs through the wrap
       call_log <<- c(call_log, "modal")
       invisible(NULL)
     },
-    registerProtDesignImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL) {
+    registerProtDesignImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL, designImported = NULL) {
       expect_identical(resolvedVolumes, c(Home = tempdir()))
       expect_null(importFastaPath())
       expect_identical(workflowData, workflow_data)
@@ -6054,7 +6055,7 @@ test_that("mod_prot_design_server forwards NULL optional inputs through the wrap
       call_log <<- c(call_log, "preview")
       invisible(output)
     },
-    registerProtDesignBuilderModule = function(workflowData) {
+    registerProtDesignBuilderModule = function(workflowData, designImported = NULL) {
       expect_identical(workflowData, workflow_data)
       call_log <<- c(call_log, "builderModule")
       function() NULL
@@ -6125,7 +6126,7 @@ test_that("mod_prot_design_server preserves bootstrap import handoff objects acr
       call_log <<- c(call_log, "modal")
       invisible(NULL)
     },
-    registerProtDesignImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL) {
+    registerProtDesignImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL, designImported = NULL) {
       expect_identical(resolvedVolumes, resolved_volumes_seed)
       expect_identical(importFastaPath, import_fasta_seed)
       expect_identical(workflowData, workflow_data)
@@ -6139,7 +6140,7 @@ test_that("mod_prot_design_server preserves bootstrap import handoff objects acr
       call_log <<- c(call_log, "preview")
       invisible(output)
     },
-    registerProtDesignBuilderModule = function(workflowData) {
+    registerProtDesignBuilderModule = function(workflowData, designImported = NULL) {
       expect_identical(workflowData, workflow_data)
       call_log <<- c(call_log, "builderModule")
       function() NULL
@@ -6207,7 +6208,7 @@ test_that("mod_prot_design_server reuses moduleServer IO objects across wrapper 
       call_log <<- c(call_log, "modal")
       invisible(NULL)
     },
-    registerProtDesignImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL) {
+    registerProtDesignImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL, designImported = NULL) {
       expect_identical(input, input_ref)
       expect_identical(session, session_ref)
       expect_identical(resolvedVolumes, c(Home = tempdir()))
@@ -6224,7 +6225,7 @@ test_that("mod_prot_design_server reuses moduleServer IO objects across wrapper 
       call_log <<- c(call_log, "preview")
       invisible(output)
     },
-    registerProtDesignBuilderModule = function(workflowData) {
+    registerProtDesignBuilderModule = function(workflowData, designImported = NULL) {
       expect_identical(workflowData, workflow_data)
       call_log <<- c(call_log, "builderModule")
       function() NULL
@@ -6295,7 +6296,7 @@ test_that("mod_prot_design_server forwards the exact qc trigger callback through
       call_log <<- c(call_log, "modal")
       invisible(NULL)
     },
-    registerProtDesignImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL) {
+    registerProtDesignImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL, designImported = NULL) {
       expect_identical(resolvedVolumes, c(Home = tempdir()))
       expect_null(importFastaPath())
       expect_identical(workflowData, workflow_data)
@@ -6309,7 +6310,7 @@ test_that("mod_prot_design_server forwards the exact qc trigger callback through
       call_log <<- c(call_log, "preview")
       invisible(output)
     },
-    registerProtDesignBuilderModule = function(workflowData) {
+    registerProtDesignBuilderModule = function(workflowData, designImported = NULL) {
       expect_identical(workflowData, workflow_data)
       call_log <<- c(call_log, "builderModule")
       builder_results_rv
@@ -6384,7 +6385,7 @@ test_that("mod_prot_design_server passes callback seeds opaquely through wrapper
       call_log <<- c(call_log, "modal")
       invisible(NULL)
     },
-    registerProtDesignImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL) {
+    registerProtDesignImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL, designImported = NULL) {
       expect_identical(resolvedVolumes, c(Home = tempdir()))
       expect_identical(importFastaPath, import_fasta_seed)
       expect_identical(workflowData, workflow_data)
@@ -6398,7 +6399,7 @@ test_that("mod_prot_design_server passes callback seeds opaquely through wrapper
       call_log <<- c(call_log, "preview")
       invisible(output)
     },
-    registerProtDesignBuilderModule = function(workflowData) {
+    registerProtDesignBuilderModule = function(workflowData, designImported = NULL) {
       expect_identical(workflowData, workflow_data)
       call_log <<- c(call_log, "builderModule")
       builder_results_rv
@@ -6528,7 +6529,7 @@ test_that("mod_prot_design_server keeps the wrapper entry logging ordered around
       call_log <<- c(call_log, "modal")
       invisible(NULL)
     },
-    registerProtDesignImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL) {
+    registerProtDesignImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL, designImported = NULL) {
       expect_identical(input, fake_input)
       expect_identical(resolvedVolumes, c(Home = tempdir()))
       expect_null(importFastaPath())
@@ -6545,7 +6546,7 @@ test_that("mod_prot_design_server keeps the wrapper entry logging ordered around
       call_log <<- c(call_log, "preview")
       invisible(output)
     },
-    registerProtDesignBuilderModule = function(workflowData) {
+    registerProtDesignBuilderModule = function(workflowData, designImported = NULL) {
       expect_identical(workflowData, workflow_data)
       call_log <<- c(call_log, "builderModule")
       builder_results_rv
@@ -7190,7 +7191,7 @@ test_that("mod_prot_design_server passes the exact volumes callback seed opaquel
       call_log <<- c(call_log, "modal")
       invisible(NULL)
     },
-    registerProtDesignImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL) {
+    registerProtDesignImportConfirmationObserver = function(input, resolvedVolumes, importFastaPath, workflowData, experimentPaths, session, qcTrigger = NULL, designImported = NULL) {
       expect_identical(resolvedVolumes, c(Home = tempdir()))
       expect_null(importFastaPath())
       expect_identical(workflowData, workflow_data)
@@ -7204,7 +7205,7 @@ test_that("mod_prot_design_server passes the exact volumes callback seed opaquel
       call_log <<- c(call_log, "preview")
       invisible(output)
     },
-    registerProtDesignBuilderModule = function(workflowData) {
+    registerProtDesignBuilderModule = function(workflowData, designImported = NULL) {
       expect_identical(workflowData, workflow_data)
       call_log <<- c(call_log, "builderModule")
       function() NULL

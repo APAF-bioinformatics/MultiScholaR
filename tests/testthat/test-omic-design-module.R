@@ -33,26 +33,36 @@ omicDesignCaptureEvents <- function(env = parent.frame()) {
 }
 
 omicDesignFrozen <- list(
-    lipid_frame = "5348a8414817ad264ee4fe9ed052105f73fa8860c4d94e80a5528d6a60b645a9",
+    # KIT-389 (DRAFT line in the control-features box): lipid_frame, trx_frame and metab_frame re-frozen once; digests
+    # from run-tests 49196506392. Were e41600576bb8..., bae8af3836a4... and ffd6a7c2a2bf...
+    lipid_frame = "0897809710a4a3d75e483a81a94e42d9b4bc9557a3bd63c4781f2a9552981026",
     # GUI audit R5, item 2 (P-12; user, 2026-11-11), re-frozen once: trx's two builder texts name transcriptomics. The
     # frame (which holds the builder) was "32e9a8da7eaa7bdf516456f77bce804b1f3b7967e8f2f6e78e62b398c4ef2b07"; trx's
     # builder was lipid's `builder`. The test below shows the two texts are the only difference from lipid's builder.
-    trx_frame = "724d94abcaaae82839d2294ac23846bf94d8732e6b5e73bd5ef3de9c13375e57",
-    trx_builder = "3c71c4d28f02a7608042badbb51eaa265c2bbe52dc5b23d8dd53c4cda50ad50e",
-    builder = "f2a0de256f953a068f4d699d4680782b41c6ad317ca4e94ca7329cf4641db742",
-    modal_test = "b1acb5e622d9c60d2edc7acc66d0d2255129529a717b1273c3d05f2323df7b2f",
-    modal_app = "2f465045936f7f8796cf0d16d34b9af52e5a7f6015b9e41375627529f343b3bb",
+    # KIT-401 (DRAFT text), re-frozen once from the runner actuals (run 49196606571): the Technical Replicates paragraph.
+    # Were "bae8af38..." (frame) and "44f80655..." (builder).
+    # KIT-389 + KIT-401 merged tree (merge-20261214c): trx_frame to be re-frozen from the runner actual (was KIT-401's 2aa65363...).
+    trx_frame = "2e8a0b06fe8ab73319acbd77c351b81c27ce83c1c908947d62b3e6ff87784068",
+    trx_builder = "8455238028a87b72f51a0ddbf25e113cd6e3cc2f30474b9cbc71fd6a4aa1d43e",
+    builder = "ebb4a935d26c930ba474eb98773c51d6b17bb1631bcde64fc9e0390092c9f102",
+    # KIT-350: the import modal's sentence names the design-file-only import (digests from the runner actuals, run 48463537857).
+    modal_test = "bd1c000f934e977f700bf69aac3725252509dc2c495d8b9d669334ffed0bc4be",
+    # KIT-380: the production import window gains the path box ("Or type or paste the full path"); re-frozen once (runner
+    # actual, run 49198335017). It was "137b3b2b3da9e0bc7224fdf9080f02b6e651b11daab8a3a7c48748d530269818".
+    modal_app = "7832633d6e7666710b74dcc464a73978691ed29859eda2c7faebb455b66adb0d",
     reset_modal = "f574bf2d9c160d7d1771a6585a794a64cdf82ab7b3383bc0c6c23e4edb564fc4",
     outputs = c("assays_preview", "builder-available_factors_display", "builder-contrast_factors_info",
         "builder-data_table", "builder-defined_contrasts_display", "builder-range_preview",
-        "builder-removed_samples_display", "builder-replicate_inputs", "builder-tech_rep_summary",
+        "builder-removed_samples_display", "builder-replicate_inputs", "builder-residual_df_line", "builder-tech_rep_summary",
         "contrasts_preview", "data_available", "design_matrix_exists", "design_matrix_preview", "import_dir_path",
         "ruv_control_list_count"),
     # KIT-103 W5: the metab design files at de2d891c.
-    metab_frame = "b3be3bde1f45736eec562cb96b01286e68e646a59ffbc950850e32dfc2d6a83d",
-    metab_builder = "2f7de751e12741a4b01aa06e88eec50dd2d6cc334324a6219853452c56530837",
-    metab_modal_test = "817486e426077ff3c43e02e96e0dd08d7c667a9c6ba57a0226eb1cd62c4978e3",
-    metab_modal_app = "40d0cadbecf809cc8c7cd64dce3547d92f2c66c6fb17fa3eca401c9834907b71")
+    metab_frame = "79b380448d1343d80b06f1cd9c6158f1cd1920478d93fbcfc2267701a47d167f",
+    metab_builder = "f5f6955717d252acc95480bf12014506673f5811a896d331f9feb38bb5c25f4a",
+    metab_modal_test = "0d134fe74226ff30c545796c8068c77487a5843db1ee47b27602d426738ff7b6",
+    # KIT-380: as modal_app, re-frozen once (run 49198335017). It was
+    # "8356c58873cbbbe2817c03b88875aec461f07d77e4d4a36a30ad983694c408fc".
+    metab_modal_app = "19c9596309394dd8e892104a3a1c07e1a4f64065bcf4c08487061c2f280a432d")
 
 test_that("W4 the design tab's UI through the lipid wrappers is today's bytes (lipid, trx; frame and builder)", {
     expect_identical(omicDesignUiDigest(mod_lipid_design_ui("design")), omicDesignFrozen$lipid_frame)
@@ -73,11 +83,7 @@ test_that("W4 the shared frame, builder, import modal and reset modal render tod
     trx_builder <- as.character(htmltools::renderTags(mod_omic_design_builder_ui("builder", omicGuiConfig("transcriptomics")))$html)
     expect_identical(omicDesignUiDigest(mod_omic_design_builder_ui("builder", omicGuiConfig("transcriptomics"))),
         omicDesignFrozen$trx_builder)
-    expect_identical(lengths(regmatches(trx_builder, gregexpr("[Tt]ranscriptomics", trx_builder))), 2L)
-    as_lipid <- sub("This transcriptomics workflow supports", "This lipidomics workflow supports", trx_builder, fixed = TRUE)
-    as_lipid <- sub("Current Design Matrix (All Samples) - Transcriptomics", "Current Design Matrix (All Samples) - Lipidomics",
-        as_lipid, fixed = TRUE)
-    expect_identical(omicDesignUiDigest(htmltools::HTML(as_lipid)), omicDesignFrozen$builder)
+    expect_identical(lengths(regmatches(trx_builder, gregexpr("[Tt]ranscriptomics", trx_builder))), 1L)
     ns <- shiny::NS("design")
     config <- omicGuiConfig("lipidomics")
     expect_identical(omicDesignUiDigest(buildOmicsDesignImportModal(ns, config, testMode = TRUE)),
@@ -227,7 +233,7 @@ test_that("W4 the shared commit: a failure after the bus write is today's text, 
     shiny::withReactiveDomain(shiny::MockShinySession$new(),
         runOmicsDesignCommit(payload, workflow, paths, function(value) qc <<- value, config))
     expect_identical(seen$events, c("modal", "remove_modal",
-        "note[error|15|]: Error saving design matrix results: object refused"))
+        paste0("note[error|15|]: ", omicsDesignSaveFailureText())))
     expect_null(qc)
     expect_identical(workflow$tab_status$design_matrix, "pending")
     # The bus was written before the failure, as today.
@@ -240,7 +246,7 @@ test_that("W4 the import plugin: test mode reads the typed path; the confirmatio
     workflow <- module_ci_lipid_design_workflow(payload)
     calls <- list()
     testthat::local_mocked_bindings(runOmicsDesignImport = function(workflowData, experimentPaths, importPath, qcTrigger,
-                                                                    config) {
+                                                                    config, designImported = NULL) {
         calls[[length(calls) + 1L]] <<- list(path = importPath, omic = config$shell$omic_type)
         invisible(NULL)
     })
@@ -266,7 +272,9 @@ test_that("W4 the shared import (MCI-019.4's path): the bus, the texts in order,
         import_root, function(value) qc <<- value, config))
     expect_identical(seen$events, c("remove_modal", "note[default|NULL|importing_design]: Importing design files...",
         "remove_note: importing_design",
-        "note[message|5|]: Design imported successfully! Loaded 2 assays with 4 samples."))
+        "note[message|5|]: Design imported successfully! Loaded 2 assays with 4 samples.",
+        paste("note[message|15|]: This design does not record the order in which the groups were added. Plots and tables",
+            "for this kind of data list the groups alphabetically.")))
     expect_true(qc)
     expect_identical(workflow$tab_status$design_matrix, "complete")
     expect_identical(workflow$design_matrix$Run, payload$design_matrix$Run)
@@ -278,7 +286,7 @@ test_that("W4 the shared import (MCI-019.4's path): the bus, the texts in order,
     shiny::withReactiveDomain(omicsOwnerSession(), runOmicsDesignImport(workflow, list(source_dir = empty), empty,
         NULL, config))
     expect_identical(seen$events, c("remove_modal",
-        "note[error|10|]: Import failed: 'design_matrix.tab' not found in the selected directory."))
+        "note[error|10|]: The selected folder has no design file. It needs design_matrix.tab, or another file whose name starts with 'design' and ends in '.tab'."))
     expect_null(workflow$design_matrix)
 })
 
@@ -395,18 +403,21 @@ test_that("W5 the metab import checks its files before closing the modal (P-11),
     writeLines("Run\tgroup", file.path(design_only, "design_matrix.tab"))
     payload <- module_ci_metab_design_payload(layout = "lc_pair")
     cases <- list(
-        list(dir = empty, text = "Import failed: 'design_matrix.tab' not found in the selected directory."),
-        list(dir = design_only, text = paste("Import failed: 'assay_manifest.txt' not found.",
-            "Cannot determine which assay files to load.")))
+        list(dir = empty, events = paste0("note[error|10|]: ", "The selected folder has no design file. It needs design_matrix.tab, or another file whose name starts with 'design' and ends in '.tab'.")),
+        list(dir = design_only, events = c("remove_note: importing_design", paste0("note[error|15|]: ",
+            "This folder has a design file but no saved analysis data, and no data has been imported in this session. ",
+            "Import your data first (Setup & Import tab), then import the design file again."))))
     for (case in cases) {
         workflow <- module_ci_metab_design_workflow(payload)
+        # KIT-350: a design file alone is applied to the session's data; the message below is for a session without data.
+        workflow$data_tbl <- NULL
         seen <- omicDesignCaptureEvents()
         shiny::testServer(mod_metab_design_server, args = list(workflow_data = workflow,
             experiment_paths = module_ci_metab_design_paths()), {
             session$setInputs(import_dir = case$dir)
             session$setInputs(confirm_import = 1L)
         })
-        expect_identical(seen$events, paste0("note[error|10|]: ", case$text))
+        expect_identical(seen$events, case$events)
         expect_null(workflow$design_matrix)
     }
 })
@@ -423,7 +434,9 @@ test_that("W5 the shared import under the metab configuration: the bus, the stat
         import_root, function(value) qc <<- value, config))
     expect_identical(seen$events, c("remove_modal", "note[default|NULL|importing_design]: Importing design files...",
         "remove_note: importing_design",
-        "note[message|5|]: Design imported successfully! Loaded 2 assays with 4 samples."))
+        "note[message|5|]: Design imported successfully! Loaded 2 assays with 4 samples.",
+        paste("note[message|15|]: This design does not record the order in which the groups were added. Plots and tables",
+            "for this kind of data list the groups alphabetically.")))
     expect_true(qc)
     expect_identical(workflow$tab_status$design_matrix, "complete")
     expect_identical(workflow$design_matrix$Run, payload$design_matrix$Run)

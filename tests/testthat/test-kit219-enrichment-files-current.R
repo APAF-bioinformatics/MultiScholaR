@@ -319,7 +319,7 @@ test_that("KIT-219 E2 (S1): after the DA is run again the earlier enrichment is 
     record <- k219Record(rec$returned)
     k219Line("E2", rec, sprintf("\tsheets=%s\theld=%d\trecord=%s", workbook$n, length(held), k219Text(record$files)))
     expect_null(rec$value$error)
-    expect_identical(workbook$n, 0L)
+    expect_false(workbook$present)  # KIT-326: no enrichment tables, no workbook
     expect_length(held, 0L)
     expect_false(is.null(record))
     expect_setequal(record$files, on_disk)
@@ -336,7 +336,7 @@ test_that("KIT-219 E3 (S3): with no enrichment in the store, tables left in the 
     record <- k219Record(rec$returned)
     k219Line("E3", rec, sprintf("\tsheets=%s\theld=%d\trecord=%s", workbook$n, length(held), k219Text(record$files)))
     expect_null(rec$value$error)
-    expect_identical(workbook$n, 0L)
+    expect_false(workbook$present)  # KIT-326: no enrichment tables, no workbook
     expect_length(held, 0L)
     expect_false(is.null(record))
     expect_setequal(record$files, tables)
@@ -402,7 +402,7 @@ test_that("KIT-219 E5 (OD-2 (i)): metabolomics has no enrichment analysis, so ta
     record <- k219Record(rec$returned)
     k219Line("E5", rec, sprintf("\tsheets=%s\theld=%d\trecord=%s", workbook$n, length(held), k219Text(record$files)))
     expect_null(rec$value$error)
-    expect_identical(workbook$n, 0L)
+    expect_false(workbook$present)  # KIT-326: no enrichment tables, no workbook
     expect_length(held, 0L)
     expect_false(is.null(record))
     expect_setequal(record$files, tables)
@@ -496,7 +496,7 @@ test_that("KIT-219 G2: copyToResultsSummary called as the workbooks call it copi
     expect_null(k219Record(returned))
 })
 
-test_that("KIT-219 G3: lipidomics and metabolomics with an empty enrichment folder: no record, the plain notice, the workbook", {
+test_that("KIT-219 G3: lipidomics and metabolomics with an empty enrichment folder: no record, the plain notice, no workbook", {
     for (omic in c("lipidomics", "metabolomics")) {
         project <- k219OmicProject(omic, pathway = FALSE)
         expect_length(list.files(project$dirs[[omic]]$pathway_dir), 0L)
@@ -506,8 +506,7 @@ test_that("KIT-219 G3: lipidomics and metabolomics with an empty enrichment fold
         expect_null(rec$value$error, info = omic)
         expect_null(k219Record(rec$returned), info = omic)
         expect_true("[message] Publication files copied" %in% rec$notes, info = paste(omic, paste(rec$notes, collapse = " | ")))
-        expect_true(workbook$present, info = omic)
-        expect_identical(workbook$n, 0L, info = omic)
+        expect_false(workbook$present, info = omic)  # KIT-326: no enrichment tables, no workbook
     }
 })
 

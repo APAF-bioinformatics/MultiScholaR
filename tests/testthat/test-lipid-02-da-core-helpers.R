@@ -171,7 +171,8 @@ test_that("runLipidsDA returns long-format assay results with intensity columns"
             "significant_counts",
             "qvalue_warnings",
             "da_q_val_thresh",
-            "treat_lfc_cutoff"
+            "treat_lfc_cutoff",
+            "da_significance_method"
         )
     )
     expect_true("Assay1" %in% names(results$per_assay_results))

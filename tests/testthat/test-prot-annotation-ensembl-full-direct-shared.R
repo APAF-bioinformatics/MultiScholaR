@@ -179,7 +179,7 @@ test_that("getUniprotAnnotationsFull preserves direct UniProt lookup, validation
       normalizeUniprotAccession = function(string, remove_isoform = TRUE) {
         sub("-.*$", "", string)
       },
-      getUniprotAnnotations = function(input_tbl, cache_dir, taxon_id, progress_callback = NULL) {
+      getUniprotAnnotations = function(input_tbl, cache_dir, taxon_id, progress_callback = NULL, ...) {
         captured_input <<- input_tbl
         data.frame(
           Entry = input_tbl$Protein.Ids,
@@ -238,7 +238,7 @@ test_that("getUniprotAnnotationsFull preserves Ensembl conversion merge behavior
           stringsAsFactors = FALSE
         )
       },
-      getUniprotAnnotations = function(input_tbl, cache_dir, taxon_id, progress_callback = NULL) {
+      getUniprotAnnotations = function(input_tbl, cache_dir, taxon_id, progress_callback = NULL, ...) {
         data.frame(
           Entry = c("P11111", "P99999"),
           annotation = c("Alpha", "Beta"),
@@ -283,7 +283,7 @@ test_that("getUniprotAnnotationsFull preserves Ensembl conversion merge behavior
       taxonIdToGprofilerOrganism = function(taxon_id) {
         stop("taxonomy boom")
       },
-      getUniprotAnnotations = function(input_tbl, cache_dir, taxon_id, progress_callback = NULL) {
+      getUniprotAnnotations = function(input_tbl, cache_dir, taxon_id, progress_callback = NULL, ...) {
         stop("annotation boom")
       }
     )

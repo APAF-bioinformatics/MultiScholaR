@@ -40,14 +40,27 @@ formatProtEnrichStatusText <- function(analysisComplete,
                                        gprofilerResults = NULL,
                                        clusterprofilerResults = NULL,
                                        stringdbResults = NULL,
-                                       significanceRule = NULL) {
+                                       significanceRule = NULL,
+                                       notTested = NULL,
+                                       noList = NULL) {
   if (isTRUE(analysisComplete)) {
     gprofilerCount <- if (!is.null(gprofilerResults)) nrow(gprofilerResults) else 0
     clusterprofilerCount <- if (!is.null(clusterprofilerResults)) nrow(clusterprofilerResults) else 0
     stringdbCount <- if (!is.null(stringdbResults)) nrow(stringdbResults) else 0
 
+    # KIT-345 (P01; DRAFT): a finished run with no terms is a warning, not an [OK].
+    header <- if (gprofilerCount + clusterprofilerCount == 0) {
+      # Nothing tested: both directions have no list or were not tested; the organism is named only when terms were looked for.
+      nothing_tested <- length(selectedContrast) == 1L && length(protEnrichDirectionNotes(notTested, noList, selectedContrast,
+        c(up = "up", down = "down"))) == 2L
+      if (nothing_tested) {
+        "[WARNING] The analysis finished but nothing was tested: no protein list could be formed for this comparison. See the notes in the result tabs."
+      } else {
+        "[WARNING] The analysis finished and found no enrichment terms among the proteins tested. Check that the organism below matches your data."
+      }
+    } else "[OK] Analysis Complete"
     return(paste(
-      "[OK] Analysis Complete\n",
+      paste0(header, "\n"),
       sprintf("Method: %s\n", methodInfo$method),
       sprintf("Contrast: %s\n", selectedContrast),
       sprintf("Up log2FC cutoff: %.1f\n", upCutoff),
@@ -118,6 +131,24 @@ enrichmentNotTestedReason <- function(route, proteins) {
     sprintf("none of its %d proteins has a gene name, and g:Profiler tests gene names", proteins))
 }
 
+#' The summary's lines for the selected comparison's lists with 1 to 4 testable proteins (KIT-429, FD-4, I429-09; DRAFT
+#' wording, WORDING-093): the proteins the route can test are tested as they are, and the note says that a result from so
+#' few proteins may be unstable.
+#' @param smallList The tab's `enrichment_small_list` (NULL when absent).
+#' @param selectedContrast The selected comparison (display name).
+#' @param label `c(up =, down =)` labels.
+#' @return A character vector, one line per such direction; empty when there are none.
+#' @noRd
+protEnrichSmallListNotes <- function(smallList, selectedContrast, label) {
+  if (!NROW(smallList)) return(character())
+  rows <- smallList[smallList$comparison %in% selectedContrast, , drop = FALSE]
+  vapply(seq_len(NROW(rows)), function(i) {
+    n <- as.integer(rows$proteins[[i]])
+    sprintf("%s: %d protein%s could be tested in this list. A result from a list this small rests on one to four proteins and may be unstable.",
+      label[[rows$direction[[i]]]], n, if (n == 1L) "" else "s")
+  }, character(1))
+}
+
 #' The summary's lines for the selected comparison's directions that were not tested or had no list (KIT-215): one
 #' line per such direction, in the form of the summary's direction lines; none when there are none.
 #' @param notTested,noList The tab's `enrichment_not_tested`, `enrichment_no_list` (NULL when absent).
@@ -145,12 +176,14 @@ formatProtEnrichGprofilerSummaryText <- function(gprofilerResults,
                                                  directionFilter = "all",
                                                  notTested = NULL,
                                                  noList = NULL,
-                                                 selectedContrast = NULL) {
+                                                 selectedContrast = NULL,
+                                                 smallList = NULL) {
   # KIT-215: the selected comparison's directions not tested or with no list replace their counts.
   notes <- protEnrichDirectionNotes(notTested, noList, selectedContrast,
     c(up = "Up-regulated pathways", down = "Down-regulated pathways"))
+  small <- protEnrichSmallListNotes(smallList, selectedContrast, c(up = "Up-regulated", down = "Down-regulated")) # KIT-429
   if (is.null(gprofilerResults) || nrow(gprofilerResults) == 0) {
-    return(paste(c("No gprofiler2 results available.", notes), collapse = "\n"))
+    return(paste(c("No gprofiler2 results available.", notes, small), collapse = "\n"))
   }
 
   tryCatch({
@@ -180,12 +213,7 @@ formatProtEnrichGprofilerSummaryText <- function(gprofilerResults,
       )
     }
 
-    paste(
-      messageText,
-      "",
-      "Results displayed in table below.",
-      sep = "\n"
-    )
+    paste(c(messageText, small, "", "Results displayed in table below."), collapse = "\n")
   }, error = function(e) {
     paste("Error calculating statistics:", e$message)
   })
@@ -195,12 +223,14 @@ formatProtEnrichClusterProfilerSummaryText <- function(clusterprofilerResults,
                                                        directionFilter = "all",
                                                        notTested = NULL,
                                                        noList = NULL,
-                                                       selectedContrast = NULL) {
+                                                       selectedContrast = NULL,
+                                                       smallList = NULL) {
   # KIT-215: the selected comparison's directions not tested or with no list replace their counts.
   notes <- protEnrichDirectionNotes(notTested, noList, selectedContrast,
     c(up = "Up-regulated", down = "Down-regulated"))
+  small <- protEnrichSmallListNotes(smallList, selectedContrast, c(up = "Up-regulated", down = "Down-regulated")) # KIT-429
   if (is.null(clusterprofilerResults) || nrow(clusterprofilerResults) == 0) {
-    return(paste(c("No clusterProfileR results available.", notes), collapse = "\n"))
+    return(paste(c("No clusterProfileR results available.", notes, small), collapse = "\n"))
   }
 
   tryCatch({
@@ -230,12 +260,7 @@ formatProtEnrichClusterProfilerSummaryText <- function(clusterprofilerResults,
       )
     }
 
-    paste(
-      messageText,
-      "",
-      "Results displayed in table below.",
-      sep = "\n"
-    )
+    paste(c(messageText, small, "", "Results displayed in table below."), collapse = "\n")
   }, error = function(e) {
     paste("Error calculating statistics:", e$message)
   })
@@ -259,6 +284,21 @@ formatProtEnrichStringDbSummaryText <- function(stringdbResults) {
   )
 }
 
+#' The text of an empty results tab once a run has finished (KIT-345, P08; DRAFT): names the method that did produce results,
+#' or says the run found no terms. NULL before a run (the tab's own "Run analysis first").
+#' @param tab The tab's reactive values.
+#' @param which The tab's service, "gprofiler2" or "clusterprofiler".
+#' @noRd
+omicEnrichEmptyTabMessage <- function(tab, which) {
+  if (!isTRUE(tab$analysis_complete)) return(NULL)
+  other <- if (identical(which, "gprofiler2")) tab$clusterprofiler_results else tab$gprofiler_results
+  other_name <- if (identical(which, "gprofiler2")) "clusterProfiler" else "g:Profiler"
+  if (is.data.frame(other) && nrow(other) > 0) {
+    return(sprintf("This run used %s, so this tab is empty. The results are in the %s tab.", other_name, other_name))
+  }
+  "The analysis finished and found no enrichment terms."
+}
+
 #' Resolve a render-helper argument that may be a zero-argument accessor (KIT-064, roar BUG-08).
 #' @param value A value, or a function of no arguments returning it (a reactive read).
 #' @return The value.
@@ -273,7 +313,8 @@ renderProtEnrichGprofilerResultsTable <- function(gprofilerResults,
                                                   datatableFn = DT::datatable,
                                                   formatRoundFn = DT::formatRound,
                                                   catFn = cat,
-                                                  gprofilerResultsTable = NULL) {
+                                                  gprofilerResultsTable = NULL,
+                                                  emptyMessage = NULL) {
   pager <- new.env(parent = emptyenv())
   renderDtFn({
     # KIT-064 (roar BUG-08): the arguments may be zero-argument accessors of reactive values; they are read here,
@@ -285,7 +326,7 @@ renderProtEnrichGprofilerResultsTable <- function(gprofilerResults,
     pager$read <- NULL
     if (is.null(gprofilerResultsNow) || nrow(gprofilerResultsNow) == 0) {
       return(datatableFn(data.frame(
-        Message = "No gprofiler2 results available. Run analysis first."
+        Message = protEnrichRenderValue(emptyMessage) %||% "No gprofiler2 results available. Run analysis first."
       )))
     }
 
@@ -484,7 +525,8 @@ renderProtEnrichClusterProfilerResultsTable <- function(clusterprofilerResults,
                                                         datatableFn = DT::datatable,
                                                         formatRoundFn = DT::formatRound,
                                                         catFn = cat,
-                                                        clusterprofilerResultsTable = NULL) {
+                                                        clusterprofilerResultsTable = NULL,
+                                                        emptyMessage = NULL) {
   pager <- new.env(parent = emptyenv())
   renderDtFn({
     # KIT-064 (roar BUG-08): the arguments may be zero-argument accessors of reactive values; they are read here,
@@ -496,7 +538,7 @@ renderProtEnrichClusterProfilerResultsTable <- function(clusterprofilerResults,
     pager$read <- NULL
     if (is.null(clusterprofilerResultsNow) || nrow(clusterprofilerResultsNow) == 0) {
       return(datatableFn(data.frame(
-        Message = "No clusterProfileR results available. Run analysis first."
+        Message = protEnrichRenderValue(emptyMessage) %||% "No clusterProfileR results available. Run analysis first."
       )))
     }
 

@@ -1,7 +1,7 @@
 Package: MultiScholaR
 Config/MultiScholaR/DIA-output-policy: native_first_v1
 Title: Interactive Multi-Omics Analysis with Best Modular, Reproducible Workflows
-Version: 0.9.1
+Version: 0.9.2
 Authors@R: c(
     person(given = "Ignatius",
            family = "Pang",
@@ -37,6 +37,7 @@ Collate:
     'func_general_s4_objects.R'
     'func_general_s4_plotting_methods.R'
     'func_omics_da_shared.R'
+    'func_general_da_significance.R'
     'func_omics_design_shared.R'
     'func_omics_norm_shared.R'
     'func_pept_s4_core.R'
@@ -115,6 +116,8 @@ Collate:
     'func_general_parameter_helpers.R'
     'func_prot_accession_helpers.R'
     'func_omics_qc_shared.R'
+    'func_omics_sample_qc.R'
+    'func_trx_duplicates.R'
     'func_omics_ruv_factors.R'
     'func_general_plotting_pca_rle_helpers.R'
     'func_general_plotting_qc_support_helpers.R'
@@ -211,6 +214,7 @@ Collate:
     'func_prot_limpa_qc_helpers.R'
     'func_prot_norm_optimization_helpers.R'
     'func_general_ruv_factor_count.R'
+    'func_da_residual_df.R'
     'func_ruv_first_pass.R'
     'func_ruv_diagnostics.R'
     'func_general_ruv_da_adjustment.R'
@@ -334,9 +338,11 @@ Collate:
     'run_app.R'
     'utils_shiny_logging.R'
     'utils_test_mode.R'
+    'utils_chooser_paths.R'
     'utils_workflow_state.R'
     'utils_workflow_saved_entities.R'
     'utils_workflow_execution.R'
+    'utils_background_task.R'
     'utils_optional_packages.R'
     'utils_reference_mapping_texts.R'
     'utils_reference_engine.R'
@@ -384,6 +390,8 @@ Collate:
     'mod_omic_design_builder.R'
     'mod_omic_qc.R'
     'mod_omic_qc_tabs.R'
+    'mod_omic_qc_samples.R'
+    'mod_trx_qc_compare.R'
     'mod_omic_norm_panels.R'
     'mod_omic_norm_ruv_diagnostics.R'
     'mod_omic_norm.R'
@@ -521,6 +529,7 @@ Imports:
     plotly,
     png,
     processx (>= 3.9.0),
+    promises,
     ps,
     purrr,
     qvalue,
@@ -535,7 +544,7 @@ Imports:
     ruv,
     RUVIIIC,
     rvest,
-    shiny,
+    shiny (>= 1.11.0),
     shinydashboard,
     shinyFiles,
     shinyjqui,

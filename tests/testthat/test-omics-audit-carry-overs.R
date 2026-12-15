@@ -139,7 +139,8 @@ test_that("BUG-17: the lipidomics Glimma volcano keeps every feature when every 
   widget <- suppressMessages(generateLipidDAVolcanoPlotGlimma(inputs, "B_vs_A", "Assay1"))
   expect_s3_class(widget, "glimmaXY")
   expect_identical(glimmaRowCount(widget), 20L)
-  expect_true(all(is.finite(widget$x$data$table$negLog10FDR)))
+  expect_false(is.null(widget$x$data$table[["-log10 p-value"]]))
+  expect_true(all(is.finite(widget$x$data$table[["-log10 p-value"]])))
 })
 
 test_that("BUG-17: the metabolomics Glimma volcano keeps every feature when every FDR is zero", {
@@ -147,7 +148,8 @@ test_that("BUG-17: the metabolomics Glimma volcano keeps every feature when ever
   widget <- suppressMessages(generateMetabDAVolcanoPlotGlimma(inputs, "B_vs_A", "Assay1"))
   expect_s3_class(widget, "glimmaXY")
   expect_identical(glimmaRowCount(widget), 20L)
-  expect_true(all(is.finite(widget$x$data$table$negLog10FDR)))
+  expect_false(is.null(widget$x$data$table[["-log10 p-value"]]))
+  expect_true(all(is.finite(widget$x$data$table[["-log10 p-value"]])))
 })
 
 # ---------------------------------------------------------------------------

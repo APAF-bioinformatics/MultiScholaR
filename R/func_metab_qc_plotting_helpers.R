@@ -1,4 +1,22 @@
 # ----------------------------------------------------------------------------
+# qcStepDisplayLabels
+# ----------------------------------------------------------------------------
+#' The reader's names of the filtering steps (`2_Intensity_Filtered` gives "After intensity filter"). A step with no
+#' entry loses its number prefix and its underscores.
+#' DRAFT wording for the owner (KIT-344).
+#' @param steps A character vector of step names.
+#' @return A character vector of the same length.
+#' @noRd
+qcStepDisplayLabels <- function(steps) {
+    known <- c("1_Raw_Data" = "Imported", "2_Intensity_Filtered" = "After intensity filter",
+        "3_Duplicates_Resolved" = "After duplicates", "4_QC_Complete" = "Final")
+    out <- gsub("_", " ", sub("^[0-9]+_", "", steps))
+    hit <- steps %in% names(known)
+    out[hit] <- unname(known[steps[hit]])
+    out
+}
+
+# ----------------------------------------------------------------------------
 # generateMetaboliteFilteringPlots
 # ----------------------------------------------------------------------------
 #' @title Generate Metabolomics Filtering Progress Plots
@@ -42,6 +60,9 @@ generateMetaboliteFilteringPlots <- function(prog_met = NULL) {
         message("No metabolomics filtering steps have been tracked yet.")
         return(list())
     }
+
+    # KIT-344 (M09): readable step names on the axes and legends (display only; the stored steps are unchanged).
+    prog_met@steps <- qcStepDisplayLabels(prog_met@steps)
 
     plot_list <- list()
 

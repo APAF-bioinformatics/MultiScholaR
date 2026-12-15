@@ -55,7 +55,7 @@ trxNormRuvQcResult <- function(grid) {
 
 #' The figures and tables after RUVs (the stages' PCA and RLE, the CCA panels, the stage grid), in process.
 #' @noRd
-runTrxNormPublicationsInProcess <- function(manager, experiment_paths, addLog) {
+runTrxNormPublicationsInProcess <- function(manager, experiment_paths, addLog, gridValue = NULL) {
     for (stage in c("raw", "tmm", "ruvs")) {
         runWorkflowOmicsPublicationInProcess(transcriptomicsDeclarationBinding, manager, "trx_qc_figures", list(stage = stage),
             experiment_paths)
@@ -64,7 +64,19 @@ runTrxNormPublicationsInProcess <- function(manager, experiment_paths, addLog) {
     runWorkflowOmicsPublicationInProcess(transcriptomicsDeclarationBinding, manager, "trx_ruv_publication", list(), experiment_paths)
     runWorkflowOmicsPublicationInProcess(transcriptomicsDeclarationBinding, manager, "trx_composite_figure",
         list(figure = "normalization_comparison"), experiment_paths)
-    addLog("CCA panels, grid workbook and the normalisation comparison grid saved")
+    addLog(trxNormPublicationsLogText(gridValue))
+}
+
+#' KIT-339 (T03): what the figures step wrote, for the log. The CCA panels and the grid workbook come only from the earlier
+#' RUV grid; the declared design (the default) writes the comparison grid alone. DRAFT wording.
+#' @param gridValue The grid step's value (`ruv_design` is set for a declared design).
+#' @noRd
+trxNormPublicationsLogText <- function(gridValue) {
+    if (is.null(gridValue) || is.null(gridValue[["ruv_design", exact = TRUE]])) {
+        "CCA panels, grid workbook and the normalisation comparison grid saved"
+    } else {
+        "The normalisation comparison grid saved"
+    }
 }
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -95,7 +107,7 @@ runTrxNormManaged <- function(binding, runner, manager, settings, normData, conf
         }),
         figures("tmm"), figures("ruvs"), omicsManagedProduct("trx_ruv_publication", list(), function(result) invisible(NULL)),
         omicsManagedProduct("trx_composite_figure", list(figure = "normalization_comparison"),
-            function(result) addLog("CCA panels, grid workbook and the normalisation comparison grid saved"))), done = finish, failed = failed)
+            function(result) addLog(trxNormPublicationsLogText(held$grid_value)))), done = finish, failed = failed)
     request <- trxNormRuvRequest(settings)
     after_logcpm <- function() runner$run(list(omicsManagedProduct("trx_ruv_grid", c(list(logcpm = held$logcpm), request$design %||% settings), function(result) {
         held$grid <- result$reference$entity_id
@@ -125,7 +137,7 @@ runTrxNormInProcess <- function(binding, manager, settings, normData, config, ad
         normData$ruv_optimization_results <- if (is.null(run$grid$value[["ruv_design", exact = TRUE]])) list(counts = trxNormRuvQcResult(run$grid$value)) else list()
         normData$ruv_corrected_obj <- run$reference
         addLog(sprintf("RUVs applied: W_1..W_%d added to the design (state 'trx_ruvs')", run$grid$value$chosen$k))
-        runTrxNormPublicationsInProcess(manager, experimentPaths, addLog)
+        runTrxNormPublicationsInProcess(manager, experimentPaths, addLog, run$grid$value)
         finish()
     }, error = failed)
 }

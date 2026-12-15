@@ -14,6 +14,157 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+#' KIT-351 (D3, O1). The refusal of a project folder change or an overwrite after an omic has started (DRAFT; the owner
+#' sets the final wording).
+#' @param folder The folder the session keeps saving to.
+#' @noRd
+projectFolderLockedText <- function(folder) {
+  paste0(
+    "The project folder cannot be changed or overwritten after an analysis has started. This session keeps saving to ",
+    folder, ". To use a different folder, or to start the project again, close and restart the app."
+  )
+}
+
+#' KIT-373. The id and the text of the notice shown while the project is set up and the analysis opens.
+#' DRAFT wording for the owner (tickets/kit/WORDING-093.md row 385; the page element is in app_ui).
+#' @noRd
+setupInProgressNoticeId <- "setup_in_progress_notice"
+
+#' @noRd
+setupContinueDisableScript <- function() "this.disabled = true;"
+
+#' @noRd
+setupInProgressNoticeText <- function() {
+  # KIT-373 (DRAFT): the owner sets the final wording.
+  "Setting up the project and opening the analysis. This can take a minute."
+}
+
+#' KIT-373. The notice itself: a fixed banner in the page (app_ui), hidden until setup starts. It is a page element and
+#' not a Shiny notification so that it does not join the error notifications the observers raise.
+#' @noRd
+setupInProgressNoticeUi <- function() {
+  shinyjs::hidden(
+    shiny::div(
+      id = setupInProgressNoticeId,
+      class = "alert alert-info",
+      style = "position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 2000; margin: 0;",
+      setupInProgressNoticeText()
+    )
+  )
+}
+
+#' KIT-373. Show the setup notice. It is cosmetic, so a failure to show it never stops the setup.
+#' @noRd
+showSetupInProgressNotice <- function() {
+  tryCatch(
+    shinyjs::show(setupInProgressNoticeId),
+    error = function(e) logger::log_warn(paste("Could not show the setup notice:", conditionMessage(e)))
+  )
+  invisible(NULL)
+}
+
+#' KIT-373. Remove the setup notice (hiding a notice that is not up does nothing).
+#' @noRd
+removeSetupInProgressNotice <- function() {
+  tryCatch(
+    shinyjs::hide(setupInProgressNoticeId),
+    error = function(e) logger::log_warn(paste("Could not remove the setup notice:", conditionMessage(e)))
+  )
+  invisible(NULL)
+}
+
+#' KIT-373. Enable Continue again after an exit that keeps the Experiment Setup window open.
+#' @noRd
+enableSetupContinue <- function() {
+  tryCatch(
+    shinyjs::enable("confirm_setup"),
+    error = function(e) logger::log_warn(paste("Could not enable Continue:", conditionMessage(e)))
+  )
+  invisible(NULL)
+}
+
+#' KIT-374. Windows path limits at project setup. Whether the Windows rules apply (a function, so tests can set it).
+#' @noRd
+setupOnWindows <- function() identical(.Platform$OS.type, "windows")
+
+#' KIT-374. Whether Windows has long paths switched on (`LongPathsEnabled` = 1). Any error, missing value or other value
+#' counts as off, so the user is warned rather than left unwarned. The key is the one packaging/verify/figure-paths.R reads.
+#' `readRegistry` exists in utils on Windows only, so it is looked up by name (a plain `utils::readRegistry` is reported by
+#' R CMD check on other systems).
+#' @param readFn Returns the registry value (injectable for tests).
+#' @noRd
+windowsLongPathsEnabled <- function(readFn = function() {
+                                      reader <- get("readRegistry", envir = asNamespace("utils"))
+                                      reader("SYSTEM\\CurrentControlSet\\Control\\FileSystem", "HLM")$LongPathsEnabled
+                                    }) {
+  value <- tryCatch(readFn(), error = function(e) NULL)
+  isTRUE(length(value) == 1L && !is.na(value) && suppressWarnings(as.numeric(value)) == 1)
+}
+
+#' KIT-374. The default "Directory Path". On Windows it is `<profile>/MultiScholaR`: a short folder the user can always
+#' create, outside the OneDrive-redirected Documents folder that `~` means to R on Windows. An empty profile path, and any
+#' other system, keep `normalizePath("~")`.
+#' @param windows Whether the Windows rules apply.
+#' @param home The user's profile folder.
+#' @noRd
+setupDefaultProjectDir <- function(windows = setupOnWindows(), home = fs::path_home()) {
+  home <- as.character(home)
+  if (windows && length(home) == 1L && !is.na(home) && nzchar(home)) {
+    return(file.path(gsub("\\\\", "/", home), "MultiScholaR"))
+  }
+  normalizePath("~", winslash = "/")
+}
+
+#' KIT-374. Create a folder (a function, so tests can make it fail).
+#' @noRd
+setupCreateFolder <- function(path) isTRUE(suppressWarnings(dir.create(path, recursive = TRUE, showWarnings = FALSE)))
+
+#' KIT-374. The length of the project folder as Windows sees it: the normalised base folder without a trailing separator,
+#' a backslash, and the experiment label, counted in characters.
+#' @noRd
+setupMeasuredPath <- function(project_dir, label) {
+  base <- sub("[\\\\/]+$", "", normalizePath(project_dir, winslash = "\\", mustWork = FALSE))
+  paste0(base, "\\", label)
+}
+
+#' KIT-374. The warning for a long project folder. DRAFT wording for the owner (WORDING-093.md rows 437 and 438).
+#' @param n Length of the project folder path in characters.
+#' @param is_default Whether the folder is the default one (then the folder itself is not suggested again).
+#' @noRd
+setupLongPathWarningText <- function(n, is_default = FALSE) {
+  advice <- if (is_default) {
+    # KIT-374 (DRAFT) row 438
+    "A shorter experiment label works best."
+  } else {
+    # KIT-374 (DRAFT) row 437
+    "A shorter folder or a shorter experiment label works best, for example C:\\Users\\<you>\\MultiScholaR. Avoid OneDrive folders."
+  }
+  paste0(
+    "With the experiment label, this folder's path is ", n, " characters long. With Windows' standard settings, some steps ",
+    "may not be able to save their files in folders this deep. ", advice, " Press Continue again to go on with this folder."
+  )
+}
+
+#' KIT-374. Refusal when the default folder cannot be created. DRAFT wording (WORDING-093.md row 439).
+#' @noRd
+setupDefaultFolderFailedText <- function(path) {
+  paste0("The folder ", path, " could not be created. Choose another folder.")
+}
+
+#' KIT-373. Evaluate a drive listing (for example `shinyFiles::getVolumes()()`) and log how long it took, to 0.1 s,
+#' because the logger stamps whole seconds. The listing is evaluated lazily, after the clock starts.
+#' @param site Where the listing is made (a function name).
+#' @param listing The expression that lists the drives.
+#' @noRd
+logTimedDriveListing <- function(site, listing) {
+  started <- proc.time()[["elapsed"]]
+  on.exit(
+    logger::log_info(sprintf("KIT-373 drive listing at %s took %.1f s", site, proc.time()[["elapsed"]] - started)),
+    add = TRUE
+  )
+  listing
+}
+
 #' The application server-side
 #'
 #' @param input,output,session Internal parameters for {shiny}.
@@ -53,6 +204,19 @@ app_server <- function(input, output, session) {
     project_base_dir = NULL,
     initialized_omics = character() # Track which modules have been spun up
   )
+
+  # KIT-373: when each setup started, so the log (the file testers send) shows where the time goes after "Continue".
+  # The logger stamps whole seconds, so each line also carries the seconds since Continue to 0.1 s.
+  setup_timing <- new.env(parent = emptyenv())
+  setup_timing$started <- NULL
+  startSetupTiming <- function(point) {
+    setup_timing$started <- proc.time()[["elapsed"]]
+    logger::log_info(sprintf("KIT-373 timing: %s (0.0 s since Continue)", point))
+  }
+  logSetupTiming <- function(point) {
+    since <- if (is.null(setup_timing$started)) NA_real_ else proc.time()[["elapsed"]] - setup_timing$started
+    logger::log_info(sprintf("KIT-373 timing: %s (%.1f s since Continue)", point, since))
+  }
 
   # Log Terminal UI Rendering
   output$log_terminal_ui <- shiny::renderUI({
@@ -161,7 +325,7 @@ app_server <- function(input, output, session) {
               testid(
                 shiny::textInput("project_dir",
                   "Directory Path:",
-                  value = normalizePath("~", winslash = "/"),
+                  value = setupDefaultProjectDir(),
                   placeholder = "Enter directory path",
                   width = "100%"
                 ),
@@ -171,12 +335,15 @@ app_server <- function(input, output, session) {
             shiny::column(
               3,
               if (requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()) {
+                # KIT-339 (T11): `shinyDirButton` returns a tag list, so the id went on as visible text; it goes on a wrapper.
                 testid(
-                  shinyFiles::shinyDirButton("browse_dir",
-                    "Browse...",
-                    "Select Project Output Directory",
-                    icon = shiny::icon("folder-open"),
-                    style = "width: 100%; margin-top: 25px;"
+                  shiny::tags$div(
+                    shinyFiles::shinyDirButton("browse_dir",
+                      "Browse...",
+                      "Select Project Output Directory",
+                      icon = shiny::icon("folder-open"),
+                      style = "width: 100%; margin-top: 25px;"
+                    )
                   ),
                   "btn-browse-dir"
                 )
@@ -193,16 +360,21 @@ app_server <- function(input, output, session) {
               }
             )
           ),
-          shiny::tags$small(
-            shiny::tags$i(
-              "A new folder will be created here with your experiment label"
-            )
+          # KIT-381 (DRAFT)
+          shiny::p(
+            "MultiScholaR creates a new folder, named with the experiment label, inside the folder you choose. You do not need to create it."
           )
         )
       ),
       footer = tagList(
         modalButton("Cancel"),
-        testid(actionButton("confirm_setup", "Continue", class = "btn-primary"), "btn-confirm-setup")
+        # KIT-373: the browser disables the button at the click, so a second click cannot be queued behind the first
+        # (a server-side disable arrives only after the first click has been handled). The observer re-enables it on
+        # every exit that keeps this window open.
+        testid(
+          actionButton("confirm_setup", "Continue", class = "btn-primary", onclick = setupContinueDisableScript()),
+          "btn-confirm-setup"
+        )
       )
     ))
   })
@@ -212,7 +384,8 @@ app_server <- function(input, output, session) {
   if (requireNamespace("shinyFiles", quietly = TRUE) && !is.null(volumes) && !is_test_mode()) {
     shinyFiles::shinyDirChoose(input, "browse_dir",
       roots = volumes,
-      session = session
+      session = session,
+      allowDirCreate = FALSE
     )
 
     observeEvent(input$browse_dir, {
@@ -234,10 +407,35 @@ app_server <- function(input, output, session) {
     })
   }
 
+  # KIT-374: the folder (with its label) the long-path warning was last shown for.
+  setup_path_warned <- reactiveVal(NULL)
+
   # Handle experiment setup confirmation
   observeEvent(input$confirm_setup, {
+    # KIT-373: Continue was disabled in the browser at the click. Every exit that keeps this window open (the silent
+    # req() exits, the two refusals, an error) enables it again; the flag is cleared where the window is closed or
+    # replaced.
+    window_open <- TRUE
+    on.exit(
+      if (window_open) {
+        removeSetupInProgressNotice()
+        enableSetupContinue()
+      },
+      add = TRUE
+    )
     req(input$experiment_label)
     req(input$project_dir)
+
+    # KIT-374: on Windows the default folder (in the profile) is created here if it is not there yet. A typed folder that
+    # does not exist is still refused below.
+    on_windows <- setupOnWindows()
+    default_dir <- setupDefaultProjectDir(windows = on_windows)
+    path_key <- function(path) normalizePath(path, winslash = "/", mustWork = FALSE)
+    is_default_dir <- on_windows && identical(path_key(input$project_dir), path_key(default_dir))
+    if (is_default_dir && !dir.exists(input$project_dir) && !setupCreateFolder(input$project_dir)) {
+      showNotification(setupDefaultFolderFailedText(input$project_dir), type = "error", duration = NULL)
+      return()
+    }
 
     # Validate directory
     if (!dir.exists(input$project_dir)) {
@@ -249,11 +447,45 @@ app_server <- function(input, output, session) {
       return()
     }
 
+    # KIT-351 (D3): an omic's server keeps the folder it started with, so a different folder is refused
+    # once any omic workflow has started. The wording is a DRAFT (the owner sets the final text).
+    new_base_dir <- file.path(input$project_dir, input$experiment_label)
+    if (length(values$initialized_omics) > 0L && !is.null(values$project_base_dir) &&
+      !identical(normalizePath(new_base_dir, mustWork = FALSE), normalizePath(values$project_base_dir, mustWork = FALSE))) {
+      showNotification(projectFolderLockedText(values$project_base_dir), type = "error", duration = NULL)
+      return()
+    }
+
+    # KIT-374: a project folder longer than 60 characters is warned about on Windows when long paths are off (KIT-052
+    # measured the limits at 77 and about 99 characters; 60 is the documented margin). With long paths on every figure was
+    # present at 101 to 131 characters, so no warning is shown; beyond 131 is not measured. A registry read that fails
+    # counts as off. The first Continue shows the warning and keeps this window open; Continue again with the same folder
+    # goes on, and a changed folder is checked again. showNotification is the imported binding, as in the code around it
+    # (the same package-namespace mocks capture it), which diverges from conventions/R-shiny.md's shiny:: prefix rule.
+    if (on_windows) {
+      measured <- setupMeasuredPath(input$project_dir, input$experiment_label)
+      if (nchar(measured, type = "chars") > 60L && !windowsLongPathsEnabled() && !identical(setup_path_warned(), measured)) {
+        setup_path_warned(measured)
+        showNotification(
+          setupLongPathWarningText(nchar(measured, type = "chars"), is_default = is_default_dir),
+          type = "warning", duration = 30, id = "setup_long_path_warning"
+        )
+        return()
+      }
+    }
+
     values$experiment_label <- input$experiment_label
-    values$project_base_dir <- file.path(input$project_dir, input$experiment_label)
+    values$project_base_dir <- new_base_dir
+
+    # KIT-373: Continue is accepted; the notice stays up until proceed_with_analysis returns (or the user is asked).
+    startSetupTiming("Continue accepted")
+    showSetupInProgressNotice()
 
     # Check if the final experiment directory already exists
     if (dir.exists(values$project_base_dir)) {
+      # The user is asked what to do next, so nothing is in progress.
+      removeSetupInProgressNotice()
+      window_open <- FALSE
       # Show modal asking user what to do
       showModal(modalDialog(
         title = "Project Already Exists",
@@ -267,6 +499,7 @@ app_server <- function(input, output, session) {
       ))
     } else {
       # Directory doesn't exist, so proceed with creation
+      window_open <- FALSE
       removeModal()
       # Using a reactiveVal to trigger the setup process
       setup_action("create_new")
@@ -301,12 +534,21 @@ app_server <- function(input, output, session) {
   # Observer for "Use Existing"
   observeEvent(input$reuse_project, {
     removeModal()
+    startSetupTiming("Use Existing Project accepted")
+    showSetupInProgressNotice()
     setup_action("reuse_existing")
   })
 
   # Observer for "Overwrite"
   observeEvent(input$overwrite_project, {
     removeModal()
+    # KIT-351 (O1): overwriting deletes the folders the started omic servers are using, so it is refused too.
+    if (length(values$initialized_omics) > 0L) {
+      showNotification(projectFolderLockedText(values$project_base_dir), type = "error", duration = NULL)
+      return()
+    }
+    startSetupTiming("Overwrite Project accepted")
+    showSetupInProgressNotice()
     setup_action("create_new") # Same action as creating new, but 'force' will handle it
   })
 
@@ -361,6 +603,7 @@ app_server <- function(input, output, session) {
 
         values$project_dirs <- project_dirs_list
 
+        logSetupTiming("setupDirectories finished")
         logger::log_info(paste("Project setup complete. Action:", action))
 
         # Common logic to proceed after setup
@@ -368,6 +611,7 @@ app_server <- function(input, output, session) {
       },
       error = function(e) {
         logger::log_error(paste("Failed to set up project directories:", e$message))
+        removeSetupInProgressNotice()
         showNotification(paste("Failed to set up project directories:", e$message), type = "error", duration = NULL)
       }
     )
@@ -378,6 +622,19 @@ app_server <- function(input, output, session) {
 
   # Helper function to continue the app initialization after directory setup
   proceed_with_analysis <- function() {
+    # KIT-373: the setup notice ends here on an error, or when no omic is waiting to start. Otherwise it stays until the
+    # watchdog below has started the module servers (what the server can observe; the tab renders just after that).
+    finished <- FALSE
+    on.exit(
+      {
+        logSetupTiming("proceed_with_analysis returned")
+        omic_waiting <- length(setdiff(
+          shiny::isolate(values$selected_omics), shiny::isolate(values$initialized_omics)
+        )) > 0L
+        if (!finished || !omic_waiting) removeSetupInProgressNotice()
+      },
+      add = TRUE
+    )
     # Modules are auto-loaded by package/load_all, so no need to sourceDir
 
     # Generate dynamic UI elements
@@ -485,6 +742,7 @@ app_server <- function(input, output, session) {
     if (values$current_tab == "home" && length(values$selected_omics) > 0) {
       shinydashboard::updateTabItems(session, "main_menu", paste0(values$selected_omics[1], "_tab"))
     }
+    finished <- TRUE
   }
 
   # =========================================================================
@@ -519,14 +777,44 @@ app_server <- function(input, output, session) {
       if (exists("setupDirectories")) {
         # We pass the full list of selected omics. setupDirectories should be robust enough
         # to just ensure folders exist. We use reuse_existing=TRUE and force=FALSE.
-        new_project_dirs <- setupDirectories(
-          base_dir = experiment_dir,
-          omic_types = values$selected_omics,
-          label = NULL,
-          force = FALSE,
-          reuse_existing = TRUE
+        # KIT-414: a failure here must not end the session with the setup notice still up. The omics are NOT marked as
+        # initialised (that would leave their tabs without a server and lock the project folder, KIT-351); unticking and
+        # ticking the analysis again changes selected_omics and runs this observer again.
+        setup_ok <- tryCatch(
+          {
+            new_project_dirs <- setupDirectories(
+              base_dir = experiment_dir,
+              omic_types = values$selected_omics,
+              label = NULL,
+              force = FALSE,
+              reuse_existing = TRUE
+            )
+            values$project_dirs <- new_project_dirs
+            TRUE
+          },
+          error = function(e) {
+            logger::log_error(paste("Failed to set up project directories for new omics:", conditionMessage(e)))
+            removeSetupInProgressNotice()
+            # KIT-414 (DRAFT): the owner sets the final wording.
+            showNotification(
+              sprintf(
+                paste(
+                  "The project folders could not be set up for %s, %s.",
+                  "Your files were not changed.",
+                  "Check that the project folder exists and can be written to,",
+                  "then untick and tick the analysis again on the home page."
+                ),
+                paste(new_omics, collapse = ", "),
+                if (length(new_omics) == 1L) "so that analysis was not started" else "so those analyses were not started"
+              ),
+              type = "error", duration = NULL, id = "project_setup_failed"
+            )
+            FALSE
+          }
         )
-        values$project_dirs <- new_project_dirs
+        if (!isTRUE(setup_ok)) {
+          return(invisible(NULL))
+        }
         logger::log_info("Updated project directories for new omics.")
       } else {
         logger::log_error("setupDirectories function not found during dynamic setup")
@@ -582,6 +870,10 @@ app_server <- function(input, output, session) {
           }
         )
       }
+
+      # KIT-373: the module servers (and the drive listings they make) have started; the setup notice ends here.
+      logSetupTiming("module servers started")
+      removeSetupInProgressNotice()
     }
   })
 }

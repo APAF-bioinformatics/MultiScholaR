@@ -321,6 +321,13 @@ runStringDbEnrichmentFromDAResults <- function(da_results_for_enrichment,
     stop(paste("No data found for contrast:", contrast_name))
   }
   
+  # KIT-325 (VAL-714): the ranks and the significant set follow the column that decided significance in the DA tab. This
+  # local copy reads that column as `fdr_qvalue` (the name the code below uses); the table on disk is unchanged.
+  deciding_column <- daEnrichmentColumn(da_results_for_enrichment@da_data)
+  if (!identical(deciding_column, "fdr_qvalue") && deciding_column %in% colnames(de_data)) {
+    de_data[["fdr_qvalue"]] <- de_data[[deciding_column]]
+  }
+
   # Validate required columns
   required_cols <- c(identifier_column, "fdr_qvalue", "log2FC")
   missing_cols <- required_cols[!required_cols %in% colnames(de_data)]

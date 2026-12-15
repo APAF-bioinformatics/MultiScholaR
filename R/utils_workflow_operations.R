@@ -275,6 +275,8 @@ protectedFilterOperation <- function(name, binding) {
         peptide_replicate_filter = diaPeptideReplicateFilterOperation(protected = TRUE),
         protein_intensity_filter = diaProteinIntensityFilterOperation(protected = TRUE),
         protein_replicate_filter = diaProteinReplicateFilterOperation(protected = TRUE),
+        # KIT-322: the accession clean-up carries the supplied controls so that its key map is recorded for them.
+        protein_accession_cleanup = diaProteinAccessionCleanupOperation(protected = TRUE),
         NULL)
 }
 
@@ -507,7 +509,8 @@ workflowOperationDefaults <- local({
         `pearson-skip` = list(), # KIT-248: no parameters (the fixed constant skipped = TRUE)
         `DA-contrast-output` = list(formula = key("deAnalysisParameters", "formula_string"),
             qvalue = key("deAnalysisParameters", "de_q_val_thresh"), lfc = key("deAnalysisParameters", "treat_lfc_cutoff"),
-            weights = "no_shipped_default", contrast = "input", annotations = "input"),
+            weights = "no_shipped_default", contrast = "input", annotations = "input",
+            significance_method = key("deAnalysisParameters", "da_significance_method")), # KIT-325
         da_publication = list(annotations = "input"),
         enrichment = list(taxon_id = "input", up_cutoff = "no_shipped_default", down_cutoff = "no_shipped_default", q_cutoff = "no_shipped_default",
             exclude_iea = "no_shipped_default", correction_method = "no_shipped_default", protein_id_column = "input",
@@ -521,7 +524,7 @@ workflowOperationDefaults <- local({
             lipids_proportion_of_samples_below_cutoff = "no_shipped_default",
             # KIT-217: the per-group count's settings (the module's and the method's defaults 2 and 1 apply).
             lipids_min_values_per_group = "no_shipped_default", lipids_min_groups = "no_shipped_default"),
-        lipid_duplicate_resolution = list(),
+        lipid_duplicate_resolution = list(), lipid_sample_removal = list(samples = "input"),
         lipid_qc_finalize = list(), lipid_norm_complete = list(), lipid_reset = list(),
         lipid_itsd_normalisation = list(itsd_aggregation = "no_shipped_default", itsd_feature_ids = "input"),
         lipid_log2 = list(offset = "no_shipped_default"),
@@ -534,10 +537,10 @@ workflowOperationDefaults <- local({
         lipid_pearson_selection = list(pairs = "input", min_pearson_correlation_threshold = "no_shipped_default"),
         lipid_da_output = list(formula = key("deAnalysisParameters", "formula_string"),
             qvalue = key("deAnalysisParameters", "de_q_val_thresh"), lfc = key("deAnalysisParameters", "treat_lfc_cutoff"),
-            contrasts = "input"),
+            contrasts = "input", significance_method = key("deAnalysisParameters", "da_significance_method")),
         lipid_da_contrast = list(formula = key("deAnalysisParameters", "formula_string"),
             qvalue = key("deAnalysisParameters", "de_q_val_thresh"), lfc = key("deAnalysisParameters", "treat_lfc_cutoff"),
-            contrast = "input", friendly_name = "input"),
+            contrast = "input", friendly_name = "input", significance_method = key("deAnalysisParameters", "da_significance_method")),
         # KIT-032: the metabolomics declarations; `config.ini` ships the intensity filter's section.
         metab_intensity_filter = list(
             metabolites_intensity_cutoff_percentile = key("metaboliteIntensityFiltering", "metabolites_intensity_cutoff_percentile"),
@@ -545,7 +548,7 @@ workflowOperationDefaults <- local({
             # KIT-217: the per-group count's settings, shipped in the same section (2 and 1).
             metabolites_min_values_per_group = key("metaboliteIntensityFiltering", "metabolites_min_values_per_group"),
             metabolites_min_groups = key("metaboliteIntensityFiltering", "metabolites_min_groups")),
-        metab_duplicate_resolution = list(),
+        metab_duplicate_resolution = list(), metab_sample_removal = list(samples = "input"),
         metab_qc_finalize = list(), metab_norm_complete = list(), metab_reset = list(),
         metab_itsd_normalisation = list(itsd_aggregation = "no_shipped_default", itsd_feature_ids = "input"),
         metab_log2 = list(offset = "no_shipped_default"),
@@ -558,20 +561,21 @@ workflowOperationDefaults <- local({
         metab_pearson_selection = list(pairs = "input", min_pearson_correlation_threshold = "no_shipped_default"),
         metab_da_output = list(formula = key("deAnalysisParameters", "formula_string"),
             qvalue = key("deAnalysisParameters", "de_q_val_thresh"), lfc = key("deAnalysisParameters", "treat_lfc_cutoff"),
-            contrasts = "input"),
+            contrasts = "input", significance_method = key("deAnalysisParameters", "da_significance_method")),
         metab_da_contrast = list(formula = key("deAnalysisParameters", "formula_string"),
             qvalue = key("deAnalysisParameters", "de_q_val_thresh"), lfc = key("deAnalysisParameters", "treat_lfc_cutoff"),
-            contrast = "input", friendly_name = "input"),
+            contrast = "input", friendly_name = "input", significance_method = key("deAnalysisParameters", "da_significance_method")),
         # KIT-095: the transcriptomics declarations. `config.ini` is not edited and its legacy transcriptomics sections are
         # not reused: the notebook's values are the module's defaults (`no_shipped_default`); the products a step depends
         # on and the realised DA formula are taken from earlier steps (`input`).
-        trx_expression_filter = list(), trx_qc_finalize = list(), trx_reset = list(), trx_tmm_logcpm = list(),
+        trx_expression_filter = list(), trx_duplicate_resolution = list(), trx_sample_removal = list(samples = "input"),
+        trx_qc_finalize = list(), trx_reset = list(), trx_tmm_logcpm = list(),
         trx_ruv_grid = list(logcpm = "input", ruv_mode = "no_shipped_default", percentage_min = "no_shipped_default",
             percentage_max = "no_shipped_default", percentage_step = "no_shipped_default", k_penalty_weight = "no_shipped_default",
             manual_k = "no_shipped_default", manual_percentage = "no_shipped_default"),
         trx_ruvs = list(logcpm = "input", grid = "input"),
         trx_da_contrast = list(formula = "input", qvalue = "no_shipped_default", lfc = "no_shipped_default", contrast = "input",
-            friendly_name = "input"),
+            friendly_name = "input", da_test = "no_shipped_default"), # KIT-407 (VAL-925)
         trx_ruviii_export = list(logcpm = "input", grid = "input", ruviii_m_source = "no_shipped_default"),
         # KIT-062: the integration model. The inputs come from the import; every method parameter's default is the
         # model's own (`integrationMofaParameterSpec`, with the decision behind each), not config.ini's.
@@ -583,7 +587,9 @@ workflowOperationDefaults <- local({
             scaling = "no_shipped_default", scale_views = "no_shipped_default",
             center_groups = "no_shipped_default", num_factors = "no_shipped_default", convergence_mode = "no_shipped_default",
             maxiter = "no_shipped_default", seed = "no_shipped_default", training_seeds = "no_shipped_default",
-            precision = "no_shipped_default"))
+            precision = "no_shipped_default",
+            # KIT-349 (VAL-853, VAL-855).
+            min_expression = "no_shipped_default", remove_before_training = "no_shipped_default", support_check = "no_shipped_default"))
 })
 
 #' A reader's label for every declared parameter (KIT-039, IM-07): one line per parameter, keyed by operation.
@@ -635,8 +641,10 @@ workflowParameterLabels <- local({
             ruv_k = "Number of unwanted factors k (requested)", grouping = "RUV grouping variable"),
         `pearson-pairs` = list(group = "Correlation grouping variable", tech_rep_remove_regex = "Pattern of samples excluded from correlation"),
         `pearson-selection` = list(pairs = "Sample-pair correlations (input)", threshold = "Minimum Pearson correlation to keep a sample"),
-        `DA-contrast-output` = list(formula = "Model formula", qvalue = "Differential abundance q-value threshold",
-            lfc = "Log fold-change cutoff (treat)", weights = "Observation weights", contrast = "Contrast (input)", annotations = "Annotations (input)"),
+        # KIT-325 (VAL-714): the threshold and significance_method labels are DRAFT WORDING FOR THE OWNER.
+        `DA-contrast-output` = list(formula = "Model formula", qvalue = "Differential abundance significance threshold",
+            lfc = "Log fold-change cutoff (treat)", weights = "Observation weights", contrast = "Contrast (input)", annotations = "Annotations (input)",
+            significance_method = "What decides significance (Benjamini-Hochberg adjusted p-value or Storey q-value)"),
         da_publication = list(annotations = "Annotations (input)"),
         enrichment = list(taxon_id = "Taxon id", up_cutoff = "Up-regulation cutoff", down_cutoff = "Down-regulation cutoff",
             q_cutoff = "Enrichment cutoff (differential-abundance q-value of the listed proteins; significance value of a term)",
@@ -651,7 +659,7 @@ workflowParameterLabels <- local({
             lipids_proportion_of_samples_below_cutoff = "Maximum proportion of samples below the cutoff",
             lipids_min_values_per_group = "Values required per group (missing values)",
             lipids_min_groups = "Groups required (missing values)"),
-        lipid_duplicate_resolution = list(),
+        lipid_duplicate_resolution = list(), lipid_sample_removal = list(samples = "Samples removed (your choice)"),
         lipid_qc_finalize = list(), lipid_norm_complete = list(), lipid_reset = list(),
         lipid_itsd_normalisation = list(itsd_aggregation = "Internal-standard aggregation (sum, mean or median)",
             itsd_feature_ids = "Internal-standard features selected per assay (input)"),
@@ -665,16 +673,20 @@ workflowParameterLabels <- local({
         lipid_pearson_pairs = list(correlation_group = "Correlation grouping variable"),
         lipid_pearson_selection = list(pairs = "Sample-pair correlations (input)",
             min_pearson_correlation_threshold = "Minimum Pearson correlation to keep a sample"),
-        lipid_da_output = list(formula = "Model formula", qvalue = "Differential abundance q-value threshold",
-            lfc = "Log fold-change cutoff (treat)", contrasts = "Contrasts (input)"),
-        lipid_da_contrast = list(formula = "Model formula", qvalue = "Differential abundance q-value threshold",
-            lfc = "Log fold-change cutoff (treat)", contrast = "Contrast (input)", friendly_name = "Contrast name (input)"),
+        # KIT-325 (VAL-714): the threshold and significance_method labels are DRAFT WORDING FOR THE OWNER.
+        lipid_da_output = list(formula = "Model formula", qvalue = "Differential abundance significance threshold",
+            lfc = "Log fold-change cutoff (treat)", contrasts = "Contrasts (input)",
+            significance_method = "What decides significance (Benjamini-Hochberg adjusted p-value or Storey q-value)"),
+        # KIT-325 (VAL-714): the threshold and significance_method labels are DRAFT WORDING FOR THE OWNER.
+        lipid_da_contrast = list(formula = "Model formula", qvalue = "Differential abundance significance threshold",
+            lfc = "Log fold-change cutoff (treat)", contrast = "Contrast (input)", friendly_name = "Contrast name (input)",
+            significance_method = "What decides significance (Benjamini-Hochberg adjusted p-value or Storey q-value)"),
         # KIT-032: the metabolomics declarations.
         metab_intensity_filter = list(metabolites_intensity_cutoff_percentile = "Intensity cutoff percentile (per assay)",
             metabolites_proportion_of_samples_below_cutoff = "Maximum proportion of samples below the cutoff",
             metabolites_min_values_per_group = "Values required per group (missing values)",
             metabolites_min_groups = "Groups required (missing values)"),
-        metab_duplicate_resolution = list(),
+        metab_duplicate_resolution = list(), metab_sample_removal = list(samples = "Samples removed (your choice)"),
         metab_qc_finalize = list(), metab_norm_complete = list(), metab_reset = list(),
         metab_itsd_normalisation = list(itsd_aggregation = "Internal-standard aggregation (sum, mean or median)",
             itsd_feature_ids = "Internal-standard features selected per assay (input)"),
@@ -688,19 +700,27 @@ workflowParameterLabels <- local({
         metab_pearson_pairs = list(correlation_group = "Correlation grouping variable"),
         metab_pearson_selection = list(pairs = "Sample-pair correlations (input)",
             min_pearson_correlation_threshold = "Minimum Pearson correlation to keep a sample"),
-        metab_da_output = list(formula = "Model formula", qvalue = "Differential abundance q-value threshold",
-            lfc = "Log fold-change cutoff (treat)", contrasts = "Contrasts (input)"),
-        metab_da_contrast = list(formula = "Model formula", qvalue = "Differential abundance q-value threshold",
-            lfc = "Log fold-change cutoff (treat)", contrast = "Contrast (input)", friendly_name = "Contrast name (input)"),
+        # KIT-325 (VAL-714): the threshold and significance_method labels are DRAFT WORDING FOR THE OWNER.
+        metab_da_output = list(formula = "Model formula", qvalue = "Differential abundance significance threshold",
+            lfc = "Log fold-change cutoff (treat)", contrasts = "Contrasts (input)",
+            significance_method = "What decides significance (Benjamini-Hochberg adjusted p-value or Storey q-value)"),
+        # KIT-325 (VAL-714): the threshold and significance_method labels are DRAFT WORDING FOR THE OWNER.
+        metab_da_contrast = list(formula = "Model formula", qvalue = "Differential abundance significance threshold",
+            lfc = "Log fold-change cutoff (treat)", contrast = "Contrast (input)", friendly_name = "Contrast name (input)",
+            significance_method = "What decides significance (Benjamini-Hochberg adjusted p-value or Storey q-value)"),
         # KIT-095: the transcriptomics declarations.
-        trx_expression_filter = list(), trx_qc_finalize = list(), trx_reset = list(), trx_tmm_logcpm = list(),
+        trx_expression_filter = list(), trx_duplicate_resolution = list(),
+        trx_sample_removal = list(samples = "Samples removed (your choice)"),
+        trx_qc_finalize = list(), trx_reset = list(), trx_tmm_logcpm = list(),
         trx_ruv_grid = list(logcpm = "TMM logCPM (input)", ruv_mode = "RUV mode (automatic or manual)",
             percentage_min = "Negative-control percentage grid, minimum", percentage_max = "Negative-control percentage grid, maximum",
             percentage_step = "Negative-control percentage grid, step", k_penalty_weight = "Penalty weight on k",
             manual_k = "Number of unwanted factors k (manual mode)", manual_percentage = "Negative-control percentage (manual mode)"),
         trx_ruvs = list(logcpm = "TMM logCPM (input)", grid = "RUV grid result (input)"),
         trx_da_contrast = list(formula = "Model formula (realised from the RUVs design)", qvalue = "FDR (BH) threshold",
-            lfc = "Log fold-change display threshold (no treat)", contrast = "Contrast (input)", friendly_name = "Contrast name (input)"),
+            lfc = "Log fold-change display threshold (no treat)", contrast = "Contrast (input)", friendly_name = "Contrast name (input)",
+            # KIT-407 (VAL-925): DRAFT WORDING FOR THE OWNER.
+            da_test = "Test (edgeR quasi-likelihood F-test, limma-voom or Wilcoxon rank-sum test)"),
         trx_ruviii_export = list(logcpm = "TMM logCPM (input)", grid = "RUV grid result (input)",
             ruviii_m_source = "RUVIII replicate matrix M (group or technical_replicate)"),
         # KIT-062: the integration model (MOFA2).
@@ -717,6 +737,9 @@ workflowParameterLabels <- local({
             center_groups = "Centre the features (MOFA2 center_groups)", num_factors = "Number of factors",
             convergence_mode = "Convergence mode (fast, medium or slow)", maxiter = "Maximum iterations", seed = "Training seed",
             training_seeds = "Models trained, one per seed (the training seed and the next whole numbers)",
+            min_expression = "Minimum expression of a transcriptomics gene before the feature selection (draft wording)",
+            remove_before_training = "Group means, or group means and declared batch, removed from every feature before training (draft wording)",
+            support_check = "Check which factors the data support by training the model again with part left out (draft wording)",
             precision = paste("Numeric precision: double (identical on the same computer and software, close but not",
                 "guaranteed identical across processors); single uses less memory for very large studies, and its results",
                 "differ more between computers")))

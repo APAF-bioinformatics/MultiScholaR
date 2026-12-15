@@ -138,7 +138,7 @@ test_that("KIT-063: the Results parameters are one table, resolved and checked",
     table <- integrationResultsParameterTable()
     expect_identical(table$parameter, names(spec))
     # KIT-240 (VAL-221 (4)): every default kept by the owner's decision, which each row names.
-    expect_true(all(grepl("^VAL-221 \\(decided 2026-11-25", table$settled_by)))
+    expect_true(all(grepl("^VAL-221 \\(decided 2026-11-25|^VAL-852 ", table$settled_by)))
     factors <- paste0("Factor", 1:5)
     p <- integrationResolveResultsParameters(list(), factors)
     expect_identical(p$factors_shown, factors)
@@ -171,7 +171,10 @@ test_that("KIT-063: the results are the stored model's, with display names, an i
         g <- factor(results$factor_values$group)
         row <- results$association[results$association$factor == f, ]
         expect_equal(row$r2_percent, 100 * summary(stats::lm(y ~ g))$r.squared, tolerance = 1e-10, info = f)
-        expect_equal(row$p_value, stats::oneway.test(y ~ g, var.equal = TRUE)$p.value, tolerance = 1e-10, info = f)
+        # KIT-349 (VAL-852): the default p is the permutation p; the analysis of variance is still the selectable test.
+        expect_equal(row$p_value, integrationGroupPermutation(y, g)$p, tolerance = 1e-10, info = f)
+        expect_equal(integrationFactorAssociation(results$factor_values, f, test = "anova")$p_value,
+            stats::oneway.test(y ~ g, var.equal = TRUE)$p.value, tolerance = 1e-10, info = f)
         expect_identical(row$status, "tested")
     }
     expect_equal(results$association$p_adjusted, stats::p.adjust(results$association$p_value, "BH"))
@@ -209,15 +212,19 @@ test_that("KIT-063: MOFA2's warnings are shown in plain words; D10 withholds the
     texts <- integrationGuiTexts()
     results <- integrationResults(fixture$run$value, fixture$object, manager = fixture$manager)
     kinds <- vapply(results$advisories, `[[`, "", "kind")
+    # KIT-348 (E7): a factor the module reports as associated with the groups does not get the "rather than biology" advice.
+    # The fixture's Factor2 is the planted Z2, not the group (matched Z1 = Factor1), so it keeps the plain advice.
     expect_identical(kinds, c("overall_level", "other"))
-    expect_identical(results$advisories[[1L]]$sentence, sprintf(texts[["advisory_overall_level"]], "Factor2"))
+    expect_identical(results$advisories[[1L]]$sentence, sprintf(texts[["advisory_overall_level"]], "Factor2",
+        texts[["advisory_in_a_data_set"]]))
     expect_match(results$advisories[[1L]]$detail, "average expression of features", fixed = TRUE)
     # The wording of earlier MOFA2 releases, and two factors named.
     earlier <- integrationModelAdvisories(list(messages = paste("WARNING: Factor(s) 2, 4 are strongly correlated with the",
         "total number of expressed features for at least one of your omics.")), texts)
     expect_identical(earlier[[1L]]$kind, "overall_level")
-    expect_identical(earlier[[1L]]$sentence, sprintf(texts[["advisory_overall_level"]], "Factor2, Factor4"))
-    expect_identical(results$advisories[[2L]]$sentence, texts[["advisory_other"]])
+    expect_identical(earlier[[1L]]$sentence, sprintf(texts[["advisory_overall_level"]], "Factor2, Factor4",
+        texts[["advisory_in_a_data_set"]]))
+    expect_identical(results$advisories[[2L]]$sentence, sprintf(texts[["advisory_other"]], "something else"))
     # The corpus is normalised, not corrected: the factors are descriptive, the p-values given. KIT-153: the model took
     # the uncorrected matrices (the default), and the caution says that unwanted variation was not removed.
     expect_identical(results$claim$group_corrected, character())
@@ -279,7 +286,7 @@ test_that("KIT-063: the Results tab shows the latest model's results, saves them
         expect_match(output$results_status$html, "Results of the model trained at", fixed = TRUE)
         advisories <- gsub("&#39;", "'", output$advisories$html, fixed = TRUE)
         expect_match(advisories, texts[["advisories_heading"]], fixed = TRUE)
-        expect_match(advisories, sprintf(texts[["advisory_overall_level"]], "Factor2"), fixed = TRUE)
+        expect_match(advisories, sprintf(texts[["advisory_overall_level"]], "Factor2", texts[["advisory_in_a_data_set"]]), fixed = TRUE)
         expect_match(output$claim$html, texts[["claim_descriptive"]], fixed = TRUE)
         expect_match(output$association_intro$html, texts[["padjust_BH"]], fixed = TRUE)
         expect_match(output$association_table, sprintf("%.1f", results$association$r2_percent[[2L]]), fixed = TRUE)
@@ -298,6 +305,18 @@ test_that("KIT-063: the Results tab shows the latest model's results, saves them
         tables <- file.path(paths$mofa_tables_dir, saved$tables)
         figures <- file.path(paths$mofa_plots_dir, saved$figures)
         expect_true(all(file.size(c(tables, figures)) > 0))
+        # KIT-348 (E9): the model input, one file per data set, is written to mofa/inputs.
+        inputs <- file.path(paths$results_dir, "mofa", "inputs", saved$inputs)
+        expect_identical(sort(saved$inputs), sort(sprintf("model_input_%s.tsv", results$views)))
+        expect_true(all(file.size(inputs) > 0))
+        first <- utils::read.delim(inputs[[1L]], check.names = FALSE, stringsAsFactors = FALSE)
+        expect_identical(names(first)[1:2], c("feature_id", "display_name"))
+        expect_setequal(names(first)[-(1:2)][names(first)[-(1:2)] %in% results$factor_values$biological_sample],
+            names(first)[-(1:2)])
+        # KIT-348 (E5): the sample missing from a data set is marked in the saved factor values and the association table.
+        written <- utils::read.delim(file.path(paths$mofa_tables_dir, "factor_values.tsv"), stringsAsFactors = FALSE)
+        expect_true(all(c("views_missing") %in% names(written)))
+        expect_true(any(nzchar(written$views_missing)))
         expect_true(all(c("variance_explained.tsv", "factor_group_association.tsv", "top_weights.tsv", "weights.tsv",
             "factor_values.tsv", "factor_correlation.tsv", "model_warnings.tsv") %in% saved$tables))
         # KIT-152: with the pair plot and, per factor and data set, the top features' scatter and heatmap (no map chosen).
@@ -387,8 +406,9 @@ test_that("KIT-151 (INT-20): the adjusted p-values do not change with the factor
 # default), epsilon-squared (H / (n - 1)) as its effect size, adjusted over every factor, and no p-value under the
 # claim limit, as for the analysis of variance.
 test_that("KIT-151: the factors can be related to the groups by the Kruskal-Wallis test, epsilon-squared as the effect", {
-    expect_identical(integrationResultsParameterSpec()$association_test$default, "anova")
-    expect_identical(integrationResultsParameterSpec()$association_test$choices, c("anova", "kruskal_wallis"))
+    # KIT-349 (VAL-852): the permutation test is the default; the analysis of variance stays selectable.
+    expect_identical(integrationResultsParameterSpec()$association_test$default, "permutation")
+    expect_identical(integrationResultsParameterSpec()$association_test$choices, c("permutation", "anova", "kruskal_wallis"))
     values <- data.frame(biological_sample = sprintf("S%02d", 1:12), group = rep(c("A", "B", "C"), each = 4L),
         Factor1 = c(1, 2, 1.5, 2.5, 3, 3.5, 2.8, 3.9, 5, 6, 5.5, 4.9), Factor2 = c(5, 4, 6, 5, 4, 6, 5, 6, 4, 5, 6, 4),
         stringsAsFactors = FALSE)
@@ -402,7 +422,9 @@ test_that("KIT-151: the factors can be related to the groups by the Kruskal-Wall
         expect_equal(row$p_value, independent$p.value, tolerance = 1e-12, info = f)
         expect_identical(row$df_group, 2L)
         expect_equal(row$epsilon_squared_percent, 100 * unname(independent$statistic) / (12 - 1), tolerance = 1e-12, info = f)
-        expect_true(is.na(row$r2_percent) && is.na(row$f_statistic))
+        # VAL-910: R-squared on the values, as under the analysis of variance; epsilon_squared_percent is the rank-based share.
+        expect_equal(row$r2_percent, 100 * summary(stats::lm(values[[f]] ~ factor(values$group)))$r.squared, tolerance = 1e-10, info = f)
+        expect_true(is.na(row$f_statistic))
     }
     expect_equal(kw$p_adjusted, stats::p.adjust(kw$p_value, "BH"))
     # The claim limit applies alike: no p-value.
@@ -410,7 +432,7 @@ test_that("KIT-151: the factors can be related to the groups by the Kruskal-Wall
     expect_true(all(limited$status == "not_tested") && all(is.na(limited$p_value)))
     expect_equal(limited$epsilon_squared_percent, kw$epsilon_squared_percent)
     # The analysis of variance's columns are unchanged in meaning.
-    anova <- integrationFactorAssociation(values, factors)
+    anova <- integrationFactorAssociation(values, factors, test = "anova")
     expect_identical(anova$test, c("anova", "anova"))
     expect_true(all(is.na(anova$h_statistic)))
     # Through the results and the tab's table.
@@ -421,7 +443,13 @@ test_that("KIT-151: the factors can be related to the groups by the Kruskal-Wall
     expect_identical(unique(results$association$test), "kruskal_wallis")
     texts <- integrationGuiTexts()
     expect_identical(names(integrationResultsAssociationTable(results, texts)), unname(texts[c("col_factor", "col_samples_tested",
-        "col_groups_n", "col_epsilon2", "col_h", "col_df", "col_p", "col_p_adjusted")]))
+        "col_groups_n", "col_group_r2", "col_group_r2_adjusted", "col_epsilon2", "col_rank_share_max", "col_h", "col_df", "col_p",
+        "col_p_adjusted", "col_samples_lacking", "col_share_lacking")]))
+    # KIT-348 (E5) on the default (permutation) path as well: the columns of KIT-348 are not lost to KIT-349's early return.
+    default <- integrationResults(fixture$run$value, fixture$object, list(), manager = fixture$manager)
+    expect_identical(default$parameters$association_test, "permutation")
+    expect_true(all(unname(texts[c("col_samples_lacking", "col_share_lacking")]) %in%
+        names(integrationResultsAssociationTable(default, texts))))
 })
 
 # KIT-239 (INT-28): the limitations of the model on the Results tab. Every sentence is read from the wording table at
