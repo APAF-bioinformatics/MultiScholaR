@@ -2005,40 +2005,52 @@ jobs:
       # KIT-430 (F430-05): nsisunz (minizip 0.15) may open the archive through an ANSI path; test an install with TEMP and the
       # install folder under non-ASCII names, report-only. The installed folder is compared with the default install (the
       # reference, taken before the second install replaces it) path for path and byte for byte.
-      - name: "KIT-430 f: install with a non-ASCII TEMP and /D= folder, completeness against the default install"
+      - name: "KIT-430 f: installs with a non-ASCII TEMP and/or /D= folder (f both, g /D= only, h TEMP only), completeness against the default install"
         id: k371f
         if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && steps.install.outcome == 'success' }}
         continue-on-error: true
-        timeout-minutes: 25
+        timeout-minutes: 40
         run: |
           . packaging\verify\kit371-install-timing.ps1
           if (-not (K371-State 'present' 'f precondition')) { return }
           function Get-Entries($root) { Get-ChildItem -LiteralPath $root -Recurse -Force | ForEach-Object { [pscustomobject]@{ Key = ($(if ($_.PSIsContainer) { 'd|' } else { 'f|' }) + $_.FullName.Substring($root.Length + 1).ToLowerInvariant()); Bytes = $(if ($_.PSIsContainer) { 0 } else { $_.Length }) } } }
           $reference = @(Get-Entries (K371-Folder).TrimEnd('\'))
-          $base = 'C:\k430\' + [string]::Concat([char]0x00DC, 'n', [char]0x00EF, [char]0x6D4B, [char]0x8BD5)
-          $tmp = Join-Path $base 'tmp'; $app = Join-Path $base 'app'
-          New-Item -ItemType Directory -Force $tmp | Out-Null
+          $allowed = @('f|uninstall multischolar.exe', 'f|uninstallericon.ico')
+          $unicode = [string]::Concat([char]0x00DC, 'n', [char]0x00EF, [char]0x6D4B, [char]0x8BD5)
           $setup = Get-Item (Join-Path $script:K371 'MultiScholaR-Setup-*.exe') | Select-Object -First 1
-          $oldTemp = $env:TEMP; $oldTmp = $env:TMP
-          $env:TEMP = $tmp; $env:TMP = $tmp
-          try { $r = K371-Timed 'f install, non-ASCII TEMP and /D=' $setup.FullName @('/S', "/D=$app") 900 } finally { $env:TEMP = $oldTemp; $env:TMP = $oldTmp }
-          $exe = Join-Path $app 'MultiScholaR.exe'
-          K371-Line "f : exit $($r.ExitCode); MultiScholaR.exe present: $(Test-Path -LiteralPath $exe); path used: $app"
-          if (Test-Path -LiteralPath $app) {
-            $installed = @(Get-Entries $app)
-            $allowed = @('f|uninstall multischolar.exe', 'f|uninstallericon.ico')
-            $refKeys = [Collections.Generic.HashSet[string]]::new([string[]]($reference | ForEach-Object Key))
-            $newKeys = [Collections.Generic.HashSet[string]]::new([string[]]($installed | ForEach-Object Key))
-            $missing = @($refKeys | Where-Object { -not $newKeys.Contains($_) -and $allowed -notcontains $_ })
-            $extra = @($newKeys | Where-Object { -not $refKeys.Contains($_) -and $allowed -notcontains $_ })
-            $refBytes = ($reference | Where-Object { $allowed -notcontains $_.Key } | Measure-Object Bytes -Sum).Sum
-            $newBytes = ($installed | Where-Object { $allowed -notcontains $_.Key } | Measure-Object Bytes -Sum).Sum
-            K371-Line "f completeness: reference $($reference.Count) entries, $refBytes bytes; installed $($installed.Count) entries, $newBytes bytes; missing $($missing.Count); extra $($extra.Count)"
-            $missing | Select-Object -First 10 | ForEach-Object { K371-Line "f missing: $_" }
-            $uninstaller = Join-Path $app 'Uninstall MultiScholaR.exe'
-            if (Test-Path -LiteralPath $uninstaller) { $p = Start-Process -FilePath $uninstaller -ArgumentList '/S' -PassThru; $null = $p.WaitForExit(300000) }
+          function Try-Install($label, $tempFolder, $appFolder) {
+            Remove-Item -LiteralPath 'C:\k430' -Recurse -Force -ErrorAction SilentlyContinue
+            New-Item -ItemType Directory -Force $tempFolder | Out-Null
+            $oldTemp = $env:TEMP; $oldTmp = $env:TMP
+            $env:TEMP = $tempFolder; $env:TMP = $tempFolder
+            try {
+              $p = Start-Process -FilePath $setup.FullName -ArgumentList @('/S', "/D=$appFolder") -PassThru
+              $null = $p.Handle
+              $clock = [Diagnostics.Stopwatch]::StartNew()
+              $done = $p.WaitForExit(300000)
+              $seconds = [math]::Round($clock.Elapsed.TotalSeconds, 1)
+            } finally { $env:TEMP = $oldTemp; $env:TMP = $oldTmp }
+            if (-not $done) {
+              $titles = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like 'MultiScholaR-Setup*' } | ForEach-Object { "$($_.ProcessName) [$($_.MainWindowTitle)]" })
+              K371-Line "$label : longer than 300 s (lower bound; process tree killed); windows: $($titles -join '; ')"
+              K371-Kill $p
+            }
+            $exe = Join-Path $appFolder 'MultiScholaR.exe'
+            K371-Line "$label : exit $(if ($done) { $p.ExitCode } else { 'none' }); $seconds s; MultiScholaR.exe present: $(Test-Path -LiteralPath $exe); TEMP $tempFolder; /D= $appFolder"
+            if (Test-Path -LiteralPath $appFolder) {
+              $installed = @(Get-Entries $appFolder)
+              $refKeys = [Collections.Generic.HashSet[string]]::new([string[]]($reference | ForEach-Object Key))
+              $newKeys = [Collections.Generic.HashSet[string]]::new([string[]]($installed | ForEach-Object Key))
+              $missing = @($refKeys | Where-Object { -not $newKeys.Contains($_) })
+              $extra = @($newKeys | Where-Object { -not $refKeys.Contains($_) -and $allowed -notcontains $_ })
+              K371-Line "$label completeness: reference $($reference.Count) entries; installed $($installed.Count) entries; missing $($missing.Count); extra $($extra.Count)"
+              $uninstaller = Join-Path $appFolder 'Uninstall MultiScholaR.exe'
+              if ($done -and (Test-Path -LiteralPath $uninstaller)) { $u = Start-Process -FilePath $uninstaller -ArgumentList '/S' -PassThru; $null = $u.WaitForExit(300000) }
+            }
           }
-          K371-Line "f result: install $($r.Seconds) s (censored: $($r.Censored); exit $($r.ExitCode)); not a condition of anything"
+          Try-Install 'f both non-ASCII' "C:\k430\$unicode\tmp" "C:\k430\$unicode\app"
+          Try-Install 'g /D= non-ASCII, TEMP ASCII' 'C:\k430\tmp' "C:\k430\$unicode\app"
+          Try-Install 'h TEMP non-ASCII, /D= ASCII' "C:\k430\$unicode\tmp" 'C:\k430\app'
           Remove-Item -LiteralPath 'C:\k430' -Recurse -Force -ErrorAction Continue
 
       - name: "KIT-371 z: restore Defender, delete the installer copy and the scratch folder"
