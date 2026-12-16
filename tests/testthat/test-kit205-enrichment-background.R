@@ -306,7 +306,7 @@ test_that("KIT-205 B6 (b, c): the record replay runs the enrichment step under i
     expect_identical(manager$current_state, "correlation_filtered") # KIT-216 (VAL-175): the head stays the table
     # (c) the fresh run's step provenance holds the marker.
     expect_identical(manager$.context$snapshot$step_provenance$enrichment_completed$fixed,
-        list(enrichment_background = "tested"))
+        list(enrichment_background = "tested", enrichment_coverage = "floors_50_10"))
     json <- file.path(root, "analysis_record.json")
     writeWorkflowAnalysisRecord(manager, json)
     record <- jsonlite::read_json(json, simplifyVector = FALSE)
