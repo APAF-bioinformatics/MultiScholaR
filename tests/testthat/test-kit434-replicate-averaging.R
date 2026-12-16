@@ -579,3 +579,31 @@ test_that("KIT-434 I434-07: limpa averaged units with no residual degree of free
   expect_true(all(is.na(result$contrasts_results$results[[1L]]$raw_pvalue)))
   expect_false(anyNA(result$contrasts_results$results[[1L]]$logFC))
 })
+
+test_that("KIT-434 I434-07: the lipidomics and metabolomics run completion gives the head's replicate record to the notice once", {
+  skip_if_not_installed("shiny")
+  for (omic in c("lipidomics", "metabolomics")) {
+    config <- omicGuiConfig(omic)
+    if (identical(omic, "lipidomics")) {
+      object <- module_ci_lipid_da_object(layout = "triple"); workflow <- module_ci_lipid_da_workflow(object)
+      tab <- module_ci_lipid_da_data_env(); capture <- module_ci_lipid_da_capture_ui(); results <- module_ci_lipid_da_results_list("mixed")
+    } else {
+      object <- module_ci_metab_da_object(layout = "combined"); workflow <- module_ci_metab_da_workflow(object)
+      tab <- module_ci_metab_da_data_env(); capture <- module_ci_metab_da_capture_ui(); results <- module_ci_metab_da_results_list("mixed")
+    }
+    record <- list(replicate_averaging = list(pos = list(replicates_averaged = TRUE, variant = "negative",
+      consensus_correlation = -0.2, n_units = 6L, n_measurements = 12L)))
+    workflow$state_manager <- structure(new.env(), class = c("DIAStateAdapter", "environment"))
+    seen <- list()
+    testthat::local_mocked_bindings(
+      buildWorkflowAnalysisRecord = function(...) list(analyses = list(differential_abundance = list(model = record))),
+      notifyDaReplicateAveraging = function(model) { seen[[length(seen) + 1L]] <<- model; invisible(NULL) },
+      .package = "MultiScholaR")
+    testthat::local_mocked_bindings(updateSelectInput = capture$updateSelectInput, showNotification = capture$showNotification,
+      removeNotification = capture$removeNotification, .package = "shiny")
+    suppressMessages(completeOmicDaRun(results = results, tab = tab, workflowData = workflow, session = "k434",
+      experimentPaths = list(da_output_dir = NULL, publication_graphs_dir = NULL), da = config$da, binding = config$binding$binding))
+    expect_length(seen, 1L)
+    expect_identical(seen[[1L]], record)
+  }
+})

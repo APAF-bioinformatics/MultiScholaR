@@ -1095,10 +1095,16 @@ workflowDaReplayRuleOptions <- function(model) {
 #' @return The replayed record, invisibly.
 #' @noRd
 assertReplayedReplicateDecision <- function(recorded, replayed) {
+    flag <- function(entry) {
+        if (is.list(entry)) entry[["replicates_averaged", exact = TRUE]] else if ("replicates_averaged" %in% names(entry)) entry[["replicates_averaged"]]
+    }
     decided <- function(x) {
         if (is.null(x) || !length(x)) return(NULL)
-        if (!is.null(x[["replicates_averaged", exact = TRUE]])) return(c(fit = isTRUE(unlist(x[["replicates_averaged", exact = TRUE]]))))
-        vapply(x, function(entry) isTRUE(unlist(entry[["replicates_averaged", exact = TRUE]])), logical(1))
+        if (!is.null(flag(x))) return(c(fit = isTRUE(as.logical(unlist(flag(x))))))
+        if (!is.list(x)) return(NULL)
+        found <- Filter(Negate(is.null), lapply(x, flag))
+        if (!length(found)) return(NULL) # no decision in the record: nothing to compare
+        vapply(found, function(value) isTRUE(as.logical(unlist(value))), logical(1))
     }
     before <- decided(recorded)
     if (is.null(before)) return(invisible(replayed))
