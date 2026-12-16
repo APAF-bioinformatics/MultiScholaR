@@ -1626,7 +1626,7 @@ omicGuiRuvDesignCatalogue <- function(features, method) {
 omicGuiRuvBatchRows <- function(sim, not_advised = list(), extra_source = NULL) {
     cell <- omicGuiRuvCells()
     f <- list(
-        s1 = list(bim = c(0.025, 0.358, "bu"), comb = c(0.059, 0.630, "bp25"), where = "BU 0.025, S8 0.008; arm 52 BP25 0.059, S8 0.054"),
+        s1 = list(bim = c(0.025, 0.358, "bu"), comb = c(0.059, 0.630, "bp50"), where = "BU 0.025, S8 0.008; arm 52 BP50 0.059, S8 0.054"),
         s2 = list(bim = c(0.173, 0.469, "bu"), comb = c(0.083, 0.545, "bm"), where = "BU 0.173, S8 0.076; arm 52 BM 0.083, S8 0.049"),
         s3 = list(bim = c(0.060, 0.724, "bm"), comb = c(0.108, 0.225, "bm"), where = "BM 0.060, S8 0.049; arm 52 BM 0.108, S8 0.050"),
         s4 = list(bim = c(0.338, 0.392, "bc"), comb = c(0.302, 0.217, "bm"), where = "BC 0.338, S8 0.290; arm 52 BM 0.302, S8 0.079"))[[sim]]
@@ -2181,7 +2181,7 @@ omicGuiRuvCells <- function() {
         bu = "unwanted variation tied to the groups (correlation 0.3), with the true batch entered",
         bc = "a batch strongly unbalanced over the groups (5 to 1 in each pair), with the true batch entered",
         bm = "six batches of two samples, each with one sample of each group",
-        bp25 = "a quarter of the batch labels wrong")
+        bp50 = "half of the batch labels wrong")
 }
 
 #' KIT-400 (DRAFT wording for the owner, M3b and M3c): the "When to use it" note of each approach that can be chosen, with

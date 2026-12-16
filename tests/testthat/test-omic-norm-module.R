@@ -565,9 +565,6 @@ omicNormRuns <- new.env(parent = emptyenv())
 omicNormScenario <- function(omic, scenario) {
     key <- paste(omic, scenario)
     if (is.null(omicNormRuns[[key]])) {
-        # KIT-441: the frozen captures are those of the tab before the batch options were offered by default; the design
-        # section's batch rows are tested in test-kit441-batch-default.R, so the drive reads no declared batch.
-        testthat::local_mocked_bindings(omicNormRuvHeadBatchDeclaration = function(manager) NULL, .package = "MultiScholaR")
         omicNormRuns[[key]] <- omicNormDrive(omic, omicNormScenarioSteps(scenario))
         if (!is.null(omicNormDumpPath())) {
             run <- omicNormRuns[[key]]
