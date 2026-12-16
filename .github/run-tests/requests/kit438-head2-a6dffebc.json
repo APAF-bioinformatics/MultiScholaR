@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-438 correction pass: C5 test shadowing fix; C6 skipped on chromote start (own shard); L0 browser rerun 3 (VAL-54, last): main app did not reach idle, log kept now",
+  "label": "KIT-438 head2 + L0 browser on kit-438 a6dffebc",
+  "package_commit": "a6dffebc4b382f06140f2627e47a1d53a6f4d1b5",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit438-coregulation-module.R",
+    "test-kit438-coregulation-browser.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-438/l0.R",
+      "args": [
+        "out-l0",
+        "browser"
+      ],
+      "env": {},
+      "out": "out-l0",
+      "out_pattern": "\\.(tsv|txt|png)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
