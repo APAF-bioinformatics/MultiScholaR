@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-418: fail-first of the new test file on the staging base plus the file, and its result on head",
+  "label": "KIT-418 new tests, base 4b362b8d versus head 58ac73d3",
+  "package_commit": "58ac73d34aa4ea5b7c9dd0c4dc0fddf22285ee43",
+  "base_commit": "4b362b8d9f2fa07fe583c31bcea172edbb691ded",
+  "tools_ref": "",
+  "tests": [
+    "test-kit418-enrichment-background.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
