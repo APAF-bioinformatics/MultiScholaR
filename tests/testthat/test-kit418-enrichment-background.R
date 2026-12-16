@@ -475,6 +475,9 @@ k418Real <- function() {
     function(...) real(...)
 }
 
+#' The declared values of a run without `results`: those are the DA tables' entity ids, which differ between two projects.
+k418Declared <- function(run) run$run$parameters[setdiff(names(run$run$parameters), "results")]
+
 #' What the run's results show: the result tables, the plot inputs and the pathway files (`goPropRunEvidence`).
 k418Evidence <- function(run) goPropRunEvidence(run$run$results, run$run$pathway_dir)
 
@@ -509,7 +512,7 @@ test_that("KIT-418 (parity): the plain run is the in-process run: results, decla
     expect_null(direct$error)
     expect_null(split$error)
     expect_identical(split$run$service, direct$run$service)
-    expect_identical(split$run$parameters, direct$run$parameters)
+    expect_identical(k418Declared(split), k418Declared(direct))
     expect_identical(k418Evidence(split), k418Evidence(direct))
     expect_identical(split$run$not_tested, direct$run$not_tested)
     expect_identical(split$run$no_list, direct$run$no_list)
@@ -534,7 +537,7 @@ test_that("KIT-418 (parity): the lists the kernel signals (not tested, small, no
     expect_identical(split$run$no_list, direct$run$no_list)
     expect_identical(split$notes, direct$notes)
     expect_identical(split$rows, direct$rows)
-    expect_identical(split$run$parameters, direct$run$parameters)
+    expect_identical(k418Declared(split), k418Declared(direct))
     expect_identical(k418Evidence(split), k418Evidence(direct))
 })
 
