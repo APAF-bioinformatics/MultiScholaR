@@ -326,12 +326,16 @@ test_that("KIT-433 R3 and R4: the run sends the reference's STRING identifiers a
         expect_identical(sum(group$status == "mapped"), 1L)
         expect_identical(group$mean_value[group$status == "mapped"], max(group$mean_value, na.rm = TRUE))
     }
-    # The means in pages of 37 rows are the same.
+    # The means in pages of 37 rows are the same (the owner's pages, cut into smaller ones).
     object <- integrationImportedObject(manager, fields = c("features", "design_matrix", "inputs"))
     export <- manager$.context$snapshot$exports$integration_mofa_model
+    owner_pages <- integrationStateViewPages(manager, export$source)
     pages <- function(view, columns, kernel) {
-        table <- object@views[[view]][columns]
-        for (start in seq.int(1L, nrow(table), by = 37L)) kernel(table[start:min(nrow(table), start + 36L), , drop = FALSE], start - 1L)
+        owner_pages(view, columns, function(page, offset) {
+            for (start in seq.int(1L, max(1L, nrow(page)), by = 37L)) {
+                kernel(page[start:min(nrow(page), start + 36L), , drop = FALSE], offset + start - 1L)
+            }
+        })
     }
     paged <- integrationEnrichmentFeatureMeans(object, manager, export$source, fixture$run$value, export$parameters,
         "proteomics", mapping$feature_id, pages = pages)
