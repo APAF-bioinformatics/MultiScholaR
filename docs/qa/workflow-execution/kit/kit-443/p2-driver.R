@@ -20,18 +20,23 @@
 #      output file's sha256 (outputs-sha256.tsv); a sample-match.tsv (omic view, run, biological sample `<medium>_<n>`).
 #
 # Usage: Rscript p2-driver.R <out_dir> [--mode fixture|real] [--omics rna,metab] [--batch day|numeric]
-#        [--negative-control] [--expected-df-rna 4] [--design-table <p0-design-bph2900.tsv>] [--type-rna rna] [--type-gc gcms]
-#        [--type-lc lcms] [--maf-gc <url>|<sha256>] [--maf-lc <url>|<sha256>]
+#        [--negative-control] [--expected-df-rna 4] [--design-table <p0-design-bph2900.tsv>] [--type-rna transcriptomics-hiseq] [--type-gc metabolomics-gcms]
+#        [--type-lc metabolomics-lcms] [--strain BPH2900] [--maf-format metabolights_maf] [--is-pattern <regex>] [--maf-gc <url>|<sha256>] [--maf-lc <url>|<sha256>]
 #   fixture: small synthetic inputs in the sepsis shape (11 RNA samples: 6 RPMI + 5 Sera, Sera_4 absent; 12 per MAF assay;
 #            6 preparation days); the public strain FASTA is cut to 300 entries (PXD020791, sha256 checked).
 #   real:    the public deposits by their MANIFEST sha256 (GEO count table and GFF, PXD020791 FASTA, the MAFs given by --maf-*),
 #            the design from --design-table. NOT run before the BIND (P2 itself).
+#   real run (BIND; the MAF rows are data/benchmark/public/MANIFEST.tsv, run 49927885240 of P0): the MAFs hold the samples of all five
+#   strains, so the driver keeps the annotation columns and the strain's 12 runs of the CKAN design before importing. The MAFs have
+#   no `metabolite` and no `is_internal_standard` column (P0 output): the import format and the internal-standard pattern of the real
+#   run (`--maf-format`, `--is-pattern`) are fixed by the coordinator at the BIND; the fixture uses the flag-column reader.
 #   --negative-control: the RNA run with the bad design (use --batch numeric) up to the DA; passes (exit 0) only if the gate FIRES.
 # Exit status 0 when every check passes (with --negative-control: when the gate fired); otherwise 1.
 
 argv <- commandArgs(trailingOnly = TRUE)
 opt <- list(mode = "fixture", omics = "rna,metab", batch = "day", negative_control = FALSE,
-    expected_df_rna = "4", design_table = NA_character_, type_rna = "rna", type_gc = "gcms", type_lc = "lcms",
+    expected_df_rna = "4", design_table = NA_character_, type_rna = "transcriptomics-hiseq", type_gc = "metabolomics-gcms", type_lc = "metabolomics-lcms", strain = "BPH2900",
+    maf_format = "metabolights_maf", is_pattern = NA_character_,
     maf_gc = NA_character_, maf_lc = NA_character_)
 out_dir <- if (length(argv)) argv[[1L]] else "p2-out"
 i <- 2L
@@ -97,7 +102,7 @@ medium_of <- function(x) {
 }
 read_design <- function(path, type_pattern, val755 = FALSE) {
     d <- utils::read.delim(path, colClasses = "character", na.strings = c("", "NA"), check.names = FALSE)
-    d <- d[grepl(type_pattern, d$type, ignore.case = TRUE), , drop = FALSE]
+    d <- d[grepl(type_pattern, d$type, ignore.case = TRUE) & d$strain == opt$strain, , drop = FALSE]
     d$run <- sub(".*?([0-9]{4,}).*", "\\1", d$sample, perl = TRUE)
     d$group <- medium_of(d$growth_media)
     if (anyNA(d$group)) stop("unknown growth_media: ", paste(unique(d$growth_media[is.na(d$group)]), collapse = " | "))
@@ -115,12 +120,12 @@ batch_label <- function(rep) if (identical(opt$batch, "numeric")) as.character(r
 fixture_design <- function() {
     rna_runs <- c(RPMI = 50470:50475, Sera = c(50476, 50477, 50478, 50480, 50481))
     rna_reps <- c(1:6, 1, 2, 3, 5, 6)
-    rna <- data.frame(record_id = paste0("rec", seq_along(rna_runs)), type = "arp-rnaseq", sample = as.character(rna_runs),
-        growth_media = rep(c("RPMI", "Sera"), c(6, 5)), replicate = as.character(rna_reps), stringsAsFactors = FALSE)
+    rna <- data.frame(record_id = paste0("rec", seq_along(rna_runs)), type = "arp-transcriptomics-hiseq", sample = as.character(rna_runs),
+        growth_media = rep(c("RPMI", "Pooled sera"), c(6, 5)), replicate = as.character(rna_reps), stringsAsFactors = FALSE)
     gc <- data.frame(record_id = paste0("gc", 1:12), type = "arp-metabolomics-gcms", sample = as.character(60000 + 1:12),
-        growth_media = rep(c("RPMI", "Sera"), each = 6), replicate = as.character(rep(1:6, 2)), stringsAsFactors = FALSE)
+        growth_media = rep(c("RPMI", "Pooled sera"), each = 6), replicate = as.character(rep(1:6, 2)), stringsAsFactors = FALSE)
     lc <- gc; lc$record_id <- paste0("lc", 1:12); lc$type <- "arp-metabolomics-lcms"
-    d <- rbind(rna, gc, lc); d$strain <- "Staphylococcus aureus BPH2900"; d$license_id <- "CC-BY-4.0-AU"; d$private <- "False"
+    d <- rbind(rna, gc, lc); d$strain <- "BPH2900"; d$license_id <- "CC-BY-4.0-AU"; d$private <- "False"
     d
 }
 fixture_maf <- function(path, runs, itsd, seed) {
@@ -159,6 +164,16 @@ fixture_rna <- function(counts_path, fasta_path, gff_path, full_fasta) {
     names(table)[-(1:2)] <- as.character(runs)
     utils::write.table(table, counts_path, sep = "\t", quote = FALSE, row.names = FALSE)
     invisible(counts_path)
+}
+real_maf <- function(path, runs, out_path) {
+    # the MetaboLights MAFs of MTBLS1898 hold the samples of all five strains (60 columns): keep the non-sample columns and the strain's runs
+    header <- strsplit(readLines(path, n = 1L, warn = FALSE), "\t", fixed = TRUE)[[1L]]
+    number <- ifelse(grepl("[0-9]{4,}", header), sub(".*?([0-9]{4,}).*", "\\1", header, perl = TRUE), NA_character_)
+    keep <- which(is.na(number) | number %in% runs)
+    t <- utils::read.delim(path, check.names = FALSE, stringsAsFactors = FALSE, quote = "", comment.char = "", colClasses = "character", na.strings = character())
+    utils::write.table(t[keep], out_path, sep = "\t", quote = FALSE, row.names = FALSE, na = "")
+    say("MAF %s: %d of %d columns kept (%d sample columns of the strain)", basename(path), length(keep), length(header), sum(number[keep] %in% runs, na.rm = TRUE))
+    out_path
 }
 real_counts <- function(gz_path, out_path, design_rna) {
     t <- utils::read.delim(gzfile(gz_path), check.names = FALSE, stringsAsFactors = FALSE)
@@ -447,8 +462,9 @@ main <- function() {
             lc_file <- fixture_maf(file.path(work, "m_lc_maf.tsv"), as.character(60000 + 1:12), 3L, 2L)
         } else {
             parse_src <- function(x) { p <- strsplit(x, "|", fixed = TRUE)[[1L]]; list(url = p[[1L]], sha256 = p[[2L]]) }
-            gc_file <- fetch_verified(parse_src(opt$maf_gc), file.path(work, basename(parse_src(opt$maf_gc)$url)))
-            lc_file <- fetch_verified(parse_src(opt$maf_lc), file.path(work, basename(parse_src(opt$maf_lc)$url)))
+            gc_file <- real_maf(fetch_verified(parse_src(opt$maf_gc), file.path(work, basename(parse_src(opt$maf_gc)$url))), design_gc$run, file.path(work, "gc_maf_strain.tsv"))
+            lc_file <- real_maf(fetch_verified(parse_src(opt$maf_lc), file.path(work, basename(parse_src(opt$maf_lc)$url))), design_lc$run, file.path(work, "lc_maf_strain.tsv"))
+            note("derived_maf_sha256", TRUE, paste(sha(gc_file), sha(lc_file), sep = " / "))
         }
         des <- rbind(design_gc, design_lc[!design_lc$run %in% design_gc$run, ])
         cfg <- get("omicGuiConfig", ns)("metabolomics")
@@ -457,7 +473,8 @@ main <- function() {
         steps <- function(A) {
             A$run("import", "import", function(A) {
                 A$defaults(ui("import"), "import")
-                A$set(list(`import-assay1_name` = "GC-MS", `import-vendor_format` = "metabolights_maf"))
+                A$set(list(`import-assay1_name` = "GC-MS", `import-vendor_format` = opt$maf_format))
+                if (!is.na(opt$is_pattern)) A$set(list(`import-is_pattern` = opt$is_pattern))
                 A$upload("import-assay1_file_std", gc_file)
                 A$set(list(`import-assay2_name` = "LC-MS"))
                 A$upload("import-assay2_file_std", lc_file)
