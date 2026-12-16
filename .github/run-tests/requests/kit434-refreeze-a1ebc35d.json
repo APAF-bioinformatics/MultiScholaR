@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-434 implementer: the saved-DA file against the re-frozen oracles (same correction pass, last step)",
+  "label": "KIT-434 re-frozen saved-DA oracles",
+  "package_commit": "a1ebc35dc31f439eac883c99acf690615935d568",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": ["test-workflow-saved-da.R"],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
