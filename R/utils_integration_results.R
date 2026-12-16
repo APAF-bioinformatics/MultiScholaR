@@ -388,7 +388,9 @@ integrationOrderings <- function(m) {
 #' @param y Factor values.
 #' @param batch The declared batch (pair) of each sample.
 #' @param group The medium of each sample.
-#' @return `list(r2, p, arrangements, floor, exact = TRUE)`; r2 and p NA when the values do not vary.
+#' @return `list(r2, p, arrangements, floor, exact = TRUE, within_share, within_adjusted)`; r2 and p NA when the values do not vary;
+#'   `within_share` (VAL-1085) is the between-pair share of the variation within media, `within_adjusted` that share adjusted on the
+#'   two-way degrees of freedom. The p is the same under every one of these statistics.
 #' @noRd
 integrationWithinMediumPermutation <- function(y, batch, group) {
     refuse <- function(text) integrationRefuse(text, "integration_pairing_refused")
@@ -416,8 +418,14 @@ integrationWithinMediumPermutation <- function(y, batch, group) {
     between <- function(sums) colSums(sums^2) / length(media) - length(y) * mean(y)^2
     observed <- between(matrix(rowSums(by_medium), ncol = 1L)) / total
     if (!is.finite(total) || total <= 0) {
-        return(list(r2 = NA_real_, p = NA_real_, arrangements = round(count), floor = 1 / count, exact = TRUE))
+        return(list(r2 = NA_real_, p = NA_real_, arrangements = round(count), floor = 1 / count, exact = TRUE,
+            within_share = NA_real_, within_adjusted = NA_real_))
     }
+    # VAL-1085: the share of the variation left after the media (total less the between-media sum of squares, every medium
+    # holding m samples) that lies between the pairs, adjusted on the two-way residual degrees of freedom (m - 1)(M - 1).
+    within_total <- total - m * sum((colMeans(by_medium) - mean(y))^2)
+    within_share <- if (within_total > 1e-12 * total) observed * total / within_total else NA_real_
+    within_adjusted <- 1 - (1 - within_share) * (length(y) - length(media)) / ((m - 1) * (length(media) - 1))
     orderings <- integrationOrderings(m)
     sums <- matrix(by_medium[, 1L], ncol = 1L)
     for (j in seq_along(media)[-1L]) {
@@ -426,46 +434,61 @@ integrationWithinMediumPermutation <- function(y, batch, group) {
             again[, rep(seq_len(ncol(again)), times = ncol(sums)), drop = FALSE]
     }
     r2 <- between(sums) / total
-    list(r2 = observed, p = mean(r2 >= observed - 1e-12), arrangements = ncol(sums), floor = 1 / ncol(sums), exact = TRUE)
+    list(r2 = observed, p = mean(r2 >= observed - 1e-12), arrangements = ncol(sums), floor = 1 / ncol(sums), exact = TRUE,
+        within_share = within_share, within_adjusted = within_adjusted)
 }
 
-#' The second association table (KIT-443 PRE-2, VAL-1076): each factor against the declared batch (the pairing), tested by
+#' The second association table (KIT-443 PRE-2, VAL-1076, VAL-1085): each factor against the declared batch (the pairing), tested by
 #' re-pairing within medium (`integrationWithinMediumPermutation`), the p-values adjusted over the factors. The medium
-#' table (`integrationFactorAssociation`) is a separate table and unchanged. The factor named as the pairing factor
-#' (`named`) is the one with the smallest adjusted p, named only if that p is at most 0.05 (ties: the larger R-squared).
-#' A design that does not admit the test gives every factor `cannot_test` with the reason.
+#' table (`integrationFactorAssociation`) is a separate table and unchanged. Beside the exact p: R-squared of the factor on the
+#' pairs as a share of the total variation (`r2_percent`), and the share of the variation within media that lies between the pairs,
+#' with its adjustment on the two-way degrees of freedom (`within_share_percent`, `within_share_adjusted_percent`). The factor named as
+#' the pairing factor (`named`) is the one with the smallest adjusted p, named only if that p is at most 0.05 (ties: the larger share
+#' within media). A design that does not admit the test, or a batch not declared the same way in every data set (`batch` NULL),
+#' gives every factor `cannot_test` with the reason.
 #' @param values `data.frame(biological_sample, group, <factor columns>)`.
 #' @param factors Every factor of the model.
-#' @param batch The declared batch, named by biological sample (`integrationDeclaredBatch()`).
-#' @param tested Whether p-values are given (FALSE under D10's claim limit).
+#' @param batch The declared batch, named by biological sample (`integrationDeclaredBatch()`); NULL when it is declared in some
+#'   data set but not in the same way in all.
+#' @param tested Whether p-values are given (FALSE under D10's claim limit, or when the batch was removed before training).
 #' @param adjust The `p.adjust` method.
 #' @param shown The factors whose rows are returned.
-#' @return `data.frame(factor, samples, groups, batches, test, r2_percent, r2_adjusted_percent, p_value, p_adjusted,
-#'   adjusted_over, status, permutations, p_floor, p_exact, named, reason)`.
+#' @param untested_reason The reason shown when `tested` is FALSE, or NA.
+#' @return `data.frame(factor, samples, groups, batches, test, r2_percent, within_share_percent, within_share_adjusted_percent,
+#'   p_value, p_adjusted, adjusted_over, status, permutations, p_floor, p_exact, named, reason)`.
 #' @noRd
-integrationPairingAssociation <- function(values, factors, batch, tested = TRUE, adjust = "BH", shown = factors) {
-    sample_batch <- as.character(batch[match(as.character(values$biological_sample), names(batch))])
+integrationPairingAssociation <- function(values, factors, batch, tested = TRUE, adjust = "BH", shown = factors,
+    untested_reason = NA_character_) {
+    sample_batch <- if (is.null(batch)) rep(NA_character_, nrow(values)) else as.character(batch[match(as.character(values$biological_sample), names(batch))])
     group <- as.character(values$group)
     n <- nrow(values)
-    k <- length(unique(sample_batch))
+    k <- if (is.null(batch)) NA_integer_ else length(unique(sample_batch))
     row <- function(name, perm = NULL, reason = NA_character_) {
         r2 <- perm$r2 %||% NA_real_
         data.frame(factor = name, samples = n, groups = length(unique(group)), batches = k, test = "within_medium_repairing",
-            r2_percent = 100 * r2, r2_adjusted_percent = if (is.na(r2)) NA_real_ else integrationAdjustedR2Percent(r2, n, k),
+            r2_percent = 100 * r2, within_share_percent = 100 * (perm$within_share %||% NA_real_),
+            within_share_adjusted_percent = 100 * (perm$within_adjusted %||% NA_real_),
             p_value = if (!is.null(perm) && isTRUE(tested)) perm$p else NA_real_, p_adjusted = NA_real_, adjusted_over = NA_integer_,
             status = if (is.null(perm)) "cannot_test" else if (isTRUE(tested)) "tested" else "not_tested",
             permutations = as.numeric(perm$arrangements %||% NA_real_), p_floor = as.numeric(perm$floor %||% NA_real_),
-            p_exact = as.logical(perm$exact %||% NA), named = FALSE, reason = reason, stringsAsFactors = FALSE)
+            p_exact = as.logical(perm$exact %||% NA), named = FALSE,
+            reason = if (!is.null(perm) && !isTRUE(tested)) untested_reason else reason, stringsAsFactors = FALSE)
     }
-    rows <- tryCatch(lapply(factors, function(name) row(name, integrationWithinMediumPermutation(values[[name]], sample_batch, group))),
-        integration_pairing_refused = function(condition) lapply(factors, row, perm = NULL, reason = conditionMessage(condition)))
+    rows <- if (is.null(batch)) {
+        lapply(factors, row, perm = NULL, reason = paste("Pairing was not tested: the batch is missing for some runs, or a sample has",
+            "different batches in different data sets."))
+    } else {
+        tryCatch(lapply(factors, function(name) row(name, integrationWithinMediumPermutation(values[[name]], sample_batch, group))),
+            integration_pairing_refused = function(condition) lapply(factors, row, perm = NULL, reason = conditionMessage(condition)))
+    }
     out <- do.call(rbind, rows)
     done <- out$status == "tested" & !is.na(out$p_value)
     if (any(done)) out$p_adjusted[done] <- stats::p.adjust(out$p_value[done], method = adjust)
     out$adjusted_over <- sum(done)
     if (any(done)) {
         pick <- which(done)
-        pick <- pick[order(out$p_adjusted[pick], -out$r2_percent[pick], method = "radix")][[1L]]
+        share <- ifelse(is.na(out$within_share_percent[pick]), -Inf, out$within_share_percent[pick])
+        pick <- pick[order(out$p_adjusted[pick], -share, method = "radix")][[1L]]
         if (out$p_adjusted[[pick]] <= 0.05) out$named[[pick]] <- TRUE
     }
     out <- out[out$factor %in% shown, , drop = FALSE]
@@ -475,13 +498,18 @@ integrationPairingAssociation <- function(values, factors, batch, tested = TRUE,
 
 #' The declared batch of the model's samples for the pairing table (KIT-443 PRE-2): `integrationDeclaredBatch()` over the
 #' design with the model's sample match, the samples of the factor table and the omics of the model's data sets, in the
-#' order of `samples`; NULL when none is declared.
+#' order of `samples`.
+#' @return `list(batch, declared_somewhere)`: `batch` the named vector, or NULL when it is not declared the same way in every
+#'   data set; `declared_somewhere` whether any of the model's data sets has a `batch` column (no column anywhere: no table).
 #' @noRd
 integrationResultsPairingBatch <- function(object, model_parameters, samples, views) {
+    omics <- unique(integrationViewOmics(object)[views])
+    declared_somewhere <- any(vapply(object@inputs, function(entry) entry$omic %in% omics && "batch" %in% names(as.data.frame(entry$samples)),
+        logical(1)))
     design <- integrationApplySampleMatch(object@design_matrix, model_parameters$sample_match_table)
-    batch <- integrationDeclaredBatch(object, design, samples, unique(integrationViewOmics(object)[views]))
-    if (is.null(batch) || !all(samples %in% names(batch))) return(NULL)
-    batch[samples]
+    batch <- integrationDeclaredBatch(object, design, samples, omics)
+    if (!is.null(batch) && !all(samples %in% names(batch))) batch <- NULL
+    list(batch = if (!is.null(batch)) batch[samples], declared_somewhere = declared_somewhere)
 }
 
 #' MOFA2's own warnings, kept with the model (`integrationTrainMofa`'s `messages`, prefix "WARNING:"), in plain words
@@ -686,9 +714,14 @@ integrationResults <- function(value, object, parameters = list(), texts = integ
     rownames(association) <- NULL
     # KIT-443 (PRE-2, VAL-1076): a second table, each factor against the declared batch by re-pairing within medium; none
     # when no batch is declared. The medium table above is not changed by it.
-    batch <- integrationResultsPairingBatch(object, model_parameters, as.character(factor_values$biological_sample), views)
-    pairing <- if (!is.null(batch)) integrationPairingAssociation(factor_values, factors, batch, tested = !any(corrected),
-        adjust = p$p_adjust_method, shown = shown)
+    declared <- integrationResultsPairingBatch(object, model_parameters, as.character(factor_values$biological_sample), views)
+    removed <- identical(as.character(model_parameters$remove_before_training), "group_means_and_batch")
+    pairing <- if (declared$declared_somewhere) integrationPairingAssociation(factor_values, factors, declared$batch,
+        tested = !any(corrected) && !removed, adjust = p$p_adjust_method, shown = shown,
+        untested_reason = if (removed) texts[["pairing_removed_before_training"]] else NA_character_)
+    # KIT-348 (E5), as the medium table: the samples lacking a data set, and how much of the factor rests on what they lack.
+    if (!is.null(pairing)) pairing <- cbind(pairing, lacking[match(pairing$factor, lacking$factor), c("samples_lacking", "share_lacking_percent")])
+    if (!is.null(pairing)) rownames(pairing) <- NULL
     # (3) Weights with display names, scaled and ranked per factor and data set. KIT-152: each data set's feature order
     # (the weights' rows, which are the aligned values' rows) is kept to find the top features' rows.
     feature_rows <- list()
@@ -1420,13 +1453,18 @@ integrationResultsPairingTable <- function(results, texts = integrationGuiTexts(
     if (is.null(a)) return(NULL)
     number <- function(x, format) ifelse(is.na(x), "", sprintf(format, x))
     p <- function(x) ifelse(a$status == "tested", ifelse(is.na(x), "", format.pval(x, digits = 3)),
-        ifelse(a$status == "not_tested", texts[["cell_not_tested"]], texts[["cell_cannot_test"]]))
-    table <- data.frame(a$factor, a$samples, a$batches, number(a$r2_percent, "%.1f"), number(a$r2_adjusted_percent, "%.1f"), p(a$p_value),
-        p(a$p_adjusted), ifelse(is.na(a$permutations), "", format(a$permutations, big.mark = ",", scientific = FALSE, trim = TRUE)),
+        ifelse(a$status == "not_tested", texts[["cell_not_tested"]], texts[["cell_pairing_cannot_test"]]))
+    table <- data.frame(a$factor, a$samples, ifelse(is.na(a$batches), "", sprintf("%d", a$batches)), number(a$r2_percent, "%.1f"),
+        number(a$within_share_percent, "%.1f"), number(a$within_share_adjusted_percent, "%.1f"), p(a$p_value), p(a$p_adjusted),
+        ifelse(is.na(a$permutations), "", format(a$permutations, big.mark = ",", scientific = FALSE, trim = TRUE)),
         ifelse(is.na(a$p_floor), "", format.pval(a$p_floor, digits = 2)), ifelse(a$named, texts[["cell_pairing_named"]], ""),
         stringsAsFactors = FALSE)
-    names(table) <- unname(texts[c("col_factor", "col_samples_tested", "col_batches_n", "col_group_r2", "col_group_r2_adjusted",
-        "col_p", "col_p_adjusted", "col_permutations", "col_p_floor", "col_pairing_named")])
+    names(table) <- unname(texts[c("col_factor", "col_samples_tested", "col_batches_n", "col_pair_r2", "col_pair_within",
+        "col_pair_within_adjusted", "col_p", "col_p_adjusted", "col_permutations", "col_p_floor", "col_pairing_named")])
+    if ("samples_lacking" %in% names(a)) {
+        table[[texts[["col_samples_lacking"]]]] <- a$samples_lacking
+        table[[texts[["col_share_lacking"]]]] <- number(a$share_lacking_percent, "%.0f")
+    }
     table
 }
 
