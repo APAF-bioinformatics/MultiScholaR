@@ -75,7 +75,7 @@ test_that("KIT-438 grid: the figure is as high as the genes drawn, with no cell 
     few <- k438GridFigure(5L)
     many <- k438GridFigure(100L)
     expect_lt(few$figure$height, 500)
-    expect_gt(many$figure$height, few$figure$height + 4 * INTEGRATION_COREGULATION_ROW_PX)
+    expect_gt(many$figure$height, few$figure$height + 3 * 3 * INTEGRATION_COREGULATION_ROW_PX)
     # No cell outlines, no fixed large boxes: every sub-plot's own height follows its rows (a one-row grid row is one row high).
     for (axis in grep("^[xy]axis", names(few$figure), value = TRUE)) expect_false(isTRUE(few$figure[[axis]]$showline), info = axis)
     heights <- vapply(grep("^yaxis", names(few$figure), value = TRUE), function(axis) diff(few$figure[[axis]]$domain) * few$figure$height,
@@ -85,6 +85,21 @@ test_that("KIT-438 grid: the figure is as high as the genes drawn, with no cell 
     expect_identical(few$layout$per_row, 5L)
     expect_identical(many$layout$per_row, 20L)
     expect_identical(max(many$layout$cells$rows), 5L)
+})
+
+test_that("KIT-438 grid: a grid row that holds the collapsed centre cell is as high as its other cells' genes", {
+    if (!exists("INTEGRATION_COREGULATION_ROW_PX")) {
+        expect_true(FALSE, label = "the grid sizing constants exist")
+        return(invisible())
+    }
+    # 100 genes in each of the eight outer cells, the centre cell collapsed (0 rows): grid row 2 is cells 4 (axes 4), 5 (centre) and 6.
+    grid <- k438GridFigure(100L, centre_open = FALSE)
+    expect_identical(grid$layout$cells$rows[grid$layout$cells$collapsed], 0L)
+    plot_px <- grid$figure$height - 60
+    for (axis in c("yaxis", "yaxis4", "yaxis7")) {
+        rows_px <- diff(grid$figure[[axis]]$domain) * plot_px
+        expect_gte(rows_px, 5 * INTEGRATION_COREGULATION_ROW_PX - 1, label = paste(axis, "height in pixels"))
+    }
 })
 
 test_that("KIT-438 grid: a header never runs past its cell, and the colour bar's title clears its top label", {
