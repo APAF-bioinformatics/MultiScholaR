@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-443 PRE-2 closure C1-C4: head vs the tests-only commit (the base side is the fail-first), the two pairing files, ceiling 0.65 rh",
+  "label": "KIT-443 PRE-2 closure head c10bccf4 vs tests-only 29b9b762",
+  "package_commit": "c10bccf40fcf02318265af3e2287c9425e902aee",
+  "base_commit": "29b9b76283f6379a7b92767a2eb8e5c7996d3626",
+  "tools_ref": "",
+  "tests": [
+    "test-kit443-pairing-association.R",
+    "test-kit443-pairing-results.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
