@@ -437,6 +437,11 @@ calib_gen <- function(v, drop = NULL) {
 fzc <- function(dropset = NULL) { o <- file.path(root, "fzc"); unlink(o, recursive = TRUE); r <- run_agg(c("freeze", "--in", layout(c(valid_world(), list(calib_gen("rna", dropset), calib_gen("protein")))), "--out", o, "--calibration", "required")); r$dir <- o; r }
 fc1 <- fzc()
 chk("I428-03: a complete calibration (one row per expected set and view) freezes and writes calibration.tsv and its sha256", fc1$status == 0L && file.exists(file.path(fc1$dir, "calibration.tsv")) && file.exists(file.path(fc1$dir, "calibration.sha256")))
+fzc_na <- function() { g <- calib_gen("rna"); f <- g$files[["calibration-rna.tsv"]]; f$outcome <- "answered"; f$can_return[2L] <- NA; f$outcome[2L] <- "not_answered_within_limit"; g$files[["calibration-rna.tsv"]] <- f
+    o <- file.path(root, "fzc_na"); unlink(o, recursive = TRUE); pg <- calib_gen("protein"); pg$files[["calibration-protein.tsv"]]$outcome <- "answered"
+    r <- run_agg(c("freeze", "--in", layout(c(valid_world(), list(g, pg))), "--out", o, "--calibration", "required")); r$dir <- o; r }
+fn1 <- fzc_na()
+chk("VAL-994: a freeze whose calibration holds a set STRING did not answer within the limit is complete (one row per expected set) and counts it per omic", fn1$status == 0L && file.exists(file.path(fn1$dir, "calibration.sha256")) && { x <- tsv("calibration-outcomes.tsv", fn1$dir); !is.null(x) && x$not_answered[x$view == "rna"] == 1L && x$can_return_true[x$view == "rna"] == length(calib_sets("rna")) - 1L })
 fc2 <- fzc(dropset = calib_sets("rna")[[1L]])
 chk("I428-03: a calibration missing one expected set in a view is CALIBRATION INCOMPLETE: no pairs, no calibration.sha256, non-zero exit", fc2$status != 0L && any(grepl("CALIBRATION INCOMPLETE", fc2$out)) && !file.exists(file.path(fc2$dir, "pairs.tsv")) && !file.exists(file.path(fc2$dir, "calibration.sha256")))
 # the permuted-factor null: 99 completed permutations over two job folders, each folder's job writing the identity of its own model
