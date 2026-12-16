@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-443 P0: MetaboLights MTBLS1898 fetch (URL, bytes, sha256 per file) and BPA CKAN BPH2900 design tables, ceiling 0.2 runner-hours, no package code used",
+  "label": "KIT-443 P0 fetch MTBLS1898 and BPA CKAN, kit-443-p2 e17e8d39",
+  "package_commit": "e17e8d392cbb9e078ce678dee41a549acf705ce0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    { "path": "docs/qa/workflow-execution/kit/kit-443/p0-fetch.R", "args": ["p0-out"], "out": "p0-out", "out_pattern": "\\.(tsv|txt|json|sha256)$", "timeout_minutes": 10 }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
