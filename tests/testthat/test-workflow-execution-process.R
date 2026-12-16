@@ -370,7 +370,8 @@ test_that("L1.8 a unit that ends between the liveness read and the notice drain 
     }, workflowJobTerminate = function(job) NULL, workflowProcessStop = function(unit) NULL, .package = "MultiScholaR")
     testthat::local_mocked_bindings(log_warn = function(...) NULL, .package = "logger")
     first <- workflowProcessState(unit)
-    expect_false(identical(first$Result, "success"))
+    # A running unit reports Result "success" as a placeholder; what must not happen is a finished unit.
+    expect_identical(first$SubState, "running")
     expect_identical(workflowProcessState(unit)$Result, "oom-kill")
 })
 
