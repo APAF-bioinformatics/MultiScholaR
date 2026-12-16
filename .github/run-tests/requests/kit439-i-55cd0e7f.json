@@ -1,0 +1,28 @@
+{
+  "requested_by": "KIT-439: audit repair item, VAL-54 instrument rerun 1 of 1: the render script of run kit439-h stopped at a syntax error (no result); script only, no tests (head tests passed in that run)",
+  "label": "KIT-439 render script rerun head 55cd0e7f",
+  "package_commit": "55cd0e7fe3a4397e69f23e298f6a64b29b0759c2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-439/render-example.R",
+      "args": [
+        "out/kit439"
+      ],
+      "out": "out/kit439",
+      "out_pattern": "\\.(pdf|png|tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
