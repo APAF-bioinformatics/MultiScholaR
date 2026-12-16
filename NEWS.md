@@ -9,6 +9,11 @@
    no current differential analysis still succeeds and says why. The protein feature table gains a column of the gene names of
    all members of a protein group. Integration imports the tables, and a new internal function pairs transcripts with proteins
    by gene and counts agreement between the two layers. No existing result changes; the view itself is not yet in the app.
+ * DRAFT WORDING FOR THE OWNER (KIT-438). The integration step gains an interactive co- and anti-regulation view, behind the
+   option MultiScholaR.coregulation_view (off by default; the option is set to TRUE to try it). Each gene is drawn as a pair of
+   markers, RNA above and protein below, coloured by log2 fold change and sorted into nine cells by what each data set did; a
+   click, a search or a table row shows the gene's numbers. With the option on, the Results tab points to the view where both
+   data sets share a comparison; with it off nothing changes and the cross-omic concordance table is untouched.
  * DRAFT WORDING FOR THE OWNER (KIT-429). Integration enrichment no longer says that features "matched" a database when only the
    form of the identifier was checked. For STRING, a name look-up before the submission counts the identifiers sent, those STRING has an
    entry for and those it has none for; the counts are saved with the answer (a new STRING answer has a new checksum; an older one

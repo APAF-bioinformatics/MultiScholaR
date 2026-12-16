@@ -214,6 +214,8 @@ step_ladders <- function(webgl) {
     app <- shinytest2::AppDriver$new(app_dir = appDir(code), name = "kit438-l0-ladder", load_timeout = 300000L, timeout = 120000L,
         width = 1440L, height = 1100L)
     on.exit(app$stop(), add = TRUE)
+    webgl <- isTRUE(app$get_js("(function(){var c=document.createElement('canvas');return !!(c.getContext('webgl')||c.getContext('experimental-webgl'));})()"))
+    record(5, "webgl_context_of_the_ladder_page", webgl)
     app$run_js("Shiny.setInputValue('run',{size:50,webgl:false,k:0},{priority:'event'})")
     app$wait_for_js(sprintf("%s('grid')", GRID_READY), timeout = 180000L)
     app$run_js(paste0("['react','newPlot'].forEach(function(m){var o=Plotly[m];Plotly[m]=function(){var p=o.apply(this,arguments);",

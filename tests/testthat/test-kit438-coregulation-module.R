@@ -31,11 +31,11 @@ k438Recorder <- function() {
 
 # The module's injectable arguments for a test: the click source, no JavaScript, recorders for what goes to the browser.
 k438Args <- function(bus, clicked = shiny::reactiveVal(NULL), recorders = list(mark = k438Recorder(), select = k438Recorder(),
-    toggle = k438Recorder(), probe = k438Recorder()), ...) {
+    toggle = k438Recorder(), probe = k438Recorder()), progress = function(expr, ...) expr, ...) {
     list(workflow_data = bus, paths = list(), click = function(source) clicked(), probe = recorders$probe$fn,
         mark = function(session, shapes) recorders$mark$fn(shapes), select_row = function(session, index) recorders$select$fn(index),
         toggle = function(id, enabled) recorders$toggle$fn(id, enabled), renderPlotlyFn = function(expr, ...) shiny::renderText("grid"),
-        withProgressFn = function(expr, ...) expr, search_delay = 1, ...)
+        withProgressFn = progress, search_delay = 1, ...)
 }
 
 # A result with `sizes` pairs in each of the nine cells (every pair tested, called in the layers the cell names), for the
@@ -377,6 +377,15 @@ test_that("KIT-438 C8: the controls change the result; refusals show their sente
         session$setInputs(top_n = 2.5)
         session$flushReact()
         expect_match(output$status$html, texts[["cor_view_topn_invalid"]], fixed = TRUE)
+        # The refusal leaves the number and factor controls as they were (enabled), so the number can be corrected.
+        toggled <- recorders$toggle$calls()
+        last_of <- function(id) Filter(function(call) identical(call[[1L]], id), toggled)
+        expect_true(utils::tail(last_of("top_n"), 1L)[[1L]][[2L]])
+        expect_true(utils::tail(last_of("factor"), 1L)[[1L]][[2L]])
+        session$setInputs(top_n = 5)
+        session$flushReact()
+        expect_false(inherits(r$result(), "error"))
+        expect_true(r$result()$settings$filter$active)
     })
 })
 
@@ -494,6 +503,8 @@ test_that("KIT-438 C11: the Results tab points to the view only where it is avai
     reversed <- k436CoregulationImport(withr::local_tempdir(), layers)$manager
     expect_false(integrationCoregulationAvailable(reversed))
     expect_identical(integrationCoregulationConcordanceLines(concordance, reversed, texts), existing)
+    # The concordance table and its writer do not read the option (the file is written by code this stage does not touch).
+    for (fn in list(integrationConcordance, integrationWriteResults)) expect_false(any(grepl("oregulation", deparse(fn))))
     # No manager: as before.
     expect_false(integrationCoregulationAvailable(NULL))
     # No differential analysis in the inputs (the corpus inputs predate it): as before.
@@ -572,5 +583,92 @@ test_that("KIT-438 C13: with Apply on, a change takes effect only when Apply is 
         session$flushReact()
         expect_identical(r$result()$settings$alpha, 0.0005)
         expect_false(identical(r$result()$counts$cells, first$counts$cells))
+    })
+})
+
+# Layers in which every feature is paired one to one: the designed pairs 5 to 30 of the fixture, so that no feature is left over.
+k438PairedLayers <- function() {
+    features <- k436Features()
+    keep <- 5:30
+    features$spec <- features$spec[features$spec$i %in% keep, , drop = FALSE]
+    features$rna <- features$rna[match(k436RnaId(keep), features$rna$feature_id), , drop = FALSE]
+    features$protein <- features$protein[match(k436ProteinId(keep), features$protein$feature_id), , drop = FALSE]
+    list(rna = k436Layer("rna", features), protein = k436Layer("protein", features))
+}
+
+test_that("KIT-438 C14: a result in which every feature is paired gives a table of the pairs alone, and searching and clicking work", {
+    if (k438Missing("mod_integration_coregulation_server")) return(invisible())
+    testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
+    withr::local_options(MultiScholaR.integration_gui = TRUE, MultiScholaR.coregulation_view = TRUE)
+    imported <- k436CoregulationImport(withr::local_tempdir(), k438PairedLayers())
+    bus <- k438Bus(imported$manager)
+    click_event <- shiny::reactiveVal(NULL)
+    shiny::testServer(mod_integration_coregulation_server, args = k438Args(bus, click_event), {
+        session$flushReact()
+        r <- session$returned
+        result <- r$result()
+        expect_false(inherits(result, "error"))
+        expect_true(all(result$features$class == "paired"))
+        expect_identical(nrow(r$table()$display), nrow(result$pairs))
+        expect_identical(r$table()$id, result$pairs$pair_id)
+        session$setInputs(search = "gene08")
+        session$elapse(500)
+        session$flushReact()
+        expect_identical(r$shown(), result$pairs$pair_id[result$pairs$protein_id == k436ProteinId(8L)])
+        click_event(data.frame(customdata = result$pairs$pair_id[[1L]], stringsAsFactors = FALSE))
+        session$flushReact()
+        expect_identical(r$selected(), result$pairs$pair_id[[1L]])
+    })
+    # A table that cannot be built leaves the table empty and the module running (an error in an observer closes the session).
+    testthat::local_mocked_bindings(integrationCoregulationTable = function(...) stop("no table"), .package = "MultiScholaR")
+    shiny::testServer(mod_integration_coregulation_server, args = k438Args(bus), {
+        session$flushReact()
+        expect_null(session$returned$table())
+        expect_false(inherits(session$returned$result(), "error"))
+    })
+})
+
+test_that("KIT-438 C15: going to another tab and back does not read or pair again", {
+    if (k438Missing("mod_integration_coregulation_server")) return(invisible())
+    testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
+    withr::local_options(MultiScholaR.integration_gui = TRUE, MultiScholaR.coregulation_view = TRUE)
+    texts <- integrationGuiTexts()
+    imported <- k436CoregulationImport(withr::local_tempdir())
+    bus <- k438Bus(imported$manager)
+    tab <- shiny::reactiveVal("other")
+    shiny::isolate(bus$active_tab <- function() tab())
+    builds <- 0L
+    counting <- function(expr, message = "", ...) {
+        if (identical(message, texts[["cor_view_building"]])) builds <<- builds + 1L
+        expr
+    }
+    shiny::testServer(mod_integration_coregulation_server, args = k438Args(bus, progress = counting), {
+        session$flushReact()
+        r <- session$returned
+        expect_null(r$result())
+        expect_identical(builds, 0L)
+        tab("coregulation")
+        session$flushReact()
+        expect_false(inherits(r$result(), "error"))
+        expect_identical(builds, 1L)
+        tab("other")
+        session$flushReact()
+        tab("coregulation")
+        session$flushReact()
+        tab("other")
+        session$flushReact()
+        tab("coregulation")
+        session$flushReact()
+        expect_identical(builds, 1L)
+        expect_false(is.null(r$result()))
+        # A new import starts again: nothing is built until the tab is shown.
+        tab("other")
+        session$flushReact()
+        shiny::isolate(bus$integration_import <- list(imported = TRUE, again = 2L))
+        session$flushReact()
+        expect_identical(builds, 1L)
+        tab("coregulation")
+        session$flushReact()
+        expect_identical(builds, 2L)
     })
 })

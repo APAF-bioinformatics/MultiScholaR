@@ -22,7 +22,8 @@
 # names, fluidRow, no bslib): the integration tabs' existing pattern is kept, under the existing-code rule of conventions/R.md.
 
 # Drawn pairs: up to the SVG limit the grid is an ordinary scatter trace (and whenever the browser has no WebGL context); above
-# it, with a WebGL context, a `scattergl` trace up to the WebGL limit (KIT-436 D9; both limits confirmed by KIT-438's L0).
+# it, with a WebGL context, a `scattergl` trace up to the WebGL limit (KIT-436 D9). The SVG limit was confirmed by KIT-438's L0
+# ladder; the WebGL limit is a design value until L0's WebGL ladder has measured it.
 INTEGRATION_COREGULATION_SVG_LIMIT <- 2000L
 INTEGRATION_COREGULATION_WEBGL_LIMIT <- 20000L
 # Glyphs per row of a cell; the vertical distance of two glyph rows; the glyph rows visible before panning.
@@ -33,8 +34,8 @@ INTEGRATION_COREGULATION_VISIBLE_ROWS <- 8L
 INTEGRATION_COREGULATION_MARK_LIMIT <- 500L
 INTEGRATION_COREGULATION_PICK_LIMIT <- 5000L
 INTEGRATION_COREGULATION_CENTRE <- "rna_none_protein_none"
-# Whether the settings take effect on the Apply button instead of on every change (KIT-438 L0 step 6: the call took longer
-# than 2 s at the design size). Decided by the measurement, not by opinion.
+# Whether the settings take effect on the Apply button instead of on every change. KIT-438 L0 step 6 measured the call at the
+# design size (median 0.212 s, under the 2 s rule), so the settings take effect at once; TRUE would give the Apply button.
 INTEGRATION_COREGULATION_APPLY <- FALSE
 
 #' Whether the co- and anti-regulation tab is offered (default off; the pattern of `referenceMappingEnabled()`).
@@ -280,7 +281,7 @@ integrationCoregulationTable <- function(result, layers, texts = integrationGuiT
     features <- result$features
     features <- features[features$class != "paired", , drop = FALSE]
     cell_word <- ifelse(is.na(pairs$cell), texts[["cor_view_cell_not_tested"]],
-        unname(texts[paste0("cor_cell_", ifelse(is.na(pairs$cell), "rna_none_protein_none", pairs$cell))]))
+        unname(texts[paste0("cor_cell_", ifelse(is.na(pairs$cell), "rna_none_protein_none", pairs$cell), recycle0 = TRUE)]))
     number <- function(x) signif(as.numeric(x), 3L)
     names_of <- function(key) {
         layer <- layers[[key]]
@@ -298,12 +299,12 @@ integrationCoregulationTable <- function(result, layers, texts = integrationGuiT
         data.frame(gene = pairs$gene_key, kind = cell_word, rna_id = pairs$rna_id, rna_fc = number(pairs$rna_log2fc),
             rna_padj = number(pairs$rna_padj), protein_id = pairs$protein_id, protein_fc = number(pairs$protein_log2fc),
             protein_padj = number(pairs$protein_padj), stringsAsFactors = FALSE),
-        data.frame(gene = features$display_name, kind = unname(texts[paste0("cor_class_", features$class)]),
+        data.frame(gene = features$display_name, kind = unname(texts[paste0("cor_class_", features$class, recycle0 = TRUE)]),
             rna_id = ifelse(is_rna, features$feature_id, na_chr), rna_fc = ifelse(is_rna, number(features$log2fc), NA_real_),
             rna_padj = ifelse(is_rna, number(features$padj), NA_real_), protein_id = ifelse(!is_rna, features$feature_id, na_chr),
             protein_fc = ifelse(!is_rna, number(features$log2fc), NA_real_),
             protein_padj = ifelse(!is_rna, number(features$padj), NA_real_), stringsAsFactors = FALSE))
-    id <- c(pairs$pair_id, paste("feature", features$layer, features$feature_id, sep = ":"))
+    id <- c(pairs$pair_id, paste("feature", features$layer, features$feature_id, sep = ":", recycle0 = TRUE))
     text <- function(...) tolower(do.call(paste, c(lapply(list(...), function(x) ifelse(is.na(x), "", as.character(x))), sep = "\x1f")))
     search <- c(text(pairs$gene_key, pairs$rna_id, pairs$rna_name, pairs$protein_id, pairs$protein_names),
         text(features$feature_id, features$display_name, feature_name))
@@ -533,6 +534,14 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
             tab <- workflow_data$active_tab
             if (is.function(tab)) identical(tab(), "coregulation") else TRUE
         })
+        # Whether the tab has been shown since the last import: the heavy work starts at the first showing and is then kept (a
+        # new import clears it), so going to another tab and back does not read or pair again.
+        seen <- shiny::reactiveVal(FALSE)
+        shiny::observeEvent(workflow_data$integration_import, seen(FALSE), ignoreNULL = FALSE, priority = 10)
+        shiny::observe({
+            workflow_data$integration_import
+            if (tab_shown()) seen(TRUE)
+        })
         # A committed import opens the tab (it needs the import only); a new import sets it back to pending.
         shiny::observeEvent(workflow_data$integration_import, {
             status <- shiny::isolate(workflow_data$tab_status)
@@ -548,7 +557,7 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
         layers <- shiny::reactive({
             import <- workflow_data$integration_import
             manager <- workflow_data$state_manager
-            if (is.null(import) || is.null(manager) || !tab_shown()) return(NULL)
+            if (is.null(import) || is.null(manager) || !seen()) return(NULL)
             guarded(integrationCoregulationLayers(manager))
         })
         # The pairing is built once per committed import and passed unchanged to every call (never kept, never edited).
@@ -567,7 +576,7 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
         model <- shiny::reactive({
             trained <- workflow_data$integration_model
             manager <- workflow_data$state_manager
-            if (is.null(trained) || is.null(manager) || !tab_shown()) return(NULL)
+            if (is.null(trained) || is.null(manager) || !seen()) return(NULL)
             tryCatch(read_model(manager, trained), error = function(error) NULL)
         })
         settings_now <- shiny::reactive({
@@ -620,6 +629,8 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
             usable(current) && isTRUE(current$settings$filter$available)
         })
         shiny::observe({
+            # The module's own N refusal keeps the controls as they were, so the number can be corrected.
+            if (inherits(result(), "integration_coregulation_top_n")) return()
             toggle("factor", filter_available())
             toggle("top_n", filter_available())
         })
@@ -637,7 +648,9 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
         table_data <- shiny::reactive({
             current <- result()
             if (!usable(current)) return(NULL)
-            integrationCoregulationTable(current, layers(), texts)
+            # A table that cannot be built leaves the table empty; an error here must never reach an observer (it closes the session).
+            built <- guarded(integrationCoregulationTable(current, layers(), texts))
+            if (usable(built)) built else NULL
         })
         query <- shiny::debounce(shiny::reactive(input$search %||% ""), search_delay)
         hits <- shiny::reactive({
@@ -727,7 +740,7 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
             if (!length(found)) return(shiny::p(texts[["cor_view_search_none"]]))
             outlined <- marks()
             shiny::tagList(shiny::p(sprintf(texts[["cor_view_search_found"]], length(found), length(table$id))),
-                if (outlined$n_matched > outlined$n_outlined) {
+                if (outlined$n_outlined >= INTEGRATION_COREGULATION_MARK_LIMIT && outlined$n_matched > outlined$n_outlined) {
                     shiny::p(sprintf(texts[["cor_view_marks_limited"]], outlined$n_outlined, outlined$n_matched))
                 })
         })
