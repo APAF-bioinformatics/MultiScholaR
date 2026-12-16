@@ -330,3 +330,26 @@ test_that("KIT-435 D-01: every per-feature file leaves the job only encrypted to
     expect_identical(system2("openssl", c("pkey", "-pubin", "-in", k, "-outform", "DER", "-out", der), stdout = FALSE, stderr = FALSE), 0L)
     expect_identical(digest::digest(file = der, algo = "sha256"), "c8b2e9c68efd5b60baa9bb53cbb19e39511add10d484ac46cebcd68e566e4787")
 })
+
+test_that("KIT-435: the job's records folder receives record.json and analysis-record.json of each run from the upload folder (the scorer reads the eBayes settings from the analysis record there)", {
+    f <- get0("k295CopyJobRecords")
+    expect_true(is.function(f))
+    skip_if(!is.function(f))
+    d <- withr::local_tempdir()
+    rec_out <- file.path(d, "upload", "records"); job <- file.path(d, "job")
+    for (r in c("r1", "r2")) {
+        dir.create(file.path(rec_out, r), recursive = TRUE)
+        writeLines('{"run":"x"}', file.path(rec_out, r, "record.json"))
+    }
+    writeLines('{"analyses":{"differential_abundance":{}}}', file.path(rec_out, "r1", "analysis-record.json"))   # the real cells write it beside record.json, in the upload folder
+    n <- f(rec_out, c("r1", "r2", "r3"), job)
+    expect_equal(n, 2L)
+    expect_true(file.exists(file.path(job, "records", "r1", "record.json")))
+    expect_true(file.exists(file.path(job, "records", "r1", "analysis-record.json")))
+    expect_identical(readLines(file.path(job, "records", "r1", "analysis-record.json")), readLines(file.path(rec_out, "r1", "analysis-record.json")))
+    expect_true(file.exists(file.path(job, "records", "r2", "record.json")))
+    expect_false(file.exists(file.path(job, "records", "r2", "analysis-record.json")))                       # a run without one gets none
+    expect_false(dir.exists(file.path(job, "records", "r3")))
+    # counted.R uses it (the copy is not written inline)
+    expect_true(any(grepl("k295CopyJobRecords(", readLines(file.path(kit, "kit-295/counted.R")), fixed = TRUE)))
+})
