@@ -635,7 +635,7 @@ test_that("KIT-435: scMatchModerated takes the coefficient that reproduces the r
 })
 
 # KIT-435 D-03 (b): a cell whose DA table is the real limma fit of its own matrix (60 features, 8 samples, one NA), so that the scorer's refit can reproduce it
-k435_limma_cell <- function(s, batch = FALSE, perturb = FALSE) {
+k435_limma_cell <- function(s, batch = FALSE, perturb = FALSE, ebayes = c(FALSE, FALSE)) {
     set.seed(435)
     mat <- matrix(stats::rnorm(60L * 8L, 20, 1), 60L, 8L, dimnames = list(NULL, paste0("s", 1:8)))
     mat[1:10, g8 == "B"] <- mat[1:10, g8 == "B"] + 1
@@ -643,7 +643,7 @@ k435_limma_cell <- function(s, batch = FALSE, perturb = FALSE) {
     X <- stats::model.matrix(~ 0 + factor(g8))
     colnames(X) <- c("A", "B")
     if (batch) { X <- cbind(X, b2 = as.numeric(b8 == 2)) }
-    fit <- limma::eBayes(limma::contrasts.fit(limma::lmFit(mat, X), limma::makeContrasts(B - A, levels = X)))
+    fit <- limma::eBayes(limma::contrasts.fit(limma::lmFit(mat, X), limma::makeContrasts(B - A, levels = X)), trend = ebayes[[1L]], robust = ebayes[[2L]])
     da <- toy_da()
     da$log2fc <- unname(fit$coefficients[, 1L])
     da$p <- unname(fit$p.value[, 1L])
@@ -727,4 +727,36 @@ test_that("KIT-435: the Cox-style cell writes aggregates only (no feature key, n
     expect_true(all(is.na(cen2$n_called_centred)))
     chk2 <- utils::read.delim(file.path(r2$out, "feature-export-moderated-check.tsv"), colClasses = "character")
     expect_match(chk2$status, "^not computed: moderated check failed")
+})
+
+test_that("KIT-435 diagnostic: the moderated check writes per-class readings for each eBayes setting, and a table made with trend and robust is reproduced by that setting only", {
+    expect_true(is.function(get0("scModeratedDiagRows")))
+    skip_if(!is.function(get0("scModeratedDiagRows")))
+    skip_if(!requireNamespace("limma", quietly = TRUE))
+    s <- mk435_set(species = TRUE)
+    k435_limma_cell(s, ebayes = c(TRUE, TRUE))
+    r <- k435_run(s, c("aggregate", "FALSE", "FALSE"))
+    # the check itself still uses no trend and no robust: it fails on this table
+    chk <- utils::read.delim(file.path(r$out, "feature-export-moderated-check.tsv"), colClasses = "character")
+    expect_match(chk$status, "^not computed: moderated check failed")
+    dg <- utils::read.delim(file.path(r$out, "feature-export-moderated-diag.tsv"), colClasses = c(ebayes = "character", class = "character"))
+    expect_true(all(c("run", "assay", "contrast", "ebayes", "class", "n", "rel_p_median", "rel_p_p95", "max_abs_lfc_dev", "n_within", "share_within",
+                      "n_p_above", "rel_p_median_p_above", "rel_p_p95_p_above", "max_abs_lfc_dev_p_above", "n_within_p_above", "share_within_p_above") %in% names(dg)))
+    expect_setequal(unique(dg$ebayes), c("trend=FALSE,robust=FALSE", "trend=FALSE,robust=TRUE", "trend=TRUE,robust=FALSE", "trend=TRUE,robust=TRUE"))
+    expect_equal(nrow(dg), 12L)
+    expect_setequal(unique(dg$class), c("all", "human", "ecoli"))
+    tt <- dg[dg$ebayes == "trend=TRUE,robust=TRUE", ]
+    expect_equal(tt$n[tt$class == "all"], 60L)
+    expect_equal(tt$n[tt$class == "human"], 40L)
+    expect_equal(tt$n[tt$class == "ecoli"], 20L)
+    expect_true(all(tt$share_within == 1))
+    expect_true(all(tt$max_abs_lfc_dev < 1e-9))
+    expect_true(all(tt$rel_p_p95 < 1e-6))
+    ff <- dg[dg$ebayes == "trend=FALSE,robust=FALSE", ]
+    expect_true(all(ff$share_within < 1))
+    expect_true(all(ff$max_abs_lfc_dev < 1e-9))                   # the fold change does not depend on the moderation
+    expect_true(all(ff$rel_p_p95 > 1e-6))
+    expect_true(all(dg$n_p_above <= dg$n))
+    # counts and quantiles only: no feature key or id
+    expect_false(grepl("F00[0-9][0-9]", paste(readLines(file.path(r$out, "feature-export-moderated-diag.tsv")), collapse = "\n")))
 })
