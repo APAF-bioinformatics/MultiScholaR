@@ -1,0 +1,74 @@
+name: KIT-432 job
+on:
+  workflow_call:
+    inputs:
+      job:
+        required: true
+        type: string
+      ceiling:
+        required: true
+        type: number
+    secrets:
+      STRING_API_KEY:
+        required: false
+permissions:
+  contents: read
+jobs:
+  run:
+    name: ${{ inputs.job }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    env:
+      STRING_API_KEY: ${{ secrets.STRING_API_KEY }}
+      OUT: ${{ github.workspace }}/k432-out
+      WORK: ${{ github.workspace }}/k432-work
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: R 4.6.1 (Posit r-builds)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/r.deb" "https://cdn.posit.co/r/ubuntu-2204/pkgs/r-4.6.1_1_amd64.deb"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends "$RUNNER_TEMP/r.deb"
+          sudo chown -R "$(id -u):$(id -g)" /opt/R/4.6.1
+          echo "/opt/R/4.6.1/bin" >> "$GITHUB_PATH"
+          mkdir -p "$RUNNER_TEMP/lib"
+          echo "R_LIBS_USER=$RUNNER_TEMP/lib" >> "$GITHUB_ENV"
+      - name: Packages at the KIT-134 snapshot date (jammy binaries)
+        run: |
+          Rscript --vanilla -e '
+            snap <- "2026-07-30"; ppm <- "https://packagemanager.posit.co"
+            bioc <- sprintf("%s/bioconductor/__linux__/jammy/%s/packages/3.23", ppm, snap)
+            repos <- c(CRAN = sprintf("%s/cran/__linux__/jammy/%s", ppm, snap), BioCsoft = paste0(bioc, "/bioc"), BioCann = paste0(bioc, "/data/annotation"), BioCexp = paste0(bioc, "/data/experiment"))
+            options(HTTPUserAgent = sprintf("R/%s R (%s)", getRversion(), paste(getRversion(), R.version[["platform"]], R.version[["arch"]], R.version[["os"]])))
+            lib <- Sys.getenv("R_LIBS_USER")
+            pk <- c("httr2", "jsonlite", "gprofiler2", "edgeR", "limma", "biomaRt", "AnnotationDbi", "SummarizedExperiment", "airway", "org.Hs.eg.db", "org.Sc.sgd.db")
+            install.packages(pk, lib = lib, repos = repos, Ncpus = 4L)
+            miss <- setdiff(pk, rownames(installed.packages(lib.loc = lib)))
+            if (length(miss)) stop("not installed: ", paste(miss, collapse = ", "))
+            for (p in pk) cat(p, as.character(packageVersion(p, lib.loc = lib)), "\n")'
+      - name: Measure (the ceiling is twice the prediction in the evidence file)
+        run: |
+          mkdir -p "$OUT" "$WORK"
+          { echo "image: ${ImageOS:-?} ${ImageVersion:-?}"; echo "nproc: $(nproc)"; echo "commit: $GITHUB_SHA"; echo "job: ${{ inputs.job }}"; echo "ceiling_min: ${{ inputs.ceiling }}"; } | tee "$OUT/runner.txt"
+          set +e
+          timeout --kill-after=60 $(( ${{ inputs.ceiling }} * 60 + 120 )) Rscript --vanilla docs/qa/workflow-execution/kit/kit-432/eval.R --job "${{ inputs.job }}" --out "$OUT" --work "$WORK" --ceiling-min "${{ inputs.ceiling }}" > "$OUT/console.log" 2>&1
+          status=$?
+          echo "driver exit $status" | tee -a "$OUT/runner.txt"
+          if [ -n "$STRING_API_KEY" ]; then tail -n 40 "$OUT/console.log" | grep -vF -- "$STRING_API_KEY"; else tail -n 40 "$OUT/console.log"; fi
+          exit 0
+      - name: No key and no gene list in the upload
+        run: |
+          if [ -n "$STRING_API_KEY" ] && grep -rqF -- "$STRING_API_KEY" "$OUT"; then echo "::error::the STRING key appears in the output; removed, nothing uploaded"; rm -rf "$OUT"/*; exit 1; fi
+          rm -rf "$OUT/work"
+          ls -la "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: k432-${{ inputs.job }}
+          path: ${{ github.workspace }}/k432-out
+          retention-days: 7
+      - name: Result of the job
+        run: |
+          grep -q "driver exit 0" "$OUT/runner.txt" || { echo "::error::the driver did not exit 0 (see runner.txt in the artifact)"; exit 1; }

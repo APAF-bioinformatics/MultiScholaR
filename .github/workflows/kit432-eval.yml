@@ -1,0 +1,56 @@
+name: KIT-432 Part 1 identifier-conversion evaluation
+
+# Start: commit a change to .github/kit432/dispatch.json on branch kit-432: {"mode":"lifecycle"} or {"mode":"full","only":"<job name or empty>"}.
+# "none" (and anything else) runs nothing. Public data only, fetched from its source; aggregates only in the upload. Branch kit-432 only; never merged.
+# STRING_API_KEY is used by the shipped STRING client in request bodies only and is checked out of every output before upload.
+on:
+  push:
+    branches: [kit-432]
+    paths: [.github/kit432/dispatch.json]
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.p.outputs.mode }}
+      jobs: ${{ steps.p.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: p
+        run: |
+          mode=$(jq -r '.mode // "none"' .github/kit432/dispatch.json)
+          only=$(jq -r '.only // ""' .github/kit432/dispatch.json)
+          [[ "$only" =~ ^[a-z0-9_]*$ ]] || { echo "::error::only must be a job name"; exit 1; }
+          # ceiling_min = twice the prediction written in the evidence file before dispatch
+          all='[{"name":"airway","ceiling":36},{"name":"seqc_gse49712","ceiling":28},{"name":"quartet","ceiling":60},{"name":"schurch","ceiling":16},{"name":"saureus_bph2900","ceiling":10},{"name":"failures","ceiling":10}]'
+          if [ "$mode" = full ]; then jobs=$(jq -c --arg o "$only" '[.[] | select($o == "" or .name == $o)]' <<<"$all"); else jobs='[]'; fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"; echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
+          echo "mode=$mode only=$only jobs=$jobs"
+
+  lifecycle:
+    needs: plan
+    if: ${{ needs.plan.outputs.mode == 'lifecycle' }}
+    uses: ./.github/workflows/kit432-job.yml
+    with:
+      job: lifecycle
+      ceiling: 15
+    secrets: inherit
+
+  full:
+    needs: plan
+    if: ${{ needs.plan.outputs.mode == 'full' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    uses: ./.github/workflows/kit432-job.yml
+    with:
+      job: ${{ matrix.job.name }}
+      ceiling: ${{ matrix.job.ceiling }}
+    secrets: inherit
