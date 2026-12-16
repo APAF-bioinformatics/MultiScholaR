@@ -635,7 +635,7 @@ test_that("KIT-435: scMatchModerated takes the coefficient that reproduces the r
 })
 
 # KIT-435 D-03 (b): a cell whose DA table is the real limma fit of its own matrix (60 features, 8 samples, one NA), so that the scorer's refit can reproduce it
-k435_limma_cell <- function(s, batch = FALSE, perturb = FALSE, ebayes = c(FALSE, FALSE)) {
+k435_limma_cell <- function(s, batch = FALSE, perturb = FALSE, ebayes = c(TRUE, TRUE)) {   # the app's installed eBayes settings (trend and robust)
     set.seed(435)
     mat <- matrix(stats::rnorm(60L * 8L, 20, 1), 60L, 8L, dimnames = list(NULL, paste0("s", 1:8)))
     mat[1:10, g8 == "B"] <- mat[1:10, g8 == "B"] + 1
@@ -729,14 +729,14 @@ test_that("KIT-435: the Cox-style cell writes aggregates only (no feature key, n
     expect_match(chk2$status, "^not computed: moderated check failed")
 })
 
-test_that("KIT-435 diagnostic: the moderated check writes per-class readings for each eBayes setting, and a table made with trend and robust is reproduced by that setting only", {
+test_that("KIT-435 diagnostic: the moderated check writes per-class readings for each eBayes setting, and a table made with other settings than the app's defaults fails the check and is reproduced by its own setting only", {
     expect_true(is.function(get0("scModeratedDiagRows")))
     skip_if(!is.function(get0("scModeratedDiagRows")))
     skip_if(!requireNamespace("limma", quietly = TRUE))
     s <- mk435_set(species = TRUE)
-    k435_limma_cell(s, ebayes = c(TRUE, TRUE))
+    k435_limma_cell(s, ebayes = c(FALSE, FALSE))      # a run whose eBayes settings were changed from the installed ones
     r <- k435_run(s, c("aggregate", "FALSE", "FALSE"))
-    # the check itself still uses no trend and no robust: it fails on this table
+    # the check refits with the installed settings (trend and robust TRUE): it fails on this table
     chk <- utils::read.delim(file.path(r$out, "feature-export-moderated-check.tsv"), colClasses = "character")
     expect_match(chk$status, "^not computed: moderated check failed")
     dg <- utils::read.delim(file.path(r$out, "feature-export-moderated-diag.tsv"), colClasses = c(ebayes = "character", class = "character"))
@@ -745,17 +745,17 @@ test_that("KIT-435 diagnostic: the moderated check writes per-class readings for
     expect_setequal(unique(dg$ebayes), c("trend=FALSE,robust=FALSE", "trend=FALSE,robust=TRUE", "trend=TRUE,robust=FALSE", "trend=TRUE,robust=TRUE"))
     expect_equal(nrow(dg), 12L)
     expect_setequal(unique(dg$class), c("all", "human", "ecoli"))
-    tt <- dg[dg$ebayes == "trend=TRUE,robust=TRUE", ]
-    expect_equal(tt$n[tt$class == "all"], 60L)
-    expect_equal(tt$n[tt$class == "human"], 40L)
-    expect_equal(tt$n[tt$class == "ecoli"], 20L)
-    expect_true(all(tt$share_within == 1))
-    expect_true(all(tt$max_abs_lfc_dev < 1e-9))
-    expect_true(all(tt$rel_p_p95 < 1e-6))
     ff <- dg[dg$ebayes == "trend=FALSE,robust=FALSE", ]
-    expect_true(all(ff$share_within < 1))
-    expect_true(all(ff$max_abs_lfc_dev < 1e-9))                   # the fold change does not depend on the moderation
-    expect_true(all(ff$rel_p_p95 > 1e-6))
+    expect_equal(ff$n[ff$class == "all"], 60L)
+    expect_equal(ff$n[ff$class == "human"], 40L)
+    expect_equal(ff$n[ff$class == "ecoli"], 20L)
+    expect_true(all(ff$share_within == 1))
+    expect_true(all(ff$max_abs_lfc_dev < 1e-9))
+    expect_true(all(ff$rel_p_p95 < 1e-6))
+    tt <- dg[dg$ebayes == "trend=TRUE,robust=TRUE", ]
+    expect_true(all(tt$share_within < 1))
+    expect_true(all(tt$max_abs_lfc_dev < 1e-9))                   # the fold change does not depend on the moderation
+    expect_true(all(tt$rel_p_p95 > 1e-6))
     expect_true(all(dg$n_p_above <= dg$n))
     # counts and quantiles only: no feature key or id
     expect_false(grepl("F00[0-9][0-9]", paste(readLines(file.path(r$out, "feature-export-moderated-diag.tsv")), collapse = "\n")))
