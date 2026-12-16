@@ -194,6 +194,8 @@ kit443Pre3Run <- function(args, script = NULL) {
     if (is.null(export)) {
         kit443Pre3Refuse("the store holds no trained integration model; train it in the app first (this script never trains a second model)")
     }
+    # first lines of the output: the store and its model, to match against the app
+    cat(sprintf("Store: %s\nStore created (AEDT): %s\nModel id: %s\n", store, kit443Pre3Aedt(created), export$reference$entity_id))
     product <- fn("withWorkflowStateScope")(manager, function() fn("hydrateSavedWorkflowEntity")(manager$.context$store, export$reference)$value)
     layers <- fn("integrationCoregulationLayers")(manager)
     kit443Pre3CheckCount(nrow(fn("integrationCoregulationComparisons")(layers)), declared)
