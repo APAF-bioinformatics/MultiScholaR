@@ -1,0 +1,6 @@
+KIT-317 request commit (section 2 order step 3), freeze d666b660f9034960a0b042b0196ca3380a8c4b9a, ledger VAL-692.
+Generated on a runner by harness/k317-counted-generate.R: run 47697860882 (785 job-s), generator exit 0, head-check equal.
+The 17 request files are the generator's output with one field added, "label"; a sorted-key diff of each against the generator output with the label removed is empty (F-12). Hashes in requests-sha256.tsv are taken after the label.
+S10 pass runs at d666b660: scorer 47697865507, 84 tests, 0 failed (710 job-s); harness 47697863104, 74 tests, 0 failed (828 job-s).
+Projected script time from sizing.tsv: 1438.8 scaled job-minutes; counted ceiling 160 core-h (7.1).
+No MULTISCHOLAR_TRX_MANIFEST_NOTE on the counted requests (F-11: 0.9.1 env kept).

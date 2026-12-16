@@ -1,0 +1,61 @@
+run_id	job_seconds	core_hours	note
+47451568660	792	0.88	job seconds x 4 / 3600
+47451572974	543	0.60	
+47453391944	552	0.61	
+47453395581	732	0.81	
+47459088196	827	0.92	correction pass
+47459091416	762	0.85	correction pass
+47460632415	682	0.76	correction pass
+47461137089	807	0.90	correction pass
+47461140275	618	0.69	correction pass
+47466518752	812	0.90	addendum 1 repair pass
+47466520951	612	0.68	addendum 1 repair pass
+47466523227	866	0.96	addendum 1 repair pass
+47467693600	682	0.76	addendum 1 repair pass
+47468110124	1074	1.19	addendum 1 repair pass
+47468987592	524	0.58	addendum 1 repair pass
+47468990721	791	0.88	addendum 1 repair pass
+47470583453	532	0.59	L0 map pass
+47470585783	819	0.91	L0 map pass
+47473961914	811	0.90	addendum-2 pass
+47473964109	804	0.89	addendum-2 pass
+47475362351	723	0.80	coordinator-sanctioned head run: base 9
+47475365200	790	0.88	coordinator-sanctioned head run: head 9
+47477550257	527	0.59	addendum-3 pass: base 10
+47477552551	706	0.78	addendum-3 pass: head 10
+47478846169	764	0.85	addendum-3 fixture pair: base 11
+47478848639	515	0.57	addendum-3 fixture pair: head 11
+47480233432	790	0.88	head 12 (instrument run 5 on this lane under the VAL-537 waiver, coordinator decision)
+47485356469	683	0.76	base 13 (plan 28 s, scripts 620 s, results 35 s)
+47485358632	704	0.78	head 13 (invalid: tests missing on the head branch)
+47486516747	794	0.88	head 14 (plan 27 s, scripts 739 s, results 28 s)
+total	21638	24.04	ceiling 26 core-h (coordinator decision 2026-12-05), 1.96 left; each run restored the 1.55 GB cache
+VAL-54 cap of 3 used by head 5b, probe b and the earlier re-send; instrument runs 4 and 5 (heads 11, 12) under VAL-537
+S3 lane (ceiling 20 core-h, separate from the closed 26 lane; started 2026-12-05):
+47491611910	683	0.76	S3 base 1
+47491614035	682	0.76	S3 head 1 (1 fixture slip: per-assay NULL written as {})
+47492711628	809	0.90	S3 head 2 (VAL-537 instrument run 1 of the S3 lane)
+47496309001	662	0.74	S3 repair base 2
+47496310963	689	0.77	S3 repair head
+47512384049	854	0.95	k317s3-failbase3-2f1e4b76
+47512388573	826	0.92	k317s3-head4-ca362f8b
+47512386410	724	0.80	k317s3-guicheck-ca362f8b
+47513758107	804	0.89	k317s3-head5-a51899da
+47513755845	1126	1.25	k317s3-guicheck2-a51899da
+47515487351	813	0.90	k317s3-head6-f4c0199f
+47515485348	1833	2.04	k317s3-guicheck3-f4c0199f
+47518283538	1227	1.36	k317s3-guicheck4-45943d07
+47521459816	707	0.79	k317s3-failbase4-c60af756
+47521464343	840	0.93	k317s3-head7-05736692
+47521462177	6593	7.33	k317s3-guicheck5-05736692
+47531613168	1091	1.21	k317s3-guicheck6-05736692
+47584521372	612	0.68	k317h-r05-failfirst-097580e0
+47584959549	541	0.60	k317h-r05-head-7af8a547
+47617025189	884	0.98	k317h-r05-head-12072545
+47641102667	724	0.80	k317h-r05-head-e29106b6
+S3 lane total	23724	26.36	ceiling 32 core-h (VAL-635), 5.64 left
+47645125067	833	0.93	k317-l0gen-6b8cf606
+47647264451	6875	7.64	k317-l0-a-d82ddd80
+47647267335	6122	6.80	k317-l0-b-d82ddd80
+47647269918	7123	7.91	k317-l0-c-d82ddd80
+L0 lane total	20953	23.28	L0 ceiling 29.5 core-h (VAL-610), 6.22 left; separate from the S3 lane above
