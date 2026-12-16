@@ -32,7 +32,7 @@ k418FakeTask <- function(outcome = list(status = "ok", value = list(value = "ker
 
 #' The tab's server pieces for one Run click on the background route, with every notice, button and window recorded.
 #' @param pending TRUE: the first Prepare answers a stage-1 fetch (a `workflow_enrichment_pending_fetch`).
-k418Setup <- function(env = parent.frame(), pending = FALSE, current = TRUE) {
+k418Setup <- function(env = parent.frame(), pending = FALSE, current = TRUE, mapping_changed = FALSE) {
     log <- new.env(parent = emptyenv())
     log$notes <- list()
     log$removed <- character()
@@ -54,7 +54,7 @@ k418Setup <- function(env = parent.frame(), pending = FALSE, current = TRUE) {
         showNotification = function(ui, action = NULL, duration = 5, closeButton = TRUE, id = NULL, type = "default",
             session = NULL) {
             log$notes[[length(log$notes) + 1L]] <- list(text = paste(as.character(ui), collapse = " "), id = id,
-                type = type, duration = duration)
+                type = type, duration = duration, closeButton = closeButton)
             invisible(id)
         },
         removeNotification = function(id, session = NULL) { log$removed <- c(log$removed, id); invisible(NULL) },
@@ -74,8 +74,11 @@ k418Setup <- function(env = parent.frame(), pending = FALSE, current = TRUE) {
         workflowEnrichmentPrepare = function(workflow, config, manifest, parameters, paths, ..., fetch = NULL,
             defer_fetch = FALSE) {
             log$prepares[[length(log$prepares) + 1L]] <- list(fetch = fetch, defer = defer_fetch)
+            if (mapping_changed && is.function(fetch)) {
+                rlang::abort(workflowEnrichmentMappingChangedNotice(), class = "workflow_enrichment_stale")
+            }
             if (pending && is.null(fetch)) {
-                return(structure(list(body = "enrichmentFetchBody", args = list(mapping = data.frame(a = 1),
+                return(structure(list(body = "enrichmentFetchBody", replay = "workflowEnrichmentFetchReplay", args = list(mapping = data.frame(a = 1),
                     record = data.frame(field = "f", value = "v"), project_dir = log$root)),
                     class = "workflow_enrichment_pending_fetch"))
             }
@@ -145,6 +148,7 @@ test_that("KIT-418 (2): the working notice holds a Cancel button with a fixed id
     expect_match(working[[1L]]$text, "enrichment_cancel", fixed = TRUE)
     expect_match(gsub("\\s+", " ", working[[1L]]$text), "Cancel", fixed = TRUE)
     expect_null(working[[1L]]$duration)
+    expect_false(working[[1L]]$closeButton) # I418-07: the Cancel button cannot be dismissed
     expect_identical(log$disabled, 1L)
     expect_identical(log$enabled, 0L)
 })
@@ -202,6 +206,78 @@ test_that("KIT-418 (4): a stage-1 end re-prepares with the replay, then starts s
     expect_match(log$launched[[2L]]$code, "enrichmentKernelBody", fixed = TRUE)
     expect_true(log$state$active)
     expect_identical(log$tasks[[1L]]$cleanups, 1L)
+    # The chain runs to completion: the queued second wait ends with stage 2 and the state work follows.
+    private <- log$launched[[2L]]$args$pathway_dir
+    log$tasks[[2L]]$alive <- FALSE
+    log$wait(10)
+    expect_length(log$finishes, 1L)
+    expect_true(shiny::isolate(log$tab$analysis_complete))
+    expect_false(dir.exists(private))
+    expect_identical(log$enabled, 1L)
+    expect_false(log$state$active)
+})
+
+test_that("KIT-418 (4b): the DA, the manager or the mapping changed during stage 1: one stale notice, nothing saved", {
+    end_stage_one <- function(log) {
+        log$run()
+        log$tasks[[1L]]$outcome <- list(status = "ok", value = list(value = list(table = data.frame(Entry = "P00001")),
+            last_condition = NULL, rows = list(), error = NULL))
+        log$tasks[[1L]]$alive <- FALSE
+    }
+    log <- k418Setup(pending = TRUE)
+    end_stage_one(log)
+    log$current <- FALSE
+    log$wait(10)
+    expect_length(log$prepares, 1L)
+    expect_length(log$launched, 1L)
+    expect_length(log$finishes, 0L)
+    expect_length(log$notice("enrichment_stale"), 1L)
+    expect_identical(log$enabled, 1L)
+    expect_false(log$state$active)
+    # A project loaded meanwhile (another manager).
+    log <- k418Setup(pending = TRUE)
+    end_stage_one(log)
+    log$workflow$state_manager <- "another project"
+    log$wait(10)
+    expect_length(log$prepares, 1L)
+    expect_length(log$notice("enrichment_stale"), 1L)
+    expect_length(log$finishes, 0L)
+    # A mapping saved meanwhile: the second Prepare refuses with the classed condition, shown as the stale notice.
+    log <- k418Setup(pending = TRUE, mapping_changed = TRUE)
+    end_stage_one(log)
+    log$wait(10)
+    expect_length(log$prepares, 2L)
+    stale <- log$notice("enrichment_stale")
+    expect_length(stale, 1L)
+    expect_match(stale[[1L]]$text, "reference mapping changed while it was running", fixed = TRUE)
+    expect_length(Filter(function(note) identical(note$type, "error"), log$notes), 0L)
+    expect_length(log$finishes, 0L)
+    expect_identical(log$enabled, 1L)
+})
+
+test_that("KIT-418: a launcher that fails inside the start setup is the existing error notice, and Run is enabled", {
+    log <- k418Setup()
+    testthat::local_mocked_bindings(omicEnrichProgressOpen = function(session) stop("progress window failed"))
+    log$run()
+    errors <- Filter(function(note) identical(note$type, "error"), log$notes)
+    expect_length(errors, 1L)
+    expect_match(errors[[1L]]$text, "progress window failed", fixed = TRUE)
+    expect_false(log$state$active)
+    expect_identical(log$enabled, 1L)
+})
+
+test_that("KIT-418 (file move): a result file that cannot be written fails the run before anything is saved", {
+    from <- withr::local_tempdir()
+    to <- withr::local_tempdir()
+    writeLines("a", file.path(from, "up.tsv"))
+    writeLines("b", file.path(from, "down.tsv"))
+    expect_identical(sort(enrichmentMoveOutputs(from, to)), c("down.tsv", "up.tsv"))
+    expect_identical(readLines(file.path(to, "up.tsv")), "a")
+    # A target that cannot be written whoever runs the test: its folder is a regular file.
+    dir.create(file.path(from, "sub"))
+    writeLines("c", file.path(from, "sub", "plot.tsv"))
+    writeLines("x", file.path(to, "sub"))
+    expect_error(enrichmentMoveOutputs(from, to), "could not be written to the pathway folder (sub/plot.tsv)", fixed = TRUE)
 })
 
 test_that("KIT-418 (5): a late result after Cancel is ignored", {
@@ -436,10 +512,10 @@ k418Rows <- function(project) lapply(project$manager$.context$snapshot$external_
 #' One run of `kernel` on a fresh project: in process (`split = FALSE`), or split: `Prepare`, the child's body on the
 #' plain arguments through a serialisation round trip, and `Finish` on its replay. Returns what the run returned, the
 #' error, the kernel's received arguments, the notices, the rows and the project.
-k418Run <- function(kernel, split, env = parent.frame()) {
+k418Run <- function(kernel, split, env = parent.frame(), builder = k418Project, stage1 = FALSE) {
     force(kernel) # the kernel captures the real `processEnrichments` before the split run mocks it
     k418Offline(env)
-    project <- k418Project(withr::local_tempdir(.local_envir = env), env)
+    project <- builder(withr::local_tempdir(.local_envir = env), env)
     received <- NULL
     recorder <- function(...) {
         received <<- list(...)
@@ -455,12 +531,23 @@ k418Run <- function(kernel, split, env = parent.frame()) {
                 project$parameters, project$paths, process_fn = recorder, notify = notify)
         } else {
             context <- workflowEnrichmentPrepare(project$workflow, omicGuiConfig("proteomics")$enrichment, project$manifest,
-                project$parameters, project$paths, notify = notify)
+                project$parameters, project$paths, notify = notify, defer_fetch = stage1)
+            if (stage1) {
+                # Stage 1 through the real Prepare: the pending fetch, the child's body on plain arguments, the replay,
+                # then Prepare again with the replay.
+                expect_s3_class(context, "workflow_enrichment_pending_fetch")
+                expect_identical(k418Walk(context$args), character())
+                body <- unserialize(serialize(match.fun(context$body)(unserialize(serialize(context$args, NULL))), NULL))
+                fetch <- workflowEnrichmentPendingReplay(context, list(status = "ok", value = body))
+                context <- workflowEnrichmentPrepare(project$workflow, omicGuiConfig("proteomics")$enrichment,
+                    project$manifest, project$parameters, project$paths, notify = notify, fetch = fetch)
+            }
             private <- file.path(project$root, "results", "enrichment_task_test")
             dir.create(private)
             arguments <- enrichmentKernelArguments(context$run_arguments)
             arguments$pathway_dir <- private
             plain <- unserialize(serialize(enrichmentPlainKernelArguments(arguments), NULL))
+            expect_identical(k418Walk(plain), character()) # the real arguments are plain data
             body <- testthat::with_mocked_bindings(enrichmentKernelBody(plain), processEnrichments = recorder)
             collected <- list(status = "ok", value = unserialize(serialize(body, NULL)))
             enrichmentMoveOutputs(private, context$directories$pathwayDir)
@@ -578,6 +665,7 @@ test_that("KIT-418 (stage 1): a fetch goes to a child only for a supplied refere
     pending <- workflowEnrichmentPendingFetch(list(mapping = k418Mapping(), record = k418Record()), dir)
     expect_s3_class(pending, "workflow_enrichment_pending_fetch")
     expect_identical(pending$body, "enrichmentFetchBody")
+    expect_identical(pending$replay, "workflowEnrichmentFetchReplay") # I418-05
     expect_named(pending$args, c("mapping", "record", "project_dir"))
     expect_identical(k418Walk(pending$args), character())
     expect_null(workflowEnrichmentPendingFetch(list(mapping = k418Mapping(), record = k418Record("FALSE")), dir))
@@ -693,4 +781,109 @@ test_that("KIT-418 lifecycle: a real child finishes, errors and is killed, each 
     expect_length(log$finishes, 0L)
     expect_length(log$notice("enrichment_cancelled"), 1L)
     expect_identical(log$enabled, 1L)
+})
+
+# --- stage 1 through the real Prepare, on a supplied reference ------------------------------------------------------------
+
+#' A project whose stored reference mapping is a supplied one (the annotation is fetched once, cached under the
+#' mapping's SHA-256), on the reference identifiers. The fetch is `directUniprotDownload`, replaced by a stub that
+#' records one UniProt row and signals the incomplete-answer warning (KIT-175), so that the annotation outcome and its
+#' notice are part of the comparison.
+k418RefProject <- function(root, env = parent.frame()) {
+    withr::local_options(MultiScholaR.reference_mapping = TRUE, .local_envir = env)
+    raw <- goPropReadTsv("t7-annotation-ecoli.tsv")
+    testthat::local_mocked_bindings(directUniprotDownload = function(input_tbl, output_path, taxon_id, ..., label = NULL) {
+        recordUniprotOutcome(NA_character_, "failed", paste("annotation incomplete: 1 of 2 requests failed", label))
+        warning(structure(class = c("prot_annotation_uniprot_incomplete", "warning", "condition"),
+            list(message = "m", call = NULL, reason = "request_failed", requests_total = 2L, requests_failed = 1L,
+                statuses = c(429L, 503L))))
+        raw[raw$Entry %in% input_tbl$Protein.Ids, , drop = FALSE]
+    }, .env = env)
+    roles <- goPropReadTsv("t7-fixture-entries.tsv")
+    entries <- sort(roles$entry)
+    strain <- sprintf("WP_%06d.1", seq_along(entries))
+    to_strain <- stats::setNames(strain, entries)
+    paths <- goPropPaths(root)
+    for (p in paths) dir.create(p, recursive = TRUE, showWarnings = FALSE)
+    manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "k418-ref", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+    withr::defer(closeDIAStateAdapter(manager), envir = env)
+    manager$.context$reference_states <- TRUE
+    manager$setWorkflowType("DIA")
+    design <- data.frame(Run = paste0("S", 1:6), group = rep(c("A", "B"), each = 3L), stringsAsFactors = FALSE)
+    quant <- goPropQuant(strain, to_strain[roles$entry[roles$role == "p_term"]], to_strain[roles$entry[roles$role == "d_term"]])
+    object <- methods::new("ProteinQuantitativeData", protein_quant_table = quant, design_matrix = design,
+        sample_id = "Run", group_id = "group", protein_id_column = "uniprot_acc",
+        protein_id_table = data.frame(uniprot_acc = strain, stringsAsFactors = FALSE),
+        args = list(globalParameters = list(workflow_type = "DIA", use_limpa = FALSE, report_template = "DIA_report"),
+            deAnalysisParameters = list(formula_string = "~ 0 + group")))
+    setDIAStepProvenance(manager, "design_builder")
+    manager$saveState("correlation_filtered", object, list(), "fixture")
+    manager$.context$experiment_paths <- paths
+    mapping <- data.frame(strain_accession = strain, entity_id = strain, reference_accession = entries,
+        reference_accession_used = entries, map_status = "one_to_one", stringsAsFactors = FALSE)
+    record <- data.frame(field = c("reference", "reference_supplied", "uniprot_upid", "uniprot_taxon", "mapping_sha256"),
+        value = c("My K-12", "TRUE", "supplied", "83333", canonicalReferenceMappingSha256(mapping)), stringsAsFactors = FALSE)
+    withDIAStateScope(manager, function() {
+        saveWorkflowOwnedValue(mapping, "reference_mapping", manager)
+        saveWorkflowOwnedValue(record, "reference_mapping_record", manager)
+    })
+    contrasts <- data.frame(contrasts = "groupB-groupA", full_format = "B_vs_A=groupB-groupA",
+        friendly_names = "B_vs_A", stringsAsFactors = FALSE)
+    workflow <- list2env(list(state_manager = manager, contrasts_tbl = contrasts, tab_status = list(),
+        qc_params = list(protein_qc = list()), config_list = list()))
+    manifest <- NULL
+    utils::capture.output(suppressMessages(withDIAStateScope(manager, function() {
+        da_data <- new.env(parent = emptyenv())
+        da_data$current_s4_object <- getDIAStateReference(manager)
+        da_data$contrasts_available <- contrasts$contrasts
+        manifest <<- runDIAReferenceDaAnalysis(list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05,
+            treat_lfc_cutoff = 0), da_data, workflow, paths, contrasts = contrasts, publish = FALSE)
+        produceDIADaPublication(manager, manifest, createEmptyUniprotTable(), 0.05,
+            paths[c("da_output_dir", "publication_graphs_dir")], save_assets = FALSE)
+    })))
+    list(manager = manager, workflow = workflow, manifest = manifest, paths = paths, root = root, mapping = mapping,
+        record = record, parameters = list(selected_contrast = "B_vs_A", organism_taxid = "999999", up_cutoff = 0,
+            down_cutoff = 0, q_cutoff = 0.05, correction_method = "gSCS", enable_organism_filter = FALSE,
+            id_source = "reference"))
+}
+
+test_that("KIT-418 (parity, stage 1): a supplied reference's fetch in a child gives the in-process run: table, outcome, rows, notices", {
+    skip_if_not_installed("clusterProfiler")
+    direct <- k418Run(k418Real(), split = FALSE, builder = k418RefProject)
+    split <- k418Run(k418Real(), split = TRUE, builder = k418RefProject, stage1 = TRUE)
+    expect_null(direct$error)
+    expect_null(split$error)
+    expect_identical(split$received$go_annotations, direct$received$go_annotations)
+    expect_false(is.null(attr(direct$received$go_annotations, "annotation_outcome")))
+    expect_identical(attr(split$received$go_annotations, "annotation_outcome"),
+        attr(direct$received$go_annotations, "annotation_outcome"))
+    expect_identical(split$notes, direct$notes)
+    expect_gt(length(direct$notes), 0L) # the incomplete-annotation notice
+    expect_identical(split$rows, direct$rows)
+    expect_true(any(vapply(direct$rows, function(row) identical(row$service, "uniprot"), NA)))
+    expect_identical(k418Declared(split), k418Declared(direct))
+    expect_identical(k418Evidence(split), k418Evidence(direct))
+    expect_identical(k418Comparable(split$received), k418Comparable(direct$received))
+})
+
+test_that("KIT-418 (stage 1): a mapping saved while the fetch ran is refused by the second Prepare", {
+    skip_if_not_installed("clusterProfiler")
+    k418Offline()
+    project <- k418RefProject(withr::local_tempdir())
+    config <- omicGuiConfig("proteomics")$enrichment
+    result <- NULL
+    utils::capture.output(suppressMessages(withDIAStateScope(project$manager, function() {
+        pending <- workflowEnrichmentPrepare(project$workflow, config, project$manifest, project$parameters, project$paths,
+            defer_fetch = TRUE)
+        expect_s3_class(pending, "workflow_enrichment_pending_fetch")
+        body <- unserialize(serialize(enrichmentFetchBody(pending$args), NULL))
+        fetch <- workflowEnrichmentPendingReplay(pending, list(status = "ok", value = body))
+        changed <- project$mapping
+        changed$reference_accession_used[[1L]] <- changed$reference_accession_used[[2L]]
+        saveWorkflowOwnedValue(changed, "reference_mapping", project$manager)
+        result <<- tryCatch(workflowEnrichmentPrepare(project$workflow, config, project$manifest, project$parameters,
+            project$paths, fetch = fetch), error = function(e) e)
+    })))
+    expect_s3_class(result, "workflow_enrichment_stale")
+    expect_match(conditionMessage(result), "reference mapping changed while it was running", fixed = TRUE)
 })
