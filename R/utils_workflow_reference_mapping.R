@@ -13,11 +13,6 @@
 #' @noRd
 referenceEnrichmentNames <- c("reference_mapping_sha256", "id_source", "go_table_sha256")
 
-#' The three names a proteomics enrichment run declares only when it uses the user's own annotation file (KIT-432 B4):
-#' the SHA-256 of the canonical (identifier, GO id) pairs, the two column names, the number of identifiers found in the data
-#' @noRd
-userAnnotationEnrichmentNames <- c("annotation_table_sha256", "annotation_table_columns", "annotation_table_matched")
-
 #' Whether the reference mapping tool is switched on (option `MultiScholaR.reference_mapping`, default FALSE)
 #' @noRd
 referenceMappingEnabled <- function() isTRUE(getOption("MultiScholaR.reference_mapping", FALSE))
