@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-433 Route A UniProt client: fail-first run of the new test file on the tests-only commit (the client is absent there); ceiling 3 runner-hours for the item",
+  "label": "KIT-433 Route A fail-first: tests-only commit b11f3712",
+  "package_commit": "b11f371257018b27e4d67f2427591bdaebf3f8ee",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": ["test-uniprot-client.R"],
+  "shards": 1,
+  "file_timeout_minutes": 15,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
