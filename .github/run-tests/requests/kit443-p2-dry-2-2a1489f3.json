@@ -1,0 +1,48 @@
+{
+  "requested_by": "KIT-443 P2 driver dry run 2 on synthetic fixtures (VAL-54 correction pass of the dry run 49927243544: RNA batch through batch_in_model, check fixes), test bed kit-443-p2-tb; the item's ceiling is 1.5 runner-hours, about 0.7 used",
+  "label": "KIT-443 P2 driver dry run 2, test bed kit-443-p2-tb 2a1489f3",
+  "package_commit": "2a1489f377b2524a4c9c1ff0dc273c96c307f742",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-driver.R",
+      "args": [
+        "p2-out",
+        "--mode",
+        "fixture",
+        "--omics",
+        "rna,metab"
+      ],
+      "out": "p2-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 20
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-driver.R",
+      "args": [
+        "p2-out-neg",
+        "--mode",
+        "fixture",
+        "--omics",
+        "rna",
+        "--batch",
+        "numeric",
+        "--negative-control"
+      ],
+      "out": "p2-out-neg",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
