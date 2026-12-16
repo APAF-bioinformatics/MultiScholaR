@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-434 implementer: diagnostic of the unlayered scientific products of a saved-DA click, base and head (not a correction)",
+  "label": "KIT-434 diagnostic: product names, base vs head",
+  "package_commit": "4cb8b54e1b9da7afe9e5c83d732b331ecd79b3eb",
+  "base_commit": "7b9485641b1a7e1438fe6e78843477cbd4bac7d7",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-saved-da.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_KIT112_W1_DUMP": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
