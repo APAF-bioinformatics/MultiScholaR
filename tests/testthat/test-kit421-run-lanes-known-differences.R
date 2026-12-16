@@ -244,8 +244,11 @@ test_that("KIT-440: Linux has no known row, so any difference on a Linux platfor
         # the long_annot differences that Linux showed on the OpenBLAS bundle are no longer a known row
         annot <- windows
         annot$rows <- windows$rows[windows$rows$field == "artifacts", , drop = FALSE]
+        # one failure per differing step and the matching count: the run the old Linux row accepted, so this fails on the old table
+        annot$failures <- failuresAt("prot_dia_limpa", unique(annot$rows$step))
+        annot$summary$failed[annot$summary$lane == "prot_dia_limpa"] <- nrow(annot$failures)
         expect_false(verdictOf(fns, platform, annot)$passed, info = platform)
-        expect_true(any(grepl("^FPRINT LANES UNEXPECTED prot_dia_limpa ", verdictOf(fns, platform, annot)$lines)), info = platform)
+        expect_true(any(grepl("^FPRINT LANES UNEXPECTED prot_dia_limpa step .*\\(not a known row\\)", verdictOf(fns, platform, annot)$lines)), info = platform)
     }
     # the limpa row is not optional (shown on Windows)
     nolimpa <- windows
