@@ -30,7 +30,9 @@ buildProtImportStatusUi <- function(isProcessing, dataTbl, dataFormat, dataType,
       class = "alert alert-success",
       shiny::tags$strong("[OK] Data imported successfully!"),
       shiny::tags$br(),
-      paste("Format:", dataFormat, "| Type:", dataType)
+      paste("Format:", dataFormat, "| Type:", dataType),
+      shiny::tags$br(),
+      OMIC_IMPORT_NEXT_STEP_TEXT # KIT-385 (DRAFT)
     ))
   }
 

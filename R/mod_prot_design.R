@@ -87,18 +87,25 @@ protDesignServerPlugins <- function(
     registerBuilderResultsObserver = registerProtDesignBuilderResultsObserver
 ) {
   list(
-    import = function(input, output, session, workflow_data, experiment_paths, volumes, qc_trigger, config) {
+    import = function(input, output, session, workflow_data, experiment_paths, volumes, qc_trigger, config,
+                      design_imported = NULL) {
       importBootstrap <- initializeImportBootstrap(input = input, session = session,
         experimentPaths = experiment_paths, volumes = volumes)
-      registerImportModalShell(input = input, output = output, session = session,
-        resolvedVolumes = importBootstrap$resolvedVolumes, importFastaPath = importBootstrap$importFastaPath)
-      registerImportConfirmationObserver(input = input, resolvedVolumes = importBootstrap$resolvedVolumes,
+      # KIT-380: the folder's path-box state is handed on when the bootstrap made one, so steps without it are unchanged.
+      dirState <- if (is.null(importBootstrap$importDirState)) list() else list(importDirState = importBootstrap$importDirState)
+      do.call(registerImportModalShell, c(list(input = input, output = output, session = session,
+        resolvedVolumes = importBootstrap$resolvedVolumes, importFastaPath = importBootstrap$importFastaPath,
+        workflowData = workflow_data), dirState))
+      do.call(registerImportConfirmationObserver, c(list(input = input, resolvedVolumes = importBootstrap$resolvedVolumes,
         importFastaPath = importBootstrap$importFastaPath, workflowData = workflow_data,
-        experimentPaths = experiment_paths, session = session, qcTrigger = qc_trigger)
+        experimentPaths = experiment_paths, session = session, qcTrigger = qc_trigger,
+        designImported = design_imported), dirState))
       # KIT-350: the answer to "which file is the design" of a design-only import.
-      registerOmicsDesignFileChoice(input, session, workflow_data, experiment_paths, qc_trigger, config)
+      registerOmicsDesignFileChoice(input, session, workflow_data, experiment_paths, qc_trigger, config, design_imported)
     },
-    builder = function(workflow_data, config) registerBuilderModule(workflowData = workflow_data),
+    builder = function(workflow_data, config, design_imported = NULL) {
+      registerBuilderModule(workflowData = workflow_data, designImported = design_imported)
+    },
     commit = function(builder_results, workflow_data, experiment_paths, session, qc_trigger, config) {
       registerBuilderResultsObserver(builderResultsRv = builder_results, workflowData = workflow_data,
         experimentPaths = experiment_paths, session = session, qcTrigger = qc_trigger)

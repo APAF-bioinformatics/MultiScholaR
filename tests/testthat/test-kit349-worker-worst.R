@@ -16,4 +16,5 @@ test_that("KIT-349 (A4): the integration step at 24 samples and 6 views through 
     expect_identical(row$status, "complete")
     expect_identical(row$support_refits, 24L)
     expect_identical(row$support_failed, 0L)
+    expect_true(file.exists(file.path(env$out, "factor-mapping.tsv")))  # KIT-363
 })

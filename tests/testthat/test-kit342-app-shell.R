@@ -41,6 +41,18 @@ test_that("T34: the import line names the format, not its code", {
   expect_match(html, "Format: Count table", fixed = TRUE)
 })
 
+test_that("KIT-385: the finished-import box names the next step; before completion there is no box", {
+  workflow <- list(tab_status = list(setup_import = "complete"),
+    processing_log = list(setup_import = list(detected_format = "trx_counts", n_assays = 1L, n_samples = 12L)))
+  html <- html_of(omicImportStatusDisplay(workflow, c(trx_counts = "Count table")))
+  expect_match(html, "After the import, the next step is the Design Matrix tab.", fixed = TRUE)
+  expect_match(html, "each later step has its own button", fixed = TRUE)
+  for (status in list("not_started", "in_progress", NULL)) {
+    pending <- list(tab_status = list(setup_import = status), processing_log = workflow$processing_log)
+    expect_null(omicImportStatusDisplay(pending, c(trx_counts = "Count table")))
+  }
+})
+
 test_that("T12: a nested folder path reaches shinyFiles as one character vector", {
   input <- list(`f-modal` = list(path = list(list("", "home"), "data"), root = "Computer"), f = 1L)
   flat <- omicImportFlatModalInput(input)

@@ -286,10 +286,14 @@ workflowRuvDesignSummary <- function(record) {
     design <- one(o$ruv_design)
     if (!checkmate::test_string(design, min.chars = 1L)) return(NULL)
     t <- omicGuiRuvRecordTexts()
+    # KIT-407 (R-01): a transcriptomics record whose DA ran limma-voom or the rank test names that test in the "Standard
+    # errors" and "Test" rows and the methods sentence; a record with no recorded test, or the default's, is as before.
+    da_test <- if (identical(record$omic_type, "transcriptomics")) one(record$analyses$differential_abundance$model$model)
+    da_test <- if (isTRUE(da_test %in% c("limma_voom", "wilcoxon"))) da_test
     word <- function(prefix, code) {
         code <- one(code)
         if (is.null(code)) return(NULL)
-        key <- paste0(prefix, code)
+        key <- paste0(prefix, if (!is.null(da_test) && prefix %in% c("se_", "test_")) paste0("da_", da_test) else code)
         if (key %in% names(t)) t[[key]] else as.character(code)
     }
     features <- switch(record$omic_type %||% "", proteomics = "proteins", transcriptomics = "genes", lipidomics = "lipids",
@@ -762,7 +766,19 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
     # without it is unchanged; never a NULL element, the record is written with null = "null").
     psm_rollup <- workflowRecordPsmRollup(manager)
     if (length(psm_rollup)) record$psm_rollup <- psm_rollup
+    # KIT-409: the LFQ import choices as the reader applied them (FragPipe, MaxQuant); absent for any other import and
+    # for a store written before this element, never a NULL element.
+    import_options <- workflowRecordImportOptions(manager)
+    if (length(import_options)) record$import_options <- import_options
     record
+}
+
+#' The import options (quantity columns, contaminant and decoy filter) stored with the import, or NULL.
+#' @param manager On-disk DIA owner.
+#' @noRd
+workflowRecordImportOptions <- function(manager) {
+    if (is.null(manager$.context)) return(NULL)
+    getDIAImportMetadata(manager)$import_summary$import_options
 }
 
 #' The PSM roll-up (options and step counts) stored with the import, or NULL when the import had none.
@@ -1399,6 +1415,8 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
             # KIT-325 (VAL-714): a record that names no significance method was made when Storey's q-value decided
             omics_settings <- list(formula_string = settings$formula, da_q_val_thresh = settings$qvalue, treat_lfc_cutoff = settings$lfc,
                 da_significance_method = daReplayMethod(settings$significance_method))
+            # KIT-407 (F407-06): a record that names no test replays as the edgeR quasi-likelihood test
+            if (isTRUE(omics_binding$test_choice)) omics_settings$da_test <- daReplayTest(settings$da_test)
             if (is.function(omics_binding$da_replay_check)) withWorkflowStateScope(manager, function() omics_binding$da_replay_check(manager, omics_settings))
             withr::with_options(treat_rule, withWorkflowStateScope(manager, function() runWorkflowOmicsReferenceDaAnalysis(omics_binding,
                 manager, getWorkflowStateReference(manager), omics_settings, contrasts)))
@@ -1815,6 +1833,9 @@ workflowRecordReportSources <- list(
     # KIT-215 (VAL-170): the lists not tested, on both routes ("<comparison>: <direction>", joined by "; "); a record
     # without it ("not recorded") was made with every list tested or before KIT-215.
     enrichment_lists_not_tested = list(record = c("outcomes", "enrichment", "enrichment_lists_not_tested")),
+    # KIT-429 (FD-4): the lists of 1 to 4 proteins, tested as they are ("<comparison>: <direction> (<proteins>)", joined
+    # by "; "); a record without it ("not recorded") had no such list or was made before KIT-429.
+    enrichment_lists_small = list(record = c("outcomes", "enrichment", "enrichment_lists_small")),
     # KIT-280: the rule of the protein filter on a value at or below the intensity threshold, a fixed constant of the step; a
     # record whose filter step lacks it was made with such a value counted as missing.
     threshold_values_rule = list(record = c("protein_intensity_filter", "threshold_values_in_filter")))

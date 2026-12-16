@@ -115,7 +115,7 @@ getSetupDirectoriesOmicConfig <- function(current_omic_type) {
                 file.path("mixomics", "inputs"), file.path("mixomics", "plots"), file.path("mixomics", "tables"),
                 file.path("integration_enrichment", "inputs"), file.path("integration_enrichment", "plots"), file.path("integration_enrichment", "tables")
             ),
-            results_summary_subdirs = c("QC_figures", "Publication_figures", "Publication_tables", "Study_report"), # Standard for now
+            results_summary_subdirs = c("Study_report"), # KIT-348 (E9): the record and report only; the other three stayed empty
             scripts_source_leaf = "integration",
             global_vars = list(
                 multiomic_inputs_leaf = "multiomic_inputs",

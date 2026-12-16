@@ -21,8 +21,11 @@ mod_prot_da_ui <- function(id) {
 #' @noRd
 prot_da_session_archive <- function(ns) {
   if (requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()) {
-    shinyFiles::shinyFilesButton(ns("session_archive"), "Choose saved session (optional)",
-      "Choose DIA session", multiple = FALSE)
+    shiny::tagList(
+      shinyFiles::shinyFilesButton(ns("session_archive"), "Choose saved session (optional)",
+        "Choose DIA session", multiple = FALSE),
+      chooserPathInput(ns, "session_archive_typed") # KIT-380 (DRAFT)
+    )
   } else {
     shiny::fileInput(ns("session_archive_standard"), "Saved session (optional):",
       accept = c(".msdia.tar", ".rds", ".RDS"))

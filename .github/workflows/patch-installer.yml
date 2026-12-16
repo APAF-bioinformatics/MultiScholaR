@@ -11,12 +11,16 @@ name: Test-build patch installer (Windows)
 #   1. the full test build from BASE_COMMIT, built with distributable.yml's steps and packaging/ scripts, and
 #      installed silently per user (the runner cannot decrypt the testers' encrypted installer, so it rebuilds it);
 #   2. the MultiScholaR package of PATCH_COMMIT, built with the INSTALLED application's R against its own library
-#      (packaging/patch/build-package.R), and the patch installer (packaging/patch/patch.nsi, makensis);
-#   3. the tests: refusals (wrong stamp, running application, file in use), the patch, the installed package and
+#      (packaging/patch/build-package.R), and the patch installer (packaging/patch/patch.nsi, makensis from a pinned NSIS
+#      archive, with file version information; KIT-365);
+#   3. the tests: refusals (wrong stamp, running application, MultiScholaR.exe or R.dll held open (the file-lock probe),
+#      file in use), the patch, the installed package and
 #      stamp, the installed R loading the patched package, the lifecycle test of the patched application, a second
 #      run (refuses: already installed), and a run with no install (refuses);
 #   4. only then the patch encrypted to the laptop-only key (as KIT-282) and uploaded for 1 day.
-# The plan job refuses a patch whose DESCRIPTION Depends/Imports/LinkingTo/Remotes or lockfile differ from BASE_COMMIT.
+# The plan job refuses a patch whose DESCRIPTION Depends/Imports/LinkingTo/Remotes or lockfile differ from BASE_COMMIT, and (KIT-367)
+# one that changes src, configure, configure.win or configure.ucrt: the patch keeps the installed duckdb manifest.rds, which is valid
+# only while MultiScholaR's native code is unchanged.
 
 on:
   push:
@@ -32,9 +36,14 @@ concurrency:
 env:
   BASE_COMMIT: bb158bdad377220a34f01c06455fe80e8669fe92
   PATCH_COMMIT: ${{ github.sha }}
-  PATCH_LABEL: "0.9.2 testbuild 20261209 + patch 2"
-  PATCH_FILE: MultiScholaR-Patch-0.9.2-testbuild-20261209-patch2.exe
+  PATCH_LABEL: "0.9.2 testbuild 20261209 + patch 2 (KIT-367 verification, do not send)"
+  PATCH_FILE: MultiScholaR-Patch-0.9.2-testbuild-20261209-patch2-kit367-verification.exe
   RELEASE_LINE: v0.9-staging
+  # KIT-365: NSIS pinned to the version on the windows-2025 image when patch 2 was built (makensis /VERSION printed v3.13 in
+  # run 48705901773), from the official release archive, whose SHA-256 is checked before use.
+  NSIS_VERSION: "3.13"
+  NSIS_URL: "https://downloads.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip"
+  NSIS_SHA256: "ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8"
   # As distributable.yml (the testers' build).
   R_VERSION: "4.6.1"
   PBS_RELEASE: "20261110"
@@ -79,6 +88,10 @@ jobs:
           fields "$PATCH_COMMIT" > patch.txt
           diff base.txt patch.txt || { echo "::error::DESCRIPTION's Depends, Imports, LinkingTo or Remotes differ from $BASE_COMMIT: a patch cannot change dependencies"; exit 1; }
           echo "dependencies: lockfile and DESCRIPTION Depends/Imports/LinkingTo/Remotes equal to $BASE_COMMIT"
+          # KIT-367: the patch keeps the installed DIA manifest, so MultiScholaR's native code and its configure scripts must be unchanged.
+          git diff --quiet "$BASE_COMMIT" "$PATCH_COMMIT" -- src configure configure.win configure.ucrt \
+            || { echo "::error::src, configure, configure.win or configure.ucrt differ from $BASE_COMMIT: a patch keeps the installed DIA manifest and cannot change native code"; exit 1; }
+          echo "native code: src, configure, configure.win and configure.ucrt equal to $BASE_COMMIT"
           # Something to patch: the package source (packaging/package-commit.sh's PKG_PATHS) or NEWS.md.
           source packaging/package-commit.sh
           # shellcheck disable=SC2086
@@ -259,24 +272,103 @@ jobs:
           Get-Content "$payload\VERSION.json"
           "PAYLOAD=$payload" >> $env:GITHUB_ENV
 
+      # KIT-365: NSIS from one pinned source (not whatever the image has), called by full path; the version is printed and must
+      # equal the pin. PATCH_VERSION is the DESCRIPTION version of the patch commit as x.y.z.0 (a Windows file-resource
+      # number, not a package version).
+      - name: "NSIS pinned (official archive, SHA-256 checked) and the patch's file version"
+        run: |
+          $zip = "$env:RUNNER_TEMP\nsis.zip"
+          curl.exe -fsSL --retry 5 --retry-delay 10 -o $zip $env:NSIS_URL
+          if ($LASTEXITCODE -ne 0) { throw "could not download NSIS from $env:NSIS_URL" }
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLower()
+          "NSIS archive $env:NSIS_URL sha256 $hash (pin $env:NSIS_SHA256)"
+          if ($hash -ne $env:NSIS_SHA256) { throw "the NSIS archive SHA-256 differs from the pin" }
+          Expand-Archive -LiteralPath $zip -DestinationPath "$env:RUNNER_TEMP\nsis"
+          $root = "$env:RUNNER_TEMP\nsis\nsis-$env:NSIS_VERSION"
+          $makensis = "$root\Bin\makensis.exe"
+          if (-not (Test-Path -LiteralPath $makensis)) { throw "makensis.exe not found at $makensis" }
+          $env:NSISDIR = $root
+          $reported = ((& $makensis /VERSION) -join '').Trim()
+          "makensis /VERSION: $reported (pin v$env:NSIS_VERSION)"
+          if ($reported -ne "v$env:NSIS_VERSION") { throw "makensis reports $reported, not the pinned v$env:NSIS_VERSION" }
+          "NSISDIR=$root" >> $env:GITHUB_ENV
+          "NSIS_EXE=$makensis" >> $env:GITHUB_ENV
+          $version = (Select-String -LiteralPath patch\DESCRIPTION -Pattern '^Version:\s*(\S+)\s*$').Matches[0].Groups[1].Value
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "DESCRIPTION Version '$version' is not x.y.z" }
+          "package version $version -> file version $version.0"
+          "PATCH_VERSION=$version.0" >> $env:GITHUB_ENV
+
       - name: The patch installer (makensis)
         run: |
-          $makensis = (Get-Command makensis.exe -ErrorAction SilentlyContinue).Source
-          if (-not $makensis) { $makensis = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1 }
-          if (-not $makensis) {
-            choco install nsis -y --no-progress | Select-Object -Last 2
-            $makensis = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-          }
-          if (-not $makensis) { throw "makensis was not found" }
-          & $makensis /VERSION; ""
+          $makensis = $env:NSIS_EXE
           $outDir = "$env:RUNNER_TEMP\patch-out"
           New-Item -ItemType Directory -Force $outDir | Out-Null
           $patchExe = Join-Path $outDir $env:PATCH_FILE
-          & $makensis /V2 "/DBASE_COMMIT=$env:BASE_COMMIT" "/DPATCH_COMMIT=$env:PATCH_COMMIT" "/DPATCH_LABEL=$env:PATCH_LABEL" "/DPAYLOAD=$env:PAYLOAD" "/DOUTFILE=$patchExe" patch\packaging\patch\patch.nsi
+          & $makensis /V2 "/DBASE_COMMIT=$env:BASE_COMMIT" "/DPATCH_COMMIT=$env:PATCH_COMMIT" "/DPATCH_LABEL=$env:PATCH_LABEL" "/DPATCH_VERSION=$env:PATCH_VERSION" "/DPAYLOAD=$env:PAYLOAD" "/DOUTFILE=$patchExe" patch\packaging\patch\patch.nsi
           if ($LASTEXITCODE -ne 0) { throw "makensis failed" }
           $item = Get-Item -LiteralPath $patchExe
           "PATCH $($item.Name) $($item.Length) bytes sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $patchExe).Hash.ToLower())"
           "PATCH_EXE=$patchExe" >> $env:GITHUB_ENV
+
+      # KIT-367: two more installers for the tests below, built here and NEVER uploaded (only PATCH_EXE is encrypted and uploaded).
+      #   PLANTED_EXE: this patch.nsi with a payload whose manifest.rds names a fastduckdb build that is not installed (the testers' case).
+      #   CONTROL_EXE: the same planted payload with the script as it was before KIT-367 (a0837f9db), which must be refused by the DIA check.
+      - name: "Verification installers (planted payload; pre-fix script): built, never uploaded"
+        run: |
+          $planted = "$env:RUNNER_TEMP\patch-payload-planted"
+          Copy-Item -LiteralPath $env:PAYLOAD -Destination $planted -Recurse
+          $manifest = Join-Path $planted 'MultiScholaR\duckdb\windows_amd64\manifest.rds'
+          if (-not (Test-Path -LiteralPath $manifest)) { throw "the payload has no $manifest" }
+          $payloadHash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $env:PAYLOAD 'MultiScholaR\duckdb\windows_amd64\manifest.rds')).Hash.ToLower()
+          & "$env:APP_FOLDER\resources\runtime\R\bin\Rscript.exe" --vanilla patch\packaging\patch\plant-manifest.R $manifest
+          if ($LASTEXITCODE -ne 0) { throw "could not plant the manifest" }
+          $plantedHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $manifest).Hash.ToLower()
+          "payload manifest sha256: shipped $payloadHash, planted $plantedHash"
+          if ($plantedHash -eq $payloadHash) { throw "the planted manifest equals the shipped one" }
+          $control = "$env:RUNNER_TEMP\control-script"
+          New-Item -ItemType Directory -Force $control | Out-Null
+          # raw bytes of the script before KIT-367, from the base checkout's full history (cmd keeps them unchanged)
+          cmd /c "git show a0837f9db:packaging/patch/patch.nsi > `"$control\patch.nsi`""
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath "$control\patch.nsi")) { throw "could not read patch.nsi at a0837f9db" }
+          if (Select-String -Quiet -SimpleMatch -Pattern 'KIT-367' -LiteralPath "$control\patch.nsi") { throw "the control script already holds KIT-367" }
+          $outDir = "$env:RUNNER_TEMP\patch-out-verify"
+          New-Item -ItemType Directory -Force $outDir | Out-Null
+          foreach ($lane in @(@('planted', $planted, 'patch\packaging\patch\patch.nsi'), @('control', $planted, "$control\patch.nsi"))) {
+            $exe = Join-Path $outDir "verify-$($lane[0]).exe"
+            & $env:NSIS_EXE /V2 "/DBASE_COMMIT=$env:BASE_COMMIT" "/DPATCH_COMMIT=$env:PATCH_COMMIT" "/DPATCH_LABEL=$env:PATCH_LABEL" "/DPATCH_VERSION=$env:PATCH_VERSION" "/DPAYLOAD=$($lane[1])" "/DOUTFILE=$exe" $lane[2]
+            if ($LASTEXITCODE -ne 0) { throw "makensis failed for the $($lane[0]) installer" }
+            "VERIFY $($lane[0]) $exe $((Get-Item -LiteralPath $exe).Length) bytes"
+          }
+          "PLANTED_EXE=$outDir\verify-planted.exe" >> $env:GITHUB_ENV
+          "CONTROL_EXE=$outDir\verify-control.exe" >> $env:GITHUB_ENV
+          "SHIPPED_PAYLOAD_MANIFEST_SHA=$payloadHash" >> $env:GITHUB_ENV
+
+      # KIT-365: what the built patch installer carries. Version fields equal the defines, no plug-in is embedded, and the
+      # script starts no process.
+      - name: "The patch installer: version information, no plug-in DLLs, no process started by the script"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $failures = @()
+          function Check($name, $passed, $detail) { if ($passed) { "ok   $name : $detail" } else { "FAIL $name : $detail"; $script:failures += $name } }
+          $vi = (Get-Item -LiteralPath $env:PATCH_EXE).VersionInfo
+          "VersionInfo: ProductName='$($vi.ProductName)' CompanyName='$($vi.CompanyName)' FileDescription='$($vi.FileDescription)' FileVersion='$($vi.FileVersion)' LegalCopyright='$($vi.LegalCopyright)' FileVersionRaw=$($vi.FileVersionRaw) ProductVersionRaw=$($vi.ProductVersionRaw)"
+          foreach ($field in 'ProductName', 'CompanyName', 'FileDescription', 'FileVersion', 'LegalCopyright') { Check "VersionInfo $field is not empty" (-not [string]::IsNullOrWhiteSpace($vi.$field)) "'$($vi.$field)'" }
+          Check 'VersionInfo FileVersion equals the PATCH_VERSION define' ($vi.FileVersion -ceq $env:PATCH_VERSION) "'$($vi.FileVersion)' vs '$env:PATCH_VERSION'"
+          Check 'VersionInfo FileVersionRaw equals the PATCH_VERSION define' ($vi.FileVersionRaw.ToString() -ceq $env:PATCH_VERSION) "$($vi.FileVersionRaw) vs $env:PATCH_VERSION"
+          Check 'VersionInfo ProductVersionRaw equals the PATCH_VERSION define' ($vi.ProductVersionRaw.ToString() -ceq $env:PATCH_VERSION) "$($vi.ProductVersionRaw) vs $env:PATCH_VERSION"
+          Check 'VersionInfo FileDescription holds PATCH_LABEL' ($vi.FileDescription.Contains($env:PATCH_LABEL)) "'$($vi.FileDescription)'"
+          $sevenZip = "$env:ProgramFiles\7-Zip\7z.exe"
+          if (-not (Test-Path -LiteralPath $sevenZip)) { throw "7z.exe not found at $sevenZip" }
+          $listing = @(& $sevenZip l $env:PATCH_EXE)
+          if ($LASTEXITCODE -ne 0) { throw "7z could not list the patch installer" }
+          $listing | Select-Object -First 12
+          $files = [int](($listing | Select-String -Pattern '(\d+) files' | Select-Object -Last 1).Matches[0].Groups[1].Value)
+          Check '7-Zip lists the installer contents' ($files -gt 0) "$files files"
+          $plugins = @($listing | Select-String -SimpleMatch -Pattern '$PLUGINSDIR', 'nsExec.dll', 'System.dll')
+          Check 'the installer holds no $PLUGINSDIR entry and no plug-in DLL' ($plugins.Count -eq 0) "$($plugins.Count) matching entries"
+          $hits = @(Select-String -LiteralPath patch\packaging\patch\patch.nsi -CaseSensitive -Pattern '(?<![A-Za-z])(nsExec|System::|Exec|ExecWait|ExecShell|ExecDos)(?![A-Za-z])')
+          Check 'patch.nsi has no nsExec, System::, Exec, ExecWait or ExecShell' ($hits.Count -eq 0) (($hits | ForEach-Object { "$($_.LineNumber): $($_.Line.Trim())" }) -join ' | ')
+          if ($failures.Count) { throw "failed: $($failures -join '; ')" }
 
       # ---------------------------------------------------------------- 3. the tests
       - name: "Tests: refusals, the patch, the installed package and stamp, a second run"
@@ -288,7 +380,26 @@ jobs:
           $rscript = Join-Path $resources 'runtime\R\bin\Rscript.exe'
           $failures = @()
           function Check($name, $passed, $detail) { if ($passed) { "ok   $name : $detail" } else { "FAIL $name : $detail"; $script:failures += $name } }
-          function Run-Patch { (Start-Process -FilePath $env:PATCH_EXE -ArgumentList '/S' -Wait -PassThru).ExitCode }
+          function Run-Patch($exe = $env:PATCH_EXE) { (Start-Process -FilePath $exe -ArgumentList '/S' -Wait -PassThru).ExitCode }
+          # KIT-367: the DIA admission checks of the installed MultiScholaR, run by the installed R; and the installed manifest's hash.
+          $manifestPath = Join-Path $lib 'MultiScholaR\duckdb\windows_amd64\manifest.rds'
+          function Manifest-Hash { if (Test-Path -LiteralPath $manifestPath) { (Get-FileHash -Algorithm SHA256 -LiteralPath $manifestPath).Hash.ToLower() } else { 'missing' } }
+          function Probe-Admission {
+            $ErrorActionPreference = 'Continue'
+            $found = @{}
+            foreach ($line in @(& $rscript --vanilla (Join-Path $env:GITHUB_WORKSPACE 'patch\packaging\patch\probe-admission.R') 2>&1)) {
+              if ("$line" -match '^PROBE\|(writer|rollup)\|(.*)$') { $found[$Matches[1]] = $Matches[2].Trim() }
+            }
+            $found
+          }
+          # Back to the base install between lanes: the patched package aside, the backup's package and stamp back.
+          function Restore-Base {
+            Remove-Item -LiteralPath (Join-Path $lib 'MultiScholaR') -Recurse -Force
+            Move-Item -LiteralPath (Join-Path $resources 'patch-backup\MultiScholaR') -Destination (Join-Path $lib 'MultiScholaR')
+            Move-Item -LiteralPath (Join-Path $resources 'patch-backup\VERSION.json') -Destination (Join-Path $resources 'VERSION.json') -Force
+            Remove-Item -LiteralPath (Join-Path $resources 'patch-backup') -Recurse -Force
+          }
+          $refusal = 'direct writer requires the qualified incremental fastduckdb build'
           function State {
             $stamp = Get-Content -Raw (Join-Path $resources 'VERSION.json') | ConvertFrom-Json
             $description = Get-Content (Join-Path $lib 'MultiScholaR\DESCRIPTION')
@@ -301,6 +412,10 @@ jobs:
           $base = State
           "before: $($base | ConvertTo-Json -Compress)"
           Check 'the base install names BASE_COMMIT' ($base.stamp_commit -eq $env:BASE_COMMIT -and $base.package_commit -eq $env:BASE_COMMIT -and -not $base.news_marker) ($base | ConvertTo-Json -Compress)
+          $manifestBase = Manifest-Hash
+          $baseAdmit = Probe-Admission
+          Check 'KIT-367 the base install admits the DIA writer and rollup (precondition)' ($baseAdmit['writer'] -ceq 'admitted' -and $baseAdmit['rollup'] -ceq 'admitted') "writer: $($baseAdmit['writer']); rollup: $($baseAdmit['rollup']); manifest sha256 $manifestBase"
+          "payload manifest of the shipped patch: $env:SHIPPED_PAYLOAD_MANIFEST_SHA (base install: $manifestBase); equal: $($env:SHIPPED_PAYLOAD_MANIFEST_SHA -eq $manifestBase)"
 
           # R1: a stamp that is not the base commit -> 3, nothing changed
           $stampFile = Join-Path $resources 'VERSION.json'
@@ -323,6 +438,25 @@ jobs:
           for ($i = 0; $i -lt 30 -and (Bundle-Processes).Count; $i++) { Start-Sleep 1 }
           Check 'R2 the application was stopped' ((Bundle-Processes).Count -eq 0) "$((Bundle-Processes).Count) left"
 
+          # KIT-365 R2b and R2c: only the file-lock probe can refuse these. The one file held open is MultiScholaR.exe (R2b) or
+          # R.dll (R2c), opened with FileShare.Read, so a write open fails; nothing under the package folder is held, so the
+          # package-folder rename would succeed. The probe must never write: the SHA-256 of both targets stays the same.
+          $probeTargets = @((Join-Path $env:APP_FOLDER 'MultiScholaR.exe'), (Join-Path $resources 'runtime\R\bin\x64\R.dll'))
+          function Probe-Hashes { ($probeTargets | ForEach-Object { if (Test-Path -LiteralPath $_) { (Get-FileHash -Algorithm SHA256 -LiteralPath $_).Hash.ToLower() } else { 'missing' } }) -join ' ' }
+          Check 'the probe targets exist after install (MultiScholaR.exe, R.dll)' (-not ($probeTargets | Where-Object { -not (Test-Path -LiteralPath $_) })) ($probeTargets -join '; ')
+          $probeBefore = Probe-Hashes
+          "probe targets sha256 before: $probeBefore"
+          $held = [IO.File]::Open($probeTargets[0], 'Open', 'Read', 'Read')
+          try { $code = Run-Patch } finally { $held.Close() }
+          $now = State
+          Check 'R2b MultiScholaR.exe held open: refuses with 5, nothing changed' ($code -eq 5 -and $now.package_commit -eq $env:BASE_COMMIT -and $now.stamp_commit -eq $env:BASE_COMMIT -and -not $now.leftovers) "exit $code; $($now | ConvertTo-Json -Compress)"
+          $held = [IO.File]::Open($probeTargets[1], 'Open', 'Read', 'Read')
+          try { $code = Run-Patch } finally { $held.Close() }
+          $now = State
+          Check 'R2c R.dll held open: refuses with 5, nothing changed' ($code -eq 5 -and $now.package_commit -eq $env:BASE_COMMIT -and $now.stamp_commit -eq $env:BASE_COMMIT -and -not $now.leftovers) "exit $code; $($now | ConvertTo-Json -Compress)"
+          $probeAfterRefusals = Probe-Hashes
+          Check 'the probe wrote nothing (SHA-256 of both targets unchanged after R2b and R2c)' ($probeAfterRefusals -ceq $probeBefore) $probeAfterRefusals
+
           # R3: a file of the package held open by another program (not under the install) -> 5, nothing changed
           $held = [IO.File]::Open((Join-Path $lib 'MultiScholaR\DESCRIPTION'), 'Open', 'Read', 'None')
           try { $code = Run-Patch } finally { $held.Close() }
@@ -343,12 +477,41 @@ jobs:
           Check 'P1 no staging folder left' (-not (Test-Path -LiteralPath (Join-Path $resources 'patch-staging'))) ''
           $libraryEntries = @(Get-ChildItem -LiteralPath $lib -Directory | Where-Object Name -like 'MultiScholaR*' | ForEach-Object Name) -join ','
           Check 'P1 the library holds one MultiScholaR folder' ($libraryEntries -eq 'MultiScholaR') $libraryEntries
+          $probeAfterPatch = Probe-Hashes
+          Check 'P1 the probe targets are unchanged (SHA-256 equal to before R2b)' ($probeAfterPatch -ceq $probeBefore) $probeAfterPatch
 
           # L1: the installed R loads the patched package (the code the application runs)
           $loaded = & $rscript --vanilla -e "suppressPackageStartupMessages(loadNamespace('MultiScholaR')); id <- MultiScholaR:::workflowSoftwareIdentity(); cat(id[['version']], id[['source_commit']], normalizePath(getNamespaceInfo('MultiScholaR', 'path'), winslash = '/'), id[['build']], sep = '|')" 2>&1 | Select-Object -Last 1
           "installed R: $loaded"
           $parts = "$loaded".Split('|')
           Check 'L1 the installed R loads MultiScholaR from the install and it names PATCH_COMMIT' ($parts.Count -eq 4 -and $parts[1] -eq $env:PATCH_COMMIT -and $parts[2] -eq ((Join-Path $lib 'MultiScholaR') -replace '\\', '/')) "$loaded"
+
+          # KIT-367 P1b: the shipped patch keeps the installed DIA manifest: byte-identical to the base's, and the DIA checks admit it.
+          $shipAdmit = Probe-Admission
+          Check 'P1b the installed manifest.rds is byte-identical to the base install' ((Manifest-Hash) -ceq $manifestBase) "$(Manifest-Hash) vs $manifestBase"
+          Check 'P1b the DIA writer and rollup admit the patched install' ($shipAdmit['writer'] -ceq 'admitted' -and $shipAdmit['rollup'] -ceq 'admitted') "writer: $($shipAdmit['writer']); rollup: $($shipAdmit['rollup'])"
+
+          # KIT-367 C1 (control: the script before KIT-367, planted payload): installs (0) and the DIA check refuses with the A2 message.
+          Restore-Base
+          $back = State
+          Check 'C1 the base is restored for the control lane' ($back.stamp_commit -eq $env:BASE_COMMIT -and $back.package_commit -eq $env:BASE_COMMIT -and (Manifest-Hash) -ceq $manifestBase -and -not $back.leftovers) ($back | ConvertTo-Json -Compress)
+          $code = Run-Patch $env:CONTROL_EXE
+          $controlAdmit = Probe-Admission
+          Check 'C1 the pre-fix script with the planted payload: exit 0, manifest replaced, writer refused with the A2 message' ($code -eq 0 -and (Manifest-Hash) -cne $manifestBase -and $controlAdmit['writer'] -ceq $refusal) "exit $code; manifest $(Manifest-Hash); writer: $($controlAdmit['writer']); rollup: $($controlAdmit['rollup'])"
+
+          # KIT-367 P2 (planted payload, the script as it ships): installs (0), the manifest is the base's, the DIA checks admit.
+          Restore-Base
+          $back = State
+          Check 'P2 the base is restored for the planted lane' ($back.stamp_commit -eq $env:BASE_COMMIT -and $back.package_commit -eq $env:BASE_COMMIT -and (Manifest-Hash) -ceq $manifestBase -and -not $back.leftovers) ($back | ConvertTo-Json -Compress)
+          $code = Run-Patch $env:PLANTED_EXE
+          $plantedAdmit = Probe-Admission
+          Check 'P2 the planted payload: exit 0, manifest byte-identical to the base install, writer and rollup admitted' ($code -eq 0 -and (Manifest-Hash) -ceq $manifestBase -and $plantedAdmit['writer'] -ceq 'admitted' -and $plantedAdmit['rollup'] -ceq 'admitted') "exit $code; manifest $(Manifest-Hash); writer: $($plantedAdmit['writer']); rollup: $($plantedAdmit['rollup'])"
+
+          # The shipped patch again, so R4 and the lifecycle test see the patch as it ships.
+          Restore-Base
+          $code = Run-Patch
+          $now = State
+          Check 'P3 the shipped patch applied again after the lanes: exit 0, names PATCH_COMMIT' ($code -eq 0 -and $now.package_commit -eq $env:PATCH_COMMIT -and $now.stamp_commit -eq $env:PATCH_COMMIT -and (Manifest-Hash) -ceq $manifestBase) "exit $code; $($now | ConvertTo-Json -Compress)"
 
           # R4: a second run on the patched install -> 4 (refuses; nothing changed)
           $code = Run-Patch
@@ -427,7 +590,7 @@ jobs:
         if: steps.encrypt.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: testbuild-20261209-patch2-encrypted
+          name: testbuild-20261209-patch2-kit367-verification-encrypted
           path: ${{ runner.temp }}/patch-encrypted
           retention-days: 1
           if-no-files-found: error

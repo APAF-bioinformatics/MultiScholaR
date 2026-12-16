@@ -236,7 +236,9 @@ trxGlimmaInputs <- function(de_annotated, qlf, contrast_name) {
     glimma_anno <- de_annotated |>
         dplyr::select(dplyr::all_of(c("GeneID", "GeneName", "DisplaySymbol"))) |>
         tibble::column_to_rownames("GeneID")
-    list(anno = glimma_anno[rownames(qlf$table), , drop = FALSE], display_columns = c("GeneName", "DisplaySymbol"),
+    # KIT-407: a limma-voom fit (MArrayLM) names its genes by the coefficients' rows, a DGELRT by its table's
+    genes <- if (inherits(qlf, "MArrayLM")) rownames(qlf$coefficients) else rownames(qlf$table)
+    list(anno = glimma_anno[genes, , drop = FALSE], display_columns = c("GeneName", "DisplaySymbol"),
         main = paste(contrast_name, "(RUVs QL-FTest)"), lfc = 1, fdr = 0.05)
 }
 

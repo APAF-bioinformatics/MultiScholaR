@@ -221,11 +221,13 @@ w6ProtDesignOwner <- function(label, rows, envir = parent.frame()) {
 }
 
 w6ProtDesignFrozen <- list(
-  frame = "b41bce0ea349aabf078aead1336994673cfcd0a0e78ee9cc1b1bee2135626d5b",
+  # KIT-389 (DRAFT line in the control-features box): re-frozen once; digest from run-tests 49196506392 (was b41bce0ea349...).
+  frame = "ffdb2696d99014ced49bff12221324540b4bdd6b2c30573a96cb4dff3bbf2395",
   builder = "31b5a571e46377e2872afe03576f9c420e7be1858037f89b4ef6d424920e38b8",
   reset_modal = "569915cfbc737a3809925106609beeb062c0915cfc8bed7714d405199dcc2b7c",
   # KIT-350 changed the import window's text (a design file alone is accepted); digest from run 48625416200.
-  import_modal = "4216fa08abaeeffdbecbe8073635eec39448fe23c2a863c56361f70bee282751",
+  # KIT-369/387/384 changed its text only (the organism prefill falls back to 9606 here); digest from run 49185436610.
+  import_modal = "53160ac08ec643b2a8e6dec6549a86060759e4eb5efc0449e4cdb815bfbdd150",
   processing_modal = "9ad0b3a27c566f3d714fe0c2f02153b20664ec93a92c7f64e1c0228502167270",
   saved_design = "ca8372feb95399452c3bdf39ee3d2d4e",
   saved_data = "d19c795299505d59ee598a34b802ca29c02297f6dcac657556ce82a59eda4319",
@@ -307,7 +309,7 @@ test_that("W6 the proteomics builder over a DIA reference: texts, edits, save an
     # The renames and the save rewrite the table by reference, without reading it.
     expect_identical(w6_owner$manager$.context$hydrates, w6_reads)
     w6_result <- shiny::isolate(session$returned())
-    expect_identical(names(w6_result), c("design_matrix", "contrasts_tbl", "config_list", "data_reference"))
+    expect_identical(names(w6_result), c("design_matrix", "contrasts_tbl", "config_list", "data_reference", "group_order"))
     expect_true(isSavedWorkflowReference(w6_result$data_reference))
     expect_identical(digest::digest(w6_result$design_matrix), w6ProtDesignFrozen$saved_design)
     expect_identical(typeof(w6_result$design_matrix$replicates), "integer")

@@ -984,8 +984,19 @@ runWorkflowEnrichment <- function(workflow, config, manifest, parameters, paths,
     annotation_problem <- workflowEnrichmentAnnotationProblem(annotations, resolved)
     if (if (is.null(annotations)) !is_test_mode() else nrow(annotations) == 0L) {
         if (!is.null(annotation_problem)) notify(annotation_problem$notice, "warning", NULL)
-        rlang::abort(paste("Enrichment needs protein annotation and this project has none. Save the design again to",
-            "retrieve it, then run the later steps again."), class = "workflow_enrichment_annotation")
+        outcome <- attr(annotations, "annotation_outcome")
+        # KIT-422 (DRAFT; owner sets the final wording): saving the design again cannot help when no identifier is a
+        # UniProt accession. Same predicate as the design notice (uniprotAnnotationNotice); the reference route is left alone.
+        no_accessions <- is.null(reference) && identical(outcome$reason, "no_uniprot_accessions") &&
+            !identical(as.integer(outcome$requested %||% NA), 0L)
+        rlang::abort(if (no_accessions) {
+            paste("Enrichment needs protein annotation and this project has none. UniProt annotation needs UniProt",
+                "accessions (for example P04637) and none of your protein identifiers is one, so saving the design again",
+                "will not change this.")
+        } else {
+            paste("Enrichment needs protein annotation and this project has none. Save the design again to",
+                "retrieve it, then run the later steps again.")
+        }, class = "workflow_enrichment_annotation")
     }
     if (!is.null(annotation_problem)) notify(annotation_problem$notice, "warning", NULL)
     match_object <- source_object
@@ -1101,6 +1112,11 @@ runWorkflowEnrichment <- function(workflow, config, manifest, parameters, paths,
         outcomes$enrichment_lists_not_tested <- paste(not_tested$comparison, not_tested$direction, sep = ": ",
             collapse = "; ")
     }
+    # KIT-429 (FD-4): a list of 1 to 4 proteins was tested as it is; the run records which lists were that small.
+    small_list <- declared$small_list
+    if (NROW(small_list) > 0L) {
+        outcomes$enrichment_lists_small <- workflowEnrichmentSmallListOutcome(small_list)
+    }
     # KIT-208 (VAL-147 (3), SD-3 (c)): on the g:Profiler route, the proteins of each comparison without a gene name,
     # which leave its lists and its background; recorded only when there are some.
     if (identical(method$method, "gprofiler2")) {
@@ -1134,7 +1150,7 @@ runWorkflowEnrichment <- function(workflow, config, manifest, parameters, paths,
     updateProtEnrichStateManagerUiParams(workflowData = workflow, storedUiParams = ui_parameters$storedUiParams)
     saved <- saveWorkflowEnrichmentState(workflow, config, stamped, declared$parameters, method, parameters,
         directories$pathwayDir, outcomes = outcomes, not_tested = declared$not_tested, no_list = declared$no_list,
-        source = manifest$source)
+        small_list = declared$small_list, source = manifest$source)
     if (isTRUE(saved$saved)) {
         status <- workflow$tab_status
         status[[config$status_key]] <- "complete"
@@ -1152,7 +1168,16 @@ runWorkflowEnrichment <- function(workflow, config, manifest, parameters, paths,
     # KIT-215: the lists not tested and the directions with no list, for the tab; absent when there are none.
     out$not_tested <- declared$not_tested
     out$no_list <- declared$no_list
+    out$small_list <- declared$small_list # KIT-429
     out
+}
+
+#' KIT-429: the recorded outcome of the lists with 1 to 4 testable proteins, "<comparison>: <direction> (<proteins>)"
+#' joined by "; ".
+#' @param small_list The run's `small_list` (`comparison`, `direction`, `proteins`).
+#' @noRd
+workflowEnrichmentSmallListOutcome <- function(small_list) {
+    paste0(small_list$comparison, ": ", small_list$direction, " (", small_list$proteins, ")", collapse = "; ")
 }
 
 #' The GO parent-term outcomes of a propagated clusterProfiler run (KIT-173)
@@ -1208,7 +1233,8 @@ workflowEnrichmentGoOutcomes <- function(annotations, go_propagation, da_results
 #' @param outcomes Named list of provenance-only values of the run (the organism filter's applied flag and row
 #'   counts; the selected correction when the backend applied another, A107-03; the sha256 of the annotation table and
 #'   of each contrast's DA table the run read, KIT-119 A107-06), or NULL for none.
-#' @param not_tested,no_list KIT-215: the lists not tested and the directions with no list
+#' @param not_tested,no_list KIT-215: the lists not tested and the directions with no list; `small_list` (KIT-429): the
+#'   lists of 1 to 4 proteins, tested as they are
 #'   (`diaEnrichmentNoIdentifiers`), committed in the config beside `outcomes` only when they have rows (display
 #'   only: neither identity nor record).
 #' @param source KIT-216 (VAL-175): the DA manifest's source, the table the enrichment was run on. On a reference-state
@@ -1217,7 +1243,7 @@ workflowEnrichmentGoOutcomes <- function(annotations, go_propagation, da_results
 #' @return `list(attempted, saved, warning)`.
 #' @noRd
 saveWorkflowEnrichmentState <- function(workflow, config, results, declared, method, parameters, pathway_dir,
-    outcomes = NULL, not_tested = NULL, no_list = NULL, source = NULL) {
+    outcomes = NULL, not_tested = NULL, no_list = NULL, small_list = NULL, source = NULL) {
     manager <- workflow$state_manager
     warning_message <- NULL
     saved <- FALSE
@@ -1240,7 +1266,8 @@ saveWorkflowEnrichmentState <- function(workflow, config, results, declared, met
                 pathway_dir = pathway_dir),
                 if (length(outcomes)) list(outcomes = outcomes),
                 if (NROW(not_tested) > 0L) list(not_tested = not_tested),
-                if (NROW(no_list) > 0L) list(no_list = no_list))
+                if (NROW(no_list) > 0L) list(no_list = no_list),
+                if (NROW(small_list) > 0L) list(small_list = small_list)) # KIT-429
         description <- paste("Enrichment analysis completed using", method$method, "for contrast:",
             parameters$selected_contrast)
         if (usesDIAReferenceStates(manager)) {
@@ -1372,6 +1399,7 @@ restoreWorkflowEnrichment <- function(manager, config) {
             saved_entity_unsupported = function(e) NULL)
         out$not_tested <- recorded$not_tested
         out$no_list <- recorded$no_list
+        out$small_list <- recorded$small_list # KIT-429
     }
     out
 }

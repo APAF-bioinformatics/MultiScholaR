@@ -756,6 +756,7 @@ runWorkflowOmicsManagedDa <- function(binding, runner, manager, source, settings
     if (!identical(source, getWorkflowStateReference(manager))) {
         stop("the session has moved on from the state this tab loaded; load the session again", call. = FALSE)
     }
+    if (is.function(binding$da_test_refusal)) binding$da_test_refusal(manager, source, settings, contrasts)
     values <- list()
     actions <- lapply(omicsDaContrastSteps(binding, settings, contrasts), function(step) {
         omicsManagedProduct(step$operation, step$parameters, function(result) values[[step$contrast]] <<- result$value)

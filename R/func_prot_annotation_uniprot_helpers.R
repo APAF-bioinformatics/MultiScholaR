@@ -59,17 +59,15 @@ getUniprotAnnotations <- function(input_tbl,
   
   # Check if cache exists and should be used. KIT-175: a zero-row or unreadable cache file is a miss and is removed
   # (a successful retrieval writes it again), so an empty answer cached by an earlier version is not returned.
+  # KIT-412: the test is `uniprotCacheStatus`, the one the Save Design router also applies.
   if (!force_download && file.exists(cache_file)) {
-    cached <- tryCatch(readRDS(cache_file), error = function(e) NULL)
-    # KIT-351 (D4): a table fetched with the other organism setting is not reused (a cache without the mark was filtered).
-    same_filter <- is.data.frame(cached) &&
-      identical(isTRUE(attr(cached, "organism_filter", exact = TRUE) %||% TRUE), isTRUE(organism_filter))
-    if (is.data.frame(cached) && nrow(cached) > 0 && same_filter) {
+    cache <- uniprotCacheStatus(cache_file, organism_filter)
+    if (identical(cache$status, "hit")) {
       message("   DEBUG66: Cache hit, loading from cache")
       message("Loading cached UniProt annotations...")
-      return(cached)
+      return(cache$table)
     }
-    if (is.data.frame(cached) && nrow(cached) > 0) {
+    if (identical(cache$status, "other_filter")) {
       message("   The UniProt cache was fetched with the other organism setting; it is fetched again.")
     } else {
       message("   The UniProt cache file is empty or unreadable; it is ignored and removed.")
@@ -711,6 +709,9 @@ markUniprotRecorded <- function(cnd, reason, fields = list()) {
 #' @return NULL invisibly.
 #' @noRd
 recordUniprotOutcome <- function(release, release_kind, summary) {
+  # KIT-412: a background child has no owner; it collects the rows through this hook and the main process replays them.
+  sink <- getOption("multischolar.uniprot_record_sink")
+  if (is.function(sink)) return(invisible(sink(release, release_kind, summary)))
   manager <- getDIAActiveManager()
   if (!usesDIAReferenceStates(manager)) return(invisible(NULL))
   recordWorkflowExternalResource(manager, "uniprot", release, release_kind, query_summary = summary)
@@ -886,6 +887,9 @@ uniprotAnnotationSentence <- function(outcome) {
       detail),
     processing_failed = if (identical(outcome$stage, "save")) {
       sprintf("Protein annotation was retrieved but could not be saved to the project (%s).", detail)
+    } else if (identical(outcome$stage, "background")) {
+      # KIT-412 (DRAFT, WORDING-093 row 425): the background lookup crashed or failed before it gave an answer.
+      sprintf("Protein annotation was not retrieved: the lookup stopped before it finished (%s).", detail)
     } else {
       sprintf("Protein annotation was retrieved but could not be processed (%s).", detail)
     },
@@ -900,8 +904,16 @@ uniprotAnnotationSentence <- function(outcome) {
 uniprotAnnotationNotice <- function(outcome) {
   reason <- outcome$reason %||% ""
   consequence <- if (identical(reason, "no_uniprot_accessions") && !identical(as.integer(outcome$requested %||% NA), 0L)) {
-    paste("The analysis can continue. The results tables have no UniProt gene names and plots are labelled with",
-      "accessions. Enrichment can still run if the proteins are mapped to a reference organism on the import screen.")
+    if (referenceMappingEnabled()) {
+      paste("The analysis can continue. The results tables have no UniProt gene names and plots are labelled with",
+        "accessions. Enrichment can still run if the proteins are mapped to a reference organism on the import screen.")
+    } else {
+      # KIT-390 (DRAFT; owner sets the final wording): the reference-mapping panel is not shown in this build, so the
+      # notice does not point to it. The option is read here only (main process), never in the lookup.
+      paste("The analysis can continue. The results tables have no UniProt gene names, plots are labelled with your",
+        "protein identifiers, and enrichment cannot be run. UniProt annotation needs UniProt accessions (for example",
+        "P04637). If your proteins are in UniProt, a search against a FASTA file downloaded from UniProt reports them.")
+    }
   } else if (identical(reason, "incomplete")) {
     paste("The analysis can continue. The proteins not looked up have no UniProt annotation; their gene names come from",
       "the FASTA file where it has them. Enrichment that uses UniProt's GO terms leaves them out.")
@@ -915,4 +927,22 @@ uniprotAnnotationNotice <- function(outcome) {
     ""
   }
   paste0(uniprotAnnotationSentence(outcome), " ", consequence, retry)
+}
+
+#' The state of the UniProt cache file for one organism setting (KIT-412: the one test, applied by
+#' `getUniprotAnnotations` and by the Save Design router, so that a hit is never sent to the background).
+#' @param cache_file The cache file.
+#' @param organism_filter The organism setting of the lookup (KIT-351 D4).
+#' @return `list(status, table)`: `hit` (usable), `other_filter` (fetched with the other organism setting),
+#'   `unusable` (unreadable or empty) or `absent`; `table` is the cached table.
+#' @noRd
+uniprotCacheStatus <- function(cache_file, organism_filter = TRUE) {
+  if (!file.exists(cache_file)) return(list(status = "absent", table = NULL))
+  cached <- tryCatch(readRDS(cache_file), error = function(e) NULL)
+  # KIT-351 (D4): a table fetched with the other organism setting is not reused (a cache without the mark was filtered).
+  same_filter <- is.data.frame(cached) &&
+    identical(isTRUE(attr(cached, "organism_filter", exact = TRUE) %||% TRUE), isTRUE(organism_filter))
+  status <- if (is.data.frame(cached) && nrow(cached) > 0 && same_filter) "hit" else
+    if (is.data.frame(cached) && nrow(cached) > 0) "other_filter" else "unusable"
+  list(status = status, table = cached)
 }

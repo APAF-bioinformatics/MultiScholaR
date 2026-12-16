@@ -26,7 +26,8 @@ registerProtImportShinyFileInputs <- function(
     volumes,
     registerChooserFn = registerProtImportShinyFileChooser,
     handleSelectionFn = handleProtImportShinyFileSelection,
-    observeEventFn = shiny::observeEvent
+    observeEventFn = shiny::observeEvent,
+    registerTypedPathFn = registerChooserTypedPath
 ) {
   specs <- list(
     list(
@@ -77,6 +78,7 @@ registerProtImportShinyFileInputs <- function(
 
     local({
       current_spec <- spec
+      typed_id <- paste0(current_spec$inputId, "_typed")
       observeEventFn(input[[current_spec$inputId]], {
         handleSelectionFn(
           selectedInput = input[[current_spec$inputId]],
@@ -85,9 +87,24 @@ registerProtImportShinyFileInputs <- function(
           localField = current_spec$localField,
           output = output,
           outputId = current_spec$outputId,
-          catchErrors = current_spec$catchErrors
+          catchErrors = current_spec$catchErrors,
+          session = session,
+          typedId = typed_id
         )
       })
+      # KIT-380: a typed or pasted path sets the same state a Browse selection sets.
+      registerTypedPathFn(
+        input = input,
+        session = session,
+        typedId = typed_id,
+        kind = "file",
+        extensions = current_spec$filetypes,
+        current = function() localData[[current_spec$localField]],
+        accept = function(path) {
+          localData[[current_spec$localField]] <- path
+          output[[current_spec$outputId]] <- shiny::renderText(path)
+        }
+      )
     })
   }
 
@@ -124,6 +141,19 @@ createProtImportPathResolvers <- function(
       )
     })
   )
+}
+
+# KIT-419: after the mixed-species organism filter on the owner path, the Data Summary counts come from the import
+# metadata re-recorded for the filtered table (KIT-415). Every other case returns the import-time log unchanged.
+protImportSummaryLogAfterFilter <- function(setupImportLog) {
+  if (!isTRUE(setupImportLog$mixed_species_selection$filter_applied)) return(setupImportLog)
+  manager <- getDIAActiveManager()
+  if (!inherits(manager, "DIAStateAdapter")) return(setupImportLog)
+  recorded <- getDIAImportMetadata(manager)$import_summary
+  for (field in c("n_rows", "n_runs", "n_proteins", "n_peptides")) {
+    if (!is.null(recorded[[field]])) setupImportLog[[field]] <- recorded[[field]]
+  }
+  setupImportLog
 }
 
 registerProtImportOutputs <- function(
@@ -180,7 +210,7 @@ registerProtImportOutputs <- function(
   output$data_summary <- renderUiFn({
     buildDataSummaryUiFn(
       dataTbl = workflowData$data_tbl,
-      setupImportLog = workflowData$processing_log$setup_import,
+      setupImportLog = protImportSummaryLogAfterFilter(workflowData$processing_log$setup_import),
       organismPending = isTRUE(localData$waiting_for_organism_selection) || isTRUE(localData$organism_unconfirmed)
     )
   })

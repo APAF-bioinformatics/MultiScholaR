@@ -273,6 +273,20 @@ filterProtImportDataToOrganism <- function(
   table <- table[keep_rows, ]
   workflowData <- setDIAOwnedPayload(workflowData, "data_tbl", table)
 
+  # KIT-415: on the owner path the stored import metadata names the replaced table; record it again for the filtered
+  # table (column mapping, roll-up and import options kept; samples, proteins and counts recomputed from `table`).
+  manager <- getDIAActiveManager()
+  stored <- if (inherits(manager, "DIAStateAdapter")) getDIAImportMetadata(manager) else NULL
+  if (!is.null(stored)) {
+    recordDIAImportMetadata(manager, table, list(
+      data = table
+      , data_type = stored$data_type
+      , column_mapping = stored$column_mapping
+      , psm_rollup = stored$import_summary$psm_rollup
+      , import_options = stored$import_summary$import_options
+    ), workflowData$data_tbl)
+  }
+
   if (!is.null(workflowData$data_cln)) {
     cleaned <- getDIAOwnedPayload(workflowData, "data_cln")
     keep_rows_cln <- sapply(cleaned[[protein_col]], filterByOrganism)

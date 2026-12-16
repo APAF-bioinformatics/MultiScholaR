@@ -120,6 +120,8 @@ previewOmicsImport <- function(path, import) {
     if (length(headers) == 0L) omicsImportAbort("Could not read headers from file")
     format_info <- import$detect(headers = headers, filename = basename(path))
     result <- omicsImportReader(import$readers, format_info$format)(path)
+    # KIT-417: a column left out of the samples, or cells read as missing, are logged once here (the readers do not log).
+    logOmicsImportTextColumns(result, path)
     # The readers propose the id column as `lipid_id` or `metabolite_id`: the mapping key's stem.
     id_key <- sub("_col$", "", import$id_mapping_key)
     is_pattern <- result$is_pattern
@@ -266,6 +268,155 @@ omicsImportValuesAreNumericLike <- function(values) {
     # KIT-115: `as.numeric` reads hexadecimal text ("0x1A" is 26); a quantity file does not write a number that way.
     hexadecimal <- grepl("^[+-]?0[xX]", trimmed)
     all(missing_like | (!is.na(coerced) & is.finite(coerced) & !hexadecimal))
+}
+
+#' KIT-417. The cell rule of `omicsImportValuesAreNumericLike`, per cell: TRUE for a non-empty cell that, trimmed, is a
+#' finite number not written in hexadecimal. Empty cells and NA are the file's own missing value and are FALSE here.
+#' @param values A vector read from a table.
+#' @return A logical vector the length of `values`.
+#' @noRd
+omicsImportNumberCells <- function(values) {
+    trimmed <- trimws(as.character(values))
+    coerced <- suppressWarnings(as.numeric(trimmed))
+    !is.na(trimmed) & nzchar(trimmed) & !is.na(coerced) & is.finite(coerced) & !grepl("^[+-]?0[xX]", trimmed)
+}
+
+#' KIT-417. The candidate columns a vendor reader left out of the sample columns that hold both numbers and other text.
+#' A candidate is a column that is not annotation by the format's header rule and was read as text; a column with no
+#' number in any cell stays an annotation column and is not reported. Nothing is changed and nothing is logged.
+#' @param data The table the reader returned.
+#' @param candidate_columns The columns to examine (not annotation by header, not numeric as read).
+#' @return A data frame, one row per reported column: `column`, `first_value` (the first non-empty cell that is not a
+#'   number), `n_numbers` and `n_text`; zero rows when none.
+#' @noRd
+omicsImportTextSampleColumns <- function(data, candidate_columns) {
+    rows <- lapply(intersect(candidate_columns, names(data)), function(column) {
+        values <- data[[column]]
+        if (!is.character(values)) return(NULL)
+        trimmed <- trimws(values)
+        numbers <- omicsImportNumberCells(trimmed)
+        text <- !is.na(trimmed) & nzchar(trimmed) & !numbers
+        if (!any(numbers) || !any(text)) return(NULL)
+        data.frame(column = column, first_value = trimmed[text][[1L]], n_numbers = sum(numbers), n_text = sum(text),
+            stringsAsFactors = FALSE)
+    })
+    rows <- Filter(Negate(is.null), rows)
+    if (!length(rows)) {
+        return(data.frame(column = character(), first_value = character(), n_numbers = integer(), n_text = integer(),
+            stringsAsFactors = FALSE))
+    }
+    do.call(rbind, rows)
+}
+
+#' KIT-417 (O2). The cells vroom could not parse as numbers in a table it has just read: column name and the value as
+#' written. vroom's own "parsing issues" warning is replaced by the notice built from these. A row-length problem (its
+#' actual value is "<k> columns") is not a text cell and is dropped. Taken before `recoverSparseNumericColumns`.
+#' @param data The table as vroom returned it.
+#' @return A data frame with `column` and `actual`; zero rows when the table did not come from vroom or had no problems.
+#' @noRd
+omicsImportVroomProblems <- function(data) {
+    none <- data.frame(column = character(), actual = character(), stringsAsFactors = FALSE)
+    if (!identical(typeof(attr(data, "problems")), "externalptr")) return(none)
+    problems <- withCallingHandlers(vroom::problems(data), warning = function(w) {
+        if (grepl("parsing issues", conditionMessage(w), fixed = TRUE)) invokeRestart("muffleWarning")
+    })
+    keep <- !is.na(problems$col) & !grepl("^[0-9]+ columns?$", trimws(problems$actual))
+    if (!any(keep)) return(none)
+    data.frame(column = names(data)[problems$col[keep]], actual = trimws(problems$actual[keep]),
+        stringsAsFactors = FALSE)
+}
+
+#' KIT-417 (O2). The cells of the sample columns read as missing because they were text: per column the first value and
+#' the count. A problem whose value is a number by the cell rule is dropped (after KIT-410 a recovered column's numbers
+#' are imported). The values stay missing as read; nothing is changed.
+#' @param problems `omicsImportVroomProblems()` of the table.
+#' @param sample_columns The reader's sample columns.
+#' @return A data frame: `column`, `first_value`, `count`; zero rows when none.
+#' @noRd
+omicsImportTextCellsReadAsMissing <- function(problems, sample_columns) {
+    problems <- problems[problems$column %in% sample_columns & !omicsImportNumberCells(problems$actual), , drop = FALSE]
+    columns <- intersect(sample_columns, problems$column)
+    data.frame(column = columns,
+        first_value = unname(vapply(columns, function(column) problems$actual[problems$column == column][[1L]], "")),
+        count = unname(vapply(columns, function(column) sum(problems$column == column), 1L)),
+        stringsAsFactors = FALSE, row.names = NULL)
+}
+
+#' KIT-417. DRAFT string for the log, one per column (the owner sets the final wording).
+#' @noRd
+omicsImportTextSampleLogLines <- function(found, file) {
+    sprintf("%s: column '%s' has %d number(s) and %d cell(s) that are not numbers (first: \"%s\"); it was left out of the sample columns.",
+        file, found$column, found$n_numbers, found$n_text, found$first_value)
+}
+
+#' KIT-417 (O2). DRAFT string for the card and the log, one per sample column; `prefix` names the file.
+#' @noRd
+omicsImportTextMissingLines <- function(missing, prefix = "") {
+    one <- missing$count == 1L
+    sprintf("%sSample '%s': %d cell%s %s not a number and %s read as missing (first: \"%s\").", prefix, missing$column,
+        missing$count, ifelse(one, "", "s"), ifelse(one, "is", "are"), ifelse(one, "was", "were"), missing$first_value)
+}
+
+#' KIT-417. DRAFT strings for the card: one line per column up to `max_lines`, then one "and N more" line.
+#' @noRd
+omicsImportTextSampleCardLines <- function(found, max_lines = 10L) {
+    one_text <- found$n_text == 1L
+    numbers <- ifelse(found$n_numbers == 1L, "1 cell is a number", sprintf("%d cells are numbers", found$n_numbers))
+    lines <- sprintf("Column '%s' was not imported as a sample: %d of its cells %s not a number (first: \"%s\"); %s. If %s is a sample, correct the file and import it again; otherwise you can ignore this.",
+        found$column, found$n_text, ifelse(one_text, "is", "are"), found$first_value, numbers, found$column)
+    if (length(lines) <= max_lines) return(lines)
+    c(lines[seq_len(max_lines)], sprintf("and %d more column(s) were not imported as samples because some of their cells are not numbers.",
+        length(lines) - max_lines))
+}
+
+#' KIT-417. The log, once per reported column, where a reader's result is consumed (the readers do not log).
+#' @noRd
+logOmicsImportTextColumns <- function(result, path) {
+    file <- basename(path)
+    if (NROW(result$text_sample_columns)) {
+        for (line in omicsImportTextSampleLogLines(result$text_sample_columns, file)) logger::log_warn(line)
+    }
+    if (NROW(result$text_cells_read_as_missing)) {
+        for (line in omicsImportTextMissingLines(result$text_cells_read_as_missing, paste0(file, ": "))) logger::log_warn(line)
+    }
+    invisible(result)
+}
+
+#' KIT-410. A table read by vroom whose column the first rows left empty is typed logical, and the numbers in its other
+#' rows read as NA. Each logical column is read again from the file as text (`readImportColumnsAsText`, in one read, with
+#' the first read's delimiter and `skip`) and becomes double only if every value is empty, NA or a finite number and at
+#' least one is a number. A column of numbers and other text is kept as the text re-read; an all-empty column, and a
+#' column of logical marks (TRUE/FALSE), stay as they were read (an all-empty column is an annotation, not a sample).
+#' Each omic keeps its own missing-value rule: no token is added.
+#' @param data The table as vroom returned it.
+#' @param path The file it was read from.
+#' @param skip The lines the first read skipped.
+#' @param what The word for a column in the processing-log line.
+#' @return `data`, with the recovered columns as doubles (every cell blank, NA or a number, at least one a number) or,
+#'   where numbers and other text are mixed, as the text read; all-empty and TRUE/FALSE columns stay as read.
+#' @noRd
+recoverSparseNumericColumns <- function(data, path, skip = 0L, what = "sample column") {
+    spec <- attr(data, "spec")
+    logical_columns <- names(data)[vapply(data, is.logical, logical(1))]
+    if (!length(logical_columns) || is.null(spec)) return(data)
+    text <- readImportColumnsAsText(path, match(logical_columns, names(data)), spec$delim, nrow(data), skip)
+    for (i in seq_along(logical_columns)) {
+        trimmed <- trimws(text[[i]])
+        numbers <- !is.na(trimmed) & nzchar(trimmed)
+        if (!any(numbers)) next
+        if (!omicsImportValuesAreNumericLike(trimmed)) {
+            # Numbers and other text: kept as the text re-read, so a later check can report it (KIT-417); a column of
+            # logical marks (TRUE/FALSE) stays logical as read.
+            if (!all(trimmed[numbers] %in% c("T", "F", "TRUE", "FALSE", "true", "false", "True", "False"))) {
+                data[[logical_columns[[i]]]] <- text[[i]]
+            }
+            next
+        }
+        data[[logical_columns[[i]]]] <- suppressWarnings(as.numeric(trimmed))
+        logger::log_info(sprintf(paste("%s '%s' had no numbers in the rows first sampled; it was read again as text",
+            "and %d values were read as numbers."), what, logical_columns[[i]], sum(numbers)))
+    }
+    data
 }
 
 #' I9. The shared parity conversion (KIT-102): each named column that is text or factor and
@@ -647,6 +798,12 @@ importOmicsTables <- function(request, config) {
     if (length(negative)) {
         result$negative_as_missing <- negative
         result$processing_log$negative_intensities <- c(list(handling = negative_handling), negative)
+    }
+    # KIT-417: the columns a vendor reader left out of the samples, and the text cells read as missing, present only when
+    # the request carries them (the frozen import digests hash the processing log).
+    if (NROW(request$text_sample_columns)) result$processing_log$text_sample_columns <- request$text_sample_columns
+    if (NROW(request$text_cells_read_as_missing)) {
+        result$processing_log$text_cells_read_as_missing <- request$text_cells_read_as_missing
     }
     result
 }

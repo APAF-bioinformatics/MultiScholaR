@@ -39,7 +39,7 @@ k236Chunks <- function(path) {
 }
 
 #' The template's functions (every `name <- function` of every chunk) in one environment, with the report's paths
-k236Env <- function(name, root, side = "head") {
+k236Env <- function(name, root, side = "head", label = "kit236") {
     spec <- k236Spec[[name]]
     env <- new.env(parent = asNamespace("MultiScholaR"))
     for (chunk in k236Chunks(k236Path(name, side))) {
@@ -51,7 +51,7 @@ k236Env <- function(name, root, side = "head") {
     env$`%||%` <- function(a, b) if (!is.null(a)) a else b
     env$d66_log <- function(...) invisible(NULL)
     env$tibble <- tibble::tibble
-    env$params <- list(omic_type = spec$omic, experiment_label = "kit236", workflow_name = "kit236")
+    env$params <- list(omic_type = spec$omic, experiment_label = "kit236", workflow_name = label)
     env$report_source_dir <- file.path(root, "scripts")
     env$report_results_summary_dir <- file.path(root, "summary")
     env$report_qc_figures_dir <- file.path(root, "summary", "QC_figures")
@@ -174,10 +174,10 @@ k236Case <- function(name, lines = k236Lines(), design = k236Design(), record = 
 }
 
 #' One proteomics report's AnalyzeSamples and Format* functions
-k236Prot <- function(name, design = k236Design(), record = NULL, lines = NULL, side = "head") {
+k236Prot <- function(name, design = k236Design(), record = NULL, lines = NULL, side = "head", label = "kit236") {
     spec <- k236Spec[[name]]
     root <- withr::local_tempdir(pattern = "kit236-prot-")
-    env <- k236Env(name, root, side)
+    env <- k236Env(name, root, side, label)
     if (!is.null(record)) jsonlite::write_json(record, file.path(env$report_source_dir, "analysis_record.json"),
         auto_unbox = TRUE, null = "null", digits = NA)
     study <- list()
@@ -626,6 +626,266 @@ test_that("KIT-236 B6: DIA with limpa no longer says technical replicates were a
         contrasts = k236ProtContrasts))
     expect_false(k236Has(block$method, "Technical replicate averaging"))
     expect_true(k236Has(block$method, "Technical replicates were modelled as a block through limma's duplicateCorrelation."))
+})
+
+# KIT-408: the LFQ import paragraph follows the input role the analysis record holds, never the Experiment Label.
+k408Record <- function(roles) {
+    rec <- k236Record(NULL, contrasts = k236ProtContrasts)
+    rec$inputs <- lapply(roles, function(role) list(role = role, basename = "search_export.txt", sha256 = "abc123"))
+    rec
+}
+k408Import <- function(text) {
+    after <- strsplit(text, "**Data import and protein quantification**", fixed = TRUE)[[1L]]
+    if (length(after) < 2L) return(NA_character_)
+    strsplit(after[[2L]], "**Protein quality control and filtering**", fixed = TRUE)[[1L]][[1L]]
+}
+k408NoEngine <- paste("Protein-level label-free quantification was imported from the search engine's protein export,",
+    "one quantity per protein and sample, with missing values kept as missing. The search engine is not recorded for",
+    "this analysis.")
+
+test_that("KIT-408 case 1: the recorded role selects the existing paragraph, word for word as on base", {
+    for (engine in c("maxquant", "fragpipe", "spectronaut")) {
+        # KIT-409: with the import choices recorded at their defaults the paragraph is the base one (an old record prints "not recorded").
+        rec <- k408Record(paste0(engine, "_report"))
+        if (engine == "maxquant") rec$import_options <- list(format = "maxquant", use_lfq = TRUE, quantity_used = "lfq",
+            filter_contaminants = TRUE, flags_filtered = list("Potential.contaminant", "Reverse"))
+        if (engine == "fragpipe") rec$import_options <- list(format = "fragpipe", use_maxlfq = TRUE, quantity_used = "maxlfq")
+        head <- k236Prot("LFQ", record = rec, label = "kit236")$method
+        base <- k236Prot("LFQ", record = k408Record(NULL), side = "base", label = engine)$method
+        head_text <- trimws(k408Import(head))
+        expect_false(is.na(head_text), info = paste(engine, "head headings"))
+        expect_identical(head_text, trimws(k408Import(base)), info = engine)
+    }
+})
+
+test_that("KIT-408 case 2: the role wins over the label", {
+    got <- k236Prot("LFQ", record = k408Record("fragpipe_report"), label = "MaxQuant")$method
+    expect_true(k236Has(got, "imported from the FragPipe combined protein export"))
+    expect_false(k236Has(got, "MaxQuant proteinGroups"))
+})
+
+test_that("KIT-408 case 3: no role gives the no-engine sentence and prints no label", {
+    got <- k236Prot("LFQ", record = k236Record(NULL, contrasts = k236ProtContrasts), label = "Spectronaut")$method
+    expect_true(k236Has(got, k408NoEngine))
+    expect_false(grepl("spectronaut", tolower(got), fixed = TRUE))
+})
+
+test_that("KIT-408 case 4: a role without an LFQ paragraph counts as no role", {
+    for (role in c("pd_tmt_report", "diann_report")) {
+        got <- k236Prot("LFQ", record = k408Record(role), label = "kit236")$method
+        expect_true(k236Has(got, k408NoEngine), info = role)
+        expect_false(grepl(sub("_report$", "", role), tolower(got), fixed = TRUE), info = role)
+        expect_false(grepl("kit236", tolower(got), fixed = TRUE), info = role)
+    }
+})
+
+test_that("KIT-408 case 5: a null role does not replace the record facts; empty numbers give the no-engine sentence", {
+    shared <- c("KO_1", "KO_1", "KO_3", "WT_1", "WT_1", "WT_3")
+    rec <- k236Record(NULL, tech = shared, contrasts = k236ProtContrasts)
+    rec$inputs <- list(list(role = NULL, basename = "other.txt", sha256 = "def456"),
+        list(role = "maxquant_report", basename = "search_export.txt", sha256 = "abc123"))
+    got <- k236Prot("LFQ", record = rec, label = "kit236")
+    expect_true(k236Has(got$method, "imported from the MaxQuant proteinGroups export"))
+    expect_true(k236Has(got$sample, "2 biological samples were measured more than once (technical replicates)"))
+    env <- k236Env("LFQ", withr::local_tempdir(pattern = "kit408-"))
+    expect_true(k236Has(env$FormatMethodDetailsLFQ(list()), k408NoEngine))
+})
+
+test_that("KIT-408 case 6: two different _report roles give the no-engine sentence", {
+    got <- k236Prot("LFQ", record = k408Record(c("maxquant_report", "fragpipe_report")), label = "maxquant")$method
+    expect_true(k236Has(got, k408NoEngine))
+    expect_false(k236Has(got, "MaxQuant proteinGroups"))
+    expect_false(k236Has(got, "FragPipe combined"))
+})
+
+# KIT-409: the MaxQuant and FragPipe import paragraphs state only the import choices the record holds.
+k409Record <- function(role, options = NULL) {
+    rec <- k408Record(role)
+    if (!is.null(options)) rec$import_options <- options
+    rec
+}
+k409MQ <- function(use_lfq = TRUE, quantity_used = "lfq", filter_contaminants = TRUE,
+    flags_filtered = c("Potential.contaminant", "Reverse")) {
+    list(format = "maxquant", use_lfq = use_lfq, quantity_used = quantity_used,
+        filter_contaminants = filter_contaminants, flags_filtered = as.list(flags_filtered))
+}
+k409FP <- function(use_maxlfq = TRUE, quantity_used = "maxlfq") {
+    list(format = "fragpipe", use_maxlfq = use_maxlfq, quantity_used = quantity_used)
+}
+k409Import <- function(role, options = NULL) {
+    k236Norm(k408Import(k236Prot("LFQ", record = k409Record(role, options))$method))
+}
+k409NotRecordedMQ <- "The quantity columns and the contaminant and decoy filtering chosen at import are not recorded for this analysis."
+k409NotRecordedFP <- "The intensity columns chosen at import are not recorded for this analysis."
+
+test_that("KIT-409 check 1: MaxQuant with LFQ intensities turned off states the raw Intensity columns", {
+    got <- k409Import("maxquant_report", k409MQ(use_lfq = FALSE, quantity_used = "intensity"))
+    expect_true(k236Has(got, "The raw Intensity columns were used, not MaxQuant's LFQ intensities (the option 'Use LFQ intensities' was turned off at import)"))
+    expect_false(k236Has(got, "The LFQ intensity columns were used"))
+})
+
+test_that("KIT-409 check 2: MaxQuant with the contaminant filter off says rows were not removed", {
+    got <- k409Import("maxquant_report", k409MQ(filter_contaminants = FALSE, flags_filtered = character()))
+    expect_true(k236Has(got, "Contaminant and reverse (decoy) rows were not removed at import (the option 'Filter contaminants' was turned off)."))
+    expect_false(k236Has(got, "were removed at import"))
+})
+
+test_that("KIT-409 check 3: MaxQuant requested-but-absent columns and flags", {
+    got <- k409Import("maxquant_report", k409MQ(use_lfq = TRUE, quantity_used = "intensity", flags_filtered = character()))
+    expect_true(k236Has(got, "MaxQuant's LFQ intensities were requested, but the file has no LFQ intensity columns, so the raw Intensity columns were used"))
+    expect_true(k236Has(got, "Contaminant filtering was requested, but the file has no contaminant or reverse column, so no rows were removed at import."))
+    expect_false(k236Has(got, "The LFQ intensity columns were used"))
+})
+
+test_that("KIT-409 check 4: FragPipe with MaxLFQ off, and the FragPipe fallback", {
+    off <- k409Import("fragpipe_report", k409FP(use_maxlfq = FALSE, quantity_used = "intensity"))
+    expect_true(k236Has(off, "The regular Intensity columns were used, not MaxLFQ intensities (the option 'Use MaxLFQ intensities' was turned off at import)"))
+    expect_false(k236Has(off, "The MaxLFQ intensity columns were used"))
+    fallback <- k409Import("fragpipe_report", k409FP(use_maxlfq = TRUE, quantity_used = "intensity"))
+    expect_true(k236Has(fallback, "MaxLFQ intensities were requested, but the file has no MaxLFQ columns, so the regular Intensity columns were used"))
+    expect_false(k236Has(fallback, "The MaxLFQ intensity columns were used"))
+})
+
+test_that("KIT-409 check 5: an old record (role, no import_options) says the choices are not recorded and names no option", {
+    mq <- k409Import("maxquant_report")
+    fp <- k409Import("fragpipe_report")
+    expect_true(k236Has(mq, k409NotRecordedMQ))
+    expect_true(k236Has(fp, k409NotRecordedFP))
+    for (text in c(mq, fp)) {
+        low <- tolower(text)
+        for (phrase in c("lfq intensity columns were used", "maxlfq intensity columns were used", "removed at import")) {
+            expect_false(grepl(phrase, low, fixed = TRUE), info = phrase)
+        }
+    }
+})
+
+test_that("KIT-409 check 6: a stale block of another format is not used", {
+    got <- k409Import("fragpipe_report", k409MQ())
+    expect_true(k236Has(got, k409NotRecordedFP))
+    expect_false(k236Has(got, "LFQ intensity"))
+    expect_false(k236Has(got, "removed at import"))
+    got <- k409Import("maxquant_report", k409FP())
+    expect_true(k236Has(got, k409NotRecordedMQ))
+    expect_false(k236Has(got, "MaxLFQ"))
+})
+
+test_that("KIT-409 check 7: defaults recorded and effective give the base import paragraph word for word", {
+    for (engine in c("maxquant", "fragpipe")) {
+        options <- if (engine == "maxquant") k409MQ() else k409FP()
+        head <- k409Import(paste0(engine, "_report"), options)
+        base <- k236Norm(k408Import(k236Prot("LFQ", record = k408Record(NULL), side = "base", label = engine)$method))
+        expect_identical(head, base, info = engine)
+    }
+})
+
+test_that("KIT-409 check 8: only one kind of flag filtered names that kind, from one string or two", {
+    rev_only <- k409Import("maxquant_report", k409MQ(flags_filtered = "Reverse"))
+    expect_true(k236Has(rev_only, "Rows flagged as reverse (decoy) hits were removed at import; the file has no contaminant column."))
+    expect_false(k236Has(rev_only, "potential contaminants"))
+    contaminant_only <- k409Import("maxquant_report", k409MQ(flags_filtered = "Potential.contaminant"))
+    expect_true(k236Has(contaminant_only, "Rows flagged as potential contaminants were removed at import; the file has no reverse (decoy) column."))
+    expect_false(k236Has(contaminant_only, "reverse (decoy) hits"))
+})
+
+test_that("KIT-409 check 8b: flags_filtered written as one bare string (auto_unbox) is read, and an absent flags_filtered is not recorded", {
+    opts <- k409MQ()
+    opts$flags_filtered <- "Reverse"
+    got <- k409Import("maxquant_report", opts)
+    expect_true(k236Has(got, "Rows flagged as reverse (decoy) hits were removed at import; the file has no contaminant column."))
+    expect_false(k236Has(got, "potential contaminants"))
+    opts$flags_filtered <- NULL
+    got <- k409Import("maxquant_report", opts)
+    expect_true(k236Has(got, k409NotRecordedMQ))
+    expect_false(k236Has(got, "Contaminant filtering was requested"))
+})
+
+test_that("KIT-409: an atomic import_options leaves the record's design facts in use", {
+    shared <- c("KO_1", "KO_1", "KO_3", "WT_1", "WT_1", "WT_3")
+    rec <- k236Record(NULL, tech = shared, contrasts = k236ProtContrasts)
+    rec$inputs <- list(list(role = "maxquant_report", basename = "search_export.txt", sha256 = "abc123"))
+    rec$import_options <- "maxquant"
+    got <- k236Prot("LFQ", record = rec)
+    expect_true(k236Has(got$sample, "2 biological samples were measured more than once (technical replicates)"))
+    expect_true(k236Has(got$method, k409NotRecordedMQ))
+})
+
+# KIT-416: the TMT import paragraph follows the recorded PSM roll-up and the recorded import role (DRAFT strings).
+k416Psm <- paste("Quantification data was imported from a Proteome Discoverer peptide-spectrum match (PSM) export with",
+    "isobaric tag-based (TMT) reporter-ion abundances. MultiScholaR summed the reporter-ion abundances of the retained",
+    "matches for each protein, channel and plex; the options of this roll-up (including the q-value and interference",
+    "options) and the number of matches at each step are listed in the analysis record.")
+k416Protein <- paste("Protein-level quantification data was imported from Proteome Discoverer TMT workflow output. The data",
+    "contains isobaric tag-based (TMT) quantification values for identified proteins across all samples. TMT-based",
+    "quantification provides relative abundance measurements through reporter ion intensities in MS/MS spectra, with",
+    "proteins already quantified at the protein level by the upstream Proteome Discoverer workflow.")
+k416NoRoute <- paste("Quantification data was imported from Proteome Discoverer TMT output; the data contains isobaric",
+    "tag-based (TMT) reporter-ion abundances for identified proteins across all samples. Whether the protein values came",
+    "from the Proteome Discoverer protein table or were rolled up from peptide-spectrum matches by MultiScholaR is not",
+    "recorded for this analysis.")
+k416Rollup <- list(options = list(q_threshold = 0.01),
+    counts = list(list(plex = "b1", step = "matches_in", n = 10)))
+k416Record <- function(roles = NULL, rollup = NULL, tech = k236Runs) {
+    rec <- k236Record(NULL, tech = tech, contrasts = k236ProtContrasts)
+    if (length(roles)) rec$inputs <- lapply(roles, function(role) list(role = role, basename = "pd.txt", sha256 = "abc123"))
+    if (!is.null(rollup)) rec$psm_rollup <- rollup
+    rec
+}
+k416Import <- function(record) k236Norm(k408Import(k236Prot("TMT", record = record)$method))
+k416Is <- function(got, expected) expect_identical(got, k236Norm(expected))
+
+test_that("KIT-416 check 1: a record with the PSM roll-up prints the PSM paragraph, with or without the role", {
+    for (roles in list("pd_tmt_report", NULL)) {
+        got <- k236Prot("TMT", record = k416Record(roles, k416Rollup))$method
+        expect_true(k236Has(got, k416Psm))
+        expect_false(k236Has(got, "already quantified"))
+        expect_false(k236Has(got, "Protein-level quantification data was imported"))
+    }
+})
+
+test_that("KIT-416 check 2: the role without a roll-up prints today's paragraph; no route prints the no-route paragraph", {
+    k416Is(k416Import(k416Record("pd_tmt_report")), k416Protein)
+    # A null role entry first must not replace the record facts (the guard before endsWith)
+    rec <- k416Record(c("pd_tmt_report"), tech = c("KO_1", "KO_1", "KO_3", "WT_1", "WT_1", "WT_3"))
+    rec$inputs <- c(list(list(role = NULL, basename = "other.txt", sha256 = "def456")), rec$inputs)
+    got <- k236Prot("TMT", record = rec)
+    k416Is(k236Norm(k408Import(got$method)), k416Protein)
+    expect_true(k236Has(got$sample, "2 biological samples were measured more than once (technical replicates)"))
+    rec_null <- k416Record()
+    rec_null["psm_rollup"] <- list(NULL)
+    for (rec in list(k416Record(c("pd_tmt_report", "diann_report")), k416Record("maxquant_report"), k416Record(), rec_null)) {
+        got <- k236Prot("TMT", record = rec)$method
+        k416Is(k236Norm(k408Import(got)), k416NoRoute)
+        for (phrase in c("already quantified", "upstream", "MultiScholaR summed")) expect_false(k236Has(got, phrase), info = phrase)
+    }
+    got <- k236Prot("TMT")$method
+    k416Is(k236Norm(k408Import(got)), k416NoRoute)
+    expect_false(k236Has(got, "already quantified"))
+})
+
+test_that("KIT-416 check 3: an atomic or empty roll-up gives no fact and does not replace the record facts", {
+    for (rollup in list("yes", list())) {
+        rec <- k416Record(rollup = rollup)
+        got <- k236Prot("TMT", record = rec)
+        k416Is(k236Norm(k408Import(got$method)), k416NoRoute)
+        expect_true(k236Has(got$sample, "The analysis included 6 samples"))
+        expect_false(k236Has(got$sample, "The design table lists"))
+        rec <- k416Record("pd_tmt_report", rollup)
+        k416Is(k416Import(rec), k416Protein)
+    }
+})
+
+test_that("KIT-416 check 4: empty numbers print the no-route paragraph without error", {
+    env <- k236Env("TMT", withr::local_tempdir(pattern = "kit416-"))
+    got <- env$FormatMethodDetailsTMT(list())
+    k416Is(k236Norm(k408Import(k236Norm(got))), k416NoRoute)
+})
+
+test_that("KIT-416 check 5b: outside the import paragraph the Methods text is the same in every branch", {
+    plain <- k236Prot("TMT", record = k416Record())$method
+    psm <- k236Prot("TMT", record = k416Record("pd_tmt_report", k416Rollup))$method
+    role <- k236Prot("TMT", record = k416Record("pd_tmt_report"))$method
+    expect_identical(k272Substitute(psm, k236Norm(k416Psm), k236Norm(k416NoRoute)), plain)
+    expect_identical(k272Substitute(role, k236Norm(k416Protein), k236Norm(k416NoRoute)), plain)
 })
 
 # --- The correction pass (AUDIT-KIT-236-impl-20261125 I01, I02, I05 to I09, I12) -----------------------------------

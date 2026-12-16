@@ -4,7 +4,7 @@ name: KIT-347 aggregate check
 # Start it by changing .github/kit347/aggregate-check.json: {"run": "<run id or empty>", "states": 1 (optional: also the state-space test)}.
 on:
   push:
-    branches: [kit-347]
+    branches: [kit-347, kit-428]
     paths: [.github/kit347/aggregate-check.json]
 permissions:
   contents: read

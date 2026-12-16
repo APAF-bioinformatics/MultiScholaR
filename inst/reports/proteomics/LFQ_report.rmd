@@ -551,20 +551,72 @@ FormatMethodDetailsLFQ <- function(numbers) {
     "Whether RUV-III batch correction was applied is not recorded for this analysis."
   }
   
-  # KIT-055: the import paragraph names the format the project imported (params$workflow_name is the import format).
-  import_format <- tolower(as.character(params$workflow_name %||% "unknown"))
+  # KIT-055, KIT-408: the import paragraph names the format the project imported. The format comes from the record's
+  # input role (numbers$report_facts$import_format); the Experiment Label (params$workflow_name) is used in the title only.
+  import_format <- numbers$report_facts$import_format
+  if (!ReportKnown(import_format)) import_format <- "none"
+  # DRAFT (owner sets the wording) for every string of the quantity and filter clauses below.
+  # KIT-409: the quantity and filter clauses state only the import choices the record holds (numbers$report_facts$import_options,
+  # the effective choice of the reader); a record without them, or with an unreadable block, says they are not recorded.
+  import_opts <- numbers$report_facts$import_options
+  flags_filtered <- as.character(unlist(import_opts$flags_filtered))
+  mq_quantity <- as.character(import_opts$quantity_used %||% "")[1]
+  mq_valid <- identical(import_format, "maxquant") && is.list(import_opts) && !is.null(import_opts$flags_filtered) &&
+    mq_quantity %in% c("lfq", "intensity") && (isTRUE(import_opts$use_lfq) || isFALSE(import_opts$use_lfq)) &&
+    (isTRUE(import_opts$filter_contaminants) || isFALSE(import_opts$filter_contaminants))
+  fp_valid <- identical(import_format, "fragpipe") && is.list(import_opts) &&
+    mq_quantity %in% c("maxlfq", "intensity") && (isTRUE(import_opts$use_maxlfq) || isFALSE(import_opts$use_maxlfq))
+  mq_quantity_text <- if (!mq_valid) {
+    "The quantity columns and the contaminant and decoy filtering chosen at import are not recorded for this analysis."
+  } else if (mq_quantity == "lfq") {
+    paste0("The LFQ intensity columns were used: MaxQuant's label-free quantification normalises peptide intensities across ",
+      "samples and reports one LFQ intensity per protein group and sample; a zero LFQ intensity denotes a missing value.")
+  } else if (isFALSE(import_opts$use_lfq)) {
+    paste0("The raw Intensity columns were used, not MaxQuant's LFQ intensities (the option 'Use LFQ intensities' was ",
+      "turned off at import); a zero intensity denotes a missing value.")
+  } else {
+    paste0("MaxQuant's LFQ intensities were requested, but the file has no LFQ intensity columns, so the raw Intensity ",
+      "columns were used; a zero intensity denotes a missing value.")
+  }
+  has_contaminant_flag <- any(c("Potential.contaminant", "Contaminant") %in% flags_filtered)
+  has_reverse_flag <- "Reverse" %in% flags_filtered
+  mq_filter_text <- if (!mq_valid) {
+    ""
+  } else if (isFALSE(import_opts$filter_contaminants)) {
+    paste0(" Contaminant and reverse (decoy) rows were not removed at import (the option 'Filter contaminants' was ",
+      "turned off).")
+  } else if (has_contaminant_flag && has_reverse_flag) {
+    " Rows flagged as potential contaminants or reverse (decoy) hits were removed at import."
+  } else if (has_contaminant_flag) {
+    " Rows flagged as potential contaminants were removed at import; the file has no reverse (decoy) column."
+  } else if (has_reverse_flag) {
+    " Rows flagged as reverse (decoy) hits were removed at import; the file has no contaminant column."
+  } else {
+    paste0(" Contaminant filtering was requested, but the file has no contaminant or reverse column, so no rows were ",
+      "removed at import.")
+  }
+  fp_quantity_text <- if (!fp_valid) {
+    "The intensity columns chosen at import are not recorded for this analysis."
+  } else if (mq_quantity == "maxlfq") {
+    paste0("The MaxLFQ intensity columns were used, which normalise peptide intensities across samples and report one ",
+      "intensity per protein and sample; a zero intensity denotes a missing value.")
+  } else if (isFALSE(import_opts$use_maxlfq)) {
+    paste0("The regular Intensity columns were used, not MaxLFQ intensities (the option 'Use MaxLFQ intensities' was ",
+      "turned off at import); a zero intensity denotes a missing value.")
+  } else {
+    paste0("MaxLFQ intensities were requested, but the file has no MaxLFQ columns, so the regular Intensity columns were ",
+      "used; a zero intensity denotes a missing value.")
+  }
   import_text <- switch(import_format,
     maxquant = paste0("Protein-group quantification was imported from the MaxQuant proteinGroups export. ",
-      "The LFQ intensity columns were used: MaxQuant's label-free quantification normalises peptide intensities across ",
-      "samples and reports one LFQ intensity per protein group and sample; a zero LFQ intensity denotes a missing value. ",
-      "Rows flagged as potential contaminants or reverse (decoy) hits were removed at import."),
-    fragpipe = paste0("Protein-level quantification was imported from the FragPipe combined protein export. The MaxLFQ ",
-      "intensity columns were used, which normalise peptide intensities across samples and report one intensity per ",
-      "protein and sample; a zero intensity denotes a missing value."),
+      mq_quantity_text, mq_filter_text),
+    fragpipe = paste0("Protein-level quantification was imported from the FragPipe combined protein export. ",
+      fp_quantity_text),
     spectronaut = paste0("Protein-level quantification was imported from the Spectronaut protein report; one quantity per ",
       "protein group and sample was used, with missing values kept as missing."),
-    paste0("Protein-level label-free quantification was imported from the '", import_format,
-      "' export, one quantity per protein and sample, with missing values kept as missing."))
+    # DRAFT (owner sets the wording): no recorded role, two different roles, or a role without an LFQ paragraph.
+    paste0("Protein-level label-free quantification was imported from the search engine's protein export, one quantity ",
+      "per protein and sample, with missing values kept as missing. The search engine is not recorded for this analysis."))
   # NEW: Generate mixed species FASTA text BEFORE glue block
   mixed_species_text <- ""
   if (!is.null(numbers$mixed_species_enabled) && 
@@ -948,6 +1000,20 @@ FormatGOEnrichment <- function(numbers) {
       ": ", not_tested_reason, ". A list that was not tested has no result; its absence from the results does not ",
       "mean that no term is enriched.")
   }
+  # KIT-429 (FD-4; DRAFT wording): the lists with 1 to 4 testable proteins, tested as they are; printed only when the record holds
+  # the outcome (an absent outcome is "not recorded" and prints nothing).
+  small_val <- numbers$enrichment_lists_small
+  if (is.character(small_val) && length(small_val) == 1L && !is.na(small_val) && nzchar(small_val) &&
+    !identical(small_val, "not recorded")) {
+    small_lists <- vapply(strsplit(small_val, "; ", fixed = TRUE)[[1L]], function(item) {
+      m <- regmatches(item, regexec("^(.*): (up|down) \\(([0-9]+)\\)$", item))[[1L]]
+      if (length(m) != 4L) return(item)
+      sprintf("%s (%s-regulated, %s protein%s tested)", m[[2L]], m[[3L]], m[[4L]], if (identical(m[[4L]], "1")) "" else "s")
+    }, character(1), USE.NAMES = FALSE)
+    parameter_bullets <- paste0(parameter_bullets, "\n", "• Small list: ", paste(small_lists, collapse = "; "),
+      ". Only the proteins that could be tested were tested; a result from a list this small rests on one to four ",
+      "proteins and may be unstable.")
+  }
   
   glue::glue("
 GO ENRICHMENT ANALYSIS
@@ -1028,6 +1094,16 @@ ReportRecordFacts <- function(design_matrix, study_params) {
   model <- da$model
   facts$treat_applied <- if (is.logical(model$treat_applied) && length(model$treat_applied) == 1L) model$treat_applied else NA
   facts$block_reason <- if (ReportKnown(model$block_reason)) as.character(model$block_reason) else NA_character_
+  # KIT-408: the import format is the prefix of the one distinct `<format>_report` input role the record holds (a null
+  # role is skipped); none, or two different ones, leaves it NA (the report then names no search engine).
+  input_roles <- unique(vapply(Filter(function(x) ReportKnown(x$role) && endsWith(as.character(x$role), "_report"),
+    record$inputs %||% list()), function(x) as.character(x$role), ""))
+  facts$import_format <- if (length(input_roles) == 1L) sub("_report$", "", input_roles) else NA_character_
+  # KIT-409: the import choices the reader applied, used only when the block is a list of the same format (a stale or
+  # mismatched block is not used); NULL otherwise.
+  block <- record$import_options
+  facts$import_options <- if (is.list(block) && length(block$format) == 1L && !is.na(facts$import_format) &&
+      identical(as.character(block$format), facts$import_format)) block else NULL
   # The comparisons: the record's, else contrast_strings.tab beside the file, else the summary's contrasts_tbl.tab.
   raw <- character()
   friendly <- character()

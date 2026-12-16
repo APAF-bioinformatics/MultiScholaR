@@ -110,7 +110,7 @@ omicDaRuvAssociationTags <- function(lines) {
 runOmicDaServer <- function(input, output, session, workflowData, experimentPaths, omicType, da) {
     tab <- omicDaTabState()
     binding <- omicGuiConfig(omicType)$binding$binding
-    registerOmicDaTextOutputs(output, workflowData, tab, da, binding)
+    registerOmicDaTextOutputs(output, workflowData, tab, da, binding, input)
     if ("load_session" %in% names(da$testids)) {
         shiny::observeEvent(input$load_filtered_session, loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding))
     }
@@ -129,6 +129,14 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
         workflowData$state_update_trigger
         omicDaResidualDfTags(workflowData$state_manager, omicType)
     })
+    # KIT-407 (VAL-925): the notice on the default test for a contrast whose smaller group is large; per contrast, with the selector.
+    if (isTRUE(da$test_choice)) {
+        output$da_test_notice <- shiny::renderUI({
+            workflowData$state_update_trigger
+            trxDaTestNoticeTags(workflowData, daTestMethod(input$da_test))
+        })
+        registerOmicDaTestRecommendation(input, session, workflowData)
+    }
     if (isTRUE(da$views$heatmap$save_note)) {
         output$heatmap_manual_save_warning <- shiny::renderUI(omicDaHeatmapSaveNote(tab$analysis_complete))
     }
@@ -149,6 +157,57 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
     if (isTRUE(da$model$editable)) registerOmicDaDesignFormula(session, workflowData)
     invisible(tab)
 }
+
+#' KIT-426 (VAL-958): pre-selects the test the design recommends, until the user chooses one. On every trigger of the head or the
+#' contrasts the recommendation is computed (the head is read without reactivity) and `updateSelectInput` is sent only when it
+#' differs from the selector's value and the user has not chosen. A change of `input$da_test` that the observer did not send itself
+#' is the user's choice (the echo of its own update is not, nor is the first value the browser reports); the choice holds for the
+#' bound project and is reset when the project's state owner changes. Nothing is restored from a record: a project that already
+#' holds a DA run when it is bound is not pre-selected, so that the selector never shows the recommendation in place of the test of
+#' the run (the user selects the test again to run it again).
+#' @noRd
+registerOmicDaTestRecommendation <- function(input, session, workflowData) {
+    state <- new.env(parent = emptyenv())
+    state$manager <- NULL
+    state$chosen <- FALSE
+    state$sent <- NULL
+    state$seen <- FALSE
+    shiny::observeEvent(input$da_test, {
+        value <- input$da_test
+        if (!state$seen) {
+            state$seen <- TRUE
+            if (identical(value, state$sent)) state$sent <- NULL
+            return(invisible(NULL))
+        }
+        if (!is.null(state$sent) && identical(value, state$sent)) {
+            state$sent <- NULL
+            return(invisible(NULL))
+        }
+        state$chosen <- TRUE
+    }, ignoreNULL = TRUE, ignoreInit = FALSE)
+    shiny::observe({
+        workflowData$state_update_trigger
+        workflowData$contrasts_tbl
+        manager <- shiny::isolate(workflowData$state_manager)
+        if (!identical(manager, state$manager)) {
+            state$manager <- manager
+            state$chosen <- trxDaRunRecorded(manager)
+            state$sent <- NULL
+        }
+        if (isTRUE(state$chosen)) return(invisible(NULL))
+        recommended <- shiny::isolate(trxDaRecommendation(workflowData))
+        if (is.null(recommended)) return(invisible(NULL))
+        if (identical(recommended$test, daTestMethod(shiny::isolate(input$da_test)))) return(invisible(NULL))
+        state$sent <- recommended$test
+        shiny::updateSelectInput(session, "da_test", selected = recommended$test)
+    })
+    invisible(state)
+}
+
+#' Whether the state owner already holds a DA run (KIT-426): the test of that run is in its record, and the selector is not
+#' restored from it.
+#' @noRd
+trxDaRunRecorded <- function(manager) tryCatch(!is.null(manager$.context$snapshot$da_results), error = function(error) FALSE)
 
 #' KIT-212 (VAL-172 (4); E-8): on a head change, the shown results are cleared (with the heatmap Save Heatmap would save,
 #' and the status set pending, as the managed run's `invalidate`) when the DA was run on another table or the store holds
@@ -184,14 +243,15 @@ omicDaFollowHead <- function(workflowData, tab, da) {
 #' The contrasts, the status and, when the model is shown, the model's text. The contrasts and the model read the bus
 #' (an environment for the MCI fixtures: computed once per session).
 #' @noRd
-registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding) {
+registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding, input = NULL) {
     output$contrasts_display <- shiny::renderPrint(cat(omicDaContrastsText(workflowData$contrasts_tbl, da$texts)))
     output$da_status <- shiny::renderPrint(cat(omicDaStatusText(tab$analysis_complete, tab$da_results_list,
         omicDaLoadedMetadata(tab, workflowData, binding), da$texts)))
     if (!isTRUE(da$model$editable)) {
         output[[da$model$output]] <- shiny::renderText({
             workflowData$tab_status
-            da$model$text(workflowData)
+            # KIT-407 (F407-07): the model text names the test selected.
+            if (isTRUE(da$test_choice)) da$model$text(workflowData, da_test = daTestMethod(input$da_test)) else da$model$text(workflowData)
         })
     }
     invisible(output)
@@ -380,6 +440,8 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
     settings <- list(formula_string = if (isTRUE(da$model$editable)) input$formula_string,
         da_q_val_thresh = input$da_q_val_thresh, treat_lfc_cutoff = input$treat_lfc_cutoff,
         da_significance_method = if (isTRUE(da$significance_choice)) daSignificanceMethod(input$da_significance_method))
+    # KIT-407 (VAL-925): the test of an omic that offers the choice (a setting only then, so the other omics' are as they were).
+    if (isTRUE(da$test_choice)) settings$da_test <- daTestMethod(input$da_test)
     logger::log_info("=== RUN DA ANALYSIS BUTTON CLICKED ===")
     loaded <- omicDaLoadedMetadata(tab, workflowData, binding)
     current <- loaded %||% (if (omicDaHeadFallbackAllowed(workflowData, binding)) omicDaReadSource(workflowData, da$source))

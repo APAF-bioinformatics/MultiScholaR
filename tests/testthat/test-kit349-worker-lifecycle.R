@@ -16,4 +16,17 @@ test_that("KIT-349 (A4): the instrumentation sees the integration step start and
     expect_identical(row$support_refits, row$samples)
     expect_identical(row$support_failed, 0L)
     expect_true(is.finite(row$wall_seconds) && row$wall_seconds > 0)
+    # KIT-363: known answer for the mapping. The group score (planted, indexed by `biological`) matches a trained factor at
+    # |r| >= 0.95; the same factors with their sample identifiers shuffled must not match it.
+    expect_true(file.exists(file.path(env$out, "factor-mapping.tsv")))
+    expect_true(file.exists(file.path(env$out, "input-hashes.tsv")))
+    trained <- as.matrix(env$value$factors[setdiff(names(env$value$factors), "biological_sample")])
+    rownames(trained) <- env$value$factors$biological_sample
+    aligned <- env$matchFactorsToScores(env$planted, trained, 0.95)
+    message("KIT-363 lifecycle |r| of the group score: ", paste(round(aligned$r["group", ], 4), collapse = ", "))
+    expect_true(aligned$table$matched[aligned$table$score == "group"])
+    shuffled <- trained
+    rownames(shuffled) <- rownames(trained)[c(2L, 5L, 1L, 7L, 3L, 8L, 4L, 6L)]
+    misaligned <- env$matchFactorsToScores(env$planted, shuffled, 0.95)
+    expect_false(misaligned$table$matched[misaligned$table$score == "group"])
 })

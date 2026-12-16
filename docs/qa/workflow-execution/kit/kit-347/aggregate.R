@@ -130,12 +130,21 @@ int_state <- function(d, u) {   # an integration unit: the model, its four omes,
     }
     "ok"
 }
+# KIT-428 H7: a permuted-factor unit counts when its one copy holds an answer row for each of the two views (proteomics, transcriptomics)
+enrichnull_state <- function(d, u) {
+    an <- rd(file.path(d, "enrichnull-answers.tsv"))
+    if (!has(an, c("unit", "set", "terms_total", "state"))) return("answers_missing")
+    x <- an[which(an$unit == u), , drop = FALSE]
+    if (length(unique(x$set)) < 2L || !all(c("proteomics", "transcriptomics") %in% sub("^(proteomics|transcriptomics).*$", "\\1", x$set))) return("views_missing")
+    "ok"
+}
 state_memo <- new.env()
 copy_state <- function(d, u, da_only = FALSE) {   # da_only: a null permutation counted on its DA results alone (the DA null gate, VAL-875 NEW-1a)
     k <- paste(d, u, da_only, sep = "\r")
     if (!exists(k, state_memo, inherits = FALSE)) assign(k, {
         if (!d %in% cands(u)) "not_completed"
         else if (hook_error_in(d, u)) "hook_error"
+        else if (grepl("^enrichnull-", u)) enrichnull_state(d, u)
         else if (grepl("^(full-int$|intnull-|intcurve-)", u)) int_state(d, u)
         else {
             s <- results_state(d, u)
@@ -277,6 +286,17 @@ if (cmd == "freeze") {
         m <- pairs[1L, , drop = FALSE]; m[] <- NA; m$set_id <- "(stuck input)"; m$role <- "stuck_input"; m$engine <- stuck_set$engine[[i]]; m$view <- stuck_set$view[[i]]; m$scored <- FALSE
         pairs <- rbind(pairs, m)
     }
+    # KIT-428 H10: the STRING calibration of the two freeze jobs (term ids and counts only); with `--calibration required` a missing view stops the freeze
+    cal <- do.call(rbind, lapply(c("rna", "protein"), function(v) { u <- paste0("calib-", v); d <- cands(u)[1L]
+        if (is.na(d)) NULL else { x <- rd(file.path(d, paste0("calibration-", v, ".tsv"))); if (is.data.frame(x)) x } }))
+    if (identical(a$calibration, "required") && (is.null(cal) || !all(c("rna", "protein") %in% cal$view))) {
+        cat("CALIBRATION INCOMPLETE: re-dispatch the calibration jobs; no pairs.tsv and no sha256 are written\n"); quit(status = 3L)
+    }
+    if (!is.null(cal)) {
+        cal <- cal[order(cal$view, cal$set_id), , drop = FALSE]
+        k347_write_tsv(cal, file.path(a$out, "calibration.tsv"))
+        writeLines(k347_sha256(file.path(a$out, "calibration.tsv")), file.path(a$out, "calibration.sha256"))
+    }
     k347_write_tsv(pairs, file.path(a$out, "pairs.tsv"))
     sha <- k347_sha256(file.path(a$out, "pairs.tsv"))
     writeLines(sha, file.path(a$out, "pairs.sha256"))
@@ -288,13 +308,14 @@ if (cmd == "freeze") {
 # ---- report -----------------------------------------------------------------------------------------------------------
 status <- dedupe_units(collect("units-status.tsv"))
 # the unit-results row of every non-integration unit, from its one counted copy
-res_units <- grep("^(null|curve)-|^full-(proteomics|transcriptomics|lipidomics|metabolomics)$", ls(cand_idx), value = TRUE)
+res_units <- grep("^(null|curve|nullrel)-|^full-(proteomics|transcriptomics|lipidomics|metabolomics)$|^full-transcriptomics-edgeR$", ls(cand_idx), value = TRUE)
 res <- local({
     rows <- lapply(res_units, function(u) { d <- chosen(u, da_only = grepl("^null-proteomics-", u)); if (is.null(d)) return(NULL); r <- results_rows(d, u); if (nrow(r)) r[1L, , drop = FALSE] })
     rows <- Filter(Negate(is.null), rows)
-    if (length(rows)) do.call(rbind, lapply(rows, function(r) r[c("unit", "ome", "exit", "n_tested", "n_bh_sig", "share_p05", "top20")[c("unit", "ome", "exit", "n_tested", "n_bh_sig", "share_p05", "top20") %in% names(r)]]))
+    if (length(rows)) do.call(rbind, lapply(rows, function(r) r[c("unit", "ome", "exit", "n_tested", "n_bh_sig", "share_p05", "top20", "da_test_selected", "da_test_ran")[c("unit", "ome", "exit", "n_tested", "n_bh_sig", "share_p05", "top20", "da_test_selected", "da_test_ran") %in% names(r)]]))
 })
 if (!is.null(res) && !"top20" %in% names(res)) res$top20 <- NA_character_
+if (!is.null(res)) for (cn in c("da_test_selected", "da_test_ran")) if (!cn %in% names(res)) res[[cn]] <- NA_character_
 # A chosen copy is one whose enrichment status says "ran" (enrich_state), so a folder with no terms file ran and produced no term
 # (lists_with_terms 0: the driver writes the file only when some unit of the job has a term): zero terms, not "never ran" (R-4, VAL-894).
 TERM_COLS <- c("tag", "contrast", "direction", "key", "p_adjusted", "direction_raw", "size", "rank", "n_terms")
@@ -343,7 +364,9 @@ if (!is.null(sv_changed)) {
 writeLines(msg, file.path(a$out, "service-version-summary.txt")); cat(msg, "\n")
 
 # 1. null calibration (gating), per ome: permutations with any feature at Benjamini-Hochberg < 0.05 (computed from p, F13)
-perm <- if (is.null(res)) data.frame(unit = character(), ome = character(), exit = character(), n_bh_sig = integer(), share_p05 = numeric(), n_tested = integer()) else res[grepl("^null-", res$unit), ]
+# KIT-428 H12: the transcriptomics row is the 100 fresh-seed units run with the app's selected test (nullrel-app-*): one verdict, shown once; the
+# KIT-347 permutations of the transcriptomics null are not planned in this run
+perm <- if (is.null(res)) data.frame(unit = character(), ome = character(), exit = character(), n_bh_sig = integer(), share_p05 = numeric(), n_tested = integer()) else res[grepl("^null-|^nullrel-app-", res$unit), ]
 gate <- NULL
 for (o in unique(c(perm$ome, OMES))) {
     p <- perm[perm$ome == o, ]
@@ -353,6 +376,13 @@ for (o in unique(c(perm$ome, OMES))) {
     if (nrow(p)) out(cbind(ome = o, k347_share_summary(num(p$share_p05), round(stats::median(num(p$n_tested))))), paste0("calibration-share-", o, ".tsv"))
 }
 if (!is.null(gate)) out(gate, "gate-null-discovery.tsv")
+# KIT-428 H12: the three RNA arms on the same fresh permutations: the app's selected test (gating, as above), limma-voom and edgeR (descriptive)
+if (!is.null(res) && any(grepl("^nullrel-", res$unit))) out(do.call(rbind, lapply(c(app = "nullrel-app-", limma = "nullrel-limma-", edger = "nullrel-edger-"), function(pre) {
+    p <- res[startsWith(res$unit, pre), , drop = FALSE]; k <- sum(num(p$n_bh_sig) > 0, na.rm = TRUE)
+    data.frame(arm = sub("^nullrel-(.*)-$", "\\1", pre), completed_permutations = nrow(p), planned = 100L, with_any_discovery = k, max_allowed = k347_gate_max(100L),
+        da_test_ran = paste(sort(unique(p$da_test_ran[!is.na(p$da_test_ran)])), collapse = ";"),
+        verdict = if (nrow(p) < 100L) "INCOMPLETE" else if (pre == "nullrel-app-") (if (k <= k347_gate_max(100L)) "PASS" else "FAIL") else "descriptive")
+})), "gate-null-rna-arms.tsv")
 # the proteomics enrichment null: any pathway at adjusted p < 0.05; the denominator is the permutations whose one counted copy ran its
 # enrichment (a permutation with no list, or with only untestable lists, leaves no terms and counts as no discovery; one whose enrichment did not run is missing)
 nulls <- res$unit[grepl("^null-proteomics-", res$unit)]
@@ -366,12 +396,20 @@ out(data.frame(permutations_with_enrichment_run = length(nulls), planned = 100L,
     permutations_with_untestable_list = sum(untestable),
     verdict = if (length(nulls) < 100L) "INCOMPLETE" else if (k <= mx) "PASS" else "FAIL"), "gate-null-enrichment.tsv")
 # the MOFA2 null: a permutation counts when its one counted copy has an association; one with any factor associated is a discovery
-nm <- grep("^intnull-", ls(cand_idx), value = TRUE)
+nm <- grep("^intnull-[0-9]+$", ls(cand_idx), value = TRUE)   # KIT-428 H11: gate 6 is the 20 fits at 20 per group; the 6 and 10 per group fits have their own rows below
 nm <- nm[!vapply(nm, function(u) is.null(chosen(u)), logical(1))]
 assoc_of <- function(u) { d <- chosen(u); if (is.null(d)) NULL else rd(file.path(d, "integration", paste0(u, "-association.tsv"))) }
 k <- sum(vapply(nm, function(u) any(num(assoc_of(u)$p_adjusted) < K347$alpha, na.rm = TRUE), logical(1))); n <- length(nm); mx <- k347_gate_max(20L)
 out(data.frame(permutations = n, planned = 20L, with_factor_associated_with_ICU = if (n) k else NA_integer_, max_allowed = mx,
     verdict = if (n < 20L) "INCOMPLETE" else if (k <= mx) "PASS" else "FAIL"), "gate-null-mofa2.tsv")
+# KIT-428 H11 (coarse by design, VAL-979): permuted fits at 6 and 10 per group, at most 4 of 20 with a factor associated with ICU
+small <- do.call(rbind, lapply(c(6L, 10L), function(g) {
+    u <- grep(sprintf("^intnull-n%d-[0-9]+$", g), ls(cand_idx), value = TRUE); u <- u[!vapply(u, function(x) is.null(chosen(x)), logical(1))]
+    k <- sum(vapply(u, function(x) any(num(assoc_of(x)$p_adjusted) < K347$alpha, na.rm = TRUE), logical(1)))
+    data.frame(n_group = g, permutations = length(u), planned = 20L, with_factor_associated_with_ICU = if (length(u)) k else NA_integer_, max_allowed = k347_gate_max(20L),
+        verdict = if (length(u) < 20L) "INCOMPLETE" else if (k <= k347_gate_max(20L)) "PASS" else "FAIL")
+}))
+if (any(small$permutations > 0L)) out(small, "gate-null-mofa2-small.tsv")
 
 # 2. correctness at full n and the curve: recovery of the scored pairs (frozen before any outcome was read)
 pairs <- if (!is.null(a$pairs)) k347_read_tsv(a$pairs) else NULL
@@ -448,6 +486,14 @@ if (is.null(pairs)) {
         for (i in seq_len(nrow(gc))) if (gc$verdict[[i]] != "NO GATE (no scored target)" && bad(gc$view[[i]], gc$engine[[i]]))
             gc$verdict[[i]] <- paste0("INVALID (input missing: ", why(gc$view[[i]], gc$engine[[i]]), ")")
         out(full[full$role == "decoy", , drop = FALSE], "decoy-flags-full.tsv")   # reported, not gating
+        # KIT-428 H9 (post hoc): the sets of frozen/targets-posthoc.tsv are scored without direction in this table only; the table above stays the original scoring
+        tpf <- file.path(here, "frozen", "targets-posthoc.tsv")
+        if (file.exists(tpf)) {
+            pairs_orig <- pairs; pairs <- k347_apply_posthoc(pairs, k347_read_tsv(tpf))
+            full_ph <- do.call(rbind, lapply(full_units, unit_recovery)); pairs <- pairs_orig
+            out(full_ph, "target-recovery-full-posthoc.tsv")
+            out(k347_gate_correctness(full_ph), "gate-correctness-posthoc.tsv")
+        }
     }
     for (i in seq_len(nrow(want))) if (!(want$unit[[i]] %in% full_units) && !(!is.null(gc) && any(gc$view == want$view[[i]] & gc$engine == want$engine[[i]])))
         gc <- rbind(gc, data.frame(view = want$view[[i]], engine = want$engine[[i]], n_targets = NA_integer_, n_scored = NA_integer_, n_recovered = NA_integer_,
@@ -494,6 +540,81 @@ if (is.null(pairs)) {
     }
 }
 
+
+# ---- KIT-428: the exports of the real full-n integration unit and the permuted-factor enrichment null (H2 to H8, H15) ---------------------
+# The summary holds aggregates only: variance explained, leave-out correlations, identifier counts, terms per category, pathway values.
+fi <- chosen("full-int")
+if (!is.null(fi)) {
+    cp <- function(f, name = f) { x <- rd(file.path(fi, f)); if (is.data.frame(x) && nrow(x)) out(x[!names(x) %in% "job"], name) }
+    cp(file.path("integration", "full-int-variance.tsv"), "variance-explained.tsv")
+    cp(file.path("integration", "full-int-support.tsv"), "leave-out-correlations.tsv")
+    cp(file.path("integration", "full-int-modelfeatures.tsv"), "model-features.tsv")
+    cp("string-counts.tsv", "string-identifier-counts.tsv"); cp("rank-counts.tsv"); cp("string-term-sizes.tsv"); cp("string-target-detail.tsv")
+}
+if (!is.null(res) && any(res$ome == "transcriptomics")) out(res[res$ome == "transcriptomics", c("unit", "ome", "da_test_selected", "da_test_ran"), drop = FALSE], "da-test.tsv")
+en_units <- grep("^enrichnull-", ls(cand_idx), value = TRUE)
+if (length(en_units)) {
+    en_units <- sort(en_units[!vapply(en_units, function(u) is.null(chosen(u)), logical(1))])
+    # the identity of the factor each job scored against the freeze run's full-n unit (K428-R1-01)
+    idr <- if (!is.null(fi)) rd(file.path(fi, "integration", "full-int-identity.tsv"))
+    folders <- unique(vapply(en_units, chosen, ""))
+    id_rows <- lapply(folders, function(d) {
+        x <- rd(file.path(d, "integration", paste0("model-", sub("^k347-", "", basename(d)), "-identity.tsv")))
+        data.frame(folder = d, run = basename(dirname(d)), job = basename(d), identity = if (has(x, c("field", "value")) && has(idr, c("field", "value"))) k347_identity_compare(idr, x) else "invalid", stringsAsFactors = FALSE)
+    })
+    id_tab <- if (length(id_rows)) do.call(rbind, id_rows)
+    if (!is.null(id_tab)) out(id_tab[c("run", "job", "identity")], "enrichnull-identity.tsv")
+    bad_folders <- if (is.null(id_tab)) character() else id_tab$folder[id_tab$identity == "invalid"]
+    en_units <- en_units[!vapply(en_units, function(u) chosen(u) %in% bad_folders, logical(1))]   # outside the declared tolerance: invalid (mechanics, VAL-54)
+    terms_of <- function(u) rd(file.path(chosen(u), "enrichnull-terms.tsv"))
+    sizes_of <- function(u) rd(file.path(chosen(u), "enrichnull-sizes.tsv"))
+    ans <- do.call(rbind, lapply(en_units, function(u) { x <- rd(file.path(chosen(u), "enrichnull-answers.tsv")); x[which(x$unit == u), , drop = FALSE] }))
+    if (!is.null(ans)) out(ans[c("unit", "set", "terms_total", "state", "sent", "recognised", "unrecognised")], "enrichnull-answers.tsv")
+    # terms returned per category, real and permuted
+    sz <- do.call(rbind, lapply(en_units, function(u) { x <- sizes_of(u); if (is.null(x)) NULL else x[which(x$unit == u), c("unit", "set", "category", "n_terms", "max_genes_in_set"), drop = FALSE] }))
+    if (!is.null(sz) && nrow(sz)) {
+        sz$view_ome <- sub("^(proteomics|transcriptomics).*$", "\\1", sz$set)
+        agg <- do.call(rbind, lapply(split(sz, list(sz$view_ome, sz$category), drop = TRUE), function(g) data.frame(view = g$view_ome[[1L]], category = g$category[[1L]],
+            permutations = length(unique(g$unit)), terms_median = stats::median(num(g$n_terms)), terms_min = min(num(g$n_terms)), terms_max = max(num(g$n_terms)))))
+        real_sz <- rd(file.path(fi %||% "", "string-term-sizes.tsv"))
+        agg$real_terms <- if (has(real_sz, c("unit", "set", "category", "n_terms"))) vapply(seq_len(nrow(agg)), function(i) {
+            r <- real_sz[which(real_sz$unit == "full-int" & startsWith(real_sz$set, agg$view[[i]]) & real_sz$category == agg$category[[i]]), "n_terms"]; if (length(r)) max(num(r)) else NA_real_ }, numeric(1)) else NA_real_
+        # the per-category ratio (descriptive, VAL-975): terms returned over the g:Profiler measured-set count of the same source, for KEGG, Reactome and GO only
+        denom <- function(view, cat) {
+            src <- K347_CATEGORY_SOURCE[cat]; ome <- view; fu <- chosen(paste0("full-", ome))
+            m <- if (!is.null(fu) && !is.na(src)) rd(file.path(fu, paste0("membership-", ome, ".tsv"))) else NULL
+            if (has(m, "source") && !is.na(src)) sum(m$source == src, na.rm = TRUE) else NA_real_
+        }
+        agg$testable_sets <- vapply(seq_len(nrow(agg)), function(i) denom(agg$view[[i]], agg$category[[i]]), numeric(1))
+        agg$real_ratio <- ifelse(is.finite(agg$testable_sets) & agg$testable_sets > 0, agg$real_terms / agg$testable_sets, NA_real_)
+        out(agg, "enrichnull-categories.tsv")
+    }
+    # the pathway rule (H8): e0 from the freeze run's real answer for the scored factor, e_b from each valid permutation
+    if (!is.null(pairs) && !is.null(fi) && has(idr, c("field", "value"))) {
+        f_real <- idr$value[idr$field == "factor"][[1L]]
+        it <- int_tables("full-int")
+        real <- if (!is.null(it$tg)) it$tg[it$tg$factor == f_real & it$tg$engine == "string", , drop = FALSE]
+        tpf <- file.path(here, "frozen", "targets-posthoc.tsv")
+        pr <- if (file.exists(tpf)) k347_apply_posthoc(pairs, k347_read_tsv(tpf)) else pairs
+        pr <- pr[pr$engine == "integration_string" & pr$scored, , drop = FALSE]
+        cal <- if (!is.null(a$calibration) && file.exists(a$calibration)) k347_read_tsv(a$calibration)
+        tt <- do.call(rbind, lapply(en_units, function(u) { x <- terms_of(u); if (is.null(x)) NULL else x[which(x$unit == u), , drop = FALSE] }))
+        rule <- do.call(rbind, lapply(seq_len(nrow(pr)), function(i) {
+            ome <- VIEW_OME[[pr$view[[i]]]]
+            r0 <- if (is.null(real)) empty_rows else { x <- real[real$view_ome == ome, , drop = FALSE]; data.frame(key = x$key, p_adjusted = x$p_adjusted, direction_icu = x$direction_icu) }
+            e0 <- k347_enrich_e(r0, pr$set[[i]], pr$expected[[i]])
+            valid <- vapply(en_units, function(u) { a1 <- rd(file.path(chosen(u), "enrichnull-answers.tsv")); any(a1$unit == u & startsWith(a1$set, ome)) }, logical(1))
+            eb <- vapply(en_units[valid], function(u) { x <- if (is.null(tt)) NULL else tt[tt$unit == u & startsWith(tt$set, ome), , drop = FALSE]
+                k347_enrich_e(if (is.null(x)) empty_rows else x, pr$set[[i]], pr$expected[[i]]) }, numeric(1))
+            r <- k347_pathway_rule(e0, unname(eb))
+            can <- if (is.null(cal)) NA else { z <- cal$can_return[cal$view == pr$view[[i]] & cal$set_id == pr$set_id[[i]]]; if (length(z)) as.logical(z[[1L]]) else NA }
+            cbind(set_id = pr$set_id[[i]], role = pr$role[[i]], view = pr$view[[i]], expected = pr$expected[[i]], r, can_return = can,
+                new_rule_status = if (isFALSE(can)) "not scored under the new rule" else if (identical(r$status, "INCOMPLETE")) "INCOMPLETE" else "scored")
+        }))
+        if (!is.null(rule)) out(rule, "enrichnull-rule.tsv")
+    }
+}
+
 # 3. top-20 Jaccard against full-<ome> (descriptive), and the mean pairwise overlap between draws (computed by the jobs from the planner's seeds)
 draws <- if (is.null(res)) NULL else res[grepl("^curve-", res$unit), ]
 if (!is.null(draws) && nrow(draws)) {
@@ -521,4 +642,6 @@ if (!is.null(steps)) {
     }
     out(steps, "measurement.tsv")
 }
+bad <- k347_assert_aggregate_only(a$out)
+if (length(bad)) { cat("NOT AGGREGATE-ONLY (K428 H14):", bad, "\n"); quit(status = 4L) }
 cat("report written\n")

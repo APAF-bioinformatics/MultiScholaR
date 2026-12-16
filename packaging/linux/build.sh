@@ -5,7 +5,7 @@
 # runner's temporary folder and the checkout mounted at their own paths), so the bundle is built
 # against Ubuntu 22.04 wherever it is then installed and tested.
 #
-# Usage: build.sh <tools|r|plan|sysreqs|rust|library|versions|python|pandoc|assemble>
+# Usage: build.sh <tools|r|plan|sysreqs|rust|library|versions|python|pandoc|diamond|assemble|prune>
 # Environment: R_VERSION, RUNNER_TEMP, BUNDLE, TOOLS_LIB, OUT, RLIB, PBS_RELEASE, PBS_PYTHON,
 # PANDOC_VERSION, GITHUB_STEP_SUMMARY; for library: MSR_INTERNAL and the read token in GITHUB_PAT
 # (packaging/r/install-library.R reads it once and removes it from its environment).
@@ -126,6 +126,15 @@ assemble)
         echo "largest R packages:"; du -sm "$BUNDLE"/R/library/* | sort -rn | sed -n 1,12p
         echo '```'
     } | tee -a "$GITHUB_STEP_SUMMARY" "$OUT/sizes.txt"
+    ;;
+prune)
+    # KIT-430: what the application never reads is left out (packaging/bundle-exclude.txt); the bundle's Python neither writes
+    # bytecode (-B) nor reads a user site (-I). Then every bundled Python package must still import.
+    python="$BUNDLE/python/bin/python3"
+    before="$(find "$BUNDLE" -type f | wc -l)"
+    "$python" -I -B packaging/verify/prune-bundle.py "$BUNDLE" linux "$OUT/prune.log"
+    echo "bundle files: $before -> $(find "$BUNDLE" -type f | wc -l)"
+    "$python" -I -B -c "import numpy, scipy, sklearn, pandas, h5py, threadpoolctl, dtw, mofapy2.run.entry_point; print('python imports ok')"
     ;;
 *)
     echo "build.sh: unknown phase $phase" >&2

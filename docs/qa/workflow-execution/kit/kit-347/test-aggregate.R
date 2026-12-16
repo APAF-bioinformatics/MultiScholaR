@@ -378,4 +378,51 @@ check("W8: the same job folder name in two runs: one tree peak per copy (100 and
 fi <- W("full-int"); fi$files[["unit-results.tsv"]]$top20 <- "x;y"
 do_report(layout(list(), list("101" = list(list(fi), list(W("full-proteomics"), W("curve-proteomics-n3-001"))))), NULL); cs <- tsv("curve-summary.tsv")
 check("D10 / W7 / I-D13: the Jaccard reference is full-proteomics (a;b), not the integration unit's proteomics row (x;y): jaccard_median 1", cs$jaccard_median[[1L]] == 1)
+
+# ==== KIT-428: each check evaluates inside tryCatch, so a missing helper or table on the KIT-347 harness is a FAIL line ====
+chk <- function(name, expr) check(name, tryCatch(isTRUE(expr), error = function(e) FALSE))
+# H5: terms per STRING category and the largest genesInSet; the rows of the sets scored
+ans <- data.frame(category = c("Process", "Process", "KEGG", "Publications"), termID = c("GO:0006953", "GO:0001", "hsa04610", "PMID:1"), genesMapped = c(10L, 3L, 12L, 2L),
+    genesInSet = c(40L, 900L, 60L, 15L), enrichmentScore = c(0.5, -0.2, 0.7, 0.1), direction = c("top", "bottom", "top", "top"), falseDiscoveryRate = c(0.01, 0.2, 0.001, 0.5), method = "m", stringsAsFactors = FALSE)
+sz <- k347_term_sizes(ans)
+chk("H5: a fixture answer yields terms per category and the largest genesInSet of each", identical(sz$category, c("KEGG", "Process", "Publications")) && identical(sz$n_terms, c(1L, 2L, 1L)) && identical(sz$max_genes_in_set, c(60, 900, 15)))
+td <- k347_target_detail(ans, c("KEGG:04610", "GO:0006953"))
+chk("H5: the rows of the scored sets carry genesMapped, genesInSet, method, enrichmentScore, direction and no gene-level column", nrow(td) == 2L && all(c("genesMapped", "genesInSet", "method", "enrichmentScore", "direction") %in% names(td)) && !any(grepl("gene$|genes$|preferred", names(td))))
+# H8: the fixtures of the rule
+KEY <- "KEGG:04610"; none <- data.frame(key = character(), p_adjusted = numeric(), direction_icu = character())
+rw <- function(p, dir = "up") data.frame(key = KEY, p_adjusted = p, direction_icu = dir, stringsAsFactors = FALSE)
+e0 <- k347_enrich_e(rw(1e-4), KEY, "up")
+chk("H8: a pathway returned in the real answer and never in the permutations: k = 0, p = 0.01, passes", { r <- k347_pathway_rule(e0, rep(0, 99)); r$k == 0L && abs(r$p - 0.01) < 1e-12 && r$above_base_rate })
+chk("H8: returned in exactly 1 permutation at a value that reaches the real one: k = 1, still passes (p = 0.02); a weaker permuted value does not count", k347_pathway_rule(e0, c(e0 + 1, rep(0, 98)))$k == 1L && k347_pathway_rule(e0, c(e0 / 2, rep(0, 98)))$k == 0L)
+chk("H8: returned in all 99 at least as strongly: k = 99, p = 1, never passes", { r <- k347_pathway_rule(e0, rep(e0 + 1, 99)); r$k == 99L && r$p == 1 && !r$above_base_rate })
+chk("H8: a permuted value equal to the real one counts as reaching it", k347_pathway_rule(e0, c(rep(e0, 5), rep(0, 94)))$k == 5L && !k347_pathway_rule(e0, c(rep(e0, 5), rep(0, 94)))$above_base_rate)
+chk("H8: k = 4 passes and k = 5 does not", k347_pathway_rule(e0, c(rep(e0, 4), rep(0, 95)))$above_base_rate && !k347_pathway_rule(e0, c(rep(e0, 5), rep(0, 94)))$above_base_rate)
+chk("H8: the real answer returns the pathway only in the unexpected direction: e0 = 0, every permutation reaches it, never passes", { e <- k347_enrich_e(rw(1e-9, "down"), KEY, "up"); e == 0 && !k347_pathway_rule(e, rep(0, 99))$above_base_rate })
+chk("H8: a permutation that returns the pathway in the wrong direction counts 0", k347_enrich_e(rw(1e-9, "down"), KEY, "up") == 0 && k347_enrich_e(none, KEY, "up") == 0)
+chk("H8: 'both ends' counts for a non-directional pathway and not for a directional one", k347_enrich_e(rw(1e-3, "both"), KEY, "nondirectional") > 0 && k347_enrich_e(rw(1e-3, "both"), KEY, "up") == 0)
+chk("H8: a pathway in two rows takes the largest e among the rows that count", abs(k347_enrich_e(rbind(rw(1e-2, "up"), rw(1e-5, "down"), rw(1e-4, "up")), KEY, "up") - 4) < 1e-9)
+# H9: the post hoc scoring (mixed pathway without direction) is met where the original is not
+both <- data.frame(key = KEY, p_adjusted = 1e-4, direction_icu = "both", rank = 3L, n_terms = 100L, stringsAsFactors = FALSE)
+chk("H9: a set returned at both ends is met under the new scoring and not met under the original", k347_recovery(both, KEY, "nondirectional")$recovered && !k347_recovery(both, KEY, "down")$recovered)
+chk("H9: targets-posthoc.tsv changes the expected direction of the named set only", { pr <- data.frame(set_id = c("hsa04660", "hsa04610"), expected = c("down", "up"), stringsAsFactors = FALSE)
+    out <- k347_apply_posthoc(pr, data.frame(set = "hsa04660", expected = "nondirectional")); identical(out$expected, c("nondirectional", "up")) })
+chk("H9: the committed targets-posthoc.tsv differs from targets.tsv in the T cell receptor row only", { a <- k347_read_tsv(file.path(here, "targets.tsv")); b <- k347_read_tsv(file.path(here, "frozen", "targets-posthoc.tsv"))
+    identical(names(a), names(b)) && nrow(a) == nrow(b) && identical(b$set[b$expected != a$expected], "hsa04660") && b$expected[b$set == "hsa04660"] == "nondirectional" })
+# H11: the permuted fits at 6 and 10 per group are their own rows; gate 6 (20 per group) does not change
+small <- function(k, g, n = 20L) lapply(seq_len(n), function(i) W(sprintf("intnull-n%d-%02d", g, i), payload = if (i <= k) "sig" else "nosig"))
+do_report(layout(c(mofa(0L), small(5L, 6L), small(4L, 10L))), NULL)
+g6 <- tsv("gate-null-mofa2-small.tsv")
+chk("H11: two sizes give one row each (5 of 20 at 6 per group FAILS, 4 of 20 at 10 per group PASSES)", nrow(g6) == 2L && g6$verdict[g6$n_group == 6L] == "FAIL" && g6$verdict[g6$n_group == 10L] == "PASS" && all(g6$planned == 20L))
+chk("H11: the gate 6 count does not change (the 20 fits at 20 per group alone: 0 of 20, PASS)", { g <- tsv("gate-null-mofa2.tsv"); g$permutations == 20L && g$with_factor_associated_with_ICU == 0L && g$verdict == "PASS" })
+# H14: the summary folder is aggregate-only
+d14 <- file.path(root, "h14"); unlink(d14, recursive = TRUE); dir.create(d14)
+k347_write_tsv(data.frame(unit = "a", n = 1L), file.path(d14, "ok.tsv"))
+chk("H14: a stripped summary folder passes", length(k347_assert_aggregate_only(d14)) == 0L)
+k347_write_tsv(data.frame(unit = "a", top20 = "x;y"), file.path(d14, "bad.tsv"))
+chk("H14: a fixture with a top20 column fails", identical(k347_assert_aggregate_only(d14), "bad.tsv"))
+unlink(file.path(d14, "bad.tsv")); writeLines("p001\t1", file.path(d14, "membership-proteomics.tsv"))
+chk("H14: an inventory file in the summary folder fails", identical(k347_assert_aggregate_only(d14), "membership-proteomics.tsv"))
+do_report(layout(valid_world()))
+chk("H14: the report of a valid world writes no top20 column and no inventory file", length(k347_assert_aggregate_only(OUT)) == 0L)
+
 cat(if (fails) "SOME FAILED\n" else "all ok\n"); quit(status = if (fails) 1L else 0L)

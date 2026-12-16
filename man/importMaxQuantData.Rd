@@ -14,7 +14,9 @@ importMaxQuantData(filepath, use_lfq = TRUE, filter_contaminants = TRUE)
 \item{filter_contaminants}{Whether to drop rows marked "+" in the contaminant column ("Potential contaminant", or "Contaminant" in MaxQuant 1.4 and earlier) and in "Reverse"; the rows removed per column are logged}
 }
 \value{
-List with data, data_type, and column_mapping
+List with data, data_type, column_mapping, and import_options (KIT-409: \code{format}, \code{use_lfq} and
+\code{filter_contaminants} as asked, \code{quantity_used} ("lfq" or "intensity") as read, and \code{flags_filtered}, the
+contaminant and reverse columns whose "+" rows were removed).
 }
 \description{
 Import MaxQuant Data

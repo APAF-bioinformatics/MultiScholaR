@@ -324,7 +324,7 @@ omicGuiConfigSchema <- function() {
             download = "named_list"),
         da_optional = c(status_keys = "chr", nouns = "named_chr", status_text = "ref", preflight = "ref",
             preflight_first = "lgl1", contrast_entries = "ref", contrast_entry = "ref", plugins = "named_chr",
-            ruv_omic = "chr1", significance_choice = "lgl1"),
+            ruv_omic = "chr1", significance_choice = "lgl1", test_choice = "lgl1"),
         # `editable`: the formula input (its label, default and help); otherwise the model shown (its heading,
         # output and help), with its text and realised formula by type when present.
         da_model = c(editable = "lgl1", help = "chr"),
@@ -1497,9 +1497,9 @@ omicGuiRuvKRules <- function() {
                 "left that explain more of the variation than they do in 20 random shuffles (permutations) of the",
                 "data. Method: sva::num.sv, method \"be\"."),
             pros = paste("It counts the factors directly, needs no control features and gives the same answer every",
-                "time (fixed random seed). It is the pre-selected rule of every approach that estimates k, and the",
-                "rule their main figures were measured with. In simulation it returned on average 1.00 where there was truly 1 factor, 1.94 where there",
-                "were 2 and 3.00 where there were 3."),
+                "time (fixed random seed). It is the pre-selected rule of every approach that estimates k.",
+                # KIT-400 (DRAFT, M3b, item 13): the simulated counts are gone.
+                "In simulation it was on average close to the true number of factors."),
             cons = paste("It comes from surrogate variable analysis (the sva package), not from the RUV publications.",
                 "Because the group differences are set aside first, a factor that is tied to the groups can be",
                 "under-counted. It is a rough estimate with only 3 samples per group. It needs the optional R",
@@ -1512,18 +1512,18 @@ omicGuiRuvKRules <- function() {
                 "features only. The rule takes the k at which the two curves are furthest apart, with an upper",
                 "limit on k in small experiments."),
             pros = paste("It is this package's established diagnostic, links k to the controls you chose and needs",
-                "no extra package. It is the rule the figures of the approach of earlier versions were measured",
-                "with."),
-            cons = paste("In simulation it returned on average 2.9 where there was truly 1 factor, and 1.55 where",
-                "there were 3. It shows how free the controls are of group differences, not how many factors",
-                "there are. It cannot be used when all features are the controls."),
+                "no extra package."),
+            # KIT-400 (DRAFT, M3b, item 13): the simulated counts are gone.
+            cons = paste("It tends to count too many factors when there is one, and too few when there are several. It",
+                "shows how free the controls are of group differences, not how many factors there are. It cannot be",
+                "used when all features are the controls."),
             diagnostic = "The canonical-correlation plot and its table (RUV QC tab)."),
         user = list(label = "Your own number",
             reads = "You enter the number of factors.",
             pros = paste("The RUV publications ask for judgement guided by diagnostic plots rather than one",
                 "automatic rule. Every approach accepts a number."),
-            cons = paste("The figures shown for each approach were measured with the estimated number or the",
-                "separation rule, not with your number."),
+            # KIT-400 (DRAFT, M3b, item 10): the sentence on the figures' rule is gone.
+            cons = "It is only as good as your reading of the diagnostic plots.",
             diagnostic = paste("The estimated number's plot and the canonical-correlation plot. When all features",
                 "are the controls, the canonical-correlation plot is drawn with controls chosen from the data, and",
                 "says so.")))
@@ -1686,6 +1686,9 @@ omicGuiRuvTexts <- function(features) {
         # KIT-312 (section C, DRAFT wording for the owner, VAL-41): the list is entered once, in the design tab; the
         # normalisation tab shows it read-only.
         control_list_design = "Control features for RUV (optional)",
+        # KIT-389 (DRAFT): one plain line saying what the box is, shown before the help; the owner sets the final wording.
+        control_list_what = sprintf(paste("Leave this empty unless you have %s known not to change between your groups (for example",
+            "spike-in standards); while a list is entered, RUV on the Normalization tab uses only these."), features),
         control_list_help = if (identical(features, "genes")) paste("Genes you list here are kept through the expression filter (a gene with the same count in every sample is still removed) so",
             "that RUV can use them as controls, and are not tested for differential expression. While a list is entered, the",
             "expression filter keeps it, and RUV runs only with the supplied controls approach: any other approach is refused",
@@ -1721,6 +1724,10 @@ omicGuiRuvTexts <- function(features) {
         # KIT-129 fourth pass item 3: what the run did, under the options.
         result_heading = "What the last run did",
         result_design = "Approach used:",
+        # KIT-400 (DRAFT, M3a): after a run of the approach of earlier versions (a reopened project).
+        result_legacy_earlier = paste("This project was normalised with the approach of earlier versions, which this version no",
+            "longer offers for new runs. The saved results are unchanged. If you run the normalisation again, the approach",
+            "selected above is used and the results after this step are replaced."),
         # KIT-334 (VAL-821), DRAFT wording for the owner (VAL-41): said under the options before a run, and after a run that used none.
         default_none = paste("By default no RUV is applied: the differential analysis uses the model of your experimental design alone,",
             "with no unwanted-variation factors. RUV is available: choose one of the other approaches below to apply it."),
@@ -1753,12 +1760,11 @@ omicGuiRuvTexts <- function(features) {
         result_controls = "Controls used (measured in every sample):",
         separation_plot_heading = "Number of factors (k): the separation rule",
         # KIT-129 sixth pass (decisions M35, M36; drafts, the user sets the final wording): the check that an estimated
-        # unwanted factor is associated with the groups, as a detection limit with the approach's measured consequences.
-        # detectable: the largest association (0 to 1), the detection limit, then the approach's false discovery
-        # proportion in simulation with no association, at 0.3 and at 0.6, and without correction at 0.6.
+        # unwanted factor is associated with the groups, as a detection limit.
+        # detectable: the largest association (0 to 1), the detection limit. KIT-400 (DRAFT, M3b, item 14): the two
+        # sentences with the simulated false discovery proportions are gone.
         association_detectable = paste("An estimated unwanted factor is associated with your groups (%s; values above %s",
-            "are detectable for this approach). In simulation, this approach's false discovery proportion at a 5%% target",
-            "was %s with no association, %s at 0.3 and %s at 0.6. Without correction it was %s at 0.6."),
+            "are detectable for this approach)."),
         # VAL-833 (draft wording, the owner's): above the detection limit but not above what a factor unrelated to the groups
         # reaches in 95 of 100: the largest association, the detection limit, the 95-in-100 value.
         association_within_range = paste("The largest association of an estimated unwanted factor with your groups (%s) is",
@@ -1775,9 +1781,9 @@ omicGuiRuvTexts <- function(features) {
             "estimated number applies."),
         association_not_measured = "not measured",
         # DIA with limpa: the largest association.
+        # KIT-400 (DRAFT, M3b, item 14): the simulated percentages are gone.
         association_dia_limpa = paste("Largest association of an estimated unwanted factor with your groups: %s. In DIA with",
-            "limpa no detection limit has been established: in simulation a candidate limit was exceeded in 86%% of data",
-            "sets at an association of 0.6 and in only 37%% at 0.3, so only strong associations would be detectable."),
+            "limpa no detection limit has been established, so only strong associations would be detectable."),
         association_legacy = paste("No detection limit exists for the approach of earlier versions: the association of its",
             "factors with your groups does not show this condition, so it is not checked."),
         # KIT-129 fifth pass item 5: the RUV QC tab's column heading of the check.
@@ -1786,7 +1792,9 @@ omicGuiRuvTexts <- function(features) {
         # listed in docs/qa/workflow-execution/kit/kit-316/outcome.md. One template per diagnostic and status: only
         # numbers and names are filled in (`ruvDiagnosticSentences`), every number by `formatRuvDiagnosticNumber`.
         diag_heading = "What your data show",
-        diag_head = "These plots describe your data. They do not choose for you. No approach is best on every data set.",
+        # KIT-400 (DRAFT, D2): the section is closed until opened and says where its plots come from.
+        diag_head = paste("These plots are calculated from your own data, not from simulations. They describe your data;",
+            "they do not choose for you. No approach is best on every data set."),
         diag_caption_before = paste("Before normalisation, on log2 values with each sample's median removed; some of what",
             "stands out here may be removed by your normalisation."),
         diag_caption_before_counts = paste("Before normalisation, on TMM log-CPM; some of what stands out here may be removed",
@@ -1838,10 +1846,10 @@ omicGuiRuvTexts <- function(features) {
         diag_d3_count_units_one = "After your biological samples are removed, the run's rule counts 1 pattern.",
         diag_d3_count_batch = "After your groups and the batch are removed, the run's rule counts %s patterns.",
         diag_d3_count_batch_one = "After your groups and the batch are removed, the run's rule counts 1 pattern.",
-        # VAL-668 (owner, 2026-12-06): shown after D3's count for transcriptomics and DIA with limpa only; %s is the rate of
-        # `RUV_DIAGNOSTICS_D3_NULL_RATE`. Draft wording for the owner.
-        diag_d3_count_caution = paste("In simulated data with no hidden pattern, this count found a pattern in %s %% of runs",
-            "instead of about 5 %%, so read it as an upper bound."),
+        # VAL-668 (owner, 2026-12-06): shown after D3's count for transcriptomics and DIA with limpa only (the routes of
+        # `RUV_DIAGNOSTICS_D3_NULL_RATE`). Draft wording for the owner. KIT-400 (DRAFT, M3b, item 14): no simulated rate.
+        diag_d3_count_caution = paste("In simulated data with no hidden pattern, this count found a pattern more often than",
+            "expected by chance, so read it as an upper bound."),
         diag_d3_pattern = paste("Pattern %s holds %s %% of the remaining variation (shuffled data: %s %% on average); in %s of",
             "%s shuffles the pattern in this place was at least this large."),
         diag_d3_rule = "A pattern is counted when at most %s of %s shuffles reach it and every pattern before it was counted.",
@@ -1916,8 +1924,9 @@ omicGuiRuvTexts <- function(features) {
             "number was not checked."),
         diag_d7_technical = "Not available yet with technical replicates.",
         diag_d7_not_computable = "Not computable: the terms of this approach add nothing to your groups.",
-        diag_legacy = paste("Not shown for this approach: it tests the corrected values, whose uncertainty does not include the",
-            "removal (see the simulation figures above)."),
+        # KIT-400 (DRAFT, M3a): the simulation figures are no longer on screen.
+        diag_legacy = paste("Not shown for the approach of earlier versions: it tests the corrected values, whose uncertainty",
+            "does not include the removal."),
         diag_d8 = paste("Controls not used to estimate the factors: %s of %s (%s %%) differed between the groups before the",
             "removal, %s of %s (%s %%) after; about 5 %% are expected after a removal that leaves no group difference in them."),
         # VAL-666 (owner, 2026-12-06): what the counted runs showed, in place of "the removal can take that difference out as well".
@@ -2085,11 +2094,16 @@ omicGuiRuvRecordTexts <- function() {
         se_exact_per_comparison = "exact for each comparison (the comparison refitted as a model coefficient, limma contrastAsCoef)",
         se_contrasts_fit = "limma contrasts.fit (exact when the model holds only the group means; with other terms in the model, such as a batch or a covariate, it is approximate for a feature with missing values or observation weights)",
         se_edger_contrast = "edgeR, each comparison tested as a contrast of one fit",
+        # KIT-407 (DRAFT): the differential test the transcriptomics analysis ran, when it was not the default
+        se_da_limma_voom = "limma, each comparison tested as a contrast of one voom fit",
+        se_da_wilcoxon = "not applicable (the rank test has no model standard errors)",
         test = "Test",
         test_limma_treat_trend_robust = "limma treat with the eBayes trend and robust settings",
         test_limpa_dpcde = "limpa dpcDE with limma eBayes",
         test_limma_da_settings = "limma with the differential analysis tab's eBayes settings",
         test_edger_qlf = "edgeR quasi-likelihood F test",
+        test_da_limma_voom = "limma-voom moderated t test",
+        test_da_wilcoxon = "Wilcoxon rank-sum test",
         association = "Association of the factors with the groups",
         # %s: the largest association, then the outcome's words
         association_value = "largest %s; %s",
@@ -2139,15 +2153,25 @@ omicGuiRuvCells <- function() {
         c6 = "4 samples per group, each measured twice (technical duplicates)", c7 = "three groups")
 }
 
-#' The note of a supplied control list, with the false discovery proportion measured when one control in five
-#' truly changes (KIT-124's arm 9).
+#' KIT-400 (DRAFT wording for the owner, M3b and M3c): the "When to use it" note of each approach that can be chosen, with
+#' no simulated figure. Where an omic words a note differently its table overrides the entry (lipidomics and metabolomics
+#' for the first two, DIA with limpa and the lipid/metab tables for the controls chosen from the data and the no-RUV row).
 #' @param features The omic's features in words.
-#' @param contaminated That proportion.
-#' @return One string.
+#' @return A named list of notes by design id.
 #' @noRd
-omicGuiRuvSuppliedNote <- function(features, contaminated) {
-    sprintf(paste("Use when you have %s known not to differ between the groups. Only as good as the list: when one",
-        "listed feature in five truly differed, false discoveries rose to %.1f%%."), features, 100 * contaminated)
+omicGuiRuvWhenToUse <- function(features) {
+    list(
+        none = paste("Use this one if your samples were prepared and measured together and you do not expect differences",
+            "between batches, run days or handling. This is where the app starts."),
+        groups_all_features = paste("If you expect unwanted variation (for example several batches, run days or operators) and",
+            "have no technical replicates, use this one. It needs no control list. It assumes that samples of the same group",
+            "should look alike. It is less reliable with only 3 samples per group."),
+        technical_replicates = paste("Use this one if you have enough technical replicates to bridge your batches: the same",
+            "sample prepared or measured more than once, with at least one repeated sample in every batch."),
+        supplied_controls = sprintf(paste("Use this one if you have a list of %s that you know do not change between your",
+            "groups, for example spike-ins or housekeeping %s. It is only as good as the list."), features, features),
+        first_pass_nulls = sprintf(paste("Use this one only if your groups were spread evenly over the batches and you expect",
+            "few %s to change. If you are not sure, use the first option."), features))
 }
 
 #' The assumption of the design first_pass_nulls in plain words (KIT-313 3.5; DRAFT wording, the owner's, VAL-41): what the
@@ -2169,58 +2193,28 @@ omicGuiRuvFirstPassAssumption <- function(features) {
         } else ", and may show a warning when they do.")
 }
 
-#' The caution that leads the note of controls chosen from the data (ruling R3, the user, 2026-11-19), with the omic's
-#' own false discovery proportion under association with the groups (`ruvGroupAssociationConsequences()`). Its last
-#' sentence follows `ruvGroupAssociationThresholds()`: it points at the check's verdict only where the check has a
-#' detection limit for this approach in this omic.
-#' @param omic The check's omic key (`proteomics` for classic, `dia_limpa`, `transcriptomics`, `lipidomics`,
-#'   `metabolomics`).
-#' @param more How far above the target (`far more`, `more`).
-#' @param measured The omic's measured figure and where it was measured.
-#' @return One string.
-#' @noRd
-omicGuiRuvFirstPassCaution <- function(omic, more, measured) {
-    thresholds <- ruvGroupAssociationThresholds()
-    has_limit <- any(thresholds$omic == omic & thresholds$ruv_design == "first_pass_nulls")
-    check <- if (has_limit) {
-        "If the check below reports a detectable association, choose the recommended approach."
-    } else {
-        paste("The check below shows how strongly the estimated unwanted factors are associated with your groups, but",
-            "gives no verdict for this approach. Unless you know the unwanted variation does not differ between your",
-            "groups, choose the recommended approach.")
-    }
-    paste(sprintf(paste("Use this approach only when the unwanted variation is unlikely to differ between your groups.",
-        "When it did in simulation, this approach reported %s false discoveries than the 5%% target (%s)."), more, measured),
-        check)
-}
-
 #' Classic proteomics (DIA with IQ, LFQ, TMT): ticket section 1a, simulator S1.
 #' @return The table.
 #' @noRd
 omicGuiRuvTableClassic <- function() {
     cell <- omicGuiRuvCells()
+    when <- omicGuiRuvWhenToUse("proteins")
     omicGuiRuvTable("proteins", c(replicates = "RUV-III", controls = "RUV-III"), list(
         groups_all_features = list(status = "measured", fdp = 0.067, fdp_where = cell[["c1"]], power = 0.92,
-            note = paste("The general-purpose choice. With 12 samples per group it reported slightly too many false",
-                "discoveries: 11.7% of simulated data sets had more than 10% false discoveries (acceptance limit",
-                "5.7%). 5.5% false discoveries in the reference scenario."),
+            note = when$groups_all_features, # KIT-400 (DRAFT)
             source = paste("KIT-129 1a; KIT-124 S1 arm 32 (scored/exact-gha; the shipped arm 34 identical, confirmation round",
                 "Part 1): worst cell C1 0.067 (more than 10% in 0.117, limit 0.057), C0 0.055, power C0 0.92")),
         technical_replicates = list(status = "measured", fdp = 0.055, fdp_where = cell[["c6"]], power = 0.90,
             single_scenario = TRUE, needs = "technical_replicates",
-            note = "Use when the experimental design declares technical replicates. Measured in one scenario only.",
+            note = when$technical_replicates, # KIT-400 (DRAFT)
             source = "KIT-129 1a; KIT-124 S1 arm 38 (scored/confirm-gha; identical to arm 33): C6 0.055, power C6 0.90"),
         supplied_controls = list(status = "measured", fdp = 0.054, fdp_where = cell[["c5"]], power = 0.91,
-            note = omicGuiRuvSuppliedNote("proteins", 0.121),
+            note = when$supplied_controls, # KIT-400 (DRAFT)
             k_rule_figures = list(sweep_bounded = list(fdp = 0.060, fdp_where = cell[["c6"]], power = 0.91,
                 source = "KIT-124 S1 arm 41 (scored/confirm-gha): worst cell C6 0.060, power C0 0.91")),
             source = "KIT-129 1a; KIT-124 S1 arm 35 (scored/confirm-gha): worst cell C5 0.054, power C0 0.91; arm 36: C1 0.121"),
         first_pass_nulls = list(status = "measured", fdp = 0.079, fdp_where = cell[["c5"]], power = 0.92,
-            note = paste(omicGuiRuvFirstPassCaution("proteomics", "more", paste("7.9% at a correlation of 0.3, with the estimated",
-                "number of factors; 28.0% at a correlation of 0.6, with the separation rule for the number of factors")),
-                "Not when the unwanted variation is tied to the groups: it fails there with either rule",
-                "for the number of factors (7.9% false discoveries, as shown). At most 5.3% in the other scenarios",
-                "tested."),
+            note = when$first_pass_nulls, # KIT-400 (DRAFT)
             k_rule_figures = list(sweep_bounded = list(fdp = 0.079, fdp_where = cell[["c5"]], power = 0.91,
                 source = "KIT-124 S1 arm 40 (scored/confirm-gha): worst cell C5 0.079, at most 0.056 elsewhere, power C0 0.91")),
             source = "KIT-129 1a; KIT-124 S1 arm 39 (scored/confirm-gha): worst cell C5 0.079, at most 0.053 elsewhere, power C0 0.92"),
@@ -2251,8 +2245,7 @@ omicGuiRuvTableClassic <- function() {
                 "for the removed factors; the adjustment lowers them by an amount not measured for this approach as a whole."),
             source = "KIT-129 1a; KIT-124 S1 arm 28 (scored/exact-gha): worst cell C5 0.389, C0 0.101, power C0 0.92"),
         none = list(status = "measured", fdp = 0.052, fdp_where = cell[["c3"]], power = 0.49,
-            note = paste("Only when little unwanted variation is expected. False discoveries stay near the 5%",
-                "target, but about half the power is lost when unwanted variation is present."),
+            note = when$none, # KIT-400 (DRAFT)
             source = "KIT-129 1a; KIT-124 S1 arm 37 (scored/confirm-gha; identical to arm 27): worst cell C3 0.052, power C0 0.49")))
 }
 
@@ -2261,37 +2254,26 @@ omicGuiRuvTableClassic <- function() {
 #' @noRd
 omicGuiRuvTableDiaLimpa <- function() {
     cell <- omicGuiRuvCells()
+    when <- omicGuiRuvWhenToUse("proteins")
     table <- omicGuiRuvTable("proteins", c(replicates = "RUV-III", controls = "RUV-III"), list(
         groups_all_features = list(status = "measured", fdp = 0.056, fdp_where = cell[["c6"]], power = 0.91,
             # The user's answer U2: on a design with technical replicates the groups are selectable in classic
             # proteomics only.
             needs = "no_technical_replicates",
-            # Decision M42 (the user, 2026-11-21): the note states the result at a correlation of 0.6.
-            # VAL-511 item 20 (the owner's sentences, verbatim).
-            note = paste("The general-purpose choice. In simulation, with unwanted variation tied to the groups at a",
-                "correlation of 0.3, it had 5.3% false discoveries, close to an analysis given the true unwanted factor,",
-                "except with 3 samples per group, where it went past the limit. At a correlation of 0.6 it had 6.6%",
-                "against 4.7%, and 9.4% of simulated data sets had more than 10% false discoveries, against 0.6%.",
-                "Measured with the fastlimpadpc engine; expected to hold for limpa, not measured there."),
+            note = when$groups_all_features, # KIT-400 (DRAFT; M42 and VAL-511 item 20 sentences leave the screen with M3b)
             source = paste("KIT-129 1b; KIT-124 S2 arm 32 (scored/exact-gha; the shipped arm 34 identical, confirmation round",
                 "Part 1): worst cell C6 0.056, C5 0.053, power C0 0.91")),
         technical_replicates = list(status = "measured", fdp = 0.056, fdp_where = cell[["c6"]], power = 0.77,
             single_scenario = TRUE, needs = "technical_replicates",
-            note = paste("Use when the experimental design declares technical replicates. Measured in one scenario",
-                "only. In DIA with limpa, when technical replicates are declared, this and the recommended approach",
-                "are the same calculation."),
+            note = when$technical_replicates, # KIT-400 (DRAFT)
             source = "KIT-129 1b; KIT-124 S2 arm 32 in C6 (scored/exact-gha; the shipped arm 34 identical): C6 0.056, power C6 0.77"),
         supplied_controls = list(status = "measured", fdp = 0.056, fdp_where = cell[["c6"]], power = 0.91,
-            note = omicGuiRuvSuppliedNote("proteins", 0.090),
+            note = when$supplied_controls, # KIT-400 (DRAFT)
             k_rule_figures = list(sweep_bounded = list(fdp = 0.057, fdp_where = cell[["c5"]], power = 0.90,
                 source = "KIT-124 S2 arm 41 (scored/confirm-gha): worst cell C5 0.057, power C0 0.90")),
             source = "KIT-129 1b; KIT-124 S2 arm 35 (scored/confirm-gha): worst cell C6 0.056, power C0 0.91; arm 36: C1 0.090"),
         first_pass_nulls = list(status = "measured", fdp = 0.147, fdp_where = cell[["c5"]], power = 0.92,
-            note = paste(omicGuiRuvFirstPassCaution("dia_limpa", "far more", paste("14.7% at a correlation of 0.3, with the",
-                "estimated number of factors; 30.2% at a correlation of 0.6, with the separation rule for the number of factors")),
-                "Fails in DIA with limpa, with either rule for the number of factors: too many false",
-                "discoveries in every scenario tested that had unwanted variation (7.2% to 14.7%; 9.2% in the",
-                "reference scenario). Offered for completeness."),
+            note = "Not advised for DIA with limpa: use the first option.", # KIT-400 (DRAFT, D5)
             k_rule_figures = list(sweep_bounded = list(fdp = 0.151, fdp_where = cell[["c5"]], power = 0.92,
                 source = "KIT-124 S2 arm 40 (scored/confirm-gha): worst cell C5 0.151, C0 0.095, power C0 0.92")),
             source = "KIT-129 1b; KIT-124 S2 arm 39 (scored/confirm-gha): worst cell C5 0.147, C1 0.072, C0 0.092, power C0 0.92"),
@@ -2328,9 +2310,9 @@ omicGuiRuvTableDiaLimpa <- function() {
                 "removed factors; the adjustment lowers them by an amount not measured for this approach as a whole."),
             source = "KIT-129 1b; KIT-124 S2 arm 3 (scored/confirm-gha): worst cell C5 0.466, power C0 0.91"),
         none = list(status = "measured", fdp = 0.191, fdp_where = cell[["c5"]], power = 0.56,
-            note = paste("In DIA with limpa, false discoveries do not stay at the 5% target when unwanted variation",
-                "is present: 15% of simulated data sets had more than 10% false discoveries; 6.5% false discoveries",
-                "in the reference scenario."),
+            # KIT-400 (DRAFT, M3c): DIA with limpa starts on the first option instead.
+            note = paste("Use this one only if you are confident there is no batch or run-order effect. For DIA with limpa",
+                "the app starts on the first option instead."),
             source = "KIT-129 1b; KIT-124 S2 arm 1 (the shipped arm 37 identical, confirmation round Part 1): worst cell C5 0.191, C0 0.065, power C0 0.56")),
         selected = "groups_all_features", selected_with_technical_replicates = "technical_replicates")
     # VAL-832 (owner, 2026-12-09), DRAFT wording for the owner (VAL-41): DIA with limpa keeps RUV with the groups' design by default.
@@ -2348,32 +2330,26 @@ omicGuiRuvTableDiaLimpa <- function() {
 #' @noRd
 omicGuiRuvTableTrx <- function() {
     cell <- omicGuiRuvCells()
+    when <- omicGuiRuvWhenToUse("genes")
     omicGuiRuvTable("genes", c(replicates = "RUVSeq's RUVs", controls = "RUVSeq's RUVg", first_pass = "RUVSeq's RUVs"), list(
         groups_all_features = list(status = "measured", fdp = 0.055, fdp_where = cell[["c2"]], power = 0.77,
-            # VAL-511 item 21 (the owner's sentence, verbatim).
-            note = paste("The general-purpose choice. In simulation it matched an analysis given the true unwanted factor",
-                "(5.2% false discoveries with unwanted variation tied to the groups at a correlation of 0.6), except with",
-                "3 samples per group and three unwanted factors, where it reported no differences."),
+            note = when$groups_all_features, # KIT-400 (DRAFT; the VAL-511 item 21 sentence leaves the screen with M3b)
             source = paste("KIT-129 1c; KIT-124 S3 arm 31 (scored/exact-gha; the shipped arm 34 identical, confirmation round",
                 "Part 1): worst cell C2 0.055, power C0 0.77; arm 34 stress S3 0.052 (scored/confirm-gha)")),
         technical_replicates = list(status = "unavailable",
-            unavailable = paste("the technical replicates of a biological sample are added together into one set",
-                "of counts before the analysis (edgeR User's Guide, section 4.9.1), so none are left for RUV to",
-                "compare."),
+            # KIT-401 (DRAFT): the reason only; the screen adds "Not available:". The note is KIT-400's.
+            unavailable = paste("in this version the technical replicates of a biological sample are added together into",
+                "one sample before the analysis, so none are left for RUV to compare. See the Design Matrix tab for the",
+                "two kinds of technical replicate."),
             note = "Not offered in transcriptomics.",
             source = "KIT-129 1c, answer U3; KIT-128 (the sum at the design step)"),
         supplied_controls = list(status = "measured", fdp = 0.056, fdp_where = cell[["c2"]], power = 0.76,
-            note = paste(omicGuiRuvSuppliedNote("genes", 0.076),
-                "The separation rule keeps false discoveries on target but costs power (61% against 76%)."),
+            note = when$supplied_controls, # KIT-400 (DRAFT)
             k_rule_figures = list(sweep_bounded = list(fdp = 0.053, fdp_where = cell[["c2"]], power = 0.61,
                 source = "KIT-124 S3 arm 41 (scored/confirm-gha; identical to arm 22): worst cell C2 0.053, power C0 0.61")),
             source = "KIT-129 1c; KIT-124 S3 arm 35 (scored/confirm-gha): worst cell C2 0.056, power C0 0.76; arm 36: C1 0.076"),
         first_pass_nulls = list(status = "measured", fdp = 0.083, fdp_where = cell[["c5"]], power = 0.77,
-            note = paste(omicGuiRuvFirstPassCaution("transcriptomics", "more", paste("8.3% at a correlation of 0.3 and 19.7% at a correlation of 0.6")),
-                "Not when the unwanted variation is tied to the groups: it fails there (8.3% false discoveries, as shown, and",
-                "7.8% of unchanged genes with p below 0.05, more than the acceptance criterion allows). At most 5.5% in the other",
-                "scenarios tested, with as much power as an analysis that was given the true unwanted factor.",
-                "Measured with the estimated number of factors; not measured with the separation rule for the number of factors."),
+            note = when$first_pass_nulls, # KIT-400 (DRAFT)
             # KIT-313 3.6: arm 31 of the validation run (the first-pass rule at share 0.75), set run 47519364701; the cells are
             # those the earlier row cited (worst cell C5, power C0), docs/qa/workflow-execution/kit/kit-313/predictions.md AR2
             source = paste("KIT-313 5.2 setting run 47519364701, limits-shipped/k313-arm-measures.tsv arm 31 (share 0.75,",
@@ -2392,8 +2368,7 @@ omicGuiRuvTableTrx <- function() {
             source = paste("KIT-129 1c; KIT-124 S3 arm 3 (scored/confirm-gha): worst cell C5 0.299, stress S3 0.724, at most",
                 "0.054 elsewhere, power C0 0.73")),
         none = list(status = "measured", fdp = 0.044, fdp_where = cell[["c3"]], power = 0.005,
-            note = paste("Only when little unwanted variation is expected. False discoveries stay near the 5%",
-                "target, but almost no real differences are found when unwanted variation is strong."),
+            note = when$none, # KIT-400 (DRAFT)
             source = "KIT-129 1c; KIT-124 S3 arm 1 (the shipped arm 37 identical, confirmation round Part 1): worst cell C3 0.044, power C0 0.005")),
         selected_with_technical_replicates = NULL)
 }
@@ -2406,41 +2381,31 @@ omicGuiRuvTableTrx <- function() {
 #' @noRd
 omicGuiRuvTableFeature <- function(features) {
     cell <- omicGuiRuvCells()
+    when <- omicGuiRuvWhenToUse(features)
     omicGuiRuvTable(features, c(replicates = "RUV-III", controls = "RUV-III"), list(
         groups_all_features = list(status = "measured", fdp = 0.085, fdp_where = cell[["c5"]], power = 0.47,
             needs = "no_technical_replicates",
-            note = sprintf(paste("The general-purpose choice, with limits: no approach met every acceptance",
-                "criterion for %s. Too many false discoveries when the unwanted variation is strongly tied to the",
-                "groups (15%% at a correlation of 0.6) and with 3 samples per group (11%%); 7.2%% in the reference",
-                "scenario. If you know the batches, put batch in the statistical model: 18%% false discoveries when",
-                "an unbalanced batch was left for RUV to find."), features),
+            # KIT-400 (DRAFT, M3c): one more sentence for lipids and metabolites.
+            note = paste(when$groups_all_features, sprintf(paste("If most of one group was run in one batch, be cautious: the",
+                "correction is less reliable for %s then."), features)),
             source = paste("KIT-129 1d; KIT-124 S4 arm 34 (scored/confirm-gha): worst cell C5 0.085, C0 0.072, stress S3 0.148,",
                 "S1 0.111, S8 0.180, power C0 0.47")),
         technical_replicates = list(status = "measured", fdp = 0.063, fdp_where = cell[["c6"]], power = 0.34,
             single_scenario = TRUE, needs = "technical_replicates",
-            note = "Use when the experimental design declares technical replicates. Measured in one scenario only.",
+            note = when$technical_replicates, # KIT-400 (DRAFT)
             source = paste("KIT-129 1d; KIT-124 S4 arm 38 (scored/confirm-gha; the cell is reported, not core): C6 0.063,",
                 "power C6 0.34")),
         supplied_controls = list(status = "measured", fdp = 0.079, fdp_where = cell[["c5"]], power = 0.40,
             label = sprintf("Your own list of control %s, for example internal standards that were not used for normalisation",
                 features),
-            note = paste("Check that the standards do not differ between the groups: when 2 of 10 did, false",
-                "discoveries rose to 40%. The separation rule gives more false discoveries and less power here (as",
-                "shown). With 5 standards per assay, the separation rule's number of factors was not below the number",
-                "of standards in about a quarter of simulated data sets (2,327 of 9,000), which were then analysed",
-                "without RUV."),
+            note = paste("Use this one if you have internal standards that were not used for normalisation and do not differ",
+                "between your groups. It is only as good as the list."), # KIT-400 (DRAFT, M3c)
             k_rule_figures = list(sweep_bounded = list(fdp = 0.095, fdp_where = cell[["c5"]], power = 0.26,
                 source = paste("KIT-124 S4 arm 41 (scored/confirm-gha; 2,327 of 9,000 rows refused by M32 and scored",
                     "without RUV): worst cell C5 0.095, C0 0.081, power C0 0.26"))),
             source = "KIT-129 1d; KIT-124 S4 arm 35 (standards; scored/confirm-gha): worst cell C5 0.079, power C0 0.40; arm 36: C2 0.399"),
         first_pass_nulls = list(status = "measured", fdp = 0.203, fdp_where = cell[["c5"]], power = 0.48,
-            note = paste(omicGuiRuvFirstPassCaution(c(lipids = "lipidomics", metabolites = "metabolomics")[[features]],
-                "far more", paste("20.3% at a correlation of 0.3, with the estimated number of factors; 56.2% at a correlation",
-                    "of 0.6, with the separation rule for the number of factors")),
-                "Not when the unwanted variation is tied to the groups: it fails there (20.3% false",
-                "discoveries, as shown). With three groups it missed two acceptance criteria (8.4% false",
-                "discoveries). 5.2% to 7.3% in the other scenarios tested. With the separation rule it reports too",
-                "many false discoveries in most scenarios tested (10.8% in the reference scenario)."),
+            note = sprintf("Not advised for %s: use the first option.", features), # KIT-400 (DRAFT, D5)
             k_rule_figures = list(sweep_bounded = list(fdp = 0.261, fdp_where = cell[["c5"]], power = 0.53,
                 source = "KIT-124 S4 arm 40 (scored/confirm-gha): worst cell C5 0.261, C0 0.108, power C0 0.53")),
             source = paste("KIT-129 1d; KIT-124 S4 arm 39 (scored/confirm-gha; C4 void): worst cell C5 0.203,",
@@ -2459,8 +2424,7 @@ omicGuiRuvTableFeature <- function(features) {
         # measured for no RUV.
         none = list(status = "measured", fdp = 0.059, fdp_where = cell[["c7"]], power = 0.003,
             label = "Skip RUV",
-            note = paste("Only when little unwanted variation is expected. False discoveries stay near the 5%",
-                "target, but almost no real differences are found when the signal drifts during the run."),
+            note = when$none, # KIT-400 (DRAFT)
             source = "KIT-129 1d; KIT-124 S4 arm 37 (scored/confirm-gha; identical to arm 1): worst cell C7 0.059, power C0 0.003")))
 }
 
@@ -2647,8 +2611,7 @@ omicGuiProteomicsNorm <- function() {
         # KIT-129 W2: the classic routes' table, and DIA with limpa's once the workflow type is known.
         ruv_design = omicGuiRuvDesign("prot", list(classic = omicGuiRuvTableClassic(), dia_limpa = omicGuiRuvTableDiaLimpa()),
             route_tables = c(DIA_LIMPA = "dia_limpa"),
-            # KIT-129 1 ("Conditions of use still open"): until the stress cells of these two simulators are scored.
-            conditions = "The figures above come from simulations with up to 25% missing values and 6 or more samples per group.",
+            # KIT-400 (M3b, item 10): the sentence on the conditions of the simulated figures is gone with them.
             omic = "proteomics", hidden_tier_labels = "recommended"))
 }
 
@@ -3528,9 +3491,11 @@ omicGuiTrxRuviiiExportStep <- function() {
 #' @noRd
 omicGuiTrxDa <- function() {
     list(module_id = "de", status_key = "differential_analysis", ruv_omic = "transcriptomics",
+        test_choice = TRUE, # KIT-407 (VAL-925): the selector of the test beside the default
         testids = c(run = "trx-da-run", download = "trx-da-download", results_tabs = "trx-da-results-tabs"),
         model = list(editable = FALSE, heading = "Model", output = "formula_display",
-            help = c("Each gene's counts are compared between your groups with the edgeR quasi-likelihood test, and the",
+            # KIT-407: the first help sentence names the chosen test (DRAFT WORDING FOR THE OWNER).
+            help = c("Each gene's counts are compared between your groups with the test you choose (the app pre-selects one for your design and says why), and the",
                 "false discovery rate is adjusted by the Benjamini-Hochberg method. The model has one average per group, plus the",
                 "unwanted factors from the normalisation when it added them, and the batch when your design adjusts for one.",
                 "No test is applied to the size of the fold change."),
@@ -3680,6 +3645,16 @@ omicGuiTrxDesign <- function() {
             function(...) invisible(NULL), preflight = TRUE, class = "TranscriptomicsAssayData",
             record_design_file = TRUE, check_files_first = TRUE, preflight_contrasts = FALSE)))
     design$testids <- character()
+    # KIT-401 (DRAFT): the Technical Replicates tab's paragraph; transcriptomics only (an optional key).
+    design$tech_rep_note <- paste("RNA-seq has two kinds of technical replicate.",
+        "(1) The same library sequenced on more than one lane or run: mark these here; their counts are added together",
+        "into one sample.",
+        "(2) The same RNA prepared as separate libraries, or the same sample repeated in another batch: this version adds",
+        "these together as well when you mark them. It cannot yet keep them separate to estimate batch effects. If you",
+        "prefer, keep one library per biological sample and remove the others on the Sample Quality tab under Quality",
+        "Control.",
+        "Do not leave repeats of one biological sample unmarked: the test would count them as independent samples and",
+        "report too many differences.")
     design
 }
 

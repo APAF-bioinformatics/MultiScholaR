@@ -44,13 +44,14 @@ append_tsv <- function(x, name) k347_write_tsv(if (file.exists(file.path(a$out, 
 # --- the unit's patients and labels ---------------------------------------------------------------------------------
 unit_seed <- function(u) {
     switch(u$kind, perm = k347_unit_seed("perm", u$n, u$index), draw = k347_unit_seed("draw", u$n, u$index),
+        perm_rel = k347_unit_seed("perm_rel", u$n, u$index), integration_enrich_null = k347_unit_seed("integration_enrich_null", u$n, u$index),
         integration = k347_unit_seed("integration_draw", u$n, u$index), integration_perm = k347_unit_seed("integration_perm", u$n, u$index),
         NA_integer_)
 }
 unit_samples <- function(u) {
     s <- samples
-    if (u$kind == "perm") {          # full n: labels permuted among all 100 patients, inside the sex strata
-        s$icu <- k347_permute_labels(s, k347_unit_seed("perm", u$n, u$index))
+    if (u$kind %in% c("perm", "perm_rel")) {          # full n: labels permuted among all 100 patients, inside the sex strata (perm_rel: KIT-428's fresh seeds)
+        s$icu <- k347_permute_labels(s, k347_unit_seed(u$kind, u$n, u$index))
     } else if (u$kind == "draw") {
         s <- s[s$patient %in% k347_draw(s, u$n, k347_unit_seed("draw", u$n, u$index)), ]
     } else if (u$kind %in% c("integration", "integration_perm")) {
@@ -163,12 +164,21 @@ read_back <- function(ctx, ome, tag, arm) {
     ct <- got(function() wd$contrasts_tbl)
     vals <- ctx$inputs$values
     ruv_ids <- names(vals)[grepl("ruv_design|ruv_mode", names(vals))]
-    field <- c("design_columns", "design_rows", "formula", "contrasts", "ruv_inputs")
+    # KIT-428 H6: the test the app selected (the selector's value when DA ran), the test the fit ran (the argument trxDaFit received), and
+    # the test the app recommends for the design
+    trx <- identical(ome, "transcriptomics")
+    sel_id <- grep("(^|-)da_test$", names(vals), value = TRUE)
+    sel <- if (trx && length(sel_id)) as.character(vals[[sel_id[[1L]]]]) else if (trx) "unreadable" else "not_applicable"
+    ran <- if (trx) { if (length(current$da_test_ran)) utils::tail(current$da_test_ran, 1L) else "unreadable" } else "not_applicable"
+    recommended <- if (trx) { r <- got(function() ns$trxDaRecommendation(wd)); if (is.list(r)) as.character(r$test) else "unreadable" } else "not_applicable"
+    current$da_test_selected <- sel; current$da_test_ran_last <- ran
+    field <- c("design_columns", "design_rows", "formula", "contrasts", "ruv_inputs", "da_test_selected", "da_test_ran", "da_test_recommended")
     value <- c(if (is.data.frame(dm)) paste(names(dm), collapse = ";") else "unreadable",
         if (is.data.frame(dm)) as.character(nrow(dm)) else "unreadable",
         if (length(formula)) as.character(formula[[1L]]) else "unreadable",
         if (is.data.frame(ct)) paste(ct$full_format, collapse = ";") else "unreadable",
-        if (length(ruv_ids)) paste(paste0(ruv_ids, "=", vapply(vals[ruv_ids], function(v) paste(as.character(v), collapse = ","), "")), collapse = ";") else "none")
+        if (length(ruv_ids)) paste(paste0(ruv_ids, "=", vapply(vals[ruv_ids], function(v) paste(as.character(v), collapse = ","), "")), collapse = ";") else "none",
+        sel, ran, recommended)
     append_tsv(data.frame(unit = tag, ome = ome, arm = arm, field = field, value = value, stringsAsFactors = FALSE), "design-record.tsv")
 }
 
@@ -207,9 +217,9 @@ prot_on_complete <- function(ctx, tag, u) {
                 }
             }
             out$terms <- if (length(rows)) do.call(rbind, rows)
-            append_tsv(data.frame(unit = tag, status = "ran", lists_with_terms = length(rows), lists_not_tested = NROW(run$not_tested), lists_not_tested_empty = sum(as.integer(run$not_tested$proteins) == 0L, na.rm = TRUE), lists_no_list = NROW(run$no_list),   # lists the app could not test (a data.frame: NROW, not its column count; W13), how many of them held 0 features, and the directions with no list at all (an empty list is no discovery, VAL-873)
+            append_tsv(data.frame(unit = tag, status = "ran", lists_with_terms = length(rows), lists_not_tested = NROW(run$not_tested), lists_not_tested_empty = sum(as.integer(run$not_tested$proteins) == 0L, na.rm = TRUE), lists_no_list = NROW(run$no_list), lists_small = NROW(run$small_list), small_list_sizes = k347_small_sizes(run$small_list),   # lists the app could not test (a data.frame: NROW, not its column count; W13), how many of them held 0 features, and the directions with no list at all (an empty list is no discovery, VAL-873)
                 test_mode = tm, service = paste(run$service %||% "none", collapse = ";")), "prot-enrichment-status.tsv")
-        } else append_tsv(data.frame(unit = tag, status = "did_not_run", lists_with_terms = NA_integer_, lists_not_tested = NA_integer_, lists_not_tested_empty = NA_integer_, lists_no_list = NA_integer_, test_mode = tm, service = NA_character_), "prot-enrichment-status.tsv")
+        } else append_tsv(data.frame(unit = tag, status = "did_not_run", lists_with_terms = NA_integer_, lists_not_tested = NA_integer_, lists_not_tested_empty = NA_integer_, lists_no_list = NA_integer_, lists_small = NA_integer_, small_list_sizes = NA_character_, test_mode = tm, service = NA_character_), "prot-enrichment-status.tsv")
     }
     if (u$kind == "full") {
         files <- list.files(ctx$paths$da_output_dir, "_long_annot\\.tsv$", full.names = TRUE)
@@ -223,6 +233,7 @@ prot_on_complete <- function(ctx, tag, u) {
 # --- one ome of one unit through the route, every step measured -----------------------------------------------------
 run_ome <- function(ome, u, s, tag, summary = FALSE) {
     spec <- OMES[[ome]]
+    current$da_test_ran <- NULL; current$da_test_selected <- NA_character_
     wd <- file.path(CELL_ROOT, tag, ome)
     files <- unit_files(ome, s, file.path(wd, "in"))
     batch_col <- if (identical(u$arm, "batch")) paste0("batch_", c(proteomics = "prot", lipidomics = "lipid", metabolomics = "metab", transcriptomics = "none")[[ome]]) else NULL
@@ -239,8 +250,20 @@ run_ome <- function(ome, u, s, tag, summary = FALSE) {
         script$steps[[1L]]$structural <- sub("metabolite_id_col_custom|", "metabolite_id_col_custom|lipid_id_col_custom|", old, fixed = TRUE)
         if (identical(old, script$steps[[1L]]$structural)) k347_stop("the structural pattern of the import step did not change")
     }
+    # KIT-428 H12/H13: an RNA unit whose arm names a test runs that test (limma-voom or edgeR); the other RNA units run the test the app
+    # selects for their design (the recommendation observer updates the selector, the driver applies the update)
+    forced_test <- if (ome == "transcriptomics") c(trx_limma_voom = "limma_voom", trx_edger_QL = "edgeR_QL")[as.character(u$arm %||% "primary")] else NA_character_
     script$steps <- lapply(script$steps, function(st) {
         run <- st$run; id <- st$id
+        if (!is.na(forced_test[[1L]]) && identical(id, "da")) {
+            st$structural <- "^de-da_test$"
+            inner <- run; test <- unname(forced_test[[1L]])
+            run <- function(api) {
+                forced_api <- api
+                forced_api$defaults <- function(ui_fn, module = NULL) { api$defaults(ui_fn, module); api$set(stats::setNames(list(test), "de-da_test")) }
+                inner(forced_api)
+            }
+        }
         st$run <- function(api) k347_step(rec, paste0(ome, ":", id), function() run(api))
         st
     })
@@ -261,7 +284,8 @@ run_ome <- function(ome, u, s, tag, summary = FALSE) {
 da_summary <- function(res, ome, unit) {
     f <- file.path(res$wd, "tables", "da.tsv")
     if (!identical(res$exit, "completed") || !file.exists(f)) {
-        return(data.frame(unit = unit, ome = ome, exit = res$exit, n_tested = NA, n_bh_sig = NA, n_s_own_sig = NA, share_p05 = NA, top20 = NA))
+        return(data.frame(unit = unit, ome = ome, exit = res$exit, n_tested = NA, n_bh_sig = NA, n_s_own_sig = NA, share_p05 = NA, top20 = NA,
+            da_test_selected = NA_character_, da_test_ran = NA_character_))
     }
     da <- k347_read_tsv(f)
     ok <- is.finite(da$p)
@@ -269,7 +293,9 @@ da_summary <- function(res, ome, unit) {
     bh <- k347_bh_by(da$p[ok], da$contrast[ok], da$assay[ok])
     top <- da$feature_id[ok][order(da$p[ok])][seq_len(min(20L, sum(ok)))]
     data.frame(unit = unit, ome = ome, exit = res$exit, n_tested = sum(ok), n_bh_sig = sum(bh < K347$alpha),
-        n_s_own_sig = sum(da$s_own[ok] < K347$alpha, na.rm = TRUE), share_p05 = mean(da$p[ok] < K347$alpha), top20 = paste(top, collapse = ";"))
+        n_s_own_sig = sum(da$s_own[ok] < K347$alpha, na.rm = TRUE), share_p05 = mean(da$p[ok] < K347$alpha), top20 = paste(top, collapse = ";"),
+        da_test_selected = if (identical(ome, "transcriptomics")) current$da_test_selected %||% NA_character_ else NA_character_,
+        da_test_ran = if (identical(ome, "transcriptomics")) current$da_test_ran_last %||% NA_character_ else NA_character_)
 }
 
 # --- the instrument controls (lifecycle only) ---------------------------------------------------------------------------
@@ -326,7 +352,48 @@ flat <- function(x, prefix = "") {
 }
 
 # --- integration of one unit ------------------------------------------------------------------------------------------
-run_integration <- function(u, s, tag) {
+# KIT-428: the work of an integration unit is split in the model (four omes, match, training, results, the tables every unit writes) and
+# what follows it (the enrichment of the real factor; or, for the permuted-factor null and the calibration, queries of STRING on a
+# permuted or a planted list, in a job that keeps the model it trained for its units).
+
+# factor orientation (N6, F14): the factor's relation to ICU, then the app's own direction sign (largest absolute weight over the views
+# positive), as the enrichment ranks features against sign * factor
+integration_orientation <- function(results) {
+    fv <- results$results$factor_values
+    w <- results$results$weights
+    fcols <- setdiff(names(fv), c("biological_sample", "group"))
+    fcols <- fcols[vapply(fv[fcols], is.numeric, logical(1))]
+    do.call(rbind, lapply(fcols, function(f) {
+        raw <- sign(mean(fv[[f]][fv$group == "ICU"], na.rm = TRUE) - mean(fv[[f]][fv$group == "nonICU"], na.rm = TRUE))
+        wf <- w[w$factor == f & is.finite(w$weight), , drop = FALSE]
+        dsign <- if (nrow(wf)) (if (wf$weight[which.max(abs(wf$weight))] < 0) -1 else 1) else NA_real_
+        data.frame(factor = f, sign_icu_raw = raw, direction_sign = dsign, orientation = raw * dsign)
+    }))
+}
+
+# the tables every integration unit writes after the results: association, variance explained (H2), the support with the leave-out
+# correlations (H3, KIT-349), the features that entered the model (H15) and the identity record of the scored factor (H7)
+integration_tables <- function(results, tag) {
+    I <- file.path(a$out, "integration")
+    assoc <- results$results$association   # raw table: factor, p_value, p_adjusted, status (the display table has formatted text)
+    k347_write_tsv(assoc, file.path(I, paste0(tag, "-association.tsv")))
+    try({
+        var <- k347_variance_frame(results$results$variance)
+        k347_write_tsv(var, file.path(I, paste0(tag, "-variance.tsv")))
+        fv <- results$results$factor_values
+        fcols <- setdiff(names(fv), c("biological_sample", "group")); fcols <- fcols[vapply(fv[fcols], is.numeric, logical(1))]
+        k347_write_tsv(k347_identity(fv, results$factor, fcols, var, assoc), file.path(I, paste0(tag, "-identity.tsv")))
+    }, silent = TRUE)
+    try(k347_write_tsv(k347_model_counts(results$results$weights), file.path(I, paste0(tag, "-modelfeatures.tsv"))), silent = TRUE)
+    # KIT-349: the support of each factor and the number of leave-out refits are recorded and reported, not gated (VAL-870 (3));
+    # KIT-428 H3: with the leave-out correlations the figure reports (no sample identifier)
+    try(k347_write_tsv(k347_support_frame(results$results$support), file.path(I, paste0(tag, "-support.tsv"))), silent = TRUE)
+    current$model_ids <- split(as.character(results$results$weights$feature_id), as.character(results$results$weights$view))
+    assoc
+}
+
+# the four omes of the unit through the route, then the integration model; the project stays open (the caller closes it)
+integration_model <- function(u, s, tag) {
     omes <- strsplit(u$omes, ",")[[1L]]
     proj <- file.path(CELL_ROOT, tag, "int-project"); dir.create(file.path(proj, "integration"), recursive = TRUE, showWarnings = FALSE)
     for (o in omes) {
@@ -337,8 +404,8 @@ run_integration <- function(u, s, tag) {
         file.copy(list.files(src, full.names = TRUE), file.path(proj, "integration"), recursive = TRUE)
     }
     k347_set_context(rec, tag)
-    project <- NULL
-    on.exit(if (!is.null(project)) try(integrationCloseProject(project), silent = TRUE), add = TRUE)
+    project <- NULL; done <- FALSE
+    on.exit(if (!done && !is.null(project)) try(integrationCloseProject(project), silent = TRUE), add = TRUE)
     inputs <- k347_step(rec, "int:find_inputs", function() integrationFindInputs(proj))
     k347_write_tsv(inputs$omics, file.path(a$out, "integration", paste0(tag, "-omics.tsv")))
     project <- k347_step(rec, "int:open_project", function() integrationOpenProject(inputs, store_root = file.path(CELL_ROOT, tag, "store")))
@@ -346,29 +413,18 @@ run_integration <- function(u, s, tag) {
     confirmed <- k347_step(rec, "int:confirm_match", function() integrationConfirmMatch(project, match))
     model <- k347_step(rec, "int:train_model", function() integrationTrainModel(project, confirmed, overrides = list()))
     results <- k347_step(rec, "int:results", function() integrationGetResults(project, model))
-    assoc <- results$results$association   # raw table: factor, p_value, p_adjusted, status (the display table has formatted text)
-    k347_write_tsv(assoc, file.path(a$out, "integration", paste0(tag, "-association.tsv")))
-    # KIT-349: the support of each factor and the number of leave-out refits are recorded and reported, not gated (VAL-870 (3))
-    try({
-        sup <- results$results$support
-        k347_write_tsv(if (!is.null(sup) && is.data.frame(sup$table) && nrow(sup$table)) data.frame(factor = sup$table$factor, status = sup$table$status,
-            reason = k347_clean_message(sup$table$reason %||% NA_character_), refits = as.integer(sup$refits %||% NA), stringsAsFactors = FALSE)
-            else data.frame(factor = NA_character_, status = "not_assessed", reason = NA_character_, refits = as.integer(sup$refits %||% 0L), stringsAsFactors = FALSE),
-            file.path(a$out, "integration", paste0(tag, "-support.tsv")))
-    }, silent = TRUE)
+    assoc <- integration_tables(results, tag)
+    done <- TRUE
+    list(status = "ok", project = project, inputs = inputs, results = results, assoc = assoc)
+}
+
+run_integration <- function(u, s, tag) {
+    m <- integration_model(u, s, tag)
+    if (!identical(m$status, "ok")) return(list(status = m$status))
+    project <- m$project; results <- m$results; assoc <- m$assoc; inputs <- m$inputs
+    on.exit(try(integrationCloseProject(project), silent = TRUE), add = TRUE)
     if (identical(u$kind, "integration_perm")) return(list(status = "completed"))   # the MOFA2 null reads the association only (F26)
-    # factor orientation (N6, F14): the factor's relation to ICU, then the app's own direction sign (largest absolute
-    # weight over the views positive), as the enrichment ranks features against sign * factor
-    fv <- results$results$factor_values
-    w <- results$results$weights
-    fcols <- setdiff(names(fv), c("biological_sample", "group"))
-    fcols <- fcols[vapply(fv[fcols], is.numeric, logical(1))]
-    ori <- do.call(rbind, lapply(fcols, function(f) {
-        raw <- sign(mean(fv[[f]][fv$group == "ICU"], na.rm = TRUE) - mean(fv[[f]][fv$group == "nonICU"], na.rm = TRUE))
-        wf <- w[w$factor == f & is.finite(w$weight), , drop = FALSE]
-        dsign <- if (nrow(wf)) (if (wf$weight[which.max(abs(wf$weight))] < 0) -1 else 1) else NA_real_
-        data.frame(factor = f, sign_icu_raw = raw, direction_sign = dsign, orientation = raw * dsign)
-    }))
+    ori <- integration_orientation(results)
     k347_write_tsv(ori, file.path(a$out, "integration", paste0(tag, "-orientation.tsv")))
     key <- Sys.getenv("STRING_API_KEY")
     if (!nzchar(key) && !lifecycle) k347_stop("STRING_API_KEY is not set")
@@ -382,7 +438,8 @@ run_integration <- function(u, s, tag) {
         if (!is.list(enr)) next
         writeLines(if (length(enr$skipped)) enr$skipped else "none", file.path(a$out, "integration", paste0(tag, "-", f, "-skipped.txt")))
         for (nm in names(enr$enrichments)) {
-            t <- enr$enrichments[[nm]]$terms
+            en <- enr$enrichments[[nm]]
+            t <- en$terms
             if (!is.data.frame(t)) next
             engine <- if (grepl(" string$", nm)) "string" else "camera"
             rows <- k347_enrich_rows(t, engine)
@@ -395,7 +452,17 @@ run_integration <- function(u, s, tag) {
                 k347_write_tsv(data.frame(set = rep(nm, nrow(rows)), key = rows$key, size = rows$size)[!is.na(rows$key), ],
                     file.path(a$out, "integration", paste0(tag, "-", f, "-", slug, "-sizes.tsv")))
             }
-            v <- flat(enr$enrichments[[nm]]$summary)
+            # KIT-428 H1: the app's own summary sentences (a plain character vector), the direction sentence redacted to the view and the sign
+            if (is.character(en$summary) && length(en$summary))
+                writeLines(k347_redact_summary(en$summary, current$direction_ids), file.path(a$out, "integration", paste0(tag, "-", f, "-", slug, "-summary.txt")))
+            # KIT-428 H4, H5: the identifiers STRING knew (the product's own fields), the terms returned per category, the rows of the sets scored
+            if (engine == "string") {
+                head <- data.frame(unit = tag, factor = f, set = nm, stringsAsFactors = FALSE)
+                if (!is.null(en$identifiers)) append_tsv(cbind(head, k347_lookup_row(en$identifiers)), "string-counts.tsv")
+                sz <- k347_term_sizes(t); if (nrow(sz)) append_tsv(cbind(head, sz), "string-term-sizes.tsv")
+                dt <- k347_target_detail(t, tkeys); if (!is.null(dt)) append_tsv(cbind(head, dt), "string-target-detail.tsv")
+            }
+            v <- flat(en$summary)
             if (length(v)) append_tsv(data.frame(unit = tag, factor = f, set = nm, field = names(v), value = unname(v)), "service-versions.tsv")
             vocab <- if (engine == "string" && "direction" %in% names(t)) unique(as.character(t$direction)) else if (engine == "camera") unique(as.character(t$Direction)) else NULL
             if (length(vocab)) append_tsv(data.frame(unit = tag, engine = engine, values = paste(sort(vocab), collapse = ";")), "direction-vocabulary.tsv")
@@ -411,21 +478,123 @@ run_integration <- function(u, s, tag) {
     list(status = "completed")
 }
 
+# --- KIT-428 H7 and H10: STRING queried on a permuted factor and on planted sets ----------------------------------------------
+# One model per job, trained as `full-int` trains it (the same four omes, the same declared seeds), kept for the job's units.
+enrich_cache <- new.env()
+enrich_model <- function(u, s) {
+    if (!is.null(enrich_cache$m)) return(enrich_cache$m)
+    tag <- paste0("model-", a$job)
+    m <- integration_model(list(unit = tag, kind = "integration", n = 0L, index = 1L, arm = "primary", enrich = "false", omes = u$omes), s, tag)
+    if (!identical(m$status, "ok")) k347_stop("the full-n model of the job did not complete: ", m$status)
+    ori <- integration_orientation(m$results)
+    f <- m$results$factor
+    enrich_cache$m <- c(m, list(tag = tag, factor = f, orientation = ori$orientation[ori$factor == f][[1L]]))
+    enrich_cache$m
+}
+# the STRING views of one omic of the model (the real call enriches each against STRING)
+enrich_view <- function(m, omic) {
+    vo <- ns$integrationViewOmics(ns$integrationImportedObject(m$project$manager, "inputs"))
+    names(vo)[vo == omic][[1L]]
+}
+# `with_ranking(m, view, values, fn)`: the state scope, the model's product, the ranking of the view for the factor values `values` (NULL:
+# the real values) mapped as the real call maps it, and `fn(p, mapped)`; mirrors runIntegrationEnrichment's own steps
+with_ranking <- function(m, view, permute, fn) {
+    manager <- m$project$manager
+    ns$withWorkflowStateScope(manager, function() {
+        context <- manager$.context
+        export <- context$snapshot$exports[[ns$INTEGRATION_MODEL_OPERATION]]
+        source <- export$source
+        value <- ns$hydrateSavedWorkflowEntity(context$store, export$reference)$value
+        object <- ns$readWorkflowExecutionComponents(manager, source, fields = c("features", "design_matrix", "inputs"))
+        n_samples <- length(ns$integrationEnrichmentViewSamples(object, value, export$parameters, view))
+        p <- ns$integrationResolveEnrichmentParameters(list(factor = m$factor, view = view, database = "string"), value, object, n_samples, model_parameters = export$parameters)
+        if (!is.null(permute)) value$factors[[m$factor]] <- permute(value$factors)
+        ranking <- ns$integrationEnrichmentRank(object, manager, source, value, export$parameters, p$factor, p$view, p$correlation_method, p$min_samples)
+        mapped <- ns$integrationEnrichmentMappedList(ranking, p, object@features[[p$view]])
+        fn(p, mapped)
+    })
+}
+string_query <- function(p, ranked, key) {
+    q <- get("integrationStringRankedEnrichment", envir = ns)
+    q(ranked[c("identifier", "value")], key, p$string_species, ns$integrationEnrichmentStringOptions(p, ns$INTEGRATION_STRING_DEFAULT_HOST))
+}
+
+run_enrich_null <- function(u, s, tag) {
+    key <- Sys.getenv("STRING_API_KEY"); if (!nzchar(key)) k347_stop("STRING_API_KEY is not set")
+    m <- enrich_model(u, s); k347_set_context(rec, tag)
+    seed <- k347_unit_seed("integration_enrich_null", 0L, u$index)
+    tkeys <- targets$term_key
+    failed <- character()
+    for (omic in c("proteomics", "transcriptomics")) {
+        view <- enrich_view(m, omic); set_name <- paste(view, "string")
+        r <- k347_step(rec, paste0("int:enrichnull:", view), function() k347_online(rec, function() with_ranking(m, view,
+            function(factors) {   # the factor's values permuted among the patients inside the sex strata, the same permutation for both views
+                sex <- s$sex[match(as.character(factors$biological_sample), s$patient)]
+                if (anyNA(sex)) k347_stop("a patient of the model has no sex in the design table")
+                k347_permute_within(factors[[m$factor]], sex, seed)
+            },
+            function(p, mapped) { resp <- string_query(p, mapped$table, key); resp })), reraise = FALSE)
+        if (is.null(r)) { failed <- c(failed, view); next }
+        terms <- r$terms
+        rows <- k347_enrich_rows(terms, "string")
+        hit <- rows[!is.na(rows$key) & rows$key %in% tkeys, , drop = FALSE]
+        if (nrow(hit)) append_tsv(data.frame(unit = tag, set = set_name, key = hit$key, p_adjusted = hit$p_adjusted, rank = hit$rank, n_terms = hit$n_terms,
+            direction_icu = k347_direction_icu(hit$direction_raw, m$orientation), stringsAsFactors = FALSE), "enrichnull-terms.tsv")
+        sz <- k347_term_sizes(terms)
+        append_tsv(if (nrow(sz)) cbind(data.frame(unit = tag, set = set_name), sz) else data.frame(unit = tag, set = set_name, category = NA_character_, n_terms = 0L, max_genes_in_set = NA_real_), "enrichnull-sizes.tsv")
+        append_tsv(cbind(data.frame(unit = tag, set = set_name, terms_total = nrow(terms), stringsAsFactors = FALSE),
+            k347_lookup_row(ns$integrationStringLookupCounts(r$request))), "enrichnull-answers.tsv")
+    }
+    list(status = if (length(failed)) paste0("view_failed:", paste(failed, collapse = ",")) else "completed")
+}
+
+run_calibration <- function(u, s, tag) {
+    key <- Sys.getenv("STRING_API_KEY"); if (!nzchar(key)) k347_stop("STRING_API_KEY is not set")
+    m <- enrich_model(u, s); k347_set_context(rec, tag)
+    kind <- u$arm   # "rna" or "protein"
+    view <- enrich_view(m, c(rna = "transcriptomics", protein = "proteomics")[[kind]])
+    sets <- targets[targets$view != "" & grepl("integration_string", targets$engine) & vapply(strsplit(targets$view, ";"), function(v) kind %in% v, logical(1)), , drop = FALSE]
+    excl <- tryCatch(isTRUE(ns$omicGuiConfig("proteomics")$enrichment$exclude_iea), error = function(e) FALSE)
+    prepared <- k347_step(rec, paste0("calib:members:", kind), function() k347_online(rec, function() with_ranking(m, view, NULL, function(p, mapped) {
+        ids <- unique(mapped$table$identifier)
+        gp <- withr::with_envvar(NO_PROXY_ENV, gprofiler2::gost(query = ids, organism = "hsapiens", ordered_query = FALSE,
+            sources = c("GO:BP", "GO:MF", "GO:CC", "KEGG", "REAC"), user_threshold = 1, correction_method = "fdr", exclude_iea = excl,
+            domain_scope = "custom", custom_bg = ids, significant = FALSE, evcodes = TRUE))
+        list(p = p, ids = ids, result = gp$result)
+    })))
+    for (i in seq_len(nrow(sets))) {
+        k <- sets$term_key[[i]]
+        r <- prepared$result[!is.na(k347_term_key(prepared$result$term_id)) & k347_term_key(prepared$result$term_id) == k, , drop = FALSE]
+        members <- if (nrow(r)) intersect(strsplit(as.character(r$intersection[[1L]]), ",", fixed = TRUE)[[1L]], prepared$ids) else character()
+        if (length(members) < K347$min_set_size) {   # the size rule: a set of fewer than 5 measured members is not scored, so no call is made
+            append_tsv(data.frame(view = kind, set_id = sets$set[[i]], key = k, members_measured = length(members), returned = NA, fdr = NA_real_, can_return = NA), paste0("calibration-", kind, ".tsv"))
+            next
+        }
+        vals <- k347_calibration_values(prepared$ids, members)
+        resp <- k347_step(rec, paste0("calib:", kind, ":", sets$set[[i]]), function() k347_online(rec, function() string_query(prepared$p, vals, key)), reraise = FALSE)
+        if (is.null(resp)) k347_stop("the STRING call for ", sets$set[[i]], " in the ", kind, " view failed")
+        append_tsv(k347_calibration_row(kind, sets$set[[i]], k, length(members), resp$terms), paste0("calibration-", kind, ".tsv"))
+    }
+    list(status = "completed")
+}
+
 # --- the loop -------------------------------------------------------------------------------------------------------------
 run_unit <- function(u) {
     tag <- u$unit
     current$unit <- tag
     s <- unit_samples(u)
     append_tsv(data.frame(unit = tag, kind = u$kind, n = u$n, index = u$index, seed = unit_seed(u)), "unit-seeds.tsv")
+    current$observe <- !u$kind %in% c("integration_enrich_null", "integration_calibration"); current$seen <- list(); current$direction_ids <- character()
     done <- tryCatch({
-        if (u$kind %in% c("integration", "integration_perm")) run_integration(u, s, tag) else {
+        if (u$kind == "integration_enrich_null") run_enrich_null(u, s, tag) else if (u$kind == "integration_calibration") run_calibration(u, s, tag)
+        else if (u$kind %in% c("integration", "integration_perm")) run_integration(u, s, tag) else {
             ome <- u$omes
             res <- run_ome(ome, u, s, tag)
             append_tsv(da_summary(res, ome, tag), "unit-results.tsv")
             k347_write_tsv(res$steps, file.path(a$out, "steps-app", paste0(tag, ".tsv")))
             if (identical(res$exit, "completed")) {
                 if (ome == "proteomics" && is.data.frame(res$value$terms)) append_tsv(res$value$terms, "prot-enrichment-terms.tsv")
-                if (ome == "transcriptomics" && u$kind == "full") {
+                if (ome == "transcriptomics" && u$kind == "full" && identical(u$arm, "primary")) {
                     da <- k347_read_tsv(file.path(res$wd, "tables", "da.tsv"))
                     run_membership(unique(da$feature_id[is.finite(da$p)]), "transcriptomics", tag)
                 }
@@ -468,6 +637,7 @@ main <- function() {
         k347_write_tsv(data.frame(key = c("base_seed", "gate_level", "alpha", "min_set_size"), value = c(K347$base_seed, K347$gate_level, K347$alpha, K347$min_set_size)),
             file.path(a$out, "manifest", "constants.tsv"))
     }
+    if (!is.null(enrich_cache$m)) try(integrationCloseProject(enrich_cache$m$project), silent = TRUE)
     cat("job finished\n")
 }
 # the size of each STRING answer the app is about to store (one text cell; the app's saved-table writer refuses a row over 64 MiB):
@@ -494,4 +664,46 @@ observe_store <- function(context, response) {
     }, silent = TRUE)   # an observation never fails the unit
     orig_store(context, response)
 }
-testthat::with_mocked_bindings(main(), integrationEnrichmentDownload = memo_download, integrationStoreServiceResponse = observe_store, .package = "MultiScholaR")
+# KIT-428: observations only (each passes the call on unchanged): the time of each STRING look-up and of each STRING call (the typical
+# and the worst look-up time are measured, not assumed), the counts of each ranked list (H4), the test a transcriptomics fit received (H6)
+orig_lookup <- get("integrationStringLookup", envir = ns)
+timed_lookup <- function(...) {
+    t0 <- proc.time()[["elapsed"]]
+    r <- orig_lookup(...)
+    try(append_tsv(data.frame(unit = current$unit %||% NA_character_, sent = as.integer(r$sent), state = as.character(r$state),
+        chunks = as.integer(ceiling(r$sent / as.numeric(get("INTEGRATION_STRING_LOOKUP_CHUNK", envir = ns)))), seconds = round(proc.time()[["elapsed"]] - t0, 2)), "string-lookup-times.tsv"), silent = TRUE)
+    r
+}
+orig_query <- get("integrationStringRankedEnrichment", envir = ns)
+timed_query <- function(...) {
+    t0 <- proc.time()[["elapsed"]]; ok <- FALSE
+    on.exit(try(append_tsv(data.frame(unit = current$unit %||% NA_character_, status = if (ok) "ok" else "error",
+        seconds = round(proc.time()[["elapsed"]] - t0, 2), identifiers = if (ok) as.integer(r$request$identifiers) else NA_integer_,
+        polls = if (ok) as.integer(r$request$polls) else NA_integer_), "string-call-times.tsv"), silent = TRUE), add = TRUE)
+    r <- orig_query(...)
+    ok <- TRUE
+    r
+}
+orig_mapped <- get("integrationEnrichmentMappedList", envir = ns)
+observe_mapped <- function(ranking, p, features) {
+    out <- orig_mapped(ranking, p, features)
+    if (isTRUE(current$observe)) try({
+        current$direction_ids <- unique(c(current$direction_ids, as.character(ranking$direction$feature_id)))
+        k <- paste(p$factor, p$view, p$database)
+        if (is.null(current$seen[[k]])) {
+            current$seen[[k]] <- TRUE
+            append_tsv(cbind(data.frame(unit = current$unit %||% NA_character_, factor = p$factor, view = p$view, database = p$database, stringsAsFactors = FALSE),
+                k347_rank_counts(ranking$ranking, ranking$samples, current$model_ids[[p$view]]),
+                data.frame(mapped = as.integer(out$counts$mapped), unmapped = as.integer(out$counts$unmapped), duplicated = as.integer(out$counts$duplicated))), "rank-counts.tsv")
+        }
+    }, silent = TRUE)
+    out
+}
+orig_trx_fit <- get("trxDaFit", envir = ns)
+observe_trx_fit <- function(counts, pdata, formula, da_test = NULL) {
+    current$da_test_ran <- c(current$da_test_ran, ns$daTestMethod(da_test))
+    orig_trx_fit(counts, pdata, formula, da_test)
+}
+testthat::with_mocked_bindings(main(), integrationEnrichmentDownload = memo_download, integrationStoreServiceResponse = observe_store,
+    integrationStringLookup = timed_lookup, integrationStringRankedEnrichment = timed_query, integrationEnrichmentMappedList = observe_mapped,
+    trxDaFit = observe_trx_fit, .package = "MultiScholaR")

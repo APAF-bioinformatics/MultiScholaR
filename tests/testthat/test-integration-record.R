@@ -303,9 +303,17 @@ test_that("KIT-142: the record, workbook, study parameters and report are saved 
     expect_identical(readBin(saved$files[[5L]], "raw", 16L), as.raw(1:3))
     export <- journey$manager$.context$snapshot$exports$integration_mofa_model
     match <- utils::read.delim(saved$files[[6L]], colClasses = "character", stringsAsFactors = FALSE)
-    expect_identical(as.list(match), export$parameters$sample_match_table)
-    expect_identical(nrow(match), journey$runs_moved)
-    expect_identical(digest::digest(as.list(match), algo = "sha256"), export$parameters$sample_match)
+    # KIT-348 (E2): the file holds every run in the model with its biological sample (not the upload alone), so that a
+    # shift of runs between omics is visible; it is the table the report shows.
+    expect_identical(names(match), c("omic", "run", "biological_sample"))
+    expect_gte(nrow(match), journey$runs_moved)
+    # The runs the user moved appear with the biological sample the upload gave them.
+    uploaded <- as.data.frame(export$parameters$sample_match_table, stringsAsFactors = FALSE)
+    expect_identical(nrow(uploaded), journey$runs_moved)
+    expect_true(all(do.call(paste, uploaded[c("omic", "run", "biological_sample")]) %in%
+        do.call(paste, match[c("omic", "run", "biological_sample")])))
+    expect_identical(as.list(match), as.list(integrationRecordRunMatch(read))[c("omic", "run", "biological_sample")])
+    expect_false(anyDuplicated(match) > 0L)
     expect_identical(saved$methods, integrationMethodsText(read))
     expect_identical(readLines(saved$files[[3L]]), integrationStudyParameterLines(read))
     expect_identical(readLines(saved$files[[4L]])[[2L]], saved$methods)
@@ -418,6 +426,27 @@ test_that("KIT-142: reopened and replayed from its record, the same model; refus
     expect_identical(integrationRefusalText(changed)$sentence, conditionMessage(changed))
     # A record without an integration model.
     expect_error(replayIntegrationRecord(list(analyses = list()), scratch), class = "integration_replay_no_model")
+})
+
+test_that("KIT-413 (R2-02): the record holds the model's own batch-share limit and largest left-out share; an older model gives null", {
+    project <- intRecProject()
+    journey <- intRecJourney(project)
+    manager <- journey$manager
+    model <- withWorkflowStateScope(manager, function()
+        hydrateSavedWorkflowEntity(manager$.context$store, manager$.context$snapshot$exports$integration_mofa_model$reference)$value)
+    record <- buildWorkflowAnalysisRecord(manager)
+    support <- record$analyses$integration_mofa_model$integration$model$support
+    expect_identical(integrationRecordScalar(support$max_batch_share), model$support$rule$max_batch_share)
+    expect_identical(integrationRecordScalar(support$left_out_max), model$support$left_out_max)
+    expect_gt(model$support$left_out_max, 0)
+    # A record of a model trained before the two values were stored: they are absent (as the replay test deletes support_check),
+    # and the tables and the Methods text read exactly as before.
+    old <- record
+    for (key in c("max_batch_share", "left_out_max")) old$analyses$integration_mofa_model$integration$model$support[[key]] <- NULL
+    expect_null(old$analyses$integration_mofa_model$integration$model$support$left_out_max)
+    expect_identical(integrationRecordTables(old), integrationRecordTables(record))
+    expect_identical(integrationMethodsText(old), integrationMethodsText(record))
+    closeWorkflowStateOwner(manager)
 })
 
 test_that("KIT-349 (F3, VAL-864): trained with the support check off, the record, the Methods and a replay all say not assessed", {

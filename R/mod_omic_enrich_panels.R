@@ -131,6 +131,24 @@ enrichmentNotTestedReason <- function(route, proteins) {
     sprintf("none of its %d proteins has a gene name, and g:Profiler tests gene names", proteins))
 }
 
+#' The summary's lines for the selected comparison's lists with 1 to 4 testable proteins (KIT-429, FD-4, I429-09; DRAFT
+#' wording, WORDING-093): the proteins the route can test are tested as they are, and the note says that a result from so
+#' few proteins may be unstable.
+#' @param smallList The tab's `enrichment_small_list` (NULL when absent).
+#' @param selectedContrast The selected comparison (display name).
+#' @param label `c(up =, down =)` labels.
+#' @return A character vector, one line per such direction; empty when there are none.
+#' @noRd
+protEnrichSmallListNotes <- function(smallList, selectedContrast, label) {
+  if (!NROW(smallList)) return(character())
+  rows <- smallList[smallList$comparison %in% selectedContrast, , drop = FALSE]
+  vapply(seq_len(NROW(rows)), function(i) {
+    n <- as.integer(rows$proteins[[i]])
+    sprintf("%s: %d protein%s could be tested in this list. A result from a list this small rests on one to four proteins and may be unstable.",
+      label[[rows$direction[[i]]]], n, if (n == 1L) "" else "s")
+  }, character(1))
+}
+
 #' The summary's lines for the selected comparison's directions that were not tested or had no list (KIT-215): one
 #' line per such direction, in the form of the summary's direction lines; none when there are none.
 #' @param notTested,noList The tab's `enrichment_not_tested`, `enrichment_no_list` (NULL when absent).
@@ -158,12 +176,14 @@ formatProtEnrichGprofilerSummaryText <- function(gprofilerResults,
                                                  directionFilter = "all",
                                                  notTested = NULL,
                                                  noList = NULL,
-                                                 selectedContrast = NULL) {
+                                                 selectedContrast = NULL,
+                                                 smallList = NULL) {
   # KIT-215: the selected comparison's directions not tested or with no list replace their counts.
   notes <- protEnrichDirectionNotes(notTested, noList, selectedContrast,
     c(up = "Up-regulated pathways", down = "Down-regulated pathways"))
+  small <- protEnrichSmallListNotes(smallList, selectedContrast, c(up = "Up-regulated", down = "Down-regulated")) # KIT-429
   if (is.null(gprofilerResults) || nrow(gprofilerResults) == 0) {
-    return(paste(c("No gprofiler2 results available.", notes), collapse = "\n"))
+    return(paste(c("No gprofiler2 results available.", notes, small), collapse = "\n"))
   }
 
   tryCatch({
@@ -193,12 +213,7 @@ formatProtEnrichGprofilerSummaryText <- function(gprofilerResults,
       )
     }
 
-    paste(
-      messageText,
-      "",
-      "Results displayed in table below.",
-      sep = "\n"
-    )
+    paste(c(messageText, small, "", "Results displayed in table below."), collapse = "\n")
   }, error = function(e) {
     paste("Error calculating statistics:", e$message)
   })
@@ -208,12 +223,14 @@ formatProtEnrichClusterProfilerSummaryText <- function(clusterprofilerResults,
                                                        directionFilter = "all",
                                                        notTested = NULL,
                                                        noList = NULL,
-                                                       selectedContrast = NULL) {
+                                                       selectedContrast = NULL,
+                                                       smallList = NULL) {
   # KIT-215: the selected comparison's directions not tested or with no list replace their counts.
   notes <- protEnrichDirectionNotes(notTested, noList, selectedContrast,
     c(up = "Up-regulated", down = "Down-regulated"))
+  small <- protEnrichSmallListNotes(smallList, selectedContrast, c(up = "Up-regulated", down = "Down-regulated")) # KIT-429
   if (is.null(clusterprofilerResults) || nrow(clusterprofilerResults) == 0) {
-    return(paste(c("No clusterProfileR results available.", notes), collapse = "\n"))
+    return(paste(c("No clusterProfileR results available.", notes, small), collapse = "\n"))
   }
 
   tryCatch({
@@ -243,12 +260,7 @@ formatProtEnrichClusterProfilerSummaryText <- function(clusterprofilerResults,
       )
     }
 
-    paste(
-      messageText,
-      "",
-      "Results displayed in table below.",
-      sep = "\n"
-    )
+    paste(c(messageText, small, "", "Results displayed in table below."), collapse = "\n")
   }, error = function(e) {
     paste("Error calculating statistics:", e$message)
   })

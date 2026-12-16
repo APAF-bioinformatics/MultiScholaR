@@ -102,8 +102,17 @@ int_job <- function(mut = function(d) NULL) {
         k347_write_tsv(data.frame(Omic = c("Lipidomics", "Metabolomics", "Proteomics", "Transcriptomics"), Status = "ready"), file.path(I, paste0(u, "-omics.tsv")))
         writeLines("none", file.path(I, paste0(u, "-F1-skipped.txt")))
         k347_write_tsv(data.frame(factor = "F1", sign_icu_raw = 1, direction_sign = 1, orientation = "ICU"), file.path(I, paste0(u, "-orientation.tsv")))
-        k347_write_tsv(data.frame(factor = c("F1", "F2"), status = "ok", reason = "", refits = 0L), file.path(I, paste0(u, "-support.tsv")))
+        k347_write_tsv(data.frame(factor = c("F1", "F2"), status = "ok", reason = "", refits = 0L, lowest_correlation = c(0.9, 0.8), median_correlation = c(0.95, 0.9),
+            largest_sample_share = c(0.04, 0.05), largest_sample_limit = 0.1), file.path(I, paste0(u, "-support.tsv")))
+        writeLines("Factor F1 against STRING.", file.path(I, paste0(u, "-F1-rna_string-summary.txt")))   # KIT-428 exports (H1 to H5, H15)
+        k347_write_tsv(data.frame(factor = "F1", view = c("rna", "protein"), r2_percent = c(40, 10)), file.path(I, paste0(u, "-variance.tsv")))
+        k347_write_tsv(data.frame(view = c("rna", "protein"), features = c(12000L, 2000L)), file.path(I, paste0(u, "-modelfeatures.tsv")))
     }
+    k347_write_tsv(data.frame(unit = "lc-full-int", factor = "F1", set = "transcriptomics string", state = "recorded", sent = 12934L, recognised = 12000L, unrecognised = 934L), file.path(d, "string-counts.tsv"))
+    k347_write_tsv(data.frame(unit = "lc-full-int", factor = "F1", view = "rna", database = "string", ranked = 12900L, ranked_in_model = 12900L, observed_below_half = 10L, low_in_top = 1L, low_in_bottom = 0L, samples = 100L), file.path(d, "rank-counts.tsv"))
+    k347_write_tsv(data.frame(unit = "lc-full-int", factor = "F1", set = "transcriptomics string", category = "Process", n_terms = 100L, max_genes_in_set = 500), file.path(d, "string-term-sizes.tsv"))
+    k347_write_tsv(data.frame(unit = "lc-full-int", state = "recorded", sent = 12934L, chunks = 13L, seconds = 30), file.path(d, "string-lookup-times.tsv"))
+    k347_write_tsv(data.frame(unit = "lc-full-int", status = "ok", seconds = 170, identifiers = 12934L, polls = 20L), file.path(d, "string-call-times.tsv"))
     k347_write_tsv(data.frame(term = "a", p = .01), file.path(I, "lc-full-int-F1-string-targets.tsv"))
     k347_write_tsv(data.frame(term = "a", size = 10L), file.path(I, "lc-full-int-F1-kegg-sizes.tsv"))
     k347_write_tsv(data.frame(engine = c("string", "camera"), values = c("up;down", "Up;Down")), file.path(d, "direction-vocabulary.tsv"))
@@ -128,6 +137,31 @@ bad("no service-versions.tsv FAILS", function(d) unlink(file.path(d, "service-ve
 bad("a 0-byte second association file FAILS", function(d) file.create(file.path(d, "integration", "lc-intnull-1-association.tsv")), "association tested")
 bad("a hook error in the integration job FAILS", function(d) k347_write_tsv(data.frame(unit = "lc-full-int", hook = "error"), file.path(d, "hook-errors.tsv")), "no hook error")
 bad("a unit missing from the status table FAILS", function(d) k347_write_tsv(data.frame(unit = "lc-full-int", kind = "int", n = 6L, index = 1L, arm = "primary", status = "completed"), file.path(d, "units-status.tsv")), "every planned unit")
+
+# ==== KIT-428: H6 (the test that ran and the test the app selected), the exports of the integration jobs ====
+chk <- function(name, expr) check(name, tryCatch(isTRUE(expr), error = function(e) FALSE))
+trx_job <- function(sel, ran, drop_cols = FALSE) {
+    unlink(file.path(root, "in"), recursive = TRUE)
+    d <- file.path(root, "in", "k347-lc-transcriptomics"); dir.create(file.path(d, "measure"), recursive = TRUE)
+    units <- c("lc-transcriptomics-draw6", "lc-full-transcriptomics", "lc-null-transcriptomics")
+    k347_write_tsv(good_steps(), file.path(d, "measure", "steps.tsv")); k347_write_tsv(good_tree(), file.path(d, "measure", "tree.tsv"))
+    k347_write_tsv(data.frame(unit = units, kind = c("draw", "full", "perm"), n = c(6L, 0L, 0L), index = 1L, arm = "primary", enrich = "false", omes = "transcriptomics"), file.path(d, "units.tsv"))
+    k347_write_tsv(data.frame(unit = units, kind = c("draw", "full", "perm"), n = c(6L, 0L, 0L), index = 1L, arm = "primary", status = "completed"), file.path(d, "units-status.tsv"))
+    ur <- data.frame(unit = units, ome = "transcriptomics", exit = "completed", n_tested = 2000L, n_bh_sig = 0L, n_s_own_sig = 0L, share_p05 = 0.05, top20 = "a;b", stringsAsFactors = FALSE)
+    if (!drop_cols) { ur$da_test_selected <- sel; ur$da_test_ran <- ran }
+    k347_write_tsv(ur, file.path(d, "unit-results.tsv"))
+    unlink(file.path(root, "out"), recursive = TRUE)
+    suppressWarnings(system2("Rscript", c(file.path(here, "lifecycle-check.R"), "--in", file.path(root, "in"), "--out", file.path(root, "out")), stdout = FALSE, stderr = FALSE))
+    k347_read_tsv(file.path(root, "out", "lifecycle-check.tsv"))
+}
+sel_row <- "selected = ran, and the test is the rank test"
+chk("H6: the app's selection is the test that ran: edgeR at 6 per group, the rank test at 50 against 50 (full n and permuted)", verdicts(trx_job(c("edgeR_QL", "wilcoxon", "wilcoxon"), c("edgeR_QL", "wilcoxon", "wilcoxon")), sel_row) == "PASS")
+chk("H6: edgeR at 50 against 50 FAILS", verdicts(trx_job(c("edgeR_QL", "edgeR_QL", "wilcoxon"), c("edgeR_QL", "edgeR_QL", "wilcoxon")), sel_row) == "FAIL")
+chk("H6: a selection that differs from the test that ran FAILS", verdicts(trx_job(c("edgeR_QL", "wilcoxon", "wilcoxon"), c("edgeR_QL", "limma_voom", "wilcoxon")), sel_row) == "FAIL")
+chk("H6: a missing da_test field FAILS the recorded-field row", verdicts(trx_job(NULL, NULL, drop_cols = TRUE), "da_test_selected and da_test_ran are recorded") == "FAIL")
+bad("H1: a job with no summary sentence file FAILS", function(d) unlink(list.files(file.path(d, "integration"), "-summary\\.txt$", full.names = TRUE)), "H1: enrichment summary")
+bad("H4: STRING counts in the state not recorded FAIL", function(d) { x <- k347_read_tsv(file.path(d, "string-counts.tsv")); x$state <- "not_recorded"; k347_write_tsv(x, file.path(d, "string-counts.tsv")) }, "H4: STRING identifiers sent")
+bad("H3: a support table without the leave-out correlations FAILS the support row", function(d) for (f in list.files(file.path(d, "integration"), "-support\\.tsv$", full.names = TRUE)) k347_write_tsv(k347_read_tsv(f)[c("factor", "status", "reason", "refits")], f), "support status")
 # the sampler: a driver that never writes its pid leaves a no_pid_file row and a non-zero exit within the deadline (F07)
 sd <- file.path(root, "sampler"); dir.create(sd, recursive = TRUE)
 st <- system2("python3", c("-I", file.path(here, "sampler.py"), file.path(sd, "driver.pid"), file.path(sd, "label"), file.path(sd, "tree.tsv"), "1"), env = "K347_PID_DEADLINE=1", stdout = FALSE, stderr = FALSE)

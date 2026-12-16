@@ -207,9 +207,11 @@ test_that("E6: the import page shows no success and no organism before one is co
   waiting <- status(waitingForOrganism = TRUE)
   expect_match(waiting, k250W2, fixed = TRUE)
   expect_false(grepl("Data imported successfully", waiting, fixed = TRUE))
+  expect_false(grepl("Design Matrix", waiting, fixed = TRUE)) # KIT-385: no next-step sentence before the organism
   cancelled <- status(organismUnconfirmed = TRUE)
   expect_match(cancelled, "Import not finished: no organism was chosen.", fixed = TRUE)
   expect_false(grepl("Data imported successfully", cancelled, fixed = TRUE))
+  expect_false(grepl("Design Matrix", cancelled, fixed = TRUE))
 
   summary <- text(k250Call(buildProtImportDataSummaryUi, list(dataTbl = data.frame(x = 1),
     setupImportLog = list(detected_format = "diann", data_type = "peptide", n_rows = 8L, n_runs = 2L,

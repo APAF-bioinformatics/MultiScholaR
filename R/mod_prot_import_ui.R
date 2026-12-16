@@ -41,7 +41,8 @@ protImportPanelUi <- function(ns, config) {
                     icon = shiny::icon("file")
                   ),
                   shiny::br(),
-                  shiny::verbatimTextOutput(ns("search_results_path"), placeholder = TRUE)
+                  shiny::verbatimTextOutput(ns("search_results_path"), placeholder = TRUE),
+                  chooserPathInput(ns, "search_results_typed") # KIT-380 (DRAFT)
                 )
               } else {
                 shiny::fileInput(ns("search_results_standard"),
@@ -67,6 +68,8 @@ protImportPanelUi <- function(ns, config) {
             shiny::helpText("Native DIA-IQ sessions keep this route fixed until a new project/import. Other formats are unchanged."),
             
             shiny::h4(import$help[["fasta"]]),
+            # KIT-390 (DRAFT; owner sets the final wording)
+            shiny::helpText("Use the FASTA file your search used. A FASTA file from UniProt (headers start with sp| or tr|) gives UniProt gene names and annotation."),
             shiny::div(
               `data-testid` = import$testids[["fasta_file"]],
               if (use_shiny_files) {
@@ -79,7 +82,8 @@ protImportPanelUi <- function(ns, config) {
                     icon = shiny::icon("file")
                   ),
                   shiny::br(),
-                  shiny::verbatimTextOutput(ns("fasta_file_path"), placeholder = TRUE)
+                  shiny::verbatimTextOutput(ns("fasta_file_path"), placeholder = TRUE),
+                  chooserPathInput(ns, "fasta_file_typed") # KIT-380 (DRAFT)
                 )
               } else {
                 shiny::fileInput(ns("fasta_file_standard"),
@@ -135,6 +139,7 @@ protImportPanelUi <- function(ns, config) {
                   icon = shiny::icon("file")
                 ),
                 shiny::verbatimTextOutput(ns("uniprot_mapping_path"), placeholder = TRUE),
+                chooserPathInput(ns, "uniprot_mapping_typed"), # KIT-380 (DRAFT)
                 shiny::br(),
                 
                 shinyFiles::shinyFilesButton(
@@ -144,7 +149,8 @@ protImportPanelUi <- function(ns, config) {
                   multiple = FALSE,
                   icon = shiny::icon("file")
                 ),
-                shiny::verbatimTextOutput(ns("uniparc_mapping_path"), placeholder = TRUE)
+                shiny::verbatimTextOutput(ns("uniparc_mapping_path"), placeholder = TRUE),
+                chooserPathInput(ns, "uniparc_mapping_typed") # KIT-380 (DRAFT)
               )
             } else {
               shiny::tagList(
@@ -167,7 +173,8 @@ protImportPanelUi <- function(ns, config) {
                   multiple = FALSE,
                   icon = shiny::icon("file")
                 ),
-                shiny::verbatimTextOutput(ns("config_file_path"), placeholder = TRUE)
+                shiny::verbatimTextOutput(ns("config_file_path"), placeholder = TRUE),
+                chooserPathInput(ns, "config_file_typed") # KIT-380 (DRAFT)
               )
             } else {
               shiny::fileInput(ns("config_file_standard"), 
