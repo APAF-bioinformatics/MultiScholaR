@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-439: audit-driven repair item (O439-01,02,04,05,06,08,09), ceiling 1.5 runner-hours: export tests on head and fail-first base, render script with content-stream checks",
+  "label": "KIT-439 audit repair head ba23b7b9 vs base f6b34120",
+  "package_commit": "ba23b7b9e748f6cd9a49c277b894733c645cdc49",
+  "base_commit": "f6b3412072819184ea5d35c2145754c39068be1b",
+  "tools_ref": "",
+  "tests": [
+    "test-kit439-coregulation-export.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-439/render-example.R",
+      "args": [
+        "out/kit439"
+      ],
+      "out": "out/kit439",
+      "out_pattern": "\\.(pdf|png|tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
