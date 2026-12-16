@@ -188,6 +188,9 @@ test_that("the reference DA dispatch reuses base and contrast fits with weights 
 
 test_that("reusable DA layers agree with public no-TREAT and TREAT results", {
     inputs <- makeSavedDaInputs(technical_replicates = TRUE)
+    # KIT-434: a unit effect keeps the consensus correlation well above 0.05, so the base fit stays blocked (the layers are the purpose)
+    set.seed(4341L)
+    inputs$data <- inputs$data + matrix(stats::rnorm(nrow(inputs$data) * 4L, sd = 2), nrow = nrow(inputs$data))[, rep(1:4, each = 2L)]
     contrast <- "treated_vs_control=grouptreated-groupcontrol"
     for (treat_lfc in c(NA_real_, 0.5)) {
         counters <- new.env(parent = emptyenv())
