@@ -1,0 +1,28 @@
+{
+  "requested_by": "KIT-443 P0 VAL-54 mechanics rerun (first run 49925086765 produced no result: directory entries without content-length); ceiling 0.2 runner-hours, no further rerun",
+  "label": "KIT-443 P0 fetch rerun, kit-443-p2 e5362233",
+  "package_commit": "e53622336207086e93f598b33e564e329d6e172c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p0-fetch.R",
+      "args": [
+        "p0-out"
+      ],
+      "out": "p0-out",
+      "out_pattern": "\\.(tsv|txt|json|sha256)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
