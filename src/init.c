@@ -10,6 +10,12 @@ extern SEXP workflow_allocator_snapshot(void);
 extern SEXP workflow_dia_ordered_new(void);
 extern SEXP workflow_dia_ordered_push(SEXP, SEXP, SEXP);
 extern SEXP workflow_dia_ordered_close(SEXP);
+extern SEXP workflow_job_create(SEXP, SEXP);
+extern SEXP workflow_job_poll(SEXP);
+extern SEXP workflow_job_terminate(SEXP);
+extern SEXP workflow_job_peak(SEXP);
+extern SEXP workflow_job_contains(SEXP, SEXP);
+extern SEXP workflow_job_close(SEXP);
 static const R_CallMethodDef call_methods[] = {
     {"workflow_reclaim_pages", (DL_FUNC) &workflow_reclaim_pages, 1},
     {"workflow_release_file_pages", (DL_FUNC) &workflow_release_file_pages, 4},
@@ -17,6 +23,12 @@ static const R_CallMethodDef call_methods[] = {
     {"workflow_dia_ordered_new", (DL_FUNC) &workflow_dia_ordered_new, 0},
     {"workflow_dia_ordered_push", (DL_FUNC) &workflow_dia_ordered_push, 3},
     {"workflow_dia_ordered_close", (DL_FUNC) &workflow_dia_ordered_close, 1},
+    {"workflow_job_create", (DL_FUNC) &workflow_job_create, 2},
+    {"workflow_job_poll", (DL_FUNC) &workflow_job_poll, 1},
+    {"workflow_job_terminate", (DL_FUNC) &workflow_job_terminate, 1},
+    {"workflow_job_peak", (DL_FUNC) &workflow_job_peak, 1},
+    {"workflow_job_contains", (DL_FUNC) &workflow_job_contains, 2},
+    {"workflow_job_close", (DL_FUNC) &workflow_job_close, 1},
     {NULL, NULL, 0}
 };
 

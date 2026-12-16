@@ -531,12 +531,19 @@ function stampLines() {
   ];
 }
 
+// systemd always enforces the limit; the plain launcher does where R found a Windows Job Object (launcher.ceiling).
+function launcherEnforcesMemory() {
+  return launcher.launcher === 'systemd' || (launcher.launcher === 'process' && launcher.ceiling === 'windows_job');
+}
+
 function showAbout() {
   const lines = [
     ...stampLines(),
     '',
     `How steps run: ${launcher.launcher}`,
     `Why: ${launcher.reason}`,
+    // DRAFT wording (KIT-431), for the owner's wording pass. The state decides, not the operating system.
+    `Memory limit: ${launcherEnforcesMemory() ? 'enforced by the system' : 'applied when steps are planned, not enforced by the system'}`,
     '',
     `Logs: ${app.getPath('logs')}`,
     `Licences: ${path.join(resources, 'THIRD-PARTY-NOTICES.txt')}`,

@@ -124,12 +124,15 @@ runPackagedApplication <- function(arguments) {
     trial <- tryCatch(runPackagedTrialUnit(packagedLauncherFolder(root, "trial")),
         workflow_execution_unsupported = function(error) conditionMessage(error))
     if (isTRUE(trial)) {
-        announcePackagedLauncher("process", reason)
+        # KIT-431: what the trial unit found of the memory ceiling (a Windows Job Object), said with the launcher.
+        announcePackagedLauncher("process", reason, ceiling = attr(trial, "ceiling") %||% "none",
+            ceiling_reason = attr(trial, "ceiling_reason") %||% "not reported")
         withr::local_options(multischolar.workflow_launcher = "process")
         launchWorkflowApplication(packagedLauncherFolder(root, "process"), mode = "gui", port = port)
         return(invisible(NULL))
     }
-    announcePackagedLauncher("in-process", paste0(reason, "; the plain launcher's trial failed: ", trial))
+    announcePackagedLauncher("in-process", paste0(reason, "; the plain launcher's trial failed: ", trial),
+        ceiling = "none", ceiling_reason = "steps run inside the application")
     withr::local_dir(root)
     shiny::runApp(run_app(), host = "127.0.0.1", port = port, launch.browser = FALSE)
     invisible(NULL)
@@ -199,15 +202,17 @@ watchPackagedShell <- function(shell) {
 }
 
 #' Start and stop one trivial unit through the plain launcher, so a host that cannot start a child is found at start,
-#' and check the host headroom the plain launch requires.
+#' and check the host headroom the plain launch requires. The unit also gets a memory ceiling well above its need
+#' (KIT-431), so that the launcher's announcement can say whether the system will enforce the limit on this host.
 #' @param folder The trial's folder.
-#' @return TRUE, or why the trial failed; `workflow_execution_unsupported` when the unit cannot start.
+#' @return TRUE with the attributes `ceiling` (`windows_job` or `none`) and `ceiling_reason`, or why the trial
+#'   failed; `workflow_execution_unsupported` when the unit cannot start.
 #' @noRd
 runPackagedTrialUnit <- function(folder) {
     unit <- paste0("multischolar-trial-", Sys.getpid())
     rscript <- file.path(R.home("bin"), if (identical(.Platform$OS.type, "windows")) "Rscript.exe" else "Rscript")
-    workflowProcessStart(unit, rscript, c("--vanilla", "-e", "quit(status = 0)"), character(), folder,
-        file.path(folder, "trial.log"), 30)
+    workflowProcessStart(unit, rscript, c("--vanilla", "-e", "Sys.sleep(0.5); quit(status = 0)"), character(), folder,
+        file.path(folder, "trial.log"), 30, cap = 1024^3)
     on.exit({
         workflowProcessStop(unit)
         workflowProcessForget(unit)
@@ -223,7 +228,7 @@ runPackagedTrialUnit <- function(folder) {
     available <- workflowHostAvailable()
     if (available < needed)
         return(sprintf("%.1f GiB of memory available, %.0f GiB needed", available / 1024^3, needed / 1024^3))
-    TRUE
+    structure(TRUE, ceiling = state$Ceiling, ceiling_reason = state$CeilingReason)
 }
 
 #' Under the systemd worker the entry stays alive and stops the application's slice when the shell or the controller
