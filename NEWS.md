@@ -8,6 +8,9 @@
    result says how many features matched, were ambiguous or had no match, and warns when fewer than half matched. Of several
    features on one identifier the one with the highest mean is kept. The mapping has not been validated yet. With the tool off,
    nothing changes; no other result changes.
+ * DRAFT WORDING FOR THE OWNER (KIT-443 PRE-1). In the installed program started with the test setting
+   (`MULTISCHOLAR_TEST_FEATURES=1`), the reference mapping is also on for the session. Without the setting nothing
+   changes: the mapping stays off.
  * DRAFT WORDING FOR THE OWNER (KIT-429). Integration enrichment no longer says that features "matched" a database when only the
    form of the identifier was checked. For STRING, a name look-up before the submission counts the identifiers sent, those STRING has an
    entry for and those it has none for; the counts are saved with the answer (a new STRING answer has a new checksum; an older one
