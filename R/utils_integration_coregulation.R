@@ -1330,12 +1330,13 @@ integrationCoregulationMemoise <- function(measure) {
     cache <- new.env(parent = emptyenv())
     function(x) {
         x <- as.character(x)
-        miss <- unique(x[!vapply(x, exists, logical(1), envir = cache, inherits = FALSE)])
-        if (length(miss)) {
-            size <- measure(miss)
-            for (j in seq_along(miss)) assign(miss[[j]], size[[j]], envir = cache)
+        key <- paste0("k:", x)   # an empty or NA text is not a valid environment name by itself
+        miss <- !duplicated(x) & !vapply(key, exists, logical(1), envir = cache, inherits = FALSE)
+        if (any(miss)) {
+            size <- measure(x[miss])
+            for (j in seq_along(size)) assign(key[miss][[j]], size[[j]], envir = cache)
         }
-        unname(vapply(x, get, numeric(1), envir = cache, inherits = FALSE))
+        unname(vapply(key, get, numeric(1), envir = cache, inherits = FALSE))
     }
 }
 
@@ -1578,7 +1579,7 @@ integrationCoregulationWriteExport <- function(result, plots_dir, tables_dir, pr
     written <- integrationCoregulationWriteFigure(plot, figure, format, cairo, texts)
     font <- integrationCoregulationFontFamily(if (identical(format, "pdf")) figure)
     supplement <- if (!is.null(pages)) integrationCoregulationWriteSupplement(result, pages, file.path(plots_dir, names$supplement), preset,
-        labels, texts, cairo)
+        "gene", texts, cairo)   # the supplement is always labelled (plan rev 2), whatever the figure's `labels`
     tables <- integrationCoregulationTables(result, layout, preset, labels, format, model_reference, written$device, font, pages,
         names$supplement)
     write <- function(table, name) {
@@ -1626,7 +1627,7 @@ integrationCoregulationSave <- function(manager, result, paths, preset = "double
     pages <- NULL
     if (isTRUE(supplement)) {
         if (!isTRUE(cairo) || !rlang::is_installed("Cairo")) integrationGuiRefuse(texts[["cor_fig_refusal_supplement_cairo"]], "integration_coregulation_cairo")
-        pages <- integrationCoregulationPages(result, preset, labels, texts, measure, max_pages, label_share)
+        pages <- integrationCoregulationPages(result, preset, "gene", texts, measure, max_pages, label_share)
     }
     destinations <- list(coregulation_plots_dir = file.path(paths$results_dir, "coregulation", "plots"),
         coregulation_tables_dir = file.path(paths$results_dir, "coregulation", "tables"))
