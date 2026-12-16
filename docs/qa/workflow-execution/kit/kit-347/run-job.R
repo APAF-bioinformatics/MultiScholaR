@@ -542,7 +542,7 @@ run_enrich_null <- function(u, s, tag) {
             direction_icu = k347_direction_icu(hit$direction_raw, m$orientation), stringsAsFactors = FALSE), "enrichnull-terms.tsv")
         sz <- k347_term_sizes(terms)
         append_tsv(if (nrow(sz)) cbind(data.frame(unit = tag, set = set_name), sz) else data.frame(unit = tag, set = set_name, category = NA_character_, n_terms = 0L, max_genes_in_set = NA_real_), "enrichnull-sizes.tsv")
-        append_tsv(cbind(data.frame(unit = tag, set = set_name, terms_total = nrow(terms), stringsAsFactors = FALSE),
+        append_tsv(cbind(data.frame(unit = tag, set = set_name, terms_total = nrow(terms), string_version = k347_string_version(r), stringsAsFactors = FALSE),
             k347_lookup_row(ns$integrationStringLookupCounts(r$request))), "enrichnull-answers.tsv")
     }
     list(status = if (length(failed)) paste0("view_failed:", paste(failed, collapse = ",")) else "completed")
@@ -567,13 +567,14 @@ run_calibration <- function(u, s, tag) {
         r <- prepared$result[!is.na(k347_term_key(prepared$result$term_id)) & k347_term_key(prepared$result$term_id) == k, , drop = FALSE]
         members <- if (nrow(r)) intersect(strsplit(as.character(r$intersection[[1L]]), ",", fixed = TRUE)[[1L]], prepared$ids) else character()
         if (length(members) < K347$min_set_size) {   # the size rule: a set of fewer than 5 measured members is not scored, so no call is made
-            append_tsv(data.frame(view = kind, set_id = sets$set[[i]], key = k, members_measured = length(members), returned = NA, fdr = NA_real_, can_return = NA), paste0("calibration-", kind, ".tsv"))
+            append_tsv(data.frame(view = kind, set_id = sets$set[[i]], key = k, members_measured = length(members), returned = NA, fdr = NA_real_, can_return = NA, string_version = NA_character_), paste0("calibration-", kind, ".tsv"))
             next
         }
         vals <- k347_calibration_values(prepared$ids, members)
         resp <- k347_step(rec, paste0("calib:", kind, ":", sets$set[[i]]), function() k347_online(rec, function() string_query(prepared$p, vals, key)), reraise = FALSE)
         if (is.null(resp)) k347_stop("the STRING call for ", sets$set[[i]], " in the ", kind, " view failed")
-        append_tsv(k347_calibration_row(kind, sets$set[[i]], k, length(members), resp$terms), paste0("calibration-", kind, ".tsv"))
+        crow <- k347_calibration_row(kind, sets$set[[i]], k, length(members), resp$terms); crow$string_version <- k347_string_version(resp)
+        append_tsv(crow, paste0("calibration-", kind, ".tsv"))
     }
     list(status = "completed")
 }

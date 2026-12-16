@@ -158,7 +158,10 @@ export_checks <- function(d, job, known_rna = FALSE) {
     add("H4: counts of each ranked list (ranked, in the model, observed in fewer than half the patients, in the top and bottom 50)", job, !is.null(rc) && all(c("ranked", "ranked_in_model", "observed_below_half", "low_in_top", "low_in_bottom") %in% names(rc)) && all(rc$ranked > 0), if (is.null(rc)) "none" else sprintf("%d rows", nrow(rc)))
     ts <- rd(d, "string-term-sizes.tsv"); td <- rd(d, "string-target-detail.tsv")
     add("H5: terms per category with the largest genesInSet for every STRING answer", job, !is.null(ts) && all(c("category", "n_terms", "max_genes_in_set") %in% names(ts)) && nrow(ts) > 0L, if (is.null(ts)) "none" else sprintf("%d rows", nrow(ts)))
-    add("H5: the rows of the scored sets and decoys carry genesMapped, genesInSet, method, enrichmentScore, direction (header present; rows when STRING returned a set)", job, !is.null(td) || file.exists(file.path(d, "string-target-detail.tsv")) || !is.null(ts), if (is.null(td)) "no row" else sprintf("%d rows", nrow(td)))
+    tg_files <- list.files(I, "-targets\\.tsv$", full.names = TRUE)   # I428-14: when STRING returned any scored set or decoy, the detail table must exist with its columns
+    any_target <- any(vapply(tg_files, function(p) { x <- rd1(p); !is.null(x) && "engine" %in% names(x) && any(x$engine == "string") }, logical(1)))
+    td_ok <- if (any_target) !is.null(td) && all(c("genesMapped", "genesInSet", "method", "enrichmentScore", "direction") %in% names(td)) else TRUE
+    add("H5: the rows of the scored sets and decoys carry genesMapped, genesInSet, method, enrichmentScore, direction (header present; rows when STRING returned a set)", job, td_ok, if (is.null(td)) "no row" else sprintf("%d rows", nrow(td)))
     lt <- rd(d, "string-lookup-times.tsv"); ct <- rd(d, "string-call-times.tsv")
     add("STRING look-up and call times measured (typical and worst per call are read from them)", job, !is.null(lt) && !is.null(ct) && all(lt$state == "recorded"),
         if (is.null(lt)) "no look-up times" else sprintf("look-up seconds per call: median %.0f, max %.0f; STRING call seconds: median %.0f, max %.0f", stats::median(lt$seconds), max(lt$seconds), if (is.null(ct)) NA else stats::median(ct$seconds), if (is.null(ct)) NA else max(ct$seconds)))
@@ -178,6 +181,12 @@ for (d in list.dirs(a$`in`, recursive = FALSE)) {
         ia <- rd1(file.path(a$`in`, "k347-lc-int-full", "integration", "lc-full-int-identity.tsv")); ib <- rd(d, "integration/model-lc-enrichnull-identity.tsv")
         v <- if (is.null(ia) || is.null(ib)) "invalid" else k347_identity_compare(ia, ib)
         add("H7: the job's own model has the identity of the full-n unit (equal hash, or within the declared tolerance)", job, v %in% c("equal", "within_tolerance"), v)
+        # I428-04: the permuted route's STRING identifier counts equal the real call's for the identity factor, per view (the route is the package's own steps, not runIntegrationEnrichment)
+        sc <- rd1(file.path(a$`in`, "k347-lc-int-full", "string-counts.tsv")); fr <- if (is.null(ia)) NA_character_ else ia$value[ia$field == "factor"][1L]
+        same <- !is.null(sc) && !is.null(an) && !is.na(fr) && all(vapply(c("proteomics", "transcriptomics"), function(vw) {
+            r1 <- sc[sc$factor == fr & startsWith(sc$set, vw), , drop = FALSE]; r2 <- an[startsWith(an$set, vw), , drop = FALSE]
+            nrow(r1) == 1L && nrow(r2) == 1L && all(c("sent", "recognised") %in% names(r2)) && identical(as.numeric(r1$sent), as.numeric(r2$sent)) && identical(as.numeric(r1$recognised), as.numeric(r2$recognised)) }, logical(1)))
+        add("H7: the permuted route's identifiers sent and recognised equal the real call's for the identity factor, per view", job, same, if (is.null(an)) "no answers" else paste(an$set, an$sent, an$recognised, sep = ":", collapse = " | "))
     }
     if (grepl("^lc-calibration-", job)) {
         v <- sub("^lc-calibration-", "", job); cl <- rd(d, paste0("calibration-", v, ".tsv"))

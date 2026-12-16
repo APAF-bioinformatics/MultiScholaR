@@ -487,10 +487,13 @@ nr_gen <- function(i, sel = "wilcoxon", ran = "wilcoxon") { u <- sprintf("nullre
     list(plan = data.frame(unit = u, kind = "perm_rel", n = 0L, index = i, arm = "primary", enrich = "false", omes = "transcriptomics", stringsAsFactors = FALSE),
         status = data.frame(unit = u, kind = "perm_rel", n = 0L, index = i, arm = "primary", status = "completed", stringsAsFactors = FALSE),
         files = list("unit-results.tsv" = data.frame(unit = u, ome = "transcriptomics", exit = "completed", n_tested = 2000L, n_bh_sig = 0L, n_s_own_sig = 0L, share_p05 = 0.05, top20 = "a;b", da_test_selected = sel, da_test_ran = ran, stringsAsFactors = FALSE))) }
-arm_verdict <- function(gens) { do_report(layout(valid_world(), list("101" = list(gens)))); x <- tsv("gate-null-rna-arms.tsv"); y <- tsv("gate-null-discovery.tsv"); c(x$verdict[x$arm == "app"], y$verdict[y$ome == "transcriptomics"]) }
-chk("I428-08: 100 app-default units that all ran the rank test at 50 against 50 are PASS", all(arm_verdict(lapply(1:100, nr_gen)) == "PASS"))
-chk("I428-08: one unit that ran edgeR at 50 against 50 makes the verdict INVALID (test)", all(arm_verdict(c(lapply(1:99, nr_gen), list(nr_gen(100, "edgeR_QL", "edgeR_QL")))) == "INVALID (test)"))
-chk("I428-08: a unit whose selection differs from the test that ran makes the verdict INVALID (test)", all(arm_verdict(c(lapply(1:99, nr_gen), list(nr_gen(100, "wilcoxon", "limma_voom")))) == "INVALID (test)"))
+arm_verdict <- function(gens) { r <- do_report(layout(valid_world(), list("101" = list(gens)))); x <- tsv("gate-null-rna-arms.tsv"); y <- tsv("gate-null-discovery.tsv")
+    if (is.null(x) || is.null(y)) { cat("diagnostic: no gate table; aggregate.R status", r$status, "last output:\n", paste(utils::tail(r$out, 8), collapse = "\n"), "\n"); return(character()) }
+    c(x$verdict[x$arm == "app"], y$verdict[y$ome == "transcriptomics"]) }
+arm_is <- function(v, what) length(v) == 2L && all(v == what)
+chk("I428-08: 100 app-default units that all ran the rank test at 50 against 50 are PASS", arm_is(arm_verdict(lapply(1:100, nr_gen)), "PASS"))
+chk("I428-08: one unit that ran edgeR at 50 against 50 makes the verdict INVALID (test)", arm_is(arm_verdict(c(lapply(1:99, nr_gen), list(nr_gen(100, "edgeR_QL", "edgeR_QL")))), "INVALID (test)"))
+chk("I428-08: a unit whose selection differs from the test that ran makes the verdict INVALID (test)", arm_is(arm_verdict(c(lapply(1:99, nr_gen), list(nr_gen(100, "wilcoxon", "limma_voom")))), "INVALID (test)"))
 chk("I428-08: da-test.tsv carries the expected test and whether it matched", { x <- tsv("da-test.tsv"); all(c("expected", "match") %in% names(x)) && any(x$match %in% c(TRUE, "TRUE"), na.rm = TRUE) })
 
 cat(if (fails) "SOME FAILED\n" else "all ok\n"); quit(status = if (fails) 1L else 0L)

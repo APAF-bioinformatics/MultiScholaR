@@ -478,7 +478,7 @@ k347_identity_compare <- function(a, b) {
     for (f in vf) { x <- suppressWarnings(as.numeric(g(a, f))); y <- suppressWarnings(as.numeric(g(b, f))); if (is.na(x) || is.na(y) || abs(x - y) > 0.5) return("invalid") }
     pa <- suppressWarnings(as.numeric(g(a, "association_p_adjusted"))); pb <- suppressWarnings(as.numeric(g(b, "association_p_adjusted")))
     if (is.na(pa) || is.na(pb)) return("invalid")
-    if (!(max(pa, pb) < 1e-12 || (pa / pb <= 2 && pa / pb >= 0.5))) return("invalid")
+    if (!(pa / pb <= 2 && pa / pb >= 0.5)) return("invalid")
     "within_tolerance"
 }
 
@@ -528,13 +528,19 @@ k347_calibration_row <- function(view, set_id, key, members_measured, terms, alp
         fdr = if (length(top) && any(top)) min(r$p_adjusted[top]) else NA_real_, can_return = length(top) > 0L && any(top), stringsAsFactors = FALSE)
 }
 
+#' I428-09: the STRING version of one answer (the product's `version$string_version`), NA when the answer does not carry it.
+k347_string_version <- function(x) {
+    v <- tryCatch(x$version$string_version, error = function(e) NULL)
+    if (length(v) && !is.null(v) && !is.na(v[[1L]])) as.character(v[[1L]]) else NA_character_
+}
+
 #' H8 (descriptive, VAL-975): the STRING category label to the g:Profiler source that holds its testable sets.
 K347_CATEGORY_SOURCE <- c(KEGG = "KEGG", Reactome = "REAC", RCTM = "REAC", Process = "GO:BP", Function = "GO:MF", Component = "GO:CC")
 
 #' H14: the files of a summary folder that are not aggregate: an inventory file (feature-level job output) or a table with a top20 column.
 #' Returns their names (empty when the folder is aggregate-only).
 k347_assert_aggregate_only <- function(dir) {
-    bad <- list.files(dir, "^(da-full|da-fullbatch|membership-|uniprot-cache|driver-console)", full.names = FALSE)
+    bad <- list.files(dir, "^(da-full|da-fullbatch|membership-|uniprot-cache|driver-console|steps-app)", full.names = FALSE)
     for (f in list.files(dir, "\\.tsv$", full.names = TRUE)) {
         h <- tryCatch(readLines(f, n = 1L, warn = FALSE), error = function(e) "")
         if (length(h) && grepl("(^|\t)top20(\t|$)", h)) bad <- c(bad, basename(f))
