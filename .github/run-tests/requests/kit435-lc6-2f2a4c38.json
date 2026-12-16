@@ -1,0 +1,57 @@
+{
+  "requested_by": "KIT-435 VAL-54 rerun 3 of 3: Cox lifecycle after the analysis record copy; coordinator go 2026-12-17",
+  "label": "KIT-435 Cox lifecycle 6 on 2f2a4c382",
+  "package_commit": "2f2a4c382613ddb4d7c0cdf50bead5bfdaccbd8e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "proteomics",
+        "161",
+        "prot_lfq",
+        "-",
+        "datasets=cox",
+        "k435-lc6-1",
+        "counted;units=cox-full;opts=groups_all_features"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score",
+        "K295_FEATURE_EXPORT": "1"
+      },
+      "out": "k435-lc6-1",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 45
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "k435-lc6-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score",
+        "K295_FEATURE_EXPORT": "1"
+      },
+      "out": "k435-lc6-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log|enc|rsa)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
