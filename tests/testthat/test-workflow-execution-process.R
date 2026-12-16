@@ -462,21 +462,28 @@ test_that("W2 a control under a 2 GiB limit that allocates 100 MiB completes wit
     workflowProcessForget(run$unit)
 })
 
-test_that("W3 the limit is job-wide: a child of the worker that allocates past it is stopped with the worker", {
+test_that("W3 the limit is job-wide: what a child of the worker allocates counts with the worker's own, and the child is stopped with it", {
     skip_if_not(identical(.Platform$OS.type, "windows"))
     root <- withr::local_tempdir()
     child_script <- file.path(root, "child.R")
     writeLines(windowsCeilingAllocation, child_script)
     child_progress <- file.path(root, "child.progress")
-    parent <- c("rscript <- file.path(R.home('bin'), 'Rscript.exe')",
+    # Under a 600 MiB limit the worker holds 300 MiB, then starts a child that would, alone, reach about 500 MiB before the
+    # limit (a per-process limit); under the job-wide limit the child gets about 100 MiB.
+    parent <- c("held <- rep(1, 300 * 1024^2 / 8)",
+        "rscript <- file.path(R.home('bin'), 'Rscript.exe')",
         sprintf("system2(rscript, c('--vanilla', %s, %s, '20'), wait = FALSE)", deparse(child_script),
             deparse(child_progress)),
         "Sys.sleep(110)")
     logged <- character()
     testthat::local_mocked_bindings(log_warn = function(...) logged <<- c(logged, paste(...)), .package = "logger")
-    run <- windowsCeilingRun(root, "child", 300 * 1024^2, steps = 1L, script = parent)
+    run <- windowsCeilingRun(root, "child", 600 * 1024^2, steps = 1L, script = parent)
     expect_identical(run$state$Result, "oom-kill")
-    expect_false("end" %in% readLines(child_progress, warn = FALSE))
+    child <- if (file.exists(child_progress)) readLines(child_progress, warn = FALSE) else character()
+    reached <- suppressWarnings(max(as.numeric(child), 0, na.rm = TRUE))
+    cat(sprintf("KIT431 W3 child under the job-wide limit: reached_MiB=%g end=%s\n", reached, "end" %in% child))
+    expect_false("end" %in% child)
+    expect_lte(reached, 250)
     expect_true(workflowProcessEmpty(run$unit))
     expect_match(logged, "reached its memory limit", fixed = TRUE)
     workflowProcessForget(run$unit)

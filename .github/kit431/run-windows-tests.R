@@ -11,6 +11,8 @@ Sys.setenv(R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep))
 ns <- asNamespace("MultiScholaR")
 cat("MultiScholaR from", getNamespaceInfo(ns, "path"), "\n")
 stopifnot(nzchar(system.file("R", "MultiScholaR.rdb", package = "MultiScholaR")))
+# The clean environment has no NOT_CRAN, and the real-protocol cases skip on CRAN.
+Sys.setenv(NOT_CRAN = "true")
 measure <- identical(arguments[[3L]], "measure")
 if (measure) Sys.setenv(KIT431_MEASURE = "1")
 setwd(root)
