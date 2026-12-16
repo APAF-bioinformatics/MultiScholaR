@@ -34,8 +34,10 @@ processTestStart <- function(root, label, lines, arguments = character(), deadli
         workflowProcessStop(unit)
         workflowProcessForget(unit)
     }, envir = env)
-    workflowProcessStart(unit, processTestRscript(), c("--vanilla", script, arguments), processTestLibraries(),
-        root, file.path(root, paste0(label, ".log")), deadline, cap)
+    start <- function(...) workflowProcessStart(unit, processTestRscript(), c("--vanilla", script, arguments),
+        processTestLibraries(), root, file.path(root, paste0(label, ".log")), deadline, ...)
+    # A start without a cap is the call every test made before KIT-431.
+    if (is.null(cap)) start() else start(cap)
     unit
 }
 

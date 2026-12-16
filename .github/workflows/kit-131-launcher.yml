@@ -1,7 +1,6 @@
 name: KIT-131 launcher
 
-# KIT-131 (the managed worker without systemd), steps 0, 5 and the Windows half of 6. Branches kit-131 and, for the
-# Windows memory ceiling (the W tests of the same file, KIT-431), kit-431.
+# KIT-131 (the managed worker without systemd), steps 0, 5 and the Windows half of 6. Branch kit-131 only.
 # Gating: the lifecycle tests of the plain launcher (tests/testthat/test-workflow-execution-process.R) against the
 # installed package, on ubuntu and on windows. Report only (step 0, Windows discovery): the state owner's unit tests and
 # one entry lane (lipidomics; no DIA lane runs on Windows, KIT-134 D4) in process. Budget: at most 8 runs per platform,
@@ -11,7 +10,6 @@ on:
   push:
     branches:
       - kit-131
-      - kit-431
   workflow_dispatch:
 
 permissions:
@@ -31,7 +29,7 @@ jobs:
       matrix:
         os:
           - ubuntu-latest
-          - windows-2025
+          - windows-latest
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -86,28 +84,6 @@ jobs:
           utils::write.csv(table[, c("test", "nb", "passed", "failed", "skipped", "error", "real")],
               file.path("kit131-artifacts", paste0("lifecycle-", .Platform$OS.type, ".csv")), row.names = FALSE)
           cat(sprintf("KIT-131 LIFECYCLE %s: passed %d failed %d skipped %d error %d\n", Sys.info()[["sysname"]],
-              sum(table$passed), sum(table$failed), sum(table$skipped), sum(table$error)))
-          if (any(table$failed > 0 | table$error)) quit(status = 1L)
-      - name: Memory ceiling measurement of the declared step (KIT-431 fact 2; report only, one run)
-        if: ${{ !cancelled() && github.ref_name == 'kit-431' }}
-        continue-on-error: true
-        timeout-minutes: 40
-        env:
-          MULTISCHOLAR_DISABLE_TOOLS: ${{ runner.os == 'Windows' && 'bash,dd,sha256sum,sync,tar,cp' || '' }}
-          KIT131_LIBRARY: ${{ runner.temp }}/msr-lib
-          KIT431_MEASURE: "1"
-        shell: Rscript {0}
-        run: |
-          .libPaths(c(Sys.getenv("KIT131_LIBRARY"), .libPaths()))
-          Sys.setenv(R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep))
-          ns <- asNamespace("MultiScholaR")
-          env <- new.env(parent = ns)
-          sys.source("tests/testthat/helper-workflow-checkpoint-fixtures.R", env)
-          results <- testthat::test_file("tests/testthat/test-workflow-execution-process.R", env = env,
-              load_helpers = FALSE, reporter = "summary", stop_on_failure = FALSE,
-              desc = "M the declared step reports its peak commit (Windows) or its peak anonymous memory (Linux)")
-          table <- as.data.frame(results)
-          cat(sprintf("KIT-431 MEASURE %s: passed %d failed %d skipped %d error %d\n", Sys.info()[["sysname"]],
               sum(table$passed), sum(table$failed), sum(table$skipped), sum(table$error)))
           if (any(table$failed > 0 | table$error)) quit(status = 1L)
       - name: Discovery (report only), the state owner's unit tests and the lipidomics entry lane in process
