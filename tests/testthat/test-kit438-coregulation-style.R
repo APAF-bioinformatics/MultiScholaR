@@ -47,3 +47,61 @@ test_that("KIT-438 style: the summary and the details are wells, the tables are 
     expect_match(code, 'shiny::wellPanel(role = "status"', fixed = TRUE)
     expect_false(grepl("table-sm", code, fixed = TRUE))
 })
+
+# ---- KIT-438 grid follow-up (VAL-1053): cells sized to the genes drawn, no outlines, no overlapping headers, a clear colour bar.
+k438GridResult <- function(per_cell) {
+    cells <- integrationCoregulationCells()
+    cells <- cells[cells$cell != INTEGRATION_COREGULATION_CENTRE, ]
+    n <- nrow(cells) * per_cell
+    k <- rep(seq_len(nrow(cells)), each = per_cell)
+    set <- withr::with_seed(1L, stats::runif(2L * n, -2, 2))
+    pairs <- data.frame(pair_id = sprintf("p%04d", seq_len(n)), gene_key = sprintf("g%04d", seq_len(n)), cell = cells$cell[k], tested = TRUE,
+        kept = TRUE, rank = rep(seq_len(per_cell), nrow(cells)), rna_id = sprintf("r%04d", seq_len(n)), rna_name = NA_character_,
+        protein_id = sprintf("q%04d", seq_len(n)), protein_names = NA_character_, rna_log2fc = set[seq_len(n)],
+        protein_log2fc = set[n + seq_len(n)], rna_padj = 0.01, protein_padj = 0.01, rna_called = cells$rna[k] != "none",
+        protein_called = cells$protein[k] != "none", stringsAsFactors = FALSE)
+    list(pairs = pairs, settings = list(colour_limit = 2))
+}
+k438GridFigure <- function(per_cell, centre_open = FALSE) {
+    result <- k438GridResult(per_cell)
+    layout <- integrationCoregulationLayoutOf(result, centre_open = centre_open)
+    list(layout = layout, figure = plotly::plotly_build(integrationCoregulationFigure(layout, result, integrationGuiTexts()))$x$layout)
+}
+
+test_that("KIT-438 grid: the figure is as high as the genes drawn, with no cell outlines", {
+    if (!exists("INTEGRATION_COREGULATION_ROW_PX")) {
+        expect_true(FALSE, label = "the grid sizing constants exist")
+        return(invisible())
+    }
+    few <- k438GridFigure(5L)
+    many <- k438GridFigure(100L)
+    expect_lt(few$figure$height, 500)
+    expect_gt(many$figure$height, few$figure$height + 3 * 3 * INTEGRATION_COREGULATION_ROW_PX)
+    # No cell outlines, no fixed large boxes: every sub-plot's own height follows its rows (a one-row grid row is one row high).
+    for (axis in grep("^[xy]axis", names(few$figure), value = TRUE)) expect_false(isTRUE(few$figure[[axis]]$showline), info = axis)
+    heights <- vapply(grep("^yaxis", names(few$figure), value = TRUE), function(axis) diff(few$figure[[axis]]$domain) * few$figure$height,
+        numeric(1))
+    expect_true(all(heights < 2 * INTEGRATION_COREGULATION_ROW_PX))
+    # Five genes in a cell span its width (5 to a row); 100 genes wrap at 20 to a row, five rows.
+    expect_identical(few$layout$per_row, 5L)
+    expect_identical(many$layout$per_row, 20L)
+    expect_identical(max(many$layout$cells$rows), 5L)
+})
+
+test_that("KIT-438 grid: a header never runs past its cell, and the colour bar's title clears its top label", {
+    if (!exists("INTEGRATION_COREGULATION_HEADER_WRAP")) {
+        expect_true(FALSE, label = "the header wrap constant exists")
+        return(invisible())
+    }
+    grid <- k438GridFigure(5L)
+    headers <- vapply(grid$figure$annotations, function(a) a$text, "")
+    segments <- unlist(strsplit(headers, "<br>", fixed = TRUE))
+    expect_true(all(nchar(segments) <= INTEGRATION_COREGULATION_HEADER_WRAP + 12L))
+    # The collapsed centre note is wrapped into several lines.
+    centre <- grep("neither layer", headers, value = TRUE)
+    expect_gt(length(strsplit(centre[[1L]], "<br>", fixed = TRUE)[[1L]]), 2L)
+    result <- k438GridResult(5L)
+    built <- plotly::plotly_build(integrationCoregulationFigure(integrationCoregulationLayoutOf(result), result, integrationGuiTexts()))$x$data
+    bar <- Filter(function(trace) isTRUE(trace$marker$showscale), built)[[1L]]$marker$colorbar
+    expect_match(bar$title$text, "<br>", fixed = TRUE)
+})

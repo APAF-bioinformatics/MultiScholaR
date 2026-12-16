@@ -28,6 +28,13 @@ INTEGRATION_COREGULATION_SVG_LIMIT <- 2000L
 INTEGRATION_COREGULATION_WEBGL_LIMIT <- 20000L
 # Glyphs per row of a cell; the vertical distance of two glyph rows; the glyph rows visible before panning.
 INTEGRATION_COREGULATION_PER_ROW <- 20L
+# KIT-438 grid follow-up (VAL-1053): a cell is as wide as its glyph row needs (at least this many columns), and as high as its
+# glyph rows (pixels per glyph row, per header line, between grid rows; the figure's own height follows).
+INTEGRATION_COREGULATION_MIN_PER_ROW <- 5L
+INTEGRATION_COREGULATION_ROW_PX <- 44
+INTEGRATION_COREGULATION_HEADER_LINE_PX <- 14
+INTEGRATION_COREGULATION_HEADER_WRAP <- 42L
+INTEGRATION_COREGULATION_GAP_PX <- 22
 INTEGRATION_COREGULATION_PITCH <- 2.4
 INTEGRATION_COREGULATION_VISIBLE_ROWS <- 8L
 # Matching glyphs outlined at most; rows the keyboard route's choice lists at most.
@@ -112,7 +119,7 @@ integrationCoregulationDrawn <- function(sizes, limit) {
 #'   `row`, `col`, `x`, `y_centre`, `y_rna`, `y_protein` and the pair's values); `cells` one row per cell (`cell`, `row`,
 #'   `column`, `total`, `drawn`, `collapsed`).
 #' @noRd
-integrationCoregulationLayoutOf <- function(result, webgl = FALSE, centre_open = FALSE, per_row = INTEGRATION_COREGULATION_PER_ROW) {
+integrationCoregulationLayoutOf <- function(result, webgl = FALSE, centre_open = FALSE, per_row = NULL) {
     cells <- integrationCoregulationCells()
     pairs <- result$pairs
     shown <- pairs[pairs$tested & pairs$kept, , drop = FALSE]
@@ -122,6 +129,8 @@ integrationCoregulationLayoutOf <- function(result, webgl = FALSE, centre_open =
     candidates <- ifelse(collapsed, 0L, total)
     path <- integrationCoregulationPath(sum(candidates), webgl)
     drawn <- integrationCoregulationDrawn(candidates, path$limit)
+    # Glyphs per row: as many as the fullest cell draws, between the minimum and 20 (a cell of 5 genes spans its width).
+    if (is.null(per_row)) per_row <- max(INTEGRATION_COREGULATION_MIN_PER_ROW, min(INTEGRATION_COREGULATION_PER_ROW, max(drawn, 0L)))
     position <- if (nrow(shown)) as.integer(stats::ave(seq_len(nrow(shown)), shown$cell, FUN = seq_along)) else integer()
     keep <- position <= drawn[match(shown$cell, cells$cell)]
     columns <- c("pair_id", "gene_key", "cell", "rna_id", "rna_name", "protein_id", "protein_names", "rna_log2fc", "protein_log2fc",
@@ -138,6 +147,7 @@ integrationCoregulationLayoutOf <- function(result, webgl = FALSE, centre_open =
     rownames(glyphs) <- NULL
     summary <- data.frame(cell = cells$cell, row = cells$row, column = cells$column, total = total,
         drawn = unname(vapply(cells$cell, function(cell) sum(glyphs$cell == cell), integer(1))), collapsed = collapsed, stringsAsFactors = FALSE)
+    summary$rows <- as.integer(ceiling(summary$drawn / per_row))
     list(path = path$path, limit = path$limit, glyphs = glyphs, cells = summary, colour_limit = result$settings$colour_limit,
         per_row = per_row)
 }
@@ -155,11 +165,13 @@ integrationCoregulationHover <- function(glyphs, texts = integrationGuiTexts()) 
 #' @noRd
 integrationCoregulationCellHeader <- function(cells, i, texts) {
     header <- sprintf(texts[["cor_view_header_total"]], texts[[paste0("cor_cell_", cells$cell[[i]])]], cells$total[[i]])
-    if (isTRUE(cells$collapsed[[i]])) return(paste0(header, "<br>", sprintf(texts[["cor_view_centre_collapsed"]], cells$total[[i]])))
-    if (cells$drawn[[i]] < cells$total[[i]]) {
-        header <- paste0(header, "<br>", sprintf(texts[["cor_view_header_cap"]], cells$drawn[[i]], cells$total[[i]], cells$total[[i]]))
+    if (isTRUE(cells$collapsed[[i]])) {
+        header <- c(header, sprintf(texts[["cor_view_centre_collapsed"]], cells$total[[i]]))
+    } else if (cells$drawn[[i]] < cells$total[[i]]) {
+        header <- c(header, sprintf(texts[["cor_view_header_cap"]], cells$drawn[[i]], cells$total[[i]], cells$total[[i]]))
     }
-    header
+    # Each sentence is wrapped to the cell's width, so a header never runs into the next cell's (VAL-1053).
+    paste(unlist(lapply(header, strwrap, width = INTEGRATION_COREGULATION_HEADER_WRAP)), collapse = "<br>")
 }
 
 #' The grid as a plotly figure: nine sub-plots in D5's arrangement, two markers per drawn pair (RNA above, protein below),
@@ -180,9 +192,9 @@ integrationCoregulationFigure <- function(layout, result, texts = integrationGui
     type <- if (identical(layout$path, "webgl")) "scattergl" else "scatter"
     colourscale <- integrationCoregulationColourscale()
     number <- function(x) format(x, digits = 6L, trim = TRUE)
-    colourbar <- list(title = list(text = texts[["cor_view_colour_title"]]), tickvals = c(-limit, 0, limit),
+    colourbar <- list(title = list(text = paste0(texts[["cor_view_colour_title"]], "<br>&nbsp;"), side = "top"), tickvals = c(-limit, 0, limit),
         ticktext = c(sprintf(texts[["cor_view_colour_low"]], paste0("-", number(limit))), "0",
-            sprintf(texts[["cor_view_colour_high"]], number(limit))), thickness = 12, len = 0.5, x = 1.02)
+            sprintf(texts[["cor_view_colour_high"]], number(limit))), thickness = 12, len = 0.5, x = 1.02, y = 0.5, yanchor = "middle", outlinewidth = 0)
     suffix <- function(index) if (index == 1L) "" else as.character(index)
     index_of <- (cells$row - 1L) * 3L + cells$column
     plot <- plotly::plot_ly(source = source)
@@ -201,44 +213,56 @@ integrationCoregulationFigure <- function(layout, result, texts = integrationGui
             first <- FALSE
         }
     }
+    # Geometry in pixels (VAL-1053): a grid row is as high as its fullest cell's glyph rows (at most the rows visible before panning),
+    # plus the lines of its headers; the figure's height follows, so there are no fixed large empty boxes and no cell outlines.
+    margin <- list(l = 80, r = 110, t = 50, b = 10)
     gap_x <- 0.04
-    gap_y <- 0.09
     width <- (1 - 2 * gap_x) / 3
-    height <- (1 - 2 * gap_y) / 3
+    header_lines <- vapply(seq_len(nrow(cells)), function(i)
+        lengths(regmatches(integrationCoregulationCellHeader(cells, i, texts), gregexpr("<br>", integrationCoregulationCellHeader(cells, i, texts),
+            fixed = TRUE))) + 1L, integer(1))
+    visible <- vapply(1:3, function(row) max(1L, min(INTEGRATION_COREGULATION_VISIBLE_ROWS, cells$rows[cells$row == row])), integer(1))
+    head_px <- vapply(1:3, function(row) max(header_lines[cells$row == row]) * INTEGRATION_COREGULATION_HEADER_LINE_PX + 6, numeric(1))
+    cell_px <- visible * INTEGRATION_COREGULATION_ROW_PX
+    block_px <- head_px + cell_px
+    total_px <- sum(block_px) + 2 * INTEGRATION_COREGULATION_GAP_PX
     top <- 1.5
     axes <- list()
     annotations <- list()
     for (i in seq_len(nrow(cells))) {
         index <- index_of[[i]]
+        row <- cells$row[[i]]
         x0 <- (cells$column[[i]] - 1L) * (width + gap_x)
-        y1 <- 1 - (cells$row[[i]] - 1L) * (height + gap_y)
+        above <- sum(block_px[seq_len(row - 1L)]) + (row - 1L) * INTEGRATION_COREGULATION_GAP_PX
+        y_head <- 1 - above / total_px
+        y1 <- 1 - (above + head_px[[row]]) / total_px
         axes[[paste0("xaxis", suffix(index))]] <- list(domain = c(x0, x0 + width), anchor = paste0("y", suffix(index)),
             range = c(0.5, layout$per_row + 0.5), fixedrange = TRUE, showgrid = FALSE, zeroline = FALSE, showticklabels = FALSE,
-            ticks = "", showline = TRUE, linecolor = INTEGRATION_COREGULATION_INK, mirror = TRUE)
-        axes[[paste0("yaxis", suffix(index))]] <- list(domain = c(y1 - height, y1), anchor = paste0("x", suffix(index)),
-            range = c(top - INTEGRATION_COREGULATION_VISIBLE_ROWS * INTEGRATION_COREGULATION_PITCH, top), fixedrange = FALSE,
-            showgrid = FALSE, zeroline = FALSE, showticklabels = FALSE, ticks = "", showline = TRUE, linecolor = INTEGRATION_COREGULATION_INK,
-            mirror = TRUE)
+            ticks = "", showline = FALSE)
+        axes[[paste0("yaxis", suffix(index))]] <- list(domain = c(y1 - cell_px[[row]] / total_px, y1), anchor = paste0("x", suffix(index)),
+            range = c(top - visible[[row]] * INTEGRATION_COREGULATION_PITCH, top), fixedrange = FALSE,
+            showgrid = FALSE, zeroline = FALSE, showticklabels = FALSE, ticks = "", showline = FALSE)
         annotations[[length(annotations) + 1L]] <- list(text = integrationCoregulationCellHeader(cells, i, texts), xref = "paper",
-            yref = "paper", x = x0, y = y1 + 0.004, xanchor = "left", yanchor = "bottom", showarrow = FALSE, align = "left",
+            yref = "paper", x = x0, y = y1, xanchor = "left", yanchor = "bottom", showarrow = FALSE, align = "left",
             font = list(size = 11, color = INTEGRATION_COREGULATION_INK))
     }
     layout_cells <- integrationCoregulationCells()
     for (column in 1:3) {
         state <- layout_cells$rna[layout_cells$column == column][[1L]]
         annotations[[length(annotations) + 1L]] <- list(text = texts[[paste0("cor_col_rna_", state)]], xref = "paper", yref = "paper",
-            x = (column - 1L) * (width + gap_x) + width / 2, y = 1.06, xanchor = "center", yanchor = "bottom", showarrow = FALSE,
+            x = (column - 1L) * (width + gap_x) + width / 2, y = 1 + 4 / total_px, xanchor = "center", yanchor = "bottom", showarrow = FALSE,
             font = list(size = 12, color = INTEGRATION_COREGULATION_INK))
     }
     for (row in 1:3) {
         state <- layout_cells$protein[layout_cells$row == row][[1L]]
+        above <- sum(block_px[seq_len(row - 1L)]) + (row - 1L) * INTEGRATION_COREGULATION_GAP_PX
         annotations[[length(annotations) + 1L]] <- list(text = texts[[paste0("cor_row_protein_", state)]], xref = "paper",
-            yref = "paper", x = -0.015, y = 1 - (row - 1L) * (height + gap_y) - height / 2, xanchor = "right", yanchor = "middle",
+            yref = "paper", x = -0.015, y = 1 - (above + head_px[[row]] + cell_px[[row]] / 2) / total_px, xanchor = "right", yanchor = "middle",
             textangle = -90, showarrow = FALSE,
             font = list(size = 12, color = INTEGRATION_COREGULATION_INK))
     }
     plot <- do.call(plotly::layout, c(list(plot), axes, list(annotations = annotations, shapes = marks, dragmode = "pan",
-        showlegend = FALSE, hovermode = "closest", margin = list(l = 80, r = 60, t = 120, b = 20),
+        showlegend = FALSE, hovermode = "closest", margin = margin, height = ceiling(total_px + margin$t + margin$b),
         font = list(family = INTEGRATION_COREGULATION_FONT, size = 12, color = INTEGRATION_COREGULATION_INK),
         paper_bgcolor = "white", plot_bgcolor = "white",
         hoverlabel = list(bgcolor = "white", bordercolor = INTEGRATION_COREGULATION_INK, align = "left",
@@ -500,7 +524,7 @@ mod_integration_coregulation_ui <- function(id) {
                 shiny::helpText(texts[["cor_view_apply_hint"]])),
             shiny::checkboxInput(ns("show_centre"), texts[["cor_view_centre_label"]], value = FALSE)),
         testid(shiny::uiOutput(ns("summary")), "integration-coregulation-summary"),
-        testid(shiny::div(style = INTEGRATION_COREGULATION_PANEL_STYLE, plotly::plotlyOutput(ns("grid"), height = "900px")),
+        testid(shiny::div(style = INTEGRATION_COREGULATION_PANEL_STYLE, plotly::plotlyOutput(ns("grid"), height = "auto")),
             "integration-coregulation-grid"),
         testid(shiny::uiOutput(ns("details")), "integration-coregulation-details"),
         shiny::h4(texts[["cor_view_table_heading"]]),

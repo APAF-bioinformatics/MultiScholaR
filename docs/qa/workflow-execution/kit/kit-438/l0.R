@@ -245,9 +245,9 @@ step_ladders <- function(webgl) {
 # ---- step 7: the restyle's screenshots.
 step_shots <- function() {
     # One store root per shell (a store root holds one import: reusing it gave "DIA state head already exists", run 49873102849).
-    code_of <- function(root_a) c(
+    code_of <- function(root_a, n_pairs = 50L, n_out = 40L) c(
         {lines <- deparse(l0Layers); c(paste0("l0Layers <- ", lines[[1L]]), lines[-1L])},
-        "layers <- l0Layers(50L, 40L)",
+        sprintf("layers <- l0Layers(%dL, %dL)", n_pairs, n_out),
         sprintf("shown <- k436CoregulationImport(%s, layers, env = new.env())", deparse(root_a)),
         "bus <- do.call(shiny::reactiveValues, omicWorkflowInitialBus(integrationGuiConfig()$shell))",
         "bus$state_manager <- shown$manager",
@@ -265,11 +265,11 @@ step_shots <- function() {
         "    mod_integration_alignment_server('al', empty, list())",
         "}",
         "shiny::shinyApp(ui, server)")
-    shoot <- function(shell, file) {
+    shoot <- function(shell, file, n_pairs = 50L, n_out = 40L, crowded = FALSE) {
         withr::local_envvar(L0_SHELL = shell)
         root_a <- tempfile(paste0("l0s-", shell, "-"))
         dir.create(root_a)
-        app <- shinytest2::AppDriver$new(app_dir = appDir(code_of(root_a)), name = paste0("kit438-l0-", shell), load_timeout = 300000L, timeout = 90000L,
+        app <- shinytest2::AppDriver$new(app_dir = appDir(code_of(root_a, n_pairs, n_out)), name = paste0("kit438-l0-", shell), load_timeout = 300000L, timeout = 90000L,
             width = 1440L, height = 1100L, wait = FALSE)
         last_app <<- app
         on.exit(app$stop(), add = TRUE)
@@ -280,7 +280,13 @@ step_shots <- function() {
             app$run_js("var a=document.querySelectorAll('.nav-pills a');a[a.length-1].click();")
         }
         app$wait_for_js(sprintf("%s('co-grid')", GRID_READY), timeout = 180000L)
-        record(7, paste0(shell, "_grid_rendered"), TRUE)
+        record(7, paste0(shell, if (crowded) "_crowded" else "", "_grid_rendered"), TRUE)
+        record(7, paste0(shell, if (crowded) "_crowded" else "", "_figure_height_px"), app$get_js(
+            "(function(){var el=document.getElementById('co-grid');var gd=el._fullLayout?el:el.querySelector('.js-plotly-plot');return Math.round(gd.getBoundingClientRect().height);})()"))
+        if (crowded) {
+            app$get_screenshot(file.path(out, file))
+            return(invisible())
+        }
         record(7, paste0(shell, "_R438_02_first_comparison_selected"), app$get_js("(function(){var v=Shiny.shinyapp.$inputValues['co-comparison'];return !!(v&&v.length>0);})()"))
         record(7, paste0(shell, "_R438_01_widgets_inside_testid_div"), app$get_js(paste0("(function(){var g=document.querySelector('[data-testid=\"integration-coregulation-grid\"]');",
             "var t=document.querySelector('[data-testid=\"integration-coregulation-table\"]');return !!(g&&g.querySelector('#co-grid')&&t&&t.querySelector('#co-table'));})()")))
@@ -297,6 +303,8 @@ step_shots <- function() {
     }
     shoot("plain", "kit438-l0-after-plain.png")
     shoot("dashboard", "kit438-l0-after-dashboard.png")
+    # The crowded case: 100 genes in each of the eight cells outside the centre (and 50 in the centre, collapsed).
+    shoot("dashboard", "kit438-l0-after-crowded-100.png", n_pairs = 850L, n_out = 800L, crowded = TRUE)
 }
 
 if (parts %in% c("step6", "all")) attempt(6, step6())
