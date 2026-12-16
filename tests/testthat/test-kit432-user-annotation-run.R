@@ -88,7 +88,8 @@ k432uProject <- function(root, annotations, extra = list(), config = omicGuiConf
     }
     list(run = run, error = error, text = vapply(notes, function(note) note$text, ""),
         types = vapply(notes, function(note) note$type, ""), outcomes = metadata$config$outcomes,
-        evidence = if (!is.null(run)) goPropRunEvidence(run$results, run$pathway_dir), metadata = metadata)
+        evidence = if (!is.null(run)) goPropRunEvidence(run$results, run$pathway_dir), metadata = metadata,
+        manager = manager, root = root, paths = paths)
 }
 
 
@@ -194,4 +195,54 @@ test_that("KIT-432 T16 (proteomics): the file's coverage is judged by the covera
     project <- k432uProject(tempfile("k432u-low-"), k432uAnnotations(70L), extra = list(annotation_table = list(path = file$path)))
     expect_s3_class(project$error, "workflow_enrichment_coverage_too_low")
     expect_null(project$run)
+})
+
+test_that("KIT-432 T17 (proteomics): the file is recorded by role, basename, bytes and SHA-256 without a path, and replays", {
+    k432uNeeds()
+    file <- k432uFile()
+    project <- k432uProject(tempfile("k432u-rec-"), k432uAnnotations(70L), extra = list(annotation_table = list(
+        path = file$path, name = "my annotations.csv", id_column = "accession", go_column = "GO_terms")))
+    expect_null(project$error)
+    # the copy is in the project under the file's own name
+    expect_true(file.exists(file.path(project$paths$source_dir, "enrichment_go_annotation", "my annotations.csv")))
+    json <- file.path(project$root, "analysis_record.json")
+    writeWorkflowAnalysisRecord(project$manager, json)
+    text <- paste(readLines(json, warn = FALSE), collapse = "\n")
+    expect_false(grepl(file$path, text, fixed = TRUE)) # no path of the user's file
+    expect_false(grepl(basename(file$path), text, fixed = TRUE))
+    expect_false(grepl(file.path(project$paths$source_dir, "enrichment_go_annotation"), text, fixed = TRUE))
+    record <- jsonlite::read_json(json, simplifyVector = FALSE)
+    roles <- vapply(record$inputs, function(input) input$role, "")
+    expect_true("enrichment_go_annotation" %in% roles) # base: absent
+    input <- record$inputs[[which(roles == "enrichment_go_annotation")]]
+    expect_identical(input$basename, "my annotations.csv")
+    expect_equal(as.numeric(input$bytes), as.numeric(file.size(file$path)))
+    expect_identical(input$sha256, digest::digest(file = file$path, algo = "sha256"))
+    step_at <- which(vapply(record$steps, function(step) identical(step$operation, "enrichment"), logical(1)))
+    declared <- vapply(record$steps[[step_at]]$parameters, function(parameter) parameter$name, "")
+    expect_true(all(c("annotation_table_sha256", "annotation_table_columns", "annotation_table_matched") %in% declared))
+
+    h <- new.env(parent = globalenv())
+    sys.source(file.path(testthat::test_path("..", ".."), "tools", "profiling", "workflow_kit.R"), h)
+    api <- function(name) get(name, asNamespace("MultiScholaR"))
+    replayWith <- function(record_used, inputs) {
+        copy <- withr::local_tempdir(.local_envir = parent.frame())
+        stopifnot(system2("cp", c("-a", file.path(project$root, "."), copy)) == 0L)
+        prepared <- h$kitPrepareReplayProject(copy, c("initial", "correlation_filtered"), api)
+        utils::capture.output(replay <- suppressMessages(suppressWarnings(replayWorkflowAnalysisRecord(record_used,
+            prepared, inputs, project$paths, withr::local_tempdir()))))
+        replay
+    }
+    given <- c(enrichment_go_annotation = file$path)
+    expect_identical(replayWith(record, given)$states, c("initial", "correlation_filtered")) # unchanged: replays
+    expect_error(replayWith(record, character()), class = "workflow_replay_inputs") # missing
+    altered <- tempfile("k432u-altered-", fileext = ".csv")
+    writeLines(c(readLines(file$path), "Z999,GO:0006955"), altered)
+    expect_error(replayWith(record, c(enrichment_go_annotation = altered)), class = "workflow_replay_inputs")
+    expect_error(replayWith(record, c(enrichment_go_annotation = tempfile("k432u-gone-"))), class = "workflow_replay_inputs")
+    changed <- record
+    at <- which(vapply(changed$steps[[step_at]]$parameters, function(parameter) identical(parameter$name,
+        "annotation_table_matched"), logical(1)))
+    changed$steps[[step_at]]$parameters[[at]]$value <- api("encodeWorkflowRecordValue")(39L)
+    expect_error(replayWith(changed, given), class = "workflow_replay_invalid") # a changed matched count
 })
