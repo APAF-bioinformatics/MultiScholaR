@@ -21,9 +21,11 @@ protein$group_gene_names <- protein$gene_names
 two <- seq(1L, n_protein, by = 10L)
 protein$group_gene_names[two] <- paste(genes[two], genes[two + 1L], sep = ";")
 protein$locus_tag[seq(5L, n_protein, by = 10L)] <- sprintf("LT%05d", seq(5L, n_protein, by = 10L))
-seconds <- vapply(seq_len(5L), function(i) {
-    unname(system.time(result <- integrationCoregulationPairing(rna, protein, "SymbolX"))[["elapsed"]])
-}, numeric(1))
+result <- NULL
+seconds <- numeric(5L)
+for (i in seq_along(seconds)) {
+    seconds[[i]] <- unname(system.time(result <- integrationCoregulationPairing(rna, protein, "SymbolX"))[["elapsed"]])
+}
 classes <- table(result$features$class)
 cat(sprintf("pairing at %d RNA genes x %d protein groups: median %.2f s (runs: %s)\n", n_rna, n_protein, stats::median(seconds),
     paste(sprintf("%.2f", seconds), collapse = ", ")))
