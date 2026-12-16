@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-433 Step 0 lifecycle check on 20 identifiers (instrument check, no counted result); ceiling 4 runner-hours for Step 0",
+  "label": "KIT-433 Step 0 lifecycle, 20 identifiers, verbatim WP_",
+  "package_commit": "8c4c09f8b81b09acd4e4bc560464f7404f5fa9a9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-433/step0/k433-step0.R",
+      "args": [
+        "lifecycle",
+        "verbatim",
+        "k433-out/lifecycle"
+      ],
+      "out": "k433-out/lifecycle",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
