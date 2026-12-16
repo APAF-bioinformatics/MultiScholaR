@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-439: capacity items B and C (VAL-1052, VAL-1062), ceiling 2.5 runner-hours: export tests on head and fail-first base 99510b15, four dependents, R CMD check, render script (scale pdfs, near-threshold, supplements, circle check decided)",
+  "label": "KIT-439 B+C head dedf70f4 vs base 99510b15",
+  "package_commit": "dedf70f4d2b0961341078d27cd57de1306490c94",
+  "base_commit": "99510b1561594489b336e0847945beb80965b3ac",
+  "tools_ref": "",
+  "tests": [
+    "test-kit439-coregulation-export.R",
+    "test-kit436-coregulation-pairs.R",
+    "test-integration-gui.R",
+    "test-kit348-integration-output-defects.R",
+    "test-kit349-integration-support.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-439/render-example.R",
+      "args": [
+        "out/kit439"
+      ],
+      "out": "out/kit439",
+      "out_pattern": "\\.(pdf|png|tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
