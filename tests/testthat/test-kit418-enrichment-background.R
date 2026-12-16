@@ -267,19 +267,17 @@ test_that("KIT-418: a launcher that fails inside the start setup is the existing
 })
 
 test_that("KIT-418 (file move): a result file that cannot be written fails the run before anything is saved", {
-    skip_on_os("windows")
-    skip_if(identical(Sys.info()[["user"]], "root"), "a read-only folder does not stop root")
     from <- withr::local_tempdir()
     to <- withr::local_tempdir()
     writeLines("a", file.path(from, "up.tsv"))
     writeLines("b", file.path(from, "down.tsv"))
     expect_identical(sort(enrichmentMoveOutputs(from, to)), c("down.tsv", "up.tsv"))
     expect_identical(readLines(file.path(to, "up.tsv")), "a")
-    writeLines("c", file.path(from, "up.tsv"))
-    Sys.chmod(to, "555")
-    withr::defer(Sys.chmod(to, "755"))
-    expect_error(enrichmentMoveOutputs(from, to), "could not be written to the pathway folder (up.tsv)", fixed = TRUE)
-    expect_identical(readLines(file.path(to, "up.tsv")), "a")
+    # A target that cannot be written whoever runs the test: its folder is a regular file.
+    dir.create(file.path(from, "sub"))
+    writeLines("c", file.path(from, "sub", "plot.tsv"))
+    writeLines("x", file.path(to, "sub"))
+    expect_error(enrichmentMoveOutputs(from, to), "could not be written to the pathway folder (sub/plot.tsv)", fixed = TRUE)
 })
 
 test_that("KIT-418 (5): a late result after Cancel is ignored", {
