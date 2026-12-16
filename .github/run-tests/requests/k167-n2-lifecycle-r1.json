@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-167 narrower check N2 rerun 1 of 3 (VAL-54 instrument defect: stage folder); ceiling 1.0 rh",
+  "label": "KIT-167 N2 toy lifecycle r1 9934a7fb",
+  "package_commit": "9934a7fbb34d7a8087d40568141b1bf45d152df8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/readiness/n2-driver.R",
+      "args": [
+        "k167-n2-out"
+      ],
+      "env": {},
+      "out": "k167-n2-out",
+      "out_pattern": "\\.(tsv|txt|log|json|sha256)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
