@@ -71,6 +71,7 @@ probeDevices <- function() {
         "grDevices::png type=cairo" = function(path) { grDevices::png(path, type = "cairo"); plot(1:3); grDevices::dev.off() },
         "ragg::agg_png" = function(path) { ragg::agg_png(path); plot(1:3); grDevices::dev.off() },
         "grDevices::pdf" = function(path) { grDevices::pdf(path); plot(1:3); grDevices::dev.off() },
+        "Cairo::CairoPDF pdf" = function(path) { Cairo::CairoPDF(path, width = 3, height = 3); plot(1:3); grDevices::dev.off() },
         "ggplot2::ggsave png" = function(path) ggplot2::ggsave(path, figure, width = 3, height = 3, dpi = 72),
         "ggplot2::ggsave pdf" = function(path) ggplot2::ggsave(path, figure, width = 3, height = 3),
         "writeLines" = function(path) writeLines("text", path),

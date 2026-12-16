@@ -167,6 +167,9 @@ integrationCoregulationTexts <- function() {
         cor_fig_more = "+ %d more not drawn",
         # %d: genes called in neither layer.
         cor_fig_centre = "%d genes: called in neither layer, not drawn",
+        # The two axes of the grid (one label each, an arrow towards "higher").
+        cor_fig_axis_rna = "RNA: lower, no evidence of change, higher",
+        cor_fig_axis_protein = "Protein: lower, no evidence of change, higher",
         cor_fig_bar_title = "log2 fold change (one scale for RNA and protein)",
         # %s: the colour limit.
         cor_fig_bar_low = "-%s or lower",
@@ -813,9 +816,9 @@ integrationCoregulationSentences <- function(result, texts = integrationCoregula
 # Page presets in mm (KIT-439 section 2, VAL-1022; within the ACS limits for the Journal of Proteome Research): width, height and
 # the height of the legend block at the foot of the page.
 INTEGRATION_COREGULATION_PRESETS <- list(single = c(width = 84, height = 120, legend = 28), double = c(width = 177, height = 150, legend = 20))
-# Geometry in mm: the page margin, the row-header strip, the column-header band, a cell's header (two text lines) and pad, a
+# Geometry in mm: the page margin, the strip of the y axis (left), the band of the x axis (bottom), a cell's header (two text lines) and pad, a
 # glyph's cell side (a glyph is two stacked cells), the gaps between glyphs and between glyph rows (KIT-436 D9), a label line.
-INTEGRATION_COREGULATION_GEOMETRY <- c(margin = 1.5, row_strip = 7, column_band = 7, cell_header = 5, cell_pad = 0.8, glyph = 2.2,
+INTEGRATION_COREGULATION_GEOMETRY <- c(margin = 1.5, row_strip = 7, axis_band = 7, cell_header = 5, cell_pad = 0.8, glyph = 2.2,
     gap_x = 0.6, gap_y = 1, label_height = 2.4)
 # One minimum text size for every text (pt); lines in ggplot2's linewidth (mm; times `.pt` times 0.75 is points); the outline of a glyph.
 INTEGRATION_COREGULATION_TEXT_PT <- 6
@@ -836,7 +839,7 @@ integrationCoregulationCheckOptions <- function(preset, labels, format = "png", 
     invisible(TRUE)
 }
 
-#' The width in mm of texts at the minimum size in the font of the device that writes the file (a temporary `cairo_pdf` for a pdf, a
+#' The width in mm of texts at the minimum size in the font of the device that writes the file (a temporary `Cairo::CairoPDF` for a pdf, a
 #' Cairo png at 600 dpi for a png; `pdf` where there is no Cairo), plus 5 percent.
 #' @param labels The texts.
 #' @return Widths in mm, in the order of `labels`.
@@ -847,11 +850,11 @@ integrationCoregulationTextWidth <- function(labels, size = INTEGRATION_COREGULA
     if (!length(labels)) return(numeric())
     previous <- grDevices::dev.cur()
     file <- tempfile(fileext = if (identical(format, "png")) ".png" else ".pdf")
-    # the device that writes the file: R's Cairo png (600 dpi) or cairo_pdf, which resolve the font family the same way
+    # the device that writes the file: R's Cairo png (600 dpi) or the Cairo package's pdf device
     if (isTRUE(cairo) && identical(format, "png")) {
         grDevices::png(file, width = 2, height = 2, units = "in", res = INTEGRATION_COREGULATION_DPI, type = "cairo")
     } else if (isTRUE(cairo)) {
-        grDevices::cairo_pdf(file)
+        Cairo::CairoPDF(file, width = 2, height = 2)
     } else {
         grDevices::pdf(file)
     }
@@ -868,7 +871,7 @@ integrationCoregulationTextWidth <- function(labels, size = INTEGRATION_COREGULA
 #' The font the figure is drawn in, for the settings file: what R's Cairo devices resolve, not what `fc-match sans` says. Given a
 #' written pdf, the names of the fonts embedded in it (`/BaseFont`, without the subset prefix); otherwise the font fontconfig gives
 #' for "Helvetica", the pattern R's Cairo devices ask for when the family is "sans".
-#' @param path NULL, or a pdf written by `cairo_pdf`.
+#' @param path NULL, or a pdf written by `Cairo::CairoPDF`.
 #' @noRd
 integrationCoregulationFontFamily <- function(path = NULL) {
     if (!is.null(path) && file.exists(path)) {
@@ -957,7 +960,7 @@ integrationCoregulationKeyTexts <- function(result, texts) {
 #' @param measure NULL, or `function(texts)` giving label widths in mm (a test injects one).
 #' @return A list: the page and cell sizes, `inner` (the glyph area of a cell), `cells`, `placed`, `drawn_pairs`, `limit`, `font`.
 #' @noRd
-integrationCoregulationLayout <- function(result, preset, labels, measure = NULL) {
+integrationCoregulationLayout <- function(result, preset, labels, measure = NULL, format = "pdf") {
     g <- INTEGRATION_COREGULATION_GEOMETRY
     size <- INTEGRATION_COREGULATION_PRESETS[[preset]]
     measure <- measure %||% integrationCoregulationTextWidth
@@ -965,7 +968,7 @@ integrationCoregulationLayout <- function(result, preset, labels, measure = NULL
     height <- size[["height"]]
     grid_height <- height - size[["legend"]]
     cell_w <- (width - 2 * g[["margin"]] - g[["row_strip"]]) / 3
-    cell_h <- (grid_height - 2 * g[["margin"]] - g[["column_band"]]) / 3
+    cell_h <- (grid_height - 2 * g[["margin"]] - g[["axis_band"]]) / 3
     inner <- c(width = cell_w - 2 * g[["cell_pad"]], height = cell_h - g[["cell_header"]] - g[["cell_pad"]])
     limit <- result$settings$colour_limit
     clamp <- function(x) pmax(-limit, pmin(limit, x))
@@ -976,7 +979,7 @@ integrationCoregulationLayout <- function(result, preset, labels, measure = NULL
     cells <- integrationCoregulationCells()
     centre <- "rna_none_protein_none"
     cells$left <- g[["margin"]] + g[["row_strip"]] + (cells$column - 1) * cell_w
-    cells$top <- grid_height - g[["margin"]] - g[["column_band"]] - (cells$row - 1) * cell_h
+    cells$top <- grid_height - g[["margin"]] - (cells$row - 1) * cell_h
     cells$count <- as.integer(counts[cells$cell])
     cells$n <- as.integer(vapply(cells$cell, function(cell) sum(pairs$cell %in% cell), numeric(1)))
     cells$capacity <- 0L
@@ -1017,7 +1020,7 @@ integrationCoregulationLayout <- function(result, preset, labels, measure = NULL
         row_in_cell = integer(), rna_value = numeric(), protein_value = numeric(), rna_called = logical(), protein_called = logical(),
         stringsAsFactors = FALSE)
     rownames(placed) <- NULL
-    list(preset = preset, labels = labels, width_mm = width, height_mm = height, grid_height_mm = grid_height,
+    list(preset = preset, labels = labels, format = format, width_mm = width, height_mm = height, grid_height_mm = grid_height,
         legend_height_mm = size[["legend"]], cell_width = cell_w, cell_height = cell_h, inner = inner, cells = cells, placed = placed,
         drawn_pairs = placed$pair_id, limit = limit, active = active, font = integrationCoregulationFontFamily())
 }
@@ -1037,7 +1040,7 @@ integrationCoregulationPlot <- function(result, preset = "double", labels = "gen
     format = "pdf") {
     integrationCoregulationCheckOptions(preset, labels, format, texts)
     measure <- measure %||% function(labels) integrationCoregulationTextWidth(labels, format = format)
-    layout <- integrationCoregulationLayout(result, preset, labels, measure)
+    layout <- integrationCoregulationLayout(result, preset, labels, measure, format)
     g <- INTEGRATION_COREGULATION_GEOMETRY
     pt <- INTEGRATION_COREGULATION_TEXT_PT
     fmt <- function(x) format(x, digits = 6, trim = TRUE)
@@ -1072,14 +1075,19 @@ integrationCoregulationPlot <- function(result, preset = "double", labels = "gen
     # ---- the grid: headers, the nine cells with their counts, the glyphs
     box <- data.frame(xmin = cells$left, xmax = cells$left + layout$cell_width, ymin = cells$top - layout$cell_height, ymax = cells$top,
         cell = cells$cell, stringsAsFactors = FALSE)
-    columns <- c("down", "none", "up")
-    rows <- c("up", "none", "down")
-    column_head <- data.frame(x = g[["margin"]] + g[["row_strip"]] + (seq_along(columns) - 0.5) * layout$cell_width,
-        y = layout$grid_height_mm - g[["margin"]] - g[["column_band"]] / 2, label = vapply(columns, function(state)
-            wrap(texts[[paste0("cor_col_rna_", state)]], layout$cell_width - 1), ""), stringsAsFactors = FALSE)
-    row_head <- data.frame(x = g[["margin"]] + g[["row_strip"]] / 2, y = layout$grid_height_mm - g[["margin"]] - g[["column_band"]] -
-        (seq_along(rows) - 0.5) * layout$cell_height, label = vapply(rows, function(state)
-            wrap(texts[[paste0("cor_row_protein_", state)]], layout$cell_height - 2), ""), stringsAsFactors = FALSE)
+    # the two axes, each drawn once: one continuous line with an arrowhead at the "higher" end and one label (no grid lines, no
+    # per-cell axis text). The x axis runs along the bottom of the nine cells, the y axis along their left.
+    left <- g[["margin"]] + g[["row_strip"]]
+    bottom <- g[["margin"]] + g[["axis_band"]]
+    x_axis <- data.frame(x = left, xend = width - g[["margin"]], y = bottom - 2, yend = bottom - 2)
+    y_axis <- data.frame(x = left - 2.2, xend = left - 2.2, y = bottom, yend = layout$grid_height_mm - g[["margin"]])
+    axis_label <- data.frame(x = c((left + width - g[["margin"]]) / 2, g[["margin"]] + 1.6),
+        y = c(g[["margin"]] + 1.6, (bottom + layout$grid_height_mm - g[["margin"]]) / 2),
+        label = c(texts[["cor_fig_axis_rna"]], texts[["cor_fig_axis_protein"]]), stringsAsFactors = FALSE)
+    axis_arrow <- grid::arrow(length = grid::unit(1.6, "mm"), type = "closed")
+    axis_layer <- function(data) ggplot2::geom_segment(data = data, mapping = ggplot2::aes(x = .data$x, xend = .data$xend, y = .data$y,
+        yend = .data$yend), arrow = axis_arrow, arrow.fill = "grey25", colour = "grey25", linewidth = INTEGRATION_COREGULATION_LINE_MM,
+        lineend = "butt", linejoin = "mitre")
     count_text <- data.frame(x = cells$left + g[["cell_pad"]], y = cells$top - 1.4, label = sprintf(texts[["cor_fig_count"]], cells$count),
         stringsAsFactors = FALSE)
     over <- cells$more > 0L
@@ -1092,8 +1100,9 @@ integrationCoregulationPlot <- function(result, preset = "double", labels = "gen
     glyphs <- rbind(data.frame(x = placed$x, y = placed$y_rna, value = placed$rna_value, called = placed$rna_called),
         data.frame(x = placed$x, y = placed$y_protein, value = placed$protein_value, called = placed$protein_called))
     gene_text <- data.frame(x = placed$x, y = placed$y_label, label = placed$key, stringsAsFactors = FALSE)
-    grid_plot <- ggplot2::ggplot() + rect_layer(box[!is_centre, ], fill = "white") + rect_layer(box[is_centre, ], fill = "grey95") +
-        text_layer(column_head) + text_layer(row_head, angle = 90) + text_layer(count_text, hjust = 0) + text_layer(more_text, hjust = 0) +
+    grid_plot <- ggplot2::ggplot() + rect_layer(box[is_centre, ], fill = "grey95", colour = NA) +
+        axis_layer(x_axis) + axis_layer(y_axis) + text_layer(axis_label[1L, ]) + text_layer(axis_label[2L, ], angle = 90) +
+        text_layer(count_text, hjust = 0) + text_layer(more_text, hjust = 0) +
         text_layer(centre_text, size = 8) + point_layer(glyphs[!glyphs$called, ], 22) + point_layer(glyphs[glyphs$called, ], 21) +
         (if (identical(labels, "gene")) text_layer(gene_text)) + fill_scale() + frame(width, layout$grid_height_mm)
     # ---- the legend block: the colour bar with its end labels, the shape key, the glyph key
@@ -1134,24 +1143,33 @@ integrationCoregulationPlot <- function(result, preset = "double", labels = "gen
     plot
 }
 
-#' Write the figure to a file at its physical size. A pdf is written with Cairo (`cairo_pdf`, which embeds the fonts) or not at all:
+#' Write the figure to a file at its physical size. A pdf is written with the Cairo package's `CairoPDF` (fractional-point placement, fonts embedded) or not at all:
 #' a plain `pdf` device does not embed its base fonts, so without Cairo the pdf is refused with a sentence that offers the png. A png
 #' is written by R's Cairo png device at 600 dpi (the font the layout measures), or by `ggsave`'s own device where there is no Cairo.
 #' @param plot `integrationCoregulationPlot()`'s value.
 #' @param path The file.
-#' @param format `"pdf"` or `"png"`.
+#' @param format `"pdf"` or `"png"`; it must be the format the plot was built for (`integrationCoregulationPlot(format =)`), else this stops.
 #' @param cairo Whether Cairo graphics are available; an argument so that the refusal can be tested.
 #' @return `list(path, device)`: the file and the device that wrote it.
 #' @noRd
 integrationCoregulationWriteFigure <- function(plot, path, format, cairo = capabilities("cairo"), texts = integrationCoregulationTexts()) {
     layout <- attr(plot, "coregulation_layout")
+    # the label widths in the layout were measured on the device of `layout$format`: writing on another would draw them wrongly
+    if (!identical(layout$format, format)) {
+        stop(sprintf("The figure was laid out for %s and cannot be written as %s: build it with `format = \"%s\"`.", layout$format, format, format),
+            call. = FALSE)
+    }
     if (identical(format, "pdf")) {
-        if (!isTRUE(cairo)) integrationGuiRefuse(texts[["cor_fig_refusal_cairo"]], "integration_coregulation_cairo")
-        ggplot2::ggsave(path, plot, device = grDevices::cairo_pdf, width = layout$width_mm, height = layout$height_mm, units = "mm", bg = "white")
-        device <- "grDevices::cairo_pdf"
+        if (!isTRUE(cairo) || !rlang::is_installed("Cairo")) integrationGuiRefuse(texts[["cor_fig_refusal_cairo"]], "integration_coregulation_cairo")
+        # the Cairo package's pdf device places glyphs and lines at fractional points and embeds the fonts it uses; R's cairo_pdf
+        # rounds to whole points
+        Cairo::CairoPDF(path, width = layout$width_mm / 25.4, height = layout$height_mm / 25.4, bg = "white")
+        opened <- grDevices::dev.cur()
+        tryCatch(print(plot), finally = if (opened %in% grDevices::dev.list()) grDevices::dev.off(opened))
+        device <- "Cairo::CairoPDF"
     } else {
         if (isTRUE(cairo)) {
-            # R's Cairo png: the font family resolves as for the cairo_pdf that the layout measures with (ragg would take another font)
+            # R's Cairo png: the device that the layout measures the labels on for a png (ragg would take another font)
             png <- function(filename, width, height, bg = "white", ...) grDevices::png(filename, width = width, height = height, units = "in",
                 res = INTEGRATION_COREGULATION_DPI, bg = bg, type = "cairo")
             ggplot2::ggsave(path, plot, device = png, width = layout$width_mm, height = layout$height_mm, units = "mm", bg = "white")

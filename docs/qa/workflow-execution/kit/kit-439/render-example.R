@@ -13,6 +13,7 @@ sys.source(file.path("tests", "testthat", "helper-kit436-coregulation.R"), envir
 
 cat(sprintf("capabilities(cairo) = %s; cairo version = %s\n", capabilities("cairo"), tryCatch(grSoftVersion()[["cairo"]], error = function(e) NA)))
 cat(sprintf("ragg installed = %s; bitmapType = %s\n", requireNamespace("ragg", quietly = TRUE), getOption("bitmapType")))
+cat(sprintf("Cairo package version = %s\n", as.character(utils::packageVersion("Cairo"))))
 cat("ggsave png device: "); print(tryCatch(ggplot2:::plot_dev(NULL, "x.png", dpi = 600), error = function(e) conditionMessage(e)))
 cat(sprintf("fc-match sans: %s\n", tryCatch(system2("fc-match", "sans", stdout = TRUE), error = function(e) "unavailable")))
 
@@ -37,6 +38,22 @@ png_dim <- function(path) {
     bytes <- as.integer(readBin(path, "raw", 24L))
     c(sum(bytes[17:20] * 256^(3:0)), sum(bytes[21:24] * 256^(3:0)))
 }
+text_positions <- function(path) {
+    bytes <- readBin(path, "raw", file.size(path))
+    starts <- grepRaw("stream\r?\n", bytes, all = TRUE)
+    ends <- grepRaw("endstream", bytes, all = TRUE)
+    found <- character()
+    for (start in starts) {
+        end <- ends[ends > start][1L]
+        if (is.na(end)) next
+        body <- bytes[(start + (if (bytes[start + 6L] == as.raw(13L)) 8L else 7L)):(end - 1L)]
+        text <- tryCatch(rawToChar(memDecompress(body, "gzip")), error = function(e) NULL, warning = function(w) NULL)
+        if (is.null(text)) next
+        found <- c(found, regmatches(text, gregexpr("-?[0-9.]+ -?[0-9.]+ Tm", text))[[1L]])
+    }
+    if (!length(found)) return(NULL)
+    do.call(rbind, lapply(strsplit(sub(" Tm$", "", found), " "), as.numeric))
+}
 size_mm <- list(single = c(84, 120), double = c(177, 150))
 check_file <- function(path, preset) {
     name <- basename(path)
@@ -47,7 +64,12 @@ check_file <- function(path, preset) {
         box <- media_box(path)
         if (is.null(box)) note(name, "page box", "not in plain bytes", NA) else {
             want <- size_mm[[preset]] / 25.4 * 72
-            note(name, "page box (pt) against the preset", paste(round(box[3:4], 2), collapse = " x "), all(abs(box[3:4] - want) < 1))  # cairo writes whole points
+            note(name, "page box (pt) against the preset", paste(round(box[3:4], 2), collapse = " x "), all(abs(box[3:4] - want) < 0.05))  # the Cairo package's pdf device keeps fractional points
+        }
+        positions <- text_positions(path)
+        if (is.null(positions) || !nrow(positions)) note(name, "text positions (Tm operands)", "not readable", NA) else {
+            share <- mean(abs(positions - round(positions)) > 0.01)
+            note(name, "share of text-position operands at fractional points", sprintf("%.3f of %d", share, length(positions)), share > 0.5)
         }
         names_found <- unique(vapply(grepRaw("/BaseFont */[A-Za-z0-9+_-]+", bytes, all = TRUE, value = TRUE), rawToChar, ""))
         note(name, "font names in the pdf (/BaseFont)", paste(names_found, collapse = " "), if (length(names_found)) TRUE else NA)
@@ -68,18 +90,21 @@ check_file <- function(path, preset) {
     }
 }
 
-# The gap between neighbouring 13-character labels in a png, against the design minimum (gap_x, 0.6 mm): the gap the layout
-# models from the labels' measured widths, and the gap in the png's own pixels (the widest run of white between two
-# neighbouring labels' centres, in the label band of their row; ink is any pixel darker than 0.78).
-label_gap <- function(path, layout, preset) {
+# The gap between neighbouring labels in a png, against the design minimum (gap_x, 0.6 mm): the gap the layout models from the labels'
+# measured widths, and the gap in the png's own pixels: the run of white that contains the predicted boundary between two
+# neighbouring labels (midway between their ends), in the label band of their row (+-1.5 mm, which takes in descenders); ink is any
+# pixel darker than 0.78. A boundary on ink is a gap of 0. NA (not decided) where no row holds two labels.
+label_gap <- function(path, layout) {
     minimum <- ns$INTEGRATION_COREGULATION_GEOMETRY[["gap_x"]]
     placed <- layout$placed
     rows <- split(placed, paste(placed$cell, placed$row_in_cell))
-    model <- suppressWarnings(min(unlist(lapply(rows, function(line) {
+    modelled <- unlist(lapply(rows, function(line) {
         line <- line[order(line$x), ]
         if (nrow(line) > 1L) diff(line$x) - (line$label_width[-1L] + line$label_width[-nrow(line)]) / 2
-    }))))
-    note(basename(path), "label gap in the model (mm; design minimum 0.6)", sprintf("%.3f", model), model >= minimum - 1e-9)
+    }))
+    model <- if (length(modelled)) min(modelled) else NA_real_
+    note(basename(path), "label gap in the model (mm; design minimum 0.6)", if (is.na(model)) "no row with two labels" else sprintf("%.3f", model),
+        if (is.na(model)) NA else model >= minimum - 1e-9)
     ink <- tryCatch({
         if (!rlang::is_installed("png")) stop("the png package is not installed")
         image <- png::readPNG(path)
@@ -87,26 +112,32 @@ label_gap <- function(path, layout, preset) {
         gaps <- unlist(lapply(rows, function(line) {
             line <- line[order(line$x), ]
             if (nrow(line) < 2L) return(NULL)
-            band <- round((layout$grid_height_mm - line$y_label[[1L]] + c(-1, 1)) * per_mm)
+            band <- round((layout$grid_height_mm - line$y_label[[1L]] + c(-1.5, 1.5)) * per_mm)
             band <- max(1L, band[[1L]]):min(dim(image)[[1L]], band[[2L]])
             dark <- apply(image[band, , seq_len(min(3L, dim(image)[[3L]])), drop = FALSE], 2L, function(column) any(column < 0.78))
             vapply(seq_len(nrow(line) - 1L), function(i) {
-                from <- round(line$x[[i]] * per_mm)
-                to <- round(line$x[[i + 1L]] * per_mm)
-                white <- rle(!dark[from:to])
-                if (any(white$values)) max(white$lengths[white$values]) / per_mm else 0
+                boundary <- ((line$x[[i]] + line$label_width[[i]] / 2) + (line$x[[i + 1L]] - line$label_width[[i + 1L]] / 2)) / 2
+                at <- round(boundary * per_mm)
+                if (dark[[at]]) return(0)
+                left <- at
+                while (left > 1L && !dark[[left - 1L]]) left <- left - 1L
+                right <- at
+                while (right < length(dark) && !dark[[right + 1L]]) right <- right + 1L
+                (right - left + 1L) / per_mm
             }, numeric(1))
         }))
-        min(gaps)
+        if (length(gaps)) min(gaps) else NA_real_
     }, error = function(e) NA_real_)
-    note(basename(path), "label gap in the png's ink (mm; design minimum 0.6)", if (is.na(ink)) "not measured" else sprintf("%.3f", ink),
+    note(basename(path), "label gap in the png's ink (mm; design minimum 0.6)", if (is.na(ink)) "not measured or no row with two labels" else sprintf("%.3f", ink),
         if (is.na(ink)) NA else ink >= minimum - 1e-9)
 }
 
 for (preset in c("single", "double")) for (labels in c("gene", "none")) for (format in c("pdf", "png")) {
     path <- file.path(out, sprintf("example_%s_%s.%s", preset, labels, format))
-    ns$integrationCoregulationWriteFigure(ns$integrationCoregulationPlot(result, preset, labels, texts, format = format), path, format)
+    plot <- ns$integrationCoregulationPlot(result, preset, labels, texts, format = format)
+    ns$integrationCoregulationWriteFigure(plot, path, format)
     check_file(path, preset)
+    if (identical(format, "png") && identical(labels, "gene")) label_gap(path, attr(plot, "coregulation_layout"))
 }
 for (preset in c("single", "double")) for (format in c("pdf", "png")) {
     path <- file.path(out, sprintf("example13_%s_gene.%s", preset, format))
@@ -116,8 +147,48 @@ for (preset in c("single", "double")) for (format in c("pdf", "png")) {
     layout <- attr(plot, "coregulation_layout")
     font <- if (identical(format, "pdf")) ns$integrationCoregulationFontFamily(path) else "the png's Cairo device"
     note(basename(path), "13-character keys: cells over capacity (the glyphs not drawn)", paste(sum(layout$cells$more), "genes;", font), TRUE)
-    if (identical(format, "png")) label_gap(path, layout, preset)
+    if (identical(format, "png")) label_gap(path, layout)
 }
+
+# Hundreds of molecules per cell (owner question, 2026-12-17): synthetic copies of the fixture's pairs, n per outer cell (100, 300, 1000);
+# what is drawn per cell and per page, and what is hidden, at both presets without labels, with 8-character and 13-character labels.
+large <- function(n, key) {
+    centre <- "rna_none_protein_none"
+    pairs <- result$pairs[result$pairs$tested %in% TRUE, ]
+    outer <- setdiff(ns$integrationCoregulationCells()$cell, centre)
+    made <- lapply(outer, function(cell) {
+        rows <- pairs[rep(which(pairs$cell == cell)[[1L]], n), ]
+        rows$pair_id <- sprintf("%s_%04d", cell, seq_len(n))
+        rows$rank <- seq_len(n)
+        rows$gene_key <- sprintf(key, seq_len(n))
+        rows
+    })
+    out <- result
+    out$pairs <- rbind(do.call(rbind, made), pairs[pairs$cell == centre, ])
+    out$counts$cells[outer] <- n
+    out
+}
+scale <- data.frame()
+for (n in c(100L, 300L, 1000L)) for (preset in c("single", "double")) for (labels in c("none", "gene8", "gene13")) {
+    key <- if (identical(labels, "gene13")) "SAOUHSC_%05d" else "GENE%04d"
+    plot <- ns$integrationCoregulationPlot(large(n, key), preset, sub("[0-9]+$", "", labels), texts, format = "png")
+    layout <- attr(plot, "coregulation_layout")
+    outer <- layout$cells$cell != "rna_none_protein_none"
+    drawn <- sum(layout$cells$drawn[outer])
+    scale <- rbind(scale, data.frame(preset = preset, labels = labels, per_cell = n, capacity_per_cell = layout$cells$capacity[outer][[1L]],
+        drawn_per_cell = layout$cells$drawn[outer][[1L]], hidden_per_cell = layout$cells$more[outer][[1L]], page_total = n * sum(outer),
+        page_drawn = drawn, fraction_hidden = round(1 - drawn / (n * sum(outer)), 4)))
+    if (!identical(labels, "gene13")) {
+        path <- file.path(out, sprintf("scale_%s_%s_n%d.png", preset, labels, n))
+        ns$integrationCoregulationWriteFigure(plot, path, "png")
+        check_file(path, preset)
+    }
+}
+utils::write.table(scale, file.path(out, "scale.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+print(scale)
+plot <- ns$integrationCoregulationPlot(large(300L, "GENE%04d"), "double", "gene", texts, format = "pdf")
+ns$integrationCoregulationWriteFigure(plot, file.path(out, "scale_double_gene8_n300.pdf"), "pdf")
+check_file(file.path(out, "scale_double_gene8_n300.pdf"), "double")
 
 # One save through the publication path, as the Figure 6 ticket and the Save button call it.
 root <- tempfile("k439-")
