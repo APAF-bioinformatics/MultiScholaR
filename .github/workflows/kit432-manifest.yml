@@ -1,0 +1,45 @@
+name: KIT-432 MANIFEST fetch
+
+# One job, no R: fetch the three public GSE152835 files from the recorded NCBI addresses and record source_url, bytes and
+# sha256 (and the source's Last-Modified header) in a one-kilobyte table, uploaded as an artifact. Public files only.
+# Start: push a change to .github/kit432-manifest/request.txt on branch kit-432-manifest. Never merged.
+on:
+  push:
+    branches: [kit-432-manifest]
+    paths: [.github/kit432-manifest/request.txt]
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - name: Fetch, hash and record
+        run: |
+          set -euo pipefail
+          base=https://ftp.ncbi.nlm.nih.gov/geo/series/GSE152nnn/GSE152835
+          urls=(
+            "$base/suppl/GSE152835_gene_counts.txt.gz"
+            "$base/matrix/GSE152835_series_matrix.txt.gz"
+            "$base/suppl/GSE152835_GCF_900620235.1_BPH2900_genomic.gff.gz"
+          )
+          mkdir -p work out
+          printf 'file\tsource_url\tbytes\tsha256\tlast_modified\tgzip_test\n' > out/manifest-rows.tsv
+          for url in "${urls[@]}"; do
+            file=$(basename "$url")
+            last_modified=$(curl -sIL --retry 3 -A MultiScholaR-KIT-432 "$url" | tr -d '\r' | awk -F': ' 'tolower($1)=="last-modified"{v=$2} END{print v}')
+            curl -sSfL --retry 3 -A MultiScholaR-KIT-432 -o "work/$file" "$url"
+            bytes=$(stat -c%s "work/$file")
+            sha=$(sha256sum "work/$file" | cut -d' ' -f1)
+            if gzip -t "work/$file"; then gz=ok; else gz=failed; fi
+            printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$file" "$url" "$bytes" "$sha" "$last_modified" "$gz" >> out/manifest-rows.tsv
+          done
+          cat out/manifest-rows.tsv
+          cat out/manifest-rows.tsv >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kit432-manifest-rows
+          path: out/manifest-rows.tsv
+          retention-days: 30
