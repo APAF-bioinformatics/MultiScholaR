@@ -21,5 +21,10 @@ res <- tryCatch(testthat::test_file(f, reporter = "silent", stop_on_failure = FA
   error = function(e) { cat("TEST FILE ERROR:", conditionMessage(e), "\n"); NULL })
 df <- if (is.null(res)) NULL else as.data.frame(res)
 status <- if (is.null(df)) "error" else sprintf("tests %d failed %d skipped %d warning %d", nrow(df), sum(df$failed > 0 | df$error), sum(df$skipped), sum(df$warning))
+if (!is.null(df) && any(df$failed > 0 | df$error)) {   # a failure: run the file again without the trace (D434-14: base failure or trace effect)
+  suppressMessages(untrace("duplicateCorrelation", where = asNamespace("limma")))
+  r2 <- tryCatch(as.data.frame(testthat::test_file(f, reporter = "silent", stop_on_failure = FALSE, package = "MultiScholaR", load_package = "source")), error = function(e) NULL)
+  status <- paste(status, if (is.null(r2)) "| untraced rerun: error" else sprintf("| untraced rerun: failed %d", sum(r2$failed > 0 | r2$error)))
+}
 cat(sprintf("%s\t%s\n", basename(f), status), file = file.path(outdir, "status.tsv"), append = TRUE)
 cat(basename(f), status, "\n")

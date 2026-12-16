@@ -16,9 +16,12 @@ cat("\n=== toy fits on the tmt_tech-like mechanism (tau 0.1, sigma 0.1), 1000 fe
 set.seed(434)
 d <- kit434_gen_tmt(data.frame(tau = 0.1, sigma = 0.1), 0.1)
 mk <- function(Y) {
+  # standard errors vary by feature and sample and the observation counts vary (as in a DPC quantification); a constant
+  # standard error gave df.residual 0 in the first toy (VAL-54: an instrument defect of the toy, no result)
   colnames(Y) <- paste0("s", seq_len(ncol(Y))); rownames(Y) <- paste0("p", seq_len(nrow(Y)))
-  new("EList", list(E = Y + 20, other = list(standard.error = matrix(0.05, nrow(Y), ncol(Y), dimnames = dimnames(Y)),
-    n.observations = matrix(1, nrow(Y), ncol(Y), dimnames = dimnames(Y)))))
+  se <- matrix(0.05 * exp(stats::rnorm(length(Y), 0, 0.4)), nrow(Y), ncol(Y), dimnames = dimnames(Y))
+  nobs <- matrix(sample.int(8L, length(Y), replace = TRUE), nrow(Y), ncol(Y), dimnames = dimnames(Y))
+  new("EList", list(E = Y + 20, other = list(standard.error = se, n.observations = nobs)))
 }
 y <- mk(d$Y); des <- d$design; rownames(des) <- colnames(y)
 dcu <- suppressWarnings(limma::duplicateCorrelation(d$Y, des, block = d$block))$consensus.correlation
