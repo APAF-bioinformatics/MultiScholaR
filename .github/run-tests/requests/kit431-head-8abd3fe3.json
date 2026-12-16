@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-431: unit tests and Linux regressions on the implementation head",
+  "label": "KIT-431 head 8abd3fe3 unit + regressions + check",
+  "package_commit": "8abd3fe3e72bb4233e3751c96635f49a7fd46736",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-execution-process.R",
+    "test-run-packaged-application.R",
+    "test-workflow-checkpoint-harness.R",
+    "test-workflow-execution.R",
+    "test-workflow-execution-adapters.R",
+    "test-kit290-worker-result-write-failure.R",
+    "test-ondisk-f02-request-path.R",
+    "test-perf-003.R",
+    "test-perf-102-audit-repairs.R",
+    "test-kit316-ruv-diagnostics-panel.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

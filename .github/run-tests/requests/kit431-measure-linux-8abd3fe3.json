@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-431 fact 2: Linux matched basis (peak anonymous memory of the declared step); also debugs the harness before the Windows run",
+  "label": "KIT-431 measure linux 8abd3fe3",
+  "package_commit": "8abd3fe3e72bb4233e3751c96635f49a7fd46736",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-execution-process.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-workflow-execution-process.R": 60
+  },
+  "extra_packages": [],
+  "env": {
+    "KIT431_MEASURE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
