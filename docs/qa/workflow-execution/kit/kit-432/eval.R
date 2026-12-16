@@ -163,7 +163,7 @@ tested_set <- function(set, S) {
 # --- the id table (item 1): from the count table, not the DA table ---
 id_table <- function(set, S, keep) {
   one <- function(label, v, nonempty_share = NA_real_, equal_share = NA_real_) { cl <- classify_id(v); data.frame(set = set, rows = length(S$ids), tested_rows = sum(keep), column = label, n_nonempty = sum(!is.na(v) & nzchar(v)),
-    share_nonempty = nonempty_share, share_equal_to_geneid = equal_share, t(as.list(cl)), check.names = FALSE) }
+    share_nonempty = nonempty_share, share_equal_to_geneid = equal_share, as.data.frame(as.list(stats::setNames(as.integer(cl), names(cl))), check.names = FALSE), check.names = FALSE) }
   second <- S$names; share2 <- mean(!is.na(second) & nzchar(second)); same <- mean(!is.na(second) & second == S$ids)
   rbind(one("GeneID (all rows)", S$ids), one("GeneID (tested rows)", S$ids[keep]), one("GeneName (all rows)", second, share2, same))
 }
