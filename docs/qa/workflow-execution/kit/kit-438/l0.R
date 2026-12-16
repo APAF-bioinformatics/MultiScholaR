@@ -8,7 +8,7 @@
 #   5. if a WebGL context exists, times the WebGL path on the ladder 5,000 / 10,000 / 20,000 pairs;
 #   6. times integrationCoregulationPairingOf() once and integrationCoregulation(pairing =) on a generated input of the design size
 #      (20,000 pairs outside the centre; 60,000 RNA features, 26,000 protein groups), median of 3: the Apply rule is decided from the call.
-# Timing: from the output's invalidation to plotly_afterplot in the page (performance.now()), each size 3 times, median.
+# Timing: from the output's invalidation to the resolution of the Plotly.react (or newPlot) promise in the page (performance.now()), each size 3 times, median.
 # Every result is written to <out>/l0-results.tsv as it is obtained, so that a later failure keeps the earlier ones.
 arguments <- commandArgs(trailingOnly = TRUE)
 out <- if (length(arguments)) arguments[[1L]] else "out-kit438-l0"

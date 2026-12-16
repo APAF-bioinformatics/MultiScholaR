@@ -624,6 +624,7 @@ test_that("KIT-438 C14: a result in which every feature is paired gives a table 
     shiny::testServer(mod_integration_coregulation_server, args = k438Args(bus), {
         session$flushReact()
         expect_null(session$returned$table())
+        expect_match(output$search_note$html, integrationGuiTexts()[["refusal_other"]], fixed = TRUE)
         expect_false(inherits(session$returned$result(), "error"))
     })
 })

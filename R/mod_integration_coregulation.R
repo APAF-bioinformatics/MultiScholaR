@@ -22,8 +22,8 @@
 # names, fluidRow, no bslib): the integration tabs' existing pattern is kept, under the existing-code rule of conventions/R.md.
 
 # Drawn pairs: up to the SVG limit the grid is an ordinary scatter trace (and whenever the browser has no WebGL context); above
-# it, with a WebGL context, a `scattergl` trace up to the WebGL limit (KIT-436 D9). The SVG limit was confirmed by KIT-438's L0
-# ladder; the WebGL limit is a design value until L0's WebGL ladder has measured it.
+# it, with a WebGL context, a `scattergl` trace up to the WebGL limit (KIT-436 D9). KIT-438's L0 ladders measured both limits on
+# a runner (2,000 SVG pairs 0.73 s, 20,000 WebGL pairs 1.9 s, against the 5 s rule).
 INTEGRATION_COREGULATION_SVG_LIMIT <- 2000L
 INTEGRATION_COREGULATION_WEBGL_LIMIT <- 20000L
 # Glyphs per row of a cell; the vertical distance of two glyph rows; the glyph rows visible before panning.
@@ -485,14 +485,14 @@ mod_integration_coregulation_ui <- function(id) {
             shiny::helpText(texts[["cor_view_apply_hint"]])),
         shiny::checkboxInput(ns("show_centre"), texts[["cor_view_centre_label"]], value = FALSE),
         testid(shiny::uiOutput(ns("summary")), "integration-coregulation-summary"),
-        testid(plotly::plotlyOutput(ns("grid"), height = "900px"), "integration-coregulation-grid"),
+        testid(shiny::div(plotly::plotlyOutput(ns("grid"), height = "900px")), "integration-coregulation-grid"),
         testid(shiny::uiOutput(ns("details")), "integration-coregulation-details"),
         shiny::h4(texts[["cor_view_table_heading"]]),
         shiny::textInput(ns("search"), texts[["cor_view_search_label"]]),
         testid(shiny::uiOutput(ns("search_note")), "integration-coregulation-search-note"),
         shiny::selectizeInput(ns("row_choice"), texts[["cor_view_pick_label"]], choices = character(), options = list(maxOptions = 200L)),
         testid(shiny::uiOutput(ns("pick_note")), "integration-coregulation-pick-note"),
-        testid(DT::DTOutput(ns("table")), "integration-coregulation-table")))
+        testid(shiny::div(DT::DTOutput(ns("table"))), "integration-coregulation-table")))
 }
 
 #' The co- and anti-regulation tab's server (KIT-438).
@@ -611,7 +611,7 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
             known <- comparisons()
             if (is.null(known)) return()
             shiny::updateSelectInput(session, "comparison", choices = stats::setNames(known$rna_id, known$name),
-                selected = shiny::isolate(input$comparison))
+                selected = if (isTRUE(shiny::isolate(input$comparison) %in% known$rna_id)) shiny::isolate(input$comparison) else known$rna_id[[1L]])
         })
         shiny::observe({
             weights <- model()$weights
@@ -645,11 +645,17 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
             if (!usable(current)) return(NULL)
             integrationCoregulationLayoutOf(current, webgl(), isTRUE(input$show_centre))
         })
-        table_data <- shiny::reactive({
+        # A table that cannot be built is shown as a sentence under the search box and logged; an error here must never reach an
+        # observer (it closes the session).
+        table_built <- shiny::reactive({
             current <- result()
             if (!usable(current)) return(NULL)
-            # A table that cannot be built leaves the table empty; an error here must never reach an observer (it closes the session).
             built <- guarded(integrationCoregulationTable(current, layers(), texts))
+            if (inherits(built, "error")) logger::log_warn("Co-/anti-regulation table not built: {conditionMessage(built)}")
+            built
+        })
+        table_data <- shiny::reactive({
+            built <- table_built()
             if (usable(built)) built else NULL
         })
         query <- shiny::debounce(shiny::reactive(input$search %||% ""), search_delay)
@@ -734,6 +740,11 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
                     shiny::tagList(shiny::tags$dt(body$field[[i]]), shiny::tags$dd(body$value[[i]])))))
         })
         output$search_note <- shiny::renderUI({
+            failed <- table_built()
+            if (inherits(failed, "error")) {
+                refusal <- integrationRefusalText(failed, texts)
+                return(integrationRefusalUi(refusal$sentence, refusal$detail, texts = texts))
+            }
             table <- table_data()
             found <- hits()
             if (is.null(table) || is.null(found)) return(NULL)
