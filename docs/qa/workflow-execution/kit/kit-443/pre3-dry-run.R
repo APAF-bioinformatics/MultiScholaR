@@ -47,3 +47,13 @@ for (name in names(cases)) {
 writeLines(lines, file.path(out, "dry-run-console.txt"))
 cat(lines, sep = "\n")
 if (!file.exists(file.path(out, "figure", "pre3-record.tsv"))) stop("the run wrote no record")
+
+# The test file in its own process (pkgload as the runner's test jobs do), so that one runner job holds the whole dry run.
+expr <- paste('pkgload::load_all(".", export_all = TRUE, helpers = TRUE, quiet = TRUE);',
+    'r <- testthat::test_file("tests/testthat/test-kit443-pre3-panel-e.R", reporter = "summary", stop_on_failure = FALSE);',
+    'd <- as.data.frame(r)[, c("test", "nb", "failed", "skipped", "error", "warning")];',
+    sprintf('write.table(d, "%s", sep = "\\t", quote = FALSE, row.names = FALSE);', file.path(out, "tests-result.tsv")),
+    'quit(status = if (any(d$failed > 0L | d$error)) 1L else 0L)')
+status <- system2("Rscript", c("--vanilla", "-e", shQuote(expr)))
+cat("test file exit status:", status, "\n")
+if (!identical(status, 0L)) stop("the test file failed")
