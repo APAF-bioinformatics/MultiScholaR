@@ -37,7 +37,7 @@ k439MediaBox <- function(path) {
 # The width of labels at 6 pt in the pdf device's own font, in mm, measured by the test itself.
 k439OwnWidth <- function(keys) {
     file <- tempfile(fileext = ".pdf")
-    if (isTRUE(grDevices::capabilities("cairo"))) grDevices::cairo_pdf(file) else grDevices::pdf(file)
+    if (isTRUE(capabilities("cairo"))) grDevices::cairo_pdf(file) else grDevices::pdf(file)
     on.exit({ grDevices::dev.off(); unlink(file) })
     vapply(keys, function(key) grid::convertWidth(grid::grobWidth(grid::textGrob(key, gp = grid::gpar(fontsize = 6, fontfamily = "sans"))),
         "mm", valueOnly = TRUE), numeric(1))
@@ -60,8 +60,8 @@ test_that("KIT-439 P1: the plot has the nine cells, shapes 21 and 22 only, the f
     texts <- integrationCoregulationTexts()
     plot <- integrationCoregulationPlot(result, "double", "gene", texts, measure = k439Measure)
     expect_s3_class(plot, "patchwork")
-    layout <- attr(plot, "layout")
-    parts <- attr(plot, "parts")
+    layout <- attr(plot, "coregulation_layout")
+    parts <- attr(plot, "coregulation_parts")
     cells <- integrationCoregulationCells()
     expect_identical(layout$cells$cell, cells$cell)
     expect_identical(unname(layout$cells$count), unname(as.integer(result$counts$cells[cells$cell])))
@@ -97,7 +97,7 @@ test_that("KIT-439 P1: with the factor filter on, the figure draws the subset an
     if (!exists("integrationCoregulationPlot", mode = "function")) return(invisible())
     result <- k439Result(model = k436CoregulationModel(), factor = "Factor1", top_n = 5L)
     expect_true(result$settings$filter$active)
-    layout <- attr(integrationCoregulationPlot(result, "double", "none", integrationCoregulationTexts()), "layout")
+    layout <- attr(integrationCoregulationPlot(result, "double", "none", integrationCoregulationTexts()), "coregulation_layout")
     cells <- integrationCoregulationCells()$cell
     expect_identical(unname(layout$cells$count), unname(as.integer(result$counts$subset$cells[cells])))
     expect_true(all(layout$drawn_pairs %in% result$pairs$pair_id[result$pairs$tested & result$pairs$kept]))
@@ -123,33 +123,33 @@ test_that("KIT-439 P2: capacities are the hand-computed constants; drawn glyphs 
     centre <- "rna_none_protein_none"
     for (preset in c("single", "double")) {
         inner <- if (identical(preset, "single")) k439InnerSingle else k439InnerDouble
-        none <- attr(integrationCoregulationPlot(result, preset, "none", texts), "layout")
+        none <- attr(integrationCoregulationPlot(result, preset, "none", texts), "coregulation_layout")
         expect_equal(unname(none$inner), unname(inner), tolerance = 1e-6)
         outer <- none$cells$cell != centre
         expect_true(all(none$cells$capacity[outer] == if (identical(preset, "single")) 32L else 114L))
         expect_true(all(none$cells$drawn <= pmax(none$cells$capacity, 0L)))
         expect_true(all(none$cells$drawn[outer] == none$cells$n[outer]))
         expect_identical(none$cells$drawn[!outer], 0L)
-        expect_false(any(grepl("more not drawn", k439Labels(attr(integrationCoregulationPlot(result, preset, "none", texts), "parts")$grid))))
+        expect_false(any(grepl("more not drawn", k439Labels(attr(integrationCoregulationPlot(result, preset, "none", texts), "coregulation_parts")$grid))))
     }
     # labelled, 6-character keys (6.9 mm): the single column holds 6 per cell; the cell of 8 shows 6 and "+ 2 more not drawn"
     single <- integrationCoregulationPlot(result, "single", "gene", texts, measure = k439Measure)
-    layout <- attr(single, "layout")
+    layout <- attr(single, "coregulation_layout")
     row <- layout$cells[layout$cells$cell == "rna_up_protein_up", ]
     expect_identical(c(row$n, row$capacity, row$drawn, row$more), c(8L, 6L, 6L, 2L))
     expect_identical(sum(layout$cells$more), 2L)
-    expect_true(sprintf(texts[["cor_fig_more"]], 2L) %in% k439Labels(attr(single, "parts")$grid))
-    expect_identical(sum(grepl("more not drawn", k439Labels(attr(single, "parts")$grid))), 1L)
+    expect_true(sprintf(texts[["cor_fig_more"]], 2L) %in% k439Labels(attr(single, "coregulation_parts")$grid))
+    expect_identical(sum(grepl("more not drawn", k439Labels(attr(single, "coregulation_parts")$grid))), 1L)
     # 13-character keys (14.95 mm): the single column holds 2 per cell
     long <- result
     long$pairs$gene_key <- sprintf("SAOUHSC_%05d", seq_len(nrow(long$pairs)))
     expect_true(all(nchar(long$pairs$gene_key) == 13L))
-    layout13 <- attr(integrationCoregulationPlot(long, "single", "gene", texts, measure = k439Measure), "layout")
+    layout13 <- attr(integrationCoregulationPlot(long, "single", "gene", texts, measure = k439Measure), "coregulation_layout")
     for (cell in c("rna_up_protein_up", "rna_up_protein_down", "rna_up_protein_none")) {
         row <- layout13$cells[layout13$cells$cell == cell, ]
         expect_identical(c(row$capacity, row$drawn, row$more), c(2L, 2L, row$n - 2L), info = cell)
     }
-    layout13d <- attr(integrationCoregulationPlot(long, "double", "gene", texts, measure = k439Measure), "layout")
+    layout13d <- attr(integrationCoregulationPlot(long, "double", "gene", texts, measure = k439Measure), "coregulation_layout")
     expect_true(all(layout13d$cells$more == 0L))
 })
 
@@ -158,7 +158,7 @@ test_that("KIT-439 P2: text is at least 6 pt, glyph sides at least 2.2 mm, lines
     if (!exists("integrationCoregulationPlot", mode = "function")) return(invisible())
     result <- k439Result()
     for (preset in c("single", "double")) {
-        parts <- attr(integrationCoregulationPlot(result, preset, "gene", integrationCoregulationTexts(), measure = k439Measure), "parts")
+        parts <- attr(integrationCoregulationPlot(result, preset, "gene", integrationCoregulationTexts(), measure = k439Measure), "coregulation_parts")
         for (plot in parts[c("grid", "legend")]) {
             # geom text sizes are in mm: pt = size * .pt; theme text elements are in pt
             for (i in k439Layers(plot, "GeomText")) expect_gte(min(ggplot2::layer_data(plot, i)$size) * ggplot2::.pt, 6 - 1e-9)
@@ -184,7 +184,7 @@ test_that("KIT-439 P2: a 13-character gene key in the pdf device's font does not
     if (!exists("integrationCoregulationPlot", mode = "function")) return(invisible())
     result <- k439Result()
     result$pairs$gene_key <- sprintf("SAOUHSC_%05d", seq_len(nrow(result$pairs)))
-    layout <- attr(integrationCoregulationPlot(result, "single", "gene", integrationCoregulationTexts()), "layout")
+    layout <- attr(integrationCoregulationPlot(result, "single", "gene", integrationCoregulationTexts()), "coregulation_layout")
     placed <- layout$placed
     expect_gt(nrow(placed), 0L)
     expect_true(all(nchar(placed$key) == 13L))
@@ -223,7 +223,7 @@ test_that("KIT-439 P3: the png's pixel size is inches times dpi and the pdf's pa
         expect_true(file.exists(png))
         expect_true(is.character(written$device) && nzchar(written$device))
         expect_true(all(abs(k439PngDim(png) - round(size / 25.4 * 600)) <= 1), info = preset)
-        testthat::skip_if_not(isTRUE(grDevices::capabilities("cairo")), "no Cairo on this R")
+        testthat::skip_if_not(isTRUE(capabilities("cairo")), "no Cairo on this R")
         pdf <- withr::local_tempfile(fileext = ".pdf")
         integrationCoregulationWriteFigure(plot, pdf, "pdf")
         box <- k439MediaBox(pdf)
@@ -237,8 +237,8 @@ test_that("KIT-439 P4: the saved pdf embeds its fonts; without Cairo the pdf is 
     if (!exists("integrationCoregulationWriteFigure", mode = "function")) return(invisible())
     texts <- integrationCoregulationTexts()
     plot <- integrationCoregulationPlot(k439Result(), "double", "gene", texts, measure = k439Measure)
-    cat(sprintf("\nKIT-439 cairo capability: %s; cairo version: %s\n", grDevices::capabilities("cairo"), grDevices::grSoftVersion()[["cairo"]]))
-    if (isTRUE(grDevices::capabilities("cairo"))) {
+    cat(sprintf("\nKIT-439 cairo capability: %s; cairo version: %s\n", capabilities("cairo"), grDevices::grSoftVersion()[["cairo"]]))
+    if (isTRUE(capabilities("cairo"))) {
         pdf <- withr::local_tempfile(fileext = ".pdf")
         integrationCoregulationWriteFigure(plot, pdf, "pdf")
         bytes <- readBin(pdf, "raw", file.size(pdf))

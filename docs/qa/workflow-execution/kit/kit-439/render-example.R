@@ -76,7 +76,7 @@ for (preset in c("single", "double")) for (format in c("pdf", "png")) {
     plot <- ns$integrationCoregulationPlot(long, preset, "gene", texts)
     ns$integrationCoregulationWriteFigure(plot, path, format)
     check_file(path, preset)
-    layout <- attr(plot, "layout")
+    layout <- attr(plot, "coregulation_layout")
     note(basename(path), "13-character keys: cells over capacity (the glyphs not drawn)", paste(sum(layout$cells$more), "genes;", layout$font), TRUE)
 }
 

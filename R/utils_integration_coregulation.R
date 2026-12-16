@@ -1012,7 +1012,7 @@ integrationCoregulationLayout <- function(result, preset, labels, measure = NULL
 #' @param labels `"gene"` (the gene key under each glyph) or `"none"`.
 #' @param texts The strings.
 #' @param measure NULL, or `function(texts)` giving label widths in mm (a test injects one).
-#' @return A patchwork object with attributes `layout` (`integrationCoregulationLayout()`'s value) and `parts` (`grid`, `legend`).
+#' @return A patchwork object with attributes `coregulation_layout` (`integrationCoregulationLayout()`'s value) and `coregulation_parts` (`grid`, `legend`; not named `layout`, which is a property of a ggplot object).
 #' @noRd
 integrationCoregulationPlot <- function(result, preset = "double", labels = "gene", texts = integrationCoregulationTexts(), measure = NULL) {
     integrationCoregulationCheckOptions(preset, labels, "png", texts)
@@ -1109,8 +1109,8 @@ integrationCoregulationPlot <- function(result, preset = "double", labels = "gen
         frame(width, layout$legend_height_mm)
     plot <- patchwork::wrap_plots(grid_plot, legend_plot, ncol = 1L, heights = c(layout$grid_height_mm, layout$legend_height_mm)) +
         patchwork::plot_annotation(theme = ggplot2::theme(plot.margin = ggplot2::margin(0, 0, 0, 0)))
-    attr(plot, "layout") <- layout
-    attr(plot, "parts") <- list(grid = grid_plot, legend = legend_plot)
+    attr(plot, "coregulation_layout") <- layout
+    attr(plot, "coregulation_parts") <- list(grid = grid_plot, legend = legend_plot)
     plot
 }
 
@@ -1124,7 +1124,7 @@ integrationCoregulationPlot <- function(result, preset = "double", labels = "gen
 #' @return `list(path, device)`: the file and the device that wrote it.
 #' @noRd
 integrationCoregulationWriteFigure <- function(plot, path, format, cairo = capabilities("cairo"), texts = integrationCoregulationTexts()) {
-    layout <- attr(plot, "layout")
+    layout <- attr(plot, "coregulation_layout")
     if (identical(format, "pdf")) {
         if (!isTRUE(cairo)) integrationGuiRefuse(texts[["cor_fig_refusal_cairo"]], "integration_coregulation_cairo")
         ggplot2::ggsave(path, plot, device = grDevices::cairo_pdf, width = layout$width_mm, height = layout$height_mm, units = "mm", bg = "white")
@@ -1132,7 +1132,7 @@ integrationCoregulationWriteFigure <- function(plot, path, format, cairo = capab
     } else {
         ggplot2::ggsave(path, plot, width = layout$width_mm, height = layout$height_mm, units = "mm", dpi = INTEGRATION_COREGULATION_DPI,
             bg = "white")
-        device <- if (requireNamespace("ragg", quietly = TRUE)) "ragg::agg_png" else paste0("grDevices::png (bitmapType ", getOption("bitmapType"), ")")
+        device <- if (rlang::is_installed("ragg")) "ragg::agg_png" else paste0("grDevices::png (bitmapType ", getOption("bitmapType"), ")")
     }
     checkWorkflowFigureFiles(path, "the co- and anti-regulation figure was not written")
     list(path = path, device = device)
@@ -1248,7 +1248,7 @@ integrationCoregulationLegendText <- function(result, layout, preset, format, te
 integrationCoregulationWriteExport <- function(result, plots_dir, tables_dir, preset, labels, format, model_reference = NULL,
     texts = integrationCoregulationTexts(), cairo = capabilities("cairo"), measure = NULL) {
     plot <- integrationCoregulationPlot(result, preset, labels, texts, measure)
-    layout <- attr(plot, "layout")
+    layout <- attr(plot, "coregulation_layout")
     figure <- file.path(plots_dir, sprintf("coregulation_%s_%s.%s", preset, labels, format))
     written <- integrationCoregulationWriteFigure(plot, figure, format, cairo, texts)
     tables <- integrationCoregulationTables(result, layout, preset, labels, format, model_reference, written$device)
