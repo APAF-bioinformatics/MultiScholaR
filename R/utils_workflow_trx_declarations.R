@@ -1319,15 +1319,64 @@ trxIntegrationRuvState <- function(manager) {
 #' @return TRUE when an input was written, else FALSE, invisibly.
 #' @noRd
 trxWriteIntegrationInput <- function(binding, manager, dir) {
-    source <- if (inherits(manager, "DIAStateAdapter")) withWorkflowStateScope(manager, function() trxIntegrationInputSource(manager))
+    # KIT-436: the differential analysis is read in the same scope as the source (an item of the input, or its status).
+    source <- if (inherits(manager, "DIAStateAdapter")) withWorkflowStateScope(manager, function() {
+        input <- trxIntegrationInputSource(manager)
+        if (!is.null(input)) input$differential <- trxIntegrationInputDifferential(manager, input)
+        input
+    })
     if (is.null(source)) {
         removeIntegrationInput(dir)
         return(invisible(FALSE))
     }
     writeIntegrationInput(dir, source$manifest, source$samples, list(transcriptomics = source$matrix),
         list(transcriptomics = source$features),
-        corrected = if (!is.null(source$corrected)) list(transcriptomics = source$corrected) else list())
+        corrected = if (!is.null(source$corrected)) list(transcriptomics = source$corrected) else list(),
+        differential = source$differential)
     invisible(TRUE)
+}
+
+#' The transcriptomics differential analysis as an item of the integration input (KIT-436): the store's DA when it was run
+#' on the current table (`workflowDaResultStatus`), per comparison the gene's `logFC`, `PValue` and `FDR` (edgeR's and the
+#' other tests' Benjamini-Hochberg adjusted p-value) from the contrast's saved table. No transcriptomics test applies TREAT
+#' (`treat_applied` is FALSE for every one), so tau (`treat_lfc`) is 0 and the requested cutoff is kept as
+#' `treat_lfc_requested`. Inside the owner's state scope.
+#' @param manager The session's owner. @param source `trxIntegrationInputSource()`'s value.
+#' @return `list(block, tables)` for `writeIntegrationInput(differential =)`.
+#' @noRd
+trxIntegrationInputDifferential <- function(manager, source) {
+    integrationInputDifferentialFor(manager, "transcriptomics", function() {
+        context <- manager$.context
+        reference <- context$snapshot$da_results
+        da <- resolveWorkflowStateValue(context, reference)
+        if (!identical(da$schema, "trx.da_results.v2") || length(da$assays) != 1L) {
+            stop("the stored differential analysis is not a single-assay transcriptomics result", call. = FALSE)
+        }
+        contrasts <- as.data.frame(da$contrasts, stringsAsFactors = FALSE)
+        comparisons <- lapply(seq_len(nrow(contrasts)), function(i) {
+            key <- as.character(contrasts$contrasts[[i]])
+            parsed <- trxParseContrastEntry(key)
+            product <- da$results[[key]]$products$da_contrast
+            if (is.null(product)) stop(sprintf("the comparison %s has no saved result", parsed$name), call. = FALSE)
+            table <- hydrateSavedWorkflowEntity(context$store, product)$value$assays[[da$assays]]$table
+            if (!all(c("GeneID", "logFC", "PValue", "FDR") %in% names(table))) {
+                stop(sprintf("the comparison %s lacks its Benjamini-Hochberg adjusted p-values", parsed$name), call. = FALSE)
+            }
+            list(id = key, name = parsed$name, expression = parsed$expr,
+                table = data.frame(feature_id = as.character(table$GeneID), log2fc = as.numeric(table$logFC),
+                    p_value = as.numeric(table$PValue), p_adjusted_bh = as.numeric(table$FDR), stringsAsFactors = FALSE))
+        })
+        requested <- as.numeric(da$parameters$lfc %||% 0)
+        list(ids = source$matrix$feature_id, comparisons = comparisons,
+            source = list(entity_id = reference$entity_id, sha256 = reference$payload$sha256, schema = da$schema,
+                state_entity_id = da$source$entity_id),
+            model = list(model = da$model$model %||% NA_character_, formula = da$parameters$formula %||% NA_character_,
+                treat_lfc = if (isTRUE(da$model$treat_applied) && is.finite(requested)) requested else 0,
+                treat_lfc_requested = if (is.finite(requested)) requested else 0,
+                threshold = as.numeric(da$parameters$qvalue %||% NA_real_), significance_method = "bh", adjustment = "BH"),
+            samples = source$samples, group_column = source$manifest$group_column,
+            biological_column = source$manifest$biological_sample_column)
+    })
 }
 
 #' The transcriptomics integration input (KIT-136; KIT-060 audit rows C3a, C3b). Where the head's RUVs state applied RUV

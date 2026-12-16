@@ -66,13 +66,70 @@ protSummaryIntegrationWrite <- function(workflowData, path, object = NULL, sourc
         matrices = list(proteomics = source$matrix),
         features = list(proteomics = protIntegrationInputFeatures(source$matrix$feature_id, annotation,
           mapping = if (referenceMappingEnabled()) readReferenceMapping(manager)$mapping)),
-        corrected = if (!is.null(source$corrected)) list(proteomics = source$corrected) else list())
+        corrected = if (!is.null(source$corrected)) list(proteomics = source$corrected) else list(),
+        differential = protIntegrationInputDifferential(manager, source))
       TRUE
     })
   }
   if (isTRUE(written)) return(structure("Saved Integration input", notice_after = skipped))
   removeIntegrationInput(dirname(path))
   FALSE
+}
+
+#' The proteomics differential analysis as an item of the integration input (KIT-436): the store's DA when it was run on
+#' the current table (`workflowDaResultStatus`), per comparison the protein group's log2 fold change, raw p-value and
+#' Benjamini-Hochberg adjusted p-value (`fdr_value_bh_adjustment`, in every route's table) from its saved table. Tau
+#' (`treat_lfc`) is the requested cutoff only where the model records TREAT as applied (the classic limma path), else 0;
+#' the requested cutoff is kept as `treat_lfc_requested`. Inside the owner's state scope.
+#' @param manager The session's owner.
+#' @param source `protIntegrationInputSource()`'s value.
+#' @return `list(block, tables)` for `writeIntegrationInput(differential =)`.
+#' @noRd
+protIntegrationInputDifferential <- function(manager, source) {
+  integrationInputDifferentialFor(manager, "proteomics", function() {
+    context <- manager$.context
+    reference <- context$snapshot$da_results
+    da <- resolveWorkflowStateValue(context, reference)
+    if (!isDIAResultManifest(da)) stop("the stored differential analysis is not a proteomics result", call. = FALSE)
+    contrasts <- as.data.frame(da$contrasts, stringsAsFactors = FALSE)
+    id_column <- da$protein_id_column
+    comparisons <- lapply(seq_len(nrow(contrasts)), function(i) {
+      key <- as.character(contrasts$contrasts[[i]])
+      list(id = key, name = as.character(contrasts$friendly_names[[i]] %||% key), expression = sub("^[^=]*=", "", key),
+        table = protIntegrationInputDaTable(manager, da$results[[key]], id_column))
+    })
+    parameters <- da$parameters
+    applied <- isTRUE(da$model$treat_applied)
+    requested <- as.numeric(parameters$lfc %||% 0)
+    list(ids = source$matrix$feature_id, comparisons = comparisons,
+      source = list(entity_id = reference$entity_id, sha256 = reference$payload$sha256, schema = da$schema,
+        state_entity_id = da$source$entity_id),
+      model = list(model = da$model$model %||% NA_character_, formula = parameters$formula %||% NA_character_,
+        treat_lfc = if (applied && is.finite(requested)) requested else 0,
+        treat_lfc_requested = if (is.finite(requested)) requested else 0,
+        threshold = as.numeric(parameters$qvalue %||% NA_real_),
+        significance_method = daResultsSignificanceMethod(da), adjustment = "BH"),
+      samples = source$samples, group_column = source$manifest$group_column,
+      biological_column = source$manifest$biological_sample_column)
+  })
+}
+
+#' One proteomics comparison's saved table as the item's columns (KIT-436): the protein group, `log2FC`, `raw_pvalue` and
+#' `fdr_value_bh_adjustment`; a result without the Benjamini-Hochberg column cannot be written.
+#' @param manager The session's owner. @param result The comparison's `dia.contrast_reference.v1`. @param id_column The
+#'   protein id column.
+#' @return `data.frame(feature_id, log2fc, p_value, p_adjusted_bh)`.
+#' @noRd
+protIntegrationInputDaTable <- function(manager, result, id_column) {
+  reference <- result$tables$da_proteins_long
+  columns <- c(id_column, "log2FC", "raw_pvalue", "fdr_value_bh_adjustment")
+  if (is.null(reference) || !all(columns %in% result$columns)) {
+    stop("a comparison's saved table lacks its Benjamini-Hochberg adjusted p-values", call. = FALSE)
+  }
+  table <- materializeDIATable(manager$.context, reference, columns)
+  data.frame(feature_id = as.character(table[[id_column]]), log2fc = as.numeric(table$log2FC),
+    p_value = as.numeric(table$raw_pvalue), p_adjusted_bh = as.numeric(table$fdr_value_bh_adjustment),
+    stringsAsFactors = FALSE)
 }
 
 #' KIT-216 (D1 (b), (d); SD-2, SD-4; VAL-179): the Summary's refresh of the session file, only from a normalisation
@@ -288,7 +345,10 @@ protIntegrationInputCorrection <- function(manager, state, design) {
 #'   `reference_accession_used` (by the protein-group rule, 8.3 items 1 and 8), `reference_gene`, `locus_tag` (NA: the
 #'   mapping holds no strain locus tag) and `map_status` (`mapped`, `ambiguous_group` or `unmapped`); without a mapping
 #'   the table is unchanged.
-#' @return `data.frame(feature_id, display_name, uniprot_accession, gene_names)`, and the four mapping columns.
+#'   KIT-436: `group_gene_names` follows `gene_names`: each member's `gene_names` as the annotation holds them (isoform
+#'   suffix removed), members separated by `;` in group order, empty where the annotation has no row for a member.
+#' @return `data.frame(feature_id, display_name, uniprot_accession, gene_names, group_gene_names)`, and the four mapping
+#'   columns.
 #' @noRd
 protIntegrationInputFeatures <- function(ids, annotation, mapping = NULL) {
   accession <- sub("-[0-9]+$", "", sub(";.*$", "", ids))
@@ -299,8 +359,16 @@ protIntegrationInputFeatures <- function(ids, annotation, mapping = NULL) {
   first <- vapply(strsplit(ifelse(is.na(genes), "", genes), " |:"), function(parts) {
     if (length(parts)) parts[[1L]] else ""
   }, "")
+  # KIT-436 (D2): every member's gene names, so that a group of several genes is seen without the reference mapping.
+  group_genes <- vapply(strsplit(as.character(ids), ";", fixed = TRUE), function(members) {
+    members <- sub("-[0-9]+$", "", trimws(members))
+    found <- if (is.data.frame(annotation) && all(c("Entry", "gene_names") %in% names(annotation))) {
+      as.character(annotation$gene_names)[match(members, as.character(annotation$Entry))]
+    } else rep(NA_character_, length(members))
+    paste(ifelse(is.na(found), "", found), collapse = ";")
+  }, "")
   features <- data.frame(feature_id = ids, display_name = ifelse(nzchar(first), first, ids), uniprot_accession = accession,
-    gene_names = genes, stringsAsFactors = FALSE)
+    gene_names = genes, group_gene_names = group_genes, stringsAsFactors = FALSE)
   if (is.null(mapping)) return(features)
   groups <- referenceAccessionForGroups(ids, mapping)
   features$reference_accession_used <- groups$reference_accession_used

@@ -59,6 +59,19 @@
 # before (one more listed file, two fields it does not name); this build reads a folder saved before it as a data set
 # without removed factors.
 
+# KIT-436 (stage A; an addition inside contract v2): where an omic holds a differential analysis (DA) that was run on its
+# current table, each data set's DA results are written beside its matrix as
+#
+#   da_<view>.parquet           `feature_id`, `comparison`, `log2fc`, `p_value`, `p_adjusted_bh`: one row per feature and
+#                               comparison the DA holds (the DA's own log2 fold change, unadjusted p-value and
+#                               Benjamini-Hochberg adjusted p-value; missing where the feature was not tested)
+#
+# with, in the data set's manifest entry, `da_file`, `da_rows` and `da_row_groups`, and one top-level block
+# `differential_analysis` (`status`, and for `current` the DA's `source`, `model` and `comparisons` with their
+# coefficients). A producer of this build writes the block on every save (status `none`, `stale` or `unavailable`, with a
+# reason and no file, where there is no current DA). An earlier build reads such a folder as before (one more listed
+# file and fields it does not name); this build reads a folder saved before it as an input without the item.
+
 INTEGRATION_INPUT_SCHEMA <- "multischolar.integration_input.v2"
 INTEGRATION_INPUT_SCHEMA_V1 <- "multischolar.integration_input.v1"
 INTEGRATION_INPUT_MANIFEST <- "integration_input.json"
@@ -72,6 +85,9 @@ INTEGRATION_INPUT_PARQUET <- list(format_version = "2.6", compression = "snappy"
 # KIT-184: the relative bound below which a singular value of the removed part, and the removed part itself, count as
 # zero: far above double-precision rounding and far below any variation in data (ticket 5.4).
 INTEGRATION_INPUT_REMOVED_TOLERANCE <- 1e-8
+# KIT-436: the columns and Arrow types of a data set's DA file.
+INTEGRATION_INPUT_DA_COLUMNS <- c(feature_id = "string", comparison = "string", log2fc = "double", p_value = "double",
+    p_adjusted_bh = "double")
 
 #' Refuse an integration input with the contract's classed error.
 #' @param message What failed, lower case.
@@ -82,13 +98,14 @@ abortIntegrationInput <- function(message, class = NULL) {
 }
 
 #' A view's file names (fixed by the view name). KIT-153: `corrected`, the RUV-corrected matrix where the omic has one.
-#' KIT-184: `removed`, the unwanted factors the correction removed.
+#' KIT-184: `removed`, the unwanted factors the correction removed. KIT-436: `da`, the differential analysis' results.
 #' @param view The view name.
-#' @return `list(matrix, features, corrected, removed)`.
+#' @return `list(matrix, features, corrected, removed, da)`.
 #' @noRd
 integrationInputViewFiles <- function(view) {
     list(matrix = sprintf("matrix_%s.parquet", view), features = sprintf("features_%s.parquet", view),
-        corrected = sprintf("corrected_%s.parquet", view), removed = sprintf("removed_%s.parquet", view))
+        corrected = sprintf("corrected_%s.parquet", view), removed = sprintf("removed_%s.parquet", view),
+        da = sprintf("da_%s.parquet", view))
 }
 
 #' The number of factors a correction declares for a data set (KIT-184 5.4): `correction$views[[view]]$k` where the
@@ -299,6 +316,157 @@ validateIntegrationInputTables <- function(manifest, samples, matrices, features
         }
     }
     invisible(TRUE)
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# KIT-436: the differential analysis (DA) of a data set as an item of the input.
+# ---------------------------------------------------------------------------------------------------------------
+
+#' The coefficients of a comparison's expression over the design's groups (KIT-436, D12): the non-zero ones, named by the
+#' group labels as the user wrote them, from limma's own contrast parser on the levels the DA's design gives them
+#' (`group<label>`, made syntactic). NULL when the expression cannot be read, a label is missing, or two labels collapse
+#' to one level under `make.names`.
+#' @param expression The comparison's expression (`groupB-groupA`).
+#' @param groups The design's group labels.
+#' @return A named numeric vector, or NULL.
+#' @noRd
+integrationInputContrastWeights <- function(expression, groups) {
+    groups <- unique(as.character(groups))
+    if (!length(groups) || anyNA(groups) || !is.character(expression) || length(expression) != 1L || is.na(expression)) return(NULL)
+    levels <- make.names(paste0("group", groups))
+    if (anyDuplicated(levels)) return(NULL)
+    tryCatch({
+        coefficients <- limma::makeContrasts(contrasts = expression, levels = levels)[, 1L]
+        if (!any(coefficients != 0)) return(NULL)
+        stats::setNames(as.numeric(coefficients[coefficients != 0]), groups[coefficients != 0])
+    }, error = function(error) NULL)
+}
+
+#' The biological samples in each group of a samples table (KIT-436): the distinct values of the biological-sample column.
+#' @noRd
+integrationInputGroupSizes <- function(samples, group_column, biological_column) {
+    group <- as.character(samples[[group_column]])
+    biological <- as.character(samples[[biological_column]])
+    sizes <- vapply(split(biological, group), function(values) length(unique(values)), integer(1))
+    sizes
+}
+
+#' A DA table as the contract's file holds it: the five columns in order, text then doubles (NaN is a missing value).
+#' @noRd
+integrationInputDaTable <- function(table) {
+    table <- as.data.frame(table, stringsAsFactors = FALSE, optional = TRUE)
+    table$feature_id <- as.character(table$feature_id)
+    table$comparison <- as.character(table$comparison)
+    for (column in c("log2fc", "p_value", "p_adjusted_bh")) {
+        values <- as.double(table[[column]])
+        values[is.nan(values)] <- NA_real_
+        table[[column]] <- values
+    }
+    table <- table[names(INTEGRATION_INPUT_DA_COLUMNS)]
+    rownames(table) <- NULL
+    table
+}
+
+#' The differential-analysis item that a save writes when there is none to write (KIT-436): the block with its status and
+#' reason and no file, and the classed warning that says so (`integration_input_da_unavailable`).
+#' @param status `none`, `stale` or `unavailable`.
+#' @param reason The reason in plain words.
+#' @param view The data set's name (for the message).
+#' @return `list(block, tables)` for `writeIntegrationInput(differential =)`.
+#' @noRd
+integrationInputDifferentialMissing <- function(status, reason, view) {
+    cli::cli_warn(sprintf("the integration input of data set %s is written without differential analysis results (%s): %s",
+        view, status, reason), class = "integration_input_da_unavailable")
+    list(block = list(status = status, reason = reason), tables = list())
+}
+
+#' Build the differential-analysis item of one data set (KIT-436, section 5): the table in the contract's order (the
+#' manifest's comparison order, then the features file's order) and the block that describes it. A DA that cannot be
+#' written as the item (a feature that is not the data set's, a repeated feature in a comparison, a p-value outside 0 to
+#' 1, a comparison whose coefficients cannot be read) gives the `unavailable` item with its reason (and the warning).
+#' @param view The data set's name.
+#' @param ids The data set's feature ids, in the features file's order.
+#' @param comparisons A list, one entry per comparison in order: `id` (the omic's contrast string), `name`,
+#'   `expression`, `table` (`feature_id`, `log2fc`, `p_value`, `p_adjusted_bh`).
+#' @param source `list(entity_id, sha256, schema, state_entity_id)` of the DA's manifest and its source state.
+#' @param model The block's `model` (`model`, `formula`, `treat_lfc`, `treat_lfc_requested`, `threshold`,
+#'   `significance_method`, `adjustment`).
+#' @param samples,group_column,biological_column The input's samples table and its group and biological-sample columns.
+#' @return `list(block, tables)` for `writeIntegrationInput(differential =)`.
+#' @noRd
+integrationInputDifferential <- function(view, ids, comparisons, source, model, samples, group_column, biological_column) {
+    unavailable <- function(reason) integrationInputDifferentialMissing("unavailable", reason, view)
+    if (!length(comparisons)) return(unavailable("the differential analysis holds no comparison"))
+    groups <- as.character(samples[[group_column]])
+    sizes <- integrationInputGroupSizes(samples, group_column, biological_column)
+    frames <- list()
+    described <- list()
+    for (entry in comparisons) {
+        weights <- integrationInputContrastWeights(entry$expression, groups)
+        if (is.null(weights)) {
+            return(unavailable(sprintf("the coefficients of the comparison %s could not be read", entry$name)))
+        }
+        table <- entry$table
+        if (!all(c("feature_id", "log2fc", "p_value", "p_adjusted_bh") %in% names(table))) {
+            return(unavailable(sprintf("the results of the comparison %s lack their Benjamini-Hochberg adjusted p-values", entry$name)))
+        }
+        table$comparison <- entry$id
+        table <- integrationInputDaTable(table)
+        if (anyNA(table$feature_id) || !all(table$feature_id %in% ids)) {
+            return(unavailable(sprintf("the comparison %s holds a feature that is not in the data set", entry$name)))
+        }
+        if (anyDuplicated(table$feature_id)) {
+            return(unavailable(sprintf("the comparison %s holds a feature more than once", entry$name)))
+        }
+        values <- c(table$p_value, table$p_adjusted_bh)
+        if (any(values < 0 | values > 1, na.rm = TRUE)) {
+            return(unavailable(sprintf("the comparison %s holds a p-value outside 0 to 1", entry$name)))
+        }
+        frames[[length(frames) + 1L]] <- table[order(match(table$feature_id, ids)), , drop = FALSE]
+        described[[length(described) + 1L]] <- list(id = entry$id, name = entry$name, expression = entry$expression,
+            weights = as.list(weights), groups_n = as.list(sizes[names(weights)]), tested = sum(!is.na(table$p_adjusted_bh)))
+    }
+    if (anyDuplicated(vapply(comparisons, function(entry) entry$id, character(1)))) {
+        return(unavailable("two comparisons have the same id"))
+    }
+    table <- do.call(rbind, frames)
+    rownames(table) <- NULL
+    list(block = list(status = "current", source = source, model = model, comparisons = described),
+        tables = stats::setNames(list(table), view))
+}
+
+#' The reason the item is missing when the store's DA is not current (KIT-436): plain words.
+#' @param status `none` or `stale` (`workflowDaResultStatus()`).
+#' @noRd
+integrationInputDifferentialReason <- function(status) {
+    if (identical(status, "stale")) {
+        "the differential analysis was run on another table than the one saved here; run it again, then save"
+    } else {
+        "no differential analysis has been run for this data; run it, then save"
+    }
+}
+
+#' The differential-analysis item of a store whose DA may be current (KIT-436): `status` from `workflowDaResultStatus()`;
+#' a DA that is not current gives the block without a file, a current one is read by `read` and built as the item. A read
+#' that fails gives the `unavailable` item with the failure's message; the save of the matrices never fails because of it.
+#' @param manager The omic's state owner.
+#' @param view The data set's name.
+#' @param read `function()` returning `list(ids, comparisons, source, model, samples, group_column, biological_column)` for
+#'   `integrationInputDifferential()`, called inside the owner's state scope.
+#' @return `list(block, tables)`.
+#' @noRd
+integrationInputDifferentialFor <- function(manager, view, read) {
+    status <- workflowDaResultStatus(manager)
+    if (!identical(status, "current")) {
+        return(integrationInputDifferentialMissing(status, integrationInputDifferentialReason(status), view))
+    }
+    parts <- tryCatch(read(), error = function(error) error)
+    if (inherits(parts, "error")) {
+        return(integrationInputDifferentialMissing("unavailable",
+            paste("the differential analysis could not be read:", conditionMessage(parts)), view))
+    }
+    integrationInputDifferential(view, parts$ids, parts$comparisons, parts$source, parts$model, parts$samples,
+        parts$group_column, parts$biological_column)
 }
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -514,10 +682,13 @@ checkIntegrationInputMatrix <- function(dir, view, feature_column, sample_ids, f
 #' @param renameFn The folder rename (`file.rename`; a test injects a failure).
 #' @param corrected KIT-153: named list by view of the RUV-corrected matrices of the views the omic corrected (the same
 #'   features in the same order and the same samples as the view's matrix); empty when the omic applied no RUV.
+#' @param differential KIT-436: NULL (the folder is written as before: no block), or `list(block, tables)` from
+#'   `integrationInputDifferential()` or `integrationInputDifferentialMissing()`: the manifest's `differential_analysis`
+#'   block and, for the data sets that have one, the DA table (written as `da_<view>.parquet`).
 #' @return The manifest's path, invisibly.
 #' @noRd
 writeIntegrationInput <- function(dir, manifest, samples, matrices, features, now = Sys.time(), renameFn = file.rename,
-    corrected = list()) {
+    corrected = list(), differential = NULL) {
     views <- names(matrices)
     if (!length(views) || any(!grepl("^[A-Za-z0-9_-]+$", views))) {
         abortIntegrationInput("view names must be letters, digits, underscores or hyphens")
@@ -540,6 +711,15 @@ writeIntegrationInput <- function(dir, manifest, samples, matrices, features, no
     })
     sample_ids <- as.character(samples[[manifest$sample_id_column]])
     validateIntegrationInputTables(manifest, samples, matrices, features, corrected)
+    # KIT-436: the differential analysis' block, and a table only for a data set of the input and under a current block.
+    if (!is.null(differential)) {
+        tables <- differential$tables
+        if (length(tables) && (!identical(differential$block$status, "current") || is.null(names(tables)) ||
+            !all(names(tables) %in% views))) {
+            abortIntegrationInput("a differential analysis table needs a current block and a data set of the input")
+        }
+        manifest$differential_analysis <- differential$block
+    }
     parent <- dirname(dir)
     dir.create(parent, recursive = TRUE, showWarnings = FALSE)
     staging <- tempfile(paste0(".", basename(dir), "-"), tmpdir = parent)
@@ -557,6 +737,14 @@ writeIntegrationInput <- function(dir, manifest, samples, matrices, features, no
             write(integrationInputTextTable(features[[views[[i]]]]), files$features))
         manifest$views[[i]]$row_groups <- withIntegrationInputParquet(file.path(staging, files$matrix), files$matrix,
             function(reader) as.integer(reader$num_row_groups))
+        if (!is.null(differential$tables[[views[[i]]]])) {
+            table <- integrationInputDaTable(differential$tables[[views[[i]]]])
+            written <- c(written, write(table, files$da))
+            manifest$views[[i]]$da_file <- files$da
+            manifest$views[[i]]$da_rows <- nrow(table)
+            manifest$views[[i]]$da_row_groups <- withIntegrationInputParquet(file.path(staging, files$da), files$da,
+                function(reader) as.integer(reader$num_row_groups))
+        }
         if (!is.null(corrected[[views[[i]]]])) {
             written <- c(written, write(integrationInputMatrixTable(corrected[[views[[i]]]], sample_ids), files$corrected))
             manifest$views[[i]]$corrected_matrix_file <- files$corrected
@@ -688,6 +876,12 @@ readIntegrationInput <- function(dir) {
             abortIntegrationInput(sprintf("the removed factors of view %s must be %s, beside its corrected matrix", view$name,
                 fixed$removed))
         }
+        # KIT-436: the differential analysis' file has its fixed name and belongs under a current block.
+        if (!is.null(view$da_file) && (!identical(view$da_file, fixed$da) ||
+            !identical(manifest$differential_analysis$status, "current"))) {
+            abortIntegrationInput(sprintf("the differential analysis of view %s must be %s, under a block with status current",
+                view$name, fixed$da))
+        }
     }
     corrected_views <- Filter(function(view) !is.null(view$corrected_matrix_file), manifest$views)
     if (!identical(manifest$samples_file, INTEGRATION_INPUT_SAMPLES)) {
@@ -716,7 +910,7 @@ readIntegrationInput <- function(dir) {
         }
     }
     listed <- c(manifest$samples_file, unlist(lapply(manifest$views, function(view) c(view$matrix_file, view$features_file,
-        view$corrected_matrix_file, view$removed_factors_file))))
+        view$corrected_matrix_file, view$removed_factors_file, view$da_file))))
     if (!all(listed %in% names(files))) abortIntegrationInput("every table must be listed with its sha256")
     sample_column <- manifest$sample_id_column
     samples <- readIntegrationInputTextTable(file.path(dir, manifest$samples_file), manifest$samples_file)
@@ -754,6 +948,13 @@ readIntegrationInput <- function(dir) {
             checkIntegrationInputRemovedFactors(dir, view, feature_column, sample_ids)
             views[[view$name]]$removed <- c(view$removed_factors, list(sha256 = files[[view$removed_factors_file]]))
         }
+        # KIT-436: the differential analysis, where the data set has its file: checked here, kept with the file's sha256.
+        # A data set without the file adds nothing (its entry is the one the build before KIT-436 gave).
+        if (!is.null(view$da_file)) {
+            checkIntegrationInputDa(dir, view, ids, manifest$differential_analysis)
+            views[[view$name]]$differential <- list(block = manifest$differential_analysis,
+                sha256 = files[[view$da_file]], rows = as.integer(view$da_rows), row_groups = as.integer(view$da_row_groups))
+        }
     }
     list(manifest = manifest, samples = samples, views = views)
 }
@@ -782,6 +983,99 @@ checkIntegrationInputRemovedFactors <- function(dir, view, feature_column, sampl
         abortIntegrationInput(sprintf("the removed factors of view %s must have a value in every run", view$name))
     }
     invisible(TRUE)
+}
+
+#' Check a data set's differential analysis file against its manifest entry and block (KIT-436): the five columns with
+#' their types, the row and row-group counts the entry states, every feature id among the data set's, no feature twice in a
+#' comparison, the comparisons the block lists (each at least once), and each p-value missing or within 0 to 1.
+#' @param dir The omic's folder.
+#' @param view The manifest's view entry (with `da_file`, `da_rows`, `da_row_groups`).
+#' @param ids The data set's feature ids.
+#' @param block The manifest's `differential_analysis`.
+#' @return TRUE invisibly, or an `integration_input_invalid` error.
+#' @noRd
+checkIntegrationInputDa <- function(dir, view, ids, block) {
+    name <- view$da_file
+    expected <- INTEGRATION_INPUT_DA_COLUMNS
+    withIntegrationInputParquet(file.path(dir, name), name, function(reader) {
+        schema <- integrationInputSchema(reader)
+        if (!identical(schema$names, names(expected)) || !identical(unname(schema$types), unname(expected))) {
+            abortIntegrationInput(sprintf(paste("the differential analysis of view %s must have the columns %s (text, text,",
+                "double, double, double)"), view$name, paste(names(expected), collapse = ", ")))
+        }
+        if (!identical(as.integer(reader$num_rows), as.integer(view$da_rows))) {
+            abortIntegrationInput(sprintf("the differential analysis %s does not have the %s rows its manifest states",
+                name, view$da_rows))
+        }
+        if (!identical(as.integer(reader$num_row_groups), as.integer(view$da_row_groups))) {
+            abortIntegrationInput(sprintf("the differential analysis %s does not have the %s row groups its manifest states",
+                name, view$da_row_groups))
+        }
+        table <- integrationInputFrame(reader$ReadTable())
+        listed <- vapply(if (is.list(block$comparisons)) block$comparisons else list(), function(entry) {
+            if (is.character(entry$id) && length(entry$id) == 1L) entry$id else NA_character_
+        }, character(1))
+        if (!length(listed) || anyNA(listed) || anyDuplicated(listed)) {
+            abortIntegrationInput("the manifest's differential analysis must list its comparisons once each")
+        }
+        if (anyNA(table$feature_id) || !all(table$feature_id %in% ids)) {
+            abortIntegrationInput(sprintf("the differential analysis of view %s holds a feature that is not the view's", view$name))
+        }
+        if (anyNA(table$comparison) || !setequal(unique(table$comparison), listed)) {
+            abortIntegrationInput(sprintf("the comparisons of the differential analysis of view %s are not the manifest's",
+                view$name))
+        }
+        if (anyDuplicated(table[c("feature_id", "comparison")])) {
+            abortIntegrationInput(sprintf("the differential analysis of view %s holds a feature twice in one comparison", view$name))
+        }
+        p <- c(table$p_value, table$p_adjusted_bh)
+        if (any(is.nan(p)) || any(p < 0 | p > 1, na.rm = TRUE)) {
+            abortIntegrationInput(sprintf("the differential analysis of view %s holds a p-value outside 0 to 1", view$name))
+        }
+        invisible(TRUE)
+    })
+}
+
+#' The differential analysis of one data set of a validated integration input (KIT-436).
+#' @param dir The omic's folder.
+#' @param view The data set's name.
+#' @param input `readIntegrationInput(dir)`'s value, or NULL to read and validate the folder here.
+#' @return A plain data frame (`feature_id`, `comparison`, `log2fc`, `p_value`, `p_adjusted_bh`), or an
+#'   `integration_input_invalid` error when the data set has none.
+#' @noRd
+readIntegrationInputDa <- function(dir, view, input = NULL) {
+    if (is.null(input)) input <- readIntegrationInput(dir)
+    entry <- Filter(function(item) identical(item$name, view), input$manifest$views)
+    if (length(entry) != 1L || is.null(entry[[1L]]$da_file)) {
+        abortIntegrationInput(sprintf("the integration input in %s has no differential analysis for data set %s", dir, view))
+    }
+    name <- entry[[1L]]$da_file
+    withIntegrationInputParquet(file.path(dir, name), name, function(reader) integrationInputFrame(reader$ReadTable()))
+}
+
+#' A reader over one data set's differential analysis table of a validated integration input (KIT-436), shaped as
+#' `openIntegrationInputView()`'s so that the import streams it into the store the same way.
+#' @param dir The omic's folder.
+#' @param view The data set's name.
+#' @param input `readIntegrationInput(dir)`'s value, or NULL to read and validate the folder here.
+#' @return `list(view, path, sha256, rows, columns, row_groups, prototype, read_row_group(index), read())`.
+#' @noRd
+openIntegrationInputDa <- function(dir, view, input = NULL) {
+    if (is.null(input)) input <- readIntegrationInput(dir)
+    entry <- Filter(function(item) identical(item$name, view), input$manifest$views)
+    if (length(entry) != 1L || is.null(entry[[1L]]$da_file)) {
+        abortIntegrationInput(sprintf("the integration input in %s has no differential analysis for data set %s", dir, view))
+    }
+    entry <- entry[[1L]]
+    name <- entry$da_file
+    path <- file.path(dir, name)
+    columns <- names(INTEGRATION_INPUT_DA_COLUMNS)
+    prototype <- structure(list(feature_id = character(), comparison = character(), log2fc = double(), p_value = double(),
+        p_adjusted_bh = double()), class = "data.frame", row.names = integer())
+    list(view = view, path = path, sha256 = input$manifest$files[[name]], rows = as.integer(entry$da_rows), columns = columns,
+        row_groups = as.integer(entry$da_row_groups), prototype = prototype,
+        read_row_group = function(index) readIntegrationInputRowGroup(path, name, index, columns),
+        read = function() readIntegrationInputMatrix(path, name, columns))
 }
 
 #' The removed factors of one data set of a validated integration input (KIT-184 8.3).
