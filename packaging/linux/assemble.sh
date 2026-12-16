@@ -47,6 +47,14 @@ find "$bundle/R" -type f \( -name '*.so' -o -name '*.so.*' -o -path '*/bin/exec/
     LD_LIBRARY_PATH="$bundle/R/lib" xargs -0 -n 40 ldd >"$ldd_out" 2>/dev/null || true
 echo "== unresolved at build time"
 grep 'not found' "$ldd_out" | sort -u || true
+# KIT-440 (VAL-1014): the bundle's R uses the distribution's reference BLAS and LAPACK (build.sh phase blas). OpenBLAS among what
+# R and the packages resolve means the alternatives are not the reference ones, or an object needs libopenblas directly: stop and
+# report, the build does not relink.
+if grep -q 'libopenblas' "$ldd_out"; then
+    echo "libopenblas is among the libraries the bundle resolves (the alternatives select OpenBLAS, or an object needs it directly):" >&2
+    grep 'libopenblas' "$ldd_out" | sort -u >&2
+    exit 1
+fi
 # Each library's Ubuntu package, for the third-party notices (packaging/r/notices.R).
 printf 'file\tpackage\tversion\tsource_package\n' >"$bundle/syslib/PACKAGES.tsv"
 awk '/=> \//{print $3}' "$ldd_out" | sort -u | while read -r lib; do
@@ -66,6 +74,22 @@ awk '/=> \//{print $3}' "$ldd_out" | sort -u | while read -r lib; do
 done
 echo "== bundled shared libraries: $(find "$bundle/syslib" -type f | wc -l)"
 ls "$bundle/syslib"
+# KIT-440: what was copied under the SONAMEs is the Debian reference BLAS and LAPACK, and no OpenBLAS file came with it. The
+# BLAS path R reports is syslib/libblas.so.3 under either library, so the owning package and the NEEDED entries decide.
+echo "== reference BLAS and LAPACK in syslib/"
+owner_of() { awk -F'\t' -v f="$1" '$1 == f { print $2 }' "$bundle/syslib/PACKAGES.tsv"; }
+version_of() { awk -F'\t' -v f="$1" '$1 == f { print $3 }' "$bundle/syslib/PACKAGES.tsv"; }
+[ "$(owner_of libblas.so.3)" = libblas3 ] ||
+    { echo "syslib/libblas.so.3 is not from the package libblas3 (owner: '$(owner_of libblas.so.3)')" >&2; exit 1; }
+[ "$(owner_of liblapack.so.3)" = liblapack3 ] ||
+    { echo "syslib/liblapack.so.3 is not from the package liblapack3 (owner: '$(owner_of liblapack.so.3)')" >&2; exit 1; }
+leftover="$(find "$bundle/syslib" -name 'libopenblas*')"
+[ -z "$leftover" ] || { echo "syslib/ holds OpenBLAS files:" >&2; printf '%s\n' "$leftover" >&2; exit 1; }
+for lib in libblas.so.3 liblapack.so.3; do
+    needed="$(patchelf --print-needed "$bundle/syslib/$lib")"
+    case "$needed" in *openblas*) echo "syslib/$lib needs OpenBLAS: $needed" >&2; exit 1 ;; esac
+    echo "$lib: package $(owner_of "$lib") $(version_of "$lib"), sha256 $(sha256sum "$bundle/syslib/$lib" | cut -d' ' -f1)"
+done
 
 # 3. The run path (runpath.sh). Each object finds syslib/ from its own location; every object gets
 #    one, the bundled libraries included (they need each other). duckdb, duckplyr and fastduckdb
