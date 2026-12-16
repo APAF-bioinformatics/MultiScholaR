@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-433 Route A further attempt: head run (test file, R CMD check, 20-feature lifecycle against live UniProt); ceiling 2.5 runner-hours for this item, 0.14 used",
+  "label": "KIT-433 Route A head 3: suggestedIds fix, tests, check, lifecycle at 9bfce582",
+  "package_commit": "9bfce58227e86c3e91991558d841eea11b321516",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": ["test-uniprot-client.R"],
+  "shards": 1,
+  "file_timeout_minutes": 15,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-433/routea/k433-routea.R",
+      "args": ["lifecycle", "k433-routea-out/lifecycle"],
+      "out": "k433-routea-out/lifecycle",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": ["kit-433-step0"],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
