@@ -358,8 +358,7 @@ omicGuiConfigSchema <- function() {
             da_source = "named_list", id_column = "named_list", cutoffs = "named_list", correction = "named_list",
             exclude_iea = "lgl1", taxon = "named_list", services = "chr", organism_filter = "named_list_or_null",
             state_name = "chr1"),
-        enrichment_optional = c(organism = "named_list", annotation = "named_list", kernel = "named_list",
-            annotation_table = "named_list"),
+        enrichment_optional = c(organism = "named_list", annotation = "named_list", kernel = "named_list"),
         enrichment_da_source = c(manifest = "ref", components = "chr", read = "ref"),
         enrichment_id_column = c(slot = "chr1", default = "chr1", gprofiler_override = "chr1"),
         enrichment_cutoffs = c("up", "down", "q"),
@@ -906,7 +905,9 @@ validateOmicGuiEnrichment <- function(enrichment, schema) {
             checkOmicGuiFields(enrichment[[group]], schema[[paste0("enrichment_", group)]], paste0("enrichment$", group))
         }
     }
+    # KIT-432 B3: the annotation-source choice is offered by the omics that carry the field; the rest do not need it.
     if (!is.null(enrichment$annotation_table)) {
+        checkOmicGuiFields(enrichment$annotation_table, schema$enrichment_annotation_table, "enrichment$annotation_table")
         checkOmicGuiChoice(enrichment$annotation_table$default, "enrichment$annotation_table$default",
             c("uniprot", "file"))
     }
