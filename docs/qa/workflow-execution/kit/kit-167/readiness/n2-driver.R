@@ -34,12 +34,12 @@ addStep <- function(step, r, run_label = NA_character_) {
         stringsAsFactors = FALSE)
 }
 
-ok <- runEntry("lifecycle", evidence, "toy", "toy-n2", "--dataset", "toy", "--chunks", "4")
+ok <- runEntry("lifecycle", file.path(evidence, "toy"), "lifecycle", "toy-n2", "--dataset", "toy", "--chunks", "4")
 addStep("lifecycle_ok", ok, "toy-n2")
-bad <- runEntry("lifecycle", evidence, "toy-badhash", "toy-badhash-n2", "--dataset", "toy", "--chunks", "4")
+bad <- runEntry("lifecycle", file.path(evidence, "toy-badhash"), "lifecycle", "toy-badhash-n2", "--dataset", "toy", "--chunks", "4")
 addStep("lifecycle_badhash", bad, "toy-badhash-n2")
 chk <- runEntry("check", file.path(val_out, "runs", "toy-n2"), "--manifest",
-                file.path(evidence, "toy", "inputs.tsv"), "--phase", "lifecycle")
+                file.path(evidence, "toy", "lifecycle", "inputs.tsv"), "--phase", "lifecycle")
 addStep("check", chk)
 utils::write.table(do.call(rbind, steps), file.path(n2_dir, "status.tsv"), sep = "\t", quote = FALSE,
                    row.names = FALSE)
@@ -55,7 +55,7 @@ utils::write.table(data.frame(where = "private_logs", hits = as.character(sum(hi
                    file.path(n2_dir, "sentinel.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
 
 # G14: the two probe cells' tables recomputed alone, in this process
-source(file.path(evidence, "toy", "ticket.R"))
+source(file.path(evidence, "toy", "lifecycle", "ticket.R"))
 probe <- c("u09@ref", "u10@ref")
 alone <- vapply(probe, function(cell) {
     f <- tempfile(fileext = ".tsv")

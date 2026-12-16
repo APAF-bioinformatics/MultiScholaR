@@ -1,3 +1,0 @@
-dataset	role	file	url	accession	licence	kind	redistribution	citation	sha256	bytes	members	keep_archive	optional	commit	retrieved	source_note
-toy	open	open.tsv	repo://docs/qa/workflow-execution/kit/kit-167/readiness/data/open.tsv		CC0	data	permitted	KIT-167 readiness toy table (synthetic)	0000000000000000000000000000000000000000000000000000000000000000	17		FALSE	FALSE	FALSE	2026-12-16	committed synthetic file
-toy	private	private.txt	repo://docs/qa/workflow-execution/kit/kit-167/readiness/data/private.txt		none	data	not_permitted	KIT-167 readiness sentinel (synthetic string)	f5f833a0bdaed0ee24068501904595a1d732f43193e533ba49460fd4760c54fa	31		FALSE	FALSE	FALSE	2026-12-16	committed synthetic file
