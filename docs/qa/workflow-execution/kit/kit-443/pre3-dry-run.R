@@ -28,8 +28,15 @@ build <- function() {
 build()
 store <- file.path(root, "project")
 script <- "docs/qa/workflow-execution/kit/kit-443/pre3-panel-e.R"
-run <- function(args) {
-    log <- system2("Rscript", c("--vanilla", script, args), stdout = TRUE, stderr = TRUE)
+# The fixture's one comparison is B higher than A with ~ 0 + group; the wrapper declares that and nothing else changes. The plain
+# script keeps the declared Sera, RPMI and ~ 0 + group + batch and refuses the fixture.
+wrapper <- tempfile(fileext = ".R")
+writeLines(c(sprintf('script <- "%s"', normalizePath(script)), "env <- new.env(parent = globalenv())", "sys.source(script, envir = env)",
+    'env$KIT443_PRE3$higher_in <- "B"; env$KIT443_PRE3$than <- "A"; env$KIT443_PRE3$formula <- "~ 0 + group"',
+    "status <- tryCatch({ env$kit443Pre3Run(commandArgs(TRUE), script = script); 0L }, kit443_pre3_refusal = function(e) { message(\"REFUSED: \", conditionMessage(e)); 2L })",
+    "quit(status = status, save = \"no\")"), wrapper)
+run <- function(args, plain = FALSE) {
+    log <- system2("Rscript", c("--vanilla", if (plain) script else wrapper, args), stdout = TRUE, stderr = TRUE)
     list(status = attr(log, "status") %||% 0L, log = log)
 }
 `%||%` <- function(x, y) if (is.null(x)) y else x
@@ -38,10 +45,11 @@ cases <- list(
     refuse_missing_store = c("--store", file.path(root, "nope"), "--out", file.path(out, "r1")),
     refuse_out_inside_store = c("--store", store, "--out", file.path(store, "results")),
     refuse_factor = c("--store", store, "--out", file.path(out, "r3"), "--factor", "Factor2"),
-    refuse_top_n = c("--store", store, "--out", file.path(out, "r4"), "--top-n", "20"))
+    refuse_top_n = c("--store", store, "--out", file.path(out, "r4"), "--top-n", "20"),
+    refuse_declared_comparison = c("--store", store, "--out", file.path(out, "r5")))
 lines <- character()
 for (name in names(cases)) {
-    r <- run(cases[[name]])
+    r <- run(cases[[name]], plain = identical(name, "refuse_declared_comparison"))
     lines <- c(lines, sprintf("== %s: exit %d", name, r$status), r$log, "")
 }
 writeLines(lines, file.path(out, "dry-run-console.txt"))
