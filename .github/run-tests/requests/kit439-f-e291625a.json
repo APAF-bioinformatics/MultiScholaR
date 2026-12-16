@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-439: owner revision item, the one correction pass: export tests on head and fail-first base, render script (instrument fix of the page-box test, discriminating text-placement test)",
+  "label": "KIT-439 correction pass head e291625a vs base a0ebb5d4",
+  "package_commit": "e291625a0e047cf1e63c2ec122abe8e165c7c4e9",
+  "base_commit": "a0ebb5d4788ba1bfc712115945765a62479e572a",
+  "tools_ref": "",
+  "tests": [
+    "test-kit439-coregulation-export.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-439/render-example.R",
+      "args": [
+        "out/kit439"
+      ],
+      "out": "out/kit439",
+      "out_pattern": "\\.(pdf|png|tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
