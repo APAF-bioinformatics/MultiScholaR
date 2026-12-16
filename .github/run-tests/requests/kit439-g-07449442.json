@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-439: owner revision item, VAL-54 instrument fix 1 of 3 (text-placement check threshold): export tests on head and fail-first base, render script",
+  "label": "KIT-439 instrument fix head 07449442 vs base 9ebcfeb3",
+  "package_commit": "07449442e67803cddb57d9fb4ff8d860854ec6e8",
+  "base_commit": "9ebcfeb3d5aa8af98613582525f2057ca869af15",
+  "tools_ref": "",
+  "tests": [
+    "test-kit439-coregulation-export.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-439/render-example.R",
+      "args": [
+        "out/kit439"
+      ],
+      "out": "out/kit439",
+      "out_pattern": "\\.(pdf|png|tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
