@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-433 Route B: fail-first run of the new tests on the tests-only commit (the route is absent there)",
+  "label": "KIT-433 fail-first: tests-only commit 4eb4efba",
+  "package_commit": "4eb4efba99b4479dd94a0a4b3384e44f0ea3fd9a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": ["test-integration-enrichment-reference.R", "test-reference-mapping-enrichment.R", "test-reference-mapping-workflow.R"],
+  "shards": 3,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
