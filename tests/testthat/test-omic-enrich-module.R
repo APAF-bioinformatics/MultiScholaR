@@ -3937,7 +3937,8 @@ omicEnrichW113Frozen[["gprofiler"]] <- list(
         `parameters$protein_id_column` = "provenance ; input ; gene_name",
         `parameters$contrast_names` = "provenance ; input ; groupB-groupA",
         `parameters$results` = "provenance ; input ; groupB-groupA=<id>",
-        `parameters$enrichment_background` = "fixed ; fixed ; tested"))
+        `parameters$enrichment_background` = "fixed ; fixed ; tested",
+        `parameters$enrichment_coverage` = "fixed ; fixed ; floors_50_10"))
 
 omicEnrichW113Frozen[["clusterprofiler"]] <- list(
     history = c("initial", "correlation_filtered"),
@@ -3975,7 +3976,8 @@ omicEnrichW113Frozen[["clusterprofiler"]] <- list(
         `parameters$results` = "provenance ; input ; groupB-groupA=<id>",
         `parameters$go_propagation` = "provenance ; no_shipped_default ; is_a_part_of_regulates",
         `parameters$significance_rule` = "provenance ; no_shipped_default ; bh_whole_family",
-        `parameters$enrichment_background` = "fixed ; fixed ; tested"))
+        `parameters$enrichment_background` = "fixed ; fixed ; tested",
+        `parameters$enrichment_coverage` = "fixed ; fixed ; floors_50_10"))
 
 omicEnrichW113Frozen[["kernel_gprofiler"]] <- list(
     history = c("initial", "correlation_filtered"),
@@ -4012,7 +4014,8 @@ omicEnrichW113Frozen[["kernel_gprofiler"]] <- list(
         `parameters$protein_id_column` = "provenance ; input ; gene_name",
         `parameters$contrast_names` = "provenance ; input ; groupB-groupA",
         `parameters$results` = "provenance ; input ; groupB-groupA=<id>",
-        `parameters$enrichment_background` = "fixed ; fixed ; tested"))
+        `parameters$enrichment_background` = "fixed ; fixed ; tested",
+        `parameters$enrichment_coverage` = "fixed ; fixed ; floors_50_10"))
 
 omicEnrichW113Frozen[["kernel_clusterprofiler"]] <- list(
     history = c("initial", "correlation_filtered"),
@@ -4050,7 +4053,8 @@ omicEnrichW113Frozen[["kernel_clusterprofiler"]] <- list(
         `parameters$results` = "provenance ; input ; groupB-groupA=<id>",
         `parameters$go_propagation` = "provenance ; no_shipped_default ; is_a_part_of_regulates",
         `parameters$significance_rule` = "provenance ; no_shipped_default ; bh_whole_family",
-        `parameters$enrichment_background` = "fixed ; fixed ; tested"))
+        `parameters$enrichment_background` = "fixed ; fixed ; tested",
+        `parameters$enrichment_coverage` = "fixed ; fixed ; floors_50_10"))
 
 omicEnrichW113Frozen[["organism_filter/no_mapping"]] <- list(
     history = c("initial", "correlation_filtered"),
@@ -4088,7 +4092,8 @@ omicEnrichW113Frozen[["organism_filter/no_mapping"]] <- list(
         `parameters$results` = "provenance ; input ; groupB-groupA=<id>",
         `parameters$organism_filter_enabled` = "provenance ; no_shipped_default ; TRUE",
         `parameters$organism_filter_taxon` = "provenance ; input ; 9606",
-        `parameters$enrichment_background` = "fixed ; fixed ; tested"))
+        `parameters$enrichment_background` = "fixed ; fixed ; tested",
+        `parameters$enrichment_coverage` = "fixed ; fixed ; floors_50_10"))
 
 omicEnrichW113Frozen[["organism_filter/mapped"]] <- list(
     history = c("initial", "correlation_filtered"),
@@ -4126,7 +4131,8 @@ omicEnrichW113Frozen[["organism_filter/mapped"]] <- list(
         `parameters$results` = "provenance ; input ; groupB-groupA=<id>",
         `parameters$organism_filter_enabled` = "provenance ; no_shipped_default ; TRUE",
         `parameters$organism_filter_taxon` = "provenance ; input ; 9606",
-        `parameters$enrichment_background` = "fixed ; fixed ; tested"))
+        `parameters$enrichment_background` = "fixed ; fixed ; tested",
+        `parameters$enrichment_coverage` = "fixed ; fixed ; floors_50_10"))
 
 omicEnrichW113Frozen[["refusals/pre_da"]] <- list(
     history = c("initial", "correlation_filtered"),
@@ -4186,7 +4192,8 @@ omicEnrichW113Frozen[["restore"]] <- list(
         `parameters$protein_id_column` = "provenance ; input ; gene_name",
         `parameters$contrast_names` = "provenance ; input ; groupB-groupA",
         `parameters$results` = "provenance ; input ; groupB-groupA=<id>",
-        `parameters$enrichment_background` = "fixed ; fixed ; tested"))
+        `parameters$enrichment_background` = "fixed ; fixed ; tested",
+        `parameters$enrichment_coverage` = "fixed ; fixed ; floors_50_10"))
 
 omicEnrichW113Frozen[["prefill"]] <- list(
     history = c("initial", "correlation_filtered"),
@@ -4313,7 +4320,7 @@ test_that("(R3, P-28) an unfiltered run keeps its nine declared names, its recor
     expect_length(r3$provenance$parameter_names, 9L)
     # KIT-205: the record step lists the fixed background rule marker after the declared names.
     expect_identical(names(omicEnrichR3Parameters(r3$step)), c(r3$provenance$parameter_names,
-        "enrichment_background"))
+        "enrichment_background", "enrichment_coverage"))
     # KIT-119 (2), A107-06: every run records its inputs' identities beside the outcomes every step has (it recorded
     # `rows` and `columns` only); the organism filter's outcomes are still absent from an unfiltered run.
     expect_identical(names(r3$step$outcomes), c("rows", "columns", "annotation_sha256", "da_inputs_sha256"))
