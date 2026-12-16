@@ -825,6 +825,11 @@ INTEGRATION_COREGULATION_TEXT_PT <- 6
 INTEGRATION_COREGULATION_LINE_MM <- 0.35
 INTEGRATION_COREGULATION_STROKE <- 0.4
 INTEGRATION_COREGULATION_DPI <- 600
+# The Cairo package's pdf device emulates X11 and draws 0.5 pt larger text, a circle 1 pt wider (radius + 0.5) and a line width of
+# `lwd` points where R's devices draw 1/96 inch (x 0.75): a pdf is laid out with these offsets taken off, so that it is drawn at the
+# geometry of the layout (KIT-439 owner-revision audit, O439-01).
+INTEGRATION_COREGULATION_PDF_TEXT_OFFSET <- 0.5
+INTEGRATION_COREGULATION_PDF_LINE_SCALE <- 0.75
 INTEGRATION_COREGULATION_LABEL <- "integration-coregulation"
 INTEGRATION_COREGULATION_CAVEATS <- c("cor_caveat_fdr", "cor_caveat_independence", "cor_caveat_shared_samples", "cor_caveat_attenuation",
     "cor_caveat_selection", "cor_caveat_not_random", "cor_caveat_power", "cor_caveat_mechanism")
@@ -887,6 +892,12 @@ integrationCoregulationFontFamily <- function(path = NULL) {
     if (is.na(found) || !nzchar(found)) "Helvetica (the system's mapping, not resolved)" else paste0("Helvetica (", found, ")")
 }
 
+#' The font size to request so that text is drawn at the minimum size: the Cairo package's pdf device draws 0.5 pt larger.
+#' @noRd
+integrationCoregulationTextSize <- function(format) {
+    INTEGRATION_COREGULATION_TEXT_PT - (if (identical(format, "pdf")) INTEGRATION_COREGULATION_PDF_TEXT_OFFSET else 0)
+}
+
 #' How many glyphs a cell holds (KIT-436 D9): `floor((W + gap_x) / pitch_x) * floor((H + gap_y) / pitch_y)`, the pitch of a glyph
 #' being its cell plus the gap, or the widest label plus the gap when gene labels are drawn.
 #' @param width,height The cell's inner glyph area in mm.
@@ -931,13 +942,18 @@ integrationCoregulationWrap <- function(text, width, measure) {
     paste(c(lines, current), collapse = "\n")
 }
 
-#' The side of a glyph as a point's `size`: a circle (shape 21) is 0.75 and a square (shape 22) 0.6647 of the font size, which is
+#' The side of a glyph as a point's `size` (for a `pdf` with the Cairo package's offsets taken off): a circle (shape 21) is 0.75 and a square (shape 22) 0.6647 of the font size, which is
 #' `size * .pt + stroke * .stroke / 2` points; the nominal side is 1 percent above the 2.2 mm minimum (the graphics engine's
 #' point is 1/72 inch, ggplot2's `.pt` is 1/72.27).
 #' @noRd
-integrationCoregulationGlyphSize <- function(shape) {
-    fraction <- if (identical(as.integer(shape), 21L)) 0.75 else 0.6647
-    INTEGRATION_COREGULATION_GEOMETRY[["glyph"]] * 1.01 / fraction - INTEGRATION_COREGULATION_STROKE * ggplot2::.stroke / 2 / ggplot2::.pt
+integrationCoregulationGlyphSize <- function(shape, pdf = FALSE) {
+    circle <- identical(as.integer(shape), 21L)
+    fraction <- if (circle) 0.75 else 0.6647
+    stroke <- INTEGRATION_COREGULATION_STROKE * (if (pdf) INTEGRATION_COREGULATION_PDF_LINE_SCALE else 1)
+    size <- INTEGRATION_COREGULATION_GEOMETRY[["glyph"]] * 1.01 / fraction - stroke * ggplot2::.stroke / 2 / ggplot2::.pt
+    # the Cairo package draws a circle's radius 0.5 pt larger: take 1 pt off its diameter (a font size of 1 / 0.75 pt)
+    if (pdf && circle) size <- size - (1 / fraction) / ggplot2::.pt
+    size
 }
 
 #' The words for the two kinds of symbol in the key and the legend text.
@@ -960,10 +976,10 @@ integrationCoregulationKeyTexts <- function(result, texts) {
 #' @param measure NULL, or `function(texts)` giving label widths in mm (a test injects one).
 #' @return A list: the page and cell sizes, `inner` (the glyph area of a cell), `cells`, `placed`, `drawn_pairs`, `limit`, `font`.
 #' @noRd
-integrationCoregulationLayout <- function(result, preset, labels, measure = NULL, format = "pdf") {
+integrationCoregulationLayout <- function(result, preset, labels, measure = NULL, format = "pdf", texts = integrationCoregulationTexts()) {
     g <- INTEGRATION_COREGULATION_GEOMETRY
     size <- INTEGRATION_COREGULATION_PRESETS[[preset]]
-    measure <- measure %||% integrationCoregulationTextWidth
+    measure <- measure %||% function(labels) integrationCoregulationTextWidth(labels, size = integrationCoregulationTextSize(format), format = format)
     width <- size[["width"]]
     height <- size[["height"]]
     grid_height <- height - size[["legend"]]
@@ -985,6 +1001,8 @@ integrationCoregulationLayout <- function(result, preset, labels, measure = NULL
     cells$capacity <- 0L
     cells$drawn <- 0L
     cells$more <- 0L
+    cells$header_extra <- 0
+    cells$more_label <- ""
     gene <- identical(labels, "gene")
     placed <- list()
     for (i in which(cells$cell != centre)) {
@@ -994,10 +1012,24 @@ integrationCoregulationLayout <- function(result, preset, labels, measure = NULL
         keys <- as.character(set$gene_key)
         widths <- if (gene) (if (n) measure(keys) else numeric()) else NULL
         capacity <- integrationCoregulationCapacity(inner[["width"]], inner[["height"]], widths)
+        extra <- 0
+        if (n > capacity) {
+            # the "+ n more not drawn" line must fit the cell: measured for the largest number it can carry (n), and wrapped at the
+            # cell's inner width when it does not, which takes one more text line from the cell's glyph area
+            if (measure(sprintf(texts[["cor_fig_more"]], n)) > inner[["width"]] + 1e-9) {
+                extra <- g[["label_height"]]
+                capacity <- integrationCoregulationCapacity(inner[["width"]], inner[["height"]] - extra, widths)
+            }
+        }
         drawn <- as.integer(min(n, capacity))
         cells$capacity[[i]] <- as.integer(capacity)
         cells$drawn[[i]] <- drawn
         cells$more[[i]] <- as.integer(n - drawn)
+        cells$header_extra[[i]] <- extra
+        if (n > drawn) {
+            label <- sprintf(texts[["cor_fig_more"]], n - drawn)
+            cells$more_label[[i]] <- if (extra > 0) integrationCoregulationWrap(label, inner[["width"]], measure) else label
+        }
         if (drawn < 1L) next
         wmax <- if (gene) max(g[["glyph"]], max(widths[seq_len(drawn)])) else g[["glyph"]]
         pitch_x <- wmax + g[["gap_x"]]
@@ -1006,7 +1038,7 @@ integrationCoregulationLayout <- function(result, preset, labels, measure = NULL
         index <- seq_len(drawn) - 1L
         column <- index %% per_row
         row <- index %/% per_row
-        y_top <- cells$top[[i]] - g[["cell_header"]] - row * pitch_y
+        y_top <- cells$top[[i]] - g[["cell_header"]] - extra - row * pitch_y
         take <- set[seq_len(drawn), , drop = FALSE]
         placed[[length(placed) + 1L]] <- data.frame(pair_id = take$pair_id, cell = cells$cell[[i]], key = keys[seq_len(drawn)],
             x = cells$left[[i]] + g[["cell_pad"]] + column * pitch_x + wmax / 2, y_rna = y_top - g[["glyph"]] / 2,
@@ -1039,8 +1071,12 @@ integrationCoregulationLayout <- function(result, preset, labels, measure = NULL
 integrationCoregulationPlot <- function(result, preset = "double", labels = "gene", texts = integrationCoregulationTexts(), measure = NULL,
     format = "pdf") {
     integrationCoregulationCheckOptions(preset, labels, format, texts)
-    measure <- measure %||% function(labels) integrationCoregulationTextWidth(labels, format = format)
-    layout <- integrationCoregulationLayout(result, preset, labels, measure, format)
+    measure <- measure %||% function(labels) integrationCoregulationTextWidth(labels, size = integrationCoregulationTextSize(format), format = format)
+    layout <- integrationCoregulationLayout(result, preset, labels, measure, format, texts)
+    pdf <- identical(format, "pdf")
+    line_mm <- INTEGRATION_COREGULATION_LINE_MM * (if (pdf) INTEGRATION_COREGULATION_PDF_LINE_SCALE else 1)
+    stroke <- INTEGRATION_COREGULATION_STROKE * (if (pdf) INTEGRATION_COREGULATION_PDF_LINE_SCALE else 1)
+    offset <- if (pdf) INTEGRATION_COREGULATION_PDF_TEXT_OFFSET else 0
     g <- INTEGRATION_COREGULATION_GEOMETRY
     pt <- INTEGRATION_COREGULATION_TEXT_PT
     fmt <- function(x) format(x, digits = 6, trim = TRUE)
@@ -1051,12 +1087,12 @@ integrationCoregulationPlot <- function(result, preset = "double", labels = "gen
     wrap <- function(text, mm) integrationCoregulationWrap(text, mm, measure)
     text_layer <- function(data, size = pt, angle = 0, hjust = 0.5) {
         if (!nrow(data)) return(NULL)
-        ggplot2::geom_text(data = data, mapping = ggplot2::aes(x = .data$x, y = .data$y, label = .data$label), size = size / ggplot2::.pt,
+        ggplot2::geom_text(data = data, mapping = ggplot2::aes(x = .data$x, y = .data$y, label = .data$label), size = (size - offset) / ggplot2::.pt,
             angle = angle, hjust = hjust, vjust = 0.5, family = "sans", lineheight = 0.9)
     }
     point_layer <- function(data, shape, fill = NULL) {
         if (!nrow(data)) return(NULL)
-        common <- list(data = data, shape = shape, size = integrationCoregulationGlyphSize(shape), stroke = INTEGRATION_COREGULATION_STROKE,
+        common <- list(data = data, shape = shape, size = integrationCoregulationGlyphSize(shape, pdf), stroke = stroke,
             colour = "grey20")
         if (is.null(fill)) {
             do.call(ggplot2::geom_point, c(list(mapping = ggplot2::aes(x = .data$x, y = .data$y, fill = .data$value)), common))
@@ -1066,7 +1102,7 @@ integrationCoregulationPlot <- function(result, preset = "double", labels = "gen
     }
     rect_layer <- function(data, fill = NA, colour = "grey25") {
         ggplot2::geom_rect(data = data, mapping = ggplot2::aes(xmin = .data$xmin, xmax = .data$xmax, ymin = .data$ymin, ymax = .data$ymax),
-            fill = fill, colour = colour, linewidth = INTEGRATION_COREGULATION_LINE_MM)
+            fill = fill, colour = colour, linewidth = line_mm)
     }
     fill_scale <- function() ggplot2::scale_fill_gradientn(colours = rev(RColorBrewer::brewer.pal(11, "RdBu")), limits = c(-limit, limit),
         na.value = "grey70", guide = "none")
@@ -1086,13 +1122,15 @@ integrationCoregulationPlot <- function(result, preset = "double", labels = "gen
         label = c(texts[["cor_fig_axis_rna"]], texts[["cor_fig_axis_protein"]]), stringsAsFactors = FALSE)
     axis_arrow <- grid::arrow(length = grid::unit(1.6, "mm"), type = "closed")
     axis_layer <- function(data) ggplot2::geom_segment(data = data, mapping = ggplot2::aes(x = .data$x, xend = .data$xend, y = .data$y,
-        yend = .data$yend), arrow = axis_arrow, arrow.fill = "grey25", colour = "grey25", linewidth = INTEGRATION_COREGULATION_LINE_MM,
+        yend = .data$yend), arrow = axis_arrow, arrow.fill = "grey25", colour = "grey25", linewidth = line_mm,
         lineend = "butt", linejoin = "mitre")
     count_text <- data.frame(x = cells$left + g[["cell_pad"]], y = cells$top - 1.4, label = sprintf(texts[["cor_fig_count"]], cells$count),
         stringsAsFactors = FALSE)
     over <- cells$more > 0L
-    more_text <- data.frame(x = cells$left[over] + g[["cell_pad"]], y = cells$top[over] - 3.8,
-        label = sprintf(texts[["cor_fig_more"]], cells$more[over]), stringsAsFactors = FALSE)
+    more_lines <- strsplit(cells$more_label[over], "\n", fixed = TRUE)
+    more_text <- data.frame(x = rep(cells$left[over] + g[["cell_pad"]], lengths(more_lines)),
+        y = rep(cells$top[over], lengths(more_lines)) - 3.8 - unlist(lapply(lengths(more_lines), function(k) (seq_len(k) - 1L) * g[["label_height"]])),
+        label = unlist(more_lines), stringsAsFactors = FALSE)
     is_centre <- cells$cell == centre
     centre_text <- data.frame(x = cells$left[is_centre] + layout$cell_width / 2, y = cells$top[is_centre] - layout$cell_height / 2,
         label = wrap(sprintf(texts[["cor_fig_centre"]], cells$count[is_centre]), (layout$cell_width - 2) * pt / 8), stringsAsFactors = FALSE)
@@ -1132,7 +1170,7 @@ integrationCoregulationPlot <- function(result, preset = "double", labels = "gen
     zero_text <- data.frame(x = g[["margin"]] + bar_width / 2, y = label_y, label = "0", stringsAsFactors = FALSE)
     samples <- data.frame(x = c(key_x + 1.4, key_x + 1.4, glyph_x, glyph_x), y = c(key_y, glyph_y), value = 0)
     legend_plot <- ggplot2::ggplot() + ggplot2::geom_rect(data = bar, mapping = ggplot2::aes(xmin = .data$xmin, xmax = .data$xmax,
-        ymin = .data$ymin, ymax = .data$ymax, fill = .data$value), colour = NA, linewidth = INTEGRATION_COREGULATION_LINE_MM) +
+        ymin = .data$ymin, ymax = .data$ymax, fill = .data$value), colour = NA, linewidth = line_mm) +
         rect_layer(bar_outline) + text_layer(left_text, hjust = 0) + text_layer(low_text, hjust = 0) + text_layer(high_text, hjust = 1) +
         text_layer(zero_text) + point_layer(samples[1, ], 21, "grey85") + point_layer(samples[-1, ], 22, "grey85") + fill_scale() +
         frame(width, layout$legend_height_mm)
@@ -1156,8 +1194,9 @@ integrationCoregulationWriteFigure <- function(plot, path, format, cairo = capab
     layout <- attr(plot, "coregulation_layout")
     # the label widths in the layout were measured on the device of `layout$format`: writing on another would draw them wrongly
     if (!identical(layout$format, format)) {
-        stop(sprintf("The figure was laid out for %s and cannot be written as %s: build it with `format = \"%s\"`.", layout$format, format, format),
-            call. = FALSE)
+        message <- if (is.null(layout)) "The plot was not built by integrationCoregulationPlot()." else
+            sprintf("The figure was laid out for %s and cannot be written as %s: build it with `format = \"%s\"`.", layout$format, format, format)
+        stop(structure(class = c("integration_coregulation_format", "error", "condition"), list(message = message, call = NULL)))
     }
     if (identical(format, "pdf")) {
         if (!isTRUE(cairo) || !rlang::is_installed("Cairo")) integrationGuiRefuse(texts[["cor_fig_refusal_cairo"]], "integration_coregulation_cairo")
@@ -1166,7 +1205,7 @@ integrationCoregulationWriteFigure <- function(plot, path, format, cairo = capab
         Cairo::CairoPDF(path, width = layout$width_mm / 25.4, height = layout$height_mm / 25.4, bg = "white")
         opened <- grDevices::dev.cur()
         tryCatch(print(plot), finally = if (opened %in% grDevices::dev.list()) grDevices::dev.off(opened))
-        device <- "Cairo::CairoPDF"
+        device <- paste0("Cairo::CairoPDF (Cairo ", utils::packageDescription("Cairo")$Version, ")")
     } else {
         if (isTRUE(cairo)) {
             # R's Cairo png: the device that the layout measures the labels on for a png (ragg would take another font)

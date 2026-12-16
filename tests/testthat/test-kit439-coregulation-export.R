@@ -41,7 +41,9 @@ k439OwnWidth <- function(keys, format = "pdf") {
     else if (identical(format, "png")) grDevices::png(file, width = 2, height = 2, units = "in", res = 600, type = "cairo")
     else Cairo::CairoPDF(file, width = 2, height = 2)
     on.exit({ grDevices::dev.off(); unlink(file) })
-    vapply(keys, function(key) grid::convertWidth(grid::grobWidth(grid::textGrob(key, gp = grid::gpar(fontsize = 6, fontfamily = "sans"))),
+    # the Cairo package's pdf device draws 0.5 pt larger than asked: ask for 5.5 pt to draw 6 pt
+    size <- if (identical(format, "pdf") && isTRUE(capabilities("cairo"))) 5.5 else 6
+    vapply(keys, function(key) grid::convertWidth(grid::grobWidth(grid::textGrob(key, gp = grid::gpar(fontsize = size, fontfamily = "sans"))),
         "mm", valueOnly = TRUE), numeric(1))
 }
 
@@ -195,12 +197,16 @@ test_that("KIT-439 P2: at 100, 300 and 1000 molecules per cell the glyphs stop a
     if (!exists("integrationCoregulationPlot", mode = "function")) return(invisible())
     texts <- integrationCoregulationTexts()
     base <- k439Result()
-    # hand-computed per-cell capacities (see the capacity test): without labels 32 and 114; 8-character labels (9.2 mm) 4 and 20
-    expected <- list(single = c(none = 32L, gene = 4L), double = c(none = 114L, gene = 20L))
+    # hand-computed per-cell capacities (see the capacity test): without labels 32 and 114; 8-character labels (9.2 mm) 4 and 20. At 1000
+    # molecules the line "+ 9xx more not drawn" (the 4 digits of n bound its width: 21 characters, 24.15 mm) is wider than the single
+    # cell's 23.07 mm, so its cell reserves one more text line (2.4 mm): without labels floor((21.53 - 2.4 + 1) / 5.4) = 3 rows of 8 = 24
+    expected <- function(preset, labels, n) {
+        if (identical(preset, "single")) c(none = if (n >= 1000L) 24L else 32L, gene = 4L)[[labels]] else c(none = 114L, gene = 20L)[[labels]]
+    }
     for (n in c(100L, 300L, 1000L)) {
         large <- k439Large(base, n)
         for (preset in c("single", "double")) for (labels in c("none", "gene")) {
-            capacity <- expected[[preset]][[labels]]
+            capacity <- expected(preset, labels, n)
             plot <- integrationCoregulationPlot(large, preset, labels, texts, measure = k439Measure)
             layout <- attr(plot, "coregulation_layout")
             outer <- layout$cells$cell != "rna_none_protein_none"
@@ -208,8 +214,11 @@ test_that("KIT-439 P2: at 100, 300 and 1000 molecules per cell the glyphs stop a
             expect_true(all(layout$cells$capacity[outer] == capacity), info = info)
             expect_true(all(layout$cells$drawn[outer] == min(n, capacity)), info = info)
             expect_true(all(layout$cells$more[outer] == n - min(n, capacity)), info = info)
-            more <- grep("more not drawn", k439Labels(attr(plot, "coregulation_parts")$grid), value = TRUE)
-            if (n > capacity) expect_true(all(more == sprintf(texts[["cor_fig_more"]], n - capacity)) && length(more) == 8L, info = info) else expect_length(more, 0L)
+            shown <- grep("more not drawn", k439Labels(attr(plot, "coregulation_parts")$grid), value = TRUE)
+            if (n > capacity) expect_true(all(shown == sprintf(texts[["cor_fig_more"]], n - capacity)) && length(shown) == 8L, info = info) else expect_length(shown, 0L)
+            # every header line fits its cell (the glyph area's width is the cell less its two pads)
+            lines <- unlist(strsplit(layout$cells$more_label[outer], "\n", fixed = TRUE))
+            expect_true(all(k439Measure(lines) <= layout$inner[["width"]] + 1e-9), info = info)
             # every drawn glyph lies inside its own cell
             placed <- merge(layout$placed, layout$cells[, c("cell", "left", "top")], by = "cell")
             expect_true(all(placed$x >= placed$left & placed$x <= placed$left + layout$cell_width), info = info)
@@ -218,29 +227,69 @@ test_that("KIT-439 P2: at 100, 300 and 1000 molecules per cell the glyphs stop a
     }
 })
 
-test_that("KIT-439 P2: text is at least 6 pt, glyph sides at least 2.2 mm, lines at least 0.5 pt, at final size", {
+test_that("KIT-439 P2: a wide overflow line is wrapped at the cell width and takes a text line from the cell's glyph area", {
+    expect_true(exists("integrationCoregulationPlot", mode = "function"))
+    if (!exists("integrationCoregulationPlot", mode = "function")) return(invisible())
+    texts <- integrationCoregulationTexts()
+    wide <- function(labels) 1.5 * nchar(labels)   # "+ 76 more not drawn" is 28.5 mm, the single cell's glyph area 23.07 mm
+    plot <- integrationCoregulationPlot(k439Large(k439Result(), 100L), "single", "none", texts, measure = wide)
+    layout <- attr(plot, "coregulation_layout")
+    outer <- layout$cells$cell != "rna_none_protein_none"
+    expect_true(all(layout$cells$header_extra[outer] == 2.4))
+    expect_true(all(grepl("\n", layout$cells$more_label[outer], fixed = TRUE)))
+    lines <- unlist(strsplit(layout$cells$more_label[outer], "\n", fixed = TRUE))
+    expect_true(all(wide(lines) <= layout$inner[["width"]] + 1e-9))
+    # the glyph area is one text line shorter: floor((21.53 - 2.4 + 1) / 5.4) = 3 rows of 8 = 24 glyphs per cell
+    expect_true(all(layout$cells$capacity[outer] == 24L))
+    expect_true(all(layout$cells$more[outer] == 76L))
+    grid_labels <- k439Labels(attr(plot, "coregulation_parts")$grid)
+    expect_true(all(lines %in% grid_labels))
+    # the first glyph row starts below the wrapped header (cell header 5 mm + 2.4 mm)
+    placed <- merge(layout$placed, layout$cells[, c("cell", "top")], by = "cell")
+    expect_true(all(placed$top - placed$y_rna >= 5 + 2.4 + 1.1 - 1e-9))
+})
+
+for (format in c("pdf", "png")) test_that(sprintf("KIT-439 P2: in the %s, text is 6 pt, glyph sides 2.2 mm and lines at least 0.5 pt as the device draws them", format), {
     expect_true(exists("integrationCoregulationPlot", mode = "function"))
     if (!exists("integrationCoregulationPlot", mode = "function")) return(invisible())
     result <- k439Result()
+    # What the device adds to what ggplot2 requests: the Cairo package's pdf draws text 0.5 pt larger, a circle 1 pt wider (radius + 0.5)
+    # and a line of `lwd` as `lwd` points (R's devices: lwd / 96 inch = 0.75 pt); the layout takes these off for a pdf.
+    pdf <- identical(format, "pdf")
+    text_extra <- if (pdf) 0.5 else 0
+    circle_extra_mm <- if (pdf) 1 / ggplot2::.pt else 0
+    point_per_lwd <- if (pdf) 1 else 0.75
     for (preset in c("single", "double")) {
-        parts <- attr(integrationCoregulationPlot(result, preset, "gene", integrationCoregulationTexts(), measure = k439Measure), "coregulation_parts")
+        parts <- attr(integrationCoregulationPlot(result, preset, "gene", integrationCoregulationTexts(), measure = k439Measure, format = format), "coregulation_parts")
         for (plot in parts[c("grid", "legend")]) {
             # geom text sizes are in mm: pt = size * .pt; theme text elements are in pt
-            for (i in k439Layers(plot, "GeomText")) expect_gte(min(ggplot2::layer_data(plot, i)$size) * ggplot2::.pt, 6 - 1e-9)
-            # the glyph and point strokes are lines too: stroke * .stroke / 2 is in lwd units of 0.75 pt
-            for (i in k439Layers(plot, "GeomPoint")) expect_gte(min(ggplot2::layer_data(plot, i)$stroke) * ggplot2::.stroke / 2 * 0.75, 0.5 - 1e-9)
-            # a glyph's nominal side: a circle is 0.75 and a square 0.6647 of the font size (size * .pt + stroke * .stroke / 2 points)
+            for (i in k439Layers(plot, "GeomText")) {
+                drawn <- ggplot2::layer_data(plot, i)$size * ggplot2::.pt + text_extra
+                expect_gte(min(drawn), 6 - 1e-9)
+                expect_true(all(abs(drawn - c(6, 8)[match(round(drawn), c(6, 8))]) < 1e-6), info = "6 pt, or 8 pt for the centre count")
+            }
+            # the glyph and point strokes are lines too: stroke * .stroke / 2 is in lwd units
+            for (i in k439Layers(plot, "GeomPoint")) {
+                width <- ggplot2::layer_data(plot, i)$stroke * ggplot2::.stroke / 2 * point_per_lwd
+                expect_gte(min(width), 0.5 - 1e-9)
+                expect_equal(width, rep(0.4 * ggplot2::.stroke / 2 * 0.75, length(width)), tolerance = 1e-6)
+            }
+            # a glyph's drawn side: a circle is 0.75 and a square 0.6647 of the font size (size * .pt + stroke * .stroke / 2 points), and
+            # the pdf device adds 1 pt to a circle's diameter
             for (i in k439Layers(plot, "GeomPoint")) {
                 d <- ggplot2::layer_data(plot, i)
-                side <- (d$size + d$stroke * ggplot2::.stroke / 2 / ggplot2::.pt) * ifelse(d$shape == 21, 0.75, 0.6647)
+                circle <- d$shape == 21
+                side <- (d$size + d$stroke * ggplot2::.stroke / 2 / ggplot2::.pt) * ifelse(circle, 0.75, 0.6647) + ifelse(circle, circle_extra_mm, 0)
                 expect_gte(min(side), 2.2 - 1e-6)
+                expect_equal(side, rep(2.2 * 1.01, length(side)), tolerance = 1e-6)
             }
-            # line widths are in mm of ggplot2's scale: 1 mm = .pt lwd units of 1/96 inch = 0.75 pt each
+            # line widths are in mm of ggplot2's scale: 1 mm = .pt lwd units
             for (i in c(k439Layers(plot, "GeomRect"), k439Layers(plot, "GeomSegment"))) {
                 d <- ggplot2::layer_data(plot, i)
                 width <- d[[intersect(c("linewidth", "size"), names(d))[[1L]]]]
                 show <- is.finite(width) & width > 0
-                expect_gte(min(width[show]) * ggplot2::.pt * 0.75, 0.5)
+                expect_gte(min(width[show]) * ggplot2::.pt * point_per_lwd, 0.5)
+                expect_equal(width[show] * ggplot2::.pt * point_per_lwd, rep(0.35 * ggplot2::.pt * 0.75, sum(show)), tolerance = 1e-6)
             }
         }
     }
@@ -315,13 +364,13 @@ test_that("KIT-439 P3: the png's pixel size is inches times dpi and the pdf's pa
         pdf <- withr::local_tempfile(fileext = ".pdf")
         written_pdf <- integrationCoregulationWriteFigure(integrationCoregulationPlot(result, preset, "gene", integrationCoregulationTexts(),
             measure = k439Measure, format = "pdf"), pdf, "pdf")
-        expect_identical(written_pdf$device, "Cairo::CairoPDF")
+        expect_match(written_pdf$device, "^Cairo::CairoPDF \\(Cairo [0-9][0-9.-]*\\)$")
         boxes[[preset]] <- k439MediaBox(pdf)
     }
     testthat::skip_if(any(vapply(boxes, is.null, logical(1))), "the pdf's page box is not in plain bytes (object streams)")
     # the Cairo package's device keeps the page size in fractional points (R's cairo_pdf rounded it down to whole points)
-    expect_equal(unname(boxes$single[3:4]), unname(k439Single / 25.4 * 72), tolerance = 0.01)
-    expect_equal(unname(boxes$double[3:4]), unname(k439Double / 25.4 * 72), tolerance = 0.01)
+    expect_lt(max(abs(unname(boxes$single[3:4]) - unname(k439Single / 25.4 * 72))), 0.05)
+    expect_lt(max(abs(unname(boxes$double[3:4]) - unname(k439Double / 25.4 * 72))), 0.05)
 })
 
 test_that("KIT-439 P3: the pdf shows its text as whole strings at natural glyph advances, without per-glyph position corrections", {
@@ -332,15 +381,15 @@ test_that("KIT-439 P3: the pdf shows its text as whole strings at natural glyph 
     streams <- k439PdfStreams(pdf)
     text <- streams[grepl("BT", streams, fixed = TRUE)]
     testthat::skip_if(!length(text), "the pdf's text is not in readable content streams")
-    # R's cairo_pdf rounds each glyph's advance to a whole device unit and corrects it with a number after nearly every glyph (0.74 per
-    # glyph in the first example figures); the Cairo package's device keeps the font's own advances, and only real kerning pairs carry a
-    # number (0.03 to 0.06 per glyph in the run that chose it)
+    # R's cairo_pdf rounds each glyph's advance to a whole device unit and corrects it with a small number (under 100 thousandths of an em)
+    # after nearly every glyph (339 of 352 in the first example figure); the Cairo package's device keeps the font's own advances: the
+    # only numbers in its TJ arrays are the gaps between labels merged into one array (several hundred thousandths of an em)
     text <- paste(text, collapse = "\n")
     strings <- regmatches(text, gregexpr("\\((?:[^()\\\\]|\\\\.)*\\)", text, perl = TRUE))[[1L]]
     glyphs <- sum(nchar(strings) - 2L)
-    corrections <- length(gregexpr("\\)-?[0-9.]+\\(", text, perl = TRUE)[[1L]])
+    numbers <- as.numeric(gsub("[()]", "", regmatches(text, gregexpr("\\)-?[0-9.]+\\(", text, perl = TRUE))[[1L]]))
     expect_gt(glyphs, 100L)
-    expect_lt(corrections / glyphs, 0.25)
+    expect_identical(sum(abs(numbers) < 100), 0L)
 })
 
 test_that("KIT-439 P4: the saved pdf embeds its fonts; without Cairo the pdf is refused with its sentence and the png still works", {
@@ -375,7 +424,7 @@ test_that("KIT-439 P4: a plot is written only in the format it was laid out for"
         expect_identical(attr(plot, "coregulation_layout")$format, laid_out)
         other <- setdiff(c("pdf", "png"), laid_out)
         path <- withr::local_tempfile(fileext = paste0(".", other))
-        expect_error(integrationCoregulationWriteFigure(plot, path, other), "laid out for")
+        expect_error(integrationCoregulationWriteFigure(plot, path, other), "laid out for", class = "integration_coregulation_format")
         expect_false(file.exists(path))
     }
 })

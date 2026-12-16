@@ -38,6 +38,38 @@ png_dim <- function(path) {
     bytes <- as.integer(readBin(path, "raw", 24L))
     c(sum(bytes[17:20] * 256^(3:0)), sum(bytes[21:24] * 256^(3:0)))
 }
+pdf_all <- function(path) {
+    bytes <- readBin(path, "raw", file.size(path))
+    starts <- grepRaw("stream\r?\n", bytes, all = TRUE)
+    ends <- grepRaw("endstream", bytes, all = TRUE)
+    out <- character()
+    for (start in starts) {
+        end <- ends[ends > start][1L]
+        if (is.na(end)) next
+        body <- bytes[(start + (if (bytes[start + 6L] == as.raw(13L)) 8L else 7L)):(end - 1L)]
+        text <- tryCatch(rawToChar(memDecompress(body, "gzip")), error = function(e) NULL, warning = function(w) NULL)
+        if (!is.null(text)) out <- c(out, text)
+    }
+    gsub("[\r\n]+", " ", paste(out, collapse = " "))
+}
+pdf_geometry <- function(path, name) {
+    flat <- pdf_all(path)
+    number <- "-?[0-9.]+"
+    circles <- regmatches(flat, gregexpr(sprintf("%s %s m (?:%s ){6}c (?:%s ){6}c B", number, number, number, number), flat, perl = TRUE))[[1L]]
+    diameters <- vapply(circles, function(circle) {
+        x <- as.numeric(strsplit(trimws(gsub("[a-zA-Z]", " ", circle)), " +")[[1L]])[c(TRUE, FALSE)]
+        diff(range(x))
+    }, numeric(1))
+    want <- 2.2 * 1.01 / 25.4 * 72
+    note(name, sprintf("glyph circles (path width, pt; designed %.3f, 2.22 mm)", want), sprintf("%d circles, %.3f to %.3f", length(diameters),
+        if (length(diameters)) min(diameters) else NA, if (length(diameters)) max(diameters) else NA),
+        if (length(diameters)) all(abs(diameters - want) < 0.05) else NA)
+    widths <- regmatches(flat, gregexpr(sprintf("(?:%s ){3}RG %s w", number, number), flat, perl = TRUE))[[1L]]
+    widths <- widths[!grepl("^1 1 1 RG", widths)]
+    values <- unique(round(as.numeric(sub(".* RG ([0-9.]+) w$", "\\1", widths)), 3))
+    note(name, "line widths of strokes (pt; designed 0.567 glyph outlines, 0.747 other lines; none below 0.5)", paste(sort(values), collapse = " "),
+        length(values) > 0L && all(values >= 0.5) && all(abs(values - 0.567) < 0.01 | abs(values - 0.747) < 0.01))
+}
 pdf_text <- function(path) {
     bytes <- readBin(path, "raw", file.size(path))
     starts <- grepRaw("stream\r?\n", bytes, all = TRUE)
@@ -70,9 +102,16 @@ check_file <- function(path, preset) {
             strings <- regmatches(joined, gregexpr("\\((?:[^()\\\\]|\\\\.)*\\)", joined, perl = TRUE))[[1L]]
             glyphs <- sum(nchar(strings) - 2L)
             corrections <- length(gregexpr("\\)-?[0-9.]+\\(", joined, perl = TRUE)[[1L]])
-            note(name, "position corrections per glyph in the shown text (R's cairo_pdf: about 0.74; the Cairo package: below 0.1)",
-                sprintf("%.3f (%d of %d)", corrections / glyphs, corrections, glyphs), glyphs > 100L && corrections / glyphs < 0.25)
-        }
+            numbers <- as.numeric(gsub("[()]", "", regmatches(joined, gregexpr("\\)-?[0-9.]+\\(", joined, perl = TRUE))[[1L]]))
+            note(name, "glyph advance corrections (|n| < 100 thousandths of an em) in the shown text (R's cairo_pdf: 339 of 352 glyphs; expected 0)",
+                sprintf("%d (of %d glyphs; %d larger numbers are gaps between labels)", sum(abs(numbers) < 100), glyphs, sum(abs(numbers) >= 100)),
+                glyphs > 100L && sum(abs(numbers) < 100) == 0L)
+            # what the device draws (O439-01): text sizes 6 and 8, glyph circles 2.22 mm across, glyph outlines 0.567 pt, other lines 0.747 pt
+            flat <- gsub("[\r\n]+", " ", joined)
+            sizes <- unique(round(as.numeric(c(sub(" 0 0 -.*", "", regmatches(flat, gregexpr("[0-9.]+ 0 0 -[0-9.]+ -?[0-9.]+ -?[0-9.]+ Tm", flat))[[1L]]),
+                sub("^0 -([0-9.]+) .*", "\\1", regmatches(flat, gregexpr("0 -[0-9.]+ -[0-9.]+ 0 -?[0-9.]+ -?[0-9.]+ Tm", flat))[[1L]]))), 3))
+            note(name, "text sizes in the text matrices (pt; asked 6 and 8)", paste(sort(sizes), collapse = " "), length(sizes) > 0L && all(sizes %in% c(6, 8)))
+        pdf_geometry(path, name)
         names_found <- unique(vapply(grepRaw("/BaseFont */[A-Za-z0-9+_-]+", bytes, all = TRUE, value = TRUE), rawToChar, ""))
         note(name, "font names in the pdf (/BaseFont)", paste(names_found, collapse = " "), if (length(names_found)) TRUE else NA)
         if (nzchar(Sys.which("pdffonts"))) {
@@ -184,13 +223,22 @@ for (n in c(100L, 300L, 1000L)) for (preset in c("single", "double")) for (label
         path <- file.path(out, sprintf("scale_%s_%s_n%d.png", preset, labels, n))
         ns$integrationCoregulationWriteFigure(plot, path, "png")
         check_file(path, preset)
+        if (identical(preset, "single") || (n == 300L && identical(labels, "gene8"))) {
+            # the pdf, the default format: the overflow lines measured on the pdf device must fit the cell and the page (O439-02)
+            pdf_plot <- ns$integrationCoregulationPlot(large(n, key), preset, sub("[0-9]+$", "", labels), texts, format = "pdf")
+            pdf_layout <- attr(pdf_plot, "coregulation_layout")
+            path <- file.path(out, sprintf("scale_%s_%s_n%d.pdf", preset, labels, n))
+            ns$integrationCoregulationWriteFigure(pdf_plot, path, "pdf")
+            check_file(path, preset)
+            lines <- unlist(strsplit(pdf_layout$cells$more_label[pdf_layout$cells$more > 0L], "\n", fixed = TRUE))
+            wide <- ns$integrationCoregulationTextWidth(lines, size = ns$integrationCoregulationTextSize("pdf"), format = "pdf")
+            note(basename(path), sprintf("overflow lines on the pdf device: widest (mm) against the cell's glyph area (%.2f mm); %d wrapped cells",
+                pdf_layout$inner[["width"]], sum(pdf_layout$cells$header_extra > 0)), sprintf("%.2f", max(wide)), max(wide) <= pdf_layout$inner[["width"]] + 1e-9)
+        }
     }
 }
 utils::write.table(scale, file.path(out, "scale.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
 print(scale)
-plot <- ns$integrationCoregulationPlot(large(300L, "GENE%04d"), "double", "gene", texts, format = "pdf")
-ns$integrationCoregulationWriteFigure(plot, file.path(out, "scale_double_gene8_n300.pdf"), "pdf")
-check_file(file.path(out, "scale_double_gene8_n300.pdf"), "double")
 
 # One save through the publication path, as the Figure 6 ticket and the Save button call it.
 root <- tempfile("k439-")

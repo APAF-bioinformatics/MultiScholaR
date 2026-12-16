@@ -101,8 +101,15 @@ probeDevices <- function() {
             while (grDevices::dev.cur() > 1L) grDevices::dev.off()
             listed <- name %in% list.files(directory)
             bytes <- suppressWarnings(file.size(path))
+            # a written pdf: whether font programs are embedded and the fonts' names (/BaseFont), so that a font failure shows
+            fonts <- ""
+            if (extension == ".pdf" && isTRUE(listed) && isTRUE(bytes > 0)) {
+                content <- readBin(path, "raw", bytes)
+                names_found <- unique(sub("^/BaseFont */([A-Z]{6}[+])?", "", vapply(grepRaw("/BaseFont */[A-Za-z0-9+_-]+", content, all = TRUE, value = TRUE), rawToChar, "")))
+                fonts <- paste0(if (length(grepRaw("/FontFile[23]", content))) "embedded: " else "not embedded: ", paste(names_found, collapse = ","))
+            }
             rows[[length(rows) + 1L]] <- data.frame(case = case, writer = writer, length = nchar(path), exists = listed, bytes = bytes,
-                condition = substr(gsub("[\r\n\t]+", " ", trimws(message)), 1L, 200L), stringsAsFactors = FALSE)
+                condition = substr(gsub("[\r\n\t]+", " ", trimws(message)), 1L, 200L), pdf_fonts = fonts, stringsAsFactors = FALSE)
         }
     }
     rows <- do.call(rbind, rows)
