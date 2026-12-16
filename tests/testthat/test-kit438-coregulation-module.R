@@ -237,16 +237,16 @@ test_that("KIT-438 C5: a click fills the details and selects the table row; a ta
     withr::local_options(MultiScholaR.integration_gui = TRUE, MultiScholaR.coregulation_view = TRUE)
     imported <- k436CoregulationImport(withr::local_tempdir())
     bus <- k438Bus(imported$manager)
-    clicked <- shiny::reactiveVal(NULL)
+    click_event <- shiny::reactiveVal(NULL)
     recorders <- list(mark = k438Recorder(), select = k438Recorder(), toggle = k438Recorder(), probe = k438Recorder())
-    shiny::testServer(mod_integration_coregulation_server, args = k438Args(bus, clicked, recorders), {
+    shiny::testServer(mod_integration_coregulation_server, args = k438Args(bus, click_event, recorders), {
         session$flushReact()
         r <- session$returned
         result <- r$result()
         expect_false(inherits(result, "error"))
         expect_null(r$selected())
         pair <- result$pairs$pair_id[result$pairs$protein_id == k436ProteinId(8L)]
-        clicked(data.frame(curveNumber = 0L, pointNumber = 0L, x = 1, y = 0.5, customdata = pair, stringsAsFactors = FALSE))
+        click_event(data.frame(curveNumber = 0L, pointNumber = 0L, x = 1, y = 0.5, customdata = pair, stringsAsFactors = FALSE))
         session$flushReact()
         expect_identical(r$selected(), pair)
         expect_identical(r$selected_row(), match(pair, r$table()$id))
@@ -271,7 +271,7 @@ test_that("KIT-438 C5: a click fills the details and selects the table row; a ta
         session$flushReact()
         expect_identical(r$selected(), third)
         # A click on something that is not a pair changes nothing.
-        clicked(data.frame(customdata = "no-such-pair", stringsAsFactors = FALSE))
+        click_event(data.frame(customdata = "no-such-pair", stringsAsFactors = FALSE))
         session$flushReact()
         expect_identical(r$selected(), third)
     })
@@ -526,8 +526,8 @@ test_that("KIT-438 C12: the details are announced, the controls are labelled, th
     withr::local_options(MultiScholaR.integration_gui = TRUE, MultiScholaR.coregulation_view = TRUE)
     imported <- k436CoregulationImport(withr::local_tempdir())
     bus <- k438Bus(imported$manager)
-    clicked <- shiny::reactiveVal(NULL)
-    shiny::testServer(mod_integration_coregulation_server, args = k438Args(bus, clicked), {
+    click_event <- shiny::reactiveVal(NULL)
+    shiny::testServer(mod_integration_coregulation_server, args = k438Args(bus, click_event), {
         session$flushReact()
         r <- session$returned
         # Before anything is selected the panel is already there and says what to do.

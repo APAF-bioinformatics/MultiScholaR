@@ -24,7 +24,16 @@ record <- function(step, item, value) {
     rows[[length(rows) + 1L]] <<- data.frame(step = as.character(step), item = item, value = paste(value, collapse = " "), stringsAsFactors = FALSE)
     utils::write.table(do.call(rbind, rows), file.path(out, "l0-results.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
 }
-attempt <- function(step, expr) tryCatch(expr, error = function(error) record(step, "instrument_error", gsub("[\t\n]+", " ", conditionMessage(error))))
+last_app <- NULL
+attempt <- function(step, expr) tryCatch(expr, error = function(error) {
+    record(step, "instrument_error", gsub("[\t\n]+", " ", conditionMessage(error)))
+    if (!is.null(last_app)) tryCatch({
+        logs <- utils::tail(last_app$get_logs(), 25L)
+        record(step, "app_log_tail", gsub("[\t\n]+", " ", paste(logs$location, logs$level, substr(logs$message, 1L, 200L), collapse = " || ")))
+        record(step, "page_busy", last_app$get_js("document.documentElement.classList.contains('shiny-busy')"))
+    }, error = function(inner) record(step, "app_log_tail", conditionMessage(inner)))
+    if (!is.null(last_app)) try(last_app$stop(), silent = TRUE)
+})
 
 # ---- the generated layers: `n_pairs` genes paired one to one (the first `n_out` with a call in at least one layer), `extra` features
 # in each layer that have no partner.
@@ -143,8 +152,8 @@ step_browser_click <- function() {
     dir.create(root_a)
     dir.create(root_b)
     dir <- appDir(main_app_code(root_a, root_b))
-    app <- shinytest2::AppDriver$new(app_dir = dir, name = "kit438-l0", load_timeout = 300000L, timeout = 90000L, width = 1440L, height = 1100L)
-    on.exit(app$stop(), add = TRUE)
+    app <- shinytest2::AppDriver$new(app_dir = dir, name = "kit438-l0", load_timeout = 300000L, timeout = 90000L, width = 1440L, height = 1100L, wait = FALSE)
+    last_app <<- app
     record(1, "chrome", tryCatch(chromote::find_chrome(), error = function(error) "not found"))
     record(1, "user_agent", app$get_js("navigator.userAgent"))
     webgl <- isTRUE(app$get_js("(function(){var c=document.createElement('canvas');return !!(c.getContext('webgl')||c.getContext('experimental-webgl'));})()"))
@@ -172,6 +181,7 @@ step_browser_click <- function() {
     sentence <- app$get_js("document.getElementById('refused-status').innerText")
     record(3, "refusal_text", gsub("[\t\r\n]+", " | ", sentence))
     record(3, "refusal_has_sentence", grepl("No comparison is the same in both omics", sentence, fixed = TRUE))
+    on.exit(app$stop(), add = TRUE)
     record(3, "refusal_has_no_figure", isTRUE(app$get_js("(function(){var el=document.getElementById('refused-grid');return !(el&&(el._fullLayout||el.querySelector('.js-plotly-plot')));})()")))
     webgl
 }
