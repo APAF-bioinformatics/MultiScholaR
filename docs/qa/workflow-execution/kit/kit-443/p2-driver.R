@@ -239,7 +239,7 @@ drive_module <- function(spec) {
             },
             choices = function(id) LOG$choices[[paste0(DPFX, id)]] %||% character(),
             manager = function() shiny::isolate(workflow_data$state_manager),
-            wf = workflow_data, paths = project_dirs)
+            wf = workflow_data, paths = project_dirs, log = LOG)
         A$describe <- function(step) {
             session$flushReact()
             m <- A$manager(); head <- tryCatch(shiny::isolate(m$current_state), error = function(e) NULL) %||% "<none>"
@@ -309,8 +309,12 @@ da_gate <- function(A, omic, expected_df, expected_formula = NULL) {
     gate$pass <- if (is.na(expected_df)) NA else gate$residual_df == as.integer(expected_df)
     utils::write.table(gate, file.path(out_dir, sprintf("gate-%s.tsv", omic)), sep = "\t", quote = FALSE, row.names = FALSE)
     print(gate, row.names = FALSE)
+    formula_ok <- is.null(expected_formula) || identical(gsub("\\s+", "", paste(unlist(formula), collapse = "")), gsub("\\s+", "", expected_formula))
+    note(paste0("formula_realised_", omic), formula_ok, paste(unlist(formula), collapse = " ; "))
     list(gate = gate, ok = nrow(gate) > 0L && !is.na(expected_df) && all(gate$pass))
 }
+
+keyed_design <- function(type_pattern, val755) read_design(file.path(out_dir, "design-table-used.tsv"), type_pattern, val755 = val755)
 
 # --- main -------------------------------------------------------------------------------------------------------------------
 main <- function() {
@@ -376,6 +380,10 @@ main <- function() {
             A$run("qc_finalize", "qc", function(A) { A$defaults(UI(get("mod_omic_qc_finalize_ui", ns)), "qc-s4_finalize"); A$set(list(`qc-s4_finalize-finalize_qc` = 1L)) })
             A$run("norm", "norm", function(A) {
                 A$defaults(UI(get("mod_omic_norm_ui", ns), "norm"), "norm")
+                # transcriptomics takes the declared batch into the model through the RUV design option `batch_in_model`
+                # (no removal of unwanted variation; the formula the DA realises is ~ 0 + group + batch): the dry run 49927243544
+                # showed that the design builder's formula box alone leaves the DA at ~ 0 + group
+                A$set(list(`norm-ruv_design` = "batch_in_model"))
                 A$set(list(`norm-run_normalization` = 1L))
             })
             A$run("da", "de", function(A) { A$defaults(UI(get("mod_omic_da_ui", ns), "da"), "de"); A$set(list(`de-run_da_analysis` = 1L)) })
@@ -421,7 +429,10 @@ main <- function() {
                             sprintf("%d features; reference_upid %s; map_status %s", nrow(f), paste(unique(f$reference_upid), collapse = "/"),
                                 paste(names(table(f$map_status)), table(f$map_status), collapse = " ")))
                     }
-                    note("rna_formula_in_manifest_or_record", TRUE, sprintf("biological_sample_column %s", input$manifest$biological_sample_column %||% "NA"))
+                    keys <- keyed_design(opt$type_rna, TRUE)
+                    bio <- as.character(input$samples[[input$manifest$biological_sample_column]])
+                    run <- sub(".*?([0-9]{4,}).*", "\\1", as.character(input$samples[[input$manifest$sample_id_column]]), perl = TRUE)
+                    note("rna_biological_sample_keys", identical(bio, keys$key[match(run, keys$run)]), paste(bio, collapse = ","))
                     result_integration$rna <- list(manifest = input$manifest, samples = input$samples, dir = state$target)
                 }
             }
@@ -464,6 +475,10 @@ main <- function() {
             A$run("norm", "norm", function(A) {
                 A$defaults(ui("norm"), "norm")
                 A$set(list(`norm-run_normalization` = 1L))
+                texts <- vapply(A$log$notes, function(n) gsub("\\s+", " ", n$message), "")
+                used <- grep("Internal-standard normalisation used", texts, value = TRUE)
+                say("ITSD notice: %s", paste(used, collapse = " || "))
+                state$itsd_notice <- paste(used, collapse = " || ")
             })
             A$run("correlation", "norm", function(A) { A$set(list(`norm-apply_correlation_filter` = 1L)) })
             A$run("session_export", "norm", function(A) A$set(list(`norm-export_session` = 1L)))
@@ -472,7 +487,7 @@ main <- function() {
                 A$set(list(`de-formula_string` = "~ 0 + group + batch", `de-da_q_val_thresh` = 0.05, `de-treat_lfc_cutoff` = 0))
                 A$set(list(`de-run_da_analysis` = 1L))
             })
-            state$gate <- da_gate(A, "metabolomics", NA_integer_)
+            state$gate <- da_gate(A, "metabolomics", NA_integer_, "~ 0 + group + batch")
             target <- file.path(out_dir, "integration", "metabolomics")
             written <- tryCatch(get("writeOmicsIntegrationInput", ns)(get("metabolomicsDeclarationBinding", ns), A$manager(), target), error = function(e) e)
             note("metab_integration_input_written", isTRUE(as.vector(written)), if (inherits(written, "error")) conditionMessage(written) else "writeOmicsIntegrationInput")
@@ -484,8 +499,13 @@ main <- function() {
             input <- tryCatch(get("readIntegrationInput", ns)(state$target), error = function(e) e)
             if (inherits(input, "error")) note("metab_integration_input_valid", FALSE, conditionMessage(input)) else {
                 note("metab_views", length(input$views) == 2L, paste(names(input$views), collapse = ","))
-                itsd <- vapply(input$views, function(v) sum(as.logical(v$features$is_internal_standard)), numeric(1))
-                note("metab_internal_standards_declared", identical(unname(itsd), c(2, 3)) || identical(opt$mode, "real"), paste(names(itsd), itsd, sep = "=", collapse = ", "))
+                keys <- keyed_design(opt$type_gc, FALSE)
+                bio <- as.character(input$samples[[input$manifest$biological_sample_column]])
+                run <- sub(".*?([0-9]{4,}).*", "\\1", as.character(input$samples[[input$manifest$sample_id_column]]), perl = TRUE)
+                note("metab_biological_sample_keys", identical(bio, keys$key[match(run, keys$run)]), paste(bio, collapse = ","))
+                # the standards are used and removed by the normalisation (the step's notice names them); the input holds none
+                note("metab_internal_standards_used", grepl("used 2 \\(GC-MS\\) and 3 \\(LC-MS\\) rows", state$itsd_notice %||% "") || identical(opt$mode, "real"),
+                    state$itsd_notice %||% "no notice")
                 result_integration$metab <- list(manifest = input$manifest, samples = input$samples, dir = state$target)
             }
         }
