@@ -1,0 +1,17 @@
+check	value	detail
+proteomics: LFQ experiments joined to rawfile_name (prefix rule)	136	129 Sample + 7 Control expected
+proteomics: Sample runs with keep = 1	129	
+lipidomics: Sample columns with keep = 1, one per sample	129	
+RNA: GEO columns joined to Sample_label	126	126 expected
+RNA titles vs SQLite: sex mismatches	0	
+RNA titles vs SQLite: ICU mismatches	0	
+RNA titles vs SQLite: age mismatches	0	
+metabolomics: kept discovery features with HMDB / KEGG id	43 / 40	43 / 40 expected
+lipidomics: class-annotated features found by exact name	646	
+analysis set: COVID patients with all four omes, ICU 0 / 1	50 / 50	50 / 50 expected
+proteomics: LFQ columns in the derived table	100	
+proteomics: protein groups in the file	820	
+metabolomics: missing cells before import (of 11100)	0	
+RNA: genes, patients (decided rounding: floor(x + 0.5))	19472 x 100	
+FASTA: sequences (UP000005640, canonical)	20652	
+proteomics: protein groups whose first accession is in the FASTA	591	of 774 (76.4%)

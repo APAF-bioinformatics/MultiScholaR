@@ -1,0 +1,1 @@
+driver exit 0 after 1930 s from job start

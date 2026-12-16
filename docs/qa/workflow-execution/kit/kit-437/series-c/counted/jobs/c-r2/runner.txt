@@ -1,0 +1,9 @@
+image: ubuntu22 20261213.390.1
+vcpu: 4
+mem_total_kb: 16371404
+swap_total_kb: 3145724
+cpu_model: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+kernel: 6.8.0-1077-azure
+commit: 85287048bf1a80de229c44d54688d58089c01114
+job: c-r2
+R: Rscript (R) version 4.6.1 (2026-06-24)
