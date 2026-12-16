@@ -1,0 +1,57 @@
+{
+  "requested_by": "KIT-434 (a): twin lifecycle, VAL-54 instrument rerun 2 of 3 (run 49907543221 failed in 7 s before any result: twinWrite was given the call frame, not the ticket environment)",
+  "label": "KIT-434 twin lifecycle rerun 2 seed 20263001 (b8b3d8ed)",
+  "package_commit": "b8b3d8edde87be5daf44e0bc1a62b8e83fb34440",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "proteomics",
+        "162",
+        "prot_tmt",
+        "-",
+        "datasets=tmt_tech",
+        "k434-twin-lc-1",
+        "counted;units=tmt_tech-full;opts=technical_replicates,none;bd=batch_in_model"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score",
+        "K434_TWIN_SEED": "20263001"
+      },
+      "out": "k434-twin-lc-1",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 90
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "k434-twin-lc-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score",
+        "K434_TWIN_SEED": "20263001"
+      },
+      "out": "k434-twin-lc-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
