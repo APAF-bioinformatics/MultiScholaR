@@ -41,6 +41,15 @@ plan <- do.call(rbind, lapply(pf, utils::read.delim, colClasses = "character", n
 # R3-04: the pairing columns at job level and the safeguard; R3-11: the primary check; the nuisance columns a set declares but its design lacks
 pr <- k295AddPairing(plan, file.path(k295Tmp(), "val-private", "job", "pairing"))
 plan <- pr$plan
+# KIT-435: the per-feature export. The plain files go to a private folder (never `out`) and leave only encrypted to the laptop-only key (D-01, VAL-47). The plan's flags are
+# checked against the export table before anything is scored: a flag outside it, or an export cell without one, refuses the job.
+features_dir <- file.path(k295Tmp(), "val-private", "features")
+unlink(features_dir, recursive = TRUE)
+if (identical(Sys.getenv("K295_FEATURE_EXPORT"), "1") || ("export_features" %in% names(plan) && any(plan$export_features != "FALSE"))) {
+    fx <- k295FeatureExportCheck(plan)
+    k295Write(fx, file.path(out, "feature-export-plan-check.tsv"))
+    if (nrow(fx)) stop("k435_export_plan_check_failed: the plan's export flags differ from the export table; nothing is scored", call. = FALSE)
+}
 k295Write(pr$check, file.path(out, "pairing-check.tsv"))
 # KIT-317 T-01: the uploaded plan columns also carry the option and the replica flag (names and flags only), so the report step reads them from this file
 is_replica <- if ("replica" %in% names(plan)) plan$replica %in% "TRUE" else rep(FALSE, nrow(plan))
@@ -50,10 +59,21 @@ if (mode %in% c("score", "sealed-score") && any(pr$check$status == "UNPAIRED")) 
 # KIT-317 N-09: the replica runs of the plan (R6b job b) are listed beside the outputs; the report step leaves them out (an instrument condition, never reported)
 writeLines(plan$run[is_replica], file.path(out, "replica-runs.txt"))      # KIT-317 T-02: written in every job, empty when the plan has no replica
 res <- tryCatch({
-    k295ScoreJob(plan, file.path(job, "records"), file.path(k295Tmp(), "val-private", "cells"), out, mode = mode, private_dir = file.path(k295Tmp(), "val-private", "sealed-score"))
+    k295ScoreJob(plan, file.path(job, "records"), file.path(k295Tmp(), "val-private", "cells"), out, mode = mode, private_dir = file.path(k295Tmp(), "val-private", "sealed-score"),
+                 features_dir = features_dir)
     "done"
 }, error = function(e) { writeLines(paste(class(e)[[1L]], substr(conditionMessage(e), 1L, 300L)), file.path(out, "scorer-error.txt")); "error" })
 writeLines(res, file.path(out, "scorer-status.txt"))
+# KIT-435 D-01: encrypt every per-feature file to the laptop-only key (the pinned SPKI hash is the one of .github/k158/install-public.pem, as KIT-282); a failure is an error status, never a plain file in `out`
+enc_res <- "none"
+if (!l0 && identical(mode, "score") && length(list.files(features_dir, "^feature-lfc-.*[.]tsv$"))) {
+    enc_res <- tryCatch({
+        k295EncryptFeatureFiles(features_dir, out, file.path(Sys.getenv("K295_ROOT"), ".github/k158/install-public.pem"),
+                                expected_spki = "c8b2e9c68efd5b60baa9bb53cbb19e39511add10d484ac46cebcd68e566e4787")
+        "done"
+    }, error = function(e) { writeLines(class(e)[[1L]], file.path(out, "feature-export-encrypt-error.txt")); "error" })
+    cat("feature files encrypted:", enc_res, "\n")
+}
 if (l0 && identical(res, "error")) stop("k317_l0_scorer_error: the sealed schema-check failed; its text stays in the private folder", call. = FALSE)      # Q-02
 if (l0) {   # N-04: the sealed schema-check's counts, as the allowlisted file only
     sc <- file.path(out, "scorer-schema-check.tsv")
@@ -62,3 +82,4 @@ if (l0) {   # N-04: the sealed schema-check's counts, as the allowlisted file on
     k317L0Guard(out_public)
     k317_unsink(); cat("L0 schema-check complete\n")
 }
+if (identical(enc_res, "error")) stop("k435_encrypt_failed: see feature-export-encrypt-error.txt; no plain per-feature file was written to the output", call. = FALSE)

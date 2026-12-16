@@ -705,6 +705,30 @@ k295ImportIds <- function(manager, ns, history, omic, route) {
     ids
 }
 
+#' KIT-435 (D-03 option a): the moderated fit of a proteomics cell as a long table, one row per feature and coefficient: the estimate, its standard error
+#' (`stdev.unscaled * sqrt(s2.post)`), the moderated t and the total degrees of freedom. The Cox centred call count (VAL-47: only aggregates leave the job) needs them; the
+#' scorer reads this private table and checks that it reproduces the DA table's raw p before it uses it. `da.tsv` is not touched.
+k295ModeratedTable <- function(fit) {
+    need <- c("coefficients", "stdev.unscaled", "s2.post", "t", "df.total")
+    miss <- setdiff(need, names(fit))
+    if (length(miss)) stop("the moderated fit lacks ", paste(miss, collapse = ", "), call. = FALSE)
+    co <- as.matrix(fit$coefficients)
+    ids <- rownames(co)
+    if (is.null(ids)) stop("the moderated fit has no feature names", call. = FALSE)
+    se <- as.matrix(fit$stdev.unscaled) * sqrt(as.numeric(fit$s2.post))
+    tt <- as.matrix(fit$t)
+    do.call(rbind, lapply(seq_len(ncol(co)), function(j) data.frame(feature_id = ids, coef = colnames(co)[[j]], estimate = co[, j], se = se[, j], t = tt[, j],
+                                                                   df_total = rep(as.numeric(fit$df.total), length.out = nrow(co)), stringsAsFactors = FALSE)))
+}
+
+k295WriteModerated <- function(da_dir, cell_dir) {
+    f <- file.path(da_dir, "fit.eb.RDS")
+    if (!file.exists(f)) return("not written: no fit.eb.RDS")
+    tb <- k295ModeratedTable(readRDS(f))
+    k295Write(tb, file.path(cell_dir, "da-moderated.tsv"))
+    sprintf("written: %d rows", nrow(tb))
+}
+
 #' The completion hook of a cell (runs inside the session): reads the tables the way the harness would, except
 #' that an assay the kernel refused is read as "off" (LC-02), and records the k fields (LC-05).
 k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = NULL) {
@@ -763,6 +787,9 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = 
             stop(e)
         }
     })
+    # KIT-435: the moderated fit, private, for the proteomics cells (an error here never changes the cell)
+    moderated_table <- if (omic_tag == "proteomics") tryCatch(k295WriteModerated(ctx$paths$da_output_dir, cell_dir),
+                                                              error = function(e) paste("not written:", class(e)[[1L]])) else "not proteomics"
     k_omics <- if (route %in% c("lipid_canonical", "metab_lc") && (!identical(used, "off") || identical(want, "factors_in_model"))) {
         tryCatch({
             if (identical(want, "factors_in_model")) {
@@ -841,7 +868,7 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = 
          uncorrected_quant_present = uncorrected_quant_present, assay_without_factors = no_factors, applied_design = k295AppliedDesign(arec),
          batch_declaration = if (option %in% K295_BATCH_OPTIONS) k295BatchDeclaration(arec, ns$omicBatchDeclaration),
          no_corrected_state = no_corrected_state, history = history, analysis_record = record_status, record_withheld_at = record_withheld_at,
-         pre_matrix_source = pre_matrix_source, read_path = read_path,
+         pre_matrix_source = pre_matrix_source, read_path = read_path, moderated_table = moderated_table,
          k_proteomics = k_prot, k_trx = k_trx, k_omics = k_omics, tables = names(tabs))
 }
 

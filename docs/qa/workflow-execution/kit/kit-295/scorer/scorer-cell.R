@@ -18,11 +18,16 @@ scReadRecord <- function(rec_dir) jsonlite::fromJSON(file.path(rec_dir, "record.
 
 #' A cell's DA rows in the scorer's form: key, feature_id, assay, contrast, log2fc, p, called. The key is the truth key
 #' (`scTruthKeys`); a feature with no key has NA. The count of unmapped features is the attribute `n_unmapped`.
-scNormaliseDa <- function(da, key_adapter = "identity", key_fn = NULL) {
+scNormaliseDa <- function(da, key_adapter = "identity", key_fn = NULL, keep_adj = FALSE) {
     tk <- scTruthKeys(da$feature_id, da$assay, key_adapter, key_fn)
     out <- data.frame(key = tk$key, feature_id = as.character(da$feature_id), assay = da$assay, contrast = da$contrast,
                       log2fc = as.numeric(da$log2fc), p = as.numeric(da$p),
                       called = as.character(da$called_own) %in% c("TRUE", "T", "true"), stringsAsFactors = FALSE)
+    # KIT-435: the per-feature export needs the app's adjusted value and the mean intensity; only under the plan flag (the default output is unchanged)
+    if (isTRUE(keep_adj)) {
+        out$adj_p <- as.numeric(da$s_own)
+        out$mean_expr <- if ("mean_expression" %in% names(da)) as.numeric(da$mean_expression) else NA_real_
+    }
     # P2-15: the runner's key remap marks a feature with no unique truth key as `unmapped:<id>`; the adapter is then identity and counts 0, so the marked tested rows are added
     attr(out, "n_unmapped") <- tk$n_unmapped + sum(startsWith(out$key %||% "", "unmapped:") & is.finite(out$p), na.rm = TRUE)
     out
@@ -93,6 +98,10 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
     if (!identical(status, "completed")) return(do.call(rbind, acc))
     cls <- plan$option_class %||% "none"
     if (!cls %in% SC_OPTION_CLASSES) stop("unknown option class: ", cls, call. = FALSE)
+    # KIT-435: "TRUE", "truth_only" (rows of the truth's features only) or "aggregate" (no row leaves: Cox); anything else builds nothing
+    export_mode <- if ((plan$export_features %||% "FALSE") %in% SC_EXPORT_MODES) plan$export_features else ""
+    export_meta <- plan$meta %||% list(run = basename(rec_dir), set = "", unit = "", route = "", option = plan$option %||% "", variant = "N1", design = "A")
+    feat_rows <- list(); feat_agg <- list(); feat_status <- list(); mod_check <- list()
 
     pre <- scMatrix(scReadTsv(file.path(cell_dir, "matrix_pre_ruv.tsv")))
     mat <- scMatrix(scReadTsv(file.path(cell_dir, "matrix.tsv")))
@@ -100,7 +109,8 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
     disp <- if (file.exists(disp_path)) scMatrix(scReadTsv(disp_path))
     ruv_path <- file.path(cell_dir, "ruv.tsv")
     ruv <- if (file.exists(ruv_path)) scReadTsv(ruv_path, id_cols = c("assay", "sample", "factor"))
-    da <- scNormaliseDa(scReadTsv(file.path(cell_dir, "da.tsv")), plan$key_adapter %||% "identity", key_fn)
+    da <- scNormaliseDa(scReadTsv(file.path(cell_dir, "da.tsv")), plan$key_adapter %||% "identity", key_fn, keep_adj = nzchar(export_mode))
+    mod <- if (nzchar(export_mode)) tryCatch(scReadModerated(cell_dir), error = function(e) NULL)
     add("n_unmapped_keys", attr(da, "n_unmapped"))
     base_pre <- if (is.null(base_cell_dir)) pre else scMatrix(scReadTsv(file.path(base_cell_dir, "matrix_pre_ruv.tsv")))
     base_da <- if (is.null(base_cell_dir)) da else
@@ -360,6 +370,36 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
                 }
                 next
             }
+            # KIT-435: the per-feature rows (or the Cox aggregates) of this cell and truth id, with their own error handler: an export
+            # error is a status row and never touches the cell's metrics. Nothing is appended unless the whole export of the id succeeded.
+            if (nzchar(export_mode)) {
+                est <- tryCatch({
+                    if (basename(rec_dir) %in% getOption("k295.test.export_fail", character())) stop("test switch: the export of this cell is refused", call. = FALSE)
+                    mm <- if (!is.null(mod)) scMatchModerated(d, mod)
+                    chk <- if (!is.null(mm)) data.frame(run = export_meta$run, assay = a, contrast = ct, status = mm$status, coef = mm$coef,
+                                                        n_checked = mm$n_checked, max_rel_dev = mm$max_rel_dev, stringsAsFactors = FALSE)
+                    if (identical(export_mode, "aggregate")) {
+                        ag <- scFeatureAggregates(d_truth, tr, export_meta, a, ct, id, mm)
+                        n_out <- nrow(ag$bins)
+                        n_om <- 0L
+                        new_rows <- NULL
+                    } else {
+                        new_rows <- scFeatureLfcRows(d_truth, tr, export_meta, a, ct, tct, orient, id, include_absent = !identical(export_mode, "truth_only"))
+                        n_out <- nrow(new_rows)
+                        n_om <- attr(new_rows, "n_absent_omitted") %||% 0L
+                        ag <- NULL
+                    }
+                    if (!is.null(new_rows)) feat_rows[[length(feat_rows) + 1L]] <- new_rows
+                    if (!is.null(ag)) feat_agg[[length(feat_agg) + 1L]] <- ag
+                    if (!is.null(chk)) mod_check[[length(mod_check) + 1L]] <- chk
+                    data.frame(run = export_meta$run, truth_id = id, assay = a, contrast = ct, status = "exported", n_rows = n_out,
+                               n_absent_omitted = n_om, error_class = "", message_sha256 = "", stringsAsFactors = FALSE)
+                }, error = function(e) data.frame(run = export_meta$run, truth_id = id, assay = a, contrast = ct,
+                                                  status = "not exported", n_rows = 0L, n_absent_omitted = 0L, error_class = class(e)[[1L]],
+                                                  message_sha256 = digest::digest(conditionMessage(e), algo = "sha256", serialize = FALSE),
+                                                  stringsAsFactors = FALSE))
+                feat_status[[length(feat_status) + 1L]] <- est
+            }
             for (nm in c("n_tested", "n_scored", "n_positives_tested", "n_nulls_tested", "n_calls", "n_true_calls",
                          "n_true_calls_in_denominator", "n_true_calls_outside_denominator", "n_false_calls",
                          "n_wrong_sign_calls", "n_null_calls", "tpr_denominator", "calls_outside_reference",
@@ -478,7 +518,173 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
             add("control_calls_label", NA_real_, assay = a, contrast = ct, detail = "used to estimate W: few calls by construction")
         }
     }
-    structure(do.call(rbind, acc), da = da, pca_scores = pca_rows)
+    out <- structure(do.call(rbind, acc), da = da, pca_scores = pca_rows)
+    if (nzchar(export_mode)) {      # KIT-435: attributes only under the flag (a NULL attribute is not set, so the unflagged object is unchanged)
+        attr(out, "feature_lfc") <- if (length(feat_rows)) do.call(rbind, feat_rows)
+        attr(out, "feature_agg") <- if (length(feat_agg)) feat_agg
+        attr(out, "feature_status") <- if (length(feat_status)) do.call(rbind, feat_status)
+        attr(out, "moderated_check") <- if (length(mod_check)) do.call(rbind, mod_check)
+    }
+    out
+}
+
+# ---- KIT-435: the per-feature export and the Cox aggregates -----------------------------------------------------------------
+# Built only under the plan flag `export_features` (SC_EXPORT_MODES). The per-feature rows go to a private folder of the job and leave it
+# only encrypted (score-job.R); the aggregate mode (Cox, VAL-47) writes counts in bins and never a feature key or a per-feature value.
+
+SC_EXPORT_MODES <- c("TRUE", "truth_only", "aggregate")
+SC_FEATURE_COLS <- c("run", "set", "unit", "route", "option", "variant", "design", "assay", "contrast", "truth_contrast", "orientation",
+                     "truth_id", "feature_key", "truth_status", "role", "truth_class", "species", "expected", "theta", "log2fc", "p", "adj_p", "called")
+SC_AGG_LABEL <- "post hoc (declared 2026-12-16, after run-3 results)"
+# D-10 (declared before dispatch): log2 fold-change bins of 0.05 on [-6, 6); the intensity is the table's `mean_expression` (log2 scale), bins of 1 on [0, 40)
+# for the grid, whose fold-change bins are 0.25 wide. A bin's lower edge is written; -Inf is the bin below the range and the range's upper edge the bin above it.
+SC_AGG_LFC <- c(lo = -6, hi = 6, width = 0.05)
+SC_AGG_GRID_LFC <- c(lo = -6, hi = 6, width = 0.25)
+SC_AGG_EXPR <- c(lo = 0, hi = 40, width = 1)
+
+#' Roles of the tested features (finite p) of one cell and contrast against one truth table, as the scorer reads them: `unmapped` (NA or
+#' `unmapped:<id>` key), `duplicate` (a second row of a key: the first is kept, scorer-lib.R scTruthAccuracy), `absent` (no truth row), else the
+#' truth's role (`positive`, `null`, `other`, `excluded`). `row` indexes the rows of `d`.
+scFeatureClassify <- function(d, tr) {
+    row <- which(is.finite(d$p))
+    key <- as.character(d$key[row])
+    unmapped <- is.na(key) | startsWith(key, "unmapped:")
+    dup <- !unmapped & duplicated(key)
+    tp <- scTruthPrep(tr)
+    m <- match(key, tp$table$key)
+    m[unmapped] <- NA_integer_
+    role <- ifelse(unmapped, "unmapped", ifelse(dup, "duplicate", ifelse(is.na(m), "absent", tp$table$role[m])))
+    col <- function(nm) if (nm %in% names(tr)) as.character(tr[[nm]])[m] else rep(NA_character_, length(m))
+    data.frame(row = row, role = role, truth_status = col("truth_status"), truth_class = col("class"), species = col("species"),
+               expected = suppressWarnings(as.numeric(col("expected"))), theta = tp$table$theta[m], stringsAsFactors = FALSE)
+}
+
+#' One row per tested feature of a cell, contrast and truth id (KIT-435 K435-03). `d` is the DA table in the truth contrast's orientation
+#' (`key, log2fc, p, called, adj_p`); `meta` the plan row's `run, set, unit, route, option, variant, design`. `include_absent` FALSE leaves out the
+#' features with no truth row (their count is the attribute `n_absent_omitted`).
+scFeatureLfcRows <- function(d, tr, meta, assay, contrast, truth_contrast, orientation, truth_id, include_absent = TRUE) {
+    cl <- scFeatureClassify(d, tr)
+    n <- nrow(cl)
+    rp <- function(x) rep(as.character(x), length.out = n)
+    r <- cl$row
+    out <- data.frame(run = rp(meta$run), set = rp(meta$set), unit = rp(meta$unit), route = rp(meta$route), option = rp(meta$option),
+                      variant = rp(meta$variant), design = rp(meta$design), assay = rp(assay), contrast = rp(contrast),
+                      truth_contrast = rp(truth_contrast), orientation = rep(as.integer(orientation), length.out = n), truth_id = rp(truth_id),
+                      feature_key = as.character(d$key[r]), truth_status = cl$truth_status, role = cl$role, truth_class = cl$truth_class,
+                      species = cl$species, expected = cl$expected, theta = cl$theta, log2fc = d$log2fc[r], p = d$p[r],
+                      adj_p = if ("adj_p" %in% names(d)) d$adj_p[r] else rep(NA_real_, n), called = d$called[r], stringsAsFactors = FALSE)
+    n_om <- 0L
+    if (!isTRUE(include_absent)) {
+        drop <- out$role == "absent"
+        n_om <- sum(drop)
+        out <- out[!drop, , drop = FALSE]
+    }
+    rownames(out) <- NULL
+    attr(out, "n_absent_omitted") <- as.integer(n_om)
+    out
+}
+
+#' The lower edge of the bin of x (see SC_AGG_LFC); NA stays NA
+scBinLo <- function(x, edges) {
+    lo <- edges[["lo"]]; hi <- edges[["hi"]]; w <- edges[["width"]]
+    b <- ifelse(x < lo, -Inf, ifelse(x >= hi, hi, lo + floor((x - lo) / w + 1e-9) * w))
+    ifelse(is.na(x), NA_real_, ifelse(is.finite(b), round(b, 6), b))
+}
+
+#' Counts of the identical rows of a data frame of keys, in order of the keys
+scCountRows <- function(x) {
+    if (!nrow(x)) { x$n <- integer(); return(x) }
+    k <- do.call(paste, c(unname(as.list(x)), sep = "\r"))
+    first <- !duplicated(k)
+    out <- x[first, , drop = FALSE]
+    out$n <- as.integer(table(factor(k, levels = k[first])))
+    out <- out[do.call(order, unname(as.list(out[, setdiff(names(out), "n"), drop = FALSE]))), , drop = FALSE]
+    rownames(out) <- NULL
+    out
+}
+
+#' The moderated fit's table of a proteomics cell (`da-moderated.tsv`, private, written by the cell hook), or NULL
+scReadModerated <- function(cell_dir) {
+    p <- file.path(cell_dir, "da-moderated.tsv")
+    if (!file.exists(p)) return(NULL)
+    scReadTsv(p, id_cols = c("feature_id", "coef"))
+}
+
+#' Which coefficient of the moderated fit is this DA table? The one whose moderated t and total degrees of freedom reproduce the table's raw p
+#' (relative deviation below `tol`) and whose estimate equals its log2 fold change, on every tested feature with a unique id: the falsifiable check of
+#' KIT-435 D-03 (a). `d` is the DA table as the app wrote it (the app's orientation). Returns the standard error and the degrees of freedom aligned
+#' to the rows of `d`, or a "not computed" status.
+scMatchModerated <- function(d, mod, tol = 1e-6) {
+    n <- nrow(d)
+    res <- function(status, coef = NA_character_, n_checked = 0L, dev = NA_real_, se = rep(NA_real_, n), df = rep(NA_real_, n))
+        list(status = status, coef = coef, n_checked = as.integer(n_checked), max_rel_dev = dev, se = se, df = df)
+    if (is.null(mod) || !nrow(mod)) return(res(scNC("no moderated table of the cell")))
+    id <- as.character(d$feature_id)
+    ok <- is.finite(d$p) & !(id %in% id[duplicated(id)])
+    if (!any(ok)) return(res(scNC("no tested feature with a unique id")))
+    worst <- NA_real_
+    for (cf in unique(mod$coef)) {
+        mc <- mod[mod$coef == cf, , drop = FALSE]
+        mc <- mc[!(mc$feature_id %in% mc$feature_id[duplicated(mc$feature_id)]), , drop = FALSE]
+        m <- match(id, mc$feature_id)
+        use <- ok & !is.na(m)
+        if (sum(use) < sum(ok)) next
+        t_m <- mc$t[m[use]]; df_m <- mc$df_total[m[use]]
+        p_re <- 2 * stats::pt(-abs(t_m), df_m)
+        rel <- abs(p_re - d$p[use]) / pmax(d$p[use], 1e-300)
+        lfc_dev <- abs(mc$estimate[m[use]] - d$log2fc[use]) / pmax(1, abs(d$log2fc[use]))
+        dev <- suppressWarnings(max(rel, na.rm = TRUE))
+        worst <- if (is.na(worst)) dev else min(worst, dev)
+        if (all(is.finite(rel)) && all(rel < tol) && all(is.finite(lfc_dev)) && all(lfc_dev < 1e-8)) {
+            se <- rep(NA_real_, n); df <- rep(NA_real_, n)
+            se[use] <- mc$se[m[use]]; df[use] <- df_m
+            return(res("computed", cf, sum(use), dev, se, df))
+        }
+    }
+    res(scNC("no coefficient of the moderated fit reproduces the raw p of the table"), n_checked = sum(ok), dev = worst)
+}
+
+#' The Cox aggregates of one cell, contrast and truth id (VAL-47: no feature key, no per-feature value). `class` is the truth's species for a scored
+#' feature and `not_scored` otherwise (excluded truth rows, unmapped, absent and duplicate keys). Tables: `bins` (class by log2 fold-change bin),
+#' `grid` (class by mean-intensity bin by fold-change bin) and `centred` (per class: the features whose Benjamini-Hochberg adjusted p is below `alpha`
+#' for "the log ratio equals the `centre_species` median": t = (log2fc - offset) / se, the moderated se, the total df, BH over every tested feature
+#' with a standard error; `up` and `down` by the sign of log2fc - offset). `mm` is the result of `scMatchModerated`.
+scFeatureAggregates <- function(d, tr, meta, assay, contrast, truth_id, mm = NULL, centre_species = "human", alpha = 0.05) {
+    cl <- scFeatureClassify(d, tr)
+    r <- cl$row
+    scored <- cl$role %in% c("positive", "null", "other") & !is.na(cl$species)
+    cls <- ifelse(scored, cl$species, "not_scored")
+    lfc <- d$log2fc[r]
+    ex <- if ("mean_expr" %in% names(d)) d$mean_expr[r] else rep(NA_real_, length(r))
+    with_meta <- function(x) {
+        k <- nrow(x)
+        rp <- function(v) rep(as.character(v), length.out = k)
+        cbind(data.frame(run = rp(meta$run), set = rp(meta$set), unit = rp(meta$unit), route = rp(meta$route), option = rp(meta$option),
+                         variant = rp(meta$variant), design = rp(meta$design), assay = rp(assay), contrast = rp(contrast), truth_id = rp(truth_id),
+                         stringsAsFactors = FALSE), x)
+    }
+    f <- is.finite(lfc)
+    bins <- scCountRows(data.frame(class = cls[f], lfc_lo = scBinLo(lfc[f], SC_AGG_LFC), stringsAsFactors = FALSE))
+    g <- f & is.finite(ex)
+    grid <- scCountRows(data.frame(class = cls[g], expr_lo = scBinLo(ex[g], SC_AGG_EXPR), lfc_lo = scBinLo(lfc[g], SC_AGG_GRID_LFC), stringsAsFactors = FALSE))
+    e <- scored & cl$species %in% centre_species & is.finite(cl$theta) & f
+    offset <- if (any(e)) stats::median(lfc[e] - cl$theta[e]) else NA_real_
+    classes <- sort(unique(cls))
+    status <- if (is.null(mm)) scNC("no moderated table of the cell") else if (!scIsOk(mm$status)) mm$status else if (is.na(offset)) scNC(sprintf("no %s feature tested", centre_species)) else "computed"
+    cen <- data.frame(class = classes, n_tested = vapply(classes, function(k) sum(cls == k), 1L, USE.NAMES = FALSE), n_in_family = NA_integer_, n_called_centred = NA_integer_,
+                      n_up = NA_integer_, n_down = NA_integer_, offset = offset, alpha = alpha, status = status, label = SC_AGG_LABEL, stringsAsFactors = FALSE)
+    if (identical(status, "computed")) {
+        se <- mm$se[r]; df <- mm$df[r]
+        use <- f & is.finite(se) & se > 0 & is.finite(df)
+        padj <- rep(NA_real_, length(r))
+        padj[use] <- stats::p.adjust(2 * stats::pt(-abs((lfc[use] - offset) / se[use]), df[use]), method = "BH")
+        called <- use & padj < alpha
+        cen$n_in_family <- vapply(classes, function(k) sum(use & cls == k), 1L, USE.NAMES = FALSE)
+        cen$n_called_centred <- vapply(classes, function(k) sum(called & cls == k), 1L, USE.NAMES = FALSE)
+        cen$n_up <- vapply(classes, function(k) sum(called & cls == k & lfc > offset), 1L, USE.NAMES = FALSE)
+        cen$n_down <- vapply(classes, function(k) sum(called & cls == k & lfc < offset), 1L, USE.NAMES = FALSE)
+    }
+    list(bins = with_meta(bins), grid = with_meta(grid), centred = with_meta(cen), set = as.character(meta$set), route = as.character(meta$route))
 }
 
 # ---- schema check ----------------------------------------------------------------------------------------------

@@ -23,6 +23,80 @@ k295PcaExport <- function(set, unit, route, option, variant = "N1", design = "A"
            option %in% K295_PCA_EXPORT_OPTIONS && identical(variant, "N1") && identical(design, "A"))
 }
 
+#' KIT-435 (accuracy figure, main Figure 4): which cells of a request export their per-feature rows. Active only in a request that sets `K295_FEATURE_EXPORT=1`
+#' (the earlier requests and every other use of this writer are unchanged). The default table (VAL-821, VAL-832) is `none` for every set and route except
+#' p15 on `prot_dia_limpa` (`groups_all_features`); the second mark is the batch-in-model cell where the study declares a technical batch (VAL-996, VAL-586):
+#' R0 (plex) and tmt_tech (mixture), not p15, Cox or IonStar (no batch column) and not SEQC (owner D-Q1: the library index is not a known batch).
+#' Value: "FALSE", "TRUE" (every tested feature), "truth_only" (SEQC: the ERCC rows only, the other features are counted) or "aggregate" (Cox: counts in bins,
+#' VAL-47). Variant N1 only; design A for the default cells and design BD for `batch_in_model`; the `none` cell of design BD is the baseline and is not exported.
+K435_EXPORT_CELLS <- data.frame(
+    set = c("p15", "p15", "p15", "cox", "ion1", "tmt", "tmt", "tmt_tech", "tmt_tech", "seqc"),
+    unit = c("p15-full", "p15-full", "p15-full", "cox-full", "ion1-full", "R0-full", "R0-full", "tmt_tech-full", "tmt_tech-full", "^seqc-"),
+    route = c("prot_dia", "prot_dia_limpa", "prot_dia_limpa", "prot_lfq", "prot_lfq_fragpipe", "prot_tmt", "prot_tmt", "prot_tmt", "prot_tmt", "trx_screen"),
+    option = c("none", "none", "groups_all_features", "none", "none", "none", "batch_in_model", "none", "batch_in_model", "none"),
+    design = c("A", "A", "A", "A", "A", "A", "BD", "A", "BD", "A"),
+    mode = c("TRUE", "TRUE", "TRUE", "aggregate", "TRUE", "TRUE", "TRUE", "TRUE", "TRUE", "truth_only"),
+    stringsAsFactors = FALSE)
+k295FeatureExport <- function(set, unit, route, option, variant = "N1", design = "A") {
+    if (!identical(Sys.getenv("K295_FEATURE_EXPORT"), "1") || !identical(variant, "N1")) return("FALSE")
+    t <- K435_EXPORT_CELLS
+    hit <- t$set == set & t$route == route & t$option == option & t$design == design &
+        ifelse(startsWith(t$unit, "^"), grepl(t$unit, unit), t$unit == unit)
+    if (any(hit)) t$mode[hit][[1L]] else "FALSE"
+}
+
+#' The plan check of KIT-435 (test 4): the rows that carry the flag are exactly the cells of `K435_EXPORT_CELLS`, nothing else. Returns the offending rows
+#' (a data frame with `run` and `problem`; zero rows is a pass). Only the cells of the table are listed, so a restricted set (Quartet, Schurch, KC, COVID, lipid,
+#' metabolomics) carrying the flag is a "flag outside the export cells" row.
+k295FeatureExportCheck <- function(plan) {
+    flag <- if ("export_features" %in% names(plan)) plan$export_features else rep("FALSE", nrow(plan))
+    variant <- if ("variant" %in% names(plan)) ifelse(nzchar(plan$variant), plan$variant, "N1") else rep("N1", nrow(plan))
+    design <- if ("design" %in% names(plan)) ifelse(nzchar(plan$design), plan$design, "A") else rep("A", nrow(plan))
+    want <- vapply(seq_len(nrow(plan)), function(i) {
+        old <- Sys.getenv("K295_FEATURE_EXPORT", unset = NA); on.exit(if (is.na(old)) Sys.unsetenv("K295_FEATURE_EXPORT") else Sys.setenv(K295_FEATURE_EXPORT = old))
+        Sys.setenv(K295_FEATURE_EXPORT = "1")
+        k295FeatureExport(plan$set[[i]], plan$unit[[i]], plan$route[[i]], plan$option[[i]], variant[[i]], design[[i]])
+    }, "")
+    bad <- flag != want
+    data.frame(run = plan$run[bad], problem = ifelse(flag[bad] != "FALSE" & want[bad] == "FALSE", "flag outside the export cells",
+               ifelse(flag[bad] == "FALSE", "export cell without the flag", "flag value differs from the table")), stringsAsFactors = FALSE)
+}
+
+#' KIT-435 D-01 (VAL-47, VAL-995 A1): every per-feature file leaves the job only encrypted to the laptop-only key, whatever its licence, by the KIT-282 scheme: a random
+#' passphrase (AES-256-CBC, PBKDF2 200000 iterations, salt) for the files and the passphrase under RSA-OAEP (SHA-256) to the public key. The key is pinned by the SPKI sha256
+#' of its public half (`expected_spki`, NULL in a test with its own key). Writes `<name>.enc`, `passphrase.rsa` and `feature-export-encrypted.tsv` (names, row counts, sizes and hashes;
+#' no feature value) to `out_dir`, and refuses if a plain `feature-lfc-*.tsv` is in it. Returns the table.
+k295EncryptFeatureFiles <- function(features_dir, out_dir, pubkey, expected_spki = NULL, openssl = "openssl") {
+    fail <- function(msg) stop(structure(class = c("k435_encrypt_failed", "error", "condition"), list(message = msg, call = NULL)))
+    fs <- list.files(features_dir, "^feature-lfc-.*[.]tsv$", full.names = TRUE)
+    if (!length(fs)) return(invisible(NULL))
+    dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+    run <- function(args, what) { st <- suppressWarnings(system2(openssl, args, stdout = FALSE, stderr = FALSE)); if (!identical(as.integer(st), 0L)) fail(paste("openssl", what, "failed")) }
+    if (!file.exists(pubkey)) fail("the public key is not there")
+    if (!is.null(expected_spki)) {
+        der <- tempfile(fileext = ".der")
+        run(c("pkey", "-pubin", "-in", shQuote(pubkey), "-outform", "DER", "-out", shQuote(der)), "pkey")
+        fp <- digest::digest(file = der, algo = "sha256"); unlink(der)
+        if (!identical(fp, expected_spki)) fail("the public key is not the laptop key")
+    }
+    pass <- tempfile("k435pass")
+    on.exit({ if (file.exists(pass)) { writeBin(raw(64L), pass); unlink(pass) } }, add = TRUE)
+    run(c("rand", "-out", shQuote(pass), "-hex", "32"), "rand")
+    Sys.chmod(pass, "600")
+    rows <- lapply(fs, function(f) {
+        enc <- file.path(out_dir, paste0(basename(f), ".enc"))
+        run(c("enc", "-aes-256-cbc", "-pbkdf2", "-iter", "200000", "-salt", "-pass", shQuote(paste0("file:", pass)), "-in", shQuote(f), "-out", shQuote(enc)), "enc")
+        data.frame(file = basename(f), rows = max(0L, length(readLines(f, warn = FALSE)) - 1L), bytes_plain = file.size(f), sha256_plain = digest::digest(file = f, algo = "sha256"),
+                   bytes_encrypted = file.size(enc), sha256_encrypted = digest::digest(file = enc, algo = "sha256"), stringsAsFactors = FALSE)
+    })
+    run(c("pkeyutl", "-encrypt", "-pubin", "-inkey", shQuote(pubkey), "-pkeyopt", "rsa_padding_mode:oaep", "-pkeyopt", "rsa_oaep_md:sha256", "-pkeyopt", "rsa_mgf1_md:sha256",
+          "-in", shQuote(pass), "-out", shQuote(file.path(out_dir, "passphrase.rsa"))), "pkeyutl")
+    tab <- do.call(rbind, rows)
+    k295Write(tab, file.path(out_dir, "feature-export-encrypted.tsv"))
+    if (length(list.files(out_dir, "^feature-lfc-.*[.]tsv$"))) fail("a plain per-feature file is in the output folder")
+    invisible(tab)
+}
+
 k295PlanConfig <- function(path) {
     cfg <- utils::read.delim(path, colClasses = "character", na.strings = character(), quote = "", check.names = FALSE)
     if ("active" %in% names(cfg)) cfg <- cfg[cfg$active != "FALSE", , drop = FALSE]    # one config line per alternative (p15 A or B)
@@ -170,6 +244,7 @@ k295BuildPlan <- function(cells, config, design_file_of, primary_of, truth_dir =
                    batch_in_model = if (r$option %in% c("batch_in_model", "groups_all_features_batch")) "TRUE" else "FALSE",
                    split_pair = if (identical(cf$pair_rule, "split")) sub("[ab]$", "", r$unit) else "",
                    pca_export = if (k295PcaExport(r$set, r$unit, r$route, r$option, r$variant, r$design)) "TRUE" else "FALSE",      # restart rule R1
+                   export_features = k295FeatureExport(r$set, r$unit, r$route, r$option, r$variant, r$design),      # KIT-435: "FALSE" unless the request sets K295_FEATURE_EXPORT=1
                    stringsAsFactors = FALSE)
     })
     rows <- Filter(Negate(is.null), rows)
@@ -231,6 +306,17 @@ k295RemapKeys <- function(cells_dir, runs, key_of) {
             k295Write(tb, p)
             n <- n + 1L
         }
+        # KIT-435: the moderated fit's table (private) takes the same ids as the DA table; not counted in the result below
+        pm <- file.path(cells_dir, run, "da-moderated.tsv")
+        if (file.exists(pm) && !file.exists(file.path(cells_dir, run, "da-moderated-app.tsv"))) {
+            tb <- utils::read.delim(pm, check.names = FALSE, stringsAsFactors = FALSE, quote = "", na.strings = character())
+            file.copy(pm, file.path(cells_dir, run, "da-moderated-app.tsv"))
+            ids <- as.character(tb$feature_id)
+            kk <- key_of(ids)
+            ok <- as.character(kk$status) %in% "ok" & !is.na(kk$key) & nzchar(as.character(kk$key))
+            tb$feature_id <- ifelse(ok, as.character(kk$key), paste0("unmapped:", ids))
+            k295Write(tb, pm)
+        }
     }
     c(tables = n, marked = marked)
 }
@@ -250,7 +336,7 @@ k295WriteTruth <- function(tables, truth_dir, truth_id, species = NULL) {
 }
 
 #' The job-level scorer call (SC-10): `mode` is "score" (metrics and the set-level files) or "schema-check" (counts only).
-k295ScoreJob <- function(plan, records_dir, cells_dir, out_dir, mode = "score", root = Sys.getenv("K295_ROOT"), truth_fn = NULL, key_fn = NULL, private_dir = NULL) {
+k295ScoreJob <- function(plan, records_dir, cells_dir, out_dir, mode = "score", root = Sys.getenv("K295_ROOT"), truth_fn = NULL, key_fn = NULL, private_dir = NULL, features_dir = NULL) {
     sdir <- file.path(root, "docs/qa/workflow-execution/kit/kit-295/scorer")
     for (f in c("scorer-lib.R", "scorer-cell.R", "scorer-set.R")) source(file.path(sdir, f), local = FALSE)
     dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
@@ -268,7 +354,7 @@ k295ScoreJob <- function(plan, records_dir, cells_dir, out_dir, mode = "score", 
         k295SealedExport(priv, out_dir)
         return(invisible(res))
     }
-    scScoreRuns(plan, records_dir, cells_dir, out_dir, truth_fn = truth_fn, key_fn = key_fn)
+    scScoreRuns(plan, records_dir, cells_dir, out_dir, truth_fn = truth_fn, key_fn = key_fn, features_dir = features_dir)
 }
 
 #' What a sealed-score run exports from its private folder: the count of metric rows per measure and status, the count of scorer errors, the

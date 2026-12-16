@@ -13,7 +13,7 @@ SC_PLAN_OPTIONAL <- c(variant = "", design = "", level = "", band = "", n_sample
                       sens_exact = "FALSE", linear_label = "FALSE", bootstrap = "FALSE", seed = "1",
                       pair_group = "", pair_shared_file = "", full_run = "", nuisance_readings = "", rep_from = "",
                       primary_file = "", supplied_controls_file = "", null_error_summary = "FALSE", batch_in_model = "FALSE",
-                      split_pair = "", pca_export = "FALSE")
+                      split_pair = "", pca_export = "FALSE", export_features = "FALSE")
 SC_KEY_ADAPTERS <- c("identity", "assay_feature", "featureKey")
 SC_TRUTH_MODES <- c("standard", "quartet_rna", "tl4", "all_null", "qpcr", "none")
 
@@ -96,7 +96,11 @@ scPlanRun <- function(row, cmap = character()) {
          batch_in_model = identical(row$batch_in_model, "TRUE"),
          assays = if (nzchar(row$assays)) scSplit(row$assays), display_assay = row$display_assay, pca_export = identical(row$pca_export, "TRUE"), sens_exact = identical(row$sens_exact, "TRUE"),
          linear_label = identical(row$linear_label, "TRUE"), bootstrap = identical(row$bootstrap, "TRUE"),
-         seed = as.integer(row$seed))
+         seed = as.integer(row$seed),
+         # KIT-435: "TRUE", "truth_only" or "aggregate" turns the per-feature export on for the cell; `meta` names the cell in the export's columns
+         export_features = row$export_features,
+         meta = list(run = row$run, set = row$set, unit = row$unit, route = row$route, option = row$option,
+                     variant = if (nzchar(row$variant)) row$variant else "N1", design = if (nzchar(row$design)) row$design else "A"))
 }
 
 #' The truth of a run by the default route: `<truth_dir>/<truth_id>/<truth_contrast>.tsv`, for every truth contrast the
@@ -132,13 +136,16 @@ scErrorRows <- function(e) {
 #' them (all options of a set; a draw with its full design; the units of a cross-batch group); a pair whose partner is
 #' not in the folder is written to `set-unpaired.tsv` and not scored.
 #' @param truth_fn,key_fn See `scLoadTruth` and `scTruthKeys`.
-scScoreRuns <- function(plan, records_dir, cells_dir, out_dir, truth_fn = NULL, key_fn = NULL, set_layer = TRUE) {
+#' @param features_dir KIT-435: the private folder the per-feature files (`feature-lfc-<set>-<route>.tsv`) are written to for the cells whose plan row
+#'   asks for them (`export_features`); NULL writes none (the cells are then listed as not exported). Never `out_dir`: the job encrypts them (score-job.R).
+scScoreRuns <- function(plan, records_dir, cells_dir, out_dir, truth_fn = NULL, key_fn = NULL, set_layer = TRUE, features_dir = NULL) {
     plan <- scReadPlan(plan)
     dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
     designs <- list()
     all_m <- list()
     das <- list()
     pca_all <- list()
+    feat_all <- list(); agg_all <- list(); fstat_all <- list(); mchk_all <- list()
     for (i in seq_len(nrow(plan))) {
         row <- plan[i, , drop = FALSE]
         m <- tryCatch({
@@ -161,6 +168,13 @@ scScoreRuns <- function(plan, records_dir, cells_dir, out_dir, truth_fn = NULL, 
         if (!is.null(d)) das[[row$run]] <- d
         pc <- attr(m, "pca_scores")
         if (!is.null(pc) && nrow(pc)) pca_all[[row$run]] <- cbind(data.frame(set = row$set, unit = row$unit, option = row$option, stringsAsFactors = FALSE), pc)
+        fl <- attr(m, "feature_lfc")
+        if (!is.null(fl) && nrow(fl)) feat_all[[length(feat_all) + 1L]] <- fl
+        for (ag in attr(m, "feature_agg")) agg_all[[length(agg_all) + 1L]] <- ag
+        fs <- attr(m, "feature_status")
+        if (!is.null(fs)) fstat_all[[length(fstat_all) + 1L]] <- fs
+        mc <- attr(m, "moderated_check")
+        if (!is.null(mc)) mchk_all[[length(mchk_all) + 1L]] <- mc
         all_m[[i]] <- cbind(data.frame(run = row$run, set = row$set, unit = row$unit, level = row$level, option = row$option,
                                        variant = row$variant, design = row$design, stringsAsFactors = FALSE), m)
     }
@@ -168,8 +182,48 @@ scScoreRuns <- function(plan, records_dir, cells_dir, out_dir, truth_fn = NULL, 
     scWriteTsv(metrics, file.path(out_dir, "metrics.tsv"))
     # KIT-295 restart rule R1: written only when a plan row asked for it; sample-level scores, no feature-level value
     if (length(pca_all)) scWriteTsv(do.call(rbind, unname(pca_all)), file.path(out_dir, "pca-scores.tsv"))
+    scWriteFeatureExport(feat_all, agg_all, fstat_all, mchk_all, plan, out_dir, features_dir)
     if (isTRUE(set_layer)) scSetLayer(plan, metrics, das, out_dir)
     invisible(metrics)
+}
+
+#' KIT-435: the files of the per-feature export. Per-feature rows: `<features_dir>/feature-lfc-<set>-<route>.tsv`, written to a temporary name and renamed,
+#' so a failure leaves no half file. Counts and statuses only go to `out_dir`: `feature-export-status.tsv` (every flagged cell and truth id, exported or not)
+#' and `feature-export-moderated-check.tsv`; the aggregate files (`feature-agg-<set>-<route>-<bins|grid|centred>.tsv`) hold no feature key. Nothing is written when
+#' no plan row is flagged.
+scWriteFeatureExport <- function(feat_all, agg_all, fstat_all, mchk_all, plan, out_dir, features_dir) {
+    if (length(fstat_all)) {
+        st <- do.call(rbind, fstat_all)
+        if (length(feat_all) && is.null(features_dir)) {
+            st$status[st$n_rows > 0L & st$status == "exported"] <- "not exported"
+            st$error_class[st$status == "not exported" & !nzchar(st$error_class)] <- "no_private_folder"
+        }
+        scWriteTsv(st, file.path(out_dir, "feature-export-status.tsv"))
+    }
+    if (length(mchk_all)) scWriteTsv(do.call(rbind, mchk_all), file.path(out_dir, "feature-export-moderated-check.tsv"))
+    if (length(feat_all) && !is.null(features_dir)) {
+        dir.create(features_dir, recursive = TRUE, showWarnings = FALSE)
+        fl <- do.call(rbind, feat_all)
+        for (g in unique(paste(fl$set, fl$route, sep = "\r"))) {
+            x <- fl[paste(fl$set, fl$route, sep = "\r") == g, SC_FEATURE_COLS, drop = FALSE]
+            nm <- gsub("[^A-Za-z0-9_.-]", "_", paste0("feature-lfc-", x$set[[1L]], "-", x$route[[1L]], ".tsv"))
+            tmp <- file.path(features_dir, paste0(nm, ".part"))
+            scWriteTsv(x, tmp)
+            file.rename(tmp, file.path(features_dir, nm))
+        }
+    }
+    if (length(agg_all)) {
+        keys <- vapply(agg_all, function(a) paste(a$set, a$route, sep = "\r"), "")
+        for (g in unique(keys)) {
+            sel <- agg_all[keys == g]
+            for (kind in c("bins", "grid", "centred")) {
+                x <- do.call(rbind, lapply(sel, `[[`, kind))
+                nm <- gsub("[^A-Za-z0-9_.-]", "_", paste0("feature-agg-", sel[[1L]]$set, "-", sel[[1L]]$route, "-", kind, ".tsv"))
+                scWriteTsv(x, file.path(out_dir, nm))
+            }
+        }
+    }
+    invisible(NULL)
 }
 
 scWriteTsv <- function(x, path) utils::write.table(x, path, sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
