@@ -508,7 +508,7 @@ with_ranking <- function(m, view, permute, fn) {
         object <- ns$readWorkflowExecutionComponents(manager, source, fields = c("features", "design_matrix", "inputs"))
         n_samples <- length(ns$integrationEnrichmentViewSamples(object, value, export$parameters, view))
         p <- ns$integrationResolveEnrichmentParameters(list(factor = m$factor, view = view, database = "string"), value, object, n_samples, model_parameters = export$parameters)
-        if (!is.null(permute)) value$factors[[m$factor]] <- permute(value$factors)
+        if (!is.null(permute)) value$factors[[m$factor]] <- permute(value$factors, object)
         ranking <- ns$integrationEnrichmentRank(object, manager, source, value, export$parameters, p$factor, p$view, p$correlation_method, p$min_samples)
         mapped <- ns$integrationEnrichmentMappedList(ranking, p, object@features[[p$view]])
         fn(p, mapped)
@@ -528,9 +528,11 @@ run_enrich_null <- function(u, s, tag) {
     for (omic in c("proteomics", "transcriptomics")) {
         view <- enrich_view(m, omic); set_name <- paste(view, "string")
         r <- k347_step(rec, paste0("int:enrichnull:", view), function() k347_online(rec, function() with_ranking(m, view,
-            function(factors) {   # the factor's values permuted among the patients inside the sex strata, the same permutation for both views
-                sex <- s$sex[match(as.character(factors$biological_sample), s$patient)]
-                if (anyNA(sex)) k347_stop("a patient of the model has no sex in the design table")
+            function(factors, object) {   # the factor's values permuted among the patients inside the sex strata, the same permutation for both views
+                # the model's samples are its biological samples (the app's design column, not always the run name): the run of a biological sample is its patient
+                dm <- object@design_matrix; run <- dm$run[match(as.character(factors$biological_sample), as.character(dm$biological_sample))]
+                sex <- s$sex[match(as.character(run), s$patient)]
+                if (anyNA(sex)) k347_stop("a patient of the model has no sex in the design table: ", sum(is.na(sex)), " of ", length(sex), " biological samples unmatched")
                 k347_permute_within(factors[[m$factor]], sex, seed)
             },
             function(p, mapped) { resp <- string_query(p, mapped$table, key); resp })), reraise = FALSE)
