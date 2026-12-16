@@ -1,0 +1,197 @@
+# KIT-432 Part 2 (test bed, slice B3), tests 16 and 18, proteomics halves: the user-supplied annotation table
+# ("S-user") on the proteomics enrichment tab. The config field `annotation_table` and its validator entry; the control in
+# the shared module; the Run with a file (the file replaces the UniProt lookup, nothing is merged, no fetch). The
+# transcriptomics halves of tests 16 and 18 are deferred by VAL-831. A copy of the project pattern of
+# test-kit432-coverage-step.R (itself KIT-215's `k215Project`); no service is called.
+
+library(testthat)
+
+k432uOffline <- function(env = parent.frame()) {
+    withr::local_envvar(http_proxy = "http://127.0.0.1:9", https_proxy = "http://127.0.0.1:9",
+        HTTP_PROXY = "http://127.0.0.1:9", HTTPS_PROXY = "http://127.0.0.1:9", no_proxy = "", NO_PROXY = "",
+        MULTISCHOLAR_TEST_MODE = "false", .local_envir = env)
+    withr::local_options(multischolar.test_mode = FALSE, .local_envir = env)
+}
+
+k432uCapture <- function(expr) {
+    error <- NULL
+    utils::capture.output(tryCatch(withCallingHandlers(expr, warning = function(w) invokeRestart("muffleWarning"),
+        message = function(m) invokeRestart("muffleMessage")), error = function(e) {
+        error <<- e
+        NULL
+    }))
+    error
+}
+
+#' KIT-173's E. coli fixture annotated through `getUniprotAnnotations` (no service; 70 rows), cut to the first `n`
+#' proteins the kernel counts as annotated (sorted by id): `n` of the 70 tested proteins are annotated
+k432uAnnotations <- function(n, env = parent.frame()) {
+    full <- goPropAnnotate(goPropReadTsv("t7-annotation-ecoli.tsv"), withr::local_tempdir(.local_envir = env))
+    annotated <- sort(unique(as.character(buildUniprotGoGeneSets(full, goPropagationShipped)$term2gene$Entry)),
+        method = "radix")
+    full[full$Entry %in% annotated[seq_len(n)], , drop = FALSE]
+}
+
+#' A copy of KIT-215's `k215Project` (test-kit215-not-tested-lists.R) on the clusterProfiler route, without the g:Profiler
+#' recorder: one comparison B_vs_A of the 70 tested proteins; the notices the run raised are returned
+k432uProject <- function(root, annotations, extra = list(), config = omicGuiConfig("proteomics")$enrichment, taxon = "999999",
+                          env = parent.frame()) {
+    k432uOffline(env)
+    roles <- goPropReadTsv("t7-fixture-entries.tsv")
+    paths <- goPropPaths(root)
+    for (p in paths) dir.create(p, recursive = TRUE, showWarnings = FALSE)
+    saveRDS(annotations, file.path(paths$source_dir, "uniprot_dat_cln.RDS"))
+    manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "k432u-project", "DIA"),
+        WorkflowState$new(audit_enabled = FALSE))
+    withr::defer(closeDIAStateAdapter(manager), envir = env)
+    manager$.context$reference_states <- TRUE
+    manager$setWorkflowType("DIA")
+    entries <- sort(roles$entry)
+    design <- data.frame(Run = paste0("S", 1:6), group = rep(c("A", "B"), each = 3L),
+        batch = rep(c("b1", "b2", "b3"), times = 2L), stringsAsFactors = FALSE)
+    quant <- goPropQuant(entries, roles$entry[roles$role == "p_term"], roles$entry[roles$role == "d_term"])
+    object <- methods::new("ProteinQuantitativeData", protein_quant_table = quant, design_matrix = design,
+        sample_id = "Run", group_id = "group", protein_id_column = "uniprot_acc",
+        protein_id_table = data.frame(uniprot_acc = entries, stringsAsFactors = FALSE),
+        args = list(globalParameters = list(workflow_type = "DIA", use_limpa = FALSE, report_template = "DIA_report"),
+            deAnalysisParameters = list(formula_string = "~ 0 + group")))
+    setDIAStepProvenance(manager, "design_builder")
+    manager$saveState("correlation_filtered", object, list(), "fixture")
+    manager$.context$experiment_paths <- paths
+    contrasts <- data.frame(contrasts = "groupB-groupA", full_format = "B_vs_A=groupB-groupA",
+        friendly_names = "B_vs_A", stringsAsFactors = FALSE)
+    workflow <- list2env(list(state_manager = manager, contrasts_tbl = contrasts, tab_status = list(),
+        qc_params = list(protein_qc = list()), config_list = list()))
+    parameters <- list(selected_contrast = "B_vs_A", organism_taxid = taxon, up_cutoff = 0, down_cutoff = 0,
+        q_cutoff = 0.05, correction_method = "gSCS", enable_organism_filter = FALSE)
+    parameters <- c(parameters, extra)
+    notes <- list()
+    run <- NULL
+    error <- k432uCapture(withDIAStateScope(manager, function() {
+        da_data <- new.env(parent = emptyenv())
+        da_data$current_s4_object <- getDIAStateReference(manager)
+        da_data$contrasts_available <- contrasts$contrasts
+        manifest <- runDIAReferenceDaAnalysis(list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05,
+            treat_lfc_cutoff = 0), da_data, workflow, paths, contrasts = contrasts, publish = FALSE)
+        produceDIADaPublication(manager, manifest, annotations, 0.05,
+            paths[c("da_output_dir", "publication_graphs_dir")], save_assets = FALSE)
+        run <<- runWorkflowEnrichment(workflow, config, manifest, parameters, paths,
+            process_fn = function(...) processEnrichments(...), notify = function(message, type, duration) {
+                notes[[length(notes) + 1L]] <<- list(text = message, type = type)
+            })
+    }))
+    metadata <- NULL
+    if (!is.null(run)) {
+        snapshot <- manager$.context$snapshot
+        reference <- snapshot$enrichment_results$record %||% snapshot$states$enrichment_completed
+        metadata <- if (!is.null(reference)) readComponentMetadata(manager, reference)
+    }
+    list(run = run, error = error, text = vapply(notes, function(note) note$text, ""),
+        types = vapply(notes, function(note) note$type, ""), outcomes = metadata$config$outcomes,
+        evidence = if (!is.null(run)) goPropRunEvidence(run$results, run$pathway_dir), metadata = metadata)
+}
+
+
+k432uNeeds <- function() {
+    testthat::skip_if_not_installed("GO.db")
+    testthat::skip_if_not_installed("AnnotationDbi")
+    testthat::skip_if_not_installed("clusterProfiler")
+}
+
+#' The 40 proteins of the user's file: the 25 of the up list, the 10 of the down list and 5 more; every one has two GO
+#' ids, the first shared by all 40 (a term of 40 proteins, inside the tested size)
+k432uFile <- function(ids = NULL, header = c("accession", "GO_terms"), extra_rows = character()) {
+    roles <- goPropReadTsv("t7-fixture-entries.tsv")
+    members <- sort(roles$entry)
+    chosen <- ids %||% c(roles$entry[roles$role == "p_term"], roles$entry[roles$role == "d_term"],
+        setdiff(members, c(roles$entry[roles$role == "p_term"], roles$entry[roles$role == "d_term"]))[1:5])
+    path <- tempfile("k432u-annotation-", fileext = ".csv")
+    writeLines(c(paste(header, collapse = ","), sprintf("%s,\"GO:0006955; GO:0005515\"", chosen), extra_rows), path)
+    list(path = path, ids = sort(chosen))
+}
+
+k432uOutcome <- function(project, name) project$outcomes[[name]]
+
+test_that("KIT-432 T18 (proteomics): `annotation_table` is in the enrichment group and the validator checks it", {
+    enrichment <- omicGuiConfig("proteomics")$enrichment
+    expect_identical(enrichment$annotation_table, list(supported = TRUE, default = "uniprot")) # base: NULL
+    schema <- omicGuiConfigSchema()
+    expect_silent(validateOmicGuiEnrichment(enrichment, schema))
+    bad_default <- enrichment
+    bad_default$annotation_table$default <- "elsewhere"
+    expect_error(validateOmicGuiEnrichment(bad_default, schema), "annotation_table")
+    bad_type <- enrichment
+    bad_type$annotation_table$supported <- "yes"
+    expect_error(validateOmicGuiEnrichment(bad_type, schema), "annotation_table")
+    # a group without the field is valid (an omic that does not offer the choice)
+    plain <- enrichment
+    plain$annotation_table <- NULL
+    expect_silent(validateOmicGuiEnrichment(plain, schema))
+})
+
+test_that("KIT-432 T16 (proteomics, UI): the shared module offers the choice only when the group has the field", {
+    enrichment <- omicGuiConfig("proteomics")$enrichment
+    shown <- as.character(mod_omic_enrich_ui("enr", enrichment))
+    expect_match(shown, "enr-annotation_source", fixed = TRUE) # base: absent
+    expect_match(shown, "enr-annotation_file", fixed = TRUE)
+    expect_match(shown, "enr-annotation_id_column", fixed = TRUE)
+    expect_match(shown, "enr-annotation_go_column", fixed = TRUE)
+    enrichment$annotation_table <- NULL
+    expect_false(grepl("annotation_source", as.character(mod_omic_enrich_ui("enr", enrichment)), fixed = TRUE))
+})
+
+test_that("KIT-432 T16 (proteomics): with a file the kernel tests the user's pairs, UniProt is not read and nothing is merged", {
+    k432uNeeds()
+    file <- k432uFile()
+    config <- omicGuiConfig("proteomics")$enrichment
+    resolver <- new.env()
+    resolver$calls <- 0L
+    real <- config$annotation$resolve
+    config$annotation$resolve <- function(...) {
+        resolver$calls <- resolver$calls + 1L
+        real(...)
+    }
+    project <- k432uProject(tempfile("k432u-file-"), k432uAnnotations(70L), extra = list(annotation_table = list(path = file$path, id_column = "accession",
+        go_column = "GO_terms")), config = config)
+    expect_null(project$error)
+    expect_identical(resolver$calls, 0L) # the UniProt lookup is not made; the 40 file proteins are the tested universe (share below)
+    expect_identical(k432uOutcome(project, "annotation_source"), "user_table")
+    expect_identical(k432uOutcome(project, "annotation_table_sha256"), readEnrichmentUserAnnotation(file$path)$sha256)
+    expect_match(k432uOutcome(project, "annotation_table_counts"), "^40 rows read; 80 valid pairs; 0 dropped; 40 identifiers; 2 ")
+    expect_identical(k432uOutcome(project, "enrichment_coverage_share"), "B_vs_A: 40 of 70 (57.1 percent)")
+})
+
+test_that("KIT-432 T16 (proteomics): without a file the UniProt lookup is made once and no user-table outcome is recorded", {
+    k432uNeeds()
+    config <- omicGuiConfig("proteomics")$enrichment
+    resolver <- new.env()
+    resolver$calls <- 0L
+    real <- config$annotation$resolve
+    config$annotation$resolve <- function(...) {
+        resolver$calls <- resolver$calls + 1L
+        real(...)
+    }
+    project <- k432uProject(tempfile("k432u-none-"), k432uAnnotations(70L), config = config)
+    expect_null(project$error)
+    expect_identical(resolver$calls, 1L)
+    expect_null(k432uOutcome(project, "annotation_source"))
+    expect_null(k432uOutcome(project, "annotation_table_sha256"))
+})
+
+test_that("KIT-432 T16 (proteomics): a file with no identifier matching the data is refused and nothing is committed", {
+    k432uNeeds()
+    file <- k432uFile(ids = sprintf("Z%03d", 1:40))
+    project <- k432uProject(tempfile("k432u-nomatch-"), k432uAnnotations(70L), extra = list(annotation_table = list(path = file$path)))
+    expect_s3_class(project$error, "enrichment_user_annotation_no_id_match")
+    expect_null(project$run)
+    expect_null(project$metadata)
+})
+
+test_that("KIT-432 T16 (proteomics): the file's coverage is judged by the coverage rule", {
+    k432uNeeds()
+    roles <- goPropReadTsv("t7-fixture-entries.tsv")
+    file <- k432uFile(ids = sort(roles$entry)[1:5])
+    project <- k432uProject(tempfile("k432u-low-"), k432uAnnotations(70L), extra = list(annotation_table = list(path = file$path)))
+    expect_s3_class(project$error, "workflow_enrichment_coverage_too_low")
+    expect_null(project$run)
+})
