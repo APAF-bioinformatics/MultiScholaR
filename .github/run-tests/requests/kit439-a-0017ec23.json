@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-439: static co-/anti-regulation export, fail-first base against head, R CMD check, render script (P8)",
+  "label": "KIT-439 export tests base f8932c5c vs head 0017ec23, check, render example",
+  "package_commit": "0017ec23534ea44b4d6ec3d2b1a500f8f3d42490",
+  "base_commit": "f8932c5cac171ca764538f09e2030a694b825d43",
+  "tools_ref": "",
+  "tests": [
+    "test-kit439-coregulation-export.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-439/render-example.R",
+      "args": [
+        "out/kit439"
+      ],
+      "out": "out/kit439",
+      "out_pattern": "\\.(pdf|png|tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
