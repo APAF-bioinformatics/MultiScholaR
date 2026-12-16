@@ -1,0 +1,27 @@
+{
+  "requested_by": "KIT-432 test bed slice B3: annotation_table field, shared control, proteomics user-table run; base = tests-only 75d48685, head b6eeae71, no check",
+  "label": "kit432tb-b3-b6eeae71",
+  "package_commit": "b6eeae71ad27fd36dd6d72c068514089013ed637",
+  "base_commit": "75d48685310aa59ca48928f9664d705d5bcaab02",
+  "tools_ref": "",
+  "tests": [
+    "test-kit432-user-annotation-run.R",
+    "test-omic-enrich-module.R",
+    "test-omics-enrich-core.R",
+    "test-omic-gui-config.R",
+    "test-reference-mapping-gui.R",
+    "test-kit205-enrichment-background.R",
+    "test-kit418-enrichment-background.R",
+    "test-enrichment-significance.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
