@@ -401,9 +401,10 @@ windowsCeilingAllocation <- c(
     "}",
     "cat('end\\n', file = progress, append = TRUE, sep = '')")
 
-windowsCeilingRun <- function(root, label, cap, steps, script = windowsCeilingAllocation, seconds = 120) {
+windowsCeilingRun <- function(root, label, cap, steps, script = windowsCeilingAllocation, seconds = 120,
+    arguments = NULL) {
     progress <- file.path(root, paste0(label, ".progress"))
-    unit <- processTestStart(root, label, script, arguments = c(progress, as.character(steps)), cap = cap)
+    unit <- processTestStart(root, label, script, arguments = arguments %||% c(progress, as.character(steps)), cap = cap)
     config <- processTestApplication(root)$config
     state <- processTestAwait(config, unit, seconds)
     record <- .workflowProcessUnits[[unit]]
@@ -468,21 +469,22 @@ test_that("W3 the limit is job-wide: what a child of the worker allocates counts
     child_script <- file.path(root, "child.R")
     writeLines(c("cat('started\\n', file = commandArgs(TRUE)[[1L]], sep = '')", windowsCeilingAllocation), child_script)
     child_progress <- file.path(root, "child.progress")
-    # Under a 600 MiB limit the worker holds 200 MiB, then starts a child that would, alone, reach about 500 MiB before the
-    # limit (a per-process limit); under the job-wide limit the child gets about 200 MiB. The child says when it has started,
-    # so that a child that never ran cannot pass.
-    parent <- c("held <- rep(1, 200 * 1024^2 / 8)",
+    # Under a 600 MiB limit the worker holds 150 MiB, then starts a child that would, alone, reach about 500 MiB before the
+    # limit (a per-process limit); under the job-wide limit the child gets about 250 MiB. The child says when it has started,
+    # so that a child that never ran cannot pass. The paths reach the worker as arguments, as in W4.
+    parent <- c("held <- rep(1, 150 * 1024^2 / 8)", "args <- commandArgs(TRUE)",
         "rscript <- file.path(R.home('bin'), 'Rscript.exe')",
-        sprintf("system2(rscript, c('--vanilla', %s, %s, '20'), wait = FALSE)", deparse(child_script),
-            deparse(child_progress)),
+        "system2(rscript, c('--vanilla', args[[1L]], args[[2L]], '20'), wait = FALSE)",
         "Sys.sleep(110)")
     logged <- character()
     testthat::local_mocked_bindings(log_warn = function(...) logged <<- c(logged, paste(...)), .package = "logger")
-    run <- windowsCeilingRun(root, "child", 600 * 1024^2, steps = 1L, script = parent)
+    run <- windowsCeilingRun(root, "child", 600 * 1024^2, steps = 1L, script = parent,
+        arguments = c(child_script, child_progress))
     expect_identical(run$state$Result, "oom-kill")
     child <- if (file.exists(child_progress)) readLines(child_progress, warn = FALSE) else character()
     reached <- suppressWarnings(max(as.numeric(child), 0, na.rm = TRUE))
     cat(sprintf("KIT431 W3 child under the job-wide limit: reached_MiB=%g end=%s\n", reached, "end" %in% child))
+    if (!"started" %in% child) cat("KIT431 W3 worker log:", utils::tail(readLines(run$log, warn = FALSE), 15), sep = "\n")
     expect_true("started" %in% child)
     expect_false("end" %in% child)
     expect_lte(reached, 300)
