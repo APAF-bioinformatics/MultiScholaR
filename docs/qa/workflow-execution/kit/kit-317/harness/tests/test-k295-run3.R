@@ -353,3 +353,30 @@ test_that("KIT-435: the job's records folder receives record.json and analysis-r
     # counted.R uses it (the copy is not written inline)
     expect_true(any(grepl("k295CopyJobRecords(", readLines(file.path(kit, "kit-295/counted.R")), fixed = TRUE)))
 })
+
+test_that("KIT-435 D-05: a none cell whose applied design is set, or whose DA formula holds a term beyond the group, is a visible failure (the KIT-441 bound builds)", {
+    old <- setwd(root); on.exit(setwd(old), add = TRUE)
+    source(file.path(kit, "kit-295/k295-cell.R"))
+    f <- get0("k295NoneBatchApplied")
+    g <- get0("k295AppliedDaFormula")
+    expect_true(is.function(f))
+    expect_true(is.function(g))
+    skip_if(!is.function(f) || !is.function(g))
+    expect_false(f("none", NA_character_, "~ 0 + group", "group"))               # the shape of the real none record
+    expect_false(f("none", "none", "~ 0 + group", "group"))
+    expect_false(f("none", character(), NA_character_, "group"))
+    expect_true(f("none", "batch_in_model", "~ 0 + group", "group"))
+    expect_true(f("none", NA_character_, "~ 0 + group + batch", "group"))
+    expect_true(f("none", "none", "~ 0 + group + batch", "group"))
+    expect_false(f("batch_in_model", "batch_in_model", "~ 0 + group + batch", "group"))   # only a none cell is checked here
+    expect_false(f("groups_all_features", "groups_all_features", "~ 0 + group", "group"))
+    arec <- list(analyses = list(differential_abundance = list(model = list(formula_used = "~ 0 + group", group_id = "group"))))
+    expect_identical(g(arec)$formula, "~ 0 + group")
+    expect_identical(g(arec)$group_id, "group")
+    expect_true(is.na(g(list())$formula))
+    expect_identical(g(list())$group_id, "group")
+    # the hook returns the formula and the cell wires the check into design_degraded
+    src <- readLines(file.path(kit, "kit-295/k295-cell.R"))
+    expect_true(any(grepl("k295NoneBatchApplied(", src, fixed = TRUE)))
+    expect_true(any(grepl("da_formula", src, fixed = TRUE)))
+})
