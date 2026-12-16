@@ -176,7 +176,7 @@ test_that("KIT-443 PRE-3: several stores are never picked silently, and a store 
         writeLines("{}", file.path(root, name, ".workflow-entities", "store.json"))
     }
     Sys.setFileTime(file.path(root, ".integration-native-a", ".workflow-entities", "store.json"), Sys.time() - 3600)
-    out <- file.path(root, "out")
+    out <- file.path(withr::local_tempdir(), "out")
     e <- k443Pre3Refusal(env, c("--store", root, "--out", out))
     expect_match(conditionMessage(e), "holds 2 integration stores")
     expect_match(conditionMessage(e), "integration-native-a")
