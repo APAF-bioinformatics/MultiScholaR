@@ -1,0 +1,46 @@
+{
+  "requested_by": "KIT-443 P2 driver dry run 5: VAL-54 rerun of 49934223639 (a PRIDE download timeout, no result), corrected negative control; item ceiling 1.5 runner-hours, about 1.17 used, this run at most 0.3",
+  "label": "KIT-443 P2 driver dry run 5, test bed kit-443-p2-tb f87129c7",
+  "package_commit": "f87129c7b39e1e5767615b29bd8f9d4360af1b00",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-driver.R",
+      "args": [
+        "p2-out",
+        "--mode",
+        "fixture",
+        "--omics",
+        "rna,metab"
+      ],
+      "out": "p2-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 20
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-driver.R",
+      "args": [
+        "p2-out-neg",
+        "--mode",
+        "fixture",
+        "--omics",
+        "rna",
+        "--negative-control"
+      ],
+      "out": "p2-out-neg",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
