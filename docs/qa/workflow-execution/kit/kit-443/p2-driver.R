@@ -78,8 +78,17 @@ SRC <- list(
 UPID <- "UP000008816"
 # VAL-755: run 50480 is Sera_5 and 50481 is Sera_6 (Sera_4, run 50479, is the missing RNA sample)
 VAL755 <- c(`50480` = "5", `50481` = "6")
+# a transport timeout is retried (dry run 49934223639: one PRIDE FTP SSL timeout, no result); the sha256 check is not relaxed
+download_retry <- function(url, dest, tries = 4L) {
+    for (i in seq_len(tries)) {
+        res <- tryCatch(curl::curl_download(url, dest, quiet = TRUE, handle = curl::new_handle(connecttimeout = 60, timeout = 600)), error = function(e) e)
+        if (!inherits(res, "error")) return(invisible(dest))
+        say("download attempt %d of %d failed: %s", i, tries, conditionMessage(res)); Sys.sleep(10 * i)
+    }
+    stop(res)
+}
 fetch_verified <- function(src, dest) {
-    curl::curl_download(src$url, dest, quiet = TRUE)
+    download_retry(src$url, dest)
     ok <- identical(sha(dest), src$sha256)
     note(paste0("source_sha256_", basename(dest)), ok, sprintf("%s bytes, sha256 %s", file.size(dest), sha(dest)))
     if (!ok) stop("sha256 of ", basename(dest), " differs from the MANIFEST row")
@@ -90,7 +99,7 @@ fetch_verified <- function(src, dest) {
 setup_diamond <- function() {
     pin <- get("readDiamondPin", ns)(); pin <- pin[pin$platform == "linux", ]
     archive <- file.path(work, "diamond.tar.gz")
-    curl::curl_download(pin$archive_url, archive, quiet = TRUE)
+    download_retry(pin$archive_url, archive)
     note("diamond_archive_sha256", identical(sha(archive), pin$archive_sha256), pin$version)
     utils::untar(archive, exdir = file.path(work, "diamond"))
     exe <- file.path(work, "diamond", pin$executable_path); Sys.chmod(exe, "0755")
