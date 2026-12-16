@@ -587,11 +587,14 @@ workflowProcessState <- function(unit) {
     handle <- record$process
     pid <- handle$get_pid()
     ceiling <- if (is.null(record$ceiling)) list() else list(Ceiling = record$ceiling, CeilingReason = record$ceiling_reason)
+    # Liveness first, then the drain: once the process has ended every notice it caused is already queued, so the
+    # drain below cannot miss one that the liveness read would have let through (KIT-431, K431-I03).
+    alive <- handle$is_alive()
     if (!is.null(record$job) && !isTRUE(record$memory_limit) && isTRUE(workflowJobPoll(record$job))) {
         record$memory_limit <- TRUE
         logger::log_warn(logger::skip_formatter(sprintf("managed unit %s reached its memory limit and is stopped", unit)))
     }
-    if (handle$is_alive()) {
+    if (alive) {
         if (isTRUE(record$memory_limit)) {
             tryCatch(workflowJobTerminate(record$job), error = function(error)
                 logger::log_warn(logger::skip_formatter(sprintf("stopping the job of managed unit %s failed: %s", unit,
