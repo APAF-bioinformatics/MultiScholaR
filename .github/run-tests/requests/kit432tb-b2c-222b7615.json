@@ -1,0 +1,27 @@
+{
+  "requested_by": "KIT-432 test bed slice B2 correction (tests only) on top of B3 code; head only, no base, no check",
+  "label": "kit432tb-b2c-222b7615",
+  "package_commit": "222b761571846579d8a2f957da1319b70c0bd753",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit432-coverage-step.R",
+    "test-enrichment-significance.R",
+    "test-omics-enrich-core.R",
+    "test-omic-enrich-module.R",
+    "test-kit205-enrichment-background.R",
+    "test-kit432-user-annotation-run.R",
+    "test-omic-gui-config.R",
+    "test-reference-mapping-gui.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
