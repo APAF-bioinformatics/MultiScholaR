@@ -25,13 +25,16 @@ index <- get_text(base)
 hrefs <- unique(regmatches(index, gregexpr('href="[^"?/][^"]*"', index))[[1L]])
 files <- utils::URLdecode(sub('^href="(.*)"$', "\\1", hrefs))
 files <- files[!grepl("^(https?:|\\.\\.|/)", files)]
+dirs <- files[grepl("/$", files)]
+files <- files[!grepl("/$", files)]
+cat(sprintf("sub-folders listed, not fetched: %s\n", paste(dirs, collapse = " ")))
 cat(sprintf("MTBLS1898 folder lists %d entries: %s\n", length(files), paste(files, collapse = " | ")))
 rows <- list()
 for (f in files) {
     url <- paste0(base, utils::URLencode(f))
     head <- curl::curl_fetch_memory(url, handle = curl::new_handle(nobody = TRUE))
     h <- curl::parse_headers_list(head$headers)
-    size <- suppressWarnings(as.numeric(h[["content-length"]]))
+    size <- suppressWarnings(as.numeric(h[["content-length"]])); if (length(size) != 1L) size <- NA_real_
     modified <- if (!is.null(h[["last-modified"]])) paste("Last-Modified", h[["last-modified"]]) else "not recorded"
     if (is.na(size) || size > MAX_BYTES) {
         rows[[length(rows) + 1L]] <- data.frame(file = f, source_url = url, bytes = size, sha256 = "not fetched (above 5 MB or size unknown)",
