@@ -1,0 +1,37 @@
+{
+  "requested_by": "KIT-438 grid follow-up (VAL-1053, ceiling 2.0 runner-hours): module, style, browser, test-integration-gui, L0 step 7 shots incl. crowded case",
+  "label": "KIT-438 grid head 1225f5a5",
+  "package_commit": "1225f5a5dea22c3214cf650cf929436b5f9fd188",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit438-coregulation-module.R",
+    "test-kit438-coregulation-browser.R",
+    "test-kit438-coregulation-style.R",
+    "test-integration-gui.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-438/l0.R",
+      "args": [
+        "out-l0",
+        "shots"
+      ],
+      "env": {},
+      "out": "out-l0",
+      "out_pattern": "\\.(tsv|txt|png)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
