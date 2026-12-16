@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-167 narrower check N3: R CMD check with the KIT-167 folder against the bind without it; ceiling 2.0 rh",
+  "label": "KIT-167 N3 check dcaacd4f",
+  "package_commit": "dcaacd4f03244ace1d84d5b20358c5b57b5ceea6",
+  "base_commit": "1fe62efe20bc76c6a936ceefb529080fe4236f05",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [
+    "k167-n3-base"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
