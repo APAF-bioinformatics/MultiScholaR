@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-433 Step 0 lifecycle rerun 1 (VAL-54 instrument fix: run 49770159319 failed on a job error with no result); ceiling 4 runner-hours",
+  "label": "KIT-433 Step 0 lifecycle rerun 1, 20 identifiers",
+  "package_commit": "11e6bfdbbbeda53a3f9aa90a46d484ff3406da11",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-433/step0/k433-step0.R",
+      "args": [
+        "lifecycle",
+        "verbatim",
+        "k433-out/lifecycle"
+      ],
+      "out": "k433-out/lifecycle",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
