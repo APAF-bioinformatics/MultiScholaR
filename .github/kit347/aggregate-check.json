@@ -1,1 +1,1 @@
-{"run":"","states":0,"label":"base 2: 2cef0dccf harness plus the fold-in tests (new checks must FAIL, none may stop a script)"}
+{"run":"","states":0,"label":"head 2: harness with the audit fold-ins (all checks must pass)"}
