@@ -223,7 +223,7 @@ integrationCoregulationFigure <- function(layout, result, texts = integrationGui
     header_lines <- vapply(seq_len(nrow(cells)), function(i)
         lengths(regmatches(integrationCoregulationCellHeader(cells, i, texts), gregexpr("<br>", integrationCoregulationCellHeader(cells, i, texts),
             fixed = TRUE))) + 1L, integer(1))
-    visible <- vapply(1:3, function(row) max(1L, min(INTEGRATION_COREGULATION_VISIBLE_ROWS, cells$rows[cells$row == row])), integer(1))
+    visible <- vapply(1:3, function(row) max(1L, min(INTEGRATION_COREGULATION_VISIBLE_ROWS, max(cells$rows[cells$row == row]))), integer(1))
     head_px <- vapply(1:3, function(row) max(header_lines[cells$row == row]) * INTEGRATION_COREGULATION_HEADER_LINE_PX + 6, numeric(1))
     # The row's label is wrapped and written along the row: the block is at least as high as its longest line.
     layout_cells <- integrationCoregulationCells()
