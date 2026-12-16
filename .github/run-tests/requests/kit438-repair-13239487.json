@@ -1,0 +1,63 @@
+{
+  "requested_by": "KIT-438 audit-driven repair item (coordinator ruling 2026-12-17): the one run; both KIT-438 files, kit348/kit349 dependents, the remaining test-integration files, L0 browser part",
+  "label": "KIT-438 repair run on kit-438 13239487",
+  "package_commit": "13239487c41ca80ec77dd5b6523987282f9fab2c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit438-coregulation-module.R",
+    "test-kit438-coregulation-browser.R",
+    "test-kit348-reconciliation.R",
+    "test-kit349-integration-support.R",
+    "test-integration-corpus.R",
+    "test-integration-enrichment-mofa.R",
+    "test-integration-enrichment-options.R",
+    "test-integration-enrichment-string-counts.R",
+    "test-integration-enrichment-summary.R",
+    "test-integration-enrichment-tests.R",
+    "test-integration-enrichment.R",
+    "test-integration-feature-selection.R",
+    "test-integration-input-lipid-metab.R",
+    "test-integration-input-matrix.R",
+    "test-integration-input-transcriptomics.R",
+    "test-integration-model-tab-mofa.R",
+    "test-integration-model.R",
+    "test-integration-mofa-model.R",
+    "test-integration-outputs-mofa.R",
+    "test-integration-outputs.R",
+    "test-integration-partitioned-alignment.R",
+    "test-integration-partitioned-mofa.R",
+    "test-integration-record-mofa.R",
+    "test-integration-record.R",
+    "test-integration-removed-factors.R",
+    "test-integration-results-mofa.R",
+    "test-integration-sample-match.R",
+    "test-integration-workbook-api.R",
+    "test-integration-workbook-mofa.R",
+    "test-integration-workbook.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-438/l0.R",
+      "args": [
+        "out-l0",
+        "browser"
+      ],
+      "env": {},
+      "out": "out-l0",
+      "out_pattern": "\\.(tsv|txt|png)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
