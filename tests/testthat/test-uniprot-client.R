@@ -79,7 +79,8 @@ k433Answer <- function(service, req) {
         if (is.null(url$query$format)) {
             # the JSON form, as the client reads it: only the identifiers reported as not mapped matter
             return(k433Response(service, 200L, as.character(jsonlite::toJSON(list(results = list(),
-                failedIds = as.list(service$failed(job$ids, table))), auto_unbox = TRUE))))
+                failedIds = as.list(service$failed(job$ids, table)), suggestedIds = service$suggested(job$ids, table)),
+                auto_unbox = TRUE))))
         }
         return(k433Page(service, table, path, url$query))
     }
@@ -109,6 +110,8 @@ k433Service <- function(env = parent.frame()) {
     # the pairs as entries of a data set (`/idmapping/<db>/results/`), and the identifiers reported as not mapped
     service$entries <- function(ids, from, to) service$mapping(ids, from, to)
     service$failed <- function(ids, table) setdiff(ids, table$From)
+    # identifiers answered with a target of another data set (UniProt's `suggestedIds`): a list of from/to pairs
+    service$suggested <- function(ids, table) list()
     service$search <- function(dataset, query) data.frame(Entry = character(), stringsAsFactors = FALSE)
     httr2::local_mocked_responses(function(req) k433Answer(service, req), env = env)
     service
@@ -490,5 +493,20 @@ test_that("with a data set, an identifier whose entry is missing there is accoun
     expect_identical(k433Paths(service), c("POST /idmapping/run", "GET /idmapping/status/job1",
         "GET /idmapping/uniprotkb/results/job1", rep("GET /idmapping/results/job1", 2L)))
     expect_identical(length(service$jobs), 1L)
+    expect_identical(client$incomplete_jobs, 0L)
+})
+
+test_that("an identifier UniProt answers with a suggestion (a target of another data set) is accounted for", {
+    service <- k433Service()
+    service$mapping <- function(ids, from, to) data.frame(From = "P1", To = "T_P1", stringsAsFactors = FALSE)
+    service$failed <- function(ids, table) "P2"
+    service$suggested <- function(ids, table) list(list(from = "P3", to = "UPI0000000003"))
+    client <- k433Client(service)
+    pairs <- uniprotMapIds(client, c("P1", "P2", "P3"), "RefSeq_Protein", "UniProtKB")
+    # the suggestion is not a pair of the asked data set: it accounts for the identifier and is not returned
+    expect_identical(pairs, data.frame(from = "P1", to = "T_P1", stringsAsFactors = FALSE))
+    expect_identical(length(service$jobs), 1L)
+    expect_identical(k433Paths(service), c("POST /idmapping/run", "GET /idmapping/status/job1",
+        rep("GET /idmapping/results/job1", 2L)))
     expect_identical(client$incomplete_jobs, 0L)
 })
