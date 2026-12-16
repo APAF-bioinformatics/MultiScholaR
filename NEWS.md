@@ -2,6 +2,12 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (KIT-431). On Windows each step's worker now runs under an operating-system memory limit equal to the
+   limit the application already works out for the step, so a worker that goes past it is stopped and reported as a memory-limit stop,
+   as on Linux with systemd. The limit applies to each step's worker, not to the whole application. The Linux plain launcher (used
+   where systemd cannot hold the limit) and steps that run inside the application (macOS, and any computer where the plain launcher
+   cannot start) have no hard limit: the limit is used only to size the work. If Windows cannot apply the limit to a step, the step
+   runs without it and its record says so.
  * DRAFT WORDING FOR THE OWNER (KIT-429). Integration enrichment no longer says that features "matched" a database when only the
    form of the identifier was checked. For STRING, a name look-up before the submission counts the identifiers sent, those STRING has an
    entry for and those it has none for; the counts are saved with the answer (a new STRING answer has a new checksum; an older one

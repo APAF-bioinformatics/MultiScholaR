@@ -499,9 +499,12 @@ workflowLauncherChoice <- function(option, sysname, systemctl) {
 #' @param directory The unit's working directory.
 #' @param log File that receives the unit's standard output and standard error.
 #' @param deadline Seconds the unit may run; enforced by `workflowProcessState`.
+#' @param cap Memory ceiling in bytes (KIT-431), or NULL for none. On Windows the started unit is assigned to a Job
+#'   Object with this commit limit; a unit that cannot be assigned runs without the ceiling and its record says so.
+#'   Elsewhere the cap is recorded as not enforced.
 #' @return NULL invisibly once the command has been started; `workflow_execution_unsupported` when it cannot start.
 #' @noRd
-workflowProcessStart <- function(unit, command, args, environment, directory, log, deadline) {
+workflowProcessStart <- function(unit, command, args, environment, directory, log, deadline, cap = NULL) {
     if (!is.null(.workflowProcessUnits[[unit]]))
         cli::cli_abort("managed unit {unit} was already started", class = "workflow_execution_invalid")
     # The marker is an environment variable the unit and all its descendants inherit. `ps` names it with a random
@@ -522,32 +525,90 @@ workflowProcessStart <- function(unit, command, args, environment, directory, lo
     record$started <- proc.time()[["elapsed"]]
     record$deadline <- deadline
     record$timed_out <- FALSE
+    record$memory_limit <- FALSE
+    if (!is.null(cap)) {
+        ceiling <- workflowProcessCeiling(handle$get_pid(), cap)
+        record$job <- ceiling$job
+        record$ceiling <- if (is.null(ceiling$job)) "none" else "windows_job"
+        record$ceiling_reason <- ceiling$reason
+        logger::log_info(logger::skip_formatter(sprintf("managed unit %s: memory ceiling %s (%s)", unit, record$ceiling,
+            ceiling$reason)))
+    }
     assign(unit, record, envir = .workflowProcessUnits)
     invisible(NULL)
 }
 
+#' Apply the memory ceiling to a started plain unit (KIT-431). A failure is not silent and not fatal: the unit runs
+#' without the ceiling and the reason is kept.
+#' @param pid The unit's first process.
+#' @param cap Bytes.
+#' @return `list(job, reason)`: the job handle, or NULL with why there is none.
+#' @noRd
+workflowProcessCeiling <- function(pid, cap) {
+    job <- tryCatch(workflowJobCreate(pid, cap), error = function(error) error)
+    if (inherits(job, "error")) return(list(job = NULL, reason = conditionMessage(job)))
+    if (is.null(job)) return(list(job = NULL, reason = "not enforced on this platform"))
+    list(job = job, reason = sprintf("job-wide commit limit of %.0f bytes", cap))
+}
+
+#' The R side of the job routines (KIT-431). Each is a thin call so that a test can replace it; the C routines return
+#' NULL where there is no Job Object.
+#' @noRd
+workflowJobCreate <- function(pid, cap) .Call(C_workflow_job_create, as.integer(pid), as.double(cap))
+
+#' @noRd
+workflowJobPoll <- function(job) .Call(C_workflow_job_poll, job)
+
+#' @noRd
+workflowJobTerminate <- function(job) .Call(C_workflow_job_terminate, job)
+
+#' @noRd
+workflowJobPeak <- function(job) .Call(C_workflow_job_peak, job)
+
+#' @noRd
+workflowJobContains <- function(job, pid) .Call(C_workflow_job_contains, job, as.integer(pid))
+
+#' @noRd
+workflowJobClose <- function(job) .Call(C_workflow_job_close, job)
+
 #' The state of a plain unit in the terms the poll reads from systemd (KIT-131). A unit past its deadline is stopped
-#' here: the deadline holds while the controller is alive and polling.
+#' here: the deadline holds while the controller is alive and polling. Every read drains the unit's job notices
+#' (KIT-431) and keeps the memory-limit notice in the record: Windows does not kill a worker at the limit, so a unit
+#' that is still running is stopped here, and a unit that ended is reported as `oom-kill`, as the Linux limit would
+#' have ended it, whatever its own exit status or result file says.
 #' @param unit Unit name.
 #' @return `available`, `SubState` (`running`, `exited`, `failed`), `Result` (`success`, `exit-code`, `signal`,
-#'   `timeout`), `MainPID` and `ExitStatus`. An exit status the handle could not collect is not a success.
+#'   `timeout`, `oom-kill`), `MainPID` and `ExitStatus`; `Ceiling` (`windows_job` or `none`) and `CeilingReason` for a
+#'   unit started with a cap. An exit status the handle could not collect is not a success.
 #' @noRd
 workflowProcessState <- function(unit) {
     record <- .workflowProcessUnits[[unit]]
     if (is.null(record)) return(list(available = FALSE))
     handle <- record$process
     pid <- handle$get_pid()
+    ceiling <- if (is.null(record$ceiling)) list() else list(Ceiling = record$ceiling, CeilingReason = record$ceiling_reason)
+    if (!is.null(record$job) && !isTRUE(record$memory_limit) && isTRUE(workflowJobPoll(record$job))) {
+        record$memory_limit <- TRUE
+        logger::log_warn(logger::skip_formatter(sprintf("managed unit %s reached its memory limit and is stopped", unit)))
+    }
     if (handle$is_alive()) {
-        if (proc.time()[["elapsed"]] - record$started < record$deadline)
-            return(list(available = TRUE, SubState = "running", Result = "success", MainPID = pid))
-        record$timed_out <- TRUE
-        workflowProcessStop(unit)
+        if (isTRUE(record$memory_limit)) {
+            tryCatch(workflowJobTerminate(record$job), error = function(error)
+                logger::log_warn(logger::skip_formatter(sprintf("stopping the job of managed unit %s failed: %s", unit,
+                    conditionMessage(error)))))
+            workflowProcessStop(unit)
+        } else {
+            if (proc.time()[["elapsed"]] - record$started < record$deadline)
+                return(c(list(available = TRUE, SubState = "running", Result = "success", MainPID = pid), ceiling))
+            record$timed_out <- TRUE
+            workflowProcessStop(unit)
+        }
     }
     status <- handle$get_exit_status() %||% NA_integer_
-    result <- if (record$timed_out) "timeout" else if (identical(status, 0L)) "success" else
-        if (!is.na(status) && status < 0L) "signal" else "exit-code"
-    list(available = TRUE, SubState = if (identical(result, "success")) "exited" else "failed", Result = result,
-        MainPID = pid, ExitStatus = status)
+    result <- if (isTRUE(record$memory_limit)) "oom-kill" else if (record$timed_out) "timeout" else
+        if (identical(status, 0L)) "success" else if (!is.na(status) && status < 0L) "signal" else "exit-code"
+    c(list(available = TRUE, SubState = if (identical(result, "success")) "exited" else "failed", Result = result,
+        MainPID = pid, ExitStatus = status), ceiling)
 }
 
 #' Stop a plain unit and everything it started (KIT-131), then wait a bounded time for the processes to go.
@@ -588,21 +649,27 @@ workflowProcessEmpty <- function(unit) {
 #' @return NULL invisibly.
 #' @noRd
 workflowProcessForget <- function(unit) {
-    if (!is.null(.workflowProcessUnits[[unit]])) rm(list = unit, envir = .workflowProcessUnits)
+    record <- .workflowProcessUnits[[unit]]
+    if (!is.null(record)) {
+        if (!is.null(record$job)) tryCatch(workflowJobClose(record$job), error = function(error) NULL)
+        rm(list = unit, envir = .workflowProcessUnits)
+    }
     invisible(NULL)
 }
 
 #' Start a worker for the plain launcher (KIT-131): the same entry point, request file and environment values as the
-#' systemd unit, as a child of the controller. The memory cap and the bindings are not enforced.
+#' systemd unit, as a child of the controller. The bindings are not enforced. The memory cap is enforced on Windows by
+#' a Job Object (KIT-431); elsewhere it is recorded as not enforced.
 #' @param config Frozen managed application configuration.
 #' @param unit Owned unit name.
 #' @param role Entry role; the plain launcher starts workers only.
 #' @param expression The role's package entry point.
 #' @param path,hash Bounded request file and expected hash.
 #' @param deadline Seconds the worker may run.
+#' @param cap Worker memory limit in bytes, or NULL.
 #' @return NULL invisibly after the start.
 #' @noRd
-workflowLaunchProcess <- function(config, unit, role, expression, path, hash, deadline) {
+workflowLaunchProcess <- function(config, unit, role, expression, path, hash, deadline, cap = NULL) {
     if (!identical(role, "worker")) cli::cli_abort("the plain launcher starts workers only",
         class = "workflow_execution_unsupported")
     scratch <- file.path(dirname(path), paste0(role, "-scratch"))
@@ -613,7 +680,7 @@ workflowLaunchProcess <- function(config, unit, role, expression, path, hash, de
         MULTISCHOLAR_WORKFLOW_WORKER = "1")
     rscript <- file.path(R.home("bin"), if (identical(.Platform$OS.type, "windows")) "Rscript.exe" else "Rscript")
     workflowProcessStart(unit, rscript, c("--vanilla", "-e", expression, path, hash), environment, scratch,
-        file.path(config$root, paste0(role, "-", unit, ".log")), deadline)
+        file.path(config$root, paste0(role, "-", unit, ".log")), deadline, cap)
 }
 
 #' Read one kernel memory counter without guessing missing values.
@@ -1469,7 +1536,7 @@ workflowLaunchService <- function(config, unit, role, path, hash, cap = NULL, bi
         application = "MultiScholaR:::workflowManagedMain(commandArgs(TRUE))",
         monitor = "MultiScholaR:::workflowMonitorMain(commandArgs(TRUE))",
         worker = "MultiScholaR:::workflowWorkerMain(commandArgs(TRUE))")
-    if (workflowPlainLauncher(config)) return(workflowLaunchProcess(config, unit, role, expression, path, hash, deadline))
+    if (workflowPlainLauncher(config)) return(workflowLaunchProcess(config, unit, role, expression, path, hash, deadline, cap))
     args <- c("--unit", unit, "--slice", config$slice,
         "--property=Type=exec", "--property=KillMode=control-group", "--property=TimeoutStopSec=1",
         "--property=MemoryAccounting=yes", "--property=CPUAccounting=yes", "--property=IOAccounting=yes",
