@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-433 Route A UniProt client, correction pass: fail-first run of the accounting tests on the tests-only commit (client unchanged there); ceiling 3 runner-hours for the item, 2.11 used",
+  "label": "KIT-433 Route A fail-first 2: accounting tests at 91588154",
+  "package_commit": "91588154a5be4597209478926f2a74e3f704f9cd",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": ["test-uniprot-client.R"],
+  "shards": 1,
+  "file_timeout_minutes": 15,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
