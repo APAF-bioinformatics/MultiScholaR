@@ -73,7 +73,7 @@ parse_tsv <- function(txt) {
 }
 
 # One ID-mapping job: submit, poll (POLL_S, at most POLL_CAP polls), stream the result as TSV. NULL = failed.
-run_job <- function(ids, from, to, db, fields, taxid = NULL, phase = "job") {
+run_job1 <- function(ids, from, to, db, fields, taxid = NULL, phase = "job") {
     t <- Sys.time()
     on.exit(tick(phase, t))
     body <- list(ids = paste(ids, collapse = ","), from = from, to = to)
@@ -109,7 +109,24 @@ run_job <- function(ids, from, to, db, fields, taxid = NULL, phase = "job") {
         return(NULL)
     }
     bump("streams")
-    parse_tsv(resp_body_string(r))
+    txt <- resp_body_string(r)
+    if (phase == "diag") cat("diag body:", substr(gsub("\n", " | ", txt), 1, 400), "\n")
+    parse_tsv(txt)
+}
+
+# a backend ERROR (UniProt code 50: TLS handshake, 503 from the mapping back end) is retried as a new job, at most 3 submissions
+run_job <- function(ids, from, to, db, fields, taxid = NULL, phase = "job") {
+    for (i in 1:3) {
+        n_fail <- S$failed
+        r <- run_job1(ids, from, to, db, fields, taxid, phase)
+        if (!is.null(r)) {
+            cat("job", phase, "ids", length(ids), "rows", nrow(r), "try", i, "\n")
+            if (i > 1L) { S$failed <- n_fail; S$failed_what <- head(S$failed_what, n_fail) }
+            return(r)
+        }
+        Sys.sleep(10)
+    }
+    NULL
 }
 
 map_chunks <- function(ids, size, from, to, db, fields, taxid = NULL, phase = "job") {
@@ -177,6 +194,8 @@ if (mode == "lifecycle") {
             cat("diag", form[[1]], to, "rows", if (is.null(r)) NA else nrow(r), "\n")
         }
     }
+    d38 <- run_job(vid(U), "RefSeq_Protein", "UniProtKB", "uniprotkb", "accession,reviewed", phase = "diag")
+    cat("diag all", length(U), "ids rows", if (is.null(d38)) NA else nrow(d38), "\n")
     S$failed <- 0L; S$failed_what <- character()
 }
 
