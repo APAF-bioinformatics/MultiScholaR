@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-432 test bed B1: fail-first on the tests-only commit 55bbf174 (kernel code absent)",
+  "label": "kit432tb-failfirst-55bbf174",
+  "package_commit": "55bbf174857c1e01b169644a36b4dba150b2f152",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit432-coverage-kernel.R",
+    "test-kit418-enrichment-background.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

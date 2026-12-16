@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-432 test bed B1: head c7523968 (kernel coverage rule) with the processEnrichments dependents as the census",
+  "label": "kit432tb-head-c7523968",
+  "package_commit": "c7523968f75fddf35b7ab802dc3c5831b7fd7efd",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit432-coverage-kernel.R",
+    "test-kit418-enrichment-background.R",
+    "test-enrichment-significance.R",
+    "test-go-propagation.R",
+    "test-kit205-enrichment-background.R",
+    "test-kit215-not-tested-lists.R",
+    "test-workflow-enrichment-small-list.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
