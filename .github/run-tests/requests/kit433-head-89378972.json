@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-433 Route B: head run of the new tests and the neighbouring integration and reference-mapping files",
+  "label": "KIT-433 head 89378972: new tests and neighbours",
+  "package_commit": "89378972d25be957829f80922879087656352f9f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": ["test-integration-enrichment-reference.R", "test-reference-mapping-enrichment.R", "test-reference-mapping-workflow.R", "test-integration-enrichment.R", "test-integration-enrichment-options.R", "test-integration-enrichment-summary.R", "test-integration-enrichment-string-counts.R", "test-integration-enrichment-tests.R", "test-integration-enrichment-mofa.R", "test-integration-removed-factors.R", "test-workflow-integration-input.R", "test-integration-gui.R", "test-integration-record-mofa.R", "test-reference-mapping-gui.R", "test-reference-mapping-resolve.R", "test-kit357-service-answer-size.R", "test-integration-outputs.R"],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
