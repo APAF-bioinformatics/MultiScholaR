@@ -1046,6 +1046,8 @@ k434Averaging <- function(correlation, n_units = 6L, n_measurements = 12L) {
 test_that("KIT-434 F434-02: the reports state the averaged units and measurements from the analysis record", {
     for (name in k236ProtNames) {
         record <- k236Record(NULL, block_reason = "replicates_averaged_low_correlation", contrasts = k236ProtContrasts)
+        # the limpa writer records model "dpcDE" for every limpa fit, averaged or not (R/func_prot_da_model_methods.R:477)
+        if (identical(name, "DIANN_limpa")) record$analyses$differential_abundance$model$model <- "dpcDE"
         record$analyses$differential_abundance$model$replicate_averaging <- k434Averaging(-0.3)
         got <- k236Prot(name, record = record)
         expect_true(k236Has(got$de, "12 measurements were averaged into 6 samples."), info = name)
@@ -1056,6 +1058,11 @@ test_that("KIT-434 F434-02: the reports state the averaged units and measurement
         plain <- k236Prot(name, record = k236Record(NULL, contrasts = k236ProtContrasts))
         expect_false(k236Has(plain$de, "were averaged into"), info = name)
     }
+    legacy <- k236Record(NULL, block_reason = "replicates_averaged_low_correlation", contrasts = k236ProtContrasts)
+    legacy$analyses$differential_abundance$model$replicate_averaging <- k434Averaging(-0.3)
+    got <- k236Prot("DIANN_limpa", record = legacy)
+    expect_false(k236Has(got$de, "were averaged into"))
+    expect_true(k236Has(got$method, "12 measurements were averaged into 6 samples."))
     for (prefix in c("lipid", "metab")) {
         name <- prefix
         record <- k236Record(prefix, block_reason = "replicates_averaged_low_correlation")
