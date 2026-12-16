@@ -4,7 +4,11 @@
 # Why it is built this way (the diagnosis is in the ticket): an ID mapping job is answered by a second service
 # behind rest.uniprot.org, and that service can be unreachable for minutes to hours while every HTTP reply of
 # rest.uniprot.org is still 200. A job therefore fails as `jobStatus: ERROR` in the status reply, not as an HTTP
-# status, and it has to be submitted again after a wait. The limits used are the documented ones
+# status, and it has to be submitted again after a wait. The same fault has a silent form: a job that ends
+# `FINISHED` with no pair and no `failedIds` at all, although a job that was really answered names every identifier
+# either in a pair or in `failedIds` (run 49878403302: no pair for 2,607 and for 5,600 identifiers). UniProt keeps
+# that answer under the request's hash and returns it for the same request, so such a job is asked again with the
+# identifiers in another order (`uniprotMapChunk()`). The limits used are the documented ones
 # (https://www.uniprot.org/help/id_mapping_prog, https://www.uniprot.org/help/api_queries, read 2026-12-17).
 
 #' The most identifiers UniProt accepts in one ID mapping job (documented limit).
@@ -22,6 +26,8 @@ UNIPROT_CLIENT_REFUSALS <- list(
     uniprot_job_failed = paste("UniProt's identifier mapping service reported an error at every attempt, so nothing was",
         "looked up. Try again later."),
     uniprot_job_timeout = "UniProt's identifier mapping did not finish in the time allowed, so nothing was looked up. Try again later.",
+    uniprot_result_incomplete = paste("UniProt's identifier mapping answered without accounting for every identifier, so",
+        "nothing was looked up. Try again later."),
     uniprot_request_invalid = "UniProt did not accept the request, so nothing was looked up.",
     uniprot_response_invalid = "UniProt's answer could not be read, so nothing was looked up.",
     uniprot_release_changed = "UniProt changed its release during the look-up, so nothing was kept. Run it again."
@@ -60,6 +66,8 @@ uniprotRefuse <- function(class, detail = NULL, ...) {
 #' @param job_wait_seconds How long one submission of a job may stay unfinished.
 #' @param job_max_submissions Submissions of one job (a job that ends in `ERROR` is submitted again).
 #' @param job_backoff_seconds `c(base, cap)` of the wait before a job is submitted again.
+#' @param incomplete_max_tries How often one set of identifiers is asked when the finished job does not account for
+#'   every identifier (each time in another order, see `uniprotMapChunk()`).
 #' @param pace_seconds Pause after every search, page and job (requests are sequential, never parallel).
 #' @param cache_dir A folder for the answers, or NULL for no cache.
 #' @param sleep The function that waits (tests pass a recorder).
@@ -68,11 +76,12 @@ uniprotRefuse <- function(class, detail = NULL, ...) {
 uniprotClientOptions <- function(host = "https://rest.uniprot.org", user_agent = "MultiScholaR", timeout_seconds = 60,
     max_tries = 5L, backoff_seconds = c(1, 30), retry_after_cap_seconds = 120, chunk_size = 5000L,
     poll_seconds = c(3, 15), job_wait_seconds = 600, job_max_submissions = 8L, job_backoff_seconds = c(5, 60),
-    pace_seconds = 0.5, cache_dir = NULL, sleep = Sys.sleep) {
+    incomplete_max_tries = 5L, pace_seconds = 0.5, cache_dir = NULL, sleep = Sys.sleep) {
     stopifnot(
         is.numeric(chunk_size), length(chunk_size) == 1L, chunk_size >= 1, chunk_size <= UNIPROT_IDMAPPING_MAX_IDS,
         is.numeric(max_tries), length(max_tries) == 1L, max_tries >= 1,
         is.numeric(job_max_submissions), length(job_max_submissions) == 1L, job_max_submissions >= 1,
+        is.numeric(incomplete_max_tries), length(incomplete_max_tries) == 1L, incomplete_max_tries >= 1,
         is.numeric(backoff_seconds), length(backoff_seconds) == 2L,
         is.numeric(job_backoff_seconds), length(job_backoff_seconds) == 2L,
         is.numeric(poll_seconds), length(poll_seconds) == 2L, poll_seconds[[1L]] > 0,
@@ -82,13 +91,14 @@ uniprotClientOptions <- function(host = "https://rest.uniprot.org", user_agent =
         backoff_seconds = backoff_seconds, retry_after_cap_seconds = retry_after_cap_seconds,
         chunk_size = as.integer(chunk_size), poll_seconds = poll_seconds, job_wait_seconds = job_wait_seconds,
         job_max_submissions = as.integer(job_max_submissions), job_backoff_seconds = job_backoff_seconds,
-        pace_seconds = pace_seconds, cache_dir = cache_dir, sleep = sleep)
+        incomplete_max_tries = as.integer(incomplete_max_tries), pace_seconds = pace_seconds, cache_dir = cache_dir,
+        sleep = sleep)
 }
 
 #' A UniProt client: its settings, the one release its replies named, and its counters
 #' @param options `uniprotClientOptions()`.
 #' @return An environment (`options`, `release`, and the counters `requests`, `retries`, `waited_seconds`,
-#'   `job_submissions`, `job_errors`, `cache_hits`, `total_mismatches`).
+#'   `job_submissions`, `job_errors`, `incomplete_jobs`, `cache_hits`, `total_mismatches`).
 #' @noRd
 uniprotClient <- function(options = uniprotClientOptions()) {
     client <- new.env(parent = emptyenv())
@@ -99,6 +109,7 @@ uniprotClient <- function(options = uniprotClientOptions()) {
     client$waited_seconds <- 0
     client$job_submissions <- 0L
     client$job_errors <- 0L
+    client$incomplete_jobs <- 0L
     client$cache_hits <- 0L
     client$total_mismatches <- 0L
     client
@@ -395,13 +406,76 @@ uniprotIdMappingJob <- function(client, ids, from, to, tax_id = NULL) {
         submissions = options$job_max_submissions, last = last)
 }
 
+#' The identifiers a finished job reports as not mapped (`failedIds` of its JSON results)
+#' @noRd
+uniprotIdMappingFailed <- function(client, job, what) {
+    request <- httr2::request(paste0(client$options$host, "/idmapping/results/", job)) |>
+        httr2::req_url_query(size = 1L)
+    response <- uniprotPerform(client, request, what)
+    if (httr2::resp_status(response) != 200L) uniprotRefuseStatus(response, what)
+    body <- uniprotJson(response)
+    if (!is.list(body) || is.null(body$results)) {
+        uniprotRefuse("uniprot_response_invalid", sprintf("%s: results without a result list", what))
+    }
+    uniprotWait(client, client$options$pace_seconds, counted = FALSE)
+    as.character(unlist(body$failedIds, use.names = FALSE))
+}
+
+#' The pairs of one set of identifiers, from a job that accounts for every one of them
+#'
+#' A job that was really answered names each identifier in a pair or in `failedIds`. When the pairs do not cover
+#' the set, `failedIds` is read (and, with `db`, the plain pairs: an entry missing from the data set drops a pair
+#' there). A job that leaves identifiers unaccounted for is not used at all, and the set is asked again after a
+#' wait with its identifiers rotated by one more place: UniProt returns the stored answer of a finished job for
+#' the same request, and the order is part of the request. After `incomplete_max_tries`, or when no other order
+#' is left, it refuses `uniprot_result_incomplete`.
+#' @param client A UniProt client.
+#' @param ids The identifiers of one chunk.
+#' @param from,to,db,fields,tax_id As `uniprotMapIds()`.
+#' @param what A few words naming the request.
+#' @return A data frame `from`, `to`.
+#' @noRd
+uniprotMapChunk <- function(client, ids, from, to, db, fields, tax_id, what) {
+    options <- client$options
+    tries <- min(options$incomplete_max_tries, length(ids))
+    missing <- length(ids)
+    for (attempt in seq_len(tries)) {
+        asked <- if (attempt == 1L) ids else c(ids[-seq_len(attempt - 1L)], ids[seq_len(attempt - 1L)])
+        job <- uniprotIdMappingJob(client, asked, from, to, tax_id)
+        plain <- paste0(options$host, "/idmapping/results/", job)
+        address <- if (is.null(db)) plain else paste0(options$host, "/idmapping/", db, "/results/", job)
+        results <- httr2::request(address) |>
+            httr2::req_url_query(format = "tsv", fields = fields, size = UNIPROT_PAGE_SIZE)
+        table <- uniprotPagedTsv(client, results, what)
+        if (ncol(table) < 2L) uniprotRefuse("uniprot_response_invalid", sprintf("%s: results without two columns", what))
+        pairs <- data.frame(from = table[[1L]], to = table[[2L]], stringsAsFactors = FALSE)
+        accounted <- pairs$from
+        if (!all(toupper(ids) %in% toupper(accounted))) {
+            accounted <- c(accounted, uniprotIdMappingFailed(client, job, what))
+            if (!is.null(db)) {
+                plain_pairs <- uniprotPagedTsv(client, httr2::request(plain) |>
+                    httr2::req_url_query(format = "tsv", size = UNIPROT_PAGE_SIZE), what)
+                accounted <- c(accounted, plain_pairs[[1L]])
+            }
+        }
+        missing <- sum(!(toupper(ids) %in% toupper(accounted)))
+        if (missing == 0L) return(pairs)
+        client$incomplete_jobs <- client$incomplete_jobs + 1L
+        if (attempt < tries) uniprotWait(client, uniprotBackoffSeconds(attempt, options$job_backoff_seconds))
+    }
+    uniprotRefuse("uniprot_result_incomplete",
+        sprintf("%s: %d of %d identifiers neither mapped nor reported as not mapped, at each of %d attempts", what,
+            missing, length(ids), tries),
+        attempts = tries, unaccounted = missing)
+}
+
 #' Map identifiers through UniProt's ID mapping
 #'
 #' The identifiers are de-duplicated and sorted (C order), cut into jobs of `chunk_size`, and each job's pairs are
 #' read from the paged results (`/idmapping/results/<job>`, or `/idmapping/<db>/results/<job>` with `fields`: the
-#' pairs as UniProt's own entries carry them). A chunk answered before under the same release is read from the
-#' cache; a finished chunk is stored at once, so a later failure loses only the chunks not yet done. Any failure
-#' refuses: the result is every pair or nothing.
+#' pairs as UniProt's own entries carry them). A job must account for every identifier (`uniprotMapChunk()`). A
+#' chunk answered before under the same release is read from the cache; a finished chunk is stored at once, so a
+#' later failure loses only the chunks not yet done. Any failure refuses: the result is every pair or nothing.
 #' @param client A UniProt client.
 #' @param ids Identifiers.
 #' @param from,to UniProt's database names (`https://rest.uniprot.org/configure/idmapping/fields`).
@@ -421,13 +495,7 @@ uniprotMapIds <- function(client, ids, from, to, db = NULL, fields = NULL, tax_i
         request <- list(kind = "idmapping", from = from, to = to, db = db, fields = fields, tax_id = tax_id, ids = chunk)
         stored <- uniprotCacheRead(client, request)
         if (!is.null(stored)) return(stored)
-        job <- uniprotIdMappingJob(client, chunk, from, to, tax_id)
-        address <- paste0(client$options$host, "/idmapping/", if (!is.null(db)) paste0(db, "/"), "results/", job)
-        results <- httr2::request(address) |>
-            httr2::req_url_query(format = "tsv", fields = fields, size = UNIPROT_PAGE_SIZE)
-        table <- uniprotPagedTsv(client, results, what)
-        if (ncol(table) < 2L) uniprotRefuse("uniprot_response_invalid", sprintf("%s: results without two columns", what))
-        pairs <- data.frame(from = table[[1L]], to = table[[2L]], stringsAsFactors = FALSE)
+        pairs <- uniprotMapChunk(client, chunk, from, to, db, fields, tax_id, what)
         uniprotCacheWrite(client, request, pairs)
         pairs
     })

@@ -33,9 +33,10 @@ phase <- function(name, expr) {
     seconds <- as.numeric(difftime(Sys.time(), started, units = "secs"))
     SEC[[name]] <<- (if (is.null(SEC[[name]])) 0 else SEC[[name]]) + seconds
     rows <- if (is.data.frame(value)) nrow(value) else length(value)
-    cat(sprintf("[%4.0f s] %s: %d rows or answers in %.0f s; requests %d, retries %d, job submissions %d, job errors %d\n",
+    cat(sprintf(paste("[%4.0f s] %s: %d rows or answers in %.0f s; requests %d, retries %d, job submissions %d,",
+        "job errors %d, incomplete jobs %d\n"),
         as.numeric(difftime(Sys.time(), T0, units = "secs")), name, rows, seconds, client$requests, client$retries,
-        client$job_submissions, client$job_errors))
+        client$job_submissions, client$job_errors, client$incomplete_jobs))
     value
 }
 writeItems <- function(x, file) {
@@ -44,7 +45,8 @@ writeItems <- function(x, file) {
 }
 callCounts <- function() {
     list(requests = client$requests, retries = client$retries, retry_wait_seconds = round(client$waited_seconds),
-        job_submissions = client$job_submissions, job_errors = client$job_errors, cache_hits = client$cache_hits,
+        job_submissions = client$job_submissions, job_errors = client$job_errors,
+        incomplete_jobs = client$incomplete_jobs, cache_hits = client$cache_hits,
         total_results_mismatches = client$total_mismatches, uniprot_release = client$release,
         wall_seconds = round(as.numeric(difftime(Sys.time(), T0, units = "secs"))))
 }

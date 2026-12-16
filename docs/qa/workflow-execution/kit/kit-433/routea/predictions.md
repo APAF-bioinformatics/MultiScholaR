@@ -43,3 +43,15 @@ Route B is computed offline from the shipped demo mapping on the same denominato
   an unknown source database is refused as `uniprot_request_invalid`; the repeated first mapping sends no new request.
 - If UniProt's mapping service stays unavailable for the whole of the client's patience, the outcome is `refused` with the
   class and the counts of submissions and job errors; that is a result of the instrument, reported as it is.
+
+## Amendment after the first full run (2026-12-17 AEDT; coverage predictions, definitions and thresholds unchanged)
+Run 49878403302 ended with exit 0 but is not a Route A measurement: two mapping jobs ended FINISHED with no pair and no
+identifier reported as not mapped (WP_ to UniProtKB: no pair for 2,607 identifiers, where the same request at the same
+release gave pairs for 988 at Step 0; accessions to UniRef90: no cluster for 5,600 UniProtKB accessions, each of which
+belongs to a cluster by construction). That is the silent form of UniProt's fault: the service keeps a job as finished
+when its back end answers without rows. Instrument change, in the client: a finished job must name every identifier, as
+mapped or as not mapped (`failedIds`); a job that does not is not used, the same identifiers are asked again in another
+order (the stored answer of a finished job is returned for the same request), at most 5 times, and then the client
+refuses (`uniprot_result_incomplete`). The script only adds the count of such jobs to its tables. Request arithmetic
+restated: one more request per job (the list of identifiers not mapped), one more paged read for jobs read as entries,
+and the jobs asked again. Time prediction unchanged when UniProt is healthy; each job asked again adds 1 to 5 minutes.
