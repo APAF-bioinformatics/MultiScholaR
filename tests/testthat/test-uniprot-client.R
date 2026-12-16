@@ -74,7 +74,14 @@ k433Answer <- function(service, req) {
     }
     if (grepl("^/idmapping/([a-z]+/)?results/", path)) {
         job <- service$jobs[[sub("^.*/", "", path)]]
-        return(k433Page(service, service$mapping(job$ids, job$from, job$to), path, url$query))
+        plain <- startsWith(path, "/idmapping/results/")
+        table <- (if (plain) service$mapping else service$entries)(job$ids, job$from, job$to)
+        if (is.null(url$query$format)) {
+            # the JSON form, as the client reads it: only the identifiers reported as not mapped matter
+            return(k433Response(service, 200L, as.character(jsonlite::toJSON(list(results = list(),
+                failedIds = as.list(service$failed(job$ids, table))), auto_unbox = TRUE))))
+        }
+        return(k433Page(service, table, path, url$query))
     }
     if (grepl("^/[a-z]+/search$", path)) {
         return(k433Page(service, service$search(sub("^/([a-z]+)/search$", "\\1", path), url$query$query), path, url$query))
@@ -99,6 +106,9 @@ k433Service <- function(env = parent.frame()) {
     service$mapping <- function(ids, from, to) {
         data.frame(From = ids, To = paste0("T_", ids), stringsAsFactors = FALSE)
     }
+    # the pairs as entries of a data set (`/idmapping/<db>/results/`), and the identifiers reported as not mapped
+    service$entries <- function(ids, from, to) service$mapping(ids, from, to)
+    service$failed <- function(ids, table) setdiff(ids, table$From)
     service$search <- function(dataset, query) data.frame(Entry = character(), stringsAsFactors = FALSE)
     httr2::local_mocked_responses(function(req) k433Answer(service, req), env = env)
     service
@@ -409,4 +419,76 @@ test_that("the backoff does not touch the session's random number stream", {
     set.seed(433)
     uniprotBackoffSeconds(1L, c(1, 30))
     expect_identical(stats::runif(3L), expected)
+})
+
+test_that("identifiers UniProt reports as not mapped are accounted for: one job, read once more for that list", {
+    service <- k433Service()
+    service$mapping <- function(ids, from, to) data.frame(From = "P1", To = "T_P1", stringsAsFactors = FALSE)
+    client <- k433Client(service)
+    pairs <- uniprotMapIds(client, c("P1", "P2", "P3"), "UniProtKB_AC-ID", "UniRef90")
+    expect_identical(pairs, data.frame(from = "P1", to = "T_P1", stringsAsFactors = FALSE))
+    expect_identical(k433Paths(service), c("POST /idmapping/run", "GET /idmapping/status/job1",
+        rep("GET /idmapping/results/job1", 2L)))
+    expect_null(service$requests[[4L]]$query$format)
+    expect_identical(service$requests[[4L]]$query$size, "1")
+    expect_identical(client$incomplete_jobs, 0L)
+})
+
+test_that("a finished job that names no identifier at all is not used: the set is asked again in another order", {
+    service <- k433Service()
+    # as UniProt's fault does: the job of the first order ends FINISHED with no pair and no identifier reported
+    service$mapping <- function(ids, from, to) {
+        answered <- if (identical(ids[[1L]], "P1")) character() else setdiff(ids, "P3")
+        data.frame(From = answered, To = sprintf("T_%s", answered), stringsAsFactors = FALSE)
+    }
+    service$failed <- function(ids, table) if (identical(ids[[1L]], "P1")) character() else setdiff(ids, table$From)
+    client <- k433Client(service)
+    pairs <- uniprotMapIds(client, c("P1", "P2", "P3"), "UniProtKB_AC-ID", "UniRef90")
+    expect_identical(pairs, data.frame(from = c("P2", "P1"), to = c("T_P2", "T_P1"), stringsAsFactors = FALSE))
+    expect_identical(unname(lapply(service$jobs, function(job) job$ids)),
+        list(c("P1", "P2", "P3"), c("P2", "P3", "P1")))
+    expect_identical(k433Paths(service), c("POST /idmapping/run", "GET /idmapping/status/job1",
+        rep("GET /idmapping/results/job1", 2L), "POST /idmapping/run", "GET /idmapping/status/job2",
+        rep("GET /idmapping/results/job2", 2L)))
+    expect_identical(client$incomplete_jobs, 1L)
+    # the status waits of the two jobs, and between them the wait before the set is asked again
+    expect_identical(length(service$waits), 3L)
+    expect_equal(service$waits[c(1L, 3L)], c(3, 3))
+    expect_gte(service$waits[[2L]], 5)
+    expect_lte(service$waits[[2L]], 10)
+})
+
+test_that("a job that never accounts for every identifier is a classed refusal, with nothing returned or stored", {
+    cache <- withr::local_tempdir()
+    service <- k433Service()
+    service$mapping <- function(ids, from, to) data.frame(From = "P1", To = "T_P1", stringsAsFactors = FALSE)
+    service$failed <- function(ids, table) "P2"
+    client <- k433Client(service, cache_dir = cache, incomplete_max_tries = 4L)
+    result <- NULL
+    error <- expect_error(result <- uniprotMapIds(client, c("P1", "P2", "P3"), "UniProtKB_AC-ID", "UniRef90"),
+        class = "uniprot_result_incomplete")
+    expect_s3_class(error, "uniprot_client_refused")
+    expect_null(result)
+    # three identifiers have three orders, so the fourth try allowed is not made
+    expect_identical(error$attempts, 3L)
+    expect_identical(error$unaccounted, 1L)
+    expect_identical(client$incomplete_jobs, 3L)
+    expect_identical(length(service$jobs), 3L)
+    expect_identical(length(list.files(cache)), 0L)
+})
+
+test_that("with a data set, an identifier whose entry is missing there is accounted for by the plain pairs", {
+    service <- k433Service()
+    service$mapping <- function(ids, from, to) {
+        data.frame(From = c("P1", "P2"), To = c("T_P1", "T_P2"), stringsAsFactors = FALSE)
+    }
+    service$entries <- function(ids, from, to) data.frame(From = "P1", Entry = "E_P1", stringsAsFactors = FALSE)
+    client <- k433Client(service)
+    pairs <- uniprotMapIds(client, c("P1", "P2", "P3"), "RefSeq_Protein", "UniProtKB", db = "uniprotkb",
+        fields = "accession")
+    expect_identical(pairs, data.frame(from = "P1", to = "E_P1", stringsAsFactors = FALSE))
+    expect_identical(k433Paths(service), c("POST /idmapping/run", "GET /idmapping/status/job1",
+        "GET /idmapping/uniprotkb/results/job1", rep("GET /idmapping/results/job1", 2L)))
+    expect_identical(length(service$jobs), 1L)
+    expect_identical(client$incomplete_jobs, 0L)
 })
