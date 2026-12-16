@@ -335,7 +335,7 @@ k436TrxSave <- function(fixture, root) {
     list(dir = file.path(paths$integration_dir, "transcriptomics"), warnings = classes)
 }
 
-test_that("KIT-436 A (criteria 2, 3): transcriptomics writes its DA (tau 0 under a requested cutoff of 1); no DA gives the block `none`, a changed table `stale`", {
+test_that("KIT-436 A (criteria 2, 3): transcriptomics writes its DA (tau 0 under a requested cutoff of 1); no DA gives the block `none`", {
     expect_true(exists("trxIntegrationInputDifferential", mode = "function"))
     fixture <- k436TrxOwner()
     owner <- fixture$owner
@@ -378,6 +378,27 @@ test_that("KIT-436 A (criteria 2, 3): transcriptomics writes its DA (tau 0 under
     expect_equal(mine$p_adjusted_bh[at], saved$FDR)
     expect_equal(sum(!is.na(mine$p_adjusted_bh)), as.integer(block$comparisons[[1L]]$tested))
     expect_true(all(vapply(block$comparisons, function(entry) length(entry$weights) >= 1L, logical(1))))
+})
+
+test_that("KIT-436 A (criterion 2, second test): transcriptomics under limma-voom writes its DA with tau 0 and BH", {
+    fixture <- k436TrxOwner()
+    owner <- fixture$owner
+    root <- withr::local_tempdir()
+    k436Quiet(runTrxReferenceRuvs(owner, trxRuvGridParameters(), list()))
+    k436Quiet(runTrxReferenceRuviiiExport(owner, "group"))
+    k436Quiet(runTrxReferenceDaAnalysis(owner, getWorkflowStateReference(owner),
+        list(da_q_val_thresh = 0.05, treat_lfc_cutoff = 0, da_test = "limma_voom"), fixture$workflow$contrasts_tbl))
+    run <- k436TrxSave(fixture, root)
+    expect_false("integration_input_da_unavailable" %in% run$warnings)
+    input <- readIntegrationInput(run$dir)
+    block <- input$manifest$differential_analysis
+    expect_identical(block$status, "current")
+    expect_identical(block$model$model, "limma_voom")
+    expect_identical(block$model$significance_method, "bh")
+    expect_equal(block$model$treat_lfc, 0)
+    table <- readIntegrationInputDa(run$dir, "transcriptomics", input)
+    expect_gt(nrow(table), 0L)
+    expect_true(all(table$p_adjusted_bh >= 0 & table$p_adjusted_bh <= 1, na.rm = TRUE))
 })
 
 k436ProtObject <- function() {
@@ -461,7 +482,7 @@ test_that("KIT-436 A (criterion 1, limpa route): the model records TREAT as not 
         contrasts = data.frame(contrasts = "groupB-groupA", friendly_names = "B_vs_A", full_format = "B_vs_A=groupB-groupA", stringsAsFactors = FALSE),
         results = list(`groupB-groupA` = list(tables = list(da_proteins_long = "reference"), columns = c("uniprot_acc", "log2FC"))),
         parameters = list(formula = "~ 0 + group", qvalue = 0.05, lfc = 0.7, significance_method = "storey"),
-        model = list(model = "limpa_dpcDE", treat_applied = FALSE, treat_lfc_cutoff_requested = 0.7))
+        model = list(model = "dpcDE", treat_applied = FALSE, treat_lfc_cutoff_requested = 0.7))
     reference <- list(entity_id = strrep("a", 64), payload = list(sha256 = strrep("b", 64)))
     manager <- list(.context = list(snapshot = list(da_results = reference)))
     testthat::local_mocked_bindings(workflowDaResultStatus = function(manager) "current",
@@ -475,7 +496,7 @@ test_that("KIT-436 A (criterion 1, limpa route): the model records TREAT as not 
     expect_equal(item$block$model$treat_lfc, 0)
     expect_equal(item$block$model$treat_lfc_requested, 0.7)
     expect_identical(item$block$model$significance_method, "storey")
-    expect_identical(item$block$model$model, "limpa_dpcDE")
+    expect_identical(item$block$model$model, "dpcDE")
     expect_identical(item$block$model$adjustment, "BH")
     # a stale or absent DA is the block without a file
     testthat::local_mocked_bindings(workflowDaResultStatus = function(manager) "stale", .package = "MultiScholaR")
