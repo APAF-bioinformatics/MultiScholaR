@@ -10,6 +10,12 @@
    (used where systemd cannot hold the limit) and steps that run inside the application (macOS, and any computer where the plain
    launcher cannot start) have no hard limit: the limit is used only to size the work. If Windows cannot apply the limit to a step,
    the step runs without it and its record says so.
+ * DRAFT WORDING FOR THE OWNER (KIT-440). On Linux, the program's R now uses the standard reference matrix library (the one the Windows
+   program and the test machines use) instead of an optimised one whose arithmetic depended on the computer's processor. The computer's
+   own system library still does the basic maths functions, and the integration step's Python keeps its own matrix library, so this
+   does not mean every digit is the same on every computer. The installed program was checked so far on two AMD processors, where
+   every analysis matched its stored reference; the test setup with the same R and matrix library also matched every stored reference
+   on the Intel processor on which the earlier differences appeared, but the installed program itself has not yet been run there.
  * DRAFT WORDING FOR THE OWNER (KIT-429). Integration enrichment no longer says that features "matched" a database when only the
    form of the identifier was checked. For STRING, a name look-up before the submission counts the identifiers sent, those STRING has an
    entry for and those it has none for; the counts are saved with the answer (a new STRING answer has a new checksum; an older one

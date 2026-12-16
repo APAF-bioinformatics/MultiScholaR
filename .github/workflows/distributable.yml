@@ -462,6 +462,9 @@ jobs:
           GITHUB_PAT: ${{ secrets.DEPS_READ_TOKEN }}
         run: $BUILD_EXEC bash packaging/linux/build.sh library
 
+      - name: "KIT-440: the reference BLAS and LAPACK selected for the bundle's R (after the library, as the oracle environment)"
+        run: $BUILD_EXEC bash packaging/linux/build.sh blas
+
       - name: The version table against the laptop's lockfile
         run: $BUILD_EXEC bash packaging/linux/build.sh versions
 
