@@ -1326,6 +1326,7 @@ integrationCoregulationDraw <- function(result, layout, preset, labels, texts, m
 #' A function that measures each distinct text once (the layout of a long supplement asks for the same keys on every page).
 #' @noRd
 integrationCoregulationMemoise <- function(measure) {
+    force(measure)   # the caller re-binds its own `measure` to the result: an unforced promise would call itself
     cache <- new.env(parent = emptyenv())
     function(x) {
         x <- as.character(x)

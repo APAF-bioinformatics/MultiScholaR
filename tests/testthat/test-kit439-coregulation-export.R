@@ -224,7 +224,7 @@ test_that("KIT-439 P2: at 100, 300 and 1000 molecules per cell the glyphs stop a
             expect_true(all(layout$cells$capacity[outer] == capacity), info = info)
             expect_true(all(layout$cells$named[outer] == named(preset, labels)), info = info)
             expect_identical(sum(layout$placed$labelled), 8L * named(preset, labels), info = info)
-            expect_identical(sum(!layout$placed$labelled), 8L * (capacity - named(preset, labels)), info = info)
+            expect_identical(sum(!layout$placed$labelled), 8L * (min(n, capacity) - named(preset, labels)), info = info)
             if (identical(preset, "single") && n == 1000L) expect_true(all(layout$cells$header_extra[outer] == 2.4), info = info)
             expect_true(all(layout$cells$drawn[outer] == min(n, capacity)), info = info)
             expect_true(all(layout$cells$more[outer] == n - min(n, capacity)), info = info)
