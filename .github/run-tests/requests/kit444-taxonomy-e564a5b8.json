@@ -1,0 +1,41 @@
+{
+  "requested_by": "KIT-444: UniProt annotation query taxonomy_id; base vs head, dependents, check, live probe (budget 2.5 runner-hours)",
+  "label": "KIT-444 taxonomy_id query e564a5b8 vs c21ae3959",
+  "package_commit": "e564a5b8eee1382936d35399c26311c7bc3f08b8",
+  "base_commit": "c21ae3959f47f2897a0ca6243d2564e609942b37",
+  "tools_ref": "",
+  "tests": [
+    "test-kit444-uniprot-taxonomy-query.R",
+    "test-kit351-save-design-session.R",
+    "test-prot-annotation-uniprot-empty.R",
+    "test-prot-annotation-uniprot-direct-shared.R",
+    "test-kit286-dia-size-ceiling.R",
+    "test-kit324-sepsis-limpa-path.R",
+    "test-kit412-uniprot-background.R",
+    "test-omic-gui-config.R",
+    "test-prot-04a-design-module-characterization.R",
+    "test-prot-annotation-ensembl-full-direct-shared.R",
+    "test-prot-design-core.R",
+    "test-reference-mapping-enrichment.R",
+    "test-e2e-browser-harness.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-444/probe.R",
+      "args": [],
+      "env": {},
+      "out": "docs/qa/workflow-execution/kit/kit-444",
+      "out_pattern": "\\.txt$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
