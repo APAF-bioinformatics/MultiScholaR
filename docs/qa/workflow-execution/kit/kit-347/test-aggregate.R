@@ -384,14 +384,14 @@ chk <- function(name, expr) check(name, tryCatch(isTRUE(expr), error = function(
 # H5: terms per STRING category and the largest genesInSet; the rows of the sets scored
 ans <- data.frame(category = c("Process", "Process", "KEGG", "Publications"), termID = c("GO:0006953", "GO:0001", "hsa04610", "PMID:1"), genesMapped = c(10L, 3L, 12L, 2L),
     genesInSet = c(40L, 900L, 60L, 15L), enrichmentScore = c(0.5, -0.2, 0.7, 0.1), direction = c("top", "bottom", "top", "top"), falseDiscoveryRate = c(0.01, 0.2, 0.001, 0.5), method = "m", stringsAsFactors = FALSE)
-sz <- k347_term_sizes(ans)
+sz <- tryCatch(k347_term_sizes(ans), error = function(e) NULL)
 chk("H5: a fixture answer yields terms per category and the largest genesInSet of each", identical(sz$category, c("KEGG", "Process", "Publications")) && identical(sz$n_terms, c(1L, 2L, 1L)) && identical(sz$max_genes_in_set, c(60, 900, 15)))
-td <- k347_target_detail(ans, c("KEGG:04610", "GO:0006953"))
+td <- tryCatch(k347_target_detail(ans, c("KEGG:04610", "GO:0006953")), error = function(e) NULL)
 chk("H5: the rows of the scored sets carry genesMapped, genesInSet, method, enrichmentScore, direction and no gene-level column", nrow(td) == 2L && all(c("genesMapped", "genesInSet", "method", "enrichmentScore", "direction") %in% names(td)) && !any(grepl("gene$|genes$|preferred", names(td))))
 # H8: the fixtures of the rule
 KEY <- "KEGG:04610"; none <- data.frame(key = character(), p_adjusted = numeric(), direction_icu = character())
 rw <- function(p, dir = "up") data.frame(key = KEY, p_adjusted = p, direction_icu = dir, stringsAsFactors = FALSE)
-e0 <- k347_enrich_e(rw(1e-4), KEY, "up")
+e0 <- tryCatch(k347_enrich_e(rw(1e-4), KEY, "up"), error = function(e) NULL)
 chk("H8: a pathway returned in the real answer and never in the permutations: k = 0, p = 0.01, passes", { r <- k347_pathway_rule(e0, rep(0, 99)); r$k == 0L && abs(r$p - 0.01) < 1e-12 && r$above_base_rate })
 chk("H8: returned in exactly 1 permutation at a value that reaches the real one: k = 1, still passes (p = 0.02); a weaker permuted value does not count", k347_pathway_rule(e0, c(e0 + 1, rep(0, 98)))$k == 1L && k347_pathway_rule(e0, c(e0 / 2, rep(0, 98)))$k == 0L)
 chk("H8: returned in all 99 at least as strongly: k = 99, p = 1, never passes", { r <- k347_pathway_rule(e0, rep(e0 + 1, 99)); r$k == 99L && r$p == 1 && !r$above_base_rate })
@@ -424,5 +424,73 @@ unlink(file.path(d14, "bad.tsv")); writeLines("p001\t1", file.path(d14, "members
 chk("H14: an inventory file in the summary folder fails", identical(k347_assert_aggregate_only(d14), "membership-proteomics.tsv"))
 do_report(layout(valid_world()))
 chk("H14: the report of a valid world writes no top20 column and no inventory file", length(k347_assert_aggregate_only(OUT)) == 0L)
+
+# ==== I428-01 / 02 / 03 / 08: the glue of the permuted-factor null and the rule, the calibration freeze, the test that ran ====
+tg_all <- k347_read_tsv(file.path(here, "targets.tsv"))
+calib_sets <- function(v) tg_all$set[tg_all$view != "" & grepl("integration_string", tg_all$engine) & vapply(strsplit(tg_all$view, ";"), function(x) v %in% x, logical(1))]
+calib_gen <- function(v, drop = NULL) {
+    u <- paste0("calib-", v); ss <- setdiff(calib_sets(v), drop)
+    list(plan = data.frame(unit = u, kind = "integration_calibration", n = 0L, index = 1L, arm = v, enrich = "false", omes = "proteomics", stringsAsFactors = FALSE),
+        status = data.frame(unit = u, kind = "integration_calibration", n = 0L, index = 1L, arm = v, status = "completed", stringsAsFactors = FALSE),
+        files = setNames(list(data.frame(view = v, set_id = ss, key = ss, members_measured = 10L, returned = TRUE, fdr = 0.01, can_return = TRUE, string_version = "12.0", stringsAsFactors = FALSE)), paste0("calibration-", v, ".tsv")))
+}
+fzc <- function(dropset = NULL) { o <- file.path(root, "fzc"); unlink(o, recursive = TRUE); r <- run_agg(c("freeze", "--in", layout(c(valid_world(), list(calib_gen("rna", dropset), calib_gen("protein")))), "--out", o, "--calibration", "required")); r$dir <- o; r }
+fc1 <- fzc()
+chk("I428-03: a complete calibration (one row per expected set and view) freezes and writes calibration.tsv and its sha256", fc1$status == 0L && file.exists(file.path(fc1$dir, "calibration.tsv")) && file.exists(file.path(fc1$dir, "calibration.sha256")))
+fc2 <- fzc(dropset = calib_sets("rna")[[1L]])
+chk("I428-03: a calibration missing one expected set in a view is CALIBRATION INCOMPLETE: no pairs, no calibration.sha256, non-zero exit", fc2$status != 0L && any(grepl("CALIBRATION INCOMPLETE", fc2$out)) && !file.exists(file.path(fc2$dir, "pairs.tsv")) && !file.exists(file.path(fc2$dir, "calibration.sha256")))
+# the permuted-factor null: 99 completed permutations over two job folders, each folder's job writing the identity of its own model
+IDT <- data.frame(field = c("factor", "position", "factor_values_sha256", "variance:proteomics", "association_p_adjusted"), value = c("Factor1", "1", "h1", "40.000000", "0.001"), stringsAsFactors = FALSE)
+IDX <- data.frame(field = IDT$field, value = c("Factor1", "2", "h2", "10.000000", "0.001"), stringsAsFactors = FALSE)   # the wrong factor: another position
+en_gen <- function(i, both = TRUE, pn = 0L, key = NULL, p = NA_real_, dir = "up") {
+    u <- sprintf("enrichnull-%03d", i); views <- if (both) c("proteomics string", "transcriptomics string") else "proteomics string"
+    sz <- rbind(if (pn > 0L) data.frame(unit = u, set = "proteomics string", category = "Process", n_terms = pn, max_genes_in_set = 40) else data.frame(unit = u, set = "proteomics string", category = NA_character_, n_terms = 0L, max_genes_in_set = NA_real_),
+        if (both) data.frame(unit = u, set = "transcriptomics string", category = NA_character_, n_terms = 0L, max_genes_in_set = NA_real_))
+    g <- list(plan = data.frame(unit = u, kind = "integration_enrich_null", n = 0L, index = i, arm = "primary", enrich = "false", omes = "proteomics", stringsAsFactors = FALSE),
+        status = data.frame(unit = u, kind = "integration_enrich_null", n = 0L, index = i, arm = "primary", status = "completed", stringsAsFactors = FALSE),
+        files = list("enrichnull-answers.tsv" = data.frame(unit = u, set = views, terms_total = 5L, string_version = "12.0", state = "recorded", sent = 100L, recognised = 90L, unrecognised = 10L, stringsAsFactors = FALSE), "enrichnull-sizes.tsv" = sz))
+    if (!is.null(key)) g$files[["enrichnull-terms.tsv"]] <- data.frame(unit = u, set = "proteomics string", key = key, p_adjusted = p, rank = 1L, n_terms = 5L, direction_icu = dir, stringsAsFactors = FALSE)
+    g
+}
+en_cur <- function(from, to) lapply(from:to, function(i) switch(as.character(i),
+    "1" = , "2" = , "3" = en_gen(i, pn = 20L, key = "GO:0006953", p = 1e-4), "4" = en_gen(i, key = "GO:0006953", p = 0.01), "5" = en_gen(i, key = "GO:0006953", p = 1e-9, dir = "down"), en_gen(i)))
+idf_job <- function(job, id) setNames(list(id), file.path("integration", paste0("model-", job, "-identity.tsv")))
+full_int_gen <- function() { g <- W("full-int"); g$files[["integration/full-int-identity.tsv"]] <- IDT
+    g$files[["string-term-sizes.tsv"]] <- rbind(data.frame(unit = "full-int", factor = "Factor1", set = c("proteomics string", "proteomics string"), category = c("Process", "KEGG"), n_terms = c(10L, 5L), max_genes_in_set = 40),
+        data.frame(unit = "full-int", factor = "Factor2", set = "proteomics string", category = "Process", n_terms = 50L, max_genes_in_set = 40)); g }
+glue_ins <- function(last_both = TRUE, prior_id = IDT) {
+    a1 <- c(list(W("full-proteomics"), W("full-transcriptomics"), full_int_gen()), en_cur(1, 60)); a1[[length(a1) + 1L]] <- list(files = idf_job("cur", IDT))
+    b1 <- c(en_cur(61, 98), list(en_gen(99, both = last_both))); b1[[length(b1) + 1L]] <- list(files = idf_job("job1", prior_id))
+    layout(a1, list("101" = list(b1)))
+}
+cal_for_report <- function() { pr <- pairs[pairs$engine == "integration_string" & pairs$scored, ]; pr <- pr[!duplicated(pr[c("view", "set_id")]), ]
+    cf <- data.frame(view = pr$view, set_id = pr$set_id, key = pr$set, members_measured = 10L, returned = TRUE, fdr = 0.01, can_return = pr$set_id != "hsa04610", string_version = "12.0", stringsAsFactors = FALSE)
+    cf <- cf[cf$set_id != "R-HSA-909733", , drop = FALSE]; f <- file.path(root, "cal.tsv"); k347_write_tsv(cf, f); f }
+calf <- cal_for_report()
+do_report(glue_ins(), extra = c("--calibration", calf))
+ru <- tsv("enrichnull-rule.tsv"); rg <- function(sid) ru[ru$set_id == sid & ru$view == "protein", , drop = FALSE]
+chk("I428-01: 99 valid permutations over two job folders: both folders carry the identity of the real factor", { x <- tsv("enrichnull-identity.tsv"); nrow(x) == 2L && all(x$identity == "equal") })
+chk("I428-01: a pathway returned in the real answer and in 3 permutations at least as strongly: k = 3, p = 0.04, passes (a weaker, an other-direction and an absent permutation count 0)", { r <- rg("GO:0006953"); nrow(r) == 1L && r$valid_permutations == 99L && r$k == 3L && abs(r$p - 0.04) < 1e-12 && isTRUE(r$above_base_rate) && r$new_rule_status == "scored" })
+chk("I428-01: a pathway no permutation returned fills with 0: k = 0, p = 0.01, and a calibration that cannot return it reads 'not scored under the new rule'", { r <- rg("hsa04610"); nrow(r) == 1L && r$k == 0L && abs(r$p - 0.01) < 1e-12 && r$new_rule_status == "not scored under the new rule" })
+chk("I428-03: a scored pair with no calibration row reads 'calibration missing'", { r <- ru[ru$set_id == "R-HSA-909733", , drop = FALSE]; nrow(r) >= 1L && all(r$new_rule_status == "calibration missing") })
+cg <- tsv("enrichnull-categories.tsv")
+chk("I428-02: real_terms is the scored factor's (Process 10, not the other factor's 50), permutations are the 99 valid units, absent cells count 0, a real-only category has a row", { r <- cg[cg$view == "proteomics" & cg$category == "Process", ]; k <- cg[cg$view == "proteomics" & cg$category == "KEGG", ]
+    nrow(r) == 1L && r$real_terms == 10 && r$permutations == 99L && r$terms_median == 0 && r$terms_min == 0 && r$terms_max == 20 && nrow(k) == 1L && k$real_terms == 5 && k$terms_max == 0 })
+vt <- tsv("enrichnull-string-versions.tsv")
+chk("I428-09: the STRING versions of the permuted and the calibration answers are tabled with the number of distinct versions", !is.null(vt) && all(c("enrichnull", "calibration") %in% vt$source) && all(vt$distinct_versions == 1L))
+do_report(glue_ins(last_both = FALSE), extra = c("--calibration", calf)); ru <- tsv("enrichnull-rule.tsv")
+chk("I428-01: 98 valid permutations (one answers one view only) give INCOMPLETE, never a smaller B", { r <- ru[ru$set_id == "GO:0006953" & ru$view == "protein", ]; nrow(r) == 1L && r$status == "INCOMPLETE" && r$new_rule_status == "INCOMPLETE" && r$valid_permutations == 98L })
+do_report(glue_ins(prior_id = IDX), extra = c("--calibration", calf)); ru <- tsv("enrichnull-rule.tsv")
+chk("I428-01: a job folder whose model is another factor is invalid and its permutations are dropped: INCOMPLETE", { x <- tsv("enrichnull-identity.tsv"); r <- ru[ru$set_id == "GO:0006953" & ru$view == "protein", ]; any(x$identity == "invalid") && r$status == "INCOMPLETE" && r$valid_permutations == 60L })
+# I428-08: the verdict of the app-default RNA null names the test that ran
+nr_gen <- function(i, sel = "wilcoxon", ran = "wilcoxon") { u <- sprintf("nullrel-app-%03d", i)
+    list(plan = data.frame(unit = u, kind = "perm_rel", n = 0L, index = i, arm = "primary", enrich = "false", omes = "transcriptomics", stringsAsFactors = FALSE),
+        status = data.frame(unit = u, kind = "perm_rel", n = 0L, index = i, arm = "primary", status = "completed", stringsAsFactors = FALSE),
+        files = list("unit-results.tsv" = data.frame(unit = u, ome = "transcriptomics", exit = "completed", n_tested = 2000L, n_bh_sig = 0L, n_s_own_sig = 0L, share_p05 = 0.05, top20 = "a;b", da_test_selected = sel, da_test_ran = ran, stringsAsFactors = FALSE))) }
+arm_verdict <- function(gens) { do_report(layout(valid_world(), list("101" = list(gens)))); x <- tsv("gate-null-rna-arms.tsv"); y <- tsv("gate-null-discovery.tsv"); c(x$verdict[x$arm == "app"], y$verdict[y$ome == "transcriptomics"]) }
+chk("I428-08: 100 app-default units that all ran the rank test at 50 against 50 are PASS", all(arm_verdict(lapply(1:100, nr_gen)) == "PASS"))
+chk("I428-08: one unit that ran edgeR at 50 against 50 makes the verdict INVALID (test)", all(arm_verdict(c(lapply(1:99, nr_gen), list(nr_gen(100, "edgeR_QL", "edgeR_QL")))) == "INVALID (test)"))
+chk("I428-08: a unit whose selection differs from the test that ran makes the verdict INVALID (test)", all(arm_verdict(c(lapply(1:99, nr_gen), list(nr_gen(100, "wilcoxon", "limma_voom")))) == "INVALID (test)"))
+chk("I428-08: da-test.tsv carries the expected test and whether it matched", { x <- tsv("da-test.tsv"); all(c("expected", "match") %in% names(x)) && any(x$match %in% c(TRUE, "TRUE"), na.rm = TRUE) })
 
 cat(if (fails) "SOME FAILED\n" else "all ok\n"); quit(status = if (fails) 1L else 0L)
