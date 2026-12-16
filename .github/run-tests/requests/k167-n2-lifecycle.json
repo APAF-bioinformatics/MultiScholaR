@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-167 narrower check N2: toy lifecycle, bad-hash stage, check, expectations; ceiling 1.0 rh",
+  "label": "KIT-167 N2 toy lifecycle a34b7c97",
+  "package_commit": "a34b7c97f4e1e6b0cc2dcea4a33c7d1dffb263db",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/readiness/n2-driver.R",
+      "args": [
+        "k167-n2-out"
+      ],
+      "env": {},
+      "out": "k167-n2-out",
+      "out_pattern": "\\.(tsv|txt|log|json|sha256)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
