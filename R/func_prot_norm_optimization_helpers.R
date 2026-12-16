@@ -489,6 +489,9 @@ averageReplicateElist <- function(elist, unit_of_sample) {
   out <- elist
   out$E <- E
   out$other <- other
+  # sample-level fields of the injections do not describe units (dpcDE forms its weights from the standard error)
+  out$weights <- NULL
+  out$targets <- NULL
   out
 }
 
@@ -518,9 +521,52 @@ averageReplicatesPerUnit <- function(data, design, block) {
     unit_of_sample = unit_of_sample, n_units = length(unique(unit_of_sample)), n_measurements = length(unit_of_sample))
 }
 
-#' The decision record without the unit map (what the DA model record and the result carry).
+#' The decision record without the unit map and the feature ids (what the DA model record and the result carry); the
+#' features the unit-level gate left out are counted (`n_unit_not_tested_w`, `n_unit_not_tested_batch`).
 #' @noRd
-replicateAveragingPublic <- function(record) record[setdiff(names(record), "unit_of_sample")]
+replicateAveragingPublic <- function(record) {
+  out <- record[setdiff(names(record), c("unit_of_sample", "unit_not_tested_w", "unit_not_tested_batch"))]
+  if (isTRUE(record$replicates_averaged)) {
+    out$n_unit_not_tested_w <- length(record$unit_not_tested_w)
+    out$n_unit_not_tested_batch <- length(record$unit_not_tested_batch)
+  }
+  out
+}
+
+#' The estimability gates of the injections, run again on the units (KIT-434, I434-03): in an averaged fit the unit means and
+#' the unit design carry the test, and a feature observed in too few units can lose a W or a batch coefficient that its
+#' injections still estimated. A feature with a missing (aliased) coefficient for a W column of the unit fit, or whose batch
+#' loses a contrast on its observed units (`ruvBatchInestimableFeatures`, run on the unit data), is not tested: its unit
+#' values are set to missing and the unit model is fitted again, as the injection-level batch gate leaves a feature out.
+#' @param fit The unit fit (`limma::lmFit` on the unit means). @param unit_data,unit_design The unit means and design.
+#' @param batch_columns,contrast_matrix The batch term's columns and the contrasts of the test (NULL: no batch gate).
+#' @param lmFitFn The fit function used for the second fit.
+#' @return List `fit`, `data` (the unit data with the lost features missing), `w` and `batch` (the feature ids lost).
+#' @noRd
+gateAveragedUnitFit <- function(fit, unit_data, unit_design, batch_columns = character(), contrast_matrix = NULL,
+                                lmFitFn = limma::lmFit) {
+  # a unit model with no residual degree of freedom keeps its fold changes and tests nothing (VAL-814), and a unit design that
+  # is rank deficient for every feature (a column aliased by the design itself) is the design's, not a feature's
+  if (nrow(unit_design) - qr(unit_design)$rank < 1L || qr(unit_design)$rank < ncol(unit_design)) {
+    return(list(fit = fit, data = unit_data, w = character(), batch = character()))
+  }
+  has_value <- rowSums(is.finite(unit_data)) > 0L
+  w_columns <- intersect(grep("^W[0-9]+$", colnames(unit_design), value = TRUE), colnames(fit$coefficients))
+  w_lost <- if (length(w_columns)) rownames(fit$coefficients)[has_value &
+    rowSums(is.na(fit$coefficients[, w_columns, drop = FALSE])) > 0L] else character()
+  batch_lost <- if (length(batch_columns) && !is.null(contrast_matrix)) {
+    keep <- has_value & !rownames(unit_data) %in% w_lost
+    ruvBatchInestimableFeatures(unit_data[keep, , drop = FALSE], unit_design, contrast_matrix, batch_columns)
+  } else character()
+  lost <- c(w_lost, batch_lost)
+  if (length(lost)) {
+    unit_data[lost, ] <- NA_real_
+    refit <- lmFitFn(unit_data, design = unit_design)
+    for (name in setdiff(names(fit), names(refit))) refit[[name]] <- fit[[name]]
+    fit <- refit
+  }
+  list(fit = fit, data = unit_data, w = w_lost, batch = batch_lost)
+}
 
 #' The record of the replicate decision of one fit (KIT-434, D4/B1 fields): what the DA model record and the notice read.
 #' `consensus_correlation` is NA when limpa substituted 0 (not estimable, R434-08).

@@ -2166,6 +2166,8 @@ omicsDaContrastDeclaredOperation <- function(binding) {
                     accepted$errors[[assay]] <- fit$error
                     next
                 }
+                # KIT-434 (I434-03): an averaged fit's W and batch gates again on the units (a copy: the stored fit is not changed)
+                fit$fit <- gateOmicsAveragedFit(fit$fit, ruv_input$expr_matrix, contrast, ruv_input$formula_string, ruv_factors[[assay]])
                 # KIT-128: which model the assay's fit is (the fit half records it; a trx fit carries none).
                 if (!is.null(fit$fit$block_reason)) {
                     accepted$model$block_reason[[assay]] <- fit$fit$block_reason

@@ -595,6 +595,16 @@ runProtRuvModelContrasts <- function(data, contrast_strings, design_matrix, form
   # unit means of the same data, with no block; the fit's own design is the one the contrasts are re-parameterised from.
   averaged <- isTRUE(base$replicate_averaging$replicates_averaged)
   refit_data <- if (averaged) averageReplicateData(data_subset, base$replicate_averaging$unit_of_sample) else data_subset
+  if (averaged) {
+    # KIT-434 (I434-03): the estimability gates again on the units: a feature that loses a W or a batch coefficient there is not tested
+    batch_columns <- if (is.null(batch_column)) character() else
+      colnames(base$fit$design)[attr(base$fit$design, "assign") %in% match(batch_column, attr(stats::terms(formula), "term.labels"))]
+    gated <- gateAveragedUnitFit(base$fit, refit_data, base$fit$design, batch_columns, contrast_matrix)
+    base$fit <- gated$fit
+    refit_data <- gated$data
+    base$replicate_averaging$unit_not_tested_w <- gated$w
+    base$replicate_averaging$unit_not_tested_batch <- gated$batch
+  }
   refit <- function(design) {
     if (averaged || !isTRUE(base$uses_duplicate_correlation)) return(limma::lmFit(refit_data, design = design))
     limma::lmFit(data_subset, design = design, block = base$block, correlation = base$consensus_correlation)

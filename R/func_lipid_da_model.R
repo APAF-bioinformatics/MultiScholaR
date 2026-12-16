@@ -613,7 +613,7 @@ runLipidsDA <- function(
                     identical(ruv_factors[[assay_name]][["ruv_batch_se", exact = TRUE]], "exact_per_comparison")) {
                     runOmicsRuvFactorsDaKernel(fitLipidDaAssayModel, applyLipidDaContrasts, expr_matrix, contrast_strings, da_design, da_formula,
                         sample_id_col, if (treat_lfc_cutoff > 0) treat_lfc_cutoff else NA, eBayes_trend, eBayes_robust,
-                        group_col, theObject@technical_replicate_id)
+                        group_col, theObject@technical_replicate_id, ruv_factors[[assay_name]])
                 } else {
                     runTestsContrastsLipidDA(
                         data = expr_matrix,

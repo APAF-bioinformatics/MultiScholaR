@@ -454,10 +454,12 @@ daReplicateAveragingNotice <- function(model) {
     records <- model[["replicate_averaging", exact = TRUE]]
     if (is.null(records) || !length(records)) return(NULL)
     if (!is.null(records[["replicates_averaged", exact = TRUE]])) records <- list(all = records)
-    sentence <- function(record) {
+    residual <- model[["da_residual_df", exact = TRUE]]
+    sentence <- function(record, no_test) {
         if (!isTRUE(as.logical(record$replicates_averaged))) return(NULL)
         estimate <- suppressWarnings(as.numeric(record$consensus_correlation))
         units <- as.integer(record$n_units); measurements <- as.integer(record$n_measurements)
+        lost <- sum(as.integer(record[["n_unit_not_tested_w", exact = TRUE]]), as.integer(record[["n_unit_not_tested_batch", exact = TRUE]]), na.rm = TRUE)
         cause <- if (is.na(estimate)) {
             "The correlation between the repeated measurements of the same sample (technical replicates) could not be estimated."
         } else if (estimate < 0) {
@@ -468,10 +470,20 @@ daReplicateAveragingNotice <- function(model) {
             sprintf(paste("The repeated measurements of the same sample (technical replicates) were only slightly more alike than",
                 "measurements of different samples (estimated correlation %.2f), too little to model them as a block reliably."), estimate)
         }
-        sprintf("%s The analysis therefore averaged the %d measurements into %d samples and tested those %d samples.",
-            cause, measurements, units, units)
+        outcome <- if (isTRUE(no_test)) {
+            sprintf("The analysis therefore averaged the %d measurements into %d samples. No degree of freedom was left between those samples, so the fold changes are shown and nothing is tested.",
+                measurements, units)
+        } else {
+            sprintf("The analysis therefore averaged the %d measurements into %d samples and tested those %d samples.", measurements, units, units)
+        }
+        paste0(cause, " ", outcome, if (lost > 0L) sprintf(paste(" %d features were not tested because the unit means could not estimate a RUV factor or the batch",
+            "for them."), lost))
     }
-    texts <- lapply(records, sentence)
+    no_test_of <- function(name) {
+        entry <- if (identical(name, "all")) residual else residual[[name]]
+        isTRUE(as.logical(unlist(entry[["no_test", exact = TRUE]])))
+    }
+    texts <- Map(function(record, name) sentence(record, no_test_of(name)), records, names(records))
     keep <- !vapply(texts, is.null, logical(1L))
     if (!any(keep)) return(NULL)
     several <- length(records) > 1L || !identical(names(records), "all")

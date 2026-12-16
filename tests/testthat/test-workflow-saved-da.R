@@ -765,6 +765,36 @@ savedDaW1Click <- function(fixture, contrasts, formula = "~ 0 + group", qvalue =
     savedDaW1Capture(fixture, run)
 }
 
+# KIT-434 (I434-05): the independent check behind the re-frozen oracles below. The "small" recipe's technical replicates have a
+# consensus correlation at or below 0.05, so the base fit is lmFit on the per-unit means; this builds that fit from the recipe's own
+# matrix and design with no package helper (rowMeans per unit, colMeans of the design rows) and compares coefficients and df.
+test_that("KIT-434 (I434-05): the saved-DA fixture's base fit equals an independent lmFit on the unit means", {
+    skip_if_not_installed("limma")
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    design <- as.data.frame(object@design_matrix)
+    rownames(design) <- design[[object@sample_id]]
+    data <- as.matrix(object@protein_quant_table[, rownames(design), drop = FALSE])
+    rownames(data) <- object@protein_quant_table[[object@protein_id_column]]
+    design_m <- stats::model.matrix(~ 0 + group, design)
+    replicate <- resolveProtTechnicalReplicateBlock(design, object@group_id, object@technical_replicate_id)
+    expect_true(replicate$technical)
+    estimate <- limma::duplicateCorrelation(data, design_m, block = replicate$block)$consensus.correlation
+    cat(sprintf("KIT-434 I434-05: consensus correlation of the small recipe %.4f\n", estimate))
+    expect_lte(estimate, 0.05)
+    base <- suppressMessages(fitProtDaBaseModel(data, design_m, design, rownames(design_m), group_id = object@group_id,
+        technical_replicate_id = object@technical_replicate_id))
+    expect_true(base$replicate_averaging$replicates_averaged)
+    units <- split(seq_len(ncol(data)), replicate$block)
+    unit_data <- vapply(units, function(i) { m <- rowMeans(data[, i, drop = FALSE], na.rm = TRUE); m[is.nan(m)] <- NA_real_; m }, numeric(nrow(data)))
+    unit_design <- t(vapply(units, function(i) colMeans(design_m[i, , drop = FALSE]), numeric(ncol(design_m))))
+    reference <- limma::lmFit(unit_data, unit_design)
+    expect_equal(unname(base$fit$coefficients), unname(reference$coefficients), tolerance = 1e-12)
+    expect_equal(unname(base$fit$df.residual), unname(reference$df.residual))
+    contrast <- limma::makeContrasts(contrasts = "grouptreated-groupcontrol", levels = colnames(unit_design))
+    adjusted <- stats::p.adjust(limma::eBayes(limma::contrasts.fit(reference, contrast))$p.value[, 1L], "BH")
+    cat(sprintf("KIT-434 I434-05: proteins at q < 0.05 on the unit means: %d of %d\n", sum(adjusted < 0.05, na.rm = TRUE), length(adjusted)))
+})
+
 # KIT-434: re-frozen on 2026-12-17 from one runner dump (the fixture's consensus correlation is at or below 0.05, so the base fit
 # averages the injections per unit; the values before were those of the blocked fit). Earlier: two dumps on the start commit (64e7c2ae) in separate processes, byte-identical (cmp; kit-112/w1/test-first.txt),
 # pasted from the first.

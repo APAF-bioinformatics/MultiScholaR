@@ -1376,8 +1376,23 @@ ReportBlockClause <- function(numbers, per_assay = TRUE) {
   parts <- trimws(strsplit(as.character(reason), ";", fixed = TRUE)[[1L]])
   blocked <- "technical_replicates" %in% parts
   averaged <- "replicates_averaged_low_correlation" %in% parts
-  if (averaged && !blocked) return(" Technical replicates were averaged per biological unit because their estimated correlation was at or below 0.05; the unit means were tested.")
-  if (averaged && blocked) return(" Technical replicates were modelled as a block through limma's duplicateCorrelation in some assays and, where their estimated correlation was at or below 0.05, averaged per biological unit in the others.")
+  # the decision per fit (one record) or per assay (named records): the numbers of measurements and samples, the correlation
+  # that could not be estimated, the features the unit means could not test
+  facts <- numbers$report_facts$replicate_averaging
+  if (is.null(facts)) facts <- numbers$da_replicate_averaging
+  if (!is.null(facts) && !is.null(facts[["replicates_averaged", exact = TRUE]])) facts <- list(all = facts)
+  facts <- Filter(function(record) isTRUE(as.logical(unlist(record[["replicates_averaged", exact = TRUE]]))), as.list(facts))
+  unknown <- any(vapply(facts, function(record) is.na(suppressWarnings(as.numeric(record[["consensus_correlation", exact = TRUE]]))), logical(1L)))
+  cause <- if (unknown) "because their correlation could not be estimated" else "because their estimated correlation was at or below 0.05"
+  detail <- paste0(vapply(seq_along(facts), function(i) {
+    record <- facts[[i]]
+    lost <- sum(as.integer(record[["n_unit_not_tested_w", exact = TRUE]]), as.integer(record[["n_unit_not_tested_batch", exact = TRUE]]), na.rm = TRUE)
+    paste0(" ", if (!identical(names(facts)[[i]], "all")) paste0(names(facts)[[i]], ": "),
+      sprintf("%d measurements were averaged into %d samples.", as.integer(record[["n_measurements", exact = TRUE]]), as.integer(record[["n_units", exact = TRUE]])),
+      if (lost > 0L) sprintf(" %d features could not be tested on the unit means (a RUV factor or the batch could not be estimated from them).", lost))
+  }, character(1L)), collapse = "")
+  if (averaged && !blocked) return(paste0(" Technical replicates were averaged per biological unit ", cause, "; the unit means were tested.", detail))
+  if (averaged && blocked) return(paste0(" Technical replicates were modelled as a block through limma's duplicateCorrelation in some assays and, where their correlation was at or below 0.05 or could not be estimated, averaged per biological unit in the others.", detail))
   if (!blocked) return("")
   if (isTRUE(per_assay)) {
     " Technical replicates were modelled as a block through limma's duplicateCorrelation (consensus correlation estimated per assay)."

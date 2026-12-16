@@ -1079,8 +1079,36 @@ workflowDaReplayRuleOptions <- function(model) {
     # KIT-434: the replicate-averaging rule is read the same way from the model record's `replicate_averaging_rule`
     averaging <- workflowReplayRuleMarkers$replicate_averaging
     recorded_averaging <- unlist(model$replicate_averaging_rule)
+    # KIT-434 (I434-04): a record with no token replays as made before; a token that is not this build's rule is refused, as the
+    # decision it recorded cannot be remade
+    if (length(recorded_averaging) && !as.character(recorded_averaging)[[1L]] %in% c(averaging$current, averaging$earlier)) {
+        cli::cli_abort(c("the record's replicate-averaging rule {.val {as.character(recorded_averaging)[[1L]]}} is not one this version can replay",
+            i = "this version replays {.val {averaging$current}} and records made before the rule"), class = "workflow_replay_invalid")
+    }
     averaging_rule <- if (identical(as.character(recorded_averaging), averaging$current)) averaging$current else averaging$earlier
     c(stats::setNames(list(rule), marker$option), stats::setNames(list(averaging_rule), averaging$option))
+}
+
+#' The replicate decision of a replayed DA against the recorded one (KIT-434, I434-04): the record names, per fit (proteomics) or per
+#' assay, whether the replicates were averaged; a replay that decides otherwise (an estimate on the other side of t) is refused.
+#' @param recorded,replayed The model records' `replicate_averaging` (one record, or one per assay).
+#' @return The replayed record, invisibly.
+#' @noRd
+assertReplayedReplicateDecision <- function(recorded, replayed) {
+    decided <- function(x) {
+        if (is.null(x) || !length(x)) return(NULL)
+        if (!is.null(x[["replicates_averaged", exact = TRUE]])) return(c(fit = isTRUE(unlist(x[["replicates_averaged", exact = TRUE]]))))
+        vapply(x, function(entry) isTRUE(unlist(entry[["replicates_averaged", exact = TRUE]])), logical(1))
+    }
+    before <- decided(recorded)
+    if (is.null(before)) return(invisible(replayed))
+    after <- decided(replayed)
+    if (is.null(after)) return(invisible(replayed)) # a replay that carries no decision is not a different one
+    if (!identical(before, after[names(before)]) || length(setdiff(names(after), names(before)))) {
+        cli::cli_abort(c("the replayed analysis decided the technical replicates differently from the record",
+            i = "recorded averaged: {.val {unname(before)}}; replayed: {.val {unname(after)}}"), class = "workflow_replay_invalid")
+    }
+    invisible(replayed)
 }
 
 #' Whether declared technical replicates are averaged when their consensus correlation is at or below t (KIT-434, B1): TRUE
@@ -1449,13 +1477,15 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
             # KIT-407 (F407-06): a record that names no test replays as the edgeR quasi-likelihood test
             if (isTRUE(omics_binding$test_choice)) omics_settings$da_test <- daReplayTest(settings$da_test)
             if (is.function(omics_binding$da_replay_check)) withWorkflowStateScope(manager, function() omics_binding$da_replay_check(manager, omics_settings))
-            withr::with_options(treat_rule, withWorkflowStateScope(manager, function() runWorkflowOmicsReferenceDaAnalysis(omics_binding,
+            omics_replay <- withr::with_options(treat_rule, withWorkflowStateScope(manager, function() runWorkflowOmicsReferenceDaAnalysis(omics_binding,
                 manager, getWorkflowStateReference(manager), omics_settings, contrasts)))
+            assertReplayedReplicateDecision(da$model$replicate_averaging, omics_replay$manifest$model$replicate_averaging)
         } else {
             da_manifest <- withr::with_options(treat_rule, runDIAReferenceDaAnalysis(list(formula_string = settings$formula,
                 da_q_val_thresh = settings$qvalue, treat_lfc_cutoff = settings$lfc,
                 da_significance_method = daReplayMethod(settings$significance_method)), da_data, da_workflow, paths,
                 contrasts = contrasts, publish = FALSE))
+            assertReplayedReplicateDecision(da$model$replicate_averaging, da_manifest$model$replicate_averaging)
         }
         if (is.function(on_step)) on_step(list(state = manager$current_state, operation = da$operation %||% "DA-contrast-output"), manager)
         # KIT-107 D5 (F-16): each recorded enrichment step, on the manifest the DA just produced.
@@ -1842,6 +1872,7 @@ workflowRecordReportSources <- list(
     da_formula_used = list(record = c("model", "formula_used")),
     da_k = list(record = c("model", "k")),
     da_block_reason = list(record = c("model", "block_reason")),
+    da_replicate_averaging = list(record = c("model", "replicate_averaging")), # KIT-434: the decision, for the report's numbers
     # KIT-173: the enrichment step's GO parent-term rule and its outcomes (clusterProfiler route, propagated runs),
     # and the declared correction the corrected g:Profiler paragraph names.
     enrichment_go_propagation = list(record = c("enrichment", "go_propagation")),

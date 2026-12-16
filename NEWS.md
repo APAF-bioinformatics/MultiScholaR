@@ -8,7 +8,9 @@
    has one sample per biological unit; the replicates are never treated as independent samples. One notice per run gives the
    estimate, the cause most often seen (replicates measured in different runs with the run not in the design) and the
    N measurements averaged into U samples; the record and the report state it. Above 0.05 the block fit is unchanged. A DA
-   saved before this change replays as it was made.
+   saved before this change replays as it was made; a record that names another rule, or a replay that decides the replicates
+   differently from the record, is refused. A feature whose RUV factor or batch cannot be estimated on the unit means is
+   not tested and is counted in the notice, the record and the report.
  * DRAFT WORDING FOR THE OWNER (KIT-429). Integration enrichment no longer says that features "matched" a database when only the
    form of the identifier was checked. For STRING, a name look-up before the submission counts the identifiers sent, those STRING has an
    entry for and those it has none for; the counts are saved with the answer (a new STRING answer has a new checksum; an older one

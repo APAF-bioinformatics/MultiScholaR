@@ -358,3 +358,224 @@ test_that("KIT-434 limpa route: dpcDE is refitted on the unit EList with no bloc
   expect_true(silent_zero$result$da_model$replicate_averaging$replicates_averaged)
   expect_true(is.na(silent_zero$result$da_model$replicate_averaging$consensus_correlation))
 })
+
+# ---- KIT-434 fold-in (I434-02 to I434-07) ----------------------------------------------------------------------------
+
+# Test 6 (D434-08, R434-12): the package's fit site on the tmt_tech mechanism, through the package, against the blocked limma
+# reference computed here. Scenario 22 (tmt_tau0.1_sig0.1), arm 1 (all features null), the counted run's seeds 434000 + 22000 +
+# 500 + 1..10; the bound 0.06 is judged as the per-seed mean null rate plus or minus 2 standard errors over the 10 data sets.
+# The generator is the harness's (.github/kit434/lib.R, kit434_gen_tmt) with 1000 features, as the counted run drew it.
+k434TmtDataset <- function(seed) {
+  set.seed(seed)
+  G <- 1000L; m <- 3L; nmix <- 5L; upm <- 10L; U <- nmix * upm; tau <- 0.1; sigma <- 0.1
+  mix_u <- rep(seq_len(nmix), each = upm)
+  group_u <- rep(((seq_len(upm) - 1L) %% 4L) + 1L, nmix)
+  s_f <- 0.5 * exp(stats::rnorm(G, 0, 0.8))
+  unit_eff <- matrix(stats::rnorm(G * U), G, U) * tau
+  mix_eff <- matrix(stats::rnorm(G * nmix), G, nmix) * 0.5
+  run_eff <- array(stats::rnorm(G * nmix * m), c(G, nmix, m)) * s_f
+  Y <- matrix(0, G, U * m)
+  for (u in seq_len(U)) for (j in seq_len(m))
+    Y[, (u - 1L) * m + j] <- unit_eff[, u] + mix_eff[, mix_u[u]] + run_eff[, mix_u[u], j] + stats::rnorm(G) * sigma
+  group_s <- rep(group_u, each = m); mix_s <- rep(mix_u, each = m)
+  samples <- sprintf("S%03d", seq_len(ncol(Y)))
+  dimnames(Y) <- list(sprintf("P%04d", seq_len(G)), samples)
+  design <- data.frame(Run = samples, group = paste0("group", group_s), mix = paste0("mix", mix_s),
+    tech_rep_group = paste0("u", rep(seq_len(U), each = m)), stringsAsFactors = FALSE, row.names = samples)
+  list(Y = Y, design = design)
+}
+
+test_that("KIT-434 test 6: through the package the tmt_tech mechanism has a null rate at or below 0.06 where the blocked fit is above it", {
+  skip_if_not_installed("limma")
+  fit_base <- getFromNamespace("fitProtDaBaseModel", "MultiScholaR")
+  apply_contrasts <- getFromNamespace("applyProtDaContrastModel", "MultiScholaR")
+  site <- blocked <- numeric()
+  for (rep in 1:10) {
+    d <- k434TmtDataset(434000L + 22000L + 500L + rep)
+    x <- stats::model.matrix(~ 0 + group + mix, d$design)
+    cm <- matrix(0, ncol(x), 6L, dimnames = list(colnames(x), NULL))
+    pairs <- utils::combn(4L, 2L)
+    for (k in 1:6) { cm[pairs[1L, k], k] <- 1; cm[pairs[2L, k], k] <- -1 }
+    base <- suppressMessages(fit_base(d$Y, x, d$design, colnames(d$Y), group_id = "group", technical_replicate_id = "tech_rep_group"))
+    p_site <- suppressMessages(apply_contrasts(base, cm))$moderated_fit$p.value
+    block <- d$design$tech_rep_group
+    estimate <- limma::duplicateCorrelation(d$Y, x, block = block)$consensus.correlation
+    p_blocked <- limma::eBayes(limma::contrasts.fit(limma::lmFit(d$Y, x, block = block, correlation = estimate), cm))$p.value
+    site[rep] <- mean(p_site < 0.05)
+    blocked[rep] <- mean(p_blocked < 0.05)
+  }
+  edge <- function(x, sign) mean(x) + sign * 2 * stats::sd(x) / sqrt(length(x))
+  cat(sprintf("KIT-434 test 6: site null rate %.4f (SE %.4f); blocked reference %.4f (SE %.4f)\n", mean(site), stats::sd(site) / sqrt(10),
+    mean(blocked), stats::sd(blocked) / sqrt(10)))
+  expect_lte(edge(site, +1), 0.06)
+  expect_gt(edge(blocked, -1), 0.06)
+})
+
+# the features whose W or batch coefficient the unit means cannot estimate (I434-03)
+k434GateFixture <- function() {
+  set.seed(4342L)
+  samples <- sprintf("S%02d", 1:12)
+  unit <- rep(paste0("u", 1:6), each = 2L)
+  e <- matrix(stats::rnorm(30L * 6L), 30L, 6L)
+  Y <- matrix(0, 30L, 12L, dimnames = list(sprintf("P%02d", 1:30), samples))
+  Y[, seq(1L, 12L, 2L)] <- e + 0.3 * matrix(stats::rnorm(180L), 30L)   # the two replicates of a unit are opposite: a negative correlation
+  Y[, seq(2L, 12L, 2L)] <- -e + 0.3 * matrix(stats::rnorm(180L), 30L)
+  rownames(Y)[1L] <- "lostW"
+  Y["lostW", 3:12] <- NA_real_                                          # observed in the two injections of one unit only
+  design <- data.frame(Run = samples, group = rep(c("A", "B"), each = 6L), tech_rep_group = unit, W1 = stats::rnorm(12L),
+    batch = rep(c("b1", "b1", "b2", "b1", "b2", "b2"), each = 2L), stringsAsFactors = FALSE, row.names = samples)
+  list(Y = Y, design = design)
+}
+
+test_that("KIT-434 I434-03: a feature that loses its W coefficient on the units is not tested, and is counted", {
+  fixture <- k434GateFixture()
+  run_ruv <- getFromNamespace("runProtRuvModelContrasts", "MultiScholaR")
+  result <- suppressMessages(run_ruv(fixture$Y, "B_vs_A=groupB-groupA", fixture$design, "~ 0 + group + W1",
+    group_id = "group", technical_replicate_id = "tech_rep_group"))
+  expect_true(result$replicate_averaging$replicates_averaged)
+  # its two injections pass the injection-level rule (the W column is not in the span of the group column); its one unit does not
+  seen <- stats::model.matrix(~ 0 + group + W1, fixture$design)[1:2, ]
+  expect_lt(qr(seen[, colnames(seen) != "W1", drop = FALSE])$rank, qr(seen)$rank)
+  expect_identical(result$replicate_averaging$n_unit_not_tested_w, 1L)
+  expect_identical(result$replicate_averaging$n_unit_not_tested_batch, 0L)
+  expect_true("lostW" %in% result$features_without_values)
+  expect_false("lostW" %in% rownames(result$fit.eb$coefficients))
+  expect_true(all(is.finite(result$fit.eb$p.value[, 1L])))
+})
+
+test_that("KIT-434 I434-03: the unit-level batch rule (groups_all_features_batch) lists a feature whose batch loses a contrast on the units", {
+  gate <- getFromNamespace("gateAveragedUnitFit", "MultiScholaR")
+  units <- data.frame(group = rep(c("A", "B"), each = 3L), batch = c("b1", "b1", "b2", "b1", "b2", "b2"), W1 = c(-1.2, 0.3, 0.9, -0.4, 1.1, 0.2))
+  design <- stats::model.matrix(~ 0 + group + W1 + batch, units)
+  set.seed(7)
+  data <- matrix(stats::rnorm(4L * 6L), 4L, 6L, dimnames = list(c("ok", "confounded", "one_unit", "none"), paste0("unit::u", 1:6)))
+  data["confounded", c(3L, 4L, 5L)] <- NA_real_   # observed in units 1, 2 and 6: group B only in batch b2, group A only in b1
+  data["one_unit", -1L] <- NA_real_               # one unit: W is in the span of the group column
+  data["none", ] <- NA_real_
+  cm <- matrix(c(-1, 1, 0, 0), 4L, 1L, dimnames = list(colnames(design), "B_vs_A"))
+  out <- gate(limma::lmFit(data, design), data, design, "batchb2", cm)
+  expect_identical(out$w, "one_unit")
+  expect_true("confounded" %in% out$batch)
+  expect_false(any(c("ok", "none") %in% c(out$w, out$batch)))
+  expect_true(all(is.na(out$data[c(out$w, out$batch), ])))
+  expect_true(all(is.finite(out$data["ok", ])))
+  # no residual degree of freedom between the units: the fold changes stay, nothing is dropped
+  saturated <- stats::model.matrix(~ 0 + factor(paste0("u", 1:6)))
+  unchanged <- gate(limma::lmFit(data, saturated), data, saturated, character(), NULL)
+  expect_length(c(unchanged$w, unchanged$batch), 0L)
+  expect_identical(unchanged$data, data)
+})
+
+test_that("KIT-434 I434-03: the omics fit's gate counts the features lost on the units and leaves a blocked fit as it is", {
+  gate_fit <- getFromNamespace("gateOmicsAveragedFit", "MultiScholaR")
+  samples <- sprintf("S%02d", 1:12)
+  unit_of_sample <- stats::setNames(paste0("unit::u", rep(1:6, each = 2L)), samples)
+  set.seed(11)
+  data <- matrix(stats::rnorm(5L * 12L), 5L, 12L, dimnames = list(paste0("L", 1:5), samples))
+  data["L1", 3:12] <- NA_real_
+  design <- data.frame(group = rep(c("A", "B"), each = 6L), W1 = stats::rnorm(12L), row.names = samples)
+  x <- stats::model.matrix(~ 0 + group + W1, design)
+  unit_x <- getFromNamespace("averageReplicateDesign", "MultiScholaR")(x, unit_of_sample)
+  unit_y <- getFromNamespace("averageReplicateData", "MultiScholaR")(data, unit_of_sample)
+  fit <- limma::lmFit(unit_y, unit_x)
+  fit$replicate_averaging <- list(replicates_averaged = TRUE, unit_of_sample = unit_of_sample)
+  gated <- gate_fit(fit, data, "B_vs_A=groupB-groupA", "~ 0 + group + W1")
+  expect_identical(gated$replicate_averaging$unit_not_tested_w, "L1")
+  expect_identical(gated$replicate_averaging$unit_not_tested_batch, character())
+  expect_true(all(is.na(gated$coefficients["L1", ])))
+  expect_identical(getFromNamespace("replicateAveragingPublic", "MultiScholaR")(gated$replicate_averaging)$n_unit_not_tested_w, 1L)
+  blocked <- list(replicate_averaging = list(replicates_averaged = FALSE))
+  expect_identical(gate_fit(blocked, data, "B_vs_A=groupB-groupA", "~ 0 + group + W1"), blocked)
+})
+
+test_that("KIT-434 I434-04: an unknown rule token or a different replayed decision is refused; no token replays as before", {
+  options_of <- getFromNamespace("workflowDaReplayRuleOptions", "MultiScholaR")
+  token <- getFromNamespace("workflowReplayRuleMarkers", "MultiScholaR")$replicate_averaging
+  expect_identical(options_of(list(replicate_averaging_rule = token$current))[[token$option]], token$current)
+  expect_identical(options_of(list())[[token$option]], token$earlier)
+  expect_identical(options_of(list(replicate_averaging_rule = token$earlier))[[token$option]], token$earlier)
+  expect_error(options_of(list(replicate_averaging_rule = "unit_average_le_0.10")), class = "workflow_replay_invalid")
+  assert_same <- getFromNamespace("assertReplayedReplicateDecision", "MultiScholaR")
+  averaged <- list(replicates_averaged = TRUE); blocked <- list(replicates_averaged = FALSE)
+  expect_silent(assert_same(averaged, averaged))
+  expect_silent(assert_same(NULL, blocked))                                   # a record made before names no decision
+  expect_error(assert_same(averaged, blocked), class = "workflow_replay_invalid")
+  expect_error(assert_same(blocked, averaged), class = "workflow_replay_invalid")
+  expect_silent(assert_same(list(a = averaged, b = blocked), list(b = blocked, a = averaged)))
+  expect_error(assert_same(list(a = averaged, b = blocked), list(a = averaged, b = averaged)), class = "workflow_replay_invalid")
+})
+
+test_that("KIT-434 I434-06: the notice and the report give the numbers, the not-estimable and no-df cases, and the features not tested", {
+  notice <- getFromNamespace("daReplicateAveragingNotice", "MultiScholaR")
+  record <- function(estimate, ...) list(replicates_averaged = TRUE, variant = "negative", consensus_correlation = estimate,
+    n_units = 6L, n_measurements = 12L, ...)
+  none <- notice(list(replicate_averaging = record(-0.3), da_residual_df = list(no_test = TRUE)))
+  expect_match(none, "12 measurements into 6 samples", fixed = TRUE)
+  expect_match(none, "nothing is tested", fixed = TRUE)
+  expect_false(grepl("and tested those", none, fixed = TRUE))
+  expect_match(notice(list(replicate_averaging = record(-0.3), da_residual_df = list(no_test = FALSE))), "and tested those 6 samples", fixed = TRUE)
+  expect_match(notice(list(replicate_averaging = record(NA_real_))), "could not be estimated", fixed = TRUE)
+  expect_match(notice(list(replicate_averaging = record(-0.3, n_unit_not_tested_w = 2L, n_unit_not_tested_batch = 1L))),
+    "3 features were not tested", fixed = TRUE)
+  per_assay <- notice(list(replicate_averaging = list(pos = record(-0.3), other = record(-0.2)),
+    da_residual_df = list(pos = list(no_test = TRUE), other = list(no_test = FALSE))))
+  expect_match(per_assay, "pos: [^\n]*nothing is tested")
+  expect_match(per_assay, "other: [^\n]*and tested those 6 samples")
+  for (template in c("proteomics/TMT_report.rmd", "proteomics/DIANN_report.rmd", "proteomics/LFQ_report.rmd",
+    "proteomics/DIANN_limpa_report.rmd", "lipidomics/lipidomics_report.rmd", "metabolomics/metabolomics_report.rmd")) {
+    lines <- readLines(system.file("reports", template, package = "MultiScholaR"), warn = FALSE, encoding = "UTF-8")
+    start <- grep("^ReportBlockClause <- function", lines)
+    end <- start + which(grepl("^\\}", lines[-seq_len(start)]))[[1L]]
+    env <- new.env(parent = globalenv())
+    env$ReportKnown <- function(x) !is.null(x) && length(x) == 1L && !is.na(x) && nzchar(as.character(x))
+    eval(parse(text = lines[start:end]), env)
+    clause <- function(reason, facts) env$ReportBlockClause(list(report_facts = list(block_reason = reason), da_replicate_averaging = facts), per_assay = FALSE)
+    one <- clause("replicates_averaged_low_correlation", record(-0.3, n_unit_not_tested_w = 2L, n_unit_not_tested_batch = 0L))
+    expect_match(one, "12 measurements were averaged into 6 samples", fixed = TRUE, info = template)
+    expect_match(one, "2 features could not be tested", fixed = TRUE, info = template)
+    expect_match(one, "at or below 0.05", fixed = TRUE, info = template)
+    unknown <- clause("replicates_averaged_low_correlation", record(NA_real_))
+    expect_match(unknown, "could not be estimated", fixed = TRUE, info = template)
+    expect_false(grepl("at or below 0.05", unknown, fixed = TRUE), info = template)
+    mixed <- clause("technical_replicates; replicates_averaged_low_correlation", list(pos = record(-0.3), neg = list(replicates_averaged = FALSE)))
+    expect_match(mixed, "pos: 12 measurements were averaged into 6 samples", fixed = TRUE, info = template)
+    expect_false(grepl("neg:", mixed, fixed = TRUE), info = template)
+  }
+})
+
+test_that("KIT-434 I434-07: limpa averaged units with no residual degree of freedom fit by weighted least squares and test nothing", {
+  skip_if_not_installed("limpa")
+  skip_if_not_installed("limma")
+  ids <- sprintf("P%02d", 1:30)
+  samples <- paste0("S", 1:8)
+  set.seed(53)
+  E <- matrix(rnorm(240, 20, 1), 30, 8, dimnames = list(ids, samples))
+  nobs <- matrix(2L, 30, 8, dimnames = dimnames(E))
+  elist <- methods::new("EList", list(E = E, genes = data.frame(NPrec = rep(2L, 30L), PropObs = rep(1, 30L), row.names = ids),
+    other = list(standard.error = matrix(0.2, 30, 8, dimnames = dimnames(E)), n.observations = nobs)))
+  # four units, two groups and two unit-level covariate columns: no residual degree of freedom between the units
+  design <- data.frame(Run = samples, group = rep(c("control", "treated"), each = 4L), replicates = rep(c(1L, 1L, 2L, 2L), 2L),
+    site = rep(c("a", "b", "b", "c"), each = 2L), stringsAsFactors = FALSE)
+  table <- data.frame(Protein.Ids = ids, as.data.frame(E, check.names = FALSE), check.names = FALSE, stringsAsFactors = FALSE)
+  rownames(table) <- NULL
+  object <- ProteinQuantitativeData(protein_quant_table = table, protein_id_column = "Protein.Ids",
+    protein_id_table = data.frame(Protein.Ids = ids, stringsAsFactors = FALSE), design_matrix = design,
+    sample_id = "Run", group_id = "group", technical_replicate_id = "replicates",
+    args = list(limpa_dpc_quant_results = list(quantified_elist = elist, standard_errors = elist$other$standard.error)))
+  fake <- function(y, design, plot = TRUE, ...) {
+    fit <- limma::lmFit(y$E, design)
+    if (!is.null(list(...)$block)) fit$correlation <- -0.3
+    fit
+  }
+  testthat::local_mocked_bindings(dpcDE = fake, .package = "limpa")
+  result <- suppressMessages(differentialAbundanceAnalysis(object,
+    contrasts_tbl = data.frame(contrasts = "treated_vs_control=grouptreated-groupcontrol", stringsAsFactors = FALSE),
+    formula_string = "~ 0 + group + site", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0, eBayes_trend = FALSE, eBayes_robust = FALSE,
+    args_row_id = "Protein.Ids", qvalue_column = "fdr_qvalue", raw_pvalue_column = "raw_pvalue"))
+  model <- result$da_model
+  expect_true(model$replicate_averaging$replicates_averaged)
+  expect_identical(model$block_reason, "replicates_averaged_low_correlation")
+  expect_true(model$da_residual_df$no_test)
+  expect_true(all(is.na(result$contrasts_results$results[[1L]]$raw_pvalue)))
+  expect_false(anyNA(result$contrasts_results$results[[1L]]$logFC))
+})
