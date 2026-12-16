@@ -614,6 +614,8 @@ integrationGuiTexts <- function() {
         col_pairing_named = "Named as pairing factor",
         cell_pairing_named = "yes",
         cell_pairing_cannot_test = "not tested (see the reason above)",
+        pairing_batch_not_alike = paste("DRAFT. Pairing was not tested: the batch is missing for some runs, has only one value, or gives",
+            "one sample two different batches."),
         pairing_removed_before_training = paste("DRAFT. The declared batch was removed before training, so the factors cannot show it;",
             "no p-value is given."),
         # %s: the adjustment's name.
