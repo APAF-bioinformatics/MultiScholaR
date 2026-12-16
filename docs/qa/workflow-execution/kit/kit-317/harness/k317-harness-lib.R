@@ -548,7 +548,7 @@ k317CheckBaselineInPlan <- function(plan) {
 
 # The tokens of a counted script's `only` argument that counted.R parses. A token outside this list is refused by counted.R (k317_unknown_token)
 # and by the request check. bd and bdn2 (the batch design cells, design BD with variant N1 and N2) are parsed since S3 (provisional until KIT-314 lands).
-K317_ONLY_TOKENS <- c("counted", "units", "opts", "n2", "designb", "replica", "bd", "bdn2", "wx")      # wx (KIT-295 restart D5): the Wilcoxon supplementary cells (variant WX)
+K317_ONLY_TOKENS <- c("counted", "units", "opts", "n2", "designb", "replica", "bd", "bdn2", "wx", "bdonly")      # bdonly (KIT-434): counted.R runs only the design-BD cells of `bd=`; wx (KIT-295 restart D5): the Wilcoxon supplementary cells (variant WX)
 K317_ONLY_WHOLE <- c("", "-", "core", "supplied")
 
 #' Refuses (k317_unknown_token) an `only` argument with a token counted.R does not parse

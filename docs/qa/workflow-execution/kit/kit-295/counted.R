@@ -53,7 +53,7 @@ writeLines(c(k295Now(), commandArgs(trailingOnly = TRUE)), file.path(out, "start
 root <- normalizePath(".")
 kit <- file.path(root, K295_KIT, sprintf("kit-%d", n))
 t_start <- Sys.time()
-twin_seed <- Sys.getenv("K434_TWIN_SEED")      # KIT-434 (a): a simulated twin of tmt_tech replaces the preparation's data and truth; nothing else changes
+twin_seed <- paste0(Sys.getenv("K434_TWIN_SEED"), Sys.getenv("K434_TWIN_SEEDS"))      # KIT-434 (a): a simulated twin of tmt_tech replaces the preparation's data and truth; nothing else changes
 prep_file <- if (nzchar(twin_seed)) file.path(root, "docs/qa/workflow-execution/kit/kit-434/twin-prepare.R") else file.path(kit, "prepare.R")
 env <- msrval::valTicketEnv(prep_file)
 if (n == 160L) {
@@ -81,7 +81,8 @@ if (nzchar(extra_s) && extra_s != "-") {
 }
 if (n == 165L && !counted) extra <- list(datasets = "lipid_s0", unit_indices = list(lipid_s0 = 921L))  # the lifecycle's own index (KIT-299 3.1)
 utils::capture.output(prep <- do.call(env$prepareInputs, c(list(data_dir, work_prep), extra)))
-if (nzchar(twin_seed)) for (f in c("twin-draw.tsv", "draw-record.json")) { src <- list.files(work_prep, f, recursive = TRUE, full.names = TRUE)[1L]; if (!is.na(src)) file.copy(src, file.path(out, f), overwrite = TRUE) }
+if (nzchar(twin_seed)) for (f in c("twin-draw.tsv", "draw-record.json")) for (src in list.files(work_prep, f, recursive = TRUE, full.names = TRUE)) file.copy(src, file.path(out, paste0(basename(dirname(src)), "-", f)), overwrite = TRUE)
+if (nzchar(twin_seed) && file.exists(file.path(k295Tmp(), "k434-plumbing-failed"))) stop("k434_plumbing_check_failed: the two-seed check of this request failed; no cell runs", call. = FALSE)
 units <- prep$units
 # counted: the units of this request, from the `units=` token of `only`
 unit_tok <- { t <- strsplit(only, ";", fixed = TRUE)[[1L]]; t <- t[startsWith(t, "units=")]; if (length(t)) sub("^units=", "", t[[1L]]) else "" }
@@ -169,6 +170,9 @@ for (unit_id in unit_ids) {
     } else if (identical(only, "core")) {      # the failure path and the k reader (lifecycle read 1, LC-03, LC-05)
         alone <- NULL
         wave1 <- run_cells(rbind(mk(unit_id, opts), mk(unit_id, "none", induced = "failure", absent = "ZZ")), 4L, "wave1")
+    } else if (counted && "bdonly" %in% tok) {  # KIT-434: only the design-BD cells (batch_in_model and its `none` baseline); no design-A cells
+        alone <- NULL
+        wave1 <- run_cells(mk(unit_id, bd_opts, design = "BD"), 4L, "wave1")
     } else if (counted) {                       # a counted unit: every option, the variants and the designs; no induced cell
         alone <- NULL
         wave1 <- run_cells(rbind(mk(unit_id, opts[opts != "none"]), mk(unit_id, "none"),
