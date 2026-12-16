@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-439: correction pass (attribute name, ragg check note, test fix): export tests, dependents, check, render script",
+  "label": "KIT-439 correction head 5fb75d72: export tests + dependents, check, render example",
+  "package_commit": "5fb75d7284c9c8353e0d0b1722cfbb885f48f9a4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit439-coregulation-export.R",
+    "test-kit436-coregulation-pairs.R",
+    "test-integration-gui.R",
+    "test-kit348-integration-output-defects.R",
+    "test-kit349-integration-support.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-439/render-example.R",
+      "args": [
+        "out/kit439"
+      ],
+      "out": "out/kit439",
+      "out_pattern": "\\.(pdf|png|tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
