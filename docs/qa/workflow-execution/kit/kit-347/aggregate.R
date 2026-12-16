@@ -316,7 +316,8 @@ res_units <- grep("^(null|curve|nullrel)-|^full-(proteomics|transcriptomics|lipi
 res <- local({
     rows <- lapply(res_units, function(u) { d <- chosen(u, da_only = grepl("^null-proteomics-", u)); if (is.null(d)) return(NULL); r <- results_rows(d, u); if (nrow(r)) r[1L, , drop = FALSE] })
     rows <- Filter(Negate(is.null), rows)
-    if (length(rows)) do.call(rbind, lapply(rows, function(r) r[c("unit", "ome", "exit", "n_tested", "n_bh_sig", "share_p05", "top20", "da_test_selected", "da_test_ran")[c("unit", "ome", "exit", "n_tested", "n_bh_sig", "share_p05", "top20", "da_test_selected", "da_test_ran") %in% names(r)]]))
+    keep <- c("unit", "ome", "exit", "n_tested", "n_bh_sig", "share_p05", "top20", "da_test_selected", "da_test_ran")   # a copy without a column (an older job, no DA test record) binds with NA, never stops the report
+    if (length(rows)) do.call(rbind, lapply(rows, function(r) { for (m in setdiff(keep, names(r))) r[[m]] <- NA_character_; r[keep] }))
 })
 if (!is.null(res) && !"top20" %in% names(res)) res$top20 <- NA_character_
 if (!is.null(res)) for (cn in c("da_test_selected", "da_test_ran")) if (!cn %in% names(res)) res[[cn]] <- NA_character_
