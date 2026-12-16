@@ -1,7 +1,31 @@
 {
-  "label": "k437-life",
-  "attempt": "lifecycle",
+  "label": "k437-a-counted",
+  "attempt": "counted",
   "jobs": [
-    {"name": "k437-life", "plan": "k437-life", "timeout": 120}
+    {
+      "name": "k437-r1",
+      "plan": "k437-r1",
+      "timeout": 300
+    },
+    {
+      "name": "k437-r2",
+      "plan": "k437-r2",
+      "timeout": 300
+    },
+    {
+      "name": "k437-r3",
+      "plan": "k437-r3",
+      "timeout": 300
+    },
+    {
+      "name": "k437-r4",
+      "plan": "k437-r4",
+      "timeout": 300
+    },
+    {
+      "name": "k437-r5",
+      "plan": "k437-r5",
+      "timeout": 300
+    }
   ]
 }

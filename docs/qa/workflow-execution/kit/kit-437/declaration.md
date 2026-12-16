@@ -24,3 +24,7 @@ Units: `VmHWM` and `memory.peak` in MiB; wall in seconds; Windows working set an
 
 Packing (D05): each A repeat runs its sizes largest first in one job (predicted about 2.6 h at upper predictions; job timeout 300 minutes, within the workflow's 340-minute maximum) so a deadline cut cannot fall on A5 (a deadline-cut stop is an instrument event). L5b, L5a and W1 go in one Windows dispatch with a 75-minute step timeout (the limits total 62 minutes before corpus generation); W2 alone in a dispatch of 240 minutes.
 
+
+## Lifecycle record and counted dispatch (Series A), 2026-12-16 AEDT
+
+Lifecycle run 49764990355 (runner AMD EPYC 7763, ubuntu22 image 20261207.385.1, 4 vCPU, 16,372,436 kB): L1 K50 completed 19 of 19, every state committed, oom_kill 0, wall 558.9 s (expected 380 to 1,000), peak through export 1,640.2 MiB (expected 1,300 to 2,200), cgroup peak 2,493.1 MiB. L3 K8 at memory.max 900 MiB: killed after the baseline, oom_kill 1, class memory, two steps recorded (design reached). L4 row counts 320,872 / 916,035 / 1,755,765 / 3,868,087 / 5,846,578, each within 1% of prefix sum x 1.0589; sha256 recorded in corpora.tsv (screen report.tsv differs from the bound value, the known KIT-209 finding with the same sha). Gates hold: the five counted repeat jobs (plans k437-r1 to k437-r5, attempt counted, job timeout 300 min) are dispatched by the push that carries this note.
