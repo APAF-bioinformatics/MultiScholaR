@@ -1,1 +1,1 @@
-{"jobs":"lifecycle","note":"KIT-434 evidence phase attempt 3 (VAL-54 instrument rerun 2): limpa toy data, untraced rerun of failing fixture files"}
+{"jobs":"counted","note":"KIT-434 evidence phase counted run: 27 scenarios x 2 arms x 80 data sets, limpa check, 65 fixture files"}
