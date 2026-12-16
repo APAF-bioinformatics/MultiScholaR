@@ -176,12 +176,15 @@ test_that("KIT-443 PRE-2: the declared batch comes from integrationDeclaredBatch
     }
     root <- withr::local_tempdir()
     declared <- make(root, "proteomics", rep(sprintf("P%d", 1:6), 2L))
-    object <- integrationViewsFromInputs(declared$dir)$object
+    rna <- make(root, "transcriptomics", rep(sprintf("P%d", 1:6), 2L))
+    object <- integrationViewsFromInputs(c(declared$dir, rna$dir))$object
     samples <- rev(declared$biological)
-    batch <- integrationResultsPairingBatch(object, list(), samples, "proteomics")
+    batch <- integrationResultsPairingBatch(object, list(), samples, c("proteomics", "transcriptomics"))
     expect_identical(names(batch), samples)
     expect_identical(unname(batch), rev(rep(sprintf("P%d", 1:6), 2L)))
     root2 <- withr::local_tempdir()
     plain <- make(root2, "proteomics", NULL)
-    expect_null(integrationResultsPairingBatch(integrationViewsFromInputs(plain$dir)$object, list(), plain$biological, "proteomics"))
+    plain_rna <- make(root2, "transcriptomics", NULL)
+    expect_null(integrationResultsPairingBatch(integrationViewsFromInputs(c(plain$dir, plain_rna$dir))$object, list(), plain$biological,
+        c("proteomics", "transcriptomics")))
 })
