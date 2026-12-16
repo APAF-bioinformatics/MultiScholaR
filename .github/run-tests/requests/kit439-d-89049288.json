@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-439: audit repair item (I01-I07): export tests, dependents, R CMD check and render script on the final head",
+  "label": "KIT-439 audit repair head 89049288",
+  "package_commit": "8904928856f5e48c0212156fbfb7e3fb88df719a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit439-coregulation-export.R",
+    "test-kit436-coregulation-pairs.R",
+    "test-integration-gui.R",
+    "test-kit348-integration-output-defects.R",
+    "test-kit349-integration-support.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-439/render-example.R",
+      "args": [
+        "out/kit439"
+      ],
+      "out": "out/kit439",
+      "out_pattern": "\\.(pdf|png|tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
