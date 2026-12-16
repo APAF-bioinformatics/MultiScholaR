@@ -986,6 +986,14 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
         pending <- workflowEnrichmentPendingFetch(reference$stored, paths$source_dir)
         if (!is.null(pending)) return(pending)
     }
+    if (!is.null(reference) && is.function(fetch) && !is.null(attr(fetch, "args"))) {
+        # I418-02: the fetch was made for the mapping the run started with; a mapping saved since is not its mapping.
+        fetched_for <- attr(fetch, "args")
+        if (!(identical(fetched_for$mapping, reference$stored$mapping) &&
+              identical(fetched_for$record, reference$stored$record))) {
+            rlang::abort(workflowEnrichmentMappingChangedNotice(), class = "workflow_enrichment_stale")
+        }
+    }
     resolved <- withCallingHandlers(if (is.null(reference)) {
         config$annotation$resolve(workflowData = workflow, experimentPaths = paths, currentS4Object = source_object,
             organismTaxid = parameters$organism_taxid)

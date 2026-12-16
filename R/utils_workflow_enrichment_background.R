@@ -7,16 +7,36 @@
 #' the one `getUniprotAnnotations` applies. The body is `enrichmentFetchBody`, its replay `workflowEnrichmentFetchReplay`.
 #' @param stored `readReferenceMapping`'s value (`mapping`, `record`).
 #' @param project_dir The project folder.
-#' @return NULL or a `workflow_enrichment_pending_fetch` with `args` and `body`.
+#' @return NULL or a `workflow_enrichment_pending_fetch` with `body`, `replay` (the name of the function that turns the
+#'   child's outcome into the `fetch` of `workflowEnrichmentPrepare`) and `args`.
 #' @noRd
 workflowEnrichmentPendingFetch <- function(stored, project_dir) {
     v <- stats::setNames(stored$record$value, stored$record$field)
     if (!identical(v[["reference_supplied"]], "TRUE")) return(NULL)
     cache_file <- file.path(referenceAnnotationCacheDir(v, project_dir), "uniprot_annotations.RDS")
     if (identical(uniprotCacheStatus(cache_file, TRUE)$status, "hit")) return(NULL)
-    structure(list(body = "enrichmentFetchBody",
+    structure(list(body = "enrichmentFetchBody", replay = "workflowEnrichmentFetchReplay",
         args = list(mapping = stored$mapping, record = stored$record, project_dir = project_dir)),
         class = "workflow_enrichment_pending_fetch")
+}
+
+#' The `fetch` of `workflowEnrichmentPrepare` for a pending hop whose child ended: the hop's own replay, tagged with the
+#' arguments the child was started with, so that Prepare can refuse when the stored mapping is no longer the one
+#' fetched for (I418-02).
+#' @param pending A `workflow_enrichment_pending_fetch`.
+#' @param result The child's collected outcome.
+#' @noRd
+workflowEnrichmentPendingReplay <- function(pending, result) {
+    replay <- match.fun(pending$replay)(result)
+    attr(replay, "args") <- pending$args
+    replay
+}
+
+#' DRAFT wording (the owner sets it): the notice when the reference mapping changed while the fetch was running.
+#' @noRd
+workflowEnrichmentMappingChangedNotice <- function() {
+    paste("The enrichment analysis was stopped because the reference mapping changed while it was running.",
+        "No results were saved. Run it again.")
 }
 
 #' The body of stage 1, run in the child: the reference annotation fetch with the UniProt record rows collected, not
@@ -149,12 +169,19 @@ workflowEnrichmentKernelReplay <- function(result) {
 #' @noRd
 enrichmentMoveOutputs <- function(from, to) {
     files <- list.files(from, recursive = TRUE, all.files = TRUE, no.. = TRUE)
+    stuck <- character()
     for (file in files) {
         target <- file.path(to, file)
         dir.create(dirname(target), recursive = TRUE, showWarnings = FALSE)
-        if (!isTRUE(suppressWarnings(file.rename(file.path(from, file), target)))) {
-            if (file.copy(file.path(from, file), target, overwrite = TRUE)) unlink(file.path(from, file))
-        }
+        moved <- isTRUE(suppressWarnings(file.rename(file.path(from, file), target)))
+        if (!moved) moved <- isTRUE(suppressWarnings(file.copy(file.path(from, file), target, overwrite = TRUE)))
+        if (!moved) stuck <- c(stuck, file)
+    }
+    # I418-06: as the clusterProfiler route's own write does, a result file that cannot be replaced fails the run
+    # before anything is saved, rather than leaving a stale file beside a saved state.
+    if (length(stuck)) {
+        stop(sprintf("The enrichment result files could not be written to the pathway folder (%s). Close any program that has them open, then run the analysis again.",
+            paste(stuck, collapse = ", ")), call. = FALSE)
     }
     invisible(files)
 }

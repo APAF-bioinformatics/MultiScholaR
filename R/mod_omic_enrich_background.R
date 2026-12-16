@@ -112,9 +112,9 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
   run$context <- NULL
   run$private_dir <- NULL
   notify <- function(message, type, duration) shiny::showNotification(message, type = type, duration = duration, session = session)
-  shiny::showNotification(omicEnrichWorkingUi(session), id = "enrichment_working", duration = NULL, session = session)
-  omicEnrichSetRunEnabled(session, FALSE)
-  progress <- omicEnrichProgressOpen(session)
+  progress <- list(inc = function(amount, detail) NULL, set = function(value, detail) NULL, close = function() NULL)
+  # The manager the run started with (I418-02): a project loaded meanwhile is not this run's.
+  started_with <- shiny::isolate(workflowData$state_manager)
 
   # What every ending does: the window, the folders, the child and the Run button.
   teardown <- function() {
@@ -164,7 +164,8 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
         return(invisible(NULL))
       }
       shiny::withReactiveDomain(session, shiny::isolate(withDIAStateScope(owner, function() {
-        tryCatch(if (identical(result$status, "cancelled")) cancelled() else step(result), error = failed)
+        tryCatch(if (identical(result$status, "cancelled")) cancelled() else step(result),
+          workflow_enrichment_stale = function(e) stale(conditionMessage(e)), error = failed)
       })))
       invisible(NULL)
     }
@@ -207,13 +208,7 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
     conclude(isTRUE(held$saved$saved))
   }
   kernelEnded <- function(result) {
-    current <- identical(captured, tab$da_results_data) && omicEnrichManifestCurrent(workflowData, captured)
-    if (!current) {
-      teardown()
-      shiny::showNotification(omicEnrichStaleNotice(), type = "warning", duration = NULL, id = "enrichment_stale",
-        session = session)
-      return(invisible(FALSE))
-    }
+    if (!stillCurrent()) return(stale(omicEnrichStaleNotice()))
     finishRun(workflowEnrichmentKernelReplay(result), moveFrom = if (identical(result$status, "ok")) run$private_dir)
   }
   startKernel <- function(context) {
@@ -240,14 +235,33 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
     run$private_dir <- NULL
     finishRun(context$kernel)
   }
+  # The run's input is still the one it started with (I418-02): the same DA, the same manager.
+  stillCurrent <- function() {
+    identical(captured, tab$da_results_data) && omicEnrichManifestCurrent(workflowData, captured) &&
+      identical(workflowData$state_manager, started_with)
+  }
+  stale <- function(text) {
+    teardown()
+    shiny::showNotification(text, type = "warning", duration = NULL, id = "enrichment_stale", session = session)
+    invisible(FALSE)
+  }
   prepare <- function(fetch = NULL, defer = TRUE) {
     context <- workflowEnrichmentPrepare(workflowData, config, captured, parameters, experimentPaths, notify = notify,
       progress = function(value, detail) progress$inc(value, detail), refuse_missing_da = TRUE, fetch = fetch,
       defer_fetch = defer)
     if (!inherits(context, "workflow_enrichment_pending_fetch")) return(startKernel(context))
-    fetched <- function(result) prepare(fetch = workflowEnrichmentFetchReplay(result), defer = FALSE)
+    fetched <- function(result) {
+      if (!stillCurrent()) return(stale(omicEnrichStaleNotice()))
+      prepare(fetch = workflowEnrichmentPendingReplay(context, result), defer = FALSE)
+    }
     if (!launch(context$body, context$args, fetched)) prepare(defer = FALSE)
   }
-  tryCatch(prepare(), error = failed)
+  tryCatch({
+    shiny::showNotification(omicEnrichWorkingUi(session), id = "enrichment_working", duration = NULL,
+      closeButton = FALSE, session = session) # I418-07: the Cancel button stays reachable
+    omicEnrichSetRunEnabled(session, FALSE)
+    progress <- omicEnrichProgressOpen(session)
+    prepare()
+  }, error = failed)
   invisible(NULL)
 }
