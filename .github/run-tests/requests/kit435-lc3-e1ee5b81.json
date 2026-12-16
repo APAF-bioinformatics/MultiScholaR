@@ -1,0 +1,72 @@
+{
+  "requested_by": "KIT-435 work item 2: Cox-route lifecycle of the aggregate export, the refit check and the forced export failure; coordinator decision 2026-12-16",
+  "label": "KIT-435 Cox lifecycle on e1ee5b810",
+  "package_commit": "e1ee5b81028b858001c79e40b32464cf55b681f2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "proteomics",
+        "161",
+        "prot_lfq",
+        "-",
+        "datasets=cox",
+        "k435-lc3-1",
+        "counted;units=cox-full;opts=groups_all_features"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score",
+        "K295_FEATURE_EXPORT": "1"
+      },
+      "out": "k435-lc3-1",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 45
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "k435-lc3-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score",
+        "K295_FEATURE_EXPORT": "1"
+      },
+      "out": "k435-lc3-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log|enc|rsa)$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "k435-lc3-score-fail"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score",
+        "K295_FEATURE_EXPORT": "1",
+        "K295_TEST_EXPORT_FAIL": "cox-full_none"
+      },
+      "out": "k435-lc3-score-fail",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log|enc|rsa)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
