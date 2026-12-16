@@ -56,7 +56,7 @@ k439Project <- function(env = parent.frame()) {
 test_that("KIT-439 P1: the plot has the nine cells, shapes 21 and 22 only, the fill limits, the three legend parts and stage B's counts", {
     expect_true(exists("integrationCoregulationPlot", mode = "function"))
     if (!exists("integrationCoregulationPlot", mode = "function")) return(invisible())
-    result <- k439Result()
+    result <- k439Result(colour_limit = 1)
     texts <- integrationCoregulationTexts()
     plot <- integrationCoregulationPlot(result, "double", "gene", texts, measure = k439Measure)
     expect_s3_class(plot, "patchwork")
