@@ -631,16 +631,33 @@ UNIPROT_TRANSIENT_STATUSES <- c(429L, 500L, 502L, 503L, 504L)
 #' `UNIPROT_TRANSIENT_STATUSES` is tried again; `Retry-After` is honoured up to 10 s, otherwise httr2's backoff),
 #' the user agent `MultiScholaR`, and no HTTP error raised: the caller reads the status.
 #' @param query The UniProt query string.
+#' @param size The page size, or NULL.
+#' @param fields The comma-separated `fields` of the answer (KIT-432: the transcriptomics gene query asks for other
+#'   fields; the default is the proteomics request, unchanged).
 #' @return An httr2 request.
 #' @noRd
-buildUniprotSearchRequest <- function(query, size = NULL) {
+buildUniprotSearchRequest <- function(query, size = NULL, fields = UNIPROT_SEARCH_FIELDS_DEFAULT) {
   httr2::request("https://rest.uniprot.org/uniprotkb/search") |>
     httr2::req_url_query(
       query = query,
       size = size,
       format = "tsv",
-      fields = "accession,id,protein_name,gene_names,organism_name,length,go_id,reviewed,protein_existence,annotation_score"
+      fields = fields
     ) |>
+    applyUniprotRequestPolicy()
+}
+
+#' The `fields` of the proteomics UniProt search request (the value `buildUniprotSearchRequest` has always sent)
+#' @noRd
+UNIPROT_SEARCH_FIELDS_DEFAULT <- "accession,id,protein_name,gene_names,organism_name,length,go_id,reviewed,protein_existence,annotation_score"
+
+#' The time-out, retry policy and user agent of a UniProt request (KIT-175, D5), shared by the search request and the
+#' request of a next page (KIT-432)
+#' @param request An httr2 request.
+#' @return The request.
+#' @noRd
+applyUniprotRequestPolicy <- function(request) {
+  request |>
     httr2::req_user_agent("MultiScholaR") |>
     httr2::req_timeout(30) |>
     httr2::req_retry(
