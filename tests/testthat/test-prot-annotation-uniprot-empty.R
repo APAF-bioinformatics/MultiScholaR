@@ -368,11 +368,11 @@ test_that("KIT-175 T2b (i)-(v): an answer is cut short only when a requested acc
     expect_true(file.exists(k175CacheFile(cache_dir)))
     rows <- k175UniprotRows(manager)
     expect_identical(rows[[length(rows)]]$release_kind, "header")
-    expect_identical(rows[[length(rows)]]$query_summary, "uniprotkb search, organism_id 9606")
+    expect_identical(rows[[length(rows)]]$query_summary, "uniprotkb search, taxonomy_id 9606")
     # D8 (VAL-92): the query is field-qualified.
     query <- httr2::url_parse(log$requests[[1L]]$url)$query$query
     expect_identical(query, paste0("(", paste0("accession:", accessions[1:25], collapse = " OR "),
-        ") AND organism_id:9606"))
+        ") AND taxonomy_id:9606"))
 
     # (ii) One requested accession missing and a next link: incomplete, the other 24 rows kept.
     cache_dir <- withr::local_tempdir()
@@ -989,7 +989,7 @@ test_that("KIT-175 T6 (regression): a successful retrieval, a cache hit and the 
     expect_length(rows, 1L)
     expect_identical(rows[[1L]][c("service", "release", "release_kind", "query_summary")],
         list(service = "uniprot", release = "2026_04", release_kind = "header",
-            query_summary = "uniprotkb search, organism_id 9606"))
+            query_summary = "uniprotkb search, taxonomy_id 9606"))
 
     # A cache hit: no request, no record entry, the same table.
     calls <- log$calls

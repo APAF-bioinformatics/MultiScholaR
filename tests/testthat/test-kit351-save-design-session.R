@@ -282,10 +282,10 @@ test_that("D4 the organism filter is off only for a mixed species FASTA", {
   ids <- sprintf("P%05d", 10000L + 1:30)
   log <- kit351UniprotDouble()
   kit351Download(ids, batch_size = 100L)
-  expect_match(log$queries, "AND organism_id:9606", fixed = TRUE)
+  expect_match(log$queries, "AND taxonomy_id:9606", fixed = TRUE)
   log <- kit351UniprotDouble()
   kit351Download(ids, batch_size = 100L, organism_filter = FALSE)
-  expect_no_match(log$queries, "organism_id", fixed = TRUE)
+  expect_no_match(log$queries, "taxonomy_id", fixed = TRUE)
   expect_match(log$queries, "accession:P10001 OR accession:P10002", fixed = TRUE)
 
   # The Save Design seam passes the flag from the import's mixed species setting.

@@ -266,8 +266,10 @@ directUniprotDownload <- function(input_tbl,
     # only and a request of N terms has at most N hits (`size` = the batch).
     # KIT-351 (D4): a mixed species FASTA asks for the accessions of every organism, so no organism term is added
     # (an accession names one entry whatever its organism).
+    # KIT-444: `taxonomy_id` matches the declared taxon and its descendants; `organism_id` matches the entry's own taxon only,
+    # and UniProt files many entries under a strain taxon (yeast 4932 vs 559292, E. coli 562 vs 83333).
     query <- paste0("(", paste0("accession:", chunk, collapse = " OR "), ")",
-      if (isTRUE(organism_filter)) paste0(" AND organism_id:", taxon_id))
+      if (isTRUE(organism_filter)) paste0(" AND taxonomy_id:", taxon_id))
 
     response <- httr2::req_perform(buildUniprotSearchRequest(query, size = batch_size))
 
@@ -428,7 +430,7 @@ directUniprotDownload <- function(input_tbl,
     signalUniprotIncomplete(accessions, taxon_id = taxon_id, counts = counts)
   } else {
     recordUniprotOutcome(release, "header", if (isTRUE(organism_filter)) {
-      sprintf("uniprotkb search, organism_id %s", taxon_id)
+      sprintf("uniprotkb search, taxonomy_id %s", taxon_id)
     } else {
       "uniprotkb search, no organism filter (mixed species FASTA)"
     })
