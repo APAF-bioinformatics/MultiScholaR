@@ -95,7 +95,11 @@ run_job <- function(ids, from, to, db, fields, taxid = NULL, phase = "job") {
         if (resp_status(r) == 303L) { done <- TRUE; break }
         js <- tryCatch(resp_body_json(r)$jobStatus, error = function(e) NA_character_)
         if (identical(js, "FINISHED")) { done <- TRUE; break }
-        if (!(js %in% c("NEW", "RUNNING"))) { fail(paste0(phase, ": job status ", js)); return(NULL) }
+        if (!(js %in% c("NEW", "RUNNING"))) {
+            fail(paste0(phase, ": job status ", js))
+            cat("status body:", substr(resp_body_string(r), 1, 600), "\n")
+            return(NULL)
+        }
     }
     if (!done) { fail(paste0(phase, ": poll cap reached")); return(NULL) }
     url <- paste0(UP, "/idmapping/", db, "/results/stream/", job)
@@ -109,7 +113,7 @@ run_job <- function(ids, from, to, db, fields, taxid = NULL, phase = "job") {
 }
 
 map_chunks <- function(ids, size, from, to, db, fields, taxid = NULL, phase = "job") {
-    ids <- unique(ids[!is.na(ids) & nzchar(ids)])
+    ids <- unique(as.character(ids[!is.na(ids) & nzchar(ids)]))
     res <- list()
     failed <- character()
     for (ch in split(ids, ceiling(seq_along(ids) / size))) {
@@ -162,6 +166,19 @@ if (mode == "lifecycle") {
 U <- sort(unique(c(unlist(prot_tok), trx_wp[nzchar(trx_wp)])))
 cat("mode", mode, "variant", variant, "proteomics features", nrow(prot), "transcriptomics genes", nrow(trx),
     "unique WP_ (universe)", length(U), "\n")
+
+# ---- lifecycle diagnostics: what each source form and target returns for three identifiers (raw, no chain) ----
+if (mode == "lifecycle") {
+    p3 <- head(U, 3L)
+    for (form in list(p3, sub("\\.[0-9]+$", "", p3))) {
+        for (to in c("UniProtKB", "UniParc")) {
+            r <- run_job(form, "RefSeq_Protein", to, if (to == "UniParc") "uniparc" else "uniprotkb",
+                if (to == "UniParc") "upi" else "accession", phase = "diag")
+            cat("diag", form[[1]], to, "rows", if (is.null(r)) NA else nrow(r), "\n")
+        }
+    }
+    S$failed <- 0L; S$failed_what <- character()
+}
 
 # ---- Route A ----
 # Hop 1: WP_ to UniProtKB (accession and reviewed flag), WP_ to UniParc (for those with no UniProtKB entry).
