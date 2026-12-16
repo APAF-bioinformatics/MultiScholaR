@@ -2679,6 +2679,7 @@ omicSummaryW1Frozen[["trx_main"]] <- list(
         global = c(before = "absent", after = "absent"),
         files = c(
             `integration/transcriptomics/corrected_transcriptomics.parquet` = "<present>",
+            `integration/transcriptomics/da_transcriptomics.parquet` = "<present>",
             `integration/transcriptomics/features_transcriptomics.parquet` = "<present>",
             `integration/transcriptomics/integration_input.json` = "<present>",
             `integration/transcriptomics/matrix_transcriptomics.parquet` = "<present>",
@@ -3134,6 +3135,7 @@ omicSummaryW1Frozen[["trx_managed"]] <- list(
         files = c(
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "60",
             `integration/transcriptomics/corrected_transcriptomics.parquet` = "<present>",
+            `integration/transcriptomics/da_transcriptomics.parquet` = "<present>",
             `integration/transcriptomics/features_transcriptomics.parquet` = "<present>",
             `integration/transcriptomics/integration_input.json` = "<present>",
             `integration/transcriptomics/matrix_transcriptomics.parquet` = "<present>",
