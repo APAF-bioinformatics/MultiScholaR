@@ -54,6 +54,12 @@ l0Layers <- function(n_pairs, n_out, extra_rna = 0L, extra_protein = 0L, seed = 
         gene_names = sprintf("xprot%05d", seq_len(extra_protein)), group_gene_names = sprintf("xprot%05d", seq_len(extra_protein)),
         reference_accession_used = NA_character_, reference_gene = NA_character_, locus_tag = NA_character_, map_status = NA_character_,
         stringsAsFactors = FALSE))
+    rna$display_name <- paste0("disp_", rna$feature_id)
+    protein$display_name <- sub(" .*$", "", protein$gene_names)
+    protein$uniprot_accession <- sub("-[0-9]+$", "", sub(";.*$", "", protein$feature_id))
+    rna <- rna[c("feature_id", "display_name", "SymbolX", "locus_tag", "reference_accession_used", "map_status")]
+    protein <- protein[c("feature_id", "display_name", "uniprot_accession", "gene_names", "group_gene_names", "reference_accession_used",
+        "reference_gene", "locus_tag", "map_status")]
     features <- list(rna = rna, protein = protein, spec = spec)
     list(rna = k436Layer("rna", features), protein = k436Layer("protein", features))
 }
@@ -200,19 +206,16 @@ step_ladders <- function(webgl) {
     on.exit(app$stop(), add = TRUE)
     app$run_js("Shiny.setInputValue('run',{size:50,webgl:false,k:0},{priority:'event'})")
     app$wait_for_js(sprintf("%s('grid')", GRID_READY), timeout = 180000L)
+    app$run_js(paste0("['react','newPlot'].forEach(function(m){var o=Plotly[m];Plotly[m]=function(){var p=o.apply(this,arguments);",
+        "if(p&&p.then)p.then(function(){if(window.__t1===null)window.__t1=performance.now();});return p;};});"))
     ladder <- function(step, sizes, gl) {
         for (size in sizes) {
             seconds <- numeric(3L)
             for (k in 1:3) {
-                # The listener is attached before the input is set; t0 is the invalidation, t1 the plotly_afterplot of the figure that
-                # holds this size's markers (2 per pair).
-                app$run_js(sprintf(paste0("(function(size,webgl,k,expected){var el=document.getElementById('grid');",
-                    "var gd=el._fullLayout?el:el.querySelector('.js-plotly-plot');window.__t1=null;",
-                    "var handler=function(){var n=0;(gd.data||[]).forEach(function(t){n+=(t.x||[]).length;});",
-                    "if(n===expected&&window.__t1===null){window.__t1=performance.now();gd.removeListener('plotly_afterplot',handler);}};",
-                    "gd.on('plotly_afterplot',handler);window.__t0=performance.now();",
-                    "Shiny.setInputValue('run',{size:size,webgl:webgl,k:k},{priority:'event'});})(%d,%s,%d,%d)"),
-                    size, tolower(as.character(gl)), k, 2L * size))
+                # t0 is the invalidation; t1 is when Plotly.react (or newPlot) resolves for the figure the server then sends (the promise
+                # is patched once, below, so a re-created graph div does not matter).
+                app$run_js(sprintf("window.__t1=null;window.__t0=performance.now();Shiny.setInputValue('run',{size:%d,webgl:%s,k:%d},{priority:'event'});",
+                    size, tolower(as.character(gl)), k))
                 app$wait_for_js("window.__t1!==null", timeout = 100000L)
                 seconds[[k]] <- app$get_js("window.__t1-window.__t0") / 1000
             }
