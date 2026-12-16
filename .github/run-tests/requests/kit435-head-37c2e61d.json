@@ -1,0 +1,44 @@
+{
+  "requested_by": "KIT-435 head tests: scorer and harness tests on kit-435 37c2e61dd; coordinator brief 2026-12-16",
+  "label": "KIT-435 head 37c2e61dd (expected: all pass)",
+  "package_commit": "37c2e61dd5683fa5f43b2cf254eb31f8be55a7e3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/scorer/run-scorer-tests.R",
+      "args": [
+        "k435-head-scorer",
+        "all"
+      ],
+      "env": {},
+      "out": "k435-head-scorer",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k435-head-harness"
+      ],
+      "env": {},
+      "out": "k435-head-harness",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
