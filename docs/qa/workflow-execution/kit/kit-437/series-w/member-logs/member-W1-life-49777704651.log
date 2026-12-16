@@ -1,0 +1,79 @@
+K437W host: AMD64 Family 25 Model 17 Stepping 1, AuthenticAMD; cores 4; physical memory 16.0 GiB; R R version 4.6.1 (2026-06-24 ucrt); MultiScholaR 0.9.2, commit 56c4d142e3c5ab3e1164b6260fd3595c00246290; fastduckdb 0.2.1.9000; duckdb 1.5.5; bundle D:\a\_temp\re located\msr moved
+K437W journey script: base sha256 7423ecca109929fa8b393cf1309c119c7ea88f19eb8014cc75b2c5b0dc6f6467; Windows copy sha256 4eb7c57ed46d6e506fbef87b96f8f47ce28cfd401ec2815d3d25e6c161833eae
+K437W corpus full: generated in 168 s; report rows 5846578
+K437W member L5b log|   |=======================================           |  77%
+K437W member L5b log|   |                                                        
+K437W member L5b log|   |========================================          |  81%
+K437W member L5b log|   |                                                        
+K437W member L5b log|   |==========================================        |  84%
+K437W member L5b log|   |                                                        
+K437W member L5b log|   |============================================      |  88%
+K437W member L5b log|   |                                                        
+K437W member L5b log|   |==============================================    |  92%
+K437W member L5b log|   |                                                        
+K437W member L5b log|   |================================================  |  95%
+K437W member L5b log|   |                                                        
+K437W member L5b log|   |==================================================|  99%
+K437W member L5b log|   |                                                        
+K437W member L5b log|   |==================================================| 100%
+K437W member L5b log| 
+K437W member L5b log| Binding rows and creating final table...
+K437W member L5b log| Writing results...
+K437W member L5b log| [1] "Read globalParameters: number_of_cpus = 8"
+K437W member L5b log| [1] "Read srlQvalueProteotypicPeptideClean: input_matrix_column_ids = Run, Precursor.Id, Protein.Group, Protein.Ids, Stripped.Sequence, Modified.Sequence, Precursor.Charge, Precursor.Quantity, Precursor.Normalised"
+K437W member L5b log| [1] "Read plotRle: yaxis_limit = -3, 3"
+K437W member L5b log| [1] "Read deAnalysisParameters: formula_string = ~ 0 + group"
+K437W member L5b log| k209 import                       completed VmHWM   3011.9 MiB  heap in   204.2 MiB      62.3 s  state initial
+K437W member L5b log| ::notice title=INFO::Writing design matrix to: D:\a\_temp\k437/run-L5b/work/project/dia_baseline_smoke/scripts/proteomics_dia_baseline_smoke/design_matrix.tab
+K437W member L5b log| ::notice title=INFO::Writing cleaned data to: D:\a\_temp\k437/run-L5b/work/project/dia_baseline_smoke/scripts/proteomics_dia_baseline_smoke/data_cln.tab
+K437W member L5b: outcome stopped: time limit; exit 2; process wall 122.6 s; limit 120 s; samples key full
+K437W member L5b baseline: wset 415.8 MiB, peak_wset 416.9 MiB, commit 433.0 MiB, peak_commit 434.5 MiB, heap 203.6 MiB, load 3.8 s
+K437W member L5b step 01 import                       completed state initial; peak_wset (running) 3011.9 MiB; wset at exit 777.1 MiB; peak_commit (running) 2464.5 MiB; commit at exit 821.0 MiB; heap max used 1707.0 MiB; 62.27 s
+K437W member L5b peak_hidden: FALSE (running peak 3011.9 MiB against the load-time peak 416.9 MiB)
+K437W corpus screen: generated in 12 s; report rows 320872
+K437W member L5a: outcome completed; exit 0; process wall 326.7 s; limit 1800 s; samples key screen
+K437W member L5a baseline: wset 1308.9 MiB, peak_wset 1796.1 MiB, commit 1328.7 MiB, peak_commit 1819.5 MiB, heap 216.0 MiB, load 10.0 s
+K437W member L5a step 01 import                       completed state initial; peak_wset (running) 1796.1 MiB; wset at exit 642.7 MiB; peak_commit (running) 1819.5 MiB; commit at exit 679.7 MiB; heap max used 655.9 MiB; 4.37 s
+K437W member L5a step 02 design                       completed state raw_data_s4; peak_wset (running) 1796.1 MiB; wset at exit 589.2 MiB; peak_commit (running) 1819.5 MiB; commit at exit 667.4 MiB; heap max used 480.1 MiB; 8.49 s
+K437W member L5a step 03 qvalue                       completed state qvalue_filtered; peak_wset (running) 1796.1 MiB; wset at exit 664.0 MiB; peak_commit (running) 1819.5 MiB; commit at exit 763.0 MiB; heap max used 630.4 MiB; 44.75 s
+K437W member L5a step 04 protein_peptide              completed state protein_peptide_filtered; peak_wset (running) 1796.1 MiB; wset at exit 682.5 MiB; peak_commit (running) 1819.5 MiB; commit at exit 774.0 MiB; heap max used 630.4 MiB; 13.33 s
+K437W member L5a step 05 rollup                       completed state precursor_rollup; peak_wset (running) 1796.1 MiB; wset at exit 715.0 MiB; peak_commit (running) 1819.5 MiB; commit at exit 792.9 MiB; heap max used 630.4 MiB; 9.63 s
+K437W member L5a step 06 intensity                    completed state intensity_filtered; peak_wset (running) 1796.1 MiB; wset at exit 719.2 MiB; peak_commit (running) 1819.5 MiB; commit at exit 813.1 MiB; heap max used 630.4 MiB; 24.06 s
+K437W member L5a step 07 sample                       completed state sample_filtered; peak_wset (running) 1796.1 MiB; wset at exit 723.4 MiB; peak_commit (running) 1819.5 MiB; commit at exit 818.3 MiB; heap max used 630.4 MiB; 7.58 s
+K437W member L5a step 08 replicate                    completed state replicate_filtered; peak_wset (running) 1796.1 MiB; wset at exit 725.4 MiB; peak_commit (running) 1819.5 MiB; commit at exit 799.9 MiB; heap max used 630.4 MiB; 12.25 s
+K437W member L5a step 09 imputation                   completed state imputed; peak_wset (running) 1796.1 MiB; wset at exit 735.1 MiB; peak_commit (running) 1819.5 MiB; commit at exit 819.2 MiB; heap max used 630.4 MiB; 22.50 s
+K437W member L5a step 10 iq                           completed state protein_s4_created; peak_wset (running) 1796.1 MiB; wset at exit 721.6 MiB; peak_commit (running) 1819.5 MiB; commit at exit 808.4 MiB; heap max used 630.4 MiB; 14.61 s
+K437W member L5a step 11 accession                    completed state protein_accession_cleaned; peak_wset (running) 1796.1 MiB; wset at exit 709.6 MiB; peak_commit (running) 1819.5 MiB; commit at exit 802.6 MiB; heap max used 552.5 MiB; 7.68 s
+K437W member L5a step 12 protein_intensity            completed state protein_intensity_filtered; peak_wset (running) 1796.1 MiB; wset at exit 699.2 MiB; peak_commit (running) 1819.5 MiB; commit at exit 785.8 MiB; heap max used 553.0 MiB; 9.67 s
+K437W member L5a step 13 duplicates                   completed state duplicates_removed; peak_wset (running) 1796.1 MiB; wset at exit 697.5 MiB; peak_commit (running) 1819.5 MiB; commit at exit 781.5 MiB; heap max used 553.5 MiB; 7.58 s
+K437W member L5a step 14 protein_replicate            completed state protein_replicate_filtered; peak_wset (running) 1796.1 MiB; wset at exit 699.3 MiB; peak_commit (running) 1819.5 MiB; commit at exit 782.3 MiB; heap max used 554.0 MiB; 8.84 s
+K437W member L5a step 15 normalisation_ruv            completed state ruv_corrected; peak_wset (running) 1796.1 MiB; wset at exit 683.2 MiB; peak_commit (running) 1819.5 MiB; commit at exit 774.1 MiB; heap max used 630.4 MiB; 57.86 s
+K437W member L5a step 16 correlation                  completed state correlation_filtered; peak_wset (running) 1796.1 MiB; wset at exit 691.3 MiB; peak_commit (running) 1819.5 MiB; commit at exit 794.6 MiB; heap max used 555.1 MiB; 9.44 s
+K437W member L5a step 17 session_export               completed state correlation_filtered; peak_wset (running) 1796.1 MiB; wset at exit 642.3 MiB; peak_commit (running) 1819.5 MiB; commit at exit 776.1 MiB; heap max used 538.0 MiB; 11.71 s
+K437W member L5a step 18 da                           completed state correlation_filtered; peak_wset (running) 1796.1 MiB; wset at exit 1005.5 MiB; peak_commit (running) 1819.5 MiB; commit at exit 1169.0 MiB; heap max used 906.2 MiB; 9.94 s
+K437W member L5a step 19 report                       completed state correlation_filtered; peak_wset (running) 1796.1 MiB; wset at exit 1038.1 MiB; peak_commit (running) 1819.5 MiB; commit at exit 1203.7 MiB; heap max used 936.3 MiB; 5.60 s
+K437W member L5a record: status completed; error step none class none; message none; final wall 316.6 s
+K437W member L5a peak_hidden: TRUE (running peak 1796.1 MiB against the load-time peak 1796.1 MiB)
+K437W member W1: outcome completed; exit 0; process wall 326.6 s; limit 1800 s; samples key screen
+K437W member W1 baseline: wset 393.6 MiB, peak_wset 415.1 MiB, commit 411.0 MiB, peak_commit 433.3 MiB, heap 203.6 MiB, load 4.0 s
+K437W member W1 step 01 import                       completed state initial; peak_wset (running) 685.8 MiB; wset at exit 650.5 MiB; peak_commit (running) 719.3 MiB; commit at exit 684.0 MiB; heap max used 519.6 MiB; 5.88 s
+K437W member W1 step 02 design                       completed state raw_data_s4; peak_wset (running) 724.7 MiB; wset at exit 623.1 MiB; peak_commit (running) 844.5 MiB; commit at exit 702.7 MiB; heap max used 421.5 MiB; 8.86 s
+K437W member W1 step 03 qvalue                       completed state qvalue_filtered; peak_wset (running) 804.8 MiB; wset at exit 625.9 MiB; peak_commit (running) 936.7 MiB; commit at exit 725.9 MiB; heap max used 544.5 MiB; 44.33 s
+K437W member W1 step 04 protein_peptide              completed state protein_peptide_filtered; peak_wset (running) 837.1 MiB; wset at exit 639.4 MiB; peak_commit (running) 957.9 MiB; commit at exit 730.7 MiB; heap max used 544.5 MiB; 14.30 s
+K437W member W1 step 05 rollup                       completed state precursor_rollup; peak_wset (running) 941.6 MiB; wset at exit 646.5 MiB; peak_commit (running) 1082.0 MiB; commit at exit 705.1 MiB; heap max used 544.5 MiB; 9.75 s
+K437W member W1 step 06 intensity                    completed state intensity_filtered; peak_wset (running) 941.6 MiB; wset at exit 669.5 MiB; peak_commit (running) 1082.0 MiB; commit at exit 760.7 MiB; heap max used 544.5 MiB; 24.78 s
+K437W member W1 step 07 sample                       completed state sample_filtered; peak_wset (running) 941.6 MiB; wset at exit 665.4 MiB; peak_commit (running) 1082.0 MiB; commit at exit 757.1 MiB; heap max used 544.6 MiB; 7.89 s
+K437W member W1 step 08 replicate                    completed state replicate_filtered; peak_wset (running) 941.6 MiB; wset at exit 678.5 MiB; peak_commit (running) 1082.0 MiB; commit at exit 744.8 MiB; heap max used 544.7 MiB; 12.59 s
+K437W member W1 step 09 imputation                   completed state imputed; peak_wset (running) 941.6 MiB; wset at exit 679.3 MiB; peak_commit (running) 1082.0 MiB; commit at exit 748.5 MiB; heap max used 544.7 MiB; 24.82 s
+K437W member W1 step 10 iq                           completed state protein_s4_created; peak_wset (running) 941.6 MiB; wset at exit 664.0 MiB; peak_commit (running) 1082.0 MiB; commit at exit 735.6 MiB; heap max used 544.7 MiB; 16.19 s
+K437W member W1 step 11 accession                    completed state protein_accession_cleaned; peak_wset (running) 941.6 MiB; wset at exit 653.3 MiB; peak_commit (running) 1082.0 MiB; commit at exit 734.7 MiB; heap max used 511.4 MiB; 7.71 s
+K437W member W1 step 12 protein_intensity            completed state protein_intensity_filtered; peak_wset (running) 941.6 MiB; wset at exit 644.1 MiB; peak_commit (running) 1082.0 MiB; commit at exit 725.9 MiB; heap max used 511.9 MiB; 9.72 s
+K437W member W1 step 13 duplicates                   completed state duplicates_removed; peak_wset (running) 941.6 MiB; wset at exit 642.1 MiB; peak_commit (running) 1082.0 MiB; commit at exit 730.2 MiB; heap max used 512.2 MiB; 7.72 s
+K437W member W1 step 14 protein_replicate            completed state protein_replicate_filtered; peak_wset (running) 941.6 MiB; wset at exit 638.9 MiB; peak_commit (running) 1082.0 MiB; commit at exit 724.6 MiB; heap max used 512.6 MiB; 8.76 s
+K437W member W1 step 15 normalisation_ruv            completed state ruv_corrected; peak_wset (running) 941.6 MiB; wset at exit 614.8 MiB; peak_commit (running) 1082.0 MiB; commit at exit 704.6 MiB; heap max used 577.5 MiB; 57.27 s
+K437W member W1 step 16 correlation                  completed state correlation_filtered; peak_wset (running) 941.6 MiB; wset at exit 627.7 MiB; peak_commit (running) 1082.0 MiB; commit at exit 727.7 MiB; heap max used 515.4 MiB; 9.47 s
+K437W member W1 step 17 session_export               completed state correlation_filtered; peak_wset (running) 941.6 MiB; wset at exit 700.1 MiB; peak_commit (running) 1082.0 MiB; commit at exit 825.8 MiB; heap max used 614.1 MiB; 11.31 s
+K437W member W1 step 18 da                           completed state correlation_filtered; peak_wset (running) 1154.2 MiB; wset at exit 1115.7 MiB; peak_commit (running) 1312.0 MiB; commit at exit 1271.4 MiB; heap max used 1035.6 MiB; 9.40 s
+K437W member W1 step 19 report                       completed state correlation_filtered; peak_wset (running) 1154.2 MiB; wset at exit 1070.4 MiB; peak_commit (running) 1312.0 MiB; commit at exit 1229.4 MiB; heap max used 936.3 MiB; 5.32 s
+K437W member W1 record: status completed; error step none class none; message none; final wall 322.5 s
+K437W member W1 peak_hidden: FALSE (running peak 1154.2 MiB against the load-time peak 415.1 MiB)

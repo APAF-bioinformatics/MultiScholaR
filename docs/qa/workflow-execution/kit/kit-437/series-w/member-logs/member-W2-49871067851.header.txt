@@ -1,0 +1,3 @@
+K437W tree: HEAD 13b1d501faf94c5750bfd246cda37a8b0ef851b2; files differing from 56c4d142e outside .github: 0
+K437W runner: AMD EPYC 9V74 80-Core Processor                ; 2 cores, 4 logical; 16 GiB; Microsoft Windows Server 2025 Datacenter 10.0.26100; image win25-vs2026 20261207.335.1
+K437W log sha256 4176648d3fbd8080b9aa7db4bfabe83aeeb6959499b179800fce2a7b19eb117b

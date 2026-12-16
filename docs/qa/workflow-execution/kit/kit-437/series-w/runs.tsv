@@ -1,0 +1,7 @@
+run_id	lane_commit	conclusion	job_seconds	what	cause_or_result
+49765995737	775807c03	failure	836	first dispatch	tree check counted the declaration file; no member ran; fix add33a1c3
+49768918955	add33a1c3	success	1298	instrument rerun 1	all members failed before the baseline, no message printed; fix 637786dfa (print log tail)
+49773315808	637786dfa	success	1349	instrument rerun 2	library path compared with different separators; fix 5fd6c3020
+49777704651	5fd6c3020	success	1874	instrument rerun 3	L5b, L5a, W1 completed (recorded W1: member-W1-life-49777704651.log); plant verdict lines not printed; fix 13b1d501f
+49862412638	13b1d501f	success	2128	instrument rerun 4 (VAL-1037)	L5b, L5a (both plants PASS), extra W1
+49871067851	13b1d501f	success	4030	W2	first and only dispatch; 19 of 19 steps
