@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-432 Part 2 item 1: fail-first on the tests-only commit (the functions do not exist yet, so the new tests must fail)",
+  "label": "KIT-432 p2 fail-first tests-only 348d933d",
+  "package_commit": "348d933d8d267ca0127bf41a078b804d5d706b1a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit432-user-annotation.R",
+    "test-kit432-coverage-rule.R",
+    "test-kit432-trx-uniprot.R",
+    "test-kit432-annotation-assembly.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 20,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
