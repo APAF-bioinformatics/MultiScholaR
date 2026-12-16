@@ -628,19 +628,72 @@ test_that("KIT-435: scMatchModerated takes the coefficient that reproduces the r
     expect_identical(f(da, mod2)$coef, "B-A")
     # a p that the fit does not reproduce, or a missing feature: not computed
     bad <- mod; bad$t[1L] <- bad$t[1L] * 1.5
-    expect_match(f(da, bad)$status, "^not computed: no coefficient of the moderated fit reproduces")
-    expect_match(f(da, mod[-1L, ])$status, "^not computed: no coefficient")
+    expect_match(f(da, bad)$status, "^not computed: moderated check failed")
+    expect_match(f(da, mod[-1L, ])$status, "^not computed: moderated check failed")
     expect_match(f(da, NULL)$status, "^not computed: no moderated table")
     expect_true(all(is.na(f(da, bad)$se)))
 })
 
-test_that("KIT-435: the Cox-style cell writes aggregates only (no feature key, no feature id, no per-feature file), with the centred count of its own table", {
+# KIT-435 D-03 (b): a cell whose DA table is the real limma fit of its own matrix (60 features, 8 samples, one NA), so that the scorer's refit can reproduce it
+k435_limma_cell <- function(s, batch = FALSE, perturb = FALSE) {
+    set.seed(435)
+    mat <- matrix(stats::rnorm(60L * 8L, 20, 1), 60L, 8L, dimnames = list(NULL, paste0("s", 1:8)))
+    mat[1:10, g8 == "B"] <- mat[1:10, g8 == "B"] + 1
+    mat[5L, 2L] <- NA_real_
+    X <- stats::model.matrix(~ 0 + factor(g8))
+    colnames(X) <- c("A", "B")
+    if (batch) { X <- cbind(X, b2 = as.numeric(b8 == 2)) }
+    fit <- limma::eBayes(limma::contrasts.fit(limma::lmFit(mat, X), limma::makeContrasts(B - A, levels = X)))
+    da <- toy_da()
+    da$log2fc <- unname(fit$coefficients[, 1L])
+    da$p <- unname(fit$p.value[, 1L])
+    if (perturb) da$p[1:5] <- da$p[1:5] * 1.5
+    mk_cell(s$base, "base", mat = mat, da = da)
+    list(fit = fit, da = da, se = unname(fit$stdev.unscaled[, 1L] * sqrt(fit$s2.post)), df = rep(fit$df.total, length.out = 60L))
+}
+
+test_that("KIT-435 D-03 (b): scRefitModerated refits the cell's matrix by group; the check reproduces the table's raw p, and a table of another model fails it", {
+    f <- get0("scRefitModerated")
+    expect_true(is.function(f))
+    skip_if(!is.function(f))
+    skip_if(!requireNamespace("limma", quietly = TRUE))
+    s <- mk435_set(species = TRUE)
+    lc <- k435_limma_cell(s)
+    cell <- file.path(s$cells, "base")
+    g_all <- stats::setNames(g8, paste0("s", 1:8))
+    mod <- f(cell, g_all, "B-A")
+    expect_setequal(names(mod), c("feature_id", "coef", "estimate", "se", "t", "df_total"))
+    expect_equal(nrow(mod), 60L)
+    d <- scNormaliseDa(scReadTsv(file.path(cell, "da.tsv")))
+    mm <- scMatchModerated(d, mod)
+    expect_identical(mm$status, "computed")
+    expect_identical(mm$coef, "B-A")
+    expect_lt(mm$max_rel_dev, 1e-6)
+    expect_equal(mm$se, lc$se)
+    expect_equal(mm$df, lc$df)
+    # the ids of the DA table are the remapped keys; the matrix keeps the app's ids: da-app.tsv gives the map
+    tb <- scReadTsv(file.path(cell, "da.tsv"))
+    wtsv(tb, file.path(cell, "da-app.tsv"))
+    tb$feature_id <- paste0("K:", tb$feature_id)
+    wtsv(tb, file.path(cell, "da.tsv"))
+    mod2 <- f(cell, g_all, "B-A")
+    expect_true(all(startsWith(mod2$feature_id, "K:")))
+    expect_identical(scMatchModerated(scNormaliseDa(scReadTsv(file.path(cell, "da.tsv"))), mod2)$status, "computed")
+    # a DA table of another model (batch in the model) is not reproduced by the group-only refit
+    s2 <- mk435_set(species = TRUE)
+    k435_limma_cell(s2, batch = TRUE)
+    cell2 <- file.path(s2$cells, "base")
+    mm2 <- scMatchModerated(scNormaliseDa(scReadTsv(file.path(cell2, "da.tsv"))), f(cell2, g_all, "B-A"))
+    expect_match(mm2$status, "^not computed: moderated check failed")
+    expect_true(all(is.na(mm2$se)))
+})
+
+test_that("KIT-435: the Cox-style cell writes aggregates only (no feature key, no feature id, no per-feature file), with the centred count of the refit of its own table", {
     expect_true("features_dir" %in% names(formals(scScoreRuns)))
     skip_if(!"features_dir" %in% names(formals(scScoreRuns)))
+    skip_if(!requireNamespace("limma", quietly = TRUE))
     s <- mk435_set(species = TRUE)
-    da <- toy_da()
-    mod <- data.frame(feature_id = da$feature_id, coef = "B-A", estimate = da$log2fc, se = 0.1, t = stats::qt(1 - da$p / 2, 30), df_total = 30, stringsAsFactors = FALSE)
-    wtsv(mod, file.path(s$cells, "base", "da-moderated.tsv"))
+    lc <- k435_limma_cell(s)
     r <- k435_run(s, c("aggregate", "FALSE", "FALSE"))
     expect_length(list.files(r$out, "^feature-lfc-"), 0L)
     expect_false(file.exists(file.path(r$fd, "feature-lfc-toy-prot_lfq.tsv")))
@@ -655,22 +708,23 @@ test_that("KIT-435: the Cox-style cell writes aggregates only (no feature key, n
     chk <- utils::read.delim(file.path(r$out, "feature-export-moderated-check.tsv"), colClasses = "character")
     expect_identical(chk$status, "computed")
     cen <- utils::read.delim(fs[[3L]])
-    # the same count from the definition: offset = median of log2fc - theta over the human features, t = (log2fc - offset) / 0.1, df 30, BH over the 60 features
-    lfc <- da$log2fc
+    # the same count from the definition: offset = median of log2fc - theta over the human features, t = (log2fc - offset) / se of the refit, its df, BH over the 60 features
+    lfc <- lc$da$log2fc
     theta <- c(rep(1, 10), rep(0, 50))
     offset <- stats::median((lfc - theta)[1:40])
-    padj <- stats::p.adjust(2 * stats::pt(-abs((lfc - offset) / 0.1), 30), "BH")
+    padj <- stats::p.adjust(2 * stats::pt(-abs((lfc - offset) / lc$se), lc$df), "BH")
     sp <- c(rep("human", 40), rep("ecoli", 20))
     expect_equal(cen$offset[cen$class == "human"], offset)
     expect_equal(cen$n_called_centred[cen$class == "human"], sum(padj[sp == "human"] < 0.05))
     expect_equal(cen$n_called_centred[cen$class == "ecoli"], sum(padj[sp == "ecoli"] < 0.05))
     expect_equal(cen$n_in_family[cen$class == "human"], 40L)
-    # a moderated table that does not reproduce p: the count is not computed and the check says so
-    bad <- mod; bad$t <- bad$t * 2
+    # a table that the refit does not reproduce: the count is not computed and the check says so; no fallback
     s2 <- mk435_set(species = TRUE)
-    wtsv(bad, file.path(s2$cells, "base", "da-moderated.tsv"))
+    k435_limma_cell(s2, perturb = TRUE)
     r2 <- k435_run(s2, c("aggregate", "FALSE", "FALSE"))
     cen2 <- utils::read.delim(file.path(r2$out, "feature-agg-toy-prot_lfq-centred.tsv"))
-    expect_true(all(grepl("^not computed", cen2$status)))
+    expect_true(all(grepl("^not computed: moderated check failed", cen2$status)))
     expect_true(all(is.na(cen2$n_called_centred)))
+    chk2 <- utils::read.delim(file.path(r2$out, "feature-export-moderated-check.tsv"), colClasses = "character")
+    expect_match(chk2$status, "^not computed: moderated check failed")
 })
