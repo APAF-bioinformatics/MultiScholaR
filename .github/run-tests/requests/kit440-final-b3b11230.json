@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-440 (VAL-1014): final SHA; Linux known rows removed after run 49794932210",
+  "label": "KIT-440 final SHA",
+  "package_commit": "b3b1123084fdf3eff55531fb253913cc5b5079d4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit421-run-lanes-known-differences.R",
+    "test-kit440-bundle-reference-blas.R",
+    "test-kit440-blas-timing.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
