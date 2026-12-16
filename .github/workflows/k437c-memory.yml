@@ -1,0 +1,246 @@
+name: KIT-437 Series C (Overmyer COVID-19 study, memory and wall time against size)
+
+# START: change .github/k437c/dispatch.json in a commit and push it to kit-347 (a push that touches that file starts the run; the other fields
+# stay as in KIT-347's workflow, of which this is a copy with the declared edits, KIT-437 section "Series C lane edits").
+# dispatch.json fields (defaults in brackets): mode lifecycle|counted ["lifecycle"], only [""], units [""], cache_ns [""].
+#   cache_ns: only for the cache-refusal test of L6 (iv): a key namespace that cannot match the real cache; this workflow then must end at the
+#   prefetch job's refusal with no run job, no step 0 and no download.
+# mode lifecycle: the L6 units (one job). mode counted: 4 omes x 5 sizes x 5 repeats, one job per repeat (20 units, each in its own R process).
+# Reads the input cache only: every restore has fail-on-cache-miss; there is no fetch step and no cache save; step 0 runs with --fetch false.
+# Aggregate files only leave the job (VAL-47): see stage-aggregate.sh.
+
+on:
+  push:
+    branches:
+      - kit-347
+    paths:
+      - .github/k437c/dispatch.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: k437c-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-22.04
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+      mode: ${{ steps.settings.outputs.mode }}
+      cache_ns: ${{ steps.settings.outputs.cache_ns }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+      - id: settings
+        name: Settings (dispatch.json)
+        run: |
+          f=.github/k437c/dispatch.json
+          jq -e 'type == "object" and (.mode | IN("lifecycle", "counted"))' "$f" > /dev/null || { echo "::error::dispatch.json needs a mode (lifecycle or counted)"; exit 1; }
+          g() { jq -r --arg k "$1" --arg d "$2" '.[$k] // $d | tostring' "$f"; }
+          mode=$(g mode lifecycle); only=$(g only ""); units=$(g units ""); ns=$(g cache_ns "")
+          [[ "$units$only$ns" =~ ^[A-Za-z0-9,._:\ -]*$ ]] || { echo "::error::unexpected characters in the settings"; exit 1; }
+          { echo "mode=$mode"; echo "only=$only"; echo "units=$units"; echo "cache_ns=$ns"; } | tee -a "$GITHUB_OUTPUT"
+      - name: R for the plan (distribution packages)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest
+      - name: The R files parse
+        run: |
+          Rscript -e 'for (f in list.files(".github/k437c", "[.]R$", full.names = TRUE)) { invisible(parse(f)); cat("parses:", f, "\n") }'
+      - id: plan
+        env:
+          MODE: ${{ steps.settings.outputs.mode }}
+          ONLY: ${{ steps.settings.outputs.only }}
+          UNITS: ${{ steps.settings.outputs.units }}
+        run: |
+          Rscript .github/k437c/plan.R --mode "$MODE" --out "$RUNNER_TEMP/plan" --units "$UNITS"
+          jq -c --arg only "$ONLY" '[.[] | select($only == "" or (.name | contains($only)))]' "$RUNNER_TEMP/plan/jobs.json" > "$RUNNER_TEMP/plan/selected.json"
+          test "$(jq length "$RUNNER_TEMP/plan/selected.json")" -gt 0 || { echo "::error::no job left after the only/units selection"; exit 1; }
+          echo "jobs=$(cat "$RUNNER_TEMP/plan/selected.json")" >> "$GITHUB_OUTPUT"
+          jq -r '.[] | "\(.name)\t\(.units_n) units\t\(.timeout) min"' "$RUNNER_TEMP/plan/selected.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan
+          path: ${{ runner.temp }}/plan
+          retention-days: 7
+
+  prefetch:
+    name: Input cache (read only)
+    needs: plan
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+      - name: "Cache key (the URL column of inputs.tsv: the key of KIT-347's cache; a namespace only for the refusal test)"
+        id: inputs-key
+        env:
+          NS: ${{ needs.plan.outputs.cache_ns }}
+        run: |
+          h=$(cut -f2 .github/k437c/inputs.tsv | sha256sum | cut -c1-32)
+          if [ -n "$NS" ]; then echo "key=k437c-refusal-$NS-$h" >> "$GITHUB_OUTPUT"; else echo "key=k347-inputs-v2-$h" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/cache/restore@v4
+        id: inputs-cache
+        with:
+          path: ${{ runner.temp }}/work/raw
+          key: ${{ steps.inputs-key.outputs.key }}
+          fail-on-cache-miss: true
+      - name: The restore was an exact hit
+        if: ${{ steps.inputs-cache.outputs.cache-hit != 'true' }}
+        run: |
+          echo "::error::the input cache was not restored by an exact key; nothing is fetched"
+          exit 1
+
+  run:
+    name: ${{ matrix.job.name }}
+    needs: [plan, prefetch]
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    env:
+      KIT: .github/k437c
+    steps:
+      - name: Job start
+        run: echo "JOB_STARTED=$(date +%s)" | tee -a "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+
+      - name: Paths; the runner
+        run: |
+          {
+            echo "OUT=$RUNNER_TEMP/evidence"
+            echo "RES=$RUNNER_TEMP/result"
+            echo "WORK=$RUNNER_TEMP/work"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/result/measure" "$RUNNER_TEMP/work"
+          {
+            echo "image: ${ImageOS:-?} ${ImageVersion:-?}"
+            echo "vcpu: $(nproc)"
+            echo "mem_total_kb: $(awk '/^MemTotal/ {print $2}' /proc/meminfo)"
+            echo "swap_total_kb: $(awk '/^SwapTotal/ {print $2}' /proc/meminfo)"
+            echo "cpu_model: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ *//')"
+            echo "kernel: $(uname -r)"
+            echo "commit: $GITHUB_SHA"
+            echo "job: ${{ matrix.job.name }}"
+          } | tee "$RUNNER_TEMP/result/runner.txt"
+
+      - name: R 4.6.1, the KIT-134 library, the internal packages and MultiScholaR from this checkout (no cache)
+        uses: ./.github/actions/snapshot-library
+        with:
+          token: ${{ secrets.DEPS_READ_TOKEN }}
+          extra-packages: "any::DBI any::RSQLite any::data.table any::digest any::withr any::testthat any::pkgload"
+
+      - name: msrval (the harness of KIT-159, installed from this checkout)
+        run: |
+          echo "R: $(/opt/R/4.6.1/bin/Rscript --version 2>&1 | head -n 1)" >> "$RES/runner.txt"
+          mkdir -p "$RUNNER_TEMP/val-lib"
+          R CMD INSTALL --library="$RUNNER_TEMP/val-lib" docs/qa/workflow-execution/kit/kit-159/harness/msrval > "$RUNNER_TEMP/msrval.log" 2>&1 || { tail -n 20 "$RUNNER_TEMP/msrval.log"; exit 1; }
+
+      - name: Public inputs (the cache, restored only; a miss stops the job, nothing is fetched)
+        id: inputs-key
+        run: echo "key=k347-inputs-v2-$(cut -f2 $KIT/inputs.tsv | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: inputs-cache
+        with:
+          path: ${{ runner.temp }}/work/raw
+          key: ${{ steps.inputs-key.outputs.key }}
+          fail-on-cache-miss: true
+
+      - name: Step 0 (sha256 of every cached input, sample key, joins, analysis set, the all sets, import tables; no fetch)
+        run: |
+          [ "${{ steps.inputs-cache.outputs.cache-hit }}" = "true" ] || { echo "::error::the input cache was not an exact hit"; exit 1; }
+          mkdir -p "$RES/step0"
+          Rscript --vanilla "$KIT/step0.R" --work "$WORK" --out "$RES/step0" --inputs "$KIT/inputs.tsv" --fetch false > "$RES/step0/console.log" 2>&1 || { echo "::error::step 0 failed (its console is not printed: patient keys)"; exit 1; }
+          cp "$RES/step0/input-hashes.tsv" "$RES/input-hashes.tsv"
+          # the 100-patient tables must be the bytes of the run that froze KIT-347's tables (stop rule): every row of the expected list equals this run's row
+          fails=0; tab=$'\t'
+          while IFS=$'\t' read -r file bytes sha; do
+            [ "$file" = file ] && continue
+            got=$(awk -F'\t' -v f="$file" '$1 == f {print $2 "\t" $3}' "$RES/step0/derived-hashes.tsv")
+            [ "$got" = "$bytes$tab$sha" ] || { echo "::error::derived table $file differs from the frozen run (expected $bytes bytes, got ${got%%$tab*})"; fails=1; }
+          done < "$KIT/expected-derived-hashes.tsv"
+          [ "$fails" = 0 ] || exit 1
+          echo "the derived tables of the 100-patient set equal the frozen run's: $(($(wc -l < $KIT/expected-derived-hashes.tsv) - 1)) rows"
+
+      - name: The job's units
+        env:
+          MODE: ${{ needs.plan.outputs.mode }}
+          UNITS: ${{ needs.plan.outputs.units }}
+        run: |
+          Rscript --vanilla "$KIT/plan.R" --mode "$MODE" --out "$RUNNER_TEMP/plan" --units "${UNITS:-}" > /dev/null
+          cp "$RUNNER_TEMP/plan/${{ matrix.job.units }}" "$RES/units.tsv"
+
+      - name: Measure (driver in process; each unit in its own R process; 1 s process-tree sampler beside it)
+        env:
+          JOB: ${{ matrix.job.name }}
+          LIMIT_MIN: ${{ matrix.job.timeout }}
+        run: |
+          set +e
+          python3 -I "$KIT/sampler.py" "$RES/driver.pid" "$RES/measure/current-step.txt" "$RES/measure/tree.tsv" 1 &
+          SAMPLER=$!
+          timeout --kill-after=60 $(( LIMIT_MIN * 60 )) /opt/R/4.6.1/bin/Rscript --vanilla "$KIT/run-job.R" --work "$WORK" --out "$RES" \
+            --units "$RES/units.tsv" --job "$JOB" --pkg-root "$GITHUB_WORKSPACE" --val-lib "$RUNNER_TEMP/val-lib" --lifecycle false --fresh true \
+            > "$RES/driver-console.log" 2>&1
+          status=$?
+          echo "driver exit $status after $(( $(date +%s) - JOB_STARTED )) s from job start" | tee "$RES/driver-exit.txt"
+          # the console goes to a file only: nothing of it is printed (the public job log; patient keys)
+          wait $SAMPLER
+          # every unit with no status row, whatever the exit: listed for the split re-dispatch (VAL-54)
+          cut -f1 "$RES/units.tsv" | tail -n +2 | grep -vxFf <(cut -f1 "$RES/units-status.tsv" 2>/dev/null | tail -n +2) > "$RES/unfinished-units.txt" || true
+          if [ -s "$RES/unfinished-units.txt" ]; then echo "::warning::$(wc -l < "$RES/unfinished-units.txt") unit(s) have no status row (exit $status); listed in unfinished-units.txt"; else rm -f "$RES/unfinished-units.txt"; fi
+          exit 0
+
+      - name: Measurement tables (the unit and step rows of this job)
+        if: ${{ always() }}
+        run: Rscript --vanilla "$KIT/summarise.R" unit --res "$RES" --out "$RES/measurement" || true
+
+      - name: Stage the aggregate files (a positive copy; a flagged or unlisted file fails the step)
+        if: ${{ always() }}
+        run: bash "$KIT/stage-aggregate.sh" "$RES" "$RUNNER_TEMP/upload"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: k437c-${{ matrix.job.name }}
+          path: ${{ runner.temp }}/upload
+          retention-days: 7
+
+  summary:
+    name: Summary
+    needs: [plan, prefetch, run]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.prefetch.result == 'success' }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: k437c-*
+          path: ${{ runner.temp }}/jobs
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core
+      - name: Measurement table and by-size table (aggregates only)
+        env:
+          MODE: ${{ needs.plan.outputs.mode }}
+        run: |
+          S="$RUNNER_TEMP/summary"; mkdir -p "$S"
+          Rscript .github/k437c/summarise.R summary --in "$RUNNER_TEMP/jobs" --out "$S" --mode "$MODE" | tee "$RUNNER_TEMP/by-size.txt"
+          for f in l6-gates.tsv all-set-counts.tsv; do [ -f "$S/$f" ] && { echo "### $f" >> "$GITHUB_STEP_SUMMARY"; sed 's/\t/ | /g' "$S/$f" >> "$GITHUB_STEP_SUMMARY"; cat "$S/$f"; }; done
+          true
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: summary
+          path: ${{ runner.temp }}/summary
+          retention-days: 7
