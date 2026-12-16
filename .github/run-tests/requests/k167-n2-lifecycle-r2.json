@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-167 narrower check N2 rerun 2 of 3 (VAL-54 instrument defect: declaration commit held two folders); ceiling 1.0 rh",
+  "label": "KIT-167 N2 toy lifecycle r2 4aa39363",
+  "package_commit": "4aa393634e214ad0a98876665e3bf5e31003c50c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/readiness/n2-driver.R",
+      "args": [
+        "k167-n2-out"
+      ],
+      "env": {},
+      "out": "k167-n2-out",
+      "out_pattern": "\\.(tsv|txt|log|json|sha256)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
