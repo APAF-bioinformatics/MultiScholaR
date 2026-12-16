@@ -2,6 +2,10 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (KIT-440). On Linux, the program's R now uses the standard reference matrix library (the one the Windows
+   program and the test machines use) instead of an optimised one whose arithmetic depended on the computer's processor. The computer's
+   own system library still does the basic maths functions, and the integration step's Python keeps its own matrix library, so this
+   does not mean every digit is the same on every computer.
  * DRAFT WORDING FOR THE OWNER (KIT-429). Integration enrichment no longer says that features "matched" a database when only the
    form of the identifier was checked. For STRING, a name look-up before the submission counts the identifiers sent, those STRING has an
    entry for and those it has none for; the counts are saved with the answer (a new STRING answer has a new checksum; an older one
