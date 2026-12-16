@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-432 Part 2 item 1 correction pass: head fe8174761 against the tests-only commit 3f0937b96 (new rows fail first), six direct dependents, R CMD check on",
+  "label": "KIT-432 p2 correction fe817476 vs tests-only 3f0937b9",
+  "package_commit": "fe8174761d0f9aa6ff98428fa7c5f9b635d69518",
+  "base_commit": "3f0937b962e7f42121efcc6554f37bd752f20833",
+  "tools_ref": "",
+  "tests": [
+    "test-kit432-user-annotation.R",
+    "test-kit432-coverage-rule.R",
+    "test-kit432-trx-uniprot.R",
+    "test-kit432-annotation-assembly.R",
+    "test-prot-annotation-uniprot-empty.R",
+    "test-prot-annotation-uniprot-direct-shared.R",
+    "test-prot-annotation-ensembl-full-direct-shared.R",
+    "test-kit351-save-design-session.R",
+    "test-kit208-gprofiler-identifiers.R",
+    "test-reference-mapping-enrichment.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 20,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
