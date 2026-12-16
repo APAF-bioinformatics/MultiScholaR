@@ -53,6 +53,8 @@ patch_journey <- function(source_path, target_path) {
         gsub(from, to, text, fixed = TRUE)
     }
     text <- once(text, "writeLines(\"5\", \"/proc/self/clear_refs\")", "invisible(NULL)", all = TRUE)
+    text <- once(text, "identical(dirname(k209_loaded_from), normalizePath(k209_args$lib, mustWork = TRUE))",
+        "identical(normalizePath(dirname(k209_loaded_from)), normalizePath(k209_args$lib, mustWork = TRUE))")
     text <- once(text, "k209_lib_commit <- trimws(readLines(file.path(k209_args$lib, \"k209-build-commit.txt\"), n = 1L))",
         "k209_lib_commit <- k209_args$commit")
     text <- once(text, "exit_vmrss_mib = k209_status_mib(\"VmRSS\"),",
