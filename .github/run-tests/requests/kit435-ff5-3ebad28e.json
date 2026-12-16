@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-435 VAL-54 rerun 3 of 3: analysis record copy, fail-first (tests only); coordinator go 2026-12-17",
+  "label": "KIT-435 ff5 harness only (expected: the copy block fails)",
+  "package_commit": "3ebad28e66440b5947f5ef536dbf305a5b23004a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k435-ff5-harness"
+      ],
+      "env": {},
+      "out": "k435-ff5-harness",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
