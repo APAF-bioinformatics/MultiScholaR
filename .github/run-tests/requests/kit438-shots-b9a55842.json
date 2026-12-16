@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-438 restyle: L0 step 7 screenshots only, VAL-54 instrument rerun 2 of 3 (coordinator approval 2026-12-17, ceiling 0.6 runner-hour)",
+  "label": "KIT-438 L0 shots b9a55842",
+  "package_commit": "b9a55842693a6db25face84fc991b159ac8f0f64",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-438/l0.R",
+      "args": [
+        "out-l0",
+        "shots"
+      ],
+      "env": {},
+      "out": "out-l0",
+      "out_pattern": "\\.(tsv|txt|png)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
