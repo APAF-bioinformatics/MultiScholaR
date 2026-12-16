@@ -185,6 +185,22 @@ en_job <- function(sent2 = 12934L) {
 }
 chk("I428-04: equal identifier counts between the permuted route and the real call pass the row", verdicts(en_job(), "the permuted route's identifiers") == "PASS")
 chk("I428-04: a different count in one view FAILS the row", verdicts(en_job(sent2 = 12000L), "the permuted route's identifiers") == "FAIL")
+# the split of the g:Profiler call by source: the equality table decides the row
+cal_job <- function(eq) {
+    unlink(file.path(root, "in"), recursive = TRUE)
+    d <- file.path(root, "in", "k347-lc-calibration-protein"); dir.create(d, recursive = TRUE)
+    k347_write_tsv(data.frame(unit = "lc-calib-protein", status = "completed"), file.path(d, "units-status.tsv"))
+    k347_write_tsv(data.frame(view = "protein", set_id = c("a", "b"), key = c("k1", "k2"), members_measured = 10L, returned = TRUE, fdr = 0.01, can_return = TRUE), file.path(d, "calibration-protein.tsv"))
+    if (!is.null(eq)) k347_write_tsv(eq, file.path(d, "calibration-gost-equality.tsv"))
+    unlink(file.path(root, "out"), recursive = TRUE)
+    suppressWarnings(system2("Rscript", c(file.path(here, "lifecycle-check.R"), "--in", file.path(root, "in"), "--out", file.path(root, "out")), stdout = FALSE, stderr = FALSE))
+    k347_read_tsv(file.path(root, "out", "lifecycle-check.tsv"))
+}
+eqrow <- function(...) data.frame(rows_single = 4L, rows_split = 4L, term_ids_identical = TRUE, p_value_identical = TRUE, intersection_identical = TRUE, ...)
+chk("calibration split: identical rows pass the equality row", verdicts(cal_job(eqrow()), "per-source g:Profiler calls") == "PASS")
+chk("calibration split: an intersection that differs FAILS the equality row", verdicts(cal_job(transform(eqrow(), intersection_identical = FALSE)), "per-source g:Profiler calls") == "FAIL")
+chk("calibration split: a p value that differs FAILS the equality row", verdicts(cal_job(transform(eqrow(), p_value_identical = FALSE)), "per-source g:Profiler calls") == "FAIL")
+chk("calibration split: no equality table FAILS the equality row", verdicts(cal_job(NULL), "per-source g:Profiler calls") == "FAIL")
 # the sampler: a driver that never writes its pid leaves a no_pid_file row and a non-zero exit within the deadline (F07)
 sd <- file.path(root, "sampler"); dir.create(sd, recursive = TRUE)
 st <- system2("python3", c("-I", file.path(here, "sampler.py"), file.path(sd, "driver.pid"), file.path(sd, "label"), file.path(sd, "tree.tsv"), "1"), env = "K347_PID_DEADLINE=1", stdout = FALSE, stderr = FALSE)

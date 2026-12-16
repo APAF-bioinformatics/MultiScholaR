@@ -192,6 +192,12 @@ for (d in list.dirs(a$`in`, recursive = FALSE)) {
         v <- sub("^lc-calibration-", "", job); cl <- rd(d, paste0("calibration-", v, ".tsv"))
         add("H10: calibration rows, one per scored set and view, with the call", job, !is.null(us) && all(us$status == "completed") && !is.null(cl) && nrow(cl) > 0L && all(c("view", "set_id", "key", "members_measured", "returned", "fdr", "can_return") %in% names(cl)) && !anyDuplicated(cl[c("view", "set_id")]) && any(!is.na(cl$can_return)),
             if (is.null(cl)) "none" else paste(cl$set_id, cl$can_return, sep = ":", collapse = " | "))
+        if (v == "protein") {   # the split of the g:Profiler call by source gives the rows of the single call (term ids, p, intersections)
+            eq <- rd(d, "calibration-gost-equality.tsv")
+            add("H10: the per-source g:Profiler calls give the rows of the single call (term ids, p and intersections identical)", job,
+                !is.null(eq) && nrow(eq) == 1L && eq$rows_single > 0L && eq$rows_single == eq$rows_split && all(as.logical(c(eq$term_ids_identical, eq$p_value_identical, eq$intersection_identical))),
+                if (is.null(eq)) "no equality table" else paste(names(eq), unlist(eq[1L, ]), sep = "=", collapse = " "))
+        }
     }
 }
 for (j in c("lc-proteomics", "lc-transcriptomics", "lc-lipidomics", "lc-metabolomics", "lc-integration", "lc-int-full", "lc-enrichnull", "lc-calibration-rna", "lc-calibration-protein"))
