@@ -160,7 +160,49 @@ integrationCoregulationTexts <- function() {
         cor_refusal_not_tested = paste("The %s differential analysis tested no feature for this comparison (for example no residual",
             "degree of freedom), so there are no p-values to call."),
         # %d: tested pairs, the bound.
-        cor_refusal_too_few = "Only %d genes are paired and tested in both layers; at least %d are needed."
+        cor_refusal_too_few = "Only %d genes are paired and tested in both layers; at least %d are needed.",
+        # KIT-439, DRAFT WORDING FOR THE OWNER (WORDING-093 rows K439-*): the static export. %d: genes in the cell.
+        cor_fig_count = "n = %d",
+        # %d: genes in the cell that are in the table and not drawn.
+        cor_fig_more = "+ %d more not drawn",
+        # %d: genes called in neither layer.
+        cor_fig_centre = "%d genes: called in neither layer, not drawn",
+        cor_fig_bar_title = "log2 fold change (one scale for RNA and protein)",
+        # %s: the colour limit.
+        cor_fig_bar_low = "-%s or lower",
+        cor_fig_bar_high = "%s or higher",
+        # %s: the adjusted p-value threshold.
+        cor_fig_key_called = "Circle: adjusted p below %s",
+        # %s: the words for no evidence of change (with the fold-change threshold when it is above 0).
+        cor_fig_key_not = "Square: %s",
+        # %s: the RNA threshold, the protein threshold.
+        cor_fig_tau_both = "%s in RNA, %s in protein",
+        cor_fig_key_top = "Top: RNA",
+        cor_fig_key_bottom = "Bottom: protein",
+        cor_fig_preset_single = "single column (84 x 120 mm)",
+        cor_fig_preset_double = "double column (177 x 150 mm)",
+        cor_fig_format_pdf = "pdf, fonts embedded",
+        cor_fig_format_png = "png, 600 dpi",
+        # %s: the folder of the figure and its legend, the folder of the tables.
+        cor_fig_saved = "Saved the figure and its legend in %s and the tables in %s.",
+        cor_fig_refusal_cairo = paste("The figure cannot be saved as a pdf with its fonts embedded because this R has no Cairo",
+            "graphics. Save it as a png instead."),
+        cor_fig_refusal_option = paste("The figure size must be single or double, the gene names must be gene or none, and the",
+            "file must be a pdf or a png."),
+        cor_fig_refusal_result = "There is no co- and anti-regulation result to save.",
+        cor_fig_legend_title = paste("DRAFT legend for the figure of co- and anti-regulation of transcripts and proteins. Rewrite",
+            "it in your own words."),
+        # %s: the adjusted p-value threshold, the words for no evidence of change.
+        cor_fig_legend_glyph = paste("Each gene is two stacked symbols: the upper one is the transcript (RNA) and the lower one the",
+            "protein. A circle means the adjusted p-value of that layer is below %s; a square means %s. The fill is the log2 fold",
+            "change, on one colour scale for both layers."),
+        cor_fig_legend_grid = paste("The nine cells follow what each layer shows: the columns are the RNA (lower, no evidence of",
+            "change, higher) and the rows the protein (higher, no evidence of change, lower). Within a cell the genes are ordered by",
+            "the size of the change. The centre cell is shown as its count."),
+        # %s: the figure size, the file format.
+        cor_fig_legend_size = "Figure size: %s; file: %s.",
+        # %d: genes in the figure's cells but not drawn, of them in the centre cell, beyond the capacity of a cell.
+        cor_fig_legend_drawn = "Genes in the tables and not drawn: %d (%d in the centre cell, %d beyond the capacity of a cell)."
     )
 }
 
@@ -759,4 +801,503 @@ integrationCoregulationSentences <- function(result, texts = integrationCoregula
             filter_limit = texts[["cor_caveat_filter_selection"]])
     }
     out
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# KIT-439: the static, publication-quality export (stage D): the figure, its capacity and size rules, its writer and the
+# save through the publication path. It draws and writes what `integrationCoregulation()` returned and computes no statistic.
+# ---------------------------------------------------------------------------------------------------------------
+
+# Page presets in mm (KIT-439 section 2, VAL-1022; within the ACS limits for the Journal of Proteome Research): width, height and
+# the height of the legend block at the foot of the page.
+INTEGRATION_COREGULATION_PRESETS <- list(single = c(width = 84, height = 120, legend = 28), double = c(width = 177, height = 150, legend = 20))
+# Geometry in mm: the page margin, the row-header strip, the column-header band, a cell's header (two text lines) and pad, a
+# glyph's cell side (a glyph is two stacked cells), the gaps between glyphs and between glyph rows (KIT-436 D9), a label line.
+INTEGRATION_COREGULATION_GEOMETRY <- c(margin = 1.5, row_strip = 7, column_band = 7, cell_header = 5, cell_pad = 0.8, glyph = 2.2,
+    gap_x = 0.6, gap_y = 1, label_height = 2.4)
+# One minimum text size for every text (pt); lines in ggplot2's linewidth (mm; times `.pt` times 0.75 is points); the outline of a glyph.
+INTEGRATION_COREGULATION_TEXT_PT <- 6
+INTEGRATION_COREGULATION_LINE_MM <- 0.35
+INTEGRATION_COREGULATION_STROKE <- 0.3
+INTEGRATION_COREGULATION_DPI <- 600
+INTEGRATION_COREGULATION_LABEL <- "integration-coregulation"
+INTEGRATION_COREGULATION_CAVEATS <- c("cor_caveat_fdr", "cor_caveat_independence", "cor_caveat_shared_samples", "cor_caveat_attenuation",
+    "cor_caveat_selection", "cor_caveat_not_random", "cor_caveat_power", "cor_caveat_mechanism")
+
+#' Refuse a figure size, gene-label setting or file format that is not one of the offered ones.
+#' @noRd
+integrationCoregulationCheckOptions <- function(preset, labels, format = "png", texts = integrationCoregulationTexts()) {
+    one <- function(x, values) is.character(x) && length(x) == 1L && !is.na(x) && x %in% values
+    if (!(one(preset, names(INTEGRATION_COREGULATION_PRESETS)) && one(labels, c("gene", "none")) && one(format, c("pdf", "png")))) {
+        integrationGuiRefuse(texts[["cor_fig_refusal_option"]], "integration_coregulation_export")
+    }
+    invisible(TRUE)
+}
+
+#' The width in mm of texts at the minimum size in the font of the device that writes the pdf (a temporary `cairo_pdf`, else
+#' `pdf`), plus 5 percent: the png may be drawn by another device whose font metrics differ a little.
+#' @param labels The texts.
+#' @return Widths in mm, in the order of `labels`.
+#' @noRd
+integrationCoregulationTextWidth <- function(labels, size = INTEGRATION_COREGULATION_TEXT_PT, family = "sans", cairo = capabilities("cairo")) {
+    labels <- as.character(labels)
+    if (!length(labels)) return(numeric())
+    previous <- grDevices::dev.cur()
+    file <- tempfile(fileext = ".pdf")
+    if (isTRUE(cairo)) grDevices::cairo_pdf(file) else grDevices::pdf(file)
+    on.exit({
+        grDevices::dev.off()
+        if (previous > 1L && previous %in% grDevices::dev.list()) grDevices::dev.set(previous)
+        unlink(file)
+    }, add = TRUE)
+    gp <- grid::gpar(fontsize = size, fontfamily = family)
+    1.05 * vapply(labels, function(label) grid::convertWidth(grid::grobWidth(grid::textGrob(label, gp = gp)), "mm", valueOnly = TRUE),
+        numeric(1), USE.NAMES = FALSE)
+}
+
+#' The font the figure is drawn in, for the settings file: the requested family and what the system maps it to, when it can say.
+#' @noRd
+integrationCoregulationFontFamily <- function() {
+    found <- NA_character_
+    if (nzchar(Sys.which("fc-match"))) {
+        found <- tryCatch(suppressWarnings(system2("fc-match", c("sans", "--format=%{family}"), stdout = TRUE, stderr = FALSE))[[1L]],
+            error = function(e) NA_character_)
+    }
+    if (is.na(found) || !nzchar(found)) "sans (the system's default sans-serif font)" else paste0("sans (", found, ")")
+}
+
+#' How many glyphs a cell holds (KIT-436 D9): `floor((W + gap_x) / pitch_x) * floor((H + gap_y) / pitch_y)`, the pitch of a glyph
+#' being its cell plus the gap, or the widest label plus the gap when gene labels are drawn.
+#' @param width,height The cell's inner glyph area in mm.
+#' @param widths NULL (no labels), or the label widths in mm of the cell's genes in drawing order: a label under a glyph widens
+#'   the columns, so the capacity is the number of genes whose widest label among the first k still lets k glyphs fit; with no
+#'   labels it is the number of positions.
+#' @return The capacity (integer).
+#' @noRd
+integrationCoregulationCapacity <- function(width, height, widths = NULL) {
+    g <- INTEGRATION_COREGULATION_GEOMETRY
+    labelled <- !is.null(widths)
+    rows <- floor((height + g[["gap_y"]]) / (2 * g[["glyph"]] + (if (labelled) g[["label_height"]] else 0) + g[["gap_y"]]) + 1e-9)
+    if (!labelled) return(as.integer(floor((width + g[["gap_x"]]) / (g[["glyph"]] + g[["gap_x"]]) + 1e-9) * rows))
+    if (!length(widths) || rows < 1) return(0L)
+    pitch <- pmax(g[["glyph"]], cummax(widths)) + g[["gap_x"]]
+    feasible <- seq_along(widths) <= floor((width + g[["gap_x"]]) / pitch + 1e-9) * rows
+    if (all(feasible)) length(widths) else as.integer(which(!feasible)[[1L]] - 1L)
+}
+
+#' Break a text into lines no wider than a width, at spaces.
+#' @param measure `function(texts)` giving widths in mm.
+#' @noRd
+integrationCoregulationWrap <- function(text, width, measure) {
+    words <- strsplit(text, " ", fixed = TRUE)[[1L]]
+    if (length(words) < 2L) return(text)
+    sizes <- measure(c(words, " "))
+    space <- sizes[[length(sizes)]]
+    sizes <- sizes[-length(sizes)]
+    lines <- character()
+    current <- words[[1L]]
+    used <- sizes[[1L]]
+    for (i in seq_along(words)[-1L]) {
+        if (used + space + sizes[[i]] > width) {
+            lines <- c(lines, current)
+            current <- words[[i]]
+            used <- sizes[[i]]
+        } else {
+            current <- paste(current, words[[i]])
+            used <- used + space + sizes[[i]]
+        }
+    }
+    paste(c(lines, current), collapse = "\n")
+}
+
+#' The side of a glyph as a point's `size`: a circle (shape 21) is 0.75 and a square (shape 22) 0.6647 of the font size, which is
+#' `size * .pt + stroke * .stroke / 2` points; the nominal side is 1 percent above the 2.2 mm minimum (the graphics engine's
+#' point is 1/72 inch, ggplot2's `.pt` is 1/72.27).
+#' @noRd
+integrationCoregulationGlyphSize <- function(shape) {
+    fraction <- if (identical(as.integer(shape), 21L)) 0.75 else 0.6647
+    INTEGRATION_COREGULATION_GEOMETRY[["glyph"]] * 1.01 / fraction - INTEGRATION_COREGULATION_STROKE * ggplot2::.stroke / 2 / ggplot2::.pt
+}
+
+#' The words for the two kinds of symbol in the key and the legend text.
+#' @noRd
+integrationCoregulationKeyTexts <- function(result, texts) {
+    fmt <- function(x) format(x, digits = 6, trim = TRUE)
+    tau <- c(result$settings$layers$rna$tau, result$settings$layers$protein$tau)
+    band <- if (isTRUE(all(tau == 0))) texts[["cor_band_none"]] else if (identical(tau[[1L]], tau[[2L]])) {
+        sprintf(texts[["cor_band_none_tau"]], fmt(tau[[1L]]))
+    } else {
+        sprintf(texts[["cor_band_none_tau"]], sprintf(texts[["cor_fig_tau_both"]], fmt(tau[[1L]]), fmt(tau[[2L]])))
+    }
+    list(called = sprintf(texts[["cor_fig_key_called"]], fmt(result$settings$alpha)), not_called = sprintf(texts[["cor_fig_key_not"]], band),
+        band = band)
+}
+
+#' Where everything goes on the page, in mm (D9): the cells' sizes and corners, per cell the genes to draw, the capacity and what
+#' is not drawn, and each drawn gene's position. The filtered subset is drawn when stage B's factor filter is active.
+#' @param result `integrationCoregulation()`'s value.
+#' @param measure NULL, or `function(texts)` giving label widths in mm (a test injects one).
+#' @return A list: the page and cell sizes, `inner` (the glyph area of a cell), `cells`, `placed`, `drawn_pairs`, `limit`, `font`.
+#' @noRd
+integrationCoregulationLayout <- function(result, preset, labels, measure = NULL) {
+    g <- INTEGRATION_COREGULATION_GEOMETRY
+    size <- INTEGRATION_COREGULATION_PRESETS[[preset]]
+    measure <- measure %||% integrationCoregulationTextWidth
+    width <- size[["width"]]
+    height <- size[["height"]]
+    grid_height <- height - size[["legend"]]
+    cell_w <- (width - 2 * g[["margin"]] - g[["row_strip"]]) / 3
+    cell_h <- (grid_height - 2 * g[["margin"]] - g[["column_band"]]) / 3
+    inner <- c(width = cell_w - 2 * g[["cell_pad"]], height = cell_h - g[["cell_header"]] - g[["cell_pad"]])
+    limit <- result$settings$colour_limit
+    clamp <- function(x) pmax(-limit, pmin(limit, x))
+    active <- isTRUE(result$settings$filter$active)
+    pairs <- result$pairs[result$pairs$tested %in% TRUE, , drop = FALSE]
+    if (active) pairs <- pairs[pairs$kept %in% TRUE, , drop = FALSE]
+    counts <- if (active) result$counts$subset$cells else result$counts$cells
+    cells <- integrationCoregulationCells()
+    centre <- "rna_none_protein_none"
+    cells$left <- g[["margin"]] + g[["row_strip"]] + (cells$column - 1) * cell_w
+    cells$top <- grid_height - g[["margin"]] - g[["column_band"]] - (cells$row - 1) * cell_h
+    cells$count <- as.integer(counts[cells$cell])
+    cells$n <- as.integer(vapply(cells$cell, function(cell) sum(pairs$cell %in% cell), numeric(1)))
+    cells$capacity <- 0L
+    cells$drawn <- 0L
+    cells$more <- 0L
+    gene <- identical(labels, "gene")
+    placed <- list()
+    for (i in which(cells$cell != centre)) {
+        set <- pairs[which(pairs$cell %in% cells$cell[[i]]), , drop = FALSE]
+        set <- set[order(set$rank), , drop = FALSE]
+        n <- nrow(set)
+        keys <- as.character(set$gene_key)
+        widths <- if (gene) (if (n) measure(keys) else numeric()) else NULL
+        capacity <- integrationCoregulationCapacity(inner[["width"]], inner[["height"]], widths)
+        drawn <- as.integer(min(n, capacity))
+        cells$capacity[[i]] <- as.integer(capacity)
+        cells$drawn[[i]] <- drawn
+        cells$more[[i]] <- as.integer(n - drawn)
+        if (drawn < 1L) next
+        wmax <- if (gene) max(g[["glyph"]], max(widths[seq_len(drawn)])) else g[["glyph"]]
+        pitch_x <- wmax + g[["gap_x"]]
+        pitch_y <- 2 * g[["glyph"]] + (if (gene) g[["label_height"]] else 0) + g[["gap_y"]]
+        per_row <- max(1L, floor((inner[["width"]] + g[["gap_x"]]) / pitch_x + 1e-9))
+        index <- seq_len(drawn) - 1L
+        column <- index %% per_row
+        row <- index %/% per_row
+        y_top <- cells$top[[i]] - g[["cell_header"]] - row * pitch_y
+        take <- set[seq_len(drawn), , drop = FALSE]
+        placed[[length(placed) + 1L]] <- data.frame(pair_id = take$pair_id, cell = cells$cell[[i]], key = keys[seq_len(drawn)],
+            x = cells$left[[i]] + g[["cell_pad"]] + column * pitch_x + wmax / 2, y_rna = y_top - g[["glyph"]] / 2,
+            y_protein = y_top - 1.5 * g[["glyph"]], y_label = y_top - 2 * g[["glyph"]] - g[["label_height"]] / 2,
+            label_width = if (gene) widths[seq_len(drawn)] else rep(NA_real_, drawn), col_in_cell = as.integer(column),
+            row_in_cell = as.integer(row), rna_value = clamp(take$rna_log2fc), protein_value = clamp(take$protein_log2fc),
+            rna_called = take$rna_called %in% TRUE, protein_called = take$protein_called %in% TRUE, stringsAsFactors = FALSE)
+    }
+    placed <- if (length(placed)) do.call(rbind, placed) else data.frame(pair_id = character(), cell = character(), key = character(),
+        x = numeric(), y_rna = numeric(), y_protein = numeric(), y_label = numeric(), label_width = numeric(), col_in_cell = integer(),
+        row_in_cell = integer(), rna_value = numeric(), protein_value = numeric(), rna_called = logical(), protein_called = logical(),
+        stringsAsFactors = FALSE)
+    rownames(placed) <- NULL
+    list(preset = preset, labels = labels, width_mm = width, height_mm = height, grid_height_mm = grid_height,
+        legend_height_mm = size[["legend"]], cell_width = cell_w, cell_height = cell_h, inner = inner, cells = cells, placed = placed,
+        drawn_pairs = placed$pair_id, limit = limit, active = active, font = integrationCoregulationFontFamily())
+}
+
+#' The static figure (KIT-439): the nine cells of D5 with their counts, a glyph per gene (two stacked symbols: a circle where the
+#' layer is called and a square where it is not; the fill is the clamped log2 fold change), the legend block, drawn in mm at the
+#' preset's physical size so that nothing is scaled later.
+#' @param result `integrationCoregulation()`'s value.
+#' @param preset `"single"` (84 x 120 mm) or `"double"` (177 x 150 mm).
+#' @param labels `"gene"` (the gene key under each glyph) or `"none"`.
+#' @param texts The strings.
+#' @param measure NULL, or `function(texts)` giving label widths in mm (a test injects one).
+#' @return A patchwork object with attributes `layout` (`integrationCoregulationLayout()`'s value) and `parts` (`grid`, `legend`).
+#' @noRd
+integrationCoregulationPlot <- function(result, preset = "double", labels = "gene", texts = integrationCoregulationTexts(), measure = NULL) {
+    integrationCoregulationCheckOptions(preset, labels, "png", texts)
+    layout <- integrationCoregulationLayout(result, preset, labels, measure)
+    measure <- measure %||% integrationCoregulationTextWidth
+    g <- INTEGRATION_COREGULATION_GEOMETRY
+    pt <- INTEGRATION_COREGULATION_TEXT_PT
+    fmt <- function(x) format(x, digits = 6, trim = TRUE)
+    width <- layout$width_mm
+    limit <- layout$limit
+    cells <- layout$cells
+    centre <- "rna_none_protein_none"
+    wrap <- function(text, mm) integrationCoregulationWrap(text, mm, measure)
+    text_layer <- function(data, size = pt, angle = 0, hjust = 0.5) {
+        if (!nrow(data)) return(NULL)
+        ggplot2::geom_text(data = data, mapping = ggplot2::aes(x = .data$x, y = .data$y, label = .data$label), size = size / ggplot2::.pt,
+            angle = angle, hjust = hjust, vjust = 0.5, family = "sans", lineheight = 0.9)
+    }
+    point_layer <- function(data, shape, fill = NULL) {
+        if (!nrow(data)) return(NULL)
+        common <- list(data = data, shape = shape, size = integrationCoregulationGlyphSize(shape), stroke = INTEGRATION_COREGULATION_STROKE,
+            colour = "grey20")
+        if (is.null(fill)) {
+            do.call(ggplot2::geom_point, c(list(mapping = ggplot2::aes(x = .data$x, y = .data$y, fill = .data$value)), common))
+        } else {
+            do.call(ggplot2::geom_point, c(list(mapping = ggplot2::aes(x = .data$x, y = .data$y), fill = fill), common))
+        }
+    }
+    rect_layer <- function(data, fill = NA, colour = "grey25") {
+        ggplot2::geom_rect(data = data, mapping = ggplot2::aes(xmin = .data$xmin, xmax = .data$xmax, ymin = .data$ymin, ymax = .data$ymax),
+            fill = fill, colour = colour, linewidth = INTEGRATION_COREGULATION_LINE_MM)
+    }
+    fill_scale <- function() ggplot2::scale_fill_gradientn(colours = rev(RColorBrewer::brewer.pal(11, "RdBu")), limits = c(-limit, limit),
+        na.value = "grey70", guide = "none")
+    frame <- function(w, h) list(ggplot2::coord_cartesian(xlim = c(0, w), ylim = c(0, h), expand = FALSE),
+        ggplot2::theme_void(base_size = pt), ggplot2::theme(plot.margin = ggplot2::margin(0, 0, 0, 0), legend.position = "none"))
+    # ---- the grid: headers, the nine cells with their counts, the glyphs
+    box <- data.frame(xmin = cells$left, xmax = cells$left + layout$cell_width, ymin = cells$top - layout$cell_height, ymax = cells$top,
+        cell = cells$cell, stringsAsFactors = FALSE)
+    columns <- c("down", "none", "up")
+    rows <- c("up", "none", "down")
+    column_head <- data.frame(x = g[["margin"]] + g[["row_strip"]] + (seq_along(columns) - 0.5) * layout$cell_width,
+        y = layout$grid_height_mm - g[["margin"]] - g[["column_band"]] / 2, label = vapply(columns, function(state)
+            wrap(texts[[paste0("cor_col_rna_", state)]], layout$cell_width - 1), ""), stringsAsFactors = FALSE)
+    row_head <- data.frame(x = g[["margin"]] + g[["row_strip"]] / 2, y = layout$grid_height_mm - g[["margin"]] - g[["column_band"]] -
+        (seq_along(rows) - 0.5) * layout$cell_height, label = vapply(rows, function(state)
+            wrap(texts[[paste0("cor_row_protein_", state)]], layout$cell_height - 2), ""), stringsAsFactors = FALSE)
+    count_text <- data.frame(x = cells$left + g[["cell_pad"]], y = cells$top - 1.4, label = sprintf(texts[["cor_fig_count"]], cells$count),
+        stringsAsFactors = FALSE)
+    over <- cells$more > 0L
+    more_text <- data.frame(x = cells$left[over] + g[["cell_pad"]], y = cells$top[over] - 3.8,
+        label = sprintf(texts[["cor_fig_more"]], cells$more[over]), stringsAsFactors = FALSE)
+    is_centre <- cells$cell == centre
+    centre_text <- data.frame(x = cells$left[is_centre] + layout$cell_width / 2, y = cells$top[is_centre] - layout$cell_height / 2,
+        label = wrap(sprintf(texts[["cor_fig_centre"]], cells$count[is_centre]), (layout$cell_width - 2) * pt / 8), stringsAsFactors = FALSE)
+    placed <- layout$placed
+    glyphs <- rbind(data.frame(x = placed$x, y = placed$y_rna, value = placed$rna_value, called = placed$rna_called),
+        data.frame(x = placed$x, y = placed$y_protein, value = placed$protein_value, called = placed$protein_called))
+    gene_text <- data.frame(x = placed$x, y = placed$y_label, label = placed$key, stringsAsFactors = FALSE)
+    grid_plot <- ggplot2::ggplot() + rect_layer(box[!is_centre, ], fill = "white") + rect_layer(box[is_centre, ], fill = "grey95") +
+        text_layer(column_head) + text_layer(row_head, angle = 90) + text_layer(count_text, hjust = 0) + text_layer(more_text, hjust = 0) +
+        text_layer(centre_text, size = 8) + point_layer(glyphs[!glyphs$called, ], 22) + point_layer(glyphs[glyphs$called, ], 21) +
+        (if (identical(labels, "gene")) text_layer(gene_text)) + fill_scale() + frame(width, layout$grid_height_mm)
+    # ---- the legend block: the colour bar with its end labels, the shape key, the glyph key
+    keys <- integrationCoregulationKeyTexts(result, texts)
+    single <- identical(preset, "single")
+    bar_width <- if (single) 40 else 50
+    bar_y <- if (single) c(20.2, 23.7) else c(10.5, 14)
+    title_y <- if (single) 26.2 else 17.8
+    label_y <- if (single) 18.2 else 8
+    key_x <- if (single) g[["margin"]] else 62
+    key_y <- if (single) c(14, 9) else c(15, 9.5)
+    key_width <- if (single) width - g[["margin"]] - key_x - 4 else 128 - key_x - 4
+    glyph_x <- if (single) 49.2 else 127.4
+    glyph_y <- if (single) c(23, 20.8) else c(15, 12.8)
+    steps <- 60L
+    edges <- seq(g[["margin"]], g[["margin"]] + bar_width, length.out = steps + 1L)
+    bar <- data.frame(xmin = edges[-(steps + 1L)], xmax = edges[-1L], ymin = bar_y[[1L]], ymax = bar_y[[2L]],
+        value = -limit + (seq_len(steps) - 0.5) * 2 * limit / steps)
+    bar_outline <- data.frame(xmin = g[["margin"]], xmax = g[["margin"]] + bar_width, ymin = bar_y[[1L]], ymax = bar_y[[2L]])
+    left_text <- data.frame(x = c(g[["margin"]], key_x + 3, key_x + 3, glyph_x + 3, glyph_x + 3),
+        y = c(title_y, key_y[[1L]], key_y[[2L]], glyph_y[[1L]], glyph_y[[2L]]),
+        label = c(texts[["cor_fig_bar_title"]], wrap(keys$called, key_width), wrap(keys$not_called, key_width), texts[["cor_fig_key_top"]],
+            texts[["cor_fig_key_bottom"]]), stringsAsFactors = FALSE)
+    low_text <- data.frame(x = g[["margin"]], y = label_y, label = sprintf(texts[["cor_fig_bar_low"]], fmt(limit)), stringsAsFactors = FALSE)
+    high_text <- data.frame(x = g[["margin"]] + bar_width, y = label_y, label = sprintf(texts[["cor_fig_bar_high"]], fmt(limit)),
+        stringsAsFactors = FALSE)
+    zero_text <- data.frame(x = g[["margin"]] + bar_width / 2, y = label_y, label = "0", stringsAsFactors = FALSE)
+    samples <- data.frame(x = c(key_x + 1.4, key_x + 1.4, glyph_x, glyph_x), y = c(key_y, glyph_y), value = 0)
+    legend_plot <- ggplot2::ggplot() + ggplot2::geom_rect(data = bar, mapping = ggplot2::aes(xmin = .data$xmin, xmax = .data$xmax,
+        ymin = .data$ymin, ymax = .data$ymax, fill = .data$value), colour = NA, linewidth = INTEGRATION_COREGULATION_LINE_MM) +
+        rect_layer(bar_outline) + text_layer(left_text, hjust = 0) + text_layer(low_text, hjust = 0) + text_layer(high_text, hjust = 1) +
+        text_layer(zero_text) + point_layer(samples[1, ], 21, "grey85") + point_layer(samples[-1, ], 22, "grey85") + fill_scale() +
+        frame(width, layout$legend_height_mm)
+    plot <- patchwork::wrap_plots(grid_plot, legend_plot, ncol = 1L, heights = c(layout$grid_height_mm, layout$legend_height_mm)) +
+        patchwork::plot_annotation(theme = ggplot2::theme(plot.margin = ggplot2::margin(0, 0, 0, 0)))
+    attr(plot, "layout") <- layout
+    attr(plot, "parts") <- list(grid = grid_plot, legend = legend_plot)
+    plot
+}
+
+#' Write the figure to a file at its physical size. A pdf is written with Cairo (`cairo_pdf`, which embeds the fonts) or not at all:
+#' a plain `pdf` device does not embed its base fonts, so without Cairo the pdf is refused with a sentence that offers the png. A png
+#' is written by `ggsave`'s own device (ragg when installed, else `grDevices::png`) at 600 dpi.
+#' @param plot `integrationCoregulationPlot()`'s value.
+#' @param path The file.
+#' @param format `"pdf"` or `"png"`.
+#' @param cairo Whether Cairo graphics are available; an argument so that the refusal can be tested.
+#' @return `list(path, device)`: the file and the device that wrote it.
+#' @noRd
+integrationCoregulationWriteFigure <- function(plot, path, format, cairo = capabilities("cairo"), texts = integrationCoregulationTexts()) {
+    layout <- attr(plot, "layout")
+    if (identical(format, "pdf")) {
+        if (!isTRUE(cairo)) integrationGuiRefuse(texts[["cor_fig_refusal_cairo"]], "integration_coregulation_cairo")
+        ggplot2::ggsave(path, plot, device = grDevices::cairo_pdf, width = layout$width_mm, height = layout$height_mm, units = "mm", bg = "white")
+        device <- "grDevices::cairo_pdf"
+    } else {
+        ggplot2::ggsave(path, plot, width = layout$width_mm, height = layout$height_mm, units = "mm", dpi = INTEGRATION_COREGULATION_DPI,
+            bg = "white")
+        device <- if (requireNamespace("ragg", quietly = TRUE)) "ragg::agg_png" else paste0("grDevices::png (bitmapType ", getOption("bitmapType"), ")")
+    }
+    checkWorkflowFigureFiles(path, "the co- and anti-regulation figure was not written")
+    list(path = path, device = device)
+}
+
+#' The identity of an export (KIT-439 section 4): its settings and inputs (the result's settings carry the comparison, the
+#' threshold, the colour limit, the filter, each layer's test and the input manifests' sha256), the figure's size, labels and
+#' format, and the model's entity id when the factor filter is on.
+#' @noRd
+integrationCoregulationExportIdentity <- function(result, preset, labels, format, model_reference = NULL) {
+    digest::digest(list(schema = "multischolar.integration_coregulation_export.v1", settings = result$settings, preset = preset,
+        labels = labels, format = format, model = model_reference$entity_id), algo = "sha256")
+}
+
+#' One value of the settings or summary table as text.
+#' @noRd
+integrationCoregulationCell <- function(x) {
+    if (is.null(x) || !length(x)) return(NA_character_)
+    paste(vapply(x, function(v) if (is.na(v)) "NA" else if (is.numeric(v)) format(v, digits = 15, trim = TRUE) else as.character(v), ""),
+        collapse = "; ")
+}
+
+#' The three tables of the export as data frames: the features (one row per feature of both layers, with the pair's values), the
+#' summary (D10's counts and statistics, long) and the settings.
+#' @param layout `integrationCoregulationLayout()`'s value of the figure written.
+#' @noRd
+integrationCoregulationTables <- function(result, layout, preset, labels, format, model_reference, device) {
+    f <- result$features
+    p <- result$pairs
+    at <- match(f$pair_id, p$pair_id)
+    rna <- f$layer == "rna"
+    pair_value <- function(rna_column, protein_column) ifelse(rna, p[[rna_column]][at], p[[protein_column]][at])
+    features <- data.frame(layer = f$layer, feature_id = f$feature_id, display_name = f$display_name, class = f$class, level = f$level,
+        pair_id = f$pair_id, gene_key = p$gene_key[at], log2fc = f$log2fc, p_value = pair_value("rna_p", "protein_p"), padj = f$padj,
+        tested = f$tested, called = f$called, direction = f$direction, pair_tested = p$tested[at], cell = p$cell[at], rank = p$rank[at],
+        clamped = pair_value("rna_clamped", "protein_clamped"), drawn = ifelse(is.na(f$pair_id), NA, f$pair_id %in% layout$drawn_pairs),
+        stringsAsFactors = FALSE)
+    if (isTRUE(result$settings$filter$active)) {
+        features$weight <- pair_value("rna_weight", "protein_weight")
+        features$kept <- p$kept[at]
+    }
+    for (column in names(features)[vapply(features, is.character, logical(1))]) features[[column]] <- gsub("[\t\r\n]+", " ", features[[column]])
+    summary_rows <- function(set, counts, summary, extra = NULL) {
+        add <- function(group, item, value) data.frame(set = set, group = group, item = item, value = vapply(value, integrationCoregulationCell, ""),
+            stringsAsFactors = FALSE)
+        agree <- function(prefix, a) add("statistics", paste0(prefix, names(a)), unname(a))
+        rbind(add("cells", names(counts$cells), unname(as.list(counts$cells))), add("pairs", "tested_pairs", list(counts$pairs)),
+            add("clamped", names(counts$clamped), unname(as.list(counts$clamped))),
+            add("statistics", c("n", "pearson", "spearman"), list(summary$n, summary$pearson, summary$spearman)),
+            agree("agreement_", summary$agreement), agree("sign_agreement_", summary$sign_agreement), extra)
+    }
+    counts <- result$counts
+    classes <- counts$classes
+    context <- rbind(
+        data.frame(set = "all", group = "classes", item = paste(classes$layer, classes$class), value = as.character(classes$n), stringsAsFactors = FALSE),
+        data.frame(set = "all", group = "not_tested", item = names(counts$not_tested), value = as.character(counts$not_tested), stringsAsFactors = FALSE),
+        data.frame(set = "all", group = "zero_fc_called", item = names(counts$zero_fc_called), value = as.character(counts$zero_fc_called),
+            stringsAsFactors = FALSE),
+        do.call(rbind, lapply(names(counts$one_layer), function(key) data.frame(set = "all", group = "one_layer",
+            item = paste(key, names(counts$one_layer[[key]])), value = as.character(counts$one_layer[[key]]), stringsAsFactors = FALSE))))
+    summary <- rbind(summary_rows("all", counts, result$summary, context), if (isTRUE(result$settings$filter$active)) {
+        weight_sign <- result$summary$subset$weight_sign
+        summary_rows("subset", counts$subset, result$summary$subset, data.frame(set = "subset", group = "weight_sign",
+            item = c("n", "same"), value = as.character(c(weight_sign$n, weight_sign$same)), stringsAsFactors = FALSE))
+    })
+    s <- result$settings
+    layer <- function(key) {
+        l <- s$layers[[key]]
+        stats::setNames(list(l$omic, l$view, l$model$model, l$model$formula, l$tau, l$threshold, l$significance_method, l$model$adjustment,
+            l$manifest_sha256), paste0(key, c("_omic", "_view", "_model", "_formula", "_tau", "_threshold", "_significance_method",
+            "_adjustment", "_manifest_sha256")))
+    }
+    cairo_version <- tryCatch(grDevices::grSoftVersion()[["cairo"]], error = function(e) NA_character_)
+    entries <- c(list(comparison = s$comparison$name, comparison_protein_name = s$comparison$protein_name, expression = s$comparison$expression,
+        weights = paste(names(s$comparison$weights), vapply(s$comparison$weights, integrationCoregulationCell, ""), sep = "=", collapse = "; "),
+        higher_in = paste(s$comparison$higher_in, collapse = "; "), than = paste(s$comparison$than, collapse = "; "), alpha = s$alpha,
+        alpha_source = s$alpha_source, colour_limit = s$colour_limit, colour_limit_source = s$colour_limit_source,
+        filter_active = s$filter$active, filter_factor = s$filter$factor, filter_top_n = s$filter$top_n, filter_reason = s$filter$reason,
+        model_reference = model_reference$entity_id), layer("rna"), layer("protein"), list(tested_pairs = s$tested_pairs,
+        package_version = s$package_version, preset = preset, size_mm = paste(layout$width_mm, layout$height_mm, sep = " x "), labels = labels,
+        format = format, font_family = layout$font, figure_device = device, cairo_version = cairo_version,
+        pairs_drawn = length(layout$drawn_pairs), pairs_not_drawn = sum(layout$cells$count) - length(layout$drawn_pairs)))
+    settings <- data.frame(setting = names(entries), value = vapply(entries, integrationCoregulationCell, ""), stringsAsFactors = FALSE,
+        row.names = NULL)
+    list(features = features, summary = summary, settings = settings)
+}
+
+#' The draft legend of the figure as lines of text (KIT-436 E6; the owner rewrites it): the key, the colour scale, the summary
+#' sentences, the notices and every caveat of D10 and D4.
+#' @noRd
+integrationCoregulationLegendText <- function(result, layout, preset, format, texts) {
+    fmt <- function(x) format(x, digits = 6, trim = TRUE)
+    s <- integrationCoregulationSentences(result, texts)
+    keys <- integrationCoregulationKeyTexts(result, texts)
+    active <- isTRUE(result$settings$filter$active)
+    clamped <- if (active) result$counts$subset$clamped else result$counts$clamped
+    centre <- layout$cells$count[layout$cells$cell == "rna_none_protein_none"]
+    over <- sum(layout$cells$more)
+    c(texts[["cor_fig_legend_title"]], "", sprintf(texts[["cor_fig_legend_glyph"]], fmt(result$settings$alpha), keys$band),
+        texts[["cor_fig_legend_grid"]], unname(s[["caption"]]), sprintf(texts[["cor_colour_limit"]], fmt(layout$limit), fmt(layout$limit)),
+        texts[["cor_colour_note"]], sprintf(texts[["cor_clamped"]], sum(clamped)),
+        sprintf(texts[["cor_fig_legend_size"]], texts[[paste0("cor_fig_preset_", preset)]], texts[[paste0("cor_fig_format_", format)]]),
+        sprintf(texts[["cor_fig_legend_drawn"]], centre + over, centre, over), "",
+        unname(s[c("correlation", "agreement_counts", "agreement", "sign")]),
+        if (active) unname(s[c("subset", "weight_sign", "filter_limit")]), "",
+        vapply(result$notices, function(notice) notice$text, ""), if (length(result$notices)) "", unname(texts[INTEGRATION_COREGULATION_CAVEATS]))
+}
+
+#' Write the export into two folders: the figure and its legend text (plots), the three tables (tables). Used by the save as the
+#' publication's producer, and by the tests on two independent staging folders.
+#' @return The display: the figure, the tables and the legend, by file name.
+#' @noRd
+integrationCoregulationWriteExport <- function(result, plots_dir, tables_dir, preset, labels, format, model_reference = NULL,
+    texts = integrationCoregulationTexts(), cairo = capabilities("cairo"), measure = NULL) {
+    plot <- integrationCoregulationPlot(result, preset, labels, texts, measure)
+    layout <- attr(plot, "layout")
+    figure <- file.path(plots_dir, sprintf("coregulation_%s_%s.%s", preset, labels, format))
+    written <- integrationCoregulationWriteFigure(plot, figure, format, cairo, texts)
+    tables <- integrationCoregulationTables(result, layout, preset, labels, format, model_reference, written$device)
+    write <- function(table, name) {
+        path <- file.path(tables_dir, name)
+        utils::write.table(table, path, sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
+        path
+    }
+    files <- c(write(tables$features, "coregulation_pairs.tsv"), write(tables$summary, "coregulation_summary.tsv"),
+        write(tables$settings, "coregulation_settings.tsv"))
+    legend <- file.path(plots_dir, "coregulation_legend.txt")
+    writeLines(integrationCoregulationLegendText(result, layout, preset, format, texts), legend, useBytes = TRUE)
+    checkWorkflowFigureFiles(c(files, legend), "the co- and anti-regulation export's files were not written")
+    list(completed = TRUE, figure = basename(figure), tables = basename(files), legend = basename(legend))
+}
+
+#' Save the figure with its source tables through the owner's action-output publication (as `integrationSaveResults()`):
+#' staged under the project's scripts folder, journaled, then copied into `<results_dir>/coregulation/{plots,tables}`. The
+#' options and the Cairo check run before the publication starts, so a refusal leaves nothing pending. The export is not added to
+#' the analysis record.
+#' @param manager The integration owner.
+#' @param result `integrationCoregulation()`'s value.
+#' @param paths `project_dirs$integration` (`results_dir`, `source_dir`).
+#' @param preset,labels,format The figure's size, gene labels (`"gene"` or `"none"`) and file format (`"pdf"` or `"png"`).
+#' @param model_reference The stored model's reference when the factor filter is on (it enters the identity).
+#' @param cairo Whether Cairo graphics are available; an argument so that the refusal can be tested.
+#' @return The display: `figure`, `tables`, `legend` (file names), `plots_dir`, `tables_dir` and the `notice`.
+#' @noRd
+integrationCoregulationSave <- function(manager, result, paths, preset = "double", labels = "gene", format = "pdf", model_reference = NULL,
+    texts = integrationCoregulationTexts(), cairo = capabilities("cairo"), measure = NULL) {
+    if (!is.list(result) || is.null(result$pairs) || is.null(result$settings)) {
+        integrationGuiRefuse(texts[["cor_fig_refusal_result"]], "integration_coregulation_export")
+    }
+    integrationCoregulationCheckOptions(preset, labels, format, texts)
+    if (identical(format, "pdf") && !isTRUE(cairo)) integrationGuiRefuse(texts[["cor_fig_refusal_cairo"]], "integration_coregulation_cairo")
+    destinations <- list(coregulation_plots_dir = file.path(paths$results_dir, "coregulation", "plots"),
+        coregulation_tables_dir = file.path(paths$results_dir, "coregulation", "tables"))
+    for (dir in destinations) dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+    identity <- integrationCoregulationExportIdentity(result, preset, labels, format, model_reference)
+    display <- withWorkflowStateScope(manager, function() {
+        if (is.null(manager$.context$experiment_paths) && is.character(paths$source_dir)) {
+            manager$.context$experiment_paths <- list(source_dir = paths$source_dir)
+        }
+        publishWorkflowActionOutputs(manager, getWorkflowStateReference(manager), INTEGRATION_COREGULATION_LABEL, destinations,
+            function(staging) withWorkflowShortStaging(staging, function(staged) integrationCoregulationWriteExport(result,
+                staged$coregulation_plots_dir, staged$coregulation_tables_dir, preset, labels, format, model_reference, texts, cairo, measure),
+                "the co- and anti-regulation export could not be copied into the project's staging folder"),
+            identity = identity)
+    })
+    c(display, list(plots_dir = destinations$coregulation_plots_dir, tables_dir = destinations$coregulation_tables_dir,
+        notice = sprintf(texts[["cor_fig_saved"]], destinations$coregulation_plots_dir, destinations$coregulation_tables_dir)))
 }

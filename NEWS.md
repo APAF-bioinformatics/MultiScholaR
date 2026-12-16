@@ -9,6 +9,11 @@
    no current differential analysis still succeeds and says why. The protein feature table gains a column of the gene names of
    all members of a protein group. Integration imports the tables, and a new internal function pairs transcripts with proteins
    by gene and counts agreement between the two layers. No existing result changes; the view itself is not yet in the app.
+ * DRAFT WORDING FOR THE OWNER (KIT-439). Two new internal functions draw the co- and anti-regulation result as a figure for print
+   (a single-column 84 x 120 mm or a double-column 177 x 150 mm page; text of at least 6 pt; a pdf with its fonts embedded, or a png
+   at 600 dpi) and save it with its source tables (every feature with its pair, the counts and statistics, the settings) and a draft
+   legend into `results/.../coregulation/`. A pdf is refused, with a sentence that offers the png, where R has no Cairo graphics.
+   Nothing is computed that the result does not already hold; the view and its Save button are not yet in the app.
  * DRAFT WORDING FOR THE OWNER (KIT-429). Integration enrichment no longer says that features "matched" a database when only the
    form of the identifier was checked. For STRING, a name look-up before the submission counts the identifiers sent, those STRING has an
    entry for and those it has none for; the counts are saved with the answer (a new STRING answer has a new checksum; an older one
