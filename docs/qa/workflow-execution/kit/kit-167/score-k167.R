@@ -1,0 +1,231 @@
+# KIT-167 B3: the scoring of V8 (E8a, E8c, E8b, E8h, E8d), the exact intervals, the distinct
+# wrong-partner events, and V9's share and delete-one jackknife values (sections 6.1, 6.3, 6.5).
+# Pure functions on small tables, so the hand-computed cases test them without the engine.
+#
+# A `calls` table has one row per strain protein: key, class (`<kind>|<source>`), called (the
+# mapping called it one_to_one), partner (reference_accession_used or NA), pident, status
+# (map_status). The harness-facing metric functions (k167Metric*) read the standard scored rows
+# instead: the mapping kernel writes each strain protein as a DA row whose `estimate` is the
+# partner's code in K167_ACC_ORDER (the sorted accessions of the full reference), `p` the pair's
+# identity / 100 (1 without a partner) and `s_own` 0 for a one_to_one call, 1 otherwise.
+
+K167_E8A_KINDS <- c("a", "c_orig")
+K167_EXPECTED_STATUS <- c(c_orig = "one_to_one", c_copy = "many_to_one", d = "below_threshold",
+                          e = "below_threshold", f = "below_threshold")
+
+k167ClassKind <- function(class) sub("\\|.*$", "", as.character(class))
+k167ClassSource <- function(class) sub("^[^|]*\\|", "", as.character(class))
+
+#' One-sided exact (Clopper-Pearson) upper limit; level 0.975 gives the one-sided 97.5 percent limit
+k167ExactUpper <- function(x, n, level = 0.975) {
+    if (n <= 0L) return(NA_real_)
+    if (x >= n) return(1)
+    stats::qbeta(level, x + 1, n - x)
+}
+
+#' Two-sided exact (Clopper-Pearson) interval
+k167ExactCI <- function(x, n, conf = 0.95) {
+    a <- 1 - conf
+    c(lower = if (x <= 0L) 0 else stats::qbeta(a / 2, x, n - x + 1),
+      upper = if (x >= n) 1 else stats::qbeta(1 - a / 2, x + 1, n - x))
+}
+
+#' The number of distinct wrong-partner events: connected components of the graph on accessions
+#' whose edges join a wrong call's source to its partner (a two-call swap is one event)
+k167WrongEvents <- function(wrong) {
+    if (is.null(wrong) || !nrow(wrong)) return(0L)
+    nodes <- unique(c(as.character(wrong$source), as.character(wrong$partner)))
+    parent <- stats::setNames(seq_along(nodes), nodes)
+    find <- function(i) {
+        while (parent[[i]] != i) i <- parent[[i]]
+        i
+    }
+    for (k in seq_len(nrow(wrong))) {
+        a <- find(match(wrong$source[[k]], nodes))
+        b <- find(match(wrong$partner[[k]], nodes))
+        if (a != b) parent[[a]] <- b
+    }
+    length(unique(vapply(seq_along(nodes), find, 1L)))
+}
+
+#' The exact limit over events: e events among floor(n / m) calls, m the mean wrong calls per event
+k167EventLimit <- function(n_calls, n_wrong, events, level = 0.975) {
+    if (events <= 0L) return(list(m = NA_real_, n_eff = n_calls, upper = k167ExactUpper(0L, n_calls, level)))
+    m <- n_wrong / events
+    n_eff <- as.integer(floor(n_calls / m))
+    list(m = m, n_eff = n_eff, upper = k167ExactUpper(events, n_eff, level))
+}
+
+#' E8a: wrong-partner calls among the one_to_one calls of class (a) proteins and class (c) originals
+k167E8a <- function(calls) {
+    kind <- k167ClassKind(calls$class)
+    sel <- kind %in% K167_E8A_KINDS & calls$called %in% TRUE
+    src <- k167ClassSource(calls$class)
+    wrong <- sel & calls$partner != src
+    wrong[is.na(wrong)] <- FALSE
+    w <- data.frame(source = src[wrong], partner = calls$partner[wrong], stringsAsFactors = FALSE)
+    list(calls = sum(sel), wrong = sum(wrong), events = k167WrongEvents(w), wrong_keys = calls$key[wrong],
+         rate = if (sum(sel)) sum(wrong) / sum(sel) else NA_real_)
+}
+
+#' E8c: recall of class (a) proteins and class (c) originals (groups are class `grp`, outside)
+k167E8c <- function(calls) {
+    sel <- k167ClassKind(calls$class) %in% K167_E8A_KINDS
+    right <- sel & calls$called %in% TRUE & calls$partner == k167ClassSource(calls$class)
+    right[is.na(right)] <- FALSE
+    list(n = sum(sel), right = sum(right), rate = if (sum(sel)) sum(right) / sum(sel) else NA_real_)
+}
+
+#' E8b: class (b) proteins called one_to_one (the counterpart is absent: every call is false);
+#' also among those whose source has a candidate hit left in R' (`paralogue_left`, a vector of keys)
+k167E8b <- function(calls, paralogue_left = NULL) {
+    b <- k167ClassKind(calls$class) == "b"
+    called <- b & calls$called %in% TRUE
+    left <- if (is.null(paralogue_left)) rep(FALSE, nrow(calls)) else calls$key %in% paralogue_left
+    list(n = sum(b), called = sum(called), n_left = sum(b & left), called_left = sum(called & left),
+         rate = if (sum(b)) sum(called) / sum(b) else NA_real_)
+}
+
+#' E8h: the disjoint construction's one_to_one calls (every one is false), optionally above an identity floor
+k167E8h <- function(calls, floor = NULL) {
+    h <- k167ClassKind(calls$class) == "h1"
+    called <- h & calls$called %in% TRUE
+    if (!is.null(floor)) called <- called & !is.na(calls$pident) & calls$pident >= floor
+    list(n = sum(h), called = sum(called), pairs = calls[called, c("key", "partner", "pident"), drop = FALSE],
+         rate = if (sum(h)) sum(called) / sum(h) else NA_real_)
+}
+
+#' E8d: the status of classes (c) to (f) against the expected one
+k167E8d <- function(calls) {
+    kind <- k167ClassKind(calls$class)
+    rows <- lapply(names(K167_EXPECTED_STATUS), function(k) {
+        i <- kind == k
+        if (!any(i)) return(NULL)
+        data.frame(kind = k, expected = K167_EXPECTED_STATUS[[k]], n = sum(i),
+                   n_as_expected = sum(calls$status[i] == K167_EXPECTED_STATUS[[k]], na.rm = TRUE),
+                   stringsAsFactors = FALSE)
+    })
+    out <- do.call(rbind, rows)
+    if (is.null(out)) data.frame(kind = character(), expected = character(), n = integer(), n_as_expected = integer())
+    else out
+}
+
+#' A calls table from a mapping (strain_accession, reference_accession_used, map_status, pident) and a truth table
+k167MakeCalls <- function(mapping, truth) {
+    m <- match(truth$key, mapping$strain_accession)
+    data.frame(key = truth$key, class = truth$class, called = mapping$map_status[m] %in% "one_to_one",
+               partner = mapping$reference_accession_used[m],
+               pident = if (is.null(mapping$pident)) NA_real_ else mapping$pident[m],
+               status = mapping$map_status[m], stringsAsFactors = FALSE)
+}
+
+# ---- the harness-facing metric functions (standard scored rows in, list(value, status) out) ----
+
+K167_ACC_ORDER <- character()
+
+k167RowsToCalls <- function(rows) {
+    partner <- if (length(K167_ACC_ORDER)) K167_ACC_ORDER[as.integer(rows$estimate)] else as.character(rows$estimate)
+    data.frame(key = rows$key, class = rows$class, called = rows$called_own %in% TRUE, partner = partner,
+               pident = ifelse(rows$called_own %in% TRUE, 100 * rows$p, NA_real_),
+               status = ifelse(rows$called_own %in% TRUE, "one_to_one", "other"), stringsAsFactors = FALSE)
+}
+k167MetricE8a <- function(rows, ...) {
+    a <- k167E8a(k167RowsToCalls(rows))
+    list(value = a$rate, status = sprintf("calls=%d;wrong=%d;events=%d", a$calls, a$wrong, a$events))
+}
+k167MetricE8c <- function(rows, ...) {
+    r <- k167E8c(k167RowsToCalls(rows))
+    list(value = r$rate, status = sprintf("n=%d;right=%d", r$n, r$right))
+}
+k167MetricE8b <- function(rows, ...) {
+    b <- k167E8b(k167RowsToCalls(rows))
+    list(value = b$rate, status = sprintf("n=%d;called=%d", b$n, b$called))
+}
+k167MetricE8h <- function(rows, floor = NULL, ...) {
+    h <- k167E8h(k167RowsToCalls(rows), floor = floor)
+    list(value = h$rate, status = sprintf("n=%d;called=%d", h$n, h$called))
+}
+
+#' Parse a per-seed status (`calls=..;wrong=..;events=..`, `n=..;right=..`) into named integers
+k167ParseCounts <- function(status) {
+    parts <- strsplit(strsplit(status, ";", fixed = TRUE)[[1L]], "=", fixed = TRUE)
+    stats::setNames(vapply(parts, function(p) as.integer(p[[2L]]), 1L), vapply(parts, `[`, "", 1L))
+}
+
+#' Pool E8a's per-seed statuses: calls, wrong, events (seeds' removed sets are disjoint, so events add)
+#' and the exact limit over events
+k167PoolE8a <- function(status) {
+    x <- do.call(rbind, lapply(status, k167ParseCounts))
+    calls <- sum(x[, "calls"])
+    wrong <- sum(x[, "wrong"])
+    events <- sum(x[, "events"])
+    list(calls = calls, wrong = wrong, events = events, upper_calls = k167ExactUpper(wrong, calls),
+         limit_events = k167EventLimit(calls, wrong, events), per_seed_max = max(x[, "wrong"] / x[, "calls"]))
+}
+
+# ---- V9: gene-neighbourhood conservation ----
+
+as_replicons <- function(x) if (is.list(x)) x else list(r1 = x)
+
+#' Is each pair supported (6.3, V9)? Neighbours: the first two one_to_one genes on each side of s in
+#' its replicon's gene order (the replicon taken as circular); supported when one has a partner within
+#' `window` positions of r among the loci of r's replicon (circular). NA where s has fewer than two neighbours.
+k167V9Support <- function(pairs, strain_order, ref_order, window = 2L) {
+    s_rep <- as_replicons(strain_order)
+    r_rep <- as_replicons(ref_order)
+    partner <- stats::setNames(pairs$ref, pairs$strain)
+    r_where <- do.call(rbind, lapply(names(r_rep), function(nm) {
+        data.frame(ref = r_rep[[nm]], rep = nm, pos = seq_along(r_rep[[nm]]), len = length(r_rep[[nm]]),
+                   stringsAsFactors = FALSE)
+    }))
+    near <- function(a, b) {
+        ia <- match(a, r_where$ref)
+        ib <- match(b, r_where$ref)
+        if (is.na(ia) || is.na(ib) || r_where$rep[[ia]] != r_where$rep[[ib]]) return(FALSE)
+        d <- abs(r_where$pos[[ia]] - r_where$pos[[ib]])
+        min(d, r_where$len[[ia]] - d) <= window
+    }
+    support <- stats::setNames(rep(NA, nrow(pairs)), pairs$strain)
+    for (v in s_rep) {
+        pv <- v[v %in% pairs$strain]
+        m <- length(pv)
+        if (m < 2L) next
+        for (q in seq_len(m)) {
+            idx <- ((q - 1L + c(-2L, -1L, 1L, 2L)) %% m) + 1L
+            nb <- unique(pv[idx[idx != q]])
+            if (length(nb) < 2L) next
+            r <- partner[[pv[[q]]]]
+            support[[pv[[q]]]] <- any(vapply(partner[nb], near, NA, b = r))
+        }
+    }
+    unname(support[pairs$strain])
+}
+
+#' The block (1..blocks) of each pair: its strain gene's position among all the strain's genes (the
+#' replicons in the given order), split into `blocks` contiguous parts
+k167V9Blocks <- function(pairs, strain_order, blocks = 20L) {
+    all_genes <- unlist(as_replicons(strain_order), use.names = FALSE)
+    pos <- match(pairs$strain, all_genes)
+    as.integer(ceiling(blocks * pos / length(all_genes)))
+}
+
+#' V9: the supported share over pairs with at least two neighbours, and the delete-one value of each block
+k167V9 <- function(pairs, strain_order, ref_order, blocks = 20L, window = 2L) {
+    support <- k167V9Support(pairs, strain_order, ref_order, window)
+    block <- k167V9Blocks(pairs, strain_order, blocks)
+    use <- !is.na(support)
+    share <- if (any(use)) mean(support[use]) else NA_real_
+    deletions <- vapply(seq_len(blocks), function(b) {
+        keep <- use & block != b
+        if (any(keep)) mean(support[keep]) else NA_real_
+    }, numeric(1))
+    list(n = sum(use), share = share, support = support, blocks = block, deletions = deletions)
+}
+
+#' V9's control: the reference partners permuted among the pairs (the statistic's check, not a claim)
+k167V9Control <- function(pairs, strain_order, ref_order, seed, blocks = 20L) {
+    set.seed(seed)
+    shuffled <- pairs
+    shuffled$ref <- sample(pairs$ref)
+    k167V9(shuffled, strain_order, ref_order, blocks)
+}

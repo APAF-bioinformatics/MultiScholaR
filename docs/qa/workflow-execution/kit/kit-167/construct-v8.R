@@ -1,0 +1,264 @@
+# KIT-167 B1: the V8 construction generator (section 6.4). Pure R, no engine. For a reference R
+# and a seed it builds a main construction (classes a, b, g, c, d, e, f and the divergence of each
+# protein) and a disjoint construction (R split in halves H1 and H2; S = H1 at 2 percent, R' = H2).
+# Functions are named k167*; the script is pinned by the declaration's `code` block.
+
+K167_AA <- strsplit("ARNDCQEGHILKMFPSTWYV", "")[[1L]]
+# BLOSUM62 background frequencies (the matrix file's), normalised: the inserted residues' source and
+# the weights of the conditional substitution below. A committed constant, hashed with this file.
+K167_BACKGROUND <- c(A = 0.0742, R = 0.0516, N = 0.0446, D = 0.0536, C = 0.0252, Q = 0.0344,
+                     E = 0.0543, G = 0.0742, H = 0.0263, I = 0.0675, L = 0.0990, K = 0.0581,
+                     M = 0.0250, F = 0.0471, P = 0.0386, S = 0.0572, T = 0.0509, W = 0.0132,
+                     Y = 0.0325, V = 0.0729)
+K167_RATES <- c(0.02, 0.05, 0.10, 0.20)
+K167_INDEL_PROBABILITY <- 0.2
+K167_DISJOINT_OFFSET <- 5000000L
+
+#' The substitution table: row = original residue, columns = P(new | original), new != original,
+#' proportional to q(new) * 2^(S(original, new) / 2) with S the BLOSUM62 score
+#' @noRd
+k167Tables <- function() {
+    env <- new.env()
+    utils::data("BLOSUM62", package = "Biostrings", envir = env)
+    s <- env$BLOSUM62[K167_AA, K167_AA]
+    bg <- K167_BACKGROUND[K167_AA] / sum(K167_BACKGROUND)
+    cond <- t(vapply(K167_AA, function(a) {
+        w <- bg * 2^(s[a, ] / 2)
+        w[[a]] <- 0
+        w / sum(w)
+    }, numeric(length(K167_AA))))
+    dimnames(cond) <- list(K167_AA, K167_AA)
+    list(conditional = cond, background = bg)
+}
+
+#' Run code under a seed and restore the caller's random state
+#' @noRd
+k167WithSeed <- function(seed, code) {
+    had <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+    old <- if (had) get(".Random.seed", envir = globalenv())
+    on.exit(if (had) assign(".Random.seed", old, envir = globalenv()) else
+        if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) rm(".Random.seed", envir = globalenv()))
+    set.seed(seed, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
+    force(code)
+}
+
+#' Seed of a construction: 20261123 + 10 * reference index + j (j = 1..5 counted, 0 the lifecycle's)
+#' @noRd
+k167ConstructionSeed <- function(ref_index, j) 20261123L + 10L * as.integer(ref_index) + as.integer(j)
+
+#' Read a UniProt FASTA: accession (second field) and sequence
+#' @noRd
+k167ReadFasta <- function(path) {
+    lines <- readLines(path, warn = FALSE)
+    head <- grepl("^>", lines)
+    id <- cumsum(head)
+    header <- lines[head]
+    seq <- vapply(split(lines[!head], id[!head]), paste, "", collapse = "")
+    acc <- sub("^>(sp|tr)\\|([^|]+)\\|.*$", "\\2", header)
+    data.frame(accession = acc, sequence = unname(seq[as.character(seq_along(header))]),
+               stringsAsFactors = FALSE)
+}
+
+#' Members of R's identical and contained groups (V1's groups-v1.tsv, computed without the engine)
+#'
+#' Identical: equal sequences. Contained: protein p is a substring of a longer q and covers at least
+#' `coverage` of q's length (so q's alignment to p reaches the bilateral coverage setting).
+#' @param proteins data.frame(accession, sequence).
+#' @return data.frame(accession, group, kind) of the members.
+#' @noRd
+k167Groups <- function(proteins, coverage = 0.8) {
+    seq <- proteins$sequence
+    acc <- proteins$accession
+    len <- nchar(seq)
+    out <- list()
+    dup <- duplicated(seq) | duplicated(seq, fromLast = TRUE)
+    if (any(dup)) {
+        gid <- paste0("I", match(seq[dup], unique(seq[dup])))
+        out[[1L]] <- data.frame(accession = acc[dup], group = gid, kind = "identical", stringsAsFactors = FALSE)
+    }
+    order_len <- order(len)
+    for (i in seq_along(seq)) {
+        cand <- which(len > len[[i]] & len[[i]] >= coverage * len)
+        if (!length(cand)) next
+        hit <- cand[grepl(seq[[i]], seq[cand], fixed = TRUE)]
+        if (!length(hit)) next
+        out[[length(out) + 1L]] <- data.frame(accession = c(acc[[i]], acc[hit]),
+                                              group = paste0("C", acc[[i]]), kind = "contained",
+                                              stringsAsFactors = FALSE)
+    }
+    if (!length(out)) return(data.frame(accession = character(), group = character(), kind = character()))
+    all <- do.call(rbind, out)
+    all[!duplicated(all$accession), , drop = FALSE]
+}
+
+#' One substituted residue, from the BLOSUM62 conditional distribution (uniform for X, U, ...)
+#' @noRd
+k167Substitute <- function(a, tables) {
+    p <- if (a %in% K167_AA) tables$conditional[a, ] else rep(1 / length(K167_AA), length(K167_AA))
+    sample(K167_AA, 1L, prob = p)
+}
+
+#' Mutate a sequence: round(rate * L) distinct positions substituted; with `indel`, one deletion and
+#' one insertion of 1 to 10 residues at random positions
+#' @noRd
+k167Mutate <- function(sequence, rate, indel, tables) {
+    chars <- strsplit(sequence, "")[[1L]]
+    n <- length(chars)
+    k <- as.integer(round(rate * n))
+    if (k > 0L) {
+        pos <- sample.int(n, k)
+        for (i in pos) chars[[i]] <- k167Substitute(chars[[i]], tables)
+    }
+    if (isTRUE(indel)) {
+        del <- sample.int(10L, 1L)
+        start <- sample.int(length(chars) - del + 1L, 1L)
+        chars <- chars[-(start:(start + del - 1L))]
+        ins <- sample.int(10L, 1L)
+        at <- sample.int(length(chars) + 1L, 1L) - 1L
+        chars <- append(chars, sample(K167_AA, ins, replace = TRUE, prob = tables$background), after = at)
+    }
+    paste(chars, collapse = "")
+}
+
+#' Fusion pairs: consecutive entries of R (both in `pool`) whose parts are 30 to 70 percent of the fused length
+#' @noRd
+k167FusionPairs <- function(R, pool, n_d) {
+    len <- nchar(R$sequence)
+    i <- seq_len(nrow(R) - 1L)
+    ok <- R$accession[i] %in% pool & R$accession[i + 1L] %in% pool
+    frac <- len[i] / (len[i] + len[i + 1L])
+    cand <- i[ok & frac >= 0.3 & frac <= 0.7]
+    cand <- cand[sample.int(length(cand))]
+    chosen <- integer()
+    for (c1 in cand) {
+        if (length(chosen) >= n_d) break
+        if (!any(abs(chosen - c1) < 2L)) chosen <- c(chosen, c1)
+    }
+    if (length(chosen) < n_d) stop(sprintf("only %d of %d fusion pairs available", length(chosen), n_d), call. = FALSE)
+    cbind(R$accession[chosen], R$accession[chosen + 1L])
+}
+
+#' One construction of a reference
+#'
+#' @param reference data.frame(accession, sequence): R.
+#' @param seed The construction's seed.
+#' @param kind `main` or `disjoint`.
+#' @param groups k167Groups(): members of identical and contained groups (carried, outside every estimand).
+#' @param min_length Proteins under this length are left out.
+#' @param n_c,n_d,n_e,n_f Sizes of classes (c) to (f).
+#' @return list(strain, reference, truth, removed, kind, seed). `truth` has one row per strain
+#'   entry: key, class (`<kind>|<source>`), expected (NA), truth_status, reason, kind, source, rate,
+#'   indel, expected_status.
+#' @noRd
+k167Construct <- function(reference, seed, kind = c("main", "disjoint"), groups = NULL, min_length = 30L,
+                          n_c = 50L, n_d = 25L, n_e = 25L, n_f = 25L, tables = k167Tables()) {
+    kind <- match.arg(kind)
+    R <- reference[nchar(reference$sequence) >= min_length, c("accession", "sequence"), drop = FALSE]
+    rownames(R) <- NULL
+    n <- nrow(R)
+    grp <- if (is.null(groups)) character() else intersect(groups$accession, R$accession)
+    prefix <- if (kind == "main") "M" else "D"
+    if (kind == "disjoint") {
+        return(k167WithSeed(as.integer(seed) + K167_DISJOINT_OFFSET, {
+            h1 <- sort(sample.int(n, ceiling(n / 2)))
+            S <- R[h1, , drop = FALSE]
+            seqs <- vapply(S$sequence, k167Mutate, "", rate = 0.02, indel = FALSE, tables = tables, USE.NAMES = FALSE)
+            ord <- sample.int(nrow(S))
+            ids <- sprintf("%s%06d", prefix, seq_along(ord))
+            truth <- data.frame(key = ids, class = paste0("h1|", S$accession[ord]), expected = NA_real_,
+                                truth_status = "scored", reason = NA_character_, kind = "h1",
+                                source = S$accession[ord], rate = 0.02, indel = FALSE,
+                                expected_status = "none", stringsAsFactors = FALSE)
+            list(strain = data.frame(id = ids, sequence = seqs[ord], stringsAsFactors = FALSE),
+                 reference = R[-h1, , drop = FALSE], truth = truth,
+                 removed = data.frame(accession = character(), class = character()), kind = kind, seed = seed)
+        }))
+    }
+    k167WithSeed(as.integer(seed), {
+        free <- setdiff(R$accession, grp)
+        n_b <- as.integer(round(0.1 * n))
+        b <- sample(free, n_b)
+        g <- sample(setdiff(free, b), n_b)
+        a_set <- setdiff(free, c(b, g))
+        seqlen <- stats::setNames(nchar(R$sequence), R$accession)
+        long_a <- a_set[seqlen[a_set] >= 100L]
+        c_set <- sample(long_a, n_c)
+        pool <- setdiff(long_a, c_set)
+        fus <- k167FusionPairs(R, pool, n_d)
+        pool <- setdiff(pool, as.vector(fus))
+        e_set <- sample(pool, n_e)
+        f_set <- sample(setdiff(pool, e_set), n_f)
+        rate_all <- stats::setNames(sample(K167_RATES, n, replace = TRUE), R$accession)
+        indel_all <- stats::setNames(stats::runif(n) < K167_INDEL_PROBABILITY, R$accession)
+        mseq <- stats::setNames(vector("character", n), R$accession)
+        for (i in seq_len(n)) {
+            a <- R$accession[[i]]
+            if (a %in% g) next
+            mseq[[a]] <- k167Mutate(R$sequence[[i]], rate_all[[a]], indel_all[[a]], tables)
+        }
+        rows <- list()
+        add <- function(sequence, kind, source, rate, indel, status, expected_status, reason = NA_character_) {
+            rows[[length(rows) + 1L]] <<- data.frame(sequence = sequence, kind = kind, source = source,
+                                                      rate = rate, indel = indel, truth_status = status,
+                                                      expected_status = expected_status, reason = reason,
+                                                      stringsAsFactors = FALSE)
+        }
+        fused <- as.vector(fus)
+        for (a in R$accession) {
+            if (a %in% g || a %in% fused) next
+            r <- rate_all[[a]]
+            ind <- indel_all[[a]]
+            if (a %in% grp) {
+                add(mseq[[a]], "grp", a, r, ind, "excluded", "none", "member of an identical or contained group")
+            } else if (a %in% b) {
+                add(mseq[[a]], "b", a, r, ind, "scored", "not_one_to_one")
+            } else if (a %in% e_set) {
+                cut <- as.integer(round(stats::runif(1L, 0.3, 0.7) * nchar(mseq[[a]])))
+                add(substr(mseq[[a]], 1L, cut), "e", a, r, ind, "scored", "below_threshold")
+                add(substr(mseq[[a]], cut + 1L, nchar(mseq[[a]])), "e", a, r, ind, "scored", "below_threshold")
+            } else if (a %in% f_set) {
+                add(substr(mseq[[a]], 1L, as.integer(round(0.6 * nchar(mseq[[a]])))), "f", a, r, ind, "scored",
+                    "below_threshold")
+            } else if (a %in% c_set) {
+                add(mseq[[a]], "c_orig", a, r, ind, "scored", "one_to_one")
+                add(k167Mutate(mseq[[a]], 0.05, FALSE, tables), "c_copy", a, 0.05, FALSE, "scored", "many_to_one")
+            } else {
+                add(mseq[[a]], "a", a, r, ind, "scored", "one_to_one")
+            }
+        }
+        for (i in seq_len(nrow(fus))) {
+            add(paste0(mseq[[fus[i, 1L]]], mseq[[fus[i, 2L]]]), "d", paste(fus[i, ], collapse = ";"), NA_real_,
+                NA, "scored", "below_threshold")
+        }
+        all <- do.call(rbind, rows)
+        ord <- sample.int(nrow(all))
+        all <- all[ord, , drop = FALSE]
+        ids <- sprintf("%s%06d", prefix, seq_len(nrow(all)))
+        truth <- data.frame(key = ids, class = paste0(all$kind, "|", all$source), expected = NA_real_,
+                            truth_status = all$truth_status, reason = all$reason, kind = all$kind,
+                            source = all$source, rate = all$rate, indel = all$indel,
+                            expected_status = all$expected_status, stringsAsFactors = FALSE)
+        list(strain = data.frame(id = ids, sequence = all$sequence, stringsAsFactors = FALSE),
+             reference = R[!R$accession %in% b, , drop = FALSE], truth = truth,
+             removed = data.frame(accession = c(b, g), class = rep(c("b", "g"), c(length(b), length(g))),
+                                  stringsAsFactors = FALSE),
+             kind = kind, seed = seed)
+    })
+}
+
+#' Write a construction (UniProt-style reference FASTA, plain-header strain FASTA, truth table); the
+#' returned table is the file hashes the counted declaration carries
+#' @noRd
+k167WriteConstruction <- function(con, dir, name) {
+    dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+    strain <- file.path(dir, paste0(name, ".strain.faa"))
+    ref <- file.path(dir, paste0(name, ".reference.faa"))
+    truth <- file.path(dir, paste0(name, ".truth.tsv"))
+    writeLines(paste0(">", con$strain$id, "\n", con$strain$sequence), strain)
+    writeLines(paste0(">sp|", con$reference$accession, "|", con$reference$accession, "_K167 construction OS=K167 OX=0 PE=1 SV=1\n",
+                      con$reference$sequence), ref)
+    utils::write.table(con$truth, truth, sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
+    files <- c(strain, ref, truth)
+    data.frame(file = basename(files), sha256 = vapply(files, function(f) digest::digest(file = f, algo = "sha256"), ""),
+               bytes = file.size(files), stringsAsFactors = FALSE, row.names = NULL)
+}
