@@ -54,7 +54,7 @@ test_that("KIT-434 the averaging arithmetic: observed values, all-missing unit, 
   expect_true(is.na(out["c", "unit::u"]))          # no observed value in the unit: stays missing
   expect_false(any(colnames(out) %in% colnames(data))) # a unit id never equals a sample id (R434-11)
   design <- stats::model.matrix(~ 0 + g + w, data.frame(g = c("x", "x", "y"), w = c(1, 3, 5)))
-  expect_equal(unname(average_design(design, units)), unname(rbind(c(1, 0, 2), c(0, 1, 5))))
+  expect_equal(unname(average_design(design, units)), unname(rbind(c(1, 0, 2), c(0, 1, 5))), ignore_attr = TRUE)
   expect_identical(attr(average_design(design, units), "assign"), attr(design, "assign"))
   # the unit model's residual degrees of freedom are ruvUnitResidualDf's (M28)
   fixture <- k434Fixture()
@@ -156,7 +156,7 @@ test_that("KIT-434 lipidomics and metabolomics: the fit half averages at or belo
     }
     averaged <- run(-0.479)
     expect_identical(nrow(averaged$design), 6L, info = name)
-    expect_null(averaged$block, info = name)
+    expect_null(averaged[["block"]], info = name)
     expect_false(averaged$uses_duplicate_correlation, info = name)
     expect_equal(averaged$consensus_correlation, -0.479, info = name)
     expect_identical(averaged$block_reason, "replicates_averaged_low_correlation", info = name)
@@ -166,8 +166,8 @@ test_that("KIT-434 lipidomics and metabolomics: the fit half averages at or belo
     expect_identical(rownames(averaged$design), paste0("unit::", unique(fixture$block)), info = name)
     blocked <- run(0.4)
     expect_identical(nrow(blocked$design), 12L, info = name)
-    expect_identical(blocked$block, fixture$block, info = name)
-    expect_equal(blocked$correlation, 0.4, info = name)
+    expect_identical(blocked[["block"]], fixture$block, info = name)
+    expect_equal(blocked[["correlation"]], 0.4, info = name)
     expect_true(blocked$uses_duplicate_correlation, info = name)
     expect_identical(blocked$block_reason, "technical_replicates", info = name)
     expect_false(blocked$replicate_averaging$replicates_averaged, info = name)
@@ -296,9 +296,10 @@ test_that("KIT-434 limpa: the unit EList (mean, standard error of the mean, summ
   elist <- methods::new("EList", list(E = E, genes = data.frame(g = 1:2, row.names = c("a", "b")), other = list(standard.error = se, n.observations = nobs)))
   out <- elist_of(elist, stats::setNames(c("unit::u", "unit::u", "unit::v"), colnames(E)))
   expect_equal(unname(out$E["a", ]), c(2, 5))
-  expect_equal(unname(out$other$standard.error["a", ]), c(sqrt(9 + 16) / 2, 1))
-  expect_equal(unname(out$other$n.observations["a", ]), c(2, 3))
-  expect_equal(unname(out$other$n.observations["b", "unit::u"]), 0) # every replicate imputed: the unit is imputed
+  expect_equal(unname(out$other$standard.error["a", ]), c(sqrt(9 + 1) / 2, 4)) # column-major matrices: a is 3, 1, 4
+  expect_equal(unname(out$other$n.observations["a", ]), c(3, 0)) # a: 0, 3, 0
+  expect_equal(unname(out$other$n.observations["a", "unit::v"]), 0) # the one replicate was imputed: the unit is imputed
+  expect_equal(unname(out$other$n.observations["b", "unit::u"]), 2)
   expect_identical(colnames(out$E), c("unit::u", "unit::v"))
 })
 
