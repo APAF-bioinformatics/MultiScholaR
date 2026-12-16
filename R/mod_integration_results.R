@@ -59,6 +59,9 @@ mod_integration_results_ui <- function(id) {
         testid(shiny::uiOutput(ns("claim")), "integration-results-claim"),
         testid(shiny::plotOutput(ns("factors_plot"), height = "520px"), "integration-results-factors-plot"),
         testid(shiny::tableOutput(ns("association_table")), "integration-results-association-table"),
+        # KIT-443 (PRE-2, VAL-1076): the factors against the declared pairs; empty when no batch is declared.
+        testid(shiny::uiOutput(ns("pairing_intro")), "integration-results-pairing-intro"),
+        testid(shiny::tableOutput(ns("pairing_table")), "integration-results-pairing-table"),
         # KIT-349 (S9): protein against RNA, gene by gene.
         shiny::h4(texts[["concordance_heading"]]),
         testid(shiny::uiOutput(ns("concordance_text")), "integration-results-concordance-text"),
@@ -256,6 +259,19 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
                 permutation = "association_intro_permutation", "association_intro")
             shiny::p(sprintf(texts[[intro]], texts[[paste0("padjust_", value$parameters$p_adjust_method)]]))
         })
+        output$pairing_intro <- shiny::renderUI({
+            value <- results()
+            shiny::req(usable(value), !is.null(value$pairing_association))
+            reason <- value$pairing_association$reason[[1L]]
+            shiny::tagList(shiny::h4(texts[["pairing_heading"]]),
+                shiny::p(sprintf(texts[["pairing_intro"]], texts[[paste0("padjust_", value$parameters$p_adjust_method)]])),
+                if (!is.na(reason)) shiny::p(reason))
+        })
+        output$pairing_table <- shiny::renderTable({
+            value <- results()
+            shiny::req(usable(value), !is.null(value$pairing_association))
+            integrationResultsPairingTable(value, texts)
+        }, rownames = FALSE)
         output$claim <- shiny::renderUI({
             value <- results()
             shiny::req(usable(value))
