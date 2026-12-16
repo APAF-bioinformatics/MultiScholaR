@@ -255,7 +255,9 @@ test_that("KIT-203 S6: the default declares its rule; the q-value declares KIT-1
         "enrichment_coverage"))
     value <- Filter(function(p) identical(p$name, "significance_rule"), default$step$parameters)[[1L]]$value
     expect_identical(decodeWorkflowRecordValue(value), "bh_whole_family")
-    expect_identical(utils::tail(names(default$step$outcomes), 1L), "significance_rule")
+    # KIT-432 B2: the coverage outcomes follow the rule's (Finish adds them last).
+    expect_identical(utils::tail(names(default$step$outcomes), 4L),
+        c("significance_rule", "enrichment_coverage_share", "enrichment_coverage_warning", "enrichment_coverage_floors"))
     expect_identical(default$step$outcomes$significance_rule, "bh_whole_family")
     # The q-value run: the base run's declared names and values (its identity is formed from them with the store's
     # entity ids, which are store-local, so the values are compared without `results`).
@@ -268,7 +270,8 @@ test_that("KIT-203 S6: the default declares its rule; the q-value declares KIT-1
     expect_identical(without_results(qvalue$run$parameters), without_results(base$parameters))
     expect_identical(names(qvalue$run$parameters), names(base$parameters))
     expect_identical(qvalue$step$outcomes$significance_rule, "qvalue")
-    expect_identical(setdiff(names(qvalue$step$outcomes), "significance_rule"), base$outcome_names)
+    expect_identical(setdiff(names(qvalue$step$outcomes), c("significance_rule", "enrichment_coverage_share",
+        "enrichment_coverage_warning", "enrichment_coverage_floors")), base$outcome_names)
     # The g:Profiler route declares and passes nothing new, and records no rule.
     expect_identical(diaEnrichmentDeclaredNames(diaEnrichmentOperation()$parameters, list()),
         utils::head(diaEnrichmentOperation()$parameters, 9L))

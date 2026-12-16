@@ -1469,6 +1469,8 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
         notes = c(
             "[default NULL enrichment_working] Running enrichment analysis...",
             "[warning 8 -] For this organism, terms are called significant by the Benjamini-Hochberg adjusted p-value over every term of 10 to 500 tested proteins. The selected correction, gSCS, applies to g:Profiler only and was not used.",
+            "[message NULL -] In comparison B_vs_A, 0 of 6 tested proteins (0.0 percent) have a Gene Ontology annotation and make up the background; the other proteins were left out of the lists and the background. The results describe these annotated proteins only.",
+            "[warning NULL -] In comparison B_vs_A, only 0.0 percent of the tested proteins have a Gene Ontology annotation. The results describe these annotated proteins only, which are not a random sample of the genome. UniProt files some genes under a strain, so try the strain's taxon in the Taxon field.",
             "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A",
             "remove enrichment_working"),
         updates = character(0),
@@ -2102,6 +2104,8 @@ omicEnrichW1Frozen[["kernel_clusterprofiler"]] <- list(
         notes = c(
             "[default NULL enrichment_working] Running enrichment analysis...",
             "[warning 8 -] For this organism, terms are called significant by the Benjamini-Hochberg adjusted p-value over every term of 10 to 500 tested proteins. The selected correction, gSCS, applies to g:Profiler only and was not used.",
+            "[message NULL -] In comparison B_vs_A, 0 of 6 tested proteins (0.0 percent) have a Gene Ontology annotation and make up the background; the other proteins were left out of the lists and the background. The results describe these annotated proteins only.",
+            "[warning NULL -] In comparison B_vs_A, only 0.0 percent of the tested proteins have a Gene Ontology annotation. The results describe these annotated proteins only, which are not a random sample of the genome. UniProt files some genes under a strain, so try the strain's taxon in the Taxon field.",
             "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A",
             "remove enrichment_working"),
         updates = character(0),
@@ -3923,7 +3927,7 @@ omicEnrichW113Frozen[["gprofiler"]] <- list(
     provenance = c(
         operation = "enrichment", variant = "whole",
         parameter_names = "taxon_id|up_cutoff|down_cutoff|q_cutoff|exclude_iea|correction_method|protein_id_column|contrast_names|results",
-        rest = "5dc2191f96ea1a63"),
+        rest = "6c80ddcc77cba6e6"),
     record = c(
         state = "enrichment_completed", operation = "enrichment", variant = "whole",
         step_label = "enrichment_completed",
@@ -3947,7 +3951,7 @@ omicEnrichW113Frozen[["clusterprofiler"]] <- list(
         `config$organism_supported` = "FALSE", `config$up_cutoff` = "0", `config$down_cutoff` = "0",
         `config$q_cutoff` = "0.05", `config$organism_taxid` = "999999",
         `config$pathway_dir` = "<ROOT>/results/pathway_enrichment",
-        `config$outcomes` = "<digest> 78f2d3a35ecc6ef7",
+        `config$outcomes` = "<digest> e9dcceaeb7c0412d",
         description = "Enrichment analysis completed using clusterprofiler for contrast: B_vs_A",
         previous = "correlation_filtered", products = ""),
     results = c(
@@ -3960,7 +3964,7 @@ omicEnrichW113Frozen[["clusterprofiler"]] <- list(
     provenance = c(
         operation = "enrichment", variant = "whole",
         parameter_names = "taxon_id|up_cutoff|down_cutoff|q_cutoff|exclude_iea|correction_method|protein_id_column|contrast_names|results|go_propagation|significance_rule",
-        rest = "ca46e08b529e2db7"),
+        rest = "91e49f9149b25855"),
     record = c(
         state = "enrichment_completed", operation = "enrichment", variant = "whole",
         step_label = "enrichment_completed",
@@ -4000,7 +4004,7 @@ omicEnrichW113Frozen[["kernel_gprofiler"]] <- list(
     provenance = c(
         operation = "enrichment", variant = "whole",
         parameter_names = "taxon_id|up_cutoff|down_cutoff|q_cutoff|exclude_iea|correction_method|protein_id_column|contrast_names|results",
-        rest = "5dc2191f96ea1a63"),
+        rest = "6c80ddcc77cba6e6"),
     record = c(
         state = "enrichment_completed", operation = "enrichment", variant = "whole",
         step_label = "enrichment_completed",
@@ -4024,7 +4028,7 @@ omicEnrichW113Frozen[["kernel_clusterprofiler"]] <- list(
         `config$organism_supported` = "FALSE", `config$up_cutoff` = "0", `config$down_cutoff` = "0",
         `config$q_cutoff` = "0.05", `config$organism_taxid` = "999999",
         `config$pathway_dir` = "<ROOT>/results/pathway_enrichment",
-        `config$outcomes` = "<digest> 78f2d3a35ecc6ef7",
+        `config$outcomes` = "<digest> e9dcceaeb7c0412d",
         description = "Enrichment analysis completed using clusterprofiler for contrast: B_vs_A",
         previous = "correlation_filtered", products = ""),
     results = c(
@@ -4037,7 +4041,7 @@ omicEnrichW113Frozen[["kernel_clusterprofiler"]] <- list(
     provenance = c(
         operation = "enrichment", variant = "whole",
         parameter_names = "taxon_id|up_cutoff|down_cutoff|q_cutoff|exclude_iea|correction_method|protein_id_column|contrast_names|results|go_propagation|significance_rule",
-        rest = "ca46e08b529e2db7"),
+        rest = "91e49f9149b25855"),
     record = c(
         state = "enrichment_completed", operation = "enrichment", variant = "whole",
         step_label = "enrichment_completed",
@@ -4076,7 +4080,7 @@ omicEnrichW113Frozen[["organism_filter/no_mapping"]] <- list(
     provenance = c(
         operation = "enrichment", variant = "whole",
         parameter_names = "taxon_id|up_cutoff|down_cutoff|q_cutoff|exclude_iea|correction_method|protein_id_column|contrast_names|results|organism_filter_enabled|organism_filter_taxon",
-        rest = "3209fd30831abfc4"),
+        rest = "7fcd42926115b428"),
     record = c(
         state = "enrichment_completed", operation = "enrichment", variant = "whole",
         step_label = "enrichment_completed",
@@ -4115,7 +4119,7 @@ omicEnrichW113Frozen[["organism_filter/mapped"]] <- list(
     provenance = c(
         operation = "enrichment", variant = "whole",
         parameter_names = "taxon_id|up_cutoff|down_cutoff|q_cutoff|exclude_iea|correction_method|protein_id_column|contrast_names|results|organism_filter_enabled|organism_filter_taxon",
-        rest = "3209fd30831abfc4"),
+        rest = "7fcd42926115b428"),
     record = c(
         state = "enrichment_completed", operation = "enrichment", variant = "whole",
         step_label = "enrichment_completed",
@@ -4178,7 +4182,7 @@ omicEnrichW113Frozen[["restore"]] <- list(
     provenance = c(
         operation = "enrichment", variant = "whole",
         parameter_names = "taxon_id|up_cutoff|down_cutoff|q_cutoff|exclude_iea|correction_method|protein_id_column|contrast_names|results",
-        rest = "5dc2191f96ea1a63"),
+        rest = "6c80ddcc77cba6e6"),
     record = c(
         state = "enrichment_completed", operation = "enrichment", variant = "whole",
         step_label = "enrichment_completed",
@@ -4343,6 +4347,9 @@ test_that("(R3, A107-03) a clusterProfiler run records the correction it applied
         paste("[warning 8 -] For this organism, terms are called significant by the Benjamini-Hochberg adjusted p-value",
             "over every term of 10 to 500 tested proteins. The selected correction, gSCS, applies to g:Profiler only",
             "and was not used."), # KIT-205 (SD-1 (b)): "tested"
+        # KIT-432 B2: the coverage notices of the run (0 of the 6 fixture proteins are annotated; no refusal, V4)
+        paste("[message NULL -]", "In comparison B_vs_A, 0 of 6 tested proteins (0.0 percent) have a Gene Ontology annotation and make up the background; the other proteins were left out of the lists and the background. The results describe these annotated proteins only."),
+        paste("[warning NULL -]", "In comparison B_vs_A, only 0.0 percent of the tested proteins have a Gene Ontology annotation. The results describe these annotated proteins only, which are not a random sample of the genome. UniProt files some genes under a strain, so try the strain's taxon in the Taxon field."),
         "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A", "remove enrichment_working"))
 })
 
