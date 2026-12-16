@@ -16,6 +16,13 @@
    does not mean every digit is the same on every computer. The installed program was checked so far on two AMD processors, where
    every analysis matched its stored reference; the test setup with the same R and matrix library also matched every stored reference
    on the Intel processor on which the earlier differences appeared, but the installed program itself has not yet been run there.
+ * DRAFT WORDING FOR THE OWNER (KIT-436, stages A and B). The integration input can carry the differential analysis results of
+   each data set (log2 fold change, p-value, BH-adjusted p-value per feature and comparison; a new file da_<view>.parquet and a
+   block in the manifest, inside the same input version), for proteomics and transcriptomics only; lipidomics and metabolomics do not
+   carry one. The saved status is current, none, stale or unavailable; a save with
+   no current differential analysis still succeeds and says why. The protein feature table gains a column of the gene names of
+   all members of a protein group. Integration imports the tables, and a new internal function pairs transcripts with proteins
+   by gene and counts agreement between the two layers. No existing result changes; the view itself is not yet in the app.
  * DRAFT WORDING FOR THE OWNER (KIT-429). Integration enrichment no longer says that features "matched" a database when only the
    form of the identifier was checked. For STRING, a name look-up before the submission counts the identifiers sent, those STRING has an
    entry for and those it has none for; the counts are saved with the answer (a new STRING answer has a new checksum; an older one

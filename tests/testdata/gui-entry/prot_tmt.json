@@ -1,9 +1,9 @@
 {
   "lane": "prot_tmt",
-  "source_sha": "b99612438b2a1c974e0e4e637b7c91e51840f04f",
+  "source_sha": "99143d695b7b1505a1f78b0b67598de70f449fdf",
   "load_mode": "load_all",
   "r_version": "R version 4.6.1 (2026-06-24)",
-  "frozen": "2026-12-14",
+  "frozen": "2026-12-16",
   "steps": {
     "import_refusal": {
       "step": "import_refusal",
@@ -3178,6 +3178,7 @@
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/pearson-pairs-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/pearson-selection-<ID>": 1
         },
+        "integration/proteomics/da_proteomics.parquet": "<present>",
         "integration/proteomics/features_proteomics.parquet": "<present>",
         "integration/proteomics/integration_input.json": "<present>",
         "integration/proteomics/matrix_proteomics.parquet": "<present>",
@@ -3433,6 +3434,7 @@
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/pearson-pairs-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/pearson-selection-<ID>": 1
         },
+        "integration/proteomics/da_proteomics.parquet": "<present>",
         "integration/proteomics/features_proteomics.parquet": "<present>",
         "integration/proteomics/integration_input.json": "<present>",
         "integration/proteomics/matrix_proteomics.parquet": "<present>",
@@ -3703,6 +3705,7 @@
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/pearson-pairs-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/pearson-selection-<ID>": 1
         },
+        "integration/proteomics/da_proteomics.parquet": "<present>",
         "integration/proteomics/features_proteomics.parquet": "<present>",
         "integration/proteomics/integration_input.json": "<present>",
         "integration/proteomics/matrix_proteomics.parquet": "<present>",
@@ -3983,6 +3986,7 @@
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/pearson-pairs-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/pearson-selection-<ID>": 1
         },
+        "integration/proteomics/da_proteomics.parquet": "<present>",
         "integration/proteomics/features_proteomics.parquet": "<present>",
         "integration/proteomics/integration_input.json": "<present>",
         "integration/proteomics/matrix_proteomics.parquet": "<present>",
