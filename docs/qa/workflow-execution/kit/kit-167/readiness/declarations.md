@@ -68,3 +68,14 @@ folder must be `lifecycle` or `counted`, the toy used `toy`. The toy and bad-has
 `readiness/toy` and `readiness/toy-badhash` with the stage folder `lifecycle` inside; the driver passes the
 evidence folder and `lifecycle`. Everything else as declared above. Ceiling 1.0 rh, cumulative narrower
 total after attempt 1: 0.626 rh plus N1 in flight.
+
+## N3 `k167-n3-check` (R CMD check, VAL-1063 (iii))
+
+- Purpose: R CMD check of the package with all KIT-167 harness-folder code (B1 to B6, B9) beside the
+  same check of the bind with the whole `docs/qa/workflow-execution/kit/kit-167` folder removed.
+- Commits: `base_commit` 1fe62efe (side branch `k167-n3-base`: the bind 47a2b795 as parent, the KIT-167
+  folder removed, no other change); `package_commit` the run branch head named in the request. `check: true`,
+  no tests, no scripts. Ceiling 2.0 rh.
+- Decision: the same notes, warnings and errors on both sides, in particular none from the KIT-167 folder.
+  One `.Rbuildignore` line is the single allowed correction (VAL-54: a valid difference gets one
+  correction pass, then the check stops and is reported).
