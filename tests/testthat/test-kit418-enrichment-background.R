@@ -370,7 +370,7 @@ test_that("KIT-418 (boundary): the kernel body binds its arguments to names, so 
     body <- enrichmentKernelBody(plain)
     expect_identical(body$error$message, "kernel failed")
     expect_match(seen, "arguments[[\"da_results\"]]", fixed = TRUE)
-    expect_false(grepl("P00002", seen, fixed = TRUE))
+    expect_false(grepl(paste0("P0000", 2), seen, fixed = TRUE))
     expect_identical(conditionMessage(tryCatch(workflowEnrichmentKernelReplay(list(status = "ok", value = body))(),
         error = function(e) e)), "kernel failed")
     expect_match(conditionMessage(tryCatch(workflowEnrichmentKernelReplay(list(status = "crashed", message = "gone"))(),
@@ -437,6 +437,7 @@ k418Rows <- function(project) lapply(project$manager$.context$snapshot$external_
 #' plain arguments through a serialisation round trip, and `Finish` on its replay. Returns what the run returned, the
 #' error, the kernel's received arguments, the notices, the rows and the project.
 k418Run <- function(kernel, split, env = parent.frame()) {
+    force(kernel) # the kernel captures the real `processEnrichments` before the split run mocks it
     k418Offline(env)
     project <- k418Project(withr::local_tempdir(.local_envir = env), env)
     received <- NULL
