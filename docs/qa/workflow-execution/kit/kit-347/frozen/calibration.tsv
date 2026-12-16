@@ -1,0 +1,14 @@
+view	set_id	key	members_measured	returned	fdr	can_return	outcome	string_version
+protein	GO:0006953	GO:0006953	19	TRUE	1.15e-07	TRUE	answered	12.5
+protein	hsa00100	KEGG:00100	0	NA	NA	NA	not_scored_size	NA
+protein	hsa00970	KEGG:00970	0	NA	NA	NA	not_scored_size	NA
+protein	hsa04146	KEGG:04146	6	TRUE	7.68e-06	TRUE	answered	12.5
+protein	hsa04610	KEGG:04610	52	TRUE	1.06e-21	TRUE	answered	12.5
+protein	R-HSA-114608	REAC:114608	55	TRUE	3.46e-22	TRUE	answered	12.5
+protein	R-HSA-909733	REAC:909733	2	NA	NA	NA	not_scored_size	NA
+rna	hsa00100	KEGG:00100	17	TRUE	1.79e-11	TRUE	answered	12.5
+rna	hsa00970	KEGG:00970	44	TRUE	1.02e-35	TRUE	answered	12.5
+rna	hsa04146	KEGG:04146	73	TRUE	1.6e-58	TRUE	answered	12.5
+rna	hsa04660	KEGG:04660	107	NA	NA	NA	not_answered_within_limit	NA
+rna	R-HSA-6798695	REAC:6798695	446	FALSE	NA	FALSE	answered	12.5
+rna	R-HSA-909733	REAC:909733	62	TRUE	2.37e-49	TRUE	answered	12.5
