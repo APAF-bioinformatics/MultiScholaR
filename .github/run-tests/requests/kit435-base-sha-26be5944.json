@@ -1,0 +1,36 @@
+{
+  "requested_by": "KIT-435 instrument repair (VAL-54, 1 of 3): C0 sha table was written outside the upload folder; tests-only commit 26be59446 (C0 plus the path fix), coordinator brief 2026-12-16",
+  "label": "KIT-435 base sha table on tests-only 26be59446 (expected: new blocks fail as before; sha table appears)",
+  "package_commit": "26be594462fb23d1d81e674f5f9073e4f4583e93",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/scorer/run-scorer-tests.R",
+      "args": [
+        "k435-base",
+        "all"
+      ],
+      "env": {
+        "K435_SHA_OUT": "k435-base"
+      },
+      "out": "k435-base",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
