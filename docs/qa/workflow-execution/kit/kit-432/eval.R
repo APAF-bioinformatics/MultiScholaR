@@ -100,8 +100,10 @@ load_set <- function(set) {
   } else if (set == "seqc_gse49712") {
     f <- file.path(WORK, "GSE49712_HTSeq.txt.gz")
     sha <- fetch("https://ftp.ncbi.nlm.nih.gov/geo/series/GSE49nnn/GSE49712/suppl/GSE49712_HTSeq.txt.gz", f, "140d51760f31753e27f02e4f50dc7a2e88a80304a4fcb83cde08a2cfcc884f57")
-    d <- utils::read.table(gzfile(f), header = TRUE, sep = "\t", quote = "\"", check.names = FALSE, row.names = 1)
-    cm <- as.matrix(d); storage.mode(cm) <- "integer"
+    hdr <- strsplit(gsub("\"", "", readLines(gzfile(f), n = 1L)), "\t")[[1L]]
+    x <- utils::read.table(gzfile(f), header = FALSE, skip = 1L, sep = "\t", quote = "\"", comment.char = "", stringsAsFactors = FALSE)
+    if (ncol(x) != length(hdr) + 1L) stop(sprintf("GSE49712 table has %d columns for %d sample names", ncol(x), length(hdr)))
+    cm <- as.matrix(x[, -1L, drop = FALSE]); storage.mode(cm) <- "integer"; colnames(cm) <- hdr; rownames(cm) <- x[[1L]]
     list(counts = cm, ids = rownames(cm), names = rep(NA_character_, nrow(cm)), group = sub("_.*$", "", colnames(cm)), block = NULL, files = list(GSE49712_HTSeq = sha))
   } else if (set == "quartet") {
     f <- file.path(WORK, "OMIX002254-01.csv")
@@ -175,18 +177,22 @@ cand_gost <- function(ids, org) {
   r <- gprofiler2::gost(query = ids, organism = org, sources = "GO:BP", significant = FALSE, evcodes = FALSE, domain_scope = "annotated", correction_method = "g_SCS")
   if (is.null(r)) stop("gost returned NULL")
   gm <- r$meta$genes_metadata; qm <- if (!is.null(gm$query)) gm$query[[1L]] else NULL
+  shape <- function(x) sprintf("%s(%d)", class(x)[[1L]], length(x))
   writeLines(c(paste("meta fields:", paste(names(r$meta), collapse = ",")), paste("genes_metadata fields:", paste(names(gm), collapse = ",")),
-    paste("query[[1]] fields:", paste(names(qm), collapse = ",")), paste("lengths:", paste(vapply(qm, length, 1L), collapse = ","))), file.path(OUT, sprintf("gost-meta-fields-%s.txt", org)))
-  mapping <- qm$mapping; failed <- as.character(unlist(qm$failed)); amb <- qm$ambiguous
+    paste("genes_metadata shapes:", paste(names(gm), vapply(gm, shape, ""), sep = "=", collapse = ",")),
+    paste("query[[1]] fields:", paste(names(qm), collapse = ",")), paste("lengths:", paste(vapply(qm, length, 1L), collapse = ","))), file.path(OUT, sprintf("gost-meta-fields-%s-%d.txt", org, length(ids))))
+  mapping <- qm$mapping; failed <- as.character(unlist(gm$failed)); amb <- gm$ambiguous; dup <- gm$duplicates
   tg <- if (is.list(mapping)) lapply(mapping, as.character) else as.list(mapping)
-  amb_names <- names(amb)
-  # ambiguity handling read from the returned metadata: for each ambiguous input, how many of its candidate targets are in the mapping
-  amb_all <- amb_some <- amb_none <- 0L
-  for (a in amb_names) { cands <- as.character(unlist(amb[[a]])); inmap <- sum(cands %in% unlist(tg[a])); if (inmap == length(cands) && length(cands) > 0L) amb_all <- amb_all + 1L else if (inmap > 0L) amb_some <- amb_some + 1L else amb_none <- amb_none + 1L }
-  # an ambiguous input counts as one-to-many whatever the mapping holds; an input in `failed` or absent is none
-  tg2 <- tg; for (a in amb_names) tg2[[a]] <- unique(c(tg2[[a]], as.character(unlist(amb[[a]])), "AMBIGUOUS"))
-  list(tl = tally(ids, tg2), ambiguity = sprintf("ambiguous inputs %d (targets all in mapping %d, some %d, none %d); failed %d", length(amb_names), amb_all, amb_some, amb_none, length(failed)),
-    version = paste("g:Profiler", GPROF_VERSION(), "gprofiler2", as.character(packageVersion("gprofiler2"))), note = "gost mapping metadata")
+  amb_names <- names(amb); amb_all <- amb_some <- amb_none <- 0L; amb_note <- ""
+  tg2 <- tg
+  tryCatch({
+    # ambiguous inputs: how many of an input's candidate targets are in the mapping (all, some, none); each counts as one-to-many
+    for (a in amb_names) { cands <- as.character(unlist(amb[[a]])); inmap <- sum(cands %in% unlist(tg[a])); if (inmap == length(cands) && length(cands) > 0L) amb_all <- amb_all + 1L else if (inmap > 0L) amb_some <- amb_some + 1L else amb_none <- amb_none + 1L
+      tg2[[a]] <- unique(c(tg2[[a]], cands, "AMBIGUOUS")) }
+    if (length(amb) > 0L && is.null(amb_names)) amb_note <- "; the ambiguous field has no input names (counted, not assigned)"
+  }, error = function(e) amb_note <<- paste0("; ambiguity read failed: ", class(e)[[1L]]))
+  list(tl = tally(ids, tg2), ambiguity = sprintf("ambiguous inputs %d (candidate targets all in mapping %d, some %d, none %d); failed %d; duplicates field length %d%s", length(amb), amb_all, amb_some, amb_none, length(failed), length(dup), amb_note),
+    version = paste("g:Profiler", GPROF_VERSION(), "gprofiler2", as.character(packageVersion("gprofiler2"))), note = "gost mapping metadata (mapping in query[[1]]; failed, ambiguous, duplicates in genes_metadata)")
 }
 cand_gconvert <- function(ids, org, target) {
   count_call("gprofiler")
@@ -199,15 +205,16 @@ cand_gconvert <- function(ids, org, target) {
 string_resolve <- function(ids, species) {
   if (!nzchar(KEY)) stop("STRING_API_KEY not set")
   opts <- MSR$integrationStringOptions(timeout_seconds = 60, poll_interval_seconds = 5)
-  chunks <- split(ids, ceiling(seq_along(ids) / 1000L)); tg <- list(); ver <- ""
+  chunks <- split(ids, ceiling(seq_along(ids) / 1000L)); qs <- list(); ss <- list()
   for (i in seq_along(chunks)) {
     check_deadline(); if (i > 1L) Sys.sleep(1); count_call("string")
     rep <- MSR$integrationStringRequest(paste0(STRING_API, "get_string_ids"), list(identifiers = paste(chunks[[i]], collapse = "\r"), species = species, limit = 5L, echo_query = 1L,
       caller_identity = "MultiScholaR", api_key = KEY), opts, KEY)
     rows <- jsonlite::fromJSON(rep$body, simplifyVector = FALSE)
-    for (r in rows) if (is.list(r) && length(r$queryItem) == 1L) tg[[r$queryItem]] <- c(tg[[r$queryItem]], as.character(r$stringId))
+    ok <- vapply(rows, function(r) is.list(r) && length(r$queryItem) == 1L && length(r$stringId) == 1L, TRUE)
+    qs[[i]] <- vapply(rows[ok], function(r) as.character(r$queryItem), ""); ss[[i]] <- vapply(rows[ok], function(r) as.character(r$stringId), "")
   }
-  tg
+  split(unlist(ss), unlist(qs))
 }
 cand_string <- function(ids, species) {
   tg <- string_resolve(ids, species)
@@ -216,7 +223,7 @@ cand_string <- function(ids, species) {
 }
 cand_orgdb <- function(ids, pkg, keytype, column) {
   suppressMessages(library(pkg, character.only = TRUE)); db <- get(pkg)
-  r <- suppressMessages(tryCatch(AnnotationDbi::select(db, keys = unique(ids), keytype = keytype, columns = column), error = function(e) data.frame()))
+  r <- suppressMessages(tryCatch(AnnotationDbi::select(db, keys = unique(ids), keytype = keytype, columns = column), error = function(e) if (grepl("None of the keys", conditionMessage(e), fixed = TRUE)) data.frame() else stop(e)))
   tg <- if (nrow(r)) split(as.character(r[[column]]), as.character(r[[keytype]])) else list()
   list(tl = tally(ids, tg), ambiguity = "rows per key", version = paste(pkg, as.character(packageVersion(pkg))), note = sprintf("%s -> %s; installed size %.1f MB", keytype, column, sum(file.info(list.files(system.file(package = pkg), recursive = TRUE, full.names = TRUE))$size) / 1e6))
 }
@@ -322,6 +329,7 @@ run_set <- function(set) {
     arm(set, "f_ncbi_locus", "GeneID", "fetch", if (is.data.frame(d)) cand_ncbi(gid, d, "locus", sz) else stop(d)) }
   # h: KIT-167 gene-level annotation step (genes to protein accessions from the strain's own GFF3), and the supplied-map equivalent
   if (set == "saureus_bph2900") arm(set, "h_kit167_gene_step", "GeneID", "fetch", {
+    assign("referenceMappingStatuses", c("no_hit", "below_threshold", "tie", "one_to_one", "many_to_one", "one_way"), envir = MSR)
     sys.source(file.path(Sys.getenv("GITHUB_WORKSPACE", "."), "R", "utils_reference_mapping_texts.R"), envir = MSR)
     sys.source(file.path(Sys.getenv("GITHUB_WORKSPACE", "."), "R", "func_reference_annotation.R"), envir = MSR)
     f <- file.path(WORK, "GSE152835_GCF_900620235.1_BPH2900_genomic.gff.gz"); sha <- fetch("https://ftp.ncbi.nlm.nih.gov/geo/series/GSE152nnn/GSE152835/suppl/GSE152835_GCF_900620235.1_BPH2900_genomic.gff.gz", f)
@@ -359,7 +367,7 @@ lifecycle <- function() {
   cv <- do.call(rbind, ROWS)
   chk("set loaded and tested genes counted", sum(keep) > 1000 && nrow(S$counts) > sum(keep), sprintf("%d rows, %d tested", nrow(S$counts), sum(keep)))
   chk("g:Profiler arm produced a coverage row with counts", identical(cv$state[1L], "ok") && cv$n_query[1L] == length(gid) && (cv$one_to_one[1L] + cv$one_to_many[1L] + cv$none[1L]) == cv$n_query[1L], paste(cv$one_to_one[1L], cv$one_to_many[1L], cv$none[1L]))
-  chk("g:Profiler returned mapping metadata fields", file.exists(file.path(OUT, "gost-meta-fields-scerevisiae.txt")), paste(readLines(file.path(OUT, "gost-meta-fields-scerevisiae.txt")), collapse = " | "))
+  chk("g:Profiler returned mapping metadata fields", length(list.files(OUT, "^gost-meta-fields-")) > 0L, paste(readLines(list.files(OUT, "^gost-meta-fields-", full.names = TRUE)[[1L]]), collapse = " | "))
   # forced failure 1: g:Profiler base address unreachable
   old <- tryCatch(gprofiler2::get_base_url(), error = function(e) "https://biit.cs.ut.ee/gprofiler")
   gprofiler2::set_base_url("https://unreachable.invalid/gprofiler")

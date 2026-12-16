@@ -26,10 +26,10 @@ jobs:
         run: |
           mode=$(jq -r '.mode // "none"' .github/kit432/dispatch.json)
           only=$(jq -r '.only // ""' .github/kit432/dispatch.json)
-          [[ "$only" =~ ^[a-z0-9_]*$ ]] || { echo "::error::only must be a job name"; exit 1; }
+          [[ "$only" =~ ^[a-z0-9_,]*$ ]] || { echo "::error::only must be a job name"; exit 1; }
           # ceiling_min = twice the prediction written in the evidence file before dispatch
           all='[{"name":"airway","ceiling":36},{"name":"seqc_gse49712","ceiling":28},{"name":"quartet","ceiling":60},{"name":"schurch","ceiling":16},{"name":"saureus_bph2900","ceiling":10},{"name":"failures","ceiling":10}]'
-          if [ "$mode" = full ]; then jobs=$(jq -c --arg o "$only" '[.[] | select($o == "" or .name == $o)]' <<<"$all"); else jobs='[]'; fi
+          if [ "$mode" = full ]; then jobs=$(jq -c --arg o "$only" '[.[] | . as $j | select($o == "" or (("," + $o + ",") | contains("," + $j.name + ",")))]' <<<"$all"); else jobs='[]'; fi
           echo "mode=$mode" >> "$GITHUB_OUTPUT"; echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
           echo "mode=$mode only=$only jobs=$jobs"
 
