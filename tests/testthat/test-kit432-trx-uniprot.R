@@ -409,10 +409,9 @@ test_that("KIT-432 T11 (Q432-03, synthetic rows): one primary name on two ordere
     expect_identical(k432Status(k432Match(other, "L1"), "L1"), "ambiguous")
 })
 
-test_that("KIT-432 T11 (Q432-01, AWAITING THE OWNER'S RULING): the current greedy reduction on a chain of shared entries is pinned", {
-    # E1 = GA;GB and E2 = GB;GC. Greedy by descending logCPM (this code): GA keeps E1; GB is reduced (E1 is held); GC keeps
-    # E2. The literal entry-by-entry reading of VAL-1044 would keep GA only. Which rule is binding is the owner's
-    # decision; this row records what the code does today and changes with that decision.
+test_that("KIT-432 T11 (Q432-01, VAL-1051): on a chain of shared entries the greedy reduction keeps GA and GC", {
+    # E1 = GA;GB and E2 = GB;GC. The owner's rule (VAL-1051, amending VAL-1044): genes are taken in descending logCPM; GA
+    # keeps E1; GB is reduced (E1 is held); GC keeps E2.
     entries <- rbind(k432Entry("E1", primary = "GA; GB", go = "GO:0006955"),
         k432Entry("E2", primary = "GB; GC", go = "GO:0005515"))
     res <- k432Match(entries, c("GA", "GB", "GC"), logcpm = c(GA = 10, GB = 8, GC = 6))
