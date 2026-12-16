@@ -525,7 +525,24 @@ k347_calibration_row <- function(view, set_id, key, members_measured, terms, alp
     r <- if (is.null(r)) r else r[!is.na(r$key) & r$key == key, , drop = FALSE]
     top <- if (!is.null(r) && nrow(r)) k347_direction_icu(r$direction_raw, 1) == "up" & !is.na(r$p_adjusted) & r$p_adjusted < alpha else logical()
     data.frame(view = view, set_id = set_id, key = key, members_measured = as.integer(members_measured), returned = !is.null(r) && nrow(r) > 0L,
-        fdr = if (length(top) && any(top)) min(r$p_adjusted[top]) else NA_real_, can_return = length(top) > 0L && any(top), stringsAsFactors = FALSE)
+        fdr = if (length(top) && any(top)) min(r$p_adjusted[top]) else NA_real_, can_return = length(top) > 0L && any(top), outcome = "answered", stringsAsFactors = FALSE)
+}
+
+#' VAL-994: the outcome of one calibration set. A set STRING does not answer within the app's own limit (90 polls over 920 s: the step's
+#' service-timeout class) is a recorded outcome, not a harness failure; any other failure has no outcome (NA) and stops the unit.
+k347_calibration_outcome <- function(answered, step_status) {
+    if (isTRUE(answered)) "answered" else if (identical(step_status, "error:integration_enrichment_service_timeout")) "not_answered_within_limit" else NA_character_
+}
+
+#' The last step status the recorder wrote (NA before any step).
+k347_last_step_status <- function(rec) { x <- if (file.exists(rec$steps_file)) k347_read_tsv(rec$steps_file); if (is.data.frame(x) && nrow(x)) as.character(x$status[[nrow(x)]]) else NA_character_ }
+
+#' VAL-994: per view, the sets answered, answered with can_return TRUE and FALSE, not answered within the app's limit, and not scored (size rule).
+k347_calibration_counts <- function(cal) {
+    if (!"outcome" %in% names(cal)) cal$outcome <- ifelse(is.na(cal$can_return), "not_scored_size", "answered")
+    do.call(rbind, lapply(split(cal, cal$view), function(x) data.frame(view = x$view[[1L]], sets = nrow(x), answered = sum(x$outcome == "answered"),
+        can_return_true = sum(x$outcome == "answered" & x$can_return %in% c(TRUE, "TRUE")), can_return_false = sum(x$outcome == "answered" & x$can_return %in% c(FALSE, "FALSE")),
+        not_answered = sum(x$outcome == "not_answered_within_limit"), not_scored_size = sum(x$outcome == "not_scored_size"), row.names = NULL, stringsAsFactors = FALSE)))
 }
 
 #' I428-09: the STRING version of one answer (the product's `version$string_version`), NA when the answer does not carry it.

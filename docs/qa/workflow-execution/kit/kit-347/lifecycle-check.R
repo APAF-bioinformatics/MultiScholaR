@@ -190,7 +190,7 @@ for (d in list.dirs(a$`in`, recursive = FALSE)) {
     }
     if (grepl("^lc-calibration-", job)) {
         v <- sub("^lc-calibration-", "", job); cl <- rd(d, paste0("calibration-", v, ".tsv"))
-        add("H10: calibration rows, one per scored set and view, with the call", job, !is.null(us) && all(us$status == "completed") && !is.null(cl) && nrow(cl) > 0L && all(c("view", "set_id", "key", "members_measured", "returned", "fdr", "can_return") %in% names(cl)) && !anyDuplicated(cl[c("view", "set_id")]) && any(!is.na(cl$can_return)),
+        add("H10: calibration rows, one per scored set and view, with the call", job, !is.null(us) && all(us$status == "completed") && !is.null(cl) && nrow(cl) > 0L && all(c("view", "set_id", "key", "members_measured", "returned", "fdr", "can_return", "outcome") %in% names(cl)) && !anyDuplicated(cl[c("view", "set_id")]) && any(!is.na(cl$can_return)),
             if (is.null(cl)) "none" else paste(cl$set_id, cl$can_return, sep = ":", collapse = " | "))
         if (v == "protein") {   # the split of the g:Profiler call by source gives the rows of the single call (term ids, p, intersections)
             eq <- rd(d, "calibration-gost-equality.tsv")
