@@ -79,6 +79,16 @@ k295DesignDegraded <- function(option, applied) {
     option %in% K295_DESIGN_ARMS && (!length(applied) || all(is.na(applied)) || any(applied != option, na.rm = TRUE))
 }
 
+#' KIT-435 D-05 (KIT-441 bound builds): a `none` cell applies no design: a recorded applied design other than absent/NA/"none", or a DA formula with a term
+#' beyond the group id, means a batch was applied to a cell that must not have one; the cell fails visibly (`k295_design_not_applied`).
+k295NoneBatchApplied <- function(option, applied, formula, group_id = "group") {
+    if (!identical(option, "none")) return(FALSE)
+    design_set <- length(applied) && any(!is.na(applied) & nzchar(applied) & applied != "none")
+    extra <- length(formula) == 1L && !is.na(formula) && nzchar(formula) &&
+        length(setdiff(tryCatch(all.vars(stats::as.formula(formula)), error = function(e) character()), group_id)) > 0L
+    isTRUE(design_set) || isTRUE(extra)
+}
+
 #' U-03: a batch option whose applied design is not the requested one (or is not readable) was reset by the app; the cell is
 #' `invalid_option_reset`, never scored and reported. Any other option is not checked here.
 k295DesignReset <- function(option, applied) {
@@ -838,7 +848,7 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = 
         }, error = function(e) k295Write(data.frame(state = NA_character_, level = "absent", n_ids = NA_integer_, class = class(e)[[1L]], stringsAsFactors = FALSE), file.path(cell_dir, "private", "import-state.tsv")))
     }
     list(da_test_applied = k295AppliedDaTest(arec), ruv_wanted = want, ruv_read_as = used, controls_check = controls_check, w_from_design = w_from_design,
-         uncorrected_quant_present = uncorrected_quant_present, assay_without_factors = no_factors, applied_design = k295AppliedDesign(arec),
+         uncorrected_quant_present = uncorrected_quant_present, assay_without_factors = no_factors, applied_design = k295AppliedDesign(arec), da_formula = k295AppliedDaFormula(arec)$formula, da_group_id = k295AppliedDaFormula(arec)$group_id,
          batch_declaration = if (option %in% K295_BATCH_OPTIONS) k295BatchDeclaration(arec, ns$omicBatchDeclaration),
          no_corrected_state = no_corrected_state, history = history, analysis_record = record_status, record_withheld_at = record_withheld_at,
          pre_matrix_source = pre_matrix_source, read_path = read_path,
@@ -929,7 +939,8 @@ k295RunCell <- function(cell) {
         outcome <- "invalid_option_reset"      # U-03: never scored; the stop below reports it
         refusal_step <- "norm"; refusal_class <- res$value$batch_declaration$class %||% NA_character_      # F8: the class read from the saved design
     }
-    design_degraded <- !design_reset && identical(res$exit, "completed") && !is.null(res$value) && k295DesignDegraded(cell$option, res$value$applied_design)
+    design_degraded <- !design_reset && identical(res$exit, "completed") && !is.null(res$value) && (k295DesignDegraded(cell$option, res$value$applied_design) ||
+        k295NoneBatchApplied(cell$option, res$value$applied_design, res$value$da_formula, res$value$da_group_id))
     if (design_degraded) {
         outcome <- "failed"      # VAL-982: a requested design that was not applied is a visible failure, not a completed cell with no k
         refusal_step <- "norm"; refusal_class <- "k295_design_not_applied"

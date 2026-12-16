@@ -276,6 +276,14 @@ k295DaTestFor <- function(route, unit, variant = "N1") {
 }
 
 #' The test the app recorded for a cell's DA (the `model` of the analysis record's differential abundance entry, KIT-407), NA when unreadable
+#' KIT-435 D-05: the formula and group id the DA step recorded (NA formula when none is readable; group id defaults to "group")
+k295AppliedDaFormula <- function(arec) {
+    f <- tryCatch(unlist(arec$analyses$differential_abundance$model$formula_used), error = function(e) NULL)
+    g <- tryCatch(unlist(arec$analyses$differential_abundance$model$group_id), error = function(e) NULL)
+    list(formula = if (length(f) && !is.na(f[[1L]]) && nzchar(as.character(f[[1L]]))) as.character(f[[1L]]) else NA_character_,
+         group_id = if (length(g) && !is.na(g[[1L]]) && nzchar(as.character(g[[1L]]))) as.character(g[[1L]]) else "group")
+}
+
 k295AppliedDaTest <- function(arec) {
     v <- tryCatch(unlist(arec$analyses$differential_abundance$model$model), error = function(e) NULL)
     if (length(v) && !is.na(v[[1L]]) && nzchar(as.character(v[[1L]]))) as.character(v[[1L]]) else NA_character_
