@@ -6,6 +6,9 @@ if (!exists("%||%", envir = baseenv())) `%||%` <- function(a, b) if (is.null(a))
 
 K347 <- list(
     base_seed = 20261210L,
+    # KIT-442 D5: fresh seeds for the four label-permutation kinds (an offset on their seeds; 0L reproduces every KIT-428 seed).
+    null_seed_offset = 50021L,
+    null_seed_kinds = c("perm", "perm_rel", "integration_perm", "integration_enrich_null"),
     alpha = 0.05,
     # Binomial 99% bound of the null gate (ticket section 6): the largest count of permutations with any discovery that
     # still passes is qbinom(0.99, n_perm, 0.05).
@@ -113,11 +116,19 @@ k347_mean_overlap <- function(draws) {
 }
 
 #' The seed of a unit: a fixed function of the base seed, the ome, the kind and the index (recorded in the manifest).
-k347_unit_seed <- function(kind, n, index) {
+k347_unit_seed <- function(kind, n, index, offset = 0L) {
     # KIT-428: integration_enrich_null (the permuted-factor enrichment null, H7) and perm_rel (the RNA null on the release build with fresh
     # seeds, H12) have their own kinds, so that no seed of the KIT-347 kinds is reused (the kind spacing 100,003 keeps them apart).
     kinds <- c(draw = 1L, perm = 2L, full = 3L, integration_draw = 4L, integration_perm = 5L, integration_enrich_null = 6L, perm_rel = 7L)
-    as.integer((K347$base_seed + 100003L * kinds[[kind]] + 1009L * as.integer(n) + as.integer(index)) %% 2147483647L)
+    as.integer((K347$base_seed + 100003L * kinds[[kind]] + 1009L * as.integer(n) + as.integer(index) + as.integer(offset)) %% 2147483647L)
+}
+
+#' KIT-442 D5: the seed of a unit's kind, with the declared offset for the four label-permutation kinds. The lifecycle instrument units
+#' `lc-nullarm-*` (K428-R1-11, KIT-347's own perm seeds 1, 2, 37 and their hard-coded call counts) keep offset 0. Called from both places of
+#' run-job.R that compute a unit's seed, so `unit-seeds.tsv` and the permutation actually used cannot disagree.
+k347_unit_seed_for <- function(unit, kind, n, index) {
+    offset <- if (kind %in% K347$null_seed_kinds && !grepl("^lc-nullarm-", unit)) K347$null_seed_offset else 0L
+    k347_unit_seed(kind, n, index, offset = offset)
 }
 
 # --- Decision rule (section 6) -------------------------------------------------------------------------------------

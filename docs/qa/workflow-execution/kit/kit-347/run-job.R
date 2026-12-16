@@ -43,20 +43,20 @@ append_tsv <- function(x, name) k347_write_tsv(if (file.exists(file.path(a$out, 
 
 # --- the unit's patients and labels ---------------------------------------------------------------------------------
 unit_seed <- function(u) {
-    switch(u$kind, perm = k347_unit_seed("perm", u$n, u$index), draw = k347_unit_seed("draw", u$n, u$index),
-        perm_rel = k347_unit_seed("perm_rel", u$n, u$index), integration_enrich_null = k347_unit_seed("integration_enrich_null", u$n, u$index),
-        integration = k347_unit_seed("integration_draw", u$n, u$index), integration_perm = k347_unit_seed("integration_perm", u$n, u$index),
+    switch(u$kind, perm = k347_unit_seed_for(u$unit, "perm", u$n, u$index), draw = k347_unit_seed_for(u$unit, "draw", u$n, u$index),
+        perm_rel = k347_unit_seed_for(u$unit, "perm_rel", u$n, u$index), integration_enrich_null = k347_unit_seed_for(u$unit, "integration_enrich_null", u$n, u$index),
+        integration = k347_unit_seed_for(u$unit, "integration_draw", u$n, u$index), integration_perm = k347_unit_seed_for(u$unit, "integration_perm", u$n, u$index),
         NA_integer_)
 }
 unit_samples <- function(u) {
     s <- samples
-    if (u$kind %in% c("perm", "perm_rel")) {          # full n: labels permuted among all 100 patients, inside the sex strata (perm_rel: KIT-428's fresh seeds)
-        s$icu <- k347_permute_labels(s, k347_unit_seed(u$kind, u$n, u$index))
+    if (u$kind %in% c("perm", "perm_rel")) {          # full n: labels permuted among all 100 patients, inside the sex strata (perm_rel: KIT-428's fresh seeds; KIT-442 D5: offset)
+        s$icu <- k347_permute_labels(s, k347_unit_seed_for(u$unit, u$kind, u$n, u$index))
     } else if (u$kind == "draw") {
-        s <- s[s$patient %in% k347_draw(s, u$n, k347_unit_seed("draw", u$n, u$index)), ]
+        s <- s[s$patient %in% k347_draw(s, u$n, k347_unit_seed_for(u$unit, "draw", u$n, u$index)), ]
     } else if (u$kind %in% c("integration", "integration_perm")) {
-        if (u$n > 0L) s <- s[s$patient %in% k347_draw(s, u$n, k347_unit_seed("integration_draw", u$n, u$index)), ]
-        if (u$kind == "integration_perm") s$icu <- k347_permute_labels(s, k347_unit_seed("integration_perm", u$n, u$index))
+        if (u$n > 0L) s <- s[s$patient %in% k347_draw(s, u$n, k347_unit_seed_for(u$unit, "integration_draw", u$n, u$index)), ]
+        if (u$kind == "integration_perm") s$icu <- k347_permute_labels(s, k347_unit_seed_for(u$unit, "integration_perm", u$n, u$index))
     }
     s[order(s$patient), ]
 }
@@ -522,7 +522,7 @@ string_query <- function(p, ranked, key) {
 run_enrich_null <- function(u, s, tag) {
     key <- Sys.getenv("STRING_API_KEY"); if (!nzchar(key)) k347_stop("STRING_API_KEY is not set")
     m <- enrich_model(u, s); k347_set_context(rec, tag)
-    seed <- k347_unit_seed("integration_enrich_null", 0L, u$index)
+    seed <- k347_unit_seed_for(u$unit, "integration_enrich_null", 0L, u$index)
     tkeys <- targets$term_key
     failed <- character()
     for (omic in c("proteomics", "transcriptomics")) {
