@@ -1,0 +1,37 @@
+{
+  "requested_by": "KIT-438 restyle item (owner 2026-12-17): the one head run; KIT-438 module, browser, style files, test-integration-gui, L0 step 7 screenshots",
+  "label": "KIT-438 restyle head c7609cf9",
+  "package_commit": "c7609cf942e28a187d679fe1ad656dbdb2bfd23d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit438-coregulation-module.R",
+    "test-kit438-coregulation-browser.R",
+    "test-kit438-coregulation-style.R",
+    "test-integration-gui.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-438/l0.R",
+      "args": [
+        "out-l0",
+        "shots"
+      ],
+      "env": {},
+      "out": "out-l0",
+      "out_pattern": "\\.(tsv|txt|png)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

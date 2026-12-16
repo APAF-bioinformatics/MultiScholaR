@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-438 restyle item (owner 2026-12-17): fail-first of the new structural test file on the base",
+  "label": "KIT-438 restyle fail-first on 9d980f47",
+  "package_commit": "9d980f470eab694f92d364b5e80c3060540b753d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit438-coregulation-style.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
