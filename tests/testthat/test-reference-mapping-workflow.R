@@ -103,11 +103,24 @@ test_that("the transcriptomics features are unchanged without a gene table and g
     genes <- data.frame(gene_id = c("T_0001", "T_0002"), locus_tag = c("T_0001", "T_0002"),
         reference_accession_used = c("P1", NA), map_status = c("one_to_one", "no_protein"), gene_length = c(300, 401),
         stringsAsFactors = FALSE)
-    with <- trxReferenceMappingFeatures(features, genes)
+    with <- trxReferenceMappingFeatures(features, genes, upid = "UP000008816")
     expect_identical(with[names(features)], features)
+    # KIT-433: the reference's UniProt proteome id, a constant column with the gene columns.
+    expect_identical(with$reference_upid, rep("UP000008816", 3L))
+    expect_identical(trxReferenceMappingFeatures(features, genes)$reference_upid, rep(NA_character_, 3L))
+    expect_identical(trxReferenceMappingFeatures(features, NULL, upid = "UP000008816"), features)
     expect_identical(with$reference_accession_used, c("P1", NA, NA))
     expect_identical(with$map_status, c("one_to_one", "no_protein", NA))
     expect_identical(with$gene_length, c(300, 401, NA))
+})
+
+test_that("KIT-433: the reference's UPID is read from a stored mapping's record sheet, NA when there is none", {
+    record <- data.frame(field = c("reference", "uniprot_upid"), value = c("Staphylococcus aureus NCTC 8325", "UP000008816"),
+        stringsAsFactors = FALSE)
+    expect_identical(referenceMappingUpid(record), "UP000008816")
+    expect_identical(referenceMappingUpid(NULL), NA_character_)
+    expect_identical(referenceMappingUpid(record[1L, ]), NA_character_)
+    expect_identical(referenceMappingUpid(data.frame(field = "uniprot_upid", value = "", stringsAsFactors = FALSE)), NA_character_)
 })
 
 test_that("a caller's scratch folder and the files in it survive the mapping (audit K167-I02)", {
