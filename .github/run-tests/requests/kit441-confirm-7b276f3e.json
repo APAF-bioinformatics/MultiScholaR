@@ -1,0 +1,27 @@
+{
+  "requested_by": "KIT-441: confirming run on head 7b276f3e6, prediction all green (coordinator-authorised)",
+  "label": "KIT-441 confirm head 7b276f3e",
+  "package_commit": "7b276f3e6f6ac12921c1ae33cda5e9095a8d981b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-norm-module.R",
+    "test-kit441-batch-default.R",
+    "test-kit314-batch-options.R",
+    "test-kit314-batch-omics.R",
+    "test-kit316-ruv-diagnostics-panel.R",
+    "test-omic-norm-ruv-design.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
