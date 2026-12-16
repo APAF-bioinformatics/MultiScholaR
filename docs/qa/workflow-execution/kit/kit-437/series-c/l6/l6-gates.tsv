@@ -1,0 +1,8 @@
+gate	result	detail
+every unit completed with a VmHWM, a tree peak and a wall (all but the 60 s unit)	PASS	9 of 9 completed
+(i) proteomics size 12 completed with 12 samples	PASS	completed
+(ii) the all set completed for the four omes with the COVID against non-COVID design	PASS	proteomics TRUE; transcriptomics TRUE; lipidomics TRUE; metabolomics TRUE
+(iii) n = 100 returns 100 patients, 50 per group, for the four omes	PASS	proteomics TRUE; transcriptomics TRUE; lipidomics TRUE; metabolomics TRUE
+(v) proteomics all with a 60 s limit is recorded stopped: time limit	PASS	stopped: time limit
+the artifact holds only the listed files	PASS	0 unlisted file(s)
+the all-set count table has four omes, each with at least 10 per group	PASS	proteomics=102=27; lipidomics=102=27; metabolomics=102=27; transcriptomics=100=26

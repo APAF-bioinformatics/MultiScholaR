@@ -1,0 +1,101 @@
+unit	ome	kind	size	repeat_no	limit_s	n_samples	group1	n1	n2	status	steps_run	last_step	last_step_status	vmhwm_max_mib	tree_peak_mib	wall_s	wall_s_incl_spacing	job	cpu_model
+c-proteomics-12-r1	proteomics	draw	12	1	900	12	ICU	6	6	completed	9	proteomics:da	ok	1392.5	2112.5	96.348	96.348	c-r1	AMD EPYC 9V74 80-Core Processor
+c-proteomics-24-r1	proteomics	draw	24	1	900	24	ICU	12	12	completed	9	proteomics:da	ok	1400.8	2120.8	101.261	101.261	c-r1	AMD EPYC 9V74 80-Core Processor
+c-proteomics-48-r1	proteomics	draw	48	1	900	48	ICU	24	24	completed	9	proteomics:da	ok	1410.4	2205.6	115.077	115.077	c-r1	AMD EPYC 9V74 80-Core Processor
+c-proteomics-100-r1	proteomics	draw	100	1	900	100	ICU	50	50	completed	9	proteomics:da	ok	1431.2	2226.4	144.162	144.162	c-r1	AMD EPYC 9V74 80-Core Processor
+c-proteomics-all-r1	proteomics	all	all	1	900	129	COVID	102	27	completed	9	proteomics:da	ok	1384.5	2163.3	165.166	165.166	c-r1	AMD EPYC 9V74 80-Core Processor
+c-transcriptomics-12-r1	transcriptomics	draw	12	1	900	12	ICU	6	6	completed	6	transcriptomics:da	ok	1218.8	2007.3	38.242	38.242	c-r1	AMD EPYC 9V74 80-Core Processor
+c-transcriptomics-24-r1	transcriptomics	draw	24	1	900	24	ICU	12	12	completed	6	transcriptomics:da	ok	1326.8	2118	48.148	48.148	c-r1	AMD EPYC 9V74 80-Core Processor
+c-transcriptomics-48-r1	transcriptomics	draw	48	1	900	48	ICU	24	24	completed	6	transcriptomics:da	ok	1364.7	2156.5	55.732	55.732	c-r1	AMD EPYC 9V74 80-Core Processor
+c-transcriptomics-100-r1	transcriptomics	draw	100	1	900	100	ICU	50	50	completed	6	transcriptomics:da	ok	2014.4	2806.4	86.893	86.893	c-r1	AMD EPYC 9V74 80-Core Processor
+c-transcriptomics-all-r1	transcriptomics	all	all	1	900	126	COVID	100	26	completed	6	transcriptomics:da	ok	2376.2	3142.3	103.258	103.258	c-r1	AMD EPYC 9V74 80-Core Processor
+c-lipidomics-12-r1	lipidomics	draw	12	1	900	12	ICU	6	6	completed	9	lipidomics:da	ok	984.7	1766	50.034	50.034	c-r1	AMD EPYC 9V74 80-Core Processor
+c-lipidomics-24-r1	lipidomics	draw	24	1	900	24	ICU	12	12	completed	9	lipidomics:da	ok	1002.8	1761.9	53.791	53.791	c-r1	AMD EPYC 9V74 80-Core Processor
+c-lipidomics-48-r1	lipidomics	draw	48	1	900	48	ICU	24	24	completed	9	lipidomics:da	ok	1002.4	1753.6	59.629	59.629	c-r1	AMD EPYC 9V74 80-Core Processor
+c-lipidomics-100-r1	lipidomics	draw	100	1	900	100	ICU	50	50	completed	9	lipidomics:da	ok	1029.8	1822.4	75.227	75.227	c-r1	AMD EPYC 9V74 80-Core Processor
+c-lipidomics-all-r1	lipidomics	all	all	1	900	129	COVID	102	27	completed	9	lipidomics:da	ok	1039.8	1784.7	80.183	80.183	c-r1	AMD EPYC 9V74 80-Core Processor
+c-metabolomics-12-r1	metabolomics	draw	12	1	900	12	ICU	6	6	completed	9	metabolomics:da	ok	973.7	1766.8	45.622	45.622	c-r1	AMD EPYC 9V74 80-Core Processor
+c-metabolomics-24-r1	metabolomics	draw	24	1	900	24	ICU	12	12	completed	9	metabolomics:da	ok	975.6	1768.8	51.499	51.499	c-r1	AMD EPYC 9V74 80-Core Processor
+c-metabolomics-48-r1	metabolomics	draw	48	1	900	48	ICU	24	24	completed	9	metabolomics:da	ok	984.1	1715.1	54.994	54.994	c-r1	AMD EPYC 9V74 80-Core Processor
+c-metabolomics-100-r1	metabolomics	draw	100	1	900	100	ICU	50	50	completed	9	metabolomics:da	ok	1009.7	1766	70.581	70.581	c-r1	AMD EPYC 9V74 80-Core Processor
+c-metabolomics-all-r1	metabolomics	all	all	1	900	129	COVID	102	27	completed	9	metabolomics:da	ok	1017.4	1811	77.495	77.495	c-r1	AMD EPYC 9V74 80-Core Processor
+c-proteomics-12-r2	proteomics	draw	12	2	900	12	ICU	6	6	completed	9	proteomics:da	ok	1390.4	2109.9	93.326	93.326	c-r2	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+c-proteomics-24-r2	proteomics	draw	24	2	900	24	ICU	12	12	completed	9	proteomics:da	ok	1400.3	2119.9	100.13	100.13	c-r2	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+c-proteomics-48-r2	proteomics	draw	48	2	900	48	ICU	24	24	completed	9	proteomics:da	ok	1409.6	2200.8	112.077	112.077	c-r2	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+c-proteomics-100-r2	proteomics	draw	100	2	900	100	ICU	50	50	completed	9	proteomics:da	ok	1430.5	2221.7	143.203	143.203	c-r2	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+c-proteomics-all-r2	proteomics	all	all	2	900	129	COVID	102	27	completed	9	proteomics:da	ok	1384.5	2161.6	165.229	165.229	c-r2	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+c-transcriptomics-12-r2	transcriptomics	draw	12	2	900	12	ICU	6	6	completed	6	transcriptomics:da	ok	1217.7	2006.2	39.09	39.09	c-r2	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+c-transcriptomics-24-r2	transcriptomics	draw	24	2	900	24	ICU	12	12	completed	6	transcriptomics:da	ok	1327.3	2118.4	47.635	47.635	c-r2	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+c-transcriptomics-48-r2	transcriptomics	draw	48	2	900	48	ICU	24	24	completed	6	transcriptomics:da	ok	1364.2	2155.7	56.16	56.16	c-r2	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+c-transcriptomics-100-r2	transcriptomics	draw	100	2	900	100	ICU	50	50	completed	6	transcriptomics:da	ok	2027.6	2819.8	89.296	89.296	c-r2	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+c-transcriptomics-all-r2	transcriptomics	all	all	2	900	126	COVID	100	26	completed	6	transcriptomics:da	ok	2394.5	3147.4	108.318	108.318	c-r2	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+c-lipidomics-12-r2	lipidomics	draw	12	2	900	12	ICU	6	6	completed	9	lipidomics:da	ok	984.1	1705	51.954	51.954	c-r2	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+c-lipidomics-24-r2	lipidomics	draw	24	2	900	24	ICU	12	12	completed	9	lipidomics:da	ok	1004.6	1796.8	54.532	54.532	c-r2	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+c-lipidomics-48-r2	lipidomics	draw	48	2	900	48	ICU	24	24	completed	9	lipidomics:da	ok	995.6	1787.1	61.115	61.115	c-r2	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+c-lipidomics-100-r2	lipidomics	draw	100	2	900	100	ICU	50	50	completed	9	lipidomics:da	ok	1029.7	1813.5	74.757	74.757	c-r2	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+c-lipidomics-all-r2	lipidomics	all	all	2	900	129	COVID	102	27	completed	9	lipidomics:da	ok	1043.7	1788.6	80.77	80.77	c-r2	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+c-metabolomics-12-r2	metabolomics	draw	12	2	900	12	ICU	6	6	completed	9	metabolomics:da	ok	970.2	1711.2	48.001	48.001	c-r2	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+c-metabolomics-24-r2	metabolomics	draw	24	2	900	24	ICU	12	12	completed	9	metabolomics:da	ok	974.9	1755.5	54.667	54.667	c-r2	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+c-metabolomics-48-r2	metabolomics	draw	48	2	900	48	ICU	24	24	completed	9	metabolomics:da	ok	983.3	1776.6	60.332	60.332	c-r2	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+c-metabolomics-100-r2	metabolomics	draw	100	2	900	100	ICU	50	50	completed	9	metabolomics:da	ok	1013.3	1806.5	73.393	73.393	c-r2	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+c-metabolomics-all-r2	metabolomics	all	all	2	900	129	COVID	102	27	completed	9	metabolomics:da	ok	1016.8	1769	78.261	78.261	c-r2	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+c-proteomics-12-r3	proteomics	draw	12	3	900	12	ICU	6	6	completed	9	proteomics:da	ok	1392	2112.1	72.255	72.255	c-r3	AMD EPYC 9V45 96-Core Processor
+c-proteomics-24-r3	proteomics	draw	24	3	900	24	ICU	12	12	completed	9	proteomics:da	ok	1401.6	2121.7	77.021	77.021	c-r3	AMD EPYC 9V45 96-Core Processor
+c-proteomics-48-r3	proteomics	draw	48	3	900	48	ICU	24	24	completed	9	proteomics:da	ok	1410.7	2202	85.695	85.695	c-r3	AMD EPYC 9V45 96-Core Processor
+c-proteomics-100-r3	proteomics	draw	100	3	900	100	ICU	50	50	completed	9	proteomics:da	ok	1432.8	2223.7	103.908	103.908	c-r3	AMD EPYC 9V45 96-Core Processor
+c-proteomics-all-r3	proteomics	all	all	3	900	129	COVID	102	27	completed	9	proteomics:da	ok	1387.1	2164.2	113.71	113.71	c-r3	AMD EPYC 9V45 96-Core Processor
+c-transcriptomics-12-r3	transcriptomics	draw	12	3	900	12	ICU	6	6	completed	6	transcriptomics:da	ok	1222.7	2011.1	27.949	27.949	c-r3	AMD EPYC 9V45 96-Core Processor
+c-transcriptomics-24-r3	transcriptomics	draw	24	3	900	24	ICU	12	12	completed	6	transcriptomics:da	ok	1327.4	2103.5	34.244	34.244	c-r3	AMD EPYC 9V45 96-Core Processor
+c-transcriptomics-48-r3	transcriptomics	draw	48	3	900	48	ICU	24	24	completed	6	transcriptomics:da	ok	1370.4	2161.9	39.888	39.888	c-r3	AMD EPYC 9V45 96-Core Processor
+c-transcriptomics-100-r3	transcriptomics	draw	100	3	900	100	ICU	50	50	completed	6	transcriptomics:da	ok	2018.5	2810.3	60.604	60.604	c-r3	AMD EPYC 9V45 96-Core Processor
+c-transcriptomics-all-r3	transcriptomics	all	all	3	900	126	COVID	100	26	completed	6	transcriptomics:da	ok	2369.9	3135.8	75.29	75.29	c-r3	AMD EPYC 9V45 96-Core Processor
+c-lipidomics-12-r3	lipidomics	draw	12	3	900	12	ICU	6	6	completed	9	lipidomics:da	ok	986.2	1778.3	34.858	34.858	c-r3	AMD EPYC 9V45 96-Core Processor
+c-lipidomics-24-r3	lipidomics	draw	24	3	900	24	ICU	12	12	completed	9	lipidomics:da	ok	1006.3	1751.2	37.39	37.39	c-r3	AMD EPYC 9V45 96-Core Processor
+c-lipidomics-48-r3	lipidomics	draw	48	3	900	48	ICU	24	24	completed	9	lipidomics:da	ok	997.4	1748.3	37.411	37.411	c-r3	AMD EPYC 9V45 96-Core Processor
+c-lipidomics-100-r3	lipidomics	draw	100	3	900	100	ICU	50	50	completed	9	lipidomics:da	ok	1030.6	1764.2	45.373	45.373	c-r3	AMD EPYC 9V45 96-Core Processor
+c-lipidomics-all-r3	lipidomics	all	all	3	900	129	COVID	102	27	completed	9	lipidomics:da	ok	1045.8	1838.4	57.384	57.384	c-r3	AMD EPYC 9V45 96-Core Processor
+c-metabolomics-12-r3	metabolomics	draw	12	3	900	12	ICU	6	6	completed	9	metabolomics:da	ok	973.8	1706	32.25	32.25	c-r3	AMD EPYC 9V45 96-Core Processor
+c-metabolomics-24-r3	metabolomics	draw	24	3	900	24	ICU	12	12	completed	9	metabolomics:da	ok	975.7	1768.7	36.753	36.753	c-r3	AMD EPYC 9V45 96-Core Processor
+c-metabolomics-48-r3	metabolomics	draw	48	3	900	48	ICU	24	24	completed	9	metabolomics:da	ok	983.7	1714.4	40.356	40.356	c-r3	AMD EPYC 9V45 96-Core Processor
+c-metabolomics-100-r3	metabolomics	draw	100	3	900	100	ICU	50	50	completed	9	metabolomics:da	ok	1015.1	1771.2	48.918	48.918	c-r3	AMD EPYC 9V45 96-Core Processor
+c-metabolomics-all-r3	metabolomics	all	all	3	900	129	COVID	102	27	completed	9	metabolomics:da	ok	1017.4	1769.6	53.723	53.723	c-r3	AMD EPYC 9V45 96-Core Processor
+c-proteomics-12-r4	proteomics	draw	12	4	900	12	ICU	6	6	completed	9	proteomics:da	ok	1392	2115.5	97.077	97.077	c-r4	INTEL(R) XEON(R) PLATINUM 8573C
+c-proteomics-24-r4	proteomics	draw	24	4	900	24	ICU	12	12	completed	9	proteomics:da	ok	1401.8	2121.4	99.976	99.976	c-r4	INTEL(R) XEON(R) PLATINUM 8573C
+c-proteomics-48-r4	proteomics	draw	48	4	900	48	ICU	24	24	completed	9	proteomics:da	ok	1406.3	2197	109.435	109.435	c-r4	INTEL(R) XEON(R) PLATINUM 8573C
+c-proteomics-100-r4	proteomics	draw	100	4	900	100	ICU	50	50	completed	9	proteomics:da	ok	1429.5	2220.5	129.895	129.895	c-r4	INTEL(R) XEON(R) PLATINUM 8573C
+c-proteomics-all-r4	proteomics	all	all	4	900	129	COVID	102	27	completed	9	proteomics:da	ok	1384	2165.9	151.208	151.208	c-r4	INTEL(R) XEON(R) PLATINUM 8573C
+c-transcriptomics-12-r4	transcriptomics	draw	12	4	900	12	ICU	6	6	completed	6	transcriptomics:da	ok	1222.8	2010.7	39.18	39.18	c-r4	INTEL(R) XEON(R) PLATINUM 8573C
+c-transcriptomics-24-r4	transcriptomics	draw	24	4	900	24	ICU	12	12	completed	6	transcriptomics:da	ok	1327.2	2117.9	48.602	48.602	c-r4	INTEL(R) XEON(R) PLATINUM 8573C
+c-transcriptomics-48-r4	transcriptomics	draw	48	4	900	48	ICU	24	24	completed	6	transcriptomics:da	ok	1360.2	2151.5	57.974	57.974	c-r4	INTEL(R) XEON(R) PLATINUM 8573C
+c-transcriptomics-100-r4	transcriptomics	draw	100	4	900	100	ICU	50	50	completed	6	transcriptomics:da	ok	2017.8	2809.6	92.446	92.446	c-r4	INTEL(R) XEON(R) PLATINUM 8573C
+c-transcriptomics-all-r4	transcriptomics	all	all	4	900	126	COVID	100	26	completed	6	transcriptomics:da	ok	2388.1	3140.7	109.954	109.954	c-r4	INTEL(R) XEON(R) PLATINUM 8573C
+c-lipidomics-12-r4	lipidomics	draw	12	4	900	12	ICU	6	6	completed	9	lipidomics:da	ok	985.4	1777.3	50.424	50.424	c-r4	INTEL(R) XEON(R) PLATINUM 8573C
+c-lipidomics-24-r4	lipidomics	draw	24	4	900	24	ICU	12	12	completed	9	lipidomics:da	ok	1013.2	1717.2	52.99	52.99	c-r4	INTEL(R) XEON(R) PLATINUM 8573C
+c-lipidomics-48-r4	lipidomics	draw	48	4	900	48	ICU	24	24	completed	9	lipidomics:da	ok	997.7	1752.7	57.571	57.571	c-r4	INTEL(R) XEON(R) PLATINUM 8573C
+c-lipidomics-100-r4	lipidomics	draw	100	4	900	100	ICU	50	50	completed	9	lipidomics:da	ok	1029.1	1816.9	69.011	69.011	c-r4	INTEL(R) XEON(R) PLATINUM 8573C
+c-lipidomics-all-r4	lipidomics	all	all	4	900	129	COVID	102	27	completed	9	lipidomics:da	ok	1043.1	1787.7	74.125	74.125	c-r4	INTEL(R) XEON(R) PLATINUM 8573C
+c-metabolomics-12-r4	metabolomics	draw	12	4	900	12	ICU	6	6	completed	9	metabolomics:da	ok	973.2	1737.4	46.218	46.218	c-r4	INTEL(R) XEON(R) PLATINUM 8573C
+c-metabolomics-24-r4	metabolomics	draw	24	4	900	24	ICU	12	12	completed	9	metabolomics:da	ok	979.3	1772.3	51.978	51.978	c-r4	INTEL(R) XEON(R) PLATINUM 8573C
+c-metabolomics-48-r4	metabolomics	draw	48	4	900	48	ICU	24	24	completed	9	metabolomics:da	ok	983.4	1713.6	60.168	60.168	c-r4	INTEL(R) XEON(R) PLATINUM 8573C
+c-metabolomics-100-r4	metabolomics	draw	100	4	900	100	ICU	50	50	completed	9	metabolomics:da	ok	1010	1755.6	73.99	73.99	c-r4	INTEL(R) XEON(R) PLATINUM 8573C
+c-metabolomics-all-r4	metabolomics	all	all	4	900	129	COVID	102	27	completed	9	metabolomics:da	ok	1016	1768.6	81.096	81.096	c-r4	INTEL(R) XEON(R) PLATINUM 8573C
+c-proteomics-12-r5	proteomics	draw	12	5	900	12	ICU	6	6	completed	9	proteomics:da	ok	1389.9	2109.5	105.549	105.549	c-r5	AMD EPYC 7763 64-Core Processor
+c-proteomics-24-r5	proteomics	draw	24	5	900	24	ICU	12	12	completed	9	proteomics:da	ok	1400.3	2120	113.795	113.795	c-r5	AMD EPYC 7763 64-Core Processor
+c-proteomics-48-r5	proteomics	draw	48	5	900	48	ICU	24	24	completed	9	proteomics:da	ok	1409.3	2200.5	127.204	127.204	c-r5	AMD EPYC 7763 64-Core Processor
+c-proteomics-100-r5	proteomics	draw	100	5	900	100	ICU	50	50	completed	9	proteomics:da	ok	1429.9	2220.7	161.714	161.714	c-r5	AMD EPYC 7763 64-Core Processor
+c-proteomics-all-r5	proteomics	all	all	5	900	129	COVID	102	27	completed	9	proteomics:da	ok	1384	2161.8	185.823	185.823	c-r5	AMD EPYC 7763 64-Core Processor
+c-transcriptomics-12-r5	transcriptomics	draw	12	5	900	12	ICU	6	6	completed	6	transcriptomics:da	ok	1242.8	2032.7	41.729	41.729	c-r5	AMD EPYC 7763 64-Core Processor
+c-transcriptomics-24-r5	transcriptomics	draw	24	5	900	24	ICU	12	12	completed	6	transcriptomics:da	ok	1328.3	2119.3	51.666	51.666	c-r5	AMD EPYC 7763 64-Core Processor
+c-transcriptomics-48-r5	transcriptomics	draw	48	5	900	48	ICU	24	24	completed	6	transcriptomics:da	ok	1364.5	2155.8	60.809	60.809	c-r5	AMD EPYC 7763 64-Core Processor
+c-transcriptomics-100-r5	transcriptomics	draw	100	5	900	100	ICU	50	50	completed	6	transcriptomics:da	ok	2024.8	2816.6	95.426	95.426	c-r5	AMD EPYC 7763 64-Core Processor
+c-transcriptomics-all-r5	transcriptomics	all	all	5	900	126	COVID	100	26	completed	6	transcriptomics:da	ok	2369.7	3135.5	115.08	115.08	c-r5	AMD EPYC 7763 64-Core Processor
+c-lipidomics-12-r5	lipidomics	draw	12	5	900	12	ICU	6	6	completed	9	lipidomics:da	ok	985.3	1702.5	59.238	59.238	c-r5	AMD EPYC 7763 64-Core Processor
+c-lipidomics-24-r5	lipidomics	draw	24	5	900	24	ICU	12	12	completed	9	lipidomics:da	ok	1001.8	1760.7	62.442	62.442	c-r5	AMD EPYC 7763 64-Core Processor
+c-lipidomics-48-r5	lipidomics	draw	48	5	900	48	ICU	24	24	completed	9	lipidomics:da	ok	1001.7	1752.5	69.04	69.04	c-r5	AMD EPYC 7763 64-Core Processor
+c-lipidomics-100-r5	lipidomics	draw	100	5	900	100	ICU	50	50	completed	9	lipidomics:da	ok	1029	1812.7	83.656	83.656	c-r5	AMD EPYC 7763 64-Core Processor
+c-lipidomics-all-r5	lipidomics	all	all	5	900	129	COVID	102	27	completed	9	lipidomics:da	ok	1034.4	1826.8	90.634	90.634	c-r5	AMD EPYC 7763 64-Core Processor
+c-metabolomics-12-r5	metabolomics	draw	12	5	900	12	ICU	6	6	completed	9	metabolomics:da	ok	972.7	1765.4	52.854	52.854	c-r5	AMD EPYC 7763 64-Core Processor
+c-metabolomics-24-r5	metabolomics	draw	24	5	900	24	ICU	12	12	completed	9	metabolomics:da	ok	979	1772.1	59.611	59.611	c-r5	AMD EPYC 7763 64-Core Processor
+c-metabolomics-48-r5	metabolomics	draw	48	5	900	48	ICU	24	24	completed	9	metabolomics:da	ok	983.3	1713.5	64.571	64.571	c-r5	AMD EPYC 7763 64-Core Processor
+c-metabolomics-100-r5	metabolomics	draw	100	5	900	100	ICU	50	50	completed	9	metabolomics:da	ok	1009.1	1765.6	78.147	78.147	c-r5	AMD EPYC 7763 64-Core Processor
+c-metabolomics-all-r5	metabolomics	all	all	5	900	129	COVID	102	27	completed	9	metabolomics:da	ok	1016.8	1768.9	83.963	83.963	c-r5	AMD EPYC 7763 64-Core Processor

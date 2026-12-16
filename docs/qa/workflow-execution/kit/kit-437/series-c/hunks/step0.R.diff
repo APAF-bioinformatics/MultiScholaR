@@ -1,0 +1,71 @@
+diff --git a/docs/qa/workflow-execution/kit/kit-347/step0.R b/.github/k437c/step0.R
+index 75cd82b3b..b15cc5a84 100644
+--- a/docs/qa/workflow-execution/kit/kit-347/step0.R
++++ b/.github/k437c/step0.R
+@@ -244,6 +244,66 @@ fa_acc <- sub("^>[a-z]+\\|([^|]+)\\|.*$", "\\1", fh)
+ ok <- acc %in% fa_acc
+ note("proteomics: protein groups whose first accession is in the FASTA", sum(ok), sprintf("of %d (%.1f%%)", length(ok), 100 * mean(ok)))
+ # reported, not a stop (N3): the lifecycle run records the share; accessions retired since 2019 may not resolve
++# --- 5. KIT-437 Series C, the "all" sets: every kept Sample run of an ome with a known COVID status, COVID against non-COVID ------
++# New code for KIT-437 (the harness's "all" sample set and design); the tables above, written before this section, are not changed.
++# Per ome: the kept Sample runs, those with COVID 0 or 1 (the rest are excluded and counted), the group counts, the counts by ICU, sex and
++# batch, and the ome's own import table of those runs. Patient keys never leave the work folder; the two count tables are aggregates.
++known <- clin$sample_id[clin$COVID %in% 0:1]
++add_all <- function(ome, sample_id, batch, features) {
++    covid <- clin$COVID[match(sample_id, clin$sample_id)]
++    ok <- sample_id %in% known
++    if (anyDuplicated(sample_id)) k347_stop("all set, ", ome, ": two runs for one sample")
++    ci <- match(sample_id[ok], clin$sample_id)
++    k347_write_tsv(data.frame(patient = k347_patient_key(sample_id[ok]), covid = clin$COVID[ci], icu = clin$icu[ci], sex = clin$sex[ci], stringsAsFactors = FALSE),
++        file.path(work, "derived", paste0("samples_all-", ome, ".tsv")))
++    if (any(!grepl("^p[0-9]{3}$", k347_patient_key(sample_id[ok])))) k347_stop("all set, ", ome, ": a patient key is not three digits")
++    cross <- function(variable, value) { t <- as.data.frame(table(level = as.character(value), covid = clin$COVID[ci], useNA = "ifany"), stringsAsFactors = FALSE); if (nrow(t)) cbind(ome = ome, variable = variable, t) }
++    list(counts = data.frame(ome = ome, kept_sample_runs = length(sample_id), covid_known = sum(ok), unknown_excluded = sum(!ok),
++            covid = sum(covid[ok] == 1L), noncovid = sum(covid[ok] == 0L), features = features,
++            valid = sum(covid[ok] == 1L) >= 10L && sum(covid[ok] == 0L) >= 10L),
++        cross = rbind(cross("icu", clin$icu[ci]), cross("sex", clin$sex[ci]), cross("batch", batch[ok])))
++}
++all_out <- list()
++# proteomics
++pm <- prot_map   # kept Sample runs of the LFQ experiments (before the analysis-set filter)
++all_out$proteomics <- add_all("proteomics", pm$sample_id, sample_run(1L)$batch[match(pm$sample_id, sample_run(1L)$sample_id)], nrow(pg))
++pm <- pm[pm$sample_id %in% known, , drop = FALSE]
++pga <- data.table::fread(pg_file, sep = "\t", check.names = FALSE, data.table = FALSE, na.strings = "")
++suffixes_a <- vapply(names(pga), suffix_of, character(1))
++pga <- pga[, is.na(suffixes_a) | suffixes_a %in% pm$experiment, drop = FALSE]
++suffixes_a <- suffixes_a[is.na(suffixes_a) | suffixes_a %in% pm$experiment]
++renamed_a <- names(pga); has_a <- !is.na(suffixes_a)
++renamed_a[has_a] <- mapply(function(col, e) paste0(substr(col, 1L, nchar(col) - nchar(e)), key_of(pm$sample_id[pm$experiment == e])), names(pga)[has_a], suffixes_a[has_a], USE.NAMES = FALSE)
++names(pga) <- renamed_a
++if (sum(grepl("^LFQ intensity p[0-9]{3}$", names(pga))) != nrow(pm)) k347_stop("all set, proteomics: LFQ columns after the renaming differ from the runs")
++data.table::fwrite(pga, file.path(work, "derived", "prot_pg_all.txt"), sep = "\t", quote = FALSE, na = "")
++rm(pga)
++# lipids
++lp <- lip_map
++all_out$lipidomics <- add_all("lipidomics", lp$sample_id, rf_lip$batch[match(lp$sample_id, rf_lip$sample_id)], nrow(lip_sel))
++lp <- lp[lp$sample_id %in% known, , drop = FALSE]
++lipt_a <- data.frame(Feature.Name = lip_sel[["Standardized_name"]], Lipid.Class = lipclass$class[match(lip_sel[["Standardized_name"]], lipclass$standardized_name)],
++    lip_sel[, lp$column], check.names = FALSE)
++names(lipt_a)[-(1:2)] <- key_of(lp$sample_id)
++data.table::fwrite(lipt_a, file.path(work, "derived", "lipid_all.tsv"), sep = "\t", quote = FALSE)
++# discovery metabolomics
++mr_a <- meta_runs[meta_runs$sample_id %in% known, , drop = FALSE]
++all_out$metabolomics <- add_all("metabolomics", meta_runs$sample_id, sample_run(3L)$batch[match(meta_runs$sample_id, sample_run(3L)$sample_id)], nrow(bio))
++metab_a <- data.frame(Feature.Name = make.unique(bio$standardized_name), HMDB = ifelse(valid(bio$hmdb), bio$hmdb, ""), KEGG = ifelse(valid(bio$kegg), bio$kegg, ""))
++for (j in seq_len(nrow(mr_a))) {
++    v <- mm$raw_abundance[mm$replicate_id == mr_a$replicate_id[[j]]][match(bio$biomolecule_id, mm$biomolecule_id[mm$replicate_id == mr_a$replicate_id[[j]]])]
++    metab_a[[key_of(mr_a$sample_id[[j]])]] <- 2^v
++}
++data.table::fwrite(metab_a, file.path(work, "derived", "metab_all.tsv"), sep = "\t", quote = FALSE, na = "")
++# RNA
++all_out$transcriptomics <- add_all("transcriptomics", rna_sample, rep("none", length(rna_sample)), nrow(rna))
++rcols_a <- which(rna_sample %in% known)
++rna_a <- data.frame(GeneID = geo$symbol, GeneName = geo$symbol, floor(as.matrix(geo[, -1L][, rcols_a]) + 0.5), check.names = FALSE)
++names(rna_a)[-(1:2)] <- key_of(rna_sample[rcols_a])
++data.table::fwrite(rna_a, file.path(work, "derived", "rna_all.tsv"), sep = "\t", quote = FALSE)
++k347_write_tsv(do.call(rbind, lapply(all_out, `[[`, "counts")), file.path(out, "all-set-counts.tsv"))
++k347_write_tsv(do.call(rbind, lapply(all_out, `[[`, "cross")), file.path(out, "all-set-cross.tsv"))
++
+ # feature counts per view
+ feat <- data.frame(view = c("proteomics", "lipidomics", "metabolomics", "transcriptomics"), features = c(nrow(pg), nrow(lipt), nrow(metab), nrow(rna)))
+ k347_write_tsv(feat, file.path(out, "features-per-view.tsv"))

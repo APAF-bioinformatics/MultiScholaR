@@ -1,0 +1,14 @@
+job	file	allowed
+l6	driver-exit.txt	TRUE
+l6	input-hashes.tsv	TRUE
+l6	measurement/measurement-steps.tsv	TRUE
+l6	measurement/measurement-unit.tsv	TRUE
+l6	runner.txt	TRUE
+l6	step0/all-set-counts.tsv	TRUE
+l6	step0/all-set-cross.tsv	TRUE
+l6	step0/analysis-set-counts.tsv	TRUE
+l6	step0/features-per-view.tsv	TRUE
+l6	step0/step0-checks.tsv	TRUE
+l6	unit-design.tsv	TRUE
+l6	units-status.tsv	TRUE
+l6	units.tsv	TRUE

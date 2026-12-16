@@ -1,0 +1,5 @@
+ome	kept_sample_runs	covid_known	unknown_excluded	covid	noncovid	features	valid
+proteomics	129	129	0	102	27	820	TRUE
+lipidomics	129	129	0	102	27	646	TRUE
+metabolomics	129	129	0	102	27	111	TRUE
+transcriptomics	126	126	0	100	26	19472	TRUE

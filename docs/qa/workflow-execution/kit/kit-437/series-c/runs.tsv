@@ -1,0 +1,7 @@
+run_id	purpose	branch	commit	conclusion	runner_hours
+49839518086	L6 (iv) cache-miss refusal test	kit-347	073c61de9	failure at the cache restore (expected)	0.041
+49839518255	Module CI (cancelled)	kit-347	073c61de9	cancelled	0.007
+49840423404	L6 lifecycle	kit-347	0c8cc2a47	success	0.574
+49840423484	Module CI (cancelled)	kit-347	0c8cc2a47	cancelled	0.005
+49849561139	counted, 100 units in 5 jobs	kit-347	85287048b	success	3.525
+49849561124	Module CI (cancelled)	kit-347	85287048b	cancelled	0.007

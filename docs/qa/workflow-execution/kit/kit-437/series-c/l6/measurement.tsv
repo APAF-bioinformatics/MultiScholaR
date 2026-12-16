@@ -1,0 +1,11 @@
+unit	ome	kind	size	repeat_no	limit_s	n_samples	group1	n1	n2	status	steps_run	last_step	last_step_status	vmhwm_max_mib	tree_peak_mib	wall_s	wall_s_incl_spacing	job	cpu_model
+l6-proteomics-12	proteomics	draw	12	NA	900	12	ICU	6	6	completed	9	proteomics:da	ok	1389.9	2109.7	107.897	107.897	l6	AMD EPYC 7763 64-Core Processor
+l6-proteomics-all	proteomics	all	all	NA	900	129	COVID	102	27	completed	9	proteomics:da	ok	1384	2091.9	186.654	186.654	l6	AMD EPYC 7763 64-Core Processor
+l6-transcriptomics-all	transcriptomics	all	all	NA	900	126	COVID	100	26	completed	6	transcriptomics:da	ok	2412.4	3111.2	115.624	115.624	l6	AMD EPYC 7763 64-Core Processor
+l6-lipidomics-all	lipidomics	all	all	NA	900	129	COVID	102	27	completed	9	lipidomics:da	ok	1035	1747.7	90.594	90.594	l6	AMD EPYC 7763 64-Core Processor
+l6-metabolomics-all	metabolomics	all	all	NA	900	129	COVID	102	27	completed	9	metabolomics:da	ok	1016.6	1767.1	83.556	83.556	l6	AMD EPYC 7763 64-Core Processor
+l6-proteomics-100	proteomics	draw	100	NA	900	100	ICU	50	50	completed	9	proteomics:da	ok	1429	2220.8	168.155	168.155	l6	AMD EPYC 7763 64-Core Processor
+l6-transcriptomics-100	transcriptomics	draw	100	NA	900	100	ICU	50	50	completed	6	transcriptomics:da	ok	2040.1	2832	98.031	98.031	l6	AMD EPYC 7763 64-Core Processor
+l6-lipidomics-100	lipidomics	draw	100	NA	900	100	ICU	50	50	completed	9	lipidomics:da	ok	1029.2	1816.8	86.034	86.034	l6	AMD EPYC 7763 64-Core Processor
+l6-metabolomics-100	metabolomics	draw	100	NA	900	100	ICU	50	50	completed	9	metabolomics:da	ok	1004.6	1759.6	83.385	83.385	l6	AMD EPYC 7763 64-Core Processor
+l6-proteomics-all-60s	proteomics	all	all	NA	60	129	COVID	102	27	stopped: time limit	2	proteomics:design	ok	851.5	1649.9	19.578	19.578	l6	AMD EPYC 7763 64-Core Processor
