@@ -22,26 +22,27 @@ kit314Ids <- function(table) vapply(table$options, `[[`, character(1), "id")
 
 kit314Option <- function(table, id) Find(\(option) identical(option$id, id), table$options)
 
-test_that("T3 the gate is the explicit test-features option, not the omic's default", {
+test_that("T3 (KIT-441) the options are offered by default; only the legacy setting (FALSE) hides them", {
   withr::local_options(MultiScholaR.ruv_design_panel = NULL)
-  expect_false(omicGuiRuvBatchOptionsEnabled())
+  expect_true(omicGuiRuvBatchOptionsEnabled())
   withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
   expect_true(omicGuiRuvBatchOptionsEnabled())
   withr::local_options(MultiScholaR.ruv_design_panel = FALSE)
   expect_false(omicGuiRuvBatchOptionsEnabled())
 })
 
-test_that("T3/T7 shipped (option unset) and FALSE: the options are absent in every table; TRUE: present once a batch is declared", {
+test_that("T3/T7 (KIT-441) FALSE: the options are absent in every table; unset or TRUE: present once a batch is declared", {
   declaration <- kit314Declaration("estimable")
   for (name in names(kit314Tables())) {
     table <- kit314Tables()[[name]]
-    for (setting in list(NULL, FALSE)) {
+    withr::local_options(MultiScholaR.ruv_design_panel = FALSE)
+    expect_false(any(kit314Batch %in% kit314Ids(omicNormRuvMarkTable(table, technical = FALSE, batch = declaration))),
+      label = paste(name, "gate FALSE"))
+    for (setting in list(NULL, TRUE)) {
       withr::local_options(MultiScholaR.ruv_design_panel = setting)
-      marked <- omicNormRuvMarkTable(table, technical = FALSE, batch = declaration)
-      expect_false(any(kit314Batch %in% kit314Ids(marked)), label = paste(name, "gate", format(setting)))
+      expect_true(all(kit314Batch %in% kit314Ids(omicNormRuvMarkTable(table, technical = FALSE, batch = declaration))),
+        label = paste(name, "gate", format(setting)))
     }
-    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
-    expect_true(all(kit314Batch %in% kit314Ids(omicNormRuvMarkTable(table, technical = FALSE, batch = declaration))), label = name)
     # No declared batch: no options, even with test features on.
     expect_false(any(kit314Batch %in% kit314Ids(omicNormRuvMarkTable(table, technical = FALSE, batch = NULL))), label = name)
     expect_false(any(kit314Batch %in% kit314Ids(omicNormRuvMarkTable(table, technical = FALSE,
@@ -57,9 +58,9 @@ test_that("T3 the tables validate with the new rows, and lipidomics/metabolomics
     expect_no_error(validateOmicGuiRuvTable(table, name, schema))
     for (id in kit314Batch) {
       option <- kit314Option(table, id)
-      expect_identical(option$status, "pending")
+      expect_identical(option$status, "measured")
       expect_false(identical(option$tier, "recommended"))
-      expect_match(option$note, "Not yet checked on our simulations", fixed = TRUE)
+      expect_false(grepl("Not yet checked|simulat", option$note))
     }
   }
   for (features in c("lipids", "metabolites")) {
