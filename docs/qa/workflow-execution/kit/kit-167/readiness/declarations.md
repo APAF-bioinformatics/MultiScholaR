@@ -47,3 +47,16 @@ ceilings in flight must be at most 6.0. A request is declared here and committed
   check), expected 0.2. Sentinel never printed.
 - Decision: `expect-readiness.R --set record` R-01..R-04 pass on the fetched folder. An instrument
   failure with no result may be rerun (VAL-54).
+
+## N2 `k167-n2-lifecycle` (toy lifecycle, K167P-10)
+
+- Purpose: the toy lifecycle through `val-run.R` (`--dataset toy --chunks 4`, units u01..u12, arms ref,
+  kern, kernbad, faulty), the `toy-badhash` stage (expect exit 3, `val_input_hash_mismatch`, no run), and
+  `val-run.R check`, then `expect-readiness.R --set toy` (N2-01..N2-16) by `readiness/n2-driver.R`.
+- Commit: the run branch commit whose last commit alone adds the two toy stage folders
+  (`readiness/toy`, `readiness/toy-badhash`; release_commit the bind 47a2b795, library_sha256 from the
+  N2r record). One scripts request, `n2-driver.R k167-n2-out`, script limit 20 min. Ceiling 1.0 rh,
+  expected 0.5.
+- Decision: all 16 toy assertions pass. A failed assertion that names a harness behaviour is a result
+  (the check stops, K167P-08 if a step is refused); one that names the toy ticket, driver or declaration
+  is an instrument defect (VAL-54: rerun after a fix, narrower check at most three).
