@@ -124,15 +124,18 @@ mod_integration_enrichment_ui <- function(id) {
 #' The Enrichment tab's settings as the request `runIntegrationEnrichment` takes (KIT-141): the chosen factor, data set
 #' and database, the identifier column for metabolites and lipids, and every setting. The key is not among them.
 #' @param input The tab's inputs (a list or Shiny's input).
+#' @param has_reference KIT-433: whether the chosen data set has a usable reference mapping; a ticked reference route box
+#'   left over from another data set is ignored when it has not (I433-07).
 #' @return Named list.
 #' @noRd
-integrationEnrichmentRequest <- function(input) {
+integrationEnrichmentRequest <- function(input, has_reference = TRUE) {
     out <- list(factor = input$factor, view = input$view, database = input$database,
         correlation_method = input$correlation_method, min_samples = input$min_samples, seed = input$seed,
         string_species = input$string_species, string_fdr = input$string_fdr, kegg_organism = input$kegg_organism,
         reactome_organism = input$reactome_organism, min_set_size = input$min_set_size, max_set_size = input$max_set_size)
     # KIT-433: STRING with the reference organism mapping, only while the reference mapping tool is on.
-    if (identical(input$database, "string") && isTRUE(input$reference_route) && referenceMappingEnabled()) {
+    if (identical(input$database, "string") && isTRUE(input$reference_route) && referenceMappingEnabled() &&
+        isTRUE(has_reference)) {
         out$id_column <- INTEGRATION_ENRICHMENT_REFERENCE_COLUMN
     }
     if (isTRUE(input$database %in% c("kegg", "reactome"))) {
@@ -198,7 +201,15 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
                     # KIT-433: per data set, the reference organism of its mapping (NULL where it has none).
                     reference = if (referenceMappingEnabled()) lapply(object@features[names(value$weights)],
                         function(features) tryCatch(integrationEnrichmentReferenceOrganism(features),
-                            error = function(condition) NULL)))
+                            error = function(condition) NULL)),
+                    # I433-06: where the mapping's columns are there but the route is refused, the refusal's sentence.
+                    reference_reason = if (referenceMappingEnabled()) lapply(object@features[names(value$weights)],
+                        function(features) if (all(INTEGRATION_ENRICHMENT_REFERENCE_COLUMNS %in% names(features))) {
+                            tryCatch({
+                                integrationEnrichmentReferenceOrganism(features)
+                                NULL
+                            }, error = function(condition) conditionMessage(condition))
+                        }))
             }), error = function(error) NULL)
             state$model <- facts
             if (is.null(facts)) return()
@@ -226,7 +237,11 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
         output$reference_ui <- shiny::renderUI({
             facts <- state$model
             reference <- if (!is.null(facts) && isTRUE(input$view %in% facts$views)) facts$reference[[input$view]]
-            if (is.null(reference) || !identical(input$database, "string")) return(NULL)
+            if (!identical(input$database, "string")) return(NULL)
+            if (is.null(reference)) {
+                reason <- if (!is.null(facts) && isTRUE(input$view %in% facts$views)) facts$reference_reason[[input$view]]
+                return(if (!is.null(reason)) shiny::p(shiny::em(reason)))
+            }
             shiny::tagList(shiny::checkboxInput(session$ns("reference_route"), texts[["enrich_reference_label"]], value = FALSE),
                 shiny::p(shiny::em(sprintf(texts[["enrich_reference_help"]], reference$name, reference$string_species))),
                 shiny::p(shiny::em(texts[["enrich_reference_manual"]])))
@@ -304,7 +319,8 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
                 state$error <- list(sentence = texts[["enrich_not_trained"]], detail = NULL)
                 return()
             }
-            request <- integrationEnrichmentRequest(shiny::reactiveValuesToList(input))
+            request <- integrationEnrichmentRequest(shiny::reactiveValuesToList(input),
+                has_reference = !is.null(state$model$reference[[input$view %||% ""]]))
             # The key is read here and handed to this call only; the field is emptied straight after.
             key <- input$string_key
             shiny::updateTextInput(session, "string_key", value = "")

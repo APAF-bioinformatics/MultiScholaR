@@ -66,7 +66,8 @@ protSummaryIntegrationWrite <- function(workflowData, path, object = NULL, sourc
       writeIntegrationInput(dirname(path), source$manifest, source$samples,
         matrices = list(proteomics = source$matrix),
         features = list(proteomics = protIntegrationInputFeatures(source$matrix$feature_id, annotation,
-          mapping = stored$mapping, upid = referenceMappingUpid(stored$record))),
+          mapping = stored$mapping, upid = referenceMappingUpid(stored$record),
+          settings = referenceMappingSettings(stored$record))),
         corrected = if (!is.null(source$corrected)) list(proteomics = source$corrected) else list())
       TRUE
     })
@@ -291,10 +292,12 @@ protIntegrationInputCorrection <- function(manager, state, design) {
 #'   the table is unchanged.
 #' @param upid KIT-433: the reference's UniProt proteome id (`referenceMappingUpid()`), written as the constant column
 #'   `reference_upid` beside the mapping columns; NA when the mapping's record is not available.
+#' @param settings KIT-433: `referenceMappingSettings()`'s value (the mapping's identity checksum, coverage, e-value and
+#'   minimum identity), written as constant columns `reference_<name>`, or NULL.
 #' @return `data.frame(feature_id, display_name, uniprot_accession, gene_names)`, and the four mapping columns and
 #'   `reference_upid` when a mapping is given.
 #' @noRd
-protIntegrationInputFeatures <- function(ids, annotation, mapping = NULL, upid = NA_character_) {
+protIntegrationInputFeatures <- function(ids, annotation, mapping = NULL, upid = NA_character_, settings = NULL) {
   accession <- sub("-[0-9]+$", "", sub(";.*$", "", ids))
   genes <- rep(NA_character_, length(ids))
   if (is.data.frame(annotation) && all(c("Entry", "gene_names") %in% names(annotation))) {
@@ -313,7 +316,7 @@ protIntegrationInputFeatures <- function(ids, annotation, mapping = NULL, upid =
   features$locus_tag <- rep(NA_character_, length(ids))
   features$map_status <- groups$group_class
   features$reference_upid <- rep(as.character(upid)[[1L]], length(ids))
-  features
+  referenceMappingSettingColumns(features, settings)
 }
 
 #' The session-state payload in the core's shape (`session_state`): today's `prepareProtSummarySessionStateExport`'s

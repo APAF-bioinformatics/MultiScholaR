@@ -422,16 +422,19 @@ integrationRecordTexts <- function() {
         methods_enrich_string_lookup_not_recorded = paste("Not recorded: how many of the identifiers STRING has an entry",
             "for, because this STRING answer was saved before the look-up was added."),
         # KIT-433 (DRAFT): the Methods sentence of the reference organism route. %s: the reference, its UniProt proteome id,
-        # release, the STRING species; %d: resolved, ranked features, (%.0f %%) the share, ambiguous, without a match, set
-        # aside; %s: the mapping's checksum, the cross-reference table's checksum.
+        # release, the coverage, the e-value, the identity floor (a phrase), the STRING species; %d: resolved, ranked
+        # features, (%.0f %%) the share, ambiguous, without a match, set aside; %s: the reference mapping's identity
+        # checksum (its settings), the checksum of the identifier columns read, the cross-reference table's checksum.
         methods_enrich_reference = paste("The identifiers sent to STRING were those of the reference organism mapping",
             "(reciprocal best hits of DIAMOND v2.2.8 searches of the strain's proteins against %s, UniProt proteome %s,",
-            "release %s, at least 80 %% of both sequences covered, e-value at most 1e-5), STRING species %s: %d of %d",
+            "release %s, at least %s %% of both sequences covered, e-value at most %s, %s), STRING species %s: %d of %d",
             "features (%.0f %%) resolved to one STRING identifier, %d were ambiguous and left out, %d had no match and",
             "%d were set aside as a second feature on one identifier (of several features on one identifier the one with",
             "the highest mean over the biological samples was kept). The mapping has not been validated; proteins without",
             "a one-to-one partner leave the list and the background, and a gene with no counterpart in the reference can",
-            "pair with a paralogue and take its terms. Checksums: mapping %s, cross-reference table %s."),
+            "pair with a paralogue and take its terms. Checksums: the reference mapping's settings %s, the identifier columns read %s,",
+            "cross-reference table %s."),
+        methods_enrich_reference_not_recorded = "not recorded",
         methods_enrich_reference_floor = paste("Fewer than %.0f %% of the features could be matched, so the enrichment",
             "describes only part of the data."),
         # KIT-429 (DRAFT): the Methods clause for STRING's own limits (no count in it).

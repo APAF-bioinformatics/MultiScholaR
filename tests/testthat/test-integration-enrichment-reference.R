@@ -170,7 +170,7 @@ k433Trainer <- function() {
 # The proteomics features of the corpus gain the mapping columns: feature i takes accession i (mod 300) of the shipped
 # reference that has one STRING identifier (so features 301 to 400 share an identifier with features 1 to 100), and the
 # last `n_unmapped` features have none. The manifest's checksum of the file is kept true.
-k433Tamper <- function(paths, n_unmapped = 20L) {
+k433Tamper <- function(paths, n_unmapped = 20L, settings = TRUE) {
     dir <- file.path(paths$integration_dir, "proteomics")
     path <- file.path(dir, "features_proteomics.parquet")
     features <- as.data.frame(arrow::read_parquet(path), stringsAsFactors = FALSE)
@@ -183,6 +183,12 @@ k433Tamper <- function(paths, n_unmapped = 20L) {
     features$reference_accession_used[unmapped] <- NA_character_
     features$map_status[unmapped] <- "unmapped"
     features$reference_upid <- "UP000008816"
+    # I433-03: the mapping's own identity checksum and settings, as the writers carry them (a table written before they
+    # were carried has none).
+    if (settings) {
+        features <- referenceMappingSettingColumns(features, c(identity_sha256 = strrep("a", 64L), coverage = "80",
+            evalue = "1e-05", min_identity = "none"))
+    }
     writeIntegrationInputParquet(features, path)
     manifest_path <- file.path(dir, INTEGRATION_INPUT_MANIFEST)
     manifest <- jsonlite::read_json(manifest_path, simplifyVector = FALSE)
@@ -191,7 +197,7 @@ k433Tamper <- function(paths, n_unmapped = 20L) {
     invisible(n)
 }
 
-k433Project <- function(n_unmapped = 20L, tamper = TRUE, .local_envir = parent.frame()) {
+k433Project <- function(n_unmapped = 20L, tamper = TRUE, settings = TRUE, .local_envir = parent.frame()) {
     testthat::skip_if_not(dir.exists(file.path(k433Data(), "corpus")), "the tier-1 corpus is not present")
     testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
     testthat::skip_if_not_installed("httr2")
@@ -206,7 +212,7 @@ k433Project <- function(n_unmapped = 20L, tamper = TRUE, .local_envir = parent.f
         dir.create(dir, recursive = TRUE)
         stopifnot(all(file.copy(list.files(file.path(k433Data(), "corpus", omic), full.names = TRUE), dir)))
     }
-    if (tamper) k433Tamper(paths, n_unmapped)
+    if (tamper) k433Tamper(paths, n_unmapped, settings)
     manager <- newIntegrationStateOwner(file.path(paths$source_dir, paste0("store-", basename(tempfile()))))
     withr::defer(closeWorkflowStateOwner(manager), envir = .local_envir)
     scan <- integrationScanProject(paths$integration_dir)
@@ -340,6 +346,18 @@ test_that("KIT-433 R3 and R4: the run sends the reference's STRING identifiers a
     paged <- integrationEnrichmentFeatureMeans(object, manager, export$source, fixture$run$value, export$parameters,
         "proteomics", mapping$feature_id, pages = pages)
     expect_equal(as.numeric(paged), as.numeric(means[mapping$feature_id]), tolerance = 1e-12)
+    # I433-09: a feature with no value in any run has no mean (NA, not NaN); the others are unchanged.
+    target <- mapping$feature_id[[1L]]
+    blank <- function(view, columns, kernel) {
+        owner_pages(view, columns, function(page, offset) {
+            page[as.character(page[[1L]]) == target, -1L] <- NA
+            kernel(page, offset)
+        })
+    }
+    blanked <- integrationEnrichmentFeatureMeans(object, manager, export$source, fixture$run$value, export$parameters,
+        "proteomics", mapping$feature_id, pages = blank)
+    expect_true(is.na(blanked[[target]]) && !is.nan(blanked[[target]]))
+    expect_equal(as.numeric(blanked[-1L]), as.numeric(paged[-1L]), tolerance = 1e-12)
     # The entry keeps the route in its settings; the result sentences state the counts once, and no warning above the floor.
     entry <- manager$.context$snapshot$exports$integration_mofa_model$enrichment[["Factor1|proteomics|string"]]
     expect_identical(entry$settings$id_column, INTEGRATION_ENRICHMENT_REFERENCE_COLUMN)
@@ -357,8 +375,14 @@ test_that("KIT-433 R4: the route's identity is its own, a plain STRING run keeps
         api_key = K433_KEY, query = k433Query(new.env()))
     expect_identical(names(plain$run$value$mapping_counts), c("features", "mapped", "unmapped", "duplicated", "missing_value"))
     expect_null(plain$run$value$reference_route)
-    expect_identical(integrationEnrichmentOperation(reference = FALSE)$parameters, integrationEnrichmentOperation()$parameters)
-    expect_identical(integrationEnrichmentOperation(reference = FALSE)$fields, integrationEnrichmentOperation()$fields)
+    # I433-09: any other identifier column on a STRING request is ignored: the plain route, no reference route.
+    other <- runIntegrationEnrichment(manager, list(factor = "Factor1", view = "proteomics", database = "string",
+        id_column = "gene_names"), api_key = K433_KEY, query = k433Query(new.env()))
+    expect_null(other$run$value$reference_route)
+    expect_false(identical(other$run$value$settings$id_type, "reference"))
+    # The plain declaration equals the base's: KIT-183 T8 (a) (test-integration-enrichment-tests.R) compares it with a
+    # literal; here only that the route's names are additions to it and its fields gain the design matrix.
+    expect_identical(integrationEnrichmentOperation(reference = FALSE)$fields, c("features", "inputs"))
     expect_identical(setdiff(integrationEnrichmentOperation(reference = TRUE)$parameters,
         integrationEnrichmentOperation()$parameters), c("id_source", "reference_xref_sha256", "duplicates_rule"))
 
@@ -373,6 +397,11 @@ test_that("KIT-433 R4: the route's identity is its own, a plain STRING run keeps
     expect_identical(comparison$enrichment, "Factor1|proteomics|string")
     expect_true(all(comparison$terms_identical))
     expect_identical(comparison$note, "")
+    # I433-09: a replay that asks STRING again takes the same route (the double answers; the terms are equal).
+    again <- suppressMessages(integrationReplayEnrichment(manager, recorded, mode = "query_again", api_key = K433_KEY,
+        query = k433Query(new.env())))
+    expect_identical(again$note, "")
+    expect_true(all(again$terms_equal))
     # An answer for another list of identifiers is refused, not used.
     response <- integrationServiceResponseFromTable(recorded[[1L]]$stored)
     response$request$identifiers_sha256 <- strrep("0", 64L)
@@ -403,6 +432,86 @@ test_that("KIT-433 R4: below the floor the warning appears once; too few mapped 
         query = function(...) stop("kit433: the network was called")), class = "integration_enrichment_reference_route")
 })
 
+# --- R4b: the record, its JSON and the Methods text ---
+
+# The record's enrichment block of the owner, as built and as read back from JSON.
+k433RecordBlocks <- function(manager) {
+    export <- manager$.context$snapshot$exports$integration_mofa_model
+    built <- list(enrichment = integrationRecordEnrichmentBlock(manager$.context, export))
+    json <- jsonlite::toJSON(built, auto_unbox = TRUE, null = "null", na = "null", digits = NA)
+    list(built = built, read = jsonlite::fromJSON(json, simplifyVector = FALSE))
+}
+
+test_that("KIT-433 I433-01: with the route off the Methods sentence of a STRING entry is the base's text exactly", {
+    fixture <- k433Project()
+    k433Network()
+    runIntegrationEnrichment(fixture$manager, list(factor = "Factor1", view = "proteomics", database = "string"),
+        api_key = K433_KEY, query = k433Query(new.env()))
+    s <- integrationRecordScalar
+    t <- integrationRecordTexts()
+    for (block in k433RecordBlocks(fixture$manager)) {
+        entry <- block$enrichment[[1L]]
+        service <- entry$service
+        sentences <- integrationMethodsEnrichment(block)
+        # The base's text: the sentence, one space, the look-up sentence; nothing after it.
+        expected <- paste(sprintf(t[["methods_enrich_string"]], s(entry$factor), s(entry$view),
+            as.integer(s(entry$mapping_counts$mapped)), as.character(s(service$version$string_version)),
+            as.character(s(service$species)), as.character(s(service$queried_at))), integrationRecordLookupSentence(service, t))
+        expect_true(expected %in% sentences)
+        expect_false(any(grepl(" $", sentences)))
+        expect_null(entry$reference_route)
+        expect_false(grepl("reference", integrationRecordCountsText(entry), fixed = TRUE))
+    }
+})
+
+test_that("KIT-433 I433-02 and I433-03: the route's record, counts cell and Methods sentence, built and read from JSON", {
+    fixture <- k433Project()
+    k433Network()
+    out <- runIntegrationEnrichment(fixture$manager, k433Request(), api_key = K433_KEY, query = k433Query(new.env()))
+    blocks <- k433RecordBlocks(fixture$manager)
+    expect_identical(integrationMethodsEnrichment(blocks$read), integrationMethodsEnrichment(blocks$built))
+    route <- out$run$value$reference_route
+    for (block in blocks) {
+        entry <- block$enrichment[[1L]]
+        expect_identical(as.character(entry$reference_route$upid), "UP000008816")
+        expect_identical(as.character(entry$reference_route$release), route$release)
+        expect_identical(as.character(entry$reference_route$mapping_sha256), route$mapping_sha256)
+        expect_identical(as.character(entry$reference_route$xref_sha256), route$xref_sha256)
+        expect_identical(as.character(entry$reference_route$identity_sha256), strrep("a", 64L))
+        sentences <- integrationMethodsEnrichment(block)
+        hit <- sentences[grepl("those of the reference organism mapping", sentences, fixed = TRUE)]
+        expect_length(hit, 1L)
+        # The settings are the mapping's own, not fixed text; the checksums are named for what they are.
+        expect_match(hit, "at least 80 % of both sequences covered, e-value at most 1e-05, no minimum identity", fixed = TRUE)
+        expect_match(hit, paste0("the reference mapping's settings ", strrep("a", 64L)), fixed = TRUE)
+        expect_match(hit, paste0("the identifier columns read ", route$mapping_sha256), fixed = TRUE)
+        expect_match(hit, "UP000008816", fixed = TRUE)
+        expect_false(grepl("Fewer than", hit, fixed = TRUE))
+        expect_false(grepl(" $", hit))
+        cell <- integrationRecordCountsText(entry)
+        expect_identical(sum(grepl("reference organism mapping to Staphylococcus aureus NCTC 8325", cell, fixed = TRUE)), 1L)
+        expect_false(grepl("fewer than", cell, fixed = TRUE))
+    }
+})
+
+test_that("KIT-433 I433-02 and I433-03: below the floor each text says so once; a table without the settings says not recorded", {
+    low <- k433Project(n_unmapped = 300L, settings = FALSE)
+    k433Network()
+    runIntegrationEnrichment(low$manager, k433Request(), api_key = K433_KEY, query = k433Query(new.env()))
+    for (block in k433RecordBlocks(low$manager)) {
+        entry <- block$enrichment[[1L]]
+        expect_true(isTRUE(entry$reference_route$below_floor))
+        sentences <- integrationMethodsEnrichment(block)
+        hit <- sentences[grepl("those of the reference organism mapping", sentences, fixed = TRUE)]
+        expect_length(hit, 1L)
+        expect_identical(lengths(regmatches(hit, gregexpr("Fewer than 50 % of the features could be matched", hit, fixed = TRUE))), 1L)
+        expect_match(hit, "not recorded", fixed = TRUE)
+        expect_false(grepl(strrep("a", 64L), hit, fixed = TRUE))
+        cell <- integrationRecordCountsText(entry)
+        expect_identical(lengths(regmatches(cell, gregexpr("fewer than 50% of the features could be matched", cell, fixed = TRUE))), 1L)
+    }
+})
+
 # --- R5: the gate ---
 
 test_that("KIT-433 R5: with the reference mapping tool off the tab has no reference control and no request carries the route", {
@@ -420,4 +529,6 @@ test_that("KIT-433 R5: with the reference mapping tool off the tab has no refere
     expect_null(integrationEnrichmentRequest(list(factor = "Factor1", view = "proteomics", database = "string"))$id_column)
     expect_null(integrationEnrichmentRequest(list(factor = "Factor1", view = "proteomics", database = "kegg",
         reference_route = TRUE))$id_column)
+    # I433-07: a box ticked for another data set is not the choice for this one, which has no usable reference.
+    expect_null(integrationEnrichmentRequest(input, has_reference = FALSE)$id_column)
 })

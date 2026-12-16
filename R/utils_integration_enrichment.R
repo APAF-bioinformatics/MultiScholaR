@@ -1626,8 +1626,17 @@ integrationEnrichmentReferenceOrganism <- function(features, species = NULL) {
         refuse("species", row$name, row$string_species, as.character(species))
     }
     xref <- referenceOrganismFiles(upids)$xref
+    # I433-03: the settings the mapping was made with, as the writers carry them (one value per column, else NA).
+    setting <- function(name) {
+        column <- paste0("reference_", name)
+        found <- if (column %in% names(features)) unique(as.character(features[[column]][!is.na(features[[column]])])) else
+            character()
+        if (length(found) == 1L) found else NA_character_
+    }
     list(upid = upids, name = row$name, release = row$uniprot_release, string_species = as.character(row$string_species),
-        string_status = row$string_status, xref = xref, xref_sha256 = digest::digest(file = xref, algo = "sha256"))
+        string_status = row$string_status, xref = xref, xref_sha256 = digest::digest(file = xref, algo = "sha256"),
+        identity_sha256 = setting("identity_sha256"), coverage = setting("coverage"), evalue = setting("evalue"),
+        min_identity = setting("min_identity"))
 }
 
 #' KIT-433 (VAL-1010): the average expression of features, the one quantity that chooses between several features on
@@ -1773,7 +1782,9 @@ integrationEnrichmentReferenceRoute <- function(mapped) {
     share <- if (counts$features > 0L) resolved / counts$features else NA_real_
     list(upid = reference$upid, name = reference$name, release = reference$release,
         string_species = reference$string_species, xref_sha256 = reference$xref_sha256,
-        mapping_sha256 = reference$mapping_sha256, features = counts$features, resolved = resolved,
+        mapping_sha256 = reference$mapping_sha256, identity_sha256 = reference$identity_sha256,
+        coverage = reference$coverage, evalue = reference$evalue, min_identity = reference$min_identity,
+        features = counts$features, resolved = resolved,
         mapped = counts$mapped, duplicated = counts$duplicated, ambiguous = counts$ambiguous, unmapped = counts$unmapped,
         missing_value = counts$missing_value, share = share, floor = INTEGRATION_ENRICHMENT_REFERENCE_FLOOR,
         below_floor = isTRUE(share < INTEGRATION_ENRICHMENT_REFERENCE_FLOOR), duplicates = INTEGRATION_ENRICHMENT_REFERENCE_DUPLICATES)
@@ -3063,13 +3074,27 @@ integrationMethodsReferenceRoute <- function(entry, texts = integrationRecordTex
     route <- entry$reference_route
     if (is.null(route)) return(NULL)
     s <- integrationRecordScalar
-    paste(sprintf(texts[["methods_enrich_reference"]], as.character(s(route$name)), as.character(s(route$upid)),
-        as.character(s(route$release)), as.character(s(route$string_species)), as.integer(s(route$resolved)),
+    # I433-03: the mapping's own settings and identity checksum, "not recorded" for a table written before they were carried.
+    text <- function(x) {
+        x <- as.character(s(x))
+        if (length(x) != 1L || is.na(x) || !nzchar(x)) texts[["methods_enrich_reference_not_recorded"]] else x
+    }
+    identity_floor <- as.character(s(route$min_identity))
+    identity_floor <- if (length(identity_floor) != 1L || is.na(identity_floor) || !nzchar(identity_floor)) {
+        texts[["methods_enrich_reference_not_recorded"]]
+    } else if (identical(identity_floor, "none")) {
+        "no minimum identity"
+    } else {
+        sprintf("a minimum identity of %s %%", identity_floor)
+    }
+    paste(c(sprintf(texts[["methods_enrich_reference"]], as.character(s(route$name)), as.character(s(route$upid)),
+        as.character(s(route$release)), text(route$coverage), text(route$evalue), identity_floor,
+        as.character(s(route$string_species)), as.integer(s(route$resolved)),
         as.integer(s(route$features)), 100 * as.numeric(s(route$share)), as.integer(s(route$ambiguous)),
-        as.integer(s(route$unmapped)), as.integer(s(route$duplicated)), as.character(s(route$mapping_sha256)),
-        as.character(s(route$xref_sha256))),
+        as.integer(s(route$unmapped)), as.integer(s(route$duplicated)), text(route$identity_sha256),
+        as.character(s(route$mapping_sha256)), as.character(s(route$xref_sha256))),
         if (isTRUE(as.logical(s(route$below_floor)))) sprintf(texts[["methods_enrich_reference_floor"]],
-            100 * as.numeric(s(route$floor))))
+            100 * as.numeric(s(route$floor)))), collapse = " ")
 }
 
 #' The methods paragraph's sentences on the enrichment (KIT-141), from the record: per database used, the ranking, the
@@ -3089,10 +3114,11 @@ integrationMethodsEnrichment <- function(block, texts = integrationRecordTexts()
         service <- entry$service
         database <- s(entry$database)
         test <- s(entry[["test", exact = TRUE]])
-        sentences <- c(sentences, if (identical(database, "string")) paste(sprintf(texts[["methods_enrich_string"]], s(entry$factor),
+        sentences <- c(sentences, if (identical(database, "string")) paste(c(sprintf(texts[["methods_enrich_string"]], s(entry$factor),
             s(entry$view), as.integer(s(entry$mapping_counts$mapped)), as.character(s(service$version$string_version)),
             as.character(s(service$species)), as.character(s(service$queried_at))),
-            integrationRecordLookupSentence(service, texts), integrationMethodsReferenceRoute(entry, texts)) else
+            integrationRecordLookupSentence(service, texts), integrationMethodsReferenceRoute(entry, texts)),
+            collapse = " ") else
             if (isTRUE(test %in% INTEGRATION_ENRICHMENT_CORRELATED_TESTS)) {
                 # KIT-183: the correlated test's sentence, composed from its name and settings fragments; KIT-191: the
                 # permutation test's name holds its number of reorderings (twice) and its settings its seed first.

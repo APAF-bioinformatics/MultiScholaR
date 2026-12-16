@@ -1,5 +1,5 @@
 # KIT-433 Route B, acceptance 3: the reference organism route's mapper on the public sepsis identifier tables
-# (S. aureus BPH2900; the committed identifier tables of branch kit-433-step0), against STRING organism 93061.
+# (S. aureus BPH2900; the committed identifier tables of branch kit-433-step0, pinned to its commit 561988cc2), against STRING organism 93061.
 # Inputs, named before the run (ticket R3.12 item 3): the KIT-167 demo mapping BPH2900 (shipped in the package, search
 # FASTA PXD020791), the protein-group rule of the shipped route (`referenceAccessionForGroups`), the gene rule of the
 # transcriptomics writer applied through the deposit's locus-tag to WP_ map (no GFF is read), the shipped cross-reference
@@ -14,7 +14,7 @@ internal <- function(name) get(name, envir = asNamespace("MultiScholaR"))
 
 folder <- "docs/qa/workflow-execution/kit/kit-433/step0"
 show <- function(name) {
-    lines <- system2("git", c("show", sprintf("origin/kit-433-step0:%s/%s", folder, name)), stdout = TRUE)
+    lines <- system2("git", c("show", sprintf("561988cc2affa251374ab03ba8d98212e071d94a:%s/%s", folder, name)), stdout = TRUE)
     stopifnot(length(lines) > 1L)
     utils::read.delim(text = lines, stringsAsFactors = FALSE, colClasses = "character", quote = "", na.strings = c("", "NA"))
 }
