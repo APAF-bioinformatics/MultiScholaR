@@ -1,0 +1,20 @@
+{
+  "requested_by": "staging merge agent (owner approved merge of kit-431, kit-440 merge set, kit-436): full suite vs v0.9-staging 7d54a3140",
+  "label": "staging-merge-b1 521825230 vs staging 7d54a3140 full",
+  "package_commit": "521825230cfc3b01a7c77e3dd0440a454532fbad",
+  "base_commit": "7d54a3140a5ed651cf65064382571931b595defd",
+  "tools_ref": "",
+  "tests": "all",
+  "shards": 20,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
