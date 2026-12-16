@@ -1,0 +1,47 @@
+{
+  "requested_by": "KIT-434 (a): correction dispatch of the twin check fold-ins K434T-01..05 (writer checks plus summary); the item's one correction pass",
+  "label": "KIT-434 twin correction dispatch (086c1322)",
+  "package_commit": "086c1322313619276ba88b8fbdc8d5d18ec0716e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-434/tmt-twin-checks.R",
+      "args": [
+        "k434-twin-checks"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k434-twin-checks",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-434/tmt-twin-summary.R",
+      "args": [
+        "k434-twin-summary"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k434-twin-summary",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
