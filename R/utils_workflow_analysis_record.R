@@ -1222,7 +1222,7 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
     for (input in record$inputs) {
         # KIT-062: the integration's inputs are the omics' manifests, one role `integration_input_<omic>` each.
         if (is.null(input$sha256) || is.na(input$sha256) || !(input$role %in% c("diann_report", "maxquant_report",
-            "fragpipe_report", "pd_tmt_report", "spectronaut_report", "fasta", "design_file", omics_roles) ||
+            "fragpipe_report", "pd_tmt_report", "spectronaut_report", "fasta", "design_file", "enrichment_go_annotation", omics_roles) ||
             grepl(omics_role_pattern, input$role) || startsWith(input$role, INTEGRATION_INPUT_ROLE_PREFIX))) next
         path <- if (input$role %in% names(inputs)) inputs[[input$role]] else NULL
         if (is.null(path) || !file.exists(path) || !identical(digest::digest(file = path, algo = "sha256"), input$sha256)) {
@@ -1438,7 +1438,8 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
             # KIT-205: the step replays with the background rule it was made with, as the loop's steps do above.
             withr::with_options(workflowReplayRuleOptions(step, workflowOperationEntry("enrichment")$declaration),
                 withWorkflowStateScope(manager, function() replayWorkflowEnrichmentStep(manager, step, parameters,
-                    da_manifest, contrasts, paths, scratch, recorded_resources = record$external_resources)))
+                    da_manifest, contrasts, paths, scratch, recorded_resources = record$external_resources,
+                    annotation_path = if ("enrichment_go_annotation" %in% names(inputs)) inputs[["enrichment_go_annotation"]])))
             # KIT-216 (VAL-175, P01): the enrichment is a product of the DA's table; the head stays that table. A record
             # saved before (the enrichment its last history step) and one saved after replay through this same check.
             if (!identical(getDIACurrentReference(manager)$entity_id, da_manifest$source$entity_id) ||
