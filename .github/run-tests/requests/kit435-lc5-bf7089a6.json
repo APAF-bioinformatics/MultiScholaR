@@ -1,0 +1,57 @@
+{
+  "requested_by": "KIT-435 final Cox lifecycle of the repaired check (the one allowed after the diagnostic; coordinator ruling 2026-12-17)",
+  "label": "KIT-435 Cox lifecycle 5 on bf7089a62",
+  "package_commit": "bf7089a6229831df0501a9521ea6059056e175b7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "proteomics",
+        "161",
+        "prot_lfq",
+        "-",
+        "datasets=cox",
+        "k435-lc5-1",
+        "counted;units=cox-full;opts=groups_all_features"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score",
+        "K295_FEATURE_EXPORT": "1"
+      },
+      "out": "k435-lc5-1",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 45
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "k435-lc5-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score",
+        "K295_FEATURE_EXPORT": "1"
+      },
+      "out": "k435-lc5-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log|enc|rsa)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
