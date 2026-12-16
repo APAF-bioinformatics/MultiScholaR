@@ -314,14 +314,53 @@ readReferenceGenes <- function(manager) {
 #' (the count table's gene identifier, exactly); without a gene table the features are returned unchanged
 #' @param features The writer's feature table (`feature_id` first).
 #' @param genes NULL or the stored gene table.
-#' @return The features, with `reference_accession_used`, `locus_tag`, `map_status`, `gene_length` when genes exist.
+#' @param upid KIT-433: the reference's UniProt proteome id (`referenceMappingUpid()`), the constant column
+#'   `reference_upid`; NA when the mapping's record is not available.
+#' @param settings KIT-433: `referenceMappingSettings()`'s value, written as constant columns, or NULL.
+#' @return The features, with `reference_accession_used`, `locus_tag`, `map_status`, `gene_length` and
+#'   `reference_upid` when genes exist.
 #' @noRd
-trxReferenceMappingFeatures <- function(features, genes) {
+trxReferenceMappingFeatures <- function(features, genes, upid = NA_character_, settings = NULL) {
     if (is.null(genes)) return(features)
     at <- match(as.character(features$feature_id), genes$gene_id)
     features$reference_accession_used <- genes$reference_accession_used[at]
     features$locus_tag <- genes$locus_tag[at]
     features$map_status <- genes$map_status[at]
     features$gene_length <- genes$gene_length[at]
+    features$reference_upid <- rep(as.character(upid)[[1L]], nrow(features))
+    referenceMappingSettingColumns(features, settings)
+}
+
+#' KIT-433: the reference's UniProt proteome id from a stored mapping's record sheet (`uniprot_upid`), or NA when the
+#' record is missing or empty (the integration Enrichment tab then refuses the reference route in a sentence)
+#' @param record The record sheet (`readReferenceMapping()$record`), or NULL.
+#' @return One string, or NA.
+#' @noRd
+referenceMappingUpid <- function(record) {
+    if (!is.data.frame(record) || !all(c("field", "value") %in% names(record))) return(NA_character_)
+    upid <- as.character(record$value[record$field == "uniprot_upid"])
+    if (length(upid) == 1L && !is.na(upid) && nzchar(upid)) upid else NA_character_
+}
+
+#' KIT-433 (I433-03): the mapping's identity checksum and the settings it was made with, from a stored mapping's record
+#' sheet, so that the integration record can name the mapping actually used.
+#' @param record The record sheet (`readReferenceMapping()$record`), or NULL.
+#' @return Named character vector (`identity_sha256`, `coverage`, `evalue`, `min_identity`); NA where the record has no
+#'   such field.
+#' @noRd
+referenceMappingSettings <- function(record) {
+    fields <- c("identity_sha256", "coverage", "evalue", "min_identity")
+    value <- function(field) {
+        if (!is.data.frame(record) || !all(c("field", "value") %in% names(record))) return(NA_character_)
+        found <- as.character(record$value[record$field == field])
+        if (length(found) == 1L && !is.na(found) && nzchar(found)) found else NA_character_
+    }
+    stats::setNames(vapply(fields, value, character(1)), fields)
+}
+
+#' KIT-433: write `referenceMappingSettings()`'s value as constant columns `reference_<name>` of a feature table.
+#' @noRd
+referenceMappingSettingColumns <- function(features, settings) {
+    for (name in names(settings)) features[[paste0("reference_", name)]] <- rep(unname(settings[[name]]), nrow(features))
     features
 }

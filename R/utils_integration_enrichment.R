@@ -131,8 +131,43 @@ INTEGRATION_ENRICHMENT_REFUSALS <- c(
     integration_enrichment_factor_collinear = paste(
         "This factor is a combination of the unwanted factors removed from %s, so nothing is left to test once they are",
         "in the model."
+    ),
+    # KIT-433 (DRAFT; the owner sets the wording): the refusals of the reference organism route, the forms of one class.
+    integration_enrichment_reference_route_no_mapping = paste(
+        "This data set has no reference mapping, or the mapping does not name one reference organism.",
+        "Run the reference mapping step first."
+    ),
+    integration_enrichment_reference_route_supplied = paste(
+        "The reference organism you supplied cannot be used here; use one of the shipped references."
+    ),
+    # %s: the reference, its STRING species, the species chosen.
+    integration_enrichment_reference_route_species = paste(
+        "The reference mapping is to %s (STRING species %s), but species %s was chosen. Use the mapping's species."
+    ),
+    # %s: the reference.
+    integration_enrichment_reference_route_no_string = paste(
+        "STRING has no organism for the reference of this mapping (%s), so the mapping cannot be used here."
     )
 )
+
+#' KIT-433: the feature-table column that selects the reference organism route of the STRING enrichment (the column
+#' KIT-167's mapping writes); the route also needs `map_status` and `reference_upid` beside it.
+#' @noRd
+INTEGRATION_ENRICHMENT_REFERENCE_COLUMN <- "reference_accession_used"
+
+#' KIT-433: the columns a feature table holds when it carries a reference mapping (KIT-167; `reference_upid` KIT-433).
+#' @noRd
+INTEGRATION_ENRICHMENT_REFERENCE_COLUMNS <- c("reference_accession_used", "map_status", "reference_upid")
+
+#' KIT-433: the warning floor of the reference organism route, fixed before Step 0 and not moved by it: fewer than this
+#' share of an omic's ranked features resolved to exactly one STRING identifier (ambiguous count as not resolved).
+#' @noRd
+INTEGRATION_ENRICHMENT_REFERENCE_FLOOR <- 0.5
+
+#' KIT-433 (VAL-1010): the duplicates rule of the reference organism route, declared in the identity of its products.
+#' @noRd
+INTEGRATION_ENRICHMENT_REFERENCE_DUPLICATES <- paste("highest mean over the biological samples, chosen before the test;",
+    "first in the data set's order on a tie")
 
 # --- Conditions and the key ---
 
@@ -1291,6 +1326,14 @@ integrationResolveEnrichmentParameters <- function(parameters, value, object, n_
     p$id_type <- switch(p$database, string = INTEGRATION_ENRICHMENT_ID_TYPES[[p$omic]][[1L]], kegg = "kegg",
         reactome = "chebi")
     p$id_column <- NA_character_
+    # KIT-433: STRING with the reference organism route (the column KIT-167's mapping writes). Any other `id_column` on
+    # STRING is ignored as before, so existing requests keep their settings and their identity.
+    if (identical(p$database, "string") && identical(parameters[["id_column", exact = TRUE]],
+        INTEGRATION_ENRICHMENT_REFERENCE_COLUMN)) {
+        integrationEnrichmentReferenceOrganism(object@features[[p$view]], p$string_species)
+        p$id_column <- INTEGRATION_ENRICHMENT_REFERENCE_COLUMN
+        p$id_type <- "reference"
+    }
     if (p$database %in% c("kegg", "reactome")) {
         column <- parameters$id_column
         features <- object@features[[p$view]]
@@ -1558,6 +1601,199 @@ integrationEnrichmentMappedList <- function(ranking, p, features) {
     } else {
         integrationEnrichmentMapIdentifiers(ranked, p$omic, p$id_type)
     }
+}
+
+# --- KIT-433: the reference organism route (KIT-167's mapping as the STRING identifier source) ---
+
+#' KIT-433: the reference organism of a data set's reference mapping, and the checks the route needs before anything
+#' runs. The data set's feature table must hold the mapping's columns and name exactly one reference by its UniProt
+#' proteome id (`reference_upid`); the reference must be one of the shipped ones with a STRING organism, and the STRING
+#' species asked for must be that organism. Each failure is its own refusal (`integration_enrichment_reference_route`
+#' with a form); no network call is made.
+#' @param features The data set's feature table.
+#' @param species The STRING species asked for (number or text), or NULL to take the reference's.
+#' @return `list(upid, name, release, string_species, string_status, xref, xref_sha256)`.
+#' @noRd
+integrationEnrichmentReferenceOrganism <- function(features, species = NULL) {
+    refuse <- function(form, ...) integrationEnrichmentRefuse("integration_enrichment_reference_route", form = form,
+        values = list(...))
+    features <- as.data.frame(features)
+    upids <- if (all(INTEGRATION_ENRICHMENT_REFERENCE_COLUMNS %in% names(features))) {
+        unique(as.character(features$reference_upid[!is.na(features$reference_upid)]))
+    } else {
+        character()
+    }
+    if (length(upids) != 1L || !nzchar(upids)) refuse("no_mapping")
+    organisms <- readReferenceOrganisms()
+    row <- organisms[organisms$uniprot_upid == upids, , drop = FALSE]
+    if (nrow(row) != 1L) refuse("supplied")
+    if (is.na(row$string_species) || !identical(row$string_status, "available")) refuse("no_string", row$name)
+    if (!is.null(species) && !identical(as.character(species), as.character(row$string_species))) {
+        refuse("species", row$name, row$string_species, as.character(species))
+    }
+    xref <- referenceOrganismFiles(upids)$xref
+    # I433-03: the settings the mapping was made with, as the writers carry them (one value per column, else NA).
+    setting <- function(name) {
+        column <- paste0("reference_", name)
+        found <- if (column %in% names(features)) unique(as.character(features[[column]][!is.na(features[[column]])])) else
+            character()
+        if (length(found) == 1L) found else NA_character_
+    }
+    list(upid = upids, name = row$name, release = row$uniprot_release, string_species = as.character(row$string_species),
+        string_status = row$string_status, xref = xref, xref_sha256 = digest::digest(file = xref, algo = "sha256"),
+        identity_sha256 = setting("identity_sha256"), coverage = setting("coverage"), evalue = setting("evalue"),
+        min_identity = setting("min_identity"))
+}
+
+#' KIT-433 (VAL-1010): the average expression of features, the one quantity that chooses between several features on
+#' one STRING identifier. Computed before any test and independent of its outcome. The values are the data set's in the
+#' inputs state's slot `views` (the slot the ranking reads), read in row pages as the ranking reads them; the runs of a
+#' biological sample are averaged (`integrationAverageRuns`); the mean is over the data set's biological samples that
+#' have a value for the feature (a missing sample is skipped, never imputed); NA when no sample has a value.
+#' @param object The inputs state (`design_matrix`, `inputs`; the data sets' column names).
+#' @param manager,source The integration owner and the inputs state's reference.
+#' @param value,model_parameters The model product and its resolved parameters (the biological samples, the sample match).
+#' @param view The data set.
+#' @param feature_ids The features to take.
+#' @param pages `function(view, columns, kernel)` (`integrationStateViewPages()`'s form; tests may pass another).
+#' @return Named numeric vector, one value per `feature_ids`, NA where none.
+#' @noRd
+integrationEnrichmentFeatureMeans <- function(object, manager, source, value, model_parameters, view, feature_ids,
+    pages = integrationStateViewPages(manager, source)) {
+    samples <- integrationEnrichmentViewSamples(object, value, model_parameters, view)
+    runs <- integrationApplySampleMatch(object@design_matrix, model_parameters$sample_match_table)
+    runs <- runs[runs$omic == integrationViewOmics(object)[[view]], , drop = FALSE]
+    columns <- names(object@views[[view]])
+    key <- runs$biological_sample[match(columns[-1L], runs$run)]
+    feature_ids <- as.character(feature_ids)
+    means <- stats::setNames(rep(NA_real_, length(feature_ids)), feature_ids)
+    pages(view, columns, function(page, offset) {
+        keep <- as.character(page[[1L]]) %in% feature_ids
+        if (!any(keep)) return(invisible(NULL))
+        x <- as.matrix(page[keep, -1L, drop = FALSE])
+        storage.mode(x) <- "double"
+        rownames(x) <- as.character(page[[1L]])[keep]
+        averaged <- integrationAverageRuns(x, key)[, samples, drop = FALSE]
+        here <- rowMeans(averaged, na.rm = TRUE)
+        here[is.nan(here)] <- NA_real_
+        means[match(rownames(averaged), feature_ids)] <<- here
+        invisible(NULL)
+    })
+    means
+}
+
+#' KIT-433: map a ranked table's features to the reference organism's STRING identifiers (the reference organism route).
+#' Each feature's reference accession (`reference_accession_used`, KIT-167) goes to the STRING identifier(s) the shipped
+#' cross-reference table lists for it (all of them with the reference's species prefix, not the first only). Classes of
+#' a ranked feature, each once: `mapped` (one STRING identifier), `unmapped` (no reference accession, or an accession
+#' with no STRING identifier), `ambiguous` (`map_status` `ambiguous_group` or `ambiguous_gene`, or several STRING
+#' identifiers for the accession; left out of the list and the background, counted), `duplicated` (several features
+#' on one STRING identifier: the one with the highest mean is kept, the first in input order on a tie, a missing mean
+#' last; VAL-1010), `missing_value`. This mapper never changes `integrationEnrichmentMapIdentifiers()`'s rule.
+#' @param ranked Data frame with `feature_id` and numeric `value`.
+#' @param features The data set's feature table (`feature_id`, `reference_accession_used`, `map_status`).
+#' @param reference `integrationEnrichmentReferenceOrganism()`'s list.
+#' @param means `integrationEnrichmentFeatureMeans()`'s value for the ranked features.
+#' @return As `integrationEnrichmentMapIdentifiers()`: `list(table, mapping, counts, rule)`, plus `reference`
+#'   (the reference organism and the SHA-256 of the mapping columns read). `mapping` has `reference_accession` and
+#'   `mean_value` columns beside the usual ones; `counts` gain `ambiguous`. Fewer than 10 mapped is refused
+#'   (`integration_enrichment_too_few_mapped`).
+#' @noRd
+integrationEnrichmentMapReference <- function(ranked, features, reference, means) {
+    if (!is.data.frame(ranked) || !all(c("feature_id", "value") %in% names(ranked)) || !is.numeric(ranked$value)) {
+        integrationEnrichmentRefuse("integration_enrichment_parameters_invalid",
+            "the ranked table needs a feature_id column and a numeric value column")
+    }
+    feature_id <- as.character(ranked$feature_id)
+    if (anyNA(feature_id) || anyDuplicated(feature_id)) {
+        integrationEnrichmentRefuse("integration_enrichment_parameters_invalid", "feature ids must be present and unique")
+    }
+    features <- as.data.frame(features)
+    at <- match(feature_id, as.character(features$feature_id))
+    accession <- as.character(features$reference_accession_used)[at]
+    map_status <- as.character(features$map_status)[at]
+    xref <- readReferenceCrossReferenceTable(reference$xref)
+    entries <- referenceXrefEntries(xref[["STRING"]], paste0(reference$string_species, "."))
+    in_xref <- match(accession, xref[["Entry"]])
+    n_ids <- ifelse(is.na(in_xref), 0L, lengths(entries)[in_xref])
+    first_id <- vapply(seq_along(feature_id), function(i) if (n_ids[[i]] == 1L) entries[[in_xref[[i]]]][[1L]] else
+        NA_character_, character(1))
+    value <- as.numeric(ranked$value)
+    ambiguous <- map_status %in% c("ambiguous_group", "ambiguous_gene") | n_ids > 1L
+    status <- ifelse(is.na(value), "missing_value", ifelse(ambiguous, "ambiguous", ifelse(is.na(accession) | n_ids == 0L,
+        "unmapped", "mapped")))
+    mean_value <- as.numeric(means[match(feature_id, names(means))])
+    candidate <- which(status == "mapped")
+    keep_order <- candidate[order(-mean_value[candidate], candidate, na.last = TRUE)]
+    status[keep_order[duplicated(first_id[keep_order])]] <- "duplicated"
+    identifier <- ifelse(status %in% c("mapped", "duplicated"), first_id, NA_character_)
+    mapping <- data.frame(feature_id = feature_id, identifier = identifier, value = value, status = status,
+        reference_accession = accession, mean_value = mean_value, stringsAsFactors = FALSE)
+    kept <- status == "mapped"
+    table <- data.frame(identifier = identifier[kept], value = value[kept], feature_id = feature_id[kept],
+        stringsAsFactors = FALSE)
+    counts <- list(features = length(feature_id), mapped = sum(kept), unmapped = sum(status == "unmapped"),
+        duplicated = sum(status == "duplicated"), missing_value = sum(status == "missing_value"),
+        ambiguous = sum(status == "ambiguous"))
+    rule <- list(omic = NA_character_, id_type = "reference", id_column = INTEGRATION_ENRICHMENT_REFERENCE_COLUMN,
+        duplicates = INTEGRATION_ENRICHMENT_REFERENCE_DUPLICATES, minimum_mapped = INTEGRATION_ENRICHMENT_MIN_MAPPED,
+        reference = reference$upid, string_species = reference$string_species, floor = INTEGRATION_ENRICHMENT_REFERENCE_FLOOR)
+    # The mapping columns the route read, in a canonical order, as the one checksum that links the result to the mapping.
+    read <- data.frame(feature_id = feature_id, reference_accession_used = accession, map_status = map_status,
+        stringsAsFactors = FALSE)
+    read <- read[order(read$feature_id, method = "radix"), , drop = FALSE]
+    rownames(read) <- NULL
+    reference$mapping_sha256 <- digest::digest(read, algo = "sha256", serializeVersion = 2L)
+    if (counts$mapped < INTEGRATION_ENRICHMENT_MIN_MAPPED) {
+        integrationEnrichmentRefuse("integration_enrichment_too_few_mapped",
+            sprintf("%d of %d features have an identifier in the right form", counts$mapped, counts$features), counts = counts, rule = rule)
+    }
+    list(table = table, mapping = mapping, counts = counts, rule = rule, reference = reference)
+}
+
+#' KIT-433: the ranked list of a ranking mapped by the reference organism route. The one function both the STRING
+#' request (`runIntegrationEnrichment`) and the declared kernel call, so that the identifiers asked for and the
+#' identifiers the kernel checks come from the same mapping and the same means (VAL-1010).
+#' @param ranking The ranking product.
+#' @param p The resolved settings (`view`, `string_species`).
+#' @param object The inputs state (`features`, `design_matrix`, `inputs`).
+#' @param manager,source The integration owner and the inputs state's reference.
+#' @param model_value,model_parameters The model product and its resolved parameters.
+#' @param pages As `integrationEnrichmentFeatureMeans()`.
+#' @return `integrationEnrichmentMapReference()`'s value.
+#' @noRd
+integrationEnrichmentReferenceMappedList <- function(ranking, p, object, manager, source, model_value, model_parameters,
+    pages = integrationStateViewPages(manager, source)) {
+    features <- as.data.frame(object@features[[p$view]])
+    reference <- integrationEnrichmentReferenceOrganism(features, p$string_species)
+    r <- ranking$ranking[ranking$ranking$status == "ranked", , drop = FALSE]
+    ranked <- data.frame(feature_id = r$feature_id, value = r$correlation, stringsAsFactors = FALSE)
+    means <- integrationEnrichmentFeatureMeans(object, manager, source, model_value, model_parameters, p$view,
+        ranked$feature_id, pages = pages)
+    mapped <- integrationEnrichmentMapReference(ranked, features, reference, means)
+    mapped$rule$omic <- p$omic
+    mapped
+}
+
+#' KIT-433: what the product keeps of the reference organism route: the reference, the checksums that link the result
+#' to the mapping and to the cross-reference table, the counts by class, and whether the resolved share is below the
+#' floor. Resolved = mapped + duplicated (features resolved to exactly one STRING identifier); ambiguous count as not
+#' resolved.
+#' @param mapped `integrationEnrichmentMapReference()`'s value.
+#' @noRd
+integrationEnrichmentReferenceRoute <- function(mapped) {
+    reference <- mapped$reference
+    counts <- mapped$counts
+    resolved <- counts$mapped + counts$duplicated
+    share <- if (counts$features > 0L) resolved / counts$features else NA_real_
+    list(upid = reference$upid, name = reference$name, release = reference$release,
+        string_species = reference$string_species, xref_sha256 = reference$xref_sha256,
+        mapping_sha256 = reference$mapping_sha256, identity_sha256 = reference$identity_sha256,
+        coverage = reference$coverage, evalue = reference$evalue, min_identity = reference$min_identity,
+        features = counts$features, resolved = resolved,
+        mapped = counts$mapped, duplicated = counts$duplicated, ambiguous = counts$ambiguous, unmapped = counts$unmapped,
+        missing_value = counts$missing_value, share = share, floor = INTEGRATION_ENRICHMENT_REFERENCE_FLOOR,
+        below_floor = isTRUE(share < INTEGRATION_ENRICHMENT_REFERENCE_FLOOR), duplicates = INTEGRATION_ENRICHMENT_REFERENCE_DUPLICATES)
 }
 
 # --- KIT-183: the correlation-adjusted test of record (VAL-51, VAL-53) ---
@@ -2042,11 +2278,15 @@ integrationEnrichmentTableIdentifiers <- function(p, table) {
 integrationEnrichmentKernel <- function(object, parameters) {
     p <- parameters$p
     ranking <- parameters$ranking_value
-    mapped <- integrationEnrichmentMappedList(ranking, p, object@features[[p$view]])
+    # KIT-433: the reference organism route's mapping is made by the declaration's kernel (`reference_mapped`), from the
+    # same function the STRING request used.
+    mapped <- if (identical(p$id_type, "reference")) parameters$reference_mapped else
+        integrationEnrichmentMappedList(ranking, p, object@features[[p$view]])
     ranked <- mapped$table[c("identifier", "value")]
     out <- list(schema = INTEGRATION_ENRICHMENT_SCHEMA, factor = p$factor, view = p$view, omic = p$omic, database = p$database,
         settings = p[c("correlation_method", "min_samples", "id_type", "id_column")], direction = ranking$direction,
         ranking_counts = ranking$counts, mapping_counts = mapped$counts, mapping_rule = mapped$rule, mapping = mapped$mapping)
+    if (identical(p$id_type, "reference")) out$reference_route <- integrationEnrichmentReferenceRoute(mapped)
     if (identical(p$database, "string")) {
         response <- parameters$response
         request <- response$request
@@ -2149,13 +2389,26 @@ integrationEnrichmentKernel <- function(object, parameters) {
 #' entity, the database, the identifier column, the saved answer's or tables' SHA-256 and every setting that changes the
 #' result; the ranking, the answer and the tables are the product's dependencies.
 #' @noRd
-integrationEnrichmentOperation <- function() {
+#' KIT-433: with `reference = TRUE` (the reference organism route of STRING) the declaration reads the design and the
+#' values too (the highest-mean rule of VAL-1010 is computed in the kernel, from the store) and declares three more
+#' names (`id_source`, `reference_xref_sha256`, `duplicates_rule`); without it the declaration is exactly as before, so
+#' every existing product keeps its identity.
+#' @param reference Whether the declaration is the reference route's.
+#' @noRd
+integrationEnrichmentOperation <- function(reference = FALSE) {
     newWorkflowOperation(INTEGRATION_ENRICHMENT_OPERATION, "IntegrationViewsData",
-        fields = c("features", "inputs"), unit = "whole_matrix", output_class = NULL,
+        fields = c("features", if (reference) "design_matrix", "inputs"), unit = "whole_matrix", output_class = NULL,
         parameters = c("ranking", "database", "id_column", "service_response", "mapping", "organism", "string_species",
-            "string_fdr", "string_rank_direction", "min_set_size", "max_set_size", "seed"),
+            "string_fdr", "string_rank_direction", "min_set_size", "max_set_size", "seed",
+            if (reference) c("id_source", "reference_xref_sha256", "duplicates_rule")),
         product_type = "integration.enrichment", factors = list(product_schema = INTEGRATION_ENRICHMENT_SCHEMA),
-        kernel = function(object, parameters, store) integrationEnrichmentKernel(object, parameters))
+        kernel = function(object, parameters, store) {
+            if (reference) {
+                parameters$reference_mapped <- integrationEnrichmentReferenceMappedList(parameters$ranking_value,
+                    parameters$p, object, store$manager, store$source, parameters$model_value, parameters$model_parameters)
+            }
+            integrationEnrichmentKernel(object, parameters)
+        })
 }
 
 #' The correlated tests' declaration (KIT-183 section 7): product only, on the inputs state, with the design and the
@@ -2241,9 +2494,15 @@ runIntegrationEnrichment <- function(manager, parameters, api_key = NULL, mappin
         clearWorkflowStepProvenance(manager)
         stored <- NULL
         extra <- list()
+        # KIT-433: the reference organism route of STRING (resolved only for STRING, `id_type` "reference").
+        reference_route <- identical(p$id_type, "reference")
         if (identical(p$database, "string")) {
             if (is.null(response)) {
-                mapped <- integrationEnrichmentMappedList(ranking$value, p, object@features[[p$view]])
+                mapped <- if (reference_route) {
+                    integrationEnrichmentReferenceMappedList(ranking$value, p, object, manager, source, value, export$parameters)
+                } else {
+                    integrationEnrichmentMappedList(ranking$value, p, object@features[[p$view]])
+                }
                 response <- query(mapped$table[c("identifier", "value")], api_key, p$string_species,
                     integrationEnrichmentStringOptions(p, host))
                 api_key <- NULL
@@ -2260,6 +2519,7 @@ runIntegrationEnrichment <- function(manager, parameters, api_key = NULL, mappin
             }
             stored <- integrationStoreServiceResponse(context, response)
             extra <- list(response = response)
+            if (reference_route) extra <- c(extra, list(model_value = value, model_parameters = export$parameters))
             organism <- as.character(p$string_species)
         } else {
             table <- as.data.frame(mapping$table, stringsAsFactors = FALSE)
@@ -2285,7 +2545,13 @@ runIntegrationEnrichment <- function(manager, parameters, api_key = NULL, mappin
                 mapping = if (p$database == "string") "none" else stored$sha256, organism = organism,
                 string_species = p$string_species, string_fdr = p$string_fdr, string_rank_direction = p$string_rank_direction,
                 min_set_size = p$min_set_size, max_set_size = p$max_set_size, seed = p$seed)
-            operation <- integrationEnrichmentOperation()
+            if (reference_route) {
+                # KIT-433: declared on this route only (the `referenceEnrichmentNames` pattern of KIT-167).
+                declared <- c(declared, list(id_source = "reference_mapping",
+                    reference_xref_sha256 = integrationEnrichmentReferenceOrganism(object@features[[p$view]],
+                        p$string_species)$xref_sha256, duplicates_rule = INTEGRATION_ENRICHMENT_REFERENCE_DUPLICATES))
+            }
+            operation <- integrationEnrichmentOperation(reference = reference_route)
         }
         run <- withCallingHandlers(runSavedOperation(manager, operation, source,
             c(declared, list(p = p, ranking_value = ranking$value), extra),
@@ -2557,10 +2823,16 @@ integrationRecordCountsText <- function(entry, texts = integrationRecordTexts())
         as.integer(s(entry$ranking_counts$ranked)), as.integer(s(entry$mapping_counts$mapped)))
     if (identical(s(entry$database), "string")) {
         lookup <- integrationRecordLookup(entry$service)
+        route <- entry$reference_route
+        reference <- if (!is.null(route)) paste0(sprintf(texts[["enrich_counts_reference"]], as.character(s(route$name)),
+            as.integer(s(route$resolved)), as.integer(s(route$features)), as.integer(s(route$ambiguous)),
+            as.integer(s(route$unmapped)), as.integer(s(route$duplicated))),
+            if (isTRUE(as.logical(s(route$below_floor)))) sprintf(texts[["enrich_counts_reference_floor"]],
+                100 * as.numeric(s(route$floor))))
         return(paste0(base, switch(lookup$state,
             recorded = sprintf(texts[["enrich_counts_lookup"]], lookup$recognised, lookup$unrecognised),
             unavailable = texts[["enrich_counts_lookup_unavailable"]],
-            texts[["enrich_counts_lookup_not_recorded"]])))
+            texts[["enrich_counts_lookup_not_recorded"]]), reference))
     }
     in_table <- as.integer(s(entry$mapping_counts$in_table))
     paste0(base, if (is.na(in_table)) texts[["enrich_counts_in_table_not_recorded"]] else
@@ -2634,7 +2906,9 @@ integrationRecordEnrichmentBlock <- function(context, export) {
             terms = unname(lapply(seq_len(nrow(terms)), function(i) lapply(as.list(terms[i, , drop = FALSE]), function(x)
                 if (is.factor(x)) as.character(x) else x)))),
             if (string) c(kept[c("terms_returned", "terms_by_category", "publications_terms", "columns_dropped", "answer_bytes")],
-                list(terms_note = integrationRecordStringNote(kept))))
+                list(terms_note = integrationRecordStringNote(kept))),
+            # KIT-433: only the reference organism route has one; other entries keep their shape.
+            if (!is.null(value$reference_route)) list(reference_route = value$reference_route))
     }))
 }
 
@@ -2824,6 +3098,37 @@ integrationEnrichmentDatabaseName <- function(database) {
     switch(as.character(database), string = "STRING", kegg = "KEGG", reactome = "Reactome", as.character(database))
 }
 
+#' KIT-433: the Methods sentence of the reference organism route (and the floor sentence), from the record's entry; NULL
+#' for an entry without the route.
+#' @param entry An entry of the record's enrichment block.
+#' @noRd
+integrationMethodsReferenceRoute <- function(entry, texts = integrationRecordTexts()) {
+    route <- entry$reference_route
+    if (is.null(route)) return(NULL)
+    s <- integrationRecordScalar
+    # I433-03: the mapping's own settings and identity checksum, "not recorded" for a table written before they were carried.
+    text <- function(x) {
+        x <- as.character(s(x))
+        if (length(x) != 1L || is.na(x) || !nzchar(x)) texts[["methods_enrich_reference_not_recorded"]] else x
+    }
+    identity_floor <- as.character(s(route$min_identity))
+    identity_floor <- if (length(identity_floor) != 1L || is.na(identity_floor) || !nzchar(identity_floor)) {
+        texts[["methods_enrich_reference_not_recorded"]]
+    } else if (identical(identity_floor, "none")) {
+        "no minimum identity"
+    } else {
+        sprintf("a minimum identity of %s %%", identity_floor)
+    }
+    paste(c(sprintf(texts[["methods_enrich_reference"]], as.character(s(route$name)), as.character(s(route$upid)),
+        as.character(s(route$release)), text(route$coverage), text(route$evalue), identity_floor,
+        as.character(s(route$string_species)), as.integer(s(route$resolved)),
+        as.integer(s(route$features)), 100 * as.numeric(s(route$share)), as.integer(s(route$ambiguous)),
+        as.integer(s(route$unmapped)), as.integer(s(route$duplicated)), text(route$identity_sha256),
+        as.character(s(route$mapping_sha256)), as.character(s(route$xref_sha256))),
+        if (isTRUE(as.logical(s(route$below_floor)))) sprintf(texts[["methods_enrich_reference_floor"]],
+            100 * as.numeric(s(route$floor)))), collapse = " ")
+}
+
 #' The methods paragraph's sentences on the enrichment (KIT-141), from the record: per database used, the ranking, the
 #' direction, the mapping and the service or tables with their release, and the family of the multiple-testing
 #' correction.
@@ -2841,10 +3146,11 @@ integrationMethodsEnrichment <- function(block, texts = integrationRecordTexts()
         service <- entry$service
         database <- s(entry$database)
         test <- s(entry[["test", exact = TRUE]])
-        sentences <- c(sentences, if (identical(database, "string")) paste(sprintf(texts[["methods_enrich_string"]], s(entry$factor),
+        sentences <- c(sentences, if (identical(database, "string")) paste(c(sprintf(texts[["methods_enrich_string"]], s(entry$factor),
             s(entry$view), as.integer(s(entry$mapping_counts$mapped)), as.character(s(service$version$string_version)),
             as.character(s(service$species)), as.character(s(service$queried_at))),
-            integrationRecordLookupSentence(service, texts)) else
+            integrationRecordLookupSentence(service, texts), integrationMethodsReferenceRoute(entry, texts)),
+            collapse = " ") else
             if (isTRUE(test %in% INTEGRATION_ENRICHMENT_CORRELATED_TESTS)) {
                 # KIT-183: the correlated test's sentence, composed from its name and settings fragments; KIT-191: the
                 # permutation test's name holds its number of reorderings (twice) and its settings its seed first.
