@@ -1370,7 +1370,15 @@ ReportFailureText <- function(numbers) {
 ReportBlockClause <- function(numbers, per_assay = TRUE) {
   reason <- numbers$report_facts$block_reason
   if (!ReportKnown(reason)) reason <- numbers$da_block_reason
-  if (!ReportKnown(reason) || !grepl("technical_replicates", reason, fixed = TRUE)) return("")
+  if (!ReportKnown(reason)) return("")
+  # KIT-434 (B1; DRAFT wording): the reason of a multi-assay record joins the assays' reasons; a joined reason never reads as
+  # "block used": each part is tested on its own.
+  parts <- trimws(strsplit(as.character(reason), ";", fixed = TRUE)[[1L]])
+  blocked <- "technical_replicates" %in% parts
+  averaged <- "replicates_averaged_low_correlation" %in% parts
+  if (averaged && !blocked) return(" Technical replicates were averaged per biological unit because their estimated correlation was at or below 0.05; the unit means were tested.")
+  if (averaged && blocked) return(" Technical replicates were modelled as a block through limma's duplicateCorrelation in some assays and, where their estimated correlation was at or below 0.05, averaged per biological unit in the others.")
+  if (!blocked) return("")
   if (isTRUE(per_assay)) {
     " Technical replicates were modelled as a block through limma's duplicateCorrelation (consensus correlation estimated per assay)."
   } else " Technical replicates were modelled as a block through limma's duplicateCorrelation."

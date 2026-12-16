@@ -1883,7 +1883,11 @@ omicsDaOperation <- function(binding) {
                 eBayes_robust = TRUE, treat_applied = isTRUE(parameters$lfc > 0)), workflowTreatModerationRecord(),
                 omicsDaBlockRecord(list(list(
                     block_reason = lapply(result$contrasts_results, function(entry) entry$fit.eb$block_reason),
-                    uses_duplicate_correlation = lapply(result$contrasts_results, function(entry) entry$fit.eb$uses_duplicate_correlation)))))
+                    uses_duplicate_correlation = lapply(result$contrasts_results, function(entry) entry$fit.eb$uses_duplicate_correlation),
+                    replicate_averaging = lapply(result$contrasts_results, function(entry) {
+                        record <- entry$fit.eb$replicate_averaging
+                        if (!is.null(record)) replicateAveragingPublic(record)
+                    })))))
             accepted
         })
 }
@@ -1897,8 +1901,14 @@ omicsDaOperation <- function(binding) {
 omicsDaBlockRecord <- function(models) {
     reasons <- unique(as.character(unlist(lapply(models, `[[`, "block_reason"))))
     if (!length(reasons)) return(list())
-    list(block_reason = paste(reasons, collapse = "; "),
-        uses_duplicate_correlation = any(as.logical(unlist(lapply(models, `[[`, "uses_duplicate_correlation")))))
+    # KIT-434 (B1): the replicate decision per assay (the first record of an assay, as the contrasts share one fit per assay)
+    averaging <- list()
+    for (model in models) for (assay in names(model$replicate_averaging)) {
+        if (is.null(averaging[[assay]]) && length(model$replicate_averaging[[assay]])) averaging[[assay]] <- model$replicate_averaging[[assay]]
+    }
+    c(list(block_reason = paste(reasons, collapse = "; "),
+        uses_duplicate_correlation = any(as.logical(unlist(lapply(models, `[[`, "uses_duplicate_correlation"))))),
+        if (length(averaging)) list(replicate_averaging = averaging), workflowReplicateAveragingRuleField())
 }
 
 #' Identify one assay's uncontrasted limma fit (KIT-076): the values in order, the design and formula, the software.
@@ -1945,6 +1955,9 @@ omicsDaAssayFit <- function(binding, store, data, design, formula_string, sample
             group_id, technical_replicate_id)
         if (isTRUE(replicate$technical)) replicate$block
     }
+    # KIT-434 (F434-08): the replicate-averaging rule is named in the identity of a fit with a technical block, so a fit made
+    # under the earlier rule is never served for the current one; a design without a block keeps its identity.
+    if (!is.null(block)) ruv <- paste(c(ruv, workflowReplicateAveragingToken()), collapse = ":")
     identity <- newWorkflowOmicsDaFitIdentity(data, design, formula_string, assay, manager$.context$software, block = block, ruv = ruv,
         test = test)
     factors <- list(route = binding$prefix, layer = "base_fit")
@@ -2032,6 +2045,7 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                 if (!is.null(fit$fit$block_reason)) {
                     accepted$model$block_reason[[assay]] <- fit$fit$block_reason
                     accepted$model$uses_duplicate_correlation[[assay]] <- isTRUE(fit$fit$uses_duplicate_correlation)
+                    if (!is.null(fit$fit$replicate_averaging)) accepted$model$replicate_averaging[[assay]] <- replicateAveragingPublic(fit$fit$replicate_averaging) # KIT-434
                 }
                 # KIT-331 (VAL-810): the residual degrees of freedom of the matrix this assay's fit used (a record only).
                 accepted$model$da_residual_df[[assay]] <- omicsDaResidualDfRecord(fit$fit, design, parameters$formula,
@@ -2156,6 +2170,7 @@ omicsDaContrastDeclaredOperation <- function(binding) {
                 if (!is.null(fit$fit$block_reason)) {
                     accepted$model$block_reason[[assay]] <- fit$fit$block_reason
                     accepted$model$uses_duplicate_correlation[[assay]] <- isTRUE(fit$fit$uses_duplicate_correlation)
+                    if (!is.null(fit$fit$replicate_averaging)) accepted$model$replicate_averaging[[assay]] <- replicateAveragingPublic(fit$fit$replicate_averaging) # KIT-434
                 }
                 # KIT-331 (VAL-810): the residual degrees of freedom of the matrix this assay's fit used (a record only).
                 accepted$model$da_residual_df[[assay]] <- omicsDaResidualDfRecord(fit$fit, ruv_input$design_matrix,

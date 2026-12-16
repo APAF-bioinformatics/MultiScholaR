@@ -278,9 +278,11 @@ test_that("saved base fits and full results invalidate at the correct layer", {
     store <- newWorkflowEntityStore(withr::local_tempdir(), "da-project", "DIA",
         max_cache_bytes = 67108864)
     base_ref <- saveWorkflowDiaBaseFit(store, layered$base, "base-fit", base_identity)
+    # KIT-434: the fit's replicate decision (and the block reason it implies) is part of its saved factors
     base_hit <- resolveWorkflowDiaBaseFit(store, base_identity,
         layered$base$uses_duplicate_correlation,
-        layered$base$consensus_correlation)
+        layered$base$consensus_correlation, block_reason = layered$base$block_reason,
+        replicate_averaging = layered$base$replicate_averaging)
     expect_identical(base_hit$status, "hit")
     expect_equal(base_hit$value$fit$coefficients,
         layered$base$fit$coefficients, tolerance = 0)
@@ -307,7 +309,8 @@ test_that("saved base fits and full results invalidate at the correct layer", {
         "~0+group", layered$base$block, NA, "cyclicloess", "ruv-skip", software)
     expect_identical(resolveWorkflowDiaBaseFit(store, changed_base,
         layered$base$uses_duplicate_correlation,
-        layered$base$consensus_correlation)$status, "miss")
+        layered$base$consensus_correlation, block_reason = layered$base$block_reason,
+        replicate_averaging = layered$base$replicate_averaging)$status, "miss")
     weighted_base <- newWorkflowDiaBaseFitIdentity(inputs$data, inputs$design,
         "~0+group", layered$base$block, matrix(1, nrow = 8L, ncol = 1L),
         "cyclicloess", "ruv-skip", software)

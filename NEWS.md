@@ -2,6 +2,13 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (KIT-434). Declared technical replicates are no longer fitted as a block when their estimated
+   correlation is at or below 0.05 (negative, zero or small): the replicates of each biological unit are averaged and the
+   unit means are tested, for proteomics (all routes), lipidomics and metabolomics, each assay on its own estimate. The test then
+   has one sample per biological unit; the replicates are never treated as independent samples. One notice per run gives the
+   estimate, the cause most often seen (replicates measured in different runs with the run not in the design) and the
+   N measurements averaged into U samples; the record and the report state it. Above 0.05 the block fit is unchanged. A DA
+   saved before this change replays as it was made.
  * DRAFT WORDING FOR THE OWNER (KIT-429). Integration enrichment no longer says that features "matched" a database when only the
    form of the identifier was checked. For STRING, a name look-up before the submission counts the identifiers sent, those STRING has an
    entry for and those it has none for; the counts are saved with the answer (a new STRING answer has a new checksum; an older one

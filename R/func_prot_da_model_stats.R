@@ -238,6 +238,8 @@ fitProtDaBaseModel <- function(data_subset, design_m, design_matrix,
   no_replication <- identical(replicate$reason, "spanned_by_design")
   block <- replicate$block
   duplicate_correlation <- NULL
+  decision <- NULL
+  averaged <- NULL
   # KIT-331 (VAL-814): with no residual degree of freedom the correlation cannot be estimated; the model is fitted
   # without the block and the DA reports the fold changes only.
   unit_no_df <- isTRUE(replicate$technical) && daUnitsHaveNoResidualDf(design_m, block)
@@ -262,10 +264,24 @@ fitProtDaBaseModel <- function(data_subset, design_m, design_matrix,
     }
     messageFn(sprintf("   runTestsContrasts: Consensus correlation = %.4f",
       duplicate_correlation$consensus.correlation))
-    messageFn("   runTestsContrasts: Running lmFit with duplicateCorrelation...")
-    counterFn("lmFit")
-    fit <- lmFitFn(data_subset, design = design_m, block = block,
-      correlation = duplicate_correlation$consensus.correlation)
+    # KIT-434 (VAL-998, B1): at or below t the replicates are averaged per biological unit and the unit means are fitted
+    # (no block, no correlation); the replicates are never treated as independent samples.
+    decision <- resolveReplicateCorrelationDecision(correlation)
+    if (isTRUE(decision$average)) {
+      averaged <- averageReplicatesPerUnit(data_subset, design_m, block)
+      messageFn(sprintf("   runTestsContrasts: estimated correlation %.4f is at or below %.2f: %d measurements averaged into %d units; running lmFit on the unit means...",
+        correlation, decision$threshold, averaged$n_measurements, averaged$n_units))
+      counterFn("lmFit")
+      fit <- lmFitFn(averaged$data, design = averaged$design)
+      # a model whose units leave no residual degree of freedom is the no-test result (KIT-331, VAL-814)
+      if (nrow(averaged$design) - qr(averaged$design)$rank < 1L) unit_no_df <- TRUE
+      uses_duplicate_correlation <- FALSE
+    } else {
+      messageFn("   runTestsContrasts: Running lmFit with duplicateCorrelation...")
+      counterFn("lmFit")
+      fit <- lmFitFn(data_subset, design = design_m, block = block,
+        correlation = duplicate_correlation$consensus.correlation)
+    }
   } else {
     messageFn(switch(replicate$reason,
       no_declaration = sprintf("   runTestsContrasts: technical replicate column '%s' not found. Running standard lmFit...", technical_replicate_id),
@@ -284,11 +300,15 @@ fitProtDaBaseModel <- function(data_subset, design_m, design_matrix,
       messageFn(sprintf("   runTestsContrasts: %d proteins were measured in too few samples to be tested after the correction; they are listed as not tested.", length(fit$ruv_not_tested)))
     }
   }
+  replicate_averaging <- if (is.null(decision)) NULL else c(replicateAveragingRecord(decision,
+    n_units = if (is.null(averaged)) length(unique(block)) else averaged$n_units, n_measurements = length(block)),
+    list(unit_of_sample = averaged$unit_of_sample))
   list(schema = "prot_da_base_fit_v1", fit = fit,
-    sample_ids = colnames(data_subset), feature_ids = rownames(data_subset),
+    sample_ids = if (is.null(averaged)) colnames(data_subset) else colnames(averaged$data), feature_ids = rownames(data_subset),
     design_columns = colnames(design_m), block = block,
-    group_id = group_id, technical_replicate_id = technical_replicate_id, block_reason = replicate$reason,
-    uses_duplicate_correlation = uses_duplicate_correlation,
+    group_id = group_id, technical_replicate_id = technical_replicate_id,
+    block_reason = if (is.null(averaged)) replicate$reason else replicateAveragedBlockReason(),
+    uses_duplicate_correlation = uses_duplicate_correlation, replicate_averaging = replicate_averaging,
     consensus_correlation = if (is.null(duplicate_correlation)) NA_real_ else
       duplicate_correlation$consensus.correlation)
 }
@@ -571,12 +591,16 @@ runProtRuvModelContrasts <- function(data, contrast_strings, design_matrix, form
     saved <- resolveWorkflowDiaResult(manager$.context$store, identity)
     if (identical(saved$status, "hit")) return(saved$value$value$public_result)
   }
+  # KIT-434 (B1): an averaged fit is at unit level (`base$fit$design` is the unit design), so the exact refit runs on the
+  # unit means of the same data, with no block; the fit's own design is the one the contrasts are re-parameterised from.
+  averaged <- isTRUE(base$replicate_averaging$replicates_averaged)
+  refit_data <- if (averaged) averageReplicateData(data_subset, base$replicate_averaging$unit_of_sample) else data_subset
   refit <- function(design) {
-    if (!isTRUE(base$uses_duplicate_correlation)) return(limma::lmFit(data_subset, design = design))
+    if (averaged || !isTRUE(base$uses_duplicate_correlation)) return(limma::lmFit(refit_data, design = design))
     limma::lmFit(data_subset, design = design, block = base$block, correlation = base$consensus_correlation)
   }
   contrastsFitFn <- if (exact) {
-    \(fit, contrasts) ruvExactContrastsFit(fit, contrasts, design_m, refit)
+    \(fit, contrasts) ruvExactContrastsFit(fit, contrasts, if (averaged) base$fit$design else design_m, refit)
   } else {
     limma::contrasts.fit
   }
@@ -585,6 +609,7 @@ runProtRuvModelContrasts <- function(data, contrast_strings, design_matrix, form
     treatFn = \(fit, lfc) limma::treat(fit, lfc = lfc, trend = eBayes_trend, robust = eBayes_robust), messageFn = silent)
   result <- buildProtDaResultTables(model, contrast_strings, messageFn = silent)
   if (length(batch_lost)) result$features_batch_not_estimable <- batch_lost
+  if (!is.null(base$replicate_averaging)) result$replicate_averaging <- replicateAveragingPublic(base$replicate_averaging) # KIT-434: the decision of this fit, for the model record
   if (!is.null(identity)) {
     reference <- saveWorkflowDiaResult(manager$.context$store, list(schema = "prot_da_result_tables_v1",
       results = result$results, public_result = result), basename(tempfile("dia-ruv-model-result-")), identity)
@@ -957,6 +982,7 @@ runTestsContrasts <- function(data,
   result <- list(results = result_tables, fit.eb = t.fit, qvalue_warnings = qvalue_failures)
   # KIT-200: present only when some protein had no value in any analysed sample, so other results are unchanged.
   if (length(without_values)) result$features_without_values <- without_values
+  if (!is.null(base_fit_artifact$replicate_averaging)) result$replicate_averaging <- replicateAveragingPublic(base_fit_artifact$replicate_averaging) # KIT-434
   if (!is.null(saved_identity)) {
     saved_reference <- saveWorkflowDiaResult(saved_manager$.context$store,
       list(schema = "prot_da_result_tables_v1", results = result_tables, public_result = result),

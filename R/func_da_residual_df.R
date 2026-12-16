@@ -157,7 +157,7 @@ daResidualDfNotComputable <- function(reason) {
 #' @noRd
 daModelResidualDf <- function(design, formula, group_column = "group", batch_column = NULL,
                               factor_pattern = DA_RESIDUAL_DF_FACTOR_PATTERN, removed_k = 0L,
-                              technical_replicate_id = NULL, samples = NULL, planned_k = 0L) {
+                              technical_replicate_id = NULL, samples = NULL, planned_k = 0L, replicates_averaged = FALSE) {
     tryCatch({
         design <- as.data.frame(design)
         if (!is.null(batch_column)) design <- ruvBatchFactorDesign(design, batch_column)
@@ -174,6 +174,13 @@ daModelResidualDf <- function(design, formula, group_column = "group", batch_col
         }
         batch_labels <- if (!is.null(batch_column) && batch_column %in% names(design)) {
             as.character(design[rownames(x), batch_column])
+        }
+        # KIT-434 (B1): an averaged fit is the model on the unit means (`averageReplicateDesign`), tested on the units: its
+        # samples are the units and its residual degrees of freedom those of the unit model, so no separate units count
+        if (isTRUE(replicates_averaged) && !is.null(units)) {
+            x <- averageReplicateDesign(x, replicateUnitIds(units))
+            units <- NULL
+            batch_labels <- NULL
         }
         daModelResidualDfMatrix(x, term_labels, group_column, batch_column, factor_pattern, removed_k, units,
             batch_labels, planned_k, no_replication)
@@ -205,17 +212,19 @@ omicsDaResidualDfRecord <- function(fit, design, formula_string, sample_id, grou
                                     technical_replicate_id = NULL, batch_column = NULL, removed_k = 0L) {
     tryCatch({
         x <- fit$design
+        # KIT-434 (B1): an averaged fit's design is the unit-level matrix; it is counted on its units, with no replicate blocks
+        averaged <- isTRUE(fit$replicate_averaging$replicates_averaged)
         design <- as.data.frame(design)
         if (sample_id %in% names(design)) rownames(design) <- as.character(design[[sample_id]])
         term_labels <- attr(stats::terms(stats::as.formula(formula_string)), "term.labels")
         no_replication <- FALSE
-        units <- if (!is.null(technical_replicate_id) && !is.null(group_id)) {
+        units <- if (!averaged && !is.null(technical_replicate_id) && !is.null(group_id)) {
             replicate <- resolveProtTechnicalReplicateBlock(design[rownames(x), , drop = FALSE], group_id,
                 technical_replicate_id, check = FALSE)
             no_replication <- identical(replicate$reason, "spanned_by_design")
             if (isTRUE(replicate$technical)) replicate$block
         }
-        batch_labels <- if (!is.null(batch_column) && batch_column %in% names(design)) {
+        batch_labels <- if (!averaged && !is.null(batch_column) && batch_column %in% names(design)) {
             trimws(as.character(design[rownames(x), batch_column]))
         }
         daModelResidualDfMatrix(x, term_labels, group_id %||% "group", batch_column, DA_RESIDUAL_DF_FACTOR_PATTERN,
@@ -431,4 +440,50 @@ daUnitsHaveNoResidualDf <- function(x, block) {
     if (is.null(block) || !any(grepl(DA_RESIDUAL_DF_FACTOR_PATTERN, colnames(x)))) return(FALSE)
     units_df <- ruvUnitResidualDf(x, block)
     !is.na(units_df) && units_df < 1L
+}
+
+#' The notice that technical replicates were averaged per biological unit (KIT-434, VAL-998 B1/B2). DRAFT: the owner sets the
+#' final wording. One notice per DA run: proteomics reads the manifest's model record, lipids and metabolites list the
+#' assays affected. A negative estimate says the replicates were less alike than different samples and names the likely
+#' cause (replicates measured in different runs with the run not in the design); a small positive one says they were only
+#' slightly more alike, too little to model as a block; an estimate limpa could not make says so.
+#' @param model The DA model record (`manifest$model`, or `analyses$differential_abundance$model`), in memory or from JSON.
+#' @return One string, or NULL when no fit averaged.
+#' @noRd
+daReplicateAveragingNotice <- function(model) {
+    records <- model[["replicate_averaging", exact = TRUE]]
+    if (is.null(records) || !length(records)) return(NULL)
+    if (!is.null(records[["replicates_averaged", exact = TRUE]])) records <- list(all = records)
+    sentence <- function(record) {
+        if (!isTRUE(as.logical(record$replicates_averaged))) return(NULL)
+        estimate <- suppressWarnings(as.numeric(record$consensus_correlation))
+        units <- as.integer(record$n_units); measurements <- as.integer(record$n_measurements)
+        cause <- if (is.na(estimate)) {
+            "The correlation between the repeated measurements of the same sample (technical replicates) could not be estimated."
+        } else if (estimate < 0) {
+            sprintf(paste("The repeated measurements of the same sample (technical replicates) were less alike than measurements",
+                "of different samples (estimated correlation %.2f). This often happens when replicates were measured in different",
+                "runs and the run is not in the design: add the run to the design if it applies, and check the replicate labels."), estimate)
+        } else {
+            sprintf(paste("The repeated measurements of the same sample (technical replicates) were only slightly more alike than",
+                "measurements of different samples (estimated correlation %.2f), too little to model them as a block reliably."), estimate)
+        }
+        sprintf("%s The analysis therefore averaged the %d measurements into %d samples and tested those %d samples.",
+            cause, measurements, units, units)
+    }
+    texts <- lapply(records, sentence)
+    keep <- !vapply(texts, is.null, logical(1L))
+    if (!any(keep)) return(NULL)
+    several <- length(records) > 1L || !identical(names(records), "all")
+    paste(vapply(which(keep), function(i) paste0(if (several) paste0(names(records)[[i]], ": "), texts[[i]]), character(1L)), collapse = "\n")
+}
+
+#' Show the replicate-averaging notice once (KIT-434): from a DA model record; nothing when no fit averaged.
+#' @noRd
+notifyDaReplicateAveraging <- function(model) {
+    text <- daReplicateAveragingNotice(model)
+    if (is.null(text)) return(invisible(NULL))
+    logger::log_warn(logger::skip_formatter(text))
+    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::showNotification(text, type = "warning", duration = NULL)
+    invisible(text)
 }

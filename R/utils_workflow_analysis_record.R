@@ -1044,7 +1044,12 @@ workflowReplayRuleMarkers <- list(
     # group, its share of values below the cutoff is under the proportion ("group_aware"); records made before took that
     # share over all the design's samples at once ("all_samples"), which removed a feature low in one group only.
     intensity_filter_share = list(option = "MultiScholaR.intensity_filter_share", current = "group_aware",
-        earlier = "all_samples"))
+        earlier = "all_samples"),
+    # KIT-434 (VAL-998, B1): declared technical replicates whose consensus correlation is at or below t = 0.05 are averaged per
+    # biological unit and the unit means are tested; the token names the rule version and t. A DA made before used the
+    # estimate as the block's correlation whatever it was ("always_blocked"). Written in the DA model record.
+    replicate_averaging = list(option = "MultiScholaR.replicate_averaging_rule", current = "unit_average_le_0.05",
+        earlier = "always_blocked"))
 
 #' Whether TREAT takes the moderated test's trend and robust settings (KIT-201, VAL-131): TRUE under the current rule,
 #' FALSE only while a DA recorded before the change replays (`workflowReplayRuleMarkers$treat_moderation`).
@@ -1071,7 +1076,33 @@ workflowDaReplayRuleOptions <- function(model) {
     marker <- workflowReplayRuleMarkers$treat_moderation
     recorded <- unlist(model$treat_moderation)
     rule <- if (identical(as.character(recorded), marker$current)) marker$current else marker$earlier
-    stats::setNames(list(rule), marker$option)
+    # KIT-434: the replicate-averaging rule is read the same way from the model record's `replicate_averaging_rule`
+    averaging <- workflowReplayRuleMarkers$replicate_averaging
+    recorded_averaging <- unlist(model$replicate_averaging_rule)
+    averaging_rule <- if (identical(as.character(recorded_averaging), averaging$current)) averaging$current else averaging$earlier
+    c(stats::setNames(list(rule), marker$option), stats::setNames(list(averaging_rule), averaging$option))
+}
+
+#' Whether declared technical replicates are averaged when their consensus correlation is at or below t (KIT-434, B1): TRUE
+#' under the current rule, FALSE only while a DA recorded before the change replays (the estimate is then always used).
+#' @return One logical.
+#' @noRd
+workflowReplicateAveragingCurrent <- function() {
+    marker <- workflowReplayRuleMarkers$replicate_averaging
+    !identical(getOption(marker$option), marker$earlier)
+}
+
+#' The DA model record's rule field (KIT-434): the current token as a list to append, or an empty list under the earlier rule (a DA made before records none).
+#' @noRd
+workflowReplicateAveragingRuleField <- function() {
+    if (workflowReplicateAveragingCurrent()) list(replicate_averaging_rule = workflowReplayRuleMarkers$replicate_averaging$current) else list()
+}
+
+#' The rule token the replicate decision ran under: written in the DA model record and named in the base-fit identities.
+#' @noRd
+workflowReplicateAveragingToken <- function() {
+    marker <- workflowReplayRuleMarkers$replicate_averaging
+    if (workflowReplicateAveragingCurrent()) marker$current else marker$earlier
 }
 
 #' The settings the lipid and metabolite intensity filter declares for its per-group count (KIT-217, SD-17): a step

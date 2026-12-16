@@ -667,14 +667,22 @@ runOmicsRuvFactorsDaKernel <- function(fitFn, applyFn, data, contrast_strings, d
 #' @return `function(fit, contrasts)` for the contrast half's `contrastsFitFn`.
 #' @noRd
 omicsRuvExactContrastsFitFn <- function(fit, data, design_matrix, sample_id_col, group_id, technical_replicate_id) {
-    samples <- rownames(fit$design)
-    data_subset <- data[, samples, drop = FALSE]
     block <- NULL
-    if (isTRUE(fit$uses_duplicate_correlation)) {
-        # the fit half's block: the same rule on the same design rows
-        rows <- design_matrix
-        if (sample_id_col %in% colnames(rows)) rownames(rows) <- rows[[sample_id_col]]
-        block <- resolveProtTechnicalReplicateBlock(as.data.frame(rows)[samples, , drop = FALSE], group_id, technical_replicate_id)$block
+    averaged <- isTRUE(fit$replicate_averaging$replicates_averaged)
+    if (averaged) {
+        # KIT-434 (B1): the fit is at unit level (`fit$design` has one row per unit); the refit runs on the unit means of
+        # the same samples, with no block. The unit map is the fit's (`fit$replicate_averaging$unit_of_sample`).
+        unit_of_sample <- fit$replicate_averaging$unit_of_sample
+        data_subset <- averageReplicateData(data[, names(unit_of_sample), drop = FALSE], unit_of_sample)
+    } else {
+        samples <- rownames(fit$design)
+        data_subset <- data[, samples, drop = FALSE]
+        if (isTRUE(fit$uses_duplicate_correlation)) {
+            # the fit half's block: the same rule on the same design rows
+            rows <- design_matrix
+            if (sample_id_col %in% colnames(rows)) rownames(rows) <- rows[[sample_id_col]]
+            block <- resolveProtTechnicalReplicateBlock(as.data.frame(rows)[samples, , drop = FALSE], group_id, technical_replicate_id)$block
+        }
     }
     correlation <- fit$consensus_correlation
     refit <- function(design) {
