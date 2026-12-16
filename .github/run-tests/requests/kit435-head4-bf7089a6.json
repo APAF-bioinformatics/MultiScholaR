@@ -1,0 +1,44 @@
+{
+  "requested_by": "KIT-435 recorded eBayes settings of the refit, head tests on bf7089a62",
+  "label": "KIT-435 head4 bf7089a62 (expected: all pass)",
+  "package_commit": "bf7089a6229831df0501a9521ea6059056e175b7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/scorer/run-scorer-tests.R",
+      "args": [
+        "k435-head4-scorer",
+        "all"
+      ],
+      "env": {},
+      "out": "k435-head4-scorer",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k435-head4-harness"
+      ],
+      "env": {},
+      "out": "k435-head4-harness",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
