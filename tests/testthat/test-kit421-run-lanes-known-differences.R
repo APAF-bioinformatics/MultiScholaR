@@ -88,7 +88,9 @@ test_that("KIT-421: exactly the known rows of each platform pass, and are printe
     fns <- laneFunctions()
     expect_true(is.function(fns$classifyLanes))
     if (!is.function(fns$classifyLanes)) return(invisible())
-    expected_known <- c("ubuntu-22.04" = 3L, "ubuntu-24.04" = 3L, "windows" = 2L)
+    # KIT-440: the counts come from the table (the Linux rows change with the platforms the reference BLAS brings to the oracle)
+    table <- fns$knownPlatformDifferences()
+    expected_known <- vapply(c("ubuntu-22.04", "ubuntu-24.04", "windows"), function(platform) sum(vapply(table, function(entry) platform %in% entry$platforms, NA)), 0L)
     for (platform in names(expected_known)) {
         verdict <- verdictOf(fns, platform, plantedRun(fns, platform))
         expect_true(verdict$passed, info = platform)
@@ -110,7 +112,7 @@ test_that("KIT-421: a difference that is not a known row fails the step", {
     fns <- laneFunctions()
     expect_true(is.function(fns$classifyLanes))
     if (!is.function(fns$classifyLanes)) return(invisible())
-    run <- plantedRun(fns, "ubuntu-22.04")
+    run <- plantedRun(fns, "windows") # KIT-440: the Windows limpa rows are non-optional on every table
     extra <- function(...) {
         row <- data.frame(lane = "prot_dia", step = "da", field = "states", key = "x", kind = "digest", runner = "r", oracle = "o", stringsAsFactors = FALSE)
         for (name in names(list(...))) row[[name]] <- list(...)[[name]]
@@ -120,53 +122,54 @@ test_that("KIT-421: a difference that is not a known row fails the step", {
     other$rows <- rbind(run$rows, extra())
     other$failures <- rbind(run$failures, failuresAt("prot_dia", "da"))
     other$summary$failed[other$summary$lane == "prot_dia"] <- 1L
-    verdict <- verdictOf(fns, "ubuntu-22.04", other)
+    verdict <- verdictOf(fns, "windows", other)
     expect_false(verdict$passed)
     expect_true(any(grepl("^FPRINT LANES UNEXPECTED prot_dia ", verdict$lines)))
     expect_true(any(grepl("^FPRINT LANES VERDICT failed", verdict$lines)))
     # kind discrete is never known, even on a known key
     discrete <- run
     discrete$rows$kind[[1L]] <- "discrete"
-    expect_false(verdictOf(fns, "ubuntu-22.04", discrete)$passed)
+    expect_false(verdictOf(fns, "windows", discrete)$passed)
     # another key of a known lane
     key <- run
     key$rows$key[[1L]] <- "results/proteomics/da_proteins/other.tsv"
-    expect_false(verdictOf(fns, "ubuntu-22.04", key)$passed)
+    expect_false(verdictOf(fns, "windows", key)$passed)
 })
 
 test_that("KIT-421: a known row that is missing, counted 5 or 7, on other steps or against another oracle digest fails", {
     fns <- laneFunctions()
     expect_true(is.function(fns$classifyLanes))
     if (!is.function(fns$classifyLanes)) return(invisible())
-    run <- plantedRun(fns, "ubuntu-22.04")
-    in_limpa <- which(run$rows$lane == "prot_dia_limpa")
+    # KIT-440: the non-optional row exercised is the Windows limpa artifacts row (6 steps); its states row (9 steps) keeps the
+    # failure steps, so only the artifacts row changes in each case
+    run <- plantedRun(fns, "windows")
+    artifacts <- which(run$rows$lane == "prot_dia_limpa" & run$rows$field == "artifacts")
+    expect_length(artifacts, 6L)
     drop_steps <- function(run, steps) {
-        run$rows <- run$rows[!(run$rows$lane == "prot_dia_limpa" & run$rows$step %in% steps), , drop = FALSE]
-        run$failures <- run$failures[!(run$failures$lane == "prot_dia_limpa" & grepl(paste0("'(", paste(steps, collapse = "|"), ")'"), run$failures$message)), , drop = FALSE]
-        run$summary$failed[run$summary$lane == "prot_dia_limpa"] <- sum(run$failures$lane == "prot_dia_limpa")
+        run$rows <- run$rows[!(run$rows$lane == "prot_dia_limpa" & run$rows$field == "artifacts" & run$rows$step %in% steps), , drop = FALSE]
         run
     }
     # all six missing: the runner agrees with the oracle, the table is stale
-    none <- drop_steps(run, unique(run$rows$step[in_limpa]))
-    verdict <- verdictOf(fns, "ubuntu-22.04", none)
+    none <- drop_steps(run, run$rows$step[artifacts])
+    verdict <- verdictOf(fns, "windows", none)
     expect_false(verdict$passed)
     expect_true(any(grepl("known row absent", verdict$lines)))
     # five of six
-    expect_false(verdictOf(fns, "ubuntu-22.04", drop_steps(run, "summary_export"))$passed)
+    expect_false(verdictOf(fns, "windows", drop_steps(run, "summary_export"))$passed)
     # seven: one more step with the same key
     seven <- run
-    seven$rows <- rbind(run$rows, transform(run$rows[in_limpa[[1L]], ], step = "summary_extra"))
+    seven$rows <- rbind(run$rows, transform(run$rows[artifacts[[1L]], ], step = "summary_extra"))
     seven$failures <- rbind(run$failures, failuresAt("prot_dia_limpa", "summary_extra"))
-    seven$summary$failed[seven$summary$lane == "prot_dia_limpa"] <- 7L
-    expect_false(verdictOf(fns, "ubuntu-22.04", seven)$passed)
+    seven$summary$failed[seven$summary$lane == "prot_dia_limpa"] <- nrow(seven$failures)
+    expect_false(verdictOf(fns, "windows", seven)$passed)
     # the same key and the right number of rows, one step renamed
     renamed <- run
-    renamed$rows$step[in_limpa[[1L]]] <- "summary_other"
-    expect_false(verdictOf(fns, "ubuntu-22.04", renamed)$passed)
+    renamed$rows$step[artifacts[[1L]]] <- "summary_other"
+    expect_false(verdictOf(fns, "windows", renamed)$passed)
     # the right steps against another oracle digest (a re-freeze moved the oracle)
     refrozen <- run
-    refrozen$rows$oracle[in_limpa[[1L]]] <- strrep("0", 64L)
-    expect_false(verdictOf(fns, "ubuntu-22.04", refrozen)$passed)
+    refrozen$rows$oracle[artifacts[[1L]]] <- strrep("0", 64L)
+    expect_false(verdictOf(fns, "windows", refrozen)$passed)
 })
 
 test_that("KIT-421: the known rows of another platform, and an unknown platform, fail", {
@@ -179,7 +182,7 @@ test_that("KIT-421: the known rows of another platform, and an unknown platform,
     linux24 <- plantedRun(fns, "ubuntu-24.04")
     expect_false(verdictOf(fns, "windows", linux24)$passed)
     for (platform in c("unknown", "ubuntu-26.04", "debian-12")) {
-        expect_false(verdictOf(fns, platform, plantedRun(fns, "ubuntu-22.04"))$passed, info = platform)
+        expect_false(verdictOf(fns, platform, windows)$passed, info = platform) # KIT-440: rows that exist on every table
     }
     # an unknown platform with no difference at all is still a clean pass
     expect_true(fns$classifyLanes("unknown", summaryOf("prot_dia"), NULL, failuresAt("prot_dia", character()))$passed)
@@ -189,40 +192,40 @@ test_that("KIT-421: a failure that is not one of the known differences fails the
     fns <- laneFunctions()
     expect_true(is.function(fns$classifyLanes))
     if (!is.function(fns$classifyLanes)) return(invisible())
-    run <- plantedRun(fns, "ubuntu-22.04")
+    run <- plantedRun(fns, "windows") # KIT-440: the Windows limpa rows (9 known steps) exist on every table
     limpa <- run$summary$lane == "prot_dia_limpa"
     # the 900 second ceiling (no difference row behind it)
     ceiling <- run
     ceiling$failures <- rbind(run$failures, data.frame(lane = "prot_dia_limpa", class = "expectation_failure",
         message = "Expected `record$seconds` to be less than 900.", stringsAsFactors = FALSE))
     ceiling$summary$failed[limpa] <- ceiling$summary$failed[limpa] + 1L
-    expect_false(verdictOf(fns, "ubuntu-22.04", ceiling)$passed)
+    expect_false(verdictOf(fns, "windows", ceiling)$passed)
     # an expectation error
     errored <- run
     errored$summary$errors[limpa] <- 1L
     errored$failures <- rbind(run$failures, data.frame(lane = "prot_dia_limpa", class = "expectation_error",
         message = "boom", stringsAsFactors = FALSE))
-    expect_false(verdictOf(fns, "ubuntu-22.04", errored)$passed)
+    expect_false(verdictOf(fns, "windows", errored)$passed)
     # a lane that passed nothing
     nothing <- run
     nothing$summary$passed[nothing$summary$lane == "prot_dia"] <- 0L
-    expect_false(verdictOf(fns, "ubuntu-22.04", nothing)$passed)
+    expect_false(verdictOf(fns, "windows", nothing)$passed)
     # the failure count does not match the known steps (one failure fewer, one more)
     fewer <- run
     fewer$failures <- fewer$failures[-1L, ]
-    fewer$summary$failed[limpa] <- 5L
-    expect_false(verdictOf(fns, "ubuntu-22.04", fewer)$passed)
+    fewer$summary$failed[limpa] <- 8L
+    expect_false(verdictOf(fns, "windows", fewer)$passed)
     # a failure that names another step than a known one
     wrong <- run
     wrong$failures$message[[1L]] <- sub("at step '[a-z_]+'", "at step 'summary_other'", wrong$failures$message[[1L]])
-    expect_false(verdictOf(fns, "ubuntu-22.04", wrong)$passed)
+    expect_false(verdictOf(fns, "windows", wrong)$passed)
     # two failures naming the same step
     twice <- run
     twice$failures$message[[2L]] <- twice$failures$message[[1L]]
-    expect_false(verdictOf(fns, "ubuntu-22.04", twice)$passed)
+    expect_false(verdictOf(fns, "windows", twice)$passed)
 })
 
-test_that("KIT-421: the two host-dependent Linux rows may be absent, and when present must match exactly; the limpa row may not be absent", {
+test_that("KIT-421: the two host-dependent Linux rows may be absent, and when present must match exactly; the Windows limpa row may not be absent", {
     fns <- laneFunctions()
     expect_true(is.function(fns$classifyLanes))
     if (!is.function(fns$classifyLanes)) return(invisible())
@@ -235,7 +238,8 @@ test_that("KIT-421: the two host-dependent Linux rows may be absent, and when pr
         absent$summary$failed[absent$summary$lane %in% c("prot_tmt", "prot_lfq_fragpipe")] <- 0L
         verdict <- verdictOf(fns, platform, absent)
         expect_true(verdict$passed, info = platform)
-        expect_identical(verdict$known, 1L, info = platform)
+        # KIT-440: the known rows that are not optional on this platform, from the table
+        expect_identical(verdict$known, sum(vapply(fns$knownPlatformDifferences(), function(entry) platform %in% entry$platforms && !isTRUE(entry$optional), NA)), info = platform)
         expect_identical(sum(grepl("^FPRINT LANES OPTIONAL-ABSENT ", verdict$lines)), 2L, info = platform)
         # present but with one step missing, or another oracle digest: not absent, not exact
         partial <- run
@@ -245,13 +249,12 @@ test_that("KIT-421: the two host-dependent Linux rows may be absent, and when pr
         digest <- run
         digest$rows$oracle[which(digest$rows$lane == "prot_lfq_fragpipe")[[1L]]] <- strrep("0", 64L)
         expect_false(verdictOf(fns, platform, digest)$passed, info = platform)
-        # the limpa row is not optional
-        nolimpa <- run
-        nolimpa$rows <- nolimpa$rows[nolimpa$rows$lane != "prot_dia_limpa", , drop = FALSE]
-        nolimpa$failures <- nolimpa$failures[nolimpa$failures$lane != "prot_dia_limpa", , drop = FALSE]
-        nolimpa$summary$failed[nolimpa$summary$lane == "prot_dia_limpa"] <- 0L
-        expect_false(verdictOf(fns, platform, nolimpa)$passed, info = platform)
     }
+    # the limpa row is not optional (KIT-440: shown on Windows, whose row exists on every table)
+    windows <- plantedRun(fns, "windows")
+    nolimpa <- windows
+    nolimpa$rows <- nolimpa$rows[nolimpa$rows$field != "artifacts", , drop = FALSE]
+    expect_false(verdictOf(fns, "windows", nolimpa)$passed)
     # Windows has no optional row: a prot_tmt difference there is not known
     expect_false(verdictOf(fns, "windows", plantedRun(fns, "ubuntu-22.04"))$passed)
 })
