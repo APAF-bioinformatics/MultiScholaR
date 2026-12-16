@@ -79,15 +79,30 @@ jobs:
           Get-Content "$env:OUT\test-tools.log" -Tail $(if ($status -ne 0) { 30 } else { 3 })
           if ($status -ne 0) { throw "the test tools were not installed" }
 
+      - name: "Mode from dispatch.json (tests, or the declared W3 diagnostic that skips tests and measure)"
+        run: |
+          $mode = (Get-Content .github\kit431\dispatch.json -Raw | ConvertFrom-Json).mode
+          if (-not $mode) { $mode = "tests" }
+          "KIT431_MODE=$mode" >> $env:GITHUB_ENV
+          "mode: $mode"
+
+      - name: "diagnostic: the declared W3 diagnostic (one attempt; report only)"
+        if: ${{ env.KIT431_MODE == 'diagnostic' }}
+        timeout-minutes: 60
+        run: |
+          & packaging\verify\windows-clean-run.ps1 -Bundle $env:BUNDLE -Script .github\kit431\run-windows-tests.R -NoBundleArgument -Arguments $env:GITHUB_WORKSPACE, $env:TEST_TOOLS, diagnostic *>&1 | Tee-Object -FilePath "$env:OUT\diagnostic.log"
+          if ($LASTEXITCODE -ne 0) { throw "the diagnostic control failed" }
+
       - name: "tests: the plain launcher's lifecycle cases and the W1 to W5 job cases, against the installed package"
         id: tests
+        if: ${{ env.KIT431_MODE != 'diagnostic' }}
         timeout-minutes: 60
         run: |
           & packaging\verify\windows-clean-run.ps1 -Bundle $env:BUNDLE -Script .github\kit431\run-windows-tests.R -NoBundleArgument -Arguments $env:GITHUB_WORKSPACE, $env:TEST_TOOLS, tests *>&1 | Tee-Object -FilePath "$env:OUT\tests.log"
           if ($LASTEXITCODE -ne 0) { throw "the tests failed" }
 
       - name: "measure: the declared step under the real plain launcher (fact 2; report only)"
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && env.KIT431_MODE != 'diagnostic' }}
         continue-on-error: true
         timeout-minutes: 40
         run: |

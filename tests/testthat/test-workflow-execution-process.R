@@ -493,6 +493,78 @@ test_that("W3 the limit is job-wide: what a child of the worker allocates counts
     workflowProcessForget(run$unit)
 })
 
+# KIT-431 W3 diagnostic (declared in the ticket before the run; one attempt; a measurement, not a pass/fail test except for
+# the 2 GiB control). It runs only when the Windows lane sets KIT431_DIAG: a worker that holds 150 MiB starts a child and WAITS for
+# it; the controller samples the marked tree every 20 ms; each variant prints what happened to the child.
+windowsDiagnosticVariant <- function(root, label, cap) {
+    child_script <- file.path(root, paste0(label, "-child.R"))
+    writeLines(c("cat('started\\n', file = commandArgs(TRUE)[[1L]], sep = '')", windowsCeilingAllocation), child_script)
+    child_progress <- file.path(root, paste0(label, "-child.progress"))
+    child_status <- file.path(root, paste0(label, "-child.status"))
+    parent <- c("held <- rep(1, 150 * 1024^2 / 8)", "args <- commandArgs(TRUE)",
+        "rscript <- file.path(R.home('bin'), 'Rscript.exe')",
+        "status <- system2(rscript, c('--vanilla', args[[1L]], args[[2L]], '20'), wait = TRUE)",
+        "cat(status, '\\n', file = args[[3L]], sep = '')")
+    unit <- processTestStart(root, label, parent, arguments = c(child_script, child_progress, child_status),
+        deadline = 150L, cap = cap)
+    config <- processTestApplication(root)$config
+    record <- .workflowProcessUnits[[unit]]
+    started <- proc.time()[["elapsed"]]
+    peaks <- list()
+    repeat {
+        tree <- tryCatch(ps::ps_find_tree(record$marker), error = function(error) list())
+        for (handle in tree) tryCatch({
+            pid <- as.character(ps::ps_pid(handle))
+            peak <- unname(ps::ps_memory_info(handle)[["peak_pagefile"]])
+            previous <- peaks[[pid]]
+            peaks[[pid]] <- list(name = if (is.null(previous)) ps::ps_name(handle) else previous$name,
+                peak = max(peak, previous$peak, 0))
+        }, error = function(error) NULL)
+        state <- workflowUnitState(config, unit)
+        if (!isTRUE(state$available) || !state$SubState %in% c("running", "start")) break
+        if (proc.time()[["elapsed"]] - started > 170) stop("diagnostic wait exceeded")
+        Sys.sleep(0.02)
+    }
+    elapsed <- proc.time()[["elapsed"]] - started
+    job_peak <- if (!is.null(record$job)) workflowJobPeak(record$job)[["job_peak_commit_bytes"]] else NA_real_
+    child <- if (file.exists(child_progress)) readLines(child_progress, warn = FALSE) else character()
+    status <- if (file.exists(child_status)) trimws(readLines(child_status, warn = FALSE)) else "none"
+    reached <- suppressWarnings(max(as.numeric(child), 0, na.rm = TRUE))
+    others <- peaks[setdiff(names(peaks), as.character(state$MainPID))]
+    child_peak <- if (length(others)) max(vapply(others, function(x) x$peak, numeric(1))) else NA_real_
+    cat(sprintf(paste("KIT431 WD %s: limit_MiB=%g Result=%s SubState=%s elapsed_s=%.1f job_peak_MiB=%.1f child_peak_commit_MiB=%.1f",
+        "child_started=%s child_reached_MiB=%g child_ended=%s child_exit_status=%s processes_seen=%s\n"), label, cap / 1024^2,
+        state$Result, state$SubState, elapsed, job_peak / 1024^2, child_peak / 1024^2, "started" %in% child, reached,
+        "end" %in% child, status, paste(vapply(names(peaks), function(p) sprintf("%s:%s:%.0fMiB", p, peaks[[p]]$name,
+            peaks[[p]]$peak / 1024^2), ""), collapse = ",")))
+    workflowProcessStop(unit)
+    workflowProcessForget(unit)
+    list(result = state$Result, started = "started" %in% child, ended = "end" %in% child, status = status)
+}
+
+test_that("WD diagnostic: a child of the worker that waits for it, at 2 GiB, 1 GiB and 600 MiB", {
+    skip_if_not(identical(.Platform$OS.type, "windows"))
+    skip_if(!nzchar(Sys.getenv("KIT431_DIAG")))
+    root <- withr::local_tempdir()
+    logged <- character()
+    testthat::local_mocked_bindings(log_warn = function(...) logged <<- c(logged, paste(...)), .package = "logger")
+    control <- NULL
+    for (variant in list(list("diag2g", 2 * 1024^3), list("diag1g", 1024^3), list("diag600m", 600 * 1024^2))) {
+        before <- length(logged)
+        outcome <- tryCatch(windowsDiagnosticVariant(root, variant[[1L]], variant[[2L]]), error = function(error) {
+            cat(sprintf("KIT431 WD %s: instrument error: %s\n", variant[[1L]], conditionMessage(error)))
+            NULL
+        })
+        cat(sprintf("KIT431 WD %s: limit notice logged=%s\n", variant[[1L]],
+            any(grepl("reached its memory limit", utils::tail(logged, length(logged) - before), fixed = TRUE))))
+        if (is.null(control)) control <- outcome
+    }
+    # Only the control is an expectation: if the child does not start and end at 2 GiB, the diagnostic script is at fault.
+    expect_identical(control$result, "success")
+    expect_true(control$started)
+    expect_true(control$ended)
+})
+
 test_that("W4 the worker and a child it starts after the assignment are members of the job", {
     skip_if_not(identical(.Platform$OS.type, "windows"))
     root <- withr::local_tempdir()
