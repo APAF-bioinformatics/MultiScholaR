@@ -14,7 +14,7 @@ prepareInputs <- function(data_dir, work_dir, datasets = "tmt_tech", ...) {
     pd <- file.path(.k434_kit, "kit-434", "twin-params")
     p <- twinReadParams(file.path(pd, "twin-params.tsv"), file.path(pd, "twin-absent-hist.tsv"))
     sim <- twinSimulate(seed, p, twinReadLayout(file.path(pd, "twin-layout.tsv")))
-    w <- twinWrite(sim, work_dir, environment(), p, unit_id = "tmt_tech-full", dataset_id = "tmt_tech")
+    w <- twinWrite(sim, work_dir, environment(prepareInputs), p, unit_id = "tmt_tech-full", dataset_id = "tmt_tech")
     TWIN_STATE$truth <- w$truth
     TWIN_STATE$keys <- sim$acc
     dir.create(dirname(.k434_keys_file), recursive = TRUE, showWarnings = FALSE)
