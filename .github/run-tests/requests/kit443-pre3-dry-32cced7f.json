@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-443 PRE-3 (VAL-1078): dry run of the panel E script with the supplement (K439I-02), one runner job, ceiling 0.2 runner-hours",
+  "label": "KIT-443 PRE-3 dry run 32cced7f",
+  "package_commit": "32cced7fa68e0dfe39cc54831ab57b748f05e85e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/pre3-dry-run.R",
+      "args": [],
+      "out": "out/kit443-pre3",
+      "out_pattern": "",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
