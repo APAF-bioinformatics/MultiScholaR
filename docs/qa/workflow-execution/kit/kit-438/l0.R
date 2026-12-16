@@ -1,11 +1,14 @@
 # KIT-438 L0, the lifecycle check of the interactive co- and anti-regulation view, on a runner (synthetic inputs; no data set is read).
 # Usage (package root, package installed): Rscript l0.R <out dir> [parts]; parts: "step6" (the stage B timing alone), "browser"
-# (steps 1 to 5), or "all" (default).
+# (steps 1 to 5), "shots" (step 7, the restyle screenshots only), or "all" (default).
 #   1. records whether the headless browser gives a WebGL context;
 #   2. draws a 50-pair grid on the SVG path through the module, drives one real mouse click and reads the details panel;
 #   3. asserts that a refusal renders its sentence and no figure;
 #   4. times the SVG path on the ladder 500 / 1,000 / 2,000 pairs;
 #   5. if a WebGL context exists, times the WebGL path on the ladder 5,000 / 10,000 / 20,000 pairs;
+#   7. (KIT-438 restyle) screenshots of the tab: in the plain page of steps 2 and 3 (the same shell as the screenshot of the run before the
+#      restyle) and in a shinydashboard page with the Sample Matching tab's UI beside it (the app's own look); also records the
+#      fold-ins R438-01 (grid and table widgets inside the test-id div) and R438-02 (the first comparison is selected).
 #   6. times integrationCoregulationPairingOf() once and integrationCoregulation(pairing =) on a generated input of the design size
 #      (20,000 pairs outside the centre; 60,000 RNA features, 26,000 protein groups), median of 3: the Apply rule is decided from the call.
 # Timing: from the output's invalidation to the resolution of the Plotly.react (or newPlot) promise in the page (performance.now()), each size 3 times, median.
@@ -239,6 +242,62 @@ step_ladders <- function(webgl) {
     if (isTRUE(webgl)) ladder(5, c(5000L, 10000L, 20000L), TRUE) else record(5, "webgl_ladder", "not measured on a runner: the browser gives no WebGL context")
 }
 
+# ---- step 7: the restyle's screenshots.
+step_shots <- function() {
+    root_a <- tempfile("l0s-a-")
+    dir.create(root_a)
+    code <- c(
+        {lines <- deparse(l0Layers); c(paste0("l0Layers <- ", lines[[1L]]), lines[-1L])},
+        "layers <- l0Layers(50L, 40L)",
+        sprintf("shown <- k436CoregulationImport(%s, layers, env = new.env())", deparse(root_a)),
+        "bus <- do.call(shiny::reactiveValues, omicWorkflowInitialBus(integrationGuiConfig()$shell))",
+        "bus$state_manager <- shown$manager",
+        "bus$integration_import <- list(imported = TRUE)",
+        "empty <- do.call(shiny::reactiveValues, omicWorkflowInitialBus(integrationGuiConfig()$shell))",
+        "plain <- identical(Sys.getenv('L0_SHELL'), 'plain')",
+        "body <- shiny::tagList(shinyjs::useShinyjs(), shiny::tabsetPanel(type = 'pills',",
+        "    shiny::tabPanel('Sample Matching', shiny::div(mod_integration_alignment_ui('al'))),",
+        "    shiny::tabPanel('Co- and anti-regulation', mod_integration_coregulation_ui('co'))))",
+        "ui <- if (plain) shiny::fluidPage(shinyjs::useShinyjs(), mod_integration_coregulation_ui('co')) else",
+        "    shinydashboard::dashboardPage(shinydashboard::dashboardHeader(title = 'MultiScholaR'),",
+        "        shinydashboard::dashboardSidebar(disable = TRUE), shinydashboard::dashboardBody(body))",
+        "server <- function(input, output, session) {",
+        "    mod_integration_coregulation_server('co', bus, list())",
+        "    mod_integration_alignment_server('al', empty, list())",
+        "}",
+        "shiny::shinyApp(ui, server)")
+    shoot <- function(shell, file) {
+        withr::local_envvar(L0_SHELL = shell)
+        app <- shinytest2::AppDriver$new(app_dir = appDir(code), name = paste0("kit438-l0-", shell), load_timeout = 300000L, timeout = 90000L,
+            width = 1440L, height = 1100L, wait = FALSE)
+        last_app <<- app
+        on.exit(app$stop(), add = TRUE)
+        if (identical(shell, "dashboard")) {
+            # The pills open on the first tab (as the integration shell does); the screenshot of the alignment tab, then the view's tab.
+            Sys.sleep(8)
+            app$get_screenshot(file.path(out, "kit438-l0-sample-matching-tab.png"))
+            app$run_js("var a=document.querySelectorAll('.nav-pills a');a[a.length-1].click();")
+        }
+        app$wait_for_js(sprintf("%s('co-grid')", GRID_READY), timeout = 180000L)
+        record(7, paste0(shell, "_grid_rendered"), TRUE)
+        record(7, paste0(shell, "_R438_02_first_comparison_selected"), app$get_js("(function(){var v=Shiny.shinyapp.$inputValues['co-comparison'];return !!(v&&v.length>0);})()"))
+        record(7, paste0(shell, "_R438_01_widgets_inside_testid_div"), app$get_js(paste0("(function(){var g=document.querySelector('[data-testid=\\"integration-coregulation-grid\\"]');",
+            "var t=document.querySelector('[data-testid=\\"integration-coregulation-table\\"]');return !!(g&&g.querySelector('#co-grid')&&t&&t.querySelector('#co-table'));})()")))
+        position <- pixel(app, "co-grid", 3L, 1, 0.5)
+        click(app, position)
+        pair <- integrationCoregulation(l0Layers(50L, 40L))$pairs
+        pair <- pair[pair$cell == "rna_up_protein_up" & pair$rank == 1L, ]
+        arrived <- tryCatch({
+            app$wait_for_js(sprintf("document.querySelector('#co-details').innerText.indexOf('%s')>=0", pair$protein_id), timeout = 30000L)
+            TRUE
+        }, error = function(error) FALSE)
+        record(7, paste0(shell, "_click_filled_details"), arrived)
+        app$get_screenshot(file.path(out, file))
+    }
+    shoot("plain", "kit438-l0-after-plain.png")
+    shoot("dashboard", "kit438-l0-after-dashboard.png")
+}
+
 if (parts %in% c("step6", "all")) attempt(6, step6())
 if (parts %in% c("browser", "all")) {
     if (!(requireNamespace("shinytest2", quietly = TRUE) && requireNamespace("chromote", quietly = TRUE))) {
@@ -248,5 +307,10 @@ if (parts %in% c("browser", "all")) {
         attempt(2, webgl <- step_browser_click())
         attempt(4, step_ladders(webgl))
     }
+}
+if (parts %in% c("shots")) {
+    if (!(requireNamespace("shinytest2", quietly = TRUE) && requireNamespace("chromote", quietly = TRUE))) {
+        record(7, "browser", "shinytest2 or chromote is not installed: step 7 has no result")
+    } else attempt(7, step_shots())
 }
 cat("l0 done\n")

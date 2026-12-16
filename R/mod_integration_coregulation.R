@@ -34,6 +34,11 @@ INTEGRATION_COREGULATION_VISIBLE_ROWS <- 8L
 INTEGRATION_COREGULATION_MARK_LIMIT <- 500L
 INTEGRATION_COREGULATION_PICK_LIMIT <- 5000L
 INTEGRATION_COREGULATION_CENTRE <- "rna_none_protein_none"
+# KIT-438 restyle: the figure's panel is the white rounded container of the differential analysis volcano (mod_omic_da_panels.R,
+# `volcano_glimma_container`); its plot text is the app's sans-serif at the ggplot theme_bw colours (panel border grey20).
+INTEGRATION_COREGULATION_PANEL_STYLE <- "background-color: white; border-radius: 8px; padding: 10px; max-width: 100%; overflow: auto;"
+INTEGRATION_COREGULATION_FONT <- "Helvetica Neue, Helvetica, Arial, sans-serif"
+INTEGRATION_COREGULATION_INK <- "#333333"
 # Whether the settings take effect on the Apply button instead of on every change. KIT-438 L0 step 6 measured the call at the
 # design size (median 0.212 s, under the 2 s rule), so the settings take effect at once; TRUE would give the Apply button.
 INTEGRATION_COREGULATION_APPLY <- FALSE
@@ -209,30 +214,35 @@ integrationCoregulationFigure <- function(layout, result, texts = integrationGui
         y1 <- 1 - (cells$row[[i]] - 1L) * (height + gap_y)
         axes[[paste0("xaxis", suffix(index))]] <- list(domain = c(x0, x0 + width), anchor = paste0("y", suffix(index)),
             range = c(0.5, layout$per_row + 0.5), fixedrange = TRUE, showgrid = FALSE, zeroline = FALSE, showticklabels = FALSE,
-            ticks = "", showline = TRUE, linecolor = "#7f7f7f", mirror = TRUE)
+            ticks = "", showline = TRUE, linecolor = INTEGRATION_COREGULATION_INK, mirror = TRUE)
         axes[[paste0("yaxis", suffix(index))]] <- list(domain = c(y1 - height, y1), anchor = paste0("x", suffix(index)),
             range = c(top - INTEGRATION_COREGULATION_VISIBLE_ROWS * INTEGRATION_COREGULATION_PITCH, top), fixedrange = FALSE,
-            showgrid = FALSE, zeroline = FALSE, showticklabels = FALSE, ticks = "", showline = TRUE, linecolor = "#7f7f7f",
+            showgrid = FALSE, zeroline = FALSE, showticklabels = FALSE, ticks = "", showline = TRUE, linecolor = INTEGRATION_COREGULATION_INK,
             mirror = TRUE)
         annotations[[length(annotations) + 1L]] <- list(text = integrationCoregulationCellHeader(cells, i, texts), xref = "paper",
             yref = "paper", x = x0, y = y1 + 0.004, xanchor = "left", yanchor = "bottom", showarrow = FALSE, align = "left",
-            font = list(size = 10))
+            font = list(size = 11, color = INTEGRATION_COREGULATION_INK))
     }
     layout_cells <- integrationCoregulationCells()
     for (column in 1:3) {
         state <- layout_cells$rna[layout_cells$column == column][[1L]]
         annotations[[length(annotations) + 1L]] <- list(text = texts[[paste0("cor_col_rna_", state)]], xref = "paper", yref = "paper",
             x = (column - 1L) * (width + gap_x) + width / 2, y = 1.06, xanchor = "center", yanchor = "bottom", showarrow = FALSE,
-            font = list(size = 12))
+            font = list(size = 12, color = INTEGRATION_COREGULATION_INK))
     }
     for (row in 1:3) {
         state <- layout_cells$protein[layout_cells$row == row][[1L]]
         annotations[[length(annotations) + 1L]] <- list(text = texts[[paste0("cor_row_protein_", state)]], xref = "paper",
             yref = "paper", x = -0.015, y = 1 - (row - 1L) * (height + gap_y) - height / 2, xanchor = "right", yanchor = "middle",
-            textangle = -90, showarrow = FALSE, font = list(size = 12))
+            textangle = -90, showarrow = FALSE,
+            font = list(size = 12, color = INTEGRATION_COREGULATION_INK))
     }
     plot <- do.call(plotly::layout, c(list(plot), axes, list(annotations = annotations, shapes = marks, dragmode = "pan",
-        showlegend = FALSE, hovermode = "closest", margin = list(l = 80, r = 60, t = 120, b = 20))))
+        showlegend = FALSE, hovermode = "closest", margin = list(l = 80, r = 60, t = 120, b = 20),
+        font = list(family = INTEGRATION_COREGULATION_FONT, size = 12, color = INTEGRATION_COREGULATION_INK),
+        paper_bgcolor = "white", plot_bgcolor = "white",
+        hoverlabel = list(bgcolor = "white", bordercolor = INTEGRATION_COREGULATION_INK, align = "left",
+            font = list(family = INTEGRATION_COREGULATION_FONT, size = 12, color = INTEGRATION_COREGULATION_INK)))))
     plot <- plotly::config(plot, displaylogo = FALSE, modeBarButtonsToRemove = list("select2d", "lasso2d"))
     plotly::event_register(plot, "plotly_click")
 }
@@ -389,7 +399,7 @@ integrationCoregulationSummaryUi <- function(result, texts = integrationGuiTexts
     classes <- result$counts$classes
     labels <- unique(classes$class)
     count <- function(layer, class) classes$n[classes$layer == layer & classes$class == class]
-    class_table <- shiny::tags$table(class = "table table-sm",
+    class_table <- shiny::tags$table(class = "table table-condensed",
         shiny::tags$thead(shiny::tags$tr(shiny::tags$th(texts[["cor_view_col_class"]]), shiny::tags$th(texts[["cor_layer_rna"]]),
             shiny::tags$th(texts[["cor_layer_protein"]]))),
         shiny::tags$tbody(lapply(labels, function(class) shiny::tags$tr(shiny::tags$td(texts[[paste0("cor_class_", class)]]),
@@ -464,34 +474,42 @@ integrationCoregulationConcordanceLines <- function(concordance, manager, texts 
 mod_integration_coregulation_ui <- function(id) {
     ns <- shiny::NS(id)
     texts <- integrationGuiTexts()
+    # KIT-438 restyle (owner, 2026-12-17): the layout idiom of the differential analysis tab (mod_omic_da_panels.R): the controls in
+    # a wellPanel in rows of full-width inputs, the figure on a white rounded panel, the summary and the details in wellPanels.
+    # Strings unchanged (DRAFT).
     shiny::fluidRow(shiny::column(12,
         shiny::h3(texts[["cor_view_name"]]),
         shiny::p(texts[["cor_view_intro_glyph"]]), shiny::p(texts[["cor_view_intro_grid"]]), shiny::p(texts[["cor_view_intro_source"]]),
         testid(shiny::uiOutput(ns("status")), "integration-coregulation-status"),
-        shiny::fluidRow(
-            shiny::column(4, shiny::selectInput(ns("comparison"), texts[["cor_view_comparison_label"]], choices = character())),
-            shiny::column(3, shiny::numericInput(ns("alpha"), texts[["cor_view_alpha_label"]], value = NA, min = 0, max = 1, step = 0.01),
-                shiny::helpText(texts[["cor_view_auto_hint"]])),
-            shiny::column(3, shiny::numericInput(ns("colour_limit"), texts[["cor_view_limit_label"]], value = NA, min = 0.1, step = 0.5),
-                shiny::helpText(texts[["cor_view_auto_hint"]]))),
-        shiny::fluidRow(
-            shiny::column(4, shiny::selectInput(ns("factor"), texts[["cor_view_factor_label"]],
-                choices = stats::setNames("", texts[["cor_view_factor_none"]]))),
-            shiny::column(3, shiny::numericInput(ns("top_n"), texts[["cor_view_topn_label"]], value = INTEGRATION_COREGULATION_TOP_N,
-                min = 1, step = 1)),
-            shiny::column(5, testid(shiny::uiOutput(ns("filter_note")), "integration-coregulation-filter-note"))),
-        if (integrationCoregulationApplyMode()) shiny::tagList(
-            testid(shiny::actionButton(ns("apply"), texts[["cor_view_apply"]], class = "btn-primary"), "integration-coregulation-apply"),
-            shiny::helpText(texts[["cor_view_apply_hint"]])),
-        shiny::checkboxInput(ns("show_centre"), texts[["cor_view_centre_label"]], value = FALSE),
+        shiny::wellPanel(
+            shiny::fluidRow(
+                shiny::column(4, shiny::selectInput(ns("comparison"), texts[["cor_view_comparison_label"]], choices = character(),
+                    width = "100%")),
+                shiny::column(4, shiny::numericInput(ns("alpha"), texts[["cor_view_alpha_label"]], value = NA, min = 0, max = 1, step = 0.01,
+                    width = "100%"), shiny::helpText(texts[["cor_view_auto_hint"]])),
+                shiny::column(4, shiny::numericInput(ns("colour_limit"), texts[["cor_view_limit_label"]], value = NA, min = 0.1, step = 0.5,
+                    width = "100%"), shiny::helpText(texts[["cor_view_auto_hint"]]))),
+            shiny::fluidRow(
+                shiny::column(4, shiny::selectInput(ns("factor"), texts[["cor_view_factor_label"]],
+                    choices = stats::setNames("", texts[["cor_view_factor_none"]]), width = "100%")),
+                shiny::column(4, shiny::numericInput(ns("top_n"), texts[["cor_view_topn_label"]], value = INTEGRATION_COREGULATION_TOP_N,
+                    min = 1, step = 1, width = "100%")),
+                shiny::column(4, testid(shiny::uiOutput(ns("filter_note")), "integration-coregulation-filter-note"))),
+            if (integrationCoregulationApplyMode()) shiny::tagList(
+                testid(shiny::actionButton(ns("apply"), texts[["cor_view_apply"]], class = "btn-primary"), "integration-coregulation-apply"),
+                shiny::helpText(texts[["cor_view_apply_hint"]])),
+            shiny::checkboxInput(ns("show_centre"), texts[["cor_view_centre_label"]], value = FALSE)),
         testid(shiny::uiOutput(ns("summary")), "integration-coregulation-summary"),
-        testid(shiny::div(plotly::plotlyOutput(ns("grid"), height = "900px")), "integration-coregulation-grid"),
+        testid(shiny::div(style = INTEGRATION_COREGULATION_PANEL_STYLE, plotly::plotlyOutput(ns("grid"), height = "900px")),
+            "integration-coregulation-grid"),
         testid(shiny::uiOutput(ns("details")), "integration-coregulation-details"),
         shiny::h4(texts[["cor_view_table_heading"]]),
-        shiny::textInput(ns("search"), texts[["cor_view_search_label"]]),
-        testid(shiny::uiOutput(ns("search_note")), "integration-coregulation-search-note"),
-        shiny::selectizeInput(ns("row_choice"), texts[["cor_view_pick_label"]], choices = character(), options = list(maxOptions = 200L)),
-        testid(shiny::uiOutput(ns("pick_note")), "integration-coregulation-pick-note"),
+        shiny::fluidRow(
+            shiny::column(6, shiny::textInput(ns("search"), texts[["cor_view_search_label"]], width = "100%"),
+                testid(shiny::uiOutput(ns("search_note")), "integration-coregulation-search-note")),
+            shiny::column(6, shiny::selectizeInput(ns("row_choice"), texts[["cor_view_pick_label"]], choices = character(),
+                options = list(maxOptions = 200L), width = "100%"),
+                testid(shiny::uiOutput(ns("pick_note")), "integration-coregulation-pick-note"))),
         testid(shiny::div(DT::DTOutput(ns("table"))), "integration-coregulation-table")))
 }
 
@@ -723,7 +741,7 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
         output$summary <- shiny::renderUI({
             current <- result()
             shiny::req(usable(current))
-            integrationCoregulationSummaryUi(current, texts)
+            shiny::wellPanel(integrationCoregulationSummaryUi(current, texts))
         })
         output$grid <- renderPlotlyFn({
             layout <- view_layout()
@@ -735,9 +753,10 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
             current <- result()
             id <- selected()
             body <- if (usable(current) && !is.null(id)) integrationCoregulationDetails(current, id, texts)
-            shiny::div(role = "status", `aria-live` = "polite", shiny::h4(texts[["cor_view_details_heading"]]),
-                if (is.null(body)) shiny::p(texts[["cor_view_details_none"]]) else shiny::tags$dl(lapply(seq_len(nrow(body)), function(i)
-                    shiny::tagList(shiny::tags$dt(body$field[[i]]), shiny::tags$dd(body$value[[i]])))))
+            shiny::wellPanel(role = "status", `aria-live` = "polite", shiny::h4(texts[["cor_view_details_heading"]]),
+                if (is.null(body)) shiny::p(texts[["cor_view_details_none"]]) else shiny::tags$table(class = "table table-condensed",
+                    shiny::tags$tbody(lapply(seq_len(nrow(body)), function(i)
+                        shiny::tags$tr(shiny::tags$th(body$field[[i]]), shiny::tags$td(body$value[[i]]))))))
         })
         output$search_note <- shiny::renderUI({
             failed <- table_built()
@@ -776,7 +795,7 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
             found <- hits()
             display <- if (is.null(found)) table$display else table$display[found, , drop = FALSE]
             DT::datatable(display, rownames = FALSE, selection = list(mode = "single", selected = shiny::isolate(selected_row())),
-                options = list(pageLength = 25, searching = FALSE))
+                options = list(pageLength = 25, scrollX = TRUE, searching = FALSE))
         })
         shiny::observe({
             current <- result()
