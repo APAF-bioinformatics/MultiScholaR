@@ -38,21 +38,19 @@ png_dim <- function(path) {
     bytes <- as.integer(readBin(path, "raw", 24L))
     c(sum(bytes[17:20] * 256^(3:0)), sum(bytes[21:24] * 256^(3:0)))
 }
-text_positions <- function(path) {
+pdf_text <- function(path) {
     bytes <- readBin(path, "raw", file.size(path))
     starts <- grepRaw("stream\r?\n", bytes, all = TRUE)
     ends <- grepRaw("endstream", bytes, all = TRUE)
-    found <- character()
+    out <- character()
     for (start in starts) {
         end <- ends[ends > start][1L]
         if (is.na(end)) next
         body <- bytes[(start + (if (bytes[start + 6L] == as.raw(13L)) 8L else 7L)):(end - 1L)]
         text <- tryCatch(rawToChar(memDecompress(body, "gzip")), error = function(e) NULL, warning = function(w) NULL)
-        if (is.null(text)) next
-        found <- c(found, regmatches(text, gregexpr("-?[0-9.]+ -?[0-9.]+ Tm", text))[[1L]])
+        if (!is.null(text) && grepl("BT", text, fixed = TRUE)) out <- c(out, text)
     }
-    if (!length(found)) return(NULL)
-    do.call(rbind, lapply(strsplit(sub(" Tm$", "", found), " "), as.numeric))
+    out
 }
 size_mm <- list(single = c(84, 120), double = c(177, 150))
 check_file <- function(path, preset) {
@@ -66,10 +64,11 @@ check_file <- function(path, preset) {
             want <- size_mm[[preset]] / 25.4 * 72
             note(name, "page box (pt) against the preset", paste(round(box[3:4], 2), collapse = " x "), all(abs(box[3:4] - want) < 0.05))  # the Cairo package's pdf device keeps fractional points
         }
-        positions <- text_positions(path)
-        if (is.null(positions) || !nrow(positions)) note(name, "text positions (Tm operands)", "not readable", NA) else {
-            share <- mean(abs(positions - round(positions)) > 0.01)
-            note(name, "share of text-position operands at fractional points", sprintf("%.3f of %d", share, length(positions)), share > 0.5)
+        shown <- pdf_text(path)
+        if (!length(shown)) note(name, "text operators", "not readable", NA) else {
+            plain <- sum(lengths(regmatches(shown, gregexpr(")Tj", shown, fixed = TRUE))))
+            arrays <- sum(lengths(regmatches(shown, gregexpr("]TJ", shown, fixed = TRUE))))
+            note(name, "text shown as plain strings (Tj) / as per-glyph corrected arrays (TJ)", sprintf("%d / %d", plain, arrays), plain > 10L && arrays < plain / 4)
         }
         names_found <- unique(vapply(grepRaw("/BaseFont */[A-Za-z0-9+_-]+", bytes, all = TRUE, value = TRUE), rawToChar, ""))
         note(name, "font names in the pdf (/BaseFont)", paste(names_found, collapse = " "), if (length(names_found)) TRUE else NA)

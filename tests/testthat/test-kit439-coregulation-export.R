@@ -278,22 +278,20 @@ for (format in c("pdf", "png")) test_that(sprintf("KIT-439 P2: a 13-character ge
     }
 })
 
-# The text-position operands (`x y Tm`) of a pdf's content streams, from its bytes: the streams are inflated here.
-k439TextPositions <- function(path) {
+# The content streams of a pdf as text, from its bytes (inflated here).
+k439PdfStreams <- function(path) {
     bytes <- readBin(path, "raw", file.size(path))
     starts <- grepRaw("stream\r?\n", bytes, all = TRUE)
     ends <- grepRaw("endstream", bytes, all = TRUE)
-    found <- character()
+    out <- character()
     for (start in starts) {
         end <- ends[ends > start][1L]
         if (is.na(end)) next
         body <- bytes[(start + (if (bytes[start + 6L] == as.raw(13L)) 8L else 7L)):(end - 1L)]
         text <- tryCatch(rawToChar(memDecompress(body, "gzip")), error = function(e) NULL, warning = function(w) NULL)
-        if (is.null(text)) next
-        found <- c(found, regmatches(text, gregexpr("-?[0-9.]+ -?[0-9.]+ Tm", text))[[1L]])
+        if (!is.null(text)) out <- c(out, text)
     }
-    positions <- strsplit(sub(" Tm$", "", found), " ")
-    do.call(rbind, lapply(positions, as.numeric))
+    out
 }
 
 test_that("KIT-439 P3: the png's pixel size is inches times dpi and the pdf's page box is the preset's width and height", {
@@ -322,19 +320,24 @@ test_that("KIT-439 P3: the png's pixel size is inches times dpi and the pdf's pa
     }
     testthat::skip_if(any(vapply(boxes, is.null, logical(1))), "the pdf's page box is not in plain bytes (object streams)")
     # the Cairo package's device keeps the page size in fractional points (R's cairo_pdf rounded it down to whole points)
-    expect_equal(unname(boxes$single[3:4]), k439Single / 25.4 * 72, tolerance = 0.01)
-    expect_equal(unname(boxes$double[3:4]), k439Double / 25.4 * 72, tolerance = 0.01)
+    expect_equal(unname(boxes$single[3:4]), unname(k439Single / 25.4 * 72), tolerance = 0.01)
+    expect_equal(unname(boxes$double[3:4]), unname(k439Double / 25.4 * 72), tolerance = 0.01)
 })
 
-test_that("KIT-439 P3: the pdf places its text at fractional points (not whole points)", {
+test_that("KIT-439 P3: the pdf shows its text as whole strings at natural glyph advances, without per-glyph position corrections", {
     expect_true(exists("integrationCoregulationWriteFigure", mode = "function"))
     if (!exists("integrationCoregulationWriteFigure", mode = "function")) return(invisible())
     pdf <- withr::local_tempfile(fileext = ".pdf")
     integrationCoregulationWriteFigure(integrationCoregulationPlot(k439Result(), "double", "gene", integrationCoregulationTexts(), format = "pdf"), pdf, "pdf")
-    positions <- k439TextPositions(pdf)
-    testthat::skip_if(is.null(positions) || !nrow(positions), "the pdf's text positions are not readable (no Tm operators in the inflated streams)")
-    off <- abs(positions - round(positions)) > 0.01
-    expect_gt(mean(off), 0.5)
+    streams <- k439PdfStreams(pdf)
+    text <- streams[grepl("BT", streams, fixed = TRUE)]
+    testthat::skip_if(!length(text), "the pdf's text is not in readable content streams")
+    # R's cairo_pdf shows each string as a TJ array with a small whole-unit correction after most glyphs (its glyph advances are rounded to
+    # whole device units, then corrected); the Cairo package's device shows plain strings (Tj) at the font's own advances
+    plain <- sum(lengths(regmatches(text, gregexpr(")Tj", text, fixed = TRUE))))
+    arrays <- sum(lengths(regmatches(text, gregexpr("]TJ", text, fixed = TRUE))))
+    expect_gt(plain, 10L)
+    expect_lt(arrays, plain / 4)
 })
 
 test_that("KIT-439 P4: the saved pdf embeds its fonts; without Cairo the pdf is refused with its sentence and the png still works", {
