@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-443 PRE-2 (VAL-1076): fail-first, new test file on the staging code without the implementation",
+  "label": "KIT-443 PRE-2 fail-first 7dd9ecb3",
+  "package_commit": "7dd9ecb30a13673dd9eb33d56b843ab9060395fb",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit443-pairing-association.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
