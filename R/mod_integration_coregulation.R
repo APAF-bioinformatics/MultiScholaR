@@ -627,7 +627,7 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
         # Controls: the comparisons offered, the factors the model holds in both data sets, the factor filter's state.
         shiny::observe({
             known <- comparisons()
-            if (is.null(known)) return()
+            if (is.null(known) || !nrow(known)) return()
             shiny::updateSelectInput(session, "comparison", choices = stats::setNames(known$rna_id, known$name),
                 selected = if (isTRUE(shiny::isolate(input$comparison) %in% known$rna_id)) shiny::isolate(input$comparison) else known$rna_id[[1L]])
         })

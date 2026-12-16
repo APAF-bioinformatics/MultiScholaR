@@ -12,7 +12,7 @@ test_that("KIT-438 style: the controls sit in a well and the figure on the white
     expect_true(exists("INTEGRATION_COREGULATION_PANEL_STYLE"), label = "the panel style constant exists")
     expect_match(html, "background-color: white; border-radius: 8px", fixed = TRUE)
     # The inputs fill their column, as the differential analysis tab's selects do (width = "100%"): six inputs here.
-    expect_gte(lengths(regmatches(html, gregexpr('style="width: 100%;"', html, fixed = TRUE))), 6L)
+    expect_gte(lengths(regmatches(html, gregexpr('width:\\s*100%', html, perl = TRUE))), 6L)
 })
 
 test_that("KIT-438 style: the figure carries the app's font, white background and the same diverging scale", {

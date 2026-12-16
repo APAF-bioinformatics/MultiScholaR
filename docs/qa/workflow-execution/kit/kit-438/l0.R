@@ -281,8 +281,8 @@ step_shots <- function() {
         app$wait_for_js(sprintf("%s('co-grid')", GRID_READY), timeout = 180000L)
         record(7, paste0(shell, "_grid_rendered"), TRUE)
         record(7, paste0(shell, "_R438_02_first_comparison_selected"), app$get_js("(function(){var v=Shiny.shinyapp.$inputValues['co-comparison'];return !!(v&&v.length>0);})()"))
-        record(7, paste0(shell, "_R438_01_widgets_inside_testid_div"), app$get_js(paste0("(function(){var g=document.querySelector('[data-testid=\\"integration-coregulation-grid\\"]');",
-            "var t=document.querySelector('[data-testid=\\"integration-coregulation-table\\"]');return !!(g&&g.querySelector('#co-grid')&&t&&t.querySelector('#co-table'));})()")))
+        record(7, paste0(shell, "_R438_01_widgets_inside_testid_div"), app$get_js(paste0("(function(){var g=document.querySelector('[data-testid=\"integration-coregulation-grid\"]');",
+            "var t=document.querySelector('[data-testid=\"integration-coregulation-table\"]');return !!(g&&g.querySelector('#co-grid')&&t&&t.querySelector('#co-table'));})()")))
         position <- pixel(app, "co-grid", 3L, 1, 0.5)
         click(app, position)
         pair <- integrationCoregulation(l0Layers(50L, 40L))$pairs
