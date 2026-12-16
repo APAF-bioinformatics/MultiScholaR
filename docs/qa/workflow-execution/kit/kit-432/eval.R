@@ -12,7 +12,7 @@ JOB <- arg("job"); OUT <- arg("out"); WORK <- arg("work"); CEILING_MIN <- as.num
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE); dir.create(WORK, recursive = TRUE, showWarnings = FALSE)
 T0 <- Sys.time(); DEADLINE <- T0 + CEILING_MIN * 60
 KEY <- Sys.getenv("STRING_API_KEY", ""); STRING_API <- "https://string-db.org/api/json/"
-ROWS <- list(); CALLS <- new.env(); FAILS <- list(); CHECKS <- list()
+TAXON_DROPPED <- FALSE; ROWS <- list(); CALLS <- new.env(); FAILS <- list(); CHECKS <- list()
 log <- function(...) cat(format(Sys.time(), "%H:%M:%S"), sprintf(...), "\n", sep = " ")
 scrub <- function(x) { x <- as.character(x); if (nzchar(KEY)) x <- gsub(KEY, "[removed]", x, fixed = TRUE); x }
 count_call <- function(service, n = 1L) assign(service, (if (exists(service, CALLS, inherits = FALSE)) get(service, CALLS) else 0L) + n, CALLS)
@@ -228,8 +228,14 @@ cand_orgdb <- function(ids, pkg, keytype, column) {
   list(tl = tally(ids, tg), ambiguity = "rows per key", version = paste(pkg, as.character(packageVersion(pkg))), note = sprintf("%s -> %s; installed size %.1f MB", keytype, column, sum(file.info(list.files(system.file(package = pkg), recursive = TRUE, full.names = TRUE))$size) / 1e6))
 }
 cand_biomart <- function(ids, dataset, filter, attrs, target) {
-  suppressMessages(library(biomaRt)); count_call("biomart")
-  mart <- useEnsembl(biomart = "genes", dataset = dataset)
+  suppressMessages(library(biomaRt))
+  errs <- character(); mart <- NULL
+  for (h in c(NA, "https://www.ensembl.org", "https://useast.ensembl.org", "https://asia.ensembl.org")) {
+    count_call("biomart")
+    mart <- tryCatch(if (is.na(h)) useEnsembl(biomart = "genes", dataset = dataset) else useEnsembl(biomart = "genes", dataset = dataset, host = h), error = function(e) { errs <<- c(errs, class(e)[[1L]]); NULL })
+    if (!is.null(mart)) break
+  }
+  if (is.null(mart)) stop(paste("no Ensembl site answered (default, www, useast, asia):", paste(unique(errs), collapse = ",")))
   chunks <- split(ids, ceiling(seq_along(ids) / 1000L)); out <- list()
   for (i in seq_along(chunks)) { check_deadline(); count_call("biomart"); out[[i]] <- getBM(attributes = attrs, filters = filter, values = chunks[[i]], mart = mart) }
   r <- do.call(rbind, out); r[[target]][r[[target]] %in% c("", NA)] <- NA
@@ -244,7 +250,8 @@ uniprot_map <- function(ids, from, taxon = NULL) {
     body <- list(from = from, to = "UniProtKB", ids = paste(ids, collapse = ",")); if (!is.null(taxon)) body$taxId <- taxon
     resp <- request(paste0(base, "/idmapping/run")) |> req_user_agent("MultiScholaR-KIT-432") |> req_body_form(!!!body) |> req_timeout(120) |> req_error(is_error = \(r) FALSE) |> req_perform()
     if (resp_status(resp) < 400) { job <- resp_body_json(resp)$jobId; break }
-    if (resp_status(resp) == 400) stop(structure(class = c("kit432_uniprot_rejected", "error", "condition"), list(message = paste("idmapping rejected the request: HTTP 400", substr(resp_body_string(resp), 1, 160)), call = NULL)))
+    if (resp_status(resp) == 400 && !is.null(taxon) && !is.null(body$taxId)) { taxon <- NULL; body$taxId <- NULL; TAXON_DROPPED <<- TRUE; next }
+    if (resp_status(resp) == 400) stop(structure(class = c("kit432_uniprot_rejected", "error", "condition"), list(message = paste("idmapping rejected the request: HTTP 400", gsub("[\r\n]+", " ", substr(resp_body_string(resp), 1, 400))), call = NULL)))
     Sys.sleep(10 * k)
   }
   if (is.null(job)) stop("idmapping did not accept the job")
@@ -264,7 +271,32 @@ cand_uniprot <- function(ids, from, taxon) {
   d <- uniprot_map(ids, from, taxon)
   tg_all <- split(d$Entry, d$From); tg_rev <- split(d$Entry[d$Reviewed == "reviewed"], d$From[d$Reviewed == "reviewed"])
   list(tl = tally(ids, tg_all), ambiguity = "rows per input in the results (UniProtKB, reviewed and unreviewed)", version = paste("UniProt idmapping", format(Sys.Date())),
-    note = sprintf("%s -> UniProtKB; reviewed only: one %d many %d", from, tally(ids, tg_rev)[["one"]], tally(ids, tg_rev)[["many"]]))
+    note = sprintf("%s -> UniProtKB; reviewed only: one %d many %d%s", from, tally(ids, tg_rev)[["one"]], tally(ids, tg_rev)[["many"]], if (TAXON_DROPPED) "; taxId rejected, sent without" else ""))
+}
+cand_uniprot_search <- function(ids, taxon) {
+  ok <- grepl("^[A-Za-z0-9_.-]+$", ids); qids <- ids[ok]
+  chunks <- split(qids, ceiling(seq_along(qids) / 40L)); rows <- list(); truncated <- 0L
+  for (i in seq_along(chunks)) {
+    check_deadline(); count_call("uniprot")
+    q <- paste0("(", paste0("gene:", chunks[[i]], collapse = " OR "), ")", if (!is.null(taxon)) paste0(" AND (taxonomy_id:", taxon, ")") else "")
+    resp <- request("https://rest.uniprot.org/uniprotkb/search") |> req_user_agent("MultiScholaR-KIT-432") |> req_url_query(query = q, format = "tsv", size = 500L, fields = "accession,reviewed,gene_oln,gene_primary,gene_orf,gene_synonym") |>
+      req_timeout(120) |> req_retry(max_tries = 3L) |> req_error(is_error = \(r) FALSE) |> req_perform()
+    if (resp_status(resp) >= 400) stop(structure(class = c("kit432_uniprot_search", "error", "condition"), list(message = paste("UniProtKB search HTTP", resp_status(resp), gsub("[\r\n]+", " ", substr(resp_body_string(resp), 1, 200))), call = NULL)))
+    if (!is.na(resp_header(resp, "link"))) truncated <- truncated + 1L
+    txt <- resp_body_string(resp)
+    if (nzchar(trimws(txt))) rows[[length(rows) + 1L]] <- utils::read.delim(text = txt, sep = "\t", quote = "", colClasses = "character", check.names = FALSE)
+    Sys.sleep(0.2)
+  }
+  d <- if (length(rows)) do.call(rbind, rows) else data.frame()
+  tg <- list()
+  if (nrow(d) > 0L) {
+    toks <- lapply(seq_len(nrow(d)), function(i) toupper(unique(unlist(strsplit(unlist(d[i, 3:6]), "[[:space:];]+")))))
+    long <- data.frame(tok = unlist(toks), entry = rep(d$Entry, lengths(toks)), reviewed = rep(d$Reviewed, lengths(toks)), stringsAsFactors = FALSE)
+    long <- long[long$tok %in% toupper(ids), ]
+    tg <- split(long$entry, long$tok); names(tg) <- ids[match(names(tg), toupper(ids))]
+  }
+  list(tl = tally(ids, tg), ambiguity = "entries per input among gene-field matches (UniProtKB, reviewed and unreviewed)", version = paste("UniProtKB search", format(Sys.Date())),
+    note = sprintf("gene: field query, 40 ids per request%s; ids with other characters not queried: %d; responses with a next page (not followed): %d", if (!is.null(taxon)) paste0(", taxonomy_id:", taxon) else "", sum(!ok), truncated))
 }
 ncbi_genes <- function(path_dir, file) {
   dest <- file.path(WORK, file); fetch(paste0("https://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/", path_dir, "/", file), dest)
@@ -315,8 +347,8 @@ run_set <- function(set) {
   # e: UniProt idmapping
   if (set %in% c("airway", "quartet")) arm(set, "e_uniprot", "GeneID", "uniprot", cand_uniprot(gid, "Ensembl", "9606"))
   if (set == "seqc_gse49712") arm(set, "e_uniprot", "GeneID", "uniprot", cand_uniprot(gid, "Gene_Name", "9606"))
-  if (set == "schurch") arm(set, "e_uniprot", "GeneID", "uniprot", cand_uniprot(gid, "Gene_OrderedLocusName", "559292"))
-  if (set == "saureus_bph2900") arm(set, "e_uniprot", "GeneID", "uniprot", cand_uniprot(gid, "Gene_OrderedLocusName", NULL))
+  if (set == "schurch") arm(set, "e_uniprot_search_locus", "GeneID", "uniprot", cand_uniprot_search(gid, "559292"))
+  if (set == "saureus_bph2900") arm(set, "e_uniprot_search_locus", "GeneID", "uniprot", cand_uniprot_search(gid, "1280"))
   # f: NCBI gene_info
   if (set %in% c("airway", "quartet")) { d <- tryCatch(ncbi_genes("Mammalia", "Homo_sapiens.gene_info.gz"), error = function(e) e); sz <- if (is.data.frame(d)) sprintf("file %.1f MB", file.size(file.path(WORK, "Homo_sapiens.gene_info.gz")) / 1e6) else ""
     arm(set, "f_ncbi_ensembl_xref", "GeneID", "fetch", if (is.data.frame(d)) cand_ncbi(gid, d, "ensembl", sz) else stop(d)) }
@@ -335,7 +367,8 @@ run_set <- function(set) {
     f <- file.path(WORK, "GSE152835_GCF_900620235.1_BPH2900_genomic.gff.gz"); sha <- fetch("https://ftp.ncbi.nlm.nih.gov/geo/series/GSE152nnn/GSE152835/suppl/GSE152835_GCF_900620235.1_BPH2900_genomic.gff.gz", f)
     r <- MSR$matchStrainGenesToProteins(f, mapping = NULL)
     g <- r$genes; tg <- split(g$protein_accession, g$locus_tag); tg <- lapply(tg, function(x) unlist(strsplit(x[!is.na(x)], "[;,|]")))
-    list(tl = tally(gid, tg), ambiguity = sprintf("gene with several protein accessions or accession on several genes: accessions on several genes %s", r$counts$accessions_on_several_genes),
+    shared <- names(which(table(unlist(tg)) > 1L)); n_on_shared <- sum(vapply(tg[intersect(gid, names(tg))], function(x) any(x %in% shared), TRUE))
+    list(tl = tally(gid, tg), ambiguity = sprintf("accessions on several genes in the annotation %s; tested genes whose accession is shared %d", r$counts$accessions_on_several_genes, n_on_shared),
       version = paste("GFF3 sha256", substr(sha, 1, 12)), note = "protein accession per gene from the GFF3; the orthologue step (DIAMOND to a UniProt reference) is not run here")
   })
   # item 3 term counts (descriptive only): airway and schurch, three routes into g:Profiler
@@ -349,13 +382,17 @@ term_counts <- function(set, S, tst, S0) {
   sig <- rownames(tab)[tab$FDR < 0.05 & abs(tab$logFC) >= 1]
   bg <- rownames(tab)
   nm <- stats::setNames(S$names, S$ids)
-  count <- function(q, bgq, ns = "") { count_call("gprofiler"); r <- tryCatch(gprofiler2::gost(query = q, organism = S0$org, sources = "GO:BP", custom_bg = bgq, domain_scope = "custom", numeric_ns = ns, evcodes = FALSE, correction_method = "g_SCS"), error = function(e) NULL); if (is.null(r)) 0L else nrow(r$result) }
-  arm(set, "term_counts_geneid_direct", "GeneID", "gprofiler", { n <- count(sig, bg); list(tl = c(n_query = length(sig), one = n, many = NA, none = NA), ambiguity = "descriptive only: significant GO:BP terms (g:SCS < 0.05), custom background = tested genes; the one_to_one column holds the term count", note = sprintf("significant genes %d of %d tested", length(sig), length(bg))) })
-  if (any(!is.na(nm[sig]) & nm[sig] != names(nm[sig]))) arm(set, "term_counts_genename_direct", "GeneName", "gprofiler", { s <- unique(nm[sig]); b <- unique(nm[bg]); n <- count(s[!is.na(s)], b[!is.na(b)]); list(tl = c(n_query = length(s), one = n, many = NA, none = NA), ambiguity = "descriptive only", note = "second column as query") })
+  count <- function(q, bgq, ns = "", scope = "custom") { count_call("gprofiler"); r <- if (scope == "custom") gprofiler2::gost(query = q, organism = S0$org, sources = "GO:BP", custom_bg = bgq, domain_scope = "custom", numeric_ns = ns, evcodes = FALSE, correction_method = "g_SCS") else
+    gprofiler2::gost(query = q, organism = S0$org, sources = "GO:BP", domain_scope = "annotated", numeric_ns = ns, evcodes = FALSE, correction_method = "g_SCS"); if (is.null(r)) 0L else nrow(r$result) }
+  amb <- "descriptive only: significant GO:BP terms (g:SCS < 0.05); the one_to_one column holds the term count; a NULL answer from gost (no significant term) is counted as 0"
+  tc <- function(route, col, q, b, ns = "") for (scope in c("custom", "annotated")) arm(set, sprintf("term_counts_%s_%s", route, if (scope == "custom") "bg_tested" else "bg_annotated"), col, "gprofiler",
+    list(tl = c(n_query = length(q), one = count(q, b, ns, scope), many = NA, none = NA), ambiguity = amb, note = sprintf("significant genes %d (FDR < 0.05, |logFC| >= 1) of %d tested; %d query ids sent", length(sig), length(bg), length(q))))
+  tc("geneid_direct", "GeneID", sig, bg)
+  if (any(!is.na(nm[sig]) & nm[sig] != names(nm[sig]))) { s2 <- unique(nm[sig]); b2 <- unique(nm[bg]); tc("genename_direct", "GeneName", s2[!is.na(s2)], b2[!is.na(b2)]) }
   pkg <- if (S0$org == "hsapiens") "org.Hs.eg.db" else "org.Sc.sgd.db"; kt <- if (S0$org == "hsapiens") "ENSEMBL" else "ORF"
-  arm(set, "term_counts_orgdb_entrez", "GeneID", "gprofiler", { suppressMessages(library(pkg, character.only = TRUE)); db <- get(pkg)
-    cv <- function(k) { r <- suppressMessages(AnnotationDbi::select(db, keys = k, keytype = kt, columns = "ENTREZID")); u <- split(r$ENTREZID, r[[kt]]); unique(unlist(u[vapply(u, function(x) length(unique(x[!is.na(x)])) == 1L, TRUE)])) }
-    s <- cv(sig); b <- cv(bg); n <- count(s, b, "ENTREZGENE_ACC"); list(tl = c(n_query = length(s), one = n, many = NA, none = NA), ambiguity = "descriptive only: one-to-one Entrez targets only; query as ENTREZGENE_ACC", note = "org db route") })
+  suppressMessages(library(pkg, character.only = TRUE)); db <- get(pkg)
+  cv <- function(k) { r <- suppressMessages(AnnotationDbi::select(db, keys = k, keytype = kt, columns = "ENTREZID")); u <- split(r$ENTREZID, r[[kt]]); unique(unlist(u[vapply(u, function(x) length(unique(x[!is.na(x)])) == 1L, TRUE)])) }
+  tc("orgdb_entrez", "GeneID", cv(sig), cv(bg), "ENTREZGENE_ACC")
 }
 
 lifecycle <- function() {
@@ -399,6 +436,7 @@ failures <- function() {
   add("biomaRt", "host unreachable", biomaRt::useEnsembl(biomart = "genes", dataset = "hsapiens_gene_ensembl", host = "https://unreachable.invalid"))
   add("biomaRt", "dataset not present", biomaRt::useEnsembl(biomart = "genes", dataset = "no_such_dataset"))
   add("UniProt idmapping", "unknown source database", uniprot_map("TP53", "NoSuchDatabase", "9606"))
+  add("UniProt idmapping", "locus tags as the source (Gene_OrderedLocusName)", uniprot_map("YAL001C", "Gene_OrderedLocusName", "559292"))
   add("UniProt idmapping", "host unreachable", request("https://unreachable.invalid/idmapping/run") |> req_timeout(10) |> req_body_form(from = "Gene_Name", to = "UniProtKB", ids = "TP53") |> req_perform())
   add("NCBI gene_info download", "file not at the address", fetch("https://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/Archaea_Bacteria/No_such_species.gene_info.gz", file.path(WORK, "none.gz"), retries = 1L))
   add("org.*.eg.db", "package not installed (org.Mm.eg.db)", library("org.Mm.eg.db", character.only = FALSE))
