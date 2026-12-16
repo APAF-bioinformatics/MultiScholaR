@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-418: correction pass, new test file only (parity compares declared values without DA entity ids)",
+  "label": "KIT-418 corr 2152c5a7",
+  "package_commit": "2152c5a740dd77c880fbd6362e8a638324c8e54c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit418-enrichment-background.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
