@@ -79,3 +79,9 @@ total after attempt 1: 0.626 rh plus N1 in flight.
 - Decision: the same notes, warnings and errors on both sides, in particular none from the KIT-167 folder.
   One `.Rbuildignore` line is the single allowed correction (VAL-54: a valid difference gets one
   correction pass, then the check stops and is reported).
+
+### N2 rerun 2 of 3 (VAL-54, instrument defect)
+
+Rerun 1 (run 49918107325) refused with `val_declaration_not_committed_alone`: one commit added both toy
+stage folders. Now `readiness/toy-ok/lifecycle` and `readiness/toy-bad/lifecycle`, one declaration commit
+each; the driver passes `toy-ok` and `toy-bad` as evidence folders. Nothing else changed.
