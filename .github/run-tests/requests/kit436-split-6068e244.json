@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-436 pairing split: new block fails on 64d44d11 base, passes on head; timing with the pairing supplied",
+  "label": "KIT-436 pairing split head 6068e244 vs base3 4c81bb92",
+  "package_commit": "6068e24440dd135530a2fb747b7a543e91729c4a",
+  "base_commit": "4c81bb9236fdd3993729f40cee91b4ae35c8a326",
+  "tools_ref": "",
+  "tests": [
+    "test-kit436-coregulation-pairs.R",
+    "test-kit436-integration-input-da.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-436/pairing-timing.R",
+      "args": [
+        "out-timing"
+      ],
+      "env": {},
+      "out": "out-timing",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
