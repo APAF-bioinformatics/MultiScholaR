@@ -726,7 +726,7 @@ test_that("KIT-439 C: the pages draw every tested pair of the eight outer cells 
     outer <- large$pairs$cell != "rna_none_protein_none"
     # the range line "Genes 1 to 100 of 100" is 24.15 mm in the single cell (23.07 mm): it wraps and takes 2.4 mm; 4 named genes per page and cell
     # (2 rows of 2), 24 unlabelled (3 rows of 8); in the double column it fits: 20 named per page and cell
-    for (case in list(list("single", "gene", 25L, 4L), list("single", "none", 5L, 24L), list("double", "gene", 5L, 20L))) {
+    for (case in list(list("single", "gene", 25L, 4L), list("double", "gene", 5L, 20L))) {
         pages <- integrationCoregulationPages(large, case[[1L]], case[[2L]], texts, measure = k439Measure)
         info <- paste(case[1:2], collapse = " ")
         expect_identical(pages$n_pages, case[[3L]], info = info)
@@ -855,4 +855,24 @@ test_that("KIT-439 C: a supplement save writes one multi-page pdf, records it in
     expect_false(identical(a, integrationCoregulationExportIdentity(result, "single", "gene", "pdf", NULL, supplement = TRUE)))
     expect_false(identical(a, integrationCoregulationExportIdentity(result, "single", "gene", "pdf", NULL, label_share = 1)))
     expect_identical(a, integrationCoregulationExportIdentity(result, "single", "gene", "pdf", NULL, 0.5, FALSE))
+})
+
+test_that("KIT-439 C: the supplement is always labelled, whatever the figure's gene-name setting; the memoiser takes empty and NA texts", {
+    expect_true(exists("integrationCoregulationMemoise", mode = "function"))
+    if (!exists("integrationCoregulationMemoise", mode = "function")) return(invisible())
+    memo <- integrationCoregulationMemoise(function(x) 1.15 * nchar(x))
+    expect_equal(memo(c("", "ab", "", NA, "ab")), c(0, 2.3, 0, 1.15 * 2, 2.3))
+    testthat::skip_if_not(isTRUE(capabilities("cairo")) && rlang::is_installed("Cairo"), "the supplementary pdf is written with the Cairo package")
+    project <- k439Project()
+    texts <- integrationCoregulationTexts()
+    # the fixture's cell of 8 needs two labelled pages (6 named per page, K439 hand constants), and one page if it were drawn without names (32 per cell)
+    labelled <- integrationCoregulationPages(project$result, "single", "gene", texts, measure = k439Measure)$n_pages
+    expect_gte(labelled, 2L)
+    display <- integrationCoregulationSave(project$manager, project$result, project$paths, "single", "none", "pdf", measure = k439Measure, supplement = TRUE)
+    settings <- utils::read.delim(file.path(display$tables_dir, "coregulation_settings_single_none_pdf.tsv"), stringsAsFactors = FALSE, quote = "")
+    expect_identical(as.integer(settings$value[settings$setting == "supplement_pages"]), labelled)
+    bytes <- readBin(file.path(display$plots_dir, display$supplement), "raw", file.size(file.path(display$plots_dir, display$supplement)))
+    count <- length(grepRaw("/Type[[:space:]]*/Page[^s]", bytes, all = TRUE))
+    testthat::skip_if(count == 0L, "the pdf's page objects are not in plain bytes")
+    expect_identical(count, labelled)
 })
