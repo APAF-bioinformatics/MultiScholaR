@@ -1,0 +1,1 @@
+<https://rest.uniprot.org/uniprotkb/search?format=tsv&fields=accession,reviewed,organism_id,gene_primary,gene_synonym,gene_oln,gene_orf,go_id,xref_ensembl_full,xref_geneid&query=%28gene_exact%3AHHF1%20OR%20gene_exact%3AHHF2%20OR%20gene_exact%3ATFC3%29%20AND%20organism_id%3A559292&cursor=82giuzutyxtfvkqabn74628f5ybvm2a4vp&size=1>; rel="next"
