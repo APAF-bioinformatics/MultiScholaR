@@ -1,0 +1,20 @@
+{
+  "requested_by": "staging merge agent (owner approved kit-352 merge, KIT-352 re-audit READY): full suite vs v0.9-staging b537d8ed",
+  "label": "staging-merge-k352 eff571c3 vs staging b537d8ed full",
+  "package_commit": "eff571c36a09e578d82703b6c2e8b0522ff43843",
+  "base_commit": "b537d8ed8dbbbe8dd43dae5c83bfbde331d055b4",
+  "tools_ref": "",
+  "tests": "all",
+  "shards": 20,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
