@@ -1,0 +1,25 @@
+{
+  "requested_by": "KIT-431: head unit tests passing, and the Linux measurement (matched basis) after the test-order fix",
+  "label": "KIT-431 head2 + linux measure 078ff661",
+  "package_commit": "078ff661c84a3eabecd47626016d7de5ffc89ec0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-execution-process.R",
+    "test-run-packaged-application.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-workflow-execution-process.R": 60
+  },
+  "extra_packages": [],
+  "env": {
+    "KIT431_MEASURE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

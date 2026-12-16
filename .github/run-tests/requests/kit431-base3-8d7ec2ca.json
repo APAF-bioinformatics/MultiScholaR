@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-431: base failing proof (56c4d142e plus the final test file only)",
+  "label": "KIT-431 base failing proof 3 8d7ec2ca",
+  "package_commit": "8d7ec2caf5963c6ffe39c8c6fa1ee86ce4e4a1e2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-execution-process.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
