@@ -314,14 +314,29 @@ readReferenceGenes <- function(manager) {
 #' (the count table's gene identifier, exactly); without a gene table the features are returned unchanged
 #' @param features The writer's feature table (`feature_id` first).
 #' @param genes NULL or the stored gene table.
-#' @return The features, with `reference_accession_used`, `locus_tag`, `map_status`, `gene_length` when genes exist.
+#' @param upid KIT-433: the reference's UniProt proteome id (`referenceMappingUpid()`), the constant column
+#'   `reference_upid`; NA when the mapping's record is not available.
+#' @return The features, with `reference_accession_used`, `locus_tag`, `map_status`, `gene_length` and
+#'   `reference_upid` when genes exist.
 #' @noRd
-trxReferenceMappingFeatures <- function(features, genes) {
+trxReferenceMappingFeatures <- function(features, genes, upid = NA_character_) {
     if (is.null(genes)) return(features)
     at <- match(as.character(features$feature_id), genes$gene_id)
     features$reference_accession_used <- genes$reference_accession_used[at]
     features$locus_tag <- genes$locus_tag[at]
     features$map_status <- genes$map_status[at]
     features$gene_length <- genes$gene_length[at]
+    features$reference_upid <- rep(as.character(upid)[[1L]], nrow(features))
     features
+}
+
+#' KIT-433: the reference's UniProt proteome id from a stored mapping's record sheet (`uniprot_upid`), or NA when the
+#' record is missing or empty (the integration Enrichment tab then refuses the reference route in a sentence)
+#' @param record The record sheet (`readReferenceMapping()$record`), or NULL.
+#' @return One string, or NA.
+#' @noRd
+referenceMappingUpid <- function(record) {
+    if (!is.data.frame(record) || !all(c("field", "value") %in% names(record))) return(NA_character_)
+    upid <- as.character(record$value[record$field == "uniprot_upid"])
+    if (length(upid) == 1L && !is.na(upid) && nzchar(upid)) upid else NA_character_
 }
