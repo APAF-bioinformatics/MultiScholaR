@@ -339,7 +339,7 @@ test_that("KIT-173 T7(c): the same DA and annotation run fresh declare go_propag
     names <- vapply(step$parameters, `[[`, "", "name")
     # KIT-203: the default significance rule is declared after it. KIT-205: then the fixed background rule marker.
     expect_identical(names, c(utils::head(diaEnrichmentOperation()$parameters, 9L), "go_propagation",
-        "significance_rule", "enrichment_background"))
+        "significance_rule", "enrichment_background", "enrichment_coverage"))
     value <- Filter(function(p) identical(p$name, "go_propagation"), step$parameters)[[1L]]$value
     expect_identical(decodeWorkflowRecordValue(value), "is_a_part_of_regulates")
     base_dir <- goPropFixtureDir("replay-base")
