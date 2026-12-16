@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-439 B/C correction pass (the single one): memoiser self-recursion and one test expectation; export tests on head and fail-first base, render script only; no check or dependents (only R/utils_integration_coregulation.R and the test file changed)",
+  "label": "KIT-439 B+C correction head 3d9ed850 vs fail-first base ee316dcf",
+  "package_commit": "3d9ed850f5023f5a30e0af6a7709b612d5c97b9a",
+  "base_commit": "ee316dcfdbbfef5b52f64369685d0d2bd854a223",
+  "tools_ref": "",
+  "tests": [
+    "test-kit439-coregulation-export.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-439/render-example.R",
+      "args": [
+        "out/kit439"
+      ],
+      "out": "out/kit439",
+      "out_pattern": "\\.(pdf|png|tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
