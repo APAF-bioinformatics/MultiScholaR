@@ -173,7 +173,7 @@ twinTruth <- function(sim, env) {
 }
 
 #' Write one data set; returns list(unit, truth, record, dir). Same seed, same parameters: identical tables, design and truth.
-twinWrite <- function(sim, out_dir, env, p) {
+twinWrite <- function(sim, out_dir, env, p, unit_id = "tmt_tech-sim", dataset_id = "tmt_tech_sim") {
     dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
     tables <- list()
     for (m in seq_len(TWIN_N_MIX)) for (r in seq_len(TWIN_N_INJ)) {
@@ -189,9 +189,9 @@ twinWrite <- function(sim, out_dir, env, p) {
     writeLines(unlist(lapply(seq_along(sim$acc), \(i) c(
         sprintf(">sp|%s|%s_SIM Simulated protein %d OS=Homo sapiens OX=9606 GN=SIM%d PE=1 SV=1", sim$acc[[i]], sub("ups$", "", sim$acc[[i]]), i, i),
         "MSIMULATEDSEQUENCEKRSTVWYACDEFGHIL"))), fasta)
-    unit <- env$writeTmtUnit("tmt_tech-sim", "tmt_tech_sim", list(tables = tables), annotation, seq_len(TWIN_N_MIX), out_dir,
+    unit <- env$writeTmtUnit(unit_id, dataset_id, list(tables = tables), annotation, seq_len(TWIN_N_MIX), out_dir,
                              fasta, sim$acc, per_injection = TRUE)
-    tdir <- file.path(out_dir, "tmt_tech_sim", "tmt_tech-sim", "rollup")
+    tdir <- file.path(out_dir, dataset_id, unit_id, "rollup")
     fs <- list.files(tdir, "[.]tsv$", full.names = TRUE)
     Sys.setFileTime(fs, as.POSIXct("2026-01-01", tz = "UTC"))              # a zip that is byte-identical for equal tables
     unlink(unit$files$search_results)

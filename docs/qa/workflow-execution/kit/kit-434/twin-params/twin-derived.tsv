@@ -1,0 +1,17 @@
+item	value
+W	0.921339721715145
+Z	0.895633145334562
+between_channel_variance	0.0250311850719318
+mean_inv_n_injections	0.484517352151245
+sd_e2_unfloored	0.0285628626450918
+sd_r2_unfloored	0.892776859070053
+sd_u2_unfloored	0.0111919824932722
+sd_mix2_unfloored	0.0796964539820397
+rho_channel_floored	0.281524992848526
+rho_within_unit_implied	-0.451067134613291
+old_estimator_sd_u2_unfloored	-0.269262523192104
+old_estimator_rho_unfloored	-0.481404434294609
+pair_all_absent_share_real	0.172415281674941
+n_common_features	1919
+n_features	4633
+n_samples	150

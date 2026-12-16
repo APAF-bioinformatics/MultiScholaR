@@ -1,0 +1,14 @@
+parameter	value
+n_hela	4593
+n_ups	40
+mu_hela_mean	15.0928
+mu_hela_sd	2.81568
+mu_ups_mean	15.9881
+mu_ups_sd	1.69778
+sd_e	0.169006
+sd_r	0.944869
+sd_u	0.105792
+sd_mix	0.282306
+sd_sample	0.268528
+p_pair_missing	0.319246
+p_cell_missing	0

@@ -53,7 +53,9 @@ writeLines(c(k295Now(), commandArgs(trailingOnly = TRUE)), file.path(out, "start
 root <- normalizePath(".")
 kit <- file.path(root, K295_KIT, sprintf("kit-%d", n))
 t_start <- Sys.time()
-env <- msrval::valTicketEnv(file.path(kit, "prepare.R"))
+twin_seed <- Sys.getenv("K434_TWIN_SEED")      # KIT-434 (a): a simulated twin of tmt_tech replaces the preparation's data and truth; nothing else changes
+prep_file <- if (nzchar(twin_seed)) file.path(root, "docs/qa/workflow-execution/kit/kit-434/twin-prepare.R") else file.path(kit, "prepare.R")
+env <- msrval::valTicketEnv(prep_file)
 if (n == 160L) {
     # Lifecycle read 2, point 3: the run names of the deposited DIA-NN log (CC0, names only) are parsed with the
     # preparation's own parser before the 1.2 GB report is fetched or any cell runs; a refused name stops the job here
@@ -68,7 +70,7 @@ if (n == 160L) {
               file.path(out, "run-names-check.tsv"))
     if (inherits(got, "error") || !length(nm)) stop("run-name check failed before any cell: ", if (inherits(got, "error")) conditionMessage(got) else "no names in the log")
 }
-data_dir <- k295FetchTicket(n)
+data_dir <- if (nzchar(twin_seed)) { d <- file.path(k295Tmp(), "val-private", "twin-data"); dir.create(d, recursive = TRUE, showWarnings = FALSE); d } else k295FetchTicket(n)
 work_prep <- file.path(k295Tmp(), "val-private", sprintf("prep-%d", n))
 extra <- list()
 if (nzchar(extra_s) && extra_s != "-") {
@@ -79,6 +81,7 @@ if (nzchar(extra_s) && extra_s != "-") {
 }
 if (n == 165L && !counted) extra <- list(datasets = "lipid_s0", unit_indices = list(lipid_s0 = 921L))  # the lifecycle's own index (KIT-299 3.1)
 utils::capture.output(prep <- do.call(env$prepareInputs, c(list(data_dir, work_prep), extra)))
+if (nzchar(twin_seed)) for (f in c("twin-draw.tsv", "draw-record.json")) { src <- list.files(work_prep, f, recursive = TRUE, full.names = TRUE)[1L]; if (!is.na(src)) file.copy(src, file.path(out, f), overwrite = TRUE) }
 units <- prep$units
 # counted: the units of this request, from the `units=` token of `only`
 unit_tok <- { t <- strsplit(only, ";", fixed = TRUE)[[1L]]; t <- t[startsWith(t, "units=")]; if (length(t)) sub("^units=", "", t[[1L]]) else "" }
@@ -106,7 +109,7 @@ for (unit_id in unit_ids) {
     saveRDS(units, units_rds)
     cells_work <- file.path(k295Tmp(), "val-private", "cells")
     rec_out <- file.path(out, "records")
-    Sys.setenv(K295_ROOT = root, K295_UNITS = units_rds, K295_PREP = file.path(kit, "prepare.R"),
+    Sys.setenv(K295_ROOT = root, K295_UNITS = units_rds, K295_PREP = prep_file,
                K295_WORK = cells_work, K295_OUT = rec_out)
     # the pure tests of the guard's evidence rule, the limpa record read and the record check run before any cell (FT is spent)
     if (!exists(".k295_pure_done", inherits = TRUE)) {     # once per process (a counted request loops over many units)
