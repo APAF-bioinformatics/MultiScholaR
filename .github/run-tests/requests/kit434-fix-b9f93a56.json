@@ -1,0 +1,25 @@
+{
+  "requested_by": "KIT-434 implementer: the one correction pass after the suite run (fixture dispositions); the saved-DA file runs with the freeze dump on to print the new frozen values",
+  "label": "KIT-434 correction pass: four files, saved-DA dump",
+  "package_commit": "b9f93a560d0d08dfc02c7a74a684871192a31a29",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-dia-limpa-ruv-rules.R",
+    "test-kit129-run-path.R",
+    "test-kit331-da-residual-df.R",
+    "test-workflow-saved-da.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit129-run-path.R": 90
+  },
+  "extra_packages": [],
+  "env": {"MULTISCHOLAR_KIT112_W1_DUMP": "1"},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
