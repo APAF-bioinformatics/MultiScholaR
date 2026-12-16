@@ -2,7 +2,7 @@
   "requested_by": "KIT-434 implementer: F434-02 closing run",
   "label": "KIT-434 F434-02 head",
   "package_commit": "81119d9e6def2b2fbc838c4a80baf69fe52701f6",
-  "base_commit": "",
+  "base_commit": "none",
   "tools_ref": "",
   "tests": [
     "test-kit236-report-sentences.R",
