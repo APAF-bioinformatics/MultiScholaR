@@ -1037,3 +1037,32 @@ test_that("KIT-268 T4: the FDR sentence of each report adds the scale sentence a
         expect_false(k236Has(clean$de, "not on the same scale"), info = name)
     }
 })
+
+# KIT-434 F434-02: the report states the replicate averaging from the record's own fact, read through the record reader
+k434Averaging <- function(correlation, n_units = 6L, n_measurements = 12L) {
+    list(replicates_averaged = TRUE, variant = "negative", consensus_correlation = correlation,
+        n_units = n_units, n_measurements = n_measurements)
+}
+test_that("KIT-434 F434-02: the reports state the averaged units and measurements from the analysis record", {
+    for (name in k236ProtNames) {
+        record <- k236Record(NULL, block_reason = "replicates_averaged_low_correlation", contrasts = k236ProtContrasts)
+        record$analyses$differential_abundance$model$replicate_averaging <- k434Averaging(-0.3)
+        got <- k236Prot(name, record = record)
+        expect_true(k236Has(got$de, "12 measurements were averaged into 6 samples."), info = name)
+        expect_true(k236Has(got$de, "estimated correlation was at or below 0.05"), info = name)
+        record$analyses$differential_abundance$model$replicate_averaging <- k434Averaging(list(NULL))
+        unknown <- k236Prot(name, record = record)
+        expect_true(k236Has(unknown$de, "correlation could not be estimated"), info = name)
+        plain <- k236Prot(name, record = k236Record(NULL, contrasts = k236ProtContrasts))
+        expect_false(k236Has(plain$de, "were averaged into"), info = name)
+    }
+    for (prefix in c("lipid", "metab")) {
+        name <- prefix
+        record <- k236Record(prefix, block_reason = "replicates_averaged_low_correlation")
+        record$analyses$differential_abundance$model$replicate_averaging <- list(
+            LCMS_Pos = k434Averaging(-0.3), LCMS_Neg = k434Averaging(list(NULL), n_units = 5L, n_measurements = 10L))
+        got <- k236Case(name, record = record)
+        expect_true(k236Has(got$norm$de_details, "LCMS_Pos: 12 measurements were averaged into 6 samples."), info = name)
+        expect_true(k236Has(got$norm$de_details, "LCMS_Neg: 10 measurements were averaged into 5 samples."), info = name)
+    }
+})

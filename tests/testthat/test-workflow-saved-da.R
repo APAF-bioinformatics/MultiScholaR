@@ -798,6 +798,7 @@ test_that("KIT-434 (I434-05): the saved-DA fixture's base fit equals an independ
 # KIT-434: re-frozen on 2026-12-17 from one runner dump (the fixture's consensus correlation is at or below 0.05, so the base fit
 # averages the injections per unit; the values before were those of the blocked fit). Earlier: two dumps on the start commit (64e7c2ae) in separate processes, byte-identical (cmp; kit-112/w1/test-first.txt),
 # pasted from the first.
+# One fewer unlayered scientific_product per lfc-0 contrast: dia-qvalue_warnings (R/utils_workflow_dia_da.R:576-586), saved only on a q-value fallback, which the blocked fit had and the unit means do not.
 savedDaW1Frozen <- function() list(
     dia_one_contrast = list(
         current = "correlation_filtered",
