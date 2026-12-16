@@ -512,3 +512,32 @@ test_that("KIT-436 B: the layers read from the import give the plain layers' res
     cells <- integrationCoregulationCells()$cell
     expect_true(all(paste0("cor_cell_", cells) %in% names(texts)))
 })
+
+test_that("KIT-436 B (fold-in): a pairing built once and passed in gives the identical result; a pairing from other inputs is refused", {
+    expect_true(exists("integrationCoregulationPairingOf", mode = "function"))
+    expect_true("pairing" %in% names(formals(integrationCoregulation)))
+    layers <- k436CoregulationLayers()
+    pairing <- integrationCoregulationPairingOf(layers)
+    expect_identical(integrationCoregulation(layers, pairing = pairing), integrationCoregulation(layers))
+    expect_identical(integrationCoregulation(layers, pairing = pairing, alpha = 0.01), integrationCoregulation(layers, alpha = 0.01))
+    model <- k436CoregulationModel(layers)
+    expect_identical(integrationCoregulation(layers, model = model, factor = "Factor1", top_n = 5L, pairing = pairing),
+        integrationCoregulation(layers, model = model, factor = "Factor1", top_n = 5L))
+    # other feature sets: a feature removed from the protein table
+    fewer <- layers
+    fewer$protein$features <- fewer$protein$features[-nrow(fewer$protein$features), , drop = FALSE]
+    fewer$protein$da <- fewer$protein$da[fewer$protein$da$feature_id %in% fewer$protein$features$feature_id, , drop = FALSE]
+    error <- expect_error(integrationCoregulation(fewer, pairing = pairing), class = "integration_coregulation_pairing")
+    expect_s3_class(error, "integration_refused")
+    # another identifier version: a changed gene name in the RNA table; another name column
+    renamed <- layers
+    renamed$rna$features$SymbolX[[5L]] <- "OTHERNAME"
+    expect_error(integrationCoregulation(renamed, pairing = pairing), class = "integration_coregulation_pairing")
+    other_column <- layers
+    other_column$rna$name_column <- NULL
+    expect_error(integrationCoregulation(other_column, pairing = pairing), class = "integration_coregulation_pairing")
+    # not a pairing at all
+    expect_error(integrationCoregulation(layers, pairing = "x"), class = "integration_coregulation_pairing")
+    # the same inputs rebuilt give the same signature
+    expect_identical(integrationCoregulationPairingOf(layers)$signature, pairing$signature)
+})

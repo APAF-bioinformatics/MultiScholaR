@@ -134,6 +134,8 @@ integrationCoregulationTexts <- function() {
             "gives the same result until that is changed."),
         # %s: the comparison the caller asked for.
         cor_refusal_unknown_comparison = "%s is not a comparison both omics share",
+        cor_refusal_pairing = paste("The pairing given was built from other feature tables than these layers (for example another",
+            "import or another identifier version). Build it again from the current layers."),
         cor_refusal_settings = "The threshold must be a number between 0 and 1, and the colour limit a positive number.",
         # Stage B, the factor filter (D11); %1$s: the factor, %2$d: N.
         cor_filter_subset = paste("Subset: genes where the RNA or the protein is among the top %2$d features by absolute weight on",
@@ -251,6 +253,23 @@ integrationCoregulationComparisons <- function(layers) {
 # ---------------------------------------------------------------------------------------------------------------
 # Pairing (D1, D2).
 # ---------------------------------------------------------------------------------------------------------------
+
+#' The identity of the inputs a pairing was built from (KIT-436 fold-in): the sha256 of the two feature tables and the RNA's
+#' gene-name column, so that a pairing is only used with the layers it was built from.
+#' @noRd
+integrationCoregulationPairingSignature <- function(rna, protein, name_column = NULL) {
+    digest::digest(list(rna = as.data.frame(rna), protein = as.data.frame(protein), name_column = name_column), algo = "sha256")
+}
+
+#' The pairing of two layers (KIT-436 fold-in): `integrationCoregulationPairing()` on the layers' feature tables. It does not
+#' depend on the comparison, the threshold, the colour limit or the filter, so a caller that recalculates the view on every
+#' control change builds it once per import and passes it as `integrationCoregulation(pairing =)`.
+#' @param layers `integrationCoregulationLayers()`'s value.
+#' @return `integrationCoregulationPairing()`'s value, with its `signature`.
+#' @noRd
+integrationCoregulationPairingOf <- function(layers) {
+    integrationCoregulationPairing(layers$rna$features, layers$protein$features, layers$rna$name_column)
+}
 
 #' The tokens of a gene-name text: the parts separated by a space or a colon, the first being the primary name.
 #' @noRd
@@ -385,7 +404,7 @@ integrationCoregulationPairing <- function(rna, protein, name_column = NULL) {
         data.frame(layer = rep("protein", n), feature_id = protein_ids, display_name = display(protein), class = group_class,
             level = levels[level], pair_id = protein_pair, stringsAsFactors = FALSE))
     rownames(features) <- NULL
-    list(features = features, pairs = pairs)
+    list(features = features, pairs = pairs, signature = integrationCoregulationPairingSignature(rna, protein, name_column))
 }
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -490,13 +509,16 @@ integrationCoregulationLayerTable <- function(layer, comparison_id) {
 #' @param factor,top_n The factor of the filter (D11) and the number of top-weighted features per data set. The filter is
 #'   available only for a current model that holds both data sets and the factor in both (`filter$available`, with
 #'   `filter$reason` when not); it is active when it is available and a factor is given.
+#' @param pairing NULL (the pairing is built here, as `integrationCoregulationPairingOf(layers)`), or that function's value for
+#'   these layers, built once and reused; one built from other feature tables or another gene-name column is refused
+#'   (`integration_coregulation_pairing`), never used.
 #' @return `list(features, pairs, counts, summary, notices, settings)` (KIT-436 section 6; `counts$one_layer` holds, per
 #'   layer, the features measured in that layer only as `n`, `up`, `down`, `none`, `not_tested`), or a classed refusal
-#'   (`integration_coregulation_views`, `_no_da`, `_no_comparison`, `_not_tested`, `_too_few_pairs`, `_settings`; each also
+#'   (`integration_coregulation_views`, `_no_da`, `_no_comparison`, `_not_tested`, `_too_few_pairs`, `_settings`, `_pairing`; each also
 #'   `integration_refused`).
 #' @noRd
 integrationCoregulation <- function(layers, comparison = NULL, alpha = NULL, colour_limit = NULL, model = NULL, factor = NULL,
-    top_n = INTEGRATION_COREGULATION_TOP_N) {
+    top_n = INTEGRATION_COREGULATION_TOP_N, pairing = NULL) {
     texts <- integrationCoregulationTexts()
     refuse <- function(text, class) integrationGuiRefuse(text, paste0("integration_coregulation_", class))
     if (is.null(layers$rna) || is.null(layers$protein)) refuse(texts[["cor_refusal_views"]], "views")
@@ -534,7 +556,13 @@ integrationCoregulation <- function(layers, comparison = NULL, alpha = NULL, col
         if (!any(!is.na(tables[[key]]$padj))) refuse(sprintf(texts[["cor_refusal_not_tested"]], if (identical(key, "rna")) "RNA" else "protein"),
             "not_tested")
     }
-    paired <- integrationCoregulationPairing(layers$rna$features, layers$protein$features, layers$rna$name_column)
+    if (is.null(pairing)) {
+        paired <- integrationCoregulationPairingOf(layers)
+    } else {
+        current <- integrationCoregulationPairingSignature(layers$rna$features, layers$protein$features, layers$rna$name_column)
+        if (!is.list(pairing) || !identical(pairing$signature, current)) refuse(texts[["cor_refusal_pairing"]], "pairing")
+        paired <- pairing
+    }
     thresholds <- c(rna = as.numeric(layers$rna$block$model$threshold %||% NA_real_), protein = as.numeric(layers$protein$block$model$threshold %||% NA_real_))
     alpha_source <- if (is.null(alpha)) "default" else "user"
     if (is.null(alpha)) alpha <- if (all(is.finite(thresholds)) && thresholds[["rna"]] == thresholds[["protein"]]) thresholds[["rna"]] else 0.05
