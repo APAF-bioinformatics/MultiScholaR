@@ -7,7 +7,10 @@
    exactly one sample of each medium, each factor is tested against the batch by re-pairing within medium: every arrangement of one
    medium's samples to the batches that keeps each sample in its medium is compared (720 for six pairs), never a random sample, giving
    an exact p-value per factor, adjusted over the factors. The factor with the smallest adjusted p-value is named as the pairing factor
-   only if it is 0.05 or less. A design that does not fit (or has more than 100,000 arrangements) says so and gives no p-value. The table
+   only if it is 0.05 or less. A design that does not fit (or has more than 100,000 arrangements) says so and gives no p-value. Beside the exact p (VAL-1085), the table gives the
+   factor's share of all variation between the pairs and the share of the variation within media that lies between the pairs, adjusted on
+   the two-way degrees of freedom. A batch declared in some data sets but not alike in all, or removed before training, gives a reason
+   instead of a p-value. The table
    is saved as factor_batch_pairing_association.tsv and in the record. No existing result changes.
  * DRAFT WORDING FOR THE OWNER (KIT-429). Integration enrichment no longer says that features "matched" a database when only the
    form of the identifier was checked. For STRING, a name look-up before the submission counts the identifiers sent, those STRING has an
