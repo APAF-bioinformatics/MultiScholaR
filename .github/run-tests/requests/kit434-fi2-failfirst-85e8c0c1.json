@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-434 implementer: fold-in item, fail-first of the final new test file (test 6 on base and head)",
+  "label": "KIT-434 fold-in: fail-first of the final new test file (test 6 on base and head)",
+  "package_commit": "85e8c0c1b5c00eb2aef71a27105939749c4113a2",
+  "base_commit": "860caf57c6f0dcc95c2a1ae181146ea4b742a7cd",
+  "tools_ref": "",
+  "tests": [
+    "test-kit434-replicate-averaging.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
