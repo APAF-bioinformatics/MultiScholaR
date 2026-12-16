@@ -50,7 +50,7 @@ pdf_all <- function(path) {
         text <- tryCatch(rawToChar(memDecompress(body, "gzip")), error = function(e) NULL, warning = function(w) NULL)
         if (!is.null(text)) out <- c(out, text)
     }
-    gsub("[\r\n]+", " ", paste(out, collapse = " "))
+    gsub("\\s+", " ", paste(out, collapse = " "))
 }
 pdf_geometry <- function(path, name) {
     flat <- pdf_all(path)
@@ -107,7 +107,7 @@ check_file <- function(path, preset) {
                 sprintf("%d (of %d glyphs; %d larger numbers are gaps between labels)", sum(abs(numbers) < 100), glyphs, sum(abs(numbers) >= 100)),
                 glyphs > 100L && sum(abs(numbers) < 100) == 0L)
             # what the device draws (O439-01): text sizes 6 and 8, glyph circles 2.22 mm across, glyph outlines 0.567 pt, other lines 0.747 pt
-            flat <- gsub("[\r\n]+", " ", joined)
+            flat <- gsub("\\s+", " ", joined)
             sizes <- unique(round(as.numeric(c(sub(" 0 0 -.*", "", regmatches(flat, gregexpr("[0-9.]+ 0 0 -[0-9.]+ -?[0-9.]+ -?[0-9.]+ Tm", flat))[[1L]]),
                 sub("^0 -([0-9.]+) .*", "\\1", regmatches(flat, gregexpr("0 -[0-9.]+ -[0-9.]+ 0 -?[0-9.]+ -?[0-9.]+ Tm", flat))[[1L]]))), 3))
             note(name, "text sizes in the text matrices (pt; asked 6 and 8)", paste(sort(sizes), collapse = " "), length(sizes) > 0L && all(sizes %in% c(6, 8)))
