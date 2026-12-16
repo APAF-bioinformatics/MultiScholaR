@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-435 head harness tests after the one D-01 test correction, kit-435 680574669; coordinator brief 2026-12-16",
+  "label": "KIT-435 head 680574669 harness only (expected: all pass)",
+  "package_commit": "6805746694a8850a009d4bd1dc9de6c6ee30fc8d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k435-head2-harness"
+      ],
+      "env": {},
+      "out": "k435-head2-harness",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
