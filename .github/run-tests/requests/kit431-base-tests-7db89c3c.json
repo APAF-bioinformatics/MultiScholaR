@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-431: tests shown failing on the base (56c4d142e plus the new test file only)",
+  "label": "KIT-431 base failing proof 7db89c3c",
+  "package_commit": "7db89c3c888954856c3ac66859049427777b1c74",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-execution-process.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
