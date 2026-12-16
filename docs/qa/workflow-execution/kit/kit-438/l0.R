@@ -265,7 +265,7 @@ step_shots <- function() {
         "    mod_integration_alignment_server('al', empty, list())",
         "}",
         "shiny::shinyApp(ui, server)")
-    shoot <- function(shell, file, n_pairs = 50L, n_out = 40L, crowded = FALSE) {
+    shoot <- function(shell, file, n_pairs = 50L, n_out = 40L, crowded = FALSE, tab_shot = FALSE) {
         withr::local_envvar(L0_SHELL = shell)
         root_a <- tempfile(paste0("l0s-", shell, "-"))
         dir.create(root_a)
@@ -276,7 +276,7 @@ step_shots <- function() {
         if (identical(shell, "dashboard")) {
             # The pills open on the first tab (as the integration shell does); the screenshot of the alignment tab, then the view's tab.
             Sys.sleep(8)
-            app$get_screenshot(file.path(out, "kit438-l0-sample-matching-tab.png"))
+            if (tab_shot) app$get_screenshot(file.path(out, "kit438-l0-sample-matching-tab.png"))
             app$run_js("var a=document.querySelectorAll('.nav-pills a');a[a.length-1].click();")
         }
         app$wait_for_js(sprintf("%s('co-grid')", GRID_READY), timeout = 180000L)
@@ -302,7 +302,7 @@ step_shots <- function() {
         app$get_screenshot(file.path(out, file))
     }
     shoot("plain", "kit438-l0-after-plain.png")
-    shoot("dashboard", "kit438-l0-after-dashboard.png")
+    shoot("dashboard", "kit438-l0-after-dashboard.png", tab_shot = TRUE)
     # The crowded case: 100 genes in each of the eight cells outside the centre (and 50 in the centre, collapsed).
     shoot("dashboard", "kit438-l0-after-crowded-100.png", n_pairs = 850L, n_out = 800L, crowded = TRUE)
 }

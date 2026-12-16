@@ -35,6 +35,8 @@ INTEGRATION_COREGULATION_ROW_PX <- 44
 INTEGRATION_COREGULATION_HEADER_LINE_PX <- 14
 INTEGRATION_COREGULATION_HEADER_WRAP <- 42L
 INTEGRATION_COREGULATION_GAP_PX <- 22
+INTEGRATION_COREGULATION_LABEL_WRAP <- 16L
+INTEGRATION_COREGULATION_LABEL_CHAR_PX <- 7
 INTEGRATION_COREGULATION_PITCH <- 2.4
 INTEGRATION_COREGULATION_VISIBLE_ROWS <- 8L
 # Matching glyphs outlined at most; rows the keyboard route's choice lists at most.
@@ -223,7 +225,12 @@ integrationCoregulationFigure <- function(layout, result, texts = integrationGui
             fixed = TRUE))) + 1L, integer(1))
     visible <- vapply(1:3, function(row) max(1L, min(INTEGRATION_COREGULATION_VISIBLE_ROWS, cells$rows[cells$row == row])), integer(1))
     head_px <- vapply(1:3, function(row) max(header_lines[cells$row == row]) * INTEGRATION_COREGULATION_HEADER_LINE_PX + 6, numeric(1))
-    cell_px <- visible * INTEGRATION_COREGULATION_ROW_PX
+    # The row's label is wrapped and written along the row: the block is at least as high as its longest line.
+    layout_cells <- integrationCoregulationCells()
+    row_labels <- vapply(1:3, function(row) paste(strwrap(texts[[paste0("cor_row_protein_", layout_cells$protein[layout_cells$row == row][[1L]])]],
+        width = INTEGRATION_COREGULATION_LABEL_WRAP), collapse = "<br>"), "")
+    label_px <- vapply(strsplit(row_labels, "<br>", fixed = TRUE), function(x) max(nchar(x)), 1L) * INTEGRATION_COREGULATION_LABEL_CHAR_PX
+    cell_px <- pmax(visible * INTEGRATION_COREGULATION_ROW_PX, label_px - head_px)
     block_px <- head_px + cell_px
     total_px <- sum(block_px) + 2 * INTEGRATION_COREGULATION_GAP_PX
     top <- 1.5
@@ -246,7 +253,6 @@ integrationCoregulationFigure <- function(layout, result, texts = integrationGui
             yref = "paper", x = x0, y = y1, xanchor = "left", yanchor = "bottom", showarrow = FALSE, align = "left",
             font = list(size = 11, color = INTEGRATION_COREGULATION_INK))
     }
-    layout_cells <- integrationCoregulationCells()
     for (column in 1:3) {
         state <- layout_cells$rna[layout_cells$column == column][[1L]]
         annotations[[length(annotations) + 1L]] <- list(text = texts[[paste0("cor_col_rna_", state)]], xref = "paper", yref = "paper",
@@ -254,9 +260,8 @@ integrationCoregulationFigure <- function(layout, result, texts = integrationGui
             font = list(size = 12, color = INTEGRATION_COREGULATION_INK))
     }
     for (row in 1:3) {
-        state <- layout_cells$protein[layout_cells$row == row][[1L]]
         above <- sum(block_px[seq_len(row - 1L)]) + (row - 1L) * INTEGRATION_COREGULATION_GAP_PX
-        annotations[[length(annotations) + 1L]] <- list(text = texts[[paste0("cor_row_protein_", state)]], xref = "paper",
+        annotations[[length(annotations) + 1L]] <- list(text = row_labels[[row]], xref = "paper",
             yref = "paper", x = -0.015, y = 1 - (above + head_px[[row]] + cell_px[[row]] / 2) / total_px, xanchor = "right", yanchor = "middle",
             textangle = -90, showarrow = FALSE,
             font = list(size = 12, color = INTEGRATION_COREGULATION_INK))

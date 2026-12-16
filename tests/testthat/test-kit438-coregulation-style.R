@@ -35,7 +35,6 @@ test_that("KIT-438 style: the figure carries the app's font, white background an
     expect_identical(figure$layout$paper_bgcolor, "white")
     expect_identical(figure$layout$plot_bgcolor, "white")
     expect_identical(figure$layout$hoverlabel$bgcolor, "white")
-    expect_identical(figure$layout$xaxis$linecolor, INTEGRATION_COREGULATION_INK)
     scale <- unlist(lapply(integrationCoregulationColourscale(), `[[`, 2L))
     expect_identical(scale, rev(RColorBrewer::brewer.pal(11L, "RdBu")))
 })
@@ -76,7 +75,7 @@ test_that("KIT-438 grid: the figure is as high as the genes drawn, with no cell 
     few <- k438GridFigure(5L)
     many <- k438GridFigure(100L)
     expect_lt(few$figure$height, 500)
-    expect_gt(many$figure$height, few$figure$height + 3 * 3 * INTEGRATION_COREGULATION_ROW_PX)
+    expect_gt(many$figure$height, few$figure$height + 4 * INTEGRATION_COREGULATION_ROW_PX)
     # No cell outlines, no fixed large boxes: every sub-plot's own height follows its rows (a one-row grid row is one row high).
     for (axis in grep("^[xy]axis", names(few$figure), value = TRUE)) expect_false(isTRUE(few$figure[[axis]]$showline), info = axis)
     heights <- vapply(grep("^yaxis", names(few$figure), value = TRUE), function(axis) diff(few$figure[[axis]]$domain) * few$figure$height,

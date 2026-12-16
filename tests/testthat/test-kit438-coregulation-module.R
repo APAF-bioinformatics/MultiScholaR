@@ -218,7 +218,8 @@ test_that("KIT-438 C4: the path follows the size and the WebGL context; beyond a
     # The lowest-ranked pairs are the ones left out, and the cell header says so.
     in_cell <- svg$glyphs[svg$glyphs$cell == svg$cells$cell[[1L]], ]
     expect_identical(in_cell$position, seq_len(nrow(in_cell)))
-    expect_match(integrationCoregulationCellHeader(svg$cells, 1L, integrationGuiTexts()),
+    # The header is wrapped to the cell's width with <br> (VAL-1053): read as one line.
+    expect_match(gsub("<br>", " ", integrationCoregulationCellHeader(svg$cells, 1L, integrationGuiTexts()), fixed = TRUE),
         sprintf("first %d of 1500 shown; all 1500 are in the table", svg$cells$drawn[[1L]]), fixed = TRUE)
     expect_identical(unique(vapply(k438Built(svg, big), function(trace) trace$type, "")), "scatter")
     gl <- integrationCoregulationLayoutOf(big, webgl = TRUE)
