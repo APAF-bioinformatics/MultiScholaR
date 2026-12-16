@@ -1,0 +1,28 @@
+{
+  "requested_by": "KIT-434 implementer: F434-02 closing run",
+  "label": "KIT-434 F434-02 head",
+  "package_commit": "81119d9e6def2b2fbc838c4a80baf69fe52701f6",
+  "base_commit": "",
+  "tools_ref": "",
+  "tests": [
+    "test-kit236-report-sentences.R",
+    "test-kit434-replicate-averaging.R",
+    "test-kit327-report-paragraph.R",
+    "test-kit320-batch-exact-se.R",
+    "test-kit227-report-ruv-sentences.R",
+    "test-kit280-prot-threshold-values.R",
+    "test-kit276-ruv-superseded.R",
+    "test-kit235-lipid-metab-report-parser.R",
+    "test-workflow-analysis-record.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
