@@ -27,7 +27,7 @@ test_that("KIT-432 T10: the gene sets equal the declared pairs and the counts ar
         "GO:0006955 gB", "GO:0008150 gP"), method = "radix"))
     expect_identical(res$counts$tested, 5L)
     expect_identical(res$counts$annotated, 2L)
-    expect_identical(res$counts$unmatched, 3L)
+    expect_identical(res$counts$unannotated, 3L)
     expect_identical(res$counts$universe, 2L)
     lost <- res$go_ids_not_in_go_db
     expect_identical(c(lost$obsolete, lost$secondary, lost$unknown, lost$total), c(1L, 0L, 0L, 1L))
@@ -80,7 +80,7 @@ test_that("KIT-432 T10: a table with one aspect assembles without error and leav
     one <- data.frame(Entry = c("gA", "gB"), go_id = c("GO:0006955", "GO:0006954"), stringsAsFactors = FALSE)
     res <- trxEnrichmentAnnotationTable(one, c("gA", "gB", "gC"))
     expect_identical(res$counts$annotated, 2L)
-    expect_identical(res$counts$unmatched, 1L)
+    expect_identical(res$counts$unannotated, 1L)
     expect_true(all(is.na(res$annotations$go_id_go_molecular_function)))
     expect_true(all(is.na(res$annotations$go_id_go_cellular_compartment)))
     expect_false(any(is.na(res$annotations$go_id_go_biological_process)))
@@ -97,6 +97,28 @@ test_that("KIT-432 T10: the Reviewed column is kept for the kernel's unreviewed 
         c("gO", "gX"))
     expect_null(empty$sets)
     expect_identical(empty$counts$annotated, 0L)
-    expect_identical(empty$counts$unmatched, 2L)
+    expect_identical(empty$counts$unannotated, 2L)
     expect_identical(empty$mapping$annotated, c("no", "no"))
+})
+
+test_that("KIT-432 T10 (Q432-08, Q432-09): the mapping table carries entries and kept_gene, and the assembly counts the unannotated", {
+    k432AssemblySkip()
+    status <- data.frame(gene = c("gA", "gB", "gO", "gP", "gX"),
+        status = c("matched", "matched", "matched", "reduced", "ambiguous"), kept_gene = c(NA, NA, NA, "gA", NA),
+        entries = c(2L, 1L, 1L, 1L, 2L), stringsAsFactors = FALSE)
+    res <- trxEnrichmentAnnotationTable(k432GeneGo()[1:3, ], k432Tested, status)
+    expect_identical(names(res$mapping), c("gene", "status", "entries", "kept_gene", "annotated", "go_count"))
+    expect_identical(res$mapping$entries, c(2L, 1L, 1L, 1L, 2L))
+    expect_identical(res$mapping$kept_gene, c(NA, NA, NA, "gA", NA))
+    expect_identical(res$mapping$status, c("matched", "matched", "matched", "reduced", "ambiguous"))
+    # the counts keep their own names: no count is called "unmatched" here, the matching step owns that word
+    expect_false("unmatched" %in% names(res$counts))
+    expect_identical(res$counts$unannotated, 3L)
+    # without a status table (a user table) the two columns are NA, and the hash reads them
+    plain <- trxEnrichmentAnnotationTable(k432GeneGo(), k432Tested)
+    expect_identical(names(plain$mapping), names(res$mapping))
+    expect_true(all(is.na(plain$mapping$entries)))
+    expect_true(all(is.na(plain$mapping$kept_gene)))
+    expect_false(identical(plain$mapping_sha256, trxEnrichmentAnnotationTable(k432GeneGo(), k432Tested,
+        status)$mapping_sha256))
 })

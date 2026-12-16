@@ -153,3 +153,17 @@ test_that("KIT-432 T15: no identifier matching the data is refused, with the cas
         data_ids = c("g1", "g2"))
     expect_identical(res$counts$ids_matched, 1L)
 })
+
+test_that("KIT-432 T15 (Q432-05): the R code of the new files is ASCII, and a header with a byte-order mark reads the same", {
+    for (file in c("func_enrichment_user_annotation.R", "func_enrichment_coverage.R", "func_trx_enrichment_ids.R")) {
+        path <- testthat::test_path("..", "..", "R", file)
+        testthat::skip_if_not(file.exists(path), "the package sources are not beside the tests")
+        lines <- readLines(path, warn = FALSE, encoding = "bytes")
+        expect_false(any(grepl("[^\\x01-\\x7F]", lines, perl = TRUE, useBytes = TRUE)), info = file)
+    }
+    path <- tempfile("k432-bom-", fileext = ".csv")
+    writeBin(c(as.raw(c(0xEF, 0xBB, 0xBF)), charToRaw("id,GO\na,GO:0006955\nb,GO:0005515\n")), path)
+    out <- readEnrichmentUserAnnotation(path)
+    expect_identical(unname(out$columns[["id"]]), "id")
+    expect_identical(nrow(out$pairs), 2L)
+})

@@ -92,8 +92,10 @@ test_that("KIT-432 T11: the gene query requests its own fields; the proteomics r
 test_that("KIT-432 T11: the hook follows the next page to the end (a recorded two-page answer)", {
     link <- trimws(paste(readLines(k432Fixture("uniprot-yeast_p1.link"), warn = FALSE), collapse = ""))
     seen <- character()
+    requests <- list()
     perform <- function(request) {
         seen <<- c(seen, request$url)
+        requests[[length(requests) + 1L]] <<- request
         if (grepl("cursor=", request$url, fixed = TRUE)) k432Response(k432FixtureText("uniprot-yeast_p2.tsv")) else
             k432Response(k432FixtureText("uniprot-yeast_p1.tsv"), link = link)
     }
@@ -104,6 +106,13 @@ test_that("KIT-432 T11: the hook follows the next page to the end (a recorded tw
     expect_identical(answer$rows$accession, c("P02309", "P34111"))
     expect_identical(names(answer$rows), TRX_UNIPROT_GENE_FIELDS)
     expect_identical(answer$release, "2026_04")
+    # Q432-11(a): the next-page request carries the same policy as the first (user agent, time-out, retry)
+    for (request in requests) {
+        expect_identical(request$options$useragent, "MultiScholaR")
+        expect_equal(request$options$timeout_ms, 30000)
+        expect_equal(request$policies$retry_max_tries, 3)
+        expect_true(isTRUE(request$policies$retry_is_transient(k432Response("", status = 503L))))
+    }
 })
 
 test_that("KIT-432 T11: a failed page makes the answer incomplete and the run refuses with the incomplete class", {
@@ -117,14 +126,43 @@ test_that("KIT-432 T11: a failed page makes the answer incomplete and the run re
     expect_identical(answer$failed$page, 2L)
     expect_identical(answer$failed$status, 503L)
     de <- data.frame(gene = c("HHF1", "TFC3"), logCPM = c(5, 6), stringsAsFactors = FALSE)
-    fetch <- function(queries, fields, progress) trxEnrichmentUniprotFetch(queries, fields, progress, perform = perform)
-    expect_error(trxEnrichmentUniprotAnnotations(de, "gene", "559292", fetch = fetch),
-        class = "prot_annotation_uniprot_incomplete")
-    # a transport failure and a non-table answer are incomplete too
+    refusal <- function(perform) {
+        fetch <- function(queries, fields, progress) trxEnrichmentUniprotFetch(queries, fields, progress, perform = perform)
+        tryCatch(trxEnrichmentUniprotAnnotations(de, "gene", "559292", fetch = fetch), error = function(e) e)
+    }
+    # Q432-04: its own class (the warning class of the proteomics route is not reused), the outcome fields and the
+    # reused UniProt sentence
+    cnd <- refusal(perform)
+    expect_s3_class(cnd, "trx_enrichment_uniprot_incomplete")
+    expect_s3_class(cnd, "prot_annotation_uniprot_refused")
+    expect_false(inherits(cnd, "prot_annotation_uniprot_incomplete"))
+    expect_identical(cnd$reason, "service_status")
+    expect_identical(cnd$requests_total, 1L)
+    expect_identical(cnd$requests_failed, 1L)
+    expect_identical(cnd$requests_not_sent, 0L)
+    expect_identical(cnd$statuses, 503L)
+    expect_match(conditionMessage(cnd), "UniProt answered with an error (status 503) for 1 of 1 requests", fixed = TRUE)
+    expect_match(conditionMessage(cnd), "No enrichment was run.", fixed = TRUE)
+    expect_identical(uniprotAnnotationSentence(uniprotOutcomeFromCondition(cnd)),
+        sub(" No enrichment was run\\.$", "", conditionMessage(cnd)))
+    # a transport failure keeps its message (redacted), and a non-table answer has its own reason
     broken <- trxEnrichmentUniprotFetch("q", perform = function(request) stop("no connection"))
     expect_false(broken$complete)
+    expect_identical(broken$failed$reason, "request_failed")
+    expect_match(broken$failed$detail, "no connection", fixed = TRUE)
+    cnd <- refusal(function(request) stop("no connection to rest.uniprot.org"))
+    expect_identical(cnd$reason, "request_failed")
+    expect_match(cnd$detail, "no connection", fixed = TRUE)
+    expect_match(conditionMessage(cnd), "UniProt could not be reached (", fixed = TRUE)
     garbage <- trxEnrichmentUniprotFetch("q", perform = function(request) k432Response("<html>error</html>"))
     expect_false(garbage$complete)
+    expect_identical(garbage$failed$reason, "invalid_response")
+    expect_identical(refusal(function(request) k432Response("<html>error</html>"))$reason, "invalid_response")
+    # a client that gives no reason still refuses with the class
+    other <- function(queries, fields, progress) list(rows = NULL, complete = FALSE, pages = 0L, queries = 1L,
+        failed = list(query = 1L, page = 1L, status = NA_integer_))
+    expect_s3_class(tryCatch(trxEnrichmentUniprotAnnotations(de, "gene", "559292", fetch = other), error = function(e) e),
+        "trx_enrichment_uniprot_incomplete")
 })
 
 test_that("KIT-432 T11: a zero-hit answer is complete and distinct from a service error", {
@@ -321,4 +359,64 @@ test_that("KIT-432 T11: the recorded summary holds counts only, never an identif
         names(res$summary)))
     expect_identical(res$summary$id_type, "gene_exact")
     expect_identical(res$summary$release, "2026_04")
+})
+
+# --- Q432-02, Q432-03, Q432-01 (correction pass after the implementation audit) ---------------------------------------
+
+test_that("KIT-432 T11 (Q432-02, recorded answer): an Entrez id on a multi-gene entry joins it like a nameless entry", {
+    rows <- k432Rows("uniprot-yeast_p1.tsv")
+    expect_identical(rows$accession, "P02309")
+    expect_identical(rows$gene_primary, "HHF1; HHF2")
+    # one of the entry's two genes in the data: it keeps the entry
+    one <- k432Match(rows, "852294", id_type = "geneid")
+    expect_identical(k432Status(one, "852294"), "matched")
+    expect_identical(one$status$entries, 1L)
+    expect_identical(one$gene_go$Entry, "852294")
+    # both genes in the data: the highest logCPM keeps the entry, the other is reduced (not ambiguous)
+    both <- k432Match(rows, c("852294", "855701"), logcpm = c(`852294` = 4, `855701` = 9), id_type = "geneid")
+    expect_identical(k432Status(both, "855701"), "matched")
+    expect_identical(k432Status(both, "852294"), "reduced")
+    expect_identical(both$status$kept_gene[both$status$gene == "852294"], "855701")
+    expect_identical(both$counts$ambiguous, 0L)
+    # the same biology keyed by symbol gives the same shape of answer
+    by_symbol <- k432Match(rows, c("HHF1", "HHF2"), logcpm = c(HHF1 = 4, HHF2 = 9))
+    expect_identical(by_symbol$status$status, c("reduced", "matched"))
+    # two entries with different primary names under one xref id stay ambiguous
+    entries <- rbind(k432Entry("E1", primary = "AAA", go = "GO:0006955", geneid = "5;"),
+        k432Entry("E2", primary = "BBB", go = "GO:0005515", geneid = "5;"))
+    expect_identical(k432Status(k432Match(entries, "5", id_type = "geneid"), "5"), "ambiguous")
+})
+
+test_that("KIT-432 T11 (Q432-03, synthetic rows): one primary name on two ordered loci is two genes; an empty locus joins", {
+    entries <- rbind(k432Entry("E1", primary = "TUF", oln = "L1", go = "GO:0006955"),
+        k432Entry("E2", primary = "TUF", oln = "L2", go = "GO:0005515"))
+    res <- k432Match(entries, "TUF")
+    expect_identical(k432Status(res, "TUF"), "ambiguous")
+    expect_identical(res$counts$ambiguous, 1L)
+    expect_identical(nrow(res$gene_go), 0L)
+    # the same locus on both entries is one gene, with its entries united
+    same <- rbind(k432Entry("E1", primary = "TUF", oln = "L1", go = "GO:0006955"),
+        k432Entry("E2", primary = "TUF", oln = "L1", go = "GO:0005515"))
+    expect_identical(k432Status(k432Match(same, "TUF"), "TUF"), "matched")
+    # a fragment without a locus unites with its gene
+    fragment <- rbind(k432Entry("E1", primary = "TUF", oln = "L1", go = "GO:0006955"),
+        k432Entry("E2", primary = "TUF", oln = "", go = "GO:0005515"))
+    res <- k432Match(fragment, "TUF")
+    expect_identical(k432Status(res, "TUF"), "matched")
+    expect_identical(res$status$entries, 2L)
+    # reaching one locus through two entries with different primary names stays ambiguous (the earlier row)
+    other <- rbind(k432Entry("E1", primary = "P1", oln = "L1"), k432Entry("E2", primary = "P2", oln = "L1"))
+    expect_identical(k432Status(k432Match(other, "L1"), "L1"), "ambiguous")
+})
+
+test_that("KIT-432 T11 (Q432-01, AWAITING THE OWNER'S RULING): the current greedy reduction on a chain of shared entries is pinned", {
+    # E1 = GA;GB and E2 = GB;GC. Greedy by descending logCPM (this code): GA keeps E1; GB is reduced (E1 is held); GC keeps
+    # E2. The literal entry-by-entry reading of VAL-1044 would keep GA only. Which rule is binding is the owner's
+    # decision; this row records what the code does today and changes with that decision.
+    entries <- rbind(k432Entry("E1", primary = "GA; GB", go = "GO:0006955"),
+        k432Entry("E2", primary = "GB; GC", go = "GO:0005515"))
+    res <- k432Match(entries, c("GA", "GB", "GC"), logcpm = c(GA = 10, GB = 8, GC = 6))
+    expect_identical(res$status$status, c("matched", "reduced", "matched"))
+    expect_identical(res$status$kept_gene, c(NA, "GA", NA))
+    expect_identical(res$gene_go$Entry, c("GA", "GC"))
 })
