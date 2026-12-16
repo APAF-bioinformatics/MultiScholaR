@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-167 tests first T0 (B4 and B5/B6 tests, scripts absent): must fail; account 18.0 rh step 4; ceiling 0.5 rh",
+  "label": "KIT-167 T0 tests first 6db87dd0",
+  "package_commit": "6db87dd0ec3c7cc418e8c858f325515790017038",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167-t0-out",
+        "--ticket",
+        "docs/qa/workflow-execution/kit/kit-167"
+      ],
+      "env": {},
+      "out": "k167-t0-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
