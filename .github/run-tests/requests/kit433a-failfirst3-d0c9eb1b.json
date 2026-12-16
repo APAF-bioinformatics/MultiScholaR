@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-433 Route A further attempt: fail-first run of the suggestedIds test on the tests-only commit; ceiling 2.5 runner-hours for this item, 0 used",
+  "label": "KIT-433 Route A fail-first 3: suggestedIds test at d0c9eb1b",
+  "package_commit": "d0c9eb1b2b2495500c44b52cfc3d505c36d22d23",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": ["test-uniprot-client.R"],
+  "shards": 1,
+  "file_timeout_minutes": 15,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
