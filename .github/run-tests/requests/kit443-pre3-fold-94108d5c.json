@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-443 PRE-3 audit fold-ins (K443P3-01..08): one dry-run job, ceiling 0.3 runner-hours, no correction pass",
+  "label": "KIT-443 PRE-3 fold-ins dry run 94108d5c",
+  "package_commit": "94108d5cf678323822bacb4c0bdf97fd887a4466",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/pre3-dry-run.R",
+      "args": [],
+      "out": "out/kit443-pre3",
+      "out_pattern": "",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
