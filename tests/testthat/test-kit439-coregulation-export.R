@@ -228,7 +228,8 @@ test_that("KIT-439 P3: the png's pixel size is inches times dpi and the pdf's pa
         integrationCoregulationWriteFigure(plot, pdf, "pdf")
         box <- k439MediaBox(pdf)
         testthat::skip_if(is.null(box), "the pdf's page box is not in plain bytes (object streams)")
-        expect_true(all(abs(box[3:4] - size / 25.4 * 72) < 0.5), info = preset)
+        # cairo writes the page box in whole points (501 x 425 for 177 x 150 mm = 501.7 x 425.2), so the box is within 1 pt
+        expect_true(all(abs(box[3:4] - size / 25.4 * 72) < 1), info = preset)
     }
 })
 

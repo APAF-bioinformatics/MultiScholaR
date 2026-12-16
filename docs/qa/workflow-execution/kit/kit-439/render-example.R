@@ -47,8 +47,10 @@ check_file <- function(path, preset) {
         box <- media_box(path)
         if (is.null(box)) note(name, "page box", "not in plain bytes", NA) else {
             want <- size_mm[[preset]] / 25.4 * 72
-            note(name, "page box (pt) against the preset", paste(round(box[3:4], 2), collapse = " x "), all(abs(box[3:4] - want) < 0.5))
+            note(name, "page box (pt) against the preset", paste(round(box[3:4], 2), collapse = " x "), all(abs(box[3:4] - want) < 1))  # cairo writes whole points
         }
+        names_found <- unique(vapply(grepRaw("/BaseFont */[A-Za-z0-9+_-]+", bytes, all = TRUE, value = TRUE), rawToChar, ""))
+        note(name, "font names in the pdf (/BaseFont)", paste(names_found, collapse = " "), if (length(names_found)) TRUE else NA)
         if (nzchar(Sys.which("pdffonts"))) {
             listing <- suppressWarnings(system2("pdffonts", shQuote(path), stdout = TRUE, stderr = TRUE))
             writeLines(listing, sub("\\.pdf$", ".pdffonts.txt", path))
