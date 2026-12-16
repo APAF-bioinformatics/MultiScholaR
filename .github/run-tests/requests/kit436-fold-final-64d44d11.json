@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-436 fold-in final: re-frozen GUI-entry oracles pass on head; kit436 files; pairing timing (I-01, script fix)",
+  "label": "KIT-436 fold-in final head 64d44d11",
+  "package_commit": "64d44d11cc0d2f6bbaae070e76d72d39d26a8b5e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-kit436-integration-input-da.R",
+    "test-kit436-coregulation-pairs.R",
+    "test-omic-summary-module.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-436/pairing-timing.R",
+      "args": [
+        "out-timing"
+      ],
+      "env": {},
+      "out": "out-timing",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
