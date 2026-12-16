@@ -56,7 +56,7 @@ intRecTrainer <- function(versions = intRecVersions, messages = intRecOverallLev
 }
 
 # Rewrite one omic's input with the contract's writer: its samples renamed, or its matrix marked as corrected.
-intRecRewrite <- function(dir, rename = FALSE, correction = NULL) {
+intRecRewrite <- function(dir, rename = FALSE, correction = NULL, pairs = FALSE) {
     input <- readIntegrationInputWithMatrices(dir)
     read <- input$manifest
     manifest <- list(omic_type = read$omic_type, workflow = read$workflow,
@@ -65,6 +65,8 @@ intRecRewrite <- function(dir, rename = FALSE, correction = NULL) {
         technical_replicate_column = read$technical_replicate_column, biological_sample_column = read$biological_sample_column)
     samples <- input$samples
     if (rename) samples[[manifest$biological_sample_column]] <- paste0("S-", samples[[manifest$biological_sample_column]])
+    # KIT-443 (PRE-2): a batch declared the same way in every omic: the sample's own number (KO_5 and WT_5 are one pair).
+    if (pairs) samples$batch <- sprintf("pair%02d", as.integer(sub("^.*_", "", samples[[manifest$biological_sample_column]])))
     # KIT-153: a correction comes with its corrected matrix (here the same values), beside the normalised one.
     matrices <- lapply(input$views, `[[`, "matrix")
     # KIT-184: the corrected matrix equals the normalised one here, so no removed factor can be determined; the writer's
@@ -73,7 +75,7 @@ intRecRewrite <- function(dir, rename = FALSE, correction = NULL) {
         corrected = if (is.null(correction)) list() else matrices), classes = "integration_input_removed_factors_undetermined")
 }
 
-intRecProject <- function(.local_envir = parent.frame()) {
+intRecProject <- function(.local_envir = parent.frame(), pairs = FALSE) {
     testthat::skip_if_not(dir.exists(file.path(intRecData(), "corpus")), "the tier-1 corpus is not present")
     testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
     root <- withr::local_tempdir(.local_envir = .local_envir)
@@ -89,8 +91,9 @@ intRecProject <- function(.local_envir = parent.frame()) {
         dir.create(dir, recursive = TRUE)
         stopifnot(all(file.copy(list.files(file.path(intRecData(), "corpus", omic), full.names = TRUE), dir)))
     }
-    intRecRewrite(file.path(paths$integration_dir, "transcriptomics"), rename = TRUE)
-    intRecRewrite(file.path(paths$integration_dir, "proteomics"), correction = list(state = "ruv_corrected",
+    intRecRewrite(file.path(paths$integration_dir, "transcriptomics"), rename = TRUE, pairs = pairs)
+    if (pairs) for (omic in c("lipidomics", "metabolomics")) intRecRewrite(file.path(paths$integration_dir, omic), pairs = TRUE)
+    intRecRewrite(file.path(paths$integration_dir, "proteomics"), pairs = pairs, correction = list(state = "ruv_corrected",
         method = "RUVIII_C_Varying", replicate_structure = "group", grouping_variable = "group", k = 2L))
     list(root = root, paths = paths)
 }
@@ -222,6 +225,29 @@ test_that("KIT-142: the record holds every input, the confirmed match, each sett
     # The omics' record fields are unchanged: the analysis keeps its registry fields.
     expect_identical(analysis$operation, "integration_mofa_model")
     expect_identical(analysis$outcomes$model_sha256, strrep("d", 64L))
+})
+
+test_that("KIT-443 (PRE-2): with a batch declared in every omic, the pairing table reaches the saved TSV and the record", {
+    # The corpus has 10 samples a group, so 10 pairs (10! arrangements are over the 100,000 the test enumerates, and a sample
+    # missing from an omic breaks the one-per-medium layout): every factor is refused with its reason. The computed rows are in test-kit443-pairing-association.R; this test follows the table's way
+    # from the results to the file and the record (K443P2-03).
+    project <- intRecProject(pairs = TRUE)
+    journey <- intRecJourney(project)
+    saved <- shiny::isolate(journey$bus$integration_results)
+    expect_true("factor_batch_pairing_association.tsv" %in% saved$tables)
+    written <- utils::read.delim(file.path(saved$tables_dir, "factor_batch_pairing_association.tsv"), stringsAsFactors = FALSE)
+    expect_identical(written$factor, utils::read.delim(file.path(saved$tables_dir, "factor_group_association.tsv"), stringsAsFactors = FALSE)$factor)
+    expect_true(all(written$status == "cannot_test"))
+    expect_match(written$reason[[1L]], "Pairing was not tested", fixed = TRUE)
+    expect_true(all(c("samples_lacking", "share_lacking_percent", "within_share_percent") %in% names(written)))
+    record <- buildWorkflowAnalysisRecord(journey$manager)
+    results <- record$analyses$integration_mofa_model$integration$results
+    expect_identical(results$pairing_association$factor, written$factor)
+    expect_true(all(results$pairing_association$status == "cannot_test"))
+    expect_true(all(results$association$status == "tested"))
+    # The listed file carries the checksum of the file written.
+    expect_identical(results$tables$sha256[match("factor_batch_pairing_association.tsv", results$tables$file)],
+        intRecSha(file.path(saved$tables_dir, "factor_batch_pairing_association.tsv")))
 })
 
 test_that("KIT-142: the methods paragraph and the study parameters read the record's values, as built and from JSON", {

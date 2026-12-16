@@ -17,6 +17,10 @@ test_that("KIT-443 PRE-2: a hand-computed 3-pair design gives R-squared 1 and p 
     expect_identical(perm$arrangements, 6L)
     expect_equal(perm$floor, 1 / 6)
     expect_true(perm$exact)
+    # VAL-1085: the media have the same mean (2), so the share within media is the total share; adjusted on the two-way
+    # residual df (m - 1)(M - 1) = 2 against n - M = 4: 1 - (1 - 1) * 4 / 2 = 1.
+    expect_equal(perm$within_share, 1)
+    expect_equal(perm$within_adjusted, 1)
 })
 
 test_that("KIT-443 PRE-2: hand-computed R-squared of the six re-pairings, observed (1,3,2) has p = 3/6", {
@@ -25,6 +29,9 @@ test_that("KIT-443 PRE-2: hand-computed R-squared of the six re-pairings, observ
     perm <- integrationWithinMediumPermutation(y, k443Batch(3L), k443Medium(3L))
     expect_equal(perm$r2, 0.75)
     expect_equal(perm$p, 3 / 6)
+    # Both media have mean 2: the within-media share is 0.75; adjusted 1 - (1 - 0.75) * (6 - 2) / ((3 - 1) * (2 - 1)) = 0.5.
+    expect_equal(perm$within_share, 0.75)
+    expect_equal(perm$within_adjusted, 0.5)
     # Reversed second medium: every pair sums to 4, the pair means are equal, R-squared 0, every arrangement has R2 >= 0.
     anti <- integrationWithinMediumPermutation(c(1, 2, 3, 3, 2, 1), k443Batch(3L), k443Medium(3L))
     expect_equal(anti$r2, 0)
@@ -45,6 +52,16 @@ test_that("KIT-443 PRE-2: the sepsis layout (6 + 6) has 720 arrangements and a s
     flat <- integrationWithinMediumPermutation(rep(c(1, 5), each = 6L), k443Batch(6L), k443Medium(6L))
     expect_equal(flat$r2, 0)
     expect_equal(flat$p, 1)
+    # VAL-1085: perfect pairing plus a medium shift of 10 (the audit's case). Between-pair SS = 35, total SS = 335, between-media
+    # SS = 6 * (5^2 + 5^2) = 300: 10.4% of all variation, and 35 / (335 - 300) = 100% of the variation within media. The p is 1/720.
+    shifted <- integrationWithinMediumPermutation(c(1:6, 11:16), k443Batch(6L), k443Medium(6L))
+    expect_equal(shifted$r2, 35 / 335)
+    expect_equal(shifted$within_share, 1)
+    expect_equal(shifted$within_adjusted, 1)
+    expect_equal(shifted$p, 1 / 720)
+    # A medium effect and no pairing effect: the two shares differ, the within-media one is the lower share's own.
+    pure_medium <- integrationWithinMediumPermutation(c(1, 2, 3, 4, 5, 6, 11, 12, 13, 14, 15, 16)[c(1:6, 6:1 + 6L)], k443Batch(6L), k443Medium(6L))
+    expect_equal(pure_medium$within_share, 0)
 })
 
 test_that("KIT-443 PRE-2: the exact p equals a brute-force count over every re-pairing (4 pairs, 3 media)", {
@@ -99,6 +116,11 @@ test_that("KIT-443 PRE-2: the pairing table adjusts over the factors and names t
     expect_identical(table$named, c(TRUE, FALSE, FALSE))
     expect_identical(table$batches, rep(6L, 3L))
     expect_identical(table$test, rep("within_medium_repairing", 3L))
+    # VAL-1085: R-squared of the total variation, the within-media share and its two-way adjustment; no one-way adjusted column.
+    expect_false("r2_adjusted_percent" %in% names(table))
+    expect_equal(table$r2_percent[[1L]], 100 * 35 / 335)
+    expect_equal(table$within_share_percent[[1L]], 100)
+    expect_equal(table$within_share_adjusted_percent[[1L]], 100)
     # Adjusted over every factor, then the factors shown.
     one <- integrationPairingAssociation(values, c("Factor1", "Factor2", "Factor3"), k443Declared(values), shown = "Factor3")
     expect_identical(one$factor, "Factor3")
@@ -111,6 +133,17 @@ test_that("KIT-443 PRE-2: the pairing table adjusts over the factors and names t
     expect_identical(limited$status, rep("not_tested", 2L))
     expect_true(all(is.na(limited$p_value)))
     expect_false(any(limited$named))
+    reasoned <- integrationPairingAssociation(values, "Factor1", k443Declared(values), tested = FALSE, untested_reason = "removed")
+    expect_identical(reasoned$reason, "removed")
+    expect_identical(reasoned$status, "not_tested")
+})
+
+test_that("KIT-443 PRE-2 (K443P2-02): a batch declared in some data sets but not the same way in all gives cannot_test with a reason", {
+    values <- k443Values()
+    table <- integrationPairingAssociation(values, c("Factor1", "Factor2"), NULL)
+    expect_identical(table$status, rep("cannot_test", 2L))
+    expect_match(table$reason[[1L]], "different batches in different data sets", fixed = TRUE)
+    expect_false(any(table$named))
 })
 
 test_that("KIT-443 PRE-2: a design with no one-per-medium-per-batch layout gives cannot_test with the reason, never a fallback", {
@@ -150,7 +183,12 @@ test_that("KIT-443 PRE-2: the displayed pairing table and its strings are marked
     expect_match(texts[["pairing_heading"]], "DRAFT", fixed = TRUE)
     expect_match(texts[["pairing_intro"]], "^DRAFT")
     shown <- integrationResultsPairingTable(list(pairing_association = pairing), texts)
-    expect_identical(names(shown)[[3L]], texts[["col_batches_n"]])
+    expect_identical(names(shown)[3:6], unname(texts[c("col_batches_n", "col_pair_r2", "col_pair_within", "col_pair_within_adjusted")]))
+    expect_identical(shown[[texts[["col_pair_within"]]]], c("100.0", "0.0"))
+    lacking <- cbind(pairing, samples_lacking = c(1L, 1L), share_lacking_percent = c(12.5, 40))
+    with_lacking <- integrationResultsPairingTable(list(pairing_association = lacking), texts)
+    expect_identical(with_lacking[[texts[["col_samples_lacking"]]]], c(1L, 1L))
+    expect_identical(with_lacking[[texts[["col_share_lacking"]]]], c("12", "40"))
     expect_identical(shown[[texts[["col_pairing_named"]]]], c(texts[["cell_pairing_named"]], ""))
     expect_identical(shown[[texts[["col_permutations"]]]], c("720", "720"))
     expect_null(integrationResultsPairingTable(list(pairing_association = NULL), texts))
@@ -179,12 +217,24 @@ test_that("KIT-443 PRE-2: the declared batch comes from integrationDeclaredBatch
     rna <- make(root, "transcriptomics", rep(sprintf("P%d", 1:6), 2L))
     object <- integrationViewsFromInputs(c(declared$dir, rna$dir))$object
     samples <- rev(declared$biological)
-    batch <- integrationResultsPairingBatch(object, list(), samples, c("proteomics", "transcriptomics"))
+    found <- integrationResultsPairingBatch(object, list(), samples, c("proteomics", "transcriptomics"))
+    batch <- found$batch
+    expect_true(found$declared_somewhere)
     expect_identical(names(batch), samples)
     expect_identical(unname(batch), rev(rep(sprintf("P%d", 1:6), 2L)))
+    # K443P2-02: declared in both data sets but not the same way (one sample with two labels): no batch, but declared somewhere.
+    root3 <- withr::local_tempdir()
+    first <- make(root3, "proteomics", rep(sprintf("P%d", 1:6), 2L))
+    other <- make(root3, "transcriptomics", rep(sprintf("Q%d", 1:6), 2L))
+    clash <- integrationResultsPairingBatch(integrationViewsFromInputs(c(first$dir, other$dir))$object, list(), first$biological,
+        c("proteomics", "transcriptomics"))
+    expect_null(clash$batch)
+    expect_true(clash$declared_somewhere)
     root2 <- withr::local_tempdir()
     plain <- make(root2, "proteomics", NULL)
     plain_rna <- make(root2, "transcriptomics", NULL)
-    expect_null(integrationResultsPairingBatch(integrationViewsFromInputs(c(plain$dir, plain_rna$dir))$object, list(), plain$biological,
-        c("proteomics", "transcriptomics")))
+    none <- integrationResultsPairingBatch(integrationViewsFromInputs(c(plain$dir, plain_rna$dir))$object, list(), plain$biological,
+        c("proteomics", "transcriptomics"))
+    expect_null(none$batch)
+    expect_false(none$declared_somewhere)
 })
