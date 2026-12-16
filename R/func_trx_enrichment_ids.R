@@ -109,7 +109,9 @@ trxUniprotNextUrl <- function(link) {
 #' @param page_size The page size (UniProt's maximum is 500).
 #' @param max_pages Pages per query before the answer is called incomplete.
 #' @return `list(rows, complete, release, pages, queries, failed)`: `rows` a data frame named by `fields` (all pages);
-#'   `complete` FALSE when a page failed (`failed`: `query`, `page`, `status`); `release` the `X-UniProt-Release`
+#'   `complete` FALSE when a page failed (`failed`: `query`, `page`, `status`, `reason` one of `request_failed`,
+#'   `service_status`, `invalid_response`, and the redacted `detail` of a transport failure); `release` the
+#'   `X-UniProt-Release`
 #'   header; `pages` the pages fetched.
 #' @noRd
 trxEnrichmentUniprotFetch <- function(queries, fields = TRX_UNIPROT_GENE_FIELDS, progress = NULL,
@@ -124,13 +126,20 @@ trxEnrichmentUniprotFetch <- function(queries, fields = TRX_UNIPROT_GENE_FIELDS,
         repeat {
             page_number <- page_number + 1L
             pages <- pages + 1L
-            response <- if (page_number > max_pages) NULL else tryCatch(perform(request), error = function(e) NULL)
+            detail <- NA_character_
+            if (page_number > max_pages) detail <- "the answer has more pages than the limit"
+            response <- if (page_number > max_pages) NULL else tryCatch(perform(request), error = function(e) {
+                detail <<- uniprotConditionDetail(e)
+                NULL
+            })
             status <- if (is.null(response)) NA_integer_ else as.integer(httr2::resp_status(response))
             page <- if (identical(status, 200L)) {
                 trxUniprotParsePage(httr2::resp_body_string(response, encoding = "UTF-8"), fields)
             }
             if (is.null(page)) {
-                failed <- list(query = i, page = page_number, status = status)
+                reason <- if (is.null(response)) "request_failed" else
+                    if (identical(status, 200L)) "invalid_response" else "service_status"
+                failed <- list(query = i, page = page_number, status = status, reason = reason, detail = detail)
                 break
             }
             rows[[length(rows) + 1L]] <- page
@@ -162,11 +171,13 @@ trxUniprotNames <- function(slot) {
     names[nzchar(names)]
 }
 
-#' The rows of one entry that attribute it to an identifier: `primary` (the primary gene names, lower case, `|`-joined, of
-#' the slot or, for a cross-reference match, of the whole entry; empty when the gene has none), `token` (lower case) and
-#' `kind` (`strong`: primary, ordered locus or ORF name; `weak`: synonym; `xref`: Ensembl or Entrez). Two rows of one
-#' identifier belong to different genes when they carry different primary names.
-#' @return The data frame `accession`, `primary`, `token`, `kind`.
+#' The rows of one entry that attribute it to an identifier: `primary` (the first primary gene name of the slot, lower
+#' case; for a cross-reference match the entry's only primary name, or empty when it has none or several), `locus` (the
+#' first ordered-locus name of the slot, lower case; empty for a cross-reference match or a gene without one), `token`
+#' (lower case) and `kind` (`strong`: primary, ordered locus or ORF name; `weak`: synonym; `xref`: Ensembl or Entrez).
+#' Two rows of one identifier belong to different genes when both carry a primary name and the names differ, or both
+#' carry an ordered-locus name and the names differ; an empty value joins.
+#' @return The data frame `accession`, `primary`, `locus`, `token`, `kind`.
 #' @noRd
 trxUniprotEntryRows <- function(entries, id_type) {
     long <- vector("list", nrow(entries))
@@ -179,13 +190,18 @@ trxUniprotEntryRows <- function(entries, id_type) {
             names <- trxUniprotNames(slots$primary[[i]])
             if (length(names)) tolower(names[[1L]]) else ""
         }, "")
+        locus <- vapply(seq_len(n), function(i) {
+            names <- trxUniprotNames(slots$oln[[i]])
+            if (length(names)) tolower(names[[1L]]) else ""
+        }, "")
         strong <- lapply(seq_len(n), function(i) tolower(c(trxUniprotNames(slots$primary[[i]]),
             trxUniprotNames(slots$oln[[i]]), trxUniprotNames(slots$orf[[i]]))))
         weak <- lapply(seq_len(n), function(i) tolower(trxUniprotNames(slots$synonym[[i]])))
         if (identical(id_type, "gene_exact")) {
             token <- as.character(c(unlist(strong, use.names = FALSE), unlist(weak, use.names = FALSE)))
             long[[r]] <- data.frame(accession = rep(entries$accession[[r]], length(token)),
-                primary = as.character(c(rep(primary, lengths(strong)), rep(primary, lengths(weak)))), token = token,
+                primary = as.character(c(rep(primary, lengths(strong)), rep(primary, lengths(weak)))),
+                locus = as.character(c(rep(locus, lengths(strong)), rep(locus, lengths(weak)))), token = token,
                 kind = c(rep("strong", sum(lengths(strong))), rep("weak", sum(lengths(weak)))), stringsAsFactors = FALSE)
         } else {
             tokens <- if (identical(id_type, "ensembl")) {
@@ -194,15 +210,19 @@ trxUniprotEntryRows <- function(entries, id_type) {
             } else {
                 regmatches(entries$xref_geneid[[r]], gregexpr("[0-9]+", entries$xref_geneid[[r]]))[[1L]]
             }
-            entry_primary <- paste(sort(unique(primary[nzchar(primary)]), method = "radix"), collapse = "|")
+            # a cross-reference names one gene, the entry may hold several: an entry with more than one primary name
+            # joins like an entry without one (its identity is unknown); with one name, that name is the identity
+            names_of_entry <- unique(primary[nzchar(primary)])
+            entry_primary <- if (length(names_of_entry) == 1L) names_of_entry else ""
             long[[r]] <- data.frame(accession = rep(entries$accession[[r]], length(tokens)),
-                primary = rep(entry_primary, length(tokens)), token = as.character(tokens),
+                primary = rep(entry_primary, length(tokens)), locus = rep("", length(tokens)),
+                token = as.character(tokens),
                 kind = rep("xref", length(tokens)), stringsAsFactors = FALSE)
         }
     }
     if (length(long)) do.call(rbind, long) else
-        data.frame(accession = character(), primary = character(), token = character(), kind = character(),
-            stringsAsFactors = FALSE)
+        data.frame(accession = character(), primary = character(), locus = character(), token = character(),
+            kind = character(), stringsAsFactors = FALSE)
 }
 
 #' The highest-expression gene keeps a shared target (rule 6; also the reduction of KIT-432's other gene routes)
@@ -271,8 +291,9 @@ trxUniprotMatchEntries <- function(entries, ids, id_type, taxon, logcpm) {
         hits <- long[index, , drop = FALSE]
         if (any(hits$kind == "strong")) hits <- hits[hits$kind == "strong", , drop = FALSE]
         hits_of[[i]] <- hits
-        primaries <- unique(unlist(strsplit(hits$primary, "|", fixed = TRUE), use.names = FALSE))
-        status[[i]] <- if (length(primaries[nzchar(primaries)]) > 1L) "ambiguous" else "matched"
+        different <- length(unique(hits$primary[nzchar(hits$primary)])) > 1L ||
+            length(unique(hits$locus[nzchar(hits$locus)])) > 1L
+        status[[i]] <- if (different) "ambiguous" else "matched"
     }
     used <- unique(unlist(lapply(hits_of, function(hits) hits$accession), use.names = FALSE))
     matched <- which(status == "matched")
@@ -302,9 +323,30 @@ trxUniprotMatchEntries <- function(entries, ids, id_type, taxon, logcpm) {
         entries = entry_count, stringsAsFactors = FALSE), counts = counts)
 }
 
+#' Refuse an incomplete UniProt answer: an error of its own class (the warning class of the proteomics route keeps its
+#' meaning) that carries the outcome fields `uniprotOutcomeFromCondition()` reads, with the reused UniProt sentence
+#' (DRAFT) and the statement that no enrichment was run.
+#' @param answer The client hook's answer (`failed`: `query`, `page`, `status`, optionally `reason`, `detail`).
+#' @noRd
+trxEnrichmentUniprotRefuse <- function(answer) {
+    failed <- answer$failed
+    total <- as.integer(answer$queries %||% 1L)
+    not_sent <- max(0L, total - as.integer(failed$query %||% total))
+    status <- failed$status
+    outcome <- list(reason = failed$reason %||% "request_failed", detail = failed$detail %||% NA_character_,
+        requests_total = total, requests_failed = 1L + not_sent, requests_not_sent = not_sent,
+        statuses = if (length(status) && !is.na(status)) as.integer(status) else integer())
+    sentence <- uniprotAnnotationSentence(outcome)
+    rlang::abort(paste(sentence, "No enrichment was run."),
+        class = c("trx_enrichment_uniprot_incomplete", "prot_annotation_uniprot_refused"),
+        reason = outcome$reason, detail = outcome$detail, requests_total = outcome$requests_total,
+        requests_failed = outcome$requests_failed, requests_not_sent = outcome$requests_not_sent,
+        statuses = outcome$statuses, pages = answer$pages, failed = failed)
+}
+
 #' The S-uniprot annotation of a transcriptomics gene table: query, page through, match, reduce
 #'
-#' Refuses an incomplete answer (a failed page) with class `prot_annotation_uniprot_incomplete` and returns nothing: no
+#' Refuses an incomplete answer (a failed page) with class `trx_enrichment_uniprot_incomplete` and returns nothing: no
 #' partial table is used. A zero-hit answer is not an error (`counts$matched` is 0; the caller refuses with its own
 #' sentence).
 #' @param de The gene table: one row per gene with the id column and `logcpm_column`.
@@ -332,11 +374,7 @@ trxEnrichmentUniprotAnnotations <- function(de, id_column, taxon, logcpm_column 
     id_type <- trxEnrichmentIdType(ids)
     queries <- trxEnrichmentUniprotQueries(ids, id_type, taxon, chunk_size)
     answer <- fetch(queries, TRX_UNIPROT_GENE_FIELDS, progress)
-    if (!isTRUE(answer$complete)) {
-        rlang::abort(paste("UniProt did not return every page of its answer, so no annotation was used and no",
-            "enrichment was run."), class = c("prot_annotation_uniprot_incomplete", "prot_annotation_uniprot_refused"),
-            pages = answer$pages, failed = answer$failed)
-    }
+    if (!isTRUE(answer$complete)) trxEnrichmentUniprotRefuse(answer)
     matched <- trxUniprotMatchEntries(answer$rows, ids, id_type, taxon, logcpm)
     matched$id_type <- id_type
     matched$release <- answer$release
@@ -354,12 +392,13 @@ trxEnrichmentUniprotAnnotations <- function(de, id_column, taxon, logcpm_column 
 #'
 #' The annotation table is in the shape `buildUniprotGoGeneSets()` reads (aspect columns absent from the data are NA).
 #' The counts are those of the kernel: `annotated` is the tested genes in the term table after GO.db filtering,
-#' propagation and aspect-root removal (`enrichmentGoTestable()$universe`), `unmatched` the other tested genes.
+#' propagation and aspect-root removal (`enrichmentGoTestable()$universe`), `unannotated` the other tested genes.
 #' @param gene_go Data frame `Entry` (the gene id), `go_id` (GO ids separated by `;`) and optionally `Reviewed`.
 #' @param tested_ids The tested genes' ids.
 #' @param status NULL or the `status` table of `trxUniprotMatchEntries()` (`gene`, `status`).
 #' @return `list(annotations, sets, mapping, mapping_sha256, counts, go_ids_not_in_go_db)`: `mapping` has `gene`,
-#'   `status`, `annotated` ("yes"/"no") and `go_count` (distinct direct GO ids GO.db holds), sorted by gene (C locale).
+#'   `status`, `entries`, `kept_gene` (NA without a status table), `annotated` ("yes"/"no") and `go_count` (distinct
+#'   direct GO ids GO.db holds), sorted by gene (C locale).
 #' @noRd
 trxEnrichmentAnnotationTable <- function(gene_go, tested_ids, status = NULL) {
     tested <- as.character(tested_ids)
@@ -381,12 +420,16 @@ trxEnrichmentAnnotationTable <- function(gene_go, tested_ids, status = NULL) {
         found <- status$status[match(tested, status$gene)]
         ifelse(is.na(found), "unmatched", found)
     }
-    mapping <- data.frame(gene = tested, status = source, annotated = ifelse(tested %in% annotated, "yes", "no"),
+    from_status <- function(column, empty) {
+        if (is.null(status) || !column %in% names(status)) rep(empty, length(tested)) else status[[column]][match(tested, status$gene)]
+    }
+    mapping <- data.frame(gene = tested, status = source, entries = as.integer(from_status("entries", NA_integer_)),
+        kept_gene = as.character(from_status("kept_gene", NA_character_)), annotated = ifelse(tested %in% annotated, "yes", "no"),
         go_count = ifelse(tested %in% names(go_count), unname(go_count[tested]), 0L), stringsAsFactors = FALSE)
     rownames(mapping) <- NULL
     list(annotations = annotations, sets = sets, mapping = mapping,
         mapping_sha256 = canonicalReferenceMappingSha256(mapping, order_by = "gene"),
-        counts = list(tested = length(tested), annotated = length(annotated), unmatched = length(tested) - length(annotated),
+        counts = list(tested = length(tested), annotated = length(annotated), unannotated = length(tested) - length(annotated),
             universe = as.integer(universe)),
         go_ids_not_in_go_db = lost)
 }

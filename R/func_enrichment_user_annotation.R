@@ -49,7 +49,7 @@ enrichmentUserAnnotationTable <- function(path) {
         na = character(), trim_ws = TRUE, progress = FALSE, altrep = FALSE, show_col_types = FALSE,
         .name_repair = "minimal"), stringsAsFactors = FALSE, check.names = FALSE), error = function(e) NULL)
     if (is.null(table) || ncol(table) < 2L) enrichmentUserAnnotationRefuse("unusable")
-    names(table)[[1L]] <- sub("^﻿", "", names(table)[[1L]])
+    names(table)[[1L]] <- sub("^\uFEFF", "", names(table)[[1L]])
     if (anyNA(names(table)) || any(!nzchar(trimws(names(table))))) enrichmentUserAnnotationRefuse("unusable")
     table[] <- lapply(table, function(column) trimws(as.character(column)))
     table
