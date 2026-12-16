@@ -30,7 +30,9 @@
 #   strains, so the driver keeps the annotation columns and the strain's 12 runs of the CKAN design before importing. The MAFs have
 #   no `metabolite` and no `is_internal_standard` column (P0 output): the import format and the internal-standard pattern of the real
 #   run (`--maf-format`, `--is-pattern`) are fixed by the coordinator at the BIND; the fixture uses the flag-column reader.
-#   --negative-control: the RNA run with the bad design (use --batch numeric) up to the DA; passes (exit 0) only if the gate FIRES.
+#   --negative-control: the RNA run up to the DA; passes (exit 0) only if the gate FIRES. Finding of the dry runs (49927243544,
+#            49930857043): with the batch NOT in the model the gate fires (residual_df 9 against 4); numeric batch labels do NOT fire it in
+#            transcriptomics, because the app turns the batch column into a factor (ruvBatchFactorDesign), so `--batch numeric` gives 4.
 # Exit status 0 when every check passes (with --negative-control: when the gate fired); otherwise 1.
 
 argv <- commandArgs(trailingOnly = TRUE)
