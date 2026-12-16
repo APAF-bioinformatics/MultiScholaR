@@ -12,7 +12,9 @@ out <- args[[4L]]
 if (grepl("^kc", key)) stop("real data is refused by name: ", key)
 tools <- file.path(repo, "tools", "profiling")
 bindings <- jsonlite::read_json(file.path(repo, "docs/qa/workflow-execution/kit/bindings.json"), simplifyVector = TRUE)
-bound <- bindings$corpora[[key]]
+# KIT-437: the 50, 100 and 200 sample DIA corpora are the exact per-sample prefixes of the bound `full` recipe.
+derived <- c(full50 = 50L, full100 = 100L, full200 = 200L)
+bound <- bindings$corpora[[if (key %in% names(derived)) "full" else key]]
 if (is.null(bound)) stop("corpus ", key, " is not bound")
 if (!isTRUE(bound$synthetic)) stop("corpus ", key, " is not synthetic")
 generators <- new.env(parent = globalenv())
@@ -34,11 +36,12 @@ manifest <- switch(key,
     tmt_fixture = { protein(); generators$writeKitFixtureCorpus(directory, "tmt", repo) },
     lfq_300 = { protein(); generators$writeKitLfqCorpus(directory, generators$kitProteinRecipe("lfq", recipe$samples, recipe$proteins)) },
     tmt_300 = { protein(); generators$writeKitTmtCorpus(directory, generators$kitProteinRecipe("tmt", recipe$samples, recipe$proteins)) },
-    screen = , full = {
+    screen = , full = , full50 = , full100 = , full200 = {
         # The bound recipe itself (its counts are the bound ones); the encoder comes from the fixtures helper, sourced
         # (not edited) as runPerf107SyntheticCorpus sources it.
         sys.source(file.path(tools, "workflow_perf107_synthetic.R"), generators)
         sys.source(file.path(repo, "tests/testthat/helper-workflow-checkpoint-fixtures.R"), generators)
+        if (key %in% names(derived)) { recipe$samples <- derived[[key]]; recipe$counts <- recipe$counts[seq_len(derived[[key]])] }
         recipe$seed <- as.integer(recipe$seed); recipe$samples <- as.integer(recipe$samples)
         recipe$universe <- as.integer(recipe$universe); recipe$counts <- as.integer(recipe$counts)
         recipe$cutoff <- as.integer(recipe$cutoff); recipe$proteins <- as.integer(recipe$proteins)
@@ -51,7 +54,7 @@ files <- files[!basename(files) %in% c("manifest.json", "generation-status.json"
 rows <- do.call(rbind, lapply(files, function(path) {
     name <- basename(path)
     sha <- digest::digest(file = path, algo = "sha256")
-    bound_sha <- bound$files[[name]]$sha256 %||% NA_character_
+    bound_sha <- if (key %in% names(derived)) NA_character_ else bound$files[[name]]$sha256 %||% NA_character_
     data.frame(corpus = key, file = name, bytes = file.size(path), sha256 = sha, bound_sha256 = bound_sha,
         match = if (is.na(bound_sha)) NA else identical(sha, bound_sha), stringsAsFactors = FALSE)
 }))

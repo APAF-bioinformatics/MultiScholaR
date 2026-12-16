@@ -30,11 +30,11 @@ done < "$LANE/.github/k209/k209-builds.tsv"
 # unit -> route, corpus, format
 declare -A ROUTE=([U1]=lipidomics [U2]=metabolomics [U3]=transcriptomics [U4]=DIA [U5]=DIA_LIMPA [S1]=protein [S2]=protein
     [CAL]=calibration [U6]=lipidomics [U7]=metabolomics [U8]=transcriptomics [U9]=DIA [U10]=DIA_LIMPA [U11]=protein [U12]=protein
-    [D1]=lipidomics [D2]=metabolomics [D3]=transcriptomics [D4]=DIA [D5]=DIA_LIMPA [D6]=protein [D7]=protein [X10]=DIA_LIMPA)
+    [K8]=DIA [K50]=DIA [K100]=DIA [K200]=DIA [K300]=DIA [D1]=lipidomics [D2]=metabolomics [D3]=transcriptomics [D4]=DIA [D5]=DIA_LIMPA [D6]=protein [D7]=protein [X10]=DIA_LIMPA)
 declare -A CORPUS=([U1]=lipid_screen [U2]=metab_screen [U3]=trx_screen [U4]=screen [U5]=screen [S1]=lfq_fixture [S2]=tmt_fixture
     [CAL]=none [U6]=lipid_large_missing [U7]=metab_large_missing [U8]=trx_60k_200 [U9]=full [U10]=full [U11]=lfq_300 [U12]=tmt_300
-    [D1]=lipid_large_missing [D2]=metab_large_missing [D3]=trx_60k_200 [D4]=full [D5]=full [D6]=lfq_300 [D7]=tmt_300 [X10]=full)
-declare -A FORMAT=([U4]=diann [U5]=diann [S1]=maxquant [S2]=pd_tmt [U9]=diann [U10]=diann [U11]=maxquant [U12]=pd_tmt
+    [K8]=screen [K50]=full50 [K100]=full100 [K200]=full200 [K300]=full [D1]=lipid_large_missing [D2]=metab_large_missing [D3]=trx_60k_200 [D4]=full [D5]=full [D6]=lfq_300 [D7]=tmt_300 [X10]=full)
+declare -A FORMAT=([K8]=diann [K50]=diann [K100]=diann [K200]=diann [K300]=diann [U4]=diann [U5]=diann [S1]=maxquant [S2]=pd_tmt [U9]=diann [U10]=diann [U11]=maxquant [U12]=pd_tmt
     [D4]=diann [D5]=diann [D6]=maxquant [D7]=pd_tmt [X10]=diann)
 # Journey time limits (seconds): 3 x the measured process wall (the dated section). Units without one run to the deadline.
 declare -A LIMIT=([U1]=376 [U2]=352 [U3]=234 [U4]=863 [U5]=763 [S1]=203 [S2]=202 [U7]=4033 [U9]=7408 [U10]=7699)
@@ -106,6 +106,23 @@ shipped() { # <D unit>: the candidate's shipped defaults, to the job's deadline
 }
 
 case "$plan" in
+    k437-life)
+        # KIT-437 lifecycle: L4 (the five corpora and their row counts), L1 (50 samples to the end), L3 (8 samples, memory.max 900 MiB).
+        for key in screen full50 full100 full200 full; do
+            corpus "$key" || STOP="corpus $key"
+            [ -f "$WORK/corpus/$key/report.tsv" ] && printf '%s\t%s\n' "$key" "$(( $(wc -l < "$WORK/corpus/$key/report.tsv") - 1 ))" >> "$RES/corpus-rows.tsv"
+        done
+        journey K50 C 1 life "" false "$MEMORY_LIMIT" "$(limit_of K50)"
+        journey K8 C 1 life fail_memory false 943718400 600
+        ;;
+    k437-r*)
+        # KIT-437 Series A: one repeat of the five sizes, largest first (a deadline cut cannot fall on the 300-sample member).
+        rep=${plan#k437-r}
+        for key in screen full50 full100 full200 full; do corpus "$key" || STOP="corpus $key"; done
+        for unit in K300 K200 K100 K50 K8; do
+            journey "$unit" C "$rep" "R$rep" "" false "$MEMORY_LIMIT" "$(limit_of "$unit")"
+        done
+        ;;
     probe-ruv-base)
         # Addendum A2: does the base refuse the bound manual RUV at normalisation_ruv too? One journey each, stopped there.
         for key in lfq_300 tmt_300; do corpus "$key" || STOP="corpus $key"; done

@@ -1,11 +1,7 @@
 {
-  "label": "p3",
-  "attempt": "counted",
+  "label": "k437-life",
+  "attempt": "lifecycle",
   "jobs": [
-    {"name": "p3-U7", "plan": "p3-U7", "timeout": 240},
-    {"name": "p3-U8", "plan": "p3-U8", "timeout": 180},
-    {"name": "p3-U9", "plan": "p3-U9", "timeout": 240},
-    {"name": "p3-U10", "plan": "p3-U10", "timeout": 240},
-    {"name": "p3-U12", "plan": "p3-U12", "timeout": 240}
+    {"name": "k437-life", "plan": "k437-life", "timeout": 120}
   ]
 }

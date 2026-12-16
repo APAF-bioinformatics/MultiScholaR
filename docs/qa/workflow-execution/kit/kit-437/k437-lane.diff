@@ -1,0 +1,150 @@
+diff --git a/.github/k209/k209-builds.tsv b/.github/k209/k209-builds.tsv
+index 549c75b63..23591a1d9 100644
+--- a/.github/k209/k209-builds.tsv
++++ b/.github/k209/k209-builds.tsv
+@@ -1,3 +1,2 @@
+ build	commit
+-base	b468a885c28ea7dfe228a0fdaad947825bc4839e
+-C	91e3cdcb5e3a6fa34712a1575ecbfb855ed02cf2
++C	56c4d142e3c5ab3e1164b6260fd3595c00246290
+diff --git a/.github/k209/k209-corpus.R b/.github/k209/k209-corpus.R
+index c80cc8486..0e92a2bfd 100644
+--- a/.github/k209/k209-corpus.R
++++ b/.github/k209/k209-corpus.R
+@@ -12,7 +12,9 @@ out <- args[[4L]]
+ if (grepl("^kc", key)) stop("real data is refused by name: ", key)
+ tools <- file.path(repo, "tools", "profiling")
+ bindings <- jsonlite::read_json(file.path(repo, "docs/qa/workflow-execution/kit/bindings.json"), simplifyVector = TRUE)
+-bound <- bindings$corpora[[key]]
++# KIT-437: the 50, 100 and 200 sample DIA corpora are the exact per-sample prefixes of the bound `full` recipe.
++derived <- c(full50 = 50L, full100 = 100L, full200 = 200L)
++bound <- bindings$corpora[[if (key %in% names(derived)) "full" else key]]
+ if (is.null(bound)) stop("corpus ", key, " is not bound")
+ if (!isTRUE(bound$synthetic)) stop("corpus ", key, " is not synthetic")
+ generators <- new.env(parent = globalenv())
+@@ -34,11 +36,12 @@ manifest <- switch(key,
+     tmt_fixture = { protein(); generators$writeKitFixtureCorpus(directory, "tmt", repo) },
+     lfq_300 = { protein(); generators$writeKitLfqCorpus(directory, generators$kitProteinRecipe("lfq", recipe$samples, recipe$proteins)) },
+     tmt_300 = { protein(); generators$writeKitTmtCorpus(directory, generators$kitProteinRecipe("tmt", recipe$samples, recipe$proteins)) },
+-    screen = , full = {
++    screen = , full = , full50 = , full100 = , full200 = {
+         # The bound recipe itself (its counts are the bound ones); the encoder comes from the fixtures helper, sourced
+         # (not edited) as runPerf107SyntheticCorpus sources it.
+         sys.source(file.path(tools, "workflow_perf107_synthetic.R"), generators)
+         sys.source(file.path(repo, "tests/testthat/helper-workflow-checkpoint-fixtures.R"), generators)
++        if (key %in% names(derived)) { recipe$samples <- derived[[key]]; recipe$counts <- recipe$counts[seq_len(derived[[key]])] }
+         recipe$seed <- as.integer(recipe$seed); recipe$samples <- as.integer(recipe$samples)
+         recipe$universe <- as.integer(recipe$universe); recipe$counts <- as.integer(recipe$counts)
+         recipe$cutoff <- as.integer(recipe$cutoff); recipe$proteins <- as.integer(recipe$proteins)
+@@ -51,7 +54,7 @@ files <- files[!basename(files) %in% c("manifest.json", "generation-status.json"
+ rows <- do.call(rbind, lapply(files, function(path) {
+     name <- basename(path)
+     sha <- digest::digest(file = path, algo = "sha256")
+-    bound_sha <- bound$files[[name]]$sha256 %||% NA_character_
++    bound_sha <- if (key %in% names(derived)) NA_character_ else bound$files[[name]]$sha256 %||% NA_character_
+     data.frame(corpus = key, file = name, bytes = file.size(path), sha256 = sha, bound_sha256 = bound_sha,
+         match = if (is.na(bound_sha)) NA else identical(sha, bound_sha), stringsAsFactors = FALSE)
+ }))
+diff --git a/.github/k209/k209-limits.tsv b/.github/k209/k209-limits.tsv
+index d459dd047..eaa6f1ebf 100644
+--- a/.github/k209/k209-limits.tsv
++++ b/.github/k209/k209-limits.tsv
+@@ -1,5 +1,6 @@
+ unit	seconds
+-U6	4666
+-U8	887
+-U11	2223
+-U12	2216
++K8	900
++K50	2400
++K100	3600
++K200	5400
++K300	7200
+diff --git a/.github/k209/k209-params.json b/.github/k209/k209-params.json
+index 24c4e4d0a..0483b3ccd 100644
+--- a/.github/k209/k209-params.json
++++ b/.github/k209/k209-params.json
+@@ -1,11 +1,7 @@
+ {
+-  "label": "p3",
+-  "attempt": "counted",
++  "label": "k437-life",
++  "attempt": "lifecycle",
+   "jobs": [
+-    {"name": "p3-U7", "plan": "p3-U7", "timeout": 240},
+-    {"name": "p3-U8", "plan": "p3-U8", "timeout": 180},
+-    {"name": "p3-U9", "plan": "p3-U9", "timeout": 240},
+-    {"name": "p3-U10", "plan": "p3-U10", "timeout": 240},
+-    {"name": "p3-U12", "plan": "p3-U12", "timeout": 240}
++    {"name": "k437-life", "plan": "k437-life", "timeout": 120}
+   ]
+ }
+diff --git a/.github/k209/k209-plan.sh b/.github/k209/k209-plan.sh
+index 9713e6160..1ce0b4a80 100644
+--- a/.github/k209/k209-plan.sh
++++ b/.github/k209/k209-plan.sh
+@@ -30,11 +30,11 @@ done < "$LANE/.github/k209/k209-builds.tsv"
+ # unit -> route, corpus, format
+ declare -A ROUTE=([U1]=lipidomics [U2]=metabolomics [U3]=transcriptomics [U4]=DIA [U5]=DIA_LIMPA [S1]=protein [S2]=protein
+     [CAL]=calibration [U6]=lipidomics [U7]=metabolomics [U8]=transcriptomics [U9]=DIA [U10]=DIA_LIMPA [U11]=protein [U12]=protein
+-    [D1]=lipidomics [D2]=metabolomics [D3]=transcriptomics [D4]=DIA [D5]=DIA_LIMPA [D6]=protein [D7]=protein [X10]=DIA_LIMPA)
++    [K8]=DIA [K50]=DIA [K100]=DIA [K200]=DIA [K300]=DIA [D1]=lipidomics [D2]=metabolomics [D3]=transcriptomics [D4]=DIA [D5]=DIA_LIMPA [D6]=protein [D7]=protein [X10]=DIA_LIMPA)
+ declare -A CORPUS=([U1]=lipid_screen [U2]=metab_screen [U3]=trx_screen [U4]=screen [U5]=screen [S1]=lfq_fixture [S2]=tmt_fixture
+     [CAL]=none [U6]=lipid_large_missing [U7]=metab_large_missing [U8]=trx_60k_200 [U9]=full [U10]=full [U11]=lfq_300 [U12]=tmt_300
+-    [D1]=lipid_large_missing [D2]=metab_large_missing [D3]=trx_60k_200 [D4]=full [D5]=full [D6]=lfq_300 [D7]=tmt_300 [X10]=full)
+-declare -A FORMAT=([U4]=diann [U5]=diann [S1]=maxquant [S2]=pd_tmt [U9]=diann [U10]=diann [U11]=maxquant [U12]=pd_tmt
++    [K8]=screen [K50]=full50 [K100]=full100 [K200]=full200 [K300]=full [D1]=lipid_large_missing [D2]=metab_large_missing [D3]=trx_60k_200 [D4]=full [D5]=full [D6]=lfq_300 [D7]=tmt_300 [X10]=full)
++declare -A FORMAT=([K8]=diann [K50]=diann [K100]=diann [K200]=diann [K300]=diann [U4]=diann [U5]=diann [S1]=maxquant [S2]=pd_tmt [U9]=diann [U10]=diann [U11]=maxquant [U12]=pd_tmt
+     [D4]=diann [D5]=diann [D6]=maxquant [D7]=pd_tmt [X10]=diann)
+ # Journey time limits (seconds): 3 x the measured process wall (the dated section). Units without one run to the deadline.
+ declare -A LIMIT=([U1]=376 [U2]=352 [U3]=234 [U4]=863 [U5]=763 [S1]=203 [S2]=202 [U7]=4033 [U9]=7408 [U10]=7699)
+@@ -106,6 +106,23 @@ shipped() { # <D unit>: the candidate's shipped defaults, to the job's deadline
+ }
+ 
+ case "$plan" in
++    k437-life)
++        # KIT-437 lifecycle: L4 (the five corpora and their row counts), L1 (50 samples to the end), L3 (8 samples, memory.max 900 MiB).
++        for key in screen full50 full100 full200 full; do
++            corpus "$key" || STOP="corpus $key"
++            [ -f "$WORK/corpus/$key/report.tsv" ] && printf '%s\t%s\n' "$key" "$(( $(wc -l < "$WORK/corpus/$key/report.tsv") - 1 ))" >> "$RES/corpus-rows.tsv"
++        done
++        journey K50 C 1 life "" false "$MEMORY_LIMIT" "$(limit_of K50)"
++        journey K8 C 1 life fail_memory false 943718400 600
++        ;;
++    k437-r*)
++        # KIT-437 Series A: one repeat of the five sizes, largest first (a deadline cut cannot fall on the 300-sample member).
++        rep=${plan#k437-r}
++        for key in screen full50 full100 full200 full; do corpus "$key" || STOP="corpus $key"; done
++        for unit in K300 K200 K100 K50 K8; do
++            journey "$unit" C "$rep" "R$rep" "" false "$MEMORY_LIMIT" "$(limit_of "$unit")"
++        done
++        ;;
+     probe-ruv-base)
+         # Addendum A2: does the base refuse the bound manual RUV at normalisation_ruv too? One journey each, stopped there.
+         for key in lfq_300 tmt_300; do corpus "$key" || STOP="corpus $key"; done
+diff --git a/.github/workflows/k209-measure.yml b/.github/workflows/k209-measure.yml
+index 699ac7662..13f29dae7 100644
+--- a/.github/workflows/k209-measure.yml
++++ b/.github/workflows/k209-measure.yml
+@@ -18,7 +18,7 @@ name: In-process memory discovery (KIT-209)
+ on:
+   push:
+     branches:
+-      - "run-kit209-memory"
++      - "run-kit437-a"
+     paths:
+       - .github/k209/k209-params.json
+   workflow_dispatch:
+@@ -46,10 +46,10 @@ jobs:
+         run: |
+           p=.github/k209/k209-params.json
+           jq -e '(.label | type == "string" and test("^[A-Za-z0-9][A-Za-z0-9-]{0,40}$")) and
+-            (.attempt | IN("g0a", "g0p", "probe", "counted", "instrument")) and
++            (.attempt | IN("g0a", "g0p", "probe", "counted", "instrument", "lifecycle")) and
+             (.jobs | type == "array" and length >= 1 and length <= 8 and
+               all(.name | type == "string" and test("^[A-Za-z0-9][A-Za-z0-9-]{0,30}$")) and
+-              all(.plan | test("^(g0a|g0a-error|g0p1|g0p2|g0p3|probe-ruv-base|m1|j[1-6]|d6|d7|x10|p3-U([6-9]|1[0-2]))$")) and
++              all(.plan | test("^(k437-life|k437-r[1-5]|g0a|g0a-error|g0p1|g0p2|g0p3|probe-ruv-base|m1|j[1-6]|d6|d7|x10|p3-U([6-9]|1[0-2]))$")) and
+               all(.timeout | type == "number" and . == floor and . >= 20 and . <= 340))' "$p" > /dev/null \
+             || { echo "::error::k209-params.json is not valid"; exit 1; }
+           echo "jobs=$(jq -c .jobs "$p")" | tee -a "$GITHUB_OUTPUT"
