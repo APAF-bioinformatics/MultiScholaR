@@ -1,0 +1,57 @@
+{
+  "requested_by": "KIT-434 (a) counted stage, request 2 of 2 (seeds 20263007-12; VAL-1086; dispatched without waiting for request 1: R = 12 is fixed)",
+  "label": "KIT-434 twin counted 2 of 2 (643da4a2)",
+  "package_commit": "643da4a2998fb27281123ae7d56607e72a86e384",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "proteomics",
+        "162",
+        "prot_tmt",
+        "-",
+        "datasets=tmt_tech",
+        "k434-twin-c2",
+        "counted;units=re:^tmt_tech-full-s;opts=technical_replicates,none;bd=batch_in_model,none;bdonly"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score",
+        "K434_TWIN_SEEDS": "20263007,20263008,20263009,20263010,20263011,20263012"
+      },
+      "out": "k434-twin-c2",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 150
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "k434-twin-c2-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score",
+        "K434_TWIN_SEEDS": "20263007,20263008,20263009,20263010,20263011,20263012"
+      },
+      "out": "k434-twin-c2-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
