@@ -56,11 +56,11 @@ test_that("KIT-421: the classifier and the known table exist in run-lanes.R and 
     expect_true(is.function(fns$classifyLanes) && is.function(fns$detectLanePlatform) && is.function(fns$knownPlatformDifferences))
     if (!is.function(fns$classifyLanes)) return(invisible())
     table <- fns$knownPlatformDifferences()
-    expect_length(table, 5L)
+    expect_length(table, 2L) # KIT-440: only the two Windows rows; Linux has none
     pins <- unlist(lapply(table, function(entry) entry$oracle))
     expect_true(all(grepl("^[0-9a-f]{64}$", pins)))
     counts <- vapply(table, function(entry) length(entry$oracle), 0L)
-    expect_identical(sort(counts), c(6L, 6L, 6L, 6L, 9L))
+    expect_identical(sort(counts), c(6L, 9L))
     # nothing but base R: the definitions are evaluated in an environment whose parent is baseenv()
     expect_identical(environmentName(parent.env(environment(fns$classifyLanes))), "base")
 })
@@ -225,38 +225,32 @@ test_that("KIT-421: a failure that is not one of the known differences fails the
     expect_false(verdictOf(fns, "windows", twice)$passed)
 })
 
-test_that("KIT-421: the two host-dependent Linux rows may be absent, and when present must match exactly; the Windows limpa row may not be absent", {
+test_that("KIT-440: Linux has no known row, so any difference on a Linux platform is unexpected; the Windows limpa row may not be absent", {
     fns <- laneFunctions()
     expect_true(is.function(fns$classifyLanes))
     if (!is.function(fns$classifyLanes)) return(invisible())
-    for (platform in c("ubuntu-22.04", "ubuntu-24.04")) {
-        run <- plantedRun(fns, platform)
-        absent <- run
-        host <- absent$rows$lane %in% c("prot_tmt", "prot_lfq_fragpipe")
-        absent$rows <- absent$rows[!host, , drop = FALSE]
-        absent$failures <- absent$failures[!absent$failures$lane %in% c("prot_tmt", "prot_lfq_fragpipe"), , drop = FALSE]
-        absent$summary$failed[absent$summary$lane %in% c("prot_tmt", "prot_lfq_fragpipe")] <- 0L
-        verdict <- verdictOf(fns, platform, absent)
-        expect_true(verdict$passed, info = platform)
-        # KIT-440: the known rows that are not optional on this platform, from the table
-        expect_identical(verdict$known, sum(vapply(fns$knownPlatformDifferences(), function(entry) platform %in% entry$platforms && !isTRUE(entry$optional), NA)), info = platform)
-        expect_identical(sum(grepl("^FPRINT LANES OPTIONAL-ABSENT ", verdict$lines)), 2L, info = platform)
-        # present but with one step missing, or another oracle digest: not absent, not exact
-        partial <- run
-        row <- which(partial$rows$lane == "prot_tmt")[[1L]]
-        partial$rows <- partial$rows[-row, , drop = FALSE]
-        expect_false(verdictOf(fns, platform, partial)$passed, info = platform)
-        digest <- run
-        digest$rows$oracle[which(digest$rows$lane == "prot_lfq_fragpipe")[[1L]]] <- strrep("0", 64L)
-        expect_false(verdictOf(fns, platform, digest)$passed, info = platform)
-    }
-    # the limpa row is not optional (KIT-440: shown on Windows, whose row exists on every table)
+    table <- fns$knownPlatformDifferences()
+    expect_false(any(vapply(table, function(entry) any(c("ubuntu-22.04", "ubuntu-24.04") %in% entry$platforms), NA)))
     windows <- plantedRun(fns, "windows")
+    for (platform in c("ubuntu-22.04", "ubuntu-24.04")) {
+        # what run 49794932210 showed on each Linux host: every lane equal to its oracle (no difference row, no failure)
+        observed <- plantedRun(fns, platform)
+        expect_null(observed$rows, info = platform)
+        verdict <- verdictOf(fns, platform, observed)
+        expect_true(verdict$passed, info = platform)
+        expect_identical(verdict$known, 0L, info = platform)
+        expect_identical(verdict$unexpected, 0L, info = platform)
+        expect_true(any(grepl(sprintf("^FPRINT LANES VERDICT passed \\(platform %s; 0 known rows, 0 unexpected", platform), verdict$lines)), info = platform)
+        # the long_annot differences that Linux showed on the OpenBLAS bundle are no longer a known row
+        annot <- windows
+        annot$rows <- windows$rows[windows$rows$field == "artifacts", , drop = FALSE]
+        expect_false(verdictOf(fns, platform, annot)$passed, info = platform)
+        expect_true(any(grepl("^FPRINT LANES UNEXPECTED prot_dia_limpa ", verdictOf(fns, platform, annot)$lines)), info = platform)
+    }
+    # the limpa row is not optional (shown on Windows)
     nolimpa <- windows
     nolimpa$rows <- nolimpa$rows[nolimpa$rows$field != "artifacts", , drop = FALSE]
     expect_false(verdictOf(fns, "windows", nolimpa)$passed)
-    # Windows has no optional row: a prot_tmt difference there is not known
-    expect_false(verdictOf(fns, "windows", plantedRun(fns, "ubuntu-22.04"))$passed)
 })
 
 test_that("KIT-421: the helper extraction of the fingerprint diagnostic reads the mask's helpers and cannot stop the step", {
