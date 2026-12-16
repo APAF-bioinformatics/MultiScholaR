@@ -635,7 +635,9 @@ test_that("KIT-435: scMatchModerated takes the coefficient that reproduces the r
 })
 
 # KIT-435 D-03 (b): a cell whose DA table is the real limma fit of its own matrix (60 features, 8 samples, one NA), so that the scorer's refit can reproduce it
-k435_limma_cell <- function(s, batch = FALSE, perturb = FALSE, ebayes = c(TRUE, TRUE)) {   # the app's installed eBayes settings (trend and robust)
+# `ebayes`: how the table is made (the app's installed settings are trend and robust TRUE). `recorded`: the analysis record of the cell: "absent" (a readable record with
+# no eBayes entry, as the real cells have), NULL (no record file), or c(trend, robust) (recorded in the DA parameters).
+k435_limma_cell <- function(s, batch = FALSE, perturb = FALSE, ebayes = c(TRUE, TRUE), recorded = "absent") {
     set.seed(435)
     mat <- matrix(stats::rnorm(60L * 8L, 20, 1), 60L, 8L, dimnames = list(NULL, paste0("s", 1:8)))
     mat[1:10, g8 == "B"] <- mat[1:10, g8 == "B"] + 1
@@ -649,6 +651,14 @@ k435_limma_cell <- function(s, batch = FALSE, perturb = FALSE, ebayes = c(TRUE, 
     da$p <- unname(fit$p.value[, 1L])
     if (perturb) da$p[1:5] <- da$p[1:5] * 1.5
     mk_cell(s$base, "base", mat = mat, da = da)
+    rf <- file.path(s$records, "base", "analysis-record.json")
+    if (!is.null(recorded)) {
+        pars <- list(list(name = "formula", value = list(type = "character", value = "~ 0 + group", length = 1L)))
+        if (is.logical(recorded)) pars <- c(pars, list(list(name = "eBayes_trend", value = list(type = "logical", value = recorded[[1L]], length = 1L)),
+                                                       list(name = "eBayes_robust", value = list(type = "logical", value = recorded[[2L]], length = 1L))))
+        jsonlite::write_json(list(schema = "x", analyses = list(differential_abundance = list(operation = "DA-contrast-output", parameters = pars, model = list(model = "limma")))),
+                             rf, auto_unbox = TRUE, null = "null")
+    } else unlink(rf)
     list(fit = fit, da = da, se = unname(fit$stdev.unscaled[, 1L] * sqrt(fit$s2.post)), df = rep(fit$df.total, length.out = 60L))
 }
 
@@ -661,7 +671,7 @@ test_that("KIT-435 D-03 (b): scRefitModerated refits the cell's matrix by group;
     lc <- k435_limma_cell(s)
     cell <- file.path(s$cells, "base")
     g_all <- stats::setNames(g8, paste0("s", 1:8))
-    mod <- f(cell, g_all, "B-A")
+    mod <- f(cell, g_all, "B-A", TRUE, TRUE)
     expect_setequal(names(mod), c("feature_id", "coef", "estimate", "se", "t", "df_total"))
     expect_equal(nrow(mod), 60L)
     d <- scNormaliseDa(scReadTsv(file.path(cell, "da.tsv")))
@@ -676,14 +686,14 @@ test_that("KIT-435 D-03 (b): scRefitModerated refits the cell's matrix by group;
     wtsv(tb, file.path(cell, "da-app.tsv"))
     tb$feature_id <- paste0("K:", tb$feature_id)
     wtsv(tb, file.path(cell, "da.tsv"))
-    mod2 <- f(cell, g_all, "B-A")
+    mod2 <- f(cell, g_all, "B-A", TRUE, TRUE)
     expect_true(all(startsWith(mod2$feature_id, "K:")))
     expect_identical(scMatchModerated(scNormaliseDa(scReadTsv(file.path(cell, "da.tsv"))), mod2)$status, "computed")
     # a DA table of another model (batch in the model) is not reproduced by the group-only refit
     s2 <- mk435_set(species = TRUE)
     k435_limma_cell(s2, batch = TRUE)
     cell2 <- file.path(s2$cells, "base")
-    mm2 <- scMatchModerated(scNormaliseDa(scReadTsv(file.path(cell2, "da.tsv"))), f(cell2, g_all, "B-A"))
+    mm2 <- scMatchModerated(scNormaliseDa(scReadTsv(file.path(cell2, "da.tsv"))), f(cell2, g_all, "B-A", TRUE, TRUE))
     expect_match(mm2$status, "^not computed: moderated check failed")
     expect_true(all(is.na(mm2$se)))
 })
@@ -759,4 +769,40 @@ test_that("KIT-435 diagnostic: the moderated check writes per-class readings for
     expect_true(all(dg$n_p_above <= dg$n))
     # counts and quantiles only: no feature key or id
     expect_false(grepl("F00[0-9][0-9]", paste(readLines(file.path(r$out, "feature-export-moderated-diag.tsv")), collapse = "\n")))
+})
+
+test_that("KIT-435 settings of the refit: recorded TRUE/TRUE, recorded FALSE/FALSE, and absent from a readable record (the installed defaults, said in the check row); an unreadable record refuses", {
+    expect_true(is.function(get0("scRecordedEbayes")))
+    skip_if(!is.function(get0("scRecordedEbayes")))
+    skip_if(!requireNamespace("limma", quietly = TRUE))
+    chk_of <- function(table_made_with, recorded) {
+        s <- mk435_set(species = TRUE)
+        k435_limma_cell(s, ebayes = table_made_with, recorded = recorded)
+        r <- k435_run(s, c("aggregate", "FALSE", "FALSE"))
+        list(chk = utils::read.delim(file.path(r$out, "feature-export-moderated-check.tsv"), colClasses = "character"),
+             cen = utils::read.delim(file.path(r$out, "feature-agg-toy-prot_lfq-centred.tsv")))
+    }
+    # recorded TRUE/TRUE: the refit uses them
+    a <- chk_of(c(TRUE, TRUE), c(TRUE, TRUE))
+    expect_identical(a$chk$status, "computed")
+    expect_identical(c(a$chk$ebayes_trend, a$chk$ebayes_robust, a$chk$ebayes_source), c("TRUE", "TRUE", "record"))
+    # recorded FALSE/FALSE: the refit follows the record, so a table made that way is reproduced
+    b <- chk_of(c(FALSE, FALSE), c(FALSE, FALSE))
+    expect_identical(b$chk$status, "computed")
+    expect_identical(c(b$chk$ebayes_trend, b$chk$ebayes_robust, b$chk$ebayes_source), c("FALSE", "FALSE", "record"))
+    expect_true(all(is.finite(b$cen$n_called_centred[b$cen$class != "not_scored"])))
+    # recorded FALSE/FALSE but the table was made with TRUE/TRUE: the check refuses
+    d <- chk_of(c(TRUE, TRUE), c(FALSE, FALSE))
+    expect_match(d$chk$status, "^not computed: moderated check failed")
+    expect_true(all(is.na(d$cen$n_called_centred)))
+    # a readable record with no eBayes entry: the installed defaults TRUE/TRUE, and the row says so
+    e <- chk_of(c(TRUE, TRUE), "absent")
+    expect_identical(e$chk$status, "computed")
+    expect_identical(c(e$chk$ebayes_trend, e$chk$ebayes_robust), c("TRUE", "TRUE"))
+    expect_match(e$chk$ebayes_source, "installed default")
+    # no readable record: the settings are not recorded, and nothing is guessed
+    f <- chk_of(c(TRUE, TRUE), NULL)
+    expect_identical(f$chk$status, "not computed: settings not recorded")
+    expect_true(all(is.na(f$cen$n_called_centred)))
+    expect_match(f$cen$status[[1L]], "^not computed: settings not recorded")
 })
