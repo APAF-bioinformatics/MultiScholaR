@@ -68,18 +68,55 @@ check_file <- function(path, preset) {
     }
 }
 
+# The gap between neighbouring 13-character labels in a png, against the design minimum (gap_x, 0.6 mm): the gap the layout
+# models from the labels' measured widths, and the gap in the png's own pixels (the widest run of white between two
+# neighbouring labels' centres, in the label band of their row; ink is any pixel darker than 0.78).
+label_gap <- function(path, layout, preset) {
+    minimum <- ns$INTEGRATION_COREGULATION_GEOMETRY[["gap_x"]]
+    placed <- layout$placed
+    rows <- split(placed, paste(placed$cell, placed$row_in_cell))
+    model <- suppressWarnings(min(unlist(lapply(rows, function(line) {
+        line <- line[order(line$x), ]
+        if (nrow(line) > 1L) diff(line$x) - (line$label_width[-1L] + line$label_width[-nrow(line)]) / 2
+    }))))
+    note(basename(path), "label gap in the model (mm; design minimum 0.6)", sprintf("%.3f", model), model >= minimum - 1e-9)
+    ink <- tryCatch({
+        if (!rlang::is_installed("png")) stop("the png package is not installed")
+        image <- png::readPNG(path)
+        per_mm <- 600 / 25.4
+        gaps <- unlist(lapply(rows, function(line) {
+            line <- line[order(line$x), ]
+            if (nrow(line) < 2L) return(NULL)
+            band <- round((layout$grid_height_mm - line$y_label[[1L]] + c(-1, 1)) * per_mm)
+            band <- max(1L, band[[1L]]):min(dim(image)[[1L]], band[[2L]])
+            dark <- apply(image[band, , seq_len(min(3L, dim(image)[[3L]])), drop = FALSE], 2L, function(column) any(column < 0.78))
+            vapply(seq_len(nrow(line) - 1L), function(i) {
+                from <- round(line$x[[i]] * per_mm)
+                to <- round(line$x[[i + 1L]] * per_mm)
+                white <- rle(!dark[from:to])
+                if (any(white$values)) max(white$lengths[white$values]) / per_mm else 0
+            }, numeric(1))
+        }))
+        min(gaps)
+    }, error = function(e) NA_real_)
+    note(basename(path), "label gap in the png's ink (mm; design minimum 0.6)", if (is.na(ink)) "not measured" else sprintf("%.3f", ink),
+        if (is.na(ink)) NA else ink >= minimum - 1e-9)
+}
+
 for (preset in c("single", "double")) for (labels in c("gene", "none")) for (format in c("pdf", "png")) {
     path <- file.path(out, sprintf("example_%s_%s.%s", preset, labels, format))
-    ns$integrationCoregulationWriteFigure(ns$integrationCoregulationPlot(result, preset, labels, texts), path, format)
+    ns$integrationCoregulationWriteFigure(ns$integrationCoregulationPlot(result, preset, labels, texts, format = format), path, format)
     check_file(path, preset)
 }
 for (preset in c("single", "double")) for (format in c("pdf", "png")) {
     path <- file.path(out, sprintf("example13_%s_gene.%s", preset, format))
-    plot <- ns$integrationCoregulationPlot(long, preset, "gene", texts)
+    plot <- ns$integrationCoregulationPlot(long, preset, "gene", texts, format = format)
     ns$integrationCoregulationWriteFigure(plot, path, format)
     check_file(path, preset)
     layout <- attr(plot, "coregulation_layout")
-    note(basename(path), "13-character keys: cells over capacity (the glyphs not drawn)", paste(sum(layout$cells$more), "genes;", layout$font), TRUE)
+    font <- if (identical(format, "pdf")) ns$integrationCoregulationFontFamily(path) else "the png's Cairo device"
+    note(basename(path), "13-character keys: cells over capacity (the glyphs not drawn)", paste(sum(layout$cells$more), "genes;", font), TRUE)
+    if (identical(format, "png")) label_gap(path, layout, preset)
 }
 
 # One save through the publication path, as the Figure 6 ticket and the Save button call it.

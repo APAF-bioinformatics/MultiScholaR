@@ -190,6 +190,8 @@ integrationCoregulationTexts <- function() {
         cor_fig_refusal_option = paste("The figure size must be single or double, the gene names must be gene or none, and the",
             "file must be a pdf or a png."),
         cor_fig_refusal_result = "There is no co- and anti-regulation result to save.",
+        cor_fig_refusal_model = paste("The figure shows the subset chosen by a trained model, so it cannot be saved without saying which",
+            "model that is."),
         cor_fig_legend_title = paste("DRAFT legend for the figure of co- and anti-regulation of transcripts and proteins. Rewrite",
             "it in your own words."),
         # %s: the adjusted p-value threshold, the words for no evidence of change.
@@ -818,7 +820,7 @@ INTEGRATION_COREGULATION_GEOMETRY <- c(margin = 1.5, row_strip = 7, column_band 
 # One minimum text size for every text (pt); lines in ggplot2's linewidth (mm; times `.pt` times 0.75 is points); the outline of a glyph.
 INTEGRATION_COREGULATION_TEXT_PT <- 6
 INTEGRATION_COREGULATION_LINE_MM <- 0.35
-INTEGRATION_COREGULATION_STROKE <- 0.3
+INTEGRATION_COREGULATION_STROKE <- 0.4
 INTEGRATION_COREGULATION_DPI <- 600
 INTEGRATION_COREGULATION_LABEL <- "integration-coregulation"
 INTEGRATION_COREGULATION_CAVEATS <- c("cor_caveat_fdr", "cor_caveat_independence", "cor_caveat_shared_samples", "cor_caveat_attenuation",
@@ -834,17 +836,25 @@ integrationCoregulationCheckOptions <- function(preset, labels, format = "png", 
     invisible(TRUE)
 }
 
-#' The width in mm of texts at the minimum size in the font of the device that writes the pdf (a temporary `cairo_pdf`, else
-#' `pdf`), plus 5 percent: the png may be drawn by another device whose font metrics differ a little.
+#' The width in mm of texts at the minimum size in the font of the device that writes the file (a temporary `cairo_pdf` for a pdf, a
+#' Cairo png at 600 dpi for a png; `pdf` where there is no Cairo), plus 5 percent.
 #' @param labels The texts.
 #' @return Widths in mm, in the order of `labels`.
 #' @noRd
-integrationCoregulationTextWidth <- function(labels, size = INTEGRATION_COREGULATION_TEXT_PT, family = "sans", cairo = capabilities("cairo")) {
+integrationCoregulationTextWidth <- function(labels, size = INTEGRATION_COREGULATION_TEXT_PT, family = "sans", cairo = capabilities("cairo"),
+    format = "pdf") {
     labels <- as.character(labels)
     if (!length(labels)) return(numeric())
     previous <- grDevices::dev.cur()
-    file <- tempfile(fileext = ".pdf")
-    if (isTRUE(cairo)) grDevices::cairo_pdf(file) else grDevices::pdf(file)
+    file <- tempfile(fileext = if (identical(format, "png")) ".png" else ".pdf")
+    # the device that writes the file: R's Cairo png (600 dpi) or cairo_pdf, which resolve the font family the same way
+    if (isTRUE(cairo) && identical(format, "png")) {
+        grDevices::png(file, width = 2, height = 2, units = "in", res = INTEGRATION_COREGULATION_DPI, type = "cairo")
+    } else if (isTRUE(cairo)) {
+        grDevices::cairo_pdf(file)
+    } else {
+        grDevices::pdf(file)
+    }
     on.exit({
         grDevices::dev.off()
         if (previous > 1L && previous %in% grDevices::dev.list()) grDevices::dev.set(previous)
@@ -855,15 +865,23 @@ integrationCoregulationTextWidth <- function(labels, size = INTEGRATION_COREGULA
         numeric(1), USE.NAMES = FALSE)
 }
 
-#' The font the figure is drawn in, for the settings file: the requested family and what the system maps it to, when it can say.
+#' The font the figure is drawn in, for the settings file: what R's Cairo devices resolve, not what `fc-match sans` says. Given a
+#' written pdf, the names of the fonts embedded in it (`/BaseFont`, without the subset prefix); otherwise the font fontconfig gives
+#' for "Helvetica", the pattern R's Cairo devices ask for when the family is "sans".
+#' @param path NULL, or a pdf written by `cairo_pdf`.
 #' @noRd
-integrationCoregulationFontFamily <- function() {
+integrationCoregulationFontFamily <- function(path = NULL) {
+    if (!is.null(path) && file.exists(path)) {
+        found <- vapply(grepRaw("/BaseFont */[A-Za-z0-9+_-]+", readBin(path, "raw", file.size(path)), all = TRUE, value = TRUE), rawToChar, "")
+        found <- unique(sub("^/BaseFont */([A-Z]{6}[+])?", "", found))
+        if (length(found)) return(paste(found, collapse = ", "))
+    }
     found <- NA_character_
     if (nzchar(Sys.which("fc-match"))) {
-        found <- tryCatch(suppressWarnings(system2("fc-match", c("sans", "--format=%{family}"), stdout = TRUE, stderr = FALSE))[[1L]],
+        found <- tryCatch(suppressWarnings(system2("fc-match", c("Helvetica", "--format=%{family}"), stdout = TRUE, stderr = FALSE))[[1L]],
             error = function(e) NA_character_)
     }
-    if (is.na(found) || !nzchar(found)) "sans (the system's default sans-serif font)" else paste0("sans (", found, ")")
+    if (is.na(found) || !nzchar(found)) "Helvetica (the system's mapping, not resolved)" else paste0("Helvetica (", found, ")")
 }
 
 #' How many glyphs a cell holds (KIT-436 D9): `floor((W + gap_x) / pitch_x) * floor((H + gap_y) / pitch_y)`, the pitch of a glyph
@@ -1012,12 +1030,14 @@ integrationCoregulationLayout <- function(result, preset, labels, measure = NULL
 #' @param labels `"gene"` (the gene key under each glyph) or `"none"`.
 #' @param texts The strings.
 #' @param measure NULL, or `function(texts)` giving label widths in mm (a test injects one).
+#' @param format The file format the figure is for (`"pdf"` or `"png"`): text is measured on the device that writes it.
 #' @return A patchwork object with attributes `coregulation_layout` (`integrationCoregulationLayout()`'s value) and `coregulation_parts` (`grid`, `legend`; not named `layout`, which is a property of a ggplot object).
 #' @noRd
-integrationCoregulationPlot <- function(result, preset = "double", labels = "gene", texts = integrationCoregulationTexts(), measure = NULL) {
-    integrationCoregulationCheckOptions(preset, labels, "png", texts)
+integrationCoregulationPlot <- function(result, preset = "double", labels = "gene", texts = integrationCoregulationTexts(), measure = NULL,
+    format = "pdf") {
+    integrationCoregulationCheckOptions(preset, labels, format, texts)
+    measure <- measure %||% function(labels) integrationCoregulationTextWidth(labels, format = format)
     layout <- integrationCoregulationLayout(result, preset, labels, measure)
-    measure <- measure %||% integrationCoregulationTextWidth
     g <- INTEGRATION_COREGULATION_GEOMETRY
     pt <- INTEGRATION_COREGULATION_TEXT_PT
     fmt <- function(x) format(x, digits = 6, trim = TRUE)
@@ -1116,7 +1136,7 @@ integrationCoregulationPlot <- function(result, preset = "double", labels = "gen
 
 #' Write the figure to a file at its physical size. A pdf is written with Cairo (`cairo_pdf`, which embeds the fonts) or not at all:
 #' a plain `pdf` device does not embed its base fonts, so without Cairo the pdf is refused with a sentence that offers the png. A png
-#' is written by `ggsave`'s own device (ragg when installed, else `grDevices::png`) at 600 dpi.
+#' is written by R's Cairo png device at 600 dpi (the font the layout measures), or by `ggsave`'s own device where there is no Cairo.
 #' @param plot `integrationCoregulationPlot()`'s value.
 #' @param path The file.
 #' @param format `"pdf"` or `"png"`.
@@ -1130,9 +1150,17 @@ integrationCoregulationWriteFigure <- function(plot, path, format, cairo = capab
         ggplot2::ggsave(path, plot, device = grDevices::cairo_pdf, width = layout$width_mm, height = layout$height_mm, units = "mm", bg = "white")
         device <- "grDevices::cairo_pdf"
     } else {
-        ggplot2::ggsave(path, plot, width = layout$width_mm, height = layout$height_mm, units = "mm", dpi = INTEGRATION_COREGULATION_DPI,
-            bg = "white")
-        device <- if (rlang::is_installed("ragg")) "ragg::agg_png" else paste0("grDevices::png (bitmapType ", getOption("bitmapType"), ")")
+        if (isTRUE(cairo)) {
+            # R's Cairo png: the font family resolves as for the cairo_pdf that the layout measures with (ragg would take another font)
+            png <- function(filename, width, height, bg = "white", ...) grDevices::png(filename, width = width, height = height, units = "in",
+                res = INTEGRATION_COREGULATION_DPI, bg = bg, type = "cairo")
+            ggplot2::ggsave(path, plot, device = png, width = layout$width_mm, height = layout$height_mm, units = "mm", bg = "white")
+            device <- "grDevices::png (type = cairo, 600 dpi)"
+        } else {
+            ggplot2::ggsave(path, plot, width = layout$width_mm, height = layout$height_mm, units = "mm", dpi = INTEGRATION_COREGULATION_DPI,
+                bg = "white")
+            device <- if (rlang::is_installed("ragg")) "ragg::agg_png" else paste0("grDevices::png (bitmapType ", getOption("bitmapType"), ")")
+        }
     }
     checkWorkflowFigureFiles(path, "the co- and anti-regulation figure was not written")
     list(path = path, device = device)
@@ -1158,8 +1186,9 @@ integrationCoregulationCell <- function(x) {
 #' The three tables of the export as data frames: the features (one row per feature of both layers, with the pair's values), the
 #' summary (D10's counts and statistics, long) and the settings.
 #' @param layout `integrationCoregulationLayout()`'s value of the figure written.
+#' @param device,font The device that wrote the figure and the font family it used.
 #' @noRd
-integrationCoregulationTables <- function(result, layout, preset, labels, format, model_reference, device) {
+integrationCoregulationTables <- function(result, layout, preset, labels, format, model_reference, device, font) {
     f <- result$features
     p <- result$pairs
     at <- match(f$pair_id, p$pair_id)
@@ -1213,7 +1242,7 @@ integrationCoregulationTables <- function(result, layout, preset, labels, format
         filter_active = s$filter$active, filter_factor = s$filter$factor, filter_top_n = s$filter$top_n, filter_reason = s$filter$reason,
         model_reference = model_reference$entity_id), layer("rna"), layer("protein"), list(tested_pairs = s$tested_pairs,
         package_version = s$package_version, preset = preset, size_mm = paste(layout$width_mm, layout$height_mm, sep = " x "), labels = labels,
-        format = format, font_family = layout$font, figure_device = device, cairo_version = cairo_version,
+        format = format, font_family = font, figure_device = device, cairo_version = cairo_version,
         pairs_drawn = length(layout$drawn_pairs), pairs_not_drawn = sum(layout$cells$count) - length(layout$drawn_pairs)))
     settings <- data.frame(setting = names(entries), value = vapply(entries, integrationCoregulationCell, ""), stringsAsFactors = FALSE,
         row.names = NULL)
@@ -1241,25 +1270,36 @@ integrationCoregulationLegendText <- function(result, layout, preset, format, te
         vapply(result$notices, function(notice) notice$text, ""), if (length(result$notices)) "", unname(texts[INTEGRATION_COREGULATION_CAVEATS]))
 }
 
+#' The file names of one figure variant: the figure and its tables and legend carry the variant's `<preset>_<labels>_<format>`, so that a
+#' second save with other options does not overwrite the description of the first.
+#' @noRd
+integrationCoregulationNames <- function(preset, labels, format) {
+    variant <- sprintf("%s_%s_%s", preset, labels, format)
+    list(figure = sprintf("coregulation_%s_%s.%s", preset, labels, format), pairs = sprintf("coregulation_pairs_%s.tsv", variant),
+        summary = sprintf("coregulation_summary_%s.tsv", variant), settings = sprintf("coregulation_settings_%s.tsv", variant),
+        legend = sprintf("coregulation_legend_%s.txt", variant))
+}
+
 #' Write the export into two folders: the figure and its legend text (plots), the three tables (tables). Used by the save as the
 #' publication's producer, and by the tests on two independent staging folders.
 #' @return The display: the figure, the tables and the legend, by file name.
 #' @noRd
 integrationCoregulationWriteExport <- function(result, plots_dir, tables_dir, preset, labels, format, model_reference = NULL,
     texts = integrationCoregulationTexts(), cairo = capabilities("cairo"), measure = NULL) {
-    plot <- integrationCoregulationPlot(result, preset, labels, texts, measure)
+    names <- integrationCoregulationNames(preset, labels, format)
+    plot <- integrationCoregulationPlot(result, preset, labels, texts, measure, format)
     layout <- attr(plot, "coregulation_layout")
-    figure <- file.path(plots_dir, sprintf("coregulation_%s_%s.%s", preset, labels, format))
+    figure <- file.path(plots_dir, names$figure)
     written <- integrationCoregulationWriteFigure(plot, figure, format, cairo, texts)
-    tables <- integrationCoregulationTables(result, layout, preset, labels, format, model_reference, written$device)
+    font <- integrationCoregulationFontFamily(if (identical(format, "pdf")) figure)
+    tables <- integrationCoregulationTables(result, layout, preset, labels, format, model_reference, written$device, font)
     write <- function(table, name) {
         path <- file.path(tables_dir, name)
         utils::write.table(table, path, sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
         path
     }
-    files <- c(write(tables$features, "coregulation_pairs.tsv"), write(tables$summary, "coregulation_summary.tsv"),
-        write(tables$settings, "coregulation_settings.tsv"))
-    legend <- file.path(plots_dir, "coregulation_legend.txt")
+    files <- c(write(tables$features, names$pairs), write(tables$summary, names$summary), write(tables$settings, names$settings))
+    legend <- file.path(plots_dir, names$legend)
     writeLines(integrationCoregulationLegendText(result, layout, preset, format, texts), legend, useBytes = TRUE)
     checkWorkflowFigureFiles(c(files, legend), "the co- and anti-regulation export's files were not written")
     list(completed = TRUE, figure = basename(figure), tables = basename(files), legend = basename(legend))
@@ -1284,6 +1324,10 @@ integrationCoregulationSave <- function(manager, result, paths, preset = "double
     }
     integrationCoregulationCheckOptions(preset, labels, format, texts)
     if (identical(format, "pdf") && !isTRUE(cairo)) integrationGuiRefuse(texts[["cor_fig_refusal_cairo"]], "integration_coregulation_cairo")
+    # a subset chosen by a model is identified by that model: without it a retrained model could replay an earlier export
+    if (isTRUE(result$settings$filter$active) && is.null(model_reference$entity_id)) {
+        integrationGuiRefuse(texts[["cor_fig_refusal_model"]], "integration_coregulation_export")
+    }
     destinations <- list(coregulation_plots_dir = file.path(paths$results_dir, "coregulation", "plots"),
         coregulation_tables_dir = file.path(paths$results_dir, "coregulation", "tables"))
     for (dir in destinations) dir.create(dir, recursive = TRUE, showWarnings = FALSE)
