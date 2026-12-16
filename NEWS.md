@@ -6,8 +6,8 @@
    organism and everything below it) instead of `organism_id` (that exact organism only). UniProt files many entries under a
    strain, not the species (S. cerevisiae entries sit under 559292, not 4932), so a project declaring the species could get
    no GO annotation at all with the organism filter on. Species without strain entries get the same annotation as before.
-   The analysis record says "taxonomy_id" instead of "organism_id". A project whose annotation was cached from the earlier
-   query keeps that table until the cache file is removed.
+   The analysis record says "taxonomy_id" instead of "organism_id". An annotation table cached from the earlier query is
+   not reused: it is fetched again the next time the lookup runs (tables fetched without an organism term are unchanged).
  * DRAFT WORDING FOR THE OWNER (KIT-429). Integration enrichment no longer says that features "matched" a database when only the
    form of the identifier was checked. For STRING, a name look-up before the submission counts the identifiers sent, those STRING has an
    entry for and those it has none for; the counts are saved with the answer (a new STRING answer has a new checksum; an older one

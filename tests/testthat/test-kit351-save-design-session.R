@@ -357,7 +357,9 @@ test_that("D5 larger batches give the same annotation table as the batches of 25
 
 test_that("K351-06 an unmarked (single-organism) cache is fetched again when the organism filter is off", {
   cache_dir <- withr::local_tempdir()
-  saveRDS(data.frame(Entry = "P10001", stringsAsFactors = FALSE), file.path(cache_dir, "uniprot_annotations.RDS"))
+  cached <- data.frame(Entry = "P10001", stringsAsFactors = FALSE)
+  attr(cached, "organism_term") <- "taxonomy_id"  # KIT-444: a table fetched with the current query
+  saveRDS(cached, file.path(cache_dir, "uniprot_annotations.RDS"))
   calls <- 0L
   testthat::local_mocked_bindings(
     directUniprotDownload = function(..., organism_filter = TRUE) {

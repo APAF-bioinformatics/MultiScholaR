@@ -631,6 +631,7 @@ k175Project <- function(root, annotations = NULL, bus = NULL, da_annotations = N
     else if (!is.null(annotations)) saveRDS(annotations, annotation_file)
     if (!is.null(cache)) {
         dir.create(file.path(paths$results_dir, "cache", "uniprot_annotations"), recursive = TRUE, showWarnings = FALSE)
+        if (nrow(cache) > 0L) attr(cache, "organism_term") <- "taxonomy_id"  # KIT-444: the current query's mark
         saveRDS(cache, file.path(paths$results_dir, "cache", "uniprot_annotations", "uniprot_annotations.RDS"))
     }
     manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "k175-project", "DIA"),

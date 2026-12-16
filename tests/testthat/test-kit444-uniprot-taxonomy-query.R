@@ -71,3 +71,46 @@ test_that("KIT-444: a species without strain entries gets the same rows, and ano
   expect_match(log$queries, "AND taxonomy_id:9606", fixed = TRUE)
   expect_identical(out$Entry, "P12345")
 })
+
+# Cache: a table written by the earlier `organism_id` query may be missing the strain-filed entries, so it is not reused.
+test_that("KIT-444: a cache written by the earlier organism_id query is fetched again, a current one is a hit", {
+  dir <- withr::local_tempdir()
+  file <- file.path(dir, "uniprot_annotations.RDS")
+  old <- data.frame(Entry = "P10001", stringsAsFactors = FALSE)
+  attr(old, "organism_filter") <- TRUE           # as written before KIT-444: no `organism_term`
+  saveRDS(old, file)
+  expect_identical(uniprotCacheStatus(file, organism_filter = TRUE)$status, "old_query")
+  # With no organism term in the query (mixed species) the query did not change: the same table is current.
+  attr(old, "organism_filter") <- FALSE
+  saveRDS(old, file)
+  expect_identical(uniprotCacheStatus(file, organism_filter = FALSE)$status, "hit")
+  current <- old
+  attr(current, "organism_filter") <- TRUE
+  attr(current, "organism_term") <- "taxonomy_id"
+  saveRDS(current, file)
+  expect_identical(uniprotCacheStatus(file, organism_filter = TRUE)$status, "hit")
+})
+
+test_that("KIT-444: getUniprotAnnotations fetches again over an old-query cache and marks what it writes", {
+  cache_dir <- withr::local_tempdir()
+  old <- data.frame(Entry = "P10001", stringsAsFactors = FALSE)
+  saveRDS(old, file.path(cache_dir, "uniprot_annotations.RDS"))
+  calls <- 0L
+  testthat::local_mocked_bindings(
+    directUniprotDownload = function(..., organism_filter = TRUE) {
+      calls <<- calls + 1L
+      data.frame(Entry = "P10001", Gene.Ontology.IDs = "", Protein.names = "Protein 1", Protein.existence = "1",
+        Annotation.score = "5", stringsAsFactors = FALSE)
+    },
+    uniprotGoIdToTerm = function(.data, ...) transform(.data, Go.Term = "Term 1"),
+    goIdsNotInGoDb = function(...) list()
+  )
+  annotate <- function() utils::capture.output(suppressMessages(getUniprotAnnotations(
+    data.frame(Protein.Ids = "P10001", stringsAsFactors = FALSE), cache_dir = cache_dir, taxon_id = 4932,
+    api_delay = 0)))
+  annotate()
+  expect_identical(calls, 1L)
+  expect_identical(attr(readRDS(file.path(cache_dir, "uniprot_annotations.RDS")), "organism_term"), "taxonomy_id")
+  annotate()
+  expect_identical(calls, 1L)   # the second call is a cache hit
+})
