@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-418: audit fold-in, new tests on pre-fold-in code (base b641aaba = 2152c5a7 plus the new file) versus head d53c0144",
+  "label": "KIT-418 fold-in fail-first d53c0144",
+  "package_commit": "d53c0144561d8b581fa6c1c7145658b03ee37208",
+  "base_commit": "b641aabaca60b5e7517c349fe52f9c555d7ecb7c",
+  "tools_ref": "",
+  "tests": [
+    "test-kit418-enrichment-background.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
