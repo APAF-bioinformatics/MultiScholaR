@@ -1391,7 +1391,7 @@ ReportBlockClause <- function(numbers, per_assay = TRUE) {
   # that could not be estimated, the features the unit means could not test
   facts <- numbers$report_facts$replicate_averaging
   if (is.null(facts)) facts <- numbers$da_replicate_averaging
-  if (!is.null(facts) && !is.null(facts[["replicates_averaged", exact = TRUE]])) facts <- list(all = facts)
+  if (!is.null(facts) && !is.null(as.list(facts)[["replicates_averaged", exact = TRUE]])) facts <- list(all = facts)
   facts <- Filter(function(record) isTRUE(as.logical(unlist(record[["replicates_averaged", exact = TRUE]]))), as.list(facts))
   unknown <- any(vapply(facts, function(record) is.na(suppressWarnings(as.numeric(record[["consensus_correlation", exact = TRUE]]))), logical(1L)))
   cause <- if (unknown) "because their correlation could not be estimated" else "because their estimated correlation was at or below 0.05"
