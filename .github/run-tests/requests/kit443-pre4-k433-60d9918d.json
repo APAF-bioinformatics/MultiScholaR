@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-443 PRE-4: strain FASTA fetch (PXD020791) and per-omic mapping columns incl. reference_upid on a 300-protein fixture, base writers vs kit-433 writers",
+  "label": "KIT-443 PRE-4 check on kit-443-pre4-k433 60d9918d",
+  "package_commit": "60d9918dae70bae53fe8f048bc5fc0eff86b6096",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    { "path": "docs/qa/workflow-execution/kit/kit-443/pre4-check.R", "args": ["pre4-out", "68a6ce57f4400df5801f52a67fb4e5e12552bf25"], "out": "pre4-out", "out_pattern": "\\.(tsv|txt)$", "timeout_minutes": 25 }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
