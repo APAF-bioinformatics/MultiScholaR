@@ -387,14 +387,14 @@ test_that("T14 the batch options' sentences: D1's cost of the batch in the model
         stringsAsFactors = FALSE), "group"))
     expect_identical(ruvDiagnosticSentences("d1", aliased, texts, list(batch_options = TRUE)), ruvDiagnosticSentences("d1", aliased, texts))
     expect_false(any(grepl("standard errors", ruvDiagnosticSentences("d1", aliased, texts, list(batch_options = TRUE)), fixed = TRUE)))
-    # the section tells the cost with test features on, and not with the option unset or off (T12)
+    # the section tells the cost whenever the batch options are offered (KIT-441: option unset or TRUE), and not with the legacy setting (T12)
     before <- ruvDiagnosticsView(list(before = list(cheap = buildRuvDiagnosticsProduct("before", "cheap", kit316PanelInputs()))), 1L)
-    for (setting in list(NULL, FALSE)) {
+    withr::local_options(MultiScholaR.ruv_design_panel = FALSE)
+    expect_false(grepl(cost, as.character(ruvDiagnosticsAssayTags(before, shiny::NS("norm"), 1L, texts)), fixed = TRUE))
+    for (setting in list(NULL, TRUE)) {
         withr::local_options(MultiScholaR.ruv_design_panel = setting)
-        expect_false(grepl(cost, as.character(ruvDiagnosticsAssayTags(before, shiny::NS("norm"), 1L, texts)), fixed = TRUE))
+        expect_match(as.character(ruvDiagnosticsAssayTags(before, shiny::NS("norm"), 1L, texts)), cost, fixed = TRUE)
     }
-    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
-    expect_match(as.character(ruvDiagnosticsAssayTags(before, shiny::NS("norm"), 1L, texts)), cost, fixed = TRUE)
     # D7 after a run of a batch design: the factors with the batch, then the batch alone
     after <- function(terms, batch_in_model) {
         inputs <- kit316AfterInputs()

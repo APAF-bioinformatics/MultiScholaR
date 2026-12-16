@@ -20,9 +20,9 @@ kit441Option <- function(table, id) Find(\(option) identical(option$id, id), tab
 
 # The tables as the panel shows them (the config's), by name.
 kit441Tables <- function() {
-  c(unlist(lapply(c("proteomics", "transcriptomics"), \(omic) omicGuiConfig(omic)$norm$ruv_design$tables), recursive = FALSE),
-    stats::setNames(lapply(c("lipidomics", "metabolomics"), \(omic) omicGuiConfig(omic)$norm$ruv_design$tables$features),
-      c("lipidomics", "metabolomics")))
+  tables <- \(omic) omicGuiConfig(omic)$norm$ruv_design$tables
+  c(tables("proteomics"), list(genes = tables("transcriptomics")[[1L]], lipidomics = tables("lipidomics")[[1L]],
+    metabolomics = tables("metabolomics")[[1L]]))
 }
 
 test_that("T1 with the option unset, a declared estimable batch offers both batch options in every table; none declared or an aliased one: absent or closed", {
@@ -101,7 +101,6 @@ test_that("T3 GUARD: every other table keeps its default with a declared batch (
   withr::local_options(MultiScholaR.ruv_design_panel = NULL)
   expected <- c(classic = "none", dia_limpa = "groups_all_features", genes = "none", lipidomics = "none", metabolomics = "none")
   tables <- kit441Tables()
-  names(tables) <- sub("^(proteomics|transcriptomics)\\.", "", names(tables))
   for (name in names(expected)) {
     expect_identical(omicNormRuvMarkTable(tables[[name]], technical = FALSE, batch = kit441Declaration("estimable"))$selected,
       expected[[name]], info = name)
@@ -133,12 +132,12 @@ test_that("T4 the batch rows are measured, with no figure or simulation word in 
       expect_match(option$source, "scored-means.tsv", fixed = TRUE, info = paste(name, id))
     }
   }
-  expect_match(kit441Option(tables$proteomics.dia_limpa, "batch_in_model")$note, "^Not advised for DIA with limpa", info = "limpa")
-  expect_false(grepl("^Not advised", kit441Option(tables$proteomics.dia_limpa, "groups_all_features_batch")$note))
+  expect_match(kit441Option(tables$dia_limpa, "batch_in_model")$note, "^Not advised for DIA with limpa", info = "limpa")
+  expect_false(grepl("^Not advised", kit441Option(tables$dia_limpa, "groups_all_features_batch")$note))
   for (name in c("lipidomics", "metabolomics")) for (id in kit441Batch) {
     expect_match(kit441Option(tables[[name]], id)$note, "^Not advised for", info = paste(name, id))
   }
-  for (name in c("proteomics.classic", "proteomics.tmt", "transcriptomics.genes")) for (id in kit441Batch) {
+  for (name in c("classic", "tmt", "genes")) for (id in kit441Batch) {
     expect_false(grepl("^Not advised", kit441Option(tables[[name]], id)$note), info = paste(name, id))
   }
 })
