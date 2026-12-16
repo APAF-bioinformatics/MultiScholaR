@@ -1,0 +1,46 @@
+{
+  "requested_by": "KIT-435 fail-first: tests only on 78eb90b79 (base f955f5553 plus the new test blocks, no code); coordinator brief 2026-12-16",
+  "label": "KIT-435 fail-first 78eb90b79 (expected: new blocks fail)",
+  "package_commit": "78eb90b799a4769d36029eae6c4d04375b6cda85",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/scorer/run-scorer-tests.R",
+      "args": [
+        "k435-c0-scorer",
+        "all"
+      ],
+      "env": {
+        "K435_SHA_OUT": "k435-c0-scorer"
+      },
+      "out": "k435-c0-scorer",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k435-c0-harness"
+      ],
+      "env": {},
+      "out": "k435-c0-harness",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
