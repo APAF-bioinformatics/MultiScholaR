@@ -118,6 +118,20 @@ omicEnrichSettingsColumn <- function(ns, config) {
       ),
       shiny::helpText("NCBI taxonomy ID for organism"),
 
+      # KIT-432 B3: the annotation source, only when the group offers the choice. DRAFT WORDING FOR THE OWNER.
+      if (isTRUE(config$annotation_table$supported)) shiny::tagList(
+        shiny::radioButtons(ns("annotation_source"), "Gene Ontology annotation:",
+          choices = c(`UniProt (default)` = "uniprot", `My own file` = "file"),
+          selected = config$annotation_table$default),
+        shiny::conditionalPanel(sprintf("input['%s'] == 'file'", ns("annotation_source")),
+          shiny::fileInput(ns("annotation_file"), "Annotation file (csv, tsv or txt):",
+            accept = c(".csv", ".tsv", ".txt")),
+          shiny::selectInput(ns("annotation_id_column"), "Column with the protein identifiers:", choices = character()),
+          shiny::selectInput(ns("annotation_go_column"), "Column with the GO terms:", choices = character()),
+          shiny::helpText("Only the terms in your file are tested; UniProt is not read and nothing is added to it.")
+        )
+      ),
+
       # KIT-167 (8.3 item 3): the identifier choice, only when the group offers the reference column (gate on).
       if (!is.null(config$id_column$mapped)) shiny::tagList(
         shiny::hr(),
@@ -506,6 +520,7 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   }, ignoreInit = TRUE, ignoreNULL = TRUE)
 
   registerOmicEnrichStatusOutputs(output, input, tab, method, ran)
+  if (isTRUE(config$annotation_table$supported)) registerOmicEnrichAnnotationColumns(input, session)
   # KIT-418: the Run goes to a background task with a Cancel button when the application is running.
   background <- omicEnrichBackgroundState(session)
   shiny::observeEvent(input$enrichment_cancel, cancelOmicEnrich(background), ignoreInit = TRUE)
@@ -674,7 +689,8 @@ runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, con
     up_cutoff = input$up_cutoff, down_cutoff = input$down_cutoff, q_cutoff = input$q_cutoff,
     correction_method = input$correction_method, enable_organism_filter = input$enable_organism_filter,
     significance_rule = input$significance_rule %||% enrichmentSignificanceShipped), # KIT-203
-    if (!is.null(config$id_column$mapped)) list(id_source = input$id_source))
+    if (!is.null(config$id_column$mapped)) list(id_source = input$id_source),
+    omicEnrichAnnotationTableParameter(input, config)) # KIT-432 B3
   if (!is.null(background) && !is.null(session) && omicEnrichBackgroundRoute()) {
     return(invisible(startOmicEnrichBackground(session, background, tab, workflowData, experimentPaths, config,
       parameters, ran)))
@@ -819,4 +835,29 @@ registerOmicEnrichResultOutputs <- function(output, input, tab, workflowData, co
   }
   if ("stringdb" %in% services) output$stringdb_plot <- renderProtEnrichStringDbPlot()
   invisible(output)
+}
+
+#' The user's annotation file as a run parameter: only when the group offers the choice and "My own file" is selected
+#' with a file chosen (KIT-432 B3); the file's own name is kept for the record (B4), the path is the upload's.
+#' @noRd
+omicEnrichAnnotationTableParameter <- function(input, config) {
+  if (!isTRUE(config$annotation_table$supported) || !identical(input$annotation_source, "file")) return(NULL)
+  file <- input$annotation_file
+  if (is.null(file) || !nrow(file)) return(NULL)
+  list(annotation_table = list(path = file$datapath[[1L]], name = file$name[[1L]],
+    id_column = input$annotation_id_column, go_column = input$annotation_go_column))
+}
+
+#' The two column pickers follow the chosen file: its header names, the identifier column and the first GO-like column
+#' preselected; an unreadable file leaves them empty and the Run refuses it with its reason.
+#' @noRd
+registerOmicEnrichAnnotationColumns <- function(input, session) {
+  shiny::observeEvent(input$annotation_file, {
+    file <- input$annotation_file
+    table <- tryCatch(enrichmentUserAnnotationTable(file$datapath[[1L]]), error = function(e) NULL)
+    if (is.null(table)) return(invisible(NULL))
+    columns <- tryCatch(enrichmentUserAnnotationColumns(table), error = function(e) NULL)
+    shiny::updateSelectInput(session, "annotation_id_column", choices = names(table), selected = columns[["id"]])
+    shiny::updateSelectInput(session, "annotation_go_column", choices = names(table), selected = columns[["go"]])
+  }, ignoreNULL = TRUE)
 }

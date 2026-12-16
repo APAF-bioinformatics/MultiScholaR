@@ -994,7 +994,29 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
             rlang::abort(workflowEnrichmentMappingChangedNotice(), class = "workflow_enrichment_stale")
         }
     }
-    resolved <- withCallingHandlers(if (is.null(reference)) {
+    # KIT-432 B3: the user's own annotation table replaces the UniProt lookup on the clusterProfiler route (the file is
+    # read in full, nothing is merged, the project's annotation slot is untouched); an organism the g:Profiler route
+    # serves does not use it, and the notice says so. The record of the file is B4.
+    user_table <- parameters$annotation_table
+    user_annotation <- NULL
+    if (!is.null(user_table) && is.null(reference)) {
+        early_method <- config[["organism"]]$method(organismTaxid = parameters$organism_taxid,
+            supportedOrganisms = config[["organism"]]$supported())$methodInfo
+        if (identical(early_method$method, "clusterprofiler")) {
+            early_columns <- resolveProtEnrichAnalysisInputColumns(methodInfo = early_method,
+                daResultsForEnrichment = da_results, currentS4Object = source_object)
+            data_ids <- unique(unlist(lapply(da_results@da_data, function(table) {
+                if (is.data.frame(table) && early_columns$idColumn %in% names(table)) as.character(table[[early_columns$idColumn]])
+            }), use.names = FALSE))
+            user_annotation <- readEnrichmentUserAnnotation(user_table$path, user_table$id_column, user_table$go_column,
+                data_ids)
+        } else {
+            notify(paste("Your annotation file was not used: for this organism the enrichment is run by g:Profiler,",
+                "which has its own annotation."), "warning", NULL) # DRAFT wording for the owner
+        }
+    }
+    resolved <- if (!is.null(user_annotation)) list(uniprotDatCln = user_annotation$annotations) else
+      withCallingHandlers(if (is.null(reference)) {
         config$annotation$resolve(workflowData = workflow, experimentPaths = paths, currentS4Object = source_object,
             organismTaxid = parameters$organism_taxid)
     } else {
@@ -1114,6 +1136,14 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
     # displayable columns as text, so the table in memory and a read-back of it agree). NA for no table or an empty one.
     outcomes <- c(outcomes, list(annotation_sha256 = diaAnnotationDigest(annotations) %||% NA_character_,
         da_inputs_sha256 = da_inputs))
+    # KIT-432 B3: the user's table, provenance only (the file's record and replay are B4).
+    if (!is.null(user_annotation)) {
+        counts <- user_annotation$counts
+        outcomes <- c(outcomes, list(annotation_source = "user_table", annotation_table_sha256 = user_annotation$sha256,
+            annotation_table_counts = sprintf("%d rows read; %d valid pairs; %d dropped; %d identifiers; %d GO terms; %d matched",
+                counts$rows_read, counts$valid_pairs, counts$dropped, counts$distinct_ids, counts$distinct_go_ids,
+                counts$ids_matched)))
+    }
     # KIT-175 (item 5): present only when the annotation had a problem on a run that proceeds.
     if (!is.null(annotation_problem) && nzchar(annotation_problem$outcome)) {
         outcomes$annotation_error <- annotation_problem$outcome
