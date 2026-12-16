@@ -356,36 +356,6 @@ test_that("L1.8 the latch wins over a deadline that has also passed", {
     expect_identical(workflowProcessState(unit)$Result, "oom-kill")
 })
 
-test_that("L1.8 the existing mapping turns an oom-kill unit into memory_guard even when its result file says complete", {
-    skip_on_cran()
-    root <- withr::local_tempdir()
-    processTestRuntime(root)
-    application <- processTestManagedApplication(root)
-    manager <- processTestProject(root, "ceiling")
-    withr::defer(closeDIAStateAdapter(manager))
-    owner <- newWorkflowExecutionController(manager, application)
-    withr::defer(closeWorkflowExecutionController(owner))
-    store <- manager$.context$store
-    before <- workflowExecutionHead(store)
-    # The worker runs the identity fixture to completion; the job reports the limit notice (a fake job handle).
-    testthat::local_mocked_bindings(
-        workflowJobCreate = function(pid, cap) "fake-job",
-        # The notice arrives once the worker has finished its work and written its result.
-        workflowJobPoll = function(job) !is.null(owner$job) &&
-            file.exists(file.path(owner$job$paths$request_dir, "worker-result.rds")),
-        workflowJobTerminate = function(job) invisible(NULL),
-        workflowJobClose = function(job) invisible(NULL),
-        .package = "MultiScholaR")
-    testthat::local_mocked_bindings(log_warn = function(...) NULL, .package = "logger")
-    processTestFixture(owner, list(mode = "identity"))
-    done <- processTestAction(owner)
-    expect_identical(done$status, "memory_guard")
-    expect_identical(done$worker$Result, "oom-kill")
-    expect_identical(done$worker$Ceiling, "windows_job")
-    expect_identical(workflowExecutionHead(store), before)
-    expect_null(application$active)
-})
-
 test_that("L1.8 the plain launch passes the worker's cap to the plain start", {
     root <- withr::local_tempdir()
     application <- processTestApplication(root)
@@ -554,74 +524,6 @@ test_that("W5 a job that cannot be applied runs the unit without the ceiling and
     expect_true("end" %in% run$progress)
     expect_match(logged, "memory ceiling none", fixed = TRUE)
     workflowProcessForget(run$unit)
-})
-
-# KIT-431 fact 2 (not a test): one managed step on a synthetic input, declared in the ticket before the run. The real plain
-# launcher runs `precursor_rollup` on a generated peptide fixture (512 proteins, 48 samples, 4 peptides, 2 forms: 196,608
-# rows) at the cap it was admitted with. Windows reports the job's peak commit and the worker's peak working set; Linux
-# reports the worker's peak anonymous memory (sampled RssAnon every 20 ms) and VmHWM. Runs only with KIT431_MEASURE set.
-processTestSampleLinux <- function(pid) {
-    path <- file.path("/proc", pid, "status")
-    lines <- tryCatch(readLines(path, warn = FALSE), error = function(error) character())
-    take <- function(name) {
-        line <- grep(paste0("^", name, ":"), lines, value = TRUE)
-        if (length(line)) as.numeric(gsub("[^0-9]", "", line[[1L]])) * 1024 else NA_real_
-    }
-    c(anon = take("RssAnon"), hwm = take("VmHWM"))
-}
-
-test_that("M the declared step reports its peak commit (Windows) or its peak anonymous memory (Linux)", {
-    skip_on_cran()
-    skip_if(!nzchar(Sys.getenv("KIT431_MEASURE")))
-    root <- withr::local_tempdir()
-    processTestRuntime(root)
-    application <- processTestManagedApplication(root)
-    project <- file.path(root, "measure")
-    dir.create(project)
-    store <- newWorkflowEntityStore(project, "measure", "DIA")
-    manager <- newDIAStateAdapter(store, WorkflowState$new(audit_enabled = FALSE))
-    manager$.context$reference_states <- TRUE
-    recipe <- readWorkflowCheckpointRecipe("small", testthat::test_path("..", ".."))
-    recipe$n_proteins <- 512L
-    recipe$n_samples <- 48L
-    recipe$peptides_per_protein <- 4L
-    recipe$forms_per_peptide <- 2L
-    object <- makeWorkflowCheckpointPeptide(recipe)
-    manager$saveState("protein_peptide_filtered", object, list(), "kit-431 measurement")
-    withr::defer(closeDIAStateAdapter(manager))
-    owner <- newWorkflowExecutionController(manager, application)
-    withr::defer(closeWorkflowExecutionController(owner))
-    peaks <- NULL
-    forget <- workflowProcessForget
-    testthat::local_mocked_bindings(workflowProcessForget = function(unit) {
-        record <- .workflowProcessUnits[[unit]]
-        if (!is.null(record$job)) peaks <<- workflowJobPeak(record$job)
-        forget(unit)
-    }, .package = "MultiScholaR")
-    runWorkflowAction("precursor_rollup", list(state = getDIAStateReference(manager)), list(), owner)
-    sampled <- c(anon = 0, hwm = 0)
-    cap_seen <- NA_real_
-    deadline <- proc.time()[["elapsed"]] + 900
-    repeat {
-        if (!is.null(owner$job$worker_cap)) cap_seen <- owner$job$worker_cap
-        record <- if (!is.null(owner$job)) .workflowProcessUnits[[owner$job$worker_unit]] else NULL
-        if (!is.null(record) && identical(Sys.info()[["sysname"]], "Linux")) {
-            now <- processTestSampleLinux(record$process$get_pid())
-            sampled <- pmax(sampled, now, na.rm = TRUE)
-        }
-        result <- pollWorkflowAction(owner)
-        if (!result$status %in% c("admitting", "running")) break
-        if (proc.time()[["elapsed"]] > deadline) stop("bounded measurement wait exceeded")
-        Sys.sleep(0.02)
-    }
-    cat(sprintf("KIT431 M status=%s worker_cap_MiB=%.0f Ceiling=%s\n", result$status, cap_seen / 1024^2,
-        result$worker$Ceiling %||% "-"))
-    if (!is.null(peaks)) cat(sprintf("KIT431 M windows job_peak_commit_MiB=%.1f process_peak_working_set_MiB=%.1f process_peak_commit_MiB=%.1f\n",
-        peaks[["job_peak_commit_bytes"]] / 1024^2, peaks[["process_peak_working_set_bytes"]] / 1024^2,
-        peaks[["process_peak_commit_bytes"]] / 1024^2))
-    if (identical(Sys.info()[["sysname"]], "Linux")) cat(sprintf("KIT431 M linux peak_anon_MiB=%.1f vmhwm_MiB=%.1f\n",
-        sampled[["anon"]] / 1024^2, sampled[["hwm"]] / 1024^2))
-    expect_identical(result$status, "complete")
 })
 
 # --- D4: the state owner's paths where normalizePath() answers with backslashes (Windows) ---
@@ -1045,4 +947,104 @@ test_that("L2.8 without the option a system with systemctl takes the systemd lau
     withr::with_options(list(multischolar.workflow_launcher = "systemd"),
         expect_error(launchWorkflowApplication(root), class = "process_test_systemd"))
     expect_false(file.exists(file.path(root, "application.rds")))
+})
+
+# --- KIT-431 on the real protocol (after the Layer 2 helpers) ---
+
+test_that("L1.8 the existing mapping turns an oom-kill unit into memory_guard even when its result file says complete", {
+    skip_on_cran()
+    root <- withr::local_tempdir()
+    processTestRuntime(root)
+    application <- processTestManagedApplication(root)
+    manager <- processTestProject(root, "ceiling")
+    withr::defer(closeDIAStateAdapter(manager))
+    owner <- newWorkflowExecutionController(manager, application)
+    withr::defer(closeWorkflowExecutionController(owner))
+    store <- manager$.context$store
+    before <- workflowExecutionHead(store)
+    # The worker runs the identity fixture to completion; the job reports the limit notice (a fake job handle).
+    testthat::local_mocked_bindings(
+        workflowJobCreate = function(pid, cap) "fake-job",
+        # The notice arrives once the worker has finished its work and written its result.
+        workflowJobPoll = function(job) !is.null(owner$job) &&
+            file.exists(file.path(owner$job$paths$request_dir, "worker-result.rds")),
+        workflowJobTerminate = function(job) invisible(NULL),
+        workflowJobClose = function(job) invisible(NULL),
+        .package = "MultiScholaR")
+    testthat::local_mocked_bindings(log_warn = function(...) NULL, .package = "logger")
+    processTestFixture(owner, list(mode = "identity"))
+    done <- processTestAction(owner)
+    expect_identical(done$status, "memory_guard")
+    expect_identical(done$worker$Result, "oom-kill")
+    expect_identical(done$worker$Ceiling, "windows_job")
+    expect_identical(workflowExecutionHead(store), before)
+    expect_null(application$active)
+})
+
+# KIT-431 fact 2 (not a test): one managed step on a synthetic input, declared in the ticket before the run. The real plain
+# launcher runs `precursor_rollup` on a generated peptide fixture (512 proteins, 48 samples, 4 peptides, 2 forms: 196,608
+# rows) at the cap it was admitted with. Windows reports the job's peak commit and the worker's peak working set; Linux
+# reports the worker's peak anonymous memory (sampled RssAnon every 20 ms) and VmHWM. Runs only with KIT431_MEASURE set.
+processTestSampleLinux <- function(pid) {
+    path <- file.path("/proc", pid, "status")
+    lines <- tryCatch(readLines(path, warn = FALSE), error = function(error) character())
+    take <- function(name) {
+        line <- grep(paste0("^", name, ":"), lines, value = TRUE)
+        if (length(line)) as.numeric(gsub("[^0-9]", "", line[[1L]])) * 1024 else NA_real_
+    }
+    c(anon = take("RssAnon"), hwm = take("VmHWM"))
+}
+
+test_that("M the declared step reports its peak commit (Windows) or its peak anonymous memory (Linux)", {
+    skip_on_cran()
+    skip_if(!nzchar(Sys.getenv("KIT431_MEASURE")))
+    root <- withr::local_tempdir()
+    processTestRuntime(root)
+    application <- processTestManagedApplication(root)
+    project <- file.path(root, "measure")
+    dir.create(project)
+    store <- newWorkflowEntityStore(project, "measure", "DIA")
+    manager <- newDIAStateAdapter(store, WorkflowState$new(audit_enabled = FALSE))
+    manager$.context$reference_states <- TRUE
+    recipe <- readWorkflowCheckpointRecipe("small", testthat::test_path("..", ".."))
+    recipe$n_proteins <- 512L
+    recipe$n_samples <- 48L
+    recipe$peptides_per_protein <- 4L
+    recipe$forms_per_peptide <- 2L
+    object <- makeWorkflowCheckpointPeptide(recipe)
+    manager$saveState("protein_peptide_filtered", object, list(), "kit-431 measurement")
+    withr::defer(closeDIAStateAdapter(manager))
+    owner <- newWorkflowExecutionController(manager, application)
+    withr::defer(closeWorkflowExecutionController(owner))
+    peaks <- NULL
+    forget <- workflowProcessForget
+    testthat::local_mocked_bindings(workflowProcessForget = function(unit) {
+        record <- .workflowProcessUnits[[unit]]
+        if (!is.null(record$job)) peaks <<- workflowJobPeak(record$job)
+        forget(unit)
+    }, .package = "MultiScholaR")
+    runWorkflowAction("precursor_rollup", list(state = getDIAStateReference(manager)), list(), owner)
+    sampled <- c(anon = 0, hwm = 0)
+    cap_seen <- NA_real_
+    deadline <- proc.time()[["elapsed"]] + 900
+    repeat {
+        if (!is.null(owner$job$worker_cap)) cap_seen <- owner$job$worker_cap
+        record <- if (!is.null(owner$job)) .workflowProcessUnits[[owner$job$worker_unit]] else NULL
+        if (!is.null(record) && identical(Sys.info()[["sysname"]], "Linux")) {
+            now <- processTestSampleLinux(record$process$get_pid())
+            sampled <- pmax(sampled, now, na.rm = TRUE)
+        }
+        result <- pollWorkflowAction(owner)
+        if (!result$status %in% c("admitting", "running")) break
+        if (proc.time()[["elapsed"]] > deadline) stop("bounded measurement wait exceeded")
+        Sys.sleep(0.02)
+    }
+    cat(sprintf("KIT431 M status=%s worker_cap_MiB=%.0f Ceiling=%s\n", result$status, cap_seen / 1024^2,
+        result$worker$Ceiling %||% "-"))
+    if (!is.null(peaks)) cat(sprintf("KIT431 M windows job_peak_commit_MiB=%.1f process_peak_working_set_MiB=%.1f process_peak_commit_MiB=%.1f\n",
+        peaks[["job_peak_commit_bytes"]] / 1024^2, peaks[["process_peak_working_set_bytes"]] / 1024^2,
+        peaks[["process_peak_commit_bytes"]] / 1024^2))
+    if (identical(Sys.info()[["sysname"]], "Linux")) cat(sprintf("KIT431 M linux peak_anon_MiB=%.1f vmhwm_MiB=%.1f\n",
+        sampled[["anon"]] / 1024^2, sampled[["hwm"]] / 1024^2))
+    expect_identical(result$status, "complete")
 })
