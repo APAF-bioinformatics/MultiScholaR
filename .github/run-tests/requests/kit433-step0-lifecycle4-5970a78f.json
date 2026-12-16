@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-433 Step 0 lifecycle rerun 3 of 3 (VAL-54 instrument: run 49777958454 completed but the chain returned no UniProtKB rows and no UniParc rows, no counted result); ceiling 4 runner-hours",
+  "label": "KIT-433 Step 0 lifecycle rerun 3, 20 identifiers, UniParc route",
+  "package_commit": "5970a78fa9b64f882283efcc1270bed750ff028f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-433/step0/k433-step0.R",
+      "args": [
+        "lifecycle",
+        "verbatim",
+        "k433-out/lifecycle"
+      ],
+      "out": "k433-out/lifecycle",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
