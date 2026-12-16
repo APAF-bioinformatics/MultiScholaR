@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-432 Part 2 item 1: head run with the code (871cf90b) plus proteomics UniProt dependents",
+  "label": "KIT-432 p2 head 871cf90b",
+  "package_commit": "871cf90b48165c47b0bc217a049c0856a0679550",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit432-user-annotation.R",
+    "test-kit432-coverage-rule.R",
+    "test-kit432-trx-uniprot.R",
+    "test-kit432-annotation-assembly.R",
+    "test-kit412-uniprot-background.R",
+    "test-kit390-uniprot-notice.R",
+    "test-kit205-enrichment-background.R",
+    "test-kit215-not-tested-lists.R",
+    "test-go-propagation.R",
+    "test-prot-10-annotation.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 20,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
