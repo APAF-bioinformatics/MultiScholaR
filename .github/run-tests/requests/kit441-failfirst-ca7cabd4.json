@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-441: fail-first, the new test file on the base code (kit-441-basetest)",
+  "label": "KIT-441 fail-first on base code",
+  "package_commit": "ca7cabd41cd379ec0bc80a9d676f2524b3dba8e3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit441-batch-default.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,43 @@
+{
+  "requested_by": "KIT-441: head with the new file and the dependents of the changed functions, base 3de5b2d5f, R CMD check",
+  "label": "KIT-441 head vs base, dependents and check",
+  "package_commit": "6c4a63aa0d52e3b3d0cedf165a75be5cded67355",
+  "base_commit": "3de5b2d5f589c4856d5d68a7d341380e7f1e696f",
+  "tools_ref": "",
+  "tests": [
+    "test-kit441-batch-default.R",
+    "test-kit129-run-path.R",
+    "test-kit201-treat-moderation.R",
+    "test-kit304-prot-ruv-default.R",
+    "test-kit307-ruv-control-list-lines.R",
+    "test-kit312-audit-repairs.R",
+    "test-kit312-correction-pass.R",
+    "test-kit312-gui-control-list.R",
+    "test-kit313-first-pass-cap-and-check.R",
+    "test-kit314-batch-audit.R",
+    "test-kit314-batch-omics.R",
+    "test-kit314-batch-options.R",
+    "test-kit315-lipid-metab-ruv-panel.R",
+    "test-kit316-ruv-diagnostics-panel.R",
+    "test-kit327-ruv-factors-design.R",
+    "test-kit331-da-residual-df.R",
+    "test-kit334-no-ruv-default.R",
+    "test-kit400-ruv-gui.R",
+    "test-omic-norm-module.R",
+    "test-omic-norm-ruv-design.R",
+    "test-trx-norm-module.R",
+    "test-val643-lipid-metab-default-ruv.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
