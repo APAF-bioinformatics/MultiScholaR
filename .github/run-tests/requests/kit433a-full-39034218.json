@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-433 Route A measurement (full, public sepsis identifiers) with the package UniProt client; one dispatch; ceiling 3 runner-hours for the item, 0.85 used",
+  "label": "KIT-433 Route A full measurement at 39034218",
+  "package_commit": "390342181a123ad3840594305cfe1376cff97358",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 15,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-433/routea/k433-routea.R",
+      "args": ["full", "k433-routea-out/full"],
+      "out": "k433-routea-out/full",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 100
+    }
+  ],
+  "fetch_refs": ["kit-433-step0"],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
