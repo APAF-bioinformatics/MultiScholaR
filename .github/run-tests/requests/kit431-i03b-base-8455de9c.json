@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-431 fold-ins (K431-I03, W3 design)",
+  "label": "KIT-431 I03 fail-first (tests only, fixed assertion)",
+  "package_commit": "8455de9cd494a5217966ef3ff6de5826c2234c4b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-execution-process.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-workflow-execution-process.R": 60
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
