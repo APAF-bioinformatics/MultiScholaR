@@ -25,3 +25,5 @@ run_id	commit	purpose	minutes	result
 45468789157	a88fd562	audit I09 test first (no R/ change)	12	failing first: untested and groups counts wrong (6 failures)
 45468794955	8044b332 vs 9f3b7c49	after the merge with staging (KIT-205, KIT-206) and the I09 repair: KIT-167 enrichment, GUI and workflow tests and the enrichment dependents	218	KIT-167 files pass (173); 11 dependents same (failures identical on base and head, KIT-205's known ones included)
 45468732885	merge 0581bd97 line	distributable.yml stage kit167-engine on the merged tree (I04)	7	plan guard passed; F1 job complete with the same results as run 45353725258
+49905397274	6db87dd0	narrower check N2a: expect-readiness.R on fixtures (rh 0.216; narrower total 0.216 + N1 in flight)	12.95	as_required on all 22 cases first run: empty root fails all 20, correct passes all 20, each mutation fails exactly its one assertion
+49905404671	6db87dd0	T0 tests first (rh 0.194; charged to the 18.0 account, step 4)	11.6	failing first: 4 test files, 4 not passing (B1-B3, B5, B6 scripts absent)

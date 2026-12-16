@@ -36,3 +36,14 @@ ceilings in flight must be at most 6.0. A request is declared here and committed
   docs/qa/workflow-execution/kit/kit-167`, script limit 15 min. Charged to the 18.0 rh account
   (section 26.5 step 4), ceiling 0.5 rh, expected 0.2.
 - Decision: every test file fails (the scripts are absent); no file passes.
+
+## N2r `k167-n2r-record` (record phase, K167P-10)
+
+- Purpose: the entry script's record phase on `readiness/draft-inputs.tsv` (one permitted and one
+  not-permitted synthetic file, both `repo://`), giving `record/<label>/` (inputs.tsv, library.tsv,
+  provenance.json) from which the toy declaration pins its input and library hashes.
+- Commit: the run branch commit holding all B1 to B6 and B9 code (a9e858c7 plus the N2 driver).
+  One scripts request `val-run.R record <evidence> n2r`, script limit 15 min. Ceiling 0.3 rh (narrower
+  check), expected 0.2. Sentinel never printed.
+- Decision: `expect-readiness.R --set record` R-01..R-04 pass on the fetched folder. An instrument
+  failure with no result may be rerun (VAL-54).
