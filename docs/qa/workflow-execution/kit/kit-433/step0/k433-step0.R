@@ -33,6 +33,8 @@ S$failed <- 0L
 S$failed_what <- character()
 S$rel <- character()
 S$probe <- NA
+S$diag_n <- 0L
+S$diag_u <- 0L
 
 bump <- function(k, by = 1L) S$n[[k]] <- (if (is.null(S$n[[k]])) 0L else S$n[[k]]) + by
 fail <- function(what) {
@@ -145,7 +147,7 @@ uniref_search <- function(upi) {
     t <- Sys.time()
     on.exit(tick("uniref_search", t))
     req <- request(paste0(UP, "/uniref/search")) |>
-        req_url_query(query = sprintf("(uniparc:%s) AND (identity:0.9)", upi), fields = "id", format = "tsv", size = 50)
+        req_url_query(query = sprintf("(uniparc:%s) AND (identity:0.9)", upi), format = "tsv", size = 50)
     r <- up_call(req, "search")
     Sys.sleep(SEARCH_PACE_S)
     if (is.null(r) || resp_status(r) != 200L) {
@@ -153,8 +155,26 @@ uniref_search <- function(upi) {
         return(NULL)
     }
     bump("searches")
+    if (isTRUE(S$diag_u < 2L)) { S$diag_u <- S$diag_u + 1L; cat("diag uniref search body:", substr(gsub("\n", " | ", resp_body_string(r)), 1, 300), "\n") }
     d <- parse_tsv(resp_body_string(r))
     unique(d$from)
+}
+
+# UniParc text search by RefSeq accession (the first TSV column is the UPI). NULL = failed.
+uniparc_search <- function(wp) {
+    t <- Sys.time()
+    on.exit(tick("uniparc_search", t))
+    req <- request(paste0(UP, "/uniparc/search")) |>
+        req_url_query(query = sprintf('"%s"', wp), format = "tsv", size = 25)
+    r <- up_call(req, "search")
+    Sys.sleep(SEARCH_PACE_S)
+    if (is.null(r) || resp_status(r) != 200L) {
+        fail(paste0("uniparc_search: status ", if (is.null(r)) "none" else resp_status(r)))
+        return(NULL)
+    }
+    bump("uniparc_searches")
+    if (isTRUE(S$diag_n < 3L)) { S$diag_n <- S$diag_n + 1L; cat("diag uniparc search body:", substr(gsub("\n", " | ", resp_body_string(r)), 1, 300), "\n") }
+    unique(parse_tsv(resp_body_string(r))$from)
 }
 
 # ---- inputs (identifiers only) ----
@@ -184,76 +204,71 @@ U <- sort(unique(c(unlist(prot_tok), trx_wp[nzchar(trx_wp)])))
 cat("mode", mode, "variant", variant, "proteomics features", nrow(prot), "transcriptomics genes", nrow(trx),
     "unique WP_ (universe)", length(U), "\n")
 
-# ---- lifecycle diagnostics: what each source form and target returns for three identifiers (raw, no chain) ----
+# ---- lifecycle diagnostics: raw answers of the endpoints for three identifiers ----
 if (mode == "lifecycle") {
     p3 <- head(U, 3L)
-    for (form in list(p3, sub("\\.[0-9]+$", "", p3))) {
-        for (to in c("UniProtKB", "UniParc")) {
-            r <- run_job(form, "RefSeq_Protein", to, if (to == "UniParc") "uniparc" else "uniprotkb",
-                if (to == "UniParc") "upi" else "accession", phase = "diag")
-            cat("diag", form[[1]], to, "rows", if (is.null(r)) NA else nrow(r), "\n")
-        }
-    }
-    d38 <- run_job(vid(U), "RefSeq_Protein", "UniProtKB", "uniprotkb", "accession,reviewed", phase = "diag")
-    cat("diag all", length(U), "ids rows", if (is.null(d38)) NA else nrow(d38), "\n")
+    r <- run_job(p3, "RefSeq_Protein", "UniProtKB", "uniprotkb", "accession,reviewed", phase = "diag")
+    r <- run_job(p3, "RefSeq_Protein", "UniParc", "uniparc", NULL, phase = "diag")
     S$failed <- 0L; S$failed_what <- character()
 }
 
 # ---- Route A ----
-# Hop 1: WP_ to UniProtKB (accession and reviewed flag), WP_ to UniParc (for those with no UniProtKB entry).
-h1 <- map_chunks(vid(U), CH_KB, "RefSeq_Protein", "UniProtKB", "uniprotkb", "accession,reviewed", phase = "hop1_uniprotkb")
-h1p <- map_chunks(vid(U), CH_UPARC, "RefSeq_Protein", "UniParc", "uniparc", "upi", phase = "hop1_uniparc")
+# Hop 1: WP_ to UniProtKB. WP_ with no UniProtKB entry: WP_ to UniParc by ID mapping, then (no UPI) a UniParc text search.
+h1 <- map_chunks(vid(U), CH_KB, "RefSeq_Protein", "UniProtKB", "uniprotkb", "accession", phase = "hop1_uniprotkb")
 # The other WP_ variant is recorded only: hop 1 to UniProtKB, no further hops.
 h1o <- map_chunks(oid(U), CH_KB, "RefSeq_Protein", "UniProtKB", "uniprotkb", "accession", phase = "hop1_other_variant")
 other_variant_hit <- length(unique(h1o$df$from))
-
-# Reduction of the accessions per WP_ (reviewed first, then accession order, at most CAP_PER_WP)
-d1 <- h1$df
-d1 <- d1[order(d1$from, d1$v2 != "reviewed", d1$v1), , drop = FALSE]
+d1 <- h1$df[order(h1$df$from, h1$df$v1), , drop = FALSE]
 kb_by_wp <- split(d1$v1, d1$from)
-kb_n_all <- vapply(kb_by_wp, length, integer(1))
-kb_red <- lapply(kb_by_wp, function(a) head(unique(a), CAP_PER_WP))
+no_kb <- setdiff(vid(U), c(names(kb_by_wp), h1$failed))
+h1p <- map_chunks(no_kb, CH_UPARC, "RefSeq_Protein", "UniParc", "uniparc", NULL, phase = "hop1_uniparc")
 upi_by_wp <- split(h1p$df$v1, h1p$df$from)
+need_search <- setdiff(no_kb, c(names(upi_by_wp), h1p$failed))
+ps <- lapply(need_search, uniparc_search)
+names(ps) <- need_search
+ps_failed <- need_search[vapply(ps, is.null, logical(1))]
+for (k in setdiff(need_search, ps_failed)) if (length(ps[[k]])) upi_by_wp[[k]] <- ps[[k]]
+# UPI to UniProtKB (batch); UPIs with no UniProtKB entry go to the UniRef search
+all_upis <- sort(unique(unlist(upi_by_wp, use.names = FALSE)))
+hU <- map_chunks(all_upis, CH_UPARC, "UniParc", "UniProtKB", "uniprotkb", "accession", phase = "hop1b_upi_to_kb")
+dU <- hU$df[order(hU$df$from, hU$df$v1), , drop = FALSE]
+kb_by_upi <- split(dU$v1, dU$from)
+upis_nokb <- setdiff(all_upis, c(names(kb_by_upi), hU$failed))
+srch <- lapply(upis_nokb, uniref_search)
+names(srch) <- upis_nokb
+
+# accessions per WP_ (via UniProtKB or via its UPIs), reduced to at most CAP_PER_WP in accession order
+acc_wp <- lapply(vid(U), function(k) {
+    a <- if (k %in% names(kb_by_wp)) kb_by_wp[[k]] else unlist(kb_by_upi[upi_by_wp[[k]]], use.names = FALSE)
+    sort(unique(as.character(a)))
+})
+names(acc_wp) <- vid(U)
+kb_n_all <- lengths(acc_wp)
+kb_n_all <- kb_n_all[kb_n_all > 0L]
+acc_red <- lapply(acc_wp, head, CAP_PER_WP)
 
 # Hop 2: accessions to UniRef90 (reduced set), and the reference proteome's accessions to UniRef90 (one job)
-acc2 <- unique(unlist(kb_red, use.names = FALSE))
+acc2 <- unique(unlist(acc_red, use.names = FALSE))
 h2 <- map_chunks(acc2, CH_UREF, "UniProtKB_AC-ID", "UniRef90", "uniref", "id", phase = "hop2_uniref90")
 href <- map_chunks(ref_accs, 5000L, "UniProtKB_AC-ID", "UniRef90", "uniref", "id", phase = "reference_uniref90")
-if (length(href$failed)) {
-    cat("reference side failed: all Route A classes are request_failed\n")
-}
+if (length(href$failed)) cat("reference side failed: all Route A classes are request_failed\n")
 cl_by_acc <- split(h2$df$v1, h2$df$from)
 ref_by_cl <- split(href$df$from, href$df$v1)
 
-# UniParc-only WP_ (no UniProtKB entry, not in a failed chunk): UniRef search by UPI
-no_kb <- setdiff(vid(U), c(names(kb_by_wp), h1$failed))
-uparc_only <- no_kb[no_kb %in% names(upi_by_wp)]
-upis <- sort(unique(unlist(upi_by_wp[uparc_only], use.names = FALSE)))
-if (mode == "lifecycle") upis <- unique(c(head(unlist(upi_by_wp), 3L), upis))
-srch <- lapply(upis, uniref_search)
-names(srch) <- upis
-
 wp_a <- do.call(rbind, lapply(U, function(w) {
     k <- vid(w)
-    cls <- NA_character_; mem <- NA_character_; sid <- NA_character_; ncl <- NA_integer_
-    if (length(href$failed)) cls <- "request_failed"
-    else if (k %in% h1$failed) cls <- "request_failed"
-    else if (k %in% names(kb_red)) {
-        a <- kb_red[[k]]
-        if (any(a %in% h2$failed)) cls <- "request_failed"
-        cl <- unique(unlist(cl_by_acc[a], use.names = FALSE))
-        ncl <- length(cl)
-    } else if (k %in% h1p$failed) cls <- "request_failed"
-    else if (k %in% names(upi_by_wp)) {
-        u <- unique(upi_by_wp[[k]])
-        sr <- srch[u]
-        if (any(vapply(sr, is.null, logical(1)))) cls <- "request_failed"
-        cl <- unique(unlist(sr, use.names = FALSE))
-        ncl <- length(cl)
-    } else cls <- "unresolved_no_uniprot"
+    cls <- NA_character_; mem <- NA_character_; sid <- NA_character_
+    u <- unique(upi_by_wp[[k]])
+    a <- acc_red[[k]]
+    sr <- srch[intersect(u, upis_nokb)]
+    if (length(href$failed) || k %in% h1$failed) cls <- "request_failed"
+    else if (!(k %in% names(kb_by_wp)) && (k %in% c(h1p$failed, ps_failed) || any(u %in% hU$failed))) cls <- "request_failed"
+    else if (any(a %in% h2$failed) || any(vapply(sr, is.null, logical(1)))) cls <- "request_failed"
+    else if (length(a) == 0L && length(u) == 0L) cls <- "unresolved_no_uniprot"
+    cl <- unique(c(unlist(cl_by_acc[a], use.names = FALSE), unlist(sr, use.names = FALSE)))
     if (is.na(cls)) {
         m <- unique(unlist(ref_by_cl[cl], use.names = FALSE))
-        if (ncl == 0L) cls <- "unresolved_no_cluster"
+        if (length(cl) == 0L) cls <- "unresolved_no_cluster"
         else if (length(m) == 0L) cls <- "unresolved_no_member"
         else if (length(m) > 1L) cls <- "ambiguous_cluster"
         else {
@@ -387,17 +402,20 @@ if (length(smp)) {
 
 # ---- volume and run record ----
 vol <- list(wp_universe = length(U), wp_with_uniprotkb = length(kb_by_wp),
-    wp_with_uniparc_only = length(uparc_only), wp_with_neither = length(setdiff(no_kb, names(upi_by_wp))),
+    wp_without_uniprotkb = length(no_kb), wp_with_upi_by_mapping = length(setdiff(names(upi_by_wp), need_search)),
+    wp_with_upi_by_text_search = length(intersect(names(upi_by_wp), need_search)),
+    wp_with_neither = sum(lengths(acc_wp) == 0L & lengths(upi_by_wp[vid(U)]) == 0L),
+    upis = length(all_upis), upis_without_uniprotkb = length(upis_nokb),
     accessions_total = sum(kb_n_all), accessions_median_per_wp = if (length(kb_n_all)) median(kb_n_all) else NA,
     accessions_max_per_wp = if (length(kb_n_all)) max(kb_n_all) else NA,
     wp_capped = sum(kb_n_all > CAP_PER_WP), accessions_sent_hop2 = length(acc2),
-    wp_accessions_in_more_than_one_cluster = sum(vapply(names(kb_red), function(k) {
-        length(unique(unlist(cl_by_acc[kb_red[[k]]], use.names = FALSE))) > 1L }, logical(1))),
-    wp_accession_is_reference = sum(vapply(kb_by_wp, function(a) any(a %in% ref_accs), logical(1))),
+    wp_accessions_in_more_than_one_cluster = sum(vapply(names(acc_red), function(k) {
+        length(unique(unlist(cl_by_acc[acc_red[[k]]], use.names = FALSE))) > 1L }, logical(1))),
+    wp_accession_is_reference = sum(vapply(acc_wp, function(a) any(a %in% ref_accs), logical(1))),
     other_variant_wp_with_uniprotkb = other_variant_hit,
     reference_accessions = length(ref_accs), reference_with_cluster = length(unique(href$df$from)),
     reference_clusters = length(ref_by_cl), clusters_with_several_reference_members = sum(lengths(ref_by_cl) > 1L),
-    uniref_searches = length(upis), string_sample = string_n, string_sample_exact_match = string_ok,
+    uniref_searches = length(upis_nokb), string_sample = string_n, string_sample_exact_match = string_ok,
     string_requests_failed = string_failed)
 rel <- unique(S$rel)
 calls <- c(S$n, list(jobs_total = S$n$jobs, failed_requests = S$failed, uniprot_releases = paste(rel, collapse = ","),

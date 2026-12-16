@@ -46,3 +46,15 @@ SHA-256: proteomics ids 6499cabd26d690d7ae4040f558cf9da36887b1ceeeb2b8d4237df135
 - Time: lifecycle script 5 to 10 minutes (ceiling 15); full script 30 minutes (range 15 to 45), runtime ceiling 60 minutes
   (twice the prediction); each run adds about 10 minutes of library set-up. Runner-hours: lifecycle about 0.3, full about
   0.7; ceiling for the item 4 runner-hours including at most three instrument reruns (VAL-54).
+
+## Amendment after lifecycle runs 1 to 3 (2026-12-16 22:10 AEDT; coverage predictions and thresholds unchanged)
+Lifecycle runs (instrument only, no counted result): run 1 failed on backend job errors; run 2 showed that the `reviewed`
+field returns an empty table and that the RefSeq_Protein to UniParc mapping returns no rows; run 3 completed (0 failed
+requests). Instrument changes, none touching a threshold or definition: UniProtKB hop asks for the accession only, the
+reduction to 20 accessions per WP_ is by accession order (not reviewed first); backend job errors are resubmitted
+(at most 3 submissions); WP_ without a UniProtKB entry go to UniParc by ID mapping (default columns), then by a UniParc
+text search per WP_, then UPI to UniProtKB by ID mapping, then the shared accession route; UPIs with no UniProtKB
+entry go to the UniRef search. Request arithmetic restated: jobs at most 35 + 3 (UniParc) + 3 (UPI to UniProtKB) = 41;
+UniParc text searches = WP_ with no UniProtKB entry and no mapped UPI (upper bound 2,604, predicted 600 to 1,300 since
+the stripped form of 38 test identifiers reached UniProtKB for 18); UniRef searches under 100. Time prediction: full
+script 45 minutes (range 25 to 80), runtime ceiling 90 minutes (twice).
