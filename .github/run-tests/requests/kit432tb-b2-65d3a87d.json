@@ -1,0 +1,28 @@
+{
+  "requested_by": "KIT-432 test bed slice B2: coverage rule marker, notices and outcomes on the proteomics step; base = tests-only e92b8140, head 65d3a87d, R CMD check on both sides",
+  "label": "kit432tb-b2-65d3a87d",
+  "package_commit": "65d3a87d0f86a21ac0b4a40228be8e5379f35cc4",
+  "base_commit": "e92b814054606cf4b930fc2048da6f6598eb475b",
+  "tools_ref": "",
+  "tests": [
+    "test-kit432-coverage-step.R",
+    "test-enrichment-significance.R",
+    "test-go-propagation.R",
+    "test-omics-enrich-core.R",
+    "test-workflow-analysis-record.R",
+    "test-omic-enrich-module.R",
+    "test-kit215-not-tested-lists.R",
+    "test-kit205-enrichment-background.R",
+    "test-kit418-enrichment-background.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 40,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
