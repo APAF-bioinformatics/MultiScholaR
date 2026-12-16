@@ -612,6 +612,18 @@ test_that("KIT-418 (parity): the plain run is the in-process run: results, decla
     expect_identical(sort(list.files(split$project$paths$pathway_dir)), sort(list.files(direct$project$paths$pathway_dir)))
 })
 
+test_that("KIT-432 K432-10 (parity): the in-process run and the split run give the same coverage shares, flag and notice text", {
+    direct <- k418Run(k418Real(), split = FALSE)
+    split <- k418Run(k418Real(), split = TRUE)
+    expect_null(direct$error)
+    expect_null(split$error)
+    coverage <- attr(direct$run$results, "coverage")
+    expect_false(is.null(coverage)) # base: the kernel returns no coverage attribute
+    expect_identical(attr(split$run$results, "coverage"), coverage)
+    expect_false(coverage$warn)
+    expect_identical(enrichmentCoverageNotices(attr(split$run$results, "coverage")), enrichmentCoverageNotices(coverage))
+})
+
 test_that("KIT-418 (parity): the lists the kernel signals (not tested, small, no list) come out the same", {
     direct <- k418Run(k418SignallingKernel(), split = FALSE)
     split <- k418Run(k418SignallingKernel(), split = TRUE)
