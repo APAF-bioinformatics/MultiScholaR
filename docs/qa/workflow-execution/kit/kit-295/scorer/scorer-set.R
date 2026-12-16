@@ -147,7 +147,7 @@ scScoreRuns <- function(plan, records_dir, cells_dir, out_dir, truth_fn = NULL, 
     all_m <- list()
     das <- list()
     pca_all <- list()
-    feat_all <- list(); agg_all <- list(); fstat_all <- list(); mchk_all <- list()
+    feat_all <- list(); agg_all <- list(); fstat_all <- list(); mchk_all <- list(); mdiag_all <- list()
     for (i in seq_len(nrow(plan))) {
         row <- plan[i, , drop = FALSE]
         m <- tryCatch({
@@ -177,6 +177,8 @@ scScoreRuns <- function(plan, records_dir, cells_dir, out_dir, truth_fn = NULL, 
         if (!is.null(fs)) fstat_all[[length(fstat_all) + 1L]] <- fs
         mc <- attr(m, "moderated_check")
         if (!is.null(mc)) mchk_all[[length(mchk_all) + 1L]] <- mc
+        md <- attr(m, "moderated_diag")
+        if (!is.null(md)) mdiag_all[[length(mdiag_all) + 1L]] <- md
         all_m[[i]] <- cbind(data.frame(run = row$run, set = row$set, unit = row$unit, level = row$level, option = row$option,
                                        variant = row$variant, design = row$design, stringsAsFactors = FALSE), m)
     }
@@ -184,16 +186,16 @@ scScoreRuns <- function(plan, records_dir, cells_dir, out_dir, truth_fn = NULL, 
     scWriteTsv(metrics, file.path(out_dir, "metrics.tsv"))
     # KIT-295 restart rule R1: written only when a plan row asked for it; sample-level scores, no feature-level value
     if (length(pca_all)) scWriteTsv(do.call(rbind, unname(pca_all)), file.path(out_dir, "pca-scores.tsv"))
-    scWriteFeatureExport(feat_all, agg_all, fstat_all, mchk_all, plan, out_dir, features_dir)
+    scWriteFeatureExport(feat_all, agg_all, fstat_all, mchk_all, plan, out_dir, features_dir, mdiag_all)
     if (isTRUE(set_layer)) scSetLayer(plan, metrics, das, out_dir)
     invisible(metrics)
 }
 
 #' KIT-435: the files of the per-feature export. Per-feature rows: `<features_dir>/feature-lfc-<set>-<route>.tsv`, written to a temporary name and renamed,
 #' so a failure leaves no half file. Counts and statuses only go to `out_dir`: `feature-export-status.tsv` (every flagged cell and truth id, exported or not)
-#' and `feature-export-moderated-check.tsv`; the aggregate files (`feature-agg-<set>-<route>-<bins|grid|centred>.tsv`) hold no feature key. Nothing is written when
+#' `feature-export-moderated-check.tsv` and `feature-export-moderated-diag.tsv` (counts and quantiles of the check, per class); the aggregate files (`feature-agg-<set>-<route>-<bins|grid|centred>.tsv`) hold no feature key. Nothing is written when
 #' no plan row is flagged.
-scWriteFeatureExport <- function(feat_all, agg_all, fstat_all, mchk_all, plan, out_dir, features_dir) {
+scWriteFeatureExport <- function(feat_all, agg_all, fstat_all, mchk_all, plan, out_dir, features_dir, mdiag_all = list()) {
     if (length(fstat_all)) {
         st <- do.call(rbind, fstat_all)
         if (length(feat_all) && is.null(features_dir)) {
@@ -203,6 +205,7 @@ scWriteFeatureExport <- function(feat_all, agg_all, fstat_all, mchk_all, plan, o
         scWriteTsv(st, file.path(out_dir, "feature-export-status.tsv"))
     }
     if (length(mchk_all)) scWriteTsv(do.call(rbind, mchk_all), file.path(out_dir, "feature-export-moderated-check.tsv"))
+    if (length(mdiag_all)) scWriteTsv(do.call(rbind, mdiag_all), file.path(out_dir, "feature-export-moderated-diag.tsv"))
     if (length(feat_all) && !is.null(features_dir)) {
         dir.create(features_dir, recursive = TRUE, showWarnings = FALSE)
         fl <- do.call(rbind, feat_all)

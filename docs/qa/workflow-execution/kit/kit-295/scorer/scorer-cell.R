@@ -101,7 +101,7 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
     # KIT-435: "TRUE", "truth_only" (rows of the truth's features only) or "aggregate" (no row leaves: Cox); anything else builds nothing
     export_mode <- if ((plan$export_features %||% "FALSE") %in% SC_EXPORT_MODES) plan$export_features else ""
     export_meta <- plan$meta %||% list(run = basename(rec_dir), set = "", unit = "", route = "", option = plan$option %||% "", variant = "N1", design = "A")
-    feat_rows <- list(); feat_agg <- list(); feat_status <- list(); mod_check <- list()
+    feat_rows <- list(); feat_agg <- list(); feat_status <- list(); mod_check <- list(); mod_diag <- list()
 
     pre <- scMatrix(scReadTsv(file.path(cell_dir, "matrix_pre_ruv.tsv")))
     mat <- scMatrix(scReadTsv(file.path(cell_dir, "matrix.tsv")))
@@ -393,6 +393,17 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
                     if (!is.null(new_rows)) feat_rows[[length(feat_rows) + 1L]] <- new_rows
                     if (!is.null(ag)) feat_agg[[length(feat_agg) + 1L]] <- ag
                     if (!is.null(chk)) mod_check[[length(mod_check) + 1L]] <- chk
+                    if (identical(export_mode, "aggregate")) {
+                        cl0 <- scFeatureClassify(d_truth, tr)
+                        cls_row <- rep(NA_character_, nrow(d_truth))
+                        cls_row[cl0$row] <- ifelse(cl0$role %in% c("positive", "null", "other") & !is.na(cl0$species), cl0$species, "not_scored")
+                        # the diagnostic reads the refit under each setting of the moderation (the check itself uses the first: no trend, not robust)
+                        for (tr_i in c(FALSE, TRUE)) for (rb_i in c(FALSE, TRUE)) {
+                            mi <- if (!tr_i && !rb_i) mm else scMatchModerated(d, tryCatch(scRefitModerated(cell_dir, g_all, unique(da$contrast), trend = tr_i, robust = rb_i), error = function(e) NULL))
+                            dg <- scModeratedDiagRows(mi, cls_row, export_meta, a, ct, sprintf("trend=%s,robust=%s", tr_i, rb_i))
+                            if (!is.null(dg)) mod_diag[[length(mod_diag) + 1L]] <- dg
+                        }
+                    }
                     data.frame(run = export_meta$run, truth_id = id, assay = a, contrast = ct, status = "exported", n_rows = n_out,
                                n_absent_omitted = n_om, error_class = "", message_sha256 = "", stringsAsFactors = FALSE)
                 }, error = function(e) data.frame(run = export_meta$run, truth_id = id, assay = a, contrast = ct,
@@ -525,6 +536,7 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
         attr(out, "feature_agg") <- if (length(feat_agg)) feat_agg
         attr(out, "feature_status") <- if (length(feat_status)) do.call(rbind, feat_status)
         attr(out, "moderated_check") <- if (length(mod_check)) do.call(rbind, mod_check)
+        attr(out, "moderated_diag") <- if (length(mod_diag)) do.call(rbind, mod_diag)
     }
     out
 }
@@ -609,7 +621,7 @@ scCountRows <- function(x) {
 #' estimate, its standard error (`stdev.unscaled * sqrt(s2.post)`), the moderated t and the total degrees of freedom. `g_all` names the group of each
 #' matrix sample. The ids are those of the DA table (`da.tsv` after the key remap; `da-app.tsv` is the same table with the app's ids, row for row).
 #' The table is used only if `scMatchModerated` shows that it reproduces the DA table's raw p.
-scRefitModerated <- function(cell_dir, g_all, labels) {
+scRefitModerated <- function(cell_dir, g_all, labels, trend = FALSE, robust = FALSE) {
     tb <- scReadTsv(file.path(cell_dir, "matrix.tsv"))
     y <- scMatrix(tb)
     cols <- intersect(colnames(y), names(g_all))
@@ -641,7 +653,7 @@ scRefitModerated <- function(cell_dir, g_all, labels) {
         if (is.null(hit)) next                      # a label that is not `group-group` has no refit: the check then fails for it
         cm <- matrix(0, nrow = ncol(design), ncol = 1L, dimnames = list(colnames(design), lab))
         cm[hit[[1L]], 1L] <- 1; cm[hit[[2L]], 1L] <- -1
-        fit <- limma::eBayes(limma::contrasts.fit(fit0, cm))
+        fit <- limma::eBayes(limma::contrasts.fit(fit0, cm), trend = trend, robust = robust)
         out[[length(out) + 1L]] <- data.frame(feature_id = ids, coef = lab, estimate = unname(fit$coefficients[, 1L]),
                                               se = unname(fit$stdev.unscaled[, 1L] * sqrt(fit$s2.post)), t = unname(fit$t[, 1L]),
                                               df_total = rep(as.numeric(fit$df.total), length.out = nrow(y)), stringsAsFactors = FALSE)
@@ -657,13 +669,14 @@ scRefitModerated <- function(cell_dir, g_all, labels) {
 #' to the rows of `d`, or a "not computed" status.
 scMatchModerated <- function(d, mod, tol = 1e-6) {
     n <- nrow(d)
-    res <- function(status, coef = NA_character_, n_checked = 0L, dev = NA_real_, se = rep(NA_real_, n), df = rep(NA_real_, n))
-        list(status = status, coef = coef, n_checked = as.integer(n_checked), max_rel_dev = dev, se = se, df = df)
+    res <- function(status, coef = NA_character_, n_checked = 0L, dev = NA_real_, se = rep(NA_real_, n), df = rep(NA_real_, n), diag = NULL)
+        list(status = status, coef = coef, n_checked = as.integer(n_checked), max_rel_dev = dev, se = se, df = df, diag = diag)
     if (is.null(mod) || !nrow(mod)) return(res(scNC("no moderated table of the cell")))
     id <- as.character(d$feature_id)
     ok <- is.finite(d$p) & !(id %in% id[duplicated(id)])
     if (!any(ok)) return(res(scNC("no tested feature with a unique id")))
     worst <- NA_real_
+    best <- NULL      # the readings of the coefficient closest to the table (KIT-435 diagnostic): per row of `d`, NA where the row was not compared
     for (cf in unique(mod$coef)) {
         mc <- mod[mod$coef == cf, , drop = FALSE]
         mc <- mc[!(mc$feature_id %in% mc$feature_id[duplicated(mc$feature_id)]), , drop = FALSE]
@@ -676,13 +689,40 @@ scMatchModerated <- function(d, mod, tol = 1e-6) {
         lfc_dev <- abs(mc$estimate[m[use]] - d$log2fc[use]) / pmax(1, abs(d$log2fc[use]))
         dev <- suppressWarnings(max(rel, na.rm = TRUE))
         worst <- if (is.na(worst)) dev else min(worst, dev)
+        if (is.null(best) || isTRUE(dev < best$dev)) {
+            rel_all <- rep(NA_real_, n); lfc_all <- rep(NA_real_, n)
+            rel_all[use] <- rel; lfc_all[use] <- abs(mc$estimate[m[use]] - d$log2fc[use])
+            best <- list(coef = cf, dev = dev, rel = rel_all, abs_lfc = lfc_all, p = d$p)
+        }
         if (all(is.finite(rel)) && all(rel < tol) && all(is.finite(lfc_dev)) && all(lfc_dev < 1e-8)) {
             se <- rep(NA_real_, n); df <- rep(NA_real_, n)
             se[use] <- mc$se[m[use]]; df[use] <- df_m
-            return(res("computed", cf, sum(use), dev, se, df))
+            return(res("computed", cf, sum(use), dev, se, df, diag = best))
         }
     }
-    res(scNC("moderated check failed: no coefficient of the refit reproduces the raw p and the log2 fold change of the table"), n_checked = sum(ok), dev = worst)
+    res(scNC("moderated check failed: no coefficient of the refit reproduces the raw p and the log2 fold change of the table"), n_checked = sum(ok), dev = worst, diag = best)
+}
+
+#' KIT-435 diagnostic of a failed (or passed) moderated check: per class of the aggregates and for all classes together, the readings of the coefficient
+#' closest to the table: the number of features, the median and 95th percentile of the relative p deviation, the largest absolute log2 fold-change
+#' deviation, and the count and share within `tol` (relative p deviation); then the same four figures for the features with raw p above `p_min`. Counts
+#' and quantiles only, no feature value. `cls` is the class of each row of the table the check ran on (NA for a row outside the classification).
+scModeratedDiagRows <- function(mm, cls, meta, assay, contrast, ebayes = "trend=FALSE,robust=FALSE", tol = 1e-6, p_min = 1e-10) {
+    g <- mm$diag
+    if (is.null(g)) return(NULL)
+    one <- function(k, cl) {
+        i <- if (is.na(k)) is.finite(g$rel) & !is.na(cl) else is.finite(g$rel) & !is.na(cl) & cl == k
+        j <- i & g$p > p_min
+        q <- function(v, pr) if (length(v)) unname(stats::quantile(v, pr, names = FALSE)) else NA_real_
+        mx <- function(v) if (length(v)) max(v) else NA_real_
+        data.frame(run = as.character(meta$run), assay = as.character(assay), contrast = as.character(contrast), ebayes = ebayes, class = if (is.na(k)) "all" else k,
+                   coef = g$coef, n = sum(i), rel_p_median = q(g$rel[i], 0.5), rel_p_p95 = q(g$rel[i], 0.95), max_abs_lfc_dev = mx(g$abs_lfc[i]),
+                   n_within = sum(g$rel[i] < tol), share_within = if (any(i)) mean(g$rel[i] < tol) else NA_real_,
+                   n_p_above = sum(j), rel_p_median_p_above = q(g$rel[j], 0.5), rel_p_p95_p_above = q(g$rel[j], 0.95), max_abs_lfc_dev_p_above = mx(g$abs_lfc[j]),
+                   n_within_p_above = sum(g$rel[j] < tol), share_within_p_above = if (any(j)) mean(g$rel[j] < tol) else NA_real_,
+                   stringsAsFactors = FALSE)
+    }
+    do.call(rbind, c(list(one(NA_character_, cls)), lapply(sort(unique(stats::na.omit(cls))), one, cl = cls)))
 }
 
 #' The Cox aggregates of one cell, contrast and truth id (VAL-47: no feature key, no per-feature value). `class` is the truth's species for a scored
