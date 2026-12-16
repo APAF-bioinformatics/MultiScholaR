@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-439: instrument fix (pdf page box tolerance, cairo whole points): export tests and render script only",
+  "label": "KIT-439 export tests + render example head 19426964",
+  "package_commit": "19426964e5ba90d2ef641a768c14f0c2fb565cf3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit439-coregulation-export.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-439/render-example.R",
+      "args": [
+        "out/kit439"
+      ],
+      "out": "out/kit439",
+      "out_pattern": "\\.(pdf|png|tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
