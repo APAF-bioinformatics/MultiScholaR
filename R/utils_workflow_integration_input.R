@@ -404,7 +404,7 @@ integrationInputDifferential <- function(view, ids, comparisons, source, model, 
     for (entry in comparisons) {
         weights <- integrationInputContrastWeights(entry$expression, groups)
         if (is.null(weights)) {
-            return(unavailable(sprintf("the coefficients of the comparison %s could not be read", entry$name)))
+            return(unavailable(sprintf("the coefficients of the comparison %s could not be read (the contrast was refused by limma's parser, or two group labels give the same name once made syntactic)", entry$name)))
         }
         table <- entry$table
         if (!all(c("feature_id", "log2fc", "p_value", "p_adjusted_bh") %in% names(table))) {

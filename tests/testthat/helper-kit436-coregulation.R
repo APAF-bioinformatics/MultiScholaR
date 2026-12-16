@@ -139,16 +139,20 @@ k436CoregulationLayers <- function(shuffle = FALSE, seed = 436L) {
     layers
 }
 
-#' A model product for the factor filter: one factor `Factor1`; the RNA's top five by absolute weight are rna001..rna005 (the
-#' weights alternate in sign), the protein's Q00011..Q00015 (all positive); every other feature 0.1.
-k436CoregulationModel <- function(layers = k436CoregulationLayers()) {
+#' A model for the factor filter in the shape `integrationCoregulationModel()` returns and the product's tables have (each data
+#' set's weights as `feature_id` plus one column per factor): one factor `Factor1`; the RNA's top five by absolute weight are
+#' rna001..rna005 (the weights alternate in sign), the protein's Q00011..Q00015 (all positive); every other feature 0.1.
+#' @param current Whether the model was trained on the current import.
+#' @param views The data sets the model holds.
+k436CoregulationModel <- function(layers = k436CoregulationLayers(), current = TRUE, views = c("transcriptomics", "proteomics")) {
     weights <- function(layer, top, sign) {
-        w <- stats::setNames(rep(0.1, nrow(layer$features)), layer$features$feature_id)
-        w[top] <- seq(10, length.out = length(top), by = -1) * sign
-        matrix(w, ncol = 1L, dimnames = list(names(w), "Factor1"))
+        w <- rep(0.1, nrow(layer$features))
+        w[match(top, layer$features$feature_id)] <- seq(10, length.out = length(top), by = -1) * sign
+        data.frame(feature_id = layer$features$feature_id, Factor1 = w, Factor2 = rev(w), stringsAsFactors = FALSE)
     }
-    list(weights = list(transcriptomics = weights(layers$rna, k436RnaId(1:10), rep(c(1, -1), 5L)),
-        proteomics = weights(layers$protein, k436ProteinId(11:20), 1)))
+    all <- list(transcriptomics = weights(layers$rna, k436RnaId(1:10), rep(c(1, -1), 5L)),
+        proteomics = weights(layers$protein, k436ProteinId(11:20), 1))
+    list(current = current, weights = all[views])
 }
 
 #' Write the fixture's two layers as integration inputs and import them; returns the owner and the folders.

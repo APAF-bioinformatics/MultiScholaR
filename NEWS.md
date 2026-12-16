@@ -4,7 +4,8 @@
 
  * DRAFT WORDING FOR THE OWNER (KIT-436, stages A and B). The integration input can carry the differential analysis results of
    each data set (log2 fold change, p-value, BH-adjusted p-value per feature and comparison; a new file da_<view>.parquet and a
-   block in the manifest, inside the same input version). The saved status is current, none, stale or unavailable; a save with
+   block in the manifest, inside the same input version), for proteomics and transcriptomics only; lipidomics and metabolomics do not
+   carry one. The saved status is current, none, stale or unavailable; a save with
    no current differential analysis still succeeds and says why. The protein feature table gains a column of the gene names of
    all members of a protein group. Integration imports the tables, and a new internal function pairs transcripts with proteins
    by gene and counts agreement between the two layers. No existing result changes; the view itself is not yet in the app.

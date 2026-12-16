@@ -125,9 +125,30 @@ integrationCoregulationTexts <- function() {
             "caption; the Results tab's protein-against-RNA sentence uses group means, so the two can differ."),
         cor_refusal_views = paste("The co- and anti-regulation view needs both a proteomics and a transcriptomics data set in the",
             "import. Save both Summary tabs for integration, then import again."),
-        cor_refusal_no_da = paste("The %s input holds no current differential analysis. Run the differential analysis in that omic,",
-            "save its Summary again, then import again. A model trained before the new import must be trained again before the",
-            "Results and Record tabs and the factor filter work."),
+        # %s: the omic, the status the input records, the reason it records.
+        cor_refusal_no_da = paste("The %s input holds no current differential analysis (recorded status: %s; %s). Run the",
+            "differential analysis in that omic, save its Summary again, then import again. A model trained before the new import",
+            "must be trained again before the Results and Record tabs and the factor filter work."),
+        # %s: the omic, the reason the input records (saving again does not help until it is removed).
+        cor_refusal_no_da_unavailable = paste("The %s input could not carry its differential analysis: %s. Saving the Summary again",
+            "gives the same result until that is changed."),
+        # %s: the comparison the caller asked for.
+        cor_refusal_unknown_comparison = "%s is not a comparison both omics share",
+        cor_refusal_settings = "The threshold must be a number between 0 and 1, and the colour limit a positive number.",
+        # Stage B, the factor filter (D11); %1$s: the factor, %2$d: N.
+        cor_filter_subset = paste("Subset: genes where the RNA or the protein is among the top %2$d features by absolute weight on",
+            "%1$s. The counts, the grid and the statistics below describe this subset only."),
+        # %d: genes kept with a weight in both layers, %d: those whose two weights have the same sign.
+        cor_summary_weight_sign = "Of %d genes in the subset with both features in the model, %d have weights of the same sign.",
+        cor_caveat_filter_selection = paste("The subset was chosen for the features' weights on one factor. What it shows describes",
+            "that factor's selection and is not a statement about the whole data."),
+        cor_filter_no_model = "No model has been trained.",
+        cor_filter_stale = "The model was not trained on the current import; train it again.",
+        # %s: the data sets the model lacks.
+        cor_filter_missing_view = "The model does not hold both data sets (missing: %s).",
+        # %s: the factor, the data set.
+        cor_filter_no_factor = "The factor %s is not in the model's weights for %s.",
+        cor_summary_sign_few = "Fewer than 10 genes have a fold change in both layers, so only the counts are shown.",
         # %s: RNA comparisons, protein comparisons.
         cor_refusal_no_comparison = paste("No comparison is the same in both omics (the same groups with the same coefficients).",
             "RNA: %s. Protein: %s. Add the comparison, in the same direction, to one omic's differential analysis."),
@@ -167,7 +188,7 @@ integrationCoregulationLayers <- function(manager) {
                 features = as.data.frame(materializeWorkflowTable(manager$.context, components$features[[view]]), stringsAsFactors = FALSE),
                 da = if (!is.null(files$table)) as.data.frame(materializeWorkflowTable(manager$.context, files$table),
                     stringsAsFactors = FALSE),
-                block = if (!is.null(files$table)) entry$manifest$differential_analysis,
+                block = entry$manifest$differential_analysis,
                 manifest_sha256 = entry$manifest_sha256, name_column = entry$manifest$source_state$annotation_id_column)
         }
         list(rna = layer("transcriptomics"), protein = layer("proteomics"))
@@ -464,11 +485,14 @@ integrationCoregulationLayerTable <- function(layer, comparison_id) {
 #' @param comparison NULL (the first comparison both omics share), or one of the shared comparisons' ids or names.
 #' @param alpha NULL (the DAs' threshold when they are equal, else 0.05) or the threshold of the call (D4).
 #' @param colour_limit NULL (D7's rule) or the limit to use.
-#' @param model NULL, or a trained model's product (`weights`: a named list by data set of feature-by-factor matrices).
-#' @param factor,top_n The factor of the filter (D11) and the number of top-weighted features per data set; the filter needs
-#'   a model and a factor, and is unavailable without a model.
-#' @return `list(features, pairs, counts, summary, notices, settings)` (KIT-436 section 6), or a classed refusal
-#'   (`integration_coregulation_views`, `_no_da`, `_no_comparison`, `_not_tested`, `_too_few_pairs`; each also
+#' @param model NULL, or `integrationCoregulationModel()`'s value: `list(current, weights)`, `weights` a named list by data
+#'   set of the model's weight tables (`feature_id`, then one column per factor, as `integrationModelViewTable()` reads them).
+#' @param factor,top_n The factor of the filter (D11) and the number of top-weighted features per data set. The filter is
+#'   available only for a current model that holds both data sets and the factor in both (`filter$available`, with
+#'   `filter$reason` when not); it is active when it is available and a factor is given.
+#' @return `list(features, pairs, counts, summary, notices, settings)` (KIT-436 section 6; `counts$one_layer` holds, per
+#'   layer, the features measured in that layer only as `n`, `up`, `down`, `none`, `not_tested`), or a classed refusal
+#'   (`integration_coregulation_views`, `_no_da`, `_no_comparison`, `_not_tested`, `_too_few_pairs`, `_settings`; each also
 #'   `integration_refused`).
 #' @noRd
 integrationCoregulation <- function(layers, comparison = NULL, alpha = NULL, colour_limit = NULL, model = NULL, factor = NULL,
@@ -479,8 +503,18 @@ integrationCoregulation <- function(layers, comparison = NULL, alpha = NULL, col
     for (key in c("rna", "protein")) {
         layer <- layers[[key]]
         if (is.null(layer$da) || is.null(layer$block) || !identical(layer$block$status, "current")) {
-            refuse(sprintf(texts[["cor_refusal_no_da"]], if (identical(key, "rna")) "transcriptomics" else "proteomics"), "no_da")
+            omic <- if (identical(key, "rna")) "transcriptomics" else "proteomics"
+            status <- layer$block$status %||% "not recorded"
+            reason <- layer$block$reason %||% "the input records no reason"
+            refuse(if (identical(status, "unavailable")) sprintf(texts[["cor_refusal_no_da_unavailable"]], omic, reason) else
+                sprintf(texts[["cor_refusal_no_da"]], omic, status, reason), "no_da")
         }
+    }
+    if (!is.null(alpha) && !(is.numeric(alpha) && length(alpha) == 1L && is.finite(alpha) && alpha > 0 && alpha < 1)) {
+        refuse(texts[["cor_refusal_settings"]], "settings")
+    }
+    if (!is.null(colour_limit) && !(is.numeric(colour_limit) && length(colour_limit) == 1L && is.finite(colour_limit) && colour_limit > 0)) {
+        refuse(texts[["cor_refusal_settings"]], "settings")
     }
     found <- integrationCoregulationMatches(layers)
     if (!length(found$matches)) {
@@ -491,7 +525,7 @@ integrationCoregulation <- function(layers, comparison = NULL, alpha = NULL, col
     chosen <- found$matches[[1L]]
     if (!is.null(comparison)) {
         hit <- Filter(function(x) comparison %in% c(x$rna$id, x$protein$id, x$rna$name, x$protein$name), found$matches)
-        if (!length(hit)) refuse(sprintf("%s is not a comparison both omics share", comparison), "no_comparison")
+        if (!length(hit)) refuse(sprintf(texts[["cor_refusal_unknown_comparison"]], comparison), "no_comparison")
         chosen <- hit[[1L]]
     }
     tables <- list(rna = integrationCoregulationLayerTable(layers$rna, chosen$rna$id),
@@ -538,24 +572,44 @@ integrationCoregulation <- function(layers, comparison = NULL, alpha = NULL, col
     pairs$protein_clamped <- pairs$tested & abs(pairs$protein_log2fc) > limit
     zero_called <- c(rna = sum(pairs$tested & pairs$rna_called & pairs$rna_log2fc == 0, na.rm = TRUE),
         protein = sum(pairs$tested & pairs$protein_called & pairs$protein_log2fc == 0, na.rm = TRUE))
-    # The factor filter (D11): only with a trained model and a factor.
-    filter <- list(available = !is.null(model), factor = factor, top_n = as.integer(top_n), active = FALSE)
+    # The factor filter (D11): available only for a model trained on the current import that holds both data sets and the
+    # factor in both; `filter$reason` says why not.
+    filter <- list(available = FALSE, reason = NULL, factor = factor, top_n = as.integer(top_n), active = FALSE)
     pairs$rna_weight <- NA_real_
     pairs$protein_weight <- NA_real_
     pairs$kept <- TRUE
-    if (!is.null(model) && !is.null(factor)) {
+    if (is.null(model)) {
+        filter$reason <- texts[["cor_filter_no_model"]]
+    } else if (!isTRUE(model$current)) {
+        filter$reason <- texts[["cor_filter_stale"]]
+    } else {
+        views <- c(layers$rna$view, layers$protein$view)
+        absent <- views[!vapply(views, function(view) is.data.frame(model$weights[[view]]), logical(1))]
+        if (length(absent)) {
+            filter$reason <- sprintf(texts[["cor_filter_missing_view"]], paste(absent, collapse = ", "))
+        } else {
+            filter$available <- TRUE
+        }
+    }
+    if (filter$available && !is.null(factor)) {
         weights <- function(layer) {
-            matrix <- model$weights[[layer$view]]
-            if (is.null(matrix) || !factor %in% colnames(matrix)) return(NULL)
-            matrix[, factor]
+            table <- model$weights[[layer$view]]
+            if (!factor %in% names(table)) return(NULL)
+            stats::setNames(as.numeric(table[[factor]]), as.character(table$feature_id))
         }
         w_rna <- weights(layers$rna)
         w_protein <- weights(layers$protein)
-        top <- function(w) if (is.null(w)) character() else names(sort(abs(w), decreasing = TRUE, method = "radix"))[seq_len(min(top_n, length(w)))]
-        if (!is.null(w_rna)) pairs$rna_weight <- unname(w_rna[pairs$rna_id])
-        if (!is.null(w_protein)) pairs$protein_weight <- unname(w_protein[pairs$protein_id])
-        pairs$kept <- pairs$rna_id %in% top(w_rna) | pairs$protein_id %in% top(w_protein)
-        filter$active <- TRUE
+        missing_factor <- c(if (is.null(w_rna)) layers$rna$view, if (is.null(w_protein)) layers$protein$view)
+        if (length(missing_factor)) {
+            filter$available <- FALSE
+            filter$reason <- sprintf(texts[["cor_filter_no_factor"]], factor, paste(missing_factor, collapse = ", "))
+        } else {
+            top <- function(w) names(sort(abs(w), decreasing = TRUE, method = "radix"))[seq_len(min(top_n, length(w)))]
+            pairs$rna_weight <- unname(w_rna[pairs$rna_id])
+            pairs$protein_weight <- unname(w_protein[pairs$protein_id])
+            pairs$kept <- pairs$rna_id %in% top(w_rna) | pairs$protein_id %in% top(w_protein)
+            filter$active <- TRUE
+        }
     }
     # What each layer's DA used, for the notices and the settings.
     model_of <- function(layer) layer$block$model
@@ -595,8 +649,27 @@ integrationCoregulation <- function(layers, comparison = NULL, alpha = NULL, col
     full$n[is.na(full$n)] <- 0L
     full <- full[order(full$layer, match(full$class, INTEGRATION_COREGULATION_CLASSES), method = "radix"), , drop = FALSE]
     rownames(full) <- NULL
+    # D3: per layer, the features measured in that layer only, by what the layer's own DA says of them (same alpha and rule).
+    features <- paired$features
+    for (column in c("log2fc", "padj")) features[[column]] <- NA_real_
+    for (key in c("rna", "protein")) {
+        rows <- features$layer == key
+        at <- match(features$feature_id[rows], tables[[key]]$feature_id)
+        features$log2fc[rows] <- tables[[key]]$log2fc[at]
+        features$padj[rows] <- tables[[key]]$padj[at]
+    }
+    features$tested <- !is.na(features$padj)
+    features$called <- features$tested & features$padj < alpha
+    features$direction <- ifelse(features$called & !is.na(features$log2fc) & features$log2fc > 0, "up",
+        ifelse(features$called & !is.na(features$log2fc) & features$log2fc < 0, "down", NA_character_))
+    one_layer <- lapply(stats::setNames(c("rna", "protein"), c("rna", "protein")), function(key) {
+        only <- features[features$layer == key & features$class == paste0(key, "_only_measured"), , drop = FALSE]
+        up <- sum(only$direction %in% "up")
+        down <- sum(only$direction %in% "down")
+        c(n = nrow(only), up = up, down = down, none = sum(only$tested) - up - down, not_tested = sum(!only$tested))
+    })
     counts <- c(counts_of(tested_set), list(classes = full, not_tested = c(rna = sum(!pairs$rna_tested), protein = sum(!pairs$protein_tested)),
-        zero_fc_called = zero_called))
+        zero_fc_called = zero_called, one_layer = one_layer))
     summary <- integrationCoregulationSummary(tested_set)
     if (isTRUE(filter$active)) {
         kept <- tested_set[tested_set$kept, , drop = FALSE]
@@ -614,13 +687,28 @@ integrationCoregulation <- function(layers, comparison = NULL, alpha = NULL, col
         higher_in = positive, than = negative), alpha = alpha, alpha_source = alpha_source, colour_limit = limit,
         colour_limit_source = limit_source, filter = filter, layers = layer_settings, tested_pairs = n_tested,
         package_version = as.character(utils::packageVersion("MultiScholaR")))
-    list(features = paired$features, pairs = pairs, counts = counts, summary = summary, notices = notices, settings = settings)
+    list(features = features, pairs = pairs, counts = counts, summary = summary, notices = notices, settings = settings)
+}
+
+#' A model product's weights for the factor filter (D11; KIT-436): each data set's weight table read with
+#' `integrationModelViewTable()` (one data set at a time), and whether the model was trained on the current import.
+#' @param manager The owner of the store that holds the model.
+#' @param product The model product (v2), or NULL for no model.
+#' @param current TRUE when the model was trained on the current import (the caller's own check, as for the Results tab).
+#' @return NULL, or `list(current, weights)` for `integrationCoregulation(model =)`.
+#' @noRd
+integrationCoregulationModel <- function(manager, product, current = FALSE) {
+    if (is.null(product)) return(NULL)
+    weights <- lapply(stats::setNames(names(product$weights), names(product$weights)),
+        function(view) integrationModelViewTable(manager, product, "weights", view))
+    list(current = isTRUE(current), weights = weights)
 }
 
 #' The summary's sentences with their numbers (D10; DRAFT strings): the caption, the counts and the agreement.
 #' @param result `integrationCoregulation()`'s value.
 #' @param texts The strings.
-#' @return A named character vector (`caption`, `correlation`, `agreement_counts`, `agreement`, `sign`).
+#' @return A named character vector (`caption`, `correlation`, `agreement_counts`, `agreement`, `sign`; with the
+#'   filter active also `subset`, `weight_sign` and `filter_limit`).
 #' @noRd
 integrationCoregulationSentences <- function(result, texts = integrationCoregulationTexts()) {
     number <- function(x, digits = 3L) if (is.na(x)) texts[["cor_not_defined"]] else formatC(x, digits = digits, format = "f")
@@ -634,7 +722,13 @@ integrationCoregulationSentences <- function(result, texts = integrationCoregula
         agreement_counts = sprintf(texts[["cor_summary_agreement_counts"]], a$n, a$n_uu, a$n_dd, a$n_ud, a$n_du),
         agreement = if (identical(a$status, "counts_only")) texts[["cor_summary_agreement_few"]] else
             sprintf(texts[["cor_summary_agreement"]], percent(a$c_obs), percent(a$c_exp), number(a$kappa)),
-        sign = if (identical(sign$status, "counts_only")) texts[["cor_summary_agreement_few"]] else
+        sign = if (identical(sign$status, "counts_only")) texts[["cor_summary_sign_few"]] else
             sprintf(texts[["cor_summary_sign"]], sign$n, percent(sign$c_obs), percent(sign$c_exp)))
+    filter <- result$settings$filter
+    if (isTRUE(filter$active)) {
+        out <- c(out, subset = sprintf(texts[["cor_filter_subset"]], filter$factor, filter$top_n),
+            weight_sign = sprintf(texts[["cor_summary_weight_sign"]], s$subset$weight_sign$n, s$subset$weight_sign$same),
+            filter_limit = texts[["cor_caveat_filter_selection"]])
+    }
     out
 }

@@ -347,6 +347,8 @@ protIntegrationInputCorrection <- function(manager, state, design) {
 #'   the table is unchanged.
 #'   KIT-436: `group_gene_names` follows `gene_names`: each member's `gene_names` as the annotation holds them (isoform
 #'   suffix removed), members separated by `;` in group order, empty where the annotation has no row for a member.
+#'   The parts are not aligned one per member: a member's own `gene_names` may hold several genes joined by `; ` (UniProt's
+#'   form), so the number of parts can exceed the number of members; consumers split on `;` and trim, and do not index by member.
 #' @return `data.frame(feature_id, display_name, uniprot_accession, gene_names, group_gene_names)`, and the four mapping
 #'   columns.
 #' @noRd

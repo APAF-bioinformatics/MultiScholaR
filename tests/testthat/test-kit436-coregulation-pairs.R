@@ -349,8 +349,111 @@ test_that("KIT-436 B (criterion 17): the factor filter keeps pairs with either f
     # without a model the filter is unavailable, not an error
     plain <- integrationCoregulation(layers, factor = "Factor1")
     expect_false(plain$settings$filter$available)
+    expect_false(plain$settings$filter$active)
+    expect_match(plain$settings$filter$reason, "No model has been trained", fixed = TRUE)
     expect_true(all(plain$pairs$kept))
     expect_null(plain$summary$subset)
+})
+
+test_that("KIT-436 B (H-02): the filter needs a model trained on the current import that holds both data sets and the factor", {
+    layers <- k436CoregulationLayers()
+    stale <- integrationCoregulation(layers, model = k436CoregulationModel(layers, current = FALSE), factor = "Factor1", top_n = 5L)
+    expect_false(stale$settings$filter$available)
+    expect_false(stale$settings$filter$active)
+    expect_match(stale$settings$filter$reason, "not trained on the current import", fixed = TRUE)
+    expect_true(all(stale$pairs$kept))
+    one <- integrationCoregulation(layers, model = k436CoregulationModel(layers, views = "proteomics"), factor = "Factor1", top_n = 5L)
+    expect_false(one$settings$filter$available)
+    expect_false(one$settings$filter$active)
+    expect_match(one$settings$filter$reason, "transcriptomics", fixed = TRUE)
+    expect_null(one$summary$subset)
+    other <- integrationCoregulation(layers, model = k436CoregulationModel(layers), factor = "Factor9", top_n = 5L)
+    expect_false(other$settings$filter$available)
+    expect_match(other$settings$filter$reason, "Factor9", fixed = TRUE)
+    expect_true(all(other$pairs$kept))
+    # a model with no factor asked for is available but not active
+    idle <- integrationCoregulation(layers, model = k436CoregulationModel(layers))
+    expect_true(idle$settings$filter$available)
+    expect_false(idle$settings$filter$active)
+    # the adapter reads each data set's weights with the model product's own reader
+    seen <- character()
+    testthat::local_mocked_bindings(integrationModelViewTable = function(manager, value, kind, view) {
+        seen <<- c(seen, paste(kind, view))
+        k436CoregulationModel(layers)$weights[[view]]
+    })
+    product <- list(weights = list(transcriptomics = "reference", proteomics = "reference"))
+    adapted <- integrationCoregulationModel(NULL, product, current = TRUE)
+    expect_identical(seen, c("weights transcriptomics", "weights proteomics"))
+    expect_true(adapted$current)
+    expect_null(integrationCoregulationModel(NULL, NULL, current = TRUE))
+    expect_false(integrationCoregulationModel(NULL, product)$current)
+    again <- integrationCoregulation(layers, model = adapted, factor = "Factor1", top_n = 5L)
+    expect_identical(again$settings$filter$active, TRUE)
+    expect_identical(again$counts$subset$pairs, 10L)
+})
+
+test_that("KIT-436 B (H-03): the features measured in one layer only are counted up, down, no evidence and not tested", {
+    layers <- k436CoregulationLayers()
+    plain <- integrationCoregulation(layers)
+    # the fixture's one-layer features: rnaLONE and rnaOTHERG in RNA, QI2 in protein, all with the default fold change 0.3, padj 0.02
+    expect_identical(plain$counts$one_layer$rna, c(n = 2L, up = 2L, down = 0L, none = 0L, not_tested = 0L))
+    expect_identical(plain$counts$one_layer$protein, c(n = 1L, up = 1L, down = 0L, none = 0L, not_tested = 0L))
+    changed <- layers
+    at <- function(layer, id) match(id, changed[[layer]]$da$feature_id)
+    changed$rna$da$p_adjusted_bh[at("rna", "rnaLONE")] <- 0.5
+    changed$rna$da$log2fc[at("rna", "rnaOTHERG")] <- -1
+    changed$protein$da$p_adjusted_bh[at("protein", "QI2")] <- NA_real_
+    result <- integrationCoregulation(changed)
+    expect_identical(result$counts$one_layer$rna, c(n = 2L, up = 0L, down = 1L, none = 1L, not_tested = 0L))
+    expect_identical(result$counts$one_layer$protein, c(n = 1L, up = 0L, down = 0L, none = 0L, not_tested = 1L))
+    # the same alpha and rule as the grid: a stricter threshold calls nobody
+    strict <- integrationCoregulation(layers, alpha = 0.01)
+    expect_identical(strict$counts$one_layer$rna, c(n = 2L, up = 0L, down = 0L, none = 2L, not_tested = 0L))
+    # the per-feature values are in `features`
+    row <- result$features[result$features$layer == "rna" & result$features$feature_id == "rnaOTHERG", ]
+    expect_identical(row$direction, "down")
+    expect_true(row$called)
+    expect_equal(row$log2fc, -1)
+    expect_false(result$features$tested[result$features$layer == "protein" & result$features$feature_id == "QI2"])
+})
+
+test_that("KIT-436 B (M-05): the subset label, the weight-sign line and the filter's limit are sentences of the result", {
+    layers <- k436CoregulationLayers()
+    result <- integrationCoregulation(layers, model = k436CoregulationModel(layers), factor = "Factor1", top_n = 5L)
+    sentences <- integrationCoregulationSentences(result)
+    expect_match(sentences[["subset"]], "top 5 features by absolute weight on Factor1", fixed = TRUE)
+    expect_match(sentences[["weight_sign"]], "Of 10 genes in the subset with both features in the model, 8 have weights of the same sign.", fixed = TRUE)
+    expect_match(sentences[["filter_limit"]], "not a statement about the whole data", fixed = TRUE)
+    expect_false("subset" %in% names(integrationCoregulationSentences(integrationCoregulation(layers))))
+    # the sign-agreement line has its own few-genes sentence
+    texts <- integrationCoregulationTexts()
+    expect_true(all(c("cor_filter_subset", "cor_summary_weight_sign", "cor_caveat_filter_selection", "cor_summary_sign_few",
+        "cor_refusal_unknown_comparison", "cor_refusal_no_da_unavailable") %in% names(texts)))
+})
+
+test_that("KIT-436 B (M-03, L-06, L-10): the no-DA refusal names the recorded status and reason; an unknown comparison and bad settings are refused", {
+    layers <- k436CoregulationLayers()
+    refused <- function(...) conditionMessage(expect_error(integrationCoregulation(...), class = "integration_refused"))
+    stale <- layers
+    stale$protein$block <- list(status = "stale", reason = "the differential analysis was run on another table")
+    message <- refused(stale)
+    expect_match(message, "recorded status: stale", fixed = TRUE)
+    expect_match(message, "run on another table", fixed = TRUE)
+    unavailable <- layers
+    unavailable$rna$block <- list(status = "unavailable", reason = "the comparison B_vs_A holds a feature that is not in the data set")
+    unavailable$rna$da <- NULL
+    message <- refused(unavailable)
+    expect_match(message, "could not carry its differential analysis: the comparison B_vs_A holds a feature", fixed = TRUE)
+    expect_false(grepl("Run the differential analysis", message, fixed = TRUE))
+    nothing <- layers
+    nothing$protein$block <- NULL
+    nothing$protein$da <- NULL
+    expect_match(refused(nothing), "not recorded", fixed = TRUE)
+    expect_match(refused(layers, comparison = "no_such"), "no_such is not a comparison both omics share", fixed = TRUE)
+    expect_error(integrationCoregulation(layers, alpha = 0), class = "integration_coregulation_settings")
+    expect_error(integrationCoregulation(layers, alpha = 1.5), class = "integration_coregulation_settings")
+    expect_error(integrationCoregulation(layers, colour_limit = 0), class = "integration_coregulation_settings")
+    expect_error(integrationCoregulation(layers, colour_limit = NA_real_), class = "integration_coregulation_settings")
 })
 
 test_that("KIT-436 B (criterion 18): each refusal of D12, with its sentence; a DA without p-values is not 'too few pairs'", {
