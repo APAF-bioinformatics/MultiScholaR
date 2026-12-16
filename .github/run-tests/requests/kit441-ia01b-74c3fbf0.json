@@ -1,0 +1,37 @@
+{
+  "requested_by": "KIT-441 IA441-01: instrument rerun (relative output paths failed under test_file's working directory; no result), VAL-54",
+  "label": "KIT-441 IA441-01 three legs rerun",
+  "package_commit": "74c3fbf0d84009738562f3ead1f51a9d62446eb1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": ".github/kit441/ia01.R",
+      "args": [
+        "leg1"
+      ],
+      "out": "kit441-ia01-out/leg1",
+      "out_pattern": "\\.(R|txt)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": ".github/kit441/ia01.R",
+      "args": [
+        "leg2"
+      ],
+      "out": "kit441-ia01-out/leg2",
+      "out_pattern": "\\.(R|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
