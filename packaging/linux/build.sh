@@ -5,7 +5,7 @@
 # runner's temporary folder and the checkout mounted at their own paths), so the bundle is built
 # against Ubuntu 22.04 wherever it is then installed and tested.
 #
-# Usage: build.sh <tools|r|plan|sysreqs|rust|library|versions|python|pandoc|diamond|assemble|prune>
+# Usage: build.sh <tools|r|plan|sysreqs|rust|library|blas|versions|python|pandoc|diamond|assemble|prune>
 # Environment: R_VERSION, RUNNER_TEMP, BUNDLE, TOOLS_LIB, OUT, RLIB, PBS_RELEASE, PBS_PYTHON,
 # PANDOC_VERSION, GITHUB_STEP_SUMMARY; for library: MSR_INTERNAL and the read token in GITHUB_PAT
 # (packaging/r/install-library.R reads it once and removes it from its environment).
@@ -60,6 +60,9 @@ sysreqs)
     sort -u "$RUNNER_TEMP/apt.txt" | tee "$OUT/apt-packages.txt"
     # shellcheck disable=SC2046
     sudo apt-get install -y --no-install-recommends $(sort -u "$RUNNER_TEMP/apt.txt")
+    # KIT-440 (VAL-1014): the distribution's reference BLAS and LAPACK on disk. Debian registers them below OpenBLAS, so the
+    # automatic choice stays what the list above made it and the library is installed as before; the phase `blas` selects them.
+    sudo apt-get install -y --no-install-recommends libblas3 liblapack3
     ;;
 rust)
     # The internal packages need rustc 1.88 or later.
@@ -77,6 +80,16 @@ library)
     grep '^INTERNAL ' "$OUT/install-library.log" || true
     echo "installed as binary packages: $(grep -c 'installing \*binary\* package' "$OUT/install-library.log" || true)"
     echo "built from source:"; grep 'installing \*source\* package' "$OUT/install-library.log" || true
+    ;;
+blas)
+    # KIT-440 (VAL-1014): the bundle's R uses the distribution's reference BLAS and LAPACK (libblas3, liblapack3), as the oracle
+    # runner (run-tests, module-ci) and R for Windows do, not the OpenBLAS the sysreqs list installs: its kernel depends on
+    # the processor. Switched after the library is installed, as the oracle environment is made (the snapshot-library action
+    # installs, run-tests then switches). assemble.sh asserts in the bundle what is selected here.
+    sudo update-alternatives --set libblas.so.3-x86_64-linux-gnu /usr/lib/x86_64-linux-gnu/blas/libblas.so.3
+    sudo update-alternatives --set liblapack.so.3-x86_64-linux-gnu /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3
+    "$rscript" --vanilla -e 'invisible(solve(matrix(c(2, 1, 1, 3), 2))); b <- normalizePath(extSoftVersion()[["BLAS"]]); l <- normalizePath(La_library()); cat("BLAS", b, "LAPACK", l, "\n"); if (any(grepl("openblas", c(b, l), ignore.case = TRUE))) { cat("reference BLAS was asked for, R still reports OpenBLAS\n"); quit(status = 1L) }'
+    dpkg-query -W -f='${Package} ${Version}\n' libblas3 liblapack3
     ;;
 versions)
     R_LIBS="$TOOLS_LIB" "$rscript" --vanilla packaging/r/version-table.R . "$RLIB" \

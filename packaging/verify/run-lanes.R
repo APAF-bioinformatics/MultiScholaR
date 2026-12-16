@@ -374,12 +374,14 @@ printRecordLeaves <- function(label, node, path = "") {
 
 # KIT-421: the runner's platform key and host, printed once before the lanes run (after the definitions above).
 lane_platform <- detectLanePlatform()
-cat(sprintf("FPRINT LANES HOST platform=%s; cpu=%s; BLAS=%s; LAPACK=%s\n", lane_platform, tryCatch({
+cat(sprintf("FPRINT LANES HOST platform=%s; cpu=%s; BLAS=%s; LAPACK=%s; openblas_mapped=%s\n", lane_platform, tryCatch({
     model <- if (identical(.Platform$OS.type, "windows")) Sys.getenv("PROCESSOR_IDENTIFIER") else
         sub("^[^:]*:[ \t]*", "", grep("^model name", readLines("/proc/cpuinfo", warn = FALSE), value = TRUE)[[1L]])
     if (nzchar(model)) model else "unknown"
 }, error = function(e) "unknown"), tryCatch(extSoftVersion()[["BLAS"]], error = function(e) "unknown"),
-    tryCatch(La_library(), error = function(e) "unknown")))
+    tryCatch(La_library(), error = function(e) "unknown"),
+    # KIT-440: on Linux whether any OpenBLAS library is mapped in this process (the bundle's R uses the reference libraries)
+    tryCatch(any(grepl("openblas", readLines("/proc/self/maps", warn = FALSE), ignore.case = TRUE)), error = function(e) "unknown")))
 summaries <- list()
 reports <- list()
 # A lane named more than once (the trx_screen repeats of KIT-134's correction pass) is labelled <lane>_r<n> from its second run.
