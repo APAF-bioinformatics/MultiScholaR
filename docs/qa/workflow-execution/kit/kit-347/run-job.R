@@ -557,12 +557,36 @@ run_calibration <- function(u, s, tag) {
     view <- enrich_view(m, c(rna = "transcriptomics", protein = "proteomics")[[kind]])
     sets <- targets[targets$view != "" & grepl("integration_string", targets$engine) & vapply(strsplit(targets$view, ";"), function(v) kind %in% v, logical(1)), , drop = FALSE]
     excl <- tryCatch(isTRUE(ns$omicGuiConfig("proteomics")$enrichment$exclude_iea), error = function(e) FALSE)
+    # KIT-428 (VAL-54 mechanics): g:Profiler's answer for 12,934 identifiers with evidence codes does not fit the runner's memory in one call (the RNA
+    # job was killed twice at about 19 min, exit 143, no artifact). The members of a scored set come from its own data source, so one call per source the
+    # scored sets need is made, only the rows of the scored sets are kept, and the memory is given back between calls. The query, the custom background
+    # and every option are those of the single call; the rows are the same ones (checked on the protein view in the lifecycle).
+    rss_mib <- function() { l <- grep("^VmRSS:", readLines("/proc/self/status"), value = TRUE); as.numeric(gsub("[^0-9]", "", l)) / 1024 }
+    skeys <- sets$term_key
+    gost_sources <- function(ids, sources) {
+        withr::with_envvar(NO_PROXY_ENV, gprofiler2::gost(query = ids, organism = "hsapiens", ordered_query = FALSE,
+            sources = sources, user_threshold = 1, correction_method = "fdr", exclude_iea = excl,
+            domain_scope = "custom", custom_bg = ids, significant = FALSE, evcodes = TRUE))$result
+    }
+    keep_sets <- function(res) { k <- k347_term_key(res$term_id); res[!is.na(k) & k %in% skeys, , drop = FALSE] }
     prepared <- k347_step(rec, paste0("calib:members:", kind), function() k347_online(rec, function() with_ranking(m, view, NULL, function(p, mapped) {
         ids <- unique(mapped$table$identifier)
-        gp <- withr::with_envvar(NO_PROXY_ENV, gprofiler2::gost(query = ids, organism = "hsapiens", ordered_query = FALSE,
-            sources = c("GO:BP", "GO:MF", "GO:CC", "KEGG", "REAC"), user_threshold = 1, correction_method = "fdr", exclude_iea = excl,
-            domain_scope = "custom", custom_bg = ids, significant = FALSE, evcodes = TRUE))
-        list(p = p, ids = ids, result = gp$result)
+        srcs <- c(if (any(grepl("^GO:", skeys))) c("GO:BP", "GO:MF", "GO:CC"), if (any(grepl("^KEGG:", skeys))) "KEGG", if (any(grepl("^REAC:", skeys))) "REAC")
+        parts <- list()
+        for (src in srcs) {
+            parts[[src]] <- keep_sets(gost_sources(ids, src)); gc()
+            message(sprintf("KIT-347 gost %s: %d rows kept, RSS %.0f MiB", src, nrow(parts[[src]]), rss_mib()))
+        }
+        res <- do.call(rbind, parts); if (is.null(res)) res <- data.frame(term_id = character(), intersection = character(), stringsAsFactors = FALSE)
+        if (lifecycle && kind == "protein") {   # the equality check of the split: the rows of the scored sets of the single call, term ids, p and intersections
+            one <- keep_sets(gost_sources(ids, c("GO:BP", "GO:MF", "GO:CC", "KEGG", "REAC"))); gc()
+            o1 <- one[order(one$term_id), ]; o2 <- res[order(res$term_id), ]
+            same <- function(f) { x <- o1[[f]]; y <- o2[[f]]; if (is.numeric(x)) isTRUE(all.equal(x, y, tolerance = 1e-12)) else identical(as.character(x), as.character(y)) }
+            norm_int <- function(v) vapply(strsplit(as.character(v), ",", fixed = TRUE), function(z) paste(sort(z), collapse = ","), "")
+            append_tsv(data.frame(rows_single = nrow(o1), rows_split = nrow(o2), term_ids_identical = identical(o1$term_id, o2$term_id),
+                p_value_identical = same("p_value"), intersection_identical = identical(norm_int(o1$intersection), norm_int(o2$intersection)), stringsAsFactors = FALSE), "calibration-gost-equality.tsv")
+        }
+        list(p = p, ids = ids, result = res)
     })))
     for (i in seq_len(nrow(sets))) {
         k <- sets$term_key[[i]]
