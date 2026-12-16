@@ -593,12 +593,17 @@ run_calibration <- function(u, s, tag) {
         r <- prepared$result[!is.na(k347_term_key(prepared$result$term_id)) & k347_term_key(prepared$result$term_id) == k, , drop = FALSE]
         members <- if (nrow(r)) intersect(strsplit(as.character(r$intersection[[1L]]), ",", fixed = TRUE)[[1L]], prepared$ids) else character()
         if (length(members) < K347$min_set_size) {   # the size rule: a set of fewer than 5 measured members is not scored, so no call is made
-            append_tsv(data.frame(view = kind, set_id = sets$set[[i]], key = k, members_measured = length(members), returned = NA, fdr = NA_real_, can_return = NA, string_version = NA_character_), paste0("calibration-", kind, ".tsv"))
+            append_tsv(data.frame(view = kind, set_id = sets$set[[i]], key = k, members_measured = length(members), returned = NA, fdr = NA_real_, can_return = NA, outcome = "not_scored_size", string_version = NA_character_), paste0("calibration-", kind, ".tsv"))
             next
         }
         vals <- k347_calibration_values(prepared$ids, members)
         resp <- k347_step(rec, paste0("calib:", kind, ":", sets$set[[i]]), function() k347_online(rec, function() string_query(prepared$p, vals, key)), reraise = FALSE)
-        if (is.null(resp)) k347_stop("the STRING call for ", sets$set[[i]], " in the ", kind, " view failed")
+        if (is.null(resp)) {   # VAL-994: not answered within the app's own limit is a recorded outcome and the unit goes on; any other failure stops it
+            oc <- k347_calibration_outcome(FALSE, k347_last_step_status(rec))
+            if (is.na(oc)) k347_stop("the STRING call for ", sets$set[[i]], " in the ", kind, " view failed")
+            append_tsv(data.frame(view = kind, set_id = sets$set[[i]], key = k, members_measured = length(members), returned = NA, fdr = NA_real_, can_return = NA, outcome = oc, string_version = NA_character_), paste0("calibration-", kind, ".tsv"))
+            next
+        }
         crow <- k347_calibration_row(kind, sets$set[[i]], k, length(members), resp$terms); crow$string_version <- k347_string_version(resp)
         append_tsv(crow, paste0("calibration-", kind, ".tsv"))
     }

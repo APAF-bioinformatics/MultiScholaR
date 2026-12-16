@@ -298,6 +298,7 @@ if (cmd == "freeze") {
         cal <- cal[order(cal$view, cal$set_id), , drop = FALSE]
         k347_write_tsv(cal, file.path(a$out, "calibration.tsv"))
         writeLines(k347_sha256(file.path(a$out, "calibration.tsv")), file.path(a$out, "calibration.sha256"))
+        k347_write_tsv(k347_calibration_counts(cal), file.path(a$out, "calibration-outcomes.tsv"))   # VAL-994
     }
     k347_write_tsv(pairs, file.path(a$out, "pairs.tsv"))
     sha <- k347_sha256(file.path(a$out, "pairs.tsv"))
@@ -561,7 +562,10 @@ if (!is.null(fi)) {
     # I428-13: the redacted summary sentences of the real full-n answers (the feature id is replaced by the view and the sign)
     for (f in list.files(file.path(fi, "integration"), "-summary\\.txt$", full.names = TRUE)) file.copy(f, file.path(a$out, basename(f)), overwrite = TRUE)
 }
-if (!is.null(a$calibration) && file.exists(a$calibration)) file.copy(a$calibration, file.path(a$out, "calibration.tsv"), overwrite = TRUE)   # I428-13
+if (!is.null(a$calibration) && file.exists(a$calibration)) {   # I428-13; VAL-994: the counts per omic
+    file.copy(a$calibration, file.path(a$out, "calibration.tsv"), overwrite = TRUE)
+    cal_all <- k347_read_tsv(a$calibration); if (has(cal_all, c("view", "can_return"))) k347_write_tsv(k347_calibration_counts(cal_all), file.path(a$out, "calibration-outcomes.tsv"))
+}
 if (!is.null(res) && any(res$ome == "transcriptomics")) {
     dt <- res[res$ome == "transcriptomics", c("unit", "ome", "da_test_selected", "da_test_ran"), drop = FALSE]
     dt$expected <- ifelse(grepl("^(curve-transcriptomics-|full-transcriptomics$|nullrel-app-)", dt$unit), vapply(dt$unit, exp_test, ""), NA_character_)   # the forced arms have no expected test
