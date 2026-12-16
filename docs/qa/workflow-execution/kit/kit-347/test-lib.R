@@ -253,4 +253,25 @@ pl <- tryCatch(plan("--mode", "lifecycle"), error = function(e) NULL)
 chk("lifecycle plan: the three-permutation instrument check (permutations 1, 2, 37 of KIT-347's perm seeds in three arms), one H7 unit, two calibration units, a full-n integration unit", {
     r <- pl$units; sum(grepl("^lc-nullarm-", r$unit)) == 9L && all(r$kind[grepl("^lc-nullarm-", r$unit)] == "perm") && all(c("lc-enrichnull-001", "lc-calib-rna", "lc-calib-protein", "lc-full-int") %in% r$unit) })
 
+# KIT-442 D5: fresh seeds for the four label-permutation kinds by a declared offset; every other seed and the lifecycle instrument units keep the KIT-428 values.
+# `old_seed` is the KIT-428 formula (base seed, kind block, n, index) written out here, so the test does not trust the code under test.
+old_seed <- function(seedkind, n, i) {
+    kinds <- c(draw = 1L, perm = 2L, full = 3L, integration_draw = 4L, integration_perm = 5L, integration_enrich_null = 6L, perm_rel = 7L)
+    as.integer((20261210L + 100003L * kinds[[seedkind]] + 1009L * as.integer(n) + as.integer(i)) %% 2147483647L)
+}
+d5_kind <- c(draw = "draw", perm = "perm", perm_rel = "perm_rel", full = "full", integration = "integration_draw", integration_perm = "integration_perm", integration_enrich_null = "integration_enrich_null")
+d5_null <- c("perm", "perm_rel", "integration_perm", "integration_enrich_null")
+d5_units <- do.call(rbind, lapply(list(pm$units, pf$units, pl$units), function(x) x[x$kind %in% names(d5_kind), c("unit", "kind", "n", "index")]))
+d5_new <- tryCatch(mapply(function(un, k, n, i) k347_unit_seed_for(un, d5_kind[[k]], n, i), d5_units$unit, d5_units$kind, d5_units$n, d5_units$index), error = function(e) NULL)
+d5_old <- mapply(function(k, n, i) old_seed(d5_kind[[k]], n, i), d5_units$kind, d5_units$n, d5_units$index)
+d5_isnull <- d5_kind[d5_units$kind] %in% d5_null & !grepl("^lc-nullarm-", d5_units$unit)
+chk("KIT-442 D5: the plans (lifecycle, freeze, matrix) have units of all seven seeded kinds", length(unique(d5_units$kind)) == 7L && NROW(d5_units) > 2000L)
+chk("KIT-442 D5: with the offset 0 every seed of every plan unit equals the KIT-428 formula", !is.null(tryCatch(k347_unit_seed("perm", 0L, 1L, offset = 0L), error = function(e) NULL)) && identical(unname(vapply(seq_len(NROW(d5_units)), function(j) k347_unit_seed(d5_kind[[d5_units$kind[j]]], d5_units$n[j], d5_units$index[j], offset = 0L), 1L)), unname(d5_old)))
+chk("KIT-442 D5: the declared offset is 50021", identical(K347$null_seed_offset, 50021L))
+chk("KIT-442 D5: with the offset the four label-permutation kinds move by it and no other seed moves", !is.null(d5_new) && all(unname(d5_new)[d5_isnull] == (unname(d5_old)[d5_isnull] + 50021L) %% 2147483647L) && all(unname(d5_new)[!d5_isnull] == unname(d5_old)[!d5_isnull]))
+chk("KIT-442 D5: the nine lifecycle instrument units lc-nullarm-* keep the KIT-428 seeds of perm 1, 2, 37", !is.null(d5_new) && sum(grepl("^lc-nullarm-", d5_units$unit)) == 9L && all(unname(d5_new)[grepl("^lc-nullarm-", d5_units$unit)] == unname(d5_old)[grepl("^lc-nullarm-", d5_units$unit)]) && all(d5_units$index[grepl("^lc-nullarm-", d5_units$unit)] %in% c(1L, 2L, 37L)))
+# no offset seed equals any KIT-428 seed of any kind, over every n the plans use (incl. 12 and 24) and indices 1..300
+d5_allold <- unlist(lapply(unique(d5_kind), function(k) lapply(sort(unique(c(0L, 3L, 6L, 10L, 12L, 20L, 24L, d5_units$n))), function(n) vapply(1:300, function(i) old_seed(k, n, i), 1L))))
+chk("KIT-442 D5: no seed with the offset equals a KIT-428 seed of any kind or any n the plans use", !is.null(d5_new) && !any(unname(d5_new)[d5_isnull] %in% d5_allold))
+
 quit(status = if (fails) 1L else 0L)
