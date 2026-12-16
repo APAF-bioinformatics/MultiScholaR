@@ -593,6 +593,7 @@ test_that("KIT-434 I434-07: the lipidomics and metabolomics run completion gives
     }
     record <- list(replicate_averaging = list(pos = list(replicates_averaged = TRUE, variant = "negative",
       consensus_correlation = -0.2, n_units = 6L, n_measurements = 12L)))
+    real_manager <- workflow$state_manager
     workflow$state_manager <- structure(new.env(), class = c("DIAStateAdapter", "environment"))
     seen <- list()
     testthat::local_mocked_bindings(
@@ -603,6 +604,7 @@ test_that("KIT-434 I434-07: the lipidomics and metabolomics run completion gives
       removeNotification = capture$removeNotification, .package = "shiny")
     suppressMessages(completeOmicDaRun(results = results, tab = tab, workflowData = workflow, session = "k434",
       experimentPaths = list(da_output_dir = NULL, publication_graphs_dir = NULL), da = config$da, binding = config$binding$binding))
+    workflow$state_manager <- real_manager
     expect_length(seen, 1L)
     expect_identical(seen[[1L]], record)
   }
