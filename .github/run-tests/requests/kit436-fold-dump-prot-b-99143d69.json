@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-436 fold-in H-01: GUI-entry lane re-freeze dump prot-b (two identical dumps per file)",
+  "label": "KIT-436 fold-in gui-entry freeze dump prot-b",
+  "package_commit": "99143d695b7b1505a1f78b0b67598de70f449fdf",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-prot-b",
+        "test-gui-entry-proteomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "env": {},
+      "out": "out-prot-b",
+      "out_pattern": "\\.(tsv|txt|dump|json)$",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

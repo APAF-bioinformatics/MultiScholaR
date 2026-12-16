@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-436 fold-in: new and changed tests fail on base2 and pass on head; pairing timing (I-01)",
+  "label": "KIT-436 fold-in head 99143d69 vs base2 600a3093, three test files, timing script",
+  "package_commit": "99143d695b7b1505a1f78b0b67598de70f449fdf",
+  "base_commit": "600a3093223932791b901275b2b92627d60dba26",
+  "tools_ref": "",
+  "tests": [
+    "test-kit436-integration-input-da.R",
+    "test-kit436-coregulation-pairs.R",
+    "test-integration-gui.R",
+    "test-integration-model.R",
+    "test-integration-input-matrix.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-436/pairing-timing.R",
+      "args": [
+        "out-timing"
+      ],
+      "env": {},
+      "out": "out-timing",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
