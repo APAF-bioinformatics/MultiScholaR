@@ -1,0 +1,47 @@
+{
+  "requested_by": "KIT-434 (a): aggregate summaries of the real tmt_tech unit and the twin writer checks (VAL-1055); coordinator approval 2026-12-17",
+  "label": "KIT-434 twin: summary job and writer checks (982c72f4)",
+  "package_commit": "982c72f4ded7eb6805aae95ecd570324ad92db26",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-434/tmt-twin-summary.R",
+      "args": [
+        "k434-twin-summary"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k434-twin-summary",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-434/tmt-twin-checks.R",
+      "args": [
+        "k434-twin-checks"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k434-twin-checks",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
