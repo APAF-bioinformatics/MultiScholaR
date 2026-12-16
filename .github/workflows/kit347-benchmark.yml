@@ -407,9 +407,9 @@ jobs:
           test "$(ls "$S"/*.tsv 2>/dev/null | wc -l)" -gt 0 || { echo "::error::no decision table written"; exit 1; }
           # KIT-428 H14: the summary folder is aggregate-only: no inventory file and no top20 column, checked before anything is printed into the run summary
           bad=0
-          for pat in 'da-full*' 'membership-*' 'uniprot-cache*' 'driver-console*'; do compgen -G "$S/$pat" > /dev/null && bad=1; done
+          for pat in 'da-full*' 'membership-*' 'uniprot-cache*' 'driver-console*' 'steps-app*'; do compgen -G "$S/$pat" > /dev/null && bad=1; done
           grep -l -P '(^|\t)top20(\t|$)' "$S"/*.tsv 2>/dev/null | grep -q . && bad=1
-          [ "$bad" = 0 ] || { echo "::error::the summary folder holds an inventory file or a top20 column"; exit 1; }
+          [ "$bad" = 0 ] || { rm -rf "$S"/*; echo "::error::the summary folder held an inventory file or a top20 column and was emptied"; exit 1; }
           for f in "$S"/*.tsv; do case "$(basename "$f")" in measurement.tsv) continue;; esac; echo "### $(basename "$f")" >> "$GITHUB_STEP_SUMMARY"; head -n 30 "$f" | sed 's/\t/ | /g' >> "$GITHUB_STEP_SUMMARY"; done
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

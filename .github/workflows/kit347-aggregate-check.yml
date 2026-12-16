@@ -24,11 +24,11 @@ jobs:
           KIT=docs/qa/workflow-execution/kit/kit-347
           fail=0
           for t in test-lib test-aggregate test-lifecycle-check; do
-            Rscript "$KIT/$t.R" > "$RUNNER_TEMP/$t.log" 2>&1 || fail=1
+            Rscript "$KIT/$t.R" > "$RUNNER_TEMP/$t.log" 2>&1 || { fail=1; echo "--- $t exited non-zero; last lines of its log:"; tail -n 40 "$RUNNER_TEMP/$t.log"; }
             echo "$t: $(grep -c '^ok' "$RUNNER_TEMP/$t.log") ok, $(grep -c '^FAIL' "$RUNNER_TEMP/$t.log") FAIL"
           done
           for t in test-withhold test-check-frozen; do
-            bash "$KIT/$t.sh" > "$RUNNER_TEMP/$t.log" 2>&1 || fail=1
+            bash "$KIT/$t.sh" > "$RUNNER_TEMP/$t.log" 2>&1 || { fail=1; echo "--- $t exited non-zero; last lines of its log:"; tail -n 40 "$RUNNER_TEMP/$t.log"; }
             echo "$t: $(grep -c '^ok' "$RUNNER_TEMP/$t.log") ok, $(grep -c '^FAIL' "$RUNNER_TEMP/$t.log") FAIL"
           done
           grep '^FAIL' "$RUNNER_TEMP"/test-*.log && fail=1
