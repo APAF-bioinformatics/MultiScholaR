@@ -466,11 +466,12 @@ test_that("W3 the limit is job-wide: what a child of the worker allocates counts
     skip_if_not(identical(.Platform$OS.type, "windows"))
     root <- withr::local_tempdir()
     child_script <- file.path(root, "child.R")
-    writeLines(windowsCeilingAllocation, child_script)
+    writeLines(c("cat('started\\n', file = commandArgs(TRUE)[[1L]], sep = '')", windowsCeilingAllocation), child_script)
     child_progress <- file.path(root, "child.progress")
-    # Under a 600 MiB limit the worker holds 300 MiB, then starts a child that would, alone, reach about 500 MiB before the
-    # limit (a per-process limit); under the job-wide limit the child gets about 100 MiB.
-    parent <- c("held <- rep(1, 300 * 1024^2 / 8)",
+    # Under a 600 MiB limit the worker holds 200 MiB, then starts a child that would, alone, reach about 500 MiB before the
+    # limit (a per-process limit); under the job-wide limit the child gets about 200 MiB. The child says when it has started,
+    # so that a child that never ran cannot pass.
+    parent <- c("held <- rep(1, 200 * 1024^2 / 8)",
         "rscript <- file.path(R.home('bin'), 'Rscript.exe')",
         sprintf("system2(rscript, c('--vanilla', %s, %s, '20'), wait = FALSE)", deparse(child_script),
             deparse(child_progress)),
@@ -482,8 +483,9 @@ test_that("W3 the limit is job-wide: what a child of the worker allocates counts
     child <- if (file.exists(child_progress)) readLines(child_progress, warn = FALSE) else character()
     reached <- suppressWarnings(max(as.numeric(child), 0, na.rm = TRUE))
     cat(sprintf("KIT431 W3 child under the job-wide limit: reached_MiB=%g end=%s\n", reached, "end" %in% child))
+    expect_true("started" %in% child)
     expect_false("end" %in% child)
-    expect_lte(reached, 250)
+    expect_lte(reached, 300)
     expect_true(workflowProcessEmpty(run$unit))
     expect_match(logged, "reached its memory limit", fixed = TRUE)
     workflowProcessForget(run$unit)
