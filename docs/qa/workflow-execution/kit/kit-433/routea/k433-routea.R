@@ -321,13 +321,33 @@ recorded$string_sample <- length(smp)
 recorded$string_sample_exact_match <- string_ok
 recorded$string_requests_failed <- string_failed
 writeItems(c(recorded, callCounts()), "recorded-only.tsv")
-# The locus-tag look-up comes last and with a shorter patience (3 submissions of 5 minutes): it decides nothing.
+# What follows decides nothing and has a shorter patience (3 submissions of 5 minutes, a set asked twice at most).
 client$options$job_max_submissions <- 3L
 client$options$job_wait_seconds <- 300
+client$options$incomplete_max_tries <- 2L
 locus <- tryCatch(phase("locus_tag_lookup", mapIds(client, trx$locus_tag, "Gene_Name", "UniProtKB", db = "uniprotkb",
     fields = "accession", tax_id = 1280)), uniprot_client_refused = function(e) class(e)[[1]])
 recorded$locus_tags_queried <- length(unique(trx$locus_tag))
 recorded$locus_tags_with_uniprotkb_hit <- if (is.data.frame(locus)) length(unique(locus$from)) else paste("not measured:", locus)
 writeItems(c(recorded, callCounts()), "recorded-only.tsv")
 cat("\n== recorded only ==\n"); str(recorded)
+
+# ---- lifecycle only: three Step 0 instrument observations asked again (they were finished jobs with no rows, which
+# UniProt's fault also produces); here an answer counts only when it accounts for every identifier ----
+if (mode == "lifecycle") {
+    again <- function(name, expr) tryCatch(phase(name, expr), uniprot_client_refused = function(e) class(e)[[1]])
+    mapped <- function(x) if (is.data.frame(x)) length(unique(x$from)) else paste("not measured:", x)
+    versioned <- U[grepl("\\.[0-9]+$", U)]
+    to_uniparc <- again("step0_refseq_to_uniparc", mapIds(client, vid(U), "RefSeq_Protein", "UniParc"))
+    with_version <- again("step0_versioned_wp", mapIds(client, versioned, "RefSeq_Protein", "UniProtKB",
+        db = "uniprotkb", fields = "accession"))
+    with_reviewed <- again("step0_reviewed_field", mapIds(client, vid(U), "RefSeq_Protein", "UniProtKB",
+        db = "uniprotkb", fields = "accession,reviewed"))
+    findings <- list(wp_asked = length(U), wp_mapped_to_uniprotkb_without_version = length(A$kb_by_wp),
+        wp_mapped_to_uniparc_by_id_mapping = mapped(to_uniparc), wp_with_version = length(versioned),
+        wp_mapped_to_uniprotkb_with_version = mapped(with_version),
+        wp_mapped_to_uniprotkb_with_reviewed_field = mapped(with_reviewed))
+    writeItems(c(findings, callCounts()), "step0-findings.tsv")
+    cat("\n== Step 0 observations asked again ==\n"); str(findings)
+}
 cat("done in", round(as.numeric(difftime(Sys.time(), T0, units = "secs"))), "s\n")

@@ -6,7 +6,7 @@
 # rest.uniprot.org is still 200. A job therefore fails as `jobStatus: ERROR` in the status reply, not as an HTTP
 # status, and it has to be submitted again after a wait. The same fault has a silent form: a job that ends
 # `FINISHED` with no pair and no `failedIds` at all, although a job that was really answered names every identifier
-# either in a pair or in `failedIds` (run 49878403302: no pair for 2,607 and for 5,600 identifiers). UniProt keeps
+# in a pair, in `failedIds` or in `suggestedIds` (run 49878403302: no pair for 2,607 and for 5,600 identifiers). UniProt keeps
 # that answer under the request's hash and returns it for the same request, so such a job is asked again with the
 # identifiers in another order (`uniprotMapChunk()`). The limits used are the documented ones
 # (https://www.uniprot.org/help/id_mapping_prog, https://www.uniprot.org/help/api_queries, read 2026-12-17).
@@ -406,7 +406,11 @@ uniprotIdMappingJob <- function(client, ids, from, to, tax_id = NULL) {
         submissions = options$job_max_submissions, last = last)
 }
 
-#' The identifiers a finished job reports as not mapped (`failedIds` of its JSON results)
+#' The identifiers a finished job accounts for without a pair
+#'
+#' `failedIds` of its JSON results (not mapped), and the `from` of each `suggestedIds` entry: an identifier whose
+#' target belongs to another data set than the one asked (for RefSeq_Protein to UniProtKB, a protein that is in
+#' UniParc only). Both lists are written whole beside the results, whatever the page size.
 #' @noRd
 uniprotIdMappingFailed <- function(client, job, what) {
     request <- httr2::request(paste0(client$options$host, "/idmapping/results/", job)) |>
@@ -418,14 +422,18 @@ uniprotIdMappingFailed <- function(client, job, what) {
         uniprotRefuse("uniprot_response_invalid", sprintf("%s: results without a result list", what))
     }
     uniprotWait(client, client$options$pace_seconds, counted = FALSE)
-    as.character(unlist(body$failedIds, use.names = FALSE))
+    suggested <- vapply(body$suggestedIds, function(entry) {
+        value <- if (is.list(entry)) entry$from else entry
+        if (length(value)) as.character(value)[[1L]] else NA_character_
+    }, "")
+    c(as.character(unlist(body$failedIds, use.names = FALSE)), suggested[!is.na(suggested)])
 }
 
 #' The pairs of one set of identifiers, from a job that accounts for every one of them
 #'
-#' A job that was really answered names each identifier in a pair or in `failedIds`. When the pairs do not cover
-#' the set, `failedIds` is read (and, with `db`, the plain pairs: an entry missing from the data set drops a pair
-#' there). A job that leaves identifiers unaccounted for is not used at all, and the set is asked again after a
+#' A job that was really answered names each identifier in a pair, in `failedIds` or in `suggestedIds`. When the
+#' pairs do not cover the set, those lists are read (and, with `db`, the plain pairs: an entry missing from the data
+#' set drops a pair there). A job that leaves identifiers unaccounted for is not used at all, and the set is asked again after a
 #' wait with its identifiers rotated by one more place: UniProt returns the stored answer of a finished job for
 #' the same request, and the order is part of the request. After `incomplete_max_tries`, or when no other order
 #' is left, it refuses `uniprot_result_incomplete`.

@@ -55,3 +55,20 @@ order (the stored answer of a finished job is returned for the same request), at
 refuses (`uniprot_result_incomplete`). The script only adds the count of such jobs to its tables. Request arithmetic
 restated: one more request per job (the list of identifiers not mapped), one more paged read for jobs read as entries,
 and the jobs asked again. Time prediction unchanged when UniProt is healthy; each job asked again adds 1 to 5 minutes.
+
+## Amendment for the further attempt (2026-12-17 09:20 AEDT; coverage predictions, definitions, thresholds and the measured chain unchanged)
+Lifecycle run 49901255602 was refused by the client's own accounting rule on a whole answer (instrument failure, no
+result): UniProt answers an identifier whose target belongs to another data set in a third list, `suggestedIds` (for
+RefSeq_Protein to UniProtKB: a protein that is in UniParc only), and the rule did not count it. Instrument change: the
+`from` of each `suggestedIds` entry counts as accounted for. The suggested targets are not used: the chain still finds
+the UniParc entry of such a protein with its own text search.
+Added to the lifecycle only, after the result files, recorded only: three Step 0 instrument observations are asked
+again for the 38 lifecycle identifiers, each judged only on an answer that accounts for every identifier: RefSeq_Protein
+to UniParc by ID mapping maps nothing; the WP_ form with its version maps nothing to UniProtKB; adding the `reviewed`
+field to the UniProtKB results leaves no row. Prediction, from a probe with generic public identifiers (two Bacillus
+subtilis RefSeq proteins that are in UniParc only, one human RefSeq protein, one made-up identifier): the first holds
+(RefSeq_Protein to UniParc gives no pair on a whole answer: every real identifier comes back as a suggestion without a
+target); the second does not (identifiers with their version map as those without); the third was not probed.
+Lifecycle acceptance as before (exit 0, outcome `measured`, the unknown-database probe refused, the repeated mapping
+sends no request), with `incomplete_jobs` reported. Time: lifecycle 6 to 15 minutes (limit 20); full script 50 to 70
+minutes, limit set from what the ceiling leaves at dispatch.
