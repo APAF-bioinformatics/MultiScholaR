@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-443 PRE-2 repair (VAL-1085): new tests on the unrepaired code, fail-first",
+  "label": "KIT-443 PRE-2 repair fail-first b531a93f",
+  "package_commit": "b531a93f7df762d93044d61f9487e872ed49dd33",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit443-pairing-association.R",
+    "test-integration-record.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
