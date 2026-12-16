@@ -137,16 +137,16 @@ compareLane <- function(lane, recorded, frozen) {
     do.call(rbind, rows)
 }
 
-# KIT-421: the known platform differences of the bundle's lanes. The oracles are frozen on the reference-BLAS Linux runner
-# (ubuntu-22.04, run-tests); the installed bundle differs from them at the keys below, and nowhere else is a difference accepted.
+# KIT-421, amended by KIT-440 (VAL-1014): the known platform differences of the bundle's lanes. The oracles are frozen on the
+# reference-BLAS Linux runner (ubuntu-22.04, run-tests). The Linux bundle now uses the same reference BLAS and LAPACK, and the
+# verifying dispatch (run 49794932210, ubuntu-22.04 on AMD EPYC 7763 and ubuntu-24.04 on AMD EPYC 9V45) showed every lane equal to
+# its oracle on both, including prot_dia_limpa, prot_tmt and prot_lfq_fragpipe: the Linux rows of VAL-133 / VAL-136 D6 and of
+# KIT-421's optional rows are removed, so any difference on a Linux platform now fails the step. Only the Windows rows remain.
 # A known row names its platforms, lane, field, key, kind, the exact steps and the oracle-side digest at each step (the frozen
 # file's, 64 characters). The runner-side digest is not pinned. A re-freeze of one of these oracles therefore makes its row
 # unexpected until the table is re-read from a bundle run. Inside a known key the content is not compared on that platform.
-# Authorities: VAL-133 (exclusion by name) and VAL-136 D6 (long_annot: at most 5.2e-11 relative, no call changes), VAL-478
-# (Windows RUV covariates, 6.58e-10 relative); the Windows long_annot rows and the ubuntu-24.04 prot_tmt and
-# prot_lfq_fragpipe rows are KIT-421's extension (coordinator, 2026-12-14). Those two rows are `optional`: run 49256782853 found
-# them on ubuntu-22.04 (AMD EPYC 7763) and not on ubuntu-24.04 (Xeon Platinum 8573C), against the 24.04 runs 49218242301 and
-# before, so they depend on the host CPU; an optional row may be absent, but when present it must match exactly.
+# Authorities: VAL-136 D6 mechanism and VAL-133 (Windows long_annot rows, KIT-421's extension), VAL-478 (Windows RUV covariates,
+# 6.58e-10 relative). An `optional` row (none now) may be absent, but when present must match exactly.
 # Top-level definitions use base R only (tests/testthat/test-kit421-run-lanes-known-differences.R extracts them by name).
 knownPlatformDifferences <- function() {
     annot <- "results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv"
@@ -154,9 +154,6 @@ knownPlatformDifferences <- function() {
     pin <- function(steps, digest) structure(rep(digest, length(steps)), names = steps)
     ruv_early <- c("ruv_covariates", "session_export", "da_load")
     list(
-        list(platforms = c("ubuntu-22.04", "ubuntu-24.04"), lane = "prot_dia_limpa", field = "artifacts", key = annot, kind = "digest",
-            oracle = pin(annot_steps, "b4255c8722aa357c916a7cfadac10a2e468f7ba7ec6c9b0bd82805e8bfed43d2"),
-            authority = "VAL-133, VAL-136 D6"),
         list(platforms = "windows", lane = "prot_dia_limpa", field = "artifacts", key = annot, kind = "digest",
             oracle = pin(annot_steps, "b4255c8722aa357c916a7cfadac10a2e468f7ba7ec6c9b0bd82805e8bfed43d2"),
             authority = "VAL-136 D6 mechanism, KIT-421 extension of VAL-133"),
@@ -164,13 +161,7 @@ knownPlatformDifferences <- function() {
             oracle = c(pin(ruv_early, "d10c9f4e994636372f7d3e616525bb8866bdad7413fb8b3c78a055c1416755ac"),
                 pin(c("da", "summary_refusal", "summary_save", "summary_copy", "summary_report", "summary_export"),
                     "5496400672868af07bc252c0eded3a3efd6607b9fba6214a5301b9b153f106ab")),
-            authority = "VAL-478"),
-        list(platforms = c("ubuntu-22.04", "ubuntu-24.04"), lane = "prot_tmt", field = "artifacts", key = annot, kind = "digest",
-            oracle = pin(annot_steps, "00f71c38ecc5faca64a16c7da9788492b52525a3e7a1b7cb764ba221350bdaf1"), optional = TRUE,
-            authority = "host-dependent difference (CPU model), KIT-421 extension of VAL-133"),
-        list(platforms = c("ubuntu-22.04", "ubuntu-24.04"), lane = "prot_lfq_fragpipe", field = "artifacts", key = annot, kind = "digest",
-            oracle = pin(annot_steps, "3b79cbd51b0f6ca7c0c24f86d84be0ab17b25f73f09c3154c1143f2becd79ac6"), optional = TRUE,
-            authority = "host-dependent difference (CPU model), KIT-421 extension of VAL-133")
+            authority = "VAL-478")
     )
 }
 
