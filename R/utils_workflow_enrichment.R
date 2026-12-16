@@ -999,6 +999,7 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
     # serves does not use it, and the notice says so. The record of the file is B4.
     user_table <- parameters$annotation_table
     user_annotation <- NULL
+    annotation_input <- NULL
     if (!is.null(user_table) && is.null(reference)) {
         early_method <- config[["organism"]]$method(organismTaxid = parameters$organism_taxid,
             supportedOrganisms = config[["organism"]]$supported())$methodInfo
@@ -1010,6 +1011,16 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
             }), use.names = FALSE))
             user_annotation <- readEnrichmentUserAnnotation(user_table$path, user_table$id_column, user_table$go_column,
                 data_ids)
+            # KIT-432 B4: the file is copied into the project under its own name; the record names the copy by role,
+            # basename, bytes and SHA-256 (no path) when the run commits (`workflowEnrichmentFinish`).
+            if (!is.null(paths$source_dir)) {
+                folder <- file.path(paths$source_dir, "enrichment_go_annotation")
+                dir.create(folder, recursive = TRUE, showWarnings = FALSE)
+                annotation_input <- file.path(folder, basename(user_table$name %||% user_table$path))
+                if (!identical(normalizePath(user_table$path, mustWork = FALSE), normalizePath(annotation_input, mustWork = FALSE))) {
+                    file.copy(user_table$path, annotation_input, overwrite = TRUE)
+                }
+            }
         } else {
             notify(paste("Your annotation file was not used: for this organism the enrichment is run by g:Profiler,",
                 "which has its own annotation."), "warning", NULL) # DRAFT wording for the owner (KIT-432 B3 g:Profiler notice)
@@ -1124,6 +1135,13 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
         run_arguments$go_table_sha256 <- reference$annotation$go_table_sha256
         outcomes <- c(outcomes, list(reference_mapping_groups = reference$counts))
     }
+    # KIT-432 B4: the user's table is declared by the canonical pairs' SHA-256, its two column names and the number of
+    # its identifiers found in the data, so that a replay refuses a changed file or a changed match.
+    if (!is.null(user_annotation)) {
+        run_arguments$annotation_table_sha256 <- user_annotation$sha256
+        run_arguments$annotation_table_columns <- unname(user_annotation$columns[c("id", "go")])
+        run_arguments$annotation_table_matched <- as.integer(user_annotation$counts$ids_matched)
+    }
     if (filter_enabled) {
         run_arguments$organism_filter_enabled <- TRUE
         run_arguments$organism_filter_taxon <- as.character(parameters$organism_taxid)
@@ -1157,7 +1175,7 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
         method = method, outcomes = outcomes, run_arguments = run_arguments, kernel = kernel, notify = notify,
         progress = progress, da_results = da_results, contrasts_tbl = contrasts_tbl, columns = columns,
         selected = selected, selection = selection, source_object = source_object, matching = matching,
-        organism_filter = organism_filter, manager = manager)
+        organism_filter = organism_filter, manager = manager, annotation_input = annotation_input)
 }
 
 #' The enrichment run from the kernel call on (KIT-418: the segment after the kernel): the declaration's run (identity,
@@ -1254,6 +1272,10 @@ workflowEnrichmentFinish <- function(context, process_fn) {
         directories$pathwayDir, outcomes = outcomes, not_tested = declared$not_tested, no_list = declared$no_list,
         small_list = declared$small_list, source = manifest$source)
     if (isTRUE(saved$saved)) {
+        # KIT-432 B4: the user's annotation file, recorded as an input by role (basename, bytes, SHA-256).
+        if (!is.null(context$annotation_input) && file.exists(context$annotation_input)) {
+            recordWorkflowInputs(manager, c(enrichment_go_annotation = context$annotation_input))
+        }
         status <- workflow$tab_status
         status[[config$status_key]] <- "complete"
         workflow$tab_status <- status
@@ -1355,7 +1377,8 @@ saveWorkflowEnrichmentState <- function(workflow, config, results, declared, met
         # KIT-167: the reference identifiers' three values are recorded after the declaration's names when the run
         # used them (a run without them records exactly what it did before), so that its replay checks them.
         setWorkflowStepProvenance(manager, entry$name, entry$default_variant,
-            c(intersect(entry$parameters, names(declared)), intersect(referenceEnrichmentNames, names(declared))),
+            c(intersect(entry$parameters, names(declared)), intersect(referenceEnrichmentNames, names(declared)),
+                intersect(userAnnotationEnrichmentNames, names(declared))),
             entry$declaration$fixed, values = declared)
         config_object <- c(list(
                 selected_contrast = parameters$selected_contrast,
@@ -1539,7 +1562,7 @@ restoreWorkflowEnrichment <- function(manager, config) {
 #' @return The run's result (`runWorkflowEnrichment`).
 #' @noRd
 replayWorkflowEnrichmentStep <- function(manager, step, parameters, manifest, contrasts, paths, scratch,
-    recorded_resources = NULL) {
+    recorded_resources = NULL, annotation_path = NULL) {
     config <- omicGuiConfig("proteomics")$enrichment
     staged <- list(da_output_dir = file.path(scratch, "enrichment", "da"),
         publication_graphs_dir = file.path(scratch, "enrichment", "graphs"))
@@ -1564,6 +1587,17 @@ replayWorkflowEnrichmentStep <- function(manager, step, parameters, manifest, co
         significance_rule = parameters$significance_rule %||% "qvalue")
     # KIT-167: a step recorded with the reference identifiers replays with them, the tool switched on for this step
     # only; its recorded mapping and GO-table SHA-256 are then compared below like every declared value.
+    # KIT-432 B4: a step recorded with the user's annotation file replays with that file (its SHA-256 was checked
+    # against the record's input before any step ran); its columns are the declared ones, and the declared canonical
+    # SHA-256 and matched count are compared below like every declared value.
+    if (!is.null(parameters$annotation_table_sha256)) {
+        if (is.null(annotation_path) || !file.exists(annotation_path)) {
+            cli::cli_abort("replay input {.val enrichment_go_annotation} does not match the record's sha256",
+                class = "workflow_replay_inputs")
+        }
+        run_parameters$annotation_table <- list(path = annotation_path, name = basename(annotation_path),
+            id_column = parameters$annotation_table_columns[[1L]], go_column = parameters$annotation_table_columns[[2L]])
+    }
     reference_ids <- identical(parameters$id_source, "reference")
     if (reference_ids) run_parameters$id_source <- "reference"
     if (reference_ids) {
