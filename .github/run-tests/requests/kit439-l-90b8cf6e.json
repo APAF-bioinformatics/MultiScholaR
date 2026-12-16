@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-439 audit fold-in K439I-01 and K439I-03, ceiling 0.5 runner-hours, one run: export tests on head and fail-first base, render only",
+  "label": "KIT-439 audit fold-in head 90b8cf6e vs fail-first base 1ba66eb5",
+  "package_commit": "90b8cf6ea050cc992a4c80d75acd62f2c5a4e11a",
+  "base_commit": "1ba66eb500dfa8f4694ca7953e7b83a166512f8b",
+  "tools_ref": "",
+  "tests": [
+    "test-kit439-coregulation-export.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-439/render-example.R",
+      "args": [
+        "out/kit439"
+      ],
+      "out": "out/kit439",
+      "out_pattern": "\\.(pdf|png|tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
