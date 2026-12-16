@@ -25,7 +25,8 @@ processTestSourceRoot <- function() {
 processTestUnit <- function(label) paste0("multischolarwfxtest", Sys.getpid(), "-", label, ".service")
 
 #' Start one unit running an R script, stopped and forgotten when the calling test ends.
-processTestStart <- function(root, label, lines, arguments = character(), deadline = 60L, env = parent.frame()) {
+processTestStart <- function(root, label, lines, arguments = character(), deadline = 60L, env = parent.frame(),
+    cap = NULL) {
     script <- file.path(root, paste0(label, ".R"))
     writeLines(lines, script)
     unit <- processTestUnit(label)
@@ -34,7 +35,7 @@ processTestStart <- function(root, label, lines, arguments = character(), deadli
         workflowProcessForget(unit)
     }, envir = env)
     workflowProcessStart(unit, processTestRscript(), c("--vanilla", script, arguments), processTestLibraries(),
-        root, file.path(root, paste0(label, ".log")), deadline)
+        root, file.path(root, paste0(label, ".log")), deadline, cap)
     unit
 }
 
@@ -283,6 +284,342 @@ test_that("L1.7 the option chooses the launcher; without it only a system with s
     expect_false(workflowPlainLauncher(list(mode = "gui")))
     expect_false(workflowPlainLauncher(NULL))
     expect_true(workflowPlainLauncher(list(launcher = "process")))
+})
+
+# --- KIT-431: the memory ceiling of the plain launcher (a Windows Job Object) ---
+
+#' A unit record for a fake handle, so that the state read can be driven without a process.
+processTestFakeUnit <- function(unit, alive, status, env = parent.frame()) {
+    record <- new.env(parent = emptyenv())
+    record$process <- list(get_pid = function() 4242L, is_alive = function() alive,
+        get_exit_status = function() if (alive) NULL else status)
+    record$marker <- "no-marker"
+    record$started <- proc.time()[["elapsed"]]
+    record$deadline <- 600
+    record$timed_out <- FALSE
+    record$memory_limit <- FALSE
+    record$job <- "fake-job"
+    record$ceiling <- "windows_job"
+    record$ceiling_reason <- "fake"
+    assign(unit, record, envir = .workflowProcessUnits)
+    withr::defer(rm(list = unit, envir = .workflowProcessUnits), envir = env)
+    invisible(record)
+}
+
+test_that("L1.8 a limit notice makes an ended unit oom-kill whatever its exit status, and a second read says the same", {
+    testthat::local_mocked_bindings(workflowJobPoll = function(job) TRUE, .package = "MultiScholaR")
+    logged <- character()
+    testthat::local_mocked_bindings(log_warn = function(...) logged <<- c(logged, paste(...)), .package = "logger")
+    for (status in c(1L, 0L, -9L)) {
+        unit <- processTestUnit(paste0("fake", status))
+        processTestFakeUnit(unit, alive = FALSE, status = status)
+        state <- workflowProcessState(unit)
+        expect_identical(state$SubState, "failed", info = status)
+        expect_identical(state$Result, "oom-kill", info = status)
+        expect_identical(state$Ceiling, "windows_job")
+        # The receipt reads the state a second time.
+        expect_identical(workflowProcessState(unit)$Result, "oom-kill", info = status)
+    }
+    expect_length(logged, 3L)
+    expect_match(logged, "memory limit", fixed = TRUE)
+})
+
+test_that("L1.8 the notice is drained on every read and a running unit is stopped on it, the job first", {
+    unit <- processTestUnit("fakerunning")
+    record <- processTestFakeUnit(unit, alive = TRUE, status = NULL)
+    calls <- character()
+    polls <- 0L
+    testthat::local_mocked_bindings(
+        workflowJobPoll = function(job) { polls <<- polls + 1L; polls > 1L },
+        workflowJobTerminate = function(job) calls <<- c(calls, "job"),
+        workflowProcessStop = function(unit) { calls <<- c(calls, "stop"); record$process$is_alive <- function() FALSE },
+        .package = "MultiScholaR")
+    testthat::local_mocked_bindings(log_warn = function(...) NULL, .package = "logger")
+    expect_identical(workflowProcessState(unit)$SubState, "running")
+    expect_identical(calls, character())
+    record$process$get_exit_status <- function() -1L
+    state <- workflowProcessState(unit)
+    expect_identical(calls, c("job", "stop"))
+    expect_identical(state$Result, "oom-kill")
+    expect_identical(state$SubState, "failed")
+})
+
+test_that("L1.8 the latch wins over a deadline that has also passed", {
+    unit <- processTestUnit("fakedeadline")
+    record <- processTestFakeUnit(unit, alive = FALSE, status = 1L)
+    record$deadline <- 0
+    record$timed_out <- TRUE
+    testthat::local_mocked_bindings(workflowJobPoll = function(job) TRUE, .package = "MultiScholaR")
+    testthat::local_mocked_bindings(log_warn = function(...) NULL, .package = "logger")
+    expect_identical(workflowProcessState(unit)$Result, "oom-kill")
+})
+
+test_that("L1.8 the existing mapping turns an oom-kill unit into memory_guard even when its result file says complete", {
+    skip_on_cran()
+    root <- withr::local_tempdir()
+    processTestRuntime(root)
+    application <- processTestManagedApplication(root)
+    manager <- processTestProject(root, "ceiling")
+    withr::defer(closeDIAStateAdapter(manager))
+    owner <- newWorkflowExecutionController(manager, application)
+    withr::defer(closeWorkflowExecutionController(owner))
+    store <- manager$.context$store
+    before <- workflowExecutionHead(store)
+    # The worker runs the identity fixture to completion; the job reports the limit notice (a fake job handle).
+    testthat::local_mocked_bindings(
+        workflowJobCreate = function(pid, cap) "fake-job",
+        # The notice arrives once the worker has finished its work and written its result.
+        workflowJobPoll = function(job) !is.null(owner$job) &&
+            file.exists(file.path(owner$job$paths$request_dir, "worker-result.rds")),
+        workflowJobTerminate = function(job) invisible(NULL),
+        workflowJobClose = function(job) invisible(NULL),
+        .package = "MultiScholaR")
+    testthat::local_mocked_bindings(log_warn = function(...) NULL, .package = "logger")
+    processTestFixture(owner, list(mode = "identity"))
+    done <- processTestAction(owner)
+    expect_identical(done$status, "memory_guard")
+    expect_identical(done$worker$Result, "oom-kill")
+    expect_identical(done$worker$Ceiling, "windows_job")
+    expect_identical(workflowExecutionHead(store), before)
+    expect_null(application$active)
+})
+
+test_that("L1.8 the plain launch passes the worker's cap to the plain start", {
+    root <- withr::local_tempdir()
+    application <- processTestApplication(root)
+    request_dir <- file.path(root, "request")
+    dir.create(request_dir)
+    path <- file.path(request_dir, "request.rds")
+    saveRDS(list(schema = 1L), path)
+    seen <- list()
+    testthat::local_mocked_bindings(workflowProcessStart = function(unit, command, args, environment, directory, log,
+        deadline, cap = NULL) {
+        seen <<- list(cap = cap)
+        invisible(NULL)
+    }, .package = "MultiScholaR")
+    workflowLaunchService(application$config, processTestUnit("capped"), "worker", path, strrep("0", 64),
+        cap = 3 * 1024^3, deadline = 60L)
+    expect_identical(seen$cap, 3 * 1024^3)
+})
+
+test_that("L1.8 where there is no Job Object the cap is recorded as not enforced, and the unit runs as before", {
+    skip_if(identical(.Platform$OS.type, "windows"))
+    root <- withr::local_tempdir()
+    config <- processTestApplication(root)$config
+    unit <- processTestStart(root, "unenforced", "quit(status = 0L)", cap = 2 * 1024^3)
+    state <- processTestAwait(config, unit)
+    expect_identical(state$Result, "success")
+    expect_identical(state$Ceiling, "none")
+    expect_match(state$CeilingReason, "not enforced", fixed = TRUE)
+    expect_null(.workflowProcessUnits[[unit]]$job)
+    # A unit started without a cap carries no ceiling fields: the state is what it was.
+    plain <- processTestStart(root, "uncapped", "quit(status = 0L)")
+    expect_false(any(c("Ceiling", "CeilingReason") %in% names(processTestAwait(config, plain))))
+})
+
+# The Windows ceiling, on the real routines. Each case starts a real worker (Rscript) through the plain launcher's
+# start with a small cap, called directly and not through admission (the admission floor is 768 MiB).
+
+windowsCeilingAllocation <- c(
+    "progress <- commandArgs(TRUE)[[1L]]",
+    "held <- list()",
+    "for (i in seq_len(as.integer(commandArgs(TRUE)[[2L]]))) {",
+    "    held[[i]] <- rep(1, 50 * 1024^2 / 8)",
+    "    cat(i * 50, '\\n', file = progress, append = TRUE, sep = '')",
+    "}",
+    "cat('end\\n', file = progress, append = TRUE, sep = '')")
+
+windowsCeilingRun <- function(root, label, cap, steps, script = windowsCeilingAllocation, seconds = 120) {
+    progress <- file.path(root, paste0(label, ".progress"))
+    unit <- processTestStart(root, label, script, arguments = c(progress, as.character(steps)), cap = cap)
+    config <- processTestApplication(root)$config
+    state <- processTestAwait(config, unit, seconds)
+    record <- .workflowProcessUnits[[unit]]
+    list(unit = unit, state = state, peak = if (!is.null(record$job)) workflowJobPeak(record$job) else NULL,
+        progress = if (file.exists(progress)) readLines(progress, warn = FALSE) else character(),
+        log = file.path(root, paste0(label, ".log")))
+}
+
+test_that("W1 a worker that allocates past a 300 MiB job-wide limit is stopped, reported oom-kill, and leaves nothing (5 runs)", {
+    skip_if_not(identical(.Platform$OS.type, "windows"))
+    root <- withr::local_tempdir()
+    logged <- character()
+    testthat::local_mocked_bindings(log_warn = function(...) logged <<- c(logged, paste(...)), .package = "logger")
+    cap <- 300 * 1024^2
+    notices <- 0L
+    for (repetition in 1:5) {
+        run <- windowsCeilingRun(root, paste0("over", repetition), cap, steps = 20L)
+        info <- paste("repetition", repetition)
+        expect_identical(run$state$Ceiling, "windows_job", info = info)
+        notices <- notices + identical(run$state$Result, "oom-kill")
+        expect_identical(run$state$Result, "oom-kill", info = info)
+        expect_identical(run$state$SubState, "failed", info = info)
+        # Stopped before the end: no end marker, and no progress past the cap or 1 GiB.
+        expect_false("end" %in% run$progress, info = info)
+        reached <- suppressWarnings(max(as.numeric(run$progress), 0, na.rm = TRUE))
+        expect_lte(reached, 300, label = paste("MiB reached,", info))
+        expect_true(workflowProcessEmpty(run$unit), info = info)
+        expect_true(processTestGone(run$state$MainPID), info = info)
+        expect_gt(run$peak[["job_peak_commit_bytes"]], 0)
+        cat(sprintf("KIT431 W1 repetition %d: Result=%s reached_MiB=%g job_peak_commit_MiB=%.1f process_peak_working_set_MiB=%.1f\n",
+            repetition, run$state$Result, reached, run$peak[["job_peak_commit_bytes"]] / 1024^2,
+            run$peak[["process_peak_working_set_bytes"]] / 1024^2))
+        workflowProcessStop(run$unit)
+        workflowProcessForget(run$unit)
+    }
+    cat(sprintf("KIT431 W1 notices arrived: %d of 5\n", notices))
+    expect_identical(notices, 5L)
+    expect_length(logged, 5L)
+    expect_match(logged, "reached its memory limit", fixed = TRUE)
+    # The controller is healthy: a following unit started by the same controller completes with success.
+    after <- windowsCeilingRun(root, "after", 2 * 1024^3, steps = 2L)
+    expect_identical(after$state$Result, "success")
+    expect_true("end" %in% after$progress)
+})
+
+test_that("W2 a control under a 2 GiB limit that allocates 100 MiB completes with success, and its peak is read", {
+    skip_if_not(identical(.Platform$OS.type, "windows"))
+    root <- withr::local_tempdir()
+    run <- windowsCeilingRun(root, "control", 2 * 1024^3, steps = 2L)
+    expect_identical(run$state$Result, "success")
+    expect_identical(run$state$Ceiling, "windows_job")
+    expect_true("end" %in% run$progress)
+    expect_gt(run$peak[["job_peak_commit_bytes"]], 100 * 1024^2)
+    cat(sprintf("KIT431 W2 control: job_peak_commit_MiB=%.1f process_peak_working_set_MiB=%.1f\n",
+        run$peak[["job_peak_commit_bytes"]] / 1024^2, run$peak[["process_peak_working_set_bytes"]] / 1024^2))
+    workflowProcessForget(run$unit)
+})
+
+test_that("W3 the limit is job-wide: a child of the worker that allocates past it is stopped with the worker", {
+    skip_if_not(identical(.Platform$OS.type, "windows"))
+    root <- withr::local_tempdir()
+    child_script <- file.path(root, "child.R")
+    writeLines(windowsCeilingAllocation, child_script)
+    child_progress <- file.path(root, "child.progress")
+    parent <- c("rscript <- file.path(R.home('bin'), 'Rscript.exe')",
+        sprintf("system2(rscript, c('--vanilla', %s, %s, '20'), wait = FALSE)", deparse(child_script),
+            deparse(child_progress)),
+        "Sys.sleep(110)")
+    logged <- character()
+    testthat::local_mocked_bindings(log_warn = function(...) logged <<- c(logged, paste(...)), .package = "logger")
+    run <- windowsCeilingRun(root, "child", 300 * 1024^2, steps = 1L, script = parent)
+    expect_identical(run$state$Result, "oom-kill")
+    expect_false("end" %in% readLines(child_progress, warn = FALSE))
+    expect_true(workflowProcessEmpty(run$unit))
+    expect_match(logged, "reached its memory limit", fixed = TRUE)
+    workflowProcessForget(run$unit)
+})
+
+test_that("W4 the worker and a child it starts after the assignment are members of the job", {
+    skip_if_not(identical(.Platform$OS.type, "windows"))
+    root <- withr::local_tempdir()
+    go <- file.path(root, "go")
+    record <- file.path(root, "pids.rds")
+    child_script <- file.path(root, "member-child.R")
+    writeLines(c("writeLines(as.character(Sys.getpid()), commandArgs(TRUE)[[1L]])", "Sys.sleep(60)"), child_script)
+    unit <- processTestStart(root, "members", c(
+        "args <- commandArgs(TRUE)",
+        "while (!file.exists(args[[1L]])) Sys.sleep(0.05)",
+        "rscript <- file.path(R.home('bin'), 'Rscript.exe')",
+        "pidfile <- paste0(args[[2L]], '.child')",
+        "system2(rscript, c('--vanilla', args[[3L]], pidfile), wait = FALSE)",
+        "while (!file.exists(pidfile) || !length(readLines(pidfile, warn = FALSE))) Sys.sleep(0.05)",
+        "saveRDS(list(unit = Sys.getpid(), child = as.integer(readLines(pidfile))), args[[2L]])",
+        "Sys.sleep(60)"), arguments = c(go, record, child_script), cap = 2 * 1024^3)
+    job <- .workflowProcessUnits[[unit]]$job
+    expect_false(is.null(job))
+    file.create(go)
+    expect_true(processTestFile(record))
+    pids <- readRDS(record)
+    expect_identical(pids$unit, workflowProcessState(unit)$MainPID)
+    expect_true(workflowJobContains(job, pids$unit))
+    expect_true(workflowJobContains(job, pids$child))
+    workflowProcessStop(unit)
+    workflowProcessForget(unit)
+})
+
+test_that("W5 a job that cannot be applied runs the unit without the ceiling and says so", {
+    skip_if_not(identical(.Platform$OS.type, "windows"))
+    root <- withr::local_tempdir()
+    logged <- character()
+    testthat::local_mocked_bindings(workflowJobCreate = function(pid, cap) stop("simulated job failure"),
+        .package = "MultiScholaR")
+    testthat::local_mocked_bindings(log_info = function(...) logged <<- c(logged, paste(...)), .package = "logger")
+    run <- windowsCeilingRun(root, "unapplied", 300 * 1024^2, steps = 8L)
+    expect_identical(run$state$Result, "success")
+    expect_identical(run$state$Ceiling, "none")
+    expect_match(run$state$CeilingReason, "simulated job failure", fixed = TRUE)
+    expect_true("end" %in% run$progress)
+    expect_match(logged, "memory ceiling none", fixed = TRUE)
+    workflowProcessForget(run$unit)
+})
+
+# KIT-431 fact 2 (not a test): one managed step on a synthetic input, declared in the ticket before the run. The real plain
+# launcher runs `precursor_rollup` on a generated peptide fixture (512 proteins, 48 samples, 4 peptides, 2 forms: 196,608
+# rows) at the cap it was admitted with. Windows reports the job's peak commit and the worker's peak working set; Linux
+# reports the worker's peak anonymous memory (sampled RssAnon every 20 ms) and VmHWM. Runs only with KIT431_MEASURE set.
+processTestSampleLinux <- function(pid) {
+    path <- file.path("/proc", pid, "status")
+    lines <- tryCatch(readLines(path, warn = FALSE), error = function(error) character())
+    take <- function(name) {
+        line <- grep(paste0("^", name, ":"), lines, value = TRUE)
+        if (length(line)) as.numeric(gsub("[^0-9]", "", line[[1L]])) * 1024 else NA_real_
+    }
+    c(anon = take("RssAnon"), hwm = take("VmHWM"))
+}
+
+test_that("M the declared step reports its peak commit (Windows) or its peak anonymous memory (Linux)", {
+    skip_on_cran()
+    skip_if(!nzchar(Sys.getenv("KIT431_MEASURE")))
+    root <- withr::local_tempdir()
+    processTestRuntime(root)
+    application <- processTestManagedApplication(root)
+    project <- file.path(root, "measure")
+    dir.create(project)
+    store <- newWorkflowEntityStore(project, "measure", "DIA")
+    manager <- newDIAStateAdapter(store, WorkflowState$new(audit_enabled = FALSE))
+    manager$.context$reference_states <- TRUE
+    recipe <- readWorkflowCheckpointRecipe("small", testthat::test_path("..", ".."))
+    recipe$n_proteins <- 512L
+    recipe$n_samples <- 48L
+    recipe$peptides_per_protein <- 4L
+    recipe$forms_per_peptide <- 2L
+    object <- makeWorkflowCheckpointPeptide(recipe)
+    manager$saveState("protein_peptide_filtered", object, list(), "kit-431 measurement")
+    withr::defer(closeDIAStateAdapter(manager))
+    owner <- newWorkflowExecutionController(manager, application)
+    withr::defer(closeWorkflowExecutionController(owner))
+    peaks <- NULL
+    forget <- workflowProcessForget
+    testthat::local_mocked_bindings(workflowProcessForget = function(unit) {
+        record <- .workflowProcessUnits[[unit]]
+        if (!is.null(record$job)) peaks <<- workflowJobPeak(record$job)
+        forget(unit)
+    }, .package = "MultiScholaR")
+    runWorkflowAction("precursor_rollup", list(state = getDIAStateReference(manager)), list(), owner)
+    sampled <- c(anon = 0, hwm = 0)
+    cap_seen <- NA_real_
+    deadline <- proc.time()[["elapsed"]] + 900
+    repeat {
+        if (!is.null(owner$job$worker_cap)) cap_seen <- owner$job$worker_cap
+        record <- if (!is.null(owner$job)) .workflowProcessUnits[[owner$job$worker_unit]] else NULL
+        if (!is.null(record) && identical(Sys.info()[["sysname"]], "Linux")) {
+            now <- processTestSampleLinux(record$process$get_pid())
+            sampled <- pmax(sampled, now, na.rm = TRUE)
+        }
+        result <- pollWorkflowAction(owner)
+        if (!result$status %in% c("admitting", "running")) break
+        if (proc.time()[["elapsed"]] > deadline) stop("bounded measurement wait exceeded")
+        Sys.sleep(0.02)
+    }
+    cat(sprintf("KIT431 M status=%s worker_cap_MiB=%.0f Ceiling=%s\n", result$status, cap_seen / 1024^2,
+        result$worker$Ceiling %||% "-"))
+    if (!is.null(peaks)) cat(sprintf("KIT431 M windows job_peak_commit_MiB=%.1f process_peak_working_set_MiB=%.1f process_peak_commit_MiB=%.1f\n",
+        peaks[["job_peak_commit_bytes"]] / 1024^2, peaks[["process_peak_working_set_bytes"]] / 1024^2,
+        peaks[["process_peak_commit_bytes"]] / 1024^2))
+    if (identical(Sys.info()[["sysname"]], "Linux")) cat(sprintf("KIT431 M linux peak_anon_MiB=%.1f vmhwm_MiB=%.1f\n",
+        sampled[["anon"]] / 1024^2, sampled[["hwm"]] / 1024^2))
+    expect_identical(result$status, "complete")
 })
 
 # --- D4: the state owner's paths where normalizePath() answers with backslashes (Windows) ---
