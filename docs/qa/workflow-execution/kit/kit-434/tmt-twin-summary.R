@@ -3,6 +3,7 @@
 source("docs/qa/workflow-execution/kit/kit-295/k295-lib.R")
 k295Prelude()
 source(file.path(K317_DIR, "k317-cache-lib.R"))
+source(file.path(K317_DIR, "harness", "k317-harness-lib.R"))
 k317SetupCheck()
 out <- commandArgs(trailingOnly = TRUE)[[1L]]
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
