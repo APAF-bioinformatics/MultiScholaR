@@ -15,6 +15,14 @@ kit434_scenarios <- function() {
     data.frame(family = "tmt_like", rho = NA_real_, n_per_group = NA_integer_, tau = c(0.1, 0.3, 0.6), sigma = c(0.1, 0.3, 0.3)))
   sc$id <- ifelse(sc$family == "tmt_like", sprintf("tmt_tau%.1f_sig%.1f", sc$tau, sc$sigma),
     sprintf("%s_rho%+.2f_n%d", ifelse(sc$family == "exchangeable_positive", "exch", "neg"), sc$rho, sc$n_per_group))
+  sc$miss <- 0; sc$drop_rep <- FALSE
+  # D434-03 (a), coordinator choice 2026-12-16: the missing-value family (independent missing values at 20 percent;
+  # one arm in which half of the units lose one replicate, so m is 2 or 3), averaged-observed against blocked.
+  extra <- rbind(
+    data.frame(family = "exchangeable_negative", rho = -0.4, n_per_group = 6L, tau = NA_real_, sigma = NA_real_, id = "neg_rho-0.40_n6_miss20", miss = 0.2, drop_rep = FALSE),
+    data.frame(family = "tmt_like", rho = NA_real_, n_per_group = NA_integer_, tau = 0.1, sigma = 0.1, id = "tmt_tau0.1_sig0.1_miss20", miss = 0.2, drop_rep = FALSE),
+    data.frame(family = "exchangeable_negative", rho = -0.4, n_per_group = 6L, tau = NA_real_, sigma = NA_real_, id = "neg_rho-0.40_n6_m23", miss = 0, drop_rep = TRUE))
+  sc <- rbind(sc, extra[names(sc)])
   sc$index <- seq_len(nrow(sc))
   sc
 }
@@ -76,20 +84,28 @@ kit434_pvalues <- function(fit, cm) limma::eBayes(limma::contrasts.fit(fit, cm))
 kit434_measure <- function(P, is_de) {
   nul <- !is_de
   Q <- apply(P, 2L, stats::p.adjust, method = "BH")
-  calls <- colSums(Q < 0.05); false <- colSums(Q[nul, , drop = FALSE] < 0.05)
-  tp <- colSums(Q[is_de, , drop = FALSE] < 0.05)
-  c(null_rate = mean(colMeans(P[nul, , drop = FALSE] < 0.05)),
+  calls <- colSums(Q < 0.05, na.rm = TRUE); false <- colSums(Q[nul, , drop = FALSE] < 0.05, na.rm = TRUE)
+  tp <- colSums(Q[is_de, , drop = FALSE] < 0.05, na.rm = TRUE)
+  c(null_rate = mean(colMeans(P[nul, , drop = FALSE] < 0.05, na.rm = TRUE)),
     fdp = mean(ifelse(calls > 0, false / calls, 0)),
     power = if (any(is_de)) mean(tp / sum(is_de)) else NA_real_,
     calls = mean(calls), false_calls = mean(false))
 }
 
 # One data set: the consensus estimate, the unblocked fit (A), the blocked fit with the consensus (B), and the
-# fit on the unit means (C, replicates averaged per unit). The rule fits are formed in the summary from A and B.
+# fit on the unit means (C, the observed replicates averaged per unit; the owner's B1, VAL-998). The rule fits are
+# formed in the summary: C when the estimate is at or below t, else B (D434-01).
 kit434_one_dataset <- function(sc, de_share, seed) {
   t0 <- proc.time()[["elapsed"]]
   set.seed(seed)
   d <- if (sc$family == "tmt_like") kit434_gen_tmt(sc, de_share) else kit434_gen_exchangeable(sc, de_share)
+  if (isTRUE(sc$drop_rep)) {   # half of the units (every second one) lose their last replicate
+    last <- vapply(split(seq_along(d$block), d$block), function(ix) ix[length(ix)], 1L)
+    lose <- last[seq_along(last) %% 2L == 0L]
+    keep <- setdiff(seq_along(d$block), lose)
+    d$Y <- d$Y[, keep, drop = FALSE]; d$block <- d$block[keep]; d$design <- d$design[keep, , drop = FALSE]
+  }
+  if (sc$miss > 0) d$Y[matrix(stats::runif(length(d$Y)) < sc$miss, nrow(d$Y))] <- NA_real_
   cm <- kit434_contrast_matrix(d$design)
   cmu <- kit434_contrast_matrix(d$design_unit)
   A <- limma::lmFit(d$Y, d$design)
@@ -102,7 +118,9 @@ kit434_one_dataset <- function(sc, de_share, seed) {
     mB <- kit434_measure(kit434_pvalues(B, cm), d$is_de)
     df_maxdiff <- max(abs(A$df.residual - B$df.residual)); df_equal <- df_maxdiff < 1e-8
   }
-  Yu <- t(rowsum(t(d$Y), d$block)) / d$m
+  obs <- !is.na(d$Y)
+  Yu <- t(rowsum(t(ifelse(obs, d$Y, 0)), d$block) / rowsum(t(obs) * 1, d$block))   # per-unit mean of the observed values
+  Yu[!is.finite(Yu)] <- NA_real_                                                    # an all-missing unit stays missing
   C <- limma::lmFit(Yu[, order(as.integer(colnames(Yu))), drop = FALSE], d$design_unit)
   mC <- kit434_measure(kit434_pvalues(C, cmu), d$is_de)
   out <- data.frame(scenario = sc$id, family = sc$family, rho_true = sc$rho, de_share = de_share, seed = seed,

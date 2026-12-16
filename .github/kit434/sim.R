@@ -7,7 +7,7 @@ source(file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE)
 suppressPackageStartupMessages(library(limma))
 dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
 sc <- kit434_scenarios()
-if (mode == "lifecycle") sc <- sc[sc$id %in% c("exch_rho+0.00_n6", "exch_rho+0.30_n6", "neg_rho-0.40_n6", "tmt_tau0.1_sig0.1"), ]
+if (mode == "lifecycle") sc <- sc[sc$id %in% c("exch_rho+0.00_n6", "exch_rho+0.30_n6", "neg_rho-0.40_n6", "tmt_tau0.1_sig0.1", "neg_rho-0.40_n6_miss20", "tmt_tau0.1_sig0.1_miss20", "neg_rho-0.40_n6_m23"), ]
 units <- expand.grid(index = sc$index, arm = seq_along(KIT434_DE_SHARES))
 units <- units[order(units$arm, units$index), ]
 units <- units[(seq_len(nrow(units)) - 1L) %% nshards == shard - 1L, ]
