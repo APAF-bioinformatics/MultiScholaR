@@ -105,7 +105,7 @@ timing)
     {
         update-alternatives --list libblas.so.3-x86_64-linux-gnu
         update-alternatives --list liblapack.so.3-x86_64-linux-gnu
-        dpkg-query -W -f='${Package} ${Version}\n' libblas3 liblapack3 libopenblas0-pthread
+        dpkg-query -W -f='${Package} ${Version}\n' libblas3 liblapack3 libopenblas0-pthread || true # printed, not decided
     } 2>&1 | tee -a "$log"
     select_blas() { # reference | openblas
         local dir=blas ldir=lapack
