@@ -429,3 +429,244 @@ test_that("R1 (KIT-295 run 3): scScoreRuns writes pca-scores.tsv for the cells t
     scScoreRuns(s2$plan, s2$records, s2$cells, out2)
     expect_false(file.exists(file.path(out2, "pca-scores.tsv")))
 })
+
+# ---- KIT-435: the per-feature export (accuracy figure) -------------------------------------------------------------------------
+# Synthetic inputs only. Tests 1, 2 and 5 fail on the harness before KIT-435 (the functions, the plan column and `features_dir` do not exist); the regression test
+# (test 3) records, on the earlier harness, the sha256 of every output file of an unflagged run and holds the later harness to them.
+
+k435_truth_small <- data.frame(key = c("k_pos", "k_null", "k_oth", "k_exc"), class = c("changed", "null", "near_equal", "changed"),
+                               expected = c(1, 0, NA, 2), truth_status = c("scored", "scored", "scored", "excluded"), reason = NA_character_,
+                               species = c("human", "human", "ecoli", NA), stringsAsFactors = FALSE)
+k435_da_small <- data.frame(key = c("k_pos", "k_null", "k_oth", "k_exc", "k_abs", NA, "unmapped:x9", "k_pos", "k_untested"),
+                            feature_id = c("a", "b", "c", "d", "e", "f", "g", "h", "i"),
+                            log2fc = c(1.1, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 9, 0.7), p = c(0.001, 0.5, 0.2, 0.3, 0.4, 0.5, 0.6, 0.01, NA),
+                            called = c(TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE),
+                            adj_p = c(0.012, 0.61, 0.62, 0.63, 0.64, 0.65, 0.66, 0.67, NA), stringsAsFactors = FALSE)
+k435_meta <- list(run = "r1", set = "toy", unit = "u1", route = "prot_lfq", option = "none", variant = "N1", design = "A")
+
+test_that("KIT-435 test 1: scFeatureLfcRows gives one row per tested feature with its role and truth columns; the adjusted p is the table's own", {
+    f <- get0("scFeatureLfcRows")
+    expect_true(is.function(f))
+    skip_if(!is.function(f))
+    r <- f(k435_da_small, k435_truth_small, k435_meta, "all", "B-A", "A-B", -1L, "truth")
+    expect_identical(names(r), c("run", "set", "unit", "route", "option", "variant", "design", "assay", "contrast", "truth_contrast", "orientation", "truth_id",
+                                 "feature_key", "truth_status", "role", "truth_class", "species", "expected", "theta", "log2fc", "p", "adj_p", "called"))
+    expect_equal(nrow(r), 8L)                                   # the untested feature (NA p) is not a row
+    expect_identical(r$role, c("positive", "null", "other", "excluded", "absent", "unmapped", "unmapped", "duplicate"))
+    expect_equal(r$adj_p, k435_da_small$adj_p[1:8])             # the BH value of the app's table, not recomputed
+    expect_true(all(r$orientation == -1L))
+    expect_identical(unique(r$truth_contrast), "A-B")
+    expect_identical(r$truth_class[1:4], c("changed", "null", "near_equal", "changed"))
+    expect_identical(r$species[1:3], c("human", "human", "ecoli"))
+    expect_equal(r$expected[1:4], c(1, 0, NA, 2))               # verbatim: NA where the truth defines none
+    expect_equal(r$theta[1:3], c(1, 0, NA))                     # the scorer's value: a null with no expected value reads 0
+    expect_true(is.na(r$feature_key[[6L]]))
+    expect_identical(r$feature_key[[7L]], "unmapped:x9")
+    # without the rows that have no truth row: counted
+    r2 <- f(k435_da_small, k435_truth_small, k435_meta, "all", "B-A", "A-B", -1L, "truth", include_absent = FALSE)
+    expect_equal(nrow(r2), 7L)
+    expect_equal(attr(r2, "n_absent_omitted"), 1L)
+    # no tested feature: no row, the columns stay
+    r0 <- f(k435_da_small[9L, ], k435_truth_small, k435_meta, "all", "B-A", "A-B", 1L, "truth")
+    expect_equal(nrow(r0), 0L)
+    expect_identical(names(r0), names(r))
+})
+
+mk435_set <- function(reverse = FALSE, two_truths = FALSE, species = FALSE) {
+    s <- mk_set()
+    td <- file.path(s$base, "truth", "truth")
+    tt <- truth
+    if (species) tt$species <- c(rep("human", 40L), rep("ecoli", 20L))
+    if (reverse) {
+        unlink(file.path(td, "B-A.tsv"))
+        wtsv(tt, file.path(td, "A-B.tsv"))
+        writeLines(c("set\tapp_contrast\ttruth_contrast", "toy\tB-A\tA-B"), file.path(s$base, "cmap.tsv"))
+    } else if (species) wtsv(tt, file.path(td, "B-A.tsv"))
+    if (two_truths) {
+        td2 <- file.path(s$base, "truth", "second")
+        dir.create(td2, recursive = TRUE)
+        wtsv(tt, file.path(td2, if (reverse) "A-B.tsv" else "B-A.tsv"))
+        s$plan$truth_ids <- "truth,second"
+        s$plan$truth_modes <- "standard,standard"
+        s$plan$truth_complete_null <- "TRUE,TRUE"
+    }
+    s
+}
+k435_run <- function(s, flags, features = TRUE) {
+    s$plan$export_features <- flags
+    out <- file.path(s$base, "out")
+    fd <- file.path(s$base, "features")
+    m <- if (features) scScoreRuns(s$plan, s$records, s$cells, out, features_dir = fd) else scScoreRuns(s$plan, s$records, s$cells, out)
+    list(m = m, out = out, fd = fd, s = s)
+}
+
+test_that("KIT-435 test 2: scScoreRuns writes the feature file for the flagged cells only, to the private folder and never to the output; a reversed contrast and two truth ids are looped", {
+    expect_true("features_dir" %in% names(formals(scScoreRuns)))
+    skip_if(!"features_dir" %in% names(formals(scScoreRuns)))
+    s <- mk435_set(reverse = TRUE, two_truths = TRUE)
+    r <- k435_run(s, c("TRUE", "FALSE", "FALSE"))
+    f <- file.path(r$fd, "feature-lfc-toy-prot_lfq.tsv")
+    expect_true(file.exists(f))
+    skip_if(!file.exists(f))
+    x <- utils::read.delim(f, colClasses = c(feature_key = "character"), na.strings = c("NA", ""))
+    expect_identical(sort(unique(x$run)), "base")                # the cells that were not flagged leave no row
+    expect_identical(sort(unique(x$truth_id)), c("second", "truth"))
+    expect_equal(nrow(x), 120L)                                  # 60 tested features x two truth ids
+    expect_true(all(x$orientation == -1L))
+    expect_identical(unique(x$truth_contrast), "A-B")
+    da <- toy_da()
+    expect_equal(x$log2fc[x$truth_id == "truth"], -da$log2fc[match(x$feature_key[x$truth_id == "truth"], da$feature_id)])   # the sign of the truth contrast
+    expect_equal(x$adj_p[x$truth_id == "truth"], da$s_own[match(x$feature_key[x$truth_id == "truth"], da$feature_id)])
+    expect_identical(unique(x$variant), "N1"); expect_identical(unique(x$design), "A")
+    # the output folder holds no per-feature file; the status names every flagged cell and truth id
+    expect_length(list.files(r$out, "^feature-lfc-"), 0L)
+    st <- utils::read.delim(file.path(r$out, "feature-export-status.tsv"), colClasses = "character")
+    expect_identical(sort(paste(st$run, st$truth_id, st$status)), c("base second exported", "base truth exported"))
+    # no plan column: no file, no status
+    s2 <- mk_set()
+    out2 <- file.path(s2$base, "out"); fd2 <- file.path(s2$base, "features")
+    scScoreRuns(s2$plan, s2$records, s2$cells, out2, features_dir = fd2)
+    expect_false(dir.exists(fd2) && length(list.files(fd2)) > 0L)
+    expect_false(file.exists(file.path(out2, "feature-export-status.tsv")))
+    # a flagged cell with no private folder is not exported and says so
+    r3 <- k435_run(mk_set(), c("TRUE", "FALSE", "FALSE"), features = FALSE)
+    st3 <- utils::read.delim(file.path(r3$out, "feature-export-status.tsv"), colClasses = "character")
+    expect_identical(st3$status, "not exported")
+})
+
+test_that("KIT-435 test 3 (regression, not fail-first): with the flag absent or FALSE every output file of scScoreRuns is byte for byte what the earlier harness wrote", {
+    sha_of <- function(flag) {
+        s <- mk_set()
+        if (!is.null(flag)) s$plan$export_features <- flag
+        out <- file.path(s$base, "out")
+        scScoreRuns(s$plan, s$records, s$cells, out)
+        fs <- sort(list.files(out, recursive = TRUE))
+        data.frame(file = fs, sha256 = vapply(fs, function(x) digest::digest(file = file.path(out, x), algo = "sha256"), ""), stringsAsFactors = FALSE, row.names = NULL)
+    }
+    a <- sha_of(NULL)
+    expect_identical(sha_of(NULL), a)                           # deterministic within one process
+    if ("export_features" %in% names(SC_PLAN_OPTIONAL)) expect_identical(sha_of(c("FALSE", "FALSE", "FALSE")), a)
+    outp <- Sys.getenv("K435_SHA_OUT")
+    if (nzchar(outp)) { dir.create(outp, recursive = TRUE, showWarnings = FALSE); utils::write.table(a, file.path(outp, "scorer-output-sha256.tsv"), sep = "\t", quote = FALSE, row.names = FALSE) }
+    base_f <- file.path(sc_dir, "tests", "k435-regression-base.tsv")
+    if (file.exists(base_f)) expect_identical(a, utils::read.delim(base_f, colClasses = "character", stringsAsFactors = FALSE))
+})
+
+test_that("KIT-435 test 5: an export error in one cell leaves its metrics unchanged, lists it as not exported, and the other cells and the job are untouched; no half file is left", {
+    expect_true("features_dir" %in% names(formals(scScoreRuns)))
+    skip_if(!"features_dir" %in% names(formals(scScoreRuns)))
+    s0 <- mk_set()
+    plain <- scScoreRuns(s0$plan, s0$records, s0$cells, tempfile("k435plain"))
+    s <- mk_set()
+    withr::local_options(k295.test.export_fail = "opt")
+    r <- k435_run(s, c("TRUE", "TRUE", "FALSE"))
+    st <- utils::read.delim(file.path(r$out, "feature-export-status.tsv"), colClasses = "character")
+    expect_identical(st$status[st$run == "opt"], "not exported")
+    expect_identical(st$status[st$run == "base"], "exported")
+    expect_identical(st$error_class[st$run == "opt"], "simpleError")
+    expect_true(nzchar(st$message_sha256[st$run == "opt"]))
+    x <- utils::read.delim(file.path(r$fd, "feature-lfc-toy-prot_lfq.tsv"))
+    expect_identical(unique(x$run), "base")
+    expect_length(list.files(r$fd, "[.]part$"), 0L)
+    # the metrics of the failing cell are those of an unflagged run (no scorer_error row)
+    expect_false(any(r$m$measure == "scorer_error"))
+    key <- function(m) paste(m$run, m$measure, m$assay, m$contrast, m$detail, m$value, m$status)
+    expect_identical(sort(key(r$m)), sort(key(plain)))
+})
+
+test_that("KIT-435: scFeatureAggregates counts a known fixture; the centred call count is the Benjamini-Hochberg count of 'log ratio = the human median' per class", {
+    f <- get0("scFeatureAggregates")
+    expect_true(is.function(f))
+    skip_if(!is.function(f))
+    key <- c(paste0("h", 1:5), paste0("e", 1:3), "a1", "a2")
+    d <- data.frame(key = key, feature_id = key, log2fc = c(0.5, 0.5, 0.5, 0.9, 0.1, 2.5, -1, 0.55, 5, 0.5), p = 0.01, called = FALSE, adj_p = 0.02,
+                    mean_expr = 20.5, stringsAsFactors = FALSE)
+    tr <- data.frame(key = key[1:8], class = c(rep("null", 5), rep("changed", 3)), expected = c(rep(0, 5), rep(2, 3)), truth_status = "scored", reason = NA,
+                     species = c(rep("human", 5), rep("ecoli", 3)), stringsAsFactors = FALSE)
+    mm <- list(status = "computed", se = rep(0.1, 10), df = rep(1e6, 10))
+    a <- f(d, tr, k435_meta, "all", "B-A", "truth", mm)
+    cen <- a$centred
+    expect_equal(cen$offset[cen$class == "human"], 0.5)
+    g <- function(cls, col) cen[[col]][cen$class == cls]
+    expect_equal(c(g("human", "n_tested"), g("ecoli", "n_tested"), g("not_scored", "n_tested")), c(5L, 3L, 2L))
+    expect_equal(c(g("human", "n_called_centred"), g("ecoli", "n_called_centred"), g("not_scored", "n_called_centred")), c(2L, 2L, 1L))
+    expect_equal(c(g("human", "n_up"), g("ecoli", "n_up"), g("not_scored", "n_up")), c(1L, 1L, 1L))
+    expect_equal(c(g("human", "n_down"), g("ecoli", "n_down"), g("not_scored", "n_down")), c(1L, 1L, 0L))
+    expect_true(all(cen$n_in_family == cen$n_tested))
+    expect_true(all(grepl("^post hoc [(]declared 2026-12-16", cen$label)))
+    # the bins: the three human features at 0.5 share one bin; every feature is in exactly one bin; no key and no feature id anywhere
+    expect_equal(sum(a$bins$n), 10L)
+    expect_equal(a$bins$n[a$bins$class == "human" & abs(a$bins$lfc_lo - 0.5) < 1e-9], 3L)
+    expect_equal(sum(a$grid$n), 10L)
+    for (tb in a[c("bins", "grid", "centred")]) expect_false(any(c("feature_key", "feature_id", "key") %in% names(tb)))
+    # the edges: below the range is -Inf, above it the upper edge
+    ex <- f(data.frame(key = c("h1", "h2"), feature_id = c("h1", "h2"), log2fc = c(-7, 7), p = 0.5, called = FALSE, adj_p = 0.5, mean_expr = c(-1, 45), stringsAsFactors = FALSE),
+            tr, k435_meta, "all", "B-A", "truth", NULL)
+    expect_equal(sort(ex$bins$lfc_lo), c(-Inf, 6))
+    expect_equal(sort(ex$grid$expr_lo), c(-Inf, 40))
+    expect_true(all(grepl("^not computed", ex$centred$status)))     # no moderated table: the count is not computed, never a guess
+    expect_true(all(is.na(ex$centred$n_called_centred)))
+})
+
+test_that("KIT-435: scMatchModerated takes the coefficient that reproduces the raw p and refuses otherwise", {
+    f <- get0("scMatchModerated")
+    expect_true(is.function(f))
+    skip_if(!is.function(f))
+    da <- toy_da()
+    mod <- data.frame(feature_id = da$feature_id, coef = "B-A", estimate = da$log2fc, se = 0.1, t = stats::qt(1 - da$p / 2, 30), df_total = 30, stringsAsFactors = FALSE)
+    mm <- f(da, mod)
+    expect_identical(mm$status, "computed")
+    expect_identical(mm$coef, "B-A")
+    expect_equal(mm$n_checked, 60L)
+    expect_equal(mm$se, rep(0.1, 60L)); expect_equal(mm$df, rep(30, 60L))
+    # a second coefficient first: the matching one is found
+    mod2 <- rbind(transform(mod, coef = "A-B", t = t * 0.5), mod)
+    expect_identical(f(da, mod2)$coef, "B-A")
+    # a p that the fit does not reproduce, or a missing feature: not computed
+    bad <- mod; bad$t[1L] <- bad$t[1L] * 1.5
+    expect_match(f(da, bad)$status, "^not computed: no coefficient of the moderated fit reproduces")
+    expect_match(f(da, mod[-1L, ])$status, "^not computed: no coefficient")
+    expect_match(f(da, NULL)$status, "^not computed: no moderated table")
+    expect_true(all(is.na(f(da, bad)$se)))
+})
+
+test_that("KIT-435: the Cox-style cell writes aggregates only (no feature key, no feature id, no per-feature file), with the centred count of its own table", {
+    expect_true("features_dir" %in% names(formals(scScoreRuns)))
+    skip_if(!"features_dir" %in% names(formals(scScoreRuns)))
+    s <- mk435_set(species = TRUE)
+    da <- toy_da()
+    mod <- data.frame(feature_id = da$feature_id, coef = "B-A", estimate = da$log2fc, se = 0.1, t = stats::qt(1 - da$p / 2, 30), df_total = 30, stringsAsFactors = FALSE)
+    wtsv(mod, file.path(s$cells, "base", "da-moderated.tsv"))
+    r <- k435_run(s, c("aggregate", "FALSE", "FALSE"))
+    expect_length(list.files(r$out, "^feature-lfc-"), 0L)
+    expect_false(file.exists(file.path(r$fd, "feature-lfc-toy-prot_lfq.tsv")))
+    fs <- file.path(r$out, c("feature-agg-toy-prot_lfq-bins.tsv", "feature-agg-toy-prot_lfq-grid.tsv", "feature-agg-toy-prot_lfq-centred.tsv"))
+    expect_true(all(file.exists(fs)))
+    skip_if(!all(file.exists(fs)))
+    for (p in fs) {
+        txt <- paste(readLines(p), collapse = "\n")
+        expect_false(grepl("F00[0-9][0-9]", txt))
+        expect_false(any(c("feature_key", "feature_id", "key") %in% names(utils::read.delim(p))))
+    }
+    chk <- utils::read.delim(file.path(r$out, "feature-export-moderated-check.tsv"), colClasses = "character")
+    expect_identical(chk$status, "computed")
+    cen <- utils::read.delim(fs[[3L]])
+    # the same count from the definition: offset = median of log2fc - theta over the human features, t = (log2fc - offset) / 0.1, df 30, BH over the 60 features
+    lfc <- da$log2fc
+    theta <- c(rep(1, 10), rep(0, 50))
+    offset <- stats::median((lfc - theta)[1:40])
+    padj <- stats::p.adjust(2 * stats::pt(-abs((lfc - offset) / 0.1), 30), "BH")
+    sp <- c(rep("human", 40), rep("ecoli", 20))
+    expect_equal(cen$offset[cen$class == "human"], offset)
+    expect_equal(cen$n_called_centred[cen$class == "human"], sum(padj[sp == "human"] < 0.05))
+    expect_equal(cen$n_called_centred[cen$class == "ecoli"], sum(padj[sp == "ecoli"] < 0.05))
+    expect_equal(cen$n_in_family[cen$class == "human"], 40L)
+    # a moderated table that does not reproduce p: the count is not computed and the check says so
+    bad <- mod; bad$t <- bad$t * 2
+    s2 <- mk435_set(species = TRUE)
+    wtsv(bad, file.path(s2$cells, "base", "da-moderated.tsv"))
+    r2 <- k435_run(s2, c("aggregate", "FALSE", "FALSE"))
+    cen2 <- utils::read.delim(file.path(r2$out, "feature-agg-toy-prot_lfq-centred.tsv"))
+    expect_true(all(grepl("^not computed", cen2$status)))
+    expect_true(all(is.na(cen2$n_called_centred)))
+})

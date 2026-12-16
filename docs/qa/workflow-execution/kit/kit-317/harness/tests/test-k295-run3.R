@@ -225,3 +225,152 @@ test_that("R3-03: a design option whose applied design is not the requested one 
     expect_false(k295KFound(list(applied_design = "none", k_proteomics = list(note = "no product with best_k")), "prot_tmt"))
     expect_true(k295KFound(list(k_proteomics = list(best_k = "1")), "prot_lfq"))
 })
+
+# ---- KIT-435: the export table, its plan check, the encryption and the moderated fit -----------------------------------------------
+
+k435_plan <- function() {
+    cells <- data.frame(
+        set = c("p15", "p15", "p15", "p15", "cox", "ion1", "tmt", "tmt", "tmt", "tmt_tech", "tmt_tech", "tmt_tech", "seqc", "seqc", "seqc", "qbal", "schurch"),
+        unit = c("p15-full", "p15-full", "p15-full", "p15-full", "cox-full", "ion1-full", "R0-full", "R0-full", "R0-full", "tmt_tech-full", "tmt_tech-full", "tmt_tech-full", "seqc-AGR", "seqc-AGR", "seqc-BGI", "qbal", "schurch-full"),
+        route = c("prot_dia", "prot_dia_limpa", "prot_dia_limpa", "prot_dia", "prot_lfq", "prot_lfq_fragpipe", "prot_tmt", "prot_tmt", "prot_tmt", "prot_tmt", "prot_tmt", "prot_tmt", "trx_screen", "trx_screen", "trx_screen", "trx_screen", "trx_screen"),
+        option = c("none", "none", "groups_all_features", "groups_all_features", "none", "none", "none", "batch_in_model", "none", "none", "batch_in_model", "none", "none", "batch_in_model", "none", "none", "none"),
+        design = c("", "", "", "", "", "", "", "BD", "BD", "", "BD", "BD", "", "BD", "", "", ""),
+        variant = "", stringsAsFactors = FALSE)
+    cells$run <- paste0("r", seq_len(nrow(cells)))
+    cells
+}
+
+test_that("KIT-435 test 4: the export table flags exactly the default cell, the none cell and the declared-batch cell of the sets of the ratio panel, only in a request that asks for it", {
+    f <- get0("k295FeatureExport")
+    expect_true(is.function(f))
+    skip_if(!is.function(f))
+    old <- Sys.getenv("K295_FEATURE_EXPORT", unset = NA)
+    on.exit(if (is.na(old)) Sys.unsetenv("K295_FEATURE_EXPORT") else Sys.setenv(K295_FEATURE_EXPORT = old), add = TRUE)
+    Sys.unsetenv("K295_FEATURE_EXPORT")
+    expect_identical(f("p15", "p15-full", "prot_dia", "none"), "FALSE")           # an ordinary request exports nothing
+    Sys.setenv(K295_FEATURE_EXPORT = "1")
+    expect_identical(f("p15", "p15-full", "prot_dia", "none"), "TRUE")
+    expect_identical(f("p15", "p15-full", "prot_dia_limpa", "none"), "TRUE")
+    expect_identical(f("p15", "p15-full", "prot_dia_limpa", "groups_all_features"), "TRUE")      # the limpa default (VAL-832)
+    expect_identical(f("p15", "p15-full", "prot_dia", "groups_all_features"), "FALSE")           # not the default of the classic route
+    expect_identical(f("cox", "cox-full", "prot_lfq", "none"), "aggregate")                      # VAL-47: Cox as aggregates only
+    expect_identical(f("ion1", "ion1-full", "prot_lfq_fragpipe", "none"), "TRUE")
+    expect_identical(f("tmt", "R0-full", "prot_tmt", "none"), "TRUE")
+    expect_identical(f("tmt", "R0-full", "prot_tmt", "batch_in_model", "N1", "BD"), "TRUE")      # the second mark: the declared plex
+    expect_identical(f("tmt", "R0-full", "prot_tmt", "none", "N1", "BD"), "FALSE")               # none (BD) is the baseline, not exported
+    expect_identical(f("tmt_tech", "tmt_tech-full", "prot_tmt", "batch_in_model", "N1", "BD"), "TRUE")
+    expect_identical(f("seqc", "seqc-AGR", "trx_screen", "none"), "truth_only")                  # ERCC rows only
+    expect_identical(f("seqc", "seqc-AGR", "trx_screen", "batch_in_model", "N1", "BD"), "FALSE") # owner D-Q1: the library index is not a known batch
+    expect_identical(f("p15", "p15-full", "prot_dia", "none", "N2"), "FALSE")
+    for (s in list(c("qbal", "qbal", "trx_screen"), c("schurch", "schurch-full", "trx_screen"), c("lipid_full", "lipid_full-sp1", "lipid_canonical"), c("A15", "A15", "metab_lc")))
+        expect_identical(f(s[[1L]], s[[2L]], s[[3L]], "none"), "FALSE")                              # out: no species, direction only, all-null, metabolomics
+    # the plan check over a plan: zero rows when the flags are the table's; a flag elsewhere, a missing flag and a changed value are named
+    chk <- get0("k295FeatureExportCheck")
+    expect_true(is.function(chk))
+    skip_if(!is.function(chk))
+    pl <- k435_plan()
+    pl$export_features <- vapply(seq_len(nrow(pl)), function(i) f(pl$set[[i]], pl$unit[[i]], pl$route[[i]], pl$option[[i]], "N1", ifelse(nzchar(pl$design[[i]]), pl$design[[i]], "A")), "")
+    expect_equal(sum(pl$export_features != "FALSE"), 11L)
+    Sys.unsetenv("K295_FEATURE_EXPORT")                                                         # the check does not depend on the environment
+    expect_equal(nrow(chk(pl)), 0L)
+    bad <- pl; bad$export_features[bad$set == "qbal"] <- "TRUE"
+    expect_identical(chk(bad)$problem, "flag outside the export cells")
+    bad <- pl; bad$export_features[bad$set == "schurch"] <- "TRUE"
+    expect_identical(chk(bad)$problem, "flag outside the export cells")
+    bad <- pl; bad$export_features[bad$set == "seqc" & bad$option == "batch_in_model"] <- "TRUE"
+    expect_identical(chk(bad)$problem, "flag outside the export cells")
+    bad <- pl; bad$export_features[pl$set == "cox"] <- "FALSE"
+    expect_identical(chk(bad)$problem, "export cell without the flag")
+    bad <- pl; bad$export_features[pl$set == "cox"] <- "TRUE"
+    expect_identical(chk(bad)$problem, "flag value differs from the table")
+    # the plan writer carries the column (blank environment: all FALSE)
+    expect_true("export_features" %in% names(formals(k295BuildPlan)) || any(grepl("export_features", deparse(body(k295BuildPlan)))))
+})
+
+test_that("KIT-435 D-01: every per-feature file leaves the job only encrypted to the laptop key; the passphrase is under RSA-OAEP; the output holds no plain file; a wrong key is refused", {
+    enc <- get0("k295EncryptFeatureFiles")
+    expect_true(is.function(enc))
+    skip_if(!is.function(enc))
+    skip_if(!nzchar(Sys.which("openssl")), "openssl is not on the PATH")
+    d <- withr::local_tempdir()
+    priv <- file.path(d, "priv.pem"); pub <- file.path(d, "pub.pem")
+    expect_identical(system2("openssl", c("genrsa", "-out", priv, "2048"), stdout = FALSE, stderr = FALSE), 0L)
+    expect_identical(system2("openssl", c("rsa", "-in", priv, "-pubout", "-out", pub), stdout = FALSE, stderr = FALSE), 0L)
+    fd <- file.path(d, "features"); out <- file.path(d, "out")
+    dir.create(fd)
+    body <- c("run\tfeature_key\tlog2fc", "r1\tPROTEIN_A\t1.25", "r1\tPROTEIN_B\t-0.5")
+    writeLines(body, file.path(fd, "feature-lfc-toy-prot_lfq.tsv"))
+    writeLines(body, file.path(fd, "feature-lfc-toy2-prot_lfq.tsv"))
+    tab <- enc(fd, out, pub)
+    expect_setequal(list.files(out), c("feature-lfc-toy-prot_lfq.tsv.enc", "feature-lfc-toy2-prot_lfq.tsv.enc", "passphrase.rsa", "feature-export-encrypted.tsv"))
+    expect_length(list.files(out, "^feature-lfc-.*[.]tsv$"), 0L)                                  # no plain per-feature file in the output
+    expect_equal(file.size(file.path(out, "passphrase.rsa")), 256)
+    expect_false(any(grepl("PROTEIN_A", unlist(lapply(list.files(out, full.names = TRUE), function(f) readLines(f, warn = FALSE, skipNul = TRUE))))))
+    expect_equal(tab$rows, c(2L, 2L))
+    # the laptop key reads it: passphrase by RSA-OAEP, file by AES-256-CBC with PBKDF2
+    pw <- file.path(d, "pw"); dec <- file.path(d, "dec.tsv")
+    expect_identical(system2("openssl", c("pkeyutl", "-decrypt", "-inkey", priv, "-pkeyopt", "rsa_padding_mode:oaep", "-pkeyopt", "rsa_oaep_md:sha256", "-pkeyopt", "rsa_mgf1_md:sha256",
+                                          "-in", file.path(out, "passphrase.rsa"), "-out", pw), stdout = FALSE, stderr = FALSE), 0L)
+    expect_identical(system2("openssl", c("enc", "-d", "-aes-256-cbc", "-pbkdf2", "-iter", "200000", "-pass", paste0("file:", pw), "-in", file.path(out, "feature-lfc-toy-prot_lfq.tsv.enc"), "-out", dec),
+                             stdout = FALSE, stderr = FALSE), 0L)
+    expect_identical(readLines(dec), body)
+    expect_identical(digest::digest(file = dec, algo = "sha256"), tab$sha256_plain[tab$file == "feature-lfc-toy-prot_lfq.tsv"])
+    # a key that is not the pinned one is refused, and nothing is written
+    out2 <- file.path(d, "out2")
+    err <- tryCatch(enc(fd, out2, pub, expected_spki = strrep("0", 64L)), error = function(e) e)
+    expect_s3_class(err, "k435_encrypt_failed")
+    expect_length(list.files(out2), 0L)
+    # no feature file: nothing to do
+    expect_null(enc(file.path(d, "empty"), file.path(d, "out3"), pub))
+    # the pinned key of the repository is the laptop key (SPKI sha256 as in KIT-282)
+    k <- file.path(root, ".github/k158/install-public.pem")
+    skip_if(!file.exists(k))
+    der <- file.path(d, "k.der")
+    expect_identical(system2("openssl", c("pkey", "-pubin", "-in", k, "-outform", "DER", "-out", der), stdout = FALSE, stderr = FALSE), 0L)
+    expect_identical(digest::digest(file = der, algo = "sha256"), "c8b2e9c68efd5b60baa9bb53cbb19e39511add10d484ac46cebcd68e566e4787")
+})
+
+test_that("KIT-435 D-03 (a): the moderated table of a real limma fit reproduces the raw p of its table, and the check refuses a table it does not reproduce", {
+    ce <- new.env(parent = globalenv())
+    withr::local_envvar(K295_ROOT = root)
+    withr::local_dir(getwd())                                                                  # k295-cell.R sets the working directory to the package root
+    sys.source(file.path(kit, "kit-295/k295-cell.R"), envir = ce)
+    mt <- get0("k295ModeratedTable", envir = ce)
+    expect_true(is.function(mt))
+    skip_if(!is.function(mt))
+    skip_if(!requireNamespace("limma", quietly = TRUE))
+    sc <- file.path(kit, "kit-295/scorer")
+    for (f in c("scorer-lib.R", "scorer-cell.R")) source(file.path(sc, f))
+    set.seed(435)
+    n <- 40L
+    y <- matrix(stats::rnorm(n * 8L, 20, 1), n, 8L, dimnames = list(paste0("P", seq_len(n)), paste0("s", 1:8)))
+    y[1:5, 5:8] <- y[1:5, 5:8] + 1.5
+    grp <- factor(rep(c("A", "B"), each = 4L))
+    des <- stats::model.matrix(~ 0 + grp); colnames(des) <- levels(grp)
+    fit <- limma::contrasts.fit(limma::lmFit(y, des), limma::makeContrasts(B - A, levels = des))
+    fit <- limma::eBayes(fit, trend = TRUE, robust = TRUE)
+    tt <- limma::topTable(fit, coef = 1, number = Inf, sort.by = "none")
+    da <- data.frame(feature_id = rownames(tt), log2fc = tt$logFC, p = tt$P.Value, stringsAsFactors = FALSE)
+    mod <- mt(fit)
+    expect_identical(names(mod), c("feature_id", "coef", "estimate", "se", "t", "df_total"))
+    expect_equal(nrow(mod), n)
+    expect_equal(mod$estimate / mod$se, mod$t, tolerance = 1e-8)             # the standard error is the one of the moderated t
+    mm <- scMatchModerated(da, mod)
+    expect_identical(mm$status, "computed")
+    expect_equal(mm$n_checked, n)
+    # the order of the table does not matter (the DA table is sorted by p, the fit by feature)
+    expect_identical(scMatchModerated(da[rev(seq_len(n)), ], mod)$status, "computed")
+    # a table from another test (a fold-change threshold, TREAT) is not reproduced: the count is not computed, never guessed
+    tr <- limma::topTreat(limma::treat(limma::contrasts.fit(limma::lmFit(y, des), limma::makeContrasts(B - A, levels = des)), lfc = 0.5), coef = 1, number = Inf, sort.by = "none")
+    da_t <- data.frame(feature_id = rownames(tr), log2fc = tr$logFC, p = tr$P.Value, stringsAsFactors = FALSE)
+    expect_match(scMatchModerated(da_t, mod)$status, "^not computed: no coefficient")
+    # the file the hook writes
+    cd <- withr::local_tempdir()
+    saveRDS(fit, file.path(cd, "fit.eb.RDS"))
+    wr <- get0("k295WriteModerated", envir = ce)
+    expect_true(is.function(wr))
+    skip_if(!is.function(wr))
+    expect_match(wr(cd, cd), "^written: 40 rows$")
+    expect_true(file.exists(file.path(cd, "da-moderated.tsv")))
+    expect_match(wr(file.path(cd, "none"), cd), "^not written: no fit.eb.RDS$")
+})
