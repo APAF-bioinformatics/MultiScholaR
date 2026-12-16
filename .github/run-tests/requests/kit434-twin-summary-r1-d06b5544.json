@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-434 (a): aggregate summaries of the real tmt_tech unit; VAL-54 instrument rerun 1 of 3 (run 49892141686 failed before any result: k317SetupCheck not defined)",
+  "label": "KIT-434 twin summary rerun 1 (d06b5544)",
+  "package_commit": "d06b5544d18812b4d8aa5443b96c2926d6938bc0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-434/tmt-twin-summary.R",
+      "args": [
+        "k434-twin-summary"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k434-twin-summary",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
