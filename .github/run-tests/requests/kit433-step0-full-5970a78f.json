@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-433 Step 0 full measurement, one dispatch, judged WP_ form per the lifecycle rule (verbatim mapped 0 of 20, stripped 18 of 38); predictions in predictions.md committed at the package commit; ceiling 4 runner-hours for Step 0",
+  "label": "KIT-433 Step 0 full measurement, Routes A and B, stripped WP_ form",
+  "package_commit": "5970a78fa9b64f882283efcc1270bed750ff028f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-433/step0/k433-step0.R",
+      "args": [
+        "full",
+        "stripped",
+        "k433-out/full"
+      ],
+      "out": "k433-out/full",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
