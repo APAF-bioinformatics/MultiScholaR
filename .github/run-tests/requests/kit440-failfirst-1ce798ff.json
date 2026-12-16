@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-440 (VAL-1014): fail-first (the new files must fail, test-kit421 must pass); Linux bundle on reference BLAS",
+  "label": "KIT-440 fail-first: tests on the tests-only commit",
+  "package_commit": "1ce798ff7e803e97d7d3198a7937b75780c3280d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit440-bundle-reference-blas.R",
+    "test-kit440-blas-timing.R",
+    "test-kit421-run-lanes-known-differences.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-440 (VAL-1014): head; Linux bundle on reference BLAS",
+  "label": "KIT-440 head: tests on the final change set",
+  "package_commit": "a029660db0eb27476d18bc817b40058dac32bd38",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit440-bundle-reference-blas.R",
+    "test-kit440-blas-timing.R",
+    "test-kit421-run-lanes-known-differences.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
