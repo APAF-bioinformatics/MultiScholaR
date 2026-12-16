@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-443 PRE-3 (VAL-1078): dry run of the panel E script on the KIT-436 fixture store, one runner job, ceiling 0.2 runner-hours",
+  "label": "KIT-443 PRE-3 dry run 0536832e",
+  "package_commit": "0536832efc4da53618f74071f606402ccb2a7aa0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/pre3-dry-run.R",
+      "args": [],
+      "out": "out/kit443-pre3",
+      "out_pattern": "",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
