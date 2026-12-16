@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-434 implementer: fail-first of the new test file on the base (staging plus the test file) against the head, and the R434-01 runner check (r434-check.R; prediction in the ticket)",
+  "label": "KIT-434 fail-first and R434-01 check",
+  "package_commit": "1fd6b7ee8dd14446f6fe7b55069584c452230af6",
+  "base_commit": "1f299d8131a35532a61461e1d1a28dd2a939219c",
+  "tools_ref": "",
+  "tests": [
+    "test-kit434-replicate-averaging.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": ".github/kit434/r434-check.R",
+      "args": [
+        "r434-out"
+      ],
+      "out": "r434-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
