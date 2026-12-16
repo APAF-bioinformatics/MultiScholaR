@@ -959,15 +959,7 @@ diaEnrichmentOperation <- function() {
         fixed = list(enrichment_background = "tested"),
         kernel = function(object, parameters, store) {
             process <- parameters$process_fn %||% processEnrichments
-            arguments <- list(da_results = parameters$da_results, taxon_id = parameters$taxon_id,
-                up_cutoff = parameters$up_cutoff, down_cutoff = parameters$down_cutoff, q_cutoff = parameters$q_cutoff,
-                pathway_dir = parameters$pathway_dir, go_annotations = parameters$go_annotations,
-                exclude_iea = parameters$exclude_iea, protein_id_column = parameters$protein_id_column,
-                contrast_names = parameters$contrast_names, correction_method = parameters$correction_method)
-            # KIT-173: the GO parent-term rule, passed only when the run carries one (the clusterProfiler route).
-            if (!is.null(parameters$go_propagation)) arguments$go_propagation <- parameters$go_propagation
-            # KIT-203: the significance rule, likewise.
-            if (!is.null(parameters$significance_rule)) arguments$significance_rule <- parameters$significance_rule
+            arguments <- enrichmentKernelArguments(parameters)
             failures <- character()
             unnamed <- list()
             results <- withCallingHandlers(do.call(process, arguments),
@@ -988,6 +980,26 @@ diaEnrichmentOperation <- function() {
             value$small_list <- judged$small_list # KIT-429: absent when no list has 1 to 4 proteins
             value
         })
+}
+
+#' The arguments the enrichment kernel is called with (KIT-418: the one builder, used by the declaration's kernel and by
+#' the background route's child, so that both pass the same names and the same optional ones). `go_propagation` (KIT-173,
+#' the clusterProfiler route) and `significance_rule` (KIT-203) only when the run carries one.
+#' @param parameters The declaration's parameters or the run's arguments (`da_results`, `taxon_id`, the cutoffs,
+#'   `pathway_dir`, `go_annotations`, `exclude_iea`, `protein_id_column`, `contrast_names`, `correction_method`, ...).
+#' @return A named list.
+#' @noRd
+enrichmentKernelArguments <- function(parameters) {
+    arguments <- list(da_results = parameters$da_results, taxon_id = parameters$taxon_id,
+        up_cutoff = parameters$up_cutoff, down_cutoff = parameters$down_cutoff, q_cutoff = parameters$q_cutoff,
+        pathway_dir = parameters$pathway_dir, go_annotations = parameters$go_annotations,
+        exclude_iea = parameters$exclude_iea, protein_id_column = parameters$protein_id_column,
+        contrast_names = parameters$contrast_names, correction_method = parameters$correction_method)
+    # KIT-173: the GO parent-term rule, passed only when the run carries one (the clusterProfiler route).
+    if (!is.null(parameters$go_propagation)) arguments$go_propagation <- parameters$go_propagation
+    # KIT-203: the significance rule, likewise.
+    if (!is.null(parameters$significance_rule)) arguments$significance_rule <- parameters$significance_rule
+    arguments
 }
 
 #' The display name of each DA table name (KIT-208): the contrasts table's `friendly_names` where its `contrasts`

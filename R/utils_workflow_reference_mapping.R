@@ -258,6 +258,14 @@ readReferenceGoTable <- function(path) {
     processed
 }
 
+#' The cache folder of a supplied reference's annotation (under the mapping's SHA-256).
+#' @param v The mapping record as a named vector (`field` to `value`).
+#' @param project_dir The project folder, or NULL.
+#' @noRd
+referenceAnnotationCacheDir <- function(v, project_dir = NULL) {
+    file.path(project_dir %||% tempdir(), "reference_mapping", "annotation", v[["mapping_sha256"]])
+}
+
 #' The annotation table of the reference identifiers (8.3 item 3): the shipped GO capture for a curated reference; for
 #' a user-supplied or current-release reference one `getUniprotAnnotations()` fetch on the mapping's
 #' `reference_accession_used`, cached under the mapping's SHA-256, its record rows labelled with the reference.
@@ -276,7 +284,7 @@ referenceAnnotationTable <- function(mapping, record, project_dir = NULL,
             source = "shipped"))
     }
     used <- sort(unique(mapping$reference_accession_used[!is.na(mapping$reference_accession_used)]), method = "radix")
-    cache_dir <- file.path(project_dir %||% tempdir(), "reference_mapping", "annotation", v[["mapping_sha256"]])
+    cache_dir <- referenceAnnotationCacheDir(v, project_dir)
     label <- sprintf("reference annotation: %s (%s)", v[["reference"]],
         if (identical(v[["uniprot_upid"]], "supplied")) "supplied" else v[["uniprot_upid"]])
     table <- getUniprotAnnotationsFn(input_tbl = data.frame(Protein.Ids = used, stringsAsFactors = FALSE),
