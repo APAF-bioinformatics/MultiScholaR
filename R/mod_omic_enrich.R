@@ -118,7 +118,8 @@ omicEnrichSettingsColumn <- function(ns, config) {
       ),
       shiny::helpText("NCBI taxonomy ID for organism"),
 
-      # KIT-432 B3: the annotation source, only when the group offers the choice. DRAFT WORDING FOR THE OWNER.
+      # KIT-432 B3: the annotation source, only when the group offers the choice. DRAFT WORDING FOR THE OWNER: the
+      # two choices, the file label, both column labels and the help text.
       if (isTRUE(config$annotation_table$supported)) shiny::tagList(
         shiny::radioButtons(ns("annotation_source"), "Gene Ontology annotation:",
           choices = c(`UniProt (default)` = "uniprot", `My own file` = "file"),

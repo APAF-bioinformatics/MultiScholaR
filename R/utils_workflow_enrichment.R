@@ -1012,7 +1012,7 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
                 data_ids)
         } else {
             notify(paste("Your annotation file was not used: for this organism the enrichment is run by g:Profiler,",
-                "which has its own annotation."), "warning", NULL) # DRAFT wording for the owner
+                "which has its own annotation."), "warning", NULL) # DRAFT wording for the owner (KIT-432 B3 g:Profiler notice)
         }
     }
     resolved <- if (!is.null(user_annotation)) list(uniprotDatCln = user_annotation$annotations) else
