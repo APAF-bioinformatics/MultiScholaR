@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-443 PRE-2 (VAL-1076): head versus base, new test, declared dependents, R CMD check (ceiling 2.5 runner-hours)",
+  "label": "KIT-443 PRE-2 head 6a392bc8 vs staging 68a6ce57",
+  "package_commit": "6a392bc8307700d03f1671a6b927c1effc59e817",
+  "base_commit": "68a6ce57f4400df5801f52a67fb4e5e12552bf25",
+  "tools_ref": "",
+  "tests": [
+    "test-kit443-pairing-association.R",
+    "test-integration-results.R",
+    "test-integration-outputs.R",
+    "test-integration-record.R",
+    "test-integration-model.R",
+    "test-integration-gui.R",
+    "test-integration-workbook-api.R",
+    "test-kit240-integration-default.R",
+    "test-kit348-integration-output-defects.R",
+    "test-kit348-reconciliation.R",
+    "test-kit349-integration-support.R",
+    "test-kit348-support-share.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
