@@ -17,7 +17,9 @@ processEnrichments(
   contrast_names = NULL,
   correction_method = "gSCS",
   go_propagation = goPropagationShipped,
-  significance_rule = enrichmentSignificanceShipped
+  significance_rule = enrichmentSignificanceShipped,
+  coverage_noun = "proteins",
+  coverage_strain_hint = TRUE
 )
 }
 \arguments{
@@ -62,6 +64,12 @@ the background, and the GO release is that of the installed GO.db. Not used on t
 \code{family_size} added to the result); \code{"qvalue"} by Storey's q-value over the terms with at least one listed protein,
 as in earlier versions (in simulations it called terms on up to 42.9 \% of random protein lists). Not used on the
 g:Profiler route.}
+
+\item{coverage_noun}{For organisms outside the 13 served by g:Profiler: \code{"proteins"} or \code{"genes"}, the word of the
+coverage sentences (KIT-432). Not used on the g:Profiler route.}
+
+\item{coverage_strain_hint}{For organisms outside the 13 served by g:Profiler: whether the coverage warning and
+refusal add the hint to try the strain's taxon (the UniProt route). Not used on the g:Profiler route.}
 }
 \value{
 S4 EnrichmentResults object containing enrichment data and summaries. Its plot slots are left empty: the
@@ -77,4 +85,11 @@ with a finite \code{fdr_qvalue} and, where the table has a \code{raw_pvalue} col
 \code{raw_pvalue} is reduced by \code{fdr_qvalue} alone). A protein without a p-value could never be in a list, so it is not
 counted in the background either. One background per comparison serves both lists, on both routes; the number of
 rows left out is written to the log. Analyses recorded before this rule replay with every row.
+
+For organisms outside the 13 served by g:Profiler (KIT-432): before any test, the share of each comparison's tested
+rows that the Gene Ontology sets hold (the background \code{enricher} tests on) is formed for the comparisons that have a
+list. A share strictly below 10 percent of the lowest such comparison refuses the run (class
+\code{workflow_enrichment_coverage_too_low}), unless a comparison with a list has no annotated row (KIT-215 refuses that
+one); a share strictly below 50 percent is flagged. The shares and the flag are returned as the attribute
+\code{coverage} of the result.
 }

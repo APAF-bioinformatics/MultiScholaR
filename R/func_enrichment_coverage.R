@@ -107,3 +107,30 @@ enrichmentCoverageNotices <- function(coverage) {
         warned$percent, noun, noun, if (isTRUE(coverage$strain_hint)) paste("", enrichmentCoverageStrainHint()) else "")
     list(share = share[shares$tested > 0L], warning = warning)
 }
+
+#' The coverage of one clusterProfiler-route kernel call (KIT-432): the tested ids of each comparison as `processEnrichments`
+#' forms them (`enrichmentTestedRows`), whether the comparison has an up or a down list, and `enrichmentCoverage()` on them
+#' @param da_results The `da_results_for_enrichment` object.
+#' @param contrasts The `da_data` names.
+#' @param significance_column,q_cutoff,up_cutoff,down_cutoff The kernel's list rules.
+#' @param protein_id_column The id column.
+#' @param term2gene The route's term table.
+#' @param noun,strain_hint As `enrichmentCoverage()`.
+#' @return The value of `enrichmentCoverage()`.
+#' @noRd
+enrichmentKernelCoverage <- function(da_results, contrasts, significance_column, q_cutoff, up_cutoff, down_cutoff,
+                                     protein_id_column, term2gene, noun = "proteins", strain_hint = TRUE) {
+    backgrounds <- list()
+    has_list <- logical()
+    for (contrast in contrasts) {
+        de_data <- da_results@da_data[[contrast]]
+        if (is.null(de_data)) next
+        rows <- enrichmentTestedRows(de_data, significance_column)$rows
+        significant <- rows[rows[[significance_column]] < q_cutoff, , drop = FALSE]
+        listed <- any(significant$log2FC > up_cutoff) || any(significant$log2FC < -down_cutoff)
+        backgrounds[[contrast]] <- unique(as.character(rows[[protein_id_column]]))
+        has_list[[contrast]] <- isTRUE(listed)
+    }
+    labels <- stats::setNames(enrichmentContrastDisplayNames(da_results@contrasts, names(backgrounds)), names(backgrounds))
+    enrichmentCoverage(term2gene, backgrounds, has_list, labels, noun, strain_hint)
+}

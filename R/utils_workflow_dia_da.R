@@ -999,6 +999,9 @@ enrichmentKernelArguments <- function(parameters) {
     if (!is.null(parameters$go_propagation)) arguments$go_propagation <- parameters$go_propagation
     # KIT-203: the significance rule, likewise.
     if (!is.null(parameters$significance_rule)) arguments$significance_rule <- parameters$significance_rule
+    # KIT-432: the word and the hint of the coverage sentences, likewise.
+    if (!is.null(parameters$coverage_noun)) arguments$coverage_noun <- parameters$coverage_noun
+    if (!is.null(parameters$coverage_strain_hint)) arguments$coverage_strain_hint <- parameters$coverage_strain_hint
     arguments
 }
 
