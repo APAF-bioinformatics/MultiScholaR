@@ -956,6 +956,9 @@ workflowReplayRuleMarkers <- list(
     # KIT-205: the enrichment background is each comparison's tested rows (`enrichmentTestedRows`); earlier, every row.
     enrichment_background = list(option = "MultiScholaR.enrichment_background", current = "tested",
         earlier = "all_rows"),
+    # KIT-432 (VAL-1041, VAL-1043): the clusterProfiler route shows each comparison's annotated share, warns below 50
+    # percent and refuses below 10 percent ("floors_50_10"); records made before replay without the rule ("none").
+    enrichment_coverage = list(option = "MultiScholaR.enrichment_coverage", current = "floors_50_10", earlier = "none"),
     # KIT-202 (VAL-118 (1)): the lipid and metabolite intensity filter counts the design's samples ("design"); records
     # made before counted every numeric column of the assay ("numeric_columns").
     intensity_filter_samples = list(option = "MultiScholaR.intensity_filter_samples", current = "design",

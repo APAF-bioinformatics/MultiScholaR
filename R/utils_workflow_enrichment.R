@@ -1183,6 +1183,19 @@ workflowEnrichmentFinish <- function(context, process_fn) {
             columns$idColumn)
     }
     results <- declared$results
+    # KIT-432 (VAL-1041, VAL-1043): the annotated share of each comparison with a list, always shown, with a warning
+    # below 50 percent; the clusterProfiler route only. Recorded as outcomes (provenance only).
+    coverage <- attr(results, "coverage")
+    if (!is.null(coverage)) {
+        notices <- enrichmentCoverageNotices(coverage)
+        for (text in notices$share) notify(text, "message", NULL)
+        for (text in notices$warning) notify(text, "warning", NULL)
+        shown <- coverage$shares[coverage$shares$tested > 0L, , drop = FALSE]
+        outcomes$enrichment_coverage_share <- paste(sprintf("%s: %d of %d (%s percent)", shown$label, shown$annotated,
+            shown$tested, shown$percent), collapse = "; ")
+        outcomes$enrichment_coverage_warning <- if (isTRUE(coverage$warn)) "yes" else "no"
+        outcomes$enrichment_coverage_floors <- "warn below 50 percent; refuse below 10 percent"
+    }
     contrast_results <- buildProtEnrichAllContrastResults(enrichmentResults = results, methodInfo = method)
     # KIT-018: each contrast's result tables are also saved display tables (content-addressed).
     for (contrast in names(contrast_results)) {
