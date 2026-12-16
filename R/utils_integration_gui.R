@@ -594,6 +594,17 @@ integrationGuiTexts <- function() {
         col_epsilon2 = "Rank-based share (%)",
         col_h = "Kruskal-Wallis H",
         # KIT-349 (VAL-852, S3; DRAFT).
+        # KIT-443 (PRE-2, VAL-1076; DRAFT: the owner sets the wording). %s in the intro: the adjustment's name.
+        pairing_heading = "Factors and the pairing (DRAFT)",
+        pairing_intro = paste("DRAFT. Where the samples were declared in pairs (a batch column), each factor against the pairs: the share",
+            "of its variation that lies between the pairs (R-squared), and a p-value from comparing it with the same share for every way",
+            "of re-pairing the samples inside each medium (a sample always stays in its own medium). All the arrangements are compared,",
+            "never a random sample of them. The last two columns say how many were compared and the smallest p-value this can give.",
+            "The p-value is adjusted for all the factors of the model (%s). The factor with the smallest adjusted p-value is named as the",
+            "pairing factor only if that value is 0.05 or less."),
+        col_batches_n = "Pairs",
+        col_pairing_named = "Named as pairing factor",
+        cell_pairing_named = "yes",
         col_permutations = "Arrangements compared",
         col_p_floor = "Smallest possible p-value",
         # %s: the adjustment's name.

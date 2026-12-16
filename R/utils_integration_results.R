@@ -365,6 +365,125 @@ integrationGroupPermutation <- function(y, group) {
         arrangements = INTEGRATION_PERMUTATION_SAMPLED, floor = 1 / (1 + INTEGRATION_PERMUTATION_SAMPLED), exact = FALSE)
 }
 
+#' The most arrangements the within-medium re-pairing test enumerates (KIT-443 PRE-2, VAL-1076); more are refused, never sampled.
+#' @noRd
+INTEGRATION_PAIRING_ARRANGEMENTS_MAX <- 100000
+
+#' Every ordering of `m` positions (KIT-443 PRE-2): a matrix, one column per ordering, the first column the identity.
+#' @noRd
+integrationOrderings <- function(m) {
+    if (m <= 1L) return(matrix(seq_len(m), nrow = m))
+    rest <- integrationOrderings(m - 1L)
+    do.call(cbind, lapply(seq_len(m), function(first) {
+        rbind(first, matrix(seq_len(m)[-first][rest], nrow = m - 1L))
+    }))
+}
+
+#' Share of a factor's variance between the batches, with the exact p over every re-pairing within medium (KIT-443 PRE-2,
+#' VAL-1076). The design must hold exactly one sample per medium per batch. The first medium (in sorted order) is held
+#' fixed; the samples of each other medium are given to the batches in every possible order, so every sample stays in its
+#' medium. The statistic is R-squared of `y` on the batch (between-batch over total sum of squares); the p is the share of
+#' arrangements (the observed one counted) with an R-squared at least the observed one. The arrangements are enumerated,
+#' never sampled; the floor is 1 over their number.
+#' @param y Factor values.
+#' @param batch The declared batch (pair) of each sample.
+#' @param group The medium of each sample.
+#' @return `list(r2, p, arrangements, floor, exact = TRUE)`; r2 and p NA when the values do not vary.
+#' @noRd
+integrationWithinMediumPermutation <- function(y, batch, group) {
+    refuse <- function(text) integrationRefuse(text, "integration_pairing_refused")
+    if (anyNA(y) || anyNA(batch) || anyNA(group) || length(batch) != length(y) || length(group) != length(y)) {
+        refuse("Pairing was not tested: a sample has no value, batch or medium.")
+    }
+    batch <- as.character(batch)
+    group <- as.character(group)
+    batches <- sort(unique(batch), method = "radix")
+    media <- sort(unique(group), method = "radix")
+    if (length(media) < 2L || length(batches) < 2L) refuse("Pairing was not tested: it needs two or more media and two or more batches.")
+    if (!all(table(batch, group) == 1L)) {
+        refuse("Pairing was not tested: it needs exactly one sample of each medium in each batch.")
+    }
+    m <- length(batches)
+    count <- exp((length(media) - 1L) * lgamma(m + 1))
+    if (count > INTEGRATION_PAIRING_ARRANGEMENTS_MAX) {
+        refuse(sprintf("Pairing was not tested: there are %s arrangements, more than the %s the test enumerates.",
+            format(round(count), big.mark = ",", scientific = FALSE, trim = TRUE),
+            format(INTEGRATION_PAIRING_ARRANGEMENTS_MAX, big.mark = ",", scientific = FALSE, trim = TRUE)))
+    }
+    # One column per medium, its values in the order of the batches.
+    by_medium <- vapply(media, function(medium) y[group == medium][match(batches, batch[group == medium])], numeric(m))
+    total <- sum((y - mean(y))^2)
+    between <- function(sums) colSums(sums^2) / length(media) - length(y) * mean(y)^2
+    observed <- between(matrix(rowSums(by_medium), ncol = 1L)) / total
+    if (!is.finite(total) || total <= 0) {
+        return(list(r2 = NA_real_, p = NA_real_, arrangements = round(count), floor = 1 / count, exact = TRUE))
+    }
+    orderings <- integrationOrderings(m)
+    sums <- matrix(by_medium[, 1L], ncol = 1L)
+    for (j in seq_along(media)[-1L]) {
+        again <- matrix(by_medium[, j][orderings], nrow = m)
+        sums <- sums[, rep(seq_len(ncol(sums)), each = ncol(again)), drop = FALSE] +
+            again[, rep(seq_len(ncol(again)), times = ncol(sums)), drop = FALSE]
+    }
+    r2 <- between(sums) / total
+    list(r2 = observed, p = mean(r2 >= observed - 1e-12), arrangements = ncol(sums), floor = 1 / ncol(sums), exact = TRUE)
+}
+
+#' The second association table (KIT-443 PRE-2, VAL-1076): each factor against the declared batch (the pairing), tested by
+#' re-pairing within medium (`integrationWithinMediumPermutation`), the p-values adjusted over the factors. The medium
+#' table (`integrationFactorAssociation`) is a separate table and unchanged. The factor named as the pairing factor
+#' (`named`) is the one with the smallest adjusted p, named only if that p is at most 0.05 (ties: the larger R-squared).
+#' A design that does not admit the test gives every factor `cannot_test` with the reason.
+#' @param values `data.frame(biological_sample, group, <factor columns>)`.
+#' @param factors Every factor of the model.
+#' @param batch The declared batch, named by biological sample (`integrationDeclaredBatch()`).
+#' @param tested Whether p-values are given (FALSE under D10's claim limit).
+#' @param adjust The `p.adjust` method.
+#' @param shown The factors whose rows are returned.
+#' @return `data.frame(factor, samples, groups, batches, test, r2_percent, r2_adjusted_percent, p_value, p_adjusted,
+#'   adjusted_over, status, permutations, p_floor, p_exact, named, reason)`.
+#' @noRd
+integrationPairingAssociation <- function(values, factors, batch, tested = TRUE, adjust = "BH", shown = factors) {
+    sample_batch <- as.character(batch[match(as.character(values$biological_sample), names(batch))])
+    group <- as.character(values$group)
+    n <- nrow(values)
+    k <- length(unique(sample_batch))
+    row <- function(name, perm = NULL, reason = NA_character_) {
+        r2 <- perm$r2 %||% NA_real_
+        data.frame(factor = name, samples = n, groups = length(unique(group)), batches = k, test = "within_medium_repairing",
+            r2_percent = 100 * r2, r2_adjusted_percent = if (is.na(r2)) NA_real_ else integrationAdjustedR2Percent(r2, n, k),
+            p_value = if (!is.null(perm) && isTRUE(tested)) perm$p else NA_real_, p_adjusted = NA_real_, adjusted_over = NA_integer_,
+            status = if (is.null(perm)) "cannot_test" else if (isTRUE(tested)) "tested" else "not_tested",
+            permutations = as.numeric(perm$arrangements %||% NA_real_), p_floor = as.numeric(perm$floor %||% NA_real_),
+            p_exact = as.logical(perm$exact %||% NA), named = FALSE, reason = reason, stringsAsFactors = FALSE)
+    }
+    rows <- tryCatch(lapply(factors, function(name) row(name, integrationWithinMediumPermutation(values[[name]], sample_batch, group))),
+        integration_pairing_refused = function(condition) lapply(factors, row, perm = NULL, reason = conditionMessage(condition)))
+    out <- do.call(rbind, rows)
+    done <- out$status == "tested" & !is.na(out$p_value)
+    if (any(done)) out$p_adjusted[done] <- stats::p.adjust(out$p_value[done], method = adjust)
+    out$adjusted_over <- sum(done)
+    if (any(done)) {
+        pick <- which(done)
+        pick <- pick[order(out$p_adjusted[pick], -out$r2_percent[pick], method = "radix")][[1L]]
+        if (out$p_adjusted[[pick]] <= 0.05) out$named[[pick]] <- TRUE
+    }
+    out <- out[out$factor %in% shown, , drop = FALSE]
+    rownames(out) <- NULL
+    out
+}
+
+#' The declared batch of the model's samples for the pairing table (KIT-443 PRE-2): `integrationDeclaredBatch()` over the
+#' design with the model's sample match, the samples of the factor table and the omics of the model's data sets, in the
+#' order of `samples`; NULL when none is declared.
+#' @noRd
+integrationResultsPairingBatch <- function(object, model_parameters, samples, views) {
+    design <- integrationApplySampleMatch(object@design_matrix, model_parameters$sample_match_table)
+    batch <- integrationDeclaredBatch(object, design, samples, unique(integrationViewOmics(object)[views]))
+    if (is.null(batch) || !all(samples %in% names(batch))) return(NULL)
+    batch[samples]
+}
+
 #' MOFA2's own warnings, kept with the model (`integrationTrainMofa`'s `messages`, prefix "WARNING:"), in plain words
 #' (KIT-063). The warning that factors follow each sample's overall level ("strongly correlated with the average
 #' expression of features", earlier "with the total number of expressed features") is named with its factors, and
@@ -565,6 +684,11 @@ integrationResults <- function(value, object, parameters = list(), texts = integ
     lacking <- integrationLackingShares(missing_views, value$variance_explained, factors)
     association <- cbind(association, lacking[match(association$factor, lacking$factor), c("samples_lacking", "share_lacking_percent")])
     rownames(association) <- NULL
+    # KIT-443 (PRE-2, VAL-1076): a second table, each factor against the declared batch by re-pairing within medium; none
+    # when no batch is declared. The medium table above is not changed by it.
+    batch <- integrationResultsPairingBatch(object, model_parameters, as.character(factor_values$biological_sample), views)
+    pairing <- if (!is.null(batch)) integrationPairingAssociation(factor_values, factors, batch, tested = !any(corrected),
+        adjust = p$p_adjust_method, shown = shown)
     # (3) Weights with display names, scaled and ranked per factor and data set. KIT-152: each data set's feature order
     # (the weights' rows, which are the aligned values' rows) is kept to find the top features' rows.
     feature_rows <- list()
@@ -612,7 +736,7 @@ integrationResults <- function(value, object, parameters = list(), texts = integ
             integration_map_invalid = function(condition) list(refusal = conditionMessage(condition)))
     }
     list(parameters = p, factors = factors, shown = shown, views = views, variance = variance, variance_total = total,
-        factor_values = factor_values, association = association, weights = weights, top_weights = top,
+        factor_values = factor_values, association = association, pairing_association = pairing, weights = weights, top_weights = top,
         correlation = correlation, advisories = integrationModelAdvisories(value, texts, association), notes = value$notes,
         shared_samples = value$shared_samples,
         claim = list(group_corrected = names(corrected)[corrected], corrections = corrections,
@@ -1289,6 +1413,23 @@ integrationResultsAssociationTable <- function(results, texts = integrationGuiTe
     lacking(table)
 }
 
+#' The factors against the declared batch (KIT-443 PRE-2), in words: the pairing table's cells, NULL when none was computed.
+#' @noRd
+integrationResultsPairingTable <- function(results, texts = integrationGuiTexts()) {
+    a <- results$pairing_association
+    if (is.null(a)) return(NULL)
+    number <- function(x, format) ifelse(is.na(x), "", sprintf(format, x))
+    p <- function(x) ifelse(a$status == "tested", ifelse(is.na(x), "", format.pval(x, digits = 3)),
+        ifelse(a$status == "not_tested", texts[["cell_not_tested"]], texts[["cell_cannot_test"]]))
+    table <- data.frame(a$factor, a$samples, a$batches, number(a$r2_percent, "%.1f"), number(a$r2_adjusted_percent, "%.1f"), p(a$p_value),
+        p(a$p_adjusted), ifelse(is.na(a$permutations), "", format(a$permutations, big.mark = ",", scientific = FALSE, trim = TRUE)),
+        ifelse(is.na(a$p_floor), "", format.pval(a$p_floor, digits = 2)), ifelse(a$named, texts[["cell_pairing_named"]], ""),
+        stringsAsFactors = FALSE)
+    names(table) <- unname(texts[c("col_factor", "col_samples_tested", "col_batches_n", "col_group_r2", "col_group_r2_adjusted",
+        "col_p", "col_p_adjusted", "col_permutations", "col_p_floor", "col_pairing_named")])
+    table
+}
+
 #' The top features of one factor in one data set.
 #' @noRd
 integrationResultsWeightsTable <- function(results, factor, view, texts = integrationGuiTexts()) {
@@ -1413,6 +1554,7 @@ integrationWriteResults <- function(results, staged, texts = integrationGuiTexts
         mofa2_text = gsub("[\t\r\n]+", " ", vapply(results$advisories, `[[`, "", "detail")), stringsAsFactors = FALSE)
     tables <- c(write(results$variance, "variance_explained.tsv"), write(results$variance_total, "variance_explained_total.tsv"),
         write(results$factor_values, "factor_values.tsv"), write(results$association, "factor_group_association.tsv"),
+        if (!is.null(results$pairing_association)) write(results$pairing_association, "factor_batch_pairing_association.tsv"),
         write(results$weights, "weights.tsv"), write(results$top_weights, "top_weights.tsv"),
         write(correlation, "factor_correlation.tsv"), write(advisories, "model_warnings.tsv"),
         # KIT-152: the top features' values (the scatter's and, before display centring, the heatmap's).

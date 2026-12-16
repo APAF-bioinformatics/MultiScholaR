@@ -742,6 +742,8 @@ integrationRecordResultsPublication <- function(manager, model_reference, result
             claim = list(group_corrected = results$claim$group_corrected, corrections = as.list(results$claim$corrections),
                 uncorrected = isTRUE(results$claim$uncorrected)),
             outputs = integrationOutputsRecord(results), output_tables = integrationStoreOutputTables(context, results))
+        # KIT-443 (PRE-2): the pairing table, when a batch was declared; absent otherwise.
+        if (!is.null(results$pairing_association)) export$results$pairing_association <- as.list(results$pairing_association)
         snapshot$exports[[INTEGRATION_MODEL_OPERATION]] <- export
         publishWorkflowStateHead(context, snapshot)
         invisible(TRUE)
@@ -846,7 +848,7 @@ integrationRecordAnalysis <- function(manager, analysis, export) {
     if (!is.null(results)) {
         # KIT-152: the further figures' tables stay in the store; the record keeps what they show and their settings.
         results$output_tables <- NULL
-        for (name in c("tables", "figures", "association")) {
+        for (name in c("tables", "figures", "association", if (!is.null(results$pairing_association)) "pairing_association")) {
             results[[name]] <- as.data.frame(results[[name]], stringsAsFactors = FALSE)
         }
         results_spec <- integrationResultsParameterSpec()
