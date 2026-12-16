@@ -111,6 +111,7 @@ check_file <- function(path, preset) {
             sizes <- unique(round(as.numeric(c(sub(" 0 0 -.*", "", regmatches(flat, gregexpr("[0-9.]+ 0 0 -[0-9.]+ -?[0-9.]+ -?[0-9.]+ Tm", flat))[[1L]]),
                 sub("^0 -([0-9.]+) .*", "\\1", regmatches(flat, gregexpr("0 -[0-9.]+ -[0-9.]+ 0 -?[0-9.]+ -?[0-9.]+ Tm", flat))[[1L]]))), 3))
             note(name, "text sizes in the text matrices (pt; asked 6 and 8)", paste(sort(sizes), collapse = " "), length(sizes) > 0L && all(sizes %in% c(6, 8)))
+        }
         pdf_geometry(path, name)
         names_found <- unique(vapply(grepRaw("/BaseFont */[A-Za-z0-9+_-]+", bytes, all = TRUE, value = TRUE), rawToChar, ""))
         note(name, "font names in the pdf (/BaseFont)", paste(names_found, collapse = " "), if (length(names_found)) TRUE else NA)
