@@ -476,10 +476,7 @@ for (unit_id in unit_ids) {
                 k295Write(pc, file.path(out, "plan-check.tsv"))
                 k295Write(pc, file.path(job, paste0("plan-check-", gsub("[^A-Za-z0-9_.-]", "_", unit_id), ".tsv")))      # N-03: score-job.R refuses a job whose file has rows
                 checks <- rbind(checks, data.frame(check = "plan_check_files_clean", result = nrow(pc) == 0L, n_cells_compared = nrow(pc)))
-                for (run in plan$run) {
-                    src <- file.path(rec_out, run, "record.json")
-                    if (file.exists(src)) { dir.create(file.path(job, "records", run), showWarnings = FALSE); file.copy(src, file.path(job, "records", run, "record.json"), overwrite = TRUE) }
-                }
+                k295CopyJobRecords(rec_out, plan$run, job)
             }
             k295Write(data.frame(mode = scorer_mode, plan_rows = if (is.null(plan)) 0L else nrow(plan), dropped_no_primary = n_drop,
                                  truth_files = n_truth, key_remapped_tables = n_keys[["tables"]], unmapped_ids_marked = n_keys[["marked"]],

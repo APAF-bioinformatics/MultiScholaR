@@ -485,3 +485,19 @@ k295FrameRules <- function(set, option, truth_ids, rules) {
     fr[[if ("k161" %in% ids) match("k161", ids) else 1L]] <- "species:human"
     paste(fr, collapse = ",")
 }
+
+#' The job's records folder (`<job>/records/<run>/`) takes `record.json` and, when the cell wrote one, `analysis-record.json` from the upload folder (`rec_out/<run>/`). The
+#' scorer reads the DA settings of a cell (KIT-435) from the analysis record there. A run without `record.json` gets nothing. Returns the number of runs copied.
+k295CopyJobRecords <- function(rec_out, runs, job) {
+    n <- 0L
+    for (run in runs) {
+        src <- file.path(rec_out, run, "record.json")
+        if (!file.exists(src)) next
+        dir.create(file.path(job, "records", run), recursive = TRUE, showWarnings = FALSE)
+        file.copy(src, file.path(job, "records", run, "record.json"), overwrite = TRUE)
+        ar <- file.path(rec_out, run, "analysis-record.json")
+        if (file.exists(ar)) file.copy(ar, file.path(job, "records", run, "analysis-record.json"), overwrite = TRUE)
+        n <- n + 1L
+    }
+    n
+}
