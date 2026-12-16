@@ -367,6 +367,14 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
                          "n_unmapped", "n_truth_not_scored")) {
                 add(paste0("truth_", nm), sc_t[[nm]], assay = a, contrast = ct, detail = id)
             }
+            # KIT-434 (VAL-1080): the raw-p rates among truth-null features (the all-feature null_rate_p05/p01 above stay as they are)
+            tpn <- scTruthPrep(tr, c("changed", "reference"), c("null", "spike", "endogenous", "unannotated"))
+            dn <- d_truth[is.finite(d_truth$p) & !is.na(d_truth$key), , drop = FALSE]
+            dn <- dn[!duplicated(dn$key), , drop = FALSE]
+            pn <- dn$p[tpn$table$role[match(dn$key, tpn$table$key)] %in% "null"]
+            add("null_feature_rate_p05", scNullRate(pn, 0.05), assay = a, contrast = ct, detail = ts$id)
+            add("null_feature_rate_p01", scNullRate(pn, 0.01), assay = a, contrast = ct, detail = ts$id)
+            add("null_feature_n", length(pn), assay = a, contrast = ct, detail = ts$id)
             # SC-1 (VAL-553, owner answer VAL-586): per (cell, truth set), where the cell took a control list out of the test
             sn <- if (!is.null(plan$supplied_controls)) scSuppliedNullClass(tr, plan$supplied_controls)
             # I-03: also "removed" when the truth has nulls outside the list but the cell tested none of them

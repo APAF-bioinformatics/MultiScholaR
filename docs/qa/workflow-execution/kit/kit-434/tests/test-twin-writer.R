@@ -1,6 +1,6 @@
 # KIT-434 twin writer checks (run by tmt-twin-checks.R on the runner). Declared parameters here are test values, not the real unit's.
 P <- list(n_hela = 300, n_ups = 20, mu_hela_mean = 20, mu_hela_sd = 2, mu_ups_mean = 19, mu_ups_sd = 1.5,
-          sd_e = 0.25, sd_u = 0.30, sd_mix = 0.4, sd_sample = 0.15, p_pair_missing = 0.05, p_cell_missing = 0.02,
+          sd_e = 0.15, sd_r = 0.8, sd_u = 0.10, sd_mix = 0.4, sd_sample = 0.15, p_pair_missing = 0.05, p_cell_missing = 0,
           loading_sd = 0.3, share_loaded = 0.5)
 env <- twinPrepEnv(file.path(Sys.getenv("TWIN_ROOT"), "docs/qa/workflow-execution/kit/kit-162/prepare.R"))   # test_file changes the working directory
 layout <- twinDefaultLayout()
@@ -46,15 +46,46 @@ test_that("the truth tables match the declared null share", {
     }
     expect_equal(w$truth[["L1-L0125"]]$expected[w$truth[["L1-L0125"]]$ups][[1L]], log2(500 / 62.5))
 })
-test_that("the replicate correlation recovered from one large draw is within 0.05 of the declared value", {
-    big <- modifyList(P, list(n_hela = 20000, n_ups = 0))
+ABS_HIST <- c(60, 5, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 3, 3, 4, 5)   # absent injections per feature, k = 0..15
+test_that("the two-moment estimator recovers the components from one large draw, and the old estimator misses sd_u", {
+    # share_loaded = 0.01: the loaded (shared) part of the mixture effect has only five draws per data set, so sd_mix is checked on the idiosyncratic part
+    big <- modifyList(P, list(n_hela = 20000, n_ups = 0, p_pair_missing = 0, share_loaded = 0.01))
     s <- twinSimulate(20262003L, big, layout)
     est <- twinEstimate(s$y, s$cols, rep(TRUE, nrow(s$y)))
-    declared <- big$sd_u^2 / (big$sd_u^2 + big$sd_e^2)
-    expect_lt(abs(est$rho - declared), 0.05)
+    expect_lt(abs(est$sd_r - big$sd_r), 0.03)
     expect_lt(abs(est$sd_e - big$sd_e), 0.02)
-    # control: with no channel effect the same estimator must not report the declared correlation (the check can fail)
-    s0 <- twinSimulate(20262003L, modifyList(big, list(sd_u = 0)), layout)
-    est0 <- twinEstimate(s0$y, s0$cols, rep(TRUE, nrow(s0$y)))
-    expect_gt(abs(est0$rho - declared), 0.05)
+    expect_lt(abs(est$sd_u - big$sd_u), 0.04)
+    expect_lt(abs(est$sd_sample - big$sd_sample), 0.03)
+    expect_lt(abs(est$sd_mix - big$sd_mix), 0.08)
+    old <- twinEstimateOld(s$y, s$cols, rep(TRUE, nrow(s$y)))
+    expect_lt(old$sd_u2_unfloored, 0)                       # sd_u^2 - sd_r^2/3 < 0: the shared run term hides the channel effect
+    expect_gt(abs(old$sd_u - big$sd_u), 0.05)               # the repair is falsifiable: the old estimator misses
+    declared_within <- (big$sd_u^2 - big$sd_r^2 / 3) / (big$sd_u^2 + 2 * big$sd_r^2 / 3 + big$sd_e^2)
+    expect_lt(abs(est$rho_within_unit_implied - declared_within), 0.05)
+})
+test_that("the negative control: no channel and no run effect gives no correlation", {
+    big <- modifyList(P, list(n_hela = 20000, n_ups = 0, p_pair_missing = 0, sd_u = 0, sd_r = 0, sd_e = 0.3))
+    s <- twinSimulate(20262004L, big, layout)
+    est <- twinEstimate(s$y, s$cols, rep(TRUE, nrow(s$y)))
+    expect_lt(abs(est$rho_within_unit_implied), 0.05)
+    expect_lt(est$sd_r, 0.05)
+    expect_lt(est$sd_u, 0.05)
+})
+test_that("the estimator also recovers the components with whole-injection missingness", {
+    big <- modifyList(P, list(n_hela = 20000, n_ups = 0, absent_hist = ABS_HIST))
+    s <- twinSimulate(20262005L, big, layout)
+    est <- twinEstimate(s$y, s$cols, rep(TRUE, nrow(s$y)))
+    expect_lt(abs(est$sd_r - big$sd_r), 0.05)
+    expect_lt(abs(est$sd_e - big$sd_e), 0.03)
+    expect_lt(abs(est$sd_u - big$sd_u), 0.06)
+})
+test_that("the missingness histogram round-trips and absences are spread over the injections", {
+    big <- modifyList(P, list(n_hela = 20000, n_ups = 0, absent_hist = ABS_HIST))
+    s <- twinSimulate(20262006L, big, layout)
+    h <- twinAbsentHist(s$y, s$cols)
+    expect_lt(max(abs(h / sum(h) - ABS_HIST / sum(ABS_HIST))), 0.02)
+    pairs <- vapply(split(seq_len(nrow(s$cols)), paste(s$cols$mixture, s$cols$injection)),
+                    \(ix) rowSums(!is.na(s$y[, ix, drop = FALSE])) == 0L, logical(nrow(s$y)))
+    expect_lt(max(abs(colMeans(pairs) - sum(0:15 * ABS_HIST) / sum(ABS_HIST) / 15)), 0.02)   # no injection is favoured
+    expect_true(is.finite(twinPairAllAbsentShare(s$y, s$cols)))
 })
