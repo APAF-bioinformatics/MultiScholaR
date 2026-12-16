@@ -32,7 +32,7 @@
 #   run (`--maf-format`, `--is-pattern`) are fixed by the coordinator at the BIND; the fixture uses the flag-column reader.
 #   --negative-control: the RNA run up to the DA; passes (exit 0) only if the gate FIRES. Finding of the dry runs (49927243544,
 #            49930857043): with the batch NOT in the model the gate fires (residual_df 9 against 4); numeric batch labels do NOT fire it in
-#            transcriptomics, because the app turns the batch column into a factor (ruvBatchFactorDesign), so `--batch numeric` gives 4.
+#            transcriptomics, because the app turns the batch column into a factor (ruvBatchFactorDesign), so `--batch numeric` gives 4 and is NOT a bad design. The control is `--negative-control` alone (batch left out of the model; expected gate FIRE, formula ~ 0 + group).
 # Exit status 0 when every check passes (with --negative-control: when the gate fired); otherwise 1.
 
 argv <- commandArgs(trailingOnly = TRUE)
@@ -400,11 +400,13 @@ main <- function() {
                 # transcriptomics takes the declared batch into the model through the RUV design option `batch_in_model`
                 # (no removal of unwanted variation; the formula the DA realises is ~ 0 + group + batch): the dry run 49927243544
                 # showed that the design builder's formula box alone leaves the DA at ~ 0 + group
-                A$set(list(`norm-ruv_design` = "batch_in_model"))
+                # negative control (VAL-54 correction of the mis-specified numeric-batch control): the batch is left OUT of the model,
+                # so the DA realises ~ 0 + group (residual_df 9 against the expected 4) and the gate must FIRE
+                if (!opt$negative_control) A$set(list(`norm-ruv_design` = "batch_in_model"))
                 A$set(list(`norm-run_normalization` = 1L))
             })
             A$run("da", "de", function(A) { A$defaults(UI(get("mod_omic_da_ui", ns), "da"), "de"); A$set(list(`de-run_da_analysis` = 1L)) })
-            g <- da_gate(A, "transcriptomics", as.integer(opt$expected_df_rna), "~ 0 + group + batch")
+            g <- da_gate(A, "transcriptomics", as.integer(opt$expected_df_rna), if (opt$negative_control) "~ 0 + group" else "~ 0 + group + batch")
             state$gate <- g
             if (opt$negative_control) return(invisible())
             A$run("summary_ruviii", "summary", function(A) {
@@ -427,7 +429,8 @@ main <- function() {
             # passes only when the gate FIRED on the bad design
             gate <- state$gate
             note("negative_control_gate_fired", !is.null(gate) && nrow(gate$gate) > 0L && !gate$ok,
-                if (is.null(gate)) "no gate result" else sprintf("residual_df %s against expected %s", paste(gate$gate$residual_df, collapse = ","), opt$expected_df_rna))
+                if (is.null(gate)) "no gate result" else sprintf("EXPECTED: gate fires (batch not in the model, ~ 0 + group, residual_df 9 against %s); observed residual_df %s",
+                    opt$expected_df_rna, paste(gate$gate$residual_df, collapse = ",")))
         } else {
             note("df_gate_rna", state$gate$ok, if (!is.null(state$gate)) paste(state$gate$gate$residual_df, collapse = ",") else "no gate result")
             counts_called <- vapply(c("runReferenceMappingImport", "runReferenceGenesImport"), function(f) counter[[f]], integer(1))
