@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-443 PRE-1: fail-first, the new test alone on the base tree",
+  "label": "KIT-443 PRE-1 fail-first (test only on base)",
+  "package_commit": "a6bf6cc09f5fe9dd4b1e268d0e50ef81cf1f225f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit443-test-features.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,25 @@
+{
+  "requested_by": "KIT-443 PRE-1: test-features switch on reference mapping, head vs base with check",
+  "label": "KIT-443 PRE-1 head 420ef0fb vs base 68a6ce57",
+  "package_commit": "420ef0fb270a5db9ddc87a3b679d6ee7bf1911f7",
+  "base_commit": "68a6ce57f4400df5801f52a67fb4e5e12552bf25",
+  "tools_ref": "",
+  "tests": [
+    "test-kit443-test-features.R",
+    "test-kit314-batch-options.R",
+    "test-kit390-uniprot-notice.R",
+    "test-reference-mapping-workflow.R",
+    "test-reference-mapping-enrichment.R",
+    "test-reference-mapping-gui.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
