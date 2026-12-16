@@ -143,6 +143,7 @@ member <- function(id, key, unit, limit, plants = FALSE) {
     outcome <- if (!is.null(record) && identical(record$status, "completed")) "completed" else if (!is.null(record)) "error" else if (isTRUE(result$timeout)) "stopped: time limit" else
         if (!is.null(baseline)) sprintf("stopped: exit %s (after the baseline)", result$status) else sprintf("failed before the baseline (exit %s)", result$status)
     if (file.exists(log) && !identical(outcome, "completed")) for (line in utils::tail(readLines(log, warn = FALSE), 25L)) say("member %s log| %s", id, substr(line, 1L, 300L))
+    if (file.exists(log)) for (line in grep("^K437W plant", readLines(log, warn = FALSE), value = TRUE)) cat(sprintf("K437W member %s %s\n", id, sub("^K437W ", "", line)))
     say("member %s: outcome %s; exit %s; process wall %.1f s; limit %d s; samples key %s", id, outcome, result$status, wall, limit, key)
     if (!is.null(baseline)) say("member %s baseline: wset %.1f MiB, peak_wset %.1f MiB, commit %.1f MiB, peak_commit %.1f MiB, heap %.1f MiB, load %.1f s", id,
         baseline$baseline$vmrss_mib, baseline$baseline$vmhwm_after_reset_mib, baseline$baseline$commit_mib %||% NA, baseline$baseline$peak_commit_mib %||% NA,
