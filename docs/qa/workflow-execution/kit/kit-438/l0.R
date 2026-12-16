@@ -244,9 +244,8 @@ step_ladders <- function(webgl) {
 
 # ---- step 7: the restyle's screenshots.
 step_shots <- function() {
-    root_a <- tempfile("l0s-a-")
-    dir.create(root_a)
-    code <- c(
+    # One store root per shell (a store root holds one import: reusing it gave "DIA state head already exists", run 49873102849).
+    code_of <- function(root_a) c(
         {lines <- deparse(l0Layers); c(paste0("l0Layers <- ", lines[[1L]]), lines[-1L])},
         "layers <- l0Layers(50L, 40L)",
         sprintf("shown <- k436CoregulationImport(%s, layers, env = new.env())", deparse(root_a)),
@@ -268,7 +267,9 @@ step_shots <- function() {
         "shiny::shinyApp(ui, server)")
     shoot <- function(shell, file) {
         withr::local_envvar(L0_SHELL = shell)
-        app <- shinytest2::AppDriver$new(app_dir = appDir(code), name = paste0("kit438-l0-", shell), load_timeout = 300000L, timeout = 90000L,
+        root_a <- tempfile(paste0("l0s-", shell, "-"))
+        dir.create(root_a)
+        app <- shinytest2::AppDriver$new(app_dir = appDir(code_of(root_a)), name = paste0("kit438-l0-", shell), load_timeout = 300000L, timeout = 90000L,
             width = 1440L, height = 1100L, wait = FALSE)
         last_app <<- app
         on.exit(app$stop(), add = TRUE)
