@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-433 Route A UniProt client: head run (new test file, R CMD check, 20-feature lifecycle of the measurement script against live UniProt); ceiling 3 runner-hours for the item, 0.20 used",
+  "label": "KIT-433 Route A head: client tests, check, lifecycle script at 39034218",
+  "package_commit": "390342181a123ad3840594305cfe1376cff97358",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": ["test-uniprot-client.R"],
+  "shards": 1,
+  "file_timeout_minutes": 15,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-433/routea/k433-routea.R",
+      "args": ["lifecycle", "k433-routea-out/lifecycle"],
+      "out": "k433-routea-out/lifecycle",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": ["kit-433-step0"],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
