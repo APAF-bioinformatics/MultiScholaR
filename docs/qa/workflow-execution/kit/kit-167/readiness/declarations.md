@@ -60,3 +60,11 @@ ceilings in flight must be at most 6.0. A request is declared here and committed
 - Decision: all 16 toy assertions pass. A failed assertion that names a harness behaviour is a result
   (the check stops, K167P-08 if a step is refused); one that names the toy ticket, driver or declaration
   is an instrument defect (VAL-54: rerun after a fix, narrower check at most three).
+
+### N2 rerun 1 of 3 (VAL-54, instrument defect)
+
+Attempt 1 (run 49913770550) refused both stages with `val_spec_invalid`: the declaration's `stage` and its
+folder must be `lifecycle` or `counted`, the toy used `toy`. The toy and bad-hash evidence folders are now
+`readiness/toy` and `readiness/toy-badhash` with the stage folder `lifecycle` inside; the driver passes the
+evidence folder and `lifecycle`. Everything else as declared above. Ceiling 1.0 rh, cumulative narrower
+total after attempt 1: 0.626 rh plus N1 in flight.
