@@ -956,7 +956,7 @@ diaEnrichmentOperation <- function() {
             "table with a p-value; the lists are drawn from it")),
         # KIT-205 (VAL-129 (2)): the background is each comparison's tested rows; a recorded step without this marker
         # replays with every row (`workflowReplayRuleMarkers`).
-        fixed = list(enrichment_background = "tested"),
+        fixed = list(enrichment_background = "tested", enrichment_coverage = "floors_50_10"),
         kernel = function(object, parameters, store) {
             process <- parameters$process_fn %||% processEnrichments
             arguments <- enrichmentKernelArguments(parameters)

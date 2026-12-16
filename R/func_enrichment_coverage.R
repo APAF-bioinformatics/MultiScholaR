@@ -116,10 +116,13 @@ enrichmentCoverageNotices <- function(coverage) {
 #' @param protein_id_column The id column.
 #' @param term2gene The route's term table.
 #' @param noun,strain_hint As `enrichmentCoverage()`.
-#' @return The value of `enrichmentCoverage()`.
+#' @return The value of `enrichmentCoverage()`, or NULL while a record made before the rule is replayed
+#'   (`workflowReplayRuleMarkers$enrichment_coverage`).
 #' @noRd
 enrichmentKernelCoverage <- function(da_results, contrasts, significance_column, q_cutoff, up_cutoff, down_cutoff,
                                      protein_id_column, term2gene, noun = "proteins", strain_hint = TRUE) {
+    marker <- workflowReplayRuleMarkers$enrichment_coverage
+    if (identical(getOption(marker$option), marker$earlier)) return(NULL) # a record made before the rule replays without it
     backgrounds <- list()
     has_list <- logical()
     for (contrast in contrasts) {
