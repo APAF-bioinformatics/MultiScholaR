@@ -1,0 +1,38 @@
+dataset	item	value
+cox	protein_groups	6694
+cox	keys_human	2896
+cox	keys_ecoli	1876
+cox	keys_ambiguous	0
+cox	keys_excluded	1922
+cox	accessions	14108
+cox	reason: contaminant	44
+cox	reason: decoy	84
+cox	reason: decoy or contaminant member	78
+cox	reason: header missing	1556
+cox	reason: member of neither species	101
+cox	reason: only identified by site	59
+cox	rows_reverse	84
+cox	rows_contaminant	44
+cox	rows_site	80
+cox	rows_decoy_member	206
+cox	units	4
+ion1	protein_groups	5813
+ion1	keys_human	4897
+ion1	keys_ecoli	909
+ion1	keys_ambiguous	0
+ion1	keys_excluded	7
+ion1	accessions	5813
+ion1	reason: contaminant species	7
+ion1	rows_contam_prefix	0
+ion1	rows_cont_prefix	0
+ion1	units	7
+ion0	protein_groups	5813
+ion0	keys_human	4897
+ion0	keys_ecoli	909
+ion0	keys_ambiguous	0
+ion0	keys_excluded	7
+ion0	accessions	5813
+ion0	reason: contaminant species	7
+ion0	rows_contam_prefix	0
+ion0	rows_cont_prefix	0
+ion0	units	1

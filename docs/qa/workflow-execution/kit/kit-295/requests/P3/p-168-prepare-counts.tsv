@@ -1,0 +1,9 @@
+count	value
+samples	8
+cell_lines	4
+samples_dex	4
+samples_untrt	4
+genes	63677
+genes_all_zero	30208
+genes_with_length	63677
+declared_genes_found	6

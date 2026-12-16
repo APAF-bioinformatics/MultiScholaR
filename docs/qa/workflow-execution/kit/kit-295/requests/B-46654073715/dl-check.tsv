@@ -1,0 +1,2 @@
+role	curl_exit	seconds	declared_bytes	got_bytes	size_equal	declared_sha256	got_sha256	sha_equal	magic_head	magic_tail
+diann_report	0	1135.72686433792	1229341213	1229341213	TRUE	9c2dc72b918fd4be0c57c1cb5409b4371fa226a4f5b2a0ebba7feb0973cb8cbc	957e14005db3fe386d5244bede20202558340935402baf56600b0531fc68faf0	FALSE	50415231	50415231

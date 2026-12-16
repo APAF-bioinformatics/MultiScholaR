@@ -1,0 +1,8 @@
+run	option	induced	outcome	pre_state	pre_sha256	matrix_pre_sha256	samples_retained	seconds
+lc-full_first_pass_nulls	first_pass_nulls		refused	correlation_filtered	NA	NA	NA	287.313084363937
+lc-full_groups_all_features	groups_all_features		refused	correlation_filtered	NA	NA	NA	292.288466691971
+lc-full_legacy_correction	legacy_correction		refused	correlation_filtered	NA	NA	NA	293.011548995972
+lc-full_legacy_covariates	legacy_covariates		refused	correlation_filtered	NA	NA	NA	290.003636837006
+lc-full_none_alone	none	alone	refused	correlation_filtered	NA	NA	NA	173.350680589676
+lc-full_none_failure	none	failure	refused	correlation_filtered	NA	NA	NA	95.6865906715393
+lc-full_none	none		refused	correlation_filtered	NA	NA	NA	180.771548271179

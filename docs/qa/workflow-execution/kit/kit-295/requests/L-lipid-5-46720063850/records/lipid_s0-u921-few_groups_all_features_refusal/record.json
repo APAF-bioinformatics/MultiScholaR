@@ -1,0 +1,302 @@
+{
+ "run": "lipid_s0-u921-few_groups_all_features_refusal",
+ "set": "lipid_s0",
+ "unit": "lipid_s0-u921-few",
+ "option": "groups_all_features",
+ "route": "lipid_canonical",
+ "induced": "refusal",
+ "variant": "N1",
+ "design": "A",
+ "seed": 20261201,
+ "outcome": "completed",
+ "exit": "completed",
+ "reason": "NA",
+ "steps": [
+  {
+   "step": "import",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "design",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_intensity",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_duplicates",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_itsd",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_finalize",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "norm",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "correlation",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "da",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  }
+ ],
+ "hook": {
+  "status": "ok"
+ },
+ "ruv_record": {
+  "ruv_wanted": "factors_in_model",
+  "ruv_read_as": "factors_in_model",
+  "assay_without_factors": false,
+  "k_proteomics": null,
+  "k_trx": null,
+  "k_omics": {
+   "source": "ruv.tsv",
+   "k": "0,1"
+  },
+  "tables": [
+   "da",
+   "matrix_pre_ruv",
+   "matrix",
+   "features",
+   "ruv",
+   "itsd",
+   "matrix_display"
+  ]
+ },
+ "warning_classes": [],
+ "pre_ruv": {
+  "state": "lipid_qc_complete",
+  "held": [
+   "initial",
+   "lipid_raw_data_s4",
+   "lipid_intensity_filtered",
+   "lipid_duplicates_resolved",
+   "lipid_qc_complete",
+   "lipid_itsd_norm",
+   "lipid_log2",
+   "lipid_normalized",
+   "lipid_ruv_corrected",
+   "lipid_correlation_filtered"
+  ],
+  "sha256": "a97cddbd2bcd2e519d4c96652e03b5ea891f6b62340dd3212f68cb50de89edce"
+ },
+ "matrix_pre_ruv_sha256": "387db985569de8b1e515223815b111c56d55fd3cf8347e7d42e527e34460f33d",
+ "samples_retained": 12,
+ "tables": [
+  {
+   "table": "da.tsv",
+   "columns": "feature_id,assay,contrast,log2fc,p,s_own,call_statistic,called_own,mean_expression",
+   "rows": 306,
+   "sha256": "cae9e579c5a614c59654168c84a4f08525c778d5c77cc1e51a648c0c3cf267ac"
+  },
+  {
+   "table": "features.tsv",
+   "columns": "feature_id,assay,in_matrix_pre_ruv,in_matrix,tested",
+   "rows": 306,
+   "sha256": "b4ca585da1970fe8ac7244c52447899ecc7296c4c313ba4f47601f7c4ffa358f"
+  },
+  {
+   "table": "itsd.tsv",
+   "columns": "assay,applied,standards_n",
+   "rows": 2,
+   "sha256": "149f42e34f91d9cfde245d0c7246f3d888aa60ec7544818254c3f7c4e64ce312"
+  },
+  {
+   "table": "matrix_display.tsv",
+   "columns": "feature_id,assay,label,s_r02,s_r08,s_r15,s_r17,s_r18,s_r24,s_r33,s_r34,s_r39,s_r60,s_r61,s_r62",
+   "rows": 306,
+   "sha256": "208e6a42933897002a91497236dc0bbed5ca04452eccaf70832c3c65c619b699"
+  },
+  {
+   "table": "matrix_pre_ruv.tsv",
+   "columns": "feature_id,assay,s_r02,s_r08,s_r15,s_r17,s_r18,s_r24,s_r33,s_r34,s_r39,s_r60,s_r61,s_r62",
+   "rows": 306,
+   "sha256": "387db985569de8b1e515223815b111c56d55fd3cf8347e7d42e527e34460f33d"
+  },
+  {
+   "table": "matrix.tsv",
+   "columns": "feature_id,assay,s_r02,s_r08,s_r15,s_r17,s_r18,s_r24,s_r33,s_r34,s_r39,s_r60,s_r61,s_r62",
+   "rows": 306,
+   "sha256": "387db985569de8b1e515223815b111c56d55fd3cf8347e7d42e527e34460f33d"
+  },
+  {
+   "table": "ruv.tsv",
+   "columns": "assay,design,k,controls_n,controls_share,features_tested,fallback,sample,factor,w",
+   "rows": 13,
+   "sha256": "86d77126762fac90e4c9ed959a52d438e3eef9cac3ea9f7526d841600b2cc932"
+  }
+ ],
+ "ruv": [
+  {
+   "assay": "LCMS_Neg",
+   "design": "NA",
+   "k": 0,
+   "controls_n": "NA",
+   "controls_share": "NA",
+   "features_tested": "NA",
+   "fallback": "none",
+   "factor": "NA"
+  },
+  {
+   "assay": "LCMS_Pos",
+   "design": "NA",
+   "k": 1,
+   "controls_n": "NA",
+   "controls_share": "NA",
+   "features_tested": "NA",
+   "fallback": "none",
+   "factor": "W1"
+  },
+  {
+   "assay": "LCMS_Pos",
+   "design": "NA",
+   "k": 1,
+   "controls_n": "NA",
+   "controls_share": "NA",
+   "features_tested": "NA",
+   "fallback": "none",
+   "factor": "W1"
+  },
+  {
+   "assay": "LCMS_Pos",
+   "design": "NA",
+   "k": 1,
+   "controls_n": "NA",
+   "controls_share": "NA",
+   "features_tested": "NA",
+   "fallback": "none",
+   "factor": "W1"
+  },
+  {
+   "assay": "LCMS_Pos",
+   "design": "NA",
+   "k": 1,
+   "controls_n": "NA",
+   "controls_share": "NA",
+   "features_tested": "NA",
+   "fallback": "none",
+   "factor": "W1"
+  },
+  {
+   "assay": "LCMS_Pos",
+   "design": "NA",
+   "k": 1,
+   "controls_n": "NA",
+   "controls_share": "NA",
+   "features_tested": "NA",
+   "fallback": "none",
+   "factor": "W1"
+  },
+  {
+   "assay": "LCMS_Pos",
+   "design": "NA",
+   "k": 1,
+   "controls_n": "NA",
+   "controls_share": "NA",
+   "features_tested": "NA",
+   "fallback": "none",
+   "factor": "W1"
+  },
+  {
+   "assay": "LCMS_Pos",
+   "design": "NA",
+   "k": 1,
+   "controls_n": "NA",
+   "controls_share": "NA",
+   "features_tested": "NA",
+   "fallback": "none",
+   "factor": "W1"
+  },
+  {
+   "assay": "LCMS_Pos",
+   "design": "NA",
+   "k": 1,
+   "controls_n": "NA",
+   "controls_share": "NA",
+   "features_tested": "NA",
+   "fallback": "none",
+   "factor": "W1"
+  },
+  {
+   "assay": "LCMS_Pos",
+   "design": "NA",
+   "k": 1,
+   "controls_n": "NA",
+   "controls_share": "NA",
+   "features_tested": "NA",
+   "fallback": "none",
+   "factor": "W1"
+  },
+  {
+   "assay": "LCMS_Pos",
+   "design": "NA",
+   "k": 1,
+   "controls_n": "NA",
+   "controls_share": "NA",
+   "features_tested": "NA",
+   "fallback": "none",
+   "factor": "W1"
+  },
+  {
+   "assay": "LCMS_Pos",
+   "design": "NA",
+   "k": 1,
+   "controls_n": "NA",
+   "controls_share": "NA",
+   "features_tested": "NA",
+   "fallback": "none",
+   "factor": "W1"
+  },
+  {
+   "assay": "LCMS_Pos",
+   "design": "NA",
+   "k": 1,
+   "controls_n": "NA",
+   "controls_share": "NA",
+   "features_tested": "NA",
+   "fallback": "none",
+   "factor": "W1"
+  }
+ ],
+ "treat_ledger": [
+  "da de-run_da_analysis de-treat_lfc_cutoff 0 ui_default ui"
+ ],
+ "controls_sha256": "NA",
+ "seconds": 124.317994832993
+}

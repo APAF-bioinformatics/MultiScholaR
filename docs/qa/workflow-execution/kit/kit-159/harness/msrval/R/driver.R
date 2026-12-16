@@ -1248,7 +1248,8 @@ valAnnotationRule <- function(uniprot, annotation, warning_classes) {
 # Standard tables (7.3) and replay (7.3, G5).
 # ---------------------------------------------------------------------------------------------
 
-#' How a route's DA table is read (the product's own written table; G3 re-reads the maps):
+#' How a route's DA table is read (the product's own written table; G3 re-reads the maps). KIT-295 run 3 (VAL-981): the deciding
+#' column is the app's Benjamini-Hochberg one (VAL-714, VAL-730), not `fdr_qvalue`:
 #' proteomics `R/func_prot_da_results_io.R:332`, lipidomics `R/func_lipid_da_export.R:164`,
 #' metabolomics `R/func_metab_da_results_output.R:166`, transcriptomics
 #' `R/utils_workflow_trx_declarations.R:903` (edgeR `topTags`, BH)
@@ -1257,17 +1258,17 @@ valDaMap <- function(omic) {
     switch(omic,
            proteomics = list(pattern = "^da_proteins_(.+)_long_annot\\.tsv$", sep = "\t",
                              feature = character(), assay = NULL, log2fc = "log2FC",
-                             p = "raw_pvalue", s_own = "fdr_qvalue", contrast = "comparison",
-                             mean = "^log2norm\\.", call_statistic = "qvalue"),
+                             p = "raw_pvalue", s_own = "fdr_value_bh_adjustment", contrast = "comparison",
+                             mean = "^log2norm\\.", call_statistic = "BH"),
            lipidomics = list(pattern = "^de_(.+)_lipids_(.+)_long_annot\\.tsv$", sep = "\t",
                              feature = "lipid_id", assay = "assay", log2fc = "logFC",
-                             p = "raw_pvalue", s_own = "fdr_qvalue", contrast = "comparison",
-                             mean = "^intensity\\.", call_statistic = "qvalue"),
+                             p = "raw_pvalue", s_own = "fdr_value_bh", contrast = "comparison",
+                             mean = "^intensity\\.", call_statistic = "BH"),
            metabolomics = list(pattern = "^de_(.+)_metabolites_(.+)_long_annot\\.tsv$",
                                sep = "\t", feature = "metabolite_id", assay = "assay",
-                               log2fc = "logFC", p = "raw_pvalue", s_own = "fdr_qvalue",
+                               log2fc = "logFC", p = "raw_pvalue", s_own = "fdr_value_bh",
                                contrast = "comparison", mean = "^intensity\\.",
-                               call_statistic = "qvalue"),
+                               call_statistic = "BH"),
            transcriptomics = list(pattern = "^de_results_(.+)\\.csv$", sep = ",",
                                   feature = character(), assay = NULL, log2fc = "logFC",
                                   p = "PValue", s_own = "FDR", contrast = NULL, mean = "logCPM",

@@ -1,0 +1,119 @@
+{
+ "run": "airway-full_first_pass_nulls_",
+ "set": "airway",
+ "unit": "airway-full",
+ "option": "first_pass_nulls",
+ "route": "trx_screen",
+ "induced": "",
+ "seed": 20261201,
+ "outcome": "completed",
+ "exit": "completed",
+ "reason": "NA",
+ "steps": [
+  {
+   "step": "import",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA"
+  },
+  {
+   "step": "design",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA"
+  },
+  {
+   "step": "qc_filter",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA"
+  },
+  {
+   "step": "qc_finalize",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA"
+  },
+  {
+   "step": "norm",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA"
+  },
+  {
+   "step": "da",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA"
+  }
+ ],
+ "warning_classes": [],
+ "pre_ruv": {
+  "state": "trx_qc_complete",
+  "held": [
+   "initial",
+   "trx_raw_data_s4",
+   "trx_expression_filtered",
+   "trx_qc_complete",
+   "trx_ruvs"
+  ],
+  "sha256": "9bc66a81109fee3c3984afa6f5038e81d2b41407b59384ea4343c6af4c3b972a"
+ },
+ "matrix_pre_ruv_sha256": "e75817a18e6674400d8e518f7975816201bda248cf3181e4b28a6f48a192b2fa",
+ "samples_retained": 8,
+ "tables": [
+  {
+   "table": "da.tsv",
+   "columns": "feature_id,assay,contrast,log2fc,p,s_own,call_statistic,called_own,mean_expression",
+   "rows": 15956,
+   "sha256": "e73077eddee45e74bf4d7025787b3c619a762256f731ce3169963b506829941e"
+  },
+  {
+   "table": "features.tsv",
+   "columns": "feature_id,assay,in_matrix_pre_ruv,in_matrix,tested",
+   "rows": 15956,
+   "sha256": "09b7f6a3cdb3bab98753fbbbca98de3b58dd4ac59d4516635745a130e15bba41"
+  },
+  {
+   "table": "matrix_display.tsv",
+   "columns": "feature_id,assay,label,SRR1039508,SRR1039509,SRR1039512,SRR1039513,SRR1039516,SRR1039517,SRR1039520,SRR1039521",
+   "rows": 15956,
+   "sha256": "e338c2fada6f14e58834a38f238b540179a0e7c1e059dd9d84a0683bb86abe62"
+  },
+  {
+   "table": "matrix_pre_ruv.tsv",
+   "columns": "feature_id,assay,SRR1039508,SRR1039509,SRR1039512,SRR1039513,SRR1039516,SRR1039517,SRR1039520,SRR1039521",
+   "rows": 15956,
+   "sha256": "e75817a18e6674400d8e518f7975816201bda248cf3181e4b28a6f48a192b2fa"
+  },
+  {
+   "table": "matrix.tsv",
+   "columns": "feature_id,assay,SRR1039508,SRR1039509,SRR1039512,SRR1039513,SRR1039516,SRR1039517,SRR1039520,SRR1039521",
+   "rows": 15956,
+   "sha256": "e75817a18e6674400d8e518f7975816201bda248cf3181e4b28a6f48a192b2fa"
+  },
+  {
+   "table": "ruv.tsv",
+   "columns": "assay,design,k,controls_n,controls_share,features_tested,fallback,sample,factor,w",
+   "rows": 1,
+   "sha256": "00fa10591d4c2369d9a8da8a41f08faf1ce1cf54ee4bfec6b677925ebf0cdb2e"
+  }
+ ],
+ "ruv": [
+  {
+   "assay": "all",
+   "design": "NA",
+   "k": "NA",
+   "controls_n": "NA",
+   "controls_share": "NA",
+   "features_tested": "NA",
+   "fallback": "not_recorded",
+   "factor": "NA"
+  }
+ ],
+ "treat_ledger": [
+  "da de-run_da_analysis de-treat_lfc_cutoff 0 ui_default ui"
+ ],
+ "controls_sha256": "NA",
+ "seconds": 173.831396579742
+}

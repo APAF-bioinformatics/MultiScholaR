@@ -1,0 +1,10 @@
+test	nb	failed	skipped	error	warning
+LC-06: legacy arms are 'either' on lipidomics and metabolomics, 'applied' elsewhere	11	0	FALSE	FALSE	0
+LC-05: proteomics k fields come from the normalisation step's saved value	14	0	FALSE	FALSE	0
+LC-05: transcriptomics k fields come from the app's RUV state	12	0	FALSE	FALSE	0
+LC-02: a supplied list too short to give factors is read as 'off', not as an error	6	0	FALSE	FALSE	0
+LC-01: the forced lipid identifier column lets the real custom import complete; without it the import stops	3	0	FALSE	FALSE	0
+lifecycle read 3: DIA with limpa's RUV product is read (covariates and correction modes)	14	2	FALSE	FALSE	0
+lifecycle read 4: the counted-request guard accepts a value, or 'not applied' with a reason	20	0	FALSE	FALSE	0
+lifecycle read 4: limpa legacy_correction completes after the head declaration and its k is read	7	4	FALSE	FALSE	0
+lifecycle read 4: the omics guard on the metab_lc fixture (legacy arm, refused design)	3	0	FALSE	FALSE	0
