@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-432 test bed: B3 config correction, B2 corrected tests and B4 (record and replay of the user file); base = d12f07ca with the B4 code removed (ae08ca7a), head d12f07ca, no check",
+  "label": "kit432tb-b4-d12f07ca",
+  "package_commit": "d12f07ca228bc1f5352c017d56d00e8035e39d97",
+  "base_commit": "ae08ca7ac821167932aa82fbb467ad8ea2b01b9f",
+  "tools_ref": "",
+  "tests": [
+    "test-kit432-user-annotation-run.R",
+    "test-kit432-coverage-step.R",
+    "test-enrichment-significance.R",
+    "test-omics-enrich-core.R",
+    "test-omic-enrich-module.R",
+    "test-kit205-enrichment-background.R",
+    "test-omic-gui-config.R",
+    "test-reference-mapping-gui.R",
+    "test-kit418-enrichment-background.R",
+    "test-workflow-analysis-record.R",
+    "test-reference-mapping-enrichment.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
