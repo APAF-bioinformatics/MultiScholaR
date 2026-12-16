@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-434 implementer: limpa test fix",
+  "label": "KIT-434 limpa test fix",
+  "package_commit": "5392aec1c363b4b8b9738311cf1a6d953ffa2795",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit236-report-sentences.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
