@@ -141,6 +141,8 @@ scErrorRows <- function(e) {
 scScoreRuns <- function(plan, records_dir, cells_dir, out_dir, truth_fn = NULL, key_fn = NULL, set_layer = TRUE, features_dir = NULL) {
     plan <- scReadPlan(plan)
     dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+    # KIT-435 test switch (the lifecycle's forced failure): the export of the named runs (comma list) is refused; their metrics are unchanged
+    if (nzchar(Sys.getenv("K295_TEST_EXPORT_FAIL"))) options(k295.test.export_fail = trimws(strsplit(Sys.getenv("K295_TEST_EXPORT_FAIL"), ",", fixed = TRUE)[[1L]]))
     designs <- list()
     all_m <- list()
     das <- list()

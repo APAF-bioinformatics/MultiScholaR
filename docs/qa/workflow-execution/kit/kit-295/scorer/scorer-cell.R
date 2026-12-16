@@ -556,7 +556,7 @@ scFeatureClassify <- function(d, tr) {
     role <- ifelse(unmapped, "unmapped", ifelse(dup, "duplicate", ifelse(is.na(m), "absent", tp$table$role[m])))
     col <- function(nm) if (nm %in% names(tr)) as.character(tr[[nm]])[m] else rep(NA_character_, length(m))
     data.frame(row = row, role = role, truth_status = col("truth_status"), truth_class = col("class"), species = col("species"),
-               expected = suppressWarnings(as.numeric(col("expected"))), theta = tp$table$theta[m], stringsAsFactors = FALSE)
+               expected = if ("expected" %in% names(tr)) suppressWarnings(as.numeric(tr$expected))[m] else rep(NA_real_, length(m)), theta = tp$table$theta[m], stringsAsFactors = FALSE)
 }
 
 #' One row per tested feature of a cell, contrast and truth id (KIT-435 K435-03). `d` is the DA table in the truth contrast's orientation

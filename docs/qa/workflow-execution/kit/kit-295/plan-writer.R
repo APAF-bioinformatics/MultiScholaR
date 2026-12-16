@@ -40,8 +40,8 @@ K435_EXPORT_CELLS <- data.frame(
 k295FeatureExport <- function(set, unit, route, option, variant = "N1", design = "A") {
     if (!identical(Sys.getenv("K295_FEATURE_EXPORT"), "1") || !identical(variant, "N1")) return("FALSE")
     t <- K435_EXPORT_CELLS
-    hit <- t$set == set & t$route == route & t$option == option & t$design == design &
-        ifelse(startsWith(t$unit, "^"), grepl(t$unit, unit), t$unit == unit)
+    unit_hit <- vapply(t$unit, function(u) if (startsWith(u, "^")) grepl(u, unit) else identical(u, unit), logical(1), USE.NAMES = FALSE)
+    hit <- t$set == set & t$route == route & t$option == option & t$design == design & unit_hit
     if (any(hit)) t$mode[hit][[1L]] else "FALSE"
 }
 
