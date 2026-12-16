@@ -52,7 +52,7 @@ pdf_all <- function(path) {
     }
     gsub("\\s+", " ", paste(out, collapse = " "))
 }
-pdf_geometry <- function(path, name) {
+pdf_geometry <- function(path, name, expect_circles = TRUE) {
     flat <- pdf_all(path)
     number <- "-?[0-9.]+"
     circles <- regmatches(flat, gregexpr(sprintf("%s %s m (?:%s ){6}c (?:%s ){6}c B", number, number, number, number), flat, perl = TRUE))[[1L]]
@@ -63,7 +63,8 @@ pdf_geometry <- function(path, name) {
     want <- 2.2 * 1.01 / 25.4 * 72
     note(name, sprintf("glyph circles (path width, pt; designed %.3f, 2.22 mm)", want), sprintf("%d circles, %.3f to %.3f", length(diameters),
         if (length(diameters)) min(diameters) else NA, if (length(diameters)) max(diameters) else NA),
-        if (length(diameters)) all(abs(diameters - want) < 0.05) else NA)
+        # decided (K439R-01): no circle matched in a pdf whose layout draws a called glyph is a failure, not "not decided"
+        if (length(diameters)) all(abs(diameters - want) < 0.05) else !expect_circles)
     widths <- regmatches(flat, gregexpr(sprintf("(?:%s ){3}RG %s w", number, number), flat, perl = TRUE))[[1L]]
     widths <- widths[!grepl("^1 1 1 RG", widths)]
     values <- unique(round(as.numeric(sub(".* RG ([0-9.]+) w$", "\\1", widths)), 3))
@@ -85,7 +86,7 @@ pdf_text <- function(path) {
     out
 }
 size_mm <- list(single = c(84, 120), double = c(177, 150))
-check_file <- function(path, preset) {
+check_file <- function(path, preset, expect_circles = TRUE) {
     name <- basename(path)
     if (grepl("\\.pdf$", name)) {
         bytes <- readBin(path, "raw", file.size(path))
@@ -112,7 +113,7 @@ check_file <- function(path, preset) {
                 sub("^0 -([0-9.]+) .*", "\\1", regmatches(flat, gregexpr("0 -[0-9.]+ -[0-9.]+ 0 -?[0-9.]+ -?[0-9.]+ Tm", flat))[[1L]]))), 3))
             note(name, "text sizes in the text matrices (pt; asked 6 and 8)", paste(sort(sizes), collapse = " "), length(sizes) > 0L && all(sizes %in% c(6, 8)))
         }
-        pdf_geometry(path, name)
+        pdf_geometry(path, name, expect_circles)
         names_found <- unique(vapply(grepRaw("/BaseFont */[A-Za-z0-9+_-]+", bytes, all = TRUE, value = TRUE), rawToChar, ""))
         note(name, "font names in the pdf (/BaseFont)", paste(names_found, collapse = " "), if (length(names_found)) TRUE else NA)
         if (nzchar(Sys.which("pdffonts"))) {
@@ -138,7 +139,7 @@ check_file <- function(path, preset) {
 # pixel darker than 0.78. A boundary on ink is a gap of 0. NA (not decided) where no row holds two labels.
 label_gap <- function(path, layout) {
     minimum <- ns$INTEGRATION_COREGULATION_GEOMETRY[["gap_x"]]
-    placed <- layout$placed
+    placed <- layout$placed[layout$placed$labelled, , drop = FALSE]
     rows <- split(placed, paste(placed$cell, placed$row_in_cell))
     modelled <- unlist(lapply(rows, function(line) {
         line <- line[order(line$x), ]
@@ -211,35 +212,61 @@ large <- function(n, key) {
     out
 }
 scale <- data.frame()
-for (n in c(100L, 300L, 1000L)) for (preset in c("single", "double")) for (labels in c("none", "gene8", "gene13")) {
+for (n in c(100L, 300L, 1000L)) for (preset in c("single", "double")) for (labels in c("none", "gene8", "gene13")) for (format in c("png", "pdf")) {
     key <- if (identical(labels, "gene13")) "SAOUHSC_%05d" else "GENE%04d"
-    plot <- ns$integrationCoregulationPlot(large(n, key), preset, sub("[0-9]+$", "", labels), texts, format = "png")
+    plot <- ns$integrationCoregulationPlot(large(n, key), preset, sub("[0-9]+$", "", labels), texts, format = format)
     layout <- attr(plot, "coregulation_layout")
     outer <- layout$cells$cell != "rna_none_protein_none"
     drawn <- sum(layout$cells$drawn[outer])
-    scale <- rbind(scale, data.frame(preset = preset, labels = labels, per_cell = n, capacity_per_cell = layout$cells$capacity[outer][[1L]],
-        drawn_per_cell = layout$cells$drawn[outer][[1L]], hidden_per_cell = layout$cells$more[outer][[1L]], page_total = n * sum(outer),
-        page_drawn = drawn, fraction_hidden = round(1 - drawn / (n * sum(outer)), 4)))
+    scale <- rbind(scale, data.frame(preset = preset, labels = labels, format = format, per_cell = n, capacity_per_cell = layout$cells$capacity[outer][[1L]],
+        named_per_cell = layout$cells$named[outer][[1L]], unnamed_per_cell = layout$cells$drawn[outer][[1L]] - layout$cells$named[outer][[1L]],
+        hidden_per_cell = layout$cells$more[outer][[1L]], page_total = n * sum(outer), page_drawn = drawn,
+        fraction_hidden = round(1 - drawn / (n * sum(outer)), 4)))
     if (!identical(labels, "gene13")) {
-        path <- file.path(out, sprintf("scale_%s_%s_n%d.png", preset, labels, n))
-        ns$integrationCoregulationWriteFigure(plot, path, "png")
+        path <- file.path(out, sprintf("scale_%s_%s_n%d.%s", preset, labels, n, format))
+        ns$integrationCoregulationWriteFigure(plot, path, format)
         check_file(path, preset)
-        if (identical(preset, "single") || (n == 300L && identical(labels, "gene8"))) {
-            # the pdf, the default format: the overflow lines measured on the pdf device must fit the cell and the page (O439-02)
-            pdf_plot <- ns$integrationCoregulationPlot(large(n, key), preset, sub("[0-9]+$", "", labels), texts, format = "pdf")
-            pdf_layout <- attr(pdf_plot, "coregulation_layout")
-            path <- file.path(out, sprintf("scale_%s_%s_n%d.pdf", preset, labels, n))
-            ns$integrationCoregulationWriteFigure(pdf_plot, path, "pdf")
-            check_file(path, preset)
-            lines <- unlist(strsplit(pdf_layout$cells$more_label[pdf_layout$cells$more > 0L], "\n", fixed = TRUE))
-            wide <- ns$integrationCoregulationTextWidth(lines, size = ns$integrationCoregulationTextSize("pdf"), format = "pdf")
+        if (identical(format, "pdf")) {
+            # the overflow lines measured on the pdf device must fit the cell and the page (O439-02)
+            lines <- unlist(strsplit(layout$cells$more_label[layout$cells$more > 0L], "\n", fixed = TRUE))
+            wide <- if (length(lines)) ns$integrationCoregulationTextWidth(lines, size = ns$integrationCoregulationTextSize("pdf"), format = "pdf") else 0
             note(basename(path), sprintf("overflow lines on the pdf device: widest (mm) against the cell's glyph area (%.2f mm); %d wrapped cells",
-                pdf_layout$inner[["width"]], sum(pdf_layout$cells$header_extra > 0)), sprintf("%.2f", max(wide)), max(wide) <= pdf_layout$inner[["width"]] + 1e-9)
+                layout$inner[["width"]], sum(layout$cells$header_extra > 0)), sprintf("%.2f", max(wide)), max(wide) <= layout$inner[["width"]] + 1e-9)
         }
     }
 }
 utils::write.table(scale, file.path(out, "scale.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
 print(scale)
+
+# A cell just over the labelled capacity (B): double column, 21 genes of 8-character keys in each outer cell.
+near <- large(21L, "GENE%04d")
+for (format in c("pdf", "png")) {
+    path <- file.path(out, sprintf("example_nearthreshold_double_gene_n21.%s", format))
+    plot <- ns$integrationCoregulationPlot(near, "double", "gene", texts, format = format)
+    ns$integrationCoregulationWriteFigure(plot, path, format)
+    check_file(path, "double")
+    layout <- attr(plot, "coregulation_layout")
+    note(basename(path), "cell of 21: named + drawn without a name", sprintf("%d + %d", layout$cells$named[[1L]], layout$cells$drawn[[1L]] - layout$cells$named[[1L]]), TRUE)
+}
+
+# The supplementary multi-page pdf (C): single column, 100 genes of 8-character keys per outer cell; double column, 300 per cell. Timed.
+for (case in list(list("single", 100L), list("double", 300L))) {
+    preset <- case[[1L]]
+    big <- large(case[[2L]], "GENE%04d")
+    path <- file.path(out, sprintf("supplement_%s_gene8_n%d.pdf", preset, case[[2L]]))
+    took <- system.time({
+        pages <- ns$integrationCoregulationPages(big, preset, "gene", texts)
+        ns$integrationCoregulationWriteSupplement(big, pages, path, preset, "gene", texts)
+    })[["elapsed"]]
+    check_file(path, preset)
+    counted <- length(grepRaw("/Type[[:space:]]*/Page[^s]", readBin(path, "raw", file.size(path)), all = TRUE))
+    note(basename(path), "supplement: pages in the pdf against the layout's pages", sprintf("%d against %d", counted, pages$n_pages),
+        if (counted == 0L) NA else counted == pages$n_pages)
+    note(basename(path), "supplement: genes drawn once each (of the eight outer cells)", sprintf("%d of %d", length(unique(pages$pair_page$pair_id)), pages$universe),
+        length(unique(pages$pair_page$pair_id)) == pages$universe && !anyDuplicated(pages$pair_page$pair_id))
+    note(basename(path), "supplement: seconds in all and per page (layout and writing; the page cap is set from this)",
+        sprintf("%.1f s, %.3f s per page, %d pages", took, took / pages$n_pages, pages$n_pages), TRUE)
+}
 
 # One save through the publication path, as the Figure 6 ticket and the Save button call it.
 root <- tempfile("k439-")
@@ -247,9 +274,10 @@ dir.create(root)
 imported <- env$k436CoregulationImport(root, layers, env = environment())
 dir.create(file.path(root, "scripts"))
 saved <- ns$integrationCoregulationSave(imported$manager, ns$integrationCoregulation(ns$integrationCoregulationLayers(imported$manager)),
-    list(results_dir = file.path(out, "saved"), source_dir = file.path(root, "scripts")), "double", "gene", "pdf")
+    list(results_dir = file.path(out, "saved"), source_dir = file.path(root, "scripts")), "double", "gene", "pdf", supplement = TRUE)
 cat(saved$notice, "\n")
 check_file(file.path(saved$plots_dir, saved$figure), "double")
+check_file(file.path(saved$plots_dir, saved$supplement), "double")
 note(saved$figure, "saved files", paste(c(list.files(saved$plots_dir), list.files(saved$tables_dir)), collapse = ", "), TRUE)
 ns$closeWorkflowStateOwner(imported$manager)
 

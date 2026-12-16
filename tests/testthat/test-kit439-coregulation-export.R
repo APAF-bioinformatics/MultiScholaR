@@ -154,22 +154,26 @@ test_that("KIT-439 P2: capacities are the hand-computed constants; drawn glyphs 
         expect_identical(none$cells$drawn[!outer], 0L)
         expect_false(any(grepl("more not drawn", k439Labels(attr(integrationCoregulationPlot(result, preset, "none", texts), "coregulation_parts")$grid))))
     }
-    # labelled, 6-character keys (6.9 mm): the single column holds 6 per cell; the cell of 8 shows 6 and "+ 2 more not drawn"
+    # labelled, 6-character keys (6.9 mm): the single column names 6 per cell; the cell of 8 names 6 and draws the other 2 without a name
+    # (B: two labelled rows of 3, one row of unlabelled glyphs below), so that nothing is left out: no "more not drawn" line
     single <- integrationCoregulationPlot(result, "single", "gene", texts, measure = k439Measure)
     layout <- attr(single, "coregulation_layout")
+    expect_true("labelled" %in% names(layout$placed))
+    if (!"labelled" %in% names(layout$placed)) return(invisible())
     row <- layout$cells[layout$cells$cell == "rna_up_protein_up", ]
-    expect_identical(c(row$n, row$capacity, row$drawn, row$more), c(8L, 6L, 6L, 2L))
-    expect_identical(sum(layout$cells$more), 2L)
-    expect_true(sprintf(texts[["cor_fig_more"]], 2L) %in% k439Labels(attr(single, "coregulation_parts")$grid))
-    expect_identical(sum(grepl("more not drawn", k439Labels(attr(single, "coregulation_parts")$grid))), 1L)
-    # 13-character keys (14.95 mm): the single column holds 2 per cell
+    expect_identical(c(row$n, row$capacity, row$drawn, row$named, row$more), c(8L, 8L, 8L, 6L, 0L))
+    expect_identical(sum(layout$cells$more), 0L)
+    expect_identical(sum(!layout$placed$labelled), 2L)
+    expect_identical(sum(grepl("more not drawn", k439Labels(attr(single, "coregulation_parts")$grid))), 0L)
+    # 13-character keys (14.95 mm): the single column names 1 or 2 per cell and draws the rest without a name up to 17 (B)
     long <- result
     long$pairs$gene_key <- sprintf("SAOUHSC_%05d", seq_len(nrow(long$pairs)))
     expect_true(all(nchar(long$pairs$gene_key) == 13L))
     layout13 <- attr(integrationCoregulationPlot(long, "single", "gene", texts, measure = k439Measure), "coregulation_layout")
     for (cell in c("rna_up_protein_up", "rna_up_protein_down", "rna_up_protein_none")) {
         row <- layout13$cells[layout13$cells$cell == cell, ]
-        expect_identical(c(row$capacity, row$drawn, row$more), c(2L, 2L, row$n - 2L), info = cell)
+        expect_identical(row$drawn, min(row$n, 17L), info = cell)
+        expect_true(row$named %in% 1:2, info = cell)
     }
     layout13d <- attr(integrationCoregulationPlot(long, "double", "gene", texts, measure = k439Measure), "coregulation_layout")
     expect_true(all(layout13d$cells$more == 0L))
@@ -200,9 +204,13 @@ test_that("KIT-439 P2: at 100, 300 and 1000 molecules per cell the glyphs stop a
     # hand-computed per-cell capacities (see the capacity test): without labels 32 and 114; 8-character labels (9.2 mm) 4 and 20. At 1000
     # molecules the line "+ 9xx more not drawn" (the 4 digits of n bound its width: 21 characters, 24.15 mm) is wider than the single
     # cell's 23.07 mm, so its cell reserves one more text line (2.4 mm): without labels floor((21.53 - 2.4 + 1) / 5.4) = 3 rows of 8 = 24
+    # B (VAL-1052): with labels the strongest genes are named and the next ones drawn without a name: single 2 named + 16 unnamed = 18
+    # (8 glyphs per unlabelled row, 2 rows below one labelled row), double 10 named + 57 unnamed = 67 (the minimum share of 2 of the 4 labelled
+    # rows; the 3 unlabelled rows below them hold 57); the same at 100, 300 and 1000 (the wrapped header at 1000 costs no glyph)
     expected <- function(preset, labels, n) {
-        if (identical(preset, "single")) c(none = if (n >= 1000L) 24L else 32L, gene = 4L)[[labels]] else c(none = 114L, gene = 20L)[[labels]]
+        if (identical(preset, "single")) c(none = if (n >= 1000L) 24L else 32L, gene = 18L)[[labels]] else c(none = 114L, gene = 67L)[[labels]]
     }
+    named <- function(preset, labels) if (!identical(labels, "gene")) 0L else if (identical(preset, "single")) 2L else 10L
     for (n in c(100L, 300L, 1000L)) {
         large <- k439Large(base, n)
         for (preset in c("single", "double")) for (labels in c("none", "gene")) {
@@ -211,7 +219,13 @@ test_that("KIT-439 P2: at 100, 300 and 1000 molecules per cell the glyphs stop a
             layout <- attr(plot, "coregulation_layout")
             outer <- layout$cells$cell != "rna_none_protein_none"
             info <- sprintf("%s %s n=%d", preset, labels, n)
+            expect_true("labelled" %in% names(layout$placed))
+            if (!"labelled" %in% names(layout$placed)) return(invisible())
             expect_true(all(layout$cells$capacity[outer] == capacity), info = info)
+            expect_true(all(layout$cells$named[outer] == named(preset, labels)), info = info)
+            expect_identical(sum(layout$placed$labelled), 8L * named(preset, labels), info = info)
+            expect_identical(sum(!layout$placed$labelled), 8L * (capacity - named(preset, labels)), info = info)
+            if (identical(preset, "single") && n == 1000L) expect_true(all(layout$cells$header_extra[outer] == 2.4), info = info)
             expect_true(all(layout$cells$drawn[outer] == min(n, capacity)), info = info)
             expect_true(all(layout$cells$more[outer] == n - min(n, capacity)), info = info)
             shown <- grep("more not drawn", k439Labels(attr(plot, "coregulation_parts")$grid), value = TRUE)
@@ -302,7 +316,10 @@ for (format in c("pdf", "png")) test_that(sprintf("KIT-439 P2: a 13-character ge
     result <- k439Result()
     result$pairs$gene_key <- sprintf("SAOUHSC_%05d", seq_len(nrow(result$pairs)))
     layout <- attr(integrationCoregulationPlot(result, "single", "gene", integrationCoregulationTexts(), format = format), "coregulation_layout")
-    placed <- layout$placed
+    expect_true("labelled" %in% names(layout$placed))
+    if (!"labelled" %in% names(layout$placed)) return(invisible())
+    # the glyphs drawn without a name (B) have no label width: the labels are those of the named glyphs
+    placed <- layout$placed[layout$placed$labelled, , drop = FALSE]
     expect_gt(nrow(placed), 0L)
     expect_true(all(nchar(placed$key) == 13L))
     own <- k439OwnWidth(unique(placed$key), format)
@@ -325,6 +342,75 @@ for (format in c("pdf", "png")) test_that(sprintf("KIT-439 P2: a 13-character ge
             }
         }
     }
+})
+
+# B (VAL-1052/VAL-1062): the strongest genes of a crowded cell are named, the next ones drawn without a name.
+k439Gene13 <- function(result) {
+    outer <- result$pairs$cell != "rna_none_protein_none"
+    result$pairs$gene_key[outer] <- sprintf("SAOUHSC_%05d", seq_len(sum(outer)))
+    result
+}
+
+test_that("KIT-439 B: a crowded cell names the strongest genes by the draw order and draws the next ones without a name (hand constants)", {
+    expect_true(exists("integrationCoregulationBlock", mode = "function"))
+    if (!exists("integrationCoregulationBlock", mode = "function")) return(invisible())
+    texts <- integrationCoregulationTexts()
+    base <- k439Result()
+    outer_cells <- setdiff(integrationCoregulationCells()$cell, "rna_none_protein_none")
+    # named, unnamed, drawn per cell by hand (8-character keys 9.2 mm, 13-character keys 14.95 mm; the injected measure)
+    cases <- list(list(single = c(2L, 16L), double = c(10L, 57L), long = FALSE), list(single = c(1L, 16L), double = c(6L, 57L), long = TRUE))
+    for (n in c(100L, 300L, 1000L)) for (case in cases) for (preset in c("single", "double")) {
+        large <- k439Large(base, n)
+        if (case$long) large <- k439Gene13(large)
+        plot <- integrationCoregulationPlot(large, preset, "gene", texts, measure = k439Measure)
+        layout <- attr(plot, "coregulation_layout")
+        expect_true("labelled" %in% names(layout$placed))
+        if (!"labelled" %in% names(layout$placed)) return(invisible())
+        info <- sprintf("%s n=%d long=%s", preset, n, case$long)
+        want <- case[[preset]]
+        for (cell in outer_cells) {
+            row <- layout$cells[layout$cells$cell == cell, ]
+            placed <- layout$placed[layout$placed$cell == cell, ]
+            expect_identical(c(row$named, row$drawn - row$named, row$drawn, row$more), c(want[[1L]], want[[2L]], sum(want), n - sum(want)), info = paste(info, cell))
+            # the named genes are the first by rank (the draw order), then the unnamed ones, in rank order
+            expect_identical(placed$labelled, seq_len(nrow(placed)) <= want[[1L]], info = paste(info, cell))
+            expect_identical(placed$pair_id, large$pairs$pair_id[large$pairs$cell == cell][seq_len(nrow(placed))], info = paste(info, cell))
+            # the glyphs without a name are below the named block and inside the cell
+            if (any(!placed$labelled)) expect_lt(max(placed$y_rna[!placed$labelled]), min(placed$y_label[placed$labelled]), label = info)
+        }
+        expect_length(grep("more not drawn", k439Labels(attr(plot, "coregulation_parts")$grid), value = TRUE), 8L)
+    }
+})
+
+test_that("KIT-439 B: near the threshold a cell keeps its names and draws every gene (minimum share), and no label that fits is given up", {
+    expect_true(exists("integrationCoregulationBlock", mode = "function"))
+    if (!exists("integrationCoregulationBlock", mode = "function")) return(invisible())
+    texts <- integrationCoregulationTexts()
+    base <- k439Result()
+    # the fixture, single column, 6-character keys (6.9 mm): the cell of 8 names 6 and draws 2 (not 3 and 5)
+    layout <- attr(integrationCoregulationPlot(base, "single", "gene", texts, measure = k439Measure), "coregulation_layout")
+    row <- layout$cells[layout$cells$cell == "rna_up_protein_up", ]
+    expect_identical(c(row$named, row$drawn - row$named), c(6L, 2L))
+    # double column, 8-character keys: 20 are named when all fit; with 21 the cell names 15 and draws 6; with 22, 15 and 7
+    for (case in list(c(20L, 20L, 0L), c(21L, 15L, 6L), c(22L, 15L, 7L))) {
+        layout <- attr(integrationCoregulationPlot(k439Large(base, case[[1L]]), "double", "gene", texts, measure = k439Measure), "coregulation_layout")
+        expect_true("labelled" %in% names(layout$placed))
+        if (!"labelled" %in% names(layout$placed)) return(invisible())
+        row <- layout$cells[layout$cells$cell == "rna_up_protein_up", ]
+        expect_identical(c(row$named, row$drawn - row$named, row$more), c(case[[2L]], case[[3L]], 0L), info = case[[1L]])
+    }
+    # a key wider than the cell: no label fits, so there is no labelled block (and no reserved rows): 32 glyphs without a name
+    wide <- function(labels) ifelse(grepl("^GENE", labels), 30, 1.15 * nchar(labels))
+    layout <- attr(integrationCoregulationPlot(k439Large(base, 100L), "single", "gene", texts, measure = wide), "coregulation_layout")
+    outer <- layout$cells$cell != "rna_none_protein_none"
+    expect_true(all(layout$cells$named[outer] == 0L))
+    expect_true(all(layout$cells$drawn[outer] == 32L))
+    expect_true(all(layout$cells$more[outer] == 68L))
+    expect_false(any(layout$placed$labelled))
+    # the share is a minimum: with a share of 1 every labelled row is kept (single, 8-character keys: 2 rows of 2 named, 8 drawn without a name)
+    full <- attr(integrationCoregulationPlot(k439Large(base, 100L), "single", "gene", texts, measure = k439Measure, label_share = 1), "coregulation_layout")
+    expect_true(all(full$cells$named[full$cells$cell != "rna_none_protein_none"] == 4L))
+    expect_identical(integrationCoregulationBlock(23.0666667, 21.5333333, rep(9.2, 100L), 1)$drawn, 12L)
 })
 
 # The content streams of a pdf as text, from its bytes (inflated here).
@@ -479,8 +565,13 @@ test_that("KIT-439 P5 and P6: the save publishes the figure, the three tables an
     expect_identical(nrow(pairs), nrow(result$features))
     expect_false(anyDuplicated(paste(pairs$layer, pairs$feature_id)) > 0L)
     expect_setequal(paste(pairs$layer, pairs$feature_id), paste(result$features$layer, result$features$feature_id))
-    expect_true(all(c("layer", "feature_id", "display_name", "class", "level", "pair_id", "gene_key", "log2fc", "p_value", "padj", "tested",
-        "called", "direction", "pair_tested", "cell", "rank", "clamped", "drawn") %in% names(pairs)))
+    # oracle (a): the columns of the pairs table before B and C (99510b15) plus the declared addition `labelled`; no supplement column
+    expect_identical(names(pairs), c("layer", "feature_id", "display_name", "class", "level", "pair_id", "gene_key", "log2fc", "p_value", "padj",
+        "tested", "called", "direction", "pair_tested", "cell", "rank", "clamped", "drawn", "labelled"))
+    expect_true(all(is.na(pairs$labelled[is.na(pairs$pair_id)])))
+    # a drawn gene is labelled or not; where nothing is drawn it is NA; in this fixture (double, gene, no cell over its capacity) every drawn gene is named
+    expect_true(all(pairs$labelled[pairs$drawn %in% TRUE] %in% TRUE))
+    expect_true(all(is.na(pairs$labelled[!(pairs$drawn %in% TRUE)])))
     # tested pairs, counted on distinct pair_id, reproduce the cell counts
     tested <- pairs[!is.na(pairs$pair_id) & !is.na(pairs$cell), ]
     expect_identical(sort(unique(tested$pair_id)), sort(result$pairs$pair_id[result$pairs$tested]))
@@ -500,6 +591,9 @@ test_that("KIT-439 P5 and P6: the save publishes the figure, the three tables an
     expect_true(all(is.na(pairs$drawn[is.na(pairs$pair_id)])))
     # the summary's cells, the settings and the legend
     summary <- read("coregulation_summary_double_gene_png.tsv")
+    # oracle (b), read from the log of the base and the head runs (K439P-08): the pairs table without the declared column `labelled`, and the
+    # summary table, for the fixture at double / gene / png, where no cell is over its labelled capacity
+    cat(sprintf("\nKIT-439 ORACLE-B pairs=%s summary=%s\n", digest::digest(pairs[setdiff(names(pairs), "labelled")]), digest::digest(summary)))
     expect_true(all(c("set", "group", "item", "value") %in% names(summary)))
     in_cells <- summary[summary$set == "all" & summary$group == "cells", ]
     expect_identical(unname(as.integer(in_cells$value[match(cells, in_cells$item)])), unname(as.integer(result$counts$cells[cells])))
@@ -507,7 +601,15 @@ test_that("KIT-439 P5 and P6: the save publishes the figure, the three tables an
     settings <- read("coregulation_settings_double_gene_png.tsv")
     value <- function(name) settings$value[settings$setting == name]
     expect_true(all(c("comparison", "alpha", "colour_limit", "colour_limit_source", "rna_manifest_sha256", "protein_manifest_sha256",
-        "package_version", "preset", "labels", "format", "font_family", "figure_device", "model_reference") %in% settings$setting))
+        "package_version", "preset", "labels", "label_share", "format", "font_family", "figure_device", "model_reference") %in% settings$setting))
+    # oracle (a) for the settings table: the rows of 99510b15 in their order, plus `label_share` after `labels`; no supplement rows
+    expect_identical(settings$setting, c("comparison", "comparison_protein_name", "expression", "weights", "higher_in", "than", "alpha",
+        "alpha_source", "colour_limit", "colour_limit_source", "filter_active", "filter_factor", "filter_top_n", "filter_reason", "model_reference",
+        paste0("rna_", c("omic", "view", "model", "formula", "tau", "threshold", "significance_method", "adjustment", "manifest_sha256")),
+        paste0("protein_", c("omic", "view", "model", "formula", "tau", "threshold", "significance_method", "adjustment", "manifest_sha256")),
+        "tested_pairs", "package_version", "preset", "size_mm", "labels", "label_share", "format", "font_family", "figure_device", "cairo_version",
+        "pairs_drawn", "pairs_not_drawn"))
+    expect_equal(as.numeric(value("label_share")), 0.5)
     expect_equal(as.numeric(value("alpha")), result$settings$alpha)
     expect_equal(as.numeric(value("colour_limit")), result$settings$colour_limit)
     expect_identical(value("rna_manifest_sha256"), result$settings$layers$rna$manifest_sha256)
@@ -613,4 +715,144 @@ test_that("KIT-439 P9: every new string is in the shared table under the cor_fig
     source <- testthat::test_path("..", "..", "R", "utils_integration_coregulation.R")
     testthat::skip_if_not(file.exists(source), "the package source is not beside the tests")
     expect_true(any(grepl("KIT-439.*DRAFT WORDING FOR THE OWNER", readLines(source, warn = FALSE))))
+})
+
+# ---- C: the supplementary pages (VAL-1052/VAL-1062)
+test_that("KIT-439 C: the pages draw every tested pair of the eight outer cells once, in rank order, as many per page as fit with their names (hand constants)", {
+    expect_true(exists("integrationCoregulationPages", mode = "function"))
+    if (!exists("integrationCoregulationPages", mode = "function")) return(invisible())
+    texts <- integrationCoregulationTexts()
+    large <- k439Large(k439Result(), 100L)
+    outer <- large$pairs$cell != "rna_none_protein_none"
+    # the range line "Genes 1 to 100 of 100" is 24.15 mm in the single cell (23.07 mm): it wraps and takes 2.4 mm; 4 named genes per page and cell
+    # (2 rows of 2), 24 unlabelled (3 rows of 8); in the double column it fits: 20 named per page and cell
+    for (case in list(list("single", "gene", 25L, 4L), list("single", "none", 5L, 24L), list("double", "gene", 5L, 20L))) {
+        pages <- integrationCoregulationPages(large, case[[1L]], case[[2L]], texts, measure = k439Measure)
+        info <- paste(case[1:2], collapse = " ")
+        expect_identical(pages$n_pages, case[[3L]], info = info)
+        expect_identical(pages$universe, 800L)
+        expect_setequal(pages$pair_page$pair_id, large$pairs$pair_id[outer])
+        expect_false(anyDuplicated(pages$pair_page$pair_id) > 0L)
+        expect_identical(as.integer(table(factor(pages$pair_page$page, levels = seq_len(pages$n_pages)))[[1L]]), 8L * case[[4L]], info = info)
+        # in rank order within a cell: a later rank is on the same page or a later one
+        for (cell in setdiff(integrationCoregulationCells()$cell, "rna_none_protein_none")) {
+            ids <- large$pairs$pair_id[large$pairs$cell == cell]
+            expect_false(is.unsorted(pages$pair_page$page[match(ids, pages$pair_page$pair_id)]), info = paste(info, cell))
+        }
+        last <- pages$layouts[[pages$n_pages]]
+        expect_true(all(last$cells$to[last$cells$cell != "rna_none_protein_none"] == 100L), info = info)
+        expect_true(all(grepl("^Genes [0-9]+ to 100 of 100$", gsub("\n", " ", last$cells$more_label[last$cells$cell != "rna_none_protein_none"]))), info = info)
+    }
+    # with the factor filter on, the pages draw only the kept subset
+    filtered <- k439Result(model = k436CoregulationModel(), factor = "Factor1", top_n = 5L)
+    pages <- integrationCoregulationPages(filtered, "double", "gene", texts, measure = k439Measure)
+    kept <- filtered$pairs$pair_id[filtered$pairs$tested %in% TRUE & filtered$pairs$kept %in% TRUE & filtered$pairs$cell != "rna_none_protein_none"]
+    expect_setequal(pages$pair_page$pair_id, kept)
+})
+
+test_that("KIT-439 C: a name wider than the cell and a supplement over the page limit are refused before anything is written", {
+    expect_true(exists("integrationCoregulationPages", mode = "function"))
+    if (!exists("integrationCoregulationPages", mode = "function")) return(invisible())
+    texts <- integrationCoregulationTexts()
+    large <- k439Large(k439Result(), 100L)
+    wide <- function(labels) ifelse(grepl("^GENE", labels), 30, 1.15 * nchar(labels))
+    e <- tryCatch(integrationCoregulationPages(large, "single", "gene", texts, measure = wide), error = identity)
+    expect_s3_class(e, "integration_coregulation_supplement")
+    expect_identical(conditionMessage(e), sprintf(texts[["cor_fig_refusal_supplement_wide"]], "GENE0001"))
+    # the double column (54 mm) takes the same names
+    expect_no_error(integrationCoregulationPages(large, "double", "gene", texts, measure = wide))
+    e <- tryCatch(integrationCoregulationPages(large, "single", "gene", texts, measure = k439Measure, max_pages = 3L), error = identity)
+    expect_s3_class(e, "integration_coregulation_supplement")
+    expect_identical(conditionMessage(e), sprintf(texts[["cor_fig_refusal_supplement_cap"]], 3L))
+    expect_identical(INTEGRATION_COREGULATION_SUPPLEMENT_MAX_PAGES, 300L)
+    # through the save: refused before the folders are made and before the publication starts
+    project <- k439Project()
+    reference <- getWorkflowStateReference(project$manager)
+    for (case in list(list(max_pages = 1L), list(cairo = FALSE))) {
+        e <- tryCatch(do.call(integrationCoregulationSave, c(list(project$manager, project$result, project$paths, "single", "gene", "pdf",
+            measure = k439Measure, supplement = TRUE), case)), error = identity)
+        expect_s3_class(e, "integration_gui_refusal")
+        expect_false(dir.exists(file.path(project$paths$results_dir, "coregulation")))
+        expect_null(project$manager$.context$snapshot$action_outputs[[reference$entity_id]])
+    }
+    e <- tryCatch(integrationCoregulationSave(project$manager, project$result, project$paths, "single", "gene", "png", cairo = FALSE,
+        measure = k439Measure, supplement = TRUE), error = identity)
+    expect_s3_class(e, "integration_coregulation_cairo")
+    expect_identical(conditionMessage(e), texts[["cor_fig_refusal_supplement_cairo"]])
+    expect_false(dir.exists(file.path(project$paths$results_dir, "coregulation")))
+})
+
+test_that("KIT-439 C: the page line is clear of every other text on its page, in the single column's 13-character-wide layout and in the device's font", {
+    expect_true(exists("integrationCoregulationPages", mode = "function"))
+    if (!exists("integrationCoregulationPages", mode = "function")) return(invisible())
+    texts <- integrationCoregulationTexts()
+    large <- k439Large(k439Result(), 100L)
+    overlap <- function(boxes, measure) {
+        lines <- strsplit(boxes$label, "\n", fixed = TRUE)
+        w <- vapply(lines, function(l) max(measure(l)), numeric(1))
+        h <- 2.4 * lengths(lines)
+        along <- ifelse(boxes$angle == 90, h, w)
+        across <- ifelse(boxes$angle == 90, w, h)
+        data.frame(part = boxes$part, label = boxes$label, x0 = boxes$x - along * boxes$hjust, x1 = boxes$x + along * (1 - boxes$hjust),
+            y0 = boxes$y - across / 2, y1 = boxes$y + across / 2, stringsAsFactors = FALSE)
+    }
+    cases <- list(list(k439Measure, k439Measure))
+    if (isTRUE(capabilities("cairo"))) cases[[2L]] <- list(NULL, function(x) k439OwnWidth(x, "pdf"))
+    for (case in cases) for (preset in c("single", "double")) {
+        pages <- integrationCoregulationPages(large, preset, "gene", texts, measure = case[[1L]])
+        plot <- integrationCoregulationDraw(large, pages$layouts[[pages$n_pages]], preset, "gene", texts, pages$measure, "pdf",
+            page = c(pages$n_pages, pages$n_pages))
+        boxes <- attr(plot, "coregulation_text")
+        expect_true(is.data.frame(boxes))
+        if (!is.data.frame(boxes)) return(invisible())
+        b <- overlap(boxes, case[[2L]])
+        mine <- which(grepl("^Page [0-9]+ of [0-9]+$", b$label))
+        expect_length(mine, 1L)
+        others <- b[b$part == b$part[[mine]] & seq_len(nrow(b)) != mine, ]
+        me <- b[mine, ]
+        clash <- others$x0 < me$x1 & others$x1 > me$x0 & others$y0 < me$y1 & others$y1 > me$y0
+        expect_false(any(clash), info = paste(preset, others$label[clash], collapse = "; "))
+        expect_gte(me$x0, 0)
+        # the page line is inside the page
+        expect_lte(me$x1, pages$layouts[[1L]]$width_mm)
+    }
+})
+
+test_that("KIT-439 C: a supplement save writes one multi-page pdf, records it in the tables and the legend, and changes the identity", {
+    expect_true(exists("integrationCoregulationSave", mode = "function"))
+    if (!exists("integrationCoregulationSave", mode = "function")) return(invisible())
+    testthat::skip_if_not(isTRUE(capabilities("cairo")) && rlang::is_installed("Cairo"), "the supplementary pdf is written with the Cairo package")
+    project <- k439Project()
+    texts <- integrationCoregulationTexts()
+    result <- project$result
+    display <- integrationCoregulationSave(project$manager, result, project$paths, "single", "gene", "pdf", measure = k439Measure, supplement = TRUE)
+    plots <- display$plots_dir
+    expect_identical(display$supplement, "coregulation_supplement_single_gene_pdf.pdf")
+    expect_identical(display$supplement, integrationCoregulationNames("single", "gene", "pdf")$supplement)
+    expect_true(file.exists(file.path(plots, display$supplement)))
+    expect_true(file.exists(file.path(plots, "coregulation_single_gene.pdf")))
+    read <- function(name) utils::read.delim(file.path(display$tables_dir, name), stringsAsFactors = FALSE, na.strings = "NA", quote = "", check.names = FALSE)
+    settings <- read("coregulation_settings_single_gene_pdf.tsv")
+    value <- function(name) settings$value[settings$setting == name]
+    expect_identical(value("supplement_file"), display$supplement)
+    pages <- as.integer(value("supplement_pages"))
+    expect_gte(pages, 2L)
+    bytes <- readBin(file.path(plots, display$supplement), "raw", file.size(file.path(plots, display$supplement)))
+    count <- length(grepRaw("/Type[[:space:]]*/Page[^s]", bytes, all = TRUE))
+    testthat::skip_if(count == 0L, "the pdf's page objects are not in plain bytes")
+    expect_identical(count, pages)
+    features <- read("coregulation_pairs_single_gene_pdf.tsv")
+    expect_true("supplement_page" %in% names(features))
+    expect_true(all(features$supplement_page[features$cell != "rna_none_protein_none" & !is.na(features$cell)] %in% seq_len(pages)))
+    expect_true(all(is.na(features$supplement_page[features$cell %in% "rna_none_protein_none" | is.na(features$pair_id)])))
+    # the figure itself draws the first page's genes plus the ones without a name; the tables' `drawn` and `labelled` columns say which
+    expect_true(any(features$labelled %in% FALSE))
+    legend <- readLines(file.path(plots, "coregulation_legend_single_gene_pdf.txt"), warn = FALSE)
+    expect_true(any(grepl(display$supplement, legend, fixed = TRUE)))
+    expect_true(any(grepl(sprintf(texts[["cor_fig_legend_ranked"]], 2L), legend, fixed = TRUE)))
+    # the identity holds the flag and the share
+    a <- integrationCoregulationExportIdentity(result, "single", "gene", "pdf", NULL)
+    expect_false(identical(a, integrationCoregulationExportIdentity(result, "single", "gene", "pdf", NULL, supplement = TRUE)))
+    expect_false(identical(a, integrationCoregulationExportIdentity(result, "single", "gene", "pdf", NULL, label_share = 1)))
+    expect_identical(a, integrationCoregulationExportIdentity(result, "single", "gene", "pdf", NULL, 0.5, FALSE))
 })
