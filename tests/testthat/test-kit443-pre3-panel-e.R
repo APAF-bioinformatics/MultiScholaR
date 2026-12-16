@@ -111,6 +111,7 @@ test_that("KIT-443 PRE-3: the saved and reopened store gives the pdf at 177 x 15
     expect_true(all(file.exists(file.path(tables, c("coregulation_pairs_double_gene_pdf.tsv", "coregulation_summary_double_gene_pdf.tsv",
         "coregulation_settings_double_gene_pdf.tsv")))))
     expect_true(file.exists(file.path(plots, "coregulation_legend_double_gene_pdf.txt")))
+    expect_true(file.exists(file.path(plots, "coregulation_supplement_double_gene_pdf.pdf")))
     summary <- utils::read.delim(file.path(tables, "coregulation_summary_double_gene_pdf.tsv"), stringsAsFactors = FALSE)
     cells <- summary[summary$set == "all" & summary$group == "cells", ]
     expect_identical(as.integer(cells$value), as.integer(saved$result$counts$cells[cells$item]))

@@ -3,7 +3,8 @@
 # The script reopens a COPY of the saved store (the original is only read and hashed: its files are byte-identical before and after,
 # and the script says so), reads the model the app trained (no second training), and calls the KIT-439 export with the declared
 # settings: the "double" preset (177 x 150 mm), gene labels, pdf, the top-50 factor filter on Factor1 (VAL-1074). It writes the
-# pdf, the three tables and the legend text, and a sha256 manifest of the store's files (before and after) and of the outputs.
+# pdf, the supplement (the named genes of the cells outside the centre; with the filter on only the kept top-50 subset), the three
+# tables and the legend text, and a sha256 manifest of the store's files (before and after) and of the outputs.
 #
 # Run (the installed app's bundled R; the build must hold the KIT-439 export):
 #   Rscript pre3-panel-e.R --store <the project's integration folder, the one that holds .workflow-entities> --out <new folder>
@@ -134,7 +135,7 @@ kit443Pre3Run <- function(args) {
     results_dir <- file.path(out, "results")
     dir.create(file.path(scratch, "scripts"))
     display <- fn("integrationCoregulationSave")(manager, result, list(results_dir = results_dir, source_dir = file.path(scratch, "scripts")),
-        declared$preset, declared$labels, declared$format, model_reference = export$reference)
+        declared$preset, declared$labels, declared$format, model_reference = export$reference, supplement = TRUE)
     close_manager()
 
     pdf <- file.path(display$plots_dir, display$figure)
@@ -151,7 +152,9 @@ kit443Pre3Run <- function(args) {
     record <- c(store = store, factor = declared$factor, top_n = declared$top_n, preset = declared$preset, labels = declared$labels,
         format = declared$format, filter_active = filter$active, model_entity_id = export$reference$entity_id,
         model_file_sha256 = product$model_file$sha256 %||% NA_character_, weights_sha256 = weights_sha256,
-        pdf = file.path("results", "coregulation", "plots", display$figure), pdf_width_mm = if (!is.null(page)) round(page[["width"]], 2),
+        pdf = file.path("results", "coregulation", "plots", display$figure),
+        supplement = if (!is.null(display$supplement)) file.path("results", "coregulation", "plots", display$supplement) else NA_character_,
+        supplement_note = "with the factor filter on, the supplement holds the kept top-50 subset, not every pair", pdf_width_mm = if (!is.null(page)) round(page[["width"]], 2),
         pdf_height_mm = if (!is.null(page)) round(page[["height"]], 2), size_ok = size_ok, store_unchanged = unchanged,
         package_version = as.character(utils::packageVersion("MultiScholaR")), r_version = R.version.string)
     utils::write.table(data.frame(item = names(record), value = unname(vapply(record, as.character, ""))), file.path(out, "pre3-record.tsv"),
