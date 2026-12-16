@@ -12,9 +12,12 @@ for (route in driverRoutes()) {
             root <- driverPkgRoot()
             cell <- valFixtureCell(route, root)
             helpers <- valGuiHelpers(root)
-            # The covariate routes with the shipped arm, so ruv.tsv and matrix_display.tsv are written
-            # and checked on both; the others with RUV off as their GUI-entry lanes run (10.3, r1.11).
-            arm <- if (route %in% c("prot_dia_limpa", "trx_screen")) valArmShipped() else valArmRuvOff()
+            # The covariate routes with RUV applied, so ruv.tsv and matrix_display.tsv are written and
+            # checked on both: DIA with limpa with the shipped arm (VAL-832 keeps RUV there),
+            # transcriptomics with the pinned legacy arm (VAL-821 made RUV off its shipped default);
+            # the others with RUV off as their GUI-entry lanes run (10.3, r1.11).
+            arm <- switch(route, prot_dia_limpa = valArmShipped(), trx_screen = valArmRuvLegacy(),
+                          valArmRuvOff())
             out <- withr::local_tempdir()
             res <- valRunWorkflow(cell$script, files = cell$files, design = cell$design, arm = arm,
                                   helpers = helpers, forced_inputs = cell$forced_inputs,

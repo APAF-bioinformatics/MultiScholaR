@@ -201,10 +201,11 @@ valCheckBundleCommit <- function(version, release_commit, pkg_paths, repo = ".")
 
 #' Check the workflow's guard for the parity stage (7.9 items 1, 5)
 #'
-#' The stage `parity` is offered; outside the snapshot job exactly one upload exists in each of the
-#' `linux` and `windows` jobs, each a step named `parity-results` whose `if:` requires stage
-#' `parity` and `steps.parity-check.outcome == 'success'` and whose `path:` is `val-out/parity/`;
-#' each of those jobs has a step `parity-check`.
+#' The stage `parity` is offered; outside the snapshot job exactly one `parity-results` upload
+#' exists in each of the `linux` and `windows` jobs, a step whose `if:` requires stage `parity` and
+#' `steps.parity-check.outcome == 'success'` and whose `path:` is `val-out/parity/`; each of those
+#' jobs has a step `parity-check`. The uploads the workflow's plan guard names besides
+#' (`k282-upload`, `preview-upload`, `journey-results`) are admitted by name, once, in their job.
 #'
 #' @param path `.github/workflows/distributable.yml`.
 #' @return `TRUE`, or `val_spec_invalid`.
@@ -231,9 +232,29 @@ valCheckParityWorkflow <- function(path) {
     }
     ups <- grep("uses: *actions/upload-artifact", lines)
     outside <- ups[job[ups] != "snapshot"]
+    # The other uploads the workflow's own plan guard admits (KIT-282 / VAL-410 `k282-upload`,
+    # run-preview-092 `preview-upload`, KIT-284 / VAL-421 `journey-results`), each by name, at most
+    # once, in its job; any other upload is refused. Their guards are the plan guard's to check.
+    admitted <- list(linux = "preview-upload", windows = c("k282-upload", "journey-results"))
+    step_name <- function(i) {
+        n <- grep("^\\s*(- )?name: *", step_of(i), value = TRUE)
+        if (length(n)) gsub("^\\s*(- )?name: *|[\"' ]+$", "", n[[1L]]) else ""
+    }
+    if (!all(job[outside] %in% c("linux", "windows"))) {
+        bad("an upload outside the snapshot, linux and windows jobs")
+    }
     for (j in c("linux", "windows")) {
-        u <- outside[job[outside] == j]
-        if (length(u) != 1L) bad(sprintf("%d uploads in job %s (one admitted)", length(u), j))
+        u_all <- outside[job[outside] == j]
+        names_all <- vapply(u_all, step_name, character(1))
+        u <- u_all[names_all == "parity-results"]
+        if (length(u) != 1L) {
+            bad(sprintf("%d parity-results uploads in job %s (one admitted)", length(u), j))
+        }
+        other <- names_all[names_all != "parity-results"]
+        if (!all(other %in% admitted[[j]]) || anyDuplicated(other)) {
+            bad(sprintf("an upload in job %s outside parity-results and %s", j,
+                        paste(admitted[[j]], collapse = ", ")))
+        }
         step <- step_of(u)
         if (!any(grepl("name: *parity-results\\s*$", step))) {
             bad(paste("the", j, "upload is not parity-results"))
@@ -249,7 +270,6 @@ valCheckParityWorkflow <- function(path) {
             bad(paste("no parity-check in", j))
         }
     }
-    if (length(outside) != 2L) bad("an upload outside the snapshot job and the two parity-results")
     TRUE
 }
 

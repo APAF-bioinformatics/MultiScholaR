@@ -189,8 +189,8 @@ valDesignPrefix <- function(route) {
 #' @param route Route id.
 #' @param roles Identifier lists by role (supplied controls).
 #' @param technical_replicates The design has technical replicates.
-#' @return A list: `options`, `overrides` (the normalisation step's), `design_overrides` (the design step's),
-#'   `expect`, `mask`.
+#' @return A list: `options`, `overrides` (the normalisation step's), `design_overrides` (the design
+#'   step's), `expect`, `mask`.
 #' @export
 valArmInputs <- function(arm, route, roles = list(), technical_replicates = FALSE) {
     out <- list(options = list(), overrides = list(), design_overrides = list(), expect = list(),

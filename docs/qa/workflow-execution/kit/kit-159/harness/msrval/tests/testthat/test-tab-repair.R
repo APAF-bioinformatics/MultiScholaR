@@ -58,7 +58,11 @@ for (route in c("prot_dia", "prot_lfq", "prot_tmt", "prot_dia_limpa")) {
                 })
                 invisible(NULL)
             }
-            x <- tabRepairRun(route, valArmShipped(), on_complete = read_direct)
+            # VAL-821: the shipped default applies no RUV on the classic proteomics routes (VAL-832
+            # keeps it for DIA with limpa), so those routes run the pinned legacy mode, the RUV-III
+            # correction this test reads.
+            arm <- if (route == "prot_dia_limpa") valArmShipped() else valArmRuvLegacy()
+            x <- tabRepairRun(route, arm, on_complete = read_direct)
             expect_identical(x$res$exit, "completed")
             expect_false(is.null(direct))
             want <- tempfile(fileext = ".tsv")

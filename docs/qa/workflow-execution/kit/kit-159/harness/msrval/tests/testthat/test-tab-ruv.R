@@ -1,15 +1,16 @@
 # T-TAB with RUV applied on a classic proteomics route (KIT-159 7.3; S0 run 45277101451): with the
-# shipped arm (RUV-III automatic) LFQ commits `ruv_corrected` and no `normalized` state, so the
-# matrix that entered RUV is read from the RUV state's own product. T-TAB's fixture runs use RUV off
+# pinned legacy arm (RUV-III automatic, the default before VAL-821 made RUV off the shipped default)
+# LFQ commits `ruv_corrected` and no `normalized` state, so the matrix that entered RUV is read from
+# the RUV state's own product. T-TAB's fixture runs use RUV off
 # on this route and never reached this path.
 
-test_that("T-TAB-RUV: prot_lfq on its generated input with the shipped arm writes every standard table", {
+test_that("T-TAB-RUV: prot_lfq on its generated input with the legacy arm writes every standard table", {
     root <- driverPkgRoot()
     corpus <- valWriteCorpus("prot_lfq", withr::local_tempdir(), root)
     cell <- valCorpusCell("prot_lfq", corpus)
     out <- withr::local_tempdir()
     res <- valRunWorkflow(cell$script, files = cell$files, design = cell$design,
-                          arm = valArmShipped(), helpers = valGuiHelpers(root),
+                          arm = valArmRuvLegacy(), helpers = valGuiHelpers(root),
                           uniprot_cache = cell$uniprot_cache, annotation = cell$annotation,
                           tables_dir = out, pkg_root = root, work_dir = withr::local_tempdir())
     expect_identical(res$exit, "completed",

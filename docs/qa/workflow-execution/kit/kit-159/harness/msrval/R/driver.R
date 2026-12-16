@@ -1008,8 +1008,9 @@ valWorkflowCell <- function(script, files, design, arm_inputs, helpers, forced_i
                 setFull(arm_inputs$overrides)
                 settle()
             },
-            # KIT-312 (section C): the arm's inputs of the design step (the supplied control list, typed
-            # in the design tab before the design is saved), as the normalisation step's overrides.
+            # KIT-312 (section C): the arm's inputs of the design step (the supplied control list,
+            # typed in the design tab before the design is saved), as the normalisation step's
+            # overrides.
             design_overrides = function() {
                 for (id in names(arm_inputs$design_overrides)) {
                     if (!id %in% names(st$values)) {

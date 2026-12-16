@@ -404,10 +404,10 @@ valTrxScript <- function(summary) {
         valStep("design", "design", list(head = "trx_raw_data_s4"), module = "design",
                 structural = "^design-builder-", press = "design-builder-save_results",
                 run = function(api) {
-                          api$design_overrides()
-                          api$design(prefix = "design-builder-", tech_rep = TRUE,  # nolint
-                                     match = "design-builder-selected_runs")
-                      }),  # nolint
+                    api$design_overrides()
+                    api$design(prefix = "design-builder-", tech_rep = TRUE,  # nolint
+                               match = "design-builder-selected_runs")
+                }),  # nolint
         valStep("qc_filter", "qc", list(head = "trx_expression_filtered"), module = "qc",
                 press = "qc-filter-apply_filter",
                 run = function(api) {
