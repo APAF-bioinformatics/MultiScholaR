@@ -5,7 +5,7 @@
 # runner's temporary folder and the checkout mounted at their own paths), so the bundle is built
 # against Ubuntu 22.04 wherever it is then installed and tested.
 #
-# Usage: build.sh <tools|r|plan|sysreqs|rust|library|blas|versions|python|pandoc|diamond|assemble|prune>
+# Usage: build.sh <tools|r|plan|sysreqs|rust|library|blas|timing|versions|python|pandoc|diamond|assemble|prune>
 # Environment: R_VERSION, RUNNER_TEMP, BUNDLE, TOOLS_LIB, OUT, RLIB, PBS_RELEASE, PBS_PYTHON,
 # PANDOC_VERSION, GITHUB_STEP_SUMMARY; for library: MSR_INTERNAL and the read token in GITHUB_PAT
 # (packaging/r/install-library.R reads it once and removes it from its environment).
@@ -90,6 +90,74 @@ blas)
     sudo update-alternatives --set liblapack.so.3-x86_64-linux-gnu /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3
     "$rscript" --vanilla -e 'invisible(solve(matrix(c(2, 1, 1, 3), 2))); b <- normalizePath(extSoftVersion()[["BLAS"]]); l <- normalizePath(La_library()); cat("BLAS", b, "LAPACK", l, "\n"); if (any(grepl("openblas", c(b, l), ignore.case = TRUE))) { cat("reference BLAS was asked for, R still reports OpenBLAS\n"); quit(status = 1L) }'
     dpkg-query -W -f='${Package} ${Version}\n' libblas3 liblapack3
+    ;;
+timing)
+    # KIT-440 (VAL-1014), the timing check of ticket KIT-440 (dispatch input k440_blas_timing, stage library, platform linux):
+    # reference BLAS (arm R) against OpenBLAS with one thread (O1, the comparator that decides) and with its default threads
+    # (O4, reported), in this job on this host, on the build R and the installed library. One fresh process per arm and repeat
+    # (packaging/verify/blas-timing.R checks its own libraries and thread variables); the arm order rotates by repeat. Mode
+    # lifecycle: every workload at a tiny size on every arm and one forced time limit; mode counted: the pre-declared check.
+    mode="${MSR_K440_MODE:?MSR_K440_MODE is lifecycle or counted}"
+    script=packaging/verify/blas-timing.R
+    log="$OUT/k440-timing.log"
+    last="$OUT/k440-last.txt"
+    : > "$log"
+    {
+        update-alternatives --list libblas.so.3-x86_64-linux-gnu
+        update-alternatives --list liblapack.so.3-x86_64-linux-gnu
+        dpkg-query -W -f='${Package} ${Version}\n' libblas3 liblapack3 libopenblas0-pthread
+    } 2>&1 | tee -a "$log"
+    select_blas() { # reference | openblas
+        local dir=blas ldir=lapack
+        if [ "$1" = openblas ]; then dir=openblas-pthread; ldir=openblas-pthread; fi
+        sudo update-alternatives --set libblas.so.3-x86_64-linux-gnu "/usr/lib/x86_64-linux-gnu/$dir/libblas.so.3"
+        sudo update-alternatives --set liblapack.so.3-x86_64-linux-gnu "/usr/lib/x86_64-linux-gnu/$ldir/liblapack.so.3"
+    }
+    run_arm() { # arm, repeat, mode: the process's output is printed, appended to the log and kept in $last
+        local arm="$1" rep="$2" runmode="$3" status=0
+        if [ "$arm" = R ]; then select_blas reference; else select_blas openblas; fi
+        echo "K440 DRIVER arm $arm repeat $rep mode $runmode start $(date -u +%H:%M:%S)"
+        if [ "$arm" = O4 ]; then
+            env -u OMP_NUM_THREADS -u OPENBLAS_NUM_THREADS -u MKL_NUM_THREADS "$rscript" --vanilla "$script" run "$arm" "$rep" "$runmode" > "$last" 2>&1 || status=$?
+        else
+            env OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 "$rscript" --vanilla "$script" run "$arm" "$rep" "$runmode" > "$last" 2>&1 || status=$?
+        fi
+        cat "$last"
+        cat "$last" >> "$log"
+        return "$status"
+    }
+    nonok() { awk -F'\t' '$1 == "K440 RESULT" && $8 != "ok"' "$1"; } # a timeout or an error result
+    case "$mode" in
+    lifecycle)
+        for arm in R O1 O4; do
+            run_arm "$arm" 1 tiny || { echo "K440 INSTRUMENT FAILURE: arm $arm at tiny size, exit $? (no result)"; exit 1; }
+            [ -z "$(nonok "$last")" ] || { echo "K440 INSTRUMENT FAILURE: a tiny row of arm $arm is not ok"; exit 1; }
+        done
+        run_arm R 1 forcefail || { echo "K440 INSTRUMENT FAILURE: the forced time limit stopped the process, exit $? (no result)"; exit 1; }
+        [ -n "$(nonok "$last")" ] || { echo "K440 INSTRUMENT FAILURE: the driver did not see the forced timeout"; exit 1; }
+        "$rscript" --vanilla "$script" lifecycle "$log"
+        ;;
+    counted)
+        order=("R O1 O4" "O1 O4 R" "O4 R O1")
+        for rep in 1 2 3; do
+            for arm in ${order[$((rep - 1))]}; do
+                run_arm "$arm" "$rep" full || { echo "K440 INSTRUMENT FAILURE: arm $arm repeat $rep, exit $? (no result)"; exit 1; }
+                if [ -n "$(nonok "$last")" ]; then
+                    echo "K440 DRIVER: a timeout or an error result in arm $arm repeat $rep ends the sequence (a result, rule (iii))"
+                    break 2
+                fi
+            done
+        done
+        verdict=0
+        "$rscript" --vanilla "$script" verdict "$log" 2>&1 | tee "$OUT/k440-verdict.txt" || verdict=$?
+        { echo '### KIT-440 timing check'; echo '```'; cat "$OUT/k440-verdict.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        exit "$verdict"
+        ;;
+    *)
+        echo "build.sh timing: MSR_K440_MODE must be lifecycle or counted, not $mode" >&2
+        exit 2
+        ;;
+    esac
     ;;
 versions)
     R_LIBS="$TOOLS_LIB" "$rscript" --vanilla packaging/r/version-table.R . "$RLIB" \

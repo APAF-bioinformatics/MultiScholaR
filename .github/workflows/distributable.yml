@@ -67,6 +67,11 @@ on:
         description: "Branch run-preview-092 or the release line only: stage full on linux (ubuntu-22.04 only; no hosts, test tools, lanes or e2e); the archive is uploaded encrypted to the laptop-only key (1 day)"
         type: boolean
         default: false
+      k440_blas_timing:
+        description: "KIT-440 (VAL-1014): stage library on linux only; the timing check of reference BLAS against OpenBLAS after the library step: lifecycle (tiny sizes, a forced time limit) or counted (the pre-declared check); nothing is uploaded"
+        type: choice
+        default: "off"
+        options: ["off", lifecycle, counted]
       k285_e2e_only:
         description: "KIT-285 diagnosis: windows only; the GUI-entry lanes and the figure-path steps are skipped and the e2e step runs the proteomics-enrichment lane alone, with its observation files printed (no upload)"
         type: boolean
@@ -123,6 +128,7 @@ jobs:
       journey_gui_entry: ${{ steps.plan.outputs.journey_gui_entry }}
       journey_timeout: ${{ steps.plan.outputs.journey_timeout }}
       encrypt_windows: ${{ steps.plan.outputs.encrypt_windows }}
+      k440_mode: ${{ steps.plan.outputs.k440_mode }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -197,6 +203,7 @@ jobs:
           INPUT_JOURNEY_REQUEST: ${{ inputs.journey_request }}
           INPUT_ENCRYPT_WINDOWS: ${{ inputs.encrypt_windows_installer }}
           INPUT_ENCRYPT_LINUX: ${{ inputs.encrypt_linux_archive }}
+          INPUT_K440: ${{ inputs.k440_blas_timing }}
         run: |
           if [ "$EVENT" = workflow_dispatch ]; then
             stage="$INPUT_STAGE"; platform="$INPUT_PLATFORM"
@@ -243,6 +250,13 @@ jobs:
               || { echo "::error::encrypt_linux_archive is only accepted on refs/heads/run-preview-092 or refs/heads/$RELEASE_LINE, not $GITHUB_REF"; exit 1; }
             encrypt_linux=true; tests=false; linux_runners='["ubuntu-22.04"]'
           fi
+          # KIT-440 (VAL-1014): off unless asked; then dispatch only, stage library, platform linux (one ubuntu-22.04 job, no container)
+          k440=off
+          if [ "${INPUT_K440:-off}" != off ]; then
+            [ "$EVENT" = workflow_dispatch ] && [ "$stage" = library ] && [ "$platform" = linux ] \
+              || { echo "::error::k440_blas_timing needs a dispatch with stage library and platform linux"; exit 1; }
+            case "$INPUT_K440" in lifecycle|counted) k440="$INPUT_K440" ;; *) echo "::error::unknown k440_blas_timing $INPUT_K440"; exit 1 ;; esac
+          fi
           if [ "$journey" = true ]; then
             # KIT-237 5.4: dispatch only, on run-k237-journey only, one new request file per run (never reused)
             req="docs/qa/workflow-execution/kit/kit-237/requests/$INPUT_JOURNEY_REQUEST.json"
@@ -267,7 +281,7 @@ jobs:
             echo "linux_runners=$linux_runners"; echo "parity=$parity"; echo "encrypt_windows=$encrypt_windows"
             echo "encrypt_linux=$encrypt_linux"; echo "tests=$tests"
             echo "journey=$journey"; echo "journey_e2e=$journey_e2e"; echo "journey_gui_entry=$journey_gui_entry"
-            echo "journey_timeout=$journey_timeout"
+            echo "journey_timeout=$journey_timeout"; echo "k440_mode=$k440"
           } | tee -a "$GITHUB_OUTPUT"
           echo "stage **$stage**, platform **$platform**" >> "$GITHUB_STEP_SUMMARY"
 
@@ -461,6 +475,17 @@ jobs:
           MSR_INTERNAL: required
           GITHUB_PAT: ${{ secrets.DEPS_READ_TOKEN }}
         run: $BUILD_EXEC bash packaging/linux/build.sh library
+
+      # KIT-440 (VAL-1014): the timing check of the reference BLAS against OpenBLAS, on the build R and the installed library,
+      # in this job (dispatch input k440_blas_timing; the plan job allows it only on stage library, platform linux). Nothing is
+      # uploaded. The step after it selects the reference libraries whatever this step left selected.
+      - name: "KIT-440: timing of reference BLAS against OpenBLAS (lifecycle or counted; the arms differ only by update-alternatives)"
+        id: k440-timing
+        if: ${{ needs.plan.outputs.k440_mode != 'off' }}
+        timeout-minutes: 90
+        env:
+          MSR_K440_MODE: ${{ needs.plan.outputs.k440_mode }}
+        run: $BUILD_EXEC bash packaging/linux/build.sh timing
 
       - name: "KIT-440: the reference BLAS and LAPACK selected for the bundle's R (after the library, as the oracle environment)"
         run: $BUILD_EXEC bash packaging/linux/build.sh blas
