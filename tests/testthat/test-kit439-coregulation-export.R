@@ -332,12 +332,15 @@ test_that("KIT-439 P3: the pdf shows its text as whole strings at natural glyph 
     streams <- k439PdfStreams(pdf)
     text <- streams[grepl("BT", streams, fixed = TRUE)]
     testthat::skip_if(!length(text), "the pdf's text is not in readable content streams")
-    # R's cairo_pdf shows each string as a TJ array with a small whole-unit correction after most glyphs (its glyph advances are rounded to
-    # whole device units, then corrected); the Cairo package's device shows plain strings (Tj) at the font's own advances
-    plain <- sum(lengths(regmatches(text, gregexpr(")Tj", text, fixed = TRUE))))
-    arrays <- sum(lengths(regmatches(text, gregexpr("]TJ", text, fixed = TRUE))))
-    expect_gt(plain, 10L)
-    expect_lt(arrays, plain / 4)
+    # R's cairo_pdf rounds each glyph's advance to a whole device unit and corrects it with a number after nearly every glyph (0.74 per
+    # glyph in the first example figures); the Cairo package's device keeps the font's own advances, and only real kerning pairs carry a
+    # number (0.03 to 0.06 per glyph in the run that chose it)
+    text <- paste(text, collapse = "\n")
+    strings <- regmatches(text, gregexpr("\\((?:[^()\\\\]|\\\\.)*\\)", text, perl = TRUE))[[1L]]
+    glyphs <- sum(nchar(strings) - 2L)
+    corrections <- length(gregexpr("\\)-?[0-9.]+\\(", text, perl = TRUE)[[1L]])
+    expect_gt(glyphs, 100L)
+    expect_lt(corrections / glyphs, 0.25)
 })
 
 test_that("KIT-439 P4: the saved pdf embeds its fonts; without Cairo the pdf is refused with its sentence and the png still works", {

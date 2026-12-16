@@ -66,9 +66,12 @@ check_file <- function(path, preset) {
         }
         shown <- pdf_text(path)
         if (!length(shown)) note(name, "text operators", "not readable", NA) else {
-            plain <- sum(lengths(regmatches(shown, gregexpr(")Tj", shown, fixed = TRUE))))
-            arrays <- sum(lengths(regmatches(shown, gregexpr("]TJ", shown, fixed = TRUE))))
-            note(name, "text shown as plain strings (Tj) / as per-glyph corrected arrays (TJ)", sprintf("%d / %d", plain, arrays), plain > 10L && arrays < plain / 4)
+            joined <- paste(shown, collapse = "\n")
+            strings <- regmatches(joined, gregexpr("\\((?:[^()\\\\]|\\\\.)*\\)", joined, perl = TRUE))[[1L]]
+            glyphs <- sum(nchar(strings) - 2L)
+            corrections <- length(gregexpr("\\)-?[0-9.]+\\(", joined, perl = TRUE)[[1L]])
+            note(name, "position corrections per glyph in the shown text (R's cairo_pdf: about 0.74; the Cairo package: below 0.1)",
+                sprintf("%.3f (%d of %d)", corrections / glyphs, corrections, glyphs), glyphs > 100L && corrections / glyphs < 0.25)
         }
         names_found <- unique(vapply(grepRaw("/BaseFont */[A-Za-z0-9+_-]+", bytes, all = TRUE, value = TRUE), rawToChar, ""))
         note(name, "font names in the pdf (/BaseFont)", paste(names_found, collapse = " "), if (length(names_found)) TRUE else NA)
