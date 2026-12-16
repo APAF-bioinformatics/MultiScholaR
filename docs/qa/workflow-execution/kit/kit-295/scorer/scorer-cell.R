@@ -125,7 +125,10 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
     rownames(smp) <- all_cols
     g_all <- stats::setNames(as.character(smp$group), all_cols)
     # KIT-435 D-03 (b): the Cox aggregates need the moderated fit; the scorer refits the cell's matrix and the check decides whether it is used
-    mod <- if (identical(export_mode, "aggregate")) tryCatch(scRefitModerated(cell_dir, g_all, unique(da$contrast)), error = function(e) NULL)
+    # The settings of the moderation come from the cell's analysis record; the check refuses when they cannot be read (never a guess)
+    ebs <- if (identical(export_mode, "aggregate")) scRecordedEbayes(rec_dir)
+    mod <- if (!is.null(ebs) && identical(ebs$status, "ok"))
+        tryCatch(scRefitModerated(cell_dir, g_all, unique(da$contrast), trend = ebs$trend, robust = ebs$robust), error = function(e) NULL)
     ncols <- plan$nuisance_cols %||% character()
     ntypes <- plan$nuisance_types %||% rep("categorical", length(ncols))
     nuis_all <- if (length(ncols)) {
@@ -376,9 +379,10 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
             if (nzchar(export_mode)) {
                 est <- tryCatch({
                     if (basename(rec_dir) %in% getOption("k295.test.export_fail", character())) stop("test switch: the export of this cell is refused", call. = FALSE)
-                    mm <- if (identical(export_mode, "aggregate")) scMatchModerated(d, mod)
+                    mm <- if (identical(export_mode, "aggregate")) scMatchModerated(d, mod, why = if (!identical(ebs$status, "ok")) "settings not recorded" else "no moderated table of the cell")
                     chk <- if (!is.null(mm)) data.frame(run = export_meta$run, assay = a, contrast = ct, status = mm$status, coef = mm$coef,
-                                                        n_checked = mm$n_checked, max_rel_dev = mm$max_rel_dev, stringsAsFactors = FALSE)
+                                                        n_checked = mm$n_checked, max_rel_dev = mm$max_rel_dev, ebayes_trend = ebs$trend %||% NA,
+                                                        ebayes_robust = ebs$robust %||% NA, ebayes_source = ebs$source %||% "settings not recorded", stringsAsFactors = FALSE)
                     if (identical(export_mode, "aggregate")) {
                         ag <- scFeatureAggregates(d_truth, tr, export_meta, a, ct, id, mm)
                         n_out <- nrow(ag$bins)
@@ -393,13 +397,13 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
                     if (!is.null(new_rows)) feat_rows[[length(feat_rows) + 1L]] <- new_rows
                     if (!is.null(ag)) feat_agg[[length(feat_agg) + 1L]] <- ag
                     if (!is.null(chk)) mod_check[[length(mod_check) + 1L]] <- chk
-                    if (identical(export_mode, "aggregate")) {
+                    if (identical(export_mode, "aggregate") && identical(ebs$status, "ok")) {
                         cl0 <- scFeatureClassify(d_truth, tr)
                         cls_row <- rep(NA_character_, nrow(d_truth))
                         cls_row[cl0$row] <- ifelse(cl0$role %in% c("positive", "null", "other") & !is.na(cl0$species), cl0$species, "not_scored")
-                        # the diagnostic reads the refit under each setting of the moderation (the check itself uses the first: no trend, not robust)
+                        # the diagnostic reads the refit under each setting of the moderation (the check itself uses the cell's recorded setting)
                         for (tr_i in c(FALSE, TRUE)) for (rb_i in c(FALSE, TRUE)) {
-                            mi <- if (!tr_i && !rb_i) mm else scMatchModerated(d, tryCatch(scRefitModerated(cell_dir, g_all, unique(da$contrast), trend = tr_i, robust = rb_i), error = function(e) NULL))
+                            mi <- if (identical(tr_i, ebs$trend) && identical(rb_i, ebs$robust)) mm else scMatchModerated(d, tryCatch(scRefitModerated(cell_dir, g_all, unique(da$contrast), trend = tr_i, robust = rb_i), error = function(e) NULL))
                             dg <- scModeratedDiagRows(mi, cls_row, export_meta, a, ct, sprintf("trend=%s,robust=%s", tr_i, rb_i))
                             if (!is.null(dg)) mod_diag[[length(mod_diag) + 1L]] <- dg
                         }
@@ -616,12 +620,33 @@ scCountRows <- function(x) {
     out
 }
 
+#' KIT-435 D-03 (b): the eBayes settings (`trend`, `robust`) of a cell's differential abundance, read from its analysis record (`analysis-record.json` in the
+#' record folder: the parameters of the `differential_abundance` entry, or its `model` block). A readable record that holds no value for a setting gives
+#' the app's installed default (TRUE, as `inst/config/config.ini`), and `source` says so; a record that cannot be read gives `status` "unreadable" and nothing
+#' is assumed.
+scRecordedEbayes <- function(rec_dir) {
+    rec <- tryCatch(jsonlite::fromJSON(file.path(rec_dir, "analysis-record.json"), simplifyVector = FALSE), error = function(e) NULL)
+    da <- if (is.list(rec)) rec$analyses$differential_abundance
+    if (!is.list(da)) return(list(status = "unreadable"))
+    val <- function(nm) {
+        for (pm in da$parameters) if (is.list(pm) && identical(tolower(as.character(pm$name %||% "")), tolower(nm))) {
+            v <- as.logical(unlist(pm$value$value)); if (length(v) == 1L && !is.na(v)) return(v)
+        }
+        v <- as.logical(unlist(da$model[[nm]])); if (length(v) == 1L && !is.na(v)) return(v)
+        NULL
+    }
+    tr <- val("eBayes_trend"); rb <- val("eBayes_robust")
+    src <- if (!is.null(tr) && !is.null(rb)) "record" else if (is.null(tr) && is.null(rb)) "installed default (not in the record)" else
+        "record for one setting, installed default (not in the record) for the other"
+    list(status = "ok", trend = tr %||% TRUE, robust = rb %||% TRUE, source = src)
+}
+
 #' KIT-435 D-03 (b): the moderated fit of a proteomics cell, refitted by the scorer from the cell's private `matrix.tsv` with the app's own limma steps
 #' (`lmFit` on the group means, `contrasts.fit` for each contrast label `first-second` of the DA table, `eBayes`). One row per feature and contrast: the
 #' estimate, its standard error (`stdev.unscaled * sqrt(s2.post)`), the moderated t and the total degrees of freedom. `g_all` names the group of each
 #' matrix sample. The ids are those of the DA table (`da.tsv` after the key remap; `da-app.tsv` is the same table with the app's ids, row for row).
 #' The table is used only if `scMatchModerated` shows that it reproduces the DA table's raw p.
-scRefitModerated <- function(cell_dir, g_all, labels, trend = FALSE, robust = FALSE) {
+scRefitModerated <- function(cell_dir, g_all, labels, trend, robust) {
     tb <- scReadTsv(file.path(cell_dir, "matrix.tsv"))
     y <- scMatrix(tb)
     cols <- intersect(colnames(y), names(g_all))
@@ -667,11 +692,11 @@ scRefitModerated <- function(cell_dir, g_all, labels, trend = FALSE, robust = FA
 #' (relative deviation below `tol`) and whose estimate equals its log2 fold change, on every tested feature with a unique id: the falsifiable check of
 #' KIT-435 D-03 (b). `d` is the DA table as the app wrote it (the app's orientation). Returns the standard error and the degrees of freedom aligned
 #' to the rows of `d`, or a "not computed" status.
-scMatchModerated <- function(d, mod, tol = 1e-6) {
+scMatchModerated <- function(d, mod, tol = 1e-6, why = "no moderated table of the cell") {
     n <- nrow(d)
     res <- function(status, coef = NA_character_, n_checked = 0L, dev = NA_real_, se = rep(NA_real_, n), df = rep(NA_real_, n), diag = NULL)
         list(status = status, coef = coef, n_checked = as.integer(n_checked), max_rel_dev = dev, se = se, df = df, diag = diag)
-    if (is.null(mod) || !nrow(mod)) return(res(scNC("no moderated table of the cell")))
+    if (is.null(mod) || !nrow(mod)) return(res(scNC(why)))
     id <- as.character(d$feature_id)
     ok <- is.finite(d$p) & !(id %in% id[duplicated(id)])
     if (!any(ok)) return(res(scNC("no tested feature with a unique id")))
