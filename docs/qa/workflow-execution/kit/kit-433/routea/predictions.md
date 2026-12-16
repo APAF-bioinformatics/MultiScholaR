@@ -1,0 +1,45 @@
+# KIT-433 Route A, measured with the package's UniProt client: bindings and predictions, committed before any run (2026-12-17 AEDT)
+
+Script: `k433-routea.R` in this folder. It calls the client in `R/utils_uniprot_client.R` of the commit under test.
+Inputs: the two identifier-only tables of `../step0` at commit 561988cc2affa251374ab03ba8d98212e071d94a (branch
+`kit-433-step0`), read with `git show` and checked in the script against their SHA-256
+(proteomics ids 6499cabd26d690d7ae4040f558cf9da36887b1ceeeb2b8d4237df135386e1dd5, transcriptomics ids
+595c11574bad4c86c4face2e9fe83e0da8c0351f780a6c29748c814f8b778bea) and row counts (1,516 and 2,822); the reference
+cross-reference table and the demo mapping shipped in `inst/extdata/reference_mapping/`.
+
+## What is unchanged from Step 0
+Definitions, denominators, the judged WP_ form (without version), the first token of a protein group, the cap of 20
+accessions per WP_ in accession order, the classes, the decision rule per route (coverage at least 70 percent for
+proteomics and 55 percent for transcriptomics, ambiguity at most 5 percent; same reference member below 80 percent among
+WP_ resolved by both routes is a report) and the coverage predictions: all as written in `../step0/predictions.md`.
+Route B is computed offline from the shipped demo mapping on the same denominators, as at Step 0.
+
+## What changed: the instrument only
+- Every UniProt request goes through the package client: ID mapping jobs in chunks of 5,000 identifiers, a failed job
+  submitted again after a wait (at most 8 submissions, each waited for at most 10 minutes), results read page by page
+  (500 rows, next page from the Link header) instead of the stream address, every search read to its last page (Step 0
+  read one page of 25 or 50 rows), HTTP 429/500/502/503/504 and connection failures tried again (at most 5 attempts,
+  Retry-After obeyed), one UniProt release per run, answers kept per request and release for the length of the run.
+- A refusal of the client ends the run with outcome `refused` and no coverage table. Step 0 counted failed requests in a
+  class of their own and carried on; here Route A is every hop or nothing.
+- Order: the ID mapping jobs that need no search run first (they are the hops that failed at Step 0), then the searches.
+- Not asked again, with the Step 0 evidence kept: the RefSeq_Protein to UniParc mapping (no rows for any identifier at
+  release 2026_04) and the look-up of the other WP_ form (recorded only at Step 0).
+- Recorded only, after the result files are written and unable to change them: the STRING sample check (100 identifiers,
+  keyless) and the direct locus-tag look-up (Gene_Name, taxon 1280; 3 submissions of 5 minutes at most).
+
+## Predictions
+- Coverage (unchanged): Route A proteomics 75 to 85 percent, transcriptomics 60 to 70 percent, ambiguity below 3 percent.
+  Route B as measured at Step 0: 1,398 of 1,516 and 2,234 of 2,822.
+- Requests (full run): ID mapping jobs 1 (WP_ to UniProtKB, about 2,600 identifiers) + 1 (reference proteome to UniRef90,
+  about 2,900) + 2 (accessions to UniRef90, about 5,400) + 1 (UPIs to UniProtKB) + 1 (remaining accessions) + 1 (locus
+  tags) = 7, more only by resubmission; status polls 2 to 40 per submission; result pages about 32; searches about 3,200
+  (one UniParc text search per WP_ without a UniProtKB entry, one UniRef search per UPI without one: UniProt offers no
+  batch form that says which identifier a row answers). Total 3,300 to 3,500 requests, sequential, half a second apart.
+- Time: lifecycle (20 features per omic) 5 to 20 minutes, limit 40; full script 50 minutes (range 40 to 75 when UniProt's
+  mapping service is failing as it did on 16 December), limit 100 minutes (twice the prediction). Each job adds about 10
+  minutes of library set-up.
+- Lifecycle acceptance (instrument, no counted result): the script ends with exit 0 and outcome `measured`; a mapping with
+  an unknown source database is refused as `uniprot_request_invalid`; the repeated first mapping sends no new request.
+- If UniProt's mapping service stays unavailable for the whole of the client's patience, the outcome is `refused` with the
+  class and the counts of submissions and job errors; that is a result of the instrument, reported as it is.

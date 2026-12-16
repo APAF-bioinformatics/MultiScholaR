@@ -347,6 +347,7 @@ Collate:
     'utils_reference_mapping_texts.R'
     'utils_reference_engine.R'
     'utils_reference_organisms.R'
+    'utils_uniprot_client.R'
     'utils_workflow_saved_table_codec.R'
     'utils_workflow_partitions.R'
     'utils_workflow_dia_qc_rollup.R'
