@@ -1,0 +1,48 @@
+file	class	reason
+test-action-scripts.R	unused	per-route action scripts (workflow routes)
+test-alternatives.R	unused	G1(b) alternatives, export-then-load per route
+test-arm-builders.R	unused	workflow arm builders and route inputs
+test-arm-tables.R	unused	standard tables of a workflow cell
+test-arms.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-baseline.R	unused	baseline arm (DA matrices); KIT-167 declares kernel arms only
+test-chain.R	unused	G1(a) re-freeze chain and reference rows
+test-classify.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-corpus.R	unused	generated per-route input corpus
+test-coverage-rank.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-coverage-table.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-coverage.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-custom-arm.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-declaration.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-di10k.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-driver.R	unused	default-user driver parts (workflow routes)
+test-e2e.R	unused	end to end on workflow routes (wf arm)
+test-evidence.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-g13.R	unused	G13 corpus tolerance
+test-g1a-entry.R	unused	G1(a) job pieces
+test-g1a.R	unused	G1(a) against control records
+test-g1r.R	unused	G1(r) reference rows
+test-helpers.R	unused	helper extraction from workflow code
+test-inputs.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-integration.R	unused	Part B workbook integration run
+test-intervals.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-licence.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-metrics.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-p1k.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-parity-stage.R	unused	parity stage in the bundle jobs
+test-parity.R	unused	browser parity comparisons
+test-phases.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-reaudit2.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-record-uniprot.R	unused	record phase UniProt cache (no UniProt input in KIT-167 record)
+test-records.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-repair.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-repair2.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-repair3.R	unused	repair pass on workflow routes (route-bound cells)
+test-repair4.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-replay.R	unused	replay of workflow cells
+test-score.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-tab-repair.R	unused	standard tables per workflow route (repair)
+test-tab-ruv.R	unused	standard tables with RUV on a proteomics route
+test-tab.R	unused	standard tables per workflow route
+test-units.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-valrun.R	used	generic harness code the route "none" path calls (declaration, inputs, kernel and custom cells, scoring, intervals, records, units, licence, coverage)
+test-workflow.R	unused	default-user driver under shiny::testServer
