@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-167 H-FIX (VAL-1089): harness suite with lintr after the repairs; one correction pass; ceiling 1.4 rh outside the 18.0 total",
+  "label": "KIT-167 H-FIX 544b7525",
+  "package_commit": "544b7525ea81eec802487ea0f357b0e934e4ba04",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "lintr"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167-hfix-out",
+        "--lint"
+      ],
+      "env": {},
+      "out": "k167-hfix-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 100
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
