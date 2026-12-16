@@ -1,0 +1,3 @@
+dataset	role	url	members	licence	kind	redistribution	citation	source_note	truth
+toy	open	repo://docs/qa/workflow-execution/kit/kit-167/readiness/data/open.tsv		CC0	data	permitted	KIT-167 readiness toy table (synthetic)	committed synthetic file	FALSE
+toy	private	repo://docs/qa/workflow-execution/kit/kit-167/readiness/data/private.txt		none	data	not_permitted	KIT-167 readiness sentinel (synthetic string)	committed synthetic file	FALSE

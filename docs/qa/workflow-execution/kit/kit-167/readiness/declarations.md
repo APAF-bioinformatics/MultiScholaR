@@ -15,3 +15,24 @@ ceilings in flight must be at most 6.0. A request is declared here and committed
   `test-class.tsv`: a failure in a used file stops the check; failures only in unused files go to the
   owner as the pre-drafted question of K167P-12.
 - Not rerun on a failing result; an instrument fault with no result: one rerun (VAL-54, section 27 K167P-02).
+
+## N2a `k167-n2a-expect` (fail first)
+
+- Purpose: show that `expect-readiness.R` is not vacuous (K167P-10): on committed-generator fixtures it
+  fails every assertion on an empty root (`none`), passes every assertion on one correct fixture, and
+  fails exactly the one assertion each mutated fixture breaks.
+- Commit: the run branch commit holding `readiness/expect-readiness.R`, `readiness/n2a.R` and the
+  B4 tests (nothing of B1 to B3, B5, B6 yet). One scripts request, `Rscript .../readiness/n2a.R
+  k167-n2a-out`, script limit 15 min. Ceiling 0.3 rh (narrower check), expected 0.2.
+- Decision: every row of `n2a.tsv` has `as_required` TRUE. An assertion that does not fail on its
+  mutation, or fails on the correct fixture, is an instrument defect of the script (VAL-54), not a result.
+
+## T0 `k167-t0-tests` (tests first, B4 and the B5/B6 tests; K167P-09)
+
+- Purpose: B4's hand-computed tests, the generator invariants, B5's split-invariance test and B6's
+  planted missing-row case, committed before any of construct-v8.R, score-k167.R, checks.R,
+  coverage-k167.R and gate-f7.R, shown failing on a tree with none of them.
+- Commit: the same commit as N2a. One scripts request, `val-tests.R k167-t0-out --ticket
+  docs/qa/workflow-execution/kit/kit-167`, script limit 15 min. Charged to the 18.0 rh account
+  (section 26.5 step 4), ceiling 0.5 rh, expected 0.2.
+- Decision: every test file fails (the scripts are absent); no file passes.
