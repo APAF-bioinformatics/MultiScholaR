@@ -263,7 +263,7 @@ kill on Windows.
 | Environment | manager's environment plus the listed values | the controller's environment plus the same values | the same |
 | Log | appended, one per role | one file per unit, so no worker overwrites another's | the same |
 
-**Explicitly not ported:** the enforced worker limit and its OOM classification, the 16 GiB slice limit, swap off,
+**Explicitly not ported** (KIT-431 later added the worker limit on Windows; see the memory-limit row): the enforced worker limit and its OOM classification, the 16 GiB slice limit, swap off,
 the three monitor guards, all accounting and the peak window, the controller's own runtime limit, and the harness's
 suites. **Consequence:** no memory number may be claimed for Windows. What Windows keeps is the design itself: the
 application process stays small and a step's memory is returned when its worker exits.

@@ -2060,7 +2060,7 @@ First staging build with every omic in the distributable (Linux and Windows) and
    shell starts R through) runs each heavy step as a child process of the application where systemd is absent (Windows, or Linux without `systemctl`), or when the
    option `multischolar.workflow_launcher = "process"` is set. The worker keeps the per-step deadline, stops with the
    application and with its whole process tree, and returns its result the same way. Without systemd there is no
-   memory limit on the worker (except on Windows, where a Job Object holds it: see the KIT-431 entry at the top) and no memory measurement. Linux with systemd is unchanged. `processx (>= 3.9.0)` and `ps`
+   memory limit on the worker and no memory measurement (KIT-431 later added one on Windows; see the unreleased section). Linux with systemd is unchanged. `processx (>= 3.9.0)` and `ps`
    are now declared imports (both were already installed through `callr`).
  * The packaged desktop application (KIT-134) has its own entry, `runPackagedApplication()` (internal), which the
    bundle's shell starts. It takes the launcher the shell's start-up probe chose and tries, in order: the systemd
