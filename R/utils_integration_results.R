@@ -454,11 +454,12 @@ integrationWithinMediumPermutation <- function(y, batch, group) {
 #' @param adjust The `p.adjust` method.
 #' @param shown The factors whose rows are returned.
 #' @param untested_reason The reason shown when `tested` is FALSE, or NA.
+#' @param batch_reason The reason shown when `batch` is NULL.
 #' @return `data.frame(factor, samples, groups, batches, test, r2_percent, within_share_percent, within_share_adjusted_percent,
 #'   p_value, p_adjusted, adjusted_over, status, permutations, p_floor, p_exact, named, reason)`.
 #' @noRd
 integrationPairingAssociation <- function(values, factors, batch, tested = TRUE, adjust = "BH", shown = factors,
-    untested_reason = NA_character_) {
+    untested_reason = NA_character_, batch_reason = integrationGuiTexts()[["pairing_batch_not_alike"]]) {
     sample_batch <- if (is.null(batch)) rep(NA_character_, nrow(values)) else as.character(batch[match(as.character(values$biological_sample), names(batch))])
     group <- as.character(values$group)
     n <- nrow(values)
@@ -475,8 +476,7 @@ integrationPairingAssociation <- function(values, factors, batch, tested = TRUE,
             reason = if (!is.null(perm) && !isTRUE(tested)) untested_reason else reason, stringsAsFactors = FALSE)
     }
     rows <- if (is.null(batch)) {
-        lapply(factors, row, perm = NULL, reason = paste("Pairing was not tested: the batch is missing for some runs, or a sample has",
-            "different batches in different data sets."))
+        lapply(factors, row, perm = NULL, reason = batch_reason)
     } else {
         tryCatch(lapply(factors, function(name) row(name, integrationWithinMediumPermutation(values[[name]], sample_batch, group))),
             integration_pairing_refused = function(condition) lapply(factors, row, perm = NULL, reason = conditionMessage(condition)))
@@ -504,8 +504,11 @@ integrationPairingAssociation <- function(values, factors, batch, tested = TRUE,
 #' @noRd
 integrationResultsPairingBatch <- function(object, model_parameters, samples, views) {
     omics <- unique(integrationViewOmics(object)[views])
-    declared_somewhere <- any(vapply(object@inputs, function(entry) entry$omic %in% omics && "batch" %in% names(as.data.frame(entry$samples)),
-        logical(1)))
+    # A batch counts as declared only with at least one non-empty value (the GUI's default column is all empty).
+    declared_somewhere <- any(vapply(object@inputs, function(entry) {
+        samples <- as.data.frame(entry$samples)
+        entry$omic %in% omics && "batch" %in% names(samples) && any(!is.na(samples$batch) & nzchar(trimws(as.character(samples$batch))))
+    }, logical(1)))
     design <- integrationApplySampleMatch(object@design_matrix, model_parameters$sample_match_table)
     batch <- integrationDeclaredBatch(object, design, samples, omics)
     if (!is.null(batch) && !all(samples %in% names(batch))) batch <- NULL

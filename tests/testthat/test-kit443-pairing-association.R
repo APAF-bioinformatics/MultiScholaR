@@ -142,7 +142,8 @@ test_that("KIT-443 PRE-2 (K443P2-02): a batch declared in some data sets but not
     values <- k443Values()
     table <- integrationPairingAssociation(values, c("Factor1", "Factor2"), NULL)
     expect_identical(table$status, rep("cannot_test", 2L))
-    expect_match(table$reason[[1L]], "different batches in different data sets", fixed = TRUE)
+    expect_match(table$reason[[1L]], "has only one value", fixed = TRUE)
+    expect_match(table$reason[[1L]], "DRAFT", fixed = TRUE)
     expect_false(any(table$named))
 })
 
@@ -237,4 +238,29 @@ test_that("KIT-443 PRE-2: the declared batch comes from integrationDeclaredBatch
         c("proteomics", "transcriptomics"))
     expect_null(none$batch)
     expect_false(none$declared_somewhere)
+    # C1: the GUI's default all-empty batch column (missing values, or blanks) is not a declared batch.
+    for (empty in list(rep(NA_character_, 12L), rep("  ", 12L), rep("", 12L))) {
+        root4 <- withr::local_tempdir()
+        blank <- make(root4, "proteomics", empty)
+        blank_rna <- make(root4, "transcriptomics", empty)
+        found_blank <- integrationResultsPairingBatch(integrationViewsFromInputs(c(blank$dir, blank_rna$dir))$object, list(), blank$biological,
+            c("proteomics", "transcriptomics"))
+        expect_null(found_blank$batch)
+        expect_false(found_blank$declared_somewhere)
+    }
+})
+
+test_that("KIT-443 PRE-2 (C3, VAL-1085): when BH ties the adjusted p-values the factor with the larger share within media is named", {
+    # A and B both have the exact p 1/720 (their pairs line up), so BH gives them the same adjusted p. A: 10.4% of all variation,
+    # 100% within media; B: 99.3% of all variation, 99.5% within media. Breaking ties on the share of all variation (the earlier rule)
+    # would name B; VAL-1085 names A.
+    values <- data.frame(biological_sample = sprintf("%s_%d", rep(c("RPMI", "Sera"), each = 6L), rep(1:6, 2L)),
+        group = rep(c("RPMI", "Sera"), each = 6L), FactorB = c(1, 2, 3, 4, 5, 6, 1.5, 2, 3, 4, 5, 6.5), FactorA = c(1:6, 11:16),
+        stringsAsFactors = FALSE)
+    table <- integrationPairingAssociation(values, c("FactorB", "FactorA"), k443Declared(values))
+    expect_equal(table$p_value, c(1 / 720, 1 / 720))
+    expect_equal(table$p_adjusted[[1L]], table$p_adjusted[[2L]])
+    expect_gt(table$r2_percent[[1L]], table$r2_percent[[2L]])
+    expect_gt(table$within_share_percent[[2L]], table$within_share_percent[[1L]])
+    expect_identical(table$named, c(FALSE, TRUE))
 })
