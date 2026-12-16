@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-435 Cox check diagnostic, fail-first: scorer tests on 7a3788d43 (tests only); coordinator ruling 2026-12-17",
+  "label": "KIT-435 ff3 7a3788d43 scorer only (expected: the diagnostic block fails)",
+  "package_commit": "7a3788d4387b3a827d7f81ee55decf4d24f8377e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/scorer/run-scorer-tests.R",
+      "args": [
+        "k435-ff3-scorer",
+        "all"
+      ],
+      "env": {},
+      "out": "k435-ff3-scorer",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
