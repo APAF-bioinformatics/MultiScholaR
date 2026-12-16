@@ -306,17 +306,6 @@ k295RemapKeys <- function(cells_dir, runs, key_of) {
             k295Write(tb, p)
             n <- n + 1L
         }
-        # KIT-435: the moderated fit's table (private) takes the same ids as the DA table; not counted in the result below
-        pm <- file.path(cells_dir, run, "da-moderated.tsv")
-        if (file.exists(pm) && !file.exists(file.path(cells_dir, run, "da-moderated-app.tsv"))) {
-            tb <- utils::read.delim(pm, check.names = FALSE, stringsAsFactors = FALSE, quote = "", na.strings = character())
-            file.copy(pm, file.path(cells_dir, run, "da-moderated-app.tsv"))
-            ids <- as.character(tb$feature_id)
-            kk <- key_of(ids)
-            ok <- as.character(kk$status) %in% "ok" & !is.na(kk$key) & nzchar(as.character(kk$key))
-            tb$feature_id <- ifelse(ok, as.character(kk$key), paste0("unmapped:", ids))
-            k295Write(tb, pm)
-        }
     }
     c(tables = n, marked = marked)
 }

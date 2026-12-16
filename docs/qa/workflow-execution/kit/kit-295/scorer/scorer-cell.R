@@ -110,7 +110,6 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
     ruv_path <- file.path(cell_dir, "ruv.tsv")
     ruv <- if (file.exists(ruv_path)) scReadTsv(ruv_path, id_cols = c("assay", "sample", "factor"))
     da <- scNormaliseDa(scReadTsv(file.path(cell_dir, "da.tsv")), plan$key_adapter %||% "identity", key_fn, keep_adj = nzchar(export_mode))
-    mod <- if (nzchar(export_mode)) tryCatch(scReadModerated(cell_dir), error = function(e) NULL)
     add("n_unmapped_keys", attr(da, "n_unmapped"))
     base_pre <- if (is.null(base_cell_dir)) pre else scMatrix(scReadTsv(file.path(base_cell_dir, "matrix_pre_ruv.tsv")))
     base_da <- if (is.null(base_cell_dir)) da else
@@ -125,6 +124,8 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
     smp <- samples[ms$at, , drop = FALSE]
     rownames(smp) <- all_cols
     g_all <- stats::setNames(as.character(smp$group), all_cols)
+    # KIT-435 D-03 (b): the Cox aggregates need the moderated fit; the scorer refits the cell's matrix and the check decides whether it is used
+    mod <- if (identical(export_mode, "aggregate")) tryCatch(scRefitModerated(cell_dir, g_all, unique(da$contrast)), error = function(e) NULL)
     ncols <- plan$nuisance_cols %||% character()
     ntypes <- plan$nuisance_types %||% rep("categorical", length(ncols))
     nuis_all <- if (length(ncols)) {
@@ -375,7 +376,7 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
             if (nzchar(export_mode)) {
                 est <- tryCatch({
                     if (basename(rec_dir) %in% getOption("k295.test.export_fail", character())) stop("test switch: the export of this cell is refused", call. = FALSE)
-                    mm <- if (!is.null(mod)) scMatchModerated(d, mod)
+                    mm <- if (identical(export_mode, "aggregate")) scMatchModerated(d, mod)
                     chk <- if (!is.null(mm)) data.frame(run = export_meta$run, assay = a, contrast = ct, status = mm$status, coef = mm$coef,
                                                         n_checked = mm$n_checked, max_rel_dev = mm$max_rel_dev, stringsAsFactors = FALSE)
                     if (identical(export_mode, "aggregate")) {
@@ -603,16 +604,56 @@ scCountRows <- function(x) {
     out
 }
 
-#' The moderated fit's table of a proteomics cell (`da-moderated.tsv`, private, written by the cell hook), or NULL
-scReadModerated <- function(cell_dir) {
-    p <- file.path(cell_dir, "da-moderated.tsv")
-    if (!file.exists(p)) return(NULL)
-    scReadTsv(p, id_cols = c("feature_id", "coef"))
+#' KIT-435 D-03 (b): the moderated fit of a proteomics cell, refitted by the scorer from the cell's private `matrix.tsv` with the app's own limma steps
+#' (`lmFit` on the group means, `contrasts.fit` for each contrast label `first-second` of the DA table, `eBayes`). One row per feature and contrast: the
+#' estimate, its standard error (`stdev.unscaled * sqrt(s2.post)`), the moderated t and the total degrees of freedom. `g_all` names the group of each
+#' matrix sample. The ids are those of the DA table (`da.tsv` after the key remap; `da-app.tsv` is the same table with the app's ids, row for row).
+#' The table is used only if `scMatchModerated` shows that it reproduces the DA table's raw p.
+scRefitModerated <- function(cell_dir, g_all, labels) {
+    tb <- scReadTsv(file.path(cell_dir, "matrix.tsv"))
+    y <- scMatrix(tb)
+    cols <- intersect(colnames(y), names(g_all))
+    if (length(cols) < 3L) stop("fewer than 3 matrix samples have a group", call. = FALSE)
+    y <- y[, cols, drop = FALSE]
+    grp <- factor(unname(g_all[cols]))
+    assay <- if ("assay" %in% names(tb)) as.character(tb$assay) else rep("all", nrow(tb))
+    ids <- as.character(tb$feature_id)
+    app_f <- file.path(cell_dir, "da-app.tsv")
+    if (file.exists(app_f)) {
+        a <- scReadTsv(app_f)
+        b <- scReadTsv(file.path(cell_dir, "da.tsv"))
+        if (nrow(a) != nrow(b)) stop("da-app.tsv and da.tsv differ in length", call. = FALSE)
+        from <- paste(if ("assay" %in% names(a)) a$assay else "all", a$feature_id, sep = "\r")
+        keep <- !duplicated(from)
+        ids <- as.character(b$feature_id)[keep][match(paste(assay, ids, sep = "\r"), from[keep])]
+    }
+    design <- stats::model.matrix(~ 0 + grp)
+    colnames(design) <- levels(grp)
+    fit0 <- limma::lmFit(y, design)
+    out <- list()
+    for (lab in as.character(labels)) {
+        pos <- gregexpr("-", lab, fixed = TRUE)[[1L]]
+        hit <- NULL
+        for (p in pos[pos > 0L]) {
+            first <- substr(lab, 1L, p - 1L); second <- substr(lab, p + 1L, nchar(lab))
+            if (first %in% levels(grp) && second %in% levels(grp)) { hit <- c(first, second); break }
+        }
+        if (is.null(hit)) next                      # a label that is not `group-group` has no refit: the check then fails for it
+        cm <- matrix(0, nrow = ncol(design), ncol = 1L, dimnames = list(colnames(design), lab))
+        cm[hit[[1L]], 1L] <- 1; cm[hit[[2L]], 1L] <- -1
+        fit <- limma::eBayes(limma::contrasts.fit(fit0, cm))
+        out[[length(out) + 1L]] <- data.frame(feature_id = ids, coef = lab, estimate = unname(fit$coefficients[, 1L]),
+                                              se = unname(fit$stdev.unscaled[, 1L] * sqrt(fit$s2.post)), t = unname(fit$t[, 1L]),
+                                              df_total = rep(as.numeric(fit$df.total), length.out = nrow(y)), stringsAsFactors = FALSE)
+    }
+    if (!length(out)) stop("no contrast label of the DA table names two groups", call. = FALSE)
+    res <- do.call(rbind, out)
+    res[!is.na(res$feature_id), , drop = FALSE]
 }
 
 #' Which coefficient of the moderated fit is this DA table? The one whose moderated t and total degrees of freedom reproduce the table's raw p
 #' (relative deviation below `tol`) and whose estimate equals its log2 fold change, on every tested feature with a unique id: the falsifiable check of
-#' KIT-435 D-03 (a). `d` is the DA table as the app wrote it (the app's orientation). Returns the standard error and the degrees of freedom aligned
+#' KIT-435 D-03 (b). `d` is the DA table as the app wrote it (the app's orientation). Returns the standard error and the degrees of freedom aligned
 #' to the rows of `d`, or a "not computed" status.
 scMatchModerated <- function(d, mod, tol = 1e-6) {
     n <- nrow(d)
@@ -641,7 +682,7 @@ scMatchModerated <- function(d, mod, tol = 1e-6) {
             return(res("computed", cf, sum(use), dev, se, df))
         }
     }
-    res(scNC("no coefficient of the moderated fit reproduces the raw p of the table"), n_checked = sum(ok), dev = worst)
+    res(scNC("moderated check failed: no coefficient of the refit reproduces the raw p and the log2 fold change of the table"), n_checked = sum(ok), dev = worst)
 }
 
 #' The Cox aggregates of one cell, contrast and truth id (VAL-47: no feature key, no per-feature value). `class` is the truth's species for a scored
