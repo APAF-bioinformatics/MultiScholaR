@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-438 fail-first: the two new test files on the base (stage B tip plus the test files only); every block must fail at its opener",
+  "label": "KIT-438 fail-first on kit-438-base d0fd30bf",
+  "package_commit": "d0fd30bf9f812ce9cc0ffd72cdea22c3b2658e52",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": ["test-kit438-coregulation-module.R", "test-kit438-coregulation-browser.R"],
+  "shards": 2,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

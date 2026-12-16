@@ -1,0 +1,27 @@
+{
+  "requested_by": "KIT-438 L0: stage B timing at the design size (Apply rule), WebGL context, one real click through the module, refusal, SVG and WebGL timing ladders",
+  "label": "KIT-438 L0 on kit-438 b21176ea",
+  "package_commit": "b21176ea76c65363f9a5bcf71af9e2d8f6a55906",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-438/l0.R",
+      "args": ["out-l0", "all"],
+      "env": {},
+      "out": "out-l0",
+      "out_pattern": "\\.(tsv|txt|png)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
