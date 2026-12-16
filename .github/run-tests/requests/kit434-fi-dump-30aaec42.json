@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-434 implementer: fold-in item (I434-01 to I434-07), head, saved-DA with the freeze dump",
+  "label": "KIT-434 fold-in: head, saved-DA with the freeze dump",
+  "package_commit": "30aaec42bc2c49b1964e35ca94c26db3e7169fdb",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": ["test-workflow-saved-da.R","test-dia-limpa-ruv-rules.R","test-workflow-analysis-record.R","test-kit331-da-residual-df.R"],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {"MULTISCHOLAR_KIT112_W1_DUMP": "1"},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

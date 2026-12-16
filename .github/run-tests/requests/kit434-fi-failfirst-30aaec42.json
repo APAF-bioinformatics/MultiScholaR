@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-434 implementer: fold-in item (I434-01 to I434-07), fail-first (new tests, base vs head)",
+  "label": "KIT-434 fold-in: fail-first (new tests, base vs head)",
+  "package_commit": "30aaec42bc2c49b1964e35ca94c26db3e7169fdb",
+  "base_commit": "1f299d8131a35532a61461e1d1a28dd2a939219c",
+  "tools_ref": "",
+  "tests": ["test-kit434-replicate-averaging.R"],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
