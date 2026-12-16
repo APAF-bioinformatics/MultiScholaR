@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-418: audit fold-in, new tests failing on the pre-fold-in head 2152c5a7",
+  "label": "KIT-418 fold-in fail-first",
+  "package_commit": "ae10f8362b26da2c9614bb348a9cad64312028cd",
+  "base_commit": "2152c5a740dd77c880fbd6362e8a638324c8e54c",
+  "tools_ref": "",
+  "tests": [
+    "test-kit418-enrichment-background.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
