@@ -305,7 +305,8 @@ test_that("KIT-435 D-01: every per-feature file leaves the job only encrypted to
     expect_setequal(list.files(out), c("feature-lfc-toy-prot_lfq.tsv.enc", "feature-lfc-toy2-prot_lfq.tsv.enc", "passphrase.rsa", "feature-export-encrypted.tsv"))
     expect_length(list.files(out, "^feature-lfc-.*[.]tsv$"), 0L)                                  # no plain per-feature file in the output
     expect_equal(file.size(file.path(out, "passphrase.rsa")), 256)
-    expect_false(any(grepl("PROTEIN_A", unlist(lapply(list.files(out, full.names = TRUE), function(f) readLines(f, warn = FALSE, skipNul = TRUE))))))
+    has_plain <- vapply(list.files(out, full.names = TRUE), function(f) grepl("PROTEIN_A", rawToChar(Filter(function(x) x != as.raw(0L), readBin(f, "raw", file.size(f)))), fixed = TRUE, useBytes = TRUE), NA)
+    expect_false(any(has_plain))
     expect_equal(tab$rows, c(2L, 2L))
     # the laptop key reads it: passphrase by RSA-OAEP, file by AES-256-CBC with PBKDF2
     pw <- file.path(d, "pw"); dec <- file.path(d, "dec.tsv")
