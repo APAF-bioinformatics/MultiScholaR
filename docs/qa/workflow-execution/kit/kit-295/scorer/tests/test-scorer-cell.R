@@ -547,7 +547,11 @@ test_that("KIT-435 test 3 (regression, not fail-first): with the flag absent or 
     expect_identical(sha_of(NULL), a)                           # deterministic within one process
     if ("export_features" %in% names(SC_PLAN_OPTIONAL)) expect_identical(sha_of(c("FALSE", "FALSE", "FALSE")), a)
     outp <- Sys.getenv("K435_SHA_OUT")
-    if (nzchar(outp)) { dir.create(outp, recursive = TRUE, showWarnings = FALSE); utils::write.table(a, file.path(outp, "scorer-output-sha256.tsv"), sep = "\t", quote = FALSE, row.names = FALSE) }
+    if (nzchar(outp)) {
+        if (!grepl("^/", outp)) outp <- file.path(Sys.getenv("K295_ROOT"), outp)  # test_file() changes the working directory
+        dir.create(outp, recursive = TRUE, showWarnings = FALSE)
+        utils::write.table(a, file.path(outp, "scorer-output-sha256.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+    }
     base_f <- file.path(sc_dir, "tests", "k435-regression-base.tsv")
     if (file.exists(base_f)) expect_identical(a, utils::read.delim(base_f, colClasses = "character", stringsAsFactors = FALSE))
 })
