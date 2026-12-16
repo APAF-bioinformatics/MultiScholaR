@@ -1,0 +1,43 @@
+{
+  "requested_by": "KIT-438 head tests (module, browser C6, dependents) and L0 browser rerun 2 (VAL-54: the script fixture lacked display_name, the ladder timer waited on a wrong marker count)",
+  "label": "KIT-438 head + L0 browser on kit-438 a6549d57",
+  "package_commit": "a6549d57d488373aad0721e22da39e7541fb4611",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit438-coregulation-module.R",
+    "test-kit438-coregulation-browser.R",
+    "test-integration-gui.R",
+    "test-integration-results.R",
+    "test-integration-results-mofa.R",
+    "test-kit323-integration-bus-slot.R",
+    "test-kit240-integration-default.R",
+    "test-e2e-test-mode-integration.R",
+    "test-kit436-coregulation-pairs.R",
+    "test-kit436-integration-input-da.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-438/l0.R",
+      "args": [
+        "out-l0",
+        "browser"
+      ],
+      "env": {},
+      "out": "out-l0",
+      "out_pattern": "\\.(tsv|txt|png)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
