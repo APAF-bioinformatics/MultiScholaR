@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-167 rehearsal rerun with hypothesis tokens (mapping cells ended in a C-level error) and the V9 coverage timing pilot (the full run timed out at 44 min); expected 0.2 rh",
+  "label": "KIT-167 rehearsal 3 and V9 pilot 2657842b",
+  "package_commit": "2657842b0a49d00bd3e0770cee23b09e85be6c3e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/rehearse-arms.R",
+      "args": [
+        "k167g-reh"
+      ],
+      "env": {},
+      "out": "k167g-reh",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 45
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/coverage-pilot.R",
+      "args": [
+        "k167g-pilot"
+      ],
+      "env": {},
+      "out": "k167g-pilot",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
