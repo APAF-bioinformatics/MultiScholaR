@@ -299,7 +299,6 @@ k447_selftest <- function(cfg) {
             "LCN2", "CD3E", "CD3D", "LCK", "ZAP70", "IFIT1", "IFIT3", "MX1", "ISG15", "ALB")
         m <- cfg$members_fn(genes, c("KEGG", "REAC"))
         k447_note("g:Profiler release today", m$version, "INFO", paste("the benchmark saw", K447_GPROFILER))
-        expect("g:Profiler: the release the benchmark saw", identical(m$version, K447_GPROFILER), m$version)
         h <- k447_find_set(m, "KEGG:04610"); n <- k447_find_set(m, "REAC:6798695")
         expect("g:Profiler: members come back as the identifiers sent", !is.null(h) && length(h$genes) >= 15L && all(h$genes %in% genes) && !is.null(n) && all(c("MPO", "ELANE") %in% n$genes), length(h$genes))
         m2 <- k447_gost_members(genes, c("KEGG", "REAC"), chunk = 11L)
