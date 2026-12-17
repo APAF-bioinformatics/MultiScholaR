@@ -518,7 +518,7 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
         output$ruv_default_note <- shiny::renderUI({
             table <- shown_table()$table
             text <- switch(as.character(table$selected), technical_replicates = table$texts[["default_technical_replicates"]],
-                supplied_controls = NULL, table$texts[["default_none"]])
+                batch_in_model = table$texts[["default_batch_in_model"]], supplied_controls = NULL, table$texts[["default_none"]])
             if (is.null(text)) NULL else shiny::helpText(text)
         })
     }
@@ -934,16 +934,28 @@ omicNormRuvMarkTable <- function(table, technical, controls = FALSE, batch = NUL
     preferred <- if (isTRUE(technical)) table$selected_with_technical_replicates
     open <- vapply(table$options, \(option) is.null(option$unavailable_now) && !identical(option$status, "unavailable"), NA)
     ids <- vapply(table$options, `[[`, character(1), "id")
-    table$selected <- if (!is.null(preferred) && preferred %in% ids[open]) preferred else
+    # KIT-441 (VAL-1003): on a table that names one (the TMT route's), the batch option selected when it is open, that is
+    # when the design declares an estimable batch; it comes before the technical-replicate default. A supplied control
+    # list closes it (`omicNormRuvMarkBatchOptions()`) and still selects `supplied_controls` below.
+    with_batch <- table$selected_with_batch
+    use_batch <- !is.null(with_batch) && with_batch %in% ids[open]
+    table$selected <- if (use_batch) with_batch else if (!is.null(preferred) && preferred %in% ids[open]) preferred else
         if (table$selected %in% ids[open]) table$selected else table$recommended
     if (isTRUE(controls) && "supplied_controls" %in% ids[open]) {
         table$selected <- "supplied_controls"
     }
+    if (identical(table$selected, with_batch)) {
+        # The default is no longer no RUV: the note of the first option does not say that the app starts there.
+        table$options <- lapply(table$options, function(option) {
+            if (identical(option$id, "none")) option$note <- sub(" This is where the app starts.", "", option$note, fixed = TRUE)
+            option
+        })
+    }
     table
 }
 
-#' KIT-314 (VAL-560 B, C). The two batch options on this session: dropped unless test features are on and the design
-#' declares a batch; otherwise open when the declaration is estimable, and closed with the reason (the pairs that cannot
+#' KIT-314 (VAL-560 B, C), KIT-441. The two batch options on this session: dropped unless the design section is on
+#' (`omicGuiRuvBatchOptionsEnabled()`) and the design declares a batch; otherwise open when the declaration is estimable, and closed with the reason (the pairs that cannot
 #' be separated, too few degrees of freedom, a supplied control list) when it is not. Another reason already set (the
 #' technical-replicate precondition) stays.
 #' @param options The table's options. @param texts The table's texts.
@@ -969,8 +981,8 @@ omicNormRuvMarkBatchOptions <- function(options, texts, batch, supplied = FALSE)
     })
 }
 
-#' KIT-314. The declaration of the head state's design (`omicBatchDeclaration`), from the state's metadata and design
-#' table only; NULL with test features off, without a session state or when it cannot be read.
+#' KIT-314, KIT-441. The declaration of the head state's design (`omicBatchDeclaration`), from the state's metadata and design
+#' table only; NULL with the design section off, without a session state or when it cannot be read.
 #' @param manager The bus's state manager.
 #' @noRd
 omicNormRuvHeadBatchDeclaration <- function(manager) {

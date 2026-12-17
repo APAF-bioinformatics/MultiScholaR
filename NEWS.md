@@ -82,6 +82,14 @@
    saved before this change replays as it was made; a record that names another rule, or a replay that decides the replicates
    differently from the record, is refused. A feature whose RUV factor or batch cannot be estimated on the unit means is
    not tested and is counted in the notice, the record and the report.
+ * DRAFT WORDING FOR THE OWNER (KIT-441). The two options that put the batch you entered in the statistical model are now shown
+   in every omic without the test-features switch, whenever your design declares a batch (they stay closed, with the reason, when the
+   batch cannot be estimated). For a TMT project (a Proteome Discoverer TMT import) whose design declares a batch, normally the
+   plex, with at least two levels, the RUV tab now opens on "Use the batch you entered in the model" instead of no RUV, as is usual
+   for multi-plex TMT; you can still choose another option, and a project saved with another choice replays with that choice. In
+   the real multi-plex TMT data of KIT-295 run 3, no RUV found 1 of 40 true differences and the batch in the model found 37 of them
+   with 1 false. In DIA with limpa (batch in the model), lipidomics and metabolomics (both options) the table says "Not advised".
+   LFQ, DIA with IQ and every other omic keep their defaults.
  * DRAFT WORDING FOR THE OWNER (KIT-429). Integration enrichment no longer says that features "matched" a database when only the
    form of the identifier was checked. For STRING, a name look-up before the submission counts the identifiers sent, those STRING has an
    entry for and those it has none for; the counts are saved with the answer (a new STRING answer has a new checksum; an older one
