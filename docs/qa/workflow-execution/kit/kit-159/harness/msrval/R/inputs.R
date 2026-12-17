@@ -236,9 +236,16 @@ valInputPath <- function(role, member = NULL) {
 #' @param out_dir Output folder.
 #' @param repo_root Root of `repo://` paths.
 #' @param download,backoff As [valFetchInputs()].
+#' @param range_members If `TRUE`, a draft row with `members` whose URL is an https `.zip` is not
+#'   downloaded whole: the zip's central directory and the named members are read by HTTP range
+#'   requests ([valRangeMembers()]) and the row records the member's SHA-256 in `sha256` and the
+#'   zip's size in `bytes` (the zip's own hash is then not known). Default `FALSE`: the whole file.
+#' @param range_fetch `NULL`, or `list(size = function(url), get = function(url, from, to))`
+#'   replacing the curl range reads (tests).
 #' @return The recorded manifest.
 #' @export
-valRecordInputs <- function(draft, dest, out_dir, repo_root = ".", download = NULL, backoff = 30) {
+valRecordInputs <- function(draft, dest, out_dir, repo_root = ".", download = NULL, backoff = 30,
+                            range_members = FALSE, range_fetch = NULL) {
     if (is.character(draft)) {
         draft <- utils::read.delim(draft, colClasses = "character", na.strings = character(),
                                    stringsAsFactors = FALSE)
@@ -256,6 +263,9 @@ valRecordInputs <- function(draft, dest, out_dir, repo_root = ".", download = NU
         file <- basename(sub("[?#].*$", "", r$url))
         path <- file.path(dest, r$dataset, file)
         dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+        if (isTRUE(range_members) && nzchar(r$members) && grepl("^https://.*\\.zip$", r$url)) {
+            return(valRecordRangeRow(r, path, out_dir, dest, range_fetch))
+        }
         if (!valObtain(r$url, path, repo_root, download, 3L, backoff)) {
             valAbort("{r$role}: the input could not be fetched", "val_input_unavailable")
         }
@@ -463,4 +473,135 @@ valRecordUniprot <- function(accessions, out_dir, cache_dir, annotate = NULL, re
     utils::write.table(row, file.path(out_dir, "uniprot.tsv"), sep = "\t", quote = FALSE,
                        row.names = FALSE)
     invisible(row)
+}
+
+
+#' Remote size and range reads with curl (200/206 required)
+#' @noRd
+valCurlRange <- function() {
+    handle <- function(...) curl::new_handle(useragent = USER_AGENT, timeout = 600, ...)
+    list(
+        size = function(url) {
+            h <- handle(nobody = TRUE)
+            r <- curl::curl_fetch_memory(url, h)
+            hd <- curl::parse_headers_list(r$headers)
+            as.numeric(hd[["content-length"]])
+        },
+        get = function(url, from, to) {
+            h <- handle()
+            curl::handle_setheaders(h, Range = sprintf("bytes=%.0f-%.0f", from, to))
+            r <- curl::curl_fetch_memory(url, h)
+            if (!r$status_code %in% c(200L, 206L) || length(r$content) != to - from + 1) {
+                valAbort("range read {from}-{to} of {url} failed (HTTP {r$status_code})",
+                         "val_input_unavailable")
+            }
+            r$content
+        })
+}
+
+#' Read named members of a remote zip by HTTP range requests
+#'
+#' Reads the end of the zip (end-of-central-directory record, then the central directory) and, for
+#' each member, its local header and compressed bytes. The pieces are written at their own offsets
+#' into a sparse file of the zip's full size, from which `utils::unzip()` extracts the members
+#' (and checks their CRC-32). Zip64 archives are refused. Nothing else of the zip is downloaded.
+#'
+#' @param url https URL of the zip.
+#' @param members Member names.
+#' @param sparse_path Where to write the sparse reconstruction.
+#' @param exdir Where to extract the members.
+#' @param fetch `list(size, get)` as [valRecordInputs()]'s `range_fetch`; default curl.
+#' @return A list: `zip_bytes`, `entries` (data frame: member, crc32, compressed_bytes,
+#'   uncompressed_bytes, method, local_offset), `paths` (the extracted files), `bytes_read`.
+#' @export
+valRangeMembers <- function(url, members, sparse_path, exdir, fetch = NULL) {
+    fetch <- fetch %||% valCurlRange()
+    size <- fetch$size(url)
+    le <- function(x, n) sum(as.numeric(as.integer(x[seq_len(n)])) * 256^(seq_len(n) - 1))
+    tail_n <- min(size, 70000)
+    tail_from <- size - tail_n
+    tail <- fetch$get(url, tail_from, size - 1)
+    bytes_read <- length(tail)
+    sig <- as.raw(c(0x50, 0x4b, 0x05, 0x06))
+    at <- which(vapply(seq_len(length(tail) - 21L), function(i) all(tail[i:(i + 3L)] == sig), NA))
+    if (length(at) == 0L) valAbort("no end-of-central-directory record in {url}", "val_input_unavailable")
+    e <- tail[at[[length(at)]]:length(tail)]
+    cd_size <- le(e[13:16], 4)
+    cd_off <- le(e[17:20], 4)
+    if (cd_size == 4294967295 || cd_off == 4294967295 || le(e[11:12], 2) == 65535) {
+        valAbort("{url} is a zip64 archive", "val_input_unavailable")
+    }
+    cd <- if (cd_off >= tail_from) tail[(cd_off - tail_from + 1):(cd_off - tail_from + cd_size)] else {
+        bytes_read <- bytes_read + cd_size
+        fetch$get(url, cd_off, cd_off + cd_size - 1)
+    }
+    entries <- list()
+    pos <- 1L
+    while (pos + 45L <= length(cd) && all(cd[pos:(pos + 3L)] == as.raw(c(0x50, 0x4b, 0x01, 0x02)))) {
+        n <- le(cd[(pos + 28L):(pos + 29L)], 2)
+        m <- le(cd[(pos + 30L):(pos + 31L)], 2)
+        k <- le(cd[(pos + 32L):(pos + 33L)], 2)
+        nm <- rawToChar(cd[(pos + 46L):(pos + 45L + n)])
+        entries[[nm]] <- data.frame(member = nm, crc32 = sprintf("%08x", le(cd[(pos + 16L):(pos + 19L)], 4)),
+                                    compressed_bytes = le(cd[(pos + 20L):(pos + 23L)], 4),
+                                    uncompressed_bytes = le(cd[(pos + 24L):(pos + 27L)], 4),
+                                    method = le(cd[(pos + 10L):(pos + 11L)], 2),
+                                    local_offset = le(cd[(pos + 42L):(pos + 45L)], 4),
+                                    stringsAsFactors = FALSE)
+        pos <- pos + 46L + n + m + k
+    }
+    missing <- setdiff(members, names(entries))
+    if (length(missing) > 0L) {
+        valAbort("{url}: no central-directory entry for {paste(missing, collapse = ', ')}",
+                 "val_input_unavailable")
+    }
+    dir.create(dirname(sparse_path), recursive = TRUE, showWarnings = FALSE)
+    con <- file(sparse_path, "w+b")
+    on.exit(close(con), add = TRUE)
+    put <- function(offset, bytes) {
+        seek(con, offset, rw = "write")
+        writeBin(bytes, con)
+    }
+    seek(con, size - 1, rw = "write")
+    writeBin(as.raw(0), con)
+    put(tail_from, tail)
+    if (cd_off < tail_from) put(cd_off, cd)
+    for (nm in members) {
+        en <- entries[[nm]]
+        lh <- fetch$get(url, en$local_offset, en$local_offset + 29)
+        total <- 30 + le(lh[27:28], 2) + le(lh[29:30], 2) + en$compressed_bytes
+        put(en$local_offset, fetch$get(url, en$local_offset, en$local_offset + total - 1))
+        bytes_read <- bytes_read + total
+    }
+    flush(con)
+    utils::unzip(sparse_path, files = members, exdir = exdir)
+    paths <- file.path(exdir, members)
+    if (!all(file.exists(paths))) valAbort("{url}: a member did not extract", "val_input_unavailable")
+    list(zip_bytes = size, entries = do.call(rbind, unname(entries[members])), paths = paths,
+         bytes_read = bytes_read)
+}
+
+#' One range-recorded draft row (see [valRecordInputs()], `range_members`)
+#' @noRd
+valRecordRangeRow <- function(r, path, out_dir, dest, range_fetch) {
+    names_m <- trimws(strsplit(r$members, ";", fixed = TRUE)[[1L]])
+    exdir <- file.path(dest, r$dataset, paste0(r$role, "-members"))
+    res <- valRangeMembers(r$url, names_m, paste0(path, ".sparse"), exdir, range_fetch)
+    mm <- data.frame(member = names_m, sha256 = vapply(res$paths, valSha256, character(1)),
+                     bytes = file.size(res$paths), crc32 = res$entries$crc32,
+                     compressed_bytes = res$entries$compressed_bytes,
+                     local_offset = res$entries$local_offset, zip_bytes = res$zip_bytes,
+                     stringsAsFactors = FALSE)
+    members_file <- paste0("members-", r$role, ".tsv")
+    utils::write.table(mm, file.path(out_dir, members_file), sep = "\t", quote = FALSE,
+                       row.names = FALSE)
+    unlink(paste0(path, ".sparse"))
+    data.frame(dataset = r$dataset, role = r$role, file = basename(path), url = r$url, accession = "",
+               licence = r$licence, kind = r$kind, redistribution = r$redistribution,
+               citation = r$citation, sha256 = mm$sha256[[1L]],
+               bytes = format(res$zip_bytes, scientific = FALSE), members = members_file,
+               keep_archive = FALSE, optional = FALSE, commit = FALSE,
+               retrieved = format(Sys.Date()), source_note = paste0(r$source_note,
+                   "; range-read member (sha256 is the member's, bytes the zip's)"),
+               stringsAsFactors = FALSE)
 }

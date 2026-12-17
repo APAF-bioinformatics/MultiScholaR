@@ -94,7 +94,8 @@ finish <- function(out, manifest, prov_phase, outputs = list()) {
 if (phase == "record") {
     out <- file.path("val-out", "record", label)
     dir.create(out, recursive = TRUE, showWarnings = FALSE)
-    manifest <- msrval::valRecordInputs(draft, file.path(tmp_root, "val-data"), out, repo_root = ".")
+    manifest <- msrval::valRecordInputs(draft, file.path(tmp_root, "val-data"), out, repo_root = ".",
+                                        range_members = "--range-members" %in% opts)
     # R1 (r1.12): a UniProt cache recorded from a committed accession list; only uniprot.tsv
     # (release and hash) enters the record folder, the cache stays private
     if (!is.null(optValue("--uniprot"))) {
