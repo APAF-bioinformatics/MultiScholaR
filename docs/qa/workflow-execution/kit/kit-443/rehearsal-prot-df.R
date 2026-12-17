@@ -96,7 +96,7 @@ steps <- HENV$guiEntryProtSteps(lane)
 steps <- Filter(function(s) identical(s$kind, "action"), steps)
 keep <- seq_len(which(vapply(steps, function(s) identical(s$id, LAST_STEP), NA)))
 steps <- steps[keep]
-GATE <- new.env(); GATE$planned_text <- NA_character_; GATE$planned_df <- NA_integer_; GATE$by_step <- list(); GATE$planned_step <- NA_character_
+GATE <- new.env(); GATE$planned_text <- NA_character_; GATE$planned_df <- NA_integer_; GATE$by_step <- list(); GATE$df_outputs <- list(); GATE$planned_step <- NA_character_
 
 batch_design_step <- function(api) {
     prefix <- "design_matrix-builder-"
@@ -144,6 +144,18 @@ read_planned <- function(api, root_session, prefix, step_id = "?") {
     GATE$by_step[[step_id]] <- list(state = state, df = df)
     if (!is.na(df)) { GATE$planned_df <- df; GATE$planned_text <- text; GATE$planned_step <- step_id }
     invisible(df)
+}
+# Where else the tabs show the residual degrees of freedom (run 50036886286: the normalisation result block names the approach but holds no planned-df line
+# for batch_in_model; this read is added, the check above is unchanged): every rendered output whose name has `residual_df` or `da_df`.
+read_df_outputs <- function(root_session, step_id) {
+    outs <- tryCatch(names(root_session$.__enclos_env__$private$outs), error = function(e) character())
+    for (name in grep("residual_df|da_df", outs, value = TRUE)) {
+        value <- tryCatch(root_session$getOutput(name), error = function(e) e)
+        text <- if (is.list(value) && !is.null(value$html)) gsub("\\s+", " ", gsub("<[^>]+>", " ", paste(as.character(value$html), collapse = " "))) else NA_character_
+        m <- if (is.na(text)) character() else regmatches(text, regexpr("Residual degrees of freedom of the differential model: [0-9]+", text))
+        say("df output %s after %s: %s", name, step_id, if (is.na(text)) "empty" else substr(text, 1L, 700L))
+        GATE$df_outputs[[paste(step_id, name, sep = " | ")]] <- if (length(m)) as.integer(sub(".*: ", "", m)) else NA_integer_
+    }
 }
 replace_step <- function(id, fn) {
     at <- which(vapply(steps, function(s) identical(s$id, id), NA))
@@ -213,7 +225,7 @@ run_lane <- function() {
             choices = function(id) LOG$choices[[paste0(prefix, id)]] %||% character(),
             modals = function() LOG$modals,
             workflow_data = workflow_data, session = session, inputs = inputs, tabs = "workflow_tabs")
-        api$.read_planned <- function(id) { session$flushReact(); read_planned(api, rootSession, prefix, id) }
+        api$.read_planned <- function(id) { session$flushReact(); read_planned(api, rootSession, prefix, id); read_df_outputs(rootSession, id) }
         manager <- function() shiny::isolate(workflow_data$state_manager)
         describe <- function(id) {
             session$flushReact()
@@ -229,7 +241,7 @@ run_lane <- function() {
             r <- tryCatch({ step$run(api); NULL }, error = function(e) e)
             if (!is.null(r)) { say("STEP %s ERROR: %s | call %s", step$id, conditionMessage(r), paste(deparse(conditionCall(r), nlines = 2L), collapse = " ")); note(paste0("step_", step$id), FALSE, conditionMessage(r)) }
             describe(step$id); say("   %.1f s", as.numeric(difftime(Sys.time(), t0, units = "secs")))
-            if (step$id %in% c("norm", "correlation", "ruv_covariates", "session_export", "da_load", "da")) api$.read_planned(step$id)
+            if (step$id %in% c("design", "norm", "correlation", "ruv_covariates", "session_export", "da_load", "da")) api$.read_planned(step$id)
             if (!is.null(r)) break
         }
         # the second read of the planned df: the function on the app's own head design (the state manager's), with the run's own result shape
@@ -265,6 +277,9 @@ note("planned_df_shown_by_the_normalisation_result_is_5", identical(GATE$planned
         paste(vapply(names(GATE$by_step), function(n) sprintf("%s=%s/%s", n, GATE$by_step[[n]]$state, if (is.na(GATE$by_step[[n]]$df)) "-" else GATE$by_step[[n]]$df), ""), collapse = "; ")))
 note("planned_df_function_on_the_app_head_design_is_5", identical(GATE$direct_df %||% NA_integer_, 5L),
     sprintf("omicNormRuvPlannedDfTags %s", if (is.null(GATE$direct_df) || is.na(GATE$direct_df)) "NOT READ" else GATE$direct_df))
+shown <- unlist(GATE$df_outputs)
+note("residual_df_lines_other_tabs_report", TRUE, if (length(shown)) paste(sprintf("%s = %s", names(shown), ifelse(is.na(shown), "no df line", shown)), collapse = "; ") else "REPORTED: no residual_df output was readable")
+note("residual_df_lines_other_tabs_none_is_9_or_8", !any(shown %in% c(9L, 8L), na.rm = TRUE), "REPORTED: a 9 or an 8 in any tab line would be a STOP")
 note("da_formula_holds_batch", !is.null(GATE$formula) && grepl("batch", GATE$formula, fixed = TRUE), GATE$formula %||% "none")
 note("da_residual_df_is_5", length(GATE$da_df) > 0L && all(GATE$da_df == 5L), sprintf("DA record residual_df %s", paste(GATE$da_df, collapse = ",")))
 write_checks()
