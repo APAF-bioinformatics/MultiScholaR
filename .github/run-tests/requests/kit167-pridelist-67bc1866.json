@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-167 V4 retrieval (VAL-1136) step 1: 8 PRIDE API listing calls, no file fetched; ceiling 0.1 rh",
+  "label": "KIT-167 pride-list 67bc1866",
+  "package_commit": "67bc18664a412f20f7f274cd0ecf97a9e0442de8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/pride-list.R",
+      "args": [
+        "k167-pride"
+      ],
+      "env": {},
+      "out": "k167-pride",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
