@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-432 R1: frozen enrichment UI values (tests only, c09c2888) and the rendered UI HTML of base 65d3a87d and head, diffed by a script; one test file base and head, no check",
+  "label": "kit432tb-r1-6b747b5c",
+  "package_commit": "6b747b5c0bbffad8c6e482f48b62e8bbc353fc2b",
+  "base_commit": "65d3a87d0f86a21ac0b4a40228be8e5379f35cc4",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-enrich-module.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/profiling/k432-r1-ui-diff.R",
+      "args": [
+        "65d3a87d0f86a21ac0b4a40228be8e5379f35cc4",
+        "k432-r1-out"
+      ],
+      "out": "k432-r1-out",
+      "out_pattern": "\\.(html|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
