@@ -1,0 +1,3 @@
+guard	threshold	reached_rule
+G1	4	FALSE
+G2	1.5	TRUE
