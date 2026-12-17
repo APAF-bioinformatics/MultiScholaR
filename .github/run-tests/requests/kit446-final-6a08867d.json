@@ -1,0 +1,38 @@
+{
+  "requested_by": "KIT-446: final on the exact merge head with staging 14400bb0 (KIT-445, KIT-432): new test, dependents, R CMD check base vs head, minimum-R scan",
+  "label": "KIT-446 final 6a08867d vs staging 14400bb0",
+  "package_commit": "6a08867d63e33bad1aa247d9381433d0322770ce",
+  "base_commit": "14400bb0fad82b29e0f7b973637f933afc34c508",
+  "tools_ref": "",
+  "tests": [
+    "test-kit446-release-metadata.R",
+    "test-workflow-operations.R",
+    "test-workflow-operation-registry.R",
+    "test-workflow-checkpoint-harness.R",
+    "test-workflow-rollup-qualification.R",
+    "test-workflow-saved-installed.R",
+    "test-workflow-saved-consumers.R",
+    "test-workflow-integration-input.R",
+    "test-kit316-ruv-diagnostics-panel.R",
+    "test-kit432-coverage-step.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [
+    {
+      "path": "tools/kit446-min-r-scan.R",
+      "args": [],
+      "env": {},
+      "out": "",
+      "out_pattern": "",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
