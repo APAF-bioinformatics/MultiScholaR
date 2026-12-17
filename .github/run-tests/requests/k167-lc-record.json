@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-167 lifecycle record phase on draft-inputs.tsv (BLAST+ rows now versioned 2.17.0): one run, paced, backed off; expected 0.3 rh",
+  "label": "KIT-167 lifecycle record phase 06fa4afc",
+  "package_commit": "06fa4afc0a01f977df864cb8f57a06ec427d308c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/record-twin.R",
+      "args": [
+        "record",
+        "docs/qa/workflow-execution/kit/kit-167",
+        "lc",
+        "--range-members",
+        "--range-backoff",
+        "30"
+      ],
+      "env": {},
+      "out": "val-out",
+      "out_pattern": "\\.(tsv|txt|log|json|sha256)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

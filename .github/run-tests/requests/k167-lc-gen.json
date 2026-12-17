@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-167 gen-constructions lifecycle (SF370 seed 0 main and disjoint): pinned hashes and key counts; expected 0.05 rh",
+  "label": "KIT-167 lifecycle constructions 06fa4afc",
+  "package_commit": "06fa4afc0a01f977df864cb8f57a06ec427d308c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/gen-constructions.R",
+      "args": [
+        "k167-gen-lc",
+        "lifecycle"
+      ],
+      "env": {},
+      "out": "k167-gen-lc",
+      "out_pattern": "\\.(tsv|txt|log|R)$",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
