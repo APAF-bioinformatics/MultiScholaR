@@ -1,12 +1,11 @@
 # KIT-167 (coordinator ruling on the record twin): range-read members of a remote zip. The remote is
 # a local file behind injected size/get functions; the zip is built by hand (stored entries).
 
-le32 <- function(x) writeBin(as.integer(x), raw(), size = 4L, endian = "little")
+le32 <- function(x) writeBin(as.integer(ifelse(x > 2147483647, x - 2^32, x)), raw(), size = 4L,
+                             endian = "little")
 le16 <- function(x) writeBin(as.integer(x), raw(), size = 2L, endian = "little")
 crc_of <- function(bytes) {
-    h <- digest::digest(bytes, algo = "crc32", serialize = FALSE)
-    strtoi(h, 16L) -> v
-    if (v > .Machine$integer.max) v - 2^32 else v
+    as.numeric(paste0("0x", digest::digest(bytes, algo = "crc32", serialize = FALSE)))
 }
 makeZip <- function(path, entries) {
     out <- raw(); cen <- raw(); offs <- numeric()
@@ -51,7 +50,7 @@ test_that("T-RANGE-1: a member is read by range requests and matches the member'
                      digest::digest(wanted, algo = "sha256", serialize = FALSE))
     expect_identical(res$entries$uncompressed_bytes, length(wanted))
     expect_lt(read_bytes, 1e5)                              # not the 3 MB entry
-    expect_identical(res$entries$crc32, sprintf("%08x", crc_of(wanted) %% 2^32))
+    expect_identical(res$entries$crc32, sprintf("%08x", as.numeric(crc_of(wanted))))
 })
 
 test_that("T-RANGE-2: a member absent from the central directory is refused", {
