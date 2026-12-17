@@ -2,6 +2,11 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (KIT-446). The release metadata is added for the paper's release: `CITATION.cff`, `citation("MultiScholaR")`
+   and `.zenodo.json` (software citation and archive metadata), the package URL and bug-report address, a corrected package
+   description and README (transcriptomics named, no macOS claim, the installers named by platform), and the licence stated
+   as LGPL 3.0 or later in every file. The package now asks for R 4.6.0 or later, the R version the application and its
+   results are verified on (4.6.1); the installed application carries its own R. The package version is 0.9.3.
  * DRAFT WORDING FOR THE OWNER (KIT-431). On Windows each step's worker now runs under an operating-system memory limit equal to the
    limit the application already works out for the step. Windows refuses the memory a worker asks for beyond the limit, so the limit
    holds; the application stops the step and reports it as a memory-limit stop, as on Linux with systemd, when Windows tells it
@@ -560,7 +565,7 @@
    sentence, not empty panels, when no control-gene search was run; after Resolve the duplicate summary says what was resolved;
    long status lines wrap; the RUV "effect on comparisons" plot no longer cuts off a single mark.
 
-## MultiScholaR 0.9.2 (date set at the tag)
+## MultiScholaR 0.9.2 (2026-12-08)
 
 ### New features
 

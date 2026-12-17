@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using these metadata."
+type: software
+title: "MultiScholaR"
+abstract: "A graphical application for multi-omics analysis (proteomics, transcriptomics, lipidomics, metabolomics) with quality control, normalisation, differential analysis and MOFA2 integration, run on a bounded-memory execution engine."
+# TODO(owner): authors for the paper, in order (given and family names, ORCID, full institution name); add or remove entries.
+authors:
+  - family-names: "Pang"
+    given-names: "Ignatius"
+    orcid: "https://orcid.org/0000-0001-9703-5741"
+    affiliation: "TODO(owner): affiliation of Ignatius Pang"
+  - family-names: "Klare"
+    given-names: "William"
+    orcid: "https://orcid.org/0000-0002-1490-9704"
+    affiliation: "TODO(owner): affiliation of William Klare"
+version: "0.9.3"
+# TODO(owner): date-released: set to the release commit's date as YYYY-MM-DD (AEDT) at the release commit.
+license: LGPL-3.0-or-later
+repository-code: "https://github.com/APAF-bioinformatics/MultiScholaR"
+url: "https://github.com/APAF-bioinformatics/MultiScholaR"
+keywords:
+  - proteomics
+  - transcriptomics
+  - lipidomics
+  - metabolomics
+  - multi-omics integration
+  - MOFA2
+  - R
