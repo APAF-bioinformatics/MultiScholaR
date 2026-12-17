@@ -43,3 +43,54 @@ test_that("T-A3: the ticket wiring offers the check units, their features and th
     expect_true(any(grepl("k167CheckUnits(K167_CHECK_SET)", src, fixed = TRUE)))
     expect_true(any(grepl("^chkArm <- function", src)))
 })
+
+# ---- the vectorised V9 support equals the per-gene loop it replaced (K167 V9 coverage cost: 1 s per study at n = 4500) ----
+k167V9SupportLoop <- function(pairs, strain_order, ref_order, window = 2L, as_replicons) {
+    s_rep <- as_replicons(strain_order)
+    r_rep <- as_replicons(ref_order)
+    partner <- stats::setNames(pairs$ref, pairs$strain)
+    r_where <- do.call(rbind, lapply(names(r_rep), function(nm) {
+        data.frame(ref = r_rep[[nm]], rep = nm, pos = seq_along(r_rep[[nm]]), len = length(r_rep[[nm]]),
+                   stringsAsFactors = FALSE)
+    }))
+    near <- function(a, b) {
+        ia <- match(a, r_where$ref)
+        ib <- match(b, r_where$ref)
+        if (is.na(ia) || is.na(ib) || r_where$rep[[ia]] != r_where$rep[[ib]]) return(FALSE)
+        d <- abs(r_where$pos[[ia]] - r_where$pos[[ib]])
+        min(d, r_where$len[[ia]] - d) <= window
+    }
+    support <- stats::setNames(rep(NA, nrow(pairs)), pairs$strain)
+    for (v in s_rep) {
+        pv <- v[v %in% pairs$strain]
+        m <- length(pv)
+        if (m < 2L) next
+        for (q in seq_len(m)) {
+            idx <- ((q - 1L + c(-2L, -1L, 1L, 2L)) %% m) + 1L
+            nb <- unique(pv[idx[idx != q]])
+            if (length(nb) < 2L) next
+            r <- partner[[pv[[q]]]]
+            support[[pv[[q]]]] <- any(vapply(partner[nb], near, NA, b = r))
+        }
+    }
+    unname(support[pairs$strain])
+}
+
+test_that("T-A4: k167V9Support equals the per-gene loop on random replicon sets, including small replicons and unmatched partners", {
+    sc <- k167Source("score-k167.R")
+    for (seed in 1:6) {
+        set.seed(seed)
+        n <- c(60L, 200L, 40L, 90L, 300L, 25L)[[seed]]
+        genes <- sprintf("S%04d", seq_len(n))
+        cut <- sort(sample(seq_len(n - 1L), 2L))
+        strain_order <- list(a = genes[1:cut[[1L]]], b = genes[(cut[[1L]] + 1L):cut[[2L]]], c = genes[(cut[[2L]] + 1L):n])
+        paired <- sort(sample(genes, floor(0.8 * n)))
+        refs <- sprintf("L%04d", seq_len(n + 10L))
+        ref_order <- list(r1 = refs[1:(n %/% 2L)], r2 = refs[(n %/% 2L + 1L):(n + 8L)])   # two loci are in no replicon
+        pairs <- data.frame(strain = paired, ref = sample(refs, length(paired), replace = TRUE), stringsAsFactors = FALSE)
+        for (w in c(1L, 2L, 5L)) {
+            expect_identical(sc$k167V9Support(pairs, strain_order, ref_order, window = w),
+                             k167V9SupportLoop(pairs, strain_order, ref_order, window = w, as_replicons = sc$as_replicons))
+        }
+    }
+})

@@ -191,7 +191,7 @@ k167ChkV4 <- function(unit, inputs) {
                   gff_protein_ids_on_several_locus_tags = sum(per_pid > 1L),
                   gff_locus_tags_with_protein = length(unique(with$locus_tag)), gtf_cds_rows = sum(t$type == "CDS"),
                   dia_distinct_wp = sum(wp %in% with$protein_id))
-    cmp <- k167V4(data.frame(item = names(observed), expected = as.integer(observed)),
+    cmp <- k167V4(data.frame(item = names(observed), observed = as.integer(observed)),
                   data.frame(item = names(toy$expected), expected = as.integer(toy$expected)))
     k167ChkText(sum(!cmp$equal), list(items = nrow(cmp), cds_rows = unname(observed[["gff_cds_rows"]])))
 }
@@ -260,6 +260,7 @@ k167ChkV10 <- function(unit, inputs) {
     mk <- file.path(dirname(bin), "makeblastdb")
     Sys.chmod(c(bin, mk), "0755")
     run <- function(prog, args) {
+        args <- vapply(args, function(x) if (grepl("[[:space:]]", x)) shQuote(x) else x, "")   # system2 does not quote
         out <- suppressWarnings(system2(prog, args, stdout = TRUE, stderr = TRUE))
         st <- attr(out, "status")
         if (!is.null(st) && st != 0L) stop(basename(prog), " failed: ", paste(utils::tail(out, 3L), collapse = " "))

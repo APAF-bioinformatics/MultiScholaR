@@ -257,6 +257,24 @@ k167V9Support <- function(pairs, strain_order, ref_order, window = 2L) {
         pv <- v[v %in% pairs$strain]
         m <- length(pv)
         if (m < 2L) next
+        if (m >= 5L) {
+            # four distinct neighbours, none the gene itself: the same rule, vectorised (the per-gene loop below
+            # is kept for replicons with fewer than five paired genes, where neighbours repeat)
+            r_pv <- unname(partner[pv])
+            ib <- match(r_pv, r_where$ref)
+            sup <- rep(FALSE, m)
+            for (o in c(-2L, -1L, 1L, 2L)) {
+                nbr <- ((seq_len(m) - 1L + o) %% m) + 1L
+                ia <- ib[nbr]
+                ok <- !is.na(ia) & !is.na(ib)
+                ia0 <- ifelse(ok, ia, 1L)
+                ib0 <- ifelse(ok, ib, 1L)
+                d <- abs(r_where$pos[ia0] - r_where$pos[ib0])
+                sup <- sup | (ok & r_where$rep[ia0] == r_where$rep[ib0] & pmin(d, r_where$len[ia0] - d) <= window)
+            }
+            support[pv] <- sup
+            next
+        }
         for (q in seq_len(m)) {
             idx <- ((q - 1L + c(-2L, -1L, 1L, 2L)) %% m) + 1L
             nb <- unique(pv[idx[idx != q]])
