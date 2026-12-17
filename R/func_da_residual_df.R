@@ -409,7 +409,7 @@ daResidualDfTags <- function(entries, texts, features, batch = FALSE, lead = NUL
 #' @param k,group_column,batch_column As `daModelResidualDfPlanned`. @param lead A sentence before the line.
 #' @return A tag, or NULL without a design or formula.
 #' @noRd
-daPlannedResidualDfTags <- function(design, formula, features, k = 0L, group_column = "group", batch_column = NULL, lead = NULL,
+daPlannedResidualDfTags <- function(design, formula, features, k = 0L, group_column = "group", batch_column = "batch", lead = NULL,
                                     assay = "all") {
     if (!is.data.frame(design) || !nrow(design) || !is.character(formula) || length(formula) != 1L || !nzchar(trimws(formula))) {
         return(NULL)
