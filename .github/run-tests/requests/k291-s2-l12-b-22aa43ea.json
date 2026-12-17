@@ -1,0 +1,43 @@
+{
+  "requested_by": "KIT-291 counted stage 1 k291-s2-l12-b: L12 data sets 151 to 199, declaration VAL-1141 (sha256 f741798f...d33b); ceiling 15.33 core-hours",
+  "label": "KIT-291 k291-s2-l12-b 151-199 22aa43ea",
+  "package_commit": "22aa43ea6961f3ebff1f08a04c7a2cc193b4ab13",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-291/sim-k291.R",
+      "args": [
+        "L",
+        "L12",
+        "151",
+        "199",
+        "k291-s2-l12-b"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K188_JOBS": "k291",
+        "K188_JOB": "k291-s2-l12-b",
+        "K188_WORKERS": "4",
+        "K291_RUNSET": "docs/qa/workflow-execution/kit/kit-291/runset-k291.tsv.gz",
+        "K291_D_MIN": "4",
+        "K291_C_MAX": "1.5"
+      },
+      "out": "k291-s2-l12-b",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 220
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
