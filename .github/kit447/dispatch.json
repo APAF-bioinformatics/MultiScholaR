@@ -1,1 +1,1 @@
-{"mode": "run", "jobs": "omic,factor", "attempt": 2}
+{"mode": "run", "jobs": "factor", "only": "max_r2_null", "attempt": 3}

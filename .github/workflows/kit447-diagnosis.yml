@@ -6,6 +6,7 @@ name: KIT-447 post hoc diagnosis (Overmyer 2021 benchmark)
 #   mode  none | selftest | run     none: nothing runs. selftest: the lifecycle run (synthetic data and the three public services only).
 #                                   run: job A (per-omic questions and parity) and job B (the factor route and the specificity checks).
 #   jobs  omic | factor | omic,factor   (run only; default both; a failed job is re-dispatched alone)
+#   only  max_r2_null                 (job B only; optional: the rerun of that one stage after a failure of its mechanics)
 # The package, the harness and the library come from the benchmarked commit (BENCH_SHA, origin/kit-442); the diagnosis scripts come from
 # the pushed commit and are kept outside the package checkout.
 # Rules: the read token goes only to the library action; no STRING key; R's console goes to a runner-only file, the job log gets the
@@ -40,6 +41,7 @@ jobs:
     outputs:
       mode: ${{ steps.s.outputs.mode }}
       jobs: ${{ steps.s.outputs.jobs }}
+      only: ${{ steps.s.outputs.only }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,7 +54,9 @@ jobs:
           mode=$(jq -r '.mode // "none"' "$f"); jobs=$(jq -r '.jobs // "omic,factor"' "$f")
           [[ "$mode" =~ ^(none|selftest|run)$ ]] || { echo "::error::mode must be none, selftest or run"; exit 1; }
           [[ "$jobs" =~ ^(omic|factor|omic,factor)$ ]] || { echo "::error::jobs must be omic, factor or omic,factor"; exit 1; }
-          { echo "mode=$mode"; echo "jobs=$jobs"; } | tee -a "$GITHUB_OUTPUT"
+          only=$(jq -r '.only // ""' "$f")   # job B: rerun of one stage that failed on its mechanics
+          [[ "$only" =~ ^(|max_r2_null)$ ]] || { echo "::error::only must be empty or max_r2_null"; exit 1; }
+          { echo "mode=$mode"; echo "jobs=$jobs"; echo "only=$only"; } | tee -a "$GITHUB_OUTPUT"
 
   check:
     name: Check (parse, patch, public files, stored artifacts)
@@ -365,10 +369,12 @@ jobs:
           test -s "$P/kit447-factor.rds" || { echo "::error::the factor file was not written"; exit 1; }
           test -s "$RES/integration/model-k447-factor-identity.tsv" || { echo "::error::the model's identity record was not written"; exit 1; }
       - name: Job B
+        env:
+          ONLY: ${{ needs.settings.outputs.only }}
         run: |
           set +e
           Rscript --vanilla "$K447/main.R" factor --harness "$KIT" --out "$RUNNER_TEMP/upload" --private "$P" --rds "$P/kit447-factor.rds" \
-            --identity-new "$RES/integration/model-k447-factor-identity.tsv" --identity-stored "$P/art/identity-stored.tsv" > "$P/console.log" 2>&1
+            --identity-new "$RES/integration/model-k447-factor-identity.tsv" --identity-stored "$P/art/identity-stored.tsv" ${ONLY:+--only "$ONLY"} > "$P/console.log" 2>&1
           status=$?
           echo "job B exit $status"; echo "$status" > "$P/status"
           [ -f "$P/stage-log.txt" ] && grep -v -E "$LEAK" "$P/stage-log.txt"

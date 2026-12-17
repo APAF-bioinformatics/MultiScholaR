@@ -141,15 +141,15 @@ k447_fixture <- function(dir) {
 #' The runner-only file of job B, synthetic: six factors, the first one carries the ICU difference.
 k447_fixture_factor <- function(fx, dir) {
     set.seed(448L)
-    s <- fx$samples; n <- nrow(s)
+    s <- fx$samples; n <- nrow(s); bs <- sprintf("bio%03d", seq_len(n))   # the model's own sample names; the design maps them to the patients
     Fm <- matrix(stats::rnorm(n * 6L), n, 6L, dimnames = list(NULL, paste0("Factor", 1:6))); Fm[, 1L] <- Fm[, 1L] + 4 * s$icu
-    fv <- cbind(data.frame(biological_sample = s$patient, group = ifelse(s$icu == 1L, "ICU", "nonICU"), stringsAsFactors = FALSE), as.data.frame(Fm))
+    fv <- cbind(data.frame(biological_sample = bs, group = ifelse(s$icu == 1L, "ICU", "nonICU"), stringsAsFactors = FALSE), as.data.frame(Fm))
     view <- function(v) {
-        E <- fx[[v]]$E; ok <- stats::complete.cases(E); y <- E[ok, , drop = FALSE]; rownames(y) <- fx[[v]]$id[ok]; colnames(y) <- s$patient
+        E <- fx[[v]]$E; ok <- stats::complete.cases(E); y <- E[ok, , drop = FALSE]; rownames(y) <- fx[[v]]$id[ok]; colnames(y) <- bs
         per <- lapply(colnames(Fm), function(f) list(table = data.frame(identifier = rownames(y), value = as.numeric(stats::cor(t(y), Fm[, f], method = "spearman")), feature_id = rownames(y),
             stringsAsFactors = FALSE), direction_sign = 1, correlation_method = "spearman", f = Fm[, f], design = cbind(intercept = 1, factor = Fm[, f]), same_y = TRUE))
         names(per) <- colnames(Fm)
-        list(view = v, factors = per, y = y, samples = s$patient, counts = list(samples = n, universe = nrow(y)))
+        list(view = v, factors = per, y = y, samples = bs, counts = list(samples = n, universe = nrow(y)))
     }
     views <- list(protein = view("protein"), rna = view("rna"))
     r2 <- vapply(colnames(Fm), function(f) 100 * k447_r2(Fm[, f], s$icu), numeric(1))
@@ -158,7 +158,7 @@ k447_fixture_factor <- function(fx, dir) {
         association = data.frame(factor = colnames(Fm), r2_percent = unname(r2), p_value = 0.01, p_adjusted = 0.02, status = "ok", stringsAsFactors = FALSE),
         model_ids = list(protein = fx$protein$id, rna = fx$rna$id), samples = s[, c("patient", "icu", "sex")], view_names = list(protein = "protein", rna = "rna"),
         variance = data.frame(factor = rep(colnames(Fm), each = 3L), view = rep(c("protein", "rna", "lipid_view"), 6L), r2_percent = 5, stringsAsFactors = FALSE),
-        reference = lapply(views, function(v) v$factors$Factor1$table), design = data.frame(biological_sample = s$patient, run = s$patient, stringsAsFactors = FALSE), views = views)
+        reference = lapply(views, function(v) v$factors$Factor1$table), design = data.frame(biological_sample = bs, run = s$patient, stringsAsFactors = FALSE), views = views)
     dir.create(dir, recursive = TRUE, showWarnings = FALSE)
     saveRDS(R, file.path(dir, "kit447-factor.rds"))
     identity <- data.frame(field = c("factor", "position", "factor_values_sha256", "association_p_adjusted"), value = c("Factor1", "1", "abc", "0.02"), stringsAsFactors = FALSE)
@@ -323,6 +323,12 @@ k447_selftest <- function(cfg) {
         stopped <- length(k447_env$failed) == failed + 1L && identical(utils::tail(k447_env$failed, 1L), "membership")
         k447_env$instrument <- utils::head(k447_env$instrument, before); k447_env$failed <- utils::head(k447_env$failed, failed)
         expect("job B stops when member counts differ from the frozen ones under the benchmark's release", stopped && !"q3_factor_tests" %in% names(t2))
+        # the rerun of one stage: the model is loaded, only that stage runs
+        before <- length(k447_env$instrument); failed <- length(k447_env$failed)
+        t3 <- k447_run_factor(list(rds = ff$rds, harness = cfg$harness, identity_new = ff$identity, identity_stored = ff$identity, members_fn = function(...) stop("no membership call in a rerun of one stage"), ns = NULL, only = "max_r2_null"))
+        ran <- length(k447_env$failed) == failed
+        k447_env$instrument <- utils::head(k447_env$instrument, before); k447_env$failed <- utils::head(k447_env$failed, failed)
+        expect("job B, one stage alone: the null of the largest R squared and nothing else", ran && setequal(names(t3), c("q3_variance", "q3_max_r2", "q3_max_r2_null")) && isTRUE(all.equal(t3$q3_max_r2, t$q3_max_r2)), paste(names(t3), collapse = ";"))
     })
 
     if (isTRUE(cfg$online)) k447_stage("selftest:services", function() {

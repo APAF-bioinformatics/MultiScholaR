@@ -38,6 +38,8 @@ k447_run_factor <- function(cfg) {
     scored_pairs <- function(view) pairs[pairs$view == view & pairs$engine == "integration_string" & as.logical(pairs$scored), , drop = FALSE]
     tables <- list()
     add <- function(name, x) { if (!is.null(x) && nrow(x)) tables[[name]] <<- rbind(tables[[name]], x); invisible(NULL) }
+    # `cfg$only`: a rerun of one stage that failed on its mechanics; the model is loaded and checked, the other stages keep the results they have
+    stage <- function(name, fn) if (is.null(cfg$only) || identical(name, cfg$only)) k447_stage(name, fn)
 
     k447_stage("load", function() {
         R <- readRDS(cfg$rds); S$R <- R
@@ -80,7 +82,7 @@ k447_run_factor <- function(cfg) {
     })
     if (isTRUE(S$halt) || is.null(S$R)) return(tables)
 
-    k447_stage("membership", function() {
+    stage("membership", function() {
         R <- S$R; S$mem <- list()
         for (v in names(R$views)) {
             # the scored factor's list first and in its own order: the query the calibration unit sent
@@ -99,9 +101,9 @@ k447_run_factor <- function(cfg) {
             if (!equal && identical(S$mem[[v]]$version, K447_GPROFILER)) { S$halt <- TRUE; stop("member counts differ from the frozen ones under the same release") }
         }
     })
-    if (isTRUE(S$halt) || length(S$mem) < 2L) return(tables)
+    if (isTRUE(S$halt) || (is.null(cfg$only) && length(S$mem) < 2L)) return(tables)
 
-    k447_stage("factor_members", function() {
+    stage("factor_members", function() {
         R <- S$R; f <- R$scored_factor; o <- S$orientation[[S$scored]]
         for (v in names(R$views)) {
             t1 <- R$views[[v]]$factors[[f]]$table; N <- nrow(t1); tenth <- ceiling(0.1 * N)
@@ -121,7 +123,7 @@ k447_run_factor <- function(cfg) {
         }
     })
 
-    k447_stage("factor_tests", function() {
+    stage("factor_tests", function() {
         R <- S$R; S$returned <- list()
         for (v in names(R$views)) for (fi in S$use) {
             f <- S$factors[[fi]]; V <- R$views[[v]]; P <- V$factors[[f]]; o <- S$orientation[[fi]]
@@ -166,9 +168,11 @@ k447_run_factor <- function(cfg) {
         }
     })
 
-    k447_stage("max_r2_null", function() {
+    stage("max_r2_null", function() {
         R <- S$R; fv <- R$factor_values
-        at <- match(as.character(fv$biological_sample), as.character(R$samples$patient))
+        # the model's biological sample, its run in the design, the patient of the sample table (as the benchmark's own permuted-factor null maps them)
+        run <- as.character(R$design$run[match(as.character(fv$biological_sample), as.character(R$design$biological_sample))])
+        at <- match(run, as.character(R$samples$patient))
         if (anyNA(at)) stop("a sample of the model has no row in the sample table")
         icu <- as.integer(R$samples$icu[at]); sex <- as.character(R$samples$sex[at])
         k447_check("groups of the model equal the sample table's", all((fv$group == "ICU") == (icu == 1L)), nrow(fv))
@@ -185,7 +189,7 @@ k447_run_factor <- function(cfg) {
         add("q3_max_r2_null", data.frame(quantile = q, r2_percent = 100 * unname(stats::quantile(r$null, q, type = 7)), stringsAsFactors = FALSE))
     })
 
-    k447_stage("coexpression", function() {
+    stage("coexpression", function() {
         R <- S$R; V <- R$views$rna; y <- V$y; fv <- R$factor_values
         group <- as.character(fv$group[match(colnames(y), as.character(fv$biological_sample))])
         if (anyNA(group)) stop("a column of the RNA values has no group")

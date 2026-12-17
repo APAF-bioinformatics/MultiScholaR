@@ -54,7 +54,7 @@ k447_stage(paste0("mode:", mode), function() {
         omic = k447_run_omic(list(work = a$work, da_dir = a$da, mmc2 = a$mmc2, mmc3 = a$mmc3, toolkit = a$toolkit, assoc_dir = a$assoc, harness = a$harness,
             members_fn = k447_gost_members, symbols_fn = k447_symbols, kegg_fn = k447_kegg)),
         factor = k447_run_factor(list(rds = a$rds, harness = a$harness, identity_new = a[["identity-new"]], identity_stored = a[["identity-stored"]],
-            members_fn = k447_gost_members, ns = k447_package_ns())),
+            members_fn = k447_gost_members, ns = k447_package_ns(), only = a$only)),
         stop("unknown mode"))
 })
 
