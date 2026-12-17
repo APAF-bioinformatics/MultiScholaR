@@ -80,3 +80,22 @@ jobs:
           name: covid-fig1-inputs-encrypted
           path: ${{ runner.temp }}/covid-encrypted
           retention-days: 3
+      - name: Failure diagnostics (step 0 console and tables), encrypted to the same key; nothing printed
+        if: ${{ failure() }}
+        run: |
+          set -eu
+          umask 077
+          key=.github/k158/install-public.pem
+          enc="$RUNNER_TEMP/diag-encrypted"; pass="$RUNNER_TEMP/diag-passphrase"
+          mkdir -p "$enc"
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/diag.tar.gz" step0
+          openssl rand -hex 32 > "$pass"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass "file:$pass" -in "$RUNNER_TEMP/diag.tar.gz" -out "$enc/diag.tar.gz.enc"
+          openssl pkeyutl -encrypt -pubin -inkey "$key" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -pkeyopt rsa_mgf1_md:sha256 -in "$pass" -out "$enc/passphrase.rsa"
+          shred -u "$pass"
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with:
+          name: covid-fig1-diag-encrypted
+          path: ${{ runner.temp }}/diag-encrypted
+          retention-days: 3
