@@ -1152,7 +1152,7 @@ scRefCallRows <- function(b, theta, cl, cls, set, meta, fitres, centres, app_adj
     if (!identical(mm$status, "computed")) {      # one row per point: nothing is computed (no fallback, no approximation)
         return(do.call(rbind, lapply(pts, function(pt) cbind(meta[1L, , drop = FALSE], base(pt$point, pt$rule, pt$value, "all", "all"), row.names = NULL))))
     }
-    se <- mm$se; df <- mm$df
+    se <- mm$se[cl$row]; df <- mm$df[cl$row]      # the matched standard error runs over the application's table rows; b is over the tested rows (finite p), as everywhere else (K448 L2 diagnosis: a cell with rows of NA p)
     rows <- list()
     sp <- as.character(cl$species)
     for (pt in pts) {

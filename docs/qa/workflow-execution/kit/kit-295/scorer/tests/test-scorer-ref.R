@@ -157,6 +157,14 @@ test_that("M5 of a fixture: the unchanged class is called against 0 and not agai
     bad <- fx; bad$d$adj_p <- bad$d$adj_p * 1.1
     chk2 <- scRefChecks(ref_run(bad)$calls, NULL)
     expect_false(chk2$pass[chk2$check == "F3_adj_p_rel"])
+    # a table with rows of NA p in the middle and at the end (p15 DIA: 4,834 rows, 4,668 tested): the calls are those of the table without them and F3 holds
+    na <- function(k) data.frame(key = paste0("NA", k), feature_id = paste0("NA", k), assay = "all", contrast = "B-A", log2fc = NA_real_, p = NA_real_, called = FALSE, adj_p = NA_real_, stringsAsFactors = FALSE)
+    fn <- fx; fn$d <- rbind(fx$d[1:10, ], na(1:2), fx$d[11:30, ], na(3:5))
+    rn <- ref_run(fn); zn <- crow(rn, "zero", "all", "all"); z0 <- crow(ref_run(fx), "zero", "all", "all")
+    expect_equal(zn$f3_call_diff, 0L); expect_equal(zn$f3_key_diff, 0L); expect_equal(zn$n_tested, z0$n_tested); expect_equal(zn$n_called, z0$n_called)
+    expect_equal(zn$f3_both + zn$f3_app_only + zn$f3_mine_only + zn$f3_neither, zn$n_tested)
+    expect_equal(crow(rn, "zero", "unchanged", "unchanged")$n_called, crow(ref_run(fx), "zero", "unchanged", "unchanged")$n_called)
+    expect_true(all(scRefChecks(rn$calls, NULL)$pass))
     # the F3 diagnosis (counts only): the cross-tab, the key-joined count and the disagreeing features, on a fixture whose application calls differ at three features
     expect_equal(all0$f3_both + all0$f3_app_only + all0$f3_mine_only + all0$f3_neither, all0$n_tested)
     expect_equal(c(all0$f3_app_only, all0$f3_mine_only, all0$f3_key_diff, all0$f3_dup_keys), c(0L, 0L, 0L, 0L))
