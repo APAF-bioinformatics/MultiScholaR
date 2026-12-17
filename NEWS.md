@@ -29,6 +29,15 @@
    differential analysis changed is discarded with a notice. When the reference-mapping option is on, a supplied reference's UniProt
    fetch inside the run also runs in the background. The results and the saved record are those of the in-process run; an error
    message can be shortened (the text after a question mark is cut, and accession-like tokens are replaced). No result changes.
+ * DRAFT WORDING FOR THE OWNER (KIT-439). Two new internal functions draw the co- and anti-regulation result as a figure for print
+   (a single-column 84 x 120 mm or a double-column 177 x 150 mm page; text of at least 6 pt; two axes, each one arrow with one label, and
+   no grid lines; a pdf with its fonts embedded, written with the Cairo package, which does not round glyph advances to whole device units, or a png at 600 dpi) and save it with its source tables (every feature with its pair, the counts and statistics, the settings) and a draft
+   legend into `results/.../coregulation/`. A pdf is refused, with a sentence that offers the png, where Cairo graphics are not available. The Cairo package is a new Import (and part of the installers).
+   A cell with more genes than fit with their names names the genes with the largest change (the order of the cells) and draws the next
+   ones without a name, up to what the cell holds; the rest is counted ("+ n more not drawn"). An optional second pdf draws the genes of the
+   eight cells outside the centre (the kept subset when the filter is on) over as many pages as needed, with the page number and the range of
+   genes of each cell; it is refused before anything is written when a gene name is wider than a cell or when it would pass 300 pages.
+   Nothing is computed that the result does not already hold; the view and its Save button are not yet in the app.
  * DRAFT WORDING FOR THE OWNER (KIT-429). Integration enrichment no longer says that features "matched" a database when only the
    form of the identifier was checked. For STRING, a name look-up before the submission counts the identifiers sent, those STRING has an
    entry for and those it has none for; the counts are saved with the answer (a new STRING answer has a new checksum; an older one

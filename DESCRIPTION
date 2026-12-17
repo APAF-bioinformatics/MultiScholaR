@@ -481,6 +481,7 @@ Suggests:
 Config/testthat/edition: 3
 Imports: 
     arrow,
+    Cairo,
     checkmate,
     configr,
     DBI,
