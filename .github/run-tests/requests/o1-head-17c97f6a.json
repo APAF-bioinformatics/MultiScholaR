@@ -1,0 +1,31 @@
+{
+  "requested_by": "O1 (K444I-01) head: T-MARK-1 plus corpus and tab files on the fixed harness; prediction before dispatch: all pass; ceiling 0.8 runner-hours",
+  "label": "O1 harness cache mark: head",
+  "package_commit": "17c97f6aee4d996c2810d2267314337267ee4396",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "docs/qa/workflow-execution/kit/kit-159/o1-head-out",
+        "--files",
+        "uniprot-mark,corpus,tab"
+      ],
+      "env": {},
+      "out": "docs/qa/workflow-execution/kit/kit-159/o1-head-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
