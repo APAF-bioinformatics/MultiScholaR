@@ -1,6 +1,7 @@
 # KIT-167: rehearsal of the check arms on a runner before the lifecycle (mechanics only; the seed-0 construction is
 # never counted; no E8 output is printed). Runner only: Rscript rehearse-arms.R <out dir>
 a <- commandArgs(trailingOnly = TRUE)
+.libPaths(c(file.path(Sys.getenv("RUNNER_TEMP", tempdir()), "val-lib"), .libPaths()))   # msrval, installed by the harness step before
 out <- a[[1L]]
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
 kit <- "docs/qa/workflow-execution/kit/kit-167"
@@ -59,6 +60,39 @@ cat(sprintf("KIT167REH check strain_file_exists %s\n", file.exists(file.path(ref
 mp <- tryCatch({ k167Map(file.path(refdir, "UP000000750.fasta"), rl, header_classes = "uniprot", threads = 1L); "TRUE" },
                error = function(e) paste0("FALSE class=", class(e)[[1L]], " n_classes=", length(class(e))))
 cat(sprintf("KIT167REH check direct_k167Map_runs %s\n", mp))
+# V4 hypothesis tokens: the toy annotation through the package parsers, column by column
+tdir <- tempfile("toy-"); dir.create(tdir)
+ids <- sprintf("M%06d", 1:50)
+toy <- k167ToyAnnotation(ids, tdir)
+gp <- tryCatch(get("readGff3Cds", asNamespace("MultiScholaR"))(toy$gff)$rows, error = function(e) NULL)
+cat(sprintf("KIT167REH check toy_gff_parses %s\n", !is.null(gp)))
+if (!is.null(gp)) {
+    for (cn in c("type", "protein_id", "locus_tag")) cat(sprintf("KIT167REH check toy_gff_has_%s %s\n", cn, cn %in% names(gp)))
+    cat(sprintf("KIT167REH check toy_gff_cds_rows_expected %s\n", sum(gp$type == "CDS") == toy$expected[["gff_cds_rows"]]))
+}
+gt <- tryCatch(get("readGtfCds", asNamespace("MultiScholaR"))(toy$gtf)$rows, error = function(e) NULL)
+cat(sprintf("KIT167REH check toy_gtf_parses %s\n", !is.null(gt)))
+# V10 hypothesis tokens: blastp exit status per option variant on a 30-protein query
+bdir <- tempfile("blastv-"); dir.create(bdir)
+sf <- readLines(file.path(refdir, "UP000000750.fasta"))
+hd <- grep("^>", sf)
+q <- sf[1:(hd[[31L]] - 1L)]
+writeLines(q, file.path(bdir, "q.faa"))
+mk <- file.path(dirname(bin), "makeblastdb")
+Sys.chmod(c(bin, mk), "0755")
+mst <- suppressWarnings(system2(mk, c("-in", file.path(bdir, "q.faa"), "-dbtype", "prot", "-out", file.path(bdir, "db")), stdout = FALSE, stderr = FALSE))
+cat(sprintf("KIT167REH check makeblastdb_status %s\n", mst))
+variants <- list(base = character(), seg = c("-seg", "yes"), soft = c("-soft_masking", "true"), sw = "-use_sw_tback",
+                 evalue = c("-evalue", "1e-5"), maxt = c("-max_target_seqs", "100000"), threads = c("-num_threads", "4"),
+                 outfmt = c("-outfmt", paste("6", paste(K167_BLAST_FIELDS, collapse = " "))))
+for (nm in names(variants)) {
+    st <- suppressWarnings(system2(bin, c("-query", file.path(bdir, "q.faa"), "-db", file.path(bdir, "db"), "-out", file.path(bdir, "o.tsv"),
+                                           variants[[nm]]), stdout = FALSE, stderr = FALSE))
+    cat(sprintf("KIT167REH check blastp_variant_%s_status %s\n", nm, st))
+}
+st_all <- suppressWarnings(system2(bin, k167BlastArgs(file.path(bdir, "q.faa"), file.path(bdir, "db"), file.path(bdir, "o.tsv"), threads = 4L),
+                                   stdout = FALSE, stderr = FALSE))
+cat(sprintf("KIT167REH check blastp_k167BlastArgs_status %s\n", st_all))
 res <- list()
 for (u in k167CheckUnits()$unit) {
     t0 <- Sys.time()

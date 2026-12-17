@@ -1,6 +1,7 @@
 # KIT-167: timing pilot for the V9 coverage run (runner only). One study and the target of each of the 12 cells at a
 # small count, to extrapolate the full run: Rscript coverage-pilot.R <out dir>
 a <- commandArgs(trailingOnly = TRUE)
+.libPaths(c(file.path(Sys.getenv("RUNNER_TEMP", tempdir()), "val-lib"), .libPaths()))   # msrval, installed by the harness step before
 dir.create(a[[1L]], recursive = TRUE, showWarnings = FALSE)
 kit <- "docs/qa/workflow-execution/kit/kit-167"
 source(file.path(kit, "score-k167.R"))
