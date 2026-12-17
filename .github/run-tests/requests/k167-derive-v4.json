@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-167 derive-v4 (shell derivation of expected-v4.tsv); ceiling 0.4 rh; one run",
+  "label": "KIT-167 derive-v4 1effeaff",
+  "package_commit": "1effeaff4a0219bd4fc5480922beba6cee0da01b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/derive-v4.R",
+      "args": [
+        "k167-v4-out"
+      ],
+      "env": {},
+      "out": "k167-v4-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
