@@ -1,0 +1,56 @@
+{
+  "requested_by": "KIT-435 part B bind test (P435-01 step 4); ticket sha256 e4120090daa404184841e8d1eea5555608bcf9d403592c5baa6b2b7c7fec14eb; ceiling 0.5 runner-hours; prediction in ticket",
+  "label": "KIT-435 part B bind test",
+  "package_commit": "92acbe9fd207838bbb0d20a474432bf71334f72b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/scorer/run-scorer-tests.R",
+      "args": [
+        "k435-bt-scorer",
+        "all"
+      ],
+      "env": {},
+      "out": "k435-bt-scorer",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 8
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k435-bt-harness"
+      ],
+      "env": {},
+      "out": "k435-bt-harness",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 8
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k435-bt-msrval",
+        "--files",
+        "uniprot-mark"
+      ],
+      "env": {},
+      "out": "k435-bt-msrval",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 6
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
