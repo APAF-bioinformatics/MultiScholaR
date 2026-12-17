@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-167 amended-phase declaration check (declaration-amendments.json), no cells",
+  "label": "KIT-167 amendment check amended 46dfdc9d",
+  "package_commit": "46dfdc9d0c1f7e00136879d4beeca862f09c59fe",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/check-declaration.R",
+      "args": [
+        "amended"
+      ],
+      "env": {},
+      "out": "k167d-decl",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
