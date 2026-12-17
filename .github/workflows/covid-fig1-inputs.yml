@@ -23,8 +23,12 @@ jobs:
         with:
           persist-credentials: false
           lfs: false
-      - name: R and packages (distribution packages)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest r-cran-dbi r-cran-rsqlite r-cran-data.table
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - name: Packages (public binaries)
+        run: Rscript -e 'install.packages(c("DBI","RSQLite","data.table","digest","jsonlite"), repos = "https://packagemanager.posit.co/cran/__linux__/jammy/latest")'
       - name: Step 0 (fetch, sha256 checks, import tables; console not printed)
         run: |
           mkdir -p "$RUNNER_TEMP/work" "$RUNNER_TEMP/step0"
