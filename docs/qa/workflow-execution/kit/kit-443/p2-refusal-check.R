@@ -75,6 +75,13 @@ fails("da_block_reversed_contrast", p2_da_block(chg(comparisons = list(list(id =
 passes("da_block_good", p2_da_block(good, "~ 0 + group + batch"))
 passes("da_block_good_spaced_expression", p2_da_block(chg(comparisons = list(list(id = "c1", name = "x", expression = "Sera - RPMI"))), "~0+group+batch"))
 
+# --- K443D-18: the count-table ids must join the GFF gene table ---
+fails("gene_join_none", p2_gene_join(rep(NA_character_, 5)))
+fails("gene_join_empty", p2_gene_join(character()))
+fails("gene_join_below_floor", p2_gene_join(c("one_to_one", NA, NA, NA)))
+passes("gene_join_some", p2_gene_join(c("one_to_one", NA, "no_hit")))
+passes("gene_join_all", p2_gene_join(rep("one_to_one", 4)))
+
 # --- the driver itself refuses bad command lines before any download ---
 driver <- file.path(here, "p2-driver.R")
 run_driver <- function(...) {

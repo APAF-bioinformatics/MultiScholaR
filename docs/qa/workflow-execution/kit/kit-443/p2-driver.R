@@ -114,13 +114,16 @@ download_retry <- function(url, dest, tries = 4L) {
 # a download whose sha256 differs is fetched again (verification run 49945030360: the same 14666884 bytes with another hash, then the
 # right hash seconds later); after three tries the run stops. The pin is never relaxed.
 fetch_verified <- function(src, dest) {
+    mismatched <- character()
     for (try in 1:3) {
         download_retry(src$url, dest)
         if (identical(sha(dest), src$sha256)) break
+        mismatched <- c(mismatched, sprintf("try %d: %s bytes, sha256 %s", try, file.size(dest), sha(dest)))
         say("download of %s has sha256 %s, not the pin (try %d of 3)", basename(dest), sha(dest), try); Sys.sleep(15 * try)
     }
     ok <- identical(sha(dest), src$sha256)
-    note(paste0("source_sha256_", basename(dest)), ok, sprintf("%s bytes, sha256 %s", file.size(dest), sha(dest)))
+    note(paste0("source_sha256_", basename(dest)), ok, sprintf("%s bytes, sha256 %s%s", file.size(dest), sha(dest),
+        if (length(mismatched)) paste0("; mismatched earlier download(s): ", paste(mismatched, collapse = " | ")) else ""))
     if (!ok) stop("sha256 of ", basename(dest), " differs from the MANIFEST row")
     dest
 }
@@ -530,6 +533,8 @@ main <- function() {
                             sprintf("%d features; reference_upid %s; map_status %s", nrow(f), paste(unique(f$reference_upid), collapse = "/"),
                                 paste(names(table(f$map_status)), table(f$map_status), collapse = " ")))
                     }
+                    # K443D-18: the count-table ids must join the GFF gene table (a total id-format mismatch leaves map_status NA everywhere)
+                    if ("map_status" %in% names(f)) { j <- p2_gene_join(f$map_status); note("rna_features_in_gene_table", j$ok, j$detail) }
                     keys <- keyed_design(opt$type_rna, TRUE)
                     bio <- as.character(input$samples[[input$manifest$biological_sample_column]])
                     run <- sub(".*?([0-9]{4,}).*", "\\1", as.character(input$samples[[input$manifest$sample_id_column]]), perl = TRUE)
@@ -593,7 +598,13 @@ main <- function() {
                 state$itsd_notice <- paste(used, collapse = " || ")
             })
             # K443D-06: the norm tab's own "Apply Correlation Filter" at the panel's default threshold; the driver sets no threshold
-            A$run("correlation", "norm", function(A) { A$set(list(`norm-apply_correlation_filter` = 1L)) })
+            A$run("correlation", "norm", function(A) {
+                A$set(list(`norm-apply_correlation_filter` = 1L))
+                # the filter's outcome (K443D-20): its notices (samples set missing per assay, KIT-255) and the head it left
+                texts <- vapply(A$log$notes, function(n) gsub("\\s+", " ", gsub("<[^>]+>", " ", n$message)), "")
+                state$corr_notice <- if (length(texts)) paste(substr(texts, 1, 300), collapse = " || ") else "no notice"
+                state$corr_head <- tryCatch(shiny::isolate(A$manager()$current_state), error = function(e) "<unknown>")
+            })
             A$run("session_export", "norm", function(A) A$set(list(`norm-export_session` = 1L)))
             A$run("da_load", "de", function(A) A$set(list(`de-load_filtered_session` = 1L)))
             A$run("da", "de", function(A) {
@@ -608,7 +619,7 @@ main <- function() {
         }
         drive_module(list(name = "metab", omic = "metabolomics", server = get("mod_metabolomics_server", ns), id = "metabolomics_workflow",
             tabs = "metabolomics_tabs", steps = steps))
-        note("no_error_notifications_through_metabolomics", ERRS$n == 0L, sprintf("%d error notification(s) in the run so far%s", ERRS$n, if (ERRS$n) paste0(": ", paste(ERRS$texts, collapse = " || ")) else ""))
+        note("no_error_notifications_through_metabolomics", ERRS$n == 0L, sprintf("%d error notification(s) in the run so far; %d unhandled harness render error(s) logged, not gated%s", ERRS$n, ERRS$unhandled, if (ERRS$n) paste0(": ", paste(ERRS$texts, collapse = " || ")) else ""))
         if (!is.null(state$target) && dir.exists(state$target)) {
             input <- tryCatch(get("readIntegrationInput", ns)(state$target), error = function(e) e)
             if (inherits(input, "error")) note("metab_integration_input_valid", FALSE, conditionMessage(input)) else {
@@ -618,6 +629,11 @@ main <- function() {
                 bio <- as.character(input$samples[[input$manifest$biological_sample_column]])
                 run <- sub(".*?([0-9]{4,}).*", "\\1", as.character(input$samples[[input$manifest$sample_id_column]]), perl = TRUE)
                 note("metab_biological_sample_keys", identical(bio, keys$key[match(run, keys$run)]), paste(bio, collapse = ","))
+                note("metab_correlation_filter_outcome", identical(state$corr_head, "metab_correlation_filtered"),
+                    sprintf("head %s; %s", state$corr_head %||% "<none>", state$corr_notice %||% "no outcome recorded"))
+                # K443D-15: the import runs with sanitize_names = FALSE (non-default), so the sample labels stay the run numbers
+                ids <- as.character(input$samples[[input$manifest$sample_id_column]])
+                note("metab_import_sanitize_names_false", all(grepl("^[0-9]+$", ids)), sprintf("import-sanitize_names = FALSE (the default is TRUE, which prefixes `x`); sample labels: %s", paste(ids, collapse = ",")))
                 k <- p2_keyset(bio, P2_KEYS$metab)
                 note("i2_metab_keys", k$ok, k$detail)
                 b <- p2_batch_labels(as.character(input$samples$batch), 12L)
