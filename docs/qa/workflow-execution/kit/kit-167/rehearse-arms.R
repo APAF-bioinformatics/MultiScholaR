@@ -43,6 +43,22 @@ if (length(bin) == 1L) {
 }
 dm_bin <- list.files(file.path(out, "diamond"), "^diamond$", recursive = TRUE, full.names = TRUE)
 cat(sprintf("KIT167REH check diamond_found %s\n", length(dm_bin) == 1L))
+dpath <- getOption("MultiScholaR.diamond_path", "")
+cat(sprintf("KIT167REH check diamond_option_is_set %s\n", nzchar(dpath)))
+cat(sprintf("KIT167REH check diamond_option_is_executable %s\n", nzchar(dpath) && file.access(dpath, 1L) == 0L))
+ver <- tryCatch(suppressWarnings(system2(dpath, "version", stdout = TRUE, stderr = TRUE)), error = function(e) "")
+cat(sprintf("KIT167REH check diamond_version_matches_2.2.8 %s\n", any(grepl("2\\.2\\.8", ver))))
+ns <- asNamespace("MultiScholaR")
+cat(sprintf("KIT167REH check findDiamond_equals_option %s\n", identical(get("findDiamond", ns)(), dpath)))
+cd <- tryCatch({ get("checkDiamond", ns)(); "TRUE" }, error = function(e) paste0("FALSE class=", class(e)[[1L]]))
+cat(sprintf("KIT167REH check checkDiamond_passes %s\n", cd))
+rl <- tryCatch(k167ReferenceList("UP000000750"), error = function(e) NULL)
+cat(sprintf("KIT167REH check shipped_reference_list_resolves %s\n", !is.null(rl)))
+cat(sprintf("KIT167REH check shipped_fasta_exists %s\n", !is.null(rl) && file.exists(rl$fasta)))
+cat(sprintf("KIT167REH check strain_file_exists %s\n", file.exists(file.path(refdir, "UP000000750.fasta"))))
+mp <- tryCatch({ k167Map(file.path(refdir, "UP000000750.fasta"), rl, header_classes = "uniprot", threads = 1L); "TRUE" },
+               error = function(e) paste0("FALSE class=", class(e)[[1L]], " n_classes=", length(class(e))))
+cat(sprintf("KIT167REH check direct_k167Map_runs %s\n", mp))
 res <- list()
 for (u in k167CheckUnits()$unit) {
     t0 <- Sys.time()
