@@ -391,6 +391,7 @@ guiEntryStateDigests <- function(manager, cache) {
 #' placed there before the lane starts.
 guiEntryInstallUniprotCache <- function(experiment_paths) {
   cache <- readRDS(testthat::test_path("..", "testdata", "gui-entry", "uniprot", "uniprot_annotations.RDS"))
+  attr(cache, "organism_term") <- "taxonomy_id"  # KIT-444: the committed table stands for one fetched with the current query
   target <- file.path(experiment_paths$results_dir, "cache", "uniprot_annotations")
   dir.create(target, recursive = TRUE, showWarnings = FALSE)
   saveRDS(cache, file.path(target, "uniprot_annotations.RDS"))

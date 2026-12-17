@@ -240,7 +240,13 @@ kit129NoFactorsLimma <- function(object) {
     technical <- resolveProtTechnicalReplicateBlock(object@design_matrix, object@group_id, object@technical_replicate_id)
     fit <- if (isTRUE(technical$technical)) {
         correlation <- limma::duplicateCorrelation(x, design, block = technical$block)$consensus.correlation
-        limma::lmFit(x, design, block = technical$block, correlation = correlation)
+        if (correlation <= 0.05) {
+            # KIT-434: at or below 0.05 the replicates are averaged per unit (the mean of the observed values, the mean design row)
+            units <- split(seq_len(ncol(x)), technical$block)
+            unit_data <- vapply(units, function(i) { m <- rowMeans(x[, i, drop = FALSE], na.rm = TRUE); m[is.nan(m)] <- NA_real_; m }, numeric(nrow(x)))
+            unit_design <- vapply(units, function(i) colMeans(design[i, , drop = FALSE]), numeric(ncol(design)))
+            limma::lmFit(unit_data, t(unit_design))
+        } else limma::lmFit(x, design, block = technical$block, correlation = correlation)
     } else limma::lmFit(x, design)
     fit <- limma::contrasts.fit(fit, limma::makeContrasts(contrasts = "grouptreated-groupcontrol", levels = colnames(design)))
     tested <- limma::treat(limma::eBayes(fit, trend = TRUE, robust = TRUE), lfc = 0, trend = TRUE, robust = TRUE)

@@ -559,6 +559,15 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     if (NROW(fell_back)) {
         notifyDaQvalueFallback(daQvalueFallbackNames(fell_back$key, workflowData$contrasts_tbl), fell_back$assay)
     }
+    # KIT-434 (VAL-998 B1): the assays whose technical replicates were averaged per biological unit, once per run (read from the
+    # head's DA model record; nothing for transcriptomics or a record without the field)
+    if (inherits(workflowData$state_manager, "DIAStateAdapter")) {
+        model <- tryCatch(buildWorkflowAnalysisRecord(workflowData$state_manager)$analyses$differential_abundance$model, error = function(error) {
+            logger::log_warn("   The replicate-averaging record could not be read: {conditionMessage(error)}")
+            NULL
+        })
+        notifyDaReplicateAveraging(model)
+    }
     logger::log_info("   DA analysis completed successfully")
     # KIT-076: a failed contrast fails alone; the run says so instead of a table that is silently missing.
     if (length(results$failed_contrasts) > 0) {

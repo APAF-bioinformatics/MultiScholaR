@@ -220,6 +220,9 @@ test_that("T3 an omics fit's own matrix: rows the fit dropped are not counted, a
     # technical replicates: 12 injections of 6 biological units, the units carry the test
     design$tech <- rep(paste0("u", 1:6), each = 2L)
     design$group <- rep(c("A", "B", "C"), each = 4L)
+    # KIT-434: a unit effect keeps the consensus correlation well above 0.05, so the fit stays blocked (the units carry the test)
+    set.seed(4341L)
+    data <- data + matrix(stats::rnorm(nrow(data) * 6L, sd = 2), nrow = nrow(data))[, rep(1:6, each = 2L)]
     tech <- kit331Quiet(fitLipidDaAssayModel(data, design, "~ 0 + group", "Run", group_id = "group", technical_replicate_id = "tech"))
     tech_record <- omicsDaResidualDfRecord(tech, design, "~ 0 + group", "Run", "group", "tech")
     expect_identical(c(tech_record$residual_df, tech_record$units, tech_record$residual_df_units), c(9L, 6L, 3L))
@@ -496,6 +499,8 @@ kit331ReuseBase <- function(with_w) {
     set.seed(3317L)
     runs <- sprintf("S%d", 1:8)
     data <- matrix(stats::rnorm(40L * 8L), nrow = 40L, dimnames = list(sprintf("f%02d", 1:40), runs))
+    # KIT-434: a unit effect keeps the consensus correlation well above 0.05, so the fit stays blocked (the purpose of these tests)
+    data <- data + matrix(stats::rnorm(40L * 4L, sd = 2), nrow = 40L)[, rep(1:4, each = 2L)]
     design <- data.frame(Run = runs, group = rep(c("A", "B"), each = 4L), replicates = rep(c("A_1", "A_2", "B_1", "B_2"), each = 2L),
         stringsAsFactors = FALSE)
     rownames(design) <- runs

@@ -32,6 +32,73 @@
    no current differential analysis still succeeds and says why. The protein feature table gains a column of the gene names of
    all members of a protein group. Integration imports the tables, and a new internal function pairs transcripts with proteins
    by gene and counts agreement between the two layers. No existing result changes; the view itself is not yet in the app.
+ * DRAFT WORDING FOR THE OWNER (KIT-418). The Enrichment run now runs in the background with a Cancel button, so the window keeps
+   drawing during the wait (g:Profiler can take several minutes). Cancel stops the run, saves no results and leaves the tab and
+   the pathway folder as they were; Run is disabled while the analysis is running, and a result that arrives after the
+   differential analysis changed is discarded with a notice. When the reference-mapping option is on, a supplied reference's UniProt
+   fetch inside the run also runs in the background. The results and the saved record are those of the in-process run; an error
+   message can be shortened (the text after a question mark is cut, and accession-like tokens are replaced). No result changes.
+ * DRAFT WORDING FOR THE OWNER (KIT-439). Two new internal functions draw the co- and anti-regulation result as a figure for print
+   (a single-column 84 x 120 mm or a double-column 177 x 150 mm page; text of at least 6 pt; two axes, each one arrow with one label, and
+   no grid lines; a pdf with its fonts embedded, written with the Cairo package, which does not round glyph advances to whole device units, or a png at 600 dpi) and save it with its source tables (every feature with its pair, the counts and statistics, the settings) and a draft
+   legend into `results/.../coregulation/`. A pdf is refused, with a sentence that offers the png, where Cairo graphics are not available. The Cairo package is a new Import (and part of the installers).
+   A cell with more genes than fit with their names names the genes with the largest change (the order of the cells) and draws the next
+   ones without a name, up to what the cell holds; the rest is counted ("+ n more not drawn"). An optional second pdf draws the genes of the
+   eight cells outside the centre (the kept subset when the filter is on) over as many pages as needed, with the page number and the range of
+   genes of each cell; it is refused before anything is written when a gene name is wider than a cell or when it would pass 300 pages.
+   Nothing is computed that the result does not already hold; the view and its Save button are not yet in the app.
+ * DRAFT WORDING FOR THE OWNER (KIT-438). The integration step gains an interactive co- and anti-regulation view, behind the
+   option MultiScholaR.coregulation_view (off by default; the option is set to TRUE to try it). Each gene is drawn as a pair of
+   markers, RNA above and protein below, coloured by log2 fold change and sorted into nine cells by what each data set did; a
+   click, a search or a table row shows the gene's numbers. With the option on, the Results tab points to the view where both
+   data sets share a comparison; with it off nothing changes and the cross-omic concordance table is untouched.
+ * DRAFT WORDING FOR THE OWNER (KIT-433). Integration enrichment against STRING can use the reference organism mapping: when the
+   reference mapping tool is switched on and a mapping has been made, the Enrichment tab offers to send STRING the reference
+   organism's identifiers for the features of a proteomics or transcriptomics data set (for a strain that STRING does not have). The
+   result says how many features matched, were ambiguous or had no match, and warns when fewer than half matched. Of several
+   features on one identifier the one with the highest mean is kept. The mapping has not been validated yet. With the tool off,
+   nothing changes; no other result changes.
+ * DRAFT WORDING FOR THE OWNER (KIT-443 PRE-1). In the installed program started with the test setting
+   (`MULTISCHOLAR_TEST_FEATURES=1`), the reference mapping is also on for the session. Without the setting nothing
+   changes: the mapping stays off.
+ * DRAFT WORDING FOR THE OWNER (KIT-443 PRE-2, VAL-1076). The integration Results has a second table, "Factors and the pairing", beside
+   the table of factors against the groups (which is unchanged). When the samples declare a batch (a pair label) and each batch holds
+   exactly one sample of each medium, each factor is tested against the batch by re-pairing within medium: every arrangement of one
+   medium's samples to the batches that keeps each sample in its medium is compared (720 for six pairs), never a random sample, giving
+   an exact p-value per factor, adjusted over the factors. The factor with the smallest adjusted p-value is named as the pairing factor
+   only if it is 0.05 or less. A design that does not fit (or has more than 100,000 arrangements) says so and gives no p-value. Beside the exact p (VAL-1085), the table gives the
+   factor's share of all variation between the pairs and the share of the variation within media that lies between the pairs, adjusted on
+   the two-way degrees of freedom. A batch declared in some data sets but not alike in all, or removed before training, gives a reason
+   instead of a p-value. The table
+   is saved as factor_batch_pairing_association.tsv and in the record. No existing result changes.
+ * DRAFT WORDING FOR THE OWNER (KIT-444). The protein annotation lookup (after Save Design, and for a user-supplied or
+   current-release reference) asks UniProt for the declared organism with `taxonomy_id` (the taxon and every taxon below
+   it) instead of `organism_id` (that exact taxon only). UniProt files many entries under a strain rather than the species
+   (S. cerevisiae histone H4, P02309, sits under strain S288C, 559292, not 4932), so a project declaring the species could
+   get no GO annotation at all with the organism filter on. A declared species or strain with no taxa below it gets the
+   same entries as before; a taxon above species level (a genus, for example) now also takes in the species below it.
+   The analysis record says "taxonomy_id" instead of "organism_id". An annotation table cached by an earlier version with
+   the organism filter on is not reused: the next Save Design fetches it again from the current UniProt release, so
+   UniProt must be reachable then (if it is not, that run has no annotation; the earlier table is not used). A project
+   keeps the annotation it already has until Save Design is run again. Tables fetched without an organism term (Mixed
+   species FASTA) are unchanged.
+ * DRAFT WORDING FOR THE OWNER (KIT-434). Declared technical replicates are no longer fitted as a block when their estimated
+   correlation is at or below 0.05 (negative, zero or small): the replicates of each biological unit are averaged and the
+   unit means are tested, for proteomics (all routes), lipidomics and metabolomics, each assay on its own estimate. The test then
+   has one sample per biological unit; the replicates are never treated as independent samples. One notice per run gives the
+   estimate, the cause most often seen (replicates measured in different runs with the run not in the design) and the
+   N measurements averaged into U samples; the record and the report state it. Above 0.05 the block fit is unchanged. A DA
+   saved before this change replays as it was made; a record that names another rule, or a replay that decides the replicates
+   differently from the record, is refused. A feature whose RUV factor or batch cannot be estimated on the unit means is
+   not tested and is counted in the notice, the record and the report.
+ * DRAFT WORDING FOR THE OWNER (KIT-441). The two options that put the batch you entered in the statistical model are now shown
+   in every omic without the test-features switch, whenever your design declares a batch (they stay closed, with the reason, when the
+   batch cannot be estimated). For a TMT project (a Proteome Discoverer TMT import) whose design declares a batch, normally the
+   plex, with at least two levels, the RUV tab now opens on "Use the batch you entered in the model" instead of no RUV, as is usual
+   for multi-plex TMT; you can still choose another option, and a project saved with another choice replays with that choice. In
+   the real multi-plex TMT data of KIT-295 run 3, no RUV found 1 of 40 true differences and the batch in the model found 37 of them
+   with 1 false. In DIA with limpa (batch in the model), lipidomics and metabolomics (both options) the table says "Not advised".
+   LFQ, DIA with IQ and every other omic keep their defaults.
  * DRAFT WORDING FOR THE OWNER (KIT-429). Integration enrichment no longer says that features "matched" a database when only the
    form of the identifier was checked. For STRING, a name look-up before the submission counts the identifiers sent, those STRING has an
    entry for and those it has none for; the counts are saved with the answer (a new STRING answer has a new checksum; an older one

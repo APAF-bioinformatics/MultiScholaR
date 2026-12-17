@@ -387,14 +387,14 @@ test_that("T14 the batch options' sentences: D1's cost of the batch in the model
         stringsAsFactors = FALSE), "group"))
     expect_identical(ruvDiagnosticSentences("d1", aliased, texts, list(batch_options = TRUE)), ruvDiagnosticSentences("d1", aliased, texts))
     expect_false(any(grepl("standard errors", ruvDiagnosticSentences("d1", aliased, texts, list(batch_options = TRUE)), fixed = TRUE)))
-    # the section tells the cost with test features on, and not with the option unset or off (T12)
+    # the section tells the cost whenever the batch options are offered (KIT-441: option unset or TRUE), and not with the legacy setting (T12)
     before <- ruvDiagnosticsView(list(before = list(cheap = buildRuvDiagnosticsProduct("before", "cheap", kit316PanelInputs()))), 1L)
-    for (setting in list(NULL, FALSE)) {
+    withr::local_options(MultiScholaR.ruv_design_panel = FALSE)
+    expect_false(grepl(cost, as.character(ruvDiagnosticsAssayTags(before, shiny::NS("norm"), 1L, texts)), fixed = TRUE))
+    for (setting in list(NULL, TRUE)) {
         withr::local_options(MultiScholaR.ruv_design_panel = setting)
-        expect_false(grepl(cost, as.character(ruvDiagnosticsAssayTags(before, shiny::NS("norm"), 1L, texts)), fixed = TRUE))
+        expect_match(as.character(ruvDiagnosticsAssayTags(before, shiny::NS("norm"), 1L, texts)), cost, fixed = TRUE)
     }
-    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
-    expect_match(as.character(ruvDiagnosticsAssayTags(before, shiny::NS("norm"), 1L, texts)), cost, fixed = TRUE)
     # D7 after a run of a batch design: the factors with the batch, then the batch alone
     after <- function(terms, batch_in_model) {
         inputs <- kit316AfterInputs()
@@ -511,10 +511,10 @@ kit316RouteObject <- function(seed = 316L, p = 120L, complete = FALSE) {
 
 kit316RouteListed <- function() c(sprintf("pos_f%03d", 11:80), sprintf("neg_f%03d", 11:80))
 
-test_that("T12 shipped gates: every omic shows the section, lipidomics and metabolomics one row per assay under the pre-selected groups_all_features (VAL-643 (3); the Skip entry until then), and no batch option is offered", {
+test_that("T12 shipped gates: every omic shows the section, lipidomics and metabolomics one row per assay under the pre-selected groups_all_features (VAL-643 (3); the Skip entry until then), and (KIT-441) the batch options are offered once a batch is declared", {
     skip_if_not_installed("sva")
     withr::local_options(list(MultiScholaR.ruv_design_panel = NULL))
-    expect_false(omicGuiRuvBatchOptionsEnabled())
+    expect_true(omicGuiRuvBatchOptionsEnabled())
     for (omic in c("proteomics", "transcriptomics", "lipidomics", "metabolomics")) {
         norm <- omicGuiConfig(omic)$norm
         expect_true(isTRUE(norm$ruv_design$enabled), info = omic)
@@ -524,7 +524,7 @@ test_that("T12 shipped gates: every omic shows the section, lipidomics and metab
         expect_identical(rows, sprintf("norm-ruv_diag_assay%d", seq_len(norm$assay_slots %||% 1L)), info = omic)
         if (omic %in% c("lipidomics", "metabolomics")) expect_gt(length(rows), 1L)
     }
-    # no batch option is offered with a declared, estimable batch, so no run of one and no D7 of one can arise
+    # KIT-441: the batch options are offered with a declared, estimable batch
     declared <- omicBatchDeclaration(kit316PanelInputs()$assays$proteins$design, "group")
     expect_identical(declared[c("declared", "class")], list(declared = TRUE, class = "estimable"))
     tables <- list(classic = omicNormRuvRunTable("proteomics"), limpa = omicNormRuvRunTable("proteomics", "DIA_LIMPA"),
@@ -532,12 +532,14 @@ test_that("T12 shipped gates: every omic shows the section, lipidomics and metab
         metabolomics = omicNormRuvRunTable("metabolomics"))
     for (name in names(tables)) {
         offered <- vapply(omicNormRuvMarkTable(tables[[name]], technical = FALSE, batch = declared)$options, `[[`, character(1), "id")
-        expect_false(any(RUV_BATCH_DESIGNS %in% offered), info = name)
+        expect_true(all(RUV_BATCH_DESIGNS %in% offered), info = name)
     }
     for (omic in c("lipidomics", "metabolomics")) {
         expect_identical(omicNormRuvMarkTable(tables[[omic]], technical = FALSE, batch = declared)$selected, "none", info = omic)
     }
-    # lipidomics before any run, a batch declared: each assay row holds D1 to D5, and D1 carries no clause on the batch in the model
+    # lipidomics before any run, a batch declared: each assay row holds D1 to D5, and D1 carries no clause on the batch in the
+    # model while the batch options are off (the legacy setting)
+    withr::local_options(MultiScholaR.ruv_design_panel = FALSE)
     texts <- omicNormRuvRunTable("lipidomics")$texts
     object <- kit316RouteObject()
     object@design_matrix$batch <- c(rep("b1", 4L), rep("b2", 2L), rep("b1", 2L), rep("b2", 4L))

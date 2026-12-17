@@ -43,6 +43,8 @@ fitLipidDaAssayModel <- function(data, design_matrix, formula_string, sample_id_
     replicate <- resolveProtTechnicalReplicateBlock(as.data.frame(dm)[common_samples, , drop = FALSE], group_id, technical_replicate_id)
     no_replication <- identical(replicate$reason, "spanned_by_design") # KIT-331 (VAL-814): no test, never a refusal
     correlation <- NA_real_
+    decision <- NULL
+    averaged <- NULL
     # KIT-331 (VAL-814): with no residual degree of freedom the correlation cannot be estimated; the model is fitted
     # without the block and the DA reports the fold changes only.
     unit_no_df <- isTRUE(replicate$technical) && daUnitsHaveNoResidualDf(design_m, replicate$block)
@@ -55,14 +57,27 @@ fitLipidDaAssayModel <- function(data, design_matrix, formula_string, sample_id_
         }
         logger::log_info(sprintf("   Technical replicates: %d blocks for %d samples, consensus correlation %.4f",
             replicate$blocks, length(common_samples), correlation))
-        fit <- limma::lmFit(data_subset, design = design_m, block = replicate$block, correlation = correlation)
+        # KIT-434 (VAL-998, B1): at or below t the replicates are averaged per biological unit and the unit means are fitted
+        # (no block, no correlation); the replicates are never treated as independent samples.
+        decision <- resolveReplicateCorrelationDecision(correlation)
+        if (isTRUE(decision$average)) {
+            averaged <- averageReplicatesPerUnit(data_subset, design_m, replicate$block)
+            logger::log_info(sprintf("   Estimated replicate correlation %.4f is at or below %.2f: %d measurements averaged into %d units",
+                correlation, decision$threshold, averaged$n_measurements, averaged$n_units))
+            fit <- limma::lmFit(averaged$data, design = averaged$design)
+            if (nrow(averaged$design) - qr(averaged$design)$rank < 1L) unit_no_df <- TRUE # no unit df: the no-test result (VAL-814)
+        } else {
+            fit <- limma::lmFit(data_subset, design = design_m, block = replicate$block, correlation = correlation)
+        }
     } else {
         fit <- limma::lmFit(data_subset, design = design_m)
     }
-    fit$block_reason <- replicate$reason
+    fit$block_reason <- if (is.null(averaged)) replicate$reason else replicateAveragedBlockReason()
     if (unit_no_df || no_replication) fit$da_no_test <- TRUE # KIT-331: no residual df between the units; nothing is tested
-    fit$uses_duplicate_correlation <- isTRUE(replicate$technical) && !is.na(correlation)
+    fit$uses_duplicate_correlation <- isTRUE(replicate$technical) && !is.na(correlation) && is.null(averaged)
     fit$consensus_correlation <- correlation
+    if (!is.null(decision)) fit$replicate_averaging <- c(replicateAveragingRecord(decision, n_units = if (is.null(averaged)) replicate$blocks else averaged$n_units,
+        n_measurements = length(common_samples)), list(unit_of_sample = averaged$unit_of_sample))
     adjusted <- ruvAdjustFitForRemovedFactors(fit, ruv_removed_k)
     if (length(adjusted$ruv_not_tested)) logger::log_info(sprintf("   %d features were measured in too few samples to be tested after this and are listed as not tested.", length(adjusted$ruv_not_tested)))
     adjusted
@@ -598,7 +613,7 @@ runLipidsDA <- function(
                     identical(ruv_factors[[assay_name]][["ruv_batch_se", exact = TRUE]], "exact_per_comparison")) {
                     runOmicsRuvFactorsDaKernel(fitLipidDaAssayModel, applyLipidDaContrasts, expr_matrix, contrast_strings, da_design, da_formula,
                         sample_id_col, if (treat_lfc_cutoff > 0) treat_lfc_cutoff else NA, eBayes_trend, eBayes_robust,
-                        group_col, theObject@technical_replicate_id)
+                        group_col, theObject@technical_replicate_id, ruv_factors[[assay_name]])
                 } else {
                     runTestsContrastsLipidDA(
                         data = expr_matrix,

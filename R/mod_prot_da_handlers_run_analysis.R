@@ -35,6 +35,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
       completeDIADaDisplay(da_data, workflow_data, result$manifest)
       update_contrast_choices(result$manifest)
       warnDaQvalueFallback(result$manifest)
+      notifyDaReplicateAveraging(result$manifest$model) # KIT-434 (B1): one notice per run, both paths
       NULL
     },
     read_result = readManagedDaResult)
@@ -167,6 +168,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
         }
         update_contrast_choices(manifest)
         warnDaQvalueFallback(manifest)
+        notifyDaReplicateAveraging(manifest$model) # KIT-434 (B1)
         shiny::showNotification("Differential abundance analysis completed successfully!", type = "message", duration = 5)
         # KIT-111 F106-02: the in-process run returns here, so it removes its working notice first.
         shiny::removeNotification("da_working")

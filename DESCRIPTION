@@ -359,6 +359,7 @@ Collate:
     'utils_workflow_dia_da_views.R'
     'utils_workflow_dia_enrichment.R'
     'utils_workflow_enrichment.R'
+    'utils_workflow_enrichment_background.R'
     'utils_workflow_omics_declarations.R'
     'utils_workflow_omics_figures.R'
     'utils_workflow_omics_actions.R'
@@ -399,6 +400,7 @@ Collate:
     'mod_omic_da.R'
     'mod_omic_enrich_panels.R'
     'mod_omic_enrich.R'
+    'mod_omic_enrich_background.R'
     'mod_omic_summary.R'
     'utils_integration_gui.R'
     'mod_integration.R'
@@ -412,6 +414,7 @@ Collate:
     'mod_integration_record.R'
     'utils_integration_enrichment.R'
     'mod_integration_enrichment.R'
+    'mod_integration_coregulation.R'
     'utils_integration_workbook.R'
     'zzz.R'
 Suggests:
@@ -479,6 +482,7 @@ Suggests:
 Config/testthat/edition: 3
 Imports: 
     arrow,
+    Cairo,
     checkmate,
     configr,
     DBI,

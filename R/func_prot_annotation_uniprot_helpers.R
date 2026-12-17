@@ -69,6 +69,8 @@ getUniprotAnnotations <- function(input_tbl,
     }
     if (identical(cache$status, "other_filter")) {
       message("   The UniProt cache was fetched with the other organism setting; it is fetched again.")
+    } else if (identical(cache$status, "old_query")) {
+      message("   The UniProt cache was fetched with the earlier organism query; it is fetched again.")
     } else {
       message("   The UniProt cache file is empty or unreadable; it is ignored and removed.")
       unlink(cache_file)
@@ -115,6 +117,7 @@ getUniprotAnnotations <- function(input_tbl,
       processed <- standardizeUniprotColumns(processed_annotations)
       attr(processed, "go_ids_not_in_go_db") <- go_ids_lost
       attr(processed, "organism_filter") <- isTRUE(organism_filter)
+      attr(processed, "organism_term") <- UNIPROT_ORGANISM_TERM  # KIT-444: the query that wrote this table
 
       if (incomplete) {
         message("UniProt annotations are incomplete; they are not saved to the cache.")
@@ -266,8 +269,10 @@ directUniprotDownload <- function(input_tbl,
     # only and a request of N terms has at most N hits (`size` = the batch).
     # KIT-351 (D4): a mixed species FASTA asks for the accessions of every organism, so no organism term is added
     # (an accession names one entry whatever its organism).
+    # KIT-444: `taxonomy_id` matches the declared taxon and its descendants; `organism_id` matches the entry's own taxon only,
+    # and UniProt files many entries under a strain taxon (yeast 4932 vs 559292, E. coli 562 vs 83333).
     query <- paste0("(", paste0("accession:", chunk, collapse = " OR "), ")",
-      if (isTRUE(organism_filter)) paste0(" AND organism_id:", taxon_id))
+      if (isTRUE(organism_filter)) paste0(" AND ", UNIPROT_ORGANISM_TERM, ":", taxon_id))
 
     response <- httr2::req_perform(buildUniprotSearchRequest(query, size = batch_size))
 
@@ -428,7 +433,7 @@ directUniprotDownload <- function(input_tbl,
     signalUniprotIncomplete(accessions, taxon_id = taxon_id, counts = counts)
   } else {
     recordUniprotOutcome(release, "header", if (isTRUE(organism_filter)) {
-      sprintf("uniprotkb search, organism_id %s", taxon_id)
+      sprintf("uniprotkb search, taxonomy_id %s", taxon_id)
     } else {
       "uniprotkb search, no organism filter (mixed species FASTA)"
     })
@@ -624,6 +629,11 @@ getUniProtAnnotation <- function(   input_table, taxonomy_id  =9606, protein_id_
 #' The response statuses after which a UniProt request is tried again (KIT-175, D5).
 #' @noRd
 UNIPROT_TRANSIENT_STATUSES <- c(429L, 500L, 502L, 503L, 504L)
+
+#' The UniProt query field that names the organism (KIT-444): the taxon and its descendants. A cached table carries it as the
+#' attribute `organism_term`; a table without it was fetched with `organism_id` (the entry's own taxon only).
+#' @noRd
+UNIPROT_ORGANISM_TERM <- "taxonomy_id"
 
 #' The UniProt search request for one chunk (KIT-175, D5, VAL-30)
 #'
@@ -934,7 +944,7 @@ uniprotAnnotationNotice <- function(outcome) {
 #' @param cache_file The cache file.
 #' @param organism_filter The organism setting of the lookup (KIT-351 D4).
 #' @return `list(status, table)`: `hit` (usable), `other_filter` (fetched with the other organism setting),
-#'   `unusable` (unreadable or empty) or `absent`; `table` is the cached table.
+#'   `old_query` (fetched with the `organism_id` query of earlier versions, KIT-444), `unusable` (unreadable or empty) or `absent`; `table` is the cached table.
 #' @noRd
 uniprotCacheStatus <- function(cache_file, organism_filter = TRUE) {
   if (!file.exists(cache_file)) return(list(status = "absent", table = NULL))
@@ -942,7 +952,13 @@ uniprotCacheStatus <- function(cache_file, organism_filter = TRUE) {
   # KIT-351 (D4): a table fetched with the other organism setting is not reused (a cache without the mark was filtered).
   same_filter <- is.data.frame(cached) &&
     identical(isTRUE(attr(cached, "organism_filter", exact = TRUE) %||% TRUE), isTRUE(organism_filter))
-  status <- if (is.data.frame(cached) && nrow(cached) > 0 && same_filter) "hit" else
+  # KIT-444: a table fetched with an organism term is current only when it was written by the `taxonomy_id` query; the earlier
+  # `organism_id` query could leave out the entries filed under a strain taxon, so such a table (no mark) is fetched again.
+  # Without an organism term (the mixed species setting) the query did not change.
+  current_query <- !isTRUE(organism_filter) ||
+    identical(attr(cached, "organism_term", exact = TRUE), UNIPROT_ORGANISM_TERM)
+  status <- if (is.data.frame(cached) && nrow(cached) > 0 && same_filter && current_query) "hit" else
+    if (is.data.frame(cached) && nrow(cached) > 0 && same_filter) "old_query" else
     if (is.data.frame(cached) && nrow(cached) > 0) "other_filter" else "unusable"
   list(status = status, table = cached)
 }

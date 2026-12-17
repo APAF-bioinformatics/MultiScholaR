@@ -282,10 +282,10 @@ test_that("D4 the organism filter is off only for a mixed species FASTA", {
   ids <- sprintf("P%05d", 10000L + 1:30)
   log <- kit351UniprotDouble()
   kit351Download(ids, batch_size = 100L)
-  expect_match(log$queries, "AND organism_id:9606", fixed = TRUE)
+  expect_match(log$queries, "AND taxonomy_id:9606", fixed = TRUE)
   log <- kit351UniprotDouble()
   kit351Download(ids, batch_size = 100L, organism_filter = FALSE)
-  expect_no_match(log$queries, "organism_id", fixed = TRUE)
+  expect_no_match(log$queries, "taxonomy_id", fixed = TRUE)
   expect_match(log$queries, "accession:P10001 OR accession:P10002", fixed = TRUE)
 
   # The Save Design seam passes the flag from the import's mixed species setting.
@@ -357,7 +357,9 @@ test_that("D5 larger batches give the same annotation table as the batches of 25
 
 test_that("K351-06 an unmarked (single-organism) cache is fetched again when the organism filter is off", {
   cache_dir <- withr::local_tempdir()
-  saveRDS(data.frame(Entry = "P10001", stringsAsFactors = FALSE), file.path(cache_dir, "uniprot_annotations.RDS"))
+  cached <- data.frame(Entry = "P10001", stringsAsFactors = FALSE)
+  attr(cached, "organism_term") <- "taxonomy_id"  # KIT-444: a table fetched with the current query
+  saveRDS(cached, file.path(cache_dir, "uniprot_annotations.RDS"))
   calls <- 0L
   testthat::local_mocked_bindings(
     directUniprotDownload = function(..., organism_filter = TRUE) {

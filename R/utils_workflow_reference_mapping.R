@@ -17,6 +17,20 @@ referenceEnrichmentNames <- c("reference_mapping_sha256", "id_source", "go_table
 #' @noRd
 referenceMappingEnabled <- function() isTRUE(getOption("MultiScholaR.reference_mapping", FALSE))
 
+#' Switch on the test features for this R session (KIT-443 PRE-1)
+#'
+#' With `MULTISCHOLAR_TEST_FEATURES=1` in the environment, sets for this session only the options
+#' `MultiScholaR.ruv_design_panel` and `MultiScholaR.reference_mapping` to TRUE. Without the variable nothing is set, so the
+#' shipped defaults (`referenceMappingEnabled()` is FALSE) are unchanged. Called by `packaging/electron/entry.R`.
+#' @return `NULL` when the variable is not "1"; otherwise the list `entry.R` reports on the `MSR-TEST-FEATURES` line.
+#' @noRd
+applyTestFeatureOptions <- function() {
+    if (!identical(Sys.getenv("MULTISCHOLAR_TEST_FEATURES"), "1")) return(NULL)
+    options(MultiScholaR.ruv_design_panel = TRUE, MultiScholaR.reference_mapping = TRUE)
+    list(variable = "MULTISCHOLAR_TEST_FEATURES", ruv_design_panel = getOption("MultiScholaR.ruv_design_panel"),
+        reference_mapping = getOption("MultiScholaR.reference_mapping"))
+}
+
 #' The elements of a mapping's identity (section 7), from its provenance
 #' @noRd
 referenceMappingIdentityFields <- c("strain_selection_sha256", "reference_fasta_sha256", "reference_xref_sha256",
@@ -258,6 +272,14 @@ readReferenceGoTable <- function(path) {
     processed
 }
 
+#' The cache folder of a supplied reference's annotation (under the mapping's SHA-256).
+#' @param v The mapping record as a named vector (`field` to `value`).
+#' @param project_dir The project folder, or NULL.
+#' @noRd
+referenceAnnotationCacheDir <- function(v, project_dir = NULL) {
+    file.path(project_dir %||% tempdir(), "reference_mapping", "annotation", v[["mapping_sha256"]])
+}
+
 #' The annotation table of the reference identifiers (8.3 item 3): the shipped GO capture for a curated reference; for
 #' a user-supplied or current-release reference one `getUniprotAnnotations()` fetch on the mapping's
 #' `reference_accession_used`, cached under the mapping's SHA-256, its record rows labelled with the reference.
@@ -276,7 +298,7 @@ referenceAnnotationTable <- function(mapping, record, project_dir = NULL,
             source = "shipped"))
     }
     used <- sort(unique(mapping$reference_accession_used[!is.na(mapping$reference_accession_used)]), method = "radix")
-    cache_dir <- file.path(project_dir %||% tempdir(), "reference_mapping", "annotation", v[["mapping_sha256"]])
+    cache_dir <- referenceAnnotationCacheDir(v, project_dir)
     label <- sprintf("reference annotation: %s (%s)", v[["reference"]],
         if (identical(v[["uniprot_upid"]], "supplied")) "supplied" else v[["uniprot_upid"]])
     table <- getUniprotAnnotationsFn(input_tbl = data.frame(Protein.Ids = used, stringsAsFactors = FALSE),
@@ -314,14 +336,53 @@ readReferenceGenes <- function(manager) {
 #' (the count table's gene identifier, exactly); without a gene table the features are returned unchanged
 #' @param features The writer's feature table (`feature_id` first).
 #' @param genes NULL or the stored gene table.
-#' @return The features, with `reference_accession_used`, `locus_tag`, `map_status`, `gene_length` when genes exist.
+#' @param upid KIT-433: the reference's UniProt proteome id (`referenceMappingUpid()`), the constant column
+#'   `reference_upid`; NA when the mapping's record is not available.
+#' @param settings KIT-433: `referenceMappingSettings()`'s value, written as constant columns, or NULL.
+#' @return The features, with `reference_accession_used`, `locus_tag`, `map_status`, `gene_length` and
+#'   `reference_upid` when genes exist.
 #' @noRd
-trxReferenceMappingFeatures <- function(features, genes) {
+trxReferenceMappingFeatures <- function(features, genes, upid = NA_character_, settings = NULL) {
     if (is.null(genes)) return(features)
     at <- match(as.character(features$feature_id), genes$gene_id)
     features$reference_accession_used <- genes$reference_accession_used[at]
     features$locus_tag <- genes$locus_tag[at]
     features$map_status <- genes$map_status[at]
     features$gene_length <- genes$gene_length[at]
+    features$reference_upid <- rep(as.character(upid)[[1L]], nrow(features))
+    referenceMappingSettingColumns(features, settings)
+}
+
+#' KIT-433: the reference's UniProt proteome id from a stored mapping's record sheet (`uniprot_upid`), or NA when the
+#' record is missing or empty (the integration Enrichment tab then refuses the reference route in a sentence)
+#' @param record The record sheet (`readReferenceMapping()$record`), or NULL.
+#' @return One string, or NA.
+#' @noRd
+referenceMappingUpid <- function(record) {
+    if (!is.data.frame(record) || !all(c("field", "value") %in% names(record))) return(NA_character_)
+    upid <- as.character(record$value[record$field == "uniprot_upid"])
+    if (length(upid) == 1L && !is.na(upid) && nzchar(upid)) upid else NA_character_
+}
+
+#' KIT-433 (I433-03): the mapping's identity checksum and the settings it was made with, from a stored mapping's record
+#' sheet, so that the integration record can name the mapping actually used.
+#' @param record The record sheet (`readReferenceMapping()$record`), or NULL.
+#' @return Named character vector (`identity_sha256`, `coverage`, `evalue`, `min_identity`); NA where the record has no
+#'   such field.
+#' @noRd
+referenceMappingSettings <- function(record) {
+    fields <- c("identity_sha256", "coverage", "evalue", "min_identity")
+    value <- function(field) {
+        if (!is.data.frame(record) || !all(c("field", "value") %in% names(record))) return(NA_character_)
+        found <- as.character(record$value[record$field == field])
+        if (length(found) == 1L && !is.na(found) && nzchar(found)) found else NA_character_
+    }
+    stats::setNames(vapply(fields, value, character(1)), fields)
+}
+
+#' KIT-433: write `referenceMappingSettings()`'s value as constant columns `reference_<name>` of a feature table.
+#' @noRd
+referenceMappingSettingColumns <- function(features, settings) {
+    for (name in names(settings)) features[[paste0("reference_", name)]] <- rep(unname(settings[[name]]), nrow(features))
     features
 }

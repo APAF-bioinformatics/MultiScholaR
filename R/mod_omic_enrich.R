@@ -506,8 +506,12 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   }, ignoreInit = TRUE, ignoreNULL = TRUE)
 
   registerOmicEnrichStatusOutputs(output, input, tab, method, ran)
+  # KIT-418: the Run goes to a background task with a Cancel button when the application is running.
+  background <- omicEnrichBackgroundState(session)
+  shiny::observeEvent(input$enrichment_cancel, cancelOmicEnrich(background), ignoreInit = TRUE)
   shiny::observeEvent(input$run_enrichment_analysis,
-    runOmicEnrichAnalysis(input, tab, workflowData, experimentPaths, config, ran))
+    runOmicEnrichAnalysis(input, tab, workflowData, experimentPaths, config, ran, session = session,
+      background = background))
   registerOmicEnrichResultOutputs(output, input, tab, workflowData, config)
   # KIT-167: the 2 x 2 counts, the unmapped download and the taxon pre-fill, only when the group offers the choice.
   if (!is.null(config$id_column$mapped)) registerReferenceMappingEnrichOutputs(input, output, session, workflowData)
@@ -648,7 +652,10 @@ omicEnrichManifestCurrent <- function(workflowData, held) {
 #' GUI audit R3, A107-08: the completion notice is shown only when the run's state was committed; when the commit
 #' failed the core has shown its warning, the tab holds the results and is not marked complete.
 #' @noRd
-runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, config, ran = function(...) NULL) {
+runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, config, ran = function(...) NULL,
+                                  session = NULL, background = NULL) {
+  # KIT-418: a run in progress is not started twice (the Run button is disabled; this is the guard behind it).
+  if (!is.null(background) && isTRUE(background$active)) return(invisible(FALSE))
   cat("=== STARTING ENRICHMENT ANALYSIS ===\n")
   shiny::req(input$selected_contrast, tab$da_results_data)
   if (!nzchar(trimws(input$organism_taxid %||% ""))) {
@@ -663,12 +670,16 @@ runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, con
     shiny::showNotification(protSessionAfterEnrichmentTexts()$enrichment_da_stale, type = "warning", duration = NULL)
     return(invisible(FALSE))
   }
-  shiny::showNotification("Running enrichment analysis...", id = "enrichment_working", duration = NULL)
   parameters <- c(list(selected_contrast = input$selected_contrast, organism_taxid = input$organism_taxid,
     up_cutoff = input$up_cutoff, down_cutoff = input$down_cutoff, q_cutoff = input$q_cutoff,
     correction_method = input$correction_method, enable_organism_filter = input$enable_organism_filter,
     significance_rule = input$significance_rule %||% enrichmentSignificanceShipped), # KIT-203
     if (!is.null(config$id_column$mapped)) list(id_source = input$id_source))
+  if (!is.null(background) && !is.null(session) && omicEnrichBackgroundRoute()) {
+    return(invisible(startOmicEnrichBackground(session, background, tab, workflowData, experimentPaths, config,
+      parameters, ran)))
+  }
+  shiny::showNotification("Running enrichment analysis...", id = "enrichment_working", duration = NULL)
   completed <- tryCatch({
     run <- shiny::withProgress(message = "Running enrichment analysis...", value = 0,
       holdOmicEnrichRun(tab, runWorkflowEnrichment(workflowData, config, tab$da_results_data,

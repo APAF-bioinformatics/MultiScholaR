@@ -128,12 +128,15 @@ test_that("the integration features gain the mapping columns only with a mapping
     ids <- c("ref|WP_1|;ref|WP_2|", "WP_1;WP_4", "P69905")
     annotation <- data.frame(Protein.IDs = ids, gene_name = c("a", "b", "c"), stringsAsFactors = FALSE)
     without <- protIntegrationInputFeatures(ids, annotation)
-    with <- protIntegrationInputFeatures(ids, annotation, mapping = k167Mapping)
+    with <- protIntegrationInputFeatures(ids, annotation, mapping = k167Mapping, upid = "UP000008816")
     expect_identical(with[names(without)], without)
     expect_identical(with$reference_accession_used, c("P1", NA, NA))
     expect_identical(with$map_status, c("mapped", "ambiguous_group", "unmapped"))
+    # KIT-433: the reference's UniProt proteome id, a constant column beside the mapping columns (NA without a record).
+    expect_identical(with$reference_upid, rep("UP000008816", 3L))
+    expect_identical(protIntegrationInputFeatures(ids, annotation, mapping = k167Mapping)$reference_upid, rep(NA_character_, 3L))
     expect_identical(setdiff(names(with), names(without)),
-        c("reference_accession_used", "reference_gene", "locus_tag", "map_status"))
+        c("reference_accession_used", "reference_gene", "locus_tag", "map_status", "reference_upid"))
 })
 
 # --- The run on a strain project (A17): the T7 fixture's proteins (KIT-173) renamed as strain accessions and mapped
