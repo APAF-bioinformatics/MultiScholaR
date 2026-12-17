@@ -1,0 +1,12 @@
+unit	unit_role
+v1_UP000000750	independent
+v2_shuffle_s0	independent
+v2_reverse_s0	independent
+v3_cross_s0	independent
+v4_toy	independent
+v5_toy	independent
+v6_HKU419_map_t4	independent
+v6_HKU419_map_t1	independent
+v6_HKU419_tantan_t4	independent
+v9_toy	independent
+v10_s0	independent

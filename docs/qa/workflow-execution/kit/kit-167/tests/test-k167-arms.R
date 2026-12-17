@@ -94,3 +94,15 @@ test_that("T-A4: k167V9Support equals the per-gene loop on random replicon sets,
         }
     }
 })
+
+test_that("T-L1: the stage folder's code copies equal the kit's files", {
+    stage <- file.path(k167Dir(), "evidence", "lifecycle")
+    skip_if_not(dir.exists(stage))
+    for (f in c("ticket.R", "arms-k167.R", "construct-v8.R", "score-k167.R", "checks.R", "constructions-lifecycle.R",
+                "coverage-k167.R", "gate-f7.R", "gate-v9.R")) {
+        expect_true(file.exists(file.path(stage, f)), info = f)
+        expect_identical(unname(tools::md5sum(file.path(stage, f))), unname(tools::md5sum(file.path(k167Dir(), f))), info = f)
+    }
+    cu <- read.delim(file.path(stage, "units-checks.tsv"), colClasses = "character")$unit
+    expect_identical(cu, k167Source("arms-k167.R")$k167CheckUnits()$unit)
+})
