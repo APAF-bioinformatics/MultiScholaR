@@ -17,6 +17,20 @@ referenceEnrichmentNames <- c("reference_mapping_sha256", "id_source", "go_table
 #' @noRd
 referenceMappingEnabled <- function() isTRUE(getOption("MultiScholaR.reference_mapping", FALSE))
 
+#' Switch on the test features for this R session (KIT-443 PRE-1)
+#'
+#' With `MULTISCHOLAR_TEST_FEATURES=1` in the environment, sets for this session only the options
+#' `MultiScholaR.ruv_design_panel` and `MultiScholaR.reference_mapping` to TRUE. Without the variable nothing is set, so the
+#' shipped defaults (`referenceMappingEnabled()` is FALSE) are unchanged. Called by `packaging/electron/entry.R`.
+#' @return `NULL` when the variable is not "1"; otherwise the list `entry.R` reports on the `MSR-TEST-FEATURES` line.
+#' @noRd
+applyTestFeatureOptions <- function() {
+    if (!identical(Sys.getenv("MULTISCHOLAR_TEST_FEATURES"), "1")) return(NULL)
+    options(MultiScholaR.ruv_design_panel = TRUE, MultiScholaR.reference_mapping = TRUE)
+    list(variable = "MULTISCHOLAR_TEST_FEATURES", ruv_design_panel = getOption("MultiScholaR.ruv_design_panel"),
+        reference_mapping = getOption("MultiScholaR.reference_mapping"))
+}
+
 #' The elements of a mapping's identity (section 7), from its provenance
 #' @noRd
 referenceMappingIdentityFields <- c("strain_selection_sha256", "reference_fasta_sha256", "reference_xref_sha256",
