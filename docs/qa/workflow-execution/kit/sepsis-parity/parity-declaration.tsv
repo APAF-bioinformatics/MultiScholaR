@@ -27,7 +27,7 @@ cat_tiebreak	ties by absolute log2 FC, then by the in-memory feature identifier
 jaccard	same-direction overlap of the two call sets over their union (the label same_direction_over_union)
 go_db	the installed GO.db version is printed in the session line
 test_bed	check --bind <BIND> --driver <driver commit>: git diff --name-status BIND HEAD; every path is under the parity folder, is run-record.tsv, or is a file the driver commit changes and HEAD holds identical to it
-dry_run	dry-run-request.json: public tables only, 0.25 rh inside the 2.0 rh; not dispatched before the auditor closure check
+dry_run	dry-run-request.json: public tables only, 0.25 rh inside the 3.5 rh (plan 8.4); run 1 50140286311 (rev 6), run 2 50146352974 (rev 7)
 metabolomics_ours_bh	the within-view BH recomputed from raw_pvalue decides; the file fdr_value_bh must agree to 1e-12 with the same missing values, else that view stops with E05
 mapping_run_record	--export-p3 refuses (E03) unless the project mapping hash equals the run record mapping_sha256 row of run-record.tsv; the DA table is matched by its relative path
 dry_run_decision	a fetch failure line: stop and ask (8.1), no substitute source; E99: implementation defect (VAL-54); an E04 from a source: stop, report, and check the public file before any edit (a count assertion and a loader-shape error print the same code); E03 on an input: stop and report
