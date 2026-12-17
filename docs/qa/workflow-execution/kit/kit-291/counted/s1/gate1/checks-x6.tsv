@@ -1,0 +1,4 @@
+check	arm	against	rows	rows_kit188	pass	differ
+X6	G0	GA	1200	1200	TRUE	
+X6	OR	OR	1200	1200	TRUE	
+X6	NO	NO	1200	1200	TRUE	
