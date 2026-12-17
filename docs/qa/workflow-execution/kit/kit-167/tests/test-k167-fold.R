@@ -184,7 +184,7 @@ test_that("T-M04-2: the arm restores the package binding after the call, also wh
 
 test_that("T-M05-1: V9 is decided by valJackknife (key_block) and valClassify under the registered regime, and fails closed without one", {
     g9 <- k167Source("gate-v9.R")
-    reg <- data.frame(request = "x", regime = "K167-V9", method = "jackknife", class = NA_character_,
+    reg <- data.frame(request = "x", regime = "K167-V9", method = "jackknife", class = "threshold_count",
                       form = "key_block", design = NA_character_, transform = NA_character_, n = 20L,
                       level = 0.95, status = "pass", coverage = 0.95, mc_se = 0.005, source = "ticket",
                       statistic = NA_character_, coverage_min = 0.94, stringsAsFactors = FALSE)

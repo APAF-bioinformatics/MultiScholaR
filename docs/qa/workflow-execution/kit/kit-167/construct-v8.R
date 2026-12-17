@@ -305,6 +305,15 @@ k167ConstructionFileNames <- function(upid, j, kind) {
     }, "")
 }
 
+#' The construction of a unit from the reference FASTA (shipped UniProt headers): the eligible proteins (30 residues
+#' or more), their identical/contained groups, and `k167Construct()` at the unit's seed.
+k167UnitConstruction <- function(reference_fasta, upid, j, kind) {
+    ref <- k167ReadFasta(reference_fasta)
+    elig <- ref[nchar(ref$sequence) >= 30L, , drop = FALSE]
+    k167Construct(ref, seed = k167ConstructionSeed(match(upid, K167_V8_REFERENCES), j), kind = kind,
+                  groups = k167Groups(elig))
+}
+
 #' A V8 unit's key: `<unit>|<raw key>` (the raw key `M000001`/`D000001` repeats across constructions; the harness's
 #' key universe is global, so the arm and the truth carry the prefixed key and no two units can collide)
 k167UnitKey <- function(unit, key) paste0(unit, "|", key)
