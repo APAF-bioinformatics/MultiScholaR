@@ -674,6 +674,20 @@ protEnrichDownloadNotes <- function(notTested, noList, selectedContrast) {
   if (length(lines)) paste(lines, collapse = "\n")
 }
 
+#' KIT-432 (plan 2c): the share sentence of the download summary for the selected comparison, from the run's recorded
+#' `enrichment_coverage_share` ("<comparison>: <annotated> of <tested> (<percent> percent); ..."); NULL when the run
+#' recorded none for it (a g:Profiler run, a run before the rule).
+#' @noRd
+protEnrichDownloadCoverageLine <- function(coverageShare, selectedContrast) {
+  if (!is.character(coverageShare) || length(coverageShare) != 1L || is.na(coverageShare)) return(NULL)
+  entries <- strsplit(coverageShare, "; ", fixed = TRUE)[[1L]]
+  entry <- entries[startsWith(entries, paste0(selectedContrast, ": "))]
+  if (!length(entry)) return(NULL)
+  # DRAFT
+  sprintf(paste("Tested proteins with a Gene Ontology annotation, comparison %s. The results describe these",
+    "annotated proteins only."), entry[[1L]])
+}
+
 writeProtEnrichResultsDownloadArchive <- function(file,
                                                   selectedContrast,
                                                   methodInfo,
@@ -694,7 +708,8 @@ writeProtEnrichResultsDownloadArchive <- function(file,
                                                   sysTimeFn = Sys.time,
                                                   significanceRule = NULL,
                                                   notTested = NULL,
-                                                  noList = NULL) {
+                                                  noList = NULL,
+                                                  coverageShare = NULL) {
   tryCatch({
     filesToZip <- character()
 
@@ -721,6 +736,9 @@ writeProtEnrichResultsDownloadArchive <- function(file,
     # KIT-215: the selected comparison's directions with no list, then the lists not tested, after the term counts.
     downloadNotes <- protEnrichDownloadNotes(notTested, noList, selectedContrast)
     if (!is.null(downloadNotes)) stringdbLine <- paste(stringdbLine, downloadNotes, sep = "\n")
+    # KIT-432 (plan 2c): the selected comparison's annotated share, before the notes.
+    shareLine <- protEnrichDownloadCoverageLine(coverageShare, selectedContrast)
+    if (!is.null(shareLine)) stringdbLine <- paste(stringdbLine, shareLine, sep = "\n")
     summaryContent <- paste(
       "# MultiScholaR Enrichment Analysis Results",
       paste("Date:", sysTimeFn()),

@@ -89,7 +89,7 @@ rows left out is written to the log. Analyses recorded before this rule replay w
 For organisms outside the 13 served by g:Profiler (KIT-432): before any test, the share of each comparison's tested
 rows that the Gene Ontology sets hold (the background \code{enricher} tests on) is formed for the comparisons that have a
 list. A share strictly below 10 percent of the lowest such comparison refuses the run (class
-\code{workflow_enrichment_coverage_too_low}), unless a comparison with a list has no annotated row (KIT-215 refuses that
-one); a share strictly below 50 percent is flagged. The shares and the flag are returned as the attribute
+\code{workflow_enrichment_coverage_too_low}), unless a comparison with a list has no annotated row (KIT-215: this
+function only signals that one, and the workflow's kernel refuses on it); a share strictly below 50 percent is flagged. The shares and the flag are returned as the attribute
 \code{coverage} of the result.
 }

@@ -541,10 +541,28 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
         upCutoff = used$up_cutoff %||% input$up_cutoff, downCutoff = used$down_cutoff %||% input$down_cutoff,
         qCutoff = used$q_cutoff %||% input$q_cutoff, gprofilerResults = tab$gprofiler_results,
         clusterprofilerResults = tab$clusterprofiler_results, stringdbResults = tab$stringdb_results,
-        notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list) # KIT-215
+        notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list, # KIT-215
+        coverageShare = omicEnrichRecordedCoverageShare(workflowData, config)) # KIT-432 plan 2c
     })
 
   tab
+}
+
+#' KIT-432 (plan 2c): the annotated share of each comparison as the run's step recorded it (`enrichment_coverage_share`
+#' outcome), for the download summary; NULL when the state, the record or the outcome is absent (a run before the rule,
+#' a g:Profiler run).
+#' @noRd
+omicEnrichRecordedCoverageShare <- function(workflowData, config) {
+  tryCatch({
+    manager <- workflowData$state_manager
+    reference <- getWorkflowStateReference(manager, config$state_name)
+    if (is.null(reference)) return(NULL)
+    readComponentMetadata(manager, reference)$config$outcomes$enrichment_coverage_share
+  }, error = function(e) {
+    logger::log_warn(logger::skip_formatter(paste("The enrichment's annotated share could not be read:",
+      conditionMessage(e))))
+    NULL
+  })
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -861,9 +879,15 @@ omicEnrichAnnotationTableParameter <- function(input, config) {
 registerOmicEnrichAnnotationColumns <- function(input, session) {
   shiny::observeEvent(input$annotation_file, {
     file <- input$annotation_file
-    table <- tryCatch(enrichmentUserAnnotationTable(file$datapath[[1L]]), error = function(e) NULL)
+    # KIT-432 fold-in 5 (L7): the unreadable file is logged; the Run refuses it with its reason.
+    logged <- function(e) {
+      logger::log_warn(logger::skip_formatter(paste("The annotation file's columns could not be read:",
+        conditionMessage(e))))
+      NULL
+    }
+    table <- tryCatch(enrichmentUserAnnotationTable(file$datapath[[1L]]), error = logged)
     if (is.null(table)) return(invisible(NULL))
-    columns <- tryCatch(enrichmentUserAnnotationColumns(table), error = function(e) NULL)
+    columns <- tryCatch(enrichmentUserAnnotationColumns(table), error = logged)
     shiny::updateSelectInput(session, "annotation_id_column", choices = names(table), selected = columns[["id"]])
     shiny::updateSelectInput(session, "annotation_go_column", choices = names(table), selected = columns[["go"]])
   }, ignoreNULL = TRUE)
