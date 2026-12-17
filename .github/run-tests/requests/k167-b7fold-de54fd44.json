@@ -1,0 +1,45 @@
+{
+  "requested_by": "KIT-167 B7 fold-in K167B: ticket tests and lint at head, split against 11b70fa59 (new tests fail there)",
+  "label": "KIT-167 B7 fold de54fd44",
+  "package_commit": "de54fd4412280c513a2cddb686083b7de6d9d204",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "lintr"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167b-head",
+        "--ticket",
+        "docs/qa/workflow-execution/kit/kit-167",
+        "--lint"
+      ],
+      "env": {},
+      "out": "k167b-head",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/split-ticket-tests.R",
+      "args": [
+        "k167b-split",
+        "11b70fa599f311a50522f87b625648618bbfd825"
+      ],
+      "env": {},
+      "out": "k167b-split",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
