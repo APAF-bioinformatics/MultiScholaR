@@ -181,9 +181,11 @@ k167AccOrder <- function() {
 #' `call_statistic` (SCORED_COLUMNS, score.R:3-7; lifecycle run 50148876178 failed on that). The V8 arm therefore
 #' puts what the metrics need into `estimate` of EVERY row, called or not (a finite estimate also keeps the row in the
 #' harness's accuracy view): partner code (`k167AccOrder()` index, 0 without a call) plus K167_CAND_OFFSET when the top
-#' hit is a candidate. The mapping status text does not reach the metrics through the scored table (E8d, which reads it, is not a declared metric); a table that still carries `call_statistic` (a ticket-side reader on the DA tables) supplies it.
+#' hit is a candidate. The mapping status text does not reach the metrics through the scored table (E8d then has no result, see k167MetricE8d); a table that still carries `call_statistic` (a ticket-side reader on the DA tables) supplies it.
 K167_CAND_OFFSET <- 1e7
 k167EncodeDa <- function(da) {
+    if (any(da$called_own %in% TRUE & is.na(da$log2fc)))
+        stop("k167EncodeDa: a called row has no partner code (accession outside k167AccOrder()); the cell fails instead of scoring")
     cand <- grepl("\\|cand$", da$call_statistic)
     da$log2fc <- ifelse(is.na(da$log2fc), 0, da$log2fc) + K167_CAND_OFFSET * cand
     da
@@ -219,7 +221,10 @@ k167MetricE8b <- function(rows, ...) {
 }
 #' E8d: the status of classes (c) to (f), one status field per class
 k167MetricE8d <- function(rows, ...) {
-    d <- k167E8d(k167RowsToCalls(rows))
+    calls <- k167RowsToCalls(rows)
+    # the scored table carries no status (K167S-02): without one E8d has no result, never a silent 0
+    if (all(is.na(calls$status))) return(list(value = NA_real_, status = "no_result"))
+    d <- k167E8d(calls)
     list(value = if (sum(d$n)) sum(d$n_as_expected) / sum(d$n) else NA_real_,
          status = paste(sprintf("n_%s=%d;ok_%s=%d", d$kind, d$n, d$kind, d$n_as_expected), collapse = ";"))
 }

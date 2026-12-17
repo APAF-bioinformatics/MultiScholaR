@@ -65,3 +65,22 @@ test_that("T-SC-3: the check metric reads its count from the estimate of the sco
     expect_identical(m$value, 1574)
     expect_identical(m$status, "primary=1574")
 })
+
+test_that("T-SC-4: a called row without a partner code stops the encoding (K167S-03)", {
+    f <- v8Fixture()
+    f$da$log2fc[1L] <- NA_integer_                              # called_own is TRUE for s1
+    expect_error(sc$k167EncodeDa(f$da), "no partner code")
+    f$da$log2fc[1L] <- 7L
+    expect_no_error(sc$k167EncodeDa(f$da))
+})
+
+test_that("T-SC-5: E8d has no result when the scored table carries no status, and equals the DA-table value when it does (K167S-02)", {
+    skip_if_not_installed("msrval")
+    f <- v8Fixture()
+    kept <- scoredFromDa(sc$k167EncodeDa(f$da), f$truth)
+    d <- sc$k167MetricE8d(kept)
+    expect_true(is.na(d$value))
+    expect_identical(d$status, "no_result")
+    withStatus <- cbind(kept, call_statistic = f$da$call_statistic[match(kept$key, f$da$feature_id)])
+    expect_false(is.na(sc$k167MetricE8d(withStatus)$value))
+})
