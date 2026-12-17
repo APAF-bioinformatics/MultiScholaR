@@ -1,0 +1,28 @@
+{
+  "requested_by": "KIT-443 P2 fold-in item (VAL-1095), step A: names-only read of the two deposited MAFs to name the internal standards; item ceiling 1.0 runner-hours, this request at most 0.3",
+  "label": "KIT-443 P2 MAF names, kit-443-p2 d5105f43",
+  "package_commit": "d5105f435fa7c03c5d7ce32899f320a9cf6900eb",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-maf-names.R",
+      "args": [
+        "names-out"
+      ],
+      "out": "names-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
