@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-167 fold-in M01 lint rerun (mechanics: lintr not installed in 50023616551, VAL-54 1 of 3): ticket tests plus lint at head",
+  "label": "KIT-167 fold-in M01 lint 945185d5",
+  "package_commit": "945185d5b45a8d4a6bdba914ba75af7bd7e3aff4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "lintr"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167m-head",
+        "--ticket",
+        "docs/qa/workflow-execution/kit/kit-167",
+        "--lint"
+      ],
+      "env": {},
+      "out": "k167m-head",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
