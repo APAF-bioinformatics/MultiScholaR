@@ -9,11 +9,14 @@ One PRIDE Archive API call per accession (8 calls, 20 s apart, from a runner), H
 - The `fileName==` filter was not applied by the API: each call returned the first five files of the accession, not the target file. So no target size or checksum was obtained; the sizes come from the first successful HEAD/range read of each file (recorded below), not from the listing.
 - Aspera needs `ascp` (IBM Aspera CLI), which the runner image does not have: a new install. NOT used unless the owner or coordinator approves it.
 
-## Route, spacing, ceiling (to be ratified before dispatch)
+## Route, spacing, ceiling (ratified by the coordinator)
 
-- Route: https `ftp.pride.ebi.ac.uk`, the only data host that needs no new dependency. One connection at a time, strictly serial; nothing in parallel.
-- Files (8, each fetched once): `ResultsB36.xlsx`, `ResultsKPC2.xlsx`, `ResultsBPH2900.xlsx`, `ResultsHKU419.xlsx` (DIA, small), and the four `*_MQtxt.zip` members `txt/proteinGroups.txt` (byte-range reads of the zip tail and the member, as in `derive-v4b.sh`; the zips are not downloaded whole).
-- Spacing: 5 minutes between requests; a refusal backs off 10, 20, 40, 80 minutes (honouring any Retry-After if longer); a file that is refused 4 times is recorded as not retrieved and the next file is tried after the back-off.
-- Ceiling: 180 minutes wall clock for the fetch job (about 3.0 runner-hours; the job is almost all waiting). It stops at the ceiling, whatever remains.
-- Each file once: sha256 and size recorded at first success; the retrieved files are written as a runner-side copy (an Actions cache keyed by the sha256 list, plus a private artifact), so V4 derivation and every later job read the copy and never contact PRIDE. Only aggregates leave the runner (VAL-1114).
-- Outcomes recorded in `runs.tsv` and 27.14: per file retrieved / refused count / sha256 / size. If any of the 8 is missing at the ceiling, V4 falls back to option (a) and the reason is reported.
+- Files (8, each fetched once): `ResultsB36.xlsx`, `ResultsKPC2.xlsx`, `ResultsBPH2900.xlsx`, `ResultsHKU419.xlsx` (DIA, small) and `txt/proteinGroups.txt` of the four `*_MQtxt.zip` members (byte ranges of the zip tail and the member, as in `derive-v4b.sh`; the zips are not downloaded whole).
+- Route order, tried per file, moving on only after the current route has failed at its back-off limit:
+  1. plain `ftp://ftp.pride.ebi.ac.uk` (a different service from the https form that refused us), with curl byte ranges where part of a zip is needed;
+  2. the https form `https://ftp.pride.ebi.ac.uk/...` as in `derive-v4b.sh`;
+  3. Aspera, last resort, on the runner only: the `ascp` version is pinned and its download is verified against a published sha256 or signature (if none is published, Aspera is not used); one session at a time, rate limit `-l 50M`; nothing is installed in the package or the installers.
+- One connection at a time, strictly serial. Spacing 5 minutes between requests; a refusal backs off 10, 20, 40, 80 minutes (Retry-After if longer). A route that fails at its back-off limit hands the file to the next route.
+- Ceiling: 180 minutes wall clock, about 3.0 runner-hours, a separate account under the owner's VAL-1136 authority, not the 2.4 rh derive ceiling. The job stops at the ceiling whatever remains.
+- Each file once: sha256 and size recorded at first success, with the route that succeeded. The retrieved files are a runner-side copy (an Actions cache keyed by the sha256 list plus a private artifact); V4 derivation and every later job read that copy and never contact PRIDE. Only aggregates leave the runner (VAL-1114).
+- Outcomes recorded in `runs.tsv` and 27.14: per file the route, refusals per route, sha256, size. If any of the 8 is missing at the ceiling, V4 falls back to option (a) and the reason is reported.
