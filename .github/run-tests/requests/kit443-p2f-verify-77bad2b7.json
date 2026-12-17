@@ -1,0 +1,55 @@
+{
+  "requested_by": "KIT-443 P2 fold-in item (VAL-1095), step B: refusal check, fixture positive and negative runs on the test bed kit-443-p2-tb2 (staging-merge-b1 + kit-433 + pre1 + pre2 c10bccf4 + kit-443-p2); item ceiling 1.0 runner-hours, step A about 0.21, this request at most 0.45",
+  "label": "KIT-443 P2 fold-in verification, test bed kit-443-p2-tb2 77bad2b7",
+  "package_commit": "77bad2b7e2db5c155f55001d78531a76725e2466",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-refusal-check.R",
+      "args": [
+        "refusal-out"
+      ],
+      "out": "refusal-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-driver.R",
+      "args": [
+        "p2-out",
+        "--mode",
+        "fixture",
+        "--omics",
+        "rna,metab"
+      ],
+      "out": "p2-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 25
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-driver.R",
+      "args": [
+        "p2-out-neg",
+        "--mode",
+        "fixture",
+        "--omics",
+        "rna",
+        "--negative-control"
+      ],
+      "out": "p2-out-neg",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
