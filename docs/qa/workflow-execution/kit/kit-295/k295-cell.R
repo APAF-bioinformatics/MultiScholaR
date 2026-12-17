@@ -783,7 +783,10 @@ k448StoreFits <- function(manager, ns) {
             val <- tryCatch(ns$hydrateSavedWorkflowEntity(store, rec), error = function(e) NULL)
             if (is.list(val) && identical(val$product_type, "dia_contrast_results")) {
                 fit <- tryCatch(val$value$public_result$fit.eb, error = function(e) NULL)
-                if (!is.null(fit)) out[[length(out) + 1L]] <- list(source = "store_fit", fit = fit)
+                # the saving kernel is read from the entity's request id where the record carries it (`dia-contrasted-fit-` or `dia-ruv-model-result-`), else the product type
+                ids <- tryCatch(as.character(unlist(rec)), error = function(e) character())
+                kid <- sub("-[A-Za-z0-9]+$", "", ids[grepl("^dia-(contrasted-fit|ruv-model-result)-", ids)][1L])
+                if (!is.null(fit)) out[[length(out) + 1L]] <- list(source = "store_fit", fit = fit, kernel = if (is.na(kid)) "dia_contrast_results" else kid)
             }
         }
         out
@@ -792,7 +795,7 @@ k448StoreFits <- function(manager, ns) {
 
 #' One fit as rows: per feature and coefficient the estimate, the standard error `stdev.unscaled x sqrt(s2.post)`, the total degrees of freedom and the fit's t.
 #' A fit with no standard error or no degrees of freedom (a model with no residual degree of freedom) has `status` "no_df" and NA there.
-k448FitRows <- function(fit, cand, source) {
+k448FitRows <- function(fit, cand, source, saved_by = "") {
     co <- tryCatch(as.matrix(fit$coefficients), error = function(e) NULL)
     if (is.null(co) || is.null(rownames(co)) || !ncol(co)) return(NULL)
     n <- nrow(co); k <- ncol(co)
@@ -803,7 +806,7 @@ k448FitRows <- function(fit, cand, source) {
     tt <- if (!is.null(fit$t) && all(dim(as.matrix(fit$t)) == dim(co))) as.matrix(fit$t) else matrix(NA_real_, n, k)
     cn <- if (is.null(colnames(co))) paste0("coef", seq_len(k)) else colnames(co)
     data.frame(feature_id = rep(rownames(co), k), assay = "all", contrast = rep(cn, each = n), coef = paste(cand, source, rep(cn, each = n), sep = "|"),
-               est = as.vector(co), se = as.vector(se), df = rep(df, k), t_fit = as.vector(tt), t_table = NA_real_, source = source,
+               est = as.vector(co), se = as.vector(se), df = rep(df, k), t_fit = as.vector(tt), t_table = NA_real_, source = source, saved_by = saved_by,
                status = if (has && any(is.finite(df))) "ok" else "no_df", stringsAsFactors = FALSE)
 }
 
@@ -841,10 +844,11 @@ k448CaptureFits <- function(manager, ns, cell_dir, route = "prot_dia", da_model 
         if (!identical(as.character(da_model), ex$model)) return(status("source_mismatch", length(cands), 0L, "da_model", read))
         use <- Filter(function(x) identical(x$source, ex$source), cands)
         if (!length(use)) return(status(if (length(cands)) "source_mismatch" else "no_fit", length(cands), 0L, "", read))
-        rows <- lapply(seq_along(use), function(i) k448FitRows(use[[i]]$fit, i, use[[i]]$source))
+        rows <- lapply(seq_along(use), function(i) k448FitRows(use[[i]]$fit, i, use[[i]]$source, use[[i]]$kernel %||% "dia_contrast_results"))
         rows <- Filter(Negate(is.null), rows)
         if (!length(rows)) return(status("no_fit", length(use), 0L, "", read))
         x <- do.call(rbind, rows)
+        x$da_model <- as.character(da_model)       # rev 2.1: the cell's `da_model$model`; `saved_by` (the kernel or store product that saved the fit) is set by k448FitRows
         if (identical(sw, "absent")) return(status("test_switch_absent", length(use), nrow(x), "", read))
         if (identical(sw, "no_df")) { x$df <- NA_real_; x$status <- "no_df" }
         num <- c("est", "se", "df", "t_fit", "t_table")

@@ -1236,7 +1236,7 @@ scRefPrRows <- function(d_truth, cl, b, se, df, theta, centre, meta, paper_keys 
                   D = list(rank = "signed", ref = "c", p = rank_p(centre, TRUE), tie = abs(b - centre)))
     # the paper's key set is accepted only when KIT-161's group counts hold (within 2 % of the paper's): a build outside them is "not computed" (K448D-18)
     paper_e <- if (!is.null(paper_keys)) paper_keys$key[paper_keys$species %in% "ecoli"] else NULL
-    paper_why <- if (is.null(paper_keys)) "paper key set not built" else {
+    paper_why <- if (is.null(paper_keys)) "paper key set not built (instrument failure: the build in the request gave no key set)" else {
         nh <- sum(paper_keys$species %in% "human"); ne <- length(paper_e)
         if (abs(nh - paper_n[["human"]]) <= 0.02 * paper_n[["human"]] && abs(ne - paper_n[["ecoli"]]) <= 0.02 * paper_n[["ecoli"]]) NULL
         else sprintf("paper key set not reproduced (%d human, %d E. coli against %d and %d)", nh, ne, as.integer(paper_n[["human"]]), as.integer(paper_n[["ecoli"]]))
