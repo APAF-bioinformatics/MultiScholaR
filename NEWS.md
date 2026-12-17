@@ -2,6 +2,15 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * KIT-445 (DRAFT WORDING FOR THE OWNER). Transcriptomics limma-voom now moderates the variances with eBayes(trend = TRUE, robust = TRUE),
+   as every other limma analysis in the package does (it used eBayes' defaults, trend and robust off). The analysis record names the
+   moderation it ran under, and a record made with the earlier version replays under the earlier setting. The count of shuffles in the
+   test notice and recommendation text comes from a re-run of the check under this setting (see the KIT-426 notice).
+ * KIT-445 (DRAFT WORDING FOR THE OWNER). The normalisation progress display no longer says "Running RUV-III batch correction..." when
+   RUV is skipped. The integration tabs no longer show the methods-ledger vocabulary ("decided", "methods ledger INT-2 ..."); the Import
+   list shows the time a data set was saved in the computer's time zone (it showed UTC); the top-features table shows a gene's name
+   without the data set after it; after "Assign" in the design builder the three factor boxes show "Select Factor" again.
+
  * DRAFT WORDING FOR THE OWNER (KIT-431). On Windows each step's worker now runs under an operating-system memory limit equal to the
    limit the application already works out for the step. Windows refuses the memory a worker asks for beyond the limit, so the limit
    holds; the application stops the step and reports it as a memory-limit stop, as on Linux with systemd, when Windows tells it

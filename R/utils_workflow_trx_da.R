@@ -214,9 +214,14 @@ trxDaTestText <- function(test = NULL) {
 #' @noRd
 trxDaReportMethodSentence <- function(model) {
     switch(daTestMethod(model$model),
-        limma_voom = paste0("Differential expression was tested with limma-voom: counts were normalised with TMM factors, ",
-            "precision weights were estimated with voom, the model was fitted with lmFit, and each contrast was tested ",
-            "with a moderated t-test (eBayes, trend = FALSE, robust = FALSE) on that one fit."),
+        limma_voom = {
+            # KIT-445: the sentence follows the record (a record made before names no moderation: eBayes' defaults).
+            setting <- if (identical(as.character(unlist(model$voom_moderation)),
+                workflowReplayRuleMarkers$voom_moderation$current)) "TRUE" else "FALSE"
+            paste0("Differential expression was tested with limma-voom: counts were normalised with TMM factors, ",
+                "precision weights were estimated with voom, the model was fitted with lmFit, and each contrast was tested ",
+                sprintf("with a moderated t-test (eBayes, trend = %s, robust = %s) on that one fit.", setting, setting))
+        },
         wilcoxon = paste0("Differential expression was tested with the Wilcoxon rank-sum test on TMM-normalised counts per million ",
             "(normal approximation with tie and continuity corrections); the fold change is the difference of the two groups' ",
             "mean log2 counts per million (prior count 2)."),

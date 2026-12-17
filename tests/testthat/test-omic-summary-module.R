@@ -124,7 +124,7 @@ omicSummaryW1UiParts <- function(ui) {
 # OMIC_SUMMARY_FROZEN_UI_START
 omicSummaryW1FrozenUi <- list(
     proteomics = list(
-        html = "5b0124eac0b5c6443f59254c89d6518596bae56c43610e008afb0ef970bbe16c",
+        html = "906d934c4048c73ef65bedbaae1645eba178dd20b6cd175df533c312bbfac747",
         inputs = c(
             "session_summary-copy_to_publication", "session_summary-description",
             "session_summary-download_report", "session_summary-enable_github",
@@ -157,15 +157,17 @@ omicSummaryW1FrozenUi <- list(
             `session_summary-description` = "Full protein analysis workflow with config parameters"),
         placeholders = c(`session_summary-experiment_label` = "e.g., my_proteomics_analysis"),
         conditions = c(
+            "input[&#39;session_summary-copy_to_publication&#39;] &gt; 0",
             "output[&#39;session_summary-report_ready&#39;]",
-            "input[&#39;session_summary-enable_github&#39;]"),
+            "input[&#39;session_summary-enable_github&#39;]",
+            "input[&#39;session_summary-export_session_state&#39;] &gt; 0"),
         help = character(0),
         defaults = c(
             `session_summary-enable_github` = "FALSE", `session_summary-experiment_label` = "",
             `session_summary-github_email` = "", `session_summary-github_org` = "",
             `session_summary-github_username` = "", `session_summary-project_id` = "")),
     lipidomics = list(
-        html = "2b4be8e55523936ef687dc123bfd565510884fb28239fd80e240ffda24cb3c21",
+        html = "21e0aee4afef1c8613dd2b7a8a600b78f5a29b03bc475d689ba94f3946756383",
         inputs = c(
             "summary-copy_to_publication", "summary-description", "summary-download_report",
             "summary-enable_github", "summary-experiment_label", "summary-export_session_state",
@@ -193,13 +195,15 @@ omicSummaryW1FrozenUi <- list(
             `summary-description` = "Full lipidomics analysis workflow with normalization and DA"),
         placeholders = c(`summary-experiment_label` = "e.g., my_lipidomics_analysis"),
         conditions = c(
-            "output[&#39;summary-report_ready&#39;]", "input[&#39;summary-enable_github&#39;]"),
+            "input[&#39;summary-copy_to_publication&#39;] &gt; 0",
+            "output[&#39;summary-report_ready&#39;]", "input[&#39;summary-enable_github&#39;]",
+            "input[&#39;summary-export_session_state&#39;] &gt; 0"),
         help = character(0),
         defaults = c(
             `summary-enable_github` = "FALSE", `summary-experiment_label` = "", `summary-github_email` = "",
             `summary-github_org` = "", `summary-github_username` = "", `summary-project_id` = "")),
     metabolomics = list(
-        html = "2af9afe89582eab8de72dcd64d6faa8ea9ccc99e570353c2e7026f695b0e3ee7",
+        html = "6835536d75151307c2aa3069f76bc1364d5bfeaa382b1fc6ac758e194c38b1c6",
         inputs = c(
             "summary-copy_to_publication", "summary-description", "summary-download_report",
             "summary-enable_github", "summary-experiment_label", "summary-export_session_state",
@@ -227,13 +231,15 @@ omicSummaryW1FrozenUi <- list(
             `summary-description` = "Full metabolomics analysis workflow with normalization and DA"),
         placeholders = c(`summary-experiment_label` = "e.g., my_metabolomics_analysis"),
         conditions = c(
-            "output[&#39;summary-report_ready&#39;]", "input[&#39;summary-enable_github&#39;]"),
+            "input[&#39;summary-copy_to_publication&#39;] &gt; 0",
+            "output[&#39;summary-report_ready&#39;]", "input[&#39;summary-enable_github&#39;]",
+            "input[&#39;summary-export_session_state&#39;] &gt; 0"),
         help = character(0),
         defaults = c(
             `summary-enable_github` = "FALSE", `summary-experiment_label` = "", `summary-github_email` = "",
             `summary-github_org` = "", `summary-github_username` = "", `summary-project_id` = "")),
     transcriptomics = list(
-        html = "55b094ebe0cb675701f6362159fa86fb15cd9b2e32bdb0df0e10aebc94b0393b",
+        html = "8b1c78c0d1dd3ee6cc147f915c69b2cfed633ed6b471f234d80087fb39efe143",
         inputs = c(
             "summary-copy_to_publication", "summary-description", "summary-download_report",
             "summary-enable_github", "summary-experiment_label", "summary-export_session_state",
@@ -263,7 +269,9 @@ omicSummaryW1FrozenUi <- list(
             `summary-description` = "Full transcriptomics analysis workflow with normalization, DE and the RUVIII integration export"),
         placeholders = c(`summary-experiment_label` = "e.g., my_transcriptomics_analysis"),
         conditions = c(
-            "output[&#39;summary-report_ready&#39;]", "input[&#39;summary-enable_github&#39;]"),
+            "input[&#39;summary-copy_to_publication&#39;] &gt; 0",
+            "output[&#39;summary-report_ready&#39;]", "input[&#39;summary-enable_github&#39;]",
+            "input[&#39;summary-export_session_state&#39;] &gt; 0"),
         help = "\n          Exports a table with the unwanted variation removed. The integration file for combining with other omics needs\n          it; it is also used for plots and other tools. The differential expression results are not changed by it. The\n          replicates it uses are the samples of each group, or the design's technical replicates when it has them.\n        ",
         defaults = c(
             `summary-enable_github` = "FALSE", `summary-experiment_label` = "", `summary-github_email` = "",

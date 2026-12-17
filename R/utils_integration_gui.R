@@ -148,9 +148,9 @@ integrationGuiTexts <- function() {
             "named differently in two omics appears as two rows."),
         align_rules_heading = "What happens before the model",
         # KIT-240 (VAL-221 (4)): the matching rules' decisions, named (draft wording, docs/qa/.../kit-240/wording.md).
-        align_provisional = paste("The averaging of runs, the removal of internal standards and the handling of missing",
-            "samples are decided defaults (methods ledger INT-2, INT-3 and INT-010); the analysis record names the",
-            "decision behind each."),
+        # KIT-445 item 2 (DRAFT, the owner sets the final wording): no internal ids on screen.
+        align_provisional = paste("The averaging of runs of the same sample, the removal of internal standards and the handling",
+            "of missing samples follow fixed rules of the app. The analysis record lists them."),
         # %d: all biological samples, those measured in every data set.
         fact_samples = "%d biological samples in all; %d measured in every data set.",
         # %d: samples missing from at least one data set.
@@ -239,13 +239,15 @@ integrationGuiTexts <- function() {
         settings_heading = "Model settings",
         settings_matching_heading = "Set by the confirmed sample table",
         # KIT-240 (VAL-221 (4)): every default is a recorded decision; the mark below is for a default that still waits.
-        settings_provisional = paste("Each default below is a decision recorded in the methods ledger, named in the analysis",
-            "record. A value you change is recorded as set by you."),
+        # KIT-445 item 2 (DRAFT).
+        settings_provisional = paste("These are the app's standard settings. A value you change is recorded in the analysis",
+            "record as set by you."),
         # KIT-240 (R1-04, R1-07): shown beside a setting whose default awaits the owner's decision (none today; KIT-267).
         mark_provisional = "default not yet confirmed",
         # KIT-267 (VAL-310): shown beside the three Enrichment organism settings, whose default is human.
         mark_organism = "human; change for other species",
-        mark_decided = "decided",
+        # KIT-445 item 2 (DRAFT): the tag beside a setting at its standard value (was "decided").
+        mark_decided = "standard",
         # %s: the label, then the value in words.
         setting_fixed = "%s: %s",
         # %s: the setting's label.
@@ -430,8 +432,9 @@ integrationGuiTexts <- function() {
         results_model = "Results of the model trained at %s.",
         # %s: the reason.
         results_refused = "The results cannot be shown. %s",
-        results_provisional = paste("These defaults are decisions recorded in the methods ledger (VAL-221); a value you change",
-            "is recorded as set by you."),
+        # KIT-445 item 2 (DRAFT).
+        results_provisional = paste("These are the app's standard settings. A value you change is recorded in the analysis",
+            "record as set by you."),
         advisories_heading = "Notes from the model",
         # %s: the factors (Factor1, Factor2).
         # KIT-348 (E3, E7); DRAFT wording for the owner. %s: the factors; %s: where (`advisory_in_data_sets`).
@@ -1627,8 +1630,7 @@ integrationScanProject <- function(integration_dir, imported = NULL, texts = int
             "values_normalised"]]
         row$correction <- integrationCorrectionText(manifest, texts)
         written <- as.character(integrationGuiScalar(manifest$written_at))
-        row$saved <- if (is.na(written)) NA_character_ else
-            sprintf(texts[["saved_at"]], sub("^(\\d{4}-\\d{2}-\\d{2})T(\\d{2}:\\d{2}).*$", "\\1 \\2", written))
+        row$saved <- if (is.na(written)) NA_character_ else integrationSavedAtText(written, texts)
         omics[[omic]] <- row
         samples <- input$samples
         biological <- manifest$biological_sample_column %||% integrationInputBiologicalSampleColumn(samples,
@@ -2188,4 +2190,17 @@ integrationModelSummary <- function(value, parameters, texts = integrationGuiTex
         samples = sprintf(texts[["result_samples"]], nrow(value$samples), as.integer(value$shared_samples)),
         variance = variance,
         saved = if (is.character(sha256) && length(sha256) == 1L && !is.na(sha256)) sprintf(texts[["result_saved"]], sha256))
+}
+
+#' KIT-445 item 6: the time an input was saved, as the user's clock shows it. The manifest keeps UTC (`written_at`,
+#' "YYYY-MM-DDTHH:MM:SSZ"); the screen shows the same moment in the computer's time zone with its abbreviation. A time that
+#' does not parse keeps the earlier text, minute and "UTC".
+#' @param written The manifest's `written_at`.
+#' @param texts `integrationGuiTexts()`.
+#' @return One string.
+#' @noRd
+integrationSavedAtText <- function(written, texts = integrationGuiTexts()) {
+    moment <- as.POSIXct(written, tz = "UTC", format = "%Y-%m-%dT%H:%M:%SZ")
+    if (!is.na(moment)) return(format(moment, "%Y-%m-%d %H:%M %Z", tz = ""))
+    sprintf(texts[["saved_at"]], sub("^(\\d{4}-\\d{2}-\\d{2})T(\\d{2}:\\d{2}).*$", "\\1 \\2", written))
 }

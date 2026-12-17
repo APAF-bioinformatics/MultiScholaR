@@ -209,6 +209,8 @@ test_that("KIT-138: with the gate on the Integration tile is live and the shell 
 # ------------------------------------------------------------------------------------------------
 
 test_that("KIT-138: the scan lists every omic's data sets with their sizes and correction, as saved", {
+    # KIT-445 item 6: the time shows in the computer's zone; pinned to UTC here (Sydney is in the KIT-445 file).
+    withr::local_timezone("UTC")
     project <- intGuiProject()
     counts <- intGuiCorpusCounts()
     scan <- integrationScanProject(project$paths$integration_dir)
