@@ -82,5 +82,5 @@ test_that("T-SC-5: E8d has no result when the scored table carries no status, an
     expect_true(is.na(d$value))
     expect_identical(d$status, "no_result")
     withStatus <- cbind(kept, call_statistic = f$da$call_statistic[match(kept$key, f$da$feature_id)])
-    expect_false(is.na(sc$k167MetricE8d(withStatus)$value))
+    expect_false(identical(sc$k167MetricE8d(withStatus)$status, "no_result"))   # the fixture has no class (c) to (f) key, so the value itself is NA
 })
