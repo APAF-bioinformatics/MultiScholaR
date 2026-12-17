@@ -314,6 +314,9 @@ fitDIAExecutionBaseModel <- function(data, design_m, design, samples, formula, w
     block <- replicate$block
     # KIT-129 integration item 2: `ruv` names the RUV design of the fitted data (today's constant by default, so the
     # base-fit identity of an existing store is unchanged).
+    # KIT-434 (F434-08): the replicate-averaging rule is named in the identity, so a fit made under the earlier rule is never
+    # served for the current one (and the other way round); a design without declared replicates keeps its identity.
+    if (isTRUE(replicate$technical)) ruv <- paste(ruv, workflowReplicateAveragingToken(), sep = ":")
     identity <- newWorkflowDiaBaseFitIdentity(data, selected_design, formula, block, weights,
         "accepted-normalized-component", ruv, manager$.context$software)
     found <- findSavedWorkflowEntities(manager$.context$store, list(kind = "da_fit", identity = identity), max_matches = 2L)
@@ -323,13 +326,22 @@ fitDIAExecutionBaseModel <- function(data, design_m, design, samples, formula, w
     if (identical(hit$status, "hit")) {
         value <- hit$value
         manager$.context$da_base_fit_reference <- hit$reference
+        factors <- hit$reference$metadata$factors
+        # KIT-434: an averaged fit is at unit level; its unit map is the block's, so it is rebuilt, not stored twice
+        averaged <- isTRUE(factors$replicates_averaged)
         return(list(schema = "prot_da_base_fit_v1", fit = value$fit,
             feature_ids = value$feature_ids, sample_ids = value$sample_ids,
             design_columns = value$design_columns, block = block,
-            group_id = group_id, technical_replicate_id = technical_replicate_id, block_reason = replicate$reason,
+            group_id = group_id, technical_replicate_id = technical_replicate_id,
+            block_reason = if (averaged) replicateAveragedBlockReason() else replicate$reason,
             # KIT-331 (audit R-1): the flag the stored fit recorded (a design with no unit df stores none, NA correlation)
-            uses_duplicate_correlation = isTRUE(hit$reference$metadata$factors$uses_duplicate_correlation),
-            consensus_correlation = hit$reference$metadata$factors$consensus_correlation))
+            uses_duplicate_correlation = isTRUE(factors$uses_duplicate_correlation),
+            consensus_correlation = factors$consensus_correlation,
+            replicate_averaging = if (!is.null(factors$replicate_variant)) list(replicates_averaged = averaged,
+                variant = factors$replicate_variant, consensus_correlation = factors$consensus_correlation,
+                threshold = factors$replicate_threshold, rule = factors$replicate_rule,
+                n_units = factors$replicate_units, n_measurements = factors$replicate_measurements,
+                unit_of_sample = if (averaged) stats::setNames(replicateUnitIds(block), colnames(data)))))
     }
     fit <- fitProtDaBaseModel(data, design_m, design, samples, group_id = group_id,
         technical_replicate_id = technical_replicate_id, ruv_removed_k = ruv_removed_k)
@@ -782,7 +794,15 @@ acceptDIADaManifest <- function(manager, manifest, results) {
         group_id = fit_factors$group_id, technical_replicate_id = fit_factors$technical_replicate_id,
         block_reason = kernel_model$block_reason %||% fit_factors$block_reason,
         uses_duplicate_correlation = kernel_model$uses_duplicate_correlation %||% fit_factors$uses_duplicate_correlation,
-        consensus_correlation = fit_factors$consensus_correlation))
+        consensus_correlation = fit_factors$consensus_correlation),
+        # KIT-434 (B1): the replicate decision of this run (the classic and limpa kernels return it in their model; the
+        # saved base fit's factors name the rule) and the rule token the replay reads
+        workflowReplicateAveragingRuleField(),
+        if (is.null(kernel_model$replicate_averaging) && !is.null(fit_factors$replicate_variant))
+            list(replicate_averaging = list(replicates_averaged = isTRUE(fit_factors$replicates_averaged),
+                variant = fit_factors$replicate_variant, consensus_correlation = fit_factors$consensus_correlation,
+                threshold = fit_factors$replicate_threshold, rule = fit_factors$replicate_rule,
+                n_units = fit_factors$replicate_units, n_measurements = fit_factors$replicate_measurements)))
     manifest_reference <- saveDIAStateValue(context, manifest, "da-result-references", codec = "rds")
     snapshot$da_results <- manifest_reference
     snapshot$da_dependencies[[manifest_reference$entity_id]] <- collectDIANativeReferences(
@@ -1484,12 +1504,23 @@ saveWorkflowDiaBaseFit <- function(store, base_fit_artifact, request_id, identit
         base_fit_artifact$feature_ids, base_fit_artifact$sample_ids,
         base_fit_artifact$design_columns)
     saveWorkflowConsumerEntity(store, envelope, request_id, identity, "da_fit",
-        factors = list(route = diaActiveRoute(), layer = "base_fit",
+        factors = c(list(route = diaActiveRoute(), layer = "base_fit",
             uses_duplicate_correlation = base_fit_artifact$uses_duplicate_correlation,
             consensus_correlation = base_fit_artifact$consensus_correlation,
             # KIT-035: which model ran and why (provenance for the analysis record).
             group_id = base_fit_artifact$group_id, technical_replicate_id = base_fit_artifact$technical_replicate_id,
-            block_reason = base_fit_artifact$block_reason))
+            block_reason = base_fit_artifact$block_reason),
+            diaReplicateFactors(base_fit_artifact$replicate_averaging)))
+}
+
+#' KIT-434: the replicate decision as saved factors (none for a design without a replicate estimate, so such a fit's
+#' factors are as before).
+#' @noRd
+diaReplicateFactors <- function(record) {
+    if (is.null(record)) return(list())
+    list(replicates_averaged = isTRUE(record$replicates_averaged), replicate_variant = record$variant,
+        replicate_threshold = record$threshold, replicate_rule = record$rule,
+        replicate_units = record$n_units, replicate_measurements = record$n_measurements)
 }
 
 #' Resolve one exact DIA base fit without fitting.
@@ -1500,13 +1531,15 @@ saveWorkflowDiaBaseFit <- function(store, base_fit_artifact, request_id, identit
 #' @noRd
 resolveWorkflowDiaBaseFit <- function(store, identity,
     uses_duplicate_correlation, consensus_correlation, group_id = "group", technical_replicate_id = "replicates",
-    block_reason = if (isTRUE(uses_duplicate_correlation)) "technical_replicates" else "no_duplicates") {
+    block_reason = if (isTRUE(uses_duplicate_correlation)) "technical_replicates" else "no_duplicates",
+    replicate_averaging = NULL) {
     # KIT-035: the saved factors carry the model's provenance, so an exact resolve names it too.
     resolveSavedWorkflowEntity(store, "da_fit", identity,
-        factors = list(route = diaActiveRoute(), layer = "base_fit",
+        factors = c(list(route = diaActiveRoute(), layer = "base_fit",
             uses_duplicate_correlation = uses_duplicate_correlation,
             consensus_correlation = consensus_correlation,
-            group_id = group_id, technical_replicate_id = technical_replicate_id, block_reason = block_reason))
+            group_id = group_id, technical_replicate_id = technical_replicate_id, block_reason = block_reason),
+            diaReplicateFactors(replicate_averaging)))
 }
 
 #' Save the complete contrasted result without recomputing statistics on hits.

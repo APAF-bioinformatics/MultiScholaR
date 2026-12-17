@@ -638,6 +638,29 @@ withOmicsRuvKOnBlockFailure <- function(expr, assay_factors) {
     })
 }
 
+#' The unit-level estimability gates of an averaged omics fit (KIT-434, I434-03): a feature that loses a W or a batch coefficient
+#' on the units is not tested (its unit values are set to missing) and the record counts it. A fit that is not averaged is
+#' returned as it is.
+#' @param fit The assay's fit. @param data The matrix the fit was made from. @param contrast_strings The contrasts of the test.
+#' @param formula_string The formula of the fit.
+#' @param assay_factors The assay's entry of the RUV factors (its `ruv_batch_column` names the batch).
+#' @noRd
+gateOmicsAveragedFit <- function(fit, data, contrast_strings, formula_string, assay_factors = NULL) {
+    if (!isTRUE(fit$replicate_averaging$replicates_averaged)) return(fit)
+    unit_data <- averageReplicateData(data[, names(fit$replicate_averaging$unit_of_sample), drop = FALSE],
+        fit$replicate_averaging$unit_of_sample)
+    batch_column <- assay_factors[["ruv_batch_column", exact = TRUE]]
+    batch_columns <- if (is.null(batch_column)) character() else
+        colnames(fit$design)[attr(fit$design, "assign") %in% match(batch_column, attr(stats::terms(stats::as.formula(
+            protRuvBatchFormula(formula_string, batch_column))), "term.labels"))]
+    gated <- gateAveragedUnitFit(fit, unit_data, fit$design, batch_columns,
+        limma::makeContrasts(contrasts = contrast_strings, levels = colnames(fit$design)))
+    fit <- gated$fit
+    fit$replicate_averaging$unit_not_tested_w <- gated$w
+    fit$replicate_averaging$unit_not_tested_batch <- gated$batch
+    fit
+}
+
 #' The DA kernel of an assay with RUV factors in the model (decision M29)
 #'
 #' The kernel's two halves as `runTestsContrastsLipidDA` and `runTestsContrastsMetabDA` call them, with each
@@ -652,8 +675,10 @@ withOmicsRuvKOnBlockFailure <- function(expr, assay_factors) {
 #' @return The value of `applyFn`.
 #' @noRd
 runOmicsRuvFactorsDaKernel <- function(fitFn, applyFn, data, contrast_strings, design_matrix, formula_string, sample_id_col,
-                                       treat_lfc_cutoff, eBayes_trend, eBayes_robust, group_id, technical_replicate_id) {
+                                       treat_lfc_cutoff, eBayes_trend, eBayes_robust, group_id, technical_replicate_id,
+                                       assay_factors = NULL) {
     fit <- fitFn(data, design_matrix, formula_string, sample_id_col, group_id, technical_replicate_id)
+    fit <- gateOmicsAveragedFit(fit, data, contrast_strings, formula_string, assay_factors)
     applyFn(fit, contrast_strings, treat_lfc_cutoff, eBayes_trend, eBayes_robust,
         contrastsFitFn = omicsRuvExactContrastsFitFn(fit, data, design_matrix, sample_id_col, group_id, technical_replicate_id))
 }
@@ -667,14 +692,23 @@ runOmicsRuvFactorsDaKernel <- function(fitFn, applyFn, data, contrast_strings, d
 #' @return `function(fit, contrasts)` for the contrast half's `contrastsFitFn`.
 #' @noRd
 omicsRuvExactContrastsFitFn <- function(fit, data, design_matrix, sample_id_col, group_id, technical_replicate_id) {
-    samples <- rownames(fit$design)
-    data_subset <- data[, samples, drop = FALSE]
     block <- NULL
-    if (isTRUE(fit$uses_duplicate_correlation)) {
-        # the fit half's block: the same rule on the same design rows
-        rows <- design_matrix
-        if (sample_id_col %in% colnames(rows)) rownames(rows) <- rows[[sample_id_col]]
-        block <- resolveProtTechnicalReplicateBlock(as.data.frame(rows)[samples, , drop = FALSE], group_id, technical_replicate_id)$block
+    averaged <- isTRUE(fit$replicate_averaging$replicates_averaged)
+    if (averaged) {
+        # KIT-434 (B1): the fit is at unit level (`fit$design` has one row per unit); the refit runs on the unit means of
+        # the same samples, with no block. The unit map is the fit's (`fit$replicate_averaging$unit_of_sample`).
+        unit_of_sample <- fit$replicate_averaging$unit_of_sample
+        data_subset <- averageReplicateData(data[, names(unit_of_sample), drop = FALSE], unit_of_sample)
+        data_subset[c(fit$replicate_averaging$unit_not_tested_w, fit$replicate_averaging$unit_not_tested_batch), ] <- NA_real_
+    } else {
+        samples <- rownames(fit$design)
+        data_subset <- data[, samples, drop = FALSE]
+        if (isTRUE(fit$uses_duplicate_correlation)) {
+            # the fit half's block: the same rule on the same design rows
+            rows <- design_matrix
+            if (sample_id_col %in% colnames(rows)) rownames(rows) <- rows[[sample_id_col]]
+            block <- resolveProtTechnicalReplicateBlock(as.data.frame(rows)[samples, , drop = FALSE], group_id, technical_replicate_id)$block
+        }
     }
     correlation <- fit$consensus_correlation
     refit <- function(design) {
