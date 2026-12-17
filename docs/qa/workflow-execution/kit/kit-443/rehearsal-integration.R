@@ -12,8 +12,6 @@ p2_out <- normalizePath(argv[[1L]], mustWork = TRUE)
 out_dir <- argv[[2L]]
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 out_dir <- normalizePath(out_dir)
-suppressPackageStartupMessages(library(MultiScholaR))
-ns <- asNamespace("MultiScholaR")
 say <- function(...) cat(format(Sys.time(), "%H:%M:%S "), sprintf(...), "\n", sep = "")
 checks <- list()
 note <- function(name, ok, detail = "") {
@@ -23,7 +21,29 @@ note <- function(name, ok, detail = "") {
 write_checks <- function() utils::write.table(do.call(rbind, checks), file.path(out_dir, "checks.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
 fn <- function(name) get(name, ns)
 
+# The run-tests runner has no Python with mofapy2 (run 50032888650: integration_mofa_unavailable, no result). A throw-away virtual environment
+# with the versions the bundle pins (packaging/python/requirements.txt: mofapy2 0.7.3, numpy 1.26.4, pandas 2.2.1, scipy 1.12.0, h5py 3.10.0,
+# scikit-learn 1.4.0, dtw-python 1.3.1; hashes not used here, the runner's CPython is 3.10 not 3.12) is made and named to reticulate before the
+# package loads. Instrument step only; the model code is the package's own.
+setup_python <- function() {
+    venv <- file.path(tempdir(), "k443-mofa-venv")
+    pins <- c("mofapy2==0.7.3", "numpy==1.26.4", "pandas==2.2.1", "scipy==1.12.0", "h5py==3.10.0", "scikit-learn==1.4.0", "dtw-python==1.3.1")
+    r1 <- system2("python3", c("-m", "venv", venv), stdout = TRUE, stderr = TRUE)
+    py <- file.path(venv, "bin", "python")
+    if (!file.exists(py)) return(list(ok = FALSE, detail = paste("venv failed:", paste(tail(r1, 3), collapse = " | "))))
+    r2 <- system2(py, c("-m", "pip", "install", "--quiet", "--no-input", "--disable-pip-version-check", pins), stdout = TRUE, stderr = TRUE)
+    st <- attr(r2, "status") %||% 0L
+    if (st != 0L) return(list(ok = FALSE, detail = paste("pip failed:", paste(tail(r2, 4), collapse = " | "))))
+    v <- system2(py, c("-c", shQuote("import mofapy2, numpy, scipy, pandas, h5py, sklearn; print(mofapy2.__version__, numpy.__version__, scipy.__version__, pandas.__version__, h5py.__version__, sklearn.__version__)")), stdout = TRUE, stderr = TRUE)
+    Sys.setenv(RETICULATE_PYTHON = py)
+    list(ok = TRUE, detail = paste(v, collapse = " "), python = py)
+}
+PY <- tryCatch(setup_python(), error = function(e) list(ok = FALSE, detail = conditionMessage(e)))
+suppressPackageStartupMessages(library(MultiScholaR))
+ns <- asNamespace("MultiScholaR")
+
 main <- function() {
+    note("python_with_mofapy2_ready", PY$ok, PY$detail)
     options(MultiScholaR.reference_mapping = TRUE)
     integration_dir <- file.path(p2_out, "integration")
     note("p2_integration_folder_present", dir.exists(integration_dir), integration_dir)

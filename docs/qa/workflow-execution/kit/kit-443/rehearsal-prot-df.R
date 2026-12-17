@@ -96,7 +96,7 @@ steps <- HENV$guiEntryProtSteps(lane)
 steps <- Filter(function(s) identical(s$kind, "action"), steps)
 keep <- seq_len(which(vapply(steps, function(s) identical(s$id, LAST_STEP), NA)))
 steps <- steps[keep]
-GATE <- new.env(); GATE$planned_text <- NA_character_; GATE$planned_df <- NA_integer_
+GATE <- new.env(); GATE$planned_text <- NA_character_; GATE$planned_df <- NA_integer_; GATE$by_step <- list(); GATE$planned_step <- NA_character_
 
 batch_design_step <- function(api) {
     prefix <- "design_matrix-builder-"
@@ -120,24 +120,30 @@ batch_design_step <- function(api) {
     set(stats::setNames(list(1L), bn("add_contrast")))
     set(stats::setNames(list(1L), bn("save_results")))
 }
-read_planned <- function(api, root_session, prefix) {
+read_planned <- function(api, root_session, prefix, step_id = "?") {
+    # The result block the normalisation tab shows (output ruv_design_summary). The DIA with limpa route sets the result at its RUV covariates
+    # step (diaRuvDesignResult), not at the normalisation run, so it is read after each of the steps that can set it (run 50032888650 read it only
+    # after the normalisation run: the output existed and was empty, no result then).
     outs <- tryCatch(names(root_session$.__enclos_env__$private$outs), error = function(e) character())
     name <- grep("ruv_design_summary", outs, value = TRUE)
-    say("outputs named ruv_design_summary: %s", if (length(name)) paste(name, collapse = ", ") else "none")
     html <- NA_character_
+    state <- "no such output"
     if (length(name)) {
         value <- tryCatch(root_session$getOutput(name[[1L]]), error = function(e) e)
-        if (is.list(value) && !is.null(value$html)) html <- paste(as.character(value$html), collapse = " ")
-        else say("the output could not be read: %s", if (inherits(value, "error")) conditionMessage(value) else class(value)[[1L]])
+        if (is.list(value) && !is.null(value$html)) { html <- paste(as.character(value$html), collapse = " "); state <- "rendered" }
+        else state <- if (inherits(value, "error")) paste("error:", conditionMessage(value)) else if (is.null(value)) "empty (NULL)" else class(value)[[1L]]
     }
     text <- if (is.na(html)) NA_character_ else gsub("\\s+", " ", gsub("<[^>]+>", " ", html))
-    GATE$planned_text <- text
+    df <- NA_integer_
     if (!is.na(text)) {
         m <- regmatches(text, regexpr("Residual degrees of freedom of the differential model: [0-9]+", text))
-        if (length(m)) GATE$planned_df <- as.integer(sub(".*: ", "", m))
-        say("planned residual df line: %s", if (length(m)) m else "(no such line in the result block)")
-        say("result block: %s", substr(text, 1L, 900L))
+        if (length(m)) df <- as.integer(sub(".*: ", "", m))
+        say("result block after %s: %s", step_id, substr(text, 1L, 900L))
     }
+    say("ruv_design_summary after %s: %s; planned residual df line: %s", step_id, state, if (is.na(df)) "none" else df)
+    GATE$by_step[[step_id]] <- list(state = state, df = df)
+    if (!is.na(df)) { GATE$planned_df <- df; GATE$planned_text <- text; GATE$planned_step <- step_id }
+    invisible(df)
 }
 replace_step <- function(id, fn) {
     at <- which(vapply(steps, function(s) identical(s$id, id), NA))
@@ -151,7 +157,6 @@ replace_step("norm", function(api) {
     api$set(list(`normalization-ruv_design` = "batch_in_model"))
     say("normalisation: ruv_design input now %s", paste(api$input("normalization-ruv_design"), collapse = ","))
     api$set(list(`normalization-run_normalization` = 1L))
-    api$.read_planned()
 })
 replace_step("da", function(api) {
     api$set(list(`differential_expression-formula_string` = "~ 0 + group + batch", `differential_expression-da_q_val_thresh` = 0.05,
@@ -208,7 +213,7 @@ run_lane <- function() {
             choices = function(id) LOG$choices[[paste0(prefix, id)]] %||% character(),
             modals = function() LOG$modals,
             workflow_data = workflow_data, session = session, inputs = inputs, tabs = "workflow_tabs")
-        api$.read_planned <- function() { session$flushReact(); read_planned(api, rootSession, prefix) }
+        api$.read_planned <- function(id) { session$flushReact(); read_planned(api, rootSession, prefix, id) }
         manager <- function() shiny::isolate(workflow_data$state_manager)
         describe <- function(id) {
             session$flushReact()
@@ -224,6 +229,7 @@ run_lane <- function() {
             r <- tryCatch({ step$run(api); NULL }, error = function(e) e)
             if (!is.null(r)) { say("STEP %s ERROR: %s | call %s", step$id, conditionMessage(r), paste(deparse(conditionCall(r), nlines = 2L), collapse = " ")); note(paste0("step_", step$id), FALSE, conditionMessage(r)) }
             describe(step$id); say("   %.1f s", as.numeric(difftime(Sys.time(), t0, units = "secs")))
+            if (step$id %in% c("norm", "correlation", "ruv_covariates", "session_export", "da_load", "da")) api$.read_planned(step$id)
             if (!is.null(r)) break
         }
         # the second read of the planned df: the function on the app's own head design (the state manager's), with the run's own result shape
@@ -254,7 +260,9 @@ res <- tryCatch(run_lane(), error = function(e) { say("SESSION ERROR: %s", condi
 note("fixture_12_samples_6_and_6", nrow(DESIGN) == 12L && all(table(DESIGN$group) == 6L) && length(unique(DESIGN$batch)) == 6L, "RPMI 6, Sera 6, day1..day6 two per day")
 note("no_error_notifications", ERRS$n == 0L, if (ERRS$n) paste(ERRS$texts, collapse = " || ") else "0 error notifications")
 note("planned_df_shown_by_the_normalisation_result_is_5", identical(GATE$planned_df, 5L),
-    sprintf("shown %s (a 9 or an 8 is a STOP: report, do not work around)", if (is.na(GATE$planned_df)) "NOT FOUND" else GATE$planned_df))
+    sprintf("shown %s%s; per step: %s (a 9 or an 8 is a STOP: report, do not work around)", if (is.na(GATE$planned_df)) "NOT FOUND" else GATE$planned_df,
+        if (is.na(GATE$planned_step)) "" else paste0(" after step ", GATE$planned_step),
+        paste(vapply(names(GATE$by_step), function(n) sprintf("%s=%s/%s", n, GATE$by_step[[n]]$state, if (is.na(GATE$by_step[[n]]$df)) "-" else GATE$by_step[[n]]$df), ""), collapse = "; ")))
 note("planned_df_function_on_the_app_head_design_is_5", identical(GATE$direct_df %||% NA_integer_, 5L),
     sprintf("omicNormRuvPlannedDfTags %s", if (is.null(GATE$direct_df) || is.na(GATE$direct_df)) "NOT READ" else GATE$direct_df))
 note("da_formula_holds_batch", !is.null(GATE$formula) && grepl("batch", GATE$formula, fixed = TRUE), GATE$formula %||% "none")
