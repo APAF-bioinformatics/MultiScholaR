@@ -1,0 +1,28 @@
+{
+  "requested_by": "KIT-443 step 3 rehearsal, one correction pass: the proteomics residual-df script also reads the design and DA tab lines (no line at the normalisation block, run 50036886286); BIND tree plus scripts; synthetic data; ceiling 0.6 rh",
+  "label": "KIT-443 rehearsal proteomics df correction, test bed kit-443-reh 5492669c",
+  "package_commit": "5492669ca089b0ffd6705b379828ea7a6d508bf5",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/rehearsal-prot-df.R",
+      "args": [
+        "rehearsal-prot-out"
+      ],
+      "out": "rehearsal-prot-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 35
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
