@@ -153,11 +153,17 @@ valExtractMembers <- function(archive, mm, exdir, role) {
 #' @param download Download function `(url, destfile)` (default: curl with the harness settings).
 #' @param attempts,backoff Download attempts and the back-off in seconds.
 #' @param truth_roles Roles only the ticket's truth code reads (refused in phase `pre`).
+#' @param range_fetch `NULL` (curl), or `list(size, get)` for range-recorded rows (tests).
+#' @details A row whose members file has a `zip_bytes` column was recorded with
+#'   `valRecordInputs(range_members = TRUE)`: its `sha256` is the single member's, its `bytes` the
+#'   zip's. It is fetched by range reads ([valRangeMembers()], 5 attempts per range) and
+#'   verified against the zip size, the central-directory entry (CRC-32, compressed size, local
+#'   offset) and the member's SHA-256 and size; the zip itself is not downloaded.
 #' @return A data frame: `role`, `member`, `path`, `status`.
 #' @export
 valFetchInputs <- function(manifest, dest, roles = NULL, repo_root = ".", members_dir = NULL,
                            free_bytes = NULL, download = NULL, attempts = 3L, backoff = 30,
-                           truth_roles = character()) {
+                           truth_roles = character(), range_fetch = NULL) {
     if (is.character(manifest)) {
         members_dir <- members_dir %||% dirname(manifest)
         m <- valReadManifest(manifest)
@@ -167,7 +173,8 @@ valFetchInputs <- function(manifest, dest, roles = NULL, repo_root = ".", member
     if (!is.null(roles)) m <- m[m$role %in% roles, , drop = FALSE]
     download <- download %||% valDownload
     members <- lapply(m$members, function(x) if (nzchar(x)) valReadMembers(members_dir, x))
-    need <- sum(m$bytes) + sum(vapply(members, function(x) sum(x$bytes %||% 0), numeric(1)))
+    is_range <- vapply(members, function(x) !is.null(x) && "zip_bytes" %in% names(x), NA)
+    need <- sum(m$bytes[!is_range]) + sum(vapply(members, function(x) sum(x$bytes %||% 0), numeric(1)))
     free <- free_bytes %||% valFreeBytes(dest)
     if (2.5 * need > free) {
         valAbort("2.5 x {need} bytes to fetch exceed the {free} bytes free",
@@ -179,6 +186,27 @@ valFetchInputs <- function(manifest, dest, roles = NULL, repo_root = ".", member
         dir.create(file.path(dest, r$dataset), recursive = TRUE, showWarnings = FALSE)
         target <- file.path(dest, r$dataset, r$file)
         tmp <- paste0(target, ".part")
+        if (is_range[[i]]) {
+            exdir <- file.path(dest, r$dataset, paste0(r$role, "-members"))
+            res <- valRangeMembers(r$url, members[[i]]$member, paste0(target, ".sparse"), exdir,
+                                   range_fetch, attempts = 5L, backoff = 5)
+            unlink(paste0(target, ".sparse"))
+            mm <- members[[i]]
+            ok <- identical(as.numeric(res$zip_bytes), r$bytes) &&
+                identical(as.numeric(res$zip_bytes), as.numeric(mm$zip_bytes)) &&
+                identical(res$entries$crc32, mm$crc32) &&
+                identical(as.numeric(res$entries$compressed_bytes), as.numeric(mm$compressed_bytes)) &&
+                identical(as.numeric(res$entries$local_offset), as.numeric(mm$local_offset))
+            ok <- ok && identical(mm$sha256[[1L]], r$sha256)
+            if (!ok) {
+                valAbort("{r$role}: the zip's size or central-directory entry differs from the record",
+                         "val_input_size_mismatch")
+            }
+            valVerifyFile(res$paths, mm$bytes, mm$sha256, r$role)
+            rows[[length(rows) + 1L]] <- data.frame(role = r$role, member = mm$member,
+                                                    path = res$paths, status = "verified")
+            next
+        }
         if (!valObtain(r$url, tmp, repo_root, download, attempts, backoff)) {
             unlink(tmp)
             if (!r$optional) {
@@ -264,7 +292,7 @@ valRecordInputs <- function(draft, dest, out_dir, repo_root = ".", download = NU
         path <- file.path(dest, r$dataset, file)
         dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
         if (isTRUE(range_members) && nzchar(r$members) && grepl("^https://.*\\.zip$", r$url)) {
-            return(valRecordRangeRow(r, path, out_dir, dest, range_fetch))
+            return(valRecordRangeRow(r, path, out_dir, dest, range_fetch, backoff))
         }
         if (!valObtain(r$url, path, repo_root, download, 3L, backoff)) {
             valAbort("{r$role}: the input could not be fetched", "val_input_unavailable")
@@ -499,6 +527,35 @@ valCurlRange <- function() {
         })
 }
 
+#' Wrap range-read functions with bounded retries and a log line per attempt
+#'
+#' Each attempt prints `KIT167-RANGE <what> | attempt i of n | ok | bytes | seconds | error` to stderr.
+#' After `attempts` failures the read is an instrument failure with no result (`val_input_unavailable`).
+#' @noRd
+valRangeRetries <- function(fetch, attempts = 5L, backoff = 5) {
+    once <- function(what, f) {
+        err <- NA_character_
+        for (i in seq_len(attempts)) {
+            t0 <- Sys.time()
+            res <- tryCatch(f(), error = function(e) { err <<- conditionMessage(e); NULL })
+            ok <- !is.null(res)
+            cat(sprintf("KIT167-RANGE %s | attempt %d of %d | ok=%s | bytes=%s | seconds=%.1f | error=%s\n", what,
+                        i, attempts, ok, if (ok) format(length(res) %||% 1L) else "NA",
+                        as.numeric(difftime(Sys.time(), t0, units = "secs")),
+                        if (ok) "NA" else gsub("[\r\n]+", " ", err)), file = stderr())
+            if (ok) return(res)
+            if (i < attempts) Sys.sleep(backoff * 2^(i - 1))
+        }
+        valAbort("range read {what} failed after {attempts} attempts: {err}", "val_input_unavailable")
+    }
+    list(size = function(url) {
+             v <- once(paste("size", basename(url)), function() { z <- fetch$size(url); if (is.finite(z)) z else NULL })
+             v
+         },
+         get = function(url, from, to) once(sprintf("%s %.0f-%.0f", basename(url), from, to),
+                                           function() fetch$get(url, from, to)))
+}
+
 #' An unsigned 32-bit number as eight hexadecimal digits
 #' @noRd
 valHex32 <- function(v) sprintf("%08x", as.integer(ifelse(v > 2147483647, v - 2^32, v)))
@@ -515,11 +572,14 @@ valHex32 <- function(v) sprintf("%08x", as.integer(ifelse(v > 2147483647, v - 2^
 #' @param sparse_path Where to write the sparse reconstruction.
 #' @param exdir Where to extract the members.
 #' @param fetch `list(size, get)` as [valRecordInputs()]'s `range_fetch`; default curl.
+#' @param attempts,backoff Attempts per range read (at most 5 is the rule of use) and the first
+#'   back-off in seconds (doubled each time); every attempt is logged ([valRangeRetries()]).
 #' @return A list: `zip_bytes`, `entries` (data frame: member, crc32, compressed_bytes,
 #'   uncompressed_bytes, method, local_offset), `paths` (the extracted files), `bytes_read`.
 #' @export
-valRangeMembers <- function(url, members, sparse_path, exdir, fetch = NULL) {
-    fetch <- fetch %||% valCurlRange()
+valRangeMembers <- function(url, members, sparse_path, exdir, fetch = NULL, attempts = 5L,
+                            backoff = 5) {
+    fetch <- valRangeRetries(fetch %||% valCurlRange(), attempts, backoff)
     size <- fetch$size(url)
     le <- function(x, n) sum(as.numeric(as.integer(x[seq_len(n)])) * 256^(seq_len(n) - 1))
     tail_n <- min(size, 70000)
@@ -587,10 +647,13 @@ valRangeMembers <- function(url, members, sparse_path, exdir, fetch = NULL) {
 
 #' One range-recorded draft row (see [valRecordInputs()], `range_members`)
 #' @noRd
-valRecordRangeRow <- function(r, path, out_dir, dest, range_fetch) {
+valRecordRangeRow <- function(r, path, out_dir, dest, range_fetch, backoff = 5) {
     names_m <- trimws(strsplit(r$members, ";", fixed = TRUE)[[1L]])
+    if (length(names_m) != 1L) {
+        valAbort("{r$role}: a range-recorded row names exactly one member", "val_spec_invalid")
+    }
     exdir <- file.path(dest, r$dataset, paste0(r$role, "-members"))
-    res <- valRangeMembers(r$url, names_m, paste0(path, ".sparse"), exdir, range_fetch)
+    res <- valRangeMembers(r$url, names_m, paste0(path, ".sparse"), exdir, range_fetch, backoff = backoff)
     mm <- data.frame(member = names_m, sha256 = vapply(res$paths, valSha256, character(1)),
                      bytes = file.size(res$paths), crc32 = res$entries$crc32,
                      compressed_bytes = res$entries$compressed_bytes,

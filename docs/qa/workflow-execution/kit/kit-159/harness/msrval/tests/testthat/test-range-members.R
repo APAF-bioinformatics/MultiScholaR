@@ -79,3 +79,110 @@ test_that("T-RANGE-3: the record phase records the member hash and the zip size,
                                  download = function(url, destfile) stop("whole-file path"), backoff = 0),
                  "could not be fetched", class = "val_error")
 })
+
+recordRange <- function(zp, member = "txt/pg.txt") {
+    draft <- data.frame(dataset = "d", role = "dda_x", url = "https://x.org/x_MQtxt.zip", members = member,
+                        licence = "CC0", kind = "data", redistribution = "permitted", citation = "c",
+                        source_note = "n", truth = "FALSE", stringsAsFactors = FALSE)
+    out <- withr::local_tempdir(.local_envir = parent.frame())
+    valRecordInputs(draft, withr::local_tempdir(.local_envir = parent.frame()), out, range_members = TRUE,
+                    range_fetch = fileFetch(zp))
+    out
+}
+
+test_that("T-RANGE-4: valFetchInputs fetches and verifies a range-recorded row, the zip is not downloaded", {
+    wanted <- charToRaw("A\tB\n1\t2\n")
+    zp <- makeZip(withr::local_tempfile(fileext = ".zip"),
+                  list("txt/big.txt" = as.raw(rep(1:200, length.out = 2e6)), "txt/pg.txt" = wanted))
+    out <- recordRange(zp)
+    dest <- withr::local_tempdir()
+    res <- valFetchInputs(file.path(out, "inputs.tsv"), dest, range_fetch = fileFetch(zp),
+                          download = function(url, destfile) stop("whole file requested"))
+    expect_identical(res$status, "verified")
+    expect_identical(res$member, "txt/pg.txt")
+    expect_identical(valSha256(valInputPath("dda_x", "txt/pg.txt")), digest::digest(wanted, algo = "sha256", serialize = FALSE))
+    expect_false(any(grepl("\\.zip", list.files(dest, recursive = TRUE))))
+})
+
+test_that("T-RANGE-5: a changed zip size, central-directory entry or member is refused", {
+    wanted <- charToRaw("A\tB\n1\t2\n")
+    zp <- makeZip(withr::local_tempfile(fileext = ".zip"), list("txt/pg.txt" = wanted))
+    out <- recordRange(zp)
+    other <- makeZip(withr::local_tempfile(fileext = ".zip"),
+                     list("txt/x.txt" = charToRaw("first"), "txt/pg.txt" = wanted))   # same member, other offset and size
+    expect_error(valFetchInputs(file.path(out, "inputs.tsv"), withr::local_tempdir(),
+                                range_fetch = fileFetch(other)), class = "val_input_size_mismatch")
+    same_size_other_bytes <- makeZip(withr::local_tempfile(fileext = ".zip"),
+                                     list("txt/pg.txt" = charToRaw("A\tB\n1\t3\n")))   # same size, entry and offset, other content
+    expect_error(valFetchInputs(file.path(out, "inputs.tsv"), withr::local_tempdir(),
+                                range_fetch = fileFetch(same_size_other_bytes)),
+                 class = "val_input_size_mismatch")
+})
+
+test_that("T-RANGE-6: a range read is retried at most 5 times, each attempt logged; then no result", {
+    zp <- makeZip(withr::local_tempfile(fileext = ".zip"), list("a.txt" = charToRaw("x")))
+    f <- fileFetch(zp)
+    calls <- 0
+    flaky <- list(size = f$size, get = function(url, from, to) {
+        calls <<- calls + 1; if (calls <= 2) stop("Failure when receiving data from the peer"); f$get(url, from, to) })
+    out <- utils::capture.output(res <- valRangeMembers("https://x.org/a.zip", "a.txt", withr::local_tempfile(),
+                                                        withr::local_tempdir(), flaky, backoff = 0),
+                                 type = "message")
+    expect_identical(res$entries$member, "a.txt")
+    expect_length(grep("ok=FALSE.*Failure when receiving", out), 2L)
+    expect_true(any(grepl("attempt 3 of 5 \\| ok=TRUE", out)))
+    always <- list(size = f$size, get = function(url, from, to) { calls <<- calls + 1; stop("down") })
+    calls <- 0
+    out2 <- utils::capture.output(expect_error(valRangeMembers("https://x.org/a.zip", "a.txt", withr::local_tempfile(),
+                                                               withr::local_tempdir(), always, backoff = 0),
+                                               class = "val_input_unavailable"), type = "message")
+    expect_identical(calls, 5)
+})
+
+serveRange <- function(path, fail_first = 0L) {
+    py <- Sys.which("python3")
+    skip_if(!nzchar(py), "no python3")
+    script <- withr::local_tempfile(fileext = ".py", .local_envir = parent.frame())
+    writeLines(c(
+        "import sys, http.server",
+        "path, fail = sys.argv[1], int(sys.argv[2])",
+        "data = open(path, 'rb').read()",
+        "state = {'n': 0}",
+        "class H(http.server.BaseHTTPRequestHandler):",
+        "    def log_message(self, *a): pass",
+        "    def do_HEAD(self):",
+        "        self.send_response(200); self.send_header('Content-Length', str(len(data))); self.end_headers()",
+        "    def do_GET(self):",
+        "        state['n'] += 1",
+        "        if state['n'] <= fail:",
+        "            self.send_response(503); self.send_header('Content-Length', '0'); self.end_headers(); return",
+        "        r = self.headers.get('Range')",
+        "        a, b = r.split('=')[1].split('-'); a, b = int(a), int(b)",
+        "        body = data[a:b + 1]",
+        "        self.send_response(206); self.send_header('Content-Length', str(len(body)))",
+        "        self.send_header('Content-Range', 'bytes %d-%d/%d' % (a, b, len(data))); self.end_headers()",
+        "        self.wfile.write(body)",
+        "s = http.server.HTTPServer(('127.0.0.1', 0), H)",
+        "print(s.server_address[1], flush=True)",
+        "s.serve_forever()"), script)
+    p <- processx::process$new(py, c(script, path, fail), stdout = "|", stderr = "|")
+    withr::defer(p$kill(), envir = parent.frame())
+    for (i in 1:100) { if (p$is_alive() && p$poll_io(100)[["output"]] == "ready") break }
+    port <- as.integer(p$read_output_lines()[[1L]])
+    sprintf("http://127.0.0.1:%d/a.zip", port)
+}
+
+test_that("T-RANGE-7: the real curl range path reads a member from a local HTTP server, with a retry", {
+    wanted <- charToRaw("A\tB\n1\t2\n3\t4\n")
+    zp <- makeZip(withr::local_tempfile(fileext = ".zip"),
+                  list("txt/big.txt" = as.raw(rep(1:100, length.out = 1e6)), "txt/pg.txt" = wanted))
+    url <- serveRange(zp, fail_first = 1L)
+    out <- utils::capture.output(res <- valRangeMembers(url, "txt/pg.txt", withr::local_tempfile(),
+                                                        withr::local_tempdir(), NULL, backoff = 0),
+                                 type = "message")
+    expect_identical(res$zip_bytes, file.size(zp))
+    expect_identical(digest::digest(res$paths, algo = "sha256", file = TRUE),
+                     digest::digest(wanted, algo = "sha256", serialize = FALSE))
+    expect_lt(res$bytes_read, 1e5)
+    expect_true(any(grepl("ok=FALSE.*HTTP 503", out)))       # the first range was refused once and retried
+})
