@@ -1,0 +1,27 @@
+{
+  "requested_by": "KIT-167 phase 2 item 1: tests for k167AccOrder, V8 encoding and the E8 interval, expected to fail on the E8 interval only; 18.0 account, ceiling 0.4 rh",
+  "label": "KIT-167 I1 tests-first 625d4bef",
+  "package_commit": "625d4befd4037b93b6f1e157980f72e6a8206e11",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": ["k167-i1a-out", "--ticket", "docs/qa/workflow-execution/kit/kit-167"],
+      "env": {},
+      "out": "k167-i1a-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
