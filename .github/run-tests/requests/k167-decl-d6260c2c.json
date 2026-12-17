@@ -1,0 +1,27 @@
+{
+  "requested_by": "KIT-167 declaration validation on the record environment (rehearsal 8's library carried lintr, a mismatch of exactly three packages)",
+  "label": "KIT-167 declaration check (no extra packages) d6260c2c",
+  "package_commit": "d6260c2c41713b3995f935a76e3009f498c86839",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/check-declaration.R",
+      "args": [],
+      "env": {},
+      "out": "k167j-decl",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
