@@ -5,7 +5,9 @@
 library(testthat)
 
 k412Table <- function(n = 2L) {
-    data.frame(Entry = sprintf("P%05d", seq_len(n)), gene_names = sprintf("G%d", seq_len(n)), stringsAsFactors = FALSE)
+    table <- data.frame(Entry = sprintf("P%05d", seq_len(n)), gene_names = sprintf("G%d", seq_len(n)), stringsAsFactors = FALSE)
+    attr(table, "organism_term") <- "taxonomy_id"  # KIT-444: a table fetched with the current query
+    table
 }
 
 #' A fake task: never alive when `alive` is FALSE; `collect` returns `outcome`; counts its cancels.

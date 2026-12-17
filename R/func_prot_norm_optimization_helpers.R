@@ -418,6 +418,165 @@ resolveProtTechnicalReplicateBlock <- function(design_matrix, group_id, technica
     blocks = length(unique(block)))
 }
 
+#' The estimated replicate correlation at or below which declared technical replicates are averaged per biological unit
+#' (KIT-434, owner decision B1, ledger VAL-998). Engineering item: set by the pre-registered rule on the counted simulation
+#' (t = 0.05), not by the owner.
+#' @noRd
+REPLICATE_AVERAGING_THRESHOLD <- 0.05
+
+#' The decision on a consensus replicate correlation (KIT-434, B1): one predicate for every omic and route.
+#'
+#' An estimate at or below the threshold means the replicates are not alike enough for the block to be trusted (or less
+#' alike than different samples): the observed replicates are averaged per biological unit and the unit means are tested.
+#' The replicates are never treated as independent samples (VAL-814, M28). Under the earlier rule (a record made before
+#' this decision replays, `workflowReplicateAveragingCurrent()` FALSE) the estimate is always used as the block's correlation.
+#' @param estimate The consensus correlation (`duplicateCorrelation`), a finite number.
+#' @param threshold The threshold t.
+#' @return List `average` (logical), `variant` (`"negative"`, `"low_positive"` or `"block"`), `estimate`, `threshold`, `rule`.
+#' @noRd
+resolveReplicateCorrelationDecision <- function(estimate, threshold = REPLICATE_AVERAGING_THRESHOLD) {
+  if (length(estimate) != 1L || !is.finite(estimate)) {
+    rlang::abort(sprintf(paste("the correlation between technical replicates of one biological unit could not be",
+      "estimated (limma's duplicateCorrelation gave %s), so the model with technical replicates cannot be fitted"),
+      paste(format(estimate), collapse = ", ")), class = "omics_da_block_correlation_failed")
+  }
+  average <- workflowReplicateAveragingCurrent() && estimate <= threshold
+  list(average = average, variant = if (!average) "block" else if (estimate < 0) "negative" else "low_positive",
+    estimate = as.numeric(estimate), threshold = threshold, rule = workflowReplicateAveragingToken())
+}
+
+#' The block reason of an averaged fit (neutral: true for a negative and for a small positive estimate, R434-02).
+#' @noRd
+replicateAveragedBlockReason <- function() "replicates_averaged_low_correlation"
+
+#' The unit id of each sample: the replicate block's string with a fixed prefix, so a unit id never equals a sample id
+#' (KIT-434, R434-11).
+#' @noRd
+replicateUnitIds <- function(block) paste0("unit::", as.character(block))
+
+#' The per-unit mean of the observed values of each feature, in the order the units first appear (KIT-434): the
+#' arithmetic of the averaged fit's data, shared by the fit and by every refit. A unit with no observed value stays missing.
+#' @param data Feature-by-sample matrix. @param unit_of_sample Unit id per column of `data` (`replicateUnitIds`).
+#' @return Feature-by-unit matrix.
+#' @noRd
+averageReplicateData <- function(data, unit_of_sample) {
+  unit_of_sample <- as.character(unit_of_sample)
+  observed <- !is.na(data)
+  sums <- rowsum(t(ifelse(observed, data, 0)), unit_of_sample, reorder = FALSE)
+  counts <- rowsum(t(observed) * 1, unit_of_sample, reorder = FALSE)
+  out <- t(sums / counts)
+  out[!is.finite(out)] <- NA_real_
+  dimnames(out) <- list(rownames(data), rownames(sums))
+  out
+}
+
+#' The quantified EList of the units (KIT-434, B1, DIA with limpa): E the mean of the unit's values; the standard error of the
+#' mean of independent estimates (the square root of the summed squared standard errors over m); the observation counts
+#' summed (a unit counts as imputed only when every replicate is, `n.observations` 0). `dpcDE` derives its weights from these
+#' (vooma on the standard error), so no weights are formed here.
+#' @param elist An `EList` with `other$standard.error` and `other$n.observations`. @param unit_of_sample Unit id per column.
+#' @noRd
+averageReplicateElist <- function(elist, unit_of_sample) {
+  unit_of_sample <- as.character(unit_of_sample)
+  m <- as.vector(table(unit_of_sample)[unique(unit_of_sample)])
+  se <- t(sqrt(rowsum(t(elist$other$standard.error^2), unit_of_sample, reorder = FALSE))) / rep(m, each = nrow(elist$E))
+  nobs <- t(rowsum(t(elist$other$n.observations), unit_of_sample, reorder = FALSE))
+  E <- averageReplicateData(elist$E, unit_of_sample)
+  dimnames(se) <- dimnames(nobs) <- dimnames(E)
+  other <- elist$other
+  other$standard.error <- se
+  other$n.observations <- nobs
+  out <- elist
+  out$E <- E
+  out$other <- other
+  # sample-level fields of the injections do not describe units (dpcDE forms its weights from the standard error)
+  out$weights <- NULL
+  out$targets <- NULL
+  out
+}
+
+#' The unit-level model matrix: the mean of every row of the injection-level matrix over the unit's samples (KIT-434, R434-01
+#' option A; the arithmetic of `ruvUnitResidualDf`). Exact for every column that is constant within units (group, a batch of
+#' the unit); a column that varies within units (W, a run) becomes the unit's mean, which is the exact aggregation of the
+#' injection-level model when no replicate is missing and an approximation for a feature with a missing replicate.
+#' @param design Sample-by-column model matrix. @param unit_of_sample Unit id per row.
+#' @return Unit-by-column matrix.
+#' @noRd
+averageReplicateDesign <- function(design, unit_of_sample) {
+  unit_of_sample <- as.character(unit_of_sample)
+  totals <- rowsum(design, unit_of_sample, reorder = FALSE)
+  out <- totals / as.vector(table(unit_of_sample)[rownames(totals)])
+  attr(out, "assign") <- attr(design, "assign")
+  out
+}
+
+#' Average declared technical replicates per biological unit (KIT-434, B1): the data, the model matrix and the unit map.
+#' @param data Feature-by-sample matrix. @param design Model matrix, one row per sample, in the order of `data`'s columns.
+#' @param block The replicate block per sample (`resolveProtTechnicalReplicateBlock`).
+#' @return List `data`, `design` (unit level), `unit_of_sample` (named by sample), `n_units`, `n_measurements`.
+#' @noRd
+averageReplicatesPerUnit <- function(data, design, block) {
+  unit_of_sample <- stats::setNames(replicateUnitIds(block), colnames(data))
+  list(data = averageReplicateData(data, unit_of_sample), design = averageReplicateDesign(design, unit_of_sample),
+    unit_of_sample = unit_of_sample, n_units = length(unique(unit_of_sample)), n_measurements = length(unit_of_sample))
+}
+
+#' The decision record without the unit map and the feature ids (what the DA model record and the result carry); the
+#' features the unit-level gate left out are counted (`n_unit_not_tested_w`, `n_unit_not_tested_batch`).
+#' @noRd
+replicateAveragingPublic <- function(record) {
+  out <- record[setdiff(names(record), c("unit_of_sample", "unit_not_tested_w", "unit_not_tested_batch"))]
+  if (isTRUE(record$replicates_averaged)) {
+    out$n_unit_not_tested_w <- length(record$unit_not_tested_w)
+    out$n_unit_not_tested_batch <- length(record$unit_not_tested_batch)
+  }
+  out
+}
+
+#' The estimability gates of the injections, run again on the units (KIT-434, I434-03): in an averaged fit the unit means and
+#' the unit design carry the test, and a feature observed in too few units can lose a W or a batch coefficient that its
+#' injections still estimated. A feature with a missing (aliased) coefficient for a W column of the unit fit, or whose batch
+#' loses a contrast on its observed units (`ruvBatchInestimableFeatures`, run on the unit data), is not tested: its unit
+#' values are set to missing and the unit model is fitted again, as the injection-level batch gate leaves a feature out.
+#' @param fit The unit fit (`limma::lmFit` on the unit means). @param unit_data,unit_design The unit means and design.
+#' @param batch_columns,contrast_matrix The batch term's columns and the contrasts of the test (NULL: no batch gate).
+#' @param lmFitFn The fit function used for the second fit.
+#' @return List `fit`, `data` (the unit data with the lost features missing), `w` and `batch` (the feature ids lost).
+#' @noRd
+gateAveragedUnitFit <- function(fit, unit_data, unit_design, batch_columns = character(), contrast_matrix = NULL,
+                                lmFitFn = limma::lmFit) {
+  # a unit model with no residual degree of freedom keeps its fold changes and tests nothing (VAL-814), and a unit design that
+  # is rank deficient for every feature (a column aliased by the design itself) is the design's, not a feature's
+  if (nrow(unit_design) - qr(unit_design)$rank < 1L || qr(unit_design)$rank < ncol(unit_design)) {
+    return(list(fit = fit, data = unit_data, w = character(), batch = character()))
+  }
+  has_value <- rowSums(is.finite(unit_data)) > 0L
+  w_columns <- intersect(grep("^W[0-9]+$", colnames(unit_design), value = TRUE), colnames(fit$coefficients))
+  w_lost <- if (length(w_columns)) rownames(fit$coefficients)[has_value &
+    rowSums(is.na(fit$coefficients[, w_columns, drop = FALSE])) > 0L] else character()
+  batch_lost <- if (length(batch_columns) && !is.null(contrast_matrix)) {
+    keep <- has_value & !rownames(unit_data) %in% w_lost
+    ruvBatchInestimableFeatures(unit_data[keep, , drop = FALSE], unit_design, contrast_matrix, batch_columns)
+  } else character()
+  lost <- c(w_lost, batch_lost)
+  if (length(lost)) {
+    unit_data[lost, ] <- NA_real_
+    refit <- lmFitFn(unit_data, design = unit_design)
+    for (name in setdiff(names(fit), names(refit))) refit[[name]] <- fit[[name]]
+    fit <- refit
+  }
+  list(fit = fit, data = unit_data, w = w_lost, batch = batch_lost)
+}
+
+#' The record of the replicate decision of one fit (KIT-434, D4/B1 fields): what the DA model record and the notice read.
+#' `consensus_correlation` is NA when limpa substituted 0 (not estimable, R434-08).
+#' @noRd
+replicateAveragingRecord <- function(decision, n_units = NA_integer_, n_measurements = NA_integer_, estimable = TRUE) {
+  list(replicates_averaged = isTRUE(decision$average), variant = decision$variant,
+    consensus_correlation = if (isTRUE(estimable)) decision$estimate else NA_real_, threshold = decision$threshold,
+    rule = decision$rule, n_units = as.integer(n_units), n_measurements = as.integer(n_measurements))
+}
+
 #' Refuse a differential analysis without biological replication (KIT-128 K128-1, the user's rule of 2026-11-17, every
 #' omic): a design whose every group is one biological unit measured more than once (the rule's `spanned_by_design`)
 #' has no biological replicate to test against, and its technical replicates are not independent samples.

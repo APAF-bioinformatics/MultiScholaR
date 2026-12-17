@@ -956,6 +956,9 @@ workflowReplayRuleMarkers <- list(
     # KIT-205: the enrichment background is each comparison's tested rows (`enrichmentTestedRows`); earlier, every row.
     enrichment_background = list(option = "MultiScholaR.enrichment_background", current = "tested",
         earlier = "all_rows"),
+    # KIT-432 (VAL-1041, VAL-1043): the clusterProfiler route shows each comparison's annotated share, warns below 50
+    # percent and refuses below 10 percent ("floors_50_10"); records made before replay without the rule ("none").
+    enrichment_coverage = list(option = "MultiScholaR.enrichment_coverage", current = "floors_50_10", earlier = "none"),
     # KIT-202 (VAL-118 (1)): the lipid and metabolite intensity filter counts the design's samples ("design"); records
     # made before counted every numeric column of the assay ("numeric_columns").
     intensity_filter_samples = list(option = "MultiScholaR.intensity_filter_samples", current = "design",
@@ -971,6 +974,10 @@ workflowReplayRuleMarkers <- list(
     # used treat()'s own defaults, one prior variance without the robust step ("constant"). The DA is not a record step:
     # the token is written in the DA manifest's model record (`model$treat_moderation`) and read by the DA's replay.
     treat_moderation = list(option = "MultiScholaR.treat_moderation_rule", current = "as_main_test", earlier = "constant"),
+    # KIT-445 (VAL-1102, K445P-02): transcriptomics limma-voom moderates the variances with eBayes(trend = TRUE, robust = TRUE)
+    # ("trend_robust"); a DA made before used eBayes' defaults, trend and robust off ("defaults"). As `treat_moderation`, no
+    # declaration fixes it: the token is written in the DA manifest's model record (`model$voom_moderation`) and read by the DA's replay.
+    voom_moderation = list(option = "MultiScholaR.voom_moderation_rule", current = "trend_robust", earlier = "defaults"),
     # KIT-190 (VAL-82): lipidomics and metabolomics legacy RUV choose controls by the ANOVA on the grouping column
     # ("kept"); records made before chose the first rows ("dropped").
     ruv_control_grouping = list(option = "MultiScholaR.ruv_control_grouping", current = "kept", earlier = "dropped"),
@@ -1044,7 +1051,12 @@ workflowReplayRuleMarkers <- list(
     # group, its share of values below the cutoff is under the proportion ("group_aware"); records made before took that
     # share over all the design's samples at once ("all_samples"), which removed a feature low in one group only.
     intensity_filter_share = list(option = "MultiScholaR.intensity_filter_share", current = "group_aware",
-        earlier = "all_samples"))
+        earlier = "all_samples"),
+    # KIT-434 (VAL-998, B1): declared technical replicates whose consensus correlation is at or below t = 0.05 are averaged per
+    # biological unit and the unit means are tested; the token names the rule version and t. A DA made before used the
+    # estimate as the block's correlation whatever it was ("always_blocked"). Written in the DA model record.
+    replicate_averaging = list(option = "MultiScholaR.replicate_averaging_rule", current = "unit_average_le_0.05",
+        earlier = "always_blocked"))
 
 #' Whether TREAT takes the moderated test's trend and robust settings (KIT-201, VAL-131): TRUE under the current rule,
 #' FALSE only while a DA recorded before the change replays (`workflowReplayRuleMarkers$treat_moderation`).
@@ -1063,15 +1075,96 @@ workflowTreatModerationRecord <- function() {
     if (workflowTreatModerationCurrent()) list(treat_moderation = workflowReplayRuleMarkers$treat_moderation$current) else list()
 }
 
-#' The option a recorded DA replays under (KIT-201, D3): the current rule when its model record names it, else the earlier.
+#' Whether transcriptomics limma-voom moderates with trend and robust on (KIT-445, VAL-1102): TRUE under the current rule,
+#' FALSE only while a DA recorded before the change replays (`workflowReplayRuleMarkers$voom_moderation`).
+#' @return One logical.
+#' @noRd
+workflowVoomModerationCurrent <- function() {
+    marker <- workflowReplayRuleMarkers$voom_moderation
+    !identical(getOption(marker$option), marker$earlier)
+}
+
+#' The DA model record's marker field (KIT-445): `list(voom_moderation = "trend_robust")` under the current rule, an empty
+#' list under the earlier one (a DA made before the change records none).
+#' @return A list to append to a DA model record.
+#' @noRd
+workflowVoomModerationRecord <- function() {
+    if (workflowVoomModerationCurrent()) list(voom_moderation = workflowReplayRuleMarkers$voom_moderation$current) else list()
+}
+
+#' The options a recorded DA replays under (KIT-201, D3; KIT-445): for each DA-level rule, the current one when its model
+#' record names it, else the earlier.
 #' @param model The record's DA model (`record$analyses$differential_abundance$model`).
 #' @return Named list for `withr::with_options()`.
 #' @noRd
 workflowDaReplayRuleOptions <- function(model) {
-    marker <- workflowReplayRuleMarkers$treat_moderation
-    recorded <- unlist(model$treat_moderation)
-    rule <- if (identical(as.character(recorded), marker$current)) marker$current else marker$earlier
-    stats::setNames(list(rule), marker$option)
+    options <- list()
+    for (name in c("treat_moderation", "voom_moderation")) {
+        marker <- workflowReplayRuleMarkers[[name]]
+        recorded <- unlist(model[[name]])
+        options[[marker$option]] <- if (identical(as.character(recorded), marker$current)) marker$current else marker$earlier
+    }
+    # KIT-434: the replicate-averaging rule is read the same way from the model record's `replicate_averaging_rule`
+    averaging <- workflowReplayRuleMarkers$replicate_averaging
+    recorded_averaging <- unlist(model$replicate_averaging_rule)
+    # KIT-434 (I434-04): a record with no token replays as made before; a token that is not this build's rule is refused, as the
+    # decision it recorded cannot be remade
+    if (length(recorded_averaging) && !as.character(recorded_averaging)[[1L]] %in% c(averaging$current, averaging$earlier)) {
+        cli::cli_abort(c("the record's replicate-averaging rule {.val {as.character(recorded_averaging)[[1L]]}} is not one this version can replay",
+            i = "this version replays {.val {averaging$current}} and records made before the rule"), class = "workflow_replay_invalid")
+    }
+    averaging_rule <- if (identical(as.character(recorded_averaging), averaging$current)) averaging$current else averaging$earlier
+    c(options, stats::setNames(list(averaging_rule), averaging$option))
+}
+
+#' The replicate decision of a replayed DA against the recorded one (KIT-434, I434-04): the record names, per fit (proteomics) or per
+#' assay, whether the replicates were averaged; a replay that decides otherwise (an estimate on the other side of t) is refused.
+#' @param recorded,replayed The model records' `replicate_averaging` (one record, or one per assay).
+#' @return The replayed record, invisibly.
+#' @noRd
+assertReplayedReplicateDecision <- function(recorded, replayed) {
+    flag <- function(entry) {
+        if (is.list(entry)) entry[["replicates_averaged", exact = TRUE]] else if ("replicates_averaged" %in% names(entry)) entry[["replicates_averaged"]]
+    }
+    decided <- function(x) {
+        if (is.null(x) || !length(x)) return(NULL)
+        if (!is.null(flag(x))) return(c(fit = isTRUE(as.logical(unlist(flag(x))))))
+        if (!is.list(x)) return(NULL)
+        found <- Filter(Negate(is.null), lapply(x, flag))
+        if (!length(found)) return(NULL) # no decision in the record: nothing to compare
+        vapply(found, function(value) isTRUE(as.logical(unlist(value))), logical(1))
+    }
+    before <- decided(recorded)
+    if (is.null(before)) return(invisible(replayed))
+    after <- decided(replayed)
+    if (is.null(after)) return(invisible(replayed)) # a replay that carries no decision is not a different one
+    if (!identical(before, after[names(before)]) || length(setdiff(names(after), names(before)))) {
+        cli::cli_abort(c("the replayed analysis decided the technical replicates differently from the record",
+            i = "recorded averaged: {.val {unname(before)}}; replayed: {.val {unname(after)}}"), class = "workflow_replay_invalid")
+    }
+    invisible(replayed)
+}
+
+#' Whether declared technical replicates are averaged when their consensus correlation is at or below t (KIT-434, B1): TRUE
+#' under the current rule, FALSE only while a DA recorded before the change replays (the estimate is then always used).
+#' @return One logical.
+#' @noRd
+workflowReplicateAveragingCurrent <- function() {
+    marker <- workflowReplayRuleMarkers$replicate_averaging
+    !identical(getOption(marker$option), marker$earlier)
+}
+
+#' The DA model record's rule field (KIT-434): the current token as a list to append, or an empty list under the earlier rule (a DA made before records none).
+#' @noRd
+workflowReplicateAveragingRuleField <- function() {
+    if (workflowReplicateAveragingCurrent()) list(replicate_averaging_rule = workflowReplayRuleMarkers$replicate_averaging$current) else list()
+}
+
+#' The rule token the replicate decision ran under: written in the DA model record and named in the base-fit identities.
+#' @noRd
+workflowReplicateAveragingToken <- function() {
+    marker <- workflowReplayRuleMarkers$replicate_averaging
+    if (workflowReplicateAveragingCurrent()) marker$current else marker$earlier
 }
 
 #' The settings the lipid and metabolite intensity filter declares for its per-group count (KIT-217, SD-17): a step
@@ -1219,7 +1312,7 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
     for (input in record$inputs) {
         # KIT-062: the integration's inputs are the omics' manifests, one role `integration_input_<omic>` each.
         if (is.null(input$sha256) || is.na(input$sha256) || !(input$role %in% c("diann_report", "maxquant_report",
-            "fragpipe_report", "pd_tmt_report", "spectronaut_report", "fasta", "design_file", omics_roles) ||
+            "fragpipe_report", "pd_tmt_report", "spectronaut_report", "fasta", "design_file", "enrichment_go_annotation", omics_roles) ||
             grepl(omics_role_pattern, input$role) || startsWith(input$role, INTEGRATION_INPUT_ROLE_PREFIX))) next
         path <- if (input$role %in% names(inputs)) inputs[[input$role]] else NULL
         if (is.null(path) || !file.exists(path) || !identical(digest::digest(file = path, algo = "sha256"), input$sha256)) {
@@ -1418,24 +1511,31 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
             # KIT-407 (F407-06): a record that names no test replays as the edgeR quasi-likelihood test
             if (isTRUE(omics_binding$test_choice)) omics_settings$da_test <- daReplayTest(settings$da_test)
             if (is.function(omics_binding$da_replay_check)) withWorkflowStateScope(manager, function() omics_binding$da_replay_check(manager, omics_settings))
-            withr::with_options(treat_rule, withWorkflowStateScope(manager, function() runWorkflowOmicsReferenceDaAnalysis(omics_binding,
+            omics_replay <- withr::with_options(treat_rule, withWorkflowStateScope(manager, function() runWorkflowOmicsReferenceDaAnalysis(omics_binding,
                 manager, getWorkflowStateReference(manager), omics_settings, contrasts)))
+            assertReplayedReplicateDecision(da$model$replicate_averaging, omics_replay$manifest$model$replicate_averaging)
         } else {
             da_manifest <- withr::with_options(treat_rule, runDIAReferenceDaAnalysis(list(formula_string = settings$formula,
                 da_q_val_thresh = settings$qvalue, treat_lfc_cutoff = settings$lfc,
                 da_significance_method = daReplayMethod(settings$significance_method)), da_data, da_workflow, paths,
                 contrasts = contrasts, publish = FALSE))
+            assertReplayedReplicateDecision(da$model$replicate_averaging, da_manifest$model$replicate_averaging)
         }
         if (is.function(on_step)) on_step(list(state = manager$current_state, operation = da$operation %||% "DA-contrast-output"), manager)
         # KIT-107 D5 (F-16): each recorded enrichment step, on the manifest the DA just produced.
         for (step in enrichment_steps) {
             if (is.null(da_manifest))
                 cli::cli_abort("step {.val {step$state}} cannot be replayed without a proteomics DA manifest", class = "workflow_replay_unsupported")
-            parameters <- workflowReplayParameters(step$parameters, workflowOperationEntry("enrichment")$parameters)
+            # KIT-432: the values a step records beyond the declaration's list (the reference identifiers' three, KIT-167,
+            # and the user's annotation file's three, B4) are read with the declaration's, so the replay receives and
+            # checks them; the filter dropped them before.
+            parameters <- workflowReplayParameters(step$parameters, c(workflowOperationEntry("enrichment")$parameters,
+                referenceEnrichmentNames, userAnnotationEnrichmentNames))
             # KIT-205: the step replays with the background rule it was made with, as the loop's steps do above.
             withr::with_options(workflowReplayRuleOptions(step, workflowOperationEntry("enrichment")$declaration),
                 withWorkflowStateScope(manager, function() replayWorkflowEnrichmentStep(manager, step, parameters,
-                    da_manifest, contrasts, paths, scratch, recorded_resources = record$external_resources)))
+                    da_manifest, contrasts, paths, scratch, recorded_resources = record$external_resources,
+                    annotation_path = if ("enrichment_go_annotation" %in% names(inputs)) inputs[["enrichment_go_annotation"]])))
             # KIT-216 (VAL-175, P01): the enrichment is a product of the DA's table; the head stays that table. A record
             # saved before (the enrichment its last history step) and one saved after replay through this same check.
             if (!identical(getDIACurrentReference(manager)$entity_id, da_manifest$source$entity_id) ||
@@ -1811,6 +1911,7 @@ workflowRecordReportSources <- list(
     da_formula_used = list(record = c("model", "formula_used")),
     da_k = list(record = c("model", "k")),
     da_block_reason = list(record = c("model", "block_reason")),
+    da_replicate_averaging = list(record = c("model", "replicate_averaging")), # KIT-434: the decision, for the report's numbers
     # KIT-173: the enrichment step's GO parent-term rule and its outcomes (clusterProfiler route, propagated runs),
     # and the declared correction the corrected g:Profiler paragraph names.
     enrichment_go_propagation = list(record = c("enrichment", "go_propagation")),

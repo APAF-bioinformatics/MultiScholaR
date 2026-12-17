@@ -1,0 +1,21 @@
+{
+  "title": "MultiScholaR",
+  "upload_type": "software",
+  "version": "0.9.2",
+  "description": "A graphical application for multi-omics analysis (proteomics, transcriptomics, lipidomics, metabolomics) with quality control, normalisation, differential analysis and MOFA2 integration, run on a bounded-memory execution engine.",
+  "creators": [
+    {
+      "name": "Pang, Ignatius",
+      "orcid": "0000-0001-9703-5741",
+      "affiliation": "TODO(owner): affiliation of Ignatius Pang"
+    },
+    {
+      "name": "Klare, William",
+      "orcid": "0000-0002-1490-9704",
+      "affiliation": "TODO(owner): affiliation of William Klare"
+    }
+  ],
+  "license": "lgpl-3.0-or-later",
+  "access_right": "open",
+  "keywords": ["proteomics", "transcriptomics", "lipidomics", "metabolomics", "multi-omics integration", "MOFA2"]
+}

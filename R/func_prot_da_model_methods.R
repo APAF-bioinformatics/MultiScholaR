@@ -375,6 +375,50 @@ setMethod(
       # With no residual degree of freedom limpa's fit has nothing to estimate the variance from: the weighted least
       # squares fit (the EList carries the DPC weights) gives the fold changes.
       dpc_fit <- if (no_df) limma::lmFit(elist, design_for_dpcde) else dpcDEFn(elist, design_for_dpcde, plot = FALSE, block = block)
+      # KIT-434 (VAL-998, B1): the block's consensus correlation of the weighted fit (`fit$correlation`, what limpa used);
+      # at or below t the replicates are averaged per biological unit and `dpcDE` is refitted on the unit EList with no
+      # block. limpa replaces a non-finite estimate by 0 without notice: an exactly 0 is recorded as not estimable (NA) and
+      # decided as 0, so it is averaged, never fitted as independent samples.
+      replicate_record <- NULL
+      averaged_elist <- NULL
+      unit_gate <- list(w = character(), batch = character())
+      if (!no_df && !is.null(block) && !is.null(dpc_fit$correlation)) {
+        used <- as.numeric(dpc_fit$correlation)
+        estimable <- length(used) == 1L && is.finite(used) && used != 0
+        decision <- resolveReplicateCorrelationDecision(if (estimable) used else 0)
+        unit_of_sample <- stats::setNames(replicateUnitIds(block), samples_in_model)
+        if (isTRUE(decision$average)) {
+          averaged_elist <- averageReplicateElist(elist, unit_of_sample)
+          design_for_dpcde <- averageReplicateDesign(design_for_dpcde, unit_of_sample)
+          unit_no_df_limpa <- nrow(design_for_dpcde) - qr(design_for_dpcde)$rank < 1L
+          dpc_fit <- if (unit_no_df_limpa) limma::lmFit(averaged_elist, design_for_dpcde) else
+            dpcDEFn(averaged_elist, design_for_dpcde, plot = FALSE, block = NULL)
+          if (unit_no_df_limpa) { no_df <- TRUE; dpc_fit$da_no_test <- TRUE }
+          if (!unit_no_df_limpa) {
+            # KIT-434 (I434-03): the W and batch gates again on the units (observed where the units hold a counted observation);
+            # a feature lost there leaves the fit and is listed as not tested, like one the batch gate left out on the injections
+            unit_observed <- averaged_elist$E
+            unit_counts <- averaged_elist$other$n.observations
+            if (is.matrix(unit_counts) && identical(dim(unit_counts), dim(unit_observed))) unit_observed[unit_counts <= 0] <- NA_real_
+            gated <- gateAveragedUnitFit(dpc_fit, unit_observed, design_for_dpcde,
+              if (is.null(batch_column)) character() else colnames(design_for_dpcde)[attr(design_for_dpcde, "assign") %in%
+                match(batch_column, attr(stats::terms(as.formula(formula_used)), "term.labels"))],
+              dpcDaContrastMatrix(contrast_strings_to_use, design_for_dpcde))
+            unit_lost <- c(gated$w, gated$batch)
+            if (length(unit_lost)) {
+              averaged_elist <- averaged_elist[!rownames(averaged_elist$E) %in% unit_lost, ]
+              dpc_fit <- dpcDEFn(averaged_elist, design_for_dpcde, plot = FALSE, block = NULL)
+              unit_gate <- gated[c("w", "batch")]
+            }
+          }
+        }
+        replicate_record <- replicateAveragingRecord(decision, n_units = length(unique(unit_of_sample)),
+          n_measurements = length(unit_of_sample), estimable = estimable)
+        if (isTRUE(decision$average)) {
+          replicate_record$unit_not_tested_w <- unit_gate$w
+          replicate_record$unit_not_tested_batch <- unit_gate$batch
+        }
+      }
       if (unit_no_df || no_replication) dpc_fit$da_no_test <- TRUE
       # KIT-303 (VAL-501, VAL-492, VAL-500): limpa's correction mode (the EList corrected by RUV-III, no W in the design) is the
       # legacy test on corrected values: the removed factors are taken from the residual degrees of freedom and the variance
@@ -404,13 +448,15 @@ setMethod(
         }
       }
       if (length(batch_lost)) limpa_adjustment$not_tested <- union(limpa_adjustment$not_tested, batch_lost)
+      if (length(c(unit_gate$w, unit_gate$batch))) limpa_adjustment$not_tested <- union(limpa_adjustment$not_tested, c(unit_gate$w, unit_gate$batch))
       # Decision M29: a state of the declared RUV rules with factors in the model forms each comparison's standard
       # error exactly (dpcDE fits with per-observation weights); today's covariates and no RUV are as before. KIT-320: so
       # does a state that declares the batch alone in the model (`ruv_batch_se`).
       contrasts_results <- if (!no_df && (length(w_terms) > 0L || identical(theObject@args$ruvCovariates[["ruv_batch_se", exact = TRUE]], "exact_per_comparison")) &&
           !is.null(theObject@args$ruvCovariates$ruv_k_rule)) {
         moderateDpcDaContrastFit(ruvExactContrastsFit(dpc_fit, dpcDaContrastMatrix(contrast_strings_to_use, design_for_dpcde),
-          design_for_dpcde, \(design) dpcDEFn(elist, design, plot = FALSE, block = block)), contrast_strings_to_use,
+          design_for_dpcde, \(design) if (!is.null(averaged_elist)) dpcDEFn(averaged_elist, design, plot = FALSE, block = NULL) else
+            dpcDEFn(elist, design, plot = FALSE, block = block)), contrast_strings_to_use,
           as.logical(eBayes_trend), as.logical(eBayes_robust))
       } else {
         convertDpcDAToStandardFormat(dpc_fit = dpc_fit, contrast_strings = contrast_strings_to_use,
@@ -429,15 +475,18 @@ setMethod(
       })
       if (length(limpa_adjustment$not_tested)) contrasts_results$features_without_values <- limpa_adjustment$not_tested
       da_model <- list(model = "dpcDE", formula_used = formula_used, w_terms = w_terms, k = length(w_terms), ruv_mode = ruv_mode,
-        block_reason = replicate$reason, uses_duplicate_correlation = isTRUE(replicate$technical) && !no_df,
+        block_reason = if (isTRUE(replicate_record$replicates_averaged)) replicateAveragedBlockReason() else replicate$reason,
+        uses_duplicate_correlation = isTRUE(replicate$technical) && !no_df && !isTRUE(replicate_record$replicates_averaged),
         treat_applied = FALSE, treat_lfc_cutoff_requested = as.double(treat_lfc_cutoff))
+      # KIT-434 (I434-01): only a fit with a block carries the record, so a design without replicates keeps its record as before
+      if (!is.null(replicate_record)) da_model$replicate_averaging <- replicateAveragingPublic(replicate_record)
       if (length(batch_lost)) da_model$batch_not_estimable <- list(count = length(batch_lost),
         reason = "batch not estimable for this feature", not_tested = batch_lost)
       # KIT-331 (VAL-810): the residual degrees of freedom of this model, itemised; the correction mode's removed factors
       # leave the df as they do in the test (`ruvAdjustFitForRemovedFactors`). A record only: nothing here stops the DA.
       da_model$da_residual_df <- daModelResidualDf(theObject@design_matrix, formula_used, theObject@group_id, batch_column,
         removed_k = limpa_adjustment$k_apply, technical_replicate_id = theObject@technical_replicate_id,
-        samples = samples_in_model)
+        samples = samples_in_model, replicates_averaged = isTRUE(replicate_record$replicates_averaged))
       # what this route did: no test where the samples (or, with factors and the declared rule, the units) have no df
       if (identical(da_model$da_residual_df$status, "ok")) da_model$da_residual_df$no_test <- no_df ||
         isTRUE(da_model$da_residual_df$residual_df <= 0L)
@@ -503,7 +552,13 @@ setMethod(
     # factors leave the df, VAL-499), from the same design and formula; a record only.
     da_model$da_residual_df <- daModelResidualDf(theObject@design_matrix, formula_string, theObject@group_id,
       ruv_model$declaration$ruv_batch_column, removed_k = ruv_adjustment$k_apply,
-      technical_replicate_id = theObject@technical_replicate_id, samples = colnames(protein_quant_matrix))
+      technical_replicate_id = theObject@technical_replicate_id, samples = colnames(protein_quant_matrix),
+      replicates_averaged = isTRUE(contrasts_results$replicate_averaging$replicates_averaged))
+    # KIT-434 (B1): the replicate decision of this fit (fields of the record); averaged fits are tested on the units
+    if (!is.null(contrasts_results$replicate_averaging)) {
+      da_model$replicate_averaging <- contrasts_results$replicate_averaging
+      if (isTRUE(contrasts_results$replicate_averaging$replicates_averaged)) da_model$block_reason <- replicateAveragedBlockReason()
+    }
     # KIT-201 (D3): the legacy test records the TREAT moderation it ran under (the replay rule marker); the declared
     # designs' and limpa's records carry none (their TREAT already had the settings, or there is no TREAT step).
     if (is.null(ruv_model)) {

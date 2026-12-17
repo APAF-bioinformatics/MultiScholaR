@@ -30,3 +30,6 @@
 ^archive$
 ^docs/qa/workflow-execution/kit/kit-159/harness$
 ^tools/kit325-record-oracles\.R$
+^CITATION\.cff$
+^\.zenodo\.json$
+^tools/kit446-min-r-scan\.R$

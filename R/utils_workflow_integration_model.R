@@ -36,7 +36,8 @@ INTEGRATION_INPUT_ROLE_PREFIX <- "integration_input_"
 #' @slot inputs Named list by omic: `omic`, `path`, `manifest_sha256`, `views`, `manifest`, `samples`,
 #'   `biological_sample_column`; KIT-184: and, only for an omic whose input holds them, `removed_factors`, named by data
 #'   set: the manifest's record of the unwanted factors its correction removed, the file's `sha256` and `factors` (runs
-#'   by factors).
+#'   by factors); KIT-436: and, only for an omic whose input holds the block, `differential_analysis`: its `status` and
+#'   per data set that has a table the file's `sha256`, `rows` and (after the import) the saved table's `table`.
 #' @slot sample_id,group_id,biological_sample_id The design's run, group and biological-sample columns.
 #' @slot args Unused; the declared classes' argument slot.
 #' @slot corrected_views KIT-153: named list by view of the RUV-corrected tables of the views whose omic saved one (the
@@ -138,6 +139,8 @@ integrationReadInputs <- function(dirs) {
                     "integration_input_duplicate")
             }
             views[[view]] <- list(dir = dirs[[i]], omic = omic, corrected = isTRUE(input$views[[view]]$corrected))
+            # KIT-436: a data set with differential analysis results says so (nothing is added otherwise).
+            if (!is.null(input$views[[view]]$differential)) views[[view]]$differential <- TRUE
             features[[view]] <- input$views[[view]]$features
         }
         design[[i]] <- data.frame(omic = omic, run = as.character(samples[[sample_column]]),
@@ -153,6 +156,14 @@ integrationReadInputs <- function(dirs) {
             if (is.null(removed)) next
             record[[omic]]$removed_factors[[view]] <- c(removed,
                 list(factors = readIntegrationInputRemovedFactors(dirs[[i]], view, input)))
+        }
+        # KIT-436: the differential analysis of each data set that has it (status, and per data set the file's sha256 and
+        # rows; the import adds the saved table's reference). The element is added only for an input that holds the block,
+        # so an input without it gives the entry it gave before.
+        if (!is.null(manifest$differential_analysis)) {
+            record[[omic]]$differential_analysis <- list(status = manifest$differential_analysis$status,
+                files = lapply(Filter(Negate(is.null), lapply(input$views, `[[`, "differential")),
+                    function(entry) list(sha256 = entry$sha256, rows = entry$rows)))
         }
     }
     design <- do.call(rbind, design)
@@ -220,6 +231,21 @@ integrationImportViewTable <- function(context, reader) {
     })
 }
 
+#' Import each data set's differential analysis table into the store (KIT-436, E2): a saved table, as the matrices are,
+#' so that the `inputs` record holds only the block, the file's sha256 and the table's reference.
+#' @param context The integration owner's context.
+#' @param read `integrationReadInputs()`'s value.
+#' @return Named list by data set of the saved tables' references (empty when no data set has one).
+#' @noRd
+integrationImportDaTables <- function(context, read) {
+    views <- names(Filter(function(entry) isTRUE(entry$differential), read$views))
+    tables <- lapply(views, function(view) {
+        entry <- read$views[[view]]
+        integrationImportViewTable(context, openIntegrationInputDa(entry$dir, view, read$inputs[[entry$omic]]))
+    })
+    stats::setNames(tables, views)
+}
+
 #' Import the omics' integration inputs into the integration owner (KIT-062): the inputs state committed with the
 #' provenance `integration_import` (a replay precondition), and each manifest recorded as the input role
 #' `integration_input_<omic>` with its sha256. KIT-147: each data set is streamed from its Parquet file into the store
@@ -246,6 +272,13 @@ importIntegrationInputs <- function(manager, dirs, description = "Integration in
         # either without a second import; each is a table of the store as the normalised ones are.
         corrected_readers <- integrationInputViewReaders(read, "ruv_corrected")
         corrected_tables <- lapply(corrected_readers, function(reader) integrationImportViewTable(context, reader))
+        # KIT-436 (E2): the differential analysis tables are tables of the store; the record holds their references and the
+        # checkpoint's dependencies root them (no slot is added).
+        da_tables <- integrationImportDaTables(context, read)
+        for (view in names(da_tables)) {
+            omic <- read$views[[view]]$omic
+            read$record[[omic]]$differential_analysis$files[[view]]$table <- da_tables[[view]]
+        }
         object <- methods::new("IntegrationViewsData", views = lapply(readers, function(reader) reader$prototype),
             features = read$features, design_matrix = read$design, inputs = read$record,
             corrected_views = lapply(corrected_readers, function(reader) reader$prototype))
@@ -253,6 +286,7 @@ importIntegrationInputs <- function(manager, dirs, description = "Integration in
         checkpoint <- checkpointWorkflowExecutionResult(manager, object)
         checkpoint$components$views <- tables
         checkpoint$components$corrected_views <- corrected_tables
+        if (length(da_tables)) checkpoint$dependencies <- collectDIANativeReferences(list(checkpoint$dependencies, da_tables))
         checkpoint$dimensions$rows <- sum(vapply(tables, function(table) as.integer(table$metadata$shape[[1L]]), integer(1)))
         commitWorkflowReferenceState(manager, INTEGRATION_INPUTS_STATE, checkpoint, config, description)
         recordWorkflowInputs(manager, paths = stats::setNames(read$manifests,

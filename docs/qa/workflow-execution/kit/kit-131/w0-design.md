@@ -257,13 +257,13 @@ kill on Windows.
 | Emptiness | `cgroup.procs` | `ps::ps_find_tree(marker)` is empty | the same |
 | Per-step deadline | `RuntimeMaxSec`, enforced by systemd | The controller's poll stops the tree at the deadline and reports `Result = "timeout"`. It holds while the controller is alive and polling; if the controller dies, the Job Object applies | the same; after a controller crash only the direct child is covered |
 | Exit status | `Result`, `--remain-after-exit` | `get_exit_status()`; the handle is kept until the job is finished | the same |
-| Memory limit of the worker | `MemoryMax`, `OOMPolicy=kill` | None. `processx` exposes no Job Object memory limit, and writing one would be new native code. An exhausted allocation is an R error in the worker, reported as `worker_failed` with its message | None; the kernel's OOM killer gives `worker_failed` |
+| Memory limit of the worker | `MemoryMax`, `OOMPolicy=kill` | Windows (KIT-431, supersedes the original design): a Job Object memory limit equal to the admitted cap, set by `src/workflow_job.c`; the allocation is refused, and a limit notice, when Windows delivers it, gives `oom-kill`. Original KIT-131 design: none, an exhausted allocation is an R error in the worker, `worker_failed` with its message | None; the kernel's OOM killer gives `worker_failed` |
 | Slice limit, swap off, monitor guards | yes | None | None |
 | Memory, CPU, I/O accounting | cgroup v2 | None | None |
 | Environment | manager's environment plus the listed values | the controller's environment plus the same values | the same |
 | Log | appended, one per role | one file per unit, so no worker overwrites another's | the same |
 
-**Explicitly not ported:** the enforced worker limit and its OOM classification, the 16 GiB slice limit, swap off,
+**Explicitly not ported** (KIT-431 later added the worker limit on Windows; see the memory-limit row): the enforced worker limit and its OOM classification, the 16 GiB slice limit, swap off,
 the three monitor guards, all accounting and the peak window, the controller's own runtime limit, and the harness's
 suites. **Consequence:** no memory number may be claimed for Windows. What Windows keeps is the design itself: the
 application process stays small and a step's memory is returned when its worker exits.

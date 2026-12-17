@@ -1,6 +1,6 @@
 Package: MultiScholaR
 Config/MultiScholaR/DIA-output-policy: native_first_v1
-Title: Interactive Multi-Omics Analysis with Best Modular, Reproducible Workflows
+Title: Interactive Multi-Omics Analysis with Modular, Reproducible Workflows
 Version: 0.9.2
 Authors@R: c(
     person(given = "Ignatius",
@@ -14,14 +14,16 @@ Authors@R: c(
            email = "william.klare@mq.edu.au",
            comment = c(ORCID = "0000-0002-1490-9704"))
     )
-Description: A comprehensive R package providing an end-to-end graphical user interface 
-    and reproducible R Markdown workflows for multi-omics data analysis. MultiScholaR 
-    supports proteomics, metabolomics, lipidomics, and integrative 
-    multi-omics analyses with automated parameter optimization, quality control, 
-    differential expression analysis, and pathway enrichment. The package emphasizes 
-    transparency and education, providing well-documented workflows that enable 
-    researchers to understand and adapt analytical methods while ensuring reproducibility 
-    through standardized, citable workflows.
+Description: A graphical application for multi-omics data analysis. MultiScholaR
+    supports proteomics, transcriptomics, lipidomics and metabolomics, each with
+    data import, experimental design, quality control, normalisation and
+    differential analysis, and pathway enrichment for proteomics. Data sets
+    processed in the same project can be integrated with MOFA2, with pathway
+    enrichment of the features that follow each factor. Each analysis step runs
+    under a bounded-memory execution engine and writes an analysis record, so a
+    run can be repeated and cited.
+URL: https://github.com/APAF-bioinformatics/MultiScholaR
+BugReports: https://github.com/APAF-bioinformatics/MultiScholaR/issues
 License: LGPL (>= 3) + file LICENSE
 Encoding: UTF-8
 NeedsCompilation: yes
@@ -30,7 +32,7 @@ SystemRequirements: optional GNU coreutils sync, dd, sha256sum and cp, bash and
     saved-entity storage where present; R fallbacks with declared contracts otherwise);
     Cargo and rustc (>= 1.65) only for the optional fastlimpadpc engine of
     the DIA with limpa workflow (Suggests)
-Depends: R (>= 4.1.0)
+Depends: R (>= 4.6.0)
 Roxygen: list(markdown = TRUE)
 Collate: 
     'func_general_s4_generics.R'
@@ -189,6 +191,9 @@ Collate:
     'func_prot_annotation_uniprot_id_helpers.R'
     'func_prot_annotation_uniprot_batch_helpers.R'
     'func_reference_mapping.R'
+    'func_enrichment_user_annotation.R'
+    'func_enrichment_coverage.R'
+    'func_trx_enrichment_ids.R'
     'func_reference_annotation.R'
     'func_prot_da_model_wrapper.R'
     'func_prot_da_model_volcano_prep.R'
@@ -359,6 +364,7 @@ Collate:
     'utils_workflow_dia_da_views.R'
     'utils_workflow_dia_enrichment.R'
     'utils_workflow_enrichment.R'
+    'utils_workflow_enrichment_background.R'
     'utils_workflow_omics_declarations.R'
     'utils_workflow_omics_figures.R'
     'utils_workflow_omics_actions.R'
@@ -399,6 +405,7 @@ Collate:
     'mod_omic_da.R'
     'mod_omic_enrich_panels.R'
     'mod_omic_enrich.R'
+    'mod_omic_enrich_background.R'
     'mod_omic_summary.R'
     'utils_integration_gui.R'
     'mod_integration.R'
@@ -406,11 +413,13 @@ Collate:
     'mod_integration_alignment.R'
     'mod_integration_model.R'
     'utils_integration_results.R'
+    'utils_integration_coregulation.R'
     'mod_integration_results.R'
     'utils_integration_record.R'
     'mod_integration_record.R'
     'utils_integration_enrichment.R'
     'mod_integration_enrichment.R'
+    'mod_integration_coregulation.R'
     'utils_integration_workbook.R'
     'zzz.R'
 Suggests:
@@ -478,6 +487,7 @@ Suggests:
 Config/testthat/edition: 3
 Imports: 
     arrow,
+    Cairo,
     checkmate,
     configr,
     DBI,

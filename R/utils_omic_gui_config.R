@@ -258,8 +258,8 @@ omicGuiConfigSchema <- function() {
         # KIT-129 fourth pass item 2: the table's features in words, its texts (reasons, labels and refusals of the
         # run; one wording table, `omicGuiRuvTexts`) and the k rules the run path does not take on this route, with
         # the reason.
-        norm_ruv_table_optional = c(selected_with_technical_replicates = "chr1", features = "chr1", texts = "named_chr",
-            k_rules_not_offered = "named_chr"),
+        norm_ruv_table_optional = c(selected_with_technical_replicates = "chr1", selected_with_batch = "chr1",
+            features = "chr1", texts = "named_chr", k_rules_not_offered = "named_chr"),
         # Every table offers each of these once (the user's rule: every design in every omic); a route may add
         # the optional ones.
         norm_ruv_designs = c("groups_all_features", "technical_replicates", "supplied_controls", "first_pass_nulls",
@@ -369,6 +369,8 @@ omicGuiConfigSchema <- function() {
         enrichment_organism = c(supported = "ref", method = "ref"),
         enrichment_annotation = c(resolve = "ref", match = "ref"),
         enrichment_kernel = c(select = "ref", test_double = "ref"),
+        # KIT-432 B3: the choice between the UniProt lookup and the user's own annotation file.
+        enrichment_annotation_table = c(supported = "lgl1", default = "chr1"),
         enrichment_organism_filter = c(mixed_species_from = "chr1"),
         enrichment_organism_filter_optional = c(mapping = "ref", apply = "ref"),
         # KIT-108 W1 (design 4.10, D1, D4, D9): the Summary & Export tab, every omic. The function fields W3 and W4 wired
@@ -727,7 +729,7 @@ validateOmicGuiRuvTable <- function(table, path, schema) {
     if (!all(names(table$k_rules_not_offered) %in% schema$norm_ruv_k_rules)) {
         omicGuiConfigAbort(paste0(path, "$k_rules_not_offered"), "must name k rules")
     }
-    for (field in intersect(c("selected", "recommended", "selected_with_technical_replicates"), names(table))) {
+    for (field in intersect(c("selected", "recommended", "selected_with_technical_replicates", "selected_with_batch"), names(table))) {
         checkOmicGuiChoice(table[[field]], paste0(path, "$", field), selectable)
     }
     tiers <- vapply(table$options, `[[`, character(1), "tier")
@@ -902,6 +904,12 @@ validateOmicGuiEnrichment <- function(enrichment, schema) {
         if (!is.null(enrichment[[group]])) {
             checkOmicGuiFields(enrichment[[group]], schema[[paste0("enrichment_", group)]], paste0("enrichment$", group))
         }
+    }
+    # KIT-432 B3: the annotation-source choice is offered by the omics that carry the field; the rest do not need it.
+    if (!is.null(enrichment$annotation_table)) {
+        checkOmicGuiFields(enrichment$annotation_table, schema$enrichment_annotation_table, "enrichment$annotation_table")
+        checkOmicGuiChoice(enrichment$annotation_table$default, "enrichment$annotation_table$default",
+            c("uniprot", "file"))
     }
     invisible(enrichment)
 }
@@ -1382,13 +1390,12 @@ omicGuiRuvDesignEnabled <- function(omic = NULL) {
     if (is.null(override)) TRUE else isTRUE(override)
 }
 
-#' KIT-314 (VAL-560 B). Whether the two batch options are shown: only when test features set the panel option explicitly
-#' to TRUE (`MULTISCHOLAR_TEST_FEATURES=1`), until the simulator's decision table is read. The omic's own default of
-#' `omicGuiRuvDesignEnabled()` is not enough: with the panel on by default for every omic it no longer separates the
-#' two settings.
+#' KIT-441 (VAL-1003). Whether the two batch options are offered: whenever the design section is (`omicGuiRuvDesignEnabled()`),
+#' so no test-features switch is needed; the options are still shown only where the design declares a batch
+#' (`omicNormRuvMarkBatchOptions()`). With the panel off (`FALSE`, the legacy radio) nothing is offered.
 #' @return One logical.
 #' @noRd
-omicGuiRuvBatchOptionsEnabled <- function() isTRUE(getOption("MultiScholaR.ruv_design_panel", NULL))
+omicGuiRuvBatchOptionsEnabled <- function() omicGuiRuvDesignEnabled()
 
 #' The log2 step's texts of lipidomics and metabolomics (KIT-172; proposed wording, implemented as proposed, the owner
 #' edits before release, VAL-41): the section's sentence, the recorded-offset sentence of a project whose record used an
@@ -1613,6 +1620,37 @@ omicGuiRuvDesignCatalogue <- function(features, method) {
             test_form = "none", k_rules = character()))
 }
 
+#' KIT-441 (VAL-1003; DRAFT wording for the owner, VAL-41, M3b: no figure and no simulation word in the note). The rows of
+#' the two batch options in a table, now shown whenever a batch is declared: measured, with the figures of the KIT-314 counted
+#' tables (`docs/qa/workflow-execution/kit/kit-314/counted/scored-means.tsv`; cell means over 1,000 seeds; the false
+#' discovery proportion is the worst cell of the batch cells B0, BP25, BP50, BU, BC and BM as in the decision table, the power
+#' is the cell S8 with the true batch entered). The figures are in the fields and in `source`, never in the note.
+#' @param sim The simulator of the table: `s1` (classic), `s2` (DIA with limpa), `s3` (transcriptomics), `s4` (lipids, metabolites).
+#' @param not_advised A named list of the notes (by design id) that say "Not advised" where the figures were poor (owner Q1,
+#'   2026-12-16: DIA with limpa, lipidomics, metabolomics); the option stays offered.
+#' @param extra_source Text appended to the source of both rows (the real data run of the classic table), or NULL.
+#' @return A named list of the two rows without `needs` (the combined row takes the first option's).
+#' @noRd
+omicGuiRuvBatchRows <- function(sim, not_advised = list(), extra_source = NULL) {
+    cell <- omicGuiRuvCells()
+    f <- list(
+        s1 = list(bim = c(0.025, 0.358, "bu"), comb = c(0.059, 0.630, "bp50"), where = "BU 0.025, S8 0.008; arm 52 BP50 0.059, S8 0.054"),
+        s2 = list(bim = c(0.173, 0.469, "bu"), comb = c(0.083, 0.545, "bm"), where = "BU 0.173, S8 0.076; arm 52 BM 0.083, S8 0.049"),
+        s3 = list(bim = c(0.060, 0.724, "bm"), comb = c(0.108, 0.225, "bm"), where = "BM 0.060, S8 0.049; arm 52 BM 0.108, S8 0.050"),
+        s4 = list(bim = c(0.338, 0.392, "bc"), comb = c(0.302, 0.217, "bm"), where = "BC 0.338, S8 0.290; arm 52 BM 0.302, S8 0.079"))[[sim]]
+    source <- function(arm) paste0("KIT-441 (VAL-1003): KIT-314 counted tables, scored-means.tsv, simulator ", toupper(sim), " arm ", arm,
+        " (cell means over 1,000 seeds): worst batch cell ", f$where, "; power in the cell S8 (true batch entered)",
+        if (!is.null(extra_source)) paste0("; ", extra_source))
+    row <- function(id, key, arm, note) list(status = "measured", fdp = as.numeric(f[[key]][[1L]]),
+        fdp_where = cell[[f[[key]][[3L]]]], power = as.numeric(f[[key]][[2L]]), note = not_advised[[id]] %||% note, source = source(arm))
+    list(
+        batch_in_model = row("batch_in_model", "bim", 51L, paste("Use this one if you entered a batch (for example a TMT plex or a",
+            "plate) and want it in the statistical model. It does not remove other unwanted variation.")),
+        groups_all_features_batch = row("groups_all_features_batch", "comb", 52L, paste("Use this one if you entered a batch and also",
+            "expect other unwanted variation: it is removed as in the first option, and the batch is also in the model. It needs",
+            "no technical replicates.")))
+}
+
 #' One preset table: the catalogue's designs in the rows' order, each with its measured figure and note. A legacy
 #' design's description ends with what its test reads in this table (its `test_form`).
 #' @param features,method `omicGuiRuvDesignCatalogue()`'s arguments.
@@ -1622,25 +1660,21 @@ omicGuiRuvDesignCatalogue <- function(features, method) {
 #'   `none` (KIT-334, VAL-821: no RUV is the default whatever the design); NULL where the omic has none.
 #' @param k_rules_not_offered The k rules the run path does not take on this route, named, with the reason; NULL for
 #'   none.
+#' @param batch_rows `omicGuiRuvBatchRows()`'s rows of the two batch options, or NULL for a table without them.
 #' @param selected The design selected when the tab opens: `none`, in every omic (KIT-334, VAL-821; `groups_all_features` was
 #'   selected from VAL-643 (3) to KIT-334). The tier `recommended` still names `groups_all_features`.
 #' @return The table. The selected design is the recommended one (decision M2; KIT-129 fourth pass item 2): the
 #'   section is shown only with its gate on, so today's tab is unchanged.
 #' @noRd
 omicGuiRuvTable <- function(features, method, rows, selected_with_technical_replicates = "none",
-    k_rules_not_offered = NULL, selected = "none", batch_options = TRUE) {
+    k_rules_not_offered = NULL, selected = "none", batch_rows = NULL) {
     catalogue <- omicGuiRuvDesignCatalogue(features, method)
-    # KIT-314: the two batch options, not yet checked on the simulator (a pending row, no number); shown only by
-    # `omicNormRuvMarkTable()` when test features are on and a batch is declared. DRAFT wording for the owner.
-    if (isTRUE(batch_options)) {
-        batch_note <- "Not yet checked on our simulations."
-        batch_source <- "KIT-314: candidate option; the simulator's decision table (cells B0 to BM) is not yet read"
+    # KIT-314, KIT-441: the two batch options, measured on the simulator (`omicGuiRuvBatchRows()`); `omicNormRuvMarkTable()`
+    # shows them whenever the design declares a batch. DRAFT wording for the owner.
+    if (!is.null(batch_rows)) {
         at <- match("legacy", names(rows), nomatch = length(rows) + 1L)
-        rows <- append(rows, list(
-            batch_in_model = list(status = "pending", note = batch_note, source = batch_source),
-            groups_all_features_batch = list(status = "pending", note = batch_note, source = batch_source,
-                needs = rows[["groups_all_features"]]$needs)),
-            after = at - 1L)
+        batch_rows$groups_all_features_batch$needs <- rows[["groups_all_features"]]$needs
+        rows <- append(rows, batch_rows, after = at - 1L)
     }
     reads <- c(corrected_then_tested = "The values are corrected first, and the differential test is run on the corrected values.",
         factors_in_model = paste("The estimated factors are included as covariates in the differential test, which",
@@ -2150,7 +2184,12 @@ omicGuiRuvRecordTexts <- function() {
 omicGuiRuvCells <- function() {
     c(c1 = "12 samples per group", c2 = "10% of features truly different", c3 = "no unwanted variation present",
         c5 = "unwanted variation tied to the groups (correlation 0.3)",
-        c6 = "4 samples per group, each measured twice (technical duplicates)", c7 = "three groups")
+        c6 = "4 samples per group, each measured twice (technical duplicates)", c7 = "three groups",
+        # KIT-441: the cells of the batch options' figures (KIT-314 counted tables, `scored-means.tsv`).
+        bu = "unwanted variation tied to the groups (correlation 0.3), with the true batch entered",
+        bc = "a batch strongly unbalanced over the groups (5 to 1 in each pair), with the true batch entered",
+        bm = "six batches of two samples, each with one sample of each group",
+        bp50 = "half of the batch labels wrong")
 }
 
 #' KIT-400 (DRAFT wording for the owner, M3b and M3c): the "When to use it" note of each approach that can be chosen, with
@@ -2246,7 +2285,22 @@ omicGuiRuvTableClassic <- function() {
             source = "KIT-129 1a; KIT-124 S1 arm 28 (scored/exact-gha): worst cell C5 0.389, C0 0.101, power C0 0.92"),
         none = list(status = "measured", fdp = 0.052, fdp_where = cell[["c3"]], power = 0.49,
             note = when$none, # KIT-400 (DRAFT)
-            source = "KIT-129 1a; KIT-124 S1 arm 37 (scored/confirm-gha; identical to arm 27): worst cell C3 0.052, power C0 0.49")))
+            source = "KIT-129 1a; KIT-124 S1 arm 37 (scored/confirm-gha; identical to arm 27): worst cell C3 0.052, power C0 0.49")),
+        batch_rows = omicGuiRuvBatchRows("s1", extra_source = paste("real multi-plex TMT (KIT-295 run 3, table-twin.tsv): no batch term 1",
+            "call, 1 true; batch in the model 38 calls, 37 true, 1 false")))
+}
+
+#' KIT-441 (VAL-1003): the table of a TMT workflow, the classic table that opens on the batch in the model where the design
+#' declares a batch (the plex; `omicNormRuvMarkTable()` applies `selected_with_batch` only when that option is open) and that
+#' says so under the options. DRAFT wording for the owner.
+#' @return The table.
+#' @noRd
+omicGuiRuvTableTmt <- function() {
+    table <- omicGuiRuvTableClassic()
+    table$selected_with_batch <- "batch_in_model"
+    table$texts[["default_batch_in_model"]] <- paste("Your design gives more than one batch (for TMT, normally the plex), so a new run",
+        "includes it in the statistical model by default (as usual for multi-plex TMT). You can choose another option.")
+    table
 }
 
 #' DIA with limpa: ticket section 1b, simulator S2 (run on the `fastlimpadpc` engine).
@@ -2314,7 +2368,9 @@ omicGuiRuvTableDiaLimpa <- function() {
             note = paste("Use this one only if you are confident there is no batch or run-order effect. For DIA with limpa",
                 "the app starts on the first option instead."),
             source = "KIT-129 1b; KIT-124 S2 arm 1 (the shipped arm 37 identical, confirmation round Part 1): worst cell C5 0.191, C0 0.065, power C0 0.56")),
-        selected = "groups_all_features", selected_with_technical_replicates = "technical_replicates")
+        selected = "groups_all_features", selected_with_technical_replicates = "technical_replicates",
+        batch_rows = omicGuiRuvBatchRows("s2", not_advised = list(
+            batch_in_model = "Not advised for DIA with limpa: use the first option."))) # KIT-441 (DRAFT; owner Q1)
     # VAL-832 (owner, 2026-12-09), DRAFT wording for the owner (VAL-41): DIA with limpa keeps RUV with the groups' design by default.
     table$texts[["default_none"]] <- paste("In DIA with limpa, RUV with your groups' design and all proteins as controls is applied by",
         "default: in simulation, analysis without RUV did not keep false discoveries at the 5% target when unwanted variation was present.")
@@ -2370,7 +2426,7 @@ omicGuiRuvTableTrx <- function() {
         none = list(status = "measured", fdp = 0.044, fdp_where = cell[["c3"]], power = 0.005,
             note = when$none, # KIT-400 (DRAFT)
             source = "KIT-129 1c; KIT-124 S3 arm 1 (the shipped arm 37 identical, confirmation round Part 1): worst cell C3 0.044, power C0 0.005")),
-        selected_with_technical_replicates = NULL)
+        selected_with_technical_replicates = NULL, batch_rows = omicGuiRuvBatchRows("s3"))
 }
 
 #' Lipidomics and metabolomics: ticket section 1d, simulator S4 (one table for both, scored over two assays).
@@ -2425,7 +2481,11 @@ omicGuiRuvTableFeature <- function(features) {
         none = list(status = "measured", fdp = 0.059, fdp_where = cell[["c7"]], power = 0.003,
             label = "Skip RUV",
             note = when$none, # KIT-400 (DRAFT)
-            source = "KIT-129 1d; KIT-124 S4 arm 37 (scored/confirm-gha; identical to arm 1): worst cell C7 0.059, power C0 0.003")))
+            source = "KIT-129 1d; KIT-124 S4 arm 37 (scored/confirm-gha; identical to arm 1): worst cell C7 0.059, power C0 0.003")),
+        # KIT-441 (DRAFT; owner Q1): the batch options measured poorly here and are not advised; they stay offered.
+        batch_rows = omicGuiRuvBatchRows("s4", not_advised = list(
+            batch_in_model = sprintf("Not advised for %s: use the first option.", features),
+            groups_all_features_batch = sprintf("Not advised for %s: use the first option.", features))))
 }
 
 #' The DA tab of lipid and metab at the KIT-106 start commit (b75561de; the DA files unchanged since
@@ -2609,8 +2669,9 @@ omicGuiProteomicsNorm <- function() {
         testids = c(method = "prot-norm-method", ruv_mode = "prot-norm-ruv-mode", run = "prot-norm-run",
             export = "prot-norm-export-session"),
         # KIT-129 W2: the classic routes' table, and DIA with limpa's once the workflow type is known.
-        ruv_design = omicGuiRuvDesign("prot", list(classic = omicGuiRuvTableClassic(), dia_limpa = omicGuiRuvTableDiaLimpa()),
-            route_tables = c(DIA_LIMPA = "dia_limpa"),
+        ruv_design = omicGuiRuvDesign("prot", list(classic = omicGuiRuvTableClassic(), dia_limpa = omicGuiRuvTableDiaLimpa(),
+                tmt = omicGuiRuvTableTmt()),
+            route_tables = c(DIA_LIMPA = "dia_limpa", TMT = "tmt"),
             # KIT-400 (M3b, item 10): the sentence on the conditions of the simulated figures is gone with them.
             omic = "proteomics", hidden_tier_labels = "recommended"))
 }
@@ -2698,6 +2759,7 @@ omicGuiProteomicsEnrichment <- function() {
         organism = list(supported = buildProtEnrichSupportedOrganisms, method = resolveProtEnrichAnalysisMethod),
         annotation = list(resolve = resolveProtEnrichUniprotAnnotations, match = resolveProtEnrichAnnotationMatching),
         kernel = list(select = resolveProtEnrichProcessEnrichmentsFn, test_double = runProtEnrichDeterministicProcessEnrichments),
+        annotation_table = list(supported = TRUE, default = "uniprot"), # KIT-432 B3
         state_name = "enrichment_completed")
 }
 

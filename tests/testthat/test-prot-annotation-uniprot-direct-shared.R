@@ -186,7 +186,7 @@ test_that("UniProt annotation helpers preserve cache, download, and empty-table 
 
   expect_equal(nrow(downloaded), 2L)
   expect_true(file.exists(output_path))
-  expect_true(grepl("organism_id:9606", request_log$query, fixed = TRUE))
+  expect_true(grepl("taxonomy_id:9606", request_log$query, fixed = TRUE))
   expect_true(grepl("P12345", request_log$query, fixed = TRUE))
   expect_true(grepl("accession:Q8N158)", request_log$query, fixed = TRUE))
   expect_false(grepl("Q8N158-2", request_log$query, fixed = TRUE))

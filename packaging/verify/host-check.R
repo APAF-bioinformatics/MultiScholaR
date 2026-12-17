@@ -79,6 +79,15 @@ for (process in c("R", "child R")) {
     }
 }
 
+# KIT-440 (VAL-1014): the bundle's R uses the distribution's reference BLAS and LAPACK. Judged by La_library() being the
+# bundle's liblapack.so.3 and by no OpenBLAS object mapped in this R or its child R, not by the BLAS path (syslib/libblas.so.3
+# under either library). Not asked of the "before" phase, which puts the host's libraries first (printed above, not decided).
+if (!grepl("(before)", label, fixed = TRUE)) {
+    check("La_library() is the bundle's liblapack.so.3", identical(normalizePath(La_library()), normalizePath(file.path(syslib, "liblapack.so.3"))), La_library())
+    openblas <- unique(grep("openblas", c(mapped, childMapped), value = TRUE, ignore.case = TRUE))
+    check("no OpenBLAS object is mapped in this R or its child R", !length(openblas), paste(openblas, collapse = " "))
+}
+
 # The application's entry, as the shell starts it; this process stands for the shell (the entry's
 # watchdog ends the application when it is gone).
 run <- tempfile("msr-host-check-run-")

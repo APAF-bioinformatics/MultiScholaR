@@ -188,6 +188,9 @@ test_that("the reference DA dispatch reuses base and contrast fits with weights 
 
 test_that("reusable DA layers agree with public no-TREAT and TREAT results", {
     inputs <- makeSavedDaInputs(technical_replicates = TRUE)
+    # KIT-434: a unit effect keeps the consensus correlation well above 0.05, so the base fit stays blocked (the layers are the purpose)
+    set.seed(4341L)
+    inputs$data <- inputs$data + matrix(stats::rnorm(nrow(inputs$data) * 4L, sd = 2), nrow = nrow(inputs$data))[, rep(1:4, each = 2L)]
     contrast <- "treated_vs_control=grouptreated-groupcontrol"
     for (treat_lfc in c(NA_real_, 0.5)) {
         counters <- new.env(parent = emptyenv())
@@ -278,9 +281,11 @@ test_that("saved base fits and full results invalidate at the correct layer", {
     store <- newWorkflowEntityStore(withr::local_tempdir(), "da-project", "DIA",
         max_cache_bytes = 67108864)
     base_ref <- saveWorkflowDiaBaseFit(store, layered$base, "base-fit", base_identity)
+    # KIT-434: the fit's replicate decision (and the block reason it implies) is part of its saved factors
     base_hit <- resolveWorkflowDiaBaseFit(store, base_identity,
         layered$base$uses_duplicate_correlation,
-        layered$base$consensus_correlation)
+        layered$base$consensus_correlation, block_reason = layered$base$block_reason,
+        replicate_averaging = layered$base$replicate_averaging)
     expect_identical(base_hit$status, "hit")
     expect_equal(base_hit$value$fit$coefficients,
         layered$base$fit$coefficients, tolerance = 0)
@@ -307,7 +312,8 @@ test_that("saved base fits and full results invalidate at the correct layer", {
         "~0+group", layered$base$block, NA, "cyclicloess", "ruv-skip", software)
     expect_identical(resolveWorkflowDiaBaseFit(store, changed_base,
         layered$base$uses_duplicate_correlation,
-        layered$base$consensus_correlation)$status, "miss")
+        layered$base$consensus_correlation, block_reason = layered$base$block_reason,
+        replicate_averaging = layered$base$replicate_averaging)$status, "miss")
     weighted_base <- newWorkflowDiaBaseFitIdentity(inputs$data, inputs$design,
         "~0+group", layered$base$block, matrix(1, nrow = 8L, ncol = 1L),
         "cyclicloess", "ruv-skip", software)
@@ -759,8 +765,40 @@ savedDaW1Click <- function(fixture, contrasts, formula = "~ 0 + group", qvalue =
     savedDaW1Capture(fixture, run)
 }
 
-# The frozen values: two dumps on the start commit (64e7c2ae) in separate processes, byte-identical (cmp; kit-112/w1/test-first.txt),
+# KIT-434 (I434-05): the independent check behind the re-frozen oracles below. The "small" recipe's technical replicates have a
+# consensus correlation at or below 0.05, so the base fit is lmFit on the per-unit means; this builds that fit from the recipe's own
+# matrix and design with no package helper (rowMeans per unit, colMeans of the design rows) and compares coefficients and df.
+test_that("KIT-434 (I434-05): the saved-DA fixture's base fit equals an independent lmFit on the unit means", {
+    skip_if_not_installed("limma")
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    design <- as.data.frame(object@design_matrix)
+    rownames(design) <- design[[object@sample_id]]
+    data <- as.matrix(object@protein_quant_table[, rownames(design), drop = FALSE])
+    rownames(data) <- object@protein_quant_table[[object@protein_id_column]]
+    design_m <- stats::model.matrix(~ 0 + group, design)
+    replicate <- resolveProtTechnicalReplicateBlock(design, object@group_id, object@technical_replicate_id)
+    expect_true(replicate$technical)
+    estimate <- limma::duplicateCorrelation(data, design_m, block = replicate$block)$consensus.correlation
+    cat(sprintf("KIT-434 I434-05: consensus correlation of the small recipe %.4f\n", estimate))
+    expect_lte(estimate, 0.05)
+    base <- suppressMessages(fitProtDaBaseModel(data, design_m, design, rownames(design_m), group_id = object@group_id,
+        technical_replicate_id = object@technical_replicate_id))
+    expect_true(base$replicate_averaging$replicates_averaged)
+    units <- split(seq_len(ncol(data)), replicate$block)
+    unit_data <- vapply(units, function(i) { m <- rowMeans(data[, i, drop = FALSE], na.rm = TRUE); m[is.nan(m)] <- NA_real_; m }, numeric(nrow(data)))
+    unit_design <- t(vapply(units, function(i) colMeans(design_m[i, , drop = FALSE]), numeric(ncol(design_m))))
+    reference <- limma::lmFit(unit_data, unit_design)
+    expect_equal(unname(base$fit$coefficients), unname(reference$coefficients), tolerance = 1e-12)
+    expect_equal(unname(base$fit$df.residual), unname(reference$df.residual))
+    contrast <- limma::makeContrasts(contrasts = "grouptreated-groupcontrol", levels = colnames(unit_design))
+    adjusted <- stats::p.adjust(limma::eBayes(limma::contrasts.fit(reference, contrast))$p.value[, 1L], "BH")
+    cat(sprintf("KIT-434 I434-05: proteins at q < 0.05 on the unit means: %d of %d\n", sum(adjusted < 0.05, na.rm = TRUE), length(adjusted)))
+})
+
+# KIT-434: re-frozen on 2026-12-17 from one runner dump (the fixture's consensus correlation is at or below 0.05, so the base fit
+# averages the injections per unit; the values before were those of the blocked fit). Earlier: two dumps on the start commit (64e7c2ae) in separate processes, byte-identical (cmp; kit-112/w1/test-first.txt),
 # pasted from the first.
+# One fewer unlayered scientific_product per lfc-0 contrast: dia-qvalue_warnings (R/utils_workflow_dia_da.R:576-586), saved only on a q-value fallback, which the blocked fit had and the unit means do not.
 savedDaW1Frozen <- function() list(
     dia_one_contrast = list(
         current = "correlation_filtered",
@@ -769,25 +807,25 @@ savedDaW1Frozen <- function() list(
         head_history = c("initial", "correlation_filtered"),
         states = c(correlation_filtered = "d10546fe982e39f0e65d405e46694b37e07aa6028cacf3ec7a124b3ca096479f"),
         outputs = list(correlation_filtered = c(da = TRUE)),
-        products = c("da_fit:5e1ff6c465b978f5", "dia-contrast-references:d59bbb489740d1d5", "dia_contrast_results:391503dbf184f06d", 
+        products = c("da_fit:d5f4cffd5f81966d", "dia-contrast-references:a73c6f3de8c3a76d", "dia_contrast_results:fbce09f01bb42075", 
             "rendered_asset"),
         entities = c("checkpoint:correlation_filtered" = 2L, "checkpoint:da-result-references" = 1L, "checkpoint:initial" = 1L, 
-            "da_fit:base_fit" = 1L, rendered_asset = 1L, result_table = 8L, scientific_product = 3L, "scientific_product:contrast_references" = 1L, 
+            "da_fit:base_fit" = 1L, rendered_asset = 1L, result_table = 8L, scientific_product = 2L, "scientific_product:contrast_references" = 1L, 
             "scientific_product:full_results" = 1L),
-        fits = c("da_fit:base_fit:4bf7c2aa9d011b11", "scientific_product:full_results:e48e9537858ead4b"),
-        manifest = "31bbe3c894ccc65ca7b5443ea21b0d706c1531d1be293a48687ba74b00b4394c",
+        fits = c("da_fit:base_fit:f34db9a214d731fc", "scientific_product:full_results:e48e9537858ead4b"),
+        manifest = "d71864427d0185c1f413efbc78362383559b3b0e422f4f581af626fae4e726db",
         model_unset = character(0),
-        head_manifest = "31bbe3c894ccc65ca7b5443ea21b0d706c1531d1be293a48687ba74b00b4394c",
+        head_manifest = "d71864427d0185c1f413efbc78362383559b3b0e422f4f581af626fae4e726db",
         head_model_unset = character(0),
-        dependencies = c("dia-contrast-references:d59bbb489740d1d5 <- b1ed637cf706b75e", "manifest <- b1ed637cf706b75e"),
+        dependencies = c("dia-contrast-references:a73c6f3de8c3a76d <- de33b5f70d6e1cb0", "manifest <- de33b5f70d6e1cb0"),
         provenance = "25fda8778949dd0cf7a79409fbc976e93c89159d1a72b0f1c16813b9135237d1",
         pending = "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        record = "c0ad3d033db8e8c5045b99a08c5730de681a477b6b26daf03d43909c9549c01e",
+        record = "cc8f09ea95c88cd36cd3637b6e8f754174c1af5e7302e0c7415ed7821efc25ae",
         fdr = c(treated.vs.control = "BH_decides"),
-        files = "ab52fcc18f7897378ae93123d6c8a6455efafd2f27c6185857adbebc918b554d",
+        files = "e7bb1b4dc4d111c7bc657bae23667177bb71a6831c157366a5a51e5ae782612c",
         publication = TRUE,
-        display = c(da_results_list = "31bbe3c894ccc65c", analysis_complete = "TRUE", current_s4_object = "b21fd4115d1c930d", 
-            da_analysis_results_list = "31bbe3c894ccc65c", tab_status = "2bce5494a485e1c6", da_ui_params = "7fba41c2c7de2596"
+        display = c(da_results_list = "d71864427d0185c1", analysis_complete = "TRUE", current_s4_object = "b21fd4115d1c930d", 
+            da_analysis_results_list = "d71864427d0185c1", tab_status = "2bce5494a485e1c6", da_ui_params = "7fba41c2c7de2596"
             ),
         error = NA_character_,
         calls = c(runSavedOperation = 1L, commitDIAReferenceState = 1L, saveDIAStateValue = 11L, publishDIAActionOutputs = 1L
@@ -799,28 +837,28 @@ savedDaW1Frozen <- function() list(
         head_history = c("initial", "correlation_filtered"),
         states = c(correlation_filtered = "d10546fe982e39f0e65d405e46694b37e07aa6028cacf3ec7a124b3ca096479f"),
         outputs = list(correlation_filtered = c(da = TRUE)),
-        products = c("da_fit:5e1ff6c465b978f5", "dia-contrast-references:7f46614bf58e79f8", "dia-contrast-references:d59bbb489740d1d5", 
-            "dia_contrast_results:391503dbf184f06d", "dia_contrast_results:892e1c985e3b1c0f", "rendered_asset", "rendered_asset"
+        products = c("da_fit:d5f4cffd5f81966d", "dia-contrast-references:09a90c29f7860ef6", "dia-contrast-references:a73c6f3de8c3a76d", 
+            "dia_contrast_results:3cf1b0117231c615", "dia_contrast_results:fbce09f01bb42075", "rendered_asset", "rendered_asset"
             ),
         entities = c("checkpoint:correlation_filtered" = 2L, "checkpoint:da-result-references" = 2L, "checkpoint:initial" = 1L, 
-            "da_fit:base_fit" = 1L, rendered_asset = 2L, result_table = 12L, scientific_product = 6L, "scientific_product:contrast_references" = 2L, 
+            "da_fit:base_fit" = 1L, rendered_asset = 2L, result_table = 12L, scientific_product = 4L, "scientific_product:contrast_references" = 2L, 
             "scientific_product:full_results" = 2L),
-        fits = c("da_fit:base_fit:4bf7c2aa9d011b11", "scientific_product:full_results:e48e9537858ead4b", "scientific_product:full_results:e48e9537858ead4b"
+        fits = c("da_fit:base_fit:f34db9a214d731fc", "scientific_product:full_results:e48e9537858ead4b", "scientific_product:full_results:e48e9537858ead4b"
             ),
-        manifest = "60937766c5c29b8ce5709888d93234430c260014043b31ba4e4ae2ad19eb1a63",
+        manifest = "5477e1c2266281f0e991bc541102129c3267ce58e18766fbf08eac7325f6ef80",
         model_unset = character(0),
-        head_manifest = "60937766c5c29b8ce5709888d93234430c260014043b31ba4e4ae2ad19eb1a63",
+        head_manifest = "5477e1c2266281f0e991bc541102129c3267ce58e18766fbf08eac7325f6ef80",
         head_model_unset = character(0),
-        dependencies = c("dia-contrast-references:7f46614bf58e79f8 <- 5af777ba5d04f0ff", "dia-contrast-references:d59bbb489740d1d5 <- b1ed637cf706b75e", 
-            "manifest <- 6fd201d1c487678b", "other <- b1ed637cf706b75e"),
+        dependencies = c("dia-contrast-references:09a90c29f7860ef6 <- e2eb3749655df595", "dia-contrast-references:a73c6f3de8c3a76d <- de33b5f70d6e1cb0", 
+            "manifest <- a4390bacca84c5c2", "other <- de33b5f70d6e1cb0"),
         provenance = "25fda8778949dd0cf7a79409fbc976e93c89159d1a72b0f1c16813b9135237d1",
         pending = "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        record = "7947f95a2900c7dd865d030886d2ff5534fbb0b58ae0b9ce359853c1f6f35b6e",
+        record = "2c471f9875b90ff412a6213de6ed4fa3de81b6b25d24c0b2e744fd26a0665a37",
         fdr = c(treated.vs.control = "BH_decides", control.vs.treated = "BH_decides"),
-        files = "66ced48392eabdffb2be417c62bec0bcb454889ed3032b82987d5e9f9f540552",
+        files = "7f4165c38a7d4a4e5d2dfbc66b87b4535419034a74dadf16c905fde9a9cd1414",
         publication = TRUE,
-        display = c(da_results_list = "60937766c5c29b8c", analysis_complete = "TRUE", current_s4_object = "b21fd4115d1c930d", 
-            da_analysis_results_list = "60937766c5c29b8c", tab_status = "2bce5494a485e1c6", da_ui_params = "7fba41c2c7de2596"
+        display = c(da_results_list = "5477e1c2266281f0", analysis_complete = "TRUE", current_s4_object = "b21fd4115d1c930d", 
+            da_analysis_results_list = "5477e1c2266281f0", tab_status = "2bce5494a485e1c6", da_ui_params = "7fba41c2c7de2596"
             ),
         error = NA_character_,
         calls = c(runSavedOperation = 2L, commitDIAReferenceState = 0L, saveDIAStateValue = 8L, publishDIAActionOutputs = 1L
@@ -832,28 +870,28 @@ savedDaW1Frozen <- function() list(
         head_history = c("initial", "correlation_filtered"),
         states = c(correlation_filtered = "d10546fe982e39f0e65d405e46694b37e07aa6028cacf3ec7a124b3ca096479f"),
         outputs = list(correlation_filtered = c(da = TRUE)),
-        products = c("da_fit:5e1ff6c465b978f5", "dia-contrast-references:7f46614bf58e79f8", "dia-contrast-references:d59bbb489740d1d5", 
-            "dia_contrast_results:391503dbf184f06d", "dia_contrast_results:892e1c985e3b1c0f", "rendered_asset", "rendered_asset"
+        products = c("da_fit:d5f4cffd5f81966d", "dia-contrast-references:09a90c29f7860ef6", "dia-contrast-references:a73c6f3de8c3a76d", 
+            "dia_contrast_results:3cf1b0117231c615", "dia_contrast_results:fbce09f01bb42075", "rendered_asset", "rendered_asset"
             ),
         entities = c("checkpoint:correlation_filtered" = 2L, "checkpoint:da-result-references" = 3L, "checkpoint:initial" = 1L, 
-            "da_fit:base_fit" = 1L, rendered_asset = 2L, result_table = 12L, scientific_product = 6L, "scientific_product:contrast_references" = 2L, 
+            "da_fit:base_fit" = 1L, rendered_asset = 2L, result_table = 12L, scientific_product = 4L, "scientific_product:contrast_references" = 2L, 
             "scientific_product:full_results" = 2L),
-        fits = c("da_fit:base_fit:4bf7c2aa9d011b11", "scientific_product:full_results:e48e9537858ead4b", "scientific_product:full_results:e48e9537858ead4b"
+        fits = c("da_fit:base_fit:f34db9a214d731fc", "scientific_product:full_results:e48e9537858ead4b", "scientific_product:full_results:e48e9537858ead4b"
             ),
-        manifest = "60937766c5c29b8ce5709888d93234430c260014043b31ba4e4ae2ad19eb1a63",
+        manifest = "5477e1c2266281f0e991bc541102129c3267ce58e18766fbf08eac7325f6ef80",
         model_unset = character(0),
-        head_manifest = "60937766c5c29b8ce5709888d93234430c260014043b31ba4e4ae2ad19eb1a63",
+        head_manifest = "5477e1c2266281f0e991bc541102129c3267ce58e18766fbf08eac7325f6ef80",
         head_model_unset = character(0),
-        dependencies = c("dia-contrast-references:7f46614bf58e79f8 <- 5af777ba5d04f0ff", "dia-contrast-references:d59bbb489740d1d5 <- b1ed637cf706b75e", 
-            "manifest <- 6fd201d1c487678b", "other <- 6fd201d1c487678b", "other <- b1ed637cf706b75e"),
+        dependencies = c("dia-contrast-references:09a90c29f7860ef6 <- e2eb3749655df595", "dia-contrast-references:a73c6f3de8c3a76d <- de33b5f70d6e1cb0", 
+            "manifest <- a4390bacca84c5c2", "other <- a4390bacca84c5c2", "other <- de33b5f70d6e1cb0"),
         provenance = "25fda8778949dd0cf7a79409fbc976e93c89159d1a72b0f1c16813b9135237d1",
         pending = "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        record = "7947f95a2900c7dd865d030886d2ff5534fbb0b58ae0b9ce359853c1f6f35b6e",
+        record = "2c471f9875b90ff412a6213de6ed4fa3de81b6b25d24c0b2e744fd26a0665a37",
         fdr = c(treated.vs.control = "BH_decides", control.vs.treated = "BH_decides"),
-        files = "66ced48392eabdffb2be417c62bec0bcb454889ed3032b82987d5e9f9f540552",
+        files = "7f4165c38a7d4a4e5d2dfbc66b87b4535419034a74dadf16c905fde9a9cd1414",
         publication = TRUE,
-        display = c(da_results_list = "60937766c5c29b8c", analysis_complete = "TRUE", current_s4_object = "b21fd4115d1c930d", 
-            da_analysis_results_list = "60937766c5c29b8c", tab_status = "2bce5494a485e1c6", da_ui_params = "7fba41c2c7de2596"
+        display = c(da_results_list = "5477e1c2266281f0", analysis_complete = "TRUE", current_s4_object = "b21fd4115d1c930d", 
+            da_analysis_results_list = "5477e1c2266281f0", tab_status = "2bce5494a485e1c6", da_ui_params = "7fba41c2c7de2596"
             ),
         error = NA_character_,
         calls = c(runSavedOperation = 2L, commitDIAReferenceState = 0L, saveDIAStateValue = 4L, publishDIAActionOutputs = 1L
@@ -865,31 +903,29 @@ savedDaW1Frozen <- function() list(
         head_history = c("initial", "correlation_filtered"),
         states = c(correlation_filtered = "d10546fe982e39f0e65d405e46694b37e07aa6028cacf3ec7a124b3ca096479f"),
         outputs = list(correlation_filtered = c(da = TRUE)),
-        products = c("da_fit:5e1ff6c465b978f5", "dia-contrast-references:7f46614bf58e79f8", "dia-contrast-references:d59bbb489740d1d5", 
-            "dia_contrast_results:391503dbf184f06d", "dia_contrast_results:892e1c985e3b1c0f", "rendered_asset", "rendered_asset"
+        products = c("da_fit:d5f4cffd5f81966d", "dia-contrast-references:09a90c29f7860ef6", "dia-contrast-references:a73c6f3de8c3a76d", 
+            "dia_contrast_results:3cf1b0117231c615", "dia_contrast_results:fbce09f01bb42075", "rendered_asset", "rendered_asset"
             ),
         entities = c("checkpoint:correlation_filtered" = 2L, "checkpoint:da-result-references" = 4L, "checkpoint:initial" = 1L, 
-            "da_fit:base_fit" = 1L, rendered_asset = 2L, result_table = 12L, scientific_product = 6L, "scientific_product:contrast_references" = 2L, 
+            "da_fit:base_fit" = 1L, rendered_asset = 2L, result_table = 12L, scientific_product = 4L, "scientific_product:contrast_references" = 2L, 
             "scientific_product:full_results" = 2L),
-        fits = c("da_fit:base_fit:4bf7c2aa9d011b11", "scientific_product:full_results:e48e9537858ead4b", "scientific_product:full_results:e48e9537858ead4b"
+        fits = c("da_fit:base_fit:f34db9a214d731fc", "scientific_product:full_results:e48e9537858ead4b", "scientific_product:full_results:e48e9537858ead4b"
             ),
-        manifest = "29a138709061980ec37debf096ef5a72418de20590a550b48046eb7a8851a7ad",
-        model_unset = c("group_id", "technical_replicate_id", "block_reason", "uses_duplicate_correlation", "consensus_correlation"
-            ),
-        head_manifest = "29a138709061980ec37debf096ef5a72418de20590a550b48046eb7a8851a7ad",
-        head_model_unset = c("group_id", "technical_replicate_id", "block_reason", "uses_duplicate_correlation", "consensus_correlation"
-            ),
-        dependencies = c("dia-contrast-references:7f46614bf58e79f8 <- 5af777ba5d04f0ff", "dia-contrast-references:d59bbb489740d1d5 <- b1ed637cf706b75e", 
-            "manifest <- 6fd201d1c487678b", "other <- 6fd201d1c487678b", "other <- 6fd201d1c487678b", "other <- b1ed637cf706b75e"
+        manifest = "600026cb5d70013dc31c2188f667894159f3728ced557bf94de3e412ee7d26a3",
+        model_unset = c("group_id", "technical_replicate_id", "uses_duplicate_correlation", "consensus_correlation"),
+        head_manifest = "600026cb5d70013dc31c2188f667894159f3728ced557bf94de3e412ee7d26a3",
+        head_model_unset = c("group_id", "technical_replicate_id", "uses_duplicate_correlation", "consensus_correlation"),
+        dependencies = c("dia-contrast-references:09a90c29f7860ef6 <- e2eb3749655df595", "dia-contrast-references:a73c6f3de8c3a76d <- de33b5f70d6e1cb0", 
+            "manifest <- a4390bacca84c5c2", "other <- a4390bacca84c5c2", "other <- a4390bacca84c5c2", "other <- de33b5f70d6e1cb0"
             ),
         provenance = "25fda8778949dd0cf7a79409fbc976e93c89159d1a72b0f1c16813b9135237d1",
         pending = "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        record = "fe678cc0b9a34f15da3c67cd0b268fb792fbedbf6efba7a22183c687de21a546",
+        record = "915b82c44b82c26ed4cff8aab4958dc1d5d9aa53a001a858f9b8e99de1771ce8",
         fdr = c(treated.vs.control = "BH_decides", control.vs.treated = "BH_decides"),
-        files = "66ced48392eabdffb2be417c62bec0bcb454889ed3032b82987d5e9f9f540552",
+        files = "7f4165c38a7d4a4e5d2dfbc66b87b4535419034a74dadf16c905fde9a9cd1414",
         publication = TRUE,
-        display = c(da_results_list = "29a138709061980e", analysis_complete = "TRUE", current_s4_object = "b21fd4115d1c930d", 
-            da_analysis_results_list = "29a138709061980e", tab_status = "2bce5494a485e1c6", da_ui_params = "7fba41c2c7de2596"
+        display = c(da_results_list = "600026cb5d70013d", analysis_complete = "TRUE", current_s4_object = "b21fd4115d1c930d", 
+            da_analysis_results_list = "600026cb5d70013d", tab_status = "2bce5494a485e1c6", da_ui_params = "7fba41c2c7de2596"
             ),
         error = NA_character_,
         calls = c(runSavedOperation = 2L, commitDIAReferenceState = 0L, saveDIAStateValue = 4L, publishDIAActionOutputs = 1L
@@ -901,31 +937,29 @@ savedDaW1Frozen <- function() list(
         head_history = c("initial", "correlation_filtered"),
         states = c(correlation_filtered = "d10546fe982e39f0e65d405e46694b37e07aa6028cacf3ec7a124b3ca096479f"),
         outputs = list(correlation_filtered = c(da = TRUE)),
-        products = c("da_fit:5e1ff6c465b978f5", "dia-contrast-references:7f46614bf58e79f8", "dia-contrast-references:d59bbb489740d1d5", 
-            "dia_contrast_results:391503dbf184f06d", "dia_contrast_results:892e1c985e3b1c0f", "rendered_asset", "rendered_asset"
+        products = c("da_fit:d5f4cffd5f81966d", "dia-contrast-references:09a90c29f7860ef6", "dia-contrast-references:a73c6f3de8c3a76d", 
+            "dia_contrast_results:3cf1b0117231c615", "dia_contrast_results:fbce09f01bb42075", "rendered_asset", "rendered_asset"
             ),
         entities = c("checkpoint:correlation_filtered" = 2L, "checkpoint:da-result-references" = 5L, "checkpoint:initial" = 1L, 
-            "da_fit:base_fit" = 1L, rendered_asset = 2L, result_table = 12L, scientific_product = 6L, "scientific_product:contrast_references" = 2L, 
+            "da_fit:base_fit" = 1L, rendered_asset = 2L, result_table = 12L, scientific_product = 4L, "scientific_product:contrast_references" = 2L, 
             "scientific_product:full_results" = 2L),
-        fits = c("da_fit:base_fit:4bf7c2aa9d011b11", "scientific_product:full_results:e48e9537858ead4b", "scientific_product:full_results:e48e9537858ead4b"
+        fits = c("da_fit:base_fit:f34db9a214d731fc", "scientific_product:full_results:e48e9537858ead4b", "scientific_product:full_results:e48e9537858ead4b"
             ),
-        manifest = "e70f993eba2cf08a5c7528a5cfa6494d5cc5dc8d44a5e34b14291e94e5ad86b9",
-        model_unset = c("group_id", "technical_replicate_id", "block_reason", "uses_duplicate_correlation", "consensus_correlation"
-            ),
-        head_manifest = "e70f993eba2cf08a5c7528a5cfa6494d5cc5dc8d44a5e34b14291e94e5ad86b9",
-        head_model_unset = c("group_id", "technical_replicate_id", "block_reason", "uses_duplicate_correlation", "consensus_correlation"
-            ),
-        dependencies = c("dia-contrast-references:7f46614bf58e79f8 <- 5af777ba5d04f0ff", "dia-contrast-references:d59bbb489740d1d5 <- b1ed637cf706b75e", 
-            "manifest <- 7b4a8ba860424d6e", "other <- 6fd201d1c487678b", "other <- 6fd201d1c487678b", "other <- 6fd201d1c487678b", 
-            "other <- b1ed637cf706b75e"),
+        manifest = "a7c27db73a2e9c2be440894afc7396c978998d45709e9c661930dd4d13008196",
+        model_unset = c("group_id", "technical_replicate_id", "uses_duplicate_correlation", "consensus_correlation"),
+        head_manifest = "a7c27db73a2e9c2be440894afc7396c978998d45709e9c661930dd4d13008196",
+        head_model_unset = c("group_id", "technical_replicate_id", "uses_duplicate_correlation", "consensus_correlation"),
+        dependencies = c("dia-contrast-references:09a90c29f7860ef6 <- e2eb3749655df595", "dia-contrast-references:a73c6f3de8c3a76d <- de33b5f70d6e1cb0", 
+            "manifest <- 90ac27de8b4cb558", "other <- a4390bacca84c5c2", "other <- a4390bacca84c5c2", "other <- a4390bacca84c5c2", 
+            "other <- de33b5f70d6e1cb0"),
         provenance = "25fda8778949dd0cf7a79409fbc976e93c89159d1a72b0f1c16813b9135237d1",
         pending = "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        record = "f43d216adf467fdfd5460a097a757df9fb39907782f2f91b0bb2f7f00a7c453f",
+        record = "81ba894a78448f87781e9498b121d05ba14f2191d282b92946cb1735570fc8af",
         fdr = c(treated.vs.control = "BH_decides", control.vs.treated = "BH_decides"),
-        files = "66ced48392eabdffb2be417c62bec0bcb454889ed3032b82987d5e9f9f540552",
+        files = "7f4165c38a7d4a4e5d2dfbc66b87b4535419034a74dadf16c905fde9a9cd1414",
         publication = TRUE,
-        display = c(da_results_list = "e70f993eba2cf08a", analysis_complete = "TRUE", current_s4_object = "815acf368163c3fb", 
-            da_analysis_results_list = "e70f993eba2cf08a", tab_status = "2bce5494a485e1c6", da_ui_params = "7fba41c2c7de2596"
+        display = c(da_results_list = "a7c27db73a2e9c2b", analysis_complete = "TRUE", current_s4_object = "815acf368163c3fb", 
+            da_analysis_results_list = "a7c27db73a2e9c2b", tab_status = "2bce5494a485e1c6", da_ui_params = "7fba41c2c7de2596"
             ),
         error = NA_character_,
         calls = c(runSavedOperation = 2L, commitDIAReferenceState = 0L, saveDIAStateValue = 4L, publishDIAActionOutputs = 1L
@@ -937,32 +971,32 @@ savedDaW1Frozen <- function() list(
         head_history = c("initial", "correlation_filtered"),
         states = c(correlation_filtered = "54a2bfbe3ec5c877392c153be37cad8e751259db2b5d545e4d71558ab674e3f3"),
         outputs = list(correlation_filtered = c(da = TRUE)),
-        products = c("da_fit:5e1ff6c465b978f5", "dia-contrast-references:7f46614bf58e79f8", "dia-contrast-references:902a803c1043ba05", 
-            "dia-contrast-references:b992c05179da1fd5", "dia-contrast-references:d59bbb489740d1d5", "dia_contrast_results:391503dbf184f06d", 
-            "dia_contrast_results:3f641f869b982394", "dia_contrast_results:892e1c985e3b1c0f", "dia_contrast_results:edae36660e18bade", 
+        products = c("da_fit:d5f4cffd5f81966d", "dia-contrast-references:09a90c29f7860ef6", "dia-contrast-references:7db5044a0ca837db", 
+            "dia-contrast-references:91afc496fae163e2", "dia-contrast-references:a73c6f3de8c3a76d", "dia_contrast_results:26cd88557cbbaa4f", 
+            "dia_contrast_results:3cf1b0117231c615", "dia_contrast_results:6886dcdbd380b1fa", "dia_contrast_results:fbce09f01bb42075", 
             "rendered_asset", "rendered_asset", "rendered_asset", "rendered_asset"),
         entities = c("checkpoint:correlation_filtered" = 3L, "checkpoint:da-result-references" = 6L, "checkpoint:initial" = 1L, 
-            "da_fit:base_fit" = 1L, rendered_asset = 4L, result_table = 20L, scientific_product = 10L, "scientific_product:contrast_references" = 4L, 
+            "da_fit:base_fit" = 1L, rendered_asset = 4L, result_table = 20L, scientific_product = 8L, "scientific_product:contrast_references" = 4L, 
             "scientific_product:full_results" = 4L),
-        fits = c("da_fit:base_fit:4bf7c2aa9d011b11", "scientific_product:full_results:e48e9537858ead4b", "scientific_product:full_results:e48e9537858ead4b", 
+        fits = c("da_fit:base_fit:f34db9a214d731fc", "scientific_product:full_results:e48e9537858ead4b", "scientific_product:full_results:e48e9537858ead4b", 
             "scientific_product:full_results:e48e9537858ead4b", "scientific_product:full_results:e48e9537858ead4b"
             ),
-        manifest = "ea0761f276e1de030f257ec4aaa95f4221f3afaaa43aefec52344da20c60cc38",
+        manifest = "d6ad26d9a5c392be8342b6555b0046613ecb5a278ed7b81bcf2db7a908d83e81",
         model_unset = character(0),
-        head_manifest = "ea0761f276e1de030f257ec4aaa95f4221f3afaaa43aefec52344da20c60cc38",
+        head_manifest = "d6ad26d9a5c392be8342b6555b0046613ecb5a278ed7b81bcf2db7a908d83e81",
         head_model_unset = character(0),
-        dependencies = c("dia-contrast-references:7f46614bf58e79f8 <- 5af777ba5d04f0ff", "dia-contrast-references:902a803c1043ba05 <- c6961cf8cabfd703", 
-            "dia-contrast-references:b992c05179da1fd5 <- 2ee5fd800b9ed0e4", "dia-contrast-references:d59bbb489740d1d5 <- b1ed637cf706b75e", 
-            "manifest <- d081e4681e4f5756", "other <- 6fd201d1c487678b", "other <- 6fd201d1c487678b", "other <- 6fd201d1c487678b", 
-            "other <- 7b4a8ba860424d6e", "other <- b1ed637cf706b75e"),
+        dependencies = c("dia-contrast-references:09a90c29f7860ef6 <- e2eb3749655df595", "dia-contrast-references:7db5044a0ca837db <- 205a0e4cde1280b2", 
+            "dia-contrast-references:91afc496fae163e2 <- 2a199edcfb36fdc2", "dia-contrast-references:a73c6f3de8c3a76d <- de33b5f70d6e1cb0", 
+            "manifest <- 20d8841a73647c85", "other <- 90ac27de8b4cb558", "other <- a4390bacca84c5c2", "other <- a4390bacca84c5c2", 
+            "other <- a4390bacca84c5c2", "other <- de33b5f70d6e1cb0"),
         provenance = "25fda8778949dd0cf7a79409fbc976e93c89159d1a72b0f1c16813b9135237d1",
         pending = "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        record = "8d0e11c270258bac6382a47e3f4b1f3b770bcc15579140dd4ac6a7e2a654ccfa",
+        record = "0152ee094393fa9acc5225636f009f22ad96ab8db5acd489bb166d670c28b1fe",
         fdr = c(treated.vs.control = "BH_decides", control.vs.treated = "BH_decides"),
-        files = "842c8f2f5bddf8a1bafbc0a7297b48bf11a8288d3f1148ffe7a0b3ddafe6fe64",
+        files = "f98ad73c283070bd6d70d95a655868f905e4a4d5cbf38b0a21e898acdd1eda81",
         publication = TRUE,
-        display = c(da_results_list = "ea0761f276e1de03", analysis_complete = "TRUE", current_s4_object = "77cffda74c1fefb1", 
-            da_analysis_results_list = "ea0761f276e1de03", tab_status = "2bce5494a485e1c6", da_ui_params = "a2e1ddc241cb1d1c"
+        display = c(da_results_list = "d6ad26d9a5c392be", analysis_complete = "TRUE", current_s4_object = "77cffda74c1fefb1", 
+            da_analysis_results_list = "d6ad26d9a5c392be", tab_status = "2bce5494a485e1c6", da_ui_params = "a2e1ddc241cb1d1c"
             ),
         error = NA_character_,
         calls = c(runSavedOperation = 2L, commitDIAReferenceState = 1L, saveDIAStateValue = 14L, publishDIAActionOutputs = 1L
@@ -974,34 +1008,34 @@ savedDaW1Frozen <- function() list(
         head_history = c("initial", "correlation_filtered"),
         states = c(correlation_filtered = "38890ee9ba830954e3594bf6d598cdb4843cedb51c34c506b49ea471d9c9124c"),
         outputs = list(correlation_filtered = c(da = TRUE)),
-        products = c("da_fit:5e1ff6c465b978f5", "dia-contrast-references:7f46614bf58e79f8", "dia-contrast-references:881713a529af1f0e", 
-            "dia-contrast-references:902a803c1043ba05", "dia-contrast-references:b992c05179da1fd5", "dia-contrast-references:d59bbb489740d1d5", 
-            "dia-contrast-references:e85b99fb2bdc857a", "dia_contrast_results:391503dbf184f06d", "dia_contrast_results:3f641f869b982394", 
-            "dia_contrast_results:892e1c985e3b1c0f", "dia_contrast_results:edae36660e18bade", "rendered_asset", "rendered_asset", 
+        products = c("da_fit:d5f4cffd5f81966d", "dia-contrast-references:09a90c29f7860ef6", "dia-contrast-references:7db5044a0ca837db", 
+            "dia-contrast-references:91afc496fae163e2", "dia-contrast-references:a4a9dc5fd8233dd6", "dia-contrast-references:a73c6f3de8c3a76d", 
+            "dia-contrast-references:be10637fa439e4b3", "dia_contrast_results:26cd88557cbbaa4f", "dia_contrast_results:3cf1b0117231c615", 
+            "dia_contrast_results:6886dcdbd380b1fa", "dia_contrast_results:fbce09f01bb42075", "rendered_asset", "rendered_asset", 
             "rendered_asset", "rendered_asset", "rendered_asset", "rendered_asset"),
         entities = c("checkpoint:correlation_filtered" = 4L, "checkpoint:da-result-references" = 7L, "checkpoint:initial" = 1L, 
-            "da_fit:base_fit" = 1L, rendered_asset = 6L, result_table = 22L, scientific_product = 14L, "scientific_product:contrast_references" = 6L, 
+            "da_fit:base_fit" = 1L, rendered_asset = 6L, result_table = 22L, scientific_product = 12L, "scientific_product:contrast_references" = 6L, 
             "scientific_product:full_results" = 4L),
-        fits = c("da_fit:base_fit:4bf7c2aa9d011b11", "scientific_product:full_results:e48e9537858ead4b", "scientific_product:full_results:e48e9537858ead4b", 
+        fits = c("da_fit:base_fit:f34db9a214d731fc", "scientific_product:full_results:e48e9537858ead4b", "scientific_product:full_results:e48e9537858ead4b", 
             "scientific_product:full_results:e48e9537858ead4b", "scientific_product:full_results:e48e9537858ead4b"
             ),
-        manifest = "8c68ba8396c41d21a0037df9a08a9d46c88130daea3ee14aa94a41899868cea8",
+        manifest = "18511b857d5e425f25fa91cacb686e61e021133a2aa14f907e51945209e09273",
         model_unset = character(0),
-        head_manifest = "8c68ba8396c41d21a0037df9a08a9d46c88130daea3ee14aa94a41899868cea8",
+        head_manifest = "18511b857d5e425f25fa91cacb686e61e021133a2aa14f907e51945209e09273",
         head_model_unset = character(0),
-        dependencies = c("dia-contrast-references:7f46614bf58e79f8 <- 5af777ba5d04f0ff", "dia-contrast-references:881713a529af1f0e <- 59acd734bdb4e65d", 
-            "dia-contrast-references:902a803c1043ba05 <- c6961cf8cabfd703", "dia-contrast-references:b992c05179da1fd5 <- 2ee5fd800b9ed0e4", 
-            "dia-contrast-references:d59bbb489740d1d5 <- b1ed637cf706b75e", "dia-contrast-references:e85b99fb2bdc857a <- 3f9ab07e2b130ef3", 
-            "manifest <- c5eb338de6f2b6f6", "other <- 6fd201d1c487678b", "other <- 6fd201d1c487678b", "other <- 6fd201d1c487678b", 
-            "other <- 7b4a8ba860424d6e", "other <- b1ed637cf706b75e", "other <- d081e4681e4f5756"),
+        dependencies = c("dia-contrast-references:09a90c29f7860ef6 <- e2eb3749655df595", "dia-contrast-references:7db5044a0ca837db <- 205a0e4cde1280b2", 
+            "dia-contrast-references:91afc496fae163e2 <- 2a199edcfb36fdc2", "dia-contrast-references:a4a9dc5fd8233dd6 <- 053f9374c280dcee", 
+            "dia-contrast-references:a73c6f3de8c3a76d <- de33b5f70d6e1cb0", "dia-contrast-references:be10637fa439e4b3 <- 8423cfb84d378227", 
+            "manifest <- 3dd2d23a392999db", "other <- 20d8841a73647c85", "other <- 90ac27de8b4cb558", "other <- a4390bacca84c5c2", 
+            "other <- a4390bacca84c5c2", "other <- a4390bacca84c5c2", "other <- de33b5f70d6e1cb0"),
         provenance = "25fda8778949dd0cf7a79409fbc976e93c89159d1a72b0f1c16813b9135237d1",
         pending = "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        record = "c41720173ff6ce6fd90cc8c31e124efdfab63456bcc1d8d200f1c27c1ddb4d64",
+        record = "7f4349b8bf1feb852f1618834718f6c2fdb08965f64aa7c7cc511342107ddef1",
         fdr = c(treated.vs.control = "BH_decides", control.vs.treated = "BH_decides"),
-        files = "7e3c1234b717bf1655bb4dcd4b898f5b30920835cea6e3f291cf24952c2ca9e0",
+        files = "0029c2ce6a513fb9d895c3edcc1fba90aeebf3e9ef58ae15d5a20607307d3fbb",
         publication = TRUE,
-        display = c(da_results_list = "8c68ba8396c41d21", analysis_complete = "TRUE", current_s4_object = "a07561a4f6ed3129", 
-            da_analysis_results_list = "8c68ba8396c41d21", tab_status = "2bce5494a485e1c6", da_ui_params = "55dee18b660fca71"
+        display = c(da_results_list = "18511b857d5e425f", analysis_complete = "TRUE", current_s4_object = "a07561a4f6ed3129", 
+            da_analysis_results_list = "18511b857d5e425f", tab_status = "2bce5494a485e1c6", da_ui_params = "55dee18b660fca71"
             ),
         error = NA_character_,
         calls = c(runSavedOperation = 2L, commitDIAReferenceState = 1L, saveDIAStateValue = 12L, publishDIAActionOutputs = 1L
@@ -1013,34 +1047,34 @@ savedDaW1Frozen <- function() list(
         head_history = c("initial", "correlation_filtered"),
         states = c(correlation_filtered = "38890ee9ba830954e3594bf6d598cdb4843cedb51c34c506b49ea471d9c9124c"),
         outputs = list(correlation_filtered = c(da = TRUE)),
-        products = c("da_fit:5e1ff6c465b978f5", "dia-contrast-references:7f46614bf58e79f8", "dia-contrast-references:881713a529af1f0e", 
-            "dia-contrast-references:902a803c1043ba05", "dia-contrast-references:b992c05179da1fd5", "dia-contrast-references:d59bbb489740d1d5", 
-            "dia-contrast-references:e85b99fb2bdc857a", "dia_contrast_results:391503dbf184f06d", "dia_contrast_results:3f641f869b982394", 
-            "dia_contrast_results:892e1c985e3b1c0f", "dia_contrast_results:edae36660e18bade", "rendered_asset", "rendered_asset", 
+        products = c("da_fit:d5f4cffd5f81966d", "dia-contrast-references:09a90c29f7860ef6", "dia-contrast-references:7db5044a0ca837db", 
+            "dia-contrast-references:91afc496fae163e2", "dia-contrast-references:a4a9dc5fd8233dd6", "dia-contrast-references:a73c6f3de8c3a76d", 
+            "dia-contrast-references:be10637fa439e4b3", "dia_contrast_results:26cd88557cbbaa4f", "dia_contrast_results:3cf1b0117231c615", 
+            "dia_contrast_results:6886dcdbd380b1fa", "dia_contrast_results:fbce09f01bb42075", "rendered_asset", "rendered_asset", 
             "rendered_asset", "rendered_asset", "rendered_asset", "rendered_asset"),
         entities = c("checkpoint:correlation_filtered" = 4L, "checkpoint:da-result-references" = 7L, "checkpoint:initial" = 1L, 
-            "da_fit:base_fit" = 1L, rendered_asset = 6L, result_table = 22L, scientific_product = 14L, "scientific_product:contrast_references" = 6L, 
+            "da_fit:base_fit" = 1L, rendered_asset = 6L, result_table = 22L, scientific_product = 12L, "scientific_product:contrast_references" = 6L, 
             "scientific_product:full_results" = 4L),
-        fits = c("da_fit:base_fit:4bf7c2aa9d011b11", "scientific_product:full_results:e48e9537858ead4b", "scientific_product:full_results:e48e9537858ead4b", 
+        fits = c("da_fit:base_fit:f34db9a214d731fc", "scientific_product:full_results:e48e9537858ead4b", "scientific_product:full_results:e48e9537858ead4b", 
             "scientific_product:full_results:e48e9537858ead4b", "scientific_product:full_results:e48e9537858ead4b"
             ),
         manifest = NA_character_,
         model_unset = NA_character_,
-        head_manifest = "8c68ba8396c41d21a0037df9a08a9d46c88130daea3ee14aa94a41899868cea8",
+        head_manifest = "18511b857d5e425f25fa91cacb686e61e021133a2aa14f907e51945209e09273",
         head_model_unset = character(0),
-        dependencies = c("dia-contrast-references:7f46614bf58e79f8 <- 5af777ba5d04f0ff", "dia-contrast-references:881713a529af1f0e <- 59acd734bdb4e65d", 
-            "dia-contrast-references:902a803c1043ba05 <- c6961cf8cabfd703", "dia-contrast-references:b992c05179da1fd5 <- 2ee5fd800b9ed0e4", 
-            "dia-contrast-references:d59bbb489740d1d5 <- b1ed637cf706b75e", "dia-contrast-references:e85b99fb2bdc857a <- 3f9ab07e2b130ef3", 
-            "manifest <- c5eb338de6f2b6f6", "other <- 6fd201d1c487678b", "other <- 6fd201d1c487678b", "other <- 6fd201d1c487678b", 
-            "other <- 7b4a8ba860424d6e", "other <- b1ed637cf706b75e", "other <- d081e4681e4f5756"),
+        dependencies = c("dia-contrast-references:09a90c29f7860ef6 <- e2eb3749655df595", "dia-contrast-references:7db5044a0ca837db <- 205a0e4cde1280b2", 
+            "dia-contrast-references:91afc496fae163e2 <- 2a199edcfb36fdc2", "dia-contrast-references:a4a9dc5fd8233dd6 <- 053f9374c280dcee", 
+            "dia-contrast-references:a73c6f3de8c3a76d <- de33b5f70d6e1cb0", "dia-contrast-references:be10637fa439e4b3 <- 8423cfb84d378227", 
+            "manifest <- 3dd2d23a392999db", "other <- 20d8841a73647c85", "other <- 90ac27de8b4cb558", "other <- a4390bacca84c5c2", 
+            "other <- a4390bacca84c5c2", "other <- a4390bacca84c5c2", "other <- de33b5f70d6e1cb0"),
         provenance = "25fda8778949dd0cf7a79409fbc976e93c89159d1a72b0f1c16813b9135237d1",
         pending = "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        record = "c41720173ff6ce6fd90cc8c31e124efdfab63456bcc1d8d200f1c27c1ddb4d64",
+        record = "7f4349b8bf1feb852f1618834718f6c2fdb08965f64aa7c7cc511342107ddef1",
         fdr = c(treated.vs.control = "BH_decides", control.vs.treated = "BH_decides"),
-        files = "7e3c1234b717bf1655bb4dcd4b898f5b30920835cea6e3f291cf24952c2ca9e0",
+        files = "0029c2ce6a513fb9d895c3edcc1fba90aeebf3e9ef58ae15d5a20607307d3fbb",
         publication = NA,
-        display = c(da_results_list = "8c68ba8396c41d21", analysis_complete = "TRUE", current_s4_object = "a07561a4f6ed3129", 
-            da_analysis_results_list = "8c68ba8396c41d21", tab_status = "2bce5494a485e1c6", da_ui_params = "55dee18b660fca71"
+        display = c(da_results_list = "18511b857d5e425f", analysis_complete = "TRUE", current_s4_object = "a07561a4f6ed3129", 
+            da_analysis_results_list = "18511b857d5e425f", tab_status = "2bce5494a485e1c6", da_ui_params = "55dee18b660fca71"
             ),
         error = "Invalid DA formula: object 'absent_factor' not found",
         calls = c(runSavedOperation = 0L, commitDIAReferenceState = 0L, saveDIAStateValue = 0L, publishDIAActionOutputs = 0L
@@ -1079,25 +1113,25 @@ savedDaW1Frozen <- function() list(
         head_history = c("initial", "correlation_filtered"),
         states = c(correlation_filtered = "d10546fe982e39f0e65d405e46694b37e07aa6028cacf3ec7a124b3ca096479f"),
         outputs = list(correlation_filtered = c(da = TRUE)),
-        products = c("da_fit:5e1ff6c465b978f5", "dia-contrast-references:d59bbb489740d1d5", "dia_contrast_results:391503dbf184f06d", 
+        products = c("da_fit:d5f4cffd5f81966d", "dia-contrast-references:a73c6f3de8c3a76d", "dia_contrast_results:fbce09f01bb42075", 
             "rendered_asset"),
         entities = c("checkpoint:correlation_filtered" = 2L, "checkpoint:da-result-references" = 1L, "checkpoint:initial" = 1L, 
-            "da_fit:base_fit" = 1L, rendered_asset = 1L, result_table = 8L, scientific_product = 3L, "scientific_product:contrast_references" = 1L, 
+            "da_fit:base_fit" = 1L, rendered_asset = 1L, result_table = 8L, scientific_product = 2L, "scientific_product:contrast_references" = 1L, 
             "scientific_product:full_results" = 1L),
-        fits = c("da_fit:base_fit:4bf7c2aa9d011b11", "scientific_product:full_results:e48e9537858ead4b"),
-        manifest = "31bbe3c894ccc65ca7b5443ea21b0d706c1531d1be293a48687ba74b00b4394c",
+        fits = c("da_fit:base_fit:f34db9a214d731fc", "scientific_product:full_results:e48e9537858ead4b"),
+        manifest = "d71864427d0185c1f413efbc78362383559b3b0e422f4f581af626fae4e726db",
         model_unset = character(0),
-        head_manifest = "31bbe3c894ccc65ca7b5443ea21b0d706c1531d1be293a48687ba74b00b4394c",
+        head_manifest = "d71864427d0185c1f413efbc78362383559b3b0e422f4f581af626fae4e726db",
         head_model_unset = character(0),
-        dependencies = c("dia-contrast-references:d59bbb489740d1d5 <- b1ed637cf706b75e", "manifest <- b1ed637cf706b75e"),
+        dependencies = c("dia-contrast-references:a73c6f3de8c3a76d <- de33b5f70d6e1cb0", "manifest <- de33b5f70d6e1cb0"),
         provenance = "25fda8778949dd0cf7a79409fbc976e93c89159d1a72b0f1c16813b9135237d1",
         pending = "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        record = "c0ad3d033db8e8c5045b99a08c5730de681a477b6b26daf03d43909c9549c01e",
+        record = "cc8f09ea95c88cd36cd3637b6e8f754174c1af5e7302e0c7415ed7821efc25ae",
         fdr = c(treated.vs.control = "BH_decides"),
-        files = "ab52fcc18f7897378ae93123d6c8a6455efafd2f27c6185857adbebc918b554d",
+        files = "e7bb1b4dc4d111c7bc657bae23667177bb71a6831c157366a5a51e5ae782612c",
         publication = TRUE,
-        display = c(da_results_list = "31bbe3c894ccc65c", analysis_complete = "TRUE", current_s4_object = "b21fd4115d1c930d", 
-            da_analysis_results_list = "31bbe3c894ccc65c", tab_status = "2bce5494a485e1c6", da_ui_params = "7fba41c2c7de2596"
+        display = c(da_results_list = "d71864427d0185c1", analysis_complete = "TRUE", current_s4_object = "b21fd4115d1c930d", 
+            da_analysis_results_list = "d71864427d0185c1", tab_status = "2bce5494a485e1c6", da_ui_params = "7fba41c2c7de2596"
             ),
         error = NA_character_,
         calls = c(runSavedOperation = 1L, commitDIAReferenceState = 0L, saveDIAStateValue = 9L, publishDIAActionOutputs = 1L
@@ -1114,28 +1148,28 @@ savedDaW1Frozen <- function() list(
             ruv_covariates = "9e54166ed09fba08043e79d58ffea477ff03d3a7e1d5207fe32d31e3a22a1355"),
         outputs = list(protein_dpc_quant = NULL, protein_normalised = NULL, peptide_count_filtered = NULL, correlation_filtered = c(correlation = TRUE), 
                 ruv_covariates = c(da = TRUE)),
-        products = c("dia-contrast-references:43c1b4db54e4328a", "dia-pearson-pairs:395f760e43d30337", "dia-pearson-selection:95e69eee8d9dd164", 
+        products = c("dia-contrast-references:7600ecce9724c804", "dia-pearson-pairs:395f760e43d30337", "dia-pearson-selection:95e69eee8d9dd164", 
             "dia-ruv-covariates:3c66b6a44afcfbfa", "dia_normalization_pca:a57248e6a375d610", "rendered_asset"),
         entities = c("checkpoint:correlation_filtered" = 1L, "checkpoint:da-result-references" = 1L, "checkpoint:initial" = 1L, 
             "checkpoint:owned_args:limpa_dpc_quant_results" = 2L, "checkpoint:owner:pearson-filtered-science" = 1L, 
             "checkpoint:owner:ruv-adjusted-science" = 1L, "checkpoint:owner:ruv-covariates-science" = 1L, "checkpoint:peptide_count_filtered" = 1L, 
             "checkpoint:protein_dpc_quant" = 1L, "checkpoint:protein_normalised" = 1L, "checkpoint:ruv_covariates" = 2L, 
-            rendered_asset = 1L, result_table = 14L, scientific_product = 10L, "scientific_product:contrast_references" = 1L
+            rendered_asset = 1L, result_table = 14L, scientific_product = 9L, "scientific_product:contrast_references" = 1L
             ),
         fits = character(0),
-        manifest = "27dd23cbc6fd9bd05bc00683b8e6ebd8612d31e32a7491cc36b8697e7b2a82c1",
+        manifest = "0e403bd79a28ec205eee73d1bc2607bf26e8ba3756d110ce9150520bb297d660",
         model_unset = c("group_id", "technical_replicate_id", "consensus_correlation"),
-        head_manifest = "27dd23cbc6fd9bd05bc00683b8e6ebd8612d31e32a7491cc36b8697e7b2a82c1",
+        head_manifest = "0e403bd79a28ec205eee73d1bc2607bf26e8ba3756d110ce9150520bb297d660",
         head_model_unset = c("group_id", "technical_replicate_id", "consensus_correlation"),
-        dependencies = c("dia-contrast-references:43c1b4db54e4328a <- df26c8e674d84b47", "manifest <- df26c8e674d84b47"),
+        dependencies = c("dia-contrast-references:7600ecce9724c804 <- 4596321a8a516133", "manifest <- 4596321a8a516133"),
         provenance = "6e837d3f32936d322b3dd4ad1c760ed4787fe604d95a9756e548c62de8cf673e",
         pending = "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        record = "ca03480c329c64106534af5eb79032bb2b20c55d0f18688db8fad9d155c84ea0",
+        record = "73fe65f4e169a6a1f27286eabdbfdfdacef83b20870699c52d36052c7c3d172f",
         fdr = c(treated.vs.control = "BH_decides"),
-        files = "0214ad117167c88153a57cffbf432b2a37df6cb4d02ecf34900185cec7df3781",
+        files = "f8e5b1b24146c9177d683c3afe319d0e7def716c9bff27507139ba28ab775ef3",
         publication = TRUE,
-        display = c(da_results_list = "27dd23cbc6fd9bd0", analysis_complete = "TRUE", current_s4_object = "11e1939f459ee15f", 
-            da_analysis_results_list = "27dd23cbc6fd9bd0", tab_status = "2bce5494a485e1c6", da_ui_params = "7fba41c2c7de2596"
+        display = c(da_results_list = "0e403bd79a28ec20", analysis_complete = "TRUE", current_s4_object = "11e1939f459ee15f", 
+            da_analysis_results_list = "0e403bd79a28ec20", tab_status = "2bce5494a485e1c6", da_ui_params = "7fba41c2c7de2596"
             ),
         error = NA_character_,
         calls = c(runSavedOperation = 1L, commitDIAReferenceState = 1L, saveDIAStateValue = 9L, publishDIAActionOutputs = 1L

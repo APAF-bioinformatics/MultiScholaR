@@ -76,7 +76,12 @@ mod_omic_summary_ui <- function(id, config) {
                             paste0(tp, "-summary-copy-publication")
                         ),
                         shiny::br(), shiny::br(),
-                        omicSummaryWrappedText(shiny::verbatimTextOutput(ns("copy_status")))
+                        # KIT-445 (4a): a box only its button fills is shown once the button has been clicked: an output with
+                        # no value keeps Shiny's busy spinner, and this one showed it before any click.
+                        shiny::conditionalPanel(
+                            condition = paste0("input['", ns("copy_to_publication"), "'] > 0"),
+                            omicSummaryWrappedText(shiny::verbatimTextOutput(ns("copy_status")))
+                        )
                     )
                 )
             ),
@@ -143,7 +148,10 @@ mod_omic_summary_ui <- function(id, config) {
                             paste0(tp, "-summary-export-state")
                         ),
                         # KIT-339 (T17): the export's result stays on screen (DRAFT wording; set by the handler)
-                        omicSummaryWrappedText(shiny::verbatimTextOutput(ns("export_state_status")))
+                        shiny::conditionalPanel(
+                            condition = paste0("input['", ns("export_session_state"), "'] > 0"),
+                            omicSummaryWrappedText(shiny::verbatimTextOutput(ns("export_state_status")))
+                        )
                     )
                 )
             )

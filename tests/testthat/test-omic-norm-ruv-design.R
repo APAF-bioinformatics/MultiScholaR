@@ -20,15 +20,21 @@ ruvDesignFigures <- list(
         # KIT-201 (VAL-131, D2): the Legacy figure is KIT-124 S1 arm 28's, the legacy test with TREAT's trend and robust
         # settings (scored/exact-gha: worst cell C5 0.389, C0 0.101); it was arm 3's 0.385.
         supplied_controls = c(0.054, 0.91), first_pass_nulls = c(0.079, 0.92), legacy = c(0.389, 0.92),
-        none = c(0.052, 0.49)),
+        none = c(0.052, 0.49),
+        # KIT-441: the batch options' rows, KIT-314 counted tables (worst batch cell; power in S8)
+        batch_in_model = c(0.025, 0.358), groups_all_features_batch = c(0.059, 0.630)),
     dia_limpa = list(groups_all_features = c(0.056, 0.91), technical_replicates = c(0.056, 0.77),
         supplied_controls = c(0.056, 0.91), first_pass_nulls = c(0.147, 0.92), legacy = c(0.435, 0.90),
-        legacy_correction = c(0.466, 0.91), none = c(0.191, 0.56)),
+        legacy_correction = c(0.466, 0.91), none = c(0.191, 0.56),
+        batch_in_model = c(0.173, 0.469), groups_all_features_batch = c(0.083, 0.545)),
     transcriptomics = list(groups_all_features = c(0.055, 0.77), supplied_controls = c(0.056, 0.76),
-        first_pass_nulls = c(0.083, 0.77), legacy = c(0.299, 0.73), none = c(0.044, 0.005)),
+        first_pass_nulls = c(0.083, 0.77), legacy = c(0.299, 0.73), none = c(0.044, 0.005),
+        batch_in_model = c(0.060, 0.724), groups_all_features_batch = c(0.108, 0.225)),
     feature = list(groups_all_features = c(0.085, 0.47), technical_replicates = c(0.063, 0.34),
         supplied_controls = c(0.079, 0.40), first_pass_nulls = c(0.203, 0.48), legacy = c(0.557, 0.42),
-        none = c(0.059, 0.003)))
+        none = c(0.059, 0.003), batch_in_model = c(0.338, 0.392), groups_all_features_batch = c(0.302, 0.217)))
+# KIT-441: the TMT route's table is the classic table with a default for a declared batch.
+ruvDesignFigures$tmt <- ruvDesignFigures$classic
 
 # The figures measured with the separation rule, where it is not the pre-selected rule (the same definition). The first-pass
 # nulls have one in classic proteomics, DIA-limpa, lipidomics and metabolomics (KIT-124 arm 40, the shipped code's) and none in
@@ -38,6 +44,7 @@ ruvDesignSeparationFigures <- list(
     dia_limpa = list(supplied_controls = c(0.057, 0.90), first_pass_nulls = c(0.151, 0.92)),
     transcriptomics = list(supplied_controls = c(0.053, 0.61)),
     feature = list(supplied_controls = c(0.095, 0.26), first_pass_nulls = c(0.261, 0.53)))
+ruvDesignSeparationFigures$tmt <- ruvDesignSeparationFigures$classic
 
 # The k rules each design offers and the one pre-selected (ticket section 2, the user's direction U1).
 ruvDesignKRules <- list(
@@ -87,9 +94,10 @@ expectRuvDesignRefused <- function(config, field) {
 
 test_that("every omic carries the preset table: every design once, in four tiers, one recommended", {
     tables <- ruvDesignTables()
-    expect_setequal(names(tables), c("proteomics.classic", "proteomics.dia_limpa", "lipidomics.features",
+    expect_setequal(names(tables), c("proteomics.classic", "proteomics.dia_limpa", "proteomics.tmt", "lipidomics.features",
         "metabolomics.features", "transcriptomics.genes"))
-    expect_identical(omicGuiConfig("proteomics")$norm$ruv_design$route_tables, c(DIA_LIMPA = "dia_limpa"))
+    # KIT-441: TMT takes the classic table's rows with a default for a declared batch.
+    expect_identical(omicGuiConfig("proteomics")$norm$ruv_design$route_tables, c(DIA_LIMPA = "dia_limpa", TMT = "tmt"))
     for (name in names(tables)) {
         options <- ruvDesignOptions(tables[[name]])
         expected <- if (identical(name, "proteomics.dia_limpa")) append(ruvDesignIds, "legacy_correction", 5L) else ruvDesignIds
@@ -115,7 +123,7 @@ test_that("every omic carries the preset table: every design once, in four tiers
     }
 })
 
-test_that("each measured figure is the ticket's; the cells still running are pending, not numbers", {
+test_that("each measured figure is the ticket's (the batch rows: the KIT-314 counted tables); none is pending", {
     tables <- ruvDesignTables()
     for (name in names(tables)) {
         options <- ruvDesignOptions(tables[[name]])
@@ -143,15 +151,13 @@ test_that("each measured figure is the ticket's; the cells still running are pen
     # A figure measured in one scenario says so: the technical-replicate designs, and no other.
     single <- unlist(lapply(tables, \(table) vapply(table$options, \(option) isTRUE(option$single_scenario), NA)))
     ids <- unlist(lapply(tables, \(table) vapply(table$options, `[[`, "", "id")))
-    expect_identical(unname(ids[single]), rep("technical_replicates", 4L))
+    expect_identical(unname(ids[single]), rep("technical_replicates", 5L))
     trx <- ruvDesignOptions(tables[["transcriptomics.genes"]])$technical_replicates
     expect_identical(trx$status, "unavailable")
     expect_match(trx$unavailable, "added together into one sample before the analysis", fixed = TRUE)
     statuses <- unlist(lapply(tables, \(table) vapply(table$options, `[[`, "", "status")))
-    # KIT-314: the two candidate rows are pending ("Not yet checked on our simulations") in the five tables.
-    expect_identical(sum(statuses == "pending"), 10L)
-    expect_identical(unname(unlist(lapply(tables, \(table) vapply(Filter(\(option) identical(option$status, "pending"), table$options),
-        `[[`, "", "id")))), rep(ruvDesignBatchIds, 5L))
+    # KIT-441: the two batch rows are measured in every table (none pending).
+    expect_identical(sum(statuses == "pending"), 0L)
     expect_identical(sum(statuses == "unavailable"), 1L)
 })
 
@@ -176,7 +182,7 @@ test_that("the wording rulings of 2026-11-19 are the shipped notes and labels (R
             sprintf(paste("Use this one only if your groups were spread evenly over the batches and you expect few %s to",
                 "change. If you are not sure, use the first option."), features)
         }, info = name)
-        notes <- vapply(options[c("groups_all_features", "supplied_controls", "first_pass_nulls", "none")], `[[`, "", "note")
+        notes <- vapply(options[c("groups_all_features", "supplied_controls", "first_pass_nulls", "none", ruvDesignBatchIds)], `[[`, "", "note")
         expect_false(any(grepl("false discover|simulat|power|%", notes, ignore.case = TRUE)), info = name)
     }
     expect_match(ruvDesignOptions(tables[["proteomics.dia_limpa"]])$none$note, "For DIA with limpa the app starts on the first option",
@@ -535,6 +541,7 @@ ruvDesignClosed <- list(
     lipidomics.features = list(no = c(technical_replicates = "no_technical_replicates"),
         yes = c(groups_all_features = "technical_replicates_declared")))
 ruvDesignClosed$metabolomics.features <- ruvDesignClosed$lipidomics.features
+ruvDesignClosed$proteomics.tmt <- ruvDesignClosed$proteomics.classic
 
 test_that("(fourth pass item 2) only the options a route's run path takes can be chosen; the others say why; the defaults are M2 and M6", {
     tables <- ruvDesignTables()

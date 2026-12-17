@@ -19,9 +19,8 @@ if (length(arguments) != 3L) stop("usage: Rscript --vanilla entry.R <port> <run 
 # process, so the application must run here: where the shell's probe chose the systemd worker (whose controller is a
 # separate unit that would not see it), the plain launcher is used instead, and the reason says so.
 if (identical(Sys.getenv("MULTISCHOLAR_TEST_FEATURES"), "1")) {
-    options(MultiScholaR.ruv_design_panel = TRUE)
-    cat(sprintf("MSR-TEST-FEATURES %s\n", jsonlite::toJSON(list(variable = "MULTISCHOLAR_TEST_FEATURES",
-        ruv_design_panel = getOption("MultiScholaR.ruv_design_panel")), auto_unbox = TRUE)))
+    # KIT-443 PRE-1: the same switch also turns on the reference mapping (option MultiScholaR.reference_mapping).
+    cat(sprintf("MSR-TEST-FEATURES %s\n", jsonlite::toJSON(MultiScholaR:::applyTestFeatureOptions(), auto_unbox = TRUE)))
     probe <- tryCatch(jsonlite::fromJSON(Sys.getenv("MSR_LAUNCHER_PROBE"), simplifyVector = FALSE), error = function(error) NULL)
     if (is.list(probe) && identical(probe$launcher, "systemd")) {
         Sys.setenv(MSR_LAUNCHER_PROBE = jsonlite::toJSON(list(launcher = "process", reason = paste(

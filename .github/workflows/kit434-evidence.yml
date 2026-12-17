@@ -1,0 +1,157 @@
+name: KIT-434 evidence (replicate correlation rule)
+# START: change .github/kit434/dispatch.json in a commit and push it to kit-434 (a push that touches that file starts this run).
+# dispatch.json: {"jobs": "lifecycle" | "counted", "note": "..."}.
+#   lifecycle: the simulation on 4 scenarios x 2 arms x 2 data sets (timing and sanity), the limpa source check, 2 fixture files.
+#   counted:   the simulation of the pre-registered grid (24 scenarios x 2 arms x 80 data sets), the limpa check, all fixture files.
+# Aggregate tables only; no raw data; no token is printed (it goes to the snapshot-library action only).
+on:
+  push:
+    branches: [kit-434]
+    paths: [.github/kit434/dispatch.json]
+permissions:
+  contents: read
+env:
+  NOT_CRAN: "true"
+jobs:
+  plan:
+    runs-on: ubuntu-22.04
+    outputs:
+      mode: ${{ steps.p.outputs.mode }}
+      sim_shards: ${{ steps.p.outputs.sim_shards }}
+      fix_shards: ${{ steps.p.outputs.fix_shards }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: p
+        run: |
+          mode=$(jq -r '.jobs' .github/kit434/dispatch.json)
+          case "$mode" in lifecycle|counted) ;; *) echo "::error::jobs must be lifecycle or counted"; exit 1;; esac
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          if [ "$mode" = lifecycle ]; then
+            echo 'sim_shards=[1]' >> "$GITHUB_OUTPUT"; echo 'fix_shards=[1]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'sim_shards=[1,2,3,4,5,6,7,8]' >> "$GITHUB_OUTPUT"; echo 'fix_shards=[1,2,3,4,5,6]' >> "$GITHUB_OUTPUT"
+          fi
+  sim:
+    needs: plan
+    runs-on: ubuntu-22.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.sim_shards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: R 4.6.1, limma, limpa, statmod
+        run: .github/kit434/setup-light.sh
+      - name: Simulation
+        run: |
+          n=$(jq '.|length' <<< '${{ needs.plan.outputs.sim_shards }}')
+          Rscript --vanilla .github/kit434/sim.R "${{ needs.plan.outputs.mode }}" "${{ matrix.shard }}" "$n" "$RUNNER_TEMP/sim" "$(nproc)" 2>&1 | tee "$RUNNER_TEMP/sim.log"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kit434-sim-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/sim
+            ${{ runner.temp }}/sim.log
+          if-no-files-found: ignore
+  sim-summary:
+    needs: [plan, sim]
+    if: needs.plan.outputs.mode == 'counted'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kit434-sim-*
+          path: ${{ runner.temp }}/in
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core
+      - run: Rscript --vanilla .github/kit434/summary.R "$RUNNER_TEMP/in" "$RUNNER_TEMP/out" 2>&1 | tee "$RUNNER_TEMP/out.log"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kit434-sim-summary
+          path: |
+            ${{ runner.temp }}/out
+            ${{ runner.temp }}/out.log
+          if-no-files-found: ignore
+  limpa:
+    needs: plan
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: R 4.6.1, limma, limpa, statmod
+        run: .github/kit434/setup-light.sh
+      - run: Rscript --vanilla .github/kit434/limpa-check.R 2>&1 | tee "$RUNNER_TEMP/limpa.log"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kit434-limpa
+          path: ${{ runner.temp }}/limpa.log
+  fixtures:
+    needs: plan
+    runs-on: ubuntu-22.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.fix_shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The bundle's R and library (KIT-134 snapshot; internal packages with the read token; no cache)
+        uses: ./.github/actions/snapshot-library
+        with:
+          token: ${{ secrets.DEPS_READ_TOKEN }}
+          extra-packages: |
+            any::pkgload
+            any::testthat
+            any::jsonlite
+      - name: Reference BLAS and LAPACK (as run-tests)
+        run: |
+          sudo apt-get install -y --no-install-recommends libblas3 liblapack3 > /dev/null
+          sudo update-alternatives --set libblas.so.3-x86_64-linux-gnu /usr/lib/x86_64-linux-gnu/blas/libblas.so.3
+          sudo update-alternatives --set liblapack.so.3-x86_64-linux-gnu /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3
+      - name: Test files with a trace on duplicateCorrelation
+        run: |
+          n=$(jq '.|length' <<< '${{ needs.plan.outputs.fix_shards }}')
+          .github/kit434/fixture-shard.sh "${{ matrix.shard }}" "$n" "$RUNNER_TEMP/fix" "${{ needs.plan.outputs.mode }}" 2>&1 | tee "$RUNNER_TEMP/fix.log"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kit434-fix-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/fix/*.tsv
+            ${{ runner.temp }}/fix/*.txt
+            ${{ runner.temp }}/fix.log
+          if-no-files-found: ignore
+  fixtures-summary:
+    needs: [plan, fixtures]
+    if: always() && needs.fixtures.result != 'skipped'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kit434-fix-*
+          path: ${{ runner.temp }}/in
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core
+      - run: Rscript --vanilla .github/kit434/fixture-summary.R "$RUNNER_TEMP/in" "$RUNNER_TEMP/out" 2>&1 | tee "$RUNNER_TEMP/out.log"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kit434-fix-summary
+          path: |
+            ${{ runner.temp }}/out
+            ${{ runner.temp }}/out.log
+          if-no-files-found: ignore

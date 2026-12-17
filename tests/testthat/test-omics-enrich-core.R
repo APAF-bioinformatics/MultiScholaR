@@ -149,7 +149,9 @@ for (case in names(omicsEnrichCoreCases)) {
             # GUI audit R3, A107-03: a clusterProfiler run with another correction selected tells the user, through the
             # core's `notify` (W1 (b)'s frozen notice); a g:Profiler run notifies nothing, as before.
             expect_identical(run$notes, if (identical(omicsEnrichCoreCases[[case]]$taxon, "9606")) character() else
-                frozen$run$notes[[2L]], info = case)
+                c(frozen$run$notes[[2L]], if (omicsEnrichCoreCases[[case]]$live) c( # KIT-432 B2: the live kernel adds the coverage notices (0 of the 6 fixture proteins annotated)
+                  paste("[message NULL -]", "In comparison B_vs_A, 0 of 6 tested proteins (0.0 percent) have a Gene Ontology annotation and make up the background; the other proteins were left out of the lists and the background. The results describe these annotated proteins only."),
+                  paste("[warning NULL -]", "In comparison B_vs_A, only 0.0 percent of the tested proteins have a Gene Ontology annotation. The results describe these annotated proteins only, which are not a random sample of the genome. UniProt files some genes under a strain, so try the strain's taxon in the Taxon field."))), info = case)
             expect_identical(run$result[["names"]], paste(c("results", "method", "contrasts", "selected", "raw_contrast",
                 "contrasts_tbl", "pathway_dir", "annotation_match", "organism_filter", "service", "reference", "parameters",
                 "saved", if (identical(case, "kernel_gprofiler")) "small_list"), collapse = ","))
@@ -286,7 +288,8 @@ test_that("(F-16, D6 test 4) the enrichment state records its provenance, and a 
     expect_identical(entry$parameter_names, utils::head(diaEnrichmentOperation()$parameters, 9L))
     expect_identical(entry$parameter_names, names(declared))
     expect_identical(entry$values, declared)
-    expect_identical(entry$fixed, list(enrichment_background = "tested")) # KIT-205: the background rule marker
+    expect_identical(entry$fixed, list(enrichment_background = "tested",
+        enrichment_coverage = "floors_50_10")) # KIT-205: the background rule marker; KIT-432: the coverage rule marker
     # The state's config and description as today's save writes them (a result-class state: KIT-101 F-15's read).
     metadata <- readComponentMetadata(manager, manager$.context$snapshot$states$enrichment_completed)
     expect_identical(metadata$config, list(selected_contrast = "B_vs_A", analysis_method = "gprofiler2",
@@ -313,10 +316,10 @@ test_that("(F-16, D6 test 1) after a Run the record's enrichment step carries it
     # GUI audit R3, P-28: an unfiltered run records its nine (the declaration's first nine names). KIT-205: then the
     # fixed background rule marker.
     expect_identical(vapply(parameters, `[[`, "", "name"), c(utils::head(diaEnrichmentOperation()$parameters, 9L),
-        "enrichment_background"))
-    expect_identical(vapply(parameters, `[[`, "", "source"), c(rep("provenance", 9L), "fixed"))
+        "enrichment_background", "enrichment_coverage"))
+    expect_identical(vapply(parameters, `[[`, "", "source"), c(rep("provenance", 9L), "fixed", "fixed"))
     expect_identical(vapply(parameters, `[[`, "", "provenance"), c("input", "no_shipped_default", "no_shipped_default",
-        "no_shipped_default", "no_shipped_default", "no_shipped_default", "input", "input", "input", "fixed"))
+        "no_shipped_default", "no_shipped_default", "no_shipped_default", "input", "input", "input", "fixed", "fixed"))
     expect_false(any(grepl("enrichment_completed", seen$record$record$incomplete, fixed = TRUE)))
 })
 

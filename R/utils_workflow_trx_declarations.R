@@ -764,7 +764,11 @@ trxDaApply <- function(fit, contrast_entry) {
 #' `FDR` = Benjamini-Hochberg), sorted by p-value as the default's top table is.
 #' @noRd
 trxDaApplyVoom <- function(fit, contrast_entry, parsed, contrasts_matrix) {
-    moderated <- limma::eBayes(limma::contrasts.fit(fit, contrasts_matrix[, parsed$name, drop = FALSE]))
+    # KIT-445 (VAL-1102): trend and robust on, as every other limma path of the package; a record made before replays with
+    # eBayes' defaults (`workflowVoomModerationCurrent`, K445P-02).
+    moderation <- workflowVoomModerationCurrent()
+    moderated <- limma::eBayes(limma::contrasts.fit(fit, contrasts_matrix[, parsed$name, drop = FALSE]), trend = moderation,
+        robust = moderation)
     tested <- limma::topTable(moderated, coef = 1L, number = Inf, sort.by = "P", adjust.method = "BH")
     top_genes <- data.frame(logFC = tested$logFC, logCPM = tested$AveExpr, t = tested$t, PValue = tested$P.Value,
         FDR = tested$adj.P.Val, row.names = rownames(tested))
@@ -848,14 +852,23 @@ trxDaCount <- function(table) {
     list(up = sum(table$significant == "Up"), down = sum(table$significant == "Down"), ns = sum(table$significant == "NS"))
 }
 
+#' The limma-voom record's test text (KIT-445): the moderation as it ran.
+#' @param moderated Whether trend and robust were on.
+#' @noRd
+trxVoomTestText <- function(moderated) {
+    setting <- if (isTRUE(moderated)) "TRUE" else "FALSE"
+    sprintf("moderated t-test (eBayes, trend = %s, robust = %s)", setting, setting)
+}
+
 #' The model record of the manifest (decision 2): edgeR QL, as the kernel runs it (limma-voom when chosen, KIT-407).
 #' @noRd
 trxDaModel <- function(parameters) {
     # KIT-407 (VAL-925): the record names the test that was run; the default's record is as it was.
     if (identical(daTestMethod(parameters$da_test), "limma_voom")) {
-        return(list(model = "limma_voom", dispersion = "voom precision weights (TMM factors)", fit = "lmFit",
-            test = "moderated t-test (eBayes, trend = FALSE, robust = FALSE)", adjust = "BH", formula_used = parameters$formula,
-            w_columns = regmatches(parameters$formula, gregexpr("W_[0-9]+", parameters$formula))[[1L]], treat_applied = FALSE))
+        return(c(list(model = "limma_voom", dispersion = "voom precision weights (TMM factors)", fit = "lmFit",
+            test = trxVoomTestText(workflowVoomModerationCurrent()), adjust = "BH", formula_used = parameters$formula,
+            w_columns = regmatches(parameters$formula, gregexpr("W_[0-9]+", parameters$formula))[[1L]], treat_applied = FALSE),
+            workflowVoomModerationRecord()))
     }
     if (identical(daTestMethod(parameters$da_test), "wilcoxon")) {
         return(list(model = "wilcoxon", dispersion = "none", fit = "TMM-normalised CPM, ranks (log2 CPM, prior count 2, for the fold change)",
@@ -1319,15 +1332,64 @@ trxIntegrationRuvState <- function(manager) {
 #' @return TRUE when an input was written, else FALSE, invisibly.
 #' @noRd
 trxWriteIntegrationInput <- function(binding, manager, dir) {
-    source <- if (inherits(manager, "DIAStateAdapter")) withWorkflowStateScope(manager, function() trxIntegrationInputSource(manager))
+    # KIT-436: the differential analysis is read in the same scope as the source (an item of the input, or its status).
+    source <- if (inherits(manager, "DIAStateAdapter")) withWorkflowStateScope(manager, function() {
+        input <- trxIntegrationInputSource(manager)
+        if (!is.null(input)) input$differential <- trxIntegrationInputDifferential(manager, input)
+        input
+    })
     if (is.null(source)) {
         removeIntegrationInput(dir)
         return(invisible(FALSE))
     }
     writeIntegrationInput(dir, source$manifest, source$samples, list(transcriptomics = source$matrix),
         list(transcriptomics = source$features),
-        corrected = if (!is.null(source$corrected)) list(transcriptomics = source$corrected) else list())
+        corrected = if (!is.null(source$corrected)) list(transcriptomics = source$corrected) else list(),
+        differential = source$differential)
     invisible(TRUE)
+}
+
+#' The transcriptomics differential analysis as an item of the integration input (KIT-436): the store's DA when it was run
+#' on the current table (`workflowDaResultStatus`), per comparison the gene's `logFC`, `PValue` and `FDR` (edgeR's and the
+#' other tests' Benjamini-Hochberg adjusted p-value) from the contrast's saved table. No transcriptomics test applies TREAT
+#' (`treat_applied` is FALSE for every one), so tau (`treat_lfc`) is 0 and the requested cutoff is kept as
+#' `treat_lfc_requested`. Inside the owner's state scope.
+#' @param manager The session's owner. @param source `trxIntegrationInputSource()`'s value.
+#' @return `list(block, tables)` for `writeIntegrationInput(differential =)`.
+#' @noRd
+trxIntegrationInputDifferential <- function(manager, source) {
+    integrationInputDifferentialFor(manager, "transcriptomics", function() {
+        context <- manager$.context
+        reference <- context$snapshot$da_results
+        da <- resolveWorkflowStateValue(context, reference)
+        if (!identical(da$schema, "trx.da_results.v2") || length(da$assays) != 1L) {
+            stop("the stored differential analysis is not a single-assay transcriptomics result", call. = FALSE)
+        }
+        contrasts <- as.data.frame(da$contrasts, stringsAsFactors = FALSE)
+        comparisons <- lapply(seq_len(nrow(contrasts)), function(i) {
+            key <- as.character(contrasts$contrasts[[i]])
+            parsed <- trxParseContrastEntry(key)
+            product <- da$results[[key]]$products$da_contrast
+            if (is.null(product)) stop(sprintf("the comparison %s has no saved result", parsed$name), call. = FALSE)
+            table <- hydrateSavedWorkflowEntity(context$store, product)$value$assays[[da$assays]]$table
+            if (!all(c("GeneID", "logFC", "PValue", "FDR") %in% names(table))) {
+                stop(sprintf("the comparison %s lacks its Benjamini-Hochberg adjusted p-values", parsed$name), call. = FALSE)
+            }
+            list(id = key, name = parsed$name, expression = parsed$expr,
+                table = data.frame(feature_id = as.character(table$GeneID), log2fc = as.numeric(table$logFC),
+                    p_value = as.numeric(table$PValue), p_adjusted_bh = as.numeric(table$FDR), stringsAsFactors = FALSE))
+        })
+        requested <- as.numeric(da$parameters$lfc %||% 0)
+        list(ids = source$matrix$feature_id, comparisons = comparisons,
+            source = list(entity_id = reference$entity_id, sha256 = reference$payload$sha256, schema = da$schema,
+                state_entity_id = da$source$entity_id),
+            model = list(model = da$model$model %||% NA_character_, formula = da$parameters$formula %||% NA_character_,
+                treat_lfc = if (isTRUE(da$model$treat_applied) && is.finite(requested)) requested else 0,
+                treat_lfc_requested = if (is.finite(requested)) requested else 0,
+                threshold = as.numeric(da$parameters$qvalue %||% NA_real_), significance_method = "bh", adjustment = "BH"),
+            samples = source$samples, group_column = source$manifest$group_column,
+            biological_column = source$manifest$biological_sample_column)
+    })
 }
 
 #' The transcriptomics integration input (KIT-136; KIT-060 audit rows C3a, C3b). Where the head's RUVs state applied RUV
@@ -1395,7 +1457,11 @@ trxIntegrationInputSource <- function(manager) {
     if (!name_column %in% names(features)) features[[name_column]] <- gene_names
     # KIT-167: with the gate on and a gene table saved at count import, the gene-level mapping columns and the gene
     # length (counts unchanged); without one the features are as before.
-    if (referenceMappingEnabled()) features <- trxReferenceMappingFeatures(features, readReferenceGenes(manager))
+    if (referenceMappingEnabled()) {
+        stored <- readReferenceMapping(manager)
+        features <- trxReferenceMappingFeatures(features, readReferenceGenes(manager),
+            upid = referenceMappingUpid(stored$record), settings = referenceMappingSettings(stored$record))
+    }
     technical <- slots$technical_replicate_id
     if (!is.character(technical) || length(technical) != 1L || !isTRUE(technical %in% names(samples))) technical <- NA_character_
     manifest <- list(omic_type = "transcriptomics",

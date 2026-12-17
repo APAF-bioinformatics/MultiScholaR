@@ -1,0 +1,13 @@
+# The software citation. The DOI is added after the release is archived (POST-TAG(owner): add the Zenodo DOI in the post-tag
+# commit). Authors are the same people as Authors@R and CITATION.cff (tests/testthat/test-kit446-release-metadata.R).
+bibentry(
+    bibtype = "Manual",
+    title = paste0("MultiScholaR: ", meta$Title),
+    author = c(
+        person(given = "Ignatius", family = "Pang", comment = c(ORCID = "0000-0001-9703-5741")),
+        person(given = "William", family = "Klare", comment = c(ORCID = "0000-0002-1490-9704"))
+    ),
+    year = "2026",
+    note = paste("R package version", meta$Version),
+    url = "https://github.com/APAF-bioinformatics/MultiScholaR"
+)

@@ -1,5 +1,5 @@
 # The DuckDB extension is a separate installed artifact, built by configure.
-OBJECTS = init.o workflow_memory.o workflow_dia_exact_sum.o workflow_dia_ordered_reduce.o
+OBJECTS = init.o workflow_memory.o workflow_job.o workflow_dia_exact_sum.o workflow_dia_ordered_reduce.o
 PKG_CFLAGS = -fno-fast-math
 PKG_LIBS = $(if $(filter Linux,$(shell uname -s)),-ldl,)
 

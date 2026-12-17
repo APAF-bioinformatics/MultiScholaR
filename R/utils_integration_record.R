@@ -82,7 +82,8 @@ integrationRecordTexts <- function() {
         col_variance = "Variance explained in the selected features (%)",
         col_note = "Note",
         col_status_meaning = "Meaning",
-        legend_decided = "a decision recorded in the methods ledger; not expected to change",
+        # KIT-445 item 2 (DRAFT): no ledger vocabulary in the legend.
+        legend_decided = "a standard setting of the app",
         # KIT-240 (VAL-221 (4)): printed in every report; only a default that still waits carries this status.
         legend_provisional_default = "a default not yet confirmed",
         legend_user_set = "changed by the user from the default",
@@ -408,6 +409,12 @@ integrationRecordTexts <- function() {
         enrich_counts_lookup = ", STRING's name look-up has an entry for %d and none for %d",
         enrich_counts_lookup_unavailable = ", STRING's name look-up could not be reached",
         enrich_counts_lookup_not_recorded = ", STRING's name look-up: not recorded",
+        # KIT-433 (DRAFT): the reference organism route. %s: the reference; %d: resolved to one STRING identifier, of the
+        # ranked features, ambiguous, without a match, set aside as a second feature on one identifier.
+        enrich_counts_reference = paste("; reference organism mapping to %s: %d of %d resolved to one STRING identifier,",
+            "%d ambiguous, %d without a match, %d set aside as a second feature on one identifier"),
+        enrich_counts_reference_floor = paste("; fewer than %.0f%% of the features could be matched, so the enrichment",
+            "describes only part of the data"),
         # %d: with an entry, sent, with none.
         methods_enrich_string_lookup = "STRING's name look-up has an entry for %d of the %d identifiers sent and none for %d.",
         # %d: sent.
@@ -415,6 +422,22 @@ integrationRecordTexts <- function() {
             "how many of the %d identifiers sent STRING has an entry for."),
         methods_enrich_string_lookup_not_recorded = paste("Not recorded: how many of the identifiers STRING has an entry",
             "for, because this STRING answer was saved before the look-up was added."),
+        # KIT-433 (DRAFT): the Methods sentence of the reference organism route. %s: the reference, its UniProt proteome id,
+        # release, the coverage, the e-value, the identity floor (a phrase), the STRING species; %d: resolved, ranked
+        # features, (%.0f %%) the share, ambiguous, without a match, set aside; %s: the reference mapping's identity
+        # checksum (its settings), the checksum of the identifier columns read, the cross-reference table's checksum.
+        methods_enrich_reference = paste("The identifiers sent to STRING were those of the reference organism mapping",
+            "(reciprocal best hits of DIAMOND v2.2.8 searches of the strain's proteins against %s, UniProt proteome %s,",
+            "release %s, at least %s %% of both sequences covered, e-value at most %s, %s), STRING species %s: %d of %d",
+            "features (%.0f %%) resolved to one STRING identifier, %d were ambiguous and left out, %d had no match and",
+            "%d were set aside as a second feature on one identifier (of several features on one identifier the one with",
+            "the highest mean over the biological samples was kept). The mapping has not been validated; proteins without",
+            "a one-to-one partner leave the list and the background, and a gene with no counterpart in the reference can",
+            "pair with a paralogue and take its terms. Checksums: the reference mapping's settings %s, the identifier columns read %s,",
+            "cross-reference table %s."),
+        methods_enrich_reference_not_recorded = "not recorded",
+        methods_enrich_reference_floor = paste("Fewer than %.0f %% of the features could be matched, so the enrichment",
+            "describes only part of the data."),
         # KIT-429 (DRAFT): the Methods clause for STRING's own limits (no count in it).
         methods_enrich_limits_string = paste("STRING tests each gene as if it were independent of the others, so genes that",
             "vary together make its p-values too small, and when a large share of the data set follows the factor it",
@@ -742,6 +765,8 @@ integrationRecordResultsPublication <- function(manager, model_reference, result
             claim = list(group_corrected = results$claim$group_corrected, corrections = as.list(results$claim$corrections),
                 uncorrected = isTRUE(results$claim$uncorrected)),
             outputs = integrationOutputsRecord(results), output_tables = integrationStoreOutputTables(context, results))
+        # KIT-443 (PRE-2): the pairing table, when a batch was declared; absent otherwise.
+        if (!is.null(results$pairing_association)) export$results$pairing_association <- as.list(results$pairing_association)
         snapshot$exports[[INTEGRATION_MODEL_OPERATION]] <- export
         publishWorkflowStateHead(context, snapshot)
         invisible(TRUE)
@@ -846,7 +871,7 @@ integrationRecordAnalysis <- function(manager, analysis, export) {
     if (!is.null(results)) {
         # KIT-152: the further figures' tables stay in the store; the record keeps what they show and their settings.
         results$output_tables <- NULL
-        for (name in c("tables", "figures", "association")) {
+        for (name in c("tables", "figures", "association", if (!is.null(results$pairing_association)) "pairing_association")) {
             results[[name]] <- as.data.frame(results[[name]], stringsAsFactors = FALSE)
         }
         results_spec <- integrationResultsParameterSpec()
