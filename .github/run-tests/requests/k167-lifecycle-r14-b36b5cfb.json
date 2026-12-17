@@ -1,0 +1,67 @@
+{
+  "requested_by": "KIT-167 lifecycle rerun 4 (VAL-1168, the single final run), r1.4: declaration check then v8 map and checks chk",
+  "label": "KIT-167 lifecycle (Linux) rerun 4 r1.4 b36b5cfb",
+  "package_commit": "b36b5cfbca3e0a9dc2800abe16eda899ad7b102c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/check-declaration.R",
+      "args": [
+        "lifecycle"
+      ],
+      "env": {},
+      "out": "k167d-decl",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-run.R",
+      "args": [
+        "lifecycle",
+        "docs/qa/workflow-execution/kit/kit-167/evidence",
+        "lifecycle",
+        "k167-lc-v8",
+        "--dataset",
+        "v8_UP000000750",
+        "--arms",
+        "map",
+        "--chunks",
+        "4"
+      ],
+      "env": {},
+      "out": "val-out",
+      "out_pattern": "\\.(tsv|txt|log|json|md|sha256)$",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-run.R",
+      "args": [
+        "lifecycle",
+        "docs/qa/workflow-execution/kit/kit-167/evidence",
+        "lifecycle",
+        "k167-lc-chk",
+        "--dataset",
+        "checks",
+        "--arms",
+        "chk",
+        "--chunks",
+        "4"
+      ],
+      "env": {},
+      "out": "val-out",
+      "out_pattern": "\\.(tsv|txt|log|json|md|sha256)$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
