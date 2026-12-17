@@ -1,0 +1,57 @@
+{
+  "requested_by": "KIT-167 lifecycle Linux rerun after the correction pass (VAL-1153; VAL-54 mechanics rerun 2 of 3): two invocations, v8 map and checks chk",
+  "label": "KIT-167 lifecycle (Linux) corrected 87171eab",
+  "package_commit": "87171eab64d2d6eae022cc249e3cad3d22127c0f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-run.R",
+      "args": [
+        "lifecycle",
+        "docs/qa/workflow-execution/kit/kit-167/evidence",
+        "lifecycle",
+        "k167-lc-v8",
+        "--dataset",
+        "v8_UP000000750",
+        "--arms",
+        "map",
+        "--chunks",
+        "4"
+      ],
+      "env": {},
+      "out": "val-out",
+      "out_pattern": "\\.(tsv|txt|log|json|md|sha256)$",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-run.R",
+      "args": [
+        "lifecycle",
+        "docs/qa/workflow-execution/kit/kit-167/evidence",
+        "lifecycle",
+        "k167-lc-chk",
+        "--dataset",
+        "checks",
+        "--arms",
+        "chk",
+        "--chunks",
+        "4"
+      ],
+      "env": {},
+      "out": "val-out",
+      "out_pattern": "\\.(tsv|txt|log|json|md|sha256)$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
