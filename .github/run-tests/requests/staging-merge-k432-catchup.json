@@ -1,0 +1,18 @@
+{
+  "requested_by": "staging merge agent (coordinator go): targeted regression for the catch-up merge of staging 273d778ce (KIT-445) into staging-merge-k432; head vs staging; ceiling 3 rh",
+  "label": "staging-merge-k432 catch-up ad9ae7660ddcef494281d2dee010b6e0cc07ece3 vs staging 273d778ce targeted",
+  "package_commit": "ad9ae7660ddcef494281d2dee010b6e0cc07ece3",
+  "base_commit": "273d778cef049de1046d902cbfe8277dc1ec3417",
+  "tools_ref": "",
+  "tests": ["test-workflow-analysis-record.R","test-kit432-annotation-assembly.R","test-kit432-coverage-kernel.R","test-kit432-coverage-rule.R","test-kit432-coverage-step.R","test-kit432-trx-uniprot.R","test-kit432-user-annotation-run.R","test-kit432-user-annotation.R","test-kit445-gui-defects.R","test-omic-summary-module.R","test-omic-enrich-module.R","test-omic-da-module.R","test-workflow-omics-binding-steps.R","test-kit407-trx-da-test-choice.R","test-kit418-enrichment-background.R","test-reference-mapping-enrichment.R"],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
