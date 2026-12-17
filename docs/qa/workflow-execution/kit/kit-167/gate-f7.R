@@ -86,8 +86,23 @@ k167E8Decide <- function(path, units) {
     }
     m <- utils::read.delim(path, colClasses = "character", na.strings = character(), quote = "",
                            stringsAsFactors = FALSE)
+    if (anyDuplicated(units) || length(units) == 0L) stop("k167E8Decide: the counted units are empty or repeated")
     stats::setNames(lapply(names(K167_E8_RULE), function(id) {
-        k167E8Interval(m$status[m$metric == id & m$unit %in% units], id)
+        rows <- m[m$metric == id & m$unit %in% units, , drop = FALSE]
+        # K167C-03: fail closed. Exactly one well-formed row per counted unit and metric; anything else is no result.
+        n_rows <- table(factor(rows$unit, levels = units))
+        if (any(n_rows != 1L)) {
+            stop(sprintf("k167E8Decide: %s has %d units without a row and %d with repeated rows; no result", id,
+                         sum(n_rows == 0L), sum(n_rows > 1L)), call. = FALSE)
+        }
+        rule <- K167_E8_RULE[[id]]
+        ok <- vapply(rows$status, function(s) {
+            parts <- strsplit(strsplit(s, ";", fixed = TRUE)[[1L]], "=", fixed = TRUE)
+            got <- vapply(parts, function(p) if (length(p) == 2L && grepl("^[0-9]+$", p[[2L]])) p[[1L]] else NA_character_, "")
+            all(c(rule$x, rule$n) %in% got)
+        }, logical(1))
+        if (!all(ok)) stop(sprintf("k167E8Decide: %s has %d rows without its counts; no result", id, sum(!ok)), call. = FALSE)
+        k167E8Interval(rows$status, id)
     }), names(K167_E8_RULE))
 }
 

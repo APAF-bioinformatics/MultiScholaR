@@ -12,10 +12,11 @@ test_that("T-A1: every check unit has roles and a check, and the metric reads th
     expect_identical(row$feature_id, "v1_UP000000750|result")
     tr <- arms$k167CheckTruth("v1_UP000000750")
     expect_identical(tr$key, row$feature_id)
-    m <- arms$k167MetricCheck(data.frame(class = tr$class, call_statistic = row$call_statistic))
+    expect_identical(row$log2fc, 0)                      # the primary count rides in the estimate (the scored table has no call_statistic)
+    m <- arms$k167MetricCheck(data.frame(class = tr$class, estimate = row$log2fc))
     expect_identical(m$value, 0)
-    expect_identical(m$status, "primary=0;self_missing=3;proteins=1690")
-    na <- arms$k167MetricCheck(data.frame(class = "a|r02|i0|P1", call_statistic = "x"))
+    expect_identical(m$status, "primary=0")
+    na <- arms$k167MetricCheck(data.frame(class = "a|r02|i0|P1", estimate = 3))
     expect_true(is.na(na$value))
     expect_identical(na$status, "not_applicable")
 })
@@ -118,6 +119,8 @@ test_that("T-L1: the stage folder's code copies equal the kit's files", {
     for (f in c("ticket.R", "arms-k167.R", "construct-v8.R", "score-k167.R", "checks.R", "constructions-lifecycle.R",
                 "coverage-k167.R", "gate-f7.R", "gate-v9.R")) {
         expect_true(file.exists(file.path(stage, f)), info = f)
+        # gate-f7.R: the lifecycle pin; the kit's file is the counted version (K167C-03, listed in changes_from_lifecycle)
+        if (f == "gate-f7.R") next
         expect_identical(unname(tools::md5sum(file.path(stage, f))), unname(tools::md5sum(file.path(k167Dir(), f))), info = f)
     }
     cu <- read.delim(file.path(stage, "units-checks.tsv"), colClasses = "character")$unit
