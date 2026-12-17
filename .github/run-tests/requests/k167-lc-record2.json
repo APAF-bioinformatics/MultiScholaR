@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-167 lifecycle record phase, VAL-54 mechanics attempt 2 of 3 (more than 90 min after PRIDE refused attempt 1 at about 13:39 UTC); expected 0.3 rh",
+  "label": "KIT-167 lifecycle record phase attempt 2",
+  "package_commit": "323ae6cd34b86f16df03f6eaee93ac0785ed90e1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/record-twin.R",
+      "args": [
+        "record",
+        "docs/qa/workflow-execution/kit/kit-167",
+        "lc",
+        "--range-members",
+        "--range-backoff",
+        "30"
+      ],
+      "env": {},
+      "out": "val-out",
+      "out_pattern": "\\.(tsv|txt|log|json|sha256)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
