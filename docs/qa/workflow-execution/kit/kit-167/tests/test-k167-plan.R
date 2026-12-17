@@ -35,3 +35,15 @@ test_that("T-PLAN-2: every departure from the plan is no result", {
     other <- f$prov; other$package_commit[2L] <- "q"
     expect_false(chk(prov = other)$ok)                                        # requests on different commits
 })
+
+test_that("T-READ-1: the check readers need exactly one well-formed row per counted unit and no more (K167C-03)", {
+    us <- c("v1_a", "v2_b", "v4_c")
+    ok <- data.frame(unit = us, call_statistic = c("primary=0;proteins=5", "primary=2;rows=3", "primary=0"), stringsAsFactors = FALSE)
+    expect_identical(unname(pr$k167ReadCheckCounts(ok, us)), c(0L, 2L, 0L))
+    expect_error(pr$k167ReadCheckCounts(ok[-2L, ], us), "no result")                        # a missing unit
+    expect_error(pr$k167ReadCheckCounts(rbind(ok, ok[1L, ]), us), "no result")              # a repeated row
+    bad <- ok; bad$call_statistic[3L] <- "arm_not_completed"
+    expect_error(pr$k167ReadCheckCounts(bad, us), "no result")                              # a malformed row
+    expect_error(pr$k167ReadCheckCounts(ok, c(us, "v1_a")), "no result")                    # repeated counted units
+    expect_identical(names(pr$k167ReadCheckCounts(rbind(ok, data.frame(unit = "other", call_statistic = "primary=9")), us)), us)
+})

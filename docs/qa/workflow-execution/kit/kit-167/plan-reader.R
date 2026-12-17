@@ -37,3 +37,20 @@ k167PlanCheck <- function(plan, cells, provenance, expected) {
     if (any(obs$exit != "completed")) add("%d cells did not complete", sum(obs$exit != "completed"))
     list(ok = length(problems) == 0L, problems = problems)
 }
+
+#' K167C-03 for the check readers (V1, V2 and V4; V7's `k167V7Read` is already fail closed on missing, repeated and
+#' malformed lines): the primary count of each counted check unit from a calls.tsv-shaped table (`unit`, `call_statistic`).
+#' Exactly one well-formed row per unit, or no result.
+#' @return the named integer vector of primary counts (names = `units`); stops with "no result" otherwise
+k167ReadCheckCounts <- function(calls, units) {
+    if (!length(units) || anyDuplicated(units)) stop("k167ReadCheckCounts: the counted units are empty or repeated; no result", call. = FALSE)
+    n <- table(factor(calls$unit[calls$unit %in% units], levels = units))
+    if (any(n != 1L)) {
+        stop(sprintf("k167ReadCheckCounts: %d units without a row and %d with repeated rows; no result", sum(n == 0L), sum(n > 1L)),
+             call. = FALSE)
+    }
+    txt <- as.character(calls$call_statistic[match(units, calls$unit)])
+    ok <- grepl("^primary=[0-9]+(;[^;=]+=[^;]*)*$", txt)
+    if (!all(ok)) stop(sprintf("k167ReadCheckCounts: %d rows without a primary count; no result", sum(!ok)), call. = FALSE)
+    stats::setNames(as.integer(sub("^primary=([0-9]+).*$", "\\1", txt)), units)
+}

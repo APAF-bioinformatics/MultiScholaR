@@ -13,15 +13,16 @@ step <- function(id, expr) {
     cat(sprintf("KIT167DECL step=%s status=%s\n", id, r))
     invisible(r)
 }
+phase <- { a <- commandArgs(TRUE); if (length(a)) a[[1L]] else "lifecycle" }   # "amended" reads declaration-amendments.json
 lib <- msrval::valLibraryTable()
 chk <- NULL
-step("check_declaration", chk <<- msrval::valCheckDeclaration(".", ev, "lifecycle", at = "HEAD", phase = "lifecycle", library_table = lib))
+step("check_declaration", chk <<- msrval::valCheckDeclaration(".", ev, "lifecycle", at = "HEAD", phase = phase, library_table = lib))
 if (!is.null(chk)) {
     decl <- chk$declaration
     for (ds in decl$datasets) {
         step(paste0("units_", ds$id), {
             u <- msrval::valUnits(file.path(ev, "lifecycle", ds$units$table))
-            msrval::valCheckDeclaration(".", ev, "lifecycle", at = "HEAD", phase = "lifecycle", library_table = lib, units = u$unit)
+            msrval::valCheckDeclaration(".", ev, "lifecycle", at = "HEAD", phase = phase, library_table = lib, units = u$unit)
         })
     }
     step("regimes", msrval::valClassifierRegimes(decl, file.path(ev)))
