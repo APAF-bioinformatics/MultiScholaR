@@ -1,0 +1,18 @@
+{
+  "requested_by": "staging merge agent (coordinator go): five files at b2 head 032b380b9 after the correction pass",
+  "label": "staging-merge-b2 head 032b380b9 five files",
+  "package_commit": "032b380b9f82f5d632c14b0a5be45c452662a6a0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": ["test-omic-da-module.R", "test-omic-enrich-module.R", "test-workflow-omics-binding-steps.R", "test-kit418-enrichment-background.R", "test-workflow-omics-declarations.R"],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
