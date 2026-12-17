@@ -1,0 +1,18 @@
+{
+  "requested_by": "staging merge agent (b2 correction pass per coordinator ruling): five failing files on b2 fix 51b8e1f49 vs kit-434 alone 5392aec1c; KIT-073 fixture re-freeze script",
+  "label": "staging-merge-b2 fix 51b8e1f49 vs kit-434 alone 5392aec1c, five files + kit073 refreeze",
+  "package_commit": "51b8e1f494d6afdc303aa6ef0af5d74e96c5c741",
+  "base_commit": "5392aec1c363b4b8b9738311cf1a6d953ffa2795",
+  "tools_ref": "",
+  "tests": ["test-omic-da-module.R", "test-omic-enrich-module.R", "test-workflow-omics-binding-steps.R", "test-workflow-omics-declarations.R", "test-kit418-enrichment-background.R"],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [{"path": "docs/qa/workflow-execution/kit/kit-418/b2-refreeze-kit073.R", "args": ["b2-refreeze-out"], "env": {}, "out": "b2-refreeze-out", "timeout_minutes": 60}],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
