@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-167 item 3 record twin, VAL-54 rerun 1 of 3 (coordinator ruling): same rows, download diagnostics, script limit 45 min; ceiling 1.4 rh total twin",
+  "label": "KIT-167 record twin rerun 89b995be",
+  "package_commit": "89b995be1c9d31bcb70c694d2b34506477a74553",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/record-twin.R",
+      "args": [
+        "record",
+        "docs/qa/workflow-execution/kit/kit-167",
+        "twinc"
+      ],
+      "env": {},
+      "out": "val-out",
+      "out_pattern": "\\.(tsv|txt|log|json|sha256)$",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
