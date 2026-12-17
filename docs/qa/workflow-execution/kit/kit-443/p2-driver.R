@@ -612,6 +612,31 @@ main <- function() {
                 A$set(list(`de-run_da_analysis` = 1L))
             })
             state$gate <- da_gate(A, "metabolomics", NA_integer_, "~ 0 + group")
+            # VAL-1143: read-only. The accepted metabolomics DA results, read with the package's own reader, one Parquet per view
+            # (integration-da/metabolomics/da_metabolomics_<assay>.parquet, outside the integration input, whose da_<view>.parquet
+            # names are the package's own). Nothing is printed but a fixed status line; an absent or refused DA leaves the run as it was.
+            da_written <- tryCatch(shiny::isolate({
+                manager <- A$manager()
+                reference <- manager$.context$snapshot$da_results
+                if (is.null(reference)) FALSE else {
+                    manifest <- get("resolveWorkflowStateValue", ns)(manager$.context, reference)
+                    long <- get("readWorkflowOmicsDaResults", ns)(get("metabolomicsDeclarationBinding", ns), manager, manifest)[["da_metabolites_long"]]
+                    cols <- c("metabolite_id", "logFC", "raw_pvalue", "fdr_value_bh", "assay", "comparison")
+                    if (!is.data.frame(long) || !nrow(long) || !all(cols %in% names(long))) FALSE else {
+                        da_dir <- file.path(out_dir, "integration-da", "metabolomics")
+                        dir.create(da_dir, recursive = TRUE, showWarnings = FALSE)
+                        for (assay in unique(as.character(long$assay))) {
+                            part <- as.data.frame(long[as.character(long$assay) == assay, cols, drop = FALSE], stringsAsFactors = FALSE)
+                            part[c("metabolite_id", "assay", "comparison")] <- lapply(part[c("metabolite_id", "assay", "comparison")], as.character)
+                            part[c("logFC", "raw_pvalue", "fdr_value_bh")] <- lapply(part[c("logFC", "raw_pvalue", "fdr_value_bh")], as.double)
+                            rownames(part) <- NULL
+                            get("writeIntegrationInputParquet", ns)(part, file.path(da_dir, sprintf("da_metabolomics_%s.parquet", assay)))
+                        }
+                        TRUE
+                    }
+                }
+            }), error = function(e) FALSE)
+            say("%s", if (isTRUE(da_written)) "metabolomics DA results: written" else "metabolomics DA results: not written (absent or refused)")
             target <- file.path(out_dir, "integration", "metabolomics")
             written <- tryCatch(get("writeOmicsIntegrationInput", ns)(get("metabolomicsDeclarationBinding", ns), A$manager(), target), error = function(e) e)
             note("metab_integration_input_written", isTRUE(as.vector(written)), if (inherits(written, "error")) conditionMessage(written) else "writeOmicsIntegrationInput")
