@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-167 item 3 record twin, rerun 1 of 3 (job a) after a wrapper install defect with no result (0.18 rh); script limit 45 min; twin ceiling 2.8 rh",
+  "label": "KIT-167 record twin rerun d 04d209dd",
+  "package_commit": "04d209dd3c2ae75ed44629f00e94700f67b5dc4a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/record-twin.R",
+      "args": [
+        "record",
+        "docs/qa/workflow-execution/kit/kit-167",
+        "twinc"
+      ],
+      "env": {},
+      "out": "val-out",
+      "out_pattern": "\\.(tsv|txt|log|json|sha256)$",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
