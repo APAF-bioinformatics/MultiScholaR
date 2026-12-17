@@ -65,7 +65,7 @@ unitTruth <- function(unit, prep_unit) {
 #' The shipped mapping of the unit's strain proteins against its R' (the package's `mapStrainToReference`, plain
 #' headers, threads 4); the DA table of `k167KernelV8()` with unit-prefixed keys
 mapArm <- function(unit, inputs) {
-    k167EnsureEngine(msrval::valInputPath("engine_linux"))
+    k167EnsureEngine(msrval::valInputPath("engine_linux", "diamond"))
     con <- k167VerifiedUnit(unit, inputs$files$fasta)
     text <- k167ConstructionText(con)
     dir <- tempfile("k167-unit-")
@@ -81,6 +81,6 @@ mapArm <- function(unit, inputs) {
 
 #' The check arm (arms-k167.R): one result row per check unit
 chkArm <- function(unit, inputs) {
-    k167EnsureEngine(msrval::valInputPath("engine_linux"))
+    k167EnsureEngine(msrval::valInputPath("engine_linux", "diamond"))
     k167CheckArm(unit, inputs)
 }
