@@ -260,7 +260,7 @@ pr_gff <- function() pr_cached("gff", function() {
     type <- vapply(parts, function(p) p[[3L]], ""); attr <- vapply(parts, function(p) p[[9L]], "")
     attr <- attr[type == "CDS"]
     key <- function(k) sub(paste0("^;?", k, "="), "", pm_extract(attr, paste0("(^|;)", k, "=[^;]+")))
-    g <- data.frame(locus = key("locus_tag"), protein = key("protein_id"), gene = key("gene"), stringsAsFactors = FALSE)
+    g <- data.frame(locus = key("locus_tag"), protein = key("protein_id"), gene = key("gene"), product = key("product"), stringsAsFactors = FALSE)
     g <- g[!is.na(g$protein) & !is.na(g$locus), , drop = FALSE]
     pg_register(c(g$locus, g$protein, g$gene))
     g
@@ -576,9 +576,18 @@ pr_build <- function(acc, omic, source, o, t, ko, kt, rows, fam_t, design, look,
 
 pr_cr <- function(id, fc) list(id = id, fc = fc)
 
+#' Group (a), the Isd proteins (plan 6.4, rev 8, VAL-1154): the GFF gene tag matches ^isd[A-I]$ OR the GFF product description matches PR_ISD_PRODUCT (case-insensitive).
+#' Annotation text only; no application value is used. The same set is applied to our side and to theirs.
+PR_ISD_PRODUCT <- "iron-regulated surface determinant|\\bisd[A-I]\\b"
+pr_isd_set <- function(gff) {
+    by_tag <- !is.na(gff$gene) & grepl("^isd[A-I]$", gff$gene)
+    by_product <- !is.na(gff$product) & grepl(PR_ISD_PRODUCT, gff$product, ignore.case = TRUE)
+    unique(pm_strip_version(gff$protein[by_tag | by_product]))
+}
+
 pr_named_proteins <- function(acc, o, w) {
     gff <- pr_gff(); map <- pr_mapping()
-    isd <- unique(pm_strip_version(gff$protein[!is.na(gff$gene) & grepl("^isd[A-I]$", gff$gene)]))
+    isd <- pr_isd_set(gff)
     purine_up <- pr_purine_uniprot()
     purine <- unique(pm_strip_version(map$strain_accession[!is.na(map$reference_accession_used) & map$reference_accession_used %in% purine_up]))
     ko <- pm_strip_version(o$id); kw <- pm_strip_version(w$name)
@@ -688,6 +697,9 @@ pr_metab_available <- function(opt) {
     }, error = function(e) FALSE)
 }
 
+#' Groups c and d, always written: one stopped or scaled view gives the groups on the other view, not_testable with a reason when fewer than 3 members (plan 6.4, rev 7).
+pr_metab_groups <- function(acc, views) pr_guarded(acc, "metabolomics", "sd10", function() pr_named_metab(acc, views))
+
 pr_run_metab <- function(acc, opt) {
     views <- list(); gate <- NULL
     root <- opt[["da-root"]]
@@ -729,7 +741,7 @@ pr_run_metab <- function(acc, opt) {
             views[[v$key]] <<- list(o = o, s = s, scale = scale)
         })
     }
-    pr_guarded(acc, "metabolomics", "sd10", function() pr_named_metab(acc, views))   # one stopped or scaled view: groups c and d on the other, not_testable with a reason when fewer than 3 members (plan 6.4, rev 7)
+    pr_metab_groups(acc, views)
     invisible(NULL)
 }
 

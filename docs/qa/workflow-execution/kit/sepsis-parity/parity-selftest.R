@@ -52,6 +52,33 @@ st_fixtures <- list(
         identical(pm_orient(a, -a, keep)$status, "reversed") && identical(pm_orient(a, 1.1 * a, keep)$status, "pass") &&
             identical(pm_orient(a[1:20], a[1:20], keep[1:20])$status, "few") && identical(pm_orient(a, 5 * a, keep)$status, "scale")
     },
+    isd_group_by_tag_or_description = function() {
+        g <- data.frame(locus = paste0("L", 1:5), protein = c("WP_1.1", "WP_2.1", "WP_3.1", "WP_4.1", "WP_5.1"),
+            gene = c("isdB", NA, NA, "hemE", NA),
+            product = c("heme uptake protein IsdB", "LPXTG-anchored heme-scavenging protein IsdA", "staphylobilin-forming heme oxygenase IsdI",
+                "uroporphyrinogen decarboxylase", "haptoglobin-binding heme uptake protein HarA"), stringsAsFactors = FALSE)
+        tag_only <- unique(pm_strip_version(g$protein[!is.na(g$gene) & grepl("^isd[A-I]$", g$gene)]))
+        both <- pr_isd_set(g)
+        length(tag_only) == 1L && identical(sort(both), c("WP_1", "WP_2", "WP_3")) &&
+            identical(pr_isd_set(data.frame(protein = "WP_9.1", gene = NA, product = "Iron-Regulated Surface Determinant protein", stringsAsFactors = FALSE)), "WP_9")
+    },
+    metabolite_groups_are_always_called_and_gc_first = function() {
+        pg_reset_universe(); on.exit(pg_reset_universe())
+        mk <- function(keys, sgn) {
+            k <- length(keys); lfc <- sgn * seq(1, 2, length.out = k)
+            o <- data.frame(hmdb = unname(PR_NAMED_HMDB[keys]), namekey = keys, lo = lfc, po = rep(0.001, k), ao = rep(0.001, k), stringsAsFactors = FALSE)
+            s <- data.frame(hmdb = unname(PR_NAMED_HMDB[keys]), namekey = keys, lt = lfc, at = rep(0.001, k), stringsAsFactors = FALSE)
+            list(o = o, s = s, scale = FALSE)
+        }
+        gc <- mk(c("cholesterol", "palmiticacid", "oleicacid"), 1); lc <- mk("palmiticacid", -1)   # palmitic acid in both views: GC-MS (up) must be used, not LC-MS (down)
+        both <- pp_new(); pr_metab_groups(both, list(gc = gc, lc = lc)); tb <- pp_table(both)
+        one <- pp_new(); pr_metab_groups(one, list(lc = lc)); t1 <- pp_table(one)
+        pick <- function(t, m, g) t$estimate[t$measure_id == m & t$group_id %in% g]
+        src <- paste(deparse(body(pr_run_metab)), collapse = " ")
+        identical(pick(tb, "g_up_ours", "c"), 3) && identical(pick(tb, "g_down_ours", "c"), 0) && identical(pick(tb, "g_up_theirs", "c"), 3) &&
+            sum(t1$measure_id == "g_reason" & t1$label == "view_stopped") == 2L &&
+            grepl("pr_metab_groups(acc, views)", src, fixed = TRUE) && !grepl("length(views)", src, fixed = TRUE)   # the call is not conditional on both views (rev 6 defect)
+    },
     o_d_bar_is_ninety_percent = function() {
         a <- c(seq(-3, -1.1, length.out = 50), seq(1.1, 3, length.out = 50)); keep <- rep(TRUE, 100)
         flip <- function(k) { r <- a; i <- round(seq(1, 100, length.out = k)); r[i] <- -r[i]; r }
