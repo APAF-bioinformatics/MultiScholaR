@@ -87,11 +87,11 @@ jobs:
           patch -d "$RUNNER_TEMP/p" -p1 < "$K450/run-job-450.patch"
           echo "$PATCHED_SHA256  $RUNNER_TEMP/p/run-job.R" | sha256sum -c -
           Rscript --vanilla -e 'invisible(parse(commandArgs(TRUE)[[1]])); cat("the patched driver parses\n")' "$RUNNER_TEMP/p/run-job.R"
-      - name: Self-test (synthetic data; the measures, the class_label kind, the writer, jobs B and C on KIT-447's synthetic study)
+      - name: "Self-test (synthetic data; measures, class_label kind, writer; the fixture pipeline runs in jobs B and C before any benchmark file is read)"
         run: |
           set +e
           S="$RUNNER_TEMP/private-selftest"; mkdir -p "$S" "$RUNNER_TEMP/upload-selftest"
-          Rscript --vanilla "$K450/main.R" selftest --harness "$RUNNER_TEMP/harness" --out "$RUNNER_TEMP/upload-selftest" --private "$S" --fixture true --patched "$RUNNER_TEMP/p/run-job.R" > "$S/console.log" 2>&1
+          Rscript --vanilla "$K450/main.R" selftest --harness "$RUNNER_TEMP/harness" --out "$RUNNER_TEMP/upload-selftest" --private "$S" --fixture false --patched "$RUNNER_TEMP/p/run-job.R" > "$S/console.log" 2>&1
           status=$?
           echo "self-test exit $status"
           [ -f "$S/stage-log.txt" ] && cat "$S/stage-log.txt"
