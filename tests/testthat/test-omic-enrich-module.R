@@ -136,8 +136,12 @@ omicEnrichW1UiParts <- function(ui) {
 # help and two notes, the cutoff's label and help, the clusterProfiler table legend, the HTML digest (kit-203/dumps/).
 # OMIC_ENRICH_FROZEN_UI_START
 omicEnrichW1FrozenUi <- list(
-    html = "b2e61795d5472229db410d22bb41ecd13728f369fbe9c2778d844d7b1d0bba17",
+    # KIT-432 R1: the annotation-source control (B3) added; the changes are checked against the rendered HTML of base and head.
+    html = "a8de2700d1c1cd944db4d06b1b5d0d883415b768391c08338f9ce42deeaaa62d",
     inputs = c(
+        "enrichment_analysis-annotation_file", "enrichment_analysis-annotation_file_progress",
+        "enrichment_analysis-annotation_go_column", "enrichment_analysis-annotation_id_column",
+        "enrichment_analysis-annotation_source",
         "enrichment_analysis-clusterprofiler_direction_filter", "enrichment_analysis-correction_method",
         "enrichment_analysis-down_cutoff", "enrichment_analysis-download_enrichment_results",
         "enrichment_analysis-enable_organism_filter", "enrichment_analysis-enrichment_method_tabs",
@@ -157,6 +161,10 @@ omicEnrichW1FrozenUi <- list(
     testids = character(0),
     tabs = c("gprofiler2", "clusterprofiler", "stringdb"),
     labels = c(
+        `enrichment_analysis-annotation_file` = "Annotation file (csv, tsv or txt):",
+        `enrichment_analysis-annotation_go_column` = "Column with the GO terms:",
+        `enrichment_analysis-annotation_id_column` = "Column with the protein identifiers:",
+        `enrichment_analysis-annotation_source` = "Gene Ontology annotation:",
         `enrichment_analysis-clusterprofiler_direction_filter` = "Direction:",
         `enrichment_analysis-correction_method` = "Correction Method:",
         `enrichment_analysis-down_cutoff` = "Down Log2FC Cutoff:",
@@ -178,12 +186,15 @@ omicEnrichW1FrozenUi <- list(
         "Each term's p-value is adjusted together with every Gene Ontology term (biological process, molecular function and cellular component together) that has 10 to 500 of your tested proteins, including terms with none of the listed proteins (they count as p = 1). In a check on simulated protein lists at a cutoff of 0.05 (reviewed E. coli and yeast annotations; lists of 25, 126 and 400 proteins drawn at random; with and without parent terms; 2,000 random lists per setting), lists with no real signal had at least one significant term in 1.0 % to 2.5 % of cases (nominal 5 %). On lists of 126 proteins built around one process, the average share of a list's significant terms that were false (0 when nothing was called) was 0.1 % to 1.7 % (counted over all significant terms of those lists together, at most 3.0 %), and the process's own term was found in 74.8 % to 100.0 % of the lists in which it was tested: up to 5.8 percentage points less often than with the q-value with parent terms and up to 8.8 points less often without them, never more often. Not simulated: down lists, other organisms, and lists of proteins that change together as in real data. Its error guarantee assumes that the terms' tests are independent or tend to agree; overlapping Gene Ontology terms do not ensure this, so the check measured it instead, in the settings named only.",
         "Terms with none of your listed proteins are left out before the adjustment. This breaks the q-value's assumption (p-values of terms with no real change spread evenly between 0 and 1), so the q-value can estimate that most terms are real. In the same check, lists with no real signal had at least one significant term in 1.7 % to 42.9 % of cases: clearly above 7.5 %, the tolerance allowed for a nominal 5 % (lower confidence limit above it), in 6 of 18 settings and above it without certainty in 2 more; with parent terms the clear cases were lists of 25 proteins (E. coli full proteome 22.9 %, its 2,000-protein subset 16.7 %). Up to 23.6 % of such lists had 10 or more significant terms. On lists of 126 proteins built around one process, the average share of a list's significant terms that were false (0 when nothing was called) was up to 35.7 %, clearly above 7.5 % in 3 of 18 settings, all without parent terms; counted over all significant terms of those lists together it was up to 82.1 %. On lists of 25 with parent terms the average was 10.7 %. It found the process's own term up to 5.8 percentage points more often than the default with parent terms and up to 8.8 points more often without.",
         "NCBI taxonomy ID for organism",
+        "Only the terms in your file are tested; UniProt is not read and nothing is added to it.",
         "Enable if using mixed-species FASTA (e.g., with contaminants). Filters DE results to target organism before enrichment analysis.",
         "Automatically determined based on organism support", "Contrasts from DE analysis",
         "g:SCS: More conservative, reduces false positives but may miss terms.",
         "FDR: Detects more terms but higher false positive risk.",
         "p.adjust: Benjamini-Hochberg over the terms with at least one listed protein. p_adjust_family: Benjamini-Hochberg over every term of 10 to 500 tested proteins. qvalue: Storey's q-value over the terms with at least one listed protein. In the saved table, neg_log10_q is from the q-value whatever the rule."),
     choices = list(
+        `enrichment_analysis-annotation_go_column` = character(0),
+        `enrichment_analysis-annotation_id_column` = character(0),
         `enrichment_analysis-clusterprofiler_direction_filter` = c("all=All selected", "up=Up-regulated only", "down=Down-regulated only"),
         `enrichment_analysis-correction_method` = c("gSCS=g:SCS (Conservative) selected", "fdr=FDR (Less Conservative)"),
         `enrichment_analysis-gprofiler_direction_filter` = c("all=All selected", "up=Up-regulated only", "down=Down-regulated only"),
@@ -194,6 +205,7 @@ omicEnrichW1FrozenUi <- list(
         `enrichment_analysis-stringdb_ranking_method` = c(
             "combined_score=Combined Score selected", "fdr_qvalue=FDR Q-value", "log2fc=Log2 Fold Change")),
     defaults = c(
+        `enrichment_analysis-annotation_source` = "uniprot",
         `enrichment_analysis-clusterprofiler_direction_filter` = "all",
         `enrichment_analysis-correction_method` = "gSCS", `enrichment_analysis-down_cutoff` = "0",
         `enrichment_analysis-enable_organism_filter` = "FALSE",
