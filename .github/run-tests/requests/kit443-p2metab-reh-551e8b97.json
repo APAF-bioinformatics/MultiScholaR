@@ -1,0 +1,40 @@
+{
+  "requested_by": "KIT-443 P2 driver amendment VAL-1143 rehearsal: driver at 9cd00841 (test bed adds one listing script); synthetic fixture; ceiling 1.5 rh",
+  "label": "KIT-443 P2 metab DA output rehearsal, driver 9cd00841, test bed 551e8b97",
+  "package_commit": "551e8b97f55d21a4c6849a755bccbf50fccbe346",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-driver.R",
+      "args": ["p2-out", "--mode", "fixture", "--omics", "rna,metab"],
+      "out": "p2-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 25
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/rehearsal-metab-da.R",
+      "args": ["p2-out", "metab-da-out"],
+      "out": "metab-da-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-refusal-check.R",
+      "args": ["refusal-out"],
+      "out": "refusal-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
