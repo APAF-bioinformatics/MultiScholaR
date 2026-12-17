@@ -1,0 +1,44 @@
+{
+  "requested_by": "KIT-167 lifecycle check arms: ticket tests and lint at head, and the rehearsal of every check arm on the runner (mechanics only); expected 0.4 rh",
+  "label": "KIT-167 check arms rehearsal 890562c9",
+  "package_commit": "890562c9c70665a3aa47413e99a19863205c17d0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "lintr"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167e-head",
+        "--ticket",
+        "docs/qa/workflow-execution/kit/kit-167",
+        "--lint"
+      ],
+      "env": {},
+      "out": "k167e-head",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/rehearse-arms.R",
+      "args": [
+        "k167e-reh"
+      ],
+      "env": {},
+      "out": "k167e-reh",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
