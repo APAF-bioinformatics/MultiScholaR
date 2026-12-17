@@ -19,7 +19,7 @@ named_groups_cd	plan 6.4 as in rev 6; members found by fixed HMDB id first (chol
 inputs_proteins	p3_da (sha256 = run record), p3_record (key/value: formula, residual_df, samples_n, da_sha256, mapping_sha256, from the KIT-443 run record), mapping (parquet from the P3 project; canonical hash = p3_record mapping_sha256, checked in --check)
 inputs_rna	the regeneration folder (integration/transcriptomics/da_<view>.parquet and gate-transcriptomics.tsv: formula_used, residual_df), outputs-sha256.tsv, run-record.tsv at the test bed root
 contrast	the DA table comparison column: one value; Sera_vs_RPMI=groupSera-groupRPMI and groupSera-groupRPMI are both accepted (the text after = if any, with group and spaces removed, equals Sera-RPMI); checked before log2fc or p_value is read
-public_counts	workbook Comp 1 and AllProteinsNorm 1265 rows each (Anova.adj missing once), SD9 BPH2900 1264, SD7 BPH2900 2684 (Entity_id prefix EW029_RS), SD10 GC-MS 153 and LC-MS 133, GEO 2822 genes by 11 samples, authors n 12 (workbook Design); a failure stops that source with E04
+public_counts	workbook Comp 1 and AllProteinsNorm 1265 rows each (Anova.adj missing once), SD9 BPH2900 1264, SD7 BPH2900 2684 (the rows whose Entity_id has the prefix EW029_RS; the sheet holds every strain), SD10 GC-MS 153 and LC-MS 133, GEO 2822 genes by 11 samples, authors n 12 (workbook Design); a failure stops that source with E04
 scale_rule	orientation outcome scale drops the (ii) rows, shift, slope and the named groups, writes a status row and keeps Spearman, sign over all, CAT and the (i) rows; fail, reversed and few stop the source
 recovery_rule	the two recovery rows are written together; both are suppressed (counted) when either has n below 3
 cat_tiebreak	ties by absolute log2 FC, then by the in-memory feature identifier
@@ -43,7 +43,7 @@ pin:geo_gff	46f5b166e1d3d572cda14fd4b268c9254a6c1f3eb461f99e05aa5e7f0df5920b
 pin:maf_gc	bba148f8a8fa6a0bb7176fab8a14eb798a11f9b1e13c2e3f8470e13a4fd2e708
 pin:maf_lc	ebd7bec11b9deb2ddd4ebfb40ac220b92d0cf01e302acce050cdf013984aefe3
 pin:design	4959e84fdb6015cd26bed0ba9c7945f5ad1c4ce4c4b5b07249eb51625bf561b4
-sha256:parity.R	50fb0452b699704e9e1bafb0dbb6b06b966bb918fa4d311e21f7c979bdf7c7c6
+sha256:parity.R	19c2f9f2de67ac03b85d3fec112a47bac8e40634c942926d108a541f9c71bc11
 sha256:parity-handler.R	1ad61acbce2e8bece872e18ed230da5ee8918a10102cb1fbd1af21dc41ca68d3
 sha256:parity-guard.R	b685a08bdfef4f78d4a13fa332d3890f0b3c8bd7a678fd9a49cfaf7f406d53cb
 sha256:parity-measures.R	f33c9b5af6fe79c127ccf7fceb3755f76a662f4a8dc1b6b2a8b34cdec6f14f65

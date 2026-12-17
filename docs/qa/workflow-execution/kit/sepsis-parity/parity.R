@@ -247,8 +247,8 @@ pr_sd7 <- function() pr_cached("sd7", function() {
     if (length(parts) > 1L) parts <- parts[vapply(parts, function(p) grepl("2900", p$sheet, fixed = TRUE), logical(1))]
     if (length(parts) != 1L) ph_stop("E04")
     d <- parts[[1L]]$d
+    d <- d[!is.na(d$Entity_id) & startsWith(d$Entity_id, "EW029_RS"), , drop = FALSE]   # SD7 holds every strain; BPH2900's rows carry the locus prefix EW029_RS
     pr_expect(nrow(d), "sd7_rows")
-    if (!all(!is.na(d$Entity_id) & startsWith(d$Entity_id, "EW029_RS"))) ph_stop("E04")
     pg_register(c(d$Entity_id, d$Gene_Name, d$Feature))
     data.frame(id = d$Entity_id, lt = pr_num(d$logFC), padj_given = pr_num(d[["adj.P.Val"]]), at = pr_num(d$FDR), stringsAsFactors = FALSE)
 })
