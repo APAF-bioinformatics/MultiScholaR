@@ -1,0 +1,44 @@
+{
+  "requested_by": "KIT-448 tests: head (scorer and harness suites, expected to pass)",
+  "label": "KIT-448 tests at the head (scorer suite and harness suite, expected to pass)",
+  "package_commit": "1b51491f40e69435f3c8edf826fbe443db2aa63e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/scorer/run-scorer-tests.R",
+      "args": [
+        "k448-head3-scorer",
+        "all"
+      ],
+      "env": {},
+      "out": "k448-head3-scorer",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k448-head3-harness"
+      ],
+      "env": {},
+      "out": "k448-head3-harness",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
