@@ -1469,8 +1469,6 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
         notes = c(
             "[default NULL enrichment_working] Running enrichment analysis...",
             "[warning 8 -] For this organism, terms are called significant by the Benjamini-Hochberg adjusted p-value over every term of 10 to 500 tested proteins. The selected correction, gSCS, applies to g:Profiler only and was not used.",
-            "[message NULL -] In comparison B_vs_A, 0 of 6 tested proteins (0.0 percent) have a Gene Ontology annotation and make up the background; the other proteins were left out of the lists and the background. The results describe these annotated proteins only.",
-            "[warning NULL -] In comparison B_vs_A, only 0.0 percent of the tested proteins have a Gene Ontology annotation. The results describe these annotated proteins only, which are not a random sample of the genome. UniProt files some genes under a strain, so try the strain's taxon in the Taxon field.",
             "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A",
             "remove enrichment_working"),
         updates = character(0),
@@ -3951,7 +3949,7 @@ omicEnrichW113Frozen[["clusterprofiler"]] <- list(
         `config$organism_supported` = "FALSE", `config$up_cutoff` = "0", `config$down_cutoff` = "0",
         `config$q_cutoff` = "0.05", `config$organism_taxid` = "999999",
         `config$pathway_dir` = "<ROOT>/results/pathway_enrichment",
-        `config$outcomes` = "<digest> e9dcceaeb7c0412d",
+        `config$outcomes` = "<digest> 78f2d3a35ecc6ef7",
         description = "Enrichment analysis completed using clusterprofiler for contrast: B_vs_A",
         previous = "correlation_filtered", products = ""),
     results = c(

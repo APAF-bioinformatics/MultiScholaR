@@ -2759,6 +2759,7 @@ omicGuiProteomicsEnrichment <- function() {
         organism = list(supported = buildProtEnrichSupportedOrganisms, method = resolveProtEnrichAnalysisMethod),
         annotation = list(resolve = resolveProtEnrichUniprotAnnotations, match = resolveProtEnrichAnnotationMatching),
         kernel = list(select = resolveProtEnrichProcessEnrichmentsFn, test_double = runProtEnrichDeterministicProcessEnrichments),
+        annotation_table = list(supported = TRUE, default = "uniprot"), # KIT-432 B3
         state_name = "enrichment_completed")
 }
 
