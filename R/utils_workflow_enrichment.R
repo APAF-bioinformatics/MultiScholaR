@@ -902,6 +902,22 @@ workflowEnrichmentUnnamedProteins <- function(da_results, contrasts_tbl, id_colu
 #' @noRd
 runWorkflowEnrichment <- function(workflow, config, manifest, parameters, paths, process_fn = NULL, notify = NULL,
     progress = NULL, refuse_missing_da = FALSE) {
+    context <- workflowEnrichmentPrepare(workflow, config, manifest, parameters, paths, process_fn = process_fn,
+        notify = notify, progress = progress, refuse_missing_da = refuse_missing_da)
+    workflowEnrichmentFinish(context, context$kernel)
+}
+
+#' The enrichment run up to the kernel call (KIT-418: the segments before the kernel, A1 and A2): the DA read, the
+#' reference mapping, the annotation, the matching, the organism filter and the kernel's arguments. It writes what it
+#' wrote before (the reference counts, the project's annotation, the organism-filter metadata) and nothing else.
+#' @param fetch NULL, or a function with no arguments that returns what `referenceAnnotationTable` returns: the
+#'   background route's replay of the supplied reference's fetch (`workflowEnrichmentFetchReplay`).
+#' @param defer_fetch TRUE on the background route: a supplied reference whose annotation is not cached yet returns
+#'   `workflow_enrichment_pending_fetch` (the plain arguments of the fetch) instead of fetching.
+#' @return The run's context (`workflowEnrichmentFinish` takes it), or a `workflow_enrichment_pending_fetch`.
+#' @noRd
+workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, paths, process_fn = NULL, notify = NULL,
+    progress = NULL, refuse_missing_da = FALSE, fetch = NULL, defer_fetch = FALSE) {
     notify <- notify %||% function(message, type, duration) invisible(NULL)
     progress <- progress %||% function(value, detail) invisible(NULL)
     if (!isTRUE(config$da_source$manifest(manifest))) {
@@ -966,12 +982,24 @@ runWorkflowEnrichment <- function(workflow, config, manifest, parameters, paths,
     keep <- function(w) retrieval <<- w
     # KIT-167 (8.3 item 3, exemption): with the reference identifiers the resolver returns the reference's table (the
     # shipped GO capture, or one fetch for a supplied reference) and KIT-175's refusal below tests that table.
+    if (!is.null(reference) && isTRUE(defer_fetch) && is.null(fetch)) {
+        pending <- workflowEnrichmentPendingFetch(reference$stored, paths$source_dir)
+        if (!is.null(pending)) return(pending)
+    }
+    if (!is.null(reference) && is.function(fetch) && !is.null(attr(fetch, "args"))) {
+        # I418-02: the fetch was made for the mapping the run started with; a mapping saved since is not its mapping.
+        fetched_for <- attr(fetch, "args")
+        if (!(identical(fetched_for$mapping, reference$stored$mapping) &&
+              identical(fetched_for$record, reference$stored$record))) {
+            rlang::abort(workflowEnrichmentMappingChangedNotice(), class = "workflow_enrichment_stale")
+        }
+    }
     resolved <- withCallingHandlers(if (is.null(reference)) {
         config$annotation$resolve(workflowData = workflow, experimentPaths = paths, currentS4Object = source_object,
             organismTaxid = parameters$organism_taxid)
     } else {
-        reference$annotation <- referenceAnnotationTable(reference$stored$mapping, reference$stored$record,
-            project_dir = paths$source_dir)
+        reference$annotation <- if (is.function(fetch)) fetch() else
+            referenceAnnotationTable(reference$stored$mapping, reference$stored$record, project_dir = paths$source_dir)
         config$annotation$resolve(workflowData = workflow, experimentPaths = paths, currentS4Object = source_object,
             organismTaxid = parameters$organism_taxid, referenceAnnotation = reference$annotation$table)
     }, prot_annotation_uniprot_empty = keep, prot_annotation_uniprot_incomplete = keep)
@@ -1095,7 +1123,38 @@ runWorkflowEnrichment <- function(workflow, config, manifest, parameters, paths,
     }
     # KIT-203 (OD10): the rule applied, provenance only (not identity), last so positional reads keep their entries.
     if (!is.null(significance_rule)) outcomes <- c(outcomes, list(significance_rule = significance_rule))
-    declared <- config$run(workflow, manifest, run_arguments, process_fn = kernel)
+    list(workflow = workflow, config = config, manifest = manifest, parameters = parameters, directories = directories,
+        method = method, outcomes = outcomes, run_arguments = run_arguments, kernel = kernel, notify = notify,
+        progress = progress, da_results = da_results, contrasts_tbl = contrasts_tbl, columns = columns,
+        selected = selected, selection = selection, source_object = source_object, matching = matching,
+        organism_filter = organism_filter, manager = manager)
+}
+
+#' The enrichment run from the kernel call on (KIT-418: the segment after the kernel): the declaration's run (identity,
+#' product, record rows), the display tables, the state save and the returned list. Always in the main process.
+#' @param context What `workflowEnrichmentPrepare` returned.
+#' @param process_fn The kernel, or the replay of a background kernel's outcome (`workflowEnrichmentKernelReplay`).
+#' @noRd
+workflowEnrichmentFinish <- function(context, process_fn) {
+    workflow <- context$workflow
+    config <- context$config
+    manifest <- context$manifest
+    parameters <- context$parameters
+    directories <- context$directories
+    method <- context$method
+    outcomes <- context$outcomes
+    notify <- context$notify
+    progress <- context$progress
+    da_results <- context$da_results
+    contrasts_tbl <- context$contrasts_tbl
+    columns <- context$columns
+    selected <- context$selected
+    selection <- context$selection
+    source_object <- context$source_object
+    matching <- context$matching
+    organism_filter <- context$organism_filter
+    manager <- context$manager
+    declared <- config$run(workflow, manifest, context$run_arguments, process_fn = process_fn)
     # KIT-208 (VAL-147 (1), SD-1 (a)): a g:Profiler list whose proteins all lack a gene name was not sent; the run says
     # so once and records it, so that its empty result is not read as "no term enriched". Absent otherwise.
     # KIT-215 (VAL-170): a GO list none of whose proteins has an annotation the analysis tests likewise, in its own

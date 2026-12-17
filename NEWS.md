@@ -23,6 +23,12 @@
    no current differential analysis still succeeds and says why. The protein feature table gains a column of the gene names of
    all members of a protein group. Integration imports the tables, and a new internal function pairs transcripts with proteins
    by gene and counts agreement between the two layers. No existing result changes; the view itself is not yet in the app.
+ * DRAFT WORDING FOR THE OWNER (KIT-418). The Enrichment run now runs in the background with a Cancel button, so the window keeps
+   drawing during the wait (g:Profiler can take several minutes). Cancel stops the run, saves no results and leaves the tab and
+   the pathway folder as they were; Run is disabled while the analysis is running, and a result that arrives after the
+   differential analysis changed is discarded with a notice. When the reference-mapping option is on, a supplied reference's UniProt
+   fetch inside the run also runs in the background. The results and the saved record are those of the in-process run; an error
+   message can be shortened (the text after a question mark is cut, and accession-like tokens are replaced). No result changes.
  * DRAFT WORDING FOR THE OWNER (KIT-429). Integration enrichment no longer says that features "matched" a database when only the
    form of the identifier was checked. For STRING, a name look-up before the submission counts the identifiers sent, those STRING has an
    entry for and those it has none for; the counts are saved with the answer (a new STRING answer has a new checksum; an older one
