@@ -1,0 +1,54 @@
+{
+  "requested_by": "KIT-167 rehearsal rerun 6 (V4 observed column, blastp quoting), V9 pilot after vectorising k167V9Support, head tests and lint",
+  "label": "KIT-167 rehearsal 6, pilot, tests 253d4845",
+  "package_commit": "253d4845acf1d0d9a62be171f80a9285f34ffad5",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "lintr"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167j-head",
+        "--ticket",
+        "docs/qa/workflow-execution/kit/kit-167",
+        "--lint"
+      ],
+      "env": {},
+      "out": "k167j-head",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/rehearse-arms.R",
+      "args": [
+        "k167j-reh"
+      ],
+      "env": {},
+      "out": "k167j-reh",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 45
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/coverage-pilot.R",
+      "args": [
+        "k167j-pilot"
+      ],
+      "env": {},
+      "out": "k167j-pilot",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
