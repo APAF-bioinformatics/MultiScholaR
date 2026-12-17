@@ -31,7 +31,7 @@
 #                              its sha256 must equal the pin of the declaration.
 #     p3_da                    the P3 DA table integration/<omic dir>/da_<view>.parquet of the KIT-443 run; sha256 = the run record's sha256 of that file.
 #     p3_record, mapping, p3_da  written by `--export-p3` (below), not by hand. p3_record is a two-column TSV (key, value): formula and residual_df (the P3 project's analysis record),
-#                              samples_n (NA unless the record states it), da_sha256 (the DA table's sha256, equal to its row of the run record), mapping_sha256 (the stored mapping's recorded hash).
+#                              samples_n (the distinct samples of the design the analysis record holds; NA if it holds none), da_sha256 (the DA table's sha256, equal to its row of the run record), mapping_sha256 (the stored mapping's recorded hash).
 #                              mapping is mapping.parquet, the project's stored mapping table (replayReferenceMapping, which checks the canonical hash) written with arrow::write_parquet(); its sha256 column
 #                              is empty: it is accepted only when the package's canonical hash of its table equals p3_record's mapping_sha256 (checked in --check, step 1, and again in --run).
 #   0 --export-p3 --project <P3 project folder> --da <P3 DA table> --run-record run-record.tsv --out p3   (once; then add the public rows to inputs.tsv: inputs-p3.tsv holds p3_da, p3_record, mapping)
@@ -707,7 +707,11 @@ pr_mode_export_p3 <- function(opt) {
     stored <- ns("readReferenceMapping")(manager)
     msha <- stored$record$value[stored$record$field == "mapping_sha256"]
     if (length(msha) != 1L || is.na(msha)) ph_stop("E04")
-    model <- ns("buildWorkflowAnalysisRecord")(manager)$analyses$differential_abundance$model
+    arec <- ns("buildWorkflowAnalysisRecord")(manager)
+    model <- arec$analyses$differential_abundance$model
+    # samples_n: the distinct samples of the design the record holds (the last assay state's design table); NA when the record carries none
+    drows <- arec$design$rows; sid <- arec$design$sample_id
+    samples_n <- if (!is.null(drows) && is.character(sid) && length(sid) == 1L && !is.na(sid) && sid %in% names(drows)) length(unique(as.character(drows[[sid]]))) else NA_integer_
     entries <- ns("daResidualDfEntries")(model)
     dfv <- vapply(entries, function(e) as.integer(e$residual_df %||% NA_integer_), integer(1))
     if (!length(dfv) || anyNA(dfv) || length(unique(dfv)) != 1L) ph_stop("E04")
@@ -721,7 +725,7 @@ pr_mode_export_p3 <- function(opt) {
     if (!identical(ns("canonicalReferenceMappingSha256")(as.data.frame(arrow::read_parquet(mp), stringsAsFactors = FALSE)), msha)) { unlink(mp); ph_stop("E07") }
     rp <- file.path(out_dir, "p3-record.tsv")
     utils::write.table(data.frame(key = c("formula", "residual_df", "samples_n", "da_sha256", "mapping_sha256"),
-        value = c(formula, as.character(dfv[[1L]]), "NA", da_sha, msha), stringsAsFactors = FALSE), rp, sep = "\t", quote = FALSE, row.names = FALSE)
+        value = c(formula, as.character(dfv[[1L]]), as.character(samples_n), da_sha, msha), stringsAsFactors = FALSE), rp, sep = "\t", quote = FALSE, row.names = FALSE)
     utils::write.table(data.frame(name = c("p3_da", "p3_record", "mapping"), path = normalizePath(c(da, rp, mp)), sha256 = c(da_sha, pg_sha256(rp), ""), stringsAsFactors = FALSE),
         file.path(out_dir, "inputs-p3.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
     pr_sink_off()
