@@ -1,0 +1,73 @@
+{
+  "requested_by": "Sepsis parity (VAL-1151, rev 7) public-data dry run 2: public tables only, test bed 152f2866 on driver 9cd00841; ceiling 0.25 rh plus runner overhead inside the 3.5 rh",
+  "label": "Sepsis parity public-data dry run 2, test bed 152f2866 (self-test, check, fetch, public mode)",
+  "package_commit": "152f286603a3cbb5663d37e7323eb85eb9184ef6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/sepsis-parity/parity.R",
+      "args": [
+        "--self-test"
+      ],
+      "out": "parity-selftest-out",
+      "out_pattern": "^$",
+      "timeout_minutes": 2
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/sepsis-parity/parity.R",
+      "args": [
+        "--check",
+        "--bind",
+        "8eae24cbb2df18c33d9afd96210d1cbed4828a5b",
+        "--driver",
+        "9cd0084199e2bb2483cb7f186f3df2b9ac341cc2",
+        "--declaration-sha256",
+        "4a47520d7d46dee7eb4089dfa41ada654cfc6f73bf06092bc519c65091713367"
+      ],
+      "out": "parity-check-out",
+      "out_pattern": "^$",
+      "timeout_minutes": 1
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/sepsis-parity/parity.R",
+      "args": [
+        "--fetch",
+        "--omics",
+        "proteins,rna,metabolomics",
+        "--into",
+        "parity-public",
+        "--gated",
+        "yes"
+      ],
+      "out": "parity-public-not-uploaded",
+      "out_pattern": "^$",
+      "timeout_minutes": 9
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/sepsis-parity/parity.R",
+      "args": [
+        "--public",
+        "--inputs",
+        "parity-public/inputs-public.tsv",
+        "--omics",
+        "proteins,rna,metabolomics",
+        "--out",
+        "parity-out"
+      ],
+      "out": "parity-out",
+      "out_pattern": "\\.tsv$",
+      "timeout_minutes": 3
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
