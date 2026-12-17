@@ -76,8 +76,9 @@ test_that("limma-voom runs voom, lmFit and eBayes and returns the default's tabl
     # the numbers are limma's own, on the same TMM factors and design
     dge <- edgeR::calcNormFactors(edgeR::DGEList(fixture$counts, group = fixture$pdata$group), method = "TMM")
     design <- stats::model.matrix(~ 0 + group, data = fixture$pdata)
+    # KIT-445 (VAL-1102): trend and robust on.
     expected <- limma::topTable(limma::eBayes(limma::contrasts.fit(limma::lmFit(limma::voom(dge, design), design),
-        c(-1, 1))), coef = 1L, number = Inf, sort.by = "P")
+        c(-1, 1)), trend = TRUE, robust = TRUE), coef = 1L, number = Inf, sort.by = "P")
     expect_equal(table$PValue, expected$P.Value)
     expect_equal(table$logFC, expected$logFC)
     expect_equal(table$logCPM, expected$AveExpr)
@@ -132,7 +133,7 @@ test_that("the model record names the test that was run, with its settings", {
     voom <- trxDaModel(list(formula = "~ 0 + group + W_1", da_test = "limma_voom"))
     expect_identical(voom$model, "limma_voom")
     expect_identical(voom$w_columns, "W_1")
-    expect_match(voom$test, "trend = FALSE, robust = FALSE", fixed = TRUE)
+    expect_match(voom$test, "trend = TRUE, robust = TRUE", fixed = TRUE) # KIT-445 (VAL-1102)
     expect_false(grepl("edgeR", paste(unlist(voom), collapse = " ")))
     rank <- trxDaModel(list(formula = "~ 0 + group", da_test = "wilcoxon"))
     expect_identical(rank$model, "wilcoxon")

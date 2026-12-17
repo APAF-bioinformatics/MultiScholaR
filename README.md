@@ -89,7 +89,7 @@ For a **code-free, interactive experience**, install the application. It carries
 
 The installers are assets of the GitHub release for the tag `v0.9.3`:
 
-- **Windows (x86_64):** download `MultiScholaR-Setup-0.9.3.exe`, run it, and start MultiScholaR from the Start menu.
+- **Windows (x86_64):** download `MultiScholaR-Setup-0.9.3.exe`, run it. It is a one-click installer for the current user (not for all users) and adds a Start menu shortcut named MultiScholaR (from `packaging/electron/package.json`: `oneClick`, `perMachine: false`, `createStartMenuShortcut`).
 - **Linux (x86_64):** download `MultiScholaR-0.9.3-linux-x86_64.tar.gz`, unpack it and run `install.sh` in the unpacked folder.
 - **macOS:** no build is provided.
 

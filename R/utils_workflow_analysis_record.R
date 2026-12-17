@@ -971,6 +971,10 @@ workflowReplayRuleMarkers <- list(
     # used treat()'s own defaults, one prior variance without the robust step ("constant"). The DA is not a record step:
     # the token is written in the DA manifest's model record (`model$treat_moderation`) and read by the DA's replay.
     treat_moderation = list(option = "MultiScholaR.treat_moderation_rule", current = "as_main_test", earlier = "constant"),
+    # KIT-445 (VAL-1102, K445P-02): transcriptomics limma-voom moderates the variances with eBayes(trend = TRUE, robust = TRUE)
+    # ("trend_robust"); a DA made before used eBayes' defaults, trend and robust off ("defaults"). As `treat_moderation`, no
+    # declaration fixes it: the token is written in the DA manifest's model record (`model$voom_moderation`) and read by the DA's replay.
+    voom_moderation = list(option = "MultiScholaR.voom_moderation_rule", current = "trend_robust", earlier = "defaults"),
     # KIT-190 (VAL-82): lipidomics and metabolomics legacy RUV choose controls by the ANOVA on the grouping column
     # ("kept"); records made before chose the first rows ("dropped").
     ruv_control_grouping = list(option = "MultiScholaR.ruv_control_grouping", current = "kept", earlier = "dropped"),
@@ -1068,14 +1072,35 @@ workflowTreatModerationRecord <- function() {
     if (workflowTreatModerationCurrent()) list(treat_moderation = workflowReplayRuleMarkers$treat_moderation$current) else list()
 }
 
-#' The option a recorded DA replays under (KIT-201, D3): the current rule when its model record names it, else the earlier.
+#' Whether transcriptomics limma-voom moderates with trend and robust on (KIT-445, VAL-1102): TRUE under the current rule,
+#' FALSE only while a DA recorded before the change replays (`workflowReplayRuleMarkers$voom_moderation`).
+#' @return One logical.
+#' @noRd
+workflowVoomModerationCurrent <- function() {
+    marker <- workflowReplayRuleMarkers$voom_moderation
+    !identical(getOption(marker$option), marker$earlier)
+}
+
+#' The DA model record's marker field (KIT-445): `list(voom_moderation = "trend_robust")` under the current rule, an empty
+#' list under the earlier one (a DA made before the change records none).
+#' @return A list to append to a DA model record.
+#' @noRd
+workflowVoomModerationRecord <- function() {
+    if (workflowVoomModerationCurrent()) list(voom_moderation = workflowReplayRuleMarkers$voom_moderation$current) else list()
+}
+
+#' The options a recorded DA replays under (KIT-201, D3; KIT-445): for each DA-level rule, the current one when its model
+#' record names it, else the earlier.
 #' @param model The record's DA model (`record$analyses$differential_abundance$model`).
 #' @return Named list for `withr::with_options()`.
 #' @noRd
 workflowDaReplayRuleOptions <- function(model) {
-    marker <- workflowReplayRuleMarkers$treat_moderation
-    recorded <- unlist(model$treat_moderation)
-    rule <- if (identical(as.character(recorded), marker$current)) marker$current else marker$earlier
+    options <- list()
+    for (name in c("treat_moderation", "voom_moderation")) {
+        marker <- workflowReplayRuleMarkers[[name]]
+        recorded <- unlist(model[[name]])
+        options[[marker$option]] <- if (identical(as.character(recorded), marker$current)) marker$current else marker$earlier
+    }
     # KIT-434: the replicate-averaging rule is read the same way from the model record's `replicate_averaging_rule`
     averaging <- workflowReplayRuleMarkers$replicate_averaging
     recorded_averaging <- unlist(model$replicate_averaging_rule)
@@ -1086,7 +1111,7 @@ workflowDaReplayRuleOptions <- function(model) {
             i = "this version replays {.val {averaging$current}} and records made before the rule"), class = "workflow_replay_invalid")
     }
     averaging_rule <- if (identical(as.character(recorded_averaging), averaging$current)) averaging$current else averaging$earlier
-    c(stats::setNames(list(rule), marker$option), stats::setNames(list(averaging_rule), averaging$option))
+    c(options, stats::setNames(list(averaging_rule), averaging$option))
 }
 
 #' The replicate decision of a replayed DA against the recorded one (KIT-434, I434-04): the record names, per fit (proteomics) or per
