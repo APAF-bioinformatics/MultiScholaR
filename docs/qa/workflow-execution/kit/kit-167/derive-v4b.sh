@@ -7,7 +7,13 @@
 #   dia_wp_unresolved                 the remainder (listed in unresolved-<S>-dia.txt)
 #   dda_majority_accessions           distinct accessions of the "Majority protein IDs" column of proteinGroups.txt
 #                                     (CON__ and REV__ left out)
-#   dda_majority_resolved_to_gff / dda_majority_unresolved   as for the DIA list (listed in unresolved-<S>-dda.txt)
+#   DDA join rule (coordinator ruling, fixed before the rerun, the same whatever the misses turn out to be):
+#     dda_majority_resolved_to_gff        primary line: exact accession match to a GFF protein_id
+#     dda_majority_resolved_stripped      second line, beside it and never replacing it: among the accessions not matched
+#                                         exactly, a match after stripping a trailing version suffix (\.[0-9]+$) from both
+#                                         sides, to exactly one protein_id
+#     dda_majority_unresolved_ambiguous   one stripped accession maps to more than one protein_id (own category)
+#     dda_majority_unresolved             the remainder (listed in unresolved-<S>-dda.txt; ambiguous ones in ambiguous-<S>-dda.txt)
 #   geneid_in_both / geneid_count_only / geneid_annotation_only   the count table's GeneID against the gene keys of
 #                                     the GFF (locus_tag of gene, pseudogene, CDS and exon rows), as joinGenesToCountTable
 # The DDA member is read by byte ranges (the zip's tail and the member), PRIDE paced as in derive-v4.sh.
@@ -62,6 +68,16 @@ zip_member() {
   unzip -p "$work/sparse.zip" "$member"
 }
 
+# DDA join: join_dda <majority list> <protein_id list> <out prefix>; writes <prefix>.exact/.stripped/.ambiguous/.unresolved
+join_dda() {
+  comm -12 "$1" "$2" > "$3.exact"
+  comm -23 "$1" "$2" > "$3.rest"
+  awk -F'\t' 'FNR==NR { s=$0; sub(/\.[0-9]+$/, "", s); if (!(($0 SUBSEP s) in seen)) { seen[$0,s]=1; n[s]++ } next }
+    { s=$0; sub(/\.[0-9]+$/, "", s); c = (s in n) ? n[s] : 0
+      if (c == 1) print $0 > "'"$3"'.stripped"; else if (c > 1) print $0 > "'"$3"'.ambiguous"; else print $0 > "'"$3"'.unresolved" }' "$2" "$3.rest"
+  touch "$3.stripped" "$3.ambiguous" "$3.unresolved"
+}
+
 # mechanics self-test on a local zip through file:// (no network): the member must come back byte for byte
 if [ "${2:-}" = selftest ] || [ "${KIT167_SELFTEST:-1}" = 1 ]; then
   st="$out/selftest"; mkdir -p "$st/src"; head -c 6000000 /dev/urandom > "$st/src/pad.bin"
@@ -71,6 +87,13 @@ if [ "${2:-}" = selftest ] || [ "${KIT167_SELFTEST:-1}" = 1 ]; then
   (cd "$st/src" && zip -q -r ../t.zip txt2 txt)
   zip_member "file://$PWD/$st/t.zip" txt/proteinGroups.txt "$st/w" | cmp - "$st/src/pg.txt"
   echo "selftest: range-member read equal"
+  printf 'WP_1.1\nWP_2.2\nWP_4.1\nWP_4.2\n' | sort > "$st/pid.txt"
+  printf 'WP_1.1\nWP_2.1\nWP_3.1\nWP_4.3\nWP_9.1\n' | sort > "$st/maj.txt"
+  join_dda "$st/maj.txt" "$st/pid.txt" "$st/j"
+  [ "$(cat "$st/j.exact")" = "WP_1.1" ] && [ "$(cat "$st/j.stripped")" = "WP_2.1" ] \
+    && [ "$(cat "$st/j.ambiguous")" = "WP_4.3" ] && [ "$(sort "$st/j.unresolved" | tr '\n' ' ')" = "WP_3.1 WP_9.1 " ] \
+    || { echo "selftest: DDA join rule wrong" >&2; exit 1; }
+  echo "selftest: DDA join rule (exact, stripped, ambiguous, unresolved) correct"
   [ "${2:-}" = selftest ] && exit 0
 fi
 
@@ -95,8 +118,11 @@ for s in B36 KPC2 BPH2900 HKU419; do
   [ -n "$col" ] || { echo "no Majority protein IDs column for $s" >&2; exit 1; }
   awk -F'\t' -v c="$col" 'NR>1 {n=split($c, a, ";"); for(i=1;i<=n;i++) if (a[i]!="" && a[i] !~ /^(CON|REV)__/) print a[i]}' "$out/dl/$s.pg.txt" | sort -u > "$out/dl/$s.maj"
   printf '%s.dda_majority_accessions\t%s\n' "$s" "$(wc -l < "$out/dl/$s.maj")" >> "$out/expected-v4b.tsv"
-  printf '%s.dda_majority_resolved_to_gff\t%s\n' "$s" "$(comm -12 "$out/dl/$s.maj" "$out/dl/$s.pid" | wc -l)" >> "$out/expected-v4b.tsv"
-  comm -23 "$out/dl/$s.maj" "$out/dl/$s.pid" > "$out/unresolved-$s-dda.txt"
+  join_dda "$out/dl/$s.maj" "$out/dl/$s.pid" "$out/dl/$s.dda"
+  printf '%s.dda_majority_resolved_to_gff\t%s\n' "$s" "$(wc -l < "$out/dl/$s.dda.exact")" >> "$out/expected-v4b.tsv"
+  printf '%s.dda_majority_resolved_stripped\t%s\n' "$s" "$(wc -l < "$out/dl/$s.dda.stripped")" >> "$out/expected-v4b.tsv"
+  printf '%s.dda_majority_unresolved_ambiguous\t%s\n' "$s" "$(wc -l < "$out/dl/$s.dda.ambiguous")" >> "$out/expected-v4b.tsv"
+  cp "$out/dl/$s.dda.unresolved" "$out/unresolved-$s-dda.txt"; cp "$out/dl/$s.dda.ambiguous" "$out/ambiguous-$s-dda.txt"
   printf '%s.dda_majority_unresolved\t%s\n' "$s" "$(wc -l < "$out/unresolved-$s-dda.txt")" >> "$out/expected-v4b.tsv"
   gunzip -c "$out/dl/$s.counts.gz" > "$out/dl/$s.counts.txt"   # a file, not a pipe: head on a pipe ends zcat by SIGPIPE under pipefail
   gcol=$(head -1 "$out/dl/$s.counts.txt" | tr -d '\r' | awk -F'\t' '{for(i=1;i<=NF;i++) if($i=="GeneID") print i}')

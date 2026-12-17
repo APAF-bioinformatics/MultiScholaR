@@ -278,3 +278,20 @@ test_that("T-M18-1: the blastp arguments are the specified set and the reciproca
     p <- ck$k167BlastPairs(fwd, rev)
     expect_identical(sort(p$strain_accession), c("s1", "s3"))
 })
+
+test_that("T-M21-1: the same raw key in two units stays distinct once the unit prefixes it, in the truth and in the arm table", {
+    gen <- k167Source("construct-v8.R")
+    ck <- k167Source("checks.R")
+    ref <- toyReference()
+    elig <- ref[nchar(ref$sequence) >= 30L, ]
+    g <- gen$k167Groups(elig)
+    c1 <- gen$k167Construct(ref, seed = 20261124L, kind = "main", groups = g)
+    c2 <- gen$k167Construct(ref, seed = 20261125L, kind = "main", groups = g)
+    expect_true("M000001" %in% c1$truth$key && "M000001" %in% c2$truth$key)          # the raw key repeats
+    t1 <- gen$k167UnitTruth(c1, "UP000000750_s1_main")
+    t2 <- gen$k167UnitTruth(c2, "UP000000750_s2_main")
+    expect_identical(length(intersect(t1$key, t2$key)), 0L)
+    expect_identical(anyDuplicated(c(t1$key, t2$key)), 0L)
+    expect_identical(sub("^[^|]*\\|", "", t1$key), c1$truth$key)
+    expect_identical(gen$k167UnitKey("u", "M000001"), "u|M000001")
+})

@@ -64,13 +64,14 @@ k167ReferenceList <- function(shipped_name, reference_faa = NULL, scratch = temp
 #' (`k167AccOrder()`; NA without a partner), `p` pident / 100 (1 without a partner), `s_own` 0 for a
 #' one_to_one call and 1 otherwise, `called_own` for a one_to_one call. The partner is in
 #' `reference_accession_used`.
-k167KernelV8 <- function(strain_faa, reference_faa, shipped_name, threads = 1L) {
+k167KernelV8 <- function(strain_faa, reference_faa, shipped_name, threads = 1L, unit = NULL) {
     ref <- k167ReferenceList(shipped_name, reference_faa)
     res <- k167Map(strain_faa, ref, header_classes = "plain", threads = threads)
     m <- res$mapping
     one <- m$map_status == "one_to_one" & !is.na(m$reference_accession_used)
     cand <- if (is.null(m$top_hit_is_candidate)) FALSE else m$top_hit_is_candidate %in% TRUE
-    data.frame(feature_id = m$strain_accession, assay = "all", contrast = "map",
+    data.frame(feature_id = if (is.null(unit)) m$strain_accession else paste0(unit, "|", m$strain_accession),
+               assay = "all", contrast = "map",
                log2fc = ifelse(one, match(m$reference_accession_used, k167AccOrder()), NA_integer_),
                p = ifelse(one & !is.na(m$pident), m$pident / 100, 1), s_own = ifelse(one, 0, 1),
                call_statistic = paste0(m$map_status, ifelse(cand, "|cand", "")), called_own = one,

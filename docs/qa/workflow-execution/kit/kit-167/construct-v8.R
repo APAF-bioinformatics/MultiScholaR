@@ -305,6 +305,17 @@ k167ConstructionFileNames <- function(upid, j, kind) {
     }, "")
 }
 
+#' A V8 unit's key: `<unit>|<raw key>` (the raw key `M000001`/`D000001` repeats across constructions; the harness's
+#' key universe is global, so the arm and the truth carry the prefixed key and no two units can collide)
+k167UnitKey <- function(unit, key) paste0(unit, "|", key)
+
+#' A construction's truth table with the unit-prefixed keys (what the unit's `per_unit` truth function returns)
+k167UnitTruth <- function(con, unit) {
+    tr <- con$truth
+    tr$key <- k167UnitKey(unit, tr$key)
+    tr
+}
+
 #' The LF text of the four files of a construction (a UniProt-style reference FASTA, a plain-header strain
 #' FASTA, the truth table, the removed list); these are the bytes the counted declaration hashes.
 k167ConstructionText <- function(con) {
