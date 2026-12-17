@@ -90,23 +90,14 @@ if (identical(run, "lifecycle")) {
     elig <- ref[nchar(ref$sequence) >= 30L, , drop = FALSE]
     con <- k167Construct(ref, seed = k167ConstructionSeed(4L, 0L), kind = "main", groups = k167Groups(elig))
     pinned_file <- file.path(kit, "constructions-lifecycle.R")
-    if (file.exists(pinned_file)) {
-        source(pinned_file, local = TRUE)
-        k167VerifyConstruction(con, K167_CONSTRUCTIONS, "UP000000750", 0L, "main")
-        cat("KIT167MAP the construction equals the pinned hashes\n")
-    }
+    if (!file.exists(pinned_file)) stop("the pinned construction hashes are absent: ", pinned_file)   # K167B-16
+    source(pinned_file, local = TRUE)
+    k167VerifyConstruction(con, K167_CONSTRUCTIONS, "UP000000750", 0L, "main")
+    cat("KIT167MAP the construction equals the pinned hashes\n")
     h <- k167ConstructionHashes(con, "UP000000750", 0L, "main")
     cat(sprintf("KIT167 construction SF370s0 0 %s_sha256 %s\n", h$role, h$sha256), sep = "")
-    cdir <- file.path(work, "construction")
-    k167WriteConstruction(con, cdir, "UP000000750", 0L, "main")
-    files <- k167ConstructionFileNames("UP000000750", 0L, "main")
-    strain_faa <- file.path(cdir, files[["strain"]])
-    reference_faa <- file.path(cdir, files[["reference"]])
-    for (th in c(1L, 4L)) {
-        res <- k167Map(strain_faa, k167ReferenceList("UP000000750", reference_faa), header_classes = "plain", threads = th)
-        cat(k167V7Lines(res$mapping, "win-lc", "SF370s0", th, cpu_model = cpu, avx512f = avx), sep = "\n")
-        cat("\n")
-    }
+    cat(k167V7ConstructionLines(con, file.path(work, "construction"), "win-lc", cpu_model = cpu, avx512f = avx), sep = "\n")
+    cat("\n")
     quit(status = 0L)
 }
 for (s in names(strains)) {

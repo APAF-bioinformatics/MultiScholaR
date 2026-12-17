@@ -214,7 +214,7 @@ k167V7Lines <- function(mapping, stage, strain, threads, cpu_model = "unknown", 
 k167V7Read <- function(log_lines, stage, strains = K167_V7_STRAINS, threads = K167_V7_THREADS) {
     # the shape check applies to the lines of the requested stage only (the DIAMOND step prints a 3-token
     # `KIT167 executable_sha256 <hash>` line in the same job log; K167B-04)
-    lines <- grep(paste0("^KIT167 ", stage, " "), log_lines, value = TRUE)
+    lines <- log_lines[startsWith(log_lines, paste0("KIT167 ", stage, " "))]
     parts <- strsplit(lines, " ", fixed = TRUE)
     bad <- lengths(parts) != 6L
     tab <- do.call(rbind, lapply(parts[!bad], function(p) data.frame(stage = p[[2L]], strain = p[[3L]], threads = p[[4L]],
@@ -231,6 +231,21 @@ k167V7Read <- function(log_lines, stage, strains = K167_V7_STRAINS, threads = K1
                   if (any(!key %in% wkey)) "an unexpected KIT167 line",
                   if (any(!nzchar(tab$value))) "an empty value")
     list(ok = length(problems) == 0L, problems = problems, table = tab)
+}
+
+#' The lifecycle's seed-0 SF370 main construction mapped at threads 1 and 4 and printed in the V7 grammar as
+#' strain `SF370s0` (K167B-17): the one call path of the Windows leg (stage `win-lc`) and of the Linux lifecycle
+#' (its own stage label). `con` is the regenerated construction; `map` and `reflist` are stubbed only by tests.
+k167V7ConstructionLines <- function(con, work_dir, stage, cpu_model = "unknown", avx512f = NA, threads = c(1L, 4L),
+                                    upid = "UP000000750", map = k167Map, reflist = k167ReferenceList) {
+    k167WriteConstruction(con, work_dir, upid, 0L, "main")
+    files <- k167ConstructionFileNames(upid, 0L, "main")
+    strain_faa <- file.path(work_dir, files[["strain"]])
+    reference_faa <- file.path(work_dir, files[["reference"]])
+    unlist(lapply(threads, function(th) {
+        res <- map(strain_faa, reflist(upid, reference_faa), header_classes = "plain", threads = th)
+        k167V7Lines(res$mapping, stage, "SF370s0", th, cpu_model = cpu_model, avx512f = avx512f)
+    }))
 }
 
 #' Compare two platforms' cells: the decision hash must be equal in every cell (hard); the full-text hash is

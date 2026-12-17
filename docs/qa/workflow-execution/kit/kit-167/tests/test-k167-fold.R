@@ -364,3 +364,45 @@ test_that("T-B05-1/B06/B07/B08/B10/B13: the code binding, one use, concurrency, 
     expect_match(b7, "options(timeout = 3600", fixed = TRUE)
     expect_match(b7, "format(file.size(dest), scientific = FALSE)", fixed = TRUE)
 })
+
+# ---- B7 re-audit fold-ins (K167B-16..19) ----
+test_that("T-B16-1: a lifecycle run stops when the pinned construction file is absent", {
+    b7 <- b7_text("docs/qa/workflow-execution/kit/kit-167/b7-windows.R")
+    expect_match(b7, "if (!file.exists(pinned_file)) stop(", fixed = TRUE)
+    expect_false(grepl("if (file.exists(pinned_file))", b7, fixed = TRUE))
+})
+
+test_that("T-B17-1: the Linux side prints the seed-0 SF370 lines at threads 1 and 4 in the V7 grammar, readable against win-lc", {
+    ck <- k167Source("checks.R")
+    gen <- k167Source("construct-v8.R")
+    for (nm in ls(gen)) assign(nm, get(nm, gen), envir = ck)
+    ref <- toyReference()
+    elig <- ref[nchar(ref$sequence) >= 30L, ]
+    con <- gen$k167Construct(ref, seed = 20261163L, kind = "main", groups = gen$k167Groups(elig))
+    stub_map <- function(strain, reference, header_classes, threads) {
+        expect_identical(header_classes, "plain")
+        list(mapping = data.frame(strain_accession = c("a", "b"), reference_accession = c("X", "Y"),
+                                  map_status = c("one_to_one", "no_hit"), reference_accession_used = c("X", NA),
+                                  pident = c(99, 80), stringsAsFactors = FALSE))
+    }
+    wd <- tempfile("b17-")
+    lin <- ck$k167V7ConstructionLines(con, wd, "linux-lc", cpu_model = "x", avx512f = FALSE,
+                                      map = stub_map, reflist = function(upid, faa) list(upid = upid, faa = faa))
+    win <- sub("^KIT167 linux-lc ", "KIT167 win-lc ", lin)
+    expect_length(lin, 12L)
+    expect_match(lin[[1L]], "^KIT167 linux-lc SF370s0 1 decision_sha256 [0-9a-f]{64}$")
+    a <- ck$k167V7Read(lin, "linux-lc", strains = "SF370s0")
+    b <- ck$k167V7Read(win, "win-lc", strains = "SF370s0")
+    expect_true(a$ok && b$ok)
+    expect_identical(ck$k167V7Compare(a, b)$result, "identical")
+    expect_true(file.exists(file.path(wd, "UP000000750_s0_main.strain.faa")))
+})
+
+test_that("T-B18/19: the code-commit diff is in the early step; the reader matches the stage name literally", {
+    wf <- b7_text(".github/workflows/distributable.yml")
+    early <- sub("^.*early check\\)\"", "", sub("- name: \"Install the library: snapshot binaries, the source builds, the internal packages attempted.*$", "", wf))
+    expect_match(early, "git diff --quiet $codeCommit HEAD", fixed = TRUE)
+    ck <- k167Source("checks.R")
+    expect_identical(ck$k167V7Read(c("KIT167 w.n B36 1 rows 5"), "w.n")$table$stage, "w.n")
+    expect_length(ck$k167V7Read(c("KIT167 winn B36 1 rows 5"), "w.n")$table$stage, 0L)
+})

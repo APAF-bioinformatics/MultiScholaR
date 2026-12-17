@@ -988,6 +988,13 @@ jobs:
           $cut = (Get-Content -Raw $env:KIT167_REQUEST | ConvertFrom-Json).commit_under_test
           "package commit $env:MSR_PACKAGE_COMMIT; the request's commit under test $cut"
           if ($env:MSR_PACKAGE_COMMIT -ne $cut) { throw "the package commit is not the request's commit under test (early)" }
+          # K167B-05/18: the scripts the later step runs equal those of the request's code commit (checked here, before the build)
+          $codeCommit = (Get-Content -Raw $env:KIT167_REQUEST | ConvertFrom-Json).code_commit
+          $codeFiles = 'docs/qa/workflow-execution/kit/kit-167/b7-windows.R', 'docs/qa/workflow-execution/kit/kit-167/checks.R', 'docs/qa/workflow-execution/kit/kit-167/construct-v8.R', 'docs/qa/workflow-execution/kit/kit-167/constructions-lifecycle.R'
+          git diff --quiet $codeCommit HEAD -- $codeFiles
+          if ($LASTEXITCODE -ne 0) { throw "the step's scripts differ from the request's code commit $codeCommit" }
+          foreach ($f in $codeFiles) { "KIT167CODE $f $(git rev-parse "HEAD:$f" 2>$null)" }
+          $global:LASTEXITCODE = 0
 
       - name: "Install the library: snapshot binaries, the source builds, the internal packages attempted (read token), MultiScholaR from this commit"
         env:
@@ -1525,11 +1532,6 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $request = Get-Content -Raw -LiteralPath $env:KIT167_REQUEST | ConvertFrom-Json
           if ("$env:MSR_PACKAGE_COMMIT" -ne $request.commit_under_test) { throw "the package commit $env:MSR_PACKAGE_COMMIT is not the request's commit under test" }
-          # K167B-05: the three scripts this step runs equal those of the request's code commit, and their blob ids are printed
-          $codeFiles = 'docs/qa/workflow-execution/kit/kit-167/b7-windows.R', 'docs/qa/workflow-execution/kit/kit-167/checks.R', 'docs/qa/workflow-execution/kit/kit-167/construct-v8.R'
-          git diff --quiet $request.code_commit HEAD -- $codeFiles 'docs/qa/workflow-execution/kit/kit-167/constructions-lifecycle.R'
-          if ($LASTEXITCODE -ne 0) { throw "the step's scripts differ from the request's code commit $($request.code_commit)" }
-          foreach ($f in $codeFiles) { "KIT167CODE $f $(git rev-parse "HEAD:$f")" }
           $work = Join-Path $env:RUNNER_TEMP 'kit167'
           New-Item -ItemType Directory -Force $work | Out-Null
           $bundle = "$env:APP_FOLDER\resources\runtime"
