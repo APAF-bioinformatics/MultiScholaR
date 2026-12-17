@@ -28,7 +28,7 @@ jobs:
           r-version: release
           use-public-rspm: true
       - name: Packages (public binaries)
-        run: Rscript -e 'install.packages(c("DBI","RSQLite","data.table","digest","jsonlite"), repos = "https://packagemanager.posit.co/cran/__linux__/jammy/latest")'
+        run: Rscript -e 'install.packages(c("DBI","RSQLite","data.table","digest","jsonlite","R.utils"), repos = "https://packagemanager.posit.co/cran/__linux__/jammy/latest")'
       - name: Step 0 (fetch, sha256 checks, import tables; console not printed)
         run: |
           mkdir -p "$RUNNER_TEMP/work" "$RUNNER_TEMP/step0"
