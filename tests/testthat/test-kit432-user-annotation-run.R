@@ -387,3 +387,32 @@ test_that("KIT-432 T16 (proteomics, UI): the control is shown whenever the group
         expect_match(as.character(mod_omic_enrich_ui("enr", enrichment)), "enr-annotation_source", fixed = TRUE)
     }
 })
+
+test_that("KIT-432 plan 2c: the download summary carries the selected comparison's annotated share", {
+    summary_of <- function(share, contrast = "B_vs_A") {
+        written <- NULL
+        writeProtEnrichResultsDownloadArchive(file = tempfile(fileext = ".zip"), selectedContrast = contrast,
+            methodInfo = list(method = "clusterprofiler", species_name = "E. coli"), organismTaxid = "999999",
+            upCutoff = 0, downCutoff = 0, qCutoff = 0.05, tempDir = withr::local_tempdir(.local_envir = parent.frame()),
+            writeLinesFn = function(text, path) if (grepl("summary", path)) written <<- text,
+            zipFn = function(...) invisible(NULL), coverageShare = share)
+        written
+    }
+    text <- summary_of("B_vs_A: 40 of 70 (57.1 percent); C_vs_A: 3 of 10 (30.0 percent)")
+    expect_true(grepl(paste("Tested proteins with a Gene Ontology annotation, comparison B_vs_A: 40 of 70 (57.1 percent).",
+        "The results describe these annotated proteins only."), text, fixed = TRUE))
+    expect_false(grepl("C_vs_A", text, fixed = TRUE)) # only the selected comparison
+    expect_false(grepl("Gene Ontology annotation", summary_of(NULL), fixed = TRUE)) # no share recorded: as before
+    expect_false(grepl("Gene Ontology annotation", summary_of("C_vs_A: 3 of 10 (30.0 percent)"), fixed = TRUE))
+})
+
+test_that("KIT-432 plan 2c: the share the download reads is the one the committed step recorded", {
+    k432uNeeds()
+    project <- k432uProject(tempfile("k432u-share-"), k432uAnnotations(70L))
+    expect_null(project$error)
+    config <- omicGuiConfig("proteomics")$enrichment
+    shared <- omicEnrichRecordedCoverageShare(project$workflow, config)
+    expect_identical(shared, project$outcomes$enrichment_coverage_share)
+    expect_match(shared, "^B_vs_A: 70 of 70|^B_vs_A: 69 of 70")
+    expect_null(omicEnrichRecordedCoverageShare(list(state_manager = NULL), config))
+})
