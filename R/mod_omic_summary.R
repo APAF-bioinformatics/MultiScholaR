@@ -257,10 +257,6 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     })
     output$report_ready <- shiny::reactive({ FALSE })
     shiny::outputOptions(output, "report_ready", suspendWhenHidden = FALSE)
-    # KIT-445 (4a): the two status boxes that only a button fills have an empty value from the start. An output with no
-    # renderer keeps Shiny's busy class, so the tab showed two spinners before any click (observed in the browser).
-    output$copy_status <- shiny::renderText("")
-    output$export_state_status <- shiny::renderText("")
 
     invisible(values)
 }

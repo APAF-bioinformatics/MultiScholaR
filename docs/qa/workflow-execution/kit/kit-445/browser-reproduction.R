@@ -54,8 +54,10 @@ k445Predictions <- rbind(
     k445P("p8.completed", "both", "8: the DA reached complete from that one click", "^TRUE$"),
     k445P("p4a.export_state_status", "base", "4(a) base: export_state_status recalculating before any click", "^recalculating$"),
     k445P("p4a.copy_status", "base", "4(a) base: copy_status recalculating before any click", "^recalculating$"),
-    k445P("p4a.export_state_status", "head", "4(a) head: export_state_status idle", "^idle$"),
-    k445P("p4a.copy_status", "head", "4(a) head: copy_status idle", "^idle$"))
+    k445P("p4a.summary_recalculating_visible", "base", "4(a) base: both status boxes are visible and busy", "copy_status.*export_state_status|export_state_status.*copy_status"),
+    # head: the boxes wait in a panel for their button's first click (the output's class may stay, so the visible set is read)
+    k445P("p4a.summary_recalculating_visible", "head", "4(a) head: no busy box is visible before any click", "^<none>$"),
+    k445P("p4a.export_state_status_after_click", "both", "4(a): the export status box has a value and is idle after the click", "^idle$"))
 k445Predictions <- k445Predictions[k445Predictions$gate %in% c("both", k445Gate), ]
 
 # ---------------------------------------------------------------------------------------------------------------------

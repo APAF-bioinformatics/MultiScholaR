@@ -254,13 +254,14 @@ test_that("(KIT-445 S2-7) the DA model record and the report sentence state the 
     expect_null(trxDaModel(list(formula = "~ 0 + group", da_test = "wilcoxon"))$voom_moderation)
 })
 
-test_that("(KIT-445 item 4a) the Summary tab's two button-filled status boxes have an empty value from the start", {
-    config <- omicGuiConfig("transcriptomics")$summary
-    shiny::testServer(function(input, output, session) {
-        mod_omic_summary_server("summary", list(), "transcriptomics", "kit445", shiny::reactiveValues(), config)
-    }, {
-        # An output with no renderer has no value and keeps Shiny's busy class (two spinners before any click).
-        expect_identical(output[["summary-copy_status"]], "")
-        expect_identical(output[["summary-export_state_status"]], "")
-    })
+test_that("(KIT-445 item 4a) the Summary tab's two button-filled status boxes are shown only after their button's first click", {
+    ui <- as.character(mod_omic_summary_ui("summary", omicGuiConfig("transcriptomics")$summary))
+    # An output with no value keeps Shiny's busy class: it must sit in a panel that waits for the click.
+    for (pair in list(c("summary-copy_to_publication", "summary-copy_status"),
+        c("summary-export_session_state", "summary-export_state_status"))) {
+        condition <- sprintf("data-display-if=\"input[&#39;%s&#39;] &gt; 0\"", pair[[1L]])
+        position <- regexpr(condition, ui, fixed = TRUE)
+        expect_gt(position, 0L, label = paste("the condition on", pair[[1L]]))
+        expect_gt(regexpr(sprintf("id=\"%s\"", pair[[2L]]), ui, fixed = TRUE), position)
+    }
 })
