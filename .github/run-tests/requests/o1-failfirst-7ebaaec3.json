@@ -1,0 +1,31 @@
+{
+  "requested_by": "O1 (KIT-444 audit K444I-01) fail-first: test T-MARK-1 on the unfixed harness; prediction written before dispatch: the T-MARK-1 test fails (offline cache read as old_query, no annotation, val_annotation_empty or cell not completed); ceiling 0.4 runner-hours; coordinator brief 2026-12-17",
+  "label": "O1 harness cache mark: fail-first (test only) on b2 634204b97 + test",
+  "package_commit": "7ebaaec3e6009ad40adc87117034712a7f700e30",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "docs/qa/workflow-execution/kit/kit-159/o1-failfirst-out",
+        "--files",
+        "uniprot-mark"
+      ],
+      "env": {},
+      "out": "docs/qa/workflow-execution/kit/kit-159/o1-failfirst-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 25
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
