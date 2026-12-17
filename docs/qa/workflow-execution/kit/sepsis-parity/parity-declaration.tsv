@@ -1,0 +1,53 @@
+key	value
+plan	SEPSIS-PARITY-draft.md rev 8 (local, untracked; not in this repository)
+plan_sha256	e45f99f3fe7c8fee2906c0376849318ebce39bf19b0b498ab3d3d380d35f2ee3
+ledger_row	VAL-1139 (origin/v0.9-staging 0f56d64b5); amendments VAL-1142, VAL-1143, VAL-1146; rev 6 frozen in VAL-1149 (origin/v0.9-staging 5020d3a9c); rev 7 by the owner decision VAL-1151 (31ee4a42b); rev 8 by VAL-1154 (the Isd group rule; freeze row to follow)
+bind_commit	8eae24cbb2df18c33d9afd96210d1cbed4828a5b
+driver_commit	9cd0084199e2bb2483cb7f186f3df2b9ac341cc2
+driver_sha256	babd5b2582c9e0af9eee1daeba009420c0f0d3efaa8b56567a40fa0c4fa3dc0d (p2-driver.R at the driver commit; the only file it changes against the BIND)
+kit170_rev_2_1_sha256	d6783b884e81f9ba48863adcb04349700eab7e70cf4aa30568274d487df1f2dd
+wording	compared with the published analysis (post hoc, descriptive)
+go_table	inst/extdata/reference_mapping/references/UP000008816_go.tsv at 8eae24cbb
+go_table_sha256	eead90181aebc00ff683e7eed6fae55e1807925181307761684d72f29fc4fff7
+da_table_files	proteomics P3 table (run record); RNA integration/transcriptomics/da_<view>.parquet; metabolomics integration-da/metabolomics/da_metabolomics_GC-MS.parquet and _LC-MS.parquet with integration/metabolomics/features_metabolomics_<view>.parquet (names as the frozen driver writes them)
+mapping_table	the KIT-443 run record mapping_sha256
+evidence_folder	~/Projects/APAF/sepsis-local/parity-aggregates/
+route_proteins	the owner laptop (Rscript --vanilla, installed app bundled R)
+route_rna	runner: BIND commit plus the amended driver commit plus these files plus run-record.tsv only; P2 regenerated under the five conditions of 8.1 (command unchanged: --omics rna,metab; settings of the P2 request: ubuntu-22.04, blas reference, R 4.6.1, library.tsv compared); see runner-scripts.json
+metabolomics	ours = the amended driver files integration-da/metabolomics/da_metabolomics_<GC-MS|LC-MS>.parquet (metabolite_id, logFC, raw_pvalue, fdr_value_bh, assay, comparison); names and HMDB ids from integration/metabolomics/features_metabolomics_<view>.parquet (feature_id = metabolite_id, name fallback); formula ~ 0 + group from gate-metabolomics.tsv, no residual df; condition 4 covers the two DA and the two features files; K443M-01: if P2 lacks the written status or either file the metabolomics rows say not_run and nothing else
+named_groups_cd	plan 6.4 as in rev 8; group a (proteins) = GFF gene tag ^isd[A-I]$ or GFF product matching (case-insensitive) iron-regulated surface determinant|\bisd[A-I]\b, one set applied to both sides, no application value; each side places a metabolite by its own view tables, GC-MS first, a stopped or scale view skipped (one view stopped: groups c and d on the remaining view, not_testable with a g_reason row of view_stopped or few_members when fewer than 3 members); members found by fixed HMDB id first (cholesterol HMDB0000067, palmitic acid HMDB0000220, oleic acid HMDB0000207, betaine HMDB0000043, dimethylglycine HMDB0000092, taurine HMDB0000251), then by the name after case and whitespace folding (SPI-13)
+inputs_proteins	p3_da (sha256 = run record), p3_record (key/value: formula, residual_df, samples_n, da_sha256, mapping_sha256, from the KIT-443 run record), mapping (parquet from the P3 project; canonical hash = p3_record mapping_sha256, checked in --check)
+inputs_rna	the regeneration folder (integration/transcriptomics/da_<view>.parquet and gate-transcriptomics.tsv: formula_used, residual_df), outputs-sha256.tsv, run-record.tsv at the test bed root
+contrast	the DA table comparison column: one value; Sera_vs_RPMI=groupSera-groupRPMI and groupSera-groupRPMI are both accepted (the text after = if any, with group and spaces removed, equals Sera-RPMI); checked before log2fc or p_value is read
+public_counts	workbook Comp 1 and AllProteinsNorm 1265 rows each (Anova.adj missing once), SD9 BPH2900 1264, SD7 BPH2900 2684 (the rows whose Entity_id has the prefix EW029_RS; the sheet holds every strain), SD10 GC-MS 153 and LC-MS 133, GEO 2822 genes by 11 samples, authors n 12 (workbook Design); a failure stops that source with E04
+od_bar	O-d (both metabolomics views): at least 90% same sign and robust slope in [0.5, 2] (plan rev 7, VAL-1151); O-b and O-c stay at 95%; O-a keeps its own 99% ratio identity
+scale_rule	orientation outcome scale drops the (ii) rows, shift, slope and the named groups, writes a status row and keeps Spearman, sign over all, CAT and the (i) rows; fail, reversed and few stop the source
+recovery_rule	the two recovery rows are written together; both are suppressed (counted) when either has n below 3
+cat_tiebreak	ties by absolute log2 FC, then by the in-memory feature identifier
+jaccard	same-direction overlap of the two call sets over their union (the label same_direction_over_union)
+go_db	the installed GO.db version is printed in the session line
+test_bed	check --bind <BIND> --driver <driver commit>: git diff --name-status BIND HEAD; every path is under the parity folder, is run-record.tsv, or is a file the driver commit changes and HEAD holds identical to it
+dry_run	dry-run-request.json: public tables only, 0.25 rh inside the 3.5 rh (plan 8.4); run 1 50140286311 (rev 6), run 2 50146352974 (rev 7)
+metabolomics_ours_bh	the within-view BH recomputed from raw_pvalue decides; the file fdr_value_bh must agree to 1e-12 with the same missing values, else that view stops with E05
+mapping_run_record	--export-p3 refuses (E03) unless the project mapping hash equals the run record mapping_sha256 row of run-record.tsv; the DA table is matched by its relative path
+dry_run_decision	a fetch failure line: stop and ask (8.1), no substitute source; E99: implementation defect (VAL-54); an E04 from a source: stop, report, and check the public file before any edit (a count assertion and a loader-shape error print the same code); E03 on an input: stop and report
+regeneration_budget	3.5 rh (coordinator engineering ruling, after rev 6): about 0.18 rh runner overhead per request; after two dry runs the total is about 0.45 rh, the main request (about 2.56 rh) brings it to about 3.01, so it fits once and its rerun would not
+requests	runner-scripts.json and dry-run-request.json hold the scripts arrays of the run-tests requests; their check step passes --declaration-sha256, so the declaration does not list their hashes (they cannot hold each other); the dispatched request equals them (jq -S .scripts) and the output rows hash_script_runner and hash_script_dryrun record them
+export_p3	parity.R --export-p3 (owner, laptop, once): p3-record.tsv, mapping.parquet and inputs-p3.tsv written with the package readers from the P3 project; samples_n is the number of distinct samples of the design table in the analysis record (record$design), NA if the record holds none; no committed saved-project fixture exists that the export can open without real data, so no synthetic export exercise was built
+entry	Rscript --vanilla parity.R --check | --self-test | --fetch | --run | --finish
+pin:workbook	c2391274c0f00cdd36b87479a05e6c9ccf35556879d0a02b8f1b526a9347c5df
+pin:sd7	51e1894d826f0532e514efd5324c3fbfd2d116450080b79ae2dbca337246113e
+pin:sd9	3af158a06803175eddeaa22f0db82bf6b42ff9f03bbda46d09920e7aafab8c3e
+pin:sd10	a6b92df76c2505126e29b360efe16902c4cc6d4e170cca70b51307237ba8a50d
+pin:geo_counts	c19dc404431d415abf8b06edcb66a897a9128c528940b9174df06d6411013ad1
+pin:geo_gff	46f5b166e1d3d572cda14fd4b268c9254a6c1f3eb461f99e05aa5e7f0df5920b
+pin:maf_gc	bba148f8a8fa6a0bb7176fab8a14eb798a11f9b1e13c2e3f8470e13a4fd2e708
+pin:maf_lc	ebd7bec11b9deb2ddd4ebfb40ac220b92d0cf01e302acce050cdf013984aefe3
+pin:design	4959e84fdb6015cd26bed0ba9c7945f5ad1c4ce4c4b5b07249eb51625bf561b4
+sha256:parity.R	bb0b61f2810dd64c458f479f527810519be71cb4d2f4de79d92b9715c24c6194
+sha256:parity-handler.R	1ad61acbce2e8bece872e18ed230da5ee8918a10102cb1fbd1af21dc41ca68d3
+sha256:parity-guard.R	accf3e49afcddf44dec15a32bf4eca598ff7ee721097e7127af0fe058c6642da
+sha256:parity-measures.R	c600f92412ded6ba58b7ae1a48aca2198fc03fac4d7c5c7e6a53ee0bf36cd6dd
+sha256:parity-rows.R	986707d2c47bb7cc9137a5b60e1f6091aedd347988dafd09bb53afd56ff78e3d
+sha256:parity-selftest.R	f872f0438ba2b3767e1607069887e1fcbbf95423775720ae87444a6ebe4bc4fe
+sha256:parity-p2-gate.R	db3219d9ed883da40ca7d2120c4d09604b3a8dbf21121444e20b18523443dff8
