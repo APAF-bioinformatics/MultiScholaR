@@ -1,30 +1,54 @@
 {
-  "note": "NOT DISPATCHED. The public-data dry run (the scripts array of a run-tests request), prepared for the auditor's closure check; it is sent only after that check and the decision of the coordinator. Test bed: the BIND commit 8eae24cbb2df18c33d9afd96210d1cbed4828a5b plus the files of this folder plus run-record.tsv. Steps in order: self-test; check including the BIND diff; fetch of the public tables the proteins and RNA parts need; the public-only mode (loaders with their count assertions, the O rows, I-adj-1/2/3, I-sig, I-crit and I-n, written through the same guard). Excluded: every application table, the P2 regeneration, the mapping table, the W/S/R rows and the group rows. Ceilings in minutes: 2 + 1 + 9 + 3 = 15 (0.25 rh), counted inside the 2.0 rh of plan 8.1/8.4; one attempt plus the mechanics rule (VAL-54). The authors' public protein tables may be loaded on the runner: D2 concerns our unpublished protein results, not their CC BY tables. Decision rule: E03, E04 or E99 is an implementation defect, corrected under VAL-54; an O row of few, fail, reversed or scale is a valid outcome of the instrument, recorded and sent to the owner, not repaired.",
+  "note": "NOT DISPATCHED. The public-data dry run (the scripts array of a run-tests request), prepared for the auditor's closure check; it is sent only after that check and the decision of the coordinator. Test bed: the BIND commit 8eae24cbb2df18c33d9afd96210d1cbed4828a5b plus the amended P2 driver commit 9cd0084199e2bb2483cb7f186f3df2b9ac341cc2 plus the files of this folder plus run-record.tsv. Steps in order: self-test; check including the BIND diff; fetch of the public tables the proteins, RNA and metabolomics parts need; the public-only mode (loaders with their count assertions, the O rows, I-adj-1/2/3, I-sig, I-crit and I-n, with the SD10 loaders and their asserted counts and O-d and O-e, written through the same guard). Excluded: every application table, the P2 regeneration, the mapping table, the W/S/R rows and the group rows. Ceilings in minutes: 2 + 1 + 9 + 3 = 15 (0.25 rh), counted inside the 2.0 rh of plan 8.1/8.4; one attempt plus the mechanics rule (VAL-54). The authors' public protein tables may be loaded on the runner: D2 concerns our unpublished protein results, not their CC BY tables. Decision rule: E03, E04 or E99 is an implementation defect, corrected under VAL-54; an O row of few, fail, reversed or scale is a valid outcome of the instrument, recorded and sent to the owner, not repaired.",
   "scripts": [
     {
       "path": "docs/qa/workflow-execution/kit/sepsis-parity/parity.R",
-      "args": ["--self-test"],
+      "args": [
+        "--self-test"
+      ],
       "out": "parity-selftest-out",
       "out_pattern": "^$",
       "timeout_minutes": 2
     },
     {
       "path": "docs/qa/workflow-execution/kit/sepsis-parity/parity.R",
-      "args": ["--check", "--bind", "8eae24cbb2df18c33d9afd96210d1cbed4828a5b"],
+      "args": [
+        "--check",
+        "--bind",
+        "8eae24cbb2df18c33d9afd96210d1cbed4828a5b",
+        "--driver",
+        "9cd0084199e2bb2483cb7f186f3df2b9ac341cc2"
+      ],
       "out": "parity-check-out",
       "out_pattern": "^$",
       "timeout_minutes": 1
     },
     {
       "path": "docs/qa/workflow-execution/kit/sepsis-parity/parity.R",
-      "args": ["--fetch", "--omics", "proteins,rna", "--into", "parity-public", "--gated", "yes"],
+      "args": [
+        "--fetch",
+        "--omics",
+        "proteins,rna,metabolomics",
+        "--into",
+        "parity-public",
+        "--gated",
+        "yes"
+      ],
       "out": "parity-public-not-uploaded",
       "out_pattern": "^$",
       "timeout_minutes": 9
     },
     {
       "path": "docs/qa/workflow-execution/kit/sepsis-parity/parity.R",
-      "args": ["--public", "--inputs", "parity-public/inputs-public.tsv", "--omics", "proteins,rna", "--out", "parity-out"],
+      "args": [
+        "--public",
+        "--inputs",
+        "parity-public/inputs-public.tsv",
+        "--omics",
+        "proteins,rna,metabolomics",
+        "--out",
+        "parity-out"
+      ],
       "out": "parity-out",
       "out_pattern": "\\.tsv$",
       "timeout_minutes": 3

@@ -115,6 +115,13 @@ st_fixtures <- list(
         writeLines(sub("0.9", "0.8", readLines(p), fixed = TRUE), p)
         "reread_differs" %in% pg_reread(p, pg_format(st_good()))
     },
+    name_key_folds_case_and_whitespace_only = function() {
+        identical(pm_name_key(c("Palmitic  Acid", "N,N-Dimethylglycine", " Taurine ")), c("palmiticacid", "n,n-dimethylglycine", "taurine"))
+    },
+    contrast_label_accepts_both_forms = function() {
+        pr_contrast_ok("Sera_vs_RPMI=groupSera-groupRPMI") && pr_contrast_ok(rep("groupSera-groupRPMI", 3)) && !pr_contrast_ok("groupRPMI-groupSera") &&
+            !pr_contrast_ok(c("groupSera-groupRPMI", "Sera_vs_RPMI=groupSera-groupRPMI")) && !pr_contrast_ok(NA_character_)
+    },
     scale_outcome_drops_only_the_fold_change_measures = function() {
         pg_reset_universe(); on.exit(pg_reset_universe())
         M <- st_synthetic_M(); pg_register(M$id)

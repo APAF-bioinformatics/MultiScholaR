@@ -116,7 +116,7 @@ pm_verdict <- function(lfc, sig, expected) {
     if (right >= 2 / 3 && in_dir >= 0.5) "agree" else if (wrong >= 2 / 3) "disagree" else "mixed"
 }
 
-pm_name_key <- function(x) gsub("[^a-z0-9]+", "", tolower(as.character(x)))
+pm_name_key <- function(x) gsub("[[:space:]]+", "", tolower(as.character(x)))   # case and whitespace folding only (plan 5)
 pm_strip_version <- function(x) sub("\\.[0-9]+$", "", as.character(x))
 #' The first match of a pattern in each string; NA where there is none.
 pm_extract <- function(x, pattern) {

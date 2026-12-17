@@ -2,14 +2,15 @@
 # "compared with the published analysis (post hoc, descriptive)". Parity is agreement with another analysis, not truth or accuracy.
 # Declaration: parity-declaration.tsv (the plan's hash, the ledger row, the files fixed in the freeze row, the hashes of the scripts).
 #
-# Scope: proteins (laptop) and RNA (runner). Metabolomics is not run: the frozen build writes no DA table for it (the output says `not_run` and nothing else).
+# Scope: proteins (laptop); RNA and metabolomics (runner). Metabolomics ours = the amended P2 driver's per-view DA files (plan rev 6, VAL-1142/1143/1146); when P2's record
+# lacks them (rule K443M-01) the metabolomics rows say `not_run` and nothing else.
 #
 # MODES (Rscript --vanilla parity.R <mode> ...; on the runner the harness runs `Rscript <path>` from the test bed's root, which is the working folder)
 #   --self-test                                                    synthetic fixtures; prints pass or fail per fixture and nothing else; writes parity-selftest.ok on a pass
-#   --check  [--inputs <inputs.tsv>] [--script-sha256 <hash>] [--declaration-sha256 <hash>] [--bind <commit>]
+#   --check  [--inputs <inputs.tsv>] [--script-sha256 <hash>] [--declaration-sha256 <hash>] [--bind <commit> --driver <commit>]
 #                                                                  hashes of the scripts against the declaration, of the inputs against their pins (a word `unchecked` for what has no
 #                                                                  hash); the mapping is loaded and its canonical hash checked here; with --bind: the test bed is the BIND commit plus
-#                                                                  the parity folder and run-record.tsv only (git diff --name-status <bind> HEAD, paths only) and the self-test passed
+#                                                                  the parity folder, run-record.tsv and the files the driver commit changes (identical to it) only (git diff --name-status <bind> HEAD, paths only) and the self-test passed
 #   --fetch  --omics <list> --into <dir> [--gated yes]             downloads the public tables the omics need into <dir>, checks them against the pins, writes <dir>/inputs-public.tsv
 #                                                                  (with --gated yes: refuses unless the self-test and the check passed in this folder)
 #   --public --inputs <inputs.tsv> --omics <list> --out <dir>      public tables only (loaders with their count assertions, O rows, I-adj-1/2/3, I-sig, I-crit, I-n); no application table
@@ -39,10 +40,11 @@
 #   2 --self-test
 #   3 --run --inputs inputs.tsv --omics proteins --out out
 #   4 --finish --output out/parity-aggregates-proteins.tsv
-# RUNBOOK, runner (RNA). The test bed is the BIND commit plus the parity folder and run-record.tsv (columns file, sha256: the KIT-443 run record's DA tables and, where it lists it,
-#   gate-transcriptomics.tsv), written by the coordinator from the run record, committed at the test bed's root. runner-scripts.json lists the steps in order: self-test, check --bind,
+# RUNBOOK, runner (RNA and metabolomics). The test bed is the BIND commit plus the amended P2 driver commit (VAL-1146) plus the parity folder and run-record.tsv (columns file, sha256:
+#   the KIT-443 run record's DA tables, the metabolomics DA and features files and, where it lists them, the gate files), written by the coordinator from the run record, committed at the root. runner-scripts.json lists the steps in order: self-test, check --bind,
 #   fetch, the P2 regeneration (through parity-p2-gate.R, which refuses unless the self-test and the check passed), run. --regen-sums is the regeneration's outputs-sha256.tsv; --da-root is
-#   the regeneration's folder (it holds integration/transcriptomics/da_<view>.parquet and gate-transcriptomics.tsv). The formula and residual df of RNA come from gate-transcriptomics.tsv.
+#   the regeneration's folder (it holds integration/transcriptomics/da_<view>.parquet, gate-transcriptomics.tsv, integration-da/metabolomics/da_metabolomics_<GC-MS|LC-MS>.parquet,
+#   integration/metabolomics/features_metabolomics_<view>.parquet and gate-metabolomics.tsv). Formula and residual df of RNA, and the formula of the metabolomics views, come from the gate files.
 # Needs: base R, digest, readxl, arrow (and the installed MultiScholaR and GO.db for the mapping hash and the GO terms; curl for --fetch).
 
 args <- commandArgs(trailingOnly = TRUE)
@@ -74,8 +76,16 @@ PR_URLS <- c(
     maf_lc = "https://ftp.ebi.ac.uk/pub/databases/metabolights/studies/public/MTBLS1898/m_MTBLS1898_LC-MS_negative_hilic_metabolite_profiling_v2_maf.tsv")
 PR_CHECKOUT_FILES <- c(design = "docs/qa/workflow-execution/kit/kit-443/p0-design-bph2900.tsv",
     go = "inst/extdata/reference_mapping/references/UP000008816_go.tsv")
-PR_NEEDS <- list(proteins = c("workbook", "sd9", "geo_gff", "go"), rna = c("sd7", "geo_counts", "design"))   # the public inputs each omic needs (RNA needs no PRIDE file)
-PR_OMICS <- c("proteins", "rna")
+PR_NEEDS <- list(proteins = c("workbook", "sd9", "geo_gff", "go"), rna = c("sd7", "geo_counts", "design"),
+    metabolomics = c("sd10", "maf_gc", "maf_lc", "design"))   # the public inputs each omic needs (RNA needs no PRIDE file)
+PR_OMICS <- c("proteins", "rna", "metabolomics")
+PR_EMPTY_SHA <- "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+PR_METAB <- list(list(key = "gc", view = "GC-MS", maf = "maf_gc", type = "arp-metabolomics-gcms", omic = "metabolomics_gc", expected_sig = 17L, count = "sd10_gc", hash = "da_gc",
+        da = "integration-da/metabolomics/da_metabolomics_GC-MS.parquet", features = "integration/metabolomics/features_metabolomics_GC-MS.parquet"),
+    list(key = "lc", view = "LC-MS", maf = "maf_lc", type = "arp-metabolomics-lcms", omic = "metabolomics_lc", expected_sig = 13L, count = "sd10_lc", hash = "da_lc",
+        da = "integration-da/metabolomics/da_metabolomics_LC-MS.parquet", features = "integration/metabolomics/features_metabolomics_LC-MS.parquet"))
+PR_METAB_GATE <- "gate-metabolomics.tsv"
+PR_NAMED_HMDB <- c(cholesterol = "HMDB0000067", palmiticacid = "HMDB0000220", oleicacid = "HMDB0000207", betaine = "HMDB0000043", dimethylglycine = "HMDB0000092", taurine = "HMDB0000251")
 PR_FREE <- "mapping"   # no file hash here (the mapping is checked by its canonical hash in its loader)
 PR_KNOWN_INPUTS <- c(names(PR_PINS), "p3_da", "p3_record", "mapping")
 PR_SCRIPTS <- c(script_parity = "parity.R", script_handler = "parity-handler.R", script_guard = "parity-guard.R",
@@ -86,7 +96,7 @@ PR_MARK_SELF <- "parity-selftest.ok"
 PR_MARK_CHECK <- "parity-check.ok"
 PR_BIND_PREFIX <- "docs/qa/workflow-execution/kit/sepsis-parity/"
 PR_COUNTS <- c(workbook_rows = 1265L, workbook_sheet2_rows = 1265L, workbook_anova_adj_missing = 1L, sd9_rows = 1264L, sd7_rows = 2684L, geo_genes = 2822L, geo_samples = 11L,
-    authors_n = 12L)   # the recorded counts of the public tables (a failure stops that source with E04 before any application table is read)
+    authors_n = 12L, sd10_gc = 153L, sd10_lc = 133L)   # the recorded counts of the public tables (a failure stops that source with E04 before any application table is read)
 
 pr_env <- new.env()
 pr_env$inputs <- NULL
@@ -220,6 +230,14 @@ pr_sd9 <- function() pr_cached("sd9", function() {
     data.frame(id = d$entity_id, lt = pr_num(d$logFC), at = pr_num(d$FDR), sig = tolower(trimws(d$is_significant)) == "yes", stringsAsFactors = FALSE)
 })
 
+pr_sd10 <- function(prefix) pr_cached(paste0("sd10_", prefix), function() {
+    d <- pr_sd_rows("sd10", prefix, c("strain", "entity_id", "additional_id", "logFC", "FDR", "is_significant"))
+    pr_expect(nrow(d), if (identical(prefix, "GC-MS")) "sd10_gc" else "sd10_lc")
+    pg_register(c(d$entity_id, d$additional_id, pm_hmdb(d$entity_id)))
+    data.frame(hmdb = pm_hmdb(d$entity_id), name = d$additional_id, namekey = pm_name_key(d$additional_id), lt = pr_num(d$logFC),
+        at = pr_num(d$FDR), sig = tolower(trimws(d$is_significant)) == "yes", stringsAsFactors = FALSE)
+})
+
 pr_sd7 <- function() pr_cached("sd7", function() {
     path <- pr_path("sd7"); need <- c("Entity_id", "logFC", "adj.P.Val", "FDR")
     parts <- lapply(readxl::excel_sheets(path), function(s) { d <- pr_xlsx(path, s); if (all(need %in% names(d))) list(sheet = s, d = d) else NULL })
@@ -283,6 +301,25 @@ pr_cpm <- function() pr_cached("cpm", function() {
     a <- rowMeans(cpm[, g == "Sera", drop = FALSE]); b <- rowMeans(cpm[, g == "RPMI", drop = FALSE])
     pg_register(ids)
     list(id = ids, ref = suppressWarnings(ifelse(a > 0 & b > 0, log2(a / b), NA_real_)), n_samples = length(use))
+})
+
+pr_maf <- function(name, design_type) pr_cached(name, function() {
+    d <- pr_design(design_type)
+    t <- utils::read.delim(pr_path(name), check.names = FALSE, stringsAsFactors = FALSE, quote = "", comment.char = "", colClasses = "character",
+        na.strings = character())
+    header <- names(t)
+    number <- ifelse(grepl("[0-9]{4,}", header), sub(".*?([0-9]{4,}).*", "\\1", header, perl = TRUE), NA_character_)
+    samples <- which(number %in% d$run)
+    if (length(samples) != nrow(d) || anyDuplicated(number[samples])) ph_stop("E04")
+    pr_need(t, c("metabolite", "metabolite_identification", "database_identifier"))
+    m <- vapply(t[samples], pr_num, numeric(nrow(t)))
+    if (is.null(dim(m))) m <- matrix(m, nrow = nrow(t))
+    g <- d$group[match(number[samples], d$run)]
+    a <- rowMeans(m[, g == "Sera", drop = FALSE], na.rm = TRUE); b <- rowMeans(m[, g == "RPMI", drop = FALSE], na.rm = TRUE)
+    ref <- suppressWarnings(ifelse(is.finite(a) & is.finite(b) & a > 0 & b > 0, log2(a / b), NA_real_))
+    meta <- data.frame(metabolite = t$metabolite, ident = t$metabolite_identification, hmdb = pm_hmdb(t$database_identifier), stringsAsFactors = FALSE)
+    pg_register(c(meta$metabolite, meta$ident, meta$hmdb))
+    list(meta = meta, ref = ref, n_samples = length(samples))
 })
 
 #' The mapping table: a parquet written from the P3 project's stored mapping; accepted only when its canonical hash equals the run record's mapping_sha256.
@@ -349,6 +386,21 @@ pr_orient_rna <- function(acc) {
     pr_orient_emit(acc, "rna", "sd7", "O-c", oc); pr_env$orient$sd7 <- oc$status
 }
 
+pr_orient_metab <- function(acc) {
+    for (v in PR_METAB) {
+        s <- pr_sd10(v$view); m <- pr_maf(v$maf, v$type)
+        mt <- pm_match_keys(list(s$hmdb, s$namekey), list(m$meta$hmdb, pm_name_key(m$meta$ident)), c("exact", "second_key"))
+        od <- pm_orient(s$lt[mt$io], m$ref[mt$it], abs(s$lt[mt$io]) > 1)
+        pr_orient_emit(acc, v$omic, "sd10", "O-d", od); pr_env$orient[[paste0("sd10_", v$key)]] <- od$status
+    }
+    # O-e: the log base of SD10, on the paper's own cholesterol range (pass or fail; the value is not printed)
+    rows <- rbind(pr_sd10("GC-MS")[c("namekey", "lt")], pr_sd10("LC-MS")[c("namekey", "lt")])
+    sel <- rows$namekey == "cholesterol" & !is.na(rows$lt)
+    ok <- any(sel) && all(rows$lt[sel] >= log2(200) & rows$lt[sel] <= log2(1400))
+    pp_add(acc, "metabolomics", "sd10", "O-e", "o_e_status", label = if (ok) "pass" else "fail")
+    pr_env$orient$sd10_base <- if (ok) "pass" else "fail"
+}
+
 #' The orientation outcome of a source: pass or scale lets the source go on (TRUE when scale: the fold-change measures are dropped); few, fail, reversed stop it (E06).
 pr_orient_gate <- function(key) {
     st <- pr_env$orient[[key]]
@@ -391,6 +443,10 @@ pr_instrument_sd9 <- function(acc) {
     pp_add(acc, "proteins", "sd9", "I-adj-2", "adj2_spearman", n = sp[["n"]], estimate = sp[["rho"]])
 }
 
+pr_instrument_sd10 <- function(acc) {
+    for (v in PR_METAB) pr_sig_rows(acc, v$omic, "sd10", pr_sd10(v$view), v$expected_sig)
+}
+
 pr_instrument_sd7 <- function(acc) {
     s7 <- pr_sd7()
     pp_add(acc, "rna", "sd7", "I-adj-3", "adj3_equal_n", n = nrow(s7), estimate = sum(abs(s7$at - s7$padj_given) <= 1e-8, na.rm = TRUE))
@@ -399,6 +455,7 @@ pr_instrument_sd7 <- function(acc) {
 #' The authors' sample count (plan I-n): 12 from the workbook's Design sheet; not_known for SD7 and SD9.
 pr_authors_n <- function(acc, omics) {
     if ("rna" %in% omics) pp_add(acc, "rna", "sd7", "I-n", "samples_theirs", label = "not_known")
+    if ("metabolomics" %in% omics) pp_add(acc, "metabolomics", "sd10", "I-n", "samples_theirs", label = "not_known")
     if ("proteins" %in% omics) {
         pp_add(acc, "proteins", "sd9", "I-n", "samples_theirs", label = "not_known")
         d <- pr_xlsx(pr_path("workbook"), "Design")
@@ -430,28 +487,33 @@ pr_public_rows <- function(acc, omics) {
         pr_guarded(acc, "rna", "public", function() pr_orient_rna(acc))
         pr_guarded(acc, "rna", "sd7", function() pr_instrument_sd7(acc))
     }
-    if ("proteins" %in% omics) pr_guarded(acc, "proteins", "public", function() pr_authors_n(acc, omics))
-    else pr_guarded(acc, "rna", "public", function() pr_authors_n(acc, omics))
+    if ("metabolomics" %in% omics) {
+        pr_guarded(acc, "metabolomics", "public", function() pr_orient_metab(acc))
+        pr_guarded(acc, "metabolomics", "sd10", function() pr_instrument_sd10(acc))
+    }
+    if (length(omics)) pr_guarded(acc, omics[[1L]], "public", function() pr_authors_n(acc, omics))
     invisible(NULL)
 }
 
 # ---- the application's tables (plan I-app) -------------------------------------------------------------------------------------
-pr_formula_ok <- function(f) identical(gsub("\\s+", "", paste(unlist(f), collapse = "")), "~0+group+batch")
+pr_formula_ok <- function(f, expect = "~0+group+batch") identical(gsub("\\s+", "", paste(unlist(f), collapse = "")), expect)
 pr_contrast_ok <- function(cmp) {
     u <- unique(as.character(cmp))
-    length(u) == 1L && !is.na(u) && grepl("=", u, fixed = TRUE) && identical(gsub("group|\\s", "", sub("^[^=]*=", "", u)), "Sera-RPMI")
+    length(u) == 1L && !is.na(u) && identical(gsub("group|\\s", "", sub("^[^=]*=", "", u)), "Sera-RPMI")   # Sera_vs_RPMI=groupSera-groupRPMI or groupSera-groupRPMI
 }
 
 #' Record and check the application's DA table: hash against the run record, formula and residual df (from the run record or the regeneration's gate file), then the contrast
 #' from the table's own `comparison` column; any mismatch stops that omic (E05) before log2fc or p_value is read.
-pr_load_app <- function(acc, omic, da_path, formula, dfs, expect_df, hash_name, hash_ok, samples_n) {
+pr_load_app <- function(acc, omic, da_path, formula, dfs, expect_df, hash_name, hash_ok, samples_n, expect_formula = "~0+group+batch",
+        cols = c("feature_id", "comparison", "log2fc", "p_value", "p_adjusted_bh")) {
     dfv <- pr_num(dfs)
-    f_ok <- length(formula) >= 1L && all(vapply(formula, pr_formula_ok, logical(1)))
-    d_ok <- length(dfv) >= 1L && !anyNA(dfv) && all(dfv == expect_df)
+    f_ok <- length(formula) >= 1L && all(vapply(formula, pr_formula_ok, logical(1), expect = expect_formula))
+    d_ok <- is.na(expect_df) || (length(dfv) >= 1L && !anyNA(dfv) && all(dfv == expect_df))
     pr_env$hashes[[hash_name]] <- pg_sha256(da_path)
     pp_add(acc, omic, "app", "I-app", "app_hash_ok", label = if (hash_ok) "pass" else "fail")
     pp_add(acc, omic, "app", "I-app", "app_formula_ok", label = if (f_ok) "pass" else "fail")
-    pp_add(acc, omic, "app", "I-app", "app_residual_df", estimate = if (length(dfv)) dfv[[1L]] else NA_real_, label = if (d_ok) "pass" else "fail")
+    pp_add(acc, omic, "app", "I-app", "app_residual_df", estimate = if (length(dfv) && !is.na(expect_df)) dfv[[1L]] else NA_real_,
+        label = if (is.na(expect_df)) "recorded" else if (d_ok) "pass" else "fail")
     pp_add(acc, omic, "app", "I-n", "samples_n", estimate = samples_n)
     if (!(hash_ok && f_ok && d_ok)) ph_stop("E05")
     cmp <- as.data.frame(arrow::read_parquet(da_path, col_select = "comparison"), stringsAsFactors = FALSE)
@@ -460,30 +522,29 @@ pr_load_app <- function(acc, omic, da_path, formula, dfs, expect_df, hash_name, 
     pp_add(acc, omic, "app", "I-app", "app_contrast_ok", label = if (c_ok) "pass" else "fail")
     if (!c_ok) ph_stop("E05")
     da <- as.data.frame(arrow::read_parquet(da_path), stringsAsFactors = FALSE)
-    pr_need(da, c("feature_id", "comparison", "log2fc", "p_value", "p_adjusted_bh"))
+    pr_need(da, cols)
     da
 }
 
-pr_ours_frame <- function(da, ids) {
-    o <- data.frame(id = ids, lo = as.numeric(da$log2fc), po = as.numeric(da$p_value), app = as.numeric(da$p_adjusted_bh), stringsAsFactors = FALSE)
+pr_ours_frame <- function(da, ids, lfc = "log2fc", p = "p_value", padj = "p_adjusted_bh") {
+    o <- data.frame(id = ids, lo = as.numeric(da[[lfc]]), po = as.numeric(da[[p]]), app = as.numeric(da[[padj]]), stringsAsFactors = FALSE)
     o$ao <- pm_bh(o$po)
     o
 }
 
-#' The regeneration against the run record: per-file equality of the DA tables (plan 8.1 condition 4).
-pr_regen <- function(acc, omic, regen, rec, omic_dir) {
-    rf <- rec[grepl(paste0("^integration/", omic_dir, "/da_[^/]+[.]parquet$"), rec$file), , drop = FALSE]
-    if (!nrow(rf)) ph_stop("E04")
-    eq <- vapply(seq_len(nrow(rf)), function(i) { j <- match(rf$file[[i]], regen$file); !is.na(j) && identical(regen$sha256[[j]], rf$sha256[[i]]) }, logical(1))
+#' The regeneration against the run record: per-file equality of the named files (plan 8.1 condition 4).
+pr_regen <- function(acc, omic, regen, rec, files) {
+    if (!length(files) || !all(files %in% rec$file)) ph_stop("E04")
+    eq <- vapply(files, function(f) { j <- match(f, regen$file); !is.na(j) && identical(regen$sha256[[j]], rec$sha256[[match(f, rec$file)]]) }, logical(1))
     ok <- all(eq)
-    pp_add(acc, omic, "regen", "I-regen", "regen_equal", k = sum(eq), estimate = nrow(rf), label = if (ok) "pass" else "fail")
+    pp_add(acc, omic, "regen", "I-regen", "regen_equal", k = sum(eq), estimate = length(files), label = if (ok) "pass" else "fail")
     if (!ok) ph_stop("E08")
     TRUE
 }
 
-#' The regeneration's gate file: its hash is the one listed in outputs-sha256.tsv (and in the run record where listed there); returns its formula and residual df columns.
-pr_gate_rna <- function(root, regen, rec) {
-    f <- "gate-transcriptomics.tsv"
+#' A regeneration gate file (gate-<omic>.tsv): its hash is the one listed in outputs-sha256.tsv (and in the run record where listed there); returns its formula column
+#' and, when need_df, its residual df column.
+pr_gate <- function(root, regen, rec, f, need_df = TRUE) {
     p <- file.path(root, f)
     if (!file.exists(p)) ph_stop("E04")
     h <- pg_sha256(p)
@@ -492,9 +553,9 @@ pr_gate_rna <- function(root, regen, rec) {
     r <- match(f, rec$file)
     if (!is.na(r) && !identical(rec$sha256[[r]], h)) ph_stop("E08")
     g <- utils::read.delim(p, colClasses = "character", quote = "", comment.char = "", na.strings = character(), stringsAsFactors = FALSE)
-    pr_need(g, c("formula_used", "residual_df"))
+    pr_need(g, c("formula_used", if (need_df) "residual_df"))
     if (!nrow(g)) ph_stop("E04")
-    list(formula = g$formula_used, df = g$residual_df)
+    list(formula = g$formula_used, df = if (need_df) g$residual_df else NA_character_)
 }
 
 #' Match ours with theirs, build the matched table, and write every row of that source. scale TRUE: the fold-change measures are dropped (orientation outcome scale).
@@ -558,8 +619,8 @@ pr_run_rna <- function(acc, opt) {
     pr_guarded(acc, omic, "app", function() {
         root <- opt[["da-root"]] %||% ph_stop("E04")
         regen <- pr_listing(opt[["regen-sums"]] %||% ph_stop("E04")); rec <- pr_listing(opt[["run-record"]] %||% ph_stop("E04"))
-        pr_regen(acc, omic, regen, rec, "transcriptomics")
-        gate <- pr_gate_rna(root, regen, rec)
+        pr_regen(acc, omic, regen, rec, rec$file[grepl("^integration/transcriptomics/da_[^/]+[.]parquet$", rec$file)])
+        gate <- pr_gate(root, regen, rec, "gate-transcriptomics.tsv")
         files <- list.files(file.path(root, "integration", "transcriptomics"), pattern = "^da_.*[.]parquet$")
         if (length(files) != 1L) ph_stop("E04")
         rel <- paste0("integration/transcriptomics/", files)
@@ -579,6 +640,87 @@ pr_run_rna <- function(acc, opt) {
     })
 }
 
+#' The named metabolites (plan 6.4 groups c and d), per side from the view tables: a member is found by its fixed HMDB id first, then by its folded name; one that occurs more than once is excluded.
+pr_named_metab <- function(acc, views) {
+    groups <- list(list(id = "c", keys = c("cholesterol", "palmiticacid", "oleicacid"), expected = "up"),
+                   list(id = "d", keys = c("betaine", "dimethylglycine", "taurine"), expected = NA_character_))
+    find <- function(tbl, k) {
+        idx <- which(!is.na(tbl$hmdb) & tbl$hmdb == PR_NAMED_HMDB[[k]])
+        if (!length(idx)) idx <- which(tbl$namekey == k)
+        idx
+    }
+    for (g in groups) {
+        side <- function(who) {
+            lfc <- numeric(); p <- numeric(); padj <- numeric()
+            for (k in g$keys) {
+                v <- if (length(find(views$gc[[who]], k))) "gc" else if (length(find(views$lc[[who]], k))) "lc" else NA_character_   # GC-MS first, a member once
+                if (is.na(v)) next
+                tbl <- views[[v]][[who]]
+                idx <- find(tbl, k)
+                if (length(idx) != 1L) next
+                if (who == "o") { lfc <- c(lfc, tbl$lo[idx]); p <- c(p, tbl$po[idx]); padj <- c(padj, tbl$ao[idx]) }
+                else { lfc <- c(lfc, tbl$lt[idx]); p <- c(p, tbl$at[idx]); padj <- c(padj, tbl$at[idx]) }
+            }
+            pp_group_side(rep(TRUE, length(lfc)), lfc, p, padj)
+        }
+        pp_group_rows(acc, "metabolomics", "sd10", "M-ii", g$id, g$expected, side("o"), side("s"))
+    }
+}
+
+#' Rule K443M-01: the metabolomics parity runs only when the two DA files, the two features files and the gate file are listed (non-empty) in the regeneration's
+#' outputs-sha256.tsv and the DA and features files are listed in the run record. FALSE when anything is missing or unreadable.
+pr_metab_available <- function(opt) {
+    tryCatch({
+        regen <- pr_listing(opt[["regen-sums"]]); rec <- pr_listing(opt[["run-record"]])
+        files <- unlist(lapply(PR_METAB, function(v) c(v$da, v$features)))
+        listed <- function(l, f) { j <- match(f, l$file); !is.na(j) && nzchar(l$sha256[[j]]) && !identical(l$sha256[[j]], PR_EMPTY_SHA) }
+        all(vapply(c(files, PR_METAB_GATE), function(f) listed(regen, f), logical(1))) && all(vapply(files, function(f) listed(rec, f), logical(1)))
+    }, error = function(e) FALSE)
+}
+
+pr_run_metab <- function(acc, opt) {
+    views <- list(); gate <- NULL
+    root <- opt[["da-root"]]
+    regen <- NULL; rec <- NULL
+    pr_guarded(acc, "metabolomics", "regen", function() {
+        if (is.null(root)) ph_stop("E04")
+        regen <<- pr_listing(opt[["regen-sums"]]); rec <<- pr_listing(opt[["run-record"]])
+        pr_regen(acc, "metabolomics", regen, rec, unlist(lapply(PR_METAB, function(v) c(v$da, v$features))))   # the two DA files and the two features files
+        gate <<- pr_gate(root, regen, rec, PR_METAB_GATE, need_df = FALSE)
+    })
+    if (is.null(gate)) return(invisible(NULL))
+    for (v in PR_METAB) {
+        pr_guarded(acc, v$omic, "sd10", function() {
+            da_path <- file.path(root, v$da)
+            j <- match(v$da, rec$file)
+            da <- pr_load_app(acc, v$omic, da_path, gate$formula, NA_character_, NA_real_, v$hash, identical(pg_sha256(da_path), rec$sha256[[j]]),
+                nrow(pr_design(v$type)), expect_formula = "~0+group", cols = c("metabolite_id", "comparison", "logFC", "raw_pvalue", "fdr_value_bh", "assay"))
+            if (!identical(unique(as.character(da$assay)), v$view)) ph_stop("E05")
+            feat <- as.data.frame(arrow::read_parquet(file.path(root, v$features)), stringsAsFactors = FALSE)
+            pr_need(feat, c("feature_id", "display_name"))
+            f <- match(as.character(da$metabolite_id), as.character(feat$feature_id))
+            if (mean(is.na(f)) > 0.5) ph_stop("E04")
+            nm <- as.character(da$metabolite_id)
+            has <- !is.na(f) & !is.na(feat$display_name[f]) & nzchar(feat$display_name[f])
+            nm[has] <- as.character(feat$display_name[f][has])
+            hmdb <- rep(NA_character_, nrow(feat))
+            for (cn in names(feat)[grepl("hmdb|database_identifier", names(feat), ignore.case = TRUE)]) { h <- pm_hmdb(feat[[cn]]); hmdb <- ifelse(is.na(hmdb), h, hmdb) }
+            o <- pr_ours_frame(da, as.character(da$metabolite_id), "logFC", "raw_pvalue", "fdr_value_bh")
+            o$hmdb <- hmdb[f]; o$namekey <- pm_name_key(nm)
+            pg_register(c(feat$feature_id, nm, o$hmdb))
+            scale <- pr_orient_gate(paste0("sd10_", v$key))
+            if (!identical(pr_env$orient$sd10_base, "pass")) ph_stop("E06")
+            s <- pr_sd10(v$view)
+            t <- data.frame(id = s$name, lt = s$lt, at = s$at, ord_t = s$at, stringsAsFactors = FALSE)
+            pr_build(acc, v$omic, "sd10", o, t, list(o$hmdb, o$namekey), list(s$hmdb, s$namekey), list(pr_cr("M-i", FALSE), pr_cr("M-ii", TRUE)), NA_real_,
+                "D-METAB", "L-METAB", scale = scale)
+            views[[v$key]] <<- list(o = o, s = s, scale = scale)
+        })
+    }
+    if (length(views) == 2L && !views$gc$scale && !views$lc$scale) pr_guarded(acc, "metabolomics", "sd10", function() pr_named_metab(acc, views))
+    invisible(NULL)
+}
+
 # ---- modes -------------------------------------------------------------------------------------------------------------------------
 pr_mode_selftest <- function() {
     unlink(PR_MARK_SELF)
@@ -593,16 +735,21 @@ pr_declared <- function() {
     stats::setNames(d$value, d$key)
 }
 
-#' The test bed is the BIND plus the parity folder and run-record.tsv only: every path of `git diff --name-status <bind> HEAD` is under the parity folder or is run-record.tsv.
-pr_bind_diff <- function(bind) {
+#' The test bed is the BIND plus the amended driver commit plus the parity folder and run-record.tsv only: every path of `git diff --name-status <bind> HEAD` is under the parity folder, is
+#' run-record.tsv, or is a file the driver commit changes against the bind and that is identical to the driver commit's copy.
+pr_bind_diff <- function(bind, driver) {
+    git <- function(...) suppressWarnings(system2("git", c("-C", shQuote(top), ...), stdout = TRUE, stderr = FALSE))
     top <- suppressWarnings(system2("git", c("-C", shQuote(script_dir), "rev-parse", "--show-toplevel"), stdout = TRUE, stderr = FALSE))
     if (!is.null(attr(top, "status")) || length(top) != 1L) return(FALSE)
-    out <- suppressWarnings(system2("git", c("-C", shQuote(top), "diff", "--name-status", bind, "HEAD"), stdout = TRUE, stderr = FALSE))
+    out <- git("diff", "--name-status", bind, "HEAD")
     if (!is.null(attr(out, "status")) || !length(out)) return(FALSE)
+    drv <- git("diff", "--name-only", bind, driver)
+    if (!is.null(attr(drv, "status"))) return(FALSE)
     fields <- strsplit(out, "\t", fixed = TRUE)
     for (f in fields) cat("diff ", f[[1L]], " ", paste(f[-1L], collapse = " "), "\n", sep = "")
     paths <- unlist(lapply(fields, function(f) f[-1L]))
-    length(paths) > 0L && all(startsWith(paths, PR_BIND_PREFIX) | paths == "run-record.tsv")
+    same_as_driver <- function(p) p %in% drv && length(git("diff", "--name-only", driver, "HEAD", "--", p)) == 0L && is.null(attr(git("diff", "--name-only", driver, "HEAD", "--", p), "status"))
+    length(paths) > 0L && all(startsWith(paths, PR_BIND_PREFIX) | paths == "run-record.tsv" | vapply(paths, same_as_driver, logical(1)))
 }
 
 pr_mode_check <- function(opt) {
@@ -632,7 +779,8 @@ pr_mode_check <- function(opt) {
     if (!is.null(opt$bind)) {
         say("selftest_marker", file.exists(PR_MARK_SELF))
         say("bind_declared", identical(opt$bind, unname(decl["bind_commit"])))
-        say("bind_diff", pr_bind_diff(opt$bind))
+        say("driver_declared", identical(opt$driver, unname(decl["driver_commit"])))
+        say("bind_diff", !is.null(opt$driver) && pr_bind_diff(opt$bind, opt$driver))
     }
     cat("CHECK ", if (fail) "fail" else "pass", "\n", sep = "")
     if (fail) quit(save = "no", status = 1L)
@@ -671,10 +819,15 @@ pr_mode_run <- function(opt) {
     pr_inputs_read(opt$inputs %||% ph_stop("E09"))
     pr_sink_on(); on.exit(pr_sink_off(), add = TRUE)
     acc <- pp_new()
-    pr_public_rows(acc, omics)   # orientation and scale of the public sources, before any application table is opened
+    shown <- omics
+    if ("metabolomics" %in% omics && !pr_metab_available(opt)) {   # rule K443M-01: not run, and nothing else for metabolomics
+        shown <- setdiff(omics, "metabolomics")
+        pp_add(acc, "metabolomics", "app", "E", "omic_status", label = "not_run")
+    }
+    pr_public_rows(acc, shown)   # orientation and scale of the public sources, before any application table is opened
     if ("proteins" %in% omics) pr_run_proteins(acc)
     if ("rna" %in% omics) pr_run_rna(acc, opt)
-    pp_add(acc, "metabolomics", "app", "E", "omic_status", label = "not_run")   # no DA table at the BIND; nothing else is reported
+    if ("metabolomics" %in% shown) pr_run_metab(acc, opt)
     pr_write_output(acc, omics, out_dir, sprintf("parity-aggregates-%s.tsv", gsub(",", "-", opt$omics, fixed = TRUE)), t0)
 }
 
