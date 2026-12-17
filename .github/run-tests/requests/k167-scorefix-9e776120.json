@@ -1,0 +1,45 @@
+{
+  "requested_by": "KIT-167 scoring correction (VAL-1155): head tests and lint, the new tests split against 87171eab, no lifecycle dispatch",
+  "label": "KIT-167 scoring correction 9e776120",
+  "package_commit": "9e776120c09a2df88952bc1647698fc8d447a9a9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "lintr"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167d-head",
+        "--ticket",
+        "docs/qa/workflow-execution/kit/kit-167",
+        "--lint"
+      ],
+      "env": {},
+      "out": "k167d-head",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/split-ticket-tests.R",
+      "args": [
+        "k167d-split",
+        "87171eab64d2d6eae022cc249e3cad3d22127c0f"
+      ],
+      "env": {},
+      "out": "k167d-split",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
