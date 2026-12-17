@@ -1,0 +1,75 @@
+{
+  "schema": "msrval.provenance.v1",
+  "ticket": "kit-167",
+  "stage": "record",
+  "label": "lc",
+  "phase": "record",
+  "amended": null,
+  "blinded": false,
+  "started": "2026-12-17T15:34:10Z",
+  "ended": "2026-12-17T15:54:00Z",
+  "status": "completed",
+  "refusal": null,
+  "run": {
+    "github_run_id": "50087555628",
+    "run_attempt": "1",
+    "job": "scripts",
+    "workflow": "run-tests",
+    "request_file": ".github/run-tests/requests/k167-lc-record2.json",
+    "request_commit": "41b68f01e87e988f11403b8f1311ac2a3dd2bfcd",
+    "runner": {
+      "image_os": "ubuntu22",
+      "image_version": "20261213.390.1",
+      "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+      "cores": 4,
+      "mem_total_mib": 15989,
+      "kernel": "6.8.0-1077-azure"
+    }
+  },
+  "code": {
+    "package_commit": "323ae6cd34b86f16df03f6eaee93ac0785ed90e1",
+    "release_commit": "none",
+    "harness": {
+      "commit": "323ae6cd34b86f16df03f6eaee93ac0785ed90e1",
+      "tree": "ddf9fe35c01a2de345e612882c0b8c241e554769"
+    },
+    "declaration": []
+  },
+  "environment": {
+    "r_version": "R version 4.6.1 (2026-06-24)",
+    "bioc_version": null,
+    "lockfile_sha256": null,
+    "library_sha256": null,
+    "differs_from_lockfile": [],
+    "environment_check": null,
+    "packages": {
+      "MultiScholaR": "0.9.2",
+      "limma": "3.68.4",
+      "edgeR": "4.10.1",
+      "fastduckdb": "0.2.1.9000",
+      "fastlimpadpc": "0.1.0",
+      "duckdb": "1.5.5",
+      "arrow": "25.0.0",
+      "shiny": "1.14.0",
+      "testthat": "3.3.2",
+      "msrval": "1.1.0"
+    },
+    "blas": "/usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0",
+    "lapack": "/usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0",
+    "locale": "LC_CTYPE=C.UTF-8;LC_NUMERIC=C;LC_TIME=C.UTF-8;LC_COLLATE=C.UTF-8;LC_MONETARY=C.UTF-8;LC_MESSAGES=C.UTF-8;LC_PAPER=C.UTF-8;LC_NAME=C;LC_ADDRESS=C;LC_TELEPHONE=C;LC_MEASUREMENT=C.UTF-8;LC_IDENTIFICATION=C",
+    "timezone": "Etc/UTC",
+    "threads": {
+      "OMP_NUM_THREADS": "",
+      "OPENBLAS_NUM_THREADS": "",
+      "MKL_NUM_THREADS": ""
+    },
+    "test_mode": null,
+    "python": null
+  },
+  "inputs": [],
+  "truth": [],
+  "cells": [],
+  "chunks": [],
+  "scoring": [],
+  "outputs": []
+}
