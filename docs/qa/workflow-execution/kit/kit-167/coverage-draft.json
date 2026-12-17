@@ -1,0 +1,18 @@
+{
+  "schema": "msrval.declaration.v1",
+  "ticket": "KIT-167",
+  "note": "Draft carrying only the coverage_regimes block of the lifecycle declaration, to produce ticket-coverage.tsv (V9, 6.5). Not a declaration of any stage.",
+  "coverage_regimes": [
+    {
+      "id": "k167_v9_key_block",
+      "method": "jackknife",
+      "class": "threshold_count",
+      "form": "key_block",
+      "g": 20,
+      "levels": [0.95],
+      "simulations": 2000,
+      "seed": 167401,
+      "generator": "coverage-k167.R"
+    }
+  ]
+}
