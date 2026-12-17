@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-167 V9 coverage regime rerun (VAL-54 mechanics: the first run timed out; the generator study is now vectorised, pilot 10.7 min on 4 cores); ceiling 0.75 rh",
+  "label": "KIT-167 V9 coverage 2 cb175b9b",
+  "package_commit": "cb175b9b73f6f78470bdebb29fea83bd63ed79b1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167v9b",
+        "--ticket",
+        "docs/qa/workflow-execution/kit/kit-167",
+        "--declaration",
+        "docs/qa/workflow-execution/kit/kit-167/coverage-draft.json"
+      ],
+      "env": {
+        "K167_CORES": "4"
+      },
+      "out": "k167v9b",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
