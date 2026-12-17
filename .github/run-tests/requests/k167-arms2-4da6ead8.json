@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-167 check arms rehearsal rerun (VAL-54 mechanics: first output withheld by the scan); aggregate output only",
+  "label": "KIT-167 check arms rehearsal 2 4da6ead8",
+  "package_commit": "4da6ead869009a1ea2428acd4aa804ae682f03d9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/rehearse-arms.R",
+      "args": [
+        "k167f-reh"
+      ],
+      "env": {},
+      "out": "k167f-reh",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
