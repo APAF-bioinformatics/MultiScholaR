@@ -181,7 +181,7 @@ k167AccOrder <- function() {
 #' `call_statistic` (SCORED_COLUMNS, score.R:3-7; lifecycle run 50148876178 failed on that). The V8 arm therefore
 #' puts what the metrics need into `estimate` of EVERY row, called or not (a finite estimate also keeps the row in the
 #' harness's accuracy view): partner code (`k167AccOrder()` index, 0 without a call) plus K167_CAND_OFFSET when the top
-#' hit is a candidate. The mapping status text does not reach the metrics; E8d, which reads it, is not a declared metric.
+#' hit is a candidate. The mapping status text does not reach the metrics through the scored table (E8d, which reads it, is not a declared metric); a table that still carries `call_statistic` (a ticket-side reader on the DA tables) supplies it.
 K167_CAND_OFFSET <- 1e7
 k167EncodeDa <- function(da) {
     cand <- grepl("\\|cand$", da$call_statistic)
@@ -198,7 +198,9 @@ k167RowsToCalls <- function(rows) {
     partner[ok] <- k167AccOrder()[as.integer(idx[ok])]
     data.frame(key = rows$key, class = rows$class, called = called, partner = partner,
                pident = ifelse(called, 100 * rows$p, NA_real_),
-               status = rep(NA_character_, length(est)), cand = cand, stringsAsFactors = FALSE)
+               status = if ("call_statistic" %in% names(rows)) sub("\\|cand$", "", as.character(rows$call_statistic)) else rep(NA_character_, length(est)),
+               cand = cand | (if ("call_statistic" %in% names(rows)) grepl("\\|cand$", as.character(rows$call_statistic)) else FALSE),
+               stringsAsFactors = FALSE)
 }
 k167FieldText <- function(fields) paste(sprintf("%s=%d", names(fields), as.integer(fields)), collapse = ";")
 k167MetricE8a <- function(rows, ...) {
