@@ -16,7 +16,7 @@ PG_HASH_MEASURES <- paste0("hash_", PG_HASH_NAMES)
 # measures that summarise no feature count (n may be missing); every other measure needs n of at least 3
 PG_NOFEAT <- c(PG_HASH_MEASURES, "omic_status", "design_label", "earlier_look", "suppressed_rows", "app_formula_ok", "app_residual_df",
     "app_contrast_ok", "app_status_current", "app_hash_ok", "orient_status", "o_e_status", "regen_equal", "adj1_method", "sig_status",
-    "crit_status", "family_theirs", "g_verdict_ours", "g_verdict_theirs", "match_flag", "samples_n", "samples_theirs", "fc_dropped")
+    "crit_status", "family_theirs", "g_verdict_ours", "g_verdict_theirs", "g_reason", "match_flag", "samples_n", "samples_theirs", "fc_dropped")
 
 PG_MEASURES <- c(PG_NOFEAT,
     "spearman_rho", "shift_median", "shift_mad_abs", "slope", "sign_all_share", "sign_both_share",
@@ -34,7 +34,7 @@ PG_MEASURES <- c(PG_NOFEAT,
 
 PG_LABELS <- c("high", "moderate", "low", "no_band", "flagged", "ok",
     "pass", "fail", "stop", "not_run", "recorded", "reversed", "scale", "few", "suppressed", "not_known",
-    "agree", "disagree", "mixed", "not_testable", "none",
+    "agree", "disagree", "mixed", "not_testable", "none", "view_stopped", "few_members",
     "bh", "bonferroni", "neither",
     "exact", "second_key", "same_direction_over_union",
     "D-PROT", "D-RNA", "D-METAB", "L-PROT", "L-RNA", "L-METAB",
@@ -131,7 +131,7 @@ pg_check <- function(df) {
         if (any(is.na(n) & !(!is.na(txt$measure_id) & txt$measure_id %in% PG_NOFEAT))) problems <- c(problems, "min_features")
     }
     # a group row never carries a per-feature count below the minimum either
-    if (any(!is.na(txt$group_id) & !is.na(txt$measure_id) & !txt$measure_id %in% c("g_verdict_ours", "g_verdict_theirs") & is.na(n))) problems <- c(problems, "min_features")
+    if (any(!is.na(txt$group_id) & !is.na(txt$measure_id) & !txt$measure_id %in% c("g_verdict_ours", "g_verdict_theirs", "g_reason") & is.na(n))) problems <- c(problems, "min_features")
     unique(problems)
 }
 

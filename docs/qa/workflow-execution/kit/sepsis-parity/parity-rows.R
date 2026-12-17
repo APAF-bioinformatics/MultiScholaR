@@ -131,9 +131,10 @@ pp_group_side <- function(member, lfc, p, padj) {
 }
 
 #' Counts and the verdict word of one named group on both sides (plan 6.4). expected NA: directions only (group d).
-#' A group with fewer than 3 quantified features on either side gives not_testable and no counts.
-pp_group_rows <- function(acc, omic, source, row_id, gid, expected, o, t) {
+#' A group with fewer than 3 quantified features on either side gives not_testable and no counts (and one g_reason row when a reason is given).
+pp_group_rows <- function(acc, omic, source, row_id, gid, expected, o, t, reason = NULL) {
     testable <- length(o$lfc) >= PM$min_features && length(t$lfc) >= PM$min_features
+    if (!testable && !is.null(reason)) pp_add(acc, omic, source, row_id, "g_reason", group_id = gid, label = reason)   # a fixed word: view_stopped or few_members
     for (side in c("ours", "theirs")) {
         s <- if (side == "ours") o else t
         if (!testable) { pp_add(acc, omic, source, row_id, paste0("g_verdict_", side), group_id = gid, label = "not_testable"); next }

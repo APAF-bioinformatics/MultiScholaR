@@ -94,15 +94,15 @@ pm_match_keys <- function(ko, kt, kinds) {
 }
 
 #' Orientation and scale of a public source against its public reference (plan 4). keep marks the features with a clear effect.
-#' status: few (fewer than 30), reversed (share of same sign at most 5%), fail (below 95%), scale (robust slope outside [0.5, 2]), pass.
-pm_orient <- function(src, ref, keep, min_n = 30L) {
+#' status: few (fewer than 30), reversed (share of same sign at most 5%), fail (below min_share, 95% unless the plan says otherwise; O-d uses 90%), scale (robust slope outside [0.5, 2]), pass.
+pm_orient <- function(src, ref, keep, min_n = 30L, min_share = 0.95) {
     keep[is.na(keep)] <- FALSE
     ok <- keep & is.finite(src) & is.finite(ref)
     n <- sum(ok)
     if (n < min_n) return(list(n = n, share = NA_real_, slope = NA_real_, status = "few"))
     share <- mean(sign(src[ok]) == sign(ref[ok]))
     slope <- pm_slope(src[ok], ref[ok])
-    status <- if (share <= 0.05) "reversed" else if (share < 0.95) "fail" else if (is.na(slope) || slope < 0.5 || slope > 2) "scale" else "pass"
+    status <- if (share <= 0.05) "reversed" else if (share < min_share) "fail" else if (is.na(slope) || slope < 0.5 || slope > 2) "scale" else "pass"
     list(n = n, share = share, slope = slope, status = status)
 }
 

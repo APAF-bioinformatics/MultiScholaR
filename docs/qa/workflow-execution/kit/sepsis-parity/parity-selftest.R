@@ -52,6 +52,36 @@ st_fixtures <- list(
         identical(pm_orient(a, -a, keep)$status, "reversed") && identical(pm_orient(a, 1.1 * a, keep)$status, "pass") &&
             identical(pm_orient(a[1:20], a[1:20], keep[1:20])$status, "few") && identical(pm_orient(a, 5 * a, keep)$status, "scale")
     },
+    o_d_bar_is_ninety_percent = function() {
+        a <- c(seq(-3, -1.1, length.out = 50), seq(1.1, 3, length.out = 50)); keep <- rep(TRUE, 100)
+        flip <- function(k) { r <- a; i <- round(seq(1, 100, length.out = k)); r[i] <- -r[i]; r }
+        r92 <- flip(8); r89 <- flip(11)
+        identical(pm_orient(a, r92, keep, min_share = 0.90)$status, "pass") && identical(pm_orient(a, r89, keep, min_share = 0.90)$status, "fail") &&
+            identical(pm_orient(a, r92, keep)$status, "fail") &&
+            abs(pm_orient(a, r92, keep, min_share = 0.90)$share - 0.92) < 1e-12 && abs(pm_orient(a, r89, keep, min_share = 0.90)$share - 0.89) < 1e-12
+    },
+    named_metabolite_groups_with_one_stopped_view = function() {
+        pg_reset_universe(); on.exit(pg_reset_universe())
+        mk <- function(keys) {
+            k <- length(keys); lfc <- seq(1, 2, length.out = k)
+            o <- data.frame(hmdb = unname(PR_NAMED_HMDB[keys]), namekey = keys, lo = lfc, po = rep(0.001, k), ao = rep(0.001, k), stringsAsFactors = FALSE)
+            s <- data.frame(hmdb = unname(PR_NAMED_HMDB[keys]), namekey = keys, lt = lfc, at = rep(0.001, k), stringsAsFactors = FALSE)
+            list(o = o, s = s, scale = FALSE)
+        }
+        lc <- mk(c("palmiticacid", "betaine", "taurine"))
+        one <- pp_new(); pr_named_metab(one, list(lc = lc)); t1 <- pp_table(one)
+        gc <- mk(c("cholesterol", "palmiticacid", "oleicacid", "betaine", "dimethylglycine", "taurine"))
+        two <- pp_new(); pr_named_metab(two, list(gc = gc, lc = lc)); t2 <- pp_table(two)
+        zero <- pp_new(); pr_named_metab(zero, list()); t0 <- pp_table(zero)
+        gs <- gc; gs$scale <- TRUE
+        sc <- pp_new(); pr_named_metab(sc, list(gc = gs, lc = lc)); t3 <- pp_table(sc)
+        length(pg_check(t1)) == 0L && length(pg_check(t0)) == 0L &&
+            all(c("c", "d") %in% t1$group_id[t1$measure_id == "g_reason" & t1$label == "view_stopped"]) &&
+            sum(t1$measure_id == "g_verdict_ours" & t1$label == "not_testable") == 2L && !any(t1$measure_id == "g_up_ours") &&
+            sum(t0$measure_id == "g_reason" & t0$label == "view_stopped") == 2L &&
+            !any(t2$measure_id == "g_reason") && sum(t2$measure_id == "g_quantified_ours") == 2L &&
+            sum(t3$measure_id == "g_reason" & t3$label == "view_stopped") == 2L
+    },
     one_call_function_on_both_sides = function() {
         t1 <- data.frame(padj = c(0.01, 0.2, 0.04), lfc = c(2, 3, 0.5)); t2 <- t1
         sum(pm_call(t1$padj, t1$lfc, TRUE)) == 1L && sum(pm_call(t1$padj, t1$lfc, FALSE)) == 2L &&

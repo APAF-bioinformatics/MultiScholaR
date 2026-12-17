@@ -1,7 +1,7 @@
 key	value
-plan	SEPSIS-PARITY-draft.md rev 6 (local, untracked; not in this repository)
-plan_sha256	5e826c225db771b34822fc4fdb0ef08fe0b1970797f8d05850cd32d50c4cd2c7
-ledger_row	VAL-1139 (origin/v0.9-staging 0f56d64b5); amendments VAL-1142, VAL-1143, VAL-1146; rev 6 frozen in VAL-1149 (origin/v0.9-staging 5020d3a9c)
+plan	SEPSIS-PARITY-draft.md rev 7 (local, untracked; not in this repository)
+plan_sha256	102b459c445d8944bead56fa20b94f48f0ab536e11942c70c13702caa05ea96c
+ledger_row	VAL-1139 (origin/v0.9-staging 0f56d64b5); amendments VAL-1142, VAL-1143, VAL-1146; rev 6 frozen in VAL-1149 (origin/v0.9-staging 5020d3a9c); rev 7 by the owner decision VAL-1151 (31ee4a42b on v0.9-staging; rev 7 freeze row to follow)
 bind_commit	8eae24cbb2df18c33d9afd96210d1cbed4828a5b
 driver_commit	9cd0084199e2bb2483cb7f186f3df2b9ac341cc2
 driver_sha256	babd5b2582c9e0af9eee1daeba009420c0f0d3efaa8b56567a40fa0c4fa3dc0d (p2-driver.R at the driver commit; the only file it changes against the BIND)
@@ -15,11 +15,12 @@ evidence_folder	~/Projects/APAF/sepsis-local/parity-aggregates/
 route_proteins	the owner laptop (Rscript --vanilla, installed app bundled R)
 route_rna	runner: BIND commit plus the amended driver commit plus these files plus run-record.tsv only; P2 regenerated under the five conditions of 8.1 (command unchanged: --omics rna,metab; settings of the P2 request: ubuntu-22.04, blas reference, R 4.6.1, library.tsv compared); see runner-scripts.json
 metabolomics	ours = the amended driver files integration-da/metabolomics/da_metabolomics_<GC-MS|LC-MS>.parquet (metabolite_id, logFC, raw_pvalue, fdr_value_bh, assay, comparison); names and HMDB ids from integration/metabolomics/features_metabolomics_<view>.parquet (feature_id = metabolite_id, name fallback); formula ~ 0 + group from gate-metabolomics.tsv, no residual df; condition 4 covers the two DA and the two features files; K443M-01: if P2 lacks the written status or either file the metabolomics rows say not_run and nothing else
-named_groups_cd	plan 6.4 as in rev 6; members found by fixed HMDB id first (cholesterol HMDB0000067, palmitic acid HMDB0000220, oleic acid HMDB0000207, betaine HMDB0000043, dimethylglycine HMDB0000092, taurine HMDB0000251), then by the name after case and whitespace folding (SPI-13)
+named_groups_cd	plan 6.4 as in rev 7 (one view stopped: groups c and d on the remaining view, not_testable with a g_reason row of view_stopped or few_members when fewer than 3 members); members found by fixed HMDB id first (cholesterol HMDB0000067, palmitic acid HMDB0000220, oleic acid HMDB0000207, betaine HMDB0000043, dimethylglycine HMDB0000092, taurine HMDB0000251), then by the name after case and whitespace folding (SPI-13)
 inputs_proteins	p3_da (sha256 = run record), p3_record (key/value: formula, residual_df, samples_n, da_sha256, mapping_sha256, from the KIT-443 run record), mapping (parquet from the P3 project; canonical hash = p3_record mapping_sha256, checked in --check)
 inputs_rna	the regeneration folder (integration/transcriptomics/da_<view>.parquet and gate-transcriptomics.tsv: formula_used, residual_df), outputs-sha256.tsv, run-record.tsv at the test bed root
 contrast	the DA table comparison column: one value; Sera_vs_RPMI=groupSera-groupRPMI and groupSera-groupRPMI are both accepted (the text after = if any, with group and spaces removed, equals Sera-RPMI); checked before log2fc or p_value is read
 public_counts	workbook Comp 1 and AllProteinsNorm 1265 rows each (Anova.adj missing once), SD9 BPH2900 1264, SD7 BPH2900 2684 (the rows whose Entity_id has the prefix EW029_RS; the sheet holds every strain), SD10 GC-MS 153 and LC-MS 133, GEO 2822 genes by 11 samples, authors n 12 (workbook Design); a failure stops that source with E04
+od_bar	O-d (both metabolomics views): at least 90% same sign and robust slope in [0.5, 2] (plan rev 7, VAL-1151); O-a, O-b and O-c stay at 95%
 scale_rule	orientation outcome scale drops the (ii) rows, shift, slope and the named groups, writes a status row and keeps Spearman, sign over all, CAT and the (i) rows; fail, reversed and few stop the source
 recovery_rule	the two recovery rows are written together; both are suppressed (counted) when either has n below 3
 cat_tiebreak	ties by absolute log2 FC, then by the in-memory feature identifier
@@ -43,10 +44,10 @@ pin:geo_gff	46f5b166e1d3d572cda14fd4b268c9254a6c1f3eb461f99e05aa5e7f0df5920b
 pin:maf_gc	bba148f8a8fa6a0bb7176fab8a14eb798a11f9b1e13c2e3f8470e13a4fd2e708
 pin:maf_lc	ebd7bec11b9deb2ddd4ebfb40ac220b92d0cf01e302acce050cdf013984aefe3
 pin:design	4959e84fdb6015cd26bed0ba9c7945f5ad1c4ce4c4b5b07249eb51625bf561b4
-sha256:parity.R	19c2f9f2de67ac03b85d3fec112a47bac8e40634c942926d108a541f9c71bc11
+sha256:parity.R	4d69e5a2a0d73754d4bb7732a8661c3f971f671ff77b1fd02f3361097b67178f
 sha256:parity-handler.R	1ad61acbce2e8bece872e18ed230da5ee8918a10102cb1fbd1af21dc41ca68d3
-sha256:parity-guard.R	b685a08bdfef4f78d4a13fa332d3890f0b3c8bd7a678fd9a49cfaf7f406d53cb
-sha256:parity-measures.R	f33c9b5af6fe79c127ccf7fceb3755f76a662f4a8dc1b6b2a8b34cdec6f14f65
-sha256:parity-rows.R	d6450b1ba5fa5ff4405d88e950eed35a5fff8985746917f3368362b529a57e4b
-sha256:parity-selftest.R	ec2827fa7fde54c8ca01994da78f5a634d32ff4cd97380f627cca45dd8b15d11
+sha256:parity-guard.R	accf3e49afcddf44dec15a32bf4eca598ff7ee721097e7127af0fe058c6642da
+sha256:parity-measures.R	c600f92412ded6ba58b7ae1a48aca2198fc03fac4d7c5c7e6a53ee0bf36cd6dd
+sha256:parity-rows.R	986707d2c47bb7cc9137a5b60e1f6091aedd347988dafd09bb53afd56ff78e3d
+sha256:parity-selftest.R	144281f142ba4b7c6dae14882d275191db25f4c211be852c87b23e5e7412b119
 sha256:parity-p2-gate.R	db3219d9ed883da40ca7d2120c4d09604b3a8dbf21121444e20b18523443dff8

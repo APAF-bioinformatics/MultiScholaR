@@ -392,7 +392,7 @@ pr_orient_metab <- function(acc) {
     for (v in PR_METAB) {
         s <- pr_sd10(v$view); m <- pr_maf(v$maf, v$type)
         mt <- pm_match_keys(list(s$hmdb, s$namekey), list(m$meta$hmdb, pm_name_key(m$meta$ident)), c("exact", "second_key"))
-        od <- pm_orient(s$lt[mt$io], m$ref[mt$it], abs(s$lt[mt$io]) > 1)
+        od <- pm_orient(s$lt[mt$io], m$ref[mt$it], abs(s$lt[mt$io]) > 1, min_share = 0.90)   # plan rev 7 (VAL-1151): O-d bar is 90%
         pr_orient_emit(acc, v$omic, "sd10", "O-d", od); pr_env$orient[[paste0("sd10_", v$key)]] <- od$status
     }
     # O-e: the log base of SD10, on the paper's own cholesterol range (pass or fail; the value is not printed)
@@ -654,11 +654,14 @@ pr_named_metab <- function(acc, views) {
         if (!length(idx)) idx <- which(tbl$namekey == k)
         idx
     }
+    avail <- intersect(c("gc", "lc"), names(views)[vapply(views, function(x) !isTRUE(x$scale), logical(1))])   # the views that completed and kept their fold changes (GC-MS first)
+    reason <- if (length(avail) < 2L) "view_stopped" else "few_members"
     for (g in groups) {
         side <- function(who) {
             lfc <- numeric(); p <- numeric(); padj <- numeric()
             for (k in g$keys) {
-                v <- if (length(find(views$gc[[who]], k))) "gc" else if (length(find(views$lc[[who]], k))) "lc" else NA_character_   # GC-MS first, a member once
+                v <- NA_character_
+                for (cand in avail) if (length(find(views[[cand]][[who]], k))) { v <- cand; break }   # GC-MS first, a member once; only the views that are still usable
                 if (is.na(v)) next
                 tbl <- views[[v]][[who]]
                 idx <- find(tbl, k)
@@ -668,7 +671,7 @@ pr_named_metab <- function(acc, views) {
             }
             pp_group_side(rep(TRUE, length(lfc)), lfc, p, padj)
         }
-        pp_group_rows(acc, "metabolomics", "sd10", "M-ii", g$id, g$expected, side("o"), side("s"))
+        pp_group_rows(acc, "metabolomics", "sd10", "M-ii", g$id, g$expected, side("o"), side("s"), reason = reason)
     }
 }
 
@@ -726,7 +729,7 @@ pr_run_metab <- function(acc, opt) {
             views[[v$key]] <<- list(o = o, s = s, scale = scale)
         })
     }
-    if (length(views) == 2L && !views$gc$scale && !views$lc$scale) pr_guarded(acc, "metabolomics", "sd10", function() pr_named_metab(acc, views))
+    pr_guarded(acc, "metabolomics", "sd10", function() pr_named_metab(acc, views))   # one stopped or scaled view: groups c and d on the other, not_testable with a reason when fewer than 3 members (plan 6.4, rev 7)
     invisible(NULL)
 }
 
