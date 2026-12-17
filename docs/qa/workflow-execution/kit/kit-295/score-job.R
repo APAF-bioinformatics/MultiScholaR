@@ -58,6 +58,8 @@ k295Write(data.frame(run = plan$run, option = plan$option, replica = ifelse(is_r
 if (mode %in% c("score", "sealed-score") && any(pr$check$status == "UNPAIRED")) writeLines(paste("UNPAIRED:", paste(pr$check$item[pr$check$status == "UNPAIRED"], collapse = ", ")), file.path(out, "scorer-warning.txt"))
 # KIT-317 N-09: the replica runs of the plan (R6b job b) are listed beside the outputs; the report step leaves them out (an instrument condition, never reported)
 writeLines(plan$run[is_replica], file.path(out, "replica-runs.txt"))      # KIT-317 T-02: written in every job, empty when the plan has no replica
+k448 <- identical(Sys.getenv("K448_REF"), "1")      # KIT-448: the referenced measures; the regenerated per-feature tables are hashed on the runner and never leave it (not even encrypted)
+if (k448) options(k448.paper_keys = file.path(job, "paper-keys-cox.tsv"))
 res <- tryCatch({
     k295ScoreJob(plan, file.path(job, "records"), file.path(k295Tmp(), "val-private", "cells"), out, mode = mode, private_dir = file.path(k295Tmp(), "val-private", "sealed-score"),
                  features_dir = features_dir)
@@ -66,7 +68,14 @@ res <- tryCatch({
 writeLines(res, file.path(out, "scorer-status.txt"))
 # KIT-435 D-01: encrypt every per-feature file to the laptop-only key (the pinned SPKI hash is the one of .github/k158/install-public.pem, as KIT-282); a failure is an error status, never a plain file in `out`
 enc_res <- "none"
-if (!l0 && identical(mode, "score") && length(list.files(features_dir, "^feature-lfc-.*[.]tsv$"))) {
+if (k448 && !l0 && identical(mode, "score")) {      # KIT-448 (VAL-1125 (g)): only the sha256 and the row count of each regenerated 23-column table leave the job (F1); the plain files are removed
+    ff <- list.files(features_dir, "^feature-lfc-.*[.]tsv$", full.names = TRUE)
+    k295Write(data.frame(file = basename(ff), sha256 = vapply(ff, k295Sha256, ""), n_rows = vapply(ff, function(f) length(readLines(f, warn = FALSE)) - 1L, 1L), stringsAsFactors = FALSE),
+              file.path(out, "ref-feature-hash.tsv"))
+    unlink(ff)
+    enc_res <- "hashed"
+    cat("feature files hashed and removed:", length(ff), "\n")
+} else if (!l0 && identical(mode, "score") && length(list.files(features_dir, "^feature-lfc-.*[.]tsv$"))) {
     enc_res <- tryCatch({
         k295EncryptFeatureFiles(features_dir, out, file.path(Sys.getenv("K295_ROOT"), ".github/k158/install-public.pem"),
                                 expected_spki = "c8b2e9c68efd5b60baa9bb53cbb19e39511add10d484ac46cebcd68e566e4787")
