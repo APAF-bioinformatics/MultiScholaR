@@ -60,7 +60,10 @@ k167ChkText <- function(primary, fields = list()) {
 }
 
 k167ChkRow <- function(unit, text) {
-    data.frame(feature_id = paste0(unit, "|result"), assay = "all", contrast = "map", log2fc = NA_real_, p = 1,
+    # the primary count goes into log2fc: the harness's scored table has estimate but no call_statistic, and a finite
+    # estimate keeps the row in the accuracy view (lifecycle run 50148876178)
+    primary <- suppressWarnings(as.numeric(sub("^primary=([^;]*).*$", "\\1", text)))
+    data.frame(feature_id = paste0(unit, "|result"), assay = "all", contrast = "map", log2fc = primary, p = 1,
                s_own = 0, call_statistic = text, called_own = TRUE, mean_expression = NA_real_,
                stringsAsFactors = FALSE)
 }
@@ -77,10 +80,8 @@ k167CheckTruth <- function(unit) {
 k167MetricCheck <- function(rows, ...) {
     cls <- as.character(rows$class)
     if (!length(cls) || !all(startsWith(cls, "chk|"))) return(list(value = NA_real_, status = "not_applicable"))
-    text <- as.character(rows$call_statistic[[1L]])
-    p <- strsplit(strsplit(text, ";", fixed = TRUE)[[1L]], "=", fixed = TRUE)
-    first <- p[[1L]]
-    list(value = suppressWarnings(as.numeric(first[[2L]])), status = text)
+    value <- as.numeric(rows$estimate[[1L]])
+    list(value = value, status = sprintf("primary=%s", format(value, scientific = FALSE)))
 }
 
 # ---- the blind seed-0 construction, written as the V8 arm writes it ----

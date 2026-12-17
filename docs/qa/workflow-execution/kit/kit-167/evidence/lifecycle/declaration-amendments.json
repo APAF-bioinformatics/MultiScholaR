@@ -1,0 +1,19 @@
+{
+  "label": "scoring-correction-1",
+  "delta_from": "87171eab64d2d6eae022cc249e3cad3d22127c0f",
+  "reason": "lifecycle run 50148876178: the harness's scored table has no call_statistic, and its accuracy view drops rows without a finite estimate; the E8 and check metrics read the estimate (VAL-1155)",
+  "code": [
+    {
+      "path": "ticket.R",
+      "sha256": "e9b8218fe63d04ef060883a7a4d3a42a262cd6d9adc64818c8abeda2a16be01a"
+    },
+    {
+      "path": "score-k167.R",
+      "sha256": "10811c331d6934e16060eb28b6a8909983b763fa6788ad19e6ba9d6bafe78f59"
+    },
+    {
+      "path": "arms-k167.R",
+      "sha256": "573ba3ec00425cb540ad36a87d1cbe260c5d773acea1d670ed7f5c3610e2c3a3"
+    }
+  ]
+}

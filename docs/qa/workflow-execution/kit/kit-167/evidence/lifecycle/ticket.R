@@ -80,7 +80,7 @@ mapArm <- function(unit, inputs) {
     writeBin(charToRaw(text$strain), strain)
     writeBin(charToRaw(text$reference), ref)
     row <- k167PinnedUnit(unit)
-    k167KernelV8(strain, ref, row$reference[[1L]], threads = K167_ARM_THREADS, unit = unit)
+    k167EncodeDa(k167KernelV8(strain, ref, row$reference[[1L]], threads = K167_ARM_THREADS, unit = unit))
 }
 
 #' The check arm (arms-k167.R): one result row per check unit

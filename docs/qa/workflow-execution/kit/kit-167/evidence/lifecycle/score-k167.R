@@ -177,12 +177,28 @@ k167AccOrder <- function() {
     sort(unique(acc), method = "radix")
 }
 
+#' The harness's scored table carries `estimate`, `p`, `s_own`, `called_own` and `class` for each key, and no
+#' `call_statistic` (SCORED_COLUMNS, score.R:3-7; lifecycle run 50148876178 failed on that). The V8 arm therefore
+#' puts what the metrics need into `estimate` of EVERY row, called or not (a finite estimate also keeps the row in the
+#' harness's accuracy view): partner code (`k167AccOrder()` index, 0 without a call) plus K167_CAND_OFFSET when the top
+#' hit is a candidate. The mapping status text does not reach the metrics; E8d, which reads it, is not a declared metric.
+K167_CAND_OFFSET <- 1e7
+k167EncodeDa <- function(da) {
+    cand <- grepl("\\|cand$", da$call_statistic)
+    da$log2fc <- ifelse(is.na(da$log2fc), 0, da$log2fc) + K167_CAND_OFFSET * cand
+    da
+}
 k167RowsToCalls <- function(rows) {
-    partner <- k167AccOrder()[as.integer(rows$estimate)]
-    cs <- as.character(rows$call_statistic)
-    data.frame(key = rows$key, class = rows$class, called = rows$called_own %in% TRUE, partner = partner,
-               pident = ifelse(rows$called_own %in% TRUE, 100 * rows$p, NA_real_),
-               status = sub("\\|cand$", "", cs), cand = grepl("\\|cand$", cs), stringsAsFactors = FALSE)
+    called <- rows$called_own %in% TRUE
+    est <- as.numeric(rows$estimate)
+    cand <- is.finite(est) & est >= K167_CAND_OFFSET
+    idx <- est - ifelse(cand, K167_CAND_OFFSET, 0)
+    partner <- rep(NA_character_, length(est))
+    ok <- called & is.finite(idx) & idx >= 1
+    partner[ok] <- k167AccOrder()[as.integer(idx[ok])]
+    data.frame(key = rows$key, class = rows$class, called = called, partner = partner,
+               pident = ifelse(called, 100 * rows$p, NA_real_),
+               status = rep(NA_character_, length(est)), cand = cand, stringsAsFactors = FALSE)
 }
 k167FieldText <- function(fields) paste(sprintf("%s=%d", names(fields), as.integer(fields)), collapse = ";")
 k167MetricE8a <- function(rows, ...) {
