@@ -16,6 +16,10 @@
 #   --run    --inputs <inputs.tsv> --omics <list> --out <dir> [--da-root <dir> --run-record <tsv> --regen-sums <tsv>]
 #                                                                  everything; the console shows the self-test result, the guard status and the output hash until the written file passed
 #                                                                  its re-read; standard output is diverted to the local condition file while it computes
+#   --export-p3 --project <dir> --da <file> --run-record <tsv> --out <dir>
+#                                                                  laptop, once, against the P3 project (<dir> holds .workflow-entities) and its DA table: writes p3-record.tsv, mapping.parquet
+#                                                                  and inputs-p3.tsv (name, path, sha256 of p3_da, p3_record, mapping) into <out> with the package's own readers
+#                                                                  (replayReferenceMapping, readReferenceMapping, buildWorkflowAnalysisRecord); nothing is typed by hand; prints codes and hashes only
 #   --finish [--output <file>]                                     deletes the local condition file; prints the session record
 # Common: --error-log <file> (default local-errors.log): the only place where the text of a condition goes. <list> is proteins, rna or proteins,rna.
 #
@@ -26,11 +30,11 @@
 #     go                       the installed app's UP000008816_go.tsv: system.file("extdata", "reference_mapping", "references", "UP000008816_go.tsv", package = "MultiScholaR");
 #                              its sha256 must equal the pin of the declaration.
 #     p3_da                    the P3 DA table integration/<omic dir>/da_<view>.parquet of the KIT-443 run; sha256 = the run record's sha256 of that file.
-#     p3_record                a two-column TSV (key, value; one row per key), written from the KIT-443 run record: formula (the I3 line's model formula), residual_df (its residual df),
-#                              samples_n (its sample count), da_sha256 (the run record's sha256 of the P3 DA table), mapping_sha256 (the run record's mapping_sha256). Its sha256 column is its own hash.
-#     mapping                  mapping.parquet, written once by the owner from the P3 project's stored mapping table (the package's replayReferenceMapping() on the project's session owner,
-#                              which checks the canonical hash) with arrow::write_parquet(), column types untouched. Its sha256 column is left empty: the file is accepted only when
-#                              the package's canonical hash of its table equals p3_record's mapping_sha256 (checked in --check, step 1, and again in --run).
+#     p3_record, mapping, p3_da  written by `--export-p3` (below), not by hand. p3_record is a two-column TSV (key, value): formula and residual_df (the P3 project's analysis record),
+#                              samples_n (NA unless the record states it), da_sha256 (the DA table's sha256, equal to its row of the run record), mapping_sha256 (the stored mapping's recorded hash).
+#                              mapping is mapping.parquet, the project's stored mapping table (replayReferenceMapping, which checks the canonical hash) written with arrow::write_parquet(); its sha256 column
+#                              is empty: it is accepted only when the package's canonical hash of its table equals p3_record's mapping_sha256 (checked in --check, step 1, and again in --run).
+#   0 --export-p3 --project <P3 project folder> --da <P3 DA table> --run-record run-record.tsv --out p3   (once; then add the public rows to inputs.tsv: inputs-p3.tsv holds p3_da, p3_record, mapping)
 #   1 --check --inputs inputs.tsv --script-sha256 <hash of parity.R> --declaration-sha256 <hash of parity-declaration.tsv>
 #   2 --self-test
 #   3 --run --inputs inputs.tsv --omics proteins --out out
@@ -100,7 +104,7 @@ pr_flags <- function(a) {
     out <- list(); i <- 1L
     while (i <= length(a)) {
         key <- a[[i]]
-        if (key %in% c("--self-test", "--run", "--check", "--finish", "--fetch", "--public")) { out$mode <- key; i <- i + 1L; next }
+        if (key %in% c("--self-test", "--run", "--check", "--finish", "--fetch", "--public", "--export-p3")) { out$mode <- key; i <- i + 1L; next }
         if (!grepl("^--[a-z0-9-]+$", key) || i == length(a)) ph_stop("E09")
         out[[sub("^--", "", key)]] <- a[[i + 1L]]
         i <- i + 2L
@@ -687,6 +691,44 @@ pr_mode_public <- function(opt) {
     pr_write_output(acc, omics, out_dir, "parity-aggregates-public.tsv", t0)
 }
 
+#' Laptop, once: p3_record and the mapping parquet from the P3 project with the package's own readers; prints only fixed codes and hashes.
+pr_mode_export_p3 <- function(opt) {
+    project <- opt$project %||% ph_stop("E09"); da <- opt$da %||% ph_stop("E09"); out_dir <- opt$out %||% ph_stop("E09")
+    rec <- pr_listing(opt[["run-record"]] %||% ph_stop("E09"))
+    if (!dir.exists(project) || !file.exists(da)) ph_stop("E04")
+    ns <- function(f) utils::getFromNamespace(f, "MultiScholaR")
+    pr_sink_on(); on.exit(pr_sink_off(), add = TRUE)
+    identity <- ns("readSavedStoreIdentity")(file.path(project, ".workflow-entities", "store.json"))
+    manager <- ns("newWorkflowStateOwner")(ns("newWorkflowEntityStore")(project, identity$project_id, identity$workflow_id), reopen = TRUE)
+    on.exit(ns("closeWorkflowStateOwner")(manager), add = TRUE)
+    manager$.context$session_format <- "native_v1"
+    manager$.context$reference_states <- TRUE
+    mapping <- ns("replayReferenceMapping")(manager)   # refuses unless the stored table matches its recorded canonical hash
+    stored <- ns("readReferenceMapping")(manager)
+    msha <- stored$record$value[stored$record$field == "mapping_sha256"]
+    if (length(msha) != 1L || is.na(msha)) ph_stop("E04")
+    model <- ns("buildWorkflowAnalysisRecord")(manager)$analyses$differential_abundance$model
+    entries <- ns("daResidualDfEntries")(model)
+    dfv <- vapply(entries, function(e) as.integer(e$residual_df %||% NA_integer_), integer(1))
+    if (!length(dfv) || anyNA(dfv) || length(unique(dfv)) != 1L) ph_stop("E04")
+    formula <- paste(unlist(model$formula_used), collapse = " ; ")
+    da_sha <- pg_sha256(da)
+    j <- match(basename(da), basename(rec$file))
+    if (is.na(j) || !identical(rec$sha256[[j]], da_sha)) ph_stop("E03")   # the DA table is the one the run record lists
+    dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
+    mp <- file.path(out_dir, "mapping.parquet")
+    arrow::write_parquet(mapping, mp)
+    if (!identical(ns("canonicalReferenceMappingSha256")(as.data.frame(arrow::read_parquet(mp), stringsAsFactors = FALSE)), msha)) { unlink(mp); ph_stop("E07") }
+    rp <- file.path(out_dir, "p3-record.tsv")
+    utils::write.table(data.frame(key = c("formula", "residual_df", "samples_n", "da_sha256", "mapping_sha256"),
+        value = c(formula, as.character(dfv[[1L]]), "NA", da_sha, msha), stringsAsFactors = FALSE), rp, sep = "\t", quote = FALSE, row.names = FALSE)
+    utils::write.table(data.frame(name = c("p3_da", "p3_record", "mapping"), path = normalizePath(c(da, rp, mp)), sha256 = c(da_sha, pg_sha256(rp), ""), stringsAsFactors = FALSE),
+        file.path(out_dir, "inputs-p3.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+    pr_sink_off()
+    cat("EXPORT pass p3_record_sha256 ", pg_sha256(rp), " mapping_parquet_sha256 ", pg_sha256(mp), " mapping_sha256 ", msha, " da_sha256 ", da_sha, "\n", sep = "")
+    invisible(TRUE)
+}
+
 #' Downloads the public inputs the requested omics need by URL, each checked against its pin (three tries; the pin is never relaxed).
 pr_mode_fetch <- function(opt) {
     omics <- pr_omics(opt$omics)
@@ -735,6 +777,7 @@ pr_main <- function(args) {
         "--check" = pr_mode_check(opt),
         "--run" = pr_mode_run(opt),
         "--public" = pr_mode_public(opt),
+        "--export-p3" = pr_mode_export_p3(opt),
         "--finish" = pr_mode_finish(opt),
         "--fetch" = pr_mode_fetch(opt),
         ph_stop("E09"))

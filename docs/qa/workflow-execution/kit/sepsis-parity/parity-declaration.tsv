@@ -12,7 +12,7 @@ mapping_table	the KIT-443 run record mapping_sha256
 evidence_folder	~/Projects/APAF/sepsis-local/parity-aggregates/
 route_proteins	the owner laptop (Rscript --vanilla, installed app bundled R)
 route_rna	runner: BIND commit plus these files plus run-record.tsv only; P2 regenerated under the five conditions of 8.1 (command unchanged: --omics rna,metab); see runner-scripts.json
-metabolomics	not_run: no DA table at the BIND (SPI-02 option a, provisional); the output carries one status row and nothing else; O-d, O-e and the groups (c) and (d) are not run
+metabolomics	not_run: no DA table at the BIND (SPI-02 option a, provisional); the output carries one status row and nothing else; O-d, O-e and the groups (c) and (d) are not run; superseded by VAL-1142: to be restored from rev 6
 named_groups_cd	not run under SPI-02 option a; the coordinator reading of groups (c) and (d) is to be recorded here if metabolomics is restored
 inputs_proteins	p3_da (sha256 = run record), p3_record (key/value: formula, residual_df, samples_n, da_sha256, mapping_sha256, from the KIT-443 run record), mapping (parquet from the P3 project; canonical hash = p3_record mapping_sha256, checked in --check)
 inputs_rna	the regeneration folder (integration/transcriptomics/da_<view>.parquet and gate-transcriptomics.tsv: formula_used, residual_df), outputs-sha256.tsv, run-record.tsv at the test bed root
@@ -25,6 +25,7 @@ jaccard	same-direction overlap of the two call sets over their union (the label 
 go_db	the installed GO.db version is printed in the session line
 test_bed	check --bind: git diff --name-status BIND HEAD; every path is under the parity folder or is run-record.tsv
 dry_run	dry-run-request.json: public tables only, 0.25 rh inside the 2.0 rh; not dispatched before the auditor closure check
+export_p3	parity.R --export-p3 (owner, laptop, once): p3-record.tsv, mapping.parquet and inputs-p3.tsv written with the package readers from the P3 project; samples_n is NA unless the record states it
 entry	Rscript --vanilla parity.R --check | --self-test | --fetch | --run | --finish
 pin:workbook	c2391274c0f00cdd36b87479a05e6c9ccf35556879d0a02b8f1b526a9347c5df
 pin:sd7	51e1894d826f0532e514efd5324c3fbfd2d116450080b79ae2dbca337246113e
@@ -35,12 +36,12 @@ pin:geo_gff	46f5b166e1d3d572cda14fd4b268c9254a6c1f3eb461f99e05aa5e7f0df5920b
 pin:maf_gc	bba148f8a8fa6a0bb7176fab8a14eb798a11f9b1e13c2e3f8470e13a4fd2e708
 pin:maf_lc	ebd7bec11b9deb2ddd4ebfb40ac220b92d0cf01e302acce050cdf013984aefe3
 pin:design	4959e84fdb6015cd26bed0ba9c7945f5ad1c4ce4c4b5b07249eb51625bf561b4
-sha256:parity.R	5a7e90ac4af3c2ef4f93669d49489007ac79114cfab08f3459cf34f8086ba820
+sha256:parity.R	577e9c59e701e3c9732ba331d02469022b44464dd31c1219f7aba431a71fcf74
 sha256:parity-handler.R	dec73553d4c8eaa5869c0ace8caee827cb1d356f92584be7e8adf2a1357375a5
 sha256:parity-guard.R	b685a08bdfef4f78d4a13fa332d3890f0b3c8bd7a678fd9a49cfaf7f406d53cb
 sha256:parity-measures.R	bc6617147e1d4b8fd03398b28717207042b828ee6815f82527ed18cae3592e09
 sha256:parity-rows.R	d6450b1ba5fa5ff4405d88e950eed35a5fff8985746917f3368362b529a57e4b
 sha256:parity-selftest.R	1c9cf8f41189f8c66227f03e421105e0dcf1389a0d9881e22851d53fe6f5b101
 sha256:parity-p2-gate.R	db3219d9ed883da40ca7d2120c4d09604b3a8dbf21121444e20b18523443dff8
-sha256:runner-scripts.json	0ba3705de5e7424352dc24d8a8ff0f72aba6b22709cd4be216c353fd26b684ca
+sha256:runner-scripts.json	e3aadb2083f4645c1ba6b09c10d8c1f7e3aeef942af93d25f8d9292035218622
 sha256:dry-run-request.json	a85199c3173314c19e0dec7f8f38a08f3306a672a551b2fce37505b9e3e96677
