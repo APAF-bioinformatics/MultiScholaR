@@ -1,7 +1,7 @@
 key	value
 plan	SEPSIS-PARITY-draft.md rev 6 (local, untracked; not in this repository)
-plan_sha256	c8f2f008b411feb963b5190e054fa8caf7f6f1c457e5a676fd2cc1499089934d
-ledger_row	VAL-1139 (origin/v0.9-staging 0f56d64b5); amendments VAL-1142, VAL-1143, VAL-1146
+plan_sha256	5e826c225db771b34822fc4fdb0ef08fe0b1970797f8d05850cd32d50c4cd2c7
+ledger_row	VAL-1139 (origin/v0.9-staging 0f56d64b5); amendments VAL-1142, VAL-1143, VAL-1146; rev 6 frozen in VAL-1149 (origin/v0.9-staging 5020d3a9c)
 bind_commit	8eae24cbb2df18c33d9afd96210d1cbed4828a5b
 driver_commit	9cd0084199e2bb2483cb7f186f3df2b9ac341cc2
 driver_sha256	babd5b2582c9e0af9eee1daeba009420c0f0d3efaa8b56567a40fa0c4fa3dc0d (p2-driver.R at the driver commit; the only file it changes against the BIND)
