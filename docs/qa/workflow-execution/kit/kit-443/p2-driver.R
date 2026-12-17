@@ -111,8 +111,14 @@ download_retry <- function(url, dest, tries = 4L) {
     }
     stop(res)
 }
+# a download whose sha256 differs is fetched again (verification run 49945030360: the same 14666884 bytes with another hash, then the
+# right hash seconds later); after three tries the run stops. The pin is never relaxed.
 fetch_verified <- function(src, dest) {
-    download_retry(src$url, dest)
+    for (try in 1:3) {
+        download_retry(src$url, dest)
+        if (identical(sha(dest), src$sha256)) break
+        say("download of %s has sha256 %s, not the pin (try %d of 3)", basename(dest), sha(dest), try); Sys.sleep(15 * try)
+    }
     ok <- identical(sha(dest), src$sha256)
     note(paste0("source_sha256_", basename(dest)), ok, sprintf("%s bytes, sha256 %s", file.size(dest), sha(dest)))
     if (!ok) stop("sha256 of ", basename(dest), " differs from the MANIFEST row")
