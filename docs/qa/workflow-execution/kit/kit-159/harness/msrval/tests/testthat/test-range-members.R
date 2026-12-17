@@ -165,7 +165,7 @@ serveRange <- function(path, fail_first = 0L) {
         "s = http.server.HTTPServer(('127.0.0.1', 0), H)",
         "print(s.server_address[1], flush=True)",
         "s.serve_forever()"), script)
-    p <- processx::process$new(py, c(script, path, fail), stdout = "|", stderr = "|")
+    p <- processx::process$new(py, c(script, path, as.character(fail)), stdout = "|", stderr = "|")
     withr::defer(p$kill(), envir = parent.frame())
     for (i in 1:100) { if (p$is_alive() && p$poll_io(100)[["output"]] == "ready") break }
     port <- as.integer(p$read_output_lines()[[1L]])

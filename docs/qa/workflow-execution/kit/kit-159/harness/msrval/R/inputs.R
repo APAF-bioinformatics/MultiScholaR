@@ -533,6 +533,7 @@ valCurlRange <- function() {
 #' After `attempts` failures the read is an instrument failure with no result (`val_input_unavailable`).
 #' @noRd
 valRangeRetries <- function(fetch, attempts = 5L, backoff = 5) {
+    force(fetch)
     once <- function(what, f) {
         err <- NA_character_
         for (i in seq_len(attempts)) {
