@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-445: browser reproduction on head (items 7 fixed; 4(a)/(c)/8 as on base) ceiling 60 job-minutes",
+  "label": "KIT-445 repro head 3136d4bd",
+  "package_commit": "3136d4bd62aa11a3a6ce264d00f8da16a61c4bae",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-445/browser-reproduction.R",
+      "args": [
+        "kit445-head",
+        "head"
+      ],
+      "env": {
+        "NOT_CRAN": "true"
+      },
+      "out": "kit445-head",
+      "out_pattern": "\\.(tsv|txt|log|R)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
