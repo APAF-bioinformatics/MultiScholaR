@@ -576,11 +576,12 @@ pr_build <- function(acc, omic, source, o, t, ko, kt, rows, fam_t, design, look,
 
 pr_cr <- function(id, fc) list(id = id, fc = fc)
 
-#' Group (a), the Isd proteins (plan 6.4, rev 8, VAL-1154): the GFF gene tag matches ^isd[A-I]$ OR the GFF product description matches PR_ISD_PRODUCT (case-insensitive).
+#' Group (a), the Isd proteins (plan 6.4, rev 9, VAL-1156; rev 8 VAL-1154): the GFF gene tag matches PR_ISD_TAG (^(isd[A-I]|harA)$) OR the GFF product description matches PR_ISD_PRODUCT (case-insensitive).
 #' Annotation text only; no application value is used. The same set is applied to our side and to theirs.
-PR_ISD_PRODUCT <- "iron-regulated surface determinant|\\bisd[A-I]\\b"
+PR_ISD_TAG <- "^(isd[A-I]|harA)$"   # harA is IsdH (EW029_RS08915)
+PR_ISD_PRODUCT <- "iron-regulated surface determinant|\\bisd[A-I]\\b|\\bharA\\b"
 pr_isd_set <- function(gff) {
-    by_tag <- !is.na(gff$gene) & grepl("^isd[A-I]$", gff$gene)
+    by_tag <- !is.na(gff$gene) & grepl(PR_ISD_TAG, gff$gene)
     by_product <- !is.na(gff$product) & grepl(PR_ISD_PRODUCT, gff$product, ignore.case = TRUE)
     unique(pm_strip_version(gff$protein[by_tag | by_product]))
 }

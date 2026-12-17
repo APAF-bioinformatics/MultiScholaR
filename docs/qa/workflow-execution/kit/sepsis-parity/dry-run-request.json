@@ -19,7 +19,7 @@
         "--driver",
         "9cd0084199e2bb2483cb7f186f3df2b9ac341cc2",
         "--declaration-sha256",
-        "c8464fc7d8bbcc46ed1a7f987fa2b3483ead30ac0c57f5ce634a499a371e35e6"
+        "b6ae64f134774cb6fb4c8d01343f67dd4877cb309d6051bb21ac0bd2e024eb0b"
       ],
       "out": "parity-check-out",
       "out_pattern": "^$",

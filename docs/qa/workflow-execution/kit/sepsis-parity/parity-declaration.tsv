@@ -1,7 +1,7 @@
 key	value
-plan	SEPSIS-PARITY-draft.md rev 8 (local, untracked; not in this repository)
-plan_sha256	e45f99f3fe7c8fee2906c0376849318ebce39bf19b0b498ab3d3d380d35f2ee3
-ledger_row	VAL-1139 (origin/v0.9-staging 0f56d64b5); amendments VAL-1142, VAL-1143, VAL-1146; rev 6 frozen in VAL-1149 (origin/v0.9-staging 5020d3a9c); rev 7 by the owner decision VAL-1151 (31ee4a42b); rev 8 by VAL-1154 (the Isd group rule; freeze row to follow)
+plan	SEPSIS-PARITY-draft.md rev 9 (local, untracked; not in this repository)
+plan_sha256	17d4041e7e9535d198ad8db6cbbb19407b44c8a2ca27f1c1a3463b03915abf38
+ledger_row	VAL-1139 (origin/v0.9-staging 0f56d64b5); amendments VAL-1142, VAL-1143, VAL-1146; rev 6 frozen in VAL-1149 (origin/v0.9-staging 5020d3a9c); rev 7 by the owner decision VAL-1151 (31ee4a42b); rev 8 by VAL-1154 (the Isd group rule); rev 9 by VAL-1156 (HarA is IsdH; freeze row to follow)
 bind_commit	8eae24cbb2df18c33d9afd96210d1cbed4828a5b
 driver_commit	9cd0084199e2bb2483cb7f186f3df2b9ac341cc2
 driver_sha256	babd5b2582c9e0af9eee1daeba009420c0f0d3efaa8b56567a40fa0c4fa3dc0d (p2-driver.R at the driver commit; the only file it changes against the BIND)
@@ -15,7 +15,7 @@ evidence_folder	~/Projects/APAF/sepsis-local/parity-aggregates/
 route_proteins	the owner laptop (Rscript --vanilla, installed app bundled R)
 route_rna	runner: BIND commit plus the amended driver commit plus these files plus run-record.tsv only; P2 regenerated under the five conditions of 8.1 (command unchanged: --omics rna,metab; settings of the P2 request: ubuntu-22.04, blas reference, R 4.6.1, library.tsv compared); see runner-scripts.json
 metabolomics	ours = the amended driver files integration-da/metabolomics/da_metabolomics_<GC-MS|LC-MS>.parquet (metabolite_id, logFC, raw_pvalue, fdr_value_bh, assay, comparison); names and HMDB ids from integration/metabolomics/features_metabolomics_<view>.parquet (feature_id = metabolite_id, name fallback); formula ~ 0 + group from gate-metabolomics.tsv, no residual df; condition 4 covers the two DA and the two features files; K443M-01: if P2 lacks the written status or either file the metabolomics rows say not_run and nothing else
-named_groups_cd	plan 6.4 as in rev 8; group a (proteins) = GFF gene tag ^isd[A-I]$ or GFF product matching (case-insensitive) iron-regulated surface determinant|\bisd[A-I]\b, one set applied to both sides, no application value; each side places a metabolite by its own view tables, GC-MS first, a stopped or scale view skipped (one view stopped: groups c and d on the remaining view, not_testable with a g_reason row of view_stopped or few_members when fewer than 3 members); members found by fixed HMDB id first (cholesterol HMDB0000067, palmitic acid HMDB0000220, oleic acid HMDB0000207, betaine HMDB0000043, dimethylglycine HMDB0000092, taurine HMDB0000251), then by the name after case and whitespace folding (SPI-13)
+named_groups_cd	plan 6.4 as in rev 9; group a (proteins) = GFF gene tag ^(isd[A-I]|harA)$ or GFF product matching (case-insensitive) iron-regulated surface determinant|\bisd[A-I]\b|\bharA\b (7 proteins on the pinned GFF, 4 in the workbook), one set applied to both sides, no application value; each side places a metabolite by its own view tables, GC-MS first, a stopped or scale view skipped (one view stopped: groups c and d on the remaining view, not_testable with a g_reason row of view_stopped or few_members when fewer than 3 members); members found by fixed HMDB id first (cholesterol HMDB0000067, palmitic acid HMDB0000220, oleic acid HMDB0000207, betaine HMDB0000043, dimethylglycine HMDB0000092, taurine HMDB0000251), then by the name after case and whitespace folding (SPI-13)
 inputs_proteins	p3_da (sha256 = run record), p3_record (key/value: formula, residual_df, samples_n, da_sha256, mapping_sha256, from the KIT-443 run record), mapping (parquet from the P3 project; canonical hash = p3_record mapping_sha256, checked in --check)
 inputs_rna	the regeneration folder (integration/transcriptomics/da_<view>.parquet and gate-transcriptomics.tsv: formula_used, residual_df), outputs-sha256.tsv, run-record.tsv at the test bed root
 contrast	the DA table comparison column: one value; Sera_vs_RPMI=groupSera-groupRPMI and groupSera-groupRPMI are both accepted (the text after = if any, with group and spaces removed, equals Sera-RPMI); checked before log2fc or p_value is read
@@ -44,10 +44,10 @@ pin:geo_gff	46f5b166e1d3d572cda14fd4b268c9254a6c1f3eb461f99e05aa5e7f0df5920b
 pin:maf_gc	bba148f8a8fa6a0bb7176fab8a14eb798a11f9b1e13c2e3f8470e13a4fd2e708
 pin:maf_lc	ebd7bec11b9deb2ddd4ebfb40ac220b92d0cf01e302acce050cdf013984aefe3
 pin:design	4959e84fdb6015cd26bed0ba9c7945f5ad1c4ce4c4b5b07249eb51625bf561b4
-sha256:parity.R	bb0b61f2810dd64c458f479f527810519be71cb4d2f4de79d92b9715c24c6194
+sha256:parity.R	8223fcab0e54e48bf28a3b9899e41914e991845d6d488b50b70e184deda84a80
 sha256:parity-handler.R	1ad61acbce2e8bece872e18ed230da5ee8918a10102cb1fbd1af21dc41ca68d3
 sha256:parity-guard.R	accf3e49afcddf44dec15a32bf4eca598ff7ee721097e7127af0fe058c6642da
 sha256:parity-measures.R	c600f92412ded6ba58b7ae1a48aca2198fc03fac4d7c5c7e6a53ee0bf36cd6dd
 sha256:parity-rows.R	986707d2c47bb7cc9137a5b60e1f6091aedd347988dafd09bb53afd56ff78e3d
-sha256:parity-selftest.R	f872f0438ba2b3767e1607069887e1fcbbf95423775720ae87444a6ebe4bc4fe
+sha256:parity-selftest.R	8c1126bfb1c622fccbc0b7157d0aa3cc84f170fe58444fdb0803c63acd4fa9ef
 sha256:parity-p2-gate.R	db3219d9ed883da40ca7d2120c4d09604b3a8dbf21121444e20b18523443dff8

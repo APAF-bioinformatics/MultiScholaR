@@ -54,12 +54,13 @@ st_fixtures <- list(
     },
     isd_group_by_tag_or_description = function() {
         g <- data.frame(locus = paste0("L", 1:5), protein = c("WP_1.1", "WP_2.1", "WP_3.1", "WP_4.1", "WP_5.1"),
-            gene = c("isdB", NA, NA, "hemE", NA),
+            gene = c("isdB", NA, NA, "hemE", "harA"),
             product = c("heme uptake protein IsdB", "LPXTG-anchored heme-scavenging protein IsdA", "staphylobilin-forming heme oxygenase IsdI",
                 "uroporphyrinogen decarboxylase", "haptoglobin-binding heme uptake protein HarA"), stringsAsFactors = FALSE)
         tag_only <- unique(pm_strip_version(g$protein[!is.na(g$gene) & grepl("^isd[A-I]$", g$gene)]))
+        rev8 <- unique(pm_strip_version(g$protein[(!is.na(g$gene) & grepl("^isd[A-I]$", g$gene)) | grepl("iron-regulated surface determinant|\\bisd[A-I]\\b", g$product, ignore.case = TRUE)]))   # the rev 8 rule: HarA was not a member
         both <- pr_isd_set(g)
-        length(tag_only) == 1L && identical(sort(both), c("WP_1", "WP_2", "WP_3")) &&
+        length(tag_only) == 1L && identical(sort(both), c("WP_1", "WP_2", "WP_3", "WP_5")) && length(rev8) == 3L && !"WP_4" %in% both &&
             identical(pr_isd_set(data.frame(protein = "WP_9.1", gene = NA, product = "Iron-Regulated Surface Determinant protein", stringsAsFactors = FALSE)), "WP_9")
     },
     metabolite_groups_are_always_called_and_gc_first = function() {
