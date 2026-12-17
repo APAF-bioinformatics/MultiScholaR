@@ -1,0 +1,11 @@
+HTTP/1.1 200 OK
+Date: Tue, 01 Dec 2026 12:33:35 GMT
+Server: Apache
+Last-Modified: Tue, 09 Dec 2025 13:39:55 GMT
+ETag: "4946421d-645850c06c0c0"
+Accept-Ranges: bytes
+Content-Length: 1229341213
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Methods: GET,OPTIONS
+Access-Control-Allow-Headers: Authorization,Origin,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Accept
+

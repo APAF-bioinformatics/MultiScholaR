@@ -1,0 +1,18 @@
+test	nb	failed	skipped	error	warning
+Quartet library names parse and a wrong design is refused	8	0	FALSE	FALSE	0
+pair classes follow the names and the first pair of each class is the lexicographic one	8	0	FALSE	FALSE	0
+the Quartet units: 21 batch units, one balanced unit, 12 pair units; counts as written	17	0	FALSE	FALSE	0
+ERCC rows of a count table are counted and become the supplied controls	8	0	FALSE	FALSE	0
+a repeated or empty Quartet gene id is refused	1	0	FALSE	FALSE	0
+the Quartet reference: R+ with direction, Rr not null, conflicting and missing excluded	13	0	FALSE	FALSE	0
+a SEQC site table parses and its unit sums lanes through tech_rep_group	17	0	FALSE	FALSE	0
+TaqMan truth: present in 3 of 4, shared ids excluded, sign reversed for cycle numbers	7	0	FALSE	FALSE	0
+qPCR classes: changed above 1 and near-equal below 0.2, each centred; grey counted	3	0	FALSE	FALSE	0
+PrimePCR truth: Cq below 35 in A and B, t = Cq_B - Cq_A	3	0	FALSE	FALSE	0
+seqc objects are read from a tarball without installing it	4	0	FALSE	FALSE	0
+Schurch: summary rows dropped, exclusion applied, 42 and 44 kept, ERCC rows counted	9	0	FALSE	FALSE	0
+the draw seeds are 1630000 + 1000 n + d and a draw is reproducible and in range	7	0	FALSE	FALSE	0
+the Schurch units: one full unit of 86 libraries and ten 6-against-6 draws	10	0	FALSE	FALSE	0
+tool states and the two-of-three gold standard follow the declared rules	4	0	FALSE	FALSE	0
+a published file's sign is fixed by YOR290C, else by its script	4	0	FALSE	FALSE	0
+the hold-out gold standard calls a very large fold change and returns its columns	4	0	FALSE	FALSE	0

@@ -1,0 +1,8 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+Z168_none_alone	Z168	Z168_none_alone	none	refused	NA	norm	unclassed	42.9189469814301	FALSE	872.31640625	a01	FALSE
+Z168_legacy_automatic	Z168	Z168_legacy_automatic	legacy_automatic	refused	NA	norm	unclassed	63.1509675979614	FALSE	866.17578125	a01	FALSE
+Z168_legacy_manual	Z168	Z168_legacy_manual	legacy_manual	refused	NA	norm	unclassed	61.0736849308014	FALSE	848.10546875	a02	FALSE
+Z168_groups_all_features	Z168	Z168_groups_all_features	groups_all_features	refused	NA	norm	unclassed	63.5724542140961	FALSE	846.59765625	a03	FALSE
+Z168_first_pass_nulls	Z168	Z168_first_pass_nulls	first_pass_nulls	refused	NA	norm	unclassed	63.5218842029572	FALSE	847.703125	a04	FALSE
+Z168_none	Z168	Z168_none	none	refused	NA	norm	unclassed	37.0014293193817	FALSE	971.38671875	a01	FALSE
+Z168_none_failure	Z168	Z168_none_failure	none	refused	NA	design	unclassed	4.10683012008667	FALSE	848.10546875	a02	FALSE

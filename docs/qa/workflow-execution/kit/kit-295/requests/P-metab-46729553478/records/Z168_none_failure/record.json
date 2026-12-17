@@ -1,0 +1,46 @@
+{
+ "run": "Z168_none_failure",
+ "set": "Z168",
+ "unit": "Z168",
+ "option": "none",
+ "route": "metab_lc",
+ "induced": "failure",
+ "variant": "N1",
+ "design": "A",
+ "app_refusal_continued": false,
+ "seed": 20261201,
+ "outcome": "refused",
+ "exit": "refused",
+ "reason": "NA",
+ "steps": [
+  {
+   "step": "import",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "design",
+   "outcome": "refused",
+   "class": "unclassed",
+   "message_sha256": "4a62142a35608005027ce96834ca5553187575f1e6777ba67efe7c2287bbfc38",
+   "message": "Invalid metabolomics design: Metabolomics DA contrast 'groupZZ-groupD<n>' references terms absent from the model matrix: groupZZ"
+  }
+ ],
+ "hook": null,
+ "ruv_record": null,
+ "warning_classes": [],
+ "pre_ruv": {
+  "state": "metab_qc_complete",
+  "held": "initial",
+  "sha256": "NA"
+ },
+ "matrix_pre_ruv_sha256": [],
+ "samples_retained": "NA",
+ "tables": [],
+ "ruv": null,
+ "treat_ledger": [],
+ "controls_sha256": "NA",
+ "seconds": 5.06264996528625
+}

@@ -1,0 +1,84 @@
+Diff summary: counted-predictions-0.9.2-r0.5.tsv against the pinned r0.4/counted-predictions-0.9.2-r0.4.tsv (sha256 07c20c86...)
+rows: r0.4 164, r0.5 164 (none added, removed or reordered; the 7 key columns match row by row); columns: the 22 of r0.4 plus changed_vs_r04 and reason_r05
+rows with changed_vs_r04 = yes: 74; no: 90; rows with a cell change: 74
+source (carried / changed / new): 72 / 44 / 48; basis_class (carried / prediction / reproduction): 72 / 82 / 10
+cell changes per column: predicted_outcome 19, basis 29, note 64, source 10, batch_declared 17, slot 28, obs_091 2, basis_class 19, run_id 9, pinned_r01 15, reason 19
+rows per step: S2 rows 19; step 2: 9, step 3: 17, step 4: 5, step 5: 20, step 6: 10, step 7: 6
+k_092 identical in every row; predicted_outcome changed only in the 19 S2 rows; no 'pending owner' left in note, slot or batch_declared
+inputs: r0.4 TSV 07c20c86..., r0.5-S2-rows.tsv ab0e6873..., edits-r05.tsv decb73520f66d3d7ecd871006f74f26ff175aff432cd868fee785899e580525b
+
+Changed rows (r0.4 line | set | design | option | columns changed):
+  5 | p15 DIA | A | first_pass_nulls | predicted_outcome,basis,note,slot,basis_class,run_id,reason
+  6 | p15 DIA | A | supplied_controls | note,slot
+  11 | p15 DIA with limpa | A | first_pass_nulls | predicted_outcome,basis,note,slot,basis_class,run_id,reason
+  12 | p15 DIA with limpa | A | supplied_controls | note,slot
+  17 | cox | A | first_pass_nulls | predicted_outcome,basis,note,slot,reason
+  18 | cox | A | supplied_controls | note,slot
+  23 | ion1 | A | first_pass_nulls | predicted_outcome,basis,note,slot,reason
+  24 | ion1 | A | supplied_controls | note,slot
+  29 | tmt | A | first_pass_nulls | predicted_outcome,basis,note,slot,basis_class,run_id,reason
+  30 | tmt | A | supplied_controls | note,slot
+  34 | Quartet RNA (qbal, qpair x12) | A | legacy_automatic | basis,note,source,basis_class,pinned_r01
+  35 | Quartet RNA (qbal, qpair x12) | A | legacy_manual | basis,note,source,basis_class,pinned_r01
+  37 | Quartet RNA (qbal, qpair x12) | A | first_pass_nulls | predicted_outcome,basis,note,slot,obs_091,pinned_r01,reason
+  39 | Quartet RNA (qbatch x21) | A | legacy_automatic | basis,note,source,basis_class,pinned_r01
+  40 | Quartet RNA (qbatch x21) | A | legacy_manual | basis,note,source,basis_class,pinned_r01
+  42 | Quartet RNA (qbatch x21) | A | first_pass_nulls | predicted_outcome,basis,note,slot,pinned_r01,reason
+  44 | airway | A | legacy_automatic | basis,note,source,batch_declared,basis_class,pinned_r01
+  45 | airway | A | legacy_manual | basis,note,source,batch_declared,basis_class,pinned_r01
+  46 | airway | A | groups_all_features | batch_declared
+  47 | airway | A | first_pass_nulls | predicted_outcome,basis,note,batch_declared,slot,obs_091,pinned_r01,reason
+  48 | airway | A | none | batch_declared
+  49 | SEQC (6 sites) | A | legacy_automatic | basis,note,source,batch_declared,basis_class,pinned_r01
+  50 | SEQC (6 sites) | A | legacy_manual | basis,note,source,batch_declared,basis_class,pinned_r01
+  51 | SEQC (6 sites) | A | groups_all_features | batch_declared
+  52 | SEQC (6 sites) | A | first_pass_nulls | predicted_outcome,basis,note,batch_declared,slot,basis_class,run_id,pinned_r01,reason
+  53 | SEQC (6 sites) | A | supplied_controls | note,batch_declared,slot
+  54 | SEQC (6 sites) | A | none | batch_declared
+  55 | Schurch (full + 10 draws) | A | legacy_automatic | basis,note,source,basis_class,pinned_r01
+  56 | Schurch (full + 10 draws) | A | legacy_manual | basis,note,source,basis_class,pinned_r01
+  58 | Schurch (full + 10 draws) | A | first_pass_nulls | predicted_outcome,basis,note,slot,basis_class,run_id,pinned_r01,reason
+  63 | T-L4 A15 and C0 (designs A and B) | A | first_pass_nulls | predicted_outcome,basis,note,slot,basis_class,run_id,reason
+  64 | T-L4 A15 and C0 (designs A and B) | A | supplied_controls | note,slot
+  71 | T-L4 C2 (designs A and B) | A | first_pass_nulls | predicted_outcome,basis,note,slot,basis_class,run_id,reason
+  72 | T-L4 C2 (designs A and B) | A | supplied_controls | note,slot
+  79 | T-L4 H (20 half-units, design A) | A | first_pass_nulls | predicted_outcome,basis,note,slot,basis_class,run_id,reason
+  80 | T-L4 H (20 half-units, design A) | A | supplied_controls | note,slot
+  85 | ST002402 lipid_s0 and lipid_s1 (20 units, N1 and N2) | A | first_pass_nulls | predicted_outcome,basis,note,slot,reason
+  91 | ST002402 lipid_s0 and lipid_s1 (20 units, N1 and N2) | A | first_pass_nulls | predicted_outcome,basis,note,slot,reason
+  97 | ST002402 lipid_s2 and lipid_s3 (20 units, N1 and N2) | A | first_pass_nulls | predicted_outcome,basis,note,slot,basis_class,run_id,reason
+  103 | ST002402 lipid_s2 and lipid_s3 (20 units, N1 and N2) | A | first_pass_nulls | predicted_outcome,basis,note,slot,reason
+  109 | ST002402 lipid_full (5 splits, N1 and N2) | A | first_pass_nulls | predicted_outcome,basis,note,slot,reason
+  115 | ST002402 lipid_full (5 splits, N1 and N2) | A | first_pass_nulls | predicted_outcome,basis,note,slot,reason
+  119 | tmt | BD | batch_in_model | note
+  122 | tmt_tech | BD | batch_in_model | note
+  124 | airway | BD | none | batch_declared
+  125 | airway | BD | batch_in_model | batch_declared
+  126 | airway | BD | groups_all_features_batch | batch_declared
+  130 | Quartet RNA (qpair x12) | BD | batch_in_model | note
+  131 | Quartet RNA (qpair x12) | BD | groups_all_features_batch | note
+  132 | SEQC (6 sites) | BD | none | batch_declared
+  133 | SEQC (6 sites) | BD | batch_in_model | batch_declared
+  134 | SEQC (6 sites) | BD | groups_all_features_batch | batch_declared
+  136 | T-L4 A15 and C0 (designs A and B) | BD | batch_in_model | note
+  137 | T-L4 A15 and C0 (designs A and B) | BD | groups_all_features_batch | note
+  139 | T-L4 C2 (designs A and B) | BD | batch_in_model | note
+  140 | T-L4 C2 (designs A and B) | BD | groups_all_features_batch | note
+  142 | T-L4 H (20 half-units, design A) | BD | batch_in_model | note
+  143 | T-L4 H (20 half-units, design A) | BD | groups_all_features_batch | note
+  145 | lipid_s0 and lipid_s1 (20 units, N1 and N2) | BD | batch_in_model | note
+  146 | lipid_s0 and lipid_s1 (20 units, N1 and N2) | BD | groups_all_features_batch | note
+  148 | lipid_s0 and lipid_s1 (20 units, N1 and N2) | BD | batch_in_model | note
+  149 | lipid_s0 and lipid_s1 (20 units, N1 and N2) | BD | groups_all_features_batch | note
+  151 | lipid_s2 (10 units, N1 and N2) | BD | batch_in_model | note
+  152 | lipid_s2 (10 units, N1 and N2) | BD | groups_all_features_batch | note
+  154 | lipid_s2 (10 units, N1 and N2) | BD | batch_in_model | note
+  155 | lipid_s2 (10 units, N1 and N2) | BD | groups_all_features_batch | note
+  157 | ST002402 lipid_full (5 splits, N1 and N2) | BD | batch_in_model | note
+  158 | ST002402 lipid_full (5 splits, N1 and N2) | BD | groups_all_features_batch | note
+  160 | ST002402 lipid_full (5 splits, N1 and N2) | BD | batch_in_model | note
+  161 | ST002402 lipid_full (5 splits, N1 and N2) | BD | groups_all_features_batch | note
+  162 | lipid_s3 (10 units, N1 and N2) | BD | batch_in_model | note
+  163 | lipid_s3 (10 units, N1 and N2) | BD | groups_all_features_batch | note
+  164 | lipid_s3 (10 units, N1 and N2) | BD | batch_in_model | note
+  165 | lipid_s3 (10 units, N1 and N2) | BD | groups_all_features_batch | note

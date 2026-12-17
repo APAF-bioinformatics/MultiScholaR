@@ -1,0 +1,9 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+lipid_s0-u921_none_alone	lipid_s0-u921	lipid_s0-u921_none_alone	none	did_not_complete	error	NA	NA	4.01491475105286	FALSE	584.21484375	a01	FALSE
+lipid_s0-u921_legacy_automatic	lipid_s0-u921	lipid_s0-u921_legacy_automatic	legacy_automatic	did_not_complete	error	NA	NA	6.27822351455688	FALSE	581.828125	a01	FALSE
+lipid_s0-u921_legacy_manual	lipid_s0-u921	lipid_s0-u921_legacy_manual	legacy_manual	did_not_complete	error	NA	NA	6.30016827583313	FALSE	582.296875	a02	FALSE
+lipid_s0-u921_groups_all_features	lipid_s0-u921	lipid_s0-u921_groups_all_features	groups_all_features	did_not_complete	error	NA	NA	6.55519104003906	FALSE	581.59765625	a03	FALSE
+lipid_s0-u921_first_pass_nulls	lipid_s0-u921	lipid_s0-u921_first_pass_nulls	first_pass_nulls	did_not_complete	error	NA	NA	6.55385303497314	FALSE	581.51953125	a04	FALSE
+lipid_s0-u921_none	lipid_s0-u921	lipid_s0-u921_none	none	did_not_complete	error	NA	NA	1.83666348457336	FALSE	586.3984375	a01	FALSE
+lipid_s0-u921_none_failure	lipid_s0-u921	lipid_s0-u921_none_failure	none	did_not_complete	error	NA	NA	1.83219718933105	FALSE	586.875	a02	FALSE
+lipid_s0-u921-few_groups_all_features_refusal	lipid_s0-u921-few	lipid_s0-u921-few_groups_all_features_refusal	groups_all_features	did_not_complete	error	NA	NA	1.38593578338623	FALSE	587.10546875	a03	FALSE

@@ -1,0 +1,11 @@
+block	arm_minutes	f_used	f_source	jobs_setup_minutes	core_h_runs	core_h_analysis_lifecycle	notes
+KIT-295 shared (tests, S0, figure assembly)					12.0	0.0	unchanged from section 11; step A, P and lifecycle spend so far is 32.23 and is not in this table
+KIT-296 proteomics (30 runs)	573.0	1.57	measured on Cox, 1.57	24	25.9	6.7	Cox A measured 3.05 min (assumed 10); the others unmeasured, ticket values kept (DIA 20, IonStar 25, TMT 25, roll-up 15)
+KIT-296 TMT variant tmt_tech	165.0	1.57	measured on Cox, 1.57	12	7.8	0.0	waits for gate F-T
+KIT-297 transcriptomics (161 runs)	661.5	1.57	measured on airway, 1.57	24	29.7	6.7	airway A measured 0.78 min (assumed 2); other sets unmeasured
+KIT-298 metabolomics (168 runs)	264.0	2.03	measured on Z168, 2.03	12	9.5	6.7	Z168 A measured 1.83 min with ITSD off
+KIT-299 lipidomics (540 runs)	924.0	1.57	not measured (lifecycle blocked); lowest measured f	24	40.8	6.7	no A measured
+six further measures					10.0	0.0	analysis time only, unchanged
+disjoint design quartet_batch	157.5	1.57	measured on airway, 1.57	12	7.5	0.0	KIT-297
+disjoint design tl4_h	240.0	2.03	measured on Z168, 2.03	12	8.7	0.0	KIT-298
+TOTAL (with the variant)							178.7 core-hours; no ceiling (VAL-471 (2)); section 11 gave 147.8
