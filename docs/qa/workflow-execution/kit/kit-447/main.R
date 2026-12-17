@@ -32,8 +32,8 @@ k447_symbols <- function(acc) {
 k447_kegg <- function() {
     l <- readLines("https://rest.kegg.jp/link/cpd/map00380", warn = FALSE)
     info <- readLines("https://rest.kegg.jp/info/pathway", warn = FALSE)
-    rel <- grep("Release", info, value = TRUE)
-    list(compounds = unique(sub("^cpd:", "", sub("^.*\t", "", l[nzchar(l)]))), release = if (length(rel)) trimws(gsub("\\s+", " ", rel[[1L]])) else "unknown")
+    rel <- grep("Release|Last update|entries", info, value = TRUE)   # KEGG's info page: a release line or a date of the last update
+    list(compounds = unique(sub("^cpd:", "", sub("^.*\t", "", l[nzchar(l)]))), release = if (length(rel)) trimws(gsub("\\s+", " ", paste(rel, collapse = "; "))) else "unknown")
 }
 k447_package_ns <- function() { suppressPackageStartupMessages(loadNamespace("MultiScholaR")); asNamespace("MultiScholaR") }
 
