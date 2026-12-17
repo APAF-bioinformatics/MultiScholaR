@@ -11,7 +11,7 @@ declare -A series=([B36]=GSE152966 [KPC2]=GSE152843 [BPH2900]=GSE152835 [HKU419]
 declare -A asm=([B36]=GCF_900622635.1 [KPC2]=GCF_900622645.1 [BPH2900]=GCF_900620235.1 [HKU419]=GCF_900619605.1)
 declare -A dia=([B36]=PXD016840 [KPC2]=PXD016672 [BPH2900]=PXD016504 [HKU419]=PXD016913)
 : > "$out/expected-v4.tsv"; printf 'item\texpected\n' > "$out/expected-v4.tsv"; printf 'file\tbytes\tsha256\n' > "$out/v4-inputs.tsv"
-get() { curl -fsSL --retry 3 --retry-delay 30 --max-time 300 -o "$2" "$1"; printf '%s\t%s\t%s\n' "$(basename "$2")" "$(stat -c %s "$2")" "$(sha256sum "$2" | cut -d' ' -f1)" >> "$out/v4-inputs.tsv"; }
+get() { case "$1" in *ftp.pride.ebi.ac.uk*) sleep 12 ;; esac; curl -fsSL --retry 3 --retry-delay 30 --max-time 300 -o "$2" "$1"; printf '%s\t%s\t%s\n' "$(basename "$2")" "$(stat -c %s "$2")" "$(sha256sum "$2" | cut -d' ' -f1)" >> "$out/v4-inputs.tsv"; }
 for s in B36 KPC2 BPH2900 HKU419; do
   g=${series[$s]}; a=${asm[$s]}
   base="$geo/${g:0:6}nnn/$g/suppl/${g}_${a}_${s}_genomic"
