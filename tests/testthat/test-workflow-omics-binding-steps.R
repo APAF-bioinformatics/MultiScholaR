@@ -156,7 +156,8 @@ kit095WithoutTranscriptomics <- function(current, expected) {
         "enrichment_background", # KIT-205
         "enrichment_lists_not_tested", # KIT-215
         "enrichment_lists_small", # KIT-429
-        "ruvcov_se_method") # KIT-320
+        "ruvcov_se_method", # KIT-320
+        "da_replicate_averaging") # KIT-434 (VAL-988): the DA's replicate-averaging record
     testthat::expect_true(all(kit173 %in% names(current$report_sources)))
     testthat::expect_false(any(kit173 %in% names(expected$report_sources)))
     stripped$report_sources[kit173] <- NULL

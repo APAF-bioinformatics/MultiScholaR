@@ -671,8 +671,16 @@ test_that("KIT-418 (stage 1): a fetch goes to a child only for a supplied refere
     expect_null(workflowEnrichmentPendingFetch(list(mapping = k418Mapping(), record = k418Record("FALSE")), dir))
     cache <- referenceAnnotationCacheDir(c(mapping_sha256 = "abc123"), dir)
     dir.create(cache, recursive = TRUE)
-    saveRDS(data.frame(Entry = c("P00001", "P00002")), file.path(cache, "uniprot_annotations.RDS"))
+    cached <- data.frame(Entry = c("P00001", "P00002"))
+    # KIT-444: the table carries the organism term the package writes (`UNIPROT_ORGANISM_TERM`); without it the cache is
+    # the earlier `organism_id` query's and is fetched again (the next row).
+    unmarked <- cached
+    attr(cached, "organism_term") <- UNIPROT_ORGANISM_TERM
+    saveRDS(cached, file.path(cache, "uniprot_annotations.RDS"))
     expect_null(workflowEnrichmentPendingFetch(list(mapping = k418Mapping(), record = k418Record()), dir))
+    saveRDS(unmarked, file.path(cache, "uniprot_annotations.RDS"))
+    expect_s3_class(workflowEnrichmentPendingFetch(list(mapping = k418Mapping(), record = k418Record()), dir),
+        "workflow_enrichment_pending_fetch")
 })
 
 k418Condition <- function(class, ...) structure(class = c(class, "warning", "condition"), list(message = "m", call = NULL, ...))
