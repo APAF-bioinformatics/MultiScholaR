@@ -1,0 +1,53 @@
+{
+  "requested_by": "KIT-167 lifecycle Linux rerun (mechanics, VAL-54: run 50133383437 refused val_manifest_invalid before any cell; members files added); v7 lines already read",
+  "label": "KIT-167 lifecycle (Linux) rerun a9c9ef79",
+  "package_commit": "a9c9ef79582aa426cd4dd4a5c5a041713338e58d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-run.R",
+      "args": [
+        "lifecycle",
+        "docs/qa/workflow-execution/kit/kit-167/evidence",
+        "lifecycle",
+        "k167-lc-v8",
+        "--dataset",
+        "v8_UP000000750",
+        "--chunks",
+        "4"
+      ],
+      "env": {},
+      "out": "val-out",
+      "out_pattern": "\\.(tsv|txt|log|json|md|sha256)$",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-run.R",
+      "args": [
+        "lifecycle",
+        "docs/qa/workflow-execution/kit/kit-167/evidence",
+        "lifecycle",
+        "k167-lc-chk",
+        "--dataset",
+        "checks",
+        "--chunks",
+        "4"
+      ],
+      "env": {},
+      "out": "val-out",
+      "out_pattern": "\\.(tsv|txt|log|json|md|sha256)$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
