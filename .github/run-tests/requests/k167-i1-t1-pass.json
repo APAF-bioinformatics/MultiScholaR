@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-167 phase 2 item 1: tests for k167AccOrder, V8 encoding and the E8 interval after gate-f7.R implements it; 18.0 account, ceiling 0.4 rh",
+  "label": "KIT-167 I1 T1 pass 61e86df2",
+  "package_commit": "61e86df2730a14f505040cb73c1d9069541d2faf",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167-i1b-out",
+        "--ticket",
+        "docs/qa/workflow-execution/kit/kit-167"
+      ],
+      "env": {},
+      "out": "k167-i1b-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
