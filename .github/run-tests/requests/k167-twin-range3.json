@@ -1,0 +1,36 @@
+{
+  "requested_by": "KIT-167 range twin attempt 3 of 3 (VAL-54): --range-backoff 30, --range-pause 20, job at most 11 min; pooled budget 0.63 rh (0.2 used by the test run)",
+  "label": "KIT-167 record twin range 3of3 1ab5b1fb",
+  "package_commit": "1ab5b1fb74bc90eab434efa697d55b5694afd7f7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/record-twin.R",
+      "args": [
+        "record",
+        "docs/qa/workflow-execution/kit/kit-167",
+        "twinr3",
+        "--range-members",
+        "--range-backoff",
+        "30",
+        "--range-pause",
+        "20"
+      ],
+      "env": {},
+      "out": "val-out",
+      "out_pattern": "\\.(tsv|txt|log|json|sha256)$",
+      "timeout_minutes": 11
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
