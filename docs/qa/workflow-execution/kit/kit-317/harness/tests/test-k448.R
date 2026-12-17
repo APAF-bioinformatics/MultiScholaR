@@ -74,7 +74,8 @@ test_that("the capture reads the declared source only, records the declared and 
     cp <- read_cap(d)
     expect_identical(cp$status, "ok"); expect_identical(cp$expected_source, "store_fit"); expect_identical(cp$source_read, "store_fit"); expect_identical(cp$da_model, "limma"); expect_identical(cp$expected_model, "limma")
     st <- utils::read.delim(file.path(d, "fit-stats.tsv"), stringsAsFactors = FALSE)
-    expect_true(all(c("feature_id", "contrast", "coef", "est", "se", "df", "t_fit", "source", "status") %in% names(st))); expect_true(all(st$source == "store_fit"))
+    expect_true(all(c("feature_id", "contrast", "coef", "est", "se", "df", "t_fit", "source", "status", "saved_by", "da_model") %in% names(st))); expect_true(all(st$source == "store_fit"))
+    expect_true(all(st$da_model == "limma")); expect_true(all(st$saved_by == "dia_contrast_results"))
     # a limma cell whose fit only the recorder saw: the wrong source
     rec$fits <- list(list(source = "kernel_fit", kernel = "applyProtDaContrastModel", fit = fit))
     d <- cell(); k448CaptureFits(toy_manager(), toy_ns(list()), d, "prot_dia", "limma", rec)
