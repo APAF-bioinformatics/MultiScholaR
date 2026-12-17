@@ -1165,6 +1165,9 @@ runDIAReferenceEnrichment <- function(workflow, manifest, arguments, process_fn 
     # KIT-203: an undeclared `significance_rule` ("qvalue") still reaches the kernel, whose own default is the family's.
     if (!is.null(arguments$significance_rule) && !"significance_rule" %in% declared)
         parameters$significance_rule <- arguments$significance_rule
+    # KIT-432: the word and the hint of the coverage sentences reach the kernel and stay out of the declared names.
+    if (!is.null(arguments$coverage_noun)) parameters$coverage_noun <- arguments$coverage_noun
+    if (!is.null(arguments$coverage_strain_hint)) parameters$coverage_strain_hint <- arguments$coverage_strain_hint
     value <- runProjected(manager, declaration, manifest$source, parameters)
     declared_values <- parameters[declared]
     if (!is.null(arguments$correction_method_effective))
