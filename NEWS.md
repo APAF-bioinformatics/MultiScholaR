@@ -2,7 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
- * DRAFT WORDING FOR THE OWNER (KIT-449). Two wrong-table cases are closed. A FASTA file added when an existing design is saved again to a project that had none now counts as a change: Accession Cleanup and the later steps are set aside and run again with it (a file that cannot be processed refuses the save). Enrichment results that are no longer current (the organism, the formula, the table or the differential analysis changed after they were made) can no longer be downloaded, and the tab says they are no longer current.
+ * DRAFT WORDING FOR THE OWNER (KIT-449). Two wrong-table cases are closed. A FASTA file added when an existing design is saved again to a project that had none now counts as a change: Accession Cleanup and the later steps are set aside and run again with it (a file that cannot be processed refuses the save). For enrichment results that are no longer current (the organism, the formula, the table or the differential analysis changed after they were made), the Download All Results archive is refused and the tab says they are no longer current; the tables' own copy, CSV and Excel buttons and the plots' image buttons still export what is shown.
  * DRAFT WORDING FOR THE OWNER (KIT-446). The release metadata is added for the paper's release: `CITATION.cff`, `citation("MultiScholaR")`
    and `.zenodo.json` (software citation and archive metadata), the package URL and bug-report address, a corrected package
    description and README (transcriptomics named, no macOS claim, the installers named by platform), and the licence stated
