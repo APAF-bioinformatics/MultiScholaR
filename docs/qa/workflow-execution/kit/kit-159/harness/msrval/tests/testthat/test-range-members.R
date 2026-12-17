@@ -128,3 +128,32 @@ test_that("T-RANGE-8: the range back-off and pause settings reach valRangeMember
     expect_identical(seen[[1L]], list(backoff = 5, pause = 0))
     expect_identical(seen[[2L]], list(backoff = 30, pause = 20))
 })
+
+test_that("T-RANGE-9: PRIDE requests are 12 s apart with 120/240/480 s back-offs; other hosts 3 x 30 s", {
+    rm(list = ls(.val_pace), envir = .val_pace)
+    now <- 1000
+    slept <- numeric()
+    clock <- function() as.POSIXct(now, origin = "1970-01-01", tz = "UTC")
+    sleep <- function(s) { slept <<- c(slept, s); now <<- now + s }
+    calls <- 0
+    failing <- function(url, tmp) { calls <<- calls + 1; stop("HTTP 403") }
+    pride <- "https://ftp.pride.ebi.ac.uk/pride/data/archive/x/a.fasta"
+    # four failed attempts: paced requests, then 120, 240, 480 s back-offs, no fifth attempt
+    expect_false(valObtain(pride, withr::local_tempfile(), ".", failing, 3L, 30,
+                           clock = clock, sleep = sleep))
+    expect_identical(calls, 4)
+    expect_identical(slept, c(120, 240, 480))
+    # a success right after another request waits out the 12 s gap
+    slept <- numeric()
+    ok <- function(url, tmp) { file.create(tmp); invisible(tmp) }
+    expect_true(valObtain(pride, withr::local_tempfile(), ".", ok, 3L, 30, clock = clock, sleep = sleep))
+    expect_true(valObtain(pride, withr::local_tempfile(), ".", ok, 3L, 30, clock = clock, sleep = sleep))
+    expect_identical(slept, c(12, 12))
+    # another host: 3 attempts, 30 s apart, no pacing
+    slept <- numeric()
+    calls <- 0
+    expect_false(valObtain("https://example.org/a.txt", withr::local_tempfile(), ".", failing, 3L, 30,
+                           clock = clock, sleep = sleep))
+    expect_identical(calls, 3)
+    expect_identical(slept, c(30, 30))
+})

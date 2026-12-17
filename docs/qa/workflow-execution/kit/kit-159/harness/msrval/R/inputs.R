@@ -7,9 +7,17 @@ MANIFEST_COLUMNS <- c(
 DRAFT_COLUMNS <- c("dataset", "role", "url", "members", "licence", "kind", "redistribution",
                    "citation", "source_note", "truth")
 USER_AGENT <- "data-fetch/1.0"
+# KIT-167: ftp.pride.ebi.ac.uk refuses (HTTP 403, then refused connections) after about 10 requests
+# in 100 s. Requests to it are at least 12 s apart (range reads and downloads alike) and a failed
+# download is retried 4 times with back-offs of 120, 240 and 480 s. Other hosts: 3 attempts, 30 s.
+PACED_HOSTS <- "ftp.pride.ebi.ac.uk"
+PACE_GAP <- 12
+PACED_ATTEMPTS <- 4L
+PACED_BACKOFF <- c(120, 240, 480)
 
 # The one registry of verified inputs of this process (valInputPath reads it).
 .val_inputs <- new.env(parent = emptyenv())
+.val_pace <- new.env(parent = emptyenv())
 
 #' SHA-256 of a file, streamed
 #' @noRd
@@ -71,20 +79,52 @@ valDownload <- function(url, destfile) {
     curl::curl_download(url, destfile, handle = h, quiet = TRUE)
 }
 
-#' Obtain one file to `tmp`: a repo:// copy or an https download with retries; TRUE on success
+#' The host of an https URL
 #' @noRd
-valObtain <- function(url, tmp, repo_root, download, attempts, backoff) {
+valHost <- function(url) sub("^https?://([^/:]+).*$", "\\1", url)
+
+#' Wait until the host's last request is at least `PACE_GAP` seconds old (paced hosts only)
+#'
+#' `clock` and `sleep` are the time source and the wait (replaced by a mocked clock in tests).
+#' @noRd
+valPace <- function(url, clock = Sys.time, sleep = Sys.sleep) {
+    host <- valHost(url)
+    if (!host %in% PACED_HOSTS) return(invisible(0))
+    last <- .val_pace[[host]]
+    wait <- 0
+    if (!is.null(last)) {
+        age <- as.numeric(difftime(clock(), last, units = "secs"))
+        wait <- max(0, PACE_GAP - age)
+    }
+    if (wait > 0) sleep(wait)
+    .val_pace[[host]] <- clock()
+    invisible(wait)
+}
+
+#' Obtain one file to `tmp`: a repo:// copy or an https download with retries; TRUE on success
+#'
+#' A paced host (PRIDE) gets 4 attempts with back-offs of 120, 240 and 480 s; every request to it is
+#' paced ([valPace()]). Other hosts get `attempts` attempts, `backoff` seconds apart.
+#' @noRd
+valObtain <- function(url, tmp, repo_root, download, attempts, backoff, clock = Sys.time,
+                      sleep = Sys.sleep) {
     if (startsWith(url, "repo://")) {
         src <- file.path(repo_root, sub("^repo://", "", url))
         return(file.exists(src) && file.copy(src, tmp, overwrite = TRUE))
     }
+    waits <- rep(backoff, max(attempts - 1L, 0L))
+    if (valHost(url) %in% PACED_HOSTS) {
+        attempts <- PACED_ATTEMPTS
+        waits <- PACED_BACKOFF
+    }
     for (i in seq_len(attempts)) {
+        valPace(url, clock, sleep)
         ok <- tryCatch({
             download(url, tmp)
             file.exists(tmp)
         }, error = function(e) FALSE)
         if (ok) return(TRUE)
-        if (i < attempts) Sys.sleep(backoff)
+        if (i < attempts) sleep(waits[[i]])
     }
     FALSE
 }
@@ -529,6 +569,7 @@ valCurlRange <- function() {
         )
     }
     size <- function(url) {
+        valPace(url)
         r <- curl::curl_fetch_memory(url, handle(nobody = TRUE))
         if (r$status_code != 200L) {
             valAbort("size of {url} failed (HTTP {r$status_code})", "val_input_unavailable")
@@ -538,6 +579,7 @@ valCurlRange <- function() {
         sizes[[url]]
     }
     get <- function(url, from, to) {
+        valPace(url)
         h <- handle(maxfilesize = min(to - from + 1, 2147483647))
         curl::handle_setheaders(h, Range = sprintf("bytes=%.0f-%.0f", from, to))
         r <- curl::curl_fetch_memory(url, h)
