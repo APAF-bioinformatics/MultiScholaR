@@ -151,8 +151,10 @@ test_that("T-M10-4: k167E8Decide takes its units from the counted units table", 
     tab <- tempfile(fileext = ".tsv")
     utils::write.table(data.frame(unit = c("u01", "u02")), tab, sep = "\t", quote = FALSE, row.names = FALSE)
     p <- tempfile(fileext = ".tsv")
-    rows <- data.frame(unit = c("u01", "u02", "u99"), metric = "e8c", status = c("n=100;right=99", "n=100;right=98", "n=100;right=10"),
-                       stringsAsFactors = FALSE)
+    one <- function(u, c_right) data.frame(unit = u, metric = c("e8a", "e8c", "e8b"),
+        status = c("calls=100;wrong=0;events=0", sprintf("n=100;right=%d", c_right), "n=100;called=1"),
+        stringsAsFactors = FALSE)
+    rows <- rbind(one("u01", 99L), one("u02", 98L), one("u99", 10L))
     utils::write.table(rows, p, sep = "\t", quote = FALSE, row.names = FALSE)
     a <- f7$k167E8Decide(p, units = tab)
     b <- f7$k167E8Decide(p, units = c("u01", "u02"))
