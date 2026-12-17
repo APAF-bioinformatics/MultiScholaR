@@ -1,0 +1,79 @@
+name: COVID Figure 1 app inputs (encrypted delivery to the laptop)
+
+# Route A (owner, 2026-12-17). Runs step 0 of KIT-347 (fetch with pinned sha256, 100-patient import tables), arranges the files
+# as the app imports them, and uploads ONLY a tar encrypted to the laptop-only key (same scheme as the Linux preview archive:
+# random AES-256 passphrase under RSA-OAEP to .github/k158/install-public.pem). Retention 3 days. No data value is printed.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 75
+    env:
+      KIT: .github/k437c
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+      - name: R and packages (distribution packages)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest r-cran-dbi r-cran-rsqlite r-cran-data.table
+      - name: Step 0 (fetch, sha256 checks, import tables; console not printed)
+        run: |
+          mkdir -p "$RUNNER_TEMP/work" "$RUNNER_TEMP/step0"
+          Rscript --vanilla "$KIT/step0.R" --work "$RUNNER_TEMP/work" --out "$RUNNER_TEMP/step0" --inputs "$KIT/inputs.tsv" --fetch true \
+            > "$RUNNER_TEMP/step0/console.log" 2>&1 || { echo "::error::step 0 failed (console not printed)"; grep -ciE 'refused|fetch of' "$RUNNER_TEMP/step0/console.log" || true; exit 1; }
+          fails=0; tab=$'\t'
+          while IFS=$'\t' read -r file bytes sha; do
+            [ "$file" = file ] && continue
+            got=$(awk -F'\t' -v f="$file" '$1 == f {print $2 "\t" $3}' "$RUNNER_TEMP/step0/derived-hashes.tsv")
+            [ "$got" = "$bytes$tab$sha" ] || { echo "::error::derived table $file differs from the frozen run"; fails=1; }
+          done < "$KIT/expected-derived-hashes.tsv"
+          [ "$fails" = 0 ] || exit 1
+          echo "derived tables equal the frozen run's"
+      - name: Arrange the app folders and write the manifest (names, bytes, sha256, rows, cols only)
+        run: |
+          D="$RUNNER_TEMP/work/derived"; P="$RUNNER_TEMP/pack/app-inputs"
+          mkdir -p "$P/proteomics" "$P/transcriptomics" "$P/lipidomics" "$P/metabolomics"
+          cp "$D/prot_pg.txt" "$P/proteomics/proteinGroups.txt"; cp "$D/proteome.fasta" "$P/proteomics/proteome.fasta"
+          cp "$D/rna.tsv" "$P/transcriptomics/counts.tsv"
+          cp "$D/lipid.tsv" "$P/lipidomics/lipidomics.tsv"
+          cp "$D/metab.tsv" "$P/metabolomics/metabolomics.tsv"
+          cp "$D/samples.tsv" "$P/samples.tsv"
+          cd "$P"
+          printf 'file\tbytes\tsha256\trows_incl_header\tcols\n' > "$RUNNER_TEMP/pack/MANIFEST.tsv"
+          for f in $(find . -type f | sort | sed 's|^\./||'); do
+            if [[ "$f" == *.fasta ]]; then rows=$(grep -c '^>' "$f"); cols=NA
+            else rows=$(wc -l < "$f"); cols=$(head -n 1 "$f" | awk -F'\t' '{print NF}'); fi
+            printf '%s\t%s\t%s\t%s\t%s\n' "$f" "$(stat -c %s "$f")" "$(sha256sum "$f" | cut -d' ' -f1)" "$rows" "$cols"
+          done >> "$RUNNER_TEMP/pack/MANIFEST.tsv"
+          cat "$RUNNER_TEMP/pack/MANIFEST.tsv"
+      - name: Tar, encrypt to the laptop key (AES-256 passphrase under RSA-OAEP)
+        run: |
+          set -eu
+          umask 077
+          key=.github/k158/install-public.pem
+          fp="$(openssl pkey -pubin -in "$key" -outform DER | sha256sum | cut -d' ' -f1)"
+          echo "key SPKI sha256 $fp"
+          test "$fp" = 'c8b2e9c68efd5b60baa9bb53cbb19e39511add10d484ac46cebcd68e566e4787'
+          enc="$RUNNER_TEMP/covid-encrypted"; pass="$RUNNER_TEMP/covid-passphrase"
+          mkdir -p "$enc"
+          tar -C "$RUNNER_TEMP/pack" -czf "$RUNNER_TEMP/covid-app-inputs.tar.gz" app-inputs MANIFEST.tsv
+          echo "tar sha256 $(sha256sum "$RUNNER_TEMP/covid-app-inputs.tar.gz" | cut -d' ' -f1)"
+          openssl rand -hex 32 > "$pass"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass "file:$pass" -in "$RUNNER_TEMP/covid-app-inputs.tar.gz" -out "$enc/covid-app-inputs.tar.gz.enc"
+          openssl pkeyutl -encrypt -pubin -inkey "$key" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -pkeyopt rsa_mgf1_md:sha256 -in "$pass" -out "$enc/passphrase.rsa"
+          shred -u "$pass"
+          test "$(find "$enc" -type f | wc -l)" = 2
+          test "$(stat -c %s "$enc/passphrase.rsa")" = 512
+          test "$(head -c 8 "$enc/covid-app-inputs.tar.gz.enc")" = 'Salted__'
+          (cd "$enc" && ls -l)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: covid-fig1-inputs-encrypted
+          path: ${{ runner.temp }}/covid-encrypted
+          retention-days: 3
