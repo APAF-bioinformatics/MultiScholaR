@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-432 final correction pass (coordinator budget exception): B3 config field, frozen double cases, replay declared names incl. the reference route; base = d12f07ca2 plus the reference replay test (d91864bc), head 4ec8d534, no check",
+  "label": "kit432tb-final-4ec8d534",
+  "package_commit": "4ec8d5348e426f616d96cda8ec6120f03c518bc7",
+  "base_commit": "d91864bc73bd9b3746da20f889a64a6ab121609f",
+  "tools_ref": "",
+  "tests": [
+    "test-kit432-user-annotation-run.R",
+    "test-omic-enrich-module.R",
+    "test-omics-enrich-core.R",
+    "test-omic-gui-config.R",
+    "test-workflow-analysis-record.R",
+    "test-kit205-enrichment-background.R",
+    "test-reference-mapping-enrichment.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
