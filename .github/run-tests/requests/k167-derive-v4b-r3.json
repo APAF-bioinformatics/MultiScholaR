@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-167 V4 correction pass, VAL-54 rerun 3 of 3 (final; coordinator ruling): script ceiling 60 min, derive ceiling 2.4 rh",
+  "label": "KIT-167 derive-v4b r3 d9d1a7df",
+  "package_commit": "d9d1a7dfcaf7c030de4fc1560597fcbc7060ed8e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/derive-v4b.R",
+      "args": [
+        "k167-v4b-out"
+      ],
+      "env": {},
+      "out": "k167-v4b-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
