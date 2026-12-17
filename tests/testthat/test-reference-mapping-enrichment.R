@@ -301,3 +301,26 @@ test_that("the 2 x 2 counts use the lists' strict rule and count only tested row
     expect_identical(shown$features, c("mapped", "unmapped", "untested (no p-value in this comparison)"))
     expect_identical(shown$unchanged[3], 1L)
 })
+
+test_that("a whole-record replay hands the step the three recorded reference values (KIT-432: they were dropped)", {
+    root <- withr::local_tempdir()
+    project <- k167EnrichProject(root, "reference")
+    expect_null(project$error)
+    record <- project$record
+    expect_false(is.null(record))
+    h <- new.env(parent = globalenv())
+    sys.source(file.path(testthat::test_path("..", ".."), "tools", "profiling", "workflow_kit.R"), h)
+    api <- function(name) get(name, asNamespace("MultiScholaR"))
+    copy <- withr::local_tempdir()
+    stopifnot(system2("cp", c("-a", file.path(root, "."), copy)) == 0L)
+    prepared <- h$kitPrepareReplayProject(copy, c("initial", "correlation_filtered"), api)
+    captured <- NULL
+    testthat::local_mocked_bindings(replayWorkflowEnrichmentStep = function(manager, step, parameters, ...) {
+        captured <<- parameters
+        rlang::abort("captured", class = "k432_captured")
+    })
+    expect_error(utils::capture.output(suppressMessages(suppressWarnings(replayWorkflowAnalysisRecord(record, prepared,
+        character(), goPropPaths(root), withr::local_tempdir())))), class = "k432_captured")
+    expect_true(all(c("id_source", "reference_mapping_sha256", "go_table_sha256") %in% names(captured))) # base: dropped
+    expect_identical(captured$id_source, "reference")
+})
