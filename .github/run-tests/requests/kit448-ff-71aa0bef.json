@@ -1,0 +1,44 @@
+{
+  "requested_by": "KIT-448 tests: fail-first (new tests on the old scorer, expected to fail)",
+  "label": "KIT-448 fail-first (new tests on the old scorer, expected to fail)",
+  "package_commit": "71aa0bef871b2d89b017824b540f33256227ebea",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/scorer/run-scorer-tests.R",
+      "args": [
+        "k448-ff-scorer",
+        "all"
+      ],
+      "env": {},
+      "out": "k448-ff-scorer",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k448-ff-harness"
+      ],
+      "env": {},
+      "out": "k448-ff-harness",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
