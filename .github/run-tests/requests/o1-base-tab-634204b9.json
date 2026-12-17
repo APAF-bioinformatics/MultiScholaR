@@ -1,0 +1,31 @@
+{
+  "requested_by": "O1 base check: test-tab on base b2 634204b97 to settle trx_screen; prediction before dispatch: trx_screen fails the same way (matrix_display.tsv), other routes pass; ceiling 0.7 runner-hours; coordinator 2026-12-17",
+  "label": "O1 base check tab on b2",
+  "package_commit": "634204b97201f806f22c05a2d8564fbb3a961610",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "docs/qa/workflow-execution/kit/kit-159/o1-base-out",
+        "--files",
+        "tab"
+      ],
+      "env": {},
+      "out": "docs/qa/workflow-execution/kit/kit-159/o1-base-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
