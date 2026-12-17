@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-167 range back-off/pause settings: harness tests range-members and range-fold, one run before the twin (pooled budget: twin 0.53 + 0.1)",
+  "label": "KIT-167 range settings test b08e439b",
+  "package_commit": "b08e439b8e9b2f959a21b82f98c84e6a766f52ad",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167-set-out",
+        "--files",
+        "range-members,range-fold,inputs,valrun"
+      ],
+      "env": {},
+      "out": "k167-ff-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 8
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
