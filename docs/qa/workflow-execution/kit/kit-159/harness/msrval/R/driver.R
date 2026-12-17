@@ -739,6 +739,24 @@ VAL_CELL_ENV <- c(OMP_NUM_THREADS = "1", OPENBLAS_NUM_THREADS = "1", MKL_NUM_THR
                   https_proxy = "http://127.0.0.1:9", HTTP_PROXY = "http://127.0.0.1:9",
                   HTTPS_PROXY = "http://127.0.0.1:9", no_proxy = "", NO_PROXY = "")
 
+#' Place the offline UniProt cache where the design step reads it, with the marks the package reads
+#' (KIT-444, O1): `organism_term` (the query that wrote the table) and `organism_filter` (the
+#' organism setting of the lookup; off on the mixed species input). A mark the file already carries
+#' is kept; a cache without the organism term would be read as `old_query` and, with the network
+#' closed, give no annotation. The table is not changed, so its recorded SHA-256 stands.
+#' @noRd
+valInstallUniprotCache <- function(from, to, mixed = FALSE) {
+    cache <- tryCatch(readRDS(from), error = function(e) NULL)
+    if (!is.data.frame(cache)) {
+        file.copy(from, to, overwrite = TRUE)
+        return(invisible(to))
+    }
+    if (is.null(attr(cache, "organism_term", exact = TRUE))) attr(cache, "organism_term") <- "taxonomy_id"
+    if (is.null(attr(cache, "organism_filter", exact = TRUE))) attr(cache, "organism_filter") <- !isTRUE(mixed)
+    saveRDS(cache, to, version = 3)
+    invisible(to)
+}
+
 #' The cell itself, inside the forced options (internal to valRunWorkflow)
 #' @noRd
 valWorkflowCell <- function(script, files, design, arm_inputs, helpers, forced_inputs, seed,
@@ -776,7 +794,8 @@ valWorkflowCell <- function(script, files, design, arm_inputs, helpers, forced_i
         if (identical(omic, "proteomics") && !is.null(uniprot_cache)) {
             target <- file.path(paths$results_dir, "cache", "uniprot_annotations")
             dir.create(target, recursive = TRUE, showWarnings = FALSE)
-            file.copy(uniprot_cache, file.path(target, "uniprot_annotations.RDS"), overwrite = TRUE)
+            valInstallUniprotCache(uniprot_cache, file.path(target, "uniprot_annotations.RDS"),
+                                   mixed = isTRUE(forced_inputs[["mixed_species_fasta"]]))
         }
     }
     log <- new.env(parent = emptyenv())
