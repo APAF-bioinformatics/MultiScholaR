@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-291 X8: score-k291.R selftest on the corrected scorer (K291C-01..03); ceiling 1.5 core-hours",
+  "label": "KIT-291 selftest 85463f36",
+  "package_commit": "85463f366ff5b76cc86f2ac2c3d71115232d4c0e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-291/score-k291.R",
+      "args": [
+        "selftest",
+        "k291-selftest"
+      ],
+      "env": {},
+      "out": "k291-selftest",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
