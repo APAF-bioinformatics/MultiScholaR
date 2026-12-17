@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-446: release gate on with the committed placeholders (the gate must refuse)",
+  "label": "KIT-446 head 1bbcd0e1 gate ON",
+  "package_commit": "1bbcd0e1101f22e76dafde1ea276d4b08febfe44",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit446-release-metadata.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_RELEASE_GATE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
