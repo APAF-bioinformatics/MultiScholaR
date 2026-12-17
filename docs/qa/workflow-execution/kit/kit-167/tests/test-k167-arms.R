@@ -44,6 +44,23 @@ test_that("T-A3: the ticket wiring offers the check units, their features and th
     expect_true(any(grepl("^chkArm <- function", src)))
 })
 
+test_that("T-A3b: the arms read the engine path from their inputs, not from the parent's registry (lifecycle run 50136909999)", {
+    src <- readLines(file.path(k167Dir(), "ticket.R"))
+    body <- function(name) {
+        i <- grep(paste0("^", name, " <- function"), src)
+        j <- which(src == "}" & seq_along(src) > i)[1L]
+        src[i:j]
+    }
+    for (nm in c("mapArm", "chkArm")) {
+        b <- body(nm)
+        expect_false(any(grepl("valInputPath", b, fixed = TRUE)), info = nm)
+        expect_true(any(grepl("inputs$files$diamond", b, fixed = TRUE)), info = nm)
+    }
+    p <- body("prepareInputs")
+    expect_true(any(grepl("diamond <- msrval::valInputPath(\"engine_linux\", \"diamond\")", p, fixed = TRUE)))
+    expect_equal(sum(grepl("diamond = diamond", p, fixed = TRUE)), 2L)
+})
+
 # ---- the vectorised V9 support equals the per-gene loop it replaced (K167 V9 coverage cost: 1 s per study at n = 4500) ----
 k167V9SupportLoop <- function(pairs, strain_order, ref_order, window = 2L, as_replicons) {
     s_rep <- as_replicons(strain_order)

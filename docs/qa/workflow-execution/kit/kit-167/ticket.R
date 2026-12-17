@@ -24,11 +24,14 @@ k167VerifiedUnit <- function(unit, fasta) {
 }
 
 prepareInputs <- function(data_dir, work_dir) {
+    # the engine path is resolved here, in the parent: valInputPath reads a registry that the chunk processes do not have
+    diamond <- msrval::valInputPath("engine_linux", "diamond")
     cons <- unique(K167_CONSTRUCTIONS[, c("unit", "reference", "kind", "n_keys")])
     units <- lapply(stats::setNames(cons$unit, cons$unit), function(u) {
         upid <- cons$reference[match(u, cons$unit)]
         list(files = list(fasta = msrval::valInputPath(sprintf("ref_%s_fasta", upid)),
-                          xref = msrval::valInputPath(sprintf("ref_%s_xref", upid))),
+                          xref = msrval::valInputPath(sprintf("ref_%s_xref", upid)),
+                          diamond = diamond),
              contrasts = c(map = "map"))
     })
     feats <- do.call(rbind, lapply(seq_len(nrow(cons)), function(i) {
@@ -40,7 +43,8 @@ prepareInputs <- function(data_dir, work_dir) {
     ck <- k167CheckUnits(K167_CHECK_SET)
     for (u in ck$unit) {
         roles <- k167CheckRoles(u)
-        units[[u]] <- list(files = lapply(roles, function(r) msrval::valInputPath(r)), contrasts = c(map = "map"))
+        units[[u]] <- list(files = c(lapply(roles, function(r) msrval::valInputPath(r)), list(diamond = diamond)),
+                           contrasts = c(map = "map"))
     }
     feats <- rbind(feats, data.frame(assay = "all", feature_id = paste0(ck$unit, "|result"), stringsAsFactors = FALSE))
     list(units = units, features = feats)
@@ -65,7 +69,7 @@ unitTruth <- function(unit, prep_unit) {
 #' The shipped mapping of the unit's strain proteins against its R' (the package's `mapStrainToReference`, plain
 #' headers, threads 4); the DA table of `k167KernelV8()` with unit-prefixed keys
 mapArm <- function(unit, inputs) {
-    k167EnsureEngine(msrval::valInputPath("engine_linux", "diamond"))
+    k167EnsureEngine(inputs$files$diamond)
     con <- k167VerifiedUnit(unit, inputs$files$fasta)
     text <- k167ConstructionText(con)
     dir <- tempfile("k167-unit-")
@@ -81,6 +85,6 @@ mapArm <- function(unit, inputs) {
 
 #' The check arm (arms-k167.R): one result row per check unit
 chkArm <- function(unit, inputs) {
-    k167EnsureEngine(msrval::valInputPath("engine_linux", "diamond"))
+    k167EnsureEngine(inputs$files$diamond)
     k167CheckArm(unit, inputs)
 }
