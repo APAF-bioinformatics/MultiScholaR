@@ -1,0 +1,38 @@
+{
+  "requested_by": "KIT-445 VAL-1103: KIT-406 part A3 limma-voom arm re-run under eBayes trend/robust, frozen protocol; ceiling 1.0 runner-hour; declaration in KIT-445.md",
+  "label": "KIT-445 voom rerun 34c6c17b",
+  "package_commit": "34c6c17b28996df672e947f82e35bd453da2b908",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "DBI",
+    "RSQLite",
+    "data.table",
+    "digest"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-445/voom-rerun.R",
+      "args": [
+        "kit445-voom"
+      ],
+      "env": {
+        "NOT_CRAN": "true"
+      },
+      "out": "kit445-voom",
+      "out_pattern": "\\.(tsv|txt|log|diff)$",
+      "timeout_minutes": 50
+    }
+  ],
+  "fetch_refs": [
+    "run-kit406"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
