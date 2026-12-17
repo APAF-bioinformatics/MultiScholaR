@@ -42,11 +42,18 @@ pget() {
     *) curl -fsSL --retry 3 --retry-delay 30 --max-time 600 "${r[@]}" -o "$2" "$1" ;;
   esac
 }
-# size of a remote or file:// object (header probe, paced like a download for PRIDE)
+# size of a remote or file:// object (header probe; PRIDE paced and retried with the same back-off as a download)
 psize() {
+  local w size
   case "$1" in
-    file://*) stat -c %s "${1#file://}" ;;
-    *ftp.pride.ebi.ac.uk*) sleep 12; curl -fsSLI --max-time 120 "$1" | tr -d '\r' | awk 'tolower($1)=="content-length:"{v=$2} END{print v}' ;;
+    file://*) stat -c %s "${1#file://}"; return 0 ;;
+    *ftp.pride.ebi.ac.uk*)
+      for w in 120 240 480 0; do
+        sleep 12
+        size=$(curl -fsSLI --max-time 120 "$1" | tr -d '\r' | awk 'tolower($1)=="content-length:"{v=$2} END{print v}') && [ -n "$size" ] && { echo "$size"; return 0; }
+        [ "$w" = 0 ] && return 1
+        sleep "$w"
+      done ;;
     *) curl -fsSLI --max-time 120 "$1" | tr -d '\r' | awk 'tolower($1)=="content-length:"{v=$2} END{print v}' ;;
   esac
 }
