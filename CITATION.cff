@@ -13,7 +13,7 @@ authors:
     given-names: "William"
     orcid: "https://orcid.org/0000-0002-1490-9704"
     affiliation: "TODO(owner): affiliation of William Klare"
-version: "0.9.3"
+version: "0.9.2"
 # TODO(owner): date-released: set to the release commit's date as YYYY-MM-DD (AEDT) at the release commit.
 license: LGPL-3.0-or-later
 repository-code: "https://github.com/APAF-bioinformatics/MultiScholaR"

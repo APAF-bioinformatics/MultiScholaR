@@ -1,4 +1,4 @@
-# The software citation. The DOI is added after the release is archived (TODO(owner): add the Zenodo DOI in the post-tag
+# The software citation. The DOI is added after the release is archived (POST-TAG(owner): add the Zenodo DOI in the post-tag
 # commit). Authors are the same people as Authors@R and CITATION.cff (tests/testthat/test-kit446-release-metadata.R).
 bibentry(
     bibtype = "Manual",

@@ -1,7 +1,7 @@
 {
   "title": "MultiScholaR",
   "upload_type": "software",
-  "version": "0.9.3",
+  "version": "0.9.2",
   "description": "A graphical application for multi-omics analysis (proteomics, transcriptomics, lipidomics, metabolomics) with quality control, normalisation, differential analysis and MOFA2 integration, run on a bounded-memory execution engine.",
   "creators": [
     {

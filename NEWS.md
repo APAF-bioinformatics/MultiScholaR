@@ -6,7 +6,8 @@
    and `.zenodo.json` (software citation and archive metadata), the package URL and bug-report address, a corrected package
    description and README (transcriptomics named, no macOS claim, the installers named by platform), and the licence stated
    as LGPL 3.0 or later in every file. The package now asks for R 4.6.0 or later, the R version the application and its
-   results are verified on (4.6.1); the installed application carries its own R. The package version is 0.9.3.
+   results are verified on (4.6.1); the installed application carries its own R.
+   The Citation line of the analysis record's supporting-information report now shows this entry.
  * KIT-445 (DRAFT WORDING FOR THE OWNER). Transcriptomics limma-voom now moderates the variances with eBayes(trend = TRUE, robust = TRUE),
    as every other limma analysis in the package does (it used eBayes' defaults, trend and robust off). The analysis record names the
    moderation it ran under, and a record made with the earlier version replays under the earlier setting. The count of shuffles in the
