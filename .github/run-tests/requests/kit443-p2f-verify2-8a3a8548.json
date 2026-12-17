@@ -1,0 +1,55 @@
+{
+  "requested_by": "KIT-443 P2 fold-in item (VAL-1095), step B rerun (VAL-54 mechanics: script 2 of 49945030360 stopped on one corrupted download of the pinned FASTA, no result); item ceiling 1.0 runner-hours, about 0.50 used, this request at most 0.35",
+  "label": "KIT-443 P2 fold-in verification rerun, test bed kit-443-p2-tb2 8a3a8548",
+  "package_commit": "8a3a8548c2ea84ffc6ee5cd8c50d4fb9e6b44357",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-refusal-check.R",
+      "args": [
+        "refusal-out"
+      ],
+      "out": "refusal-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-driver.R",
+      "args": [
+        "p2-out",
+        "--mode",
+        "fixture",
+        "--omics",
+        "rna,metab"
+      ],
+      "out": "p2-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 25
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-driver.R",
+      "args": [
+        "p2-out-neg",
+        "--mode",
+        "fixture",
+        "--omics",
+        "rna",
+        "--negative-control"
+      ],
+      "out": "p2-out-neg",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
