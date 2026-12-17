@@ -1,0 +1,20 @@
+{
+  "requested_by": "staging merge agent (owner approved b2 batch: kit-418, 439, 443-pre3, 438, 433, 443-pre1, 443-pre2, 444, 434, 441, 443-p2): full suite vs v0.9-staging b26a43c9c",
+  "label": "staging-merge-b2 634204b97 vs staging b26a43c9c full",
+  "package_commit": "634204b97201f806f22c05a2d8564fbb3a961610",
+  "base_commit": "b26a43c9cd7504a53d8dd562e09399d6a65ca5f7",
+  "tools_ref": "",
+  "tests": "all",
+  "shards": 20,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
