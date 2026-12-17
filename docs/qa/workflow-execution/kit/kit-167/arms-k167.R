@@ -6,7 +6,7 @@
 # HKU419 mapping (V6, descriptive).
 #
 # Units (lifecycle): v1_UP000000750 (shipped SF370 self-map), v2_shuffle_s0, v2_reverse_s0, v3_cross_s0 (seed-0 strain
-# against the shipped K-12), v4_toy, v5_toy, v6_HKU419_map_t4, v6_HKU419_map_t1, v6_HKU419_tantan_t4, v9_toy, v10_s0.
+# against the shipped K-12), v4_toy, v5_toy, v6_HKU419_map_t4, v6_HKU419_map_t1, v6_HKU419_tantan_t4, v9_toy, v10_s0, v7_s0 (the Linux lines of the V7 comparison, K167B-17).
 
 K167_SEED0_UNIT <- "UP000000750_s0_main"
 
@@ -31,8 +31,8 @@ k167CheckUnits <- function(set = "lifecycle") {
     stopifnot(identical(set, "lifecycle"))
     data.frame(
         unit = c("v1_UP000000750", "v2_shuffle_s0", "v2_reverse_s0", "v3_cross_s0", "v4_toy", "v5_toy",
-                 "v6_HKU419_map_t4", "v6_HKU419_map_t1", "v6_HKU419_tantan_t4", "v9_toy", "v10_s0"),
-        check = c("v1", "v2", "v2", "v3", "v4", "v5", "v6", "v6", "v6", "v9", "v10"),
+                 "v6_HKU419_map_t4", "v6_HKU419_map_t1", "v6_HKU419_tantan_t4", "v9_toy", "v10_s0", "v7_s0"),
+        check = c("v1", "v2", "v2", "v3", "v4", "v5", "v6", "v6", "v6", "v9", "v10", "v7"),
         stringsAsFactors = FALSE)
 }
 
@@ -47,6 +47,7 @@ k167CheckRoles <- function(unit) {
            v5 = ref("UP000000750"),
            v6 = c(ref("UP000000750"), strain = "strain_HKU419_fasta"),
            v9 = ref("UP000000750"),
+           v7 = ref("UP000000750"),
            v10 = c(ref("UP000000750"), engine = "engine_blastp", engine_md5 = "engine_blastp_md5"),
            stop("no roles for check unit ", unit))
 }
@@ -290,6 +291,21 @@ k167ChkV10 <- function(unit, inputs) {
     k167ChkText(v$n, list(reproduced = v$reproduced, different_partner = v$different_partner))
 }
 
+#' V7 (Linux side, K167B-17): the seed-0 SF370 main construction mapped at threads 1 and 4 and printed in the V7
+#' grammar under stage `linux-lc`; the lines go to the job log for `k167V7Read(..., "linux-lc", strains = "SF370s0")`.
+k167ChkV7 <- function(unit, inputs) {
+    k167Step("seed0")
+    con <- k167VerifiedUnit(K167_SEED0_UNIT, inputs$files$fasta)
+    k167Step("map")
+    ci <- tryCatch(readLines("/proc/cpuinfo", warn = FALSE), error = function(e) character())
+    model <- sub("^[^:]*:\\s*", "", grep("^model name", ci, value = TRUE)[1L])
+    avx <- any(grepl("^flags.*\\bavx512f\\b", ci))
+    lines <- k167V7ConstructionLines(con, tempfile("k167-v7-"), "linux-lc", cpu_model = model, avx512f = avx)
+    cat(lines, sep = "\n")
+    cat("\n")
+    k167ChkText(length(lines), list(threads = 2L))
+}
+
 #' The `chk` arm: dispatch on the unit's check
 k167CheckArm <- function(unit, inputs) {
     check <- k167CheckUnits()$check[match(unit, k167CheckUnits()$unit)]
@@ -301,6 +317,7 @@ k167CheckArm <- function(unit, inputs) {
                    v5 = k167ChkV5(unit, inputs),
                    v6 = k167ChkV6(unit, inputs),
                    v9 = k167ChkV9(unit, inputs),
+                   v7 = k167ChkV7(unit, inputs),
                    v10 = k167ChkV10(unit, inputs),
                    stop("unknown check unit ", unit))
     k167ChkRow(unit, text)
