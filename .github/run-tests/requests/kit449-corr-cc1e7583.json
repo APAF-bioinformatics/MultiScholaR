@@ -1,0 +1,25 @@
+{
+  "requested_by": "KIT-449 correction pass: notice function renamed (name collision), the new rows and the background enrichment files",
+  "label": "KIT-449 correction head cc1e7583",
+  "package_commit": "cc1e7583bb0de0ffc34537fadbae5cee94e3f606",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit277-resave-carried-through.R",
+    "test-kit205-enrichment-background.R",
+    "test-kit418-enrichment-background.R",
+    "test-omic-enrich-module.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit277-resave-carried-through.R": 90
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
