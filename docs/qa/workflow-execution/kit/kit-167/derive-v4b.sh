@@ -98,9 +98,10 @@ for s in B36 KPC2 BPH2900 HKU419; do
   printf '%s.dda_majority_resolved_to_gff\t%s\n' "$s" "$(comm -12 "$out/dl/$s.maj" "$out/dl/$s.pid" | wc -l)" >> "$out/expected-v4b.tsv"
   comm -23 "$out/dl/$s.maj" "$out/dl/$s.pid" > "$out/unresolved-$s-dda.txt"
   printf '%s.dda_majority_unresolved\t%s\n' "$s" "$(wc -l < "$out/unresolved-$s-dda.txt")" >> "$out/expected-v4b.tsv"
-  gcol=$(zcat "$out/dl/$s.counts.gz" | head -1 | tr -d '\r' | awk -F'\t' '{for(i=1;i<=NF;i++) if($i=="GeneID") print i}')
+  gunzip -c "$out/dl/$s.counts.gz" > "$out/dl/$s.counts.txt"   # a file, not a pipe: head on a pipe ends zcat by SIGPIPE under pipefail
+  gcol=$(head -1 "$out/dl/$s.counts.txt" | tr -d '\r' | awk -F'\t' '{for(i=1;i<=NF;i++) if($i=="GeneID") print i}')
   [ -n "$gcol" ] || { echo "no GeneID column for $s" >&2; exit 1; }
-  zcat "$out/dl/$s.counts.gz" | awk -F'\t' -v c="$gcol" 'NR>1 {print $c}' | tr -d '\r' | sort -u > "$out/dl/$s.ids"
+  awk -F'\t' -v c="$gcol" 'NR>1 {print $c}' "$out/dl/$s.counts.txt" | tr -d '\r' | sort -u > "$out/dl/$s.ids"
   printf '%s.geneid_in_both\t%s\n' "$s" "$(comm -12 "$out/dl/$s.ids" "$out/dl/$s.keys" | wc -l)" >> "$out/expected-v4b.tsv"
   printf '%s.geneid_count_only\t%s\n' "$s" "$(comm -23 "$out/dl/$s.ids" "$out/dl/$s.keys" | wc -l)" >> "$out/expected-v4b.tsv"
   printf '%s.geneid_annotation_only\t%s\n' "$s" "$(comm -13 "$out/dl/$s.ids" "$out/dl/$s.keys" | wc -l)" >> "$out/expected-v4b.tsv"
