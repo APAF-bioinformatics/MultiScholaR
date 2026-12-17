@@ -98,7 +98,7 @@ concurrency:
   group: distributable-${{ github.ref }}
   # KIT-237: a journey run is never cancelled by a later dispatch on the same ref (it waits); runs on
   # run-k237-journey are still dispatched one at a time (stop rule 7).
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' || (inputs.stage != 'journey' && inputs.stage != 'kit167-validate') }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' || (inputs.stage != 'journey' && inputs.stage != 'kit167-validate' && github.ref != 'refs/heads/run-k167-validate') }}
 
 env:
   R_VERSION: "4.6.1"
@@ -143,6 +143,7 @@ jobs:
             .github/workflows
             docs/qa/workflow-execution/kit/kit-159/parity/requests
             docs/qa/workflow-execution/kit/kit-237/requests
+            docs/qa/workflow-execution/kit/kit-167/requests
       - name: No cache and no upload from a build job (decision M20; revision 1.2, IR-B2)
         run: |
           file=.github/workflows/distributable.yml
@@ -224,7 +225,7 @@ jobs:
           case "$stage" in none|snapshot|library|full|container|parity|kit167-engine|journey|kit167-validate) ;; *) echo "::error::unknown stage $stage"; exit 1 ;; esac
           build=false; full=false; container=false; parity=false; kit167_engine=false; linux_runners='["ubuntu-22.04"]'
           journey=false; journey_e2e=false; journey_gui_entry=false; journey_timeout=160
-          kit167_validate=false; kit167_timeout=150
+          kit167_validate=false; kit167_timeout=120
           case "$stage" in
             kit167-engine) kit167_engine=true; platform=windows ;;
             library) build=true ;;
@@ -281,13 +282,14 @@ jobs:
             req="docs/qa/workflow-execution/kit/kit-167/requests/$INPUT_KIT167_REQUEST.json"
             [ "$EVENT" = workflow_dispatch ] && [ "$GITHUB_REF" = refs/heads/run-k167-validate ] || { echo "::error::stage kit167-validate runs only by dispatch on run-k167-validate"; exit 1; }
             printf '%s' "$INPUT_KIT167_REQUEST" | grep -qE '^[a-z0-9][a-z0-9._-]{0,79}$' && [ -f "$req" ] || { echo "::error::no kit167 request $req"; exit 1; }
-            [ "$(git log --format=%H -- "$req" | wc -l)" = 1 ] || { echo "::error::$req was changed after it was added: write a new request"; exit 1; }
+            # one use (K167B-06): the dispatched commit is the commit that added the request; any later commit (the runs.tsv record) retires it
+            [ "$(git log --format=%H -- "$req")" = "$GITHUB_SHA" ] || { echo "::error::$req is not added by the dispatched commit $GITHUB_SHA: write a new request"; exit 1; }
             # the stage refuses the other stages' inputs
             [ "$INPUT_ENCRYPT_WINDOWS" != true ] && [ "$INPUT_ENCRYPT_LINUX" != true ] && [ "$INPUT_K285_E2E_ONLY" != true ] && [ "$INPUT_K285_MEMORY" != true ] \
               || { echo "::error::stage kit167-validate takes none of encrypt_windows_installer, encrypt_linux_archive, k285_e2e_only, k285_memory"; exit 1; }
             # one whole-value check, so no request value is ever evaluated by the shell
-            jq -e '(.run == "lifecycle" or .run == "counted") and (.commit_under_test | type == "string" and test("^[0-9a-f]{40}$")) and (.inputs_path | type == "string" and test("^docs/qa/workflow-execution/kit/kit-167/[a-z0-9/_.-]+/inputs[.]tsv$")) and (.inputs_sha256 | type == "string" and test("^[0-9a-f]{64}$")) and ((.timeout_minutes // 150) | type == "number" and . == floor and . >= 10 and . <= 170)' "$req" > /dev/null || { echo "::error::$req: run, commit_under_test, inputs_path, inputs_sha256 or timeout_minutes not valid"; exit 1; }
-            kit167_timeout="$(jq -r '.timeout_minutes // 150' "$req")"
+            jq -e '(.run == "lifecycle" or .run == "counted") and (.commit_under_test | type == "string" and length == 40 and test("^[0-9a-f]{40}$")) and (.code_commit | type == "string" and length == 40 and test("^[0-9a-f]{40}$")) and (.inputs_path | type == "string" and test("^docs/qa/workflow-execution/kit/kit-167/[a-z0-9/_.-]+/inputs[.]tsv$") and (test("(^|/)[.]{1,2}(/|$)") | not)) and (.run as $r | .inputs_path | endswith("/" + $r + "/inputs.tsv")) and (.inputs_sha256 | type == "string" and length == 64 and test("^[0-9a-f]{64}$")) and ((.timeout_minutes // 120) | type == "number" and . == floor and . >= 10 and . <= 170)' "$req" > /dev/null || { echo "::error::$req: run, commit_under_test, code_commit, inputs_path (under its run's folder), inputs_sha256 or timeout_minutes not valid"; exit 1; }
+            kit167_timeout="$(jq -r '.timeout_minutes // 120' "$req")"
           fi
           linux=false; windows=false
           case "$platform" in both) linux=true; windows=true ;; linux) linux=true ;; windows) windows=true ;; esac
@@ -977,6 +979,16 @@ jobs:
           "package commit $env:MSR_PACKAGE_COMMIT; the request's commit under test $cut"
           if ($env:MSR_PACKAGE_COMMIT -ne $cut) { throw "val_product_tree_mismatch (early)" }
 
+      # KIT-167 B7 (K167B-08): in stage kit167-validate, a package commit other than the request's commit under test stops the job here.
+      - name: "KIT-167 validate: the package commit is the request's commit under test (early check)"
+        if: needs.plan.outputs.kit167_validate == 'true'
+        env:
+          KIT167_REQUEST: docs/qa/workflow-execution/kit/kit-167/requests/${{ inputs.kit167_request }}.json
+        run: |
+          $cut = (Get-Content -Raw $env:KIT167_REQUEST | ConvertFrom-Json).commit_under_test
+          "package commit $env:MSR_PACKAGE_COMMIT; the request's commit under test $cut"
+          if ($env:MSR_PACKAGE_COMMIT -ne $cut) { throw "the package commit is not the request's commit under test (early)" }
+
       - name: "Install the library: snapshot binaries, the source builds, the internal packages attempted (read token), MultiScholaR from this commit"
         env:
           MSR_INTERNAL: required
@@ -1513,6 +1525,11 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $request = Get-Content -Raw -LiteralPath $env:KIT167_REQUEST | ConvertFrom-Json
           if ("$env:MSR_PACKAGE_COMMIT" -ne $request.commit_under_test) { throw "the package commit $env:MSR_PACKAGE_COMMIT is not the request's commit under test" }
+          # K167B-05: the three scripts this step runs equal those of the request's code commit, and their blob ids are printed
+          $codeFiles = 'docs/qa/workflow-execution/kit/kit-167/b7-windows.R', 'docs/qa/workflow-execution/kit/kit-167/checks.R', 'docs/qa/workflow-execution/kit/kit-167/construct-v8.R'
+          git diff --quiet $request.code_commit HEAD -- $codeFiles 'docs/qa/workflow-execution/kit/kit-167/constructions-lifecycle.R'
+          if ($LASTEXITCODE -ne 0) { throw "the step's scripts differ from the request's code commit $($request.code_commit)" }
+          foreach ($f in $codeFiles) { "KIT167CODE $f $(git rev-parse "HEAD:$f")" }
           $work = Join-Path $env:RUNNER_TEMP 'kit167'
           New-Item -ItemType Directory -Force $work | Out-Null
           $bundle = "$env:APP_FOLDER\resources\runtime"
@@ -1521,7 +1538,8 @@ jobs:
           & packaging\verify\windows-clean-run.ps1 -Bundle $bundle -Script $script -Arguments 'fetch', $env:GITHUB_WORKSPACE, $work, $inputs, $request.inputs_sha256
           if ($LASTEXITCODE -ne 0) { throw "the fetch and verification of V6's inputs failed ($LASTEXITCODE)" }
           Set-NetFirewallProfile -All -Enabled True
-          $programs = Get-ChildItem -LiteralPath $env:APP_FOLDER -Recurse -File -Filter *.exe
+          $programs = @(Get-ChildItem -LiteralPath $env:APP_FOLDER -Recurse -File -Filter *.exe)
+          if ($programs.Count -eq 0) { throw "no installed program found to block" }
           foreach ($program in $programs) {
             New-NetFirewallRule -DisplayName "kit-134 block $($program.FullName)" -Direction Outbound -Action Block -Program $program.FullName | Out-Null
           }
@@ -1929,6 +1947,7 @@ jobs:
             "journey (KIT-237), installed application, long paths off" = '${{ steps.journey.outcome }}'
             "journey check and log (KIT-237)" = '${{ steps.journey-check.outcome }} / ${{ steps.journey-log.outcome }}'
             "journey upload check (KIT-284)" = '${{ steps.journey-upload-check.outcome }}'
+            "KIT-167 V7 and the Windows lifecycle leg" = '${{ steps.kit167validate.outcome }}'
           }
           $lines = @('### Results, Windows on windows-2025 (stage ${{ needs.plan.outputs.stage }})', '```')
           $lines += $rows.GetEnumerator() | ForEach-Object { "{0}`t{1}" -f $_.Key, $_.Value }

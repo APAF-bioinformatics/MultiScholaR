@@ -1,6 +1,6 @@
 # KIT-167 B7 (V7 and the Windows lifecycle leg), run by the installed bundle's R through
 # packaging/verify/windows-clean-run.ps1 (reduced environment). It calls no harness function (C35).
-#   Rscript b7-windows.R fetch  <workspace> <work dir> <inputs.tsv> <inputs sha256> <run>
+#   Rscript b7-windows.R fetch  <workspace> <work dir> <inputs.tsv> <inputs sha256>
 #   Rscript b7-windows.R map    <workspace> <work dir> <inputs.tsv> <run> <cpu model> <avx512f>
 # fetch: for V6's roles (the four strain FASTAs; the four references' FASTA and cross-reference tables), read the
 #   committed file or download it from the manifest's URL (PRIDE paced: requests 12 s apart, 4 attempts at 120, 240
@@ -8,8 +8,13 @@
 #   SHA-256 against the request's). A mismatch stops with no mapping.
 # map: the installed package's shipped references are verified against the manifest's reference rows; per strain and
 #   threads 1 and 4 the shipped mapping runs and prints the KIT167 lines of checks.R (`KIT167 <stage> <strain>
-#   <threads> <field> <value>`, stage "win"); for the lifecycle run it also prints the SF370 seed-0 main construction's
-#   hashes (stage "construction"), regenerated in memory (never by file, so CRLF cannot enter).
+#   <threads> <field> <value>`). The counted run maps the four real strains (stage "win"). The lifecycle run maps ONLY
+#   the blind SF370 seed-0 main construction (K167B-03; never counted; no real strain, so no counted Windows V7 is seen
+#   before the counted declaration), regenerated in memory, checked against the pinned hashes of constructions-lifecycle.R
+#   when that file exists (else its four hashes are printed as `KIT167 construction SF370s0 0 <role>_sha256 <v>`), written
+#   as LF bytes, mapped with k167Map(header_classes = "plain") at threads 1 and 4 and printed under stage "win-lc".
+#   The reader (k167V7Read) takes the lines of the step "KIT-167 V7 and the Windows lifecycle leg..." only, with the
+#   log's timestamp prefix removed, and only the lines of the stage it is asked for.
 # Nothing is written outside <work dir>; the log lines are the output.
 args <- commandArgs(trailingOnly = TRUE)
 bundle <- args[[1L]]            # windows-clean-run.ps1 passes the bundle directory first
@@ -18,6 +23,7 @@ workspace <- args[[3L]]
 work <- args[[4L]]
 manifest <- args[[5L]]
 kit <- file.path(workspace, "docs", "qa", "workflow-execution", "kit", "kit-167")
+options(timeout = 3600, HTTPUserAgent = "data-fetch/1.0")  # as the harness's downloads (K167B-10)
 sha256 <- function(path) tools::sha256sum(path)[[1L]]
 inp <- utils::read.delim(manifest, colClasses = "character", na.strings = character(), quote = "")
 strains <- c(B36 = "UP000000625", KPC2 = "UP000000265", BPH2900 = "UP000008816", HKU419 = "UP000000750")
@@ -55,7 +61,7 @@ if (identical(phase, "fetch")) {
         } else {
             paced_download(row$url, dest)
         }
-        if (!identical(as.character(file.size(dest)), row$bytes) || !identical(sha256(dest), row$sha256)) {
+        if (!identical(format(file.size(dest), scientific = FALSE), row$bytes) || !identical(sha256(dest), row$sha256)) {
             stop(sprintf("input %s differs from the manifest (size %s, sha256 %s)", role, file.size(dest), sha256(dest)))
         }
         cat(sprintf("KIT167FETCH %s %s %s\n", role, file.size(dest), sha256(dest)))
@@ -83,8 +89,25 @@ if (identical(run, "lifecycle")) {
     ref <- k167ReadFasta(files_of("UP000000750")$fasta)
     elig <- ref[nchar(ref$sequence) >= 30L, , drop = FALSE]
     con <- k167Construct(ref, seed = k167ConstructionSeed(4L, 0L), kind = "main", groups = k167Groups(elig))
+    pinned_file <- file.path(kit, "constructions-lifecycle.R")
+    if (file.exists(pinned_file)) {
+        source(pinned_file, local = TRUE)
+        k167VerifyConstruction(con, K167_CONSTRUCTIONS, "UP000000750", 0L, "main")
+        cat("KIT167MAP the construction equals the pinned hashes\n")
+    }
     h <- k167ConstructionHashes(con, "UP000000750", 0L, "main")
     cat(sprintf("KIT167 construction SF370s0 0 %s_sha256 %s\n", h$role, h$sha256), sep = "")
+    cdir <- file.path(work, "construction")
+    k167WriteConstruction(con, cdir, "UP000000750", 0L, "main")
+    files <- k167ConstructionFileNames("UP000000750", 0L, "main")
+    strain_faa <- file.path(cdir, files[["strain"]])
+    reference_faa <- file.path(cdir, files[["reference"]])
+    for (th in c(1L, 4L)) {
+        res <- k167Map(strain_faa, k167ReferenceList("UP000000750", reference_faa), header_classes = "plain", threads = th)
+        cat(k167V7Lines(res$mapping, "win-lc", "SF370s0", th, cpu_model = cpu, avx512f = avx), sep = "\n")
+        cat("\n")
+    }
+    quit(status = 0L)
 }
 for (s in names(strains)) {
     for (th in c(1L, 4L)) {

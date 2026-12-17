@@ -212,7 +212,9 @@ k167V7Lines <- function(mapping, stage, strain, threads, cpu_model = "unknown", 
 #' Read the KIT167 lines of a log. Fail closed: `ok` is TRUE only when every expected cell has every field
 #' exactly once, each value non-empty, and no line is malformed.
 k167V7Read <- function(log_lines, stage, strains = K167_V7_STRAINS, threads = K167_V7_THREADS) {
-    lines <- grep("^KIT167 ", log_lines, value = TRUE)
+    # the shape check applies to the lines of the requested stage only (the DIAMOND step prints a 3-token
+    # `KIT167 executable_sha256 <hash>` line in the same job log; K167B-04)
+    lines <- grep(paste0("^KIT167 ", stage, " "), log_lines, value = TRUE)
     parts <- strsplit(lines, " ", fixed = TRUE)
     bad <- lengths(parts) != 6L
     tab <- do.call(rbind, lapply(parts[!bad], function(p) data.frame(stage = p[[2L]], strain = p[[3L]], threads = p[[4L]],

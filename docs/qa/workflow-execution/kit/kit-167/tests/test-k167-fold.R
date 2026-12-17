@@ -295,3 +295,72 @@ test_that("T-M21-1: the same raw key in two units stays distinct once the unit p
     expect_identical(sub("^[^|]*\\|", "", t1$key), c1$truth$key)
     expect_identical(gen$k167UnitKey("u", "M000001"), "u|M000001")
 })
+
+# ---- B7 audit fold-ins (K167B-01..11, 13) ----
+b7_repo <- function() {
+    normalizePath(file.path(k167Dir(), "..", "..", "..", "..", ".."), mustWork = FALSE)
+}
+b7_text <- function(rel) paste(readLines(file.path(b7_repo(), rel), warn = FALSE), collapse = "\n")
+
+test_that("T-B01-1: the plan job's sparse checkout holds the kit-167 requests folder", {
+    wf <- b7_text(".github/workflows/distributable.yml")
+    expect_match(wf, "kit-237/requests\n\\s+docs/qa/workflow-execution/kit/kit-167/requests\n", fixed = FALSE)
+})
+
+test_that("T-B02-1: the stage's inputs.tsv files are read byte for byte (-text)", {
+    ga <- b7_text(".gitattributes")
+    expect_match(ga, "docs/qa/workflow-execution/kit/kit-167/**/inputs.tsv -text", fixed = TRUE)
+})
+
+test_that("T-B11-1: the plan's jq test ties inputs_path to its run, refuses '..', and binds code_commit, trailing newlines", {
+    skip_if(!nzchar(Sys.which("jq")), "jq not available")
+    wf <- b7_text(".github/workflows/distributable.yml")
+    m <- regmatches(wf, regexpr("jq -e '\\(\\.run == \"lifecycle\".*?' \"\\$req\"", wf))
+    expect_length(m, 1L)
+    filter <- sub("^jq -e '", "", sub("' \"\\$req\"$", "", m))
+    sha <- strrep("a", 64L); c40 <- strrep("b", 40L)
+    ok <- list(run = "lifecycle", commit_under_test = c40, code_commit = c40,
+               inputs_path = "docs/qa/workflow-execution/kit/kit-167/validation/lifecycle/inputs.tsv", inputs_sha256 = sha,
+               timeout_minutes = 120)
+    accepts <- function(x) {
+        f <- tempfile(fileext = ".json"); on.exit(unlink(f))
+        writeLines(jsonlite::toJSON(x, auto_unbox = TRUE), f)
+        system2("jq", c("-e", shQuote(filter), f), stdout = FALSE, stderr = FALSE) == 0L
+    }
+    expect_true(accepts(ok))
+    expect_false(accepts(modifyList(ok, list(run = "counted"))))                                   # path is the lifecycle's
+    expect_false(accepts(modifyList(ok, list(inputs_path = "docs/qa/workflow-execution/kit/kit-167/../../../x/lifecycle/inputs.tsv"))))
+    expect_false(accepts(ok[names(ok) != "code_commit"]))
+    expect_false(accepts(modifyList(ok, list(code_commit = paste0(c40, "\n")))))                   # trailing newline
+    expect_false(accepts(modifyList(ok, list(inputs_sha256 = paste0(sha, "\n")))))
+})
+
+test_that("T-B04-1: the V7 reader ignores the DIAMOND step's three-token KIT167 line but still catches a malformed line of its stage", {
+    mp <- data.frame(strain_accession = c("a", "b"), reference_accession = c("X", "Y"), map_status = c("one_to_one", "no_hit"),
+                     reference_accession_used = c("X", NA), pident = c(99, 80), stringsAsFactors = FALSE)
+    lines <- unlist(lapply(ck$K167_V7_STRAINS, function(s) unlist(lapply(ck$K167_V7_THREADS, function(th)
+        ck$k167V7Lines(mp, "win", s, th, cpu_model = "AMD EPYC 7763", avx512f = FALSE)))))
+    log <- c("KIT167 executable_sha256 0123456789abcdef", lines, "KIT167 construction SF370s0 0 strain_sha256 ab")
+    expect_true(ck$k167V7Read(log, "win")$ok)
+    expect_false(ck$k167V7Read(c(log, "KIT167 win B36 1 rows"), "win")$ok)
+})
+
+test_that("T-B03-1: the Windows leg's lifecycle run maps only the blind construction under 'win-lc'; the counted run keeps 'win'", {
+    b7 <- b7_text("docs/qa/workflow-execution/kit/kit-167/b7-windows.R")
+    expect_match(b7, "\"win-lc\", \"SF370s0\"", fixed = TRUE)
+    expect_match(b7, "k167VerifyConstruction(con, K167_CONSTRUCTIONS", fixed = TRUE)
+    lc <- sub("\\nfor \\(s in names\\(strains\\)\\).*$", "", sub("^.*if \\(identical\\(run, \"lifecycle\"\\)\\) \\{", "", b7))
+    expect_false(grepl("mapStrainToReference", lc))                       # the lifecycle branch never maps a real strain
+    expect_match(b7, "\"win\", s, th", fixed = TRUE)
+})
+
+test_that("T-B05-1/B06/B07/B08/B10/B13: the code binding, one use, concurrency, early check, timeout and size format are written", {
+    wf <- b7_text(".github/workflows/distributable.yml")
+    b7 <- b7_text("docs/qa/workflow-execution/kit/kit-167/b7-windows.R")
+    expect_match(wf, "git diff --quiet $request.code_commit HEAD", fixed = TRUE)
+    expect_match(wf, "[ \"$(git log --format=%H -- \"$req\")\" = \"$GITHUB_SHA\" ]", fixed = TRUE)
+    expect_match(wf, "inputs.stage != 'kit167-validate' && github.ref != 'refs/heads/run-k167-validate'", fixed = TRUE)
+    expect_match(wf, "KIT-167 validate: the package commit is the request's commit under test (early check)", fixed = TRUE)
+    expect_match(b7, "options(timeout = 3600", fixed = TRUE)
+    expect_match(b7, "format(file.size(dest), scientific = FALSE)", fixed = TRUE)
+})

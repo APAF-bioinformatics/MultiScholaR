@@ -8,3 +8,5 @@ tests/testdata/**/*.rds filter=lfs diff=lfs merge=lfs -text
 *.rds filter=lfs diff=lfs merge=lfs -text
 tests/testdata/integration/** -text
 packaging/package-commit.sh text eol=lf
+# KIT-167 stage manifests (inputs.tsv) are hashed byte for byte on the Windows runner (K167B-02)
+docs/qa/workflow-execution/kit/kit-167/**/inputs.tsv -text
