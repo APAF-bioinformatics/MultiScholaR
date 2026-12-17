@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-167 lifecycle correction pass: head tests (T-A3b falsifies the old code) and the amended declaration's validation",
+  "label": "KIT-167 amendment check 87171eab",
+  "package_commit": "87171eab64d2d6eae022cc249e3cad3d22127c0f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167j-head",
+        "--ticket",
+        "docs/qa/workflow-execution/kit/kit-167"
+      ],
+      "env": {},
+      "out": "k167j-head",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/check-declaration.R",
+      "args": [],
+      "env": {},
+      "out": "k167j-decl",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
