@@ -1,0 +1,36 @@
+{
+  "requested_by": "Design-tab df batch fix + KIT-449: targeted files, dependents, R CMD check and install on merge-449-dfbatch vs staging",
+  "label": "dfb449 targeted + check 2a39ce29",
+  "package_commit": "2a39ce29202f3368395db8a99d670450b8d6b771",
+  "base_commit": "fd26c96c6f5e8e96c1b00ee85413b9dcc212cebb",
+  "tools_ref": "",
+  "tests": [
+    "test-kit331-da-residual-df.R",
+    "test-kit277-resave-carried-through.R",
+    "test-enrichment-significance.R",
+    "test-kit205-enrichment-background.R",
+    "test-kit432-user-annotation-run.R",
+    "test-omic-enrich-module.R",
+    "test-module-ci-prot-enrich.R",
+    "test-prot-11-enrichment-module-contracts.R",
+    "test-prot-11a-enrichment-module-characterization.R",
+    "test-prot-04-design.R",
+    "test-prot-design-core.R",
+    "test-omic-design-module.R",
+    "test-reference-mapping-gui.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit277-resave-carried-through.R": 90
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
