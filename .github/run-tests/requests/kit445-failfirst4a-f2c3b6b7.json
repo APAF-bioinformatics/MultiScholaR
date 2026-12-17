@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-445 item 4(a) fail-first: head f2c3b6b7 vs base f050dae8 (test only, R/ unchanged)",
+  "label": "KIT-445 failfirst 4a",
+  "package_commit": "f2c3b6b72b3309241dc281e3abe0b0d0de4341aa",
+  "base_commit": "f050dae85e0d6526d57420532bfd270d213888bb",
+  "tools_ref": "",
+  "tests": [
+    "test-kit445-gui-defects.R",
+    "test-omic-summary-module.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
