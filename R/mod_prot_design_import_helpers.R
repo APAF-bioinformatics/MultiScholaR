@@ -1028,15 +1028,18 @@ protDesignOrganismChange <- function(workflowData, taxonId, organismName) {
 protDesignFastaChange <- function(workflowData, importArtifacts, experimentPaths) {
   choice <- protDesignFastaSource(workflowData, importArtifacts$importPath, experimentPaths$source_dir,
     importArtifacts$fastaPath)
-  if (!choice$source %in% c("fasta_new", "folder_rds")) return(NULL)
   manager <- workflowData$state_manager
+  # KIT-449 (KIT-277 I02): a `.fasta` added to a project that held no table is a change when it is not the recorded input.
+  added <- identical(choice$source, "fasta") && inherits(manager, "DIAStateAdapter") && file.exists(choice$file) &&
+    !identical(hashWorkflowFile(choice$file), manager$.context$snapshot$file_dependencies$fasta$sha256)
+  if (!added && !choice$source %in% c("fasta_new", "folder_rds")) return(NULL)
   if (identical(choice$source, "folder_rds")) {
     projectTable <- file.path(experimentPaths$source_dir, "aa_seq_tbl_final.RDS")
     inForce <- workflowData$aa_seq_tbl_final %||% if (file.exists(projectTable)) readRDS(projectTable)
     if (!is.null(inForce) && identical(readRDS(choice$file), inForce)) return(NULL)
   }
   recorded <- manager$.context$snapshot$file_dependencies$fasta$name
-  list(from = recorded %||% "none recorded", to = basename(choice$file), file = choice$file,
+  list(from = recorded %||% "none recorded", to = basename(choice$file), file = choice$file, added = added,
     steps = if (!is.null(protDesignCleanupState(manager))) protDesignFastaSteps(manager))
 }
 
@@ -1104,6 +1107,10 @@ carryProtDesignLimited <- function(workflowData, experimentPaths, importArtifact
       hydrateFastaSidecar(workflowData = workflowData, importPath = importArtifacts$importPath,
         sourceDir = experimentPaths$source_dir, resultsDir = experimentPaths$results_dir,
         fastaPath = importArtifacts$fastaPath, organismName = organismName)
+      # KIT-449 (K449P-01): a file that left no table was not applied; the handler below puts everything back.
+      if (is.null(shiny::isolate(workflowData$aa_seq_tbl_final))) {
+        rlang::abort("DRAFT: The FASTA file could not be processed, so nothing was saved.")
+      }
       recordDIAWorkflowInputs(manager, c(fasta = fasta$file))
       if (!is.null(fasta$steps)) {
         target <- shiny::isolate(diaStateHistory(manager))

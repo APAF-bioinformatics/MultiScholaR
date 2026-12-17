@@ -1029,8 +1029,11 @@ omicsDesignLimitedText <- function(limited) {
         organism = paste("Saving the organism keeps Quality Control and normalisation, sets the differential analysis",
             "and enrichment back and removes this omic's earlier integration input. The protein annotation for the new",
             "organism is fetched when you next run the differential analysis or enrichment."),
-        fasta = paste0("Accession Cleanup used the earlier file, so Accession Cleanup and every later step are set ",
-            "aside: ", paste(limited$fasta$steps, collapse = ", "), ". Saving sets them aside and removes this omic's ",
+        fasta = paste0(if (isTRUE(limited$fasta$added)) {
+            # KIT-449 (K449P-05): DRAFT, the project had no FASTA file.
+            "Accession Cleanup ran without a FASTA file, so Accession Cleanup and every later step are set aside: "
+        } else "Accession Cleanup used the earlier file, so Accession Cleanup and every later step are set aside: ",
+            paste(limited$fasta$steps, collapse = ", "), ". Saving sets them aside and removes this omic's ",
             "earlier integration input; you apply them again.")), "")
     paste("This save changes", paste(what, collapse = ", "), "only.", paste(effects, collapse = " "))
 }
