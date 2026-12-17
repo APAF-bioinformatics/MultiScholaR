@@ -499,6 +499,10 @@ valCurlRange <- function() {
         })
 }
 
+#' An unsigned 32-bit number as eight hexadecimal digits
+#' @noRd
+valHex32 <- function(v) sprintf("%08x", as.integer(ifelse(v > 2147483647, v - 2^32, v)))
+
 #' Read named members of a remote zip by HTTP range requests
 #'
 #' Reads the end of the zip (end-of-central-directory record, then the central directory) and, for
@@ -542,7 +546,7 @@ valRangeMembers <- function(url, members, sparse_path, exdir, fetch = NULL) {
         m <- le(cd[(pos + 30L):(pos + 31L)], 2)
         k <- le(cd[(pos + 32L):(pos + 33L)], 2)
         nm <- rawToChar(cd[(pos + 46L):(pos + 45L + n)])
-        entries[[nm]] <- data.frame(member = nm, crc32 = sprintf("%08x", le(cd[(pos + 16L):(pos + 19L)], 4)),
+        entries[[nm]] <- data.frame(member = nm, crc32 = valHex32(le(cd[(pos + 16L):(pos + 19L)], 4)),
                                     compressed_bytes = le(cd[(pos + 20L):(pos + 23L)], 4),
                                     uncompressed_bytes = le(cd[(pos + 24L):(pos + 27L)], 4),
                                     method = le(cd[(pos + 10L):(pos + 11L)], 2),

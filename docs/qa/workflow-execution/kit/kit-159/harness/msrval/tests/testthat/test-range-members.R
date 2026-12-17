@@ -50,7 +50,7 @@ test_that("T-RANGE-1: a member is read by range requests and matches the member'
                      digest::digest(wanted, algo = "sha256", serialize = FALSE))
     expect_identical(res$entries$uncompressed_bytes, length(wanted))
     expect_lt(read_bytes, 1e5)                              # not the 3 MB entry
-    expect_identical(res$entries$crc32, sprintf("%08x", as.numeric(crc_of(wanted))))
+    expect_identical(res$entries$crc32, valHex32(crc_of(wanted)))
 })
 
 test_that("T-RANGE-2: a member absent from the central directory is refused", {
