@@ -308,8 +308,8 @@ test_that("T-B01-1: the plan job's sparse checkout holds the kit-167 requests fo
 })
 
 test_that("T-B02-1: the stage's inputs.tsv files are read byte for byte (-text)", {
-    ga <- b7_text(".gitattributes")
-    expect_match(ga, "docs/qa/workflow-execution/kit/kit-167/**/inputs.tsv -text", fixed = TRUE)
+    ga <- b7_text("docs/qa/workflow-execution/kit/kit-167/.gitattributes")   # nested: the root file is part of the product tree
+    expect_match(ga, "**/inputs.tsv -text", fixed = TRUE)
 })
 
 test_that("T-B11-1: the plan's jq test ties inputs_path to its run, refuses '..', and binds code_commit, trailing newlines", {
