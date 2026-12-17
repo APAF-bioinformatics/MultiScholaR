@@ -1,0 +1,319 @@
+record_id	type	sample	growth_media	replicate	strain	license_id	private
+bpa-arp-genomics-miseq-25747	arp-genomics-miseq	102.100.100/25747	BHI broth	1	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-genomics-miseq-25749	arp-genomics-miseq	102.100.100/25749	BHI broth	1	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-genomics-miseq-25748	arp-genomics-miseq	102.100.100/25748	BHI broth	1	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-genomics-miseq-25746	arp-genomics-miseq	102.100.100/25746	BHI broth	1	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-genomics-miseq-25745	arp-genomics-miseq	102.100.100/25745	BHI broth	1	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-genomics-pacbio-25747	arp-genomics-pacbio	102.100.100/25747	BHI broth	1	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-genomics-pacbio-25749	arp-genomics-pacbio	102.100.100/25749	BHI broth	1	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-genomics-pacbio-25748	arp-genomics-pacbio	102.100.100/25748	BHI broth	1	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-genomics-pacbio-25746	arp-genomics-pacbio	102.100.100/25746	BHI broth	1	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-genomics-pacbio-25745	arp-genomics-pacbio	102.100.100/25745	BHI broth	1	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-analysed-33c3fdcd5abfc54a580203621ce3054f	arp-metabolomics-analysed		Pooled sera, RPMI		BPH2760, BPH2819, BPH2900, BPH2947, BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50536	arp-metabolomics-gcms	102.100.100/50536	Pooled sera	1	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50631	arp-metabolomics-gcms	102.100.100/50631	Pooled sera	1	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50630	arp-metabolomics-gcms	102.100.100/50630	Pooled sera	1	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50629	arp-metabolomics-gcms	102.100.100/50629	Pooled sera	1	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50512	arp-metabolomics-gcms	102.100.100/50512	Pooled sera	1	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50537	arp-metabolomics-gcms	102.100.100/50537	Pooled sera	2	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50561	arp-metabolomics-gcms	102.100.100/50561	Pooled sera	2	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50549	arp-metabolomics-gcms	102.100.100/50549	Pooled sera	2	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50525	arp-metabolomics-gcms	102.100.100/50525	Pooled sera	2	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50513	arp-metabolomics-gcms	102.100.100/50513	Pooled sera	2	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50538	arp-metabolomics-gcms	102.100.100/50538	Pooled sera	3	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50562	arp-metabolomics-gcms	102.100.100/50562	Pooled sera	3	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50550	arp-metabolomics-gcms	102.100.100/50550	Pooled sera	3	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50526	arp-metabolomics-gcms	102.100.100/50526	Pooled sera	3	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50514	arp-metabolomics-gcms	102.100.100/50514	Pooled sera	3	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50539	arp-metabolomics-gcms	102.100.100/50539	Pooled sera	4	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50563	arp-metabolomics-gcms	102.100.100/50563	Pooled sera	4	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50551	arp-metabolomics-gcms	102.100.100/50551	Pooled sera	4	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50527	arp-metabolomics-gcms	102.100.100/50527	Pooled sera	4	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50515	arp-metabolomics-gcms	102.100.100/50515	Pooled sera	4	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50540	arp-metabolomics-gcms	102.100.100/50540	Pooled sera	5	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50564	arp-metabolomics-gcms	102.100.100/50564	Pooled sera	5	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50552	arp-metabolomics-gcms	102.100.100/50552	Pooled sera	5	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50528	arp-metabolomics-gcms	102.100.100/50528	Pooled sera	5	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50516	arp-metabolomics-gcms	102.100.100/50516	Pooled sera	5	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50541	arp-metabolomics-gcms	102.100.100/50541	Pooled sera	6	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50565	arp-metabolomics-gcms	102.100.100/50565	Pooled sera	6	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50553	arp-metabolomics-gcms	102.100.100/50553	Pooled sera	6	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50529	arp-metabolomics-gcms	102.100.100/50529	Pooled sera	6	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50517	arp-metabolomics-gcms	102.100.100/50517	Pooled sera	6	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50530	arp-metabolomics-gcms	102.100.100/50530	RPMI	1	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50554	arp-metabolomics-gcms	102.100.100/50554	RPMI	1	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50542	arp-metabolomics-gcms	102.100.100/50542	RPMI	1	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50518	arp-metabolomics-gcms	102.100.100/50518	RPMI	1	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50506	arp-metabolomics-gcms	102.100.100/50506	RPMI	1	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50531	arp-metabolomics-gcms	102.100.100/50531	RPMI	2	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50555	arp-metabolomics-gcms	102.100.100/50555	RPMI	2	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50543	arp-metabolomics-gcms	102.100.100/50543	RPMI	2	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50519	arp-metabolomics-gcms	102.100.100/50519	RPMI	2	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50507	arp-metabolomics-gcms	102.100.100/50507	RPMI	2	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50532	arp-metabolomics-gcms	102.100.100/50532	RPMI	3	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50556	arp-metabolomics-gcms	102.100.100/50556	RPMI	3	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50544	arp-metabolomics-gcms	102.100.100/50544	RPMI	3	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50520	arp-metabolomics-gcms	102.100.100/50520	RPMI	3	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50508	arp-metabolomics-gcms	102.100.100/50508	RPMI	3	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50533	arp-metabolomics-gcms	102.100.100/50533	RPMI	4	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50557	arp-metabolomics-gcms	102.100.100/50557	RPMI	4	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50545	arp-metabolomics-gcms	102.100.100/50545	RPMI	4	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50521	arp-metabolomics-gcms	102.100.100/50521	RPMI	4	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50509	arp-metabolomics-gcms	102.100.100/50509	RPMI	4	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50534	arp-metabolomics-gcms	102.100.100/50534	RPMI	5	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50558	arp-metabolomics-gcms	102.100.100/50558	RPMI	5	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50546	arp-metabolomics-gcms	102.100.100/50546	RPMI	5	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50522	arp-metabolomics-gcms	102.100.100/50522	RPMI	5	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50510	arp-metabolomics-gcms	102.100.100/50510	RPMI	5	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50535	arp-metabolomics-gcms	102.100.100/50535	RPMI	6	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50559	arp-metabolomics-gcms	102.100.100/50559	RPMI	6	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50547	arp-metabolomics-gcms	102.100.100/50547	RPMI	6	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50523	arp-metabolomics-gcms	102.100.100/50523	RPMI	6	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-gcms-50511	arp-metabolomics-gcms	102.100.100/50511	RPMI	6	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50536	arp-metabolomics-lcms	102.100.100/50536	Pooled sera	1	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50631	arp-metabolomics-lcms	102.100.100/50631	Pooled sera	1	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50630	arp-metabolomics-lcms	102.100.100/50630	Pooled sera	1	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50629	arp-metabolomics-lcms	102.100.100/50629	Pooled sera	1	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50512	arp-metabolomics-lcms	102.100.100/50512	Pooled sera	1	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50537	arp-metabolomics-lcms	102.100.100/50537	Pooled sera	2	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50561	arp-metabolomics-lcms	102.100.100/50561	Pooled sera	2	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50549	arp-metabolomics-lcms	102.100.100/50549	Pooled sera	2	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50525	arp-metabolomics-lcms	102.100.100/50525	Pooled sera	2	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50513	arp-metabolomics-lcms	102.100.100/50513	Pooled sera	2	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50538	arp-metabolomics-lcms	102.100.100/50538	Pooled sera	3	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50562	arp-metabolomics-lcms	102.100.100/50562	Pooled sera	3	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50550	arp-metabolomics-lcms	102.100.100/50550	Pooled sera	3	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50526	arp-metabolomics-lcms	102.100.100/50526	Pooled sera	3	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50514	arp-metabolomics-lcms	102.100.100/50514	Pooled sera	3	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50539	arp-metabolomics-lcms	102.100.100/50539	Pooled sera	4	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50563	arp-metabolomics-lcms	102.100.100/50563	Pooled sera	4	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50551	arp-metabolomics-lcms	102.100.100/50551	Pooled sera	4	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50527	arp-metabolomics-lcms	102.100.100/50527	Pooled sera	4	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50515	arp-metabolomics-lcms	102.100.100/50515	Pooled sera	4	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50540	arp-metabolomics-lcms	102.100.100/50540	Pooled sera	5	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50564	arp-metabolomics-lcms	102.100.100/50564	Pooled sera	5	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50552	arp-metabolomics-lcms	102.100.100/50552	Pooled sera	5	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50528	arp-metabolomics-lcms	102.100.100/50528	Pooled sera	5	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50516	arp-metabolomics-lcms	102.100.100/50516	Pooled sera	5	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50541	arp-metabolomics-lcms	102.100.100/50541	Pooled sera	6	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50565	arp-metabolomics-lcms	102.100.100/50565	Pooled sera	6	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50553	arp-metabolomics-lcms	102.100.100/50553	Pooled sera	6	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50529	arp-metabolomics-lcms	102.100.100/50529	Pooled sera	6	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50517	arp-metabolomics-lcms	102.100.100/50517	Pooled sera	6	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50530	arp-metabolomics-lcms	102.100.100/50530	RPMI	1	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50554	arp-metabolomics-lcms	102.100.100/50554	RPMI	1	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50542	arp-metabolomics-lcms	102.100.100/50542	RPMI	1	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50518	arp-metabolomics-lcms	102.100.100/50518	RPMI	1	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50506	arp-metabolomics-lcms	102.100.100/50506	RPMI	1	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50531	arp-metabolomics-lcms	102.100.100/50531	RPMI	2	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50555	arp-metabolomics-lcms	102.100.100/50555	RPMI	2	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50543	arp-metabolomics-lcms	102.100.100/50543	RPMI	2	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50519	arp-metabolomics-lcms	102.100.100/50519	RPMI	2	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50507	arp-metabolomics-lcms	102.100.100/50507	RPMI	2	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50532	arp-metabolomics-lcms	102.100.100/50532	RPMI	3	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50556	arp-metabolomics-lcms	102.100.100/50556	RPMI	3	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50544	arp-metabolomics-lcms	102.100.100/50544	RPMI	3	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50520	arp-metabolomics-lcms	102.100.100/50520	RPMI	3	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50508	arp-metabolomics-lcms	102.100.100/50508	RPMI	3	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50533	arp-metabolomics-lcms	102.100.100/50533	RPMI	4	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50557	arp-metabolomics-lcms	102.100.100/50557	RPMI	4	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50545	arp-metabolomics-lcms	102.100.100/50545	RPMI	4	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50521	arp-metabolomics-lcms	102.100.100/50521	RPMI	4	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50509	arp-metabolomics-lcms	102.100.100/50509	RPMI	4	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50534	arp-metabolomics-lcms	102.100.100/50534	RPMI	5	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50558	arp-metabolomics-lcms	102.100.100/50558	RPMI	5	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50546	arp-metabolomics-lcms	102.100.100/50546	RPMI	5	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50522	arp-metabolomics-lcms	102.100.100/50522	RPMI	5	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50510	arp-metabolomics-lcms	102.100.100/50510	RPMI	5	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50535	arp-metabolomics-lcms	102.100.100/50535	RPMI	6	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50559	arp-metabolomics-lcms	102.100.100/50559	RPMI	6	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50547	arp-metabolomics-lcms	102.100.100/50547	RPMI	6	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50523	arp-metabolomics-lcms	102.100.100/50523	RPMI	6	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-metabolomics-lcms-50511	arp-metabolomics-lcms	102.100.100/50511	RPMI	6	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-2dlibrary-0bbad9dd45c8c140dd21bd978ecbf13b	arp-proteomics-2dlibrary		Pooled sera, RPMI		BPH2760, BPH2819, BPH2900, BPH2947, BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50596	arp-proteomics-ms1quantification	102.100.100/50596	Pooled sera	1	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50634	arp-proteomics-ms1quantification	102.100.100/50634	Pooled sera	1	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50633	arp-proteomics-ms1quantification	102.100.100/50633	Pooled sera	1	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50632	arp-proteomics-ms1quantification	102.100.100/50632	Pooled sera	1	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50572	arp-proteomics-ms1quantification	102.100.100/50572	Pooled sera	1	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50597	arp-proteomics-ms1quantification	102.100.100/50597	Pooled sera	2	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50621	arp-proteomics-ms1quantification	102.100.100/50621	Pooled sera	2	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50609	arp-proteomics-ms1quantification	102.100.100/50609	Pooled sera	2	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50585	arp-proteomics-ms1quantification	102.100.100/50585	Pooled sera	2	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50573	arp-proteomics-ms1quantification	102.100.100/50573	Pooled sera	2	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50598	arp-proteomics-ms1quantification	102.100.100/50598	Pooled sera	3	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50622	arp-proteomics-ms1quantification	102.100.100/50622	Pooled sera	3	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50610	arp-proteomics-ms1quantification	102.100.100/50610	Pooled sera	3	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50586	arp-proteomics-ms1quantification	102.100.100/50586	Pooled sera	3	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50574	arp-proteomics-ms1quantification	102.100.100/50574	Pooled sera	3	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-51298	arp-proteomics-ms1quantification	102.100.100/51298	Pooled sera	3	PS006	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50599	arp-proteomics-ms1quantification	102.100.100/50599	Pooled sera	4	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50623	arp-proteomics-ms1quantification	102.100.100/50623	Pooled sera	4	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50611	arp-proteomics-ms1quantification	102.100.100/50611	Pooled sera	4	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50587	arp-proteomics-ms1quantification	102.100.100/50587	Pooled sera	4	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50575	arp-proteomics-ms1quantification	102.100.100/50575	Pooled sera	4	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-51263	arp-proteomics-ms1quantification	102.100.100/51263	Pooled sera	4	SP444	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50600	arp-proteomics-ms1quantification	102.100.100/50600	Pooled sera	5	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50624	arp-proteomics-ms1quantification	102.100.100/50624	Pooled sera	5	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50612	arp-proteomics-ms1quantification	102.100.100/50612	Pooled sera	5	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50588	arp-proteomics-ms1quantification	102.100.100/50588	Pooled sera	5	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50576	arp-proteomics-ms1quantification	102.100.100/50576	Pooled sera	5	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50601	arp-proteomics-ms1quantification	102.100.100/50601	Pooled sera	6	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50625	arp-proteomics-ms1quantification	102.100.100/50625	Pooled sera	6	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50613	arp-proteomics-ms1quantification	102.100.100/50613	Pooled sera	6	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50589	arp-proteomics-ms1quantification	102.100.100/50589	Pooled sera	6	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50577	arp-proteomics-ms1quantification	102.100.100/50577	Pooled sera	6	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50590	arp-proteomics-ms1quantification	102.100.100/50590	RPMI	1	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50614	arp-proteomics-ms1quantification	102.100.100/50614	RPMI	1	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50602	arp-proteomics-ms1quantification	102.100.100/50602	RPMI	1	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50578	arp-proteomics-ms1quantification	102.100.100/50578	RPMI	1	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50566	arp-proteomics-ms1quantification	102.100.100/50566	RPMI	1	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50591	arp-proteomics-ms1quantification	102.100.100/50591	RPMI	2	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50615	arp-proteomics-ms1quantification	102.100.100/50615	RPMI	2	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50603	arp-proteomics-ms1quantification	102.100.100/50603	RPMI	2	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50579	arp-proteomics-ms1quantification	102.100.100/50579	RPMI	2	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50567	arp-proteomics-ms1quantification	102.100.100/50567	RPMI	2	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50592	arp-proteomics-ms1quantification	102.100.100/50592	RPMI	3	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50616	arp-proteomics-ms1quantification	102.100.100/50616	RPMI	3	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50604	arp-proteomics-ms1quantification	102.100.100/50604	RPMI	3	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50580	arp-proteomics-ms1quantification	102.100.100/50580	RPMI	3	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50568	arp-proteomics-ms1quantification	102.100.100/50568	RPMI	3	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50593	arp-proteomics-ms1quantification	102.100.100/50593	RPMI	4	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50617	arp-proteomics-ms1quantification	102.100.100/50617	RPMI	4	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50605	arp-proteomics-ms1quantification	102.100.100/50605	RPMI	4	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50581	arp-proteomics-ms1quantification	102.100.100/50581	RPMI	4	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50569	arp-proteomics-ms1quantification	102.100.100/50569	RPMI	4	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50594	arp-proteomics-ms1quantification	102.100.100/50594	RPMI	5	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50618	arp-proteomics-ms1quantification	102.100.100/50618	RPMI	5	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50606	arp-proteomics-ms1quantification	102.100.100/50606	RPMI	5	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50582	arp-proteomics-ms1quantification	102.100.100/50582	RPMI	5	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50570	arp-proteomics-ms1quantification	102.100.100/50570	RPMI	5	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50595	arp-proteomics-ms1quantification	102.100.100/50595	RPMI	6	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50619	arp-proteomics-ms1quantification	102.100.100/50619	RPMI	6	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50607	arp-proteomics-ms1quantification	102.100.100/50607	RPMI	6	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50583	arp-proteomics-ms1quantification	102.100.100/50583	RPMI	6	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-50571	arp-proteomics-ms1quantification	102.100.100/50571	RPMI	6	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-ms1quantification-51283	arp-proteomics-ms1quantification	102.100.100/51283	RPMI_modified	6	PS003	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50596	arp-proteomics-swathms	102.100.100/50596	Pooled sera	1	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50634	arp-proteomics-swathms	102.100.100/50634	Pooled sera	1	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50633	arp-proteomics-swathms	102.100.100/50633	Pooled sera	1	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50632	arp-proteomics-swathms	102.100.100/50632	Pooled sera	1	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50572	arp-proteomics-swathms	102.100.100/50572	Pooled sera	1	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50597	arp-proteomics-swathms	102.100.100/50597	Pooled sera	2	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50621	arp-proteomics-swathms	102.100.100/50621	Pooled sera	2	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50609	arp-proteomics-swathms	102.100.100/50609	Pooled sera	2	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50585	arp-proteomics-swathms	102.100.100/50585	Pooled sera	2	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50573	arp-proteomics-swathms	102.100.100/50573	Pooled sera	2	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50598	arp-proteomics-swathms	102.100.100/50598	Pooled sera	3	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50622	arp-proteomics-swathms	102.100.100/50622	Pooled sera	3	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50610	arp-proteomics-swathms	102.100.100/50610	Pooled sera	3	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50586	arp-proteomics-swathms	102.100.100/50586	Pooled sera	3	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50574	arp-proteomics-swathms	102.100.100/50574	Pooled sera	3	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-51298	arp-proteomics-swathms	102.100.100/51298	Pooled sera	3	PS006	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50599	arp-proteomics-swathms	102.100.100/50599	Pooled sera	4	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50623	arp-proteomics-swathms	102.100.100/50623	Pooled sera	4	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50611	arp-proteomics-swathms	102.100.100/50611	Pooled sera	4	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50587	arp-proteomics-swathms	102.100.100/50587	Pooled sera	4	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50575	arp-proteomics-swathms	102.100.100/50575	Pooled sera	4	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-51263	arp-proteomics-swathms	102.100.100/51263	Pooled sera	4	SP444	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50600	arp-proteomics-swathms	102.100.100/50600	Pooled sera	5	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50624	arp-proteomics-swathms	102.100.100/50624	Pooled sera	5	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50612	arp-proteomics-swathms	102.100.100/50612	Pooled sera	5	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50588	arp-proteomics-swathms	102.100.100/50588	Pooled sera	5	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50576	arp-proteomics-swathms	102.100.100/50576	Pooled sera	5	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50601	arp-proteomics-swathms	102.100.100/50601	Pooled sera	6	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50625	arp-proteomics-swathms	102.100.100/50625	Pooled sera	6	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50613	arp-proteomics-swathms	102.100.100/50613	Pooled sera	6	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50589	arp-proteomics-swathms	102.100.100/50589	Pooled sera	6	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50577	arp-proteomics-swathms	102.100.100/50577	Pooled sera	6	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50590	arp-proteomics-swathms	102.100.100/50590	RPMI	1	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50614	arp-proteomics-swathms	102.100.100/50614	RPMI	1	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50602	arp-proteomics-swathms	102.100.100/50602	RPMI	1	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50578	arp-proteomics-swathms	102.100.100/50578	RPMI	1	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50566	arp-proteomics-swathms	102.100.100/50566	RPMI	1	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50591	arp-proteomics-swathms	102.100.100/50591	RPMI	2	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50615	arp-proteomics-swathms	102.100.100/50615	RPMI	2	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50603	arp-proteomics-swathms	102.100.100/50603	RPMI	2	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50579	arp-proteomics-swathms	102.100.100/50579	RPMI	2	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50567	arp-proteomics-swathms	102.100.100/50567	RPMI	2	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50592	arp-proteomics-swathms	102.100.100/50592	RPMI	3	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50616	arp-proteomics-swathms	102.100.100/50616	RPMI	3	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50604	arp-proteomics-swathms	102.100.100/50604	RPMI	3	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50580	arp-proteomics-swathms	102.100.100/50580	RPMI	3	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50568	arp-proteomics-swathms	102.100.100/50568	RPMI	3	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50593	arp-proteomics-swathms	102.100.100/50593	RPMI	4	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50617	arp-proteomics-swathms	102.100.100/50617	RPMI	4	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50605	arp-proteomics-swathms	102.100.100/50605	RPMI	4	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50581	arp-proteomics-swathms	102.100.100/50581	RPMI	4	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50569	arp-proteomics-swathms	102.100.100/50569	RPMI	4	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50594	arp-proteomics-swathms	102.100.100/50594	RPMI	5	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50618	arp-proteomics-swathms	102.100.100/50618	RPMI	5	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50606	arp-proteomics-swathms	102.100.100/50606	RPMI	5	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50582	arp-proteomics-swathms	102.100.100/50582	RPMI	5	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50570	arp-proteomics-swathms	102.100.100/50570	RPMI	5	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50595	arp-proteomics-swathms	102.100.100/50595	RPMI	6	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50619	arp-proteomics-swathms	102.100.100/50619	RPMI	6	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50607	arp-proteomics-swathms	102.100.100/50607	RPMI	6	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50583	arp-proteomics-swathms	102.100.100/50583	RPMI	6	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-50571	arp-proteomics-swathms	102.100.100/50571	RPMI	6	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-proteomics-swathms-51283	arp-proteomics-swathms	102.100.100/51283	RPMI_modified	6	PS003	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-analysed-246a777ea08dc70e7ccbc419a29aaeca	arp-transcriptomics-analysed		Pooled sera, RPMI		BPH2760, BPH2819, BPH2900, BPH2947, BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50476	arp-transcriptomics-hiseq	102.100.100/50476	Pooled sera	1	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50851	arp-transcriptomics-hiseq	102.100.100/50851	Pooled sera	1	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50628	arp-transcriptomics-hiseq	102.100.100/50628	Pooled sera	1	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50627	arp-transcriptomics-hiseq	102.100.100/50627	Pooled sera	1	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50452	arp-transcriptomics-hiseq	102.100.100/50452	Pooled sera	1	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50477	arp-transcriptomics-hiseq	102.100.100/50477	Pooled sera	2	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50465	arp-transcriptomics-hiseq	102.100.100/50465	Pooled sera	2	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50501	arp-transcriptomics-hiseq	102.100.100/50501	Pooled sera	2	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50489	arp-transcriptomics-hiseq	102.100.100/50489	Pooled sera	2	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50453	arp-transcriptomics-hiseq	102.100.100/50453	Pooled sera	2	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50478	arp-transcriptomics-hiseq	102.100.100/50478	Pooled sera	3	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50502	arp-transcriptomics-hiseq	102.100.100/50502	Pooled sera	3	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50490	arp-transcriptomics-hiseq	102.100.100/50490	Pooled sera	3	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50454	arp-transcriptomics-hiseq	102.100.100/50454	Pooled sera	3	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50467	arp-transcriptomics-hiseq	102.100.100/50467	Pooled sera	4	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50503	arp-transcriptomics-hiseq	102.100.100/50503	Pooled sera	4	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50491	arp-transcriptomics-hiseq	102.100.100/50491	Pooled sera	4	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50455	arp-transcriptomics-hiseq	102.100.100/50455	Pooled sera	4	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50480	arp-transcriptomics-hiseq	102.100.100/50480	Pooled sera	5	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50468	arp-transcriptomics-hiseq	102.100.100/50468	Pooled sera	5	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50504	arp-transcriptomics-hiseq	102.100.100/50504	Pooled sera	5	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50492	arp-transcriptomics-hiseq	102.100.100/50492	Pooled sera	5	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50456	arp-transcriptomics-hiseq	102.100.100/50456	Pooled sera	5	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50481	arp-transcriptomics-hiseq	102.100.100/50481	Pooled sera	6	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50469	arp-transcriptomics-hiseq	102.100.100/50469	Pooled sera	6	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50505	arp-transcriptomics-hiseq	102.100.100/50505	Pooled sera	6	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50493	arp-transcriptomics-hiseq	102.100.100/50493	Pooled sera	6	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50457	arp-transcriptomics-hiseq	102.100.100/50457	Pooled sera	6	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50852	arp-transcriptomics-hiseq	102.100.100/50852	Pooled sera	7	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50470	arp-transcriptomics-hiseq	102.100.100/50470	RPMI	1	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50494	arp-transcriptomics-hiseq	102.100.100/50494	RPMI	1	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50482	arp-transcriptomics-hiseq	102.100.100/50482	RPMI	1	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50458	arp-transcriptomics-hiseq	102.100.100/50458	RPMI	1	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50446	arp-transcriptomics-hiseq	102.100.100/50446	RPMI	1	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50471	arp-transcriptomics-hiseq	102.100.100/50471	RPMI	2	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50495	arp-transcriptomics-hiseq	102.100.100/50495	RPMI	2	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50483	arp-transcriptomics-hiseq	102.100.100/50483	RPMI	2	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50459	arp-transcriptomics-hiseq	102.100.100/50459	RPMI	2	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50447	arp-transcriptomics-hiseq	102.100.100/50447	RPMI	2	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50472	arp-transcriptomics-hiseq	102.100.100/50472	RPMI	3	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50496	arp-transcriptomics-hiseq	102.100.100/50496	RPMI	3	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50484	arp-transcriptomics-hiseq	102.100.100/50484	RPMI	3	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50460	arp-transcriptomics-hiseq	102.100.100/50460	RPMI	3	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50448	arp-transcriptomics-hiseq	102.100.100/50448	RPMI	3	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50473	arp-transcriptomics-hiseq	102.100.100/50473	RPMI	4	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50497	arp-transcriptomics-hiseq	102.100.100/50497	RPMI	4	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50485	arp-transcriptomics-hiseq	102.100.100/50485	RPMI	4	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50461	arp-transcriptomics-hiseq	102.100.100/50461	RPMI	4	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50449	arp-transcriptomics-hiseq	102.100.100/50449	RPMI	4	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50474	arp-transcriptomics-hiseq	102.100.100/50474	RPMI	5	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50498	arp-transcriptomics-hiseq	102.100.100/50498	RPMI	5	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50486	arp-transcriptomics-hiseq	102.100.100/50486	RPMI	5	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50462	arp-transcriptomics-hiseq	102.100.100/50462	RPMI	5	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50450	arp-transcriptomics-hiseq	102.100.100/50450	RPMI	5	BPH2760	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50475	arp-transcriptomics-hiseq	102.100.100/50475	RPMI	6	BPH2900	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50499	arp-transcriptomics-hiseq	102.100.100/50499	RPMI	6	BPH2986	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50487	arp-transcriptomics-hiseq	102.100.100/50487	RPMI	6	BPH2947	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50463	arp-transcriptomics-hiseq	102.100.100/50463	RPMI	6	BPH2819	CC-BY-4.0-AU	FALSE
+bpa-arp-transcriptomics-hiseq-50451	arp-transcriptomics-hiseq	102.100.100/50451	RPMI	6	BPH2760	CC-BY-4.0-AU	FALSE

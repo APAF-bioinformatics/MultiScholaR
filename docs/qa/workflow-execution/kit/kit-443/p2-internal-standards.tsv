@@ -1,0 +1,6 @@
+assay	metabolite	metabolite_identification	basis
+GC-MS	L-(13C5,15N)-Valine	ISTD	MAF annotation metabolite_identification is ISTD; the name carries an isotope label (names and annotation only, no value read); run 49942580946
+GC-MS	D-13C6-Sorbitol	ISTD	MAF annotation metabolite_identification is ISTD; the name carries an isotope label (names and annotation only, no value read); run 49942580946
+LC-MS	L-(13C5,15N)-Valine	ISTD	MAF annotation metabolite_identification is ISTD; the name carries an isotope label (names and annotation only, no value read); run 49942580946
+LC-MS	(1,2-13C2)-Myristic acid	ISTD	MAF annotation metabolite_identification is ISTD; the name carries an isotope label (names and annotation only, no value read); run 49942580946
+LC-MS	D-13C6-Sorbitol	ISTD	MAF annotation metabolite_identification is ISTD; the name carries an isotope label (names and annotation only, no value read); run 49942580946

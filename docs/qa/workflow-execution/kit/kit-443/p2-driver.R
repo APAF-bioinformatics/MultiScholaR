@@ -14,47 +14,60 @@
 #   3. metabolomics: the two MAF assays (GC-MS, LC-MS; the metabolights_maf reader; internal standards by the table's own flag),
 #      design from the CKAN table, QC, ITSD, normalisation, DA, then writeOmicsIntegrationInput in this process;
 #   4. the instrument gate: the residual degrees of freedom the DA recorded (`da_residual_df`) equal the expected value (4 for
-#      RNA: 11 - 7; the laptop's proteomics gate is 5: 12 - 7). A numeric batch column gives 8 and is an instrument FAIL;
+#      RNA: 11 - 7; the laptop's proteomics gate is 5: 12 - 7). A bad design (batch not in the model) gives 9 and fires the gate; numeric batch
+#      labels do NOT fire it in RNA (the app turns the column into a factor), so they are refused in real mode instead (T2: day1..day6);
 #   5. the checks (checks.tsv): the integration features carry reference_accession_used, map_status and one reference_upid
 #      UP000008816; one mapping pair in the log; the mapping record's sha256; the manifests' biological-sample column; every
 #      output file's sha256 (outputs-sha256.tsv); a sample-match.tsv (omic view, run, biological sample `<medium>_<n>`).
 #
-# Usage: Rscript p2-driver.R <out_dir> [--mode fixture|real] [--omics rna,metab] [--batch day|numeric]
-#        [--negative-control] [--expected-df-rna 4] [--design-table <p0-design-bph2900.tsv>] [--type-rna transcriptomics-hiseq] [--type-gc metabolomics-gcms]
-#        [--type-lc metabolomics-lcms] [--strain BPH2900] [--maf-format metabolights_maf] [--is-pattern <regex>] [--maf-gc <url>|<sha256>] [--maf-lc <url>|<sha256>]
-#   fixture: small synthetic inputs in the sepsis shape (11 RNA samples: 6 RPMI + 5 Sera, Sera_4 absent; 12 per MAF assay;
-#            6 preparation days); the public strain FASTA is cut to 300 entries (PXD020791, sha256 checked).
-#   real:    the public deposits by their MANIFEST sha256 (GEO count table and GFF, PXD020791 FASTA, the MAFs given by --maf-*),
-#            the design from --design-table. NOT run before the BIND (P2 itself).
-#   real run (BIND; the MAF rows are data/benchmark/public/MANIFEST.tsv, run 49927885240 of P0): the MAFs hold the samples of all five
-#   strains, so the driver keeps the annotation columns and the strain's 12 runs of the CKAN design before importing. The MAFs have
-#   no `metabolite` and no `is_internal_standard` column (P0 output): the import format and the internal-standard pattern of the real
-#   run (`--maf-format`, `--is-pattern`) are fixed by the coordinator at the BIND; the fixture uses the flag-column reader.
-#   --negative-control: the RNA run up to the DA; passes (exit 0) only if the gate FIRES. Finding of the dry runs (49927243544,
-#            49930857043): with the batch NOT in the model the gate fires (residual_df 9 against 4); numeric batch labels do NOT fire it in
-#            transcriptomics, because the app turns the batch column into a factor (ruvBatchFactorDesign), so `--batch numeric` gives 4 and is NOT a bad design. The control is `--negative-control` alone (batch left out of the model; expected gate FIRE, formula ~ 0 + group).
+# Usage: Rscript p2-driver.R <out_dir> [--mode fixture|real] [--omics rna,metab] [--batch day|numeric] [--negative-control]
+#        [--expected-df-rna 4] [--design-table <path>] [--is-list <path>] [--type-rna ..] [--type-gc ..] [--type-lc ..] [--strain BPH2900]
+#   Any other flag is refused (p2-checks.R). Real mode (P2 itself, the BIND) takes the frozen design only: --batch numeric,
+#   --negative-control, an --expected-df-rna other than 4, another strain or type are refused, and the design table and the
+#   internal-standard list must hash to their pins (VAL-1095).
+#   fixture: small synthetic inputs in the sepsis shape (11 RNA samples: 6 RPMI + 5 Sera, Sera_4 absent; 12 per MAF assay in the
+#            DEPOSITED MAF layout with 60 sample columns of five strains; 6 preparation days); the public strain FASTA is cut to 300
+#            entries (PXD020791, sha256 checked).
+#   real:    the public deposits by their pinned sha256 (GEO count table and GFF, PXD020791 FASTA, the two MTBLS1898 MAFs), the design
+#            from the committed p0-design-bph2900.tsv (pin 4959e84f...), the internal standards from the committed
+#            p2-internal-standards.tsv. NOT run before the BIND (P2 itself).
+#   metabolomics (K443D-01, VAL-1095): the frozen `metabolights_maf` reader stays. A mechanical reshaping step turns the deposited MAF
+#            into its layout: the strain's 12 runs (the sample columns are named by run number), the annotation columns the reader
+#            names, `metabolite` (unique and not blank, or the run stops) and `is_internal_standard` from the committed list (GC 2,
+#            LC 3: every listed id found once, no other), named from metabolite names and annotation only. No value is read for it.
+#   metabolomics formula (K443D-09): the package default `~ 0 + group` with the batch declared; the correlation filter is the norm
+#            tab's own "Apply Correlation Filter" at the panel's default threshold (K443D-06).
+#   --negative-control: the RNA run up to the DA; passes (exit 0) only if the gate FIRES (batch left out of the model: formula
+#            ~ 0 + group, residual_df 9 against 4). Fixture mode only.
 # Exit status 0 when every check passes (with --negative-control: when the gate fired); otherwise 1.
 
 argv <- commandArgs(trailingOnly = TRUE)
-opt <- list(mode = "fixture", omics = "rna,metab", batch = "day", negative_control = FALSE,
-    expected_df_rna = "4", design_table = NA_character_, type_rna = "transcriptomics-hiseq", type_gc = "metabolomics-gcms", type_lc = "metabolomics-lcms", strain = "BPH2900",
-    maf_format = "metabolights_maf", is_pattern = NA_character_,
-    maf_gc = NA_character_, maf_lc = NA_character_)
-out_dir <- if (length(argv)) argv[[1L]] else "p2-out"
-i <- 2L
-while (i <= length(argv)) {
-    if (identical(argv[[i]], "--negative-control")) { opt$negative_control <- TRUE; i <- i + 1L; next }
-    opt[[gsub("-", "_", sub("^--", "", argv[[i]]))]] <- argv[[i + 1L]]
-    i <- i + 2L
-}
+script_dir <- dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[[1L]]))
+source(file.path(script_dir, "p2-checks.R"))
+DESIGN_PATH <- file.path(script_dir, "p0-design-bph2900.tsv")
+DESIGN_SHA <- "4959e84fdb6015cd26bed0ba9c7945f5ad1c4ce4c4b5b07249eb51625bf561b4"
+IS_LIST_PATH <- file.path(script_dir, "p2-internal-standards.tsv")
+IS_LIST_SHA <- "7d25c7ae828d93862523f4b675f3704454ccf089f7c907e2c9c73e8e91ec2a7b"
+REFUSAL_STATUS <- 2L
+opt <- tryCatch({
+    if (!length(argv) || grepl("^--", argv[[1L]])) stop("the first argument is the output directory", call. = FALSE)
+    o <- p2_parse_flags(argv[-1L])
+    if (is.na(o$design_table)) o$design_table <- DESIGN_PATH
+    if (is.na(o$is_list)) o$is_list <- IS_LIST_PATH
+    p2_real_lock(o)
+    if (identical(o$mode, "real")) {
+        p2_pinned_file(o$is_list, IS_LIST_SHA, "the internal-standard list (K443D-01)")
+        p2_pinned_file(o$design_table, DESIGN_SHA, "the design table (K443D-03)")
+    }
+    o
+}, error = function(e) { cat("REFUSED: ", conditionMessage(e), "\n", sep = ""); quit(status = REFUSAL_STATUS) })
+out_dir <- argv[[1L]]
 omics <- strsplit(opt$omics, ",", fixed = TRUE)[[1L]]
-stopifnot(opt$mode %in% c("fixture", "real"), opt$batch %in% c("day", "numeric"))
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 out_dir <- normalizePath(out_dir)
 work <- tempfile("p2-"); dir.create(work)
 suppressPackageStartupMessages(library(MultiScholaR))
 ns <- asNamespace("MultiScholaR")
-`%||%` <- function(a, b) if (is.null(a)) b else a
 steps_log <- file.path(out_dir, "steps.log")
 say <- function(...) { line <- paste0(format(Sys.time(), "%H:%M:%S "), sprintf(...)); cat(line, "\n"); cat(line, "\n", file = steps_log, append = TRUE) }
 checks <- list()
@@ -64,9 +77,15 @@ note <- function(name, ok, detail = "") {
 }
 sha <- function(path) digest::digest(file = path, algo = "sha256")
 
-# R10-01: the option is set by the driver, in this process, before anything of the package runs
+# R10-01: the option is set by the driver, in this process, before anything of the package runs (it is read back at the point of use,
+# where the RNA input is written: `option_in_effect_at_rna_write`)
 options(MultiScholaR.reference_mapping = TRUE)
-note("option_set_by_driver", isTRUE(getOption("MultiScholaR.reference_mapping")), "MultiScholaR.reference_mapping = TRUE in the driver process")
+# the committed inputs hold their pins in every mode (K443D-03, K443D-01)
+for (pinned in list(list("design_table_pin", DESIGN_PATH, DESIGN_SHA), list("is_list_pin", IS_LIST_PATH, IS_LIST_SHA))) {
+    r <- tryCatch(p2_pinned_file(pinned[[2L]], pinned[[3L]], pinned[[1L]]), error = function(e) e)
+    note(paste0("committed_", pinned[[1L]]), !inherits(r, "error"), if (inherits(r, "error")) conditionMessage(r) else r)
+}
+ERRS <- new.env(); ERRS$n <- 0L; ERRS$unhandled <- 0L; ERRS$texts <- character()
 
 # --- constants: the public inputs (data/benchmark/public/MANIFEST.tsv rows 141 to 144) -----------------------------------------
 GEO <- "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE152nnn/GSE152835/suppl/"
@@ -75,6 +94,11 @@ SRC <- list(
     gff = list(url = paste0(GEO, "GSE152835_GCF_900620235.1_BPH2900_genomic.gff.gz"), sha256 = "46f5b166e1d3d572cda14fd4b268c9254a6c1f3eb461f99e05aa5e7f0df5920b"),
     fasta = list(url = "https://ftp.pride.ebi.ac.uk/pride/data/archive/2021/07/PXD020791/BPA_SEP_BPH2900_Contaminants.fasta",
         sha256 = "0ab6a83cd0f15bb201c807df28a85088fd0860fbea1dfdcc6b1e81dc4b8b9abe"))
+MTBLS <- "https://ftp.ebi.ac.uk/pub/databases/metabolights/studies/public/MTBLS1898/"
+MAF <- list(
+    `GC-MS` = list(url = paste0(MTBLS, "m_MTBLS1898_GC-MS___metabolite_profiling_v2_maf.tsv"), sha256 = "bba148f8a8fa6a0bb7176fab8a14eb798a11f9b1e13c2e3f8470e13a4fd2e708"),
+    `LC-MS` = list(url = paste0(MTBLS, "m_MTBLS1898_LC-MS_negative_hilic_metabolite_profiling_v2_maf.tsv"), sha256 = "ebd7bec11b9deb2ddd4ebfb40ac220b92d0cf01e302acce050cdf013984aefe3"))
+IS_EXPECTED <- c(`GC-MS` = 2L, `LC-MS` = 3L)   # frozen: the internal standards the normalisation must use
 UPID <- "UP000008816"
 # VAL-755: run 50480 is Sera_5 and 50481 is Sera_6 (Sera_4, run 50479, is the missing RNA sample)
 VAL755 <- c(`50480` = "5", `50481` = "6")
@@ -101,27 +125,23 @@ setup_diamond <- function() {
     archive <- file.path(work, "diamond.tar.gz")
     download_retry(pin$archive_url, archive)
     note("diamond_archive_sha256", identical(sha(archive), pin$archive_sha256), pin$version)
+    if (!identical(sha(archive), pin$archive_sha256)) stop("the DIAMOND archive's sha256 differs from the pin")
     utils::untar(archive, exdir = file.path(work, "diamond"))
     exe <- file.path(work, "diamond", pin$executable_path); Sys.chmod(exe, "0755")
     Sys.setenv(MSR_DIAMOND = exe); get("resetDiamondCheck", ns)()
 }
 
 # --- the design: from the BPA CKAN table (p0-design-bph2900.tsv), VAL-755 applied ------------------------------------------------
-medium_of <- function(x) {
-    x <- tolower(x)
-    ifelse(grepl("sera|serum", x), "Sera", ifelse(grepl("rpmi", x), "RPMI", NA_character_))
-}
 read_design <- function(path, type_pattern, val755 = FALSE) {
     d <- utils::read.delim(path, colClasses = "character", na.strings = c("", "NA"), check.names = FALSE)
     d <- d[grepl(type_pattern, d$type, ignore.case = TRUE) & d$strain == opt$strain, , drop = FALSE]
     d$run <- sub(".*?([0-9]{4,}).*", "\\1", d$sample, perl = TRUE)
-    d$group <- medium_of(d$growth_media)
-    if (anyNA(d$group)) stop("unknown growth_media: ", paste(unique(d$growth_media[is.na(d$group)]), collapse = " | "))
+    d$group <- p2_medium_of(d$growth_media)
     fix <- val755 & d$group == "Sera" & d$run %in% names(VAL755)
     changed <- fix & d$replicate != VAL755[d$run]
     d$replicate[fix] <- VAL755[d$run[fix]]
     say("design %s: %d records; VAL-755 changed %d replicate number(s)", type_pattern, nrow(d), sum(changed, na.rm = TRUE))
-    d$rep <- as.integer(d$replicate)
+    d$rep <- p2_replicates(d$replicate)
     d$key <- paste0(d$group, "_", d$rep)
     d[order(d$group, d$rep), c("run", "group", "rep", "key"), drop = FALSE]
 }
@@ -139,17 +159,32 @@ fixture_design <- function() {
     d <- rbind(rna, gc, lc); d$strain <- "BPH2900"; d$license_id <- "CC-BY-4.0-AU"; d$private <- "False"
     d
 }
-fixture_maf <- function(path, runs, itsd, seed) {
+# a MAF in the DEPOSITED MTBLS1898 layout (annotation columns, 60 sample columns `102.100.100/<run>` of five strains, `metabolite` last;
+# no is_internal_standard column), synthetic values; the strain's 12 runs are among the 60
+fixture_maf <- function(path, runs, seed) {
     set.seed(seed)
     n <- 40L
+    all_runs <- 59991:60050
+    stopifnot(all(as.integer(runs) %in% all_runs))
     medium <- rep(c(0, 1), each = 6)
     base <- rnorm(n, 10, 1.5)
-    values <- vapply(seq_along(runs), function(j) exp(base + rnorm(n, 0, 0.15) + 0.5 * medium[[j]] * (seq_len(n) %% 3 == 0)), numeric(n))
-    maf <- data.frame(metabolite = sprintf("M%03d", seq_len(n)), metabolite_identification = sprintf("compound %d", seq_len(n)),
-        database_identifier = NA_character_, chemical_formula = NA_character_, is_internal_standard = seq_len(n) %in% seq_len(itsd),
-        stringsAsFactors = FALSE)
-    maf <- cbind(maf, stats::setNames(as.data.frame(values), runs))
+    values <- vapply(seq_along(all_runs), function(j) {
+        m <- match(as.character(all_runs[[j]]), runs)
+        if (is.na(m)) exp(rnorm(n, 10, 1.5)) else exp(base + rnorm(n, 0, 0.15) + 0.5 * medium[[m]] * (seq_len(n) %% 3 == 0))
+    }, numeric(n))
+    colnames(values) <- paste0("102.100.100/", all_runs)
+    maf <- data.frame(database_identifier = NA_character_, chemical_formula = NA_character_, smiles = NA_character_, inchi = NA_character_,
+        metabolite_identification = sprintf("compound %d", seq_len(n)), mass_to_charge = round(rnorm(n, 300, 50), 4), fragmentation = NA_character_,
+        retention_time = round(runif(n, 1, 20), 3), reliability = NA_character_, smallmolecule_abundance_sub = NA_character_, stringsAsFactors = FALSE)
+    maf <- cbind(maf, as.data.frame(values, check.names = FALSE), metabolite = sprintf("M%03d", seq_len(n)))
     utils::write.table(maf, path, sep = "\t", quote = FALSE, row.names = FALSE, na = "")
+    path
+}
+fixture_is_list <- function(path) {
+    ids <- list(`GC-MS` = sprintf("M%03d", 1:2), `LC-MS` = sprintf("M%03d", 1:3))
+    rows <- do.call(rbind, lapply(names(ids), function(a) data.frame(assay = a, metabolite = ids[[a]],
+        metabolite_identification = sub("M0*", "compound ", ids[[a]]), basis = "fixture", stringsAsFactors = FALSE)))
+    utils::write.table(rows, path, sep = "\t", quote = FALSE, row.names = FALSE)
     path
 }
 fixture_rna <- function(counts_path, fasta_path, gff_path, full_fasta) {
@@ -176,16 +211,33 @@ fixture_rna <- function(counts_path, fasta_path, gff_path, full_fasta) {
     utils::write.table(table, counts_path, sep = "\t", quote = FALSE, row.names = FALSE)
     invisible(counts_path)
 }
-real_maf <- function(path, runs, out_path) {
-    # the MetaboLights MAFs of MTBLS1898 hold the samples of all five strains (60 columns): keep the non-sample columns and the strain's runs
-    header <- strsplit(readLines(path, n = 1L, warn = FALSE), "\t", fixed = TRUE)[[1L]]
-    number <- ifelse(grepl("[0-9]{4,}", header), sub(".*?([0-9]{4,}).*", "\\1", header, perl = TRUE), NA_character_)
-    keep <- which(is.na(number) | number %in% runs)
+# K443D-01 / VAL-1095: the mechanical reshaping of a deposited MAF into the `metabolights_maf` reader's layout. Keeps the strain's runs
+# (sample columns renamed to the run number), the annotation columns the reader names, `metabolite`, and adds `is_internal_standard`
+# from the committed list (named from metabolite names and annotation only). Stops unless: every one of the strain's runs is a column,
+# `metabolite` is unique and not blank, every listed standard is found exactly once, and the number flagged is the frozen one.
+reshape_maf <- function(path, assay, runs, is_list, out_path) {
     t <- utils::read.delim(path, check.names = FALSE, stringsAsFactors = FALSE, quote = "", comment.char = "", colClasses = "character", na.strings = character())
-    utils::write.table(t[keep], out_path, sep = "\t", quote = FALSE, row.names = FALSE, na = "")
-    say("MAF %s: %d of %d columns kept (%d sample columns of the strain)", basename(path), length(keep), length(header), sum(number[keep] %in% runs, na.rm = TRUE))
+    header <- names(t)
+    number <- ifelse(grepl("[0-9]{4,}", header), sub(".*?([0-9]{4,}).*", "\\1", header, perl = TRUE), NA_character_)
+    samples <- which(number %in% runs)
+    if (!setequal(number[samples], runs) || anyDuplicated(number[samples])) {
+        stop(sprintf("%s: the MAF's columns do not hold exactly the strain's %d runs once each", assay, length(runs)))
+    }
+    if (!"metabolite" %in% header) stop(assay, ": the MAF has no `metabolite` column")
+    if (anyNA(t$metabolite) || any(!nzchar(trimws(t$metabolite))) || anyDuplicated(t$metabolite)) stop(assay, ": `metabolite` is blank or not unique")
+    listed <- is_list$metabolite[is_list$assay == assay]
+    if (length(listed) != IS_EXPECTED[[assay]]) stop(sprintf("%s: the internal-standard list names %d, the frozen number is %d", assay, length(listed), IS_EXPECTED[[assay]]))
+    if (!all(listed %in% t$metabolite)) stop(assay, ": a listed internal standard is not in the MAF: ", paste(setdiff(listed, t$metabolite), collapse = ", "))
+    layout <- c("metabolite", "metabolite_identification", "database_identifier", "chemical_formula", "smiles", "inchi")
+    out <- t[intersect(layout, header)]
+    out$is_internal_standard <- t$metabolite %in% listed
+    values <- t[samples]; names(values) <- number[samples]
+    out <- cbind(out, values[order(match(names(values), runs))])
+    utils::write.table(out, out_path, sep = "\t", quote = FALSE, row.names = FALSE, na = "")
+    say("MAF %s reshaped: %d of %d columns kept (%d runs), %d internal standard(s) flagged of %d rows", assay, ncol(out), length(header), length(samples), sum(out$is_internal_standard), nrow(out))
     out_path
 }
+read_is_list <- function(path) utils::read.delim(path, colClasses = "character", na.strings = character(), check.names = FALSE, quote = "")
 real_counts <- function(gz_path, out_path, design_rna) {
     t <- utils::read.delim(gzfile(gz_path), check.names = FALSE, stringsAsFactors = FALSE)
     say("GEO count table: %d rows; columns: %s", nrow(t), paste(names(t), collapse = " | "))
@@ -239,6 +291,7 @@ drive_module <- function(spec) {
     install_doubles(LOG)
     SCRATCH <- file.path(root, "inputs"); dir.create(SCRATCH, showWarnings = FALSE)
     drop <- shiny::onUnhandledError(function(e) {
+        ERRS$unhandled <- ERRS$unhandled + 1L
         say("UNHANDLED app error: %s | call %s", conditionMessage(e), paste(deparse(conditionCall(e), nlines = 1L), collapse = " "))
         st <- tryCatch(utils::capture.output(shiny::printStackTrace(e, full = TRUE), type = "message"), error = function(x) conditionMessage(x))
         cat(c("---- stack ----", st, "---- end ----"), sep = "\n", file = steps_log, append = TRUE)
@@ -270,6 +323,8 @@ drive_module <- function(spec) {
             session$flushReact()
             m <- A$manager(); head <- tryCatch(shiny::isolate(m$current_state), error = function(e) NULL) %||% "<none>"
             notes <- vapply(LOG$notes, function(n) paste0("[", n$type %||% "", "] ", gsub("\\s+", " ", gsub("<[^>]+>", " ", n$message))), ""); LOG$notes <- list()
+            errors <- grep("^\\[error\\]", notes, value = TRUE)
+            ERRS$n <- ERRS$n + length(errors); ERRS$texts <- c(ERRS$texts, substr(errors, 1, 160))
             say("STEP %s -> head %s; notes: %s", step, head, if (length(notes)) paste(substr(notes, 1, 500), collapse = " || ") else "none")
         }
         A$run <- function(id, tab, fn) {
@@ -340,19 +395,22 @@ da_gate <- function(A, omic, expected_df, expected_formula = NULL) {
     list(gate = gate, ok = nrow(gate) > 0L && !is.na(expected_df) && all(gate$pass))
 }
 
-keyed_design <- function(type_pattern, val755) read_design(file.path(out_dir, "design-table-used.tsv"), type_pattern, val755 = val755)
+DESIGN_USED <- NULL
+keyed_design <- function(type_pattern, val755) read_design(DESIGN_USED, type_pattern, val755 = val755)
 
 # --- main -------------------------------------------------------------------------------------------------------------------
 main <- function() {
     say("driver start: mode %s, omics %s, batch %s, negative control %s", opt$mode, opt$omics, opt$batch, opt$negative_control)
     say("package %s; R %s", as.character(utils::packageVersion("MultiScholaR")), R.version.string)
-    if (identical(opt$mode, "fixture")) design_all <- fixture_design() else {
-        if (is.na(opt$design_table)) stop("--design-table is required in real mode")
-        design_all <- utils::read.delim(opt$design_table, colClasses = "character", na.strings = c("", "NA"), check.names = FALSE)
+    # real mode: the pinned file itself is read (the pin was checked at the start); the check records that file's sha256
+    if (identical(opt$mode, "fixture")) {
+        design_file <- file.path(out_dir, "design-table-used.tsv")
+        utils::write.table(fixture_design(), design_file, sep = "\t", quote = FALSE, row.names = FALSE, na = "")
+    } else {
+        design_file <- opt$design_table
+        note("design_table_sha256_is_the_pin", identical(sha(design_file), DESIGN_SHA), sha(design_file))
     }
-    design_file <- file.path(out_dir, "design-table-used.tsv")
-    utils::write.table(design_all, design_file, sep = "\t", quote = FALSE, row.names = FALSE, na = "")
-    note("design_table_sha256", TRUE, sha(design_file))
+    DESIGN_USED <<- design_file
     result_integration <- list()
 
     if ("rna" %in% omics) {
@@ -418,35 +476,43 @@ main <- function() {
             g <- da_gate(A, "transcriptomics", as.integer(opt$expected_df_rna), if (opt$negative_control) "~ 0 + group" else "~ 0 + group + batch")
             state$gate <- g
             if (opt$negative_control) return(invisible())
-            A$run("summary_ruviii", "summary", function(A) {
-                A$defaults(UI(get("mod_omic_summary_ui", ns), "summary"), "summary")
-                A$set(list(`summary-ruviii_m_source` = "group")); A$set(list(`summary-run_ruviii_export` = 1L))
-            })
+            # (no RUVIII export step: under `batch_in_model` k = 0 and the export refuses by design, K443D-14)
             A$run("summary_save", "summary", function(A) {
+                A$defaults(UI(get("mod_omic_summary_ui", ns), "summary"), "summary")
                 A$set(list(`summary-experiment_label` = "sepsis_trx", `summary-description` = "KIT-443 P2 driver"))
                 A$set(list(`summary-save_workflow_args` = 1L))
             })
             # R10-01: the integration input is written here, in this process, with the option set
             target <- file.path(out_dir, "integration", "transcriptomics")
+            note("option_in_effect_at_rna_write", isTRUE(getOption("MultiScholaR.reference_mapping")), "MultiScholaR.reference_mapping = TRUE when the RNA input is written, in the driver's process")
             written <- tryCatch(get("trxWriteIntegrationInput", ns)(get("transcriptomicsDeclarationBinding", ns), A$manager(), target), error = function(e) e)
             note("rna_integration_input_written", isTRUE(as.vector(written)), if (inherits(written, "error")) conditionMessage(written) else "trxWriteIntegrationInput")
             state$target <- target
         }
         drive_module(list(name = "rna", omic = "transcriptomics", server = get("mod_transcriptomics_server", ns), id = "transcriptomics_workflow",
             tabs = "transcriptomics_tabs", steps = steps))
+        note("no_error_notifications_rna", ERRS$n == 0L, sprintf("%d error notification(s); %d unhandled harness render error(s) logged, not gated%s", ERRS$n, ERRS$unhandled,
+            if (ERRS$n) paste0(": ", paste(ERRS$texts, collapse = " || ")) else ""))
         if (opt$negative_control) {
             # passes only when the gate FIRED on the bad design
             gate <- state$gate
             note("negative_control_gate_fired", !is.null(gate) && nrow(gate$gate) > 0L && !gate$ok,
                 if (is.null(gate)) "no gate result" else sprintf("EXPECTED: gate fires (batch not in the model, ~ 0 + group, residual_df 9 against %s); observed residual_df %s",
                     opt$expected_df_rna, paste(gate$gate$residual_df, collapse = ",")))
+            note("negative_control_df_is_9", !is.null(gate) && identical(as.integer(gate$gate$residual_df), 9L), "EXPECTED: 11 samples - 2 groups = 9")
         } else {
             note("df_gate_rna", state$gate$ok, if (!is.null(state$gate)) paste(state$gate$gate$residual_df, collapse = ",") else "no gate result")
             counts_called <- vapply(c("runReferenceMappingImport", "runReferenceGenesImport"), function(f) counter[[f]], integer(1))
             utils::write.table(data.frame(action = names(counts_called), calls = unname(counts_called)), file.path(out_dir, "call-log.tsv"),
                 sep = "\t", quote = FALSE, row.names = FALSE)
-            note("one_mapping_pair", (all(is.na(counts_called)) && identical(state$clicks, 1L)) || all(counts_called == 1L, na.rm = TRUE) && !any(counts_called > 1L, na.rm = TRUE),
+            # a count that could not be traced (NA) is a FAIL, not a pass
+            note("one_mapping_pair", !anyNA(counts_called) && all(counts_called == 1L) && identical(state$clicks, 1L),
                 paste(names(counts_called), counts_called, sep = "=", collapse = ", "))
+            rec <- tryCatch(utils::read.delim(file.path(out_dir, "mapping-record.tsv"), colClasses = "character"), error = function(e) NULL)
+            pin <- get("readDiamondPin", ns)(); pin <- pin[pin$platform == "linux", ]
+            field <- function(f) if (is.null(rec)) NA_character_ else rec$value[rec$field == f][1L]
+            note("mapping_engine_is_the_pin", !is.null(rec) && identical(field("engine_version"), pin$version) && identical(field("engine_sha256"), pin$executable_sha256),
+                sprintf("engine %s %s, sha256 %s", field("engine"), field("engine_version"), field("engine_sha256")))
             if (!is.null(state$target) && dir.exists(state$target)) {
                 input <- tryCatch(get("readIntegrationInput", ns)(state$target), error = function(e) e)
                 if (inherits(input, "error")) note("rna_integration_input_valid", FALSE, conditionMessage(input)) else {
@@ -462,6 +528,13 @@ main <- function() {
                     bio <- as.character(input$samples[[input$manifest$biological_sample_column]])
                     run <- sub(".*?([0-9]{4,}).*", "\\1", as.character(input$samples[[input$manifest$sample_id_column]]), perl = TRUE)
                     note("rna_biological_sample_keys", identical(bio, keys$key[match(run, keys$run)]), paste(bio, collapse = ","))
+                    k <- p2_keyset(bio, P2_KEYS$rna)
+                    note("i2_rna_keys", k$ok, k$detail)
+                    b <- p2_batch_labels(as.character(input$samples$batch), 11L)
+                    note("i2_rna_batch_labels", b$ok, b$detail)
+                    note("i2_rna_view_columns", identical(as.integer(input$manifest$views[[1L]]$columns), 11L), paste(input$manifest$views[[1L]]$columns))
+                    da <- p2_da_block(input$manifest$differential_analysis, "~ 0 + group + batch")
+                    note("i3_rna_manifest_da_block", da$ok, da$detail)
                     result_integration$rna <- list(manifest = input$manifest, samples = input$samples, dir = state$target)
                 }
             }
@@ -471,15 +544,16 @@ main <- function() {
     if ("metab" %in% omics && !opt$negative_control) {
         design_gc <- read_design(design_file, opt$type_gc)
         design_lc <- read_design(design_file, opt$type_lc)
+        is_list <- if (identical(opt$mode, "fixture")) read_is_list(fixture_is_list(file.path(work, "fixture-is-list.tsv"))) else read_is_list(opt$is_list)
         if (identical(opt$mode, "fixture")) {
-            gc_file <- fixture_maf(file.path(work, "m_gc_maf.tsv"), as.character(60000 + 1:12), 2L, 1L)
-            lc_file <- fixture_maf(file.path(work, "m_lc_maf.tsv"), as.character(60000 + 1:12), 3L, 2L)
+            raw <- c(`GC-MS` = fixture_maf(file.path(work, "m_gc_deposited.tsv"), as.character(60000 + 1:12), 1L),
+                `LC-MS` = fixture_maf(file.path(work, "m_lc_deposited.tsv"), as.character(60000 + 1:12), 2L))
         } else {
-            parse_src <- function(x) { p <- strsplit(x, "|", fixed = TRUE)[[1L]]; list(url = p[[1L]], sha256 = p[[2L]]) }
-            gc_file <- real_maf(fetch_verified(parse_src(opt$maf_gc), file.path(work, basename(parse_src(opt$maf_gc)$url))), design_gc$run, file.path(work, "gc_maf_strain.tsv"))
-            lc_file <- real_maf(fetch_verified(parse_src(opt$maf_lc), file.path(work, basename(parse_src(opt$maf_lc)$url))), design_lc$run, file.path(work, "lc_maf_strain.tsv"))
-            note("derived_maf_sha256", TRUE, paste(sha(gc_file), sha(lc_file), sep = " / "))
+            raw <- vapply(names(MAF), function(a) fetch_verified(MAF[[a]], file.path(work, basename(MAF[[a]]$url))), "")
         }
+        gc_file <- reshape_maf(raw[["GC-MS"]], "GC-MS", design_gc$run, is_list, file.path(work, "gc_maf_strain.tsv"))
+        lc_file <- reshape_maf(raw[["LC-MS"]], "LC-MS", design_lc$run, is_list, file.path(work, "lc_maf_strain.tsv"))
+        note("derived_maf_sha256", file.exists(gc_file) && file.exists(lc_file), paste(sha(gc_file), sha(lc_file), sep = " / "))
         des <- rbind(design_gc, design_lc[!design_lc$run %in% design_gc$run, ])
         cfg <- get("omicGuiConfig", ns)("metabolomics")
         ui <- function(name) get(paste0("mod_metab_", name, "_ui"), envir = ns)
@@ -487,15 +561,16 @@ main <- function() {
         steps <- function(A) {
             A$run("import", "import", function(A) {
                 A$defaults(ui("import"), "import")
-                A$set(list(`import-assay1_name` = "GC-MS", `import-vendor_format` = opt$maf_format))
-                if (!is.na(opt$is_pattern)) A$set(list(`import-is_pattern` = opt$is_pattern))
+                # the frozen reader (T2, S3); the standards come from the reshaped file's own flag column
+                A$set(list(`import-assay1_name` = "GC-MS", `import-vendor_format` = "metabolights_maf"))
                 A$upload("import-assay1_file_std", gc_file)
                 A$set(list(`import-assay2_name` = "LC-MS"))
                 A$upload("import-assay2_file_std", lc_file)
                 A$set(list(`import-sanitize_names` = FALSE))
                 A$set(list(`import-process_import` = 1L))
             })
-            A$run("design", "design", function(A) { state$des <- design_steps(A, des, "~ 0 + group + batch") })
+            # K443D-09 (VAL-1095): the package default `~ 0 + group`, the batch declared (the default does not switch on a declared batch)
+            A$run("design", "design", function(A) { state$des <- design_steps(A, des, "~ 0 + group") })
             A$run("qc_intensity", "qc", function(A) { A$defaults(ui("qc_intensity"), "qc-intensity"); A$set(list(`qc-intensity-apply_filter` = 1L)) })
             A$run("qc_duplicates", "qc", function(A) {
                 A$defaults(ui("qc_duplicates"), "qc-duplicates")
@@ -511,14 +586,15 @@ main <- function() {
                 say("ITSD notice: %s", paste(used, collapse = " || "))
                 state$itsd_notice <- paste(used, collapse = " || ")
             })
+            # K443D-06: the norm tab's own "Apply Correlation Filter" at the panel's default threshold; the driver sets no threshold
             A$run("correlation", "norm", function(A) { A$set(list(`norm-apply_correlation_filter` = 1L)) })
             A$run("session_export", "norm", function(A) A$set(list(`norm-export_session` = 1L)))
             A$run("da_load", "de", function(A) A$set(list(`de-load_filtered_session` = 1L)))
             A$run("da", "de", function(A) {
-                A$set(list(`de-formula_string` = "~ 0 + group + batch", `de-da_q_val_thresh` = 0.05, `de-treat_lfc_cutoff` = 0))
+                A$set(list(`de-formula_string` = "~ 0 + group", `de-da_q_val_thresh` = 0.05, `de-treat_lfc_cutoff` = 0))
                 A$set(list(`de-run_da_analysis` = 1L))
             })
-            state$gate <- da_gate(A, "metabolomics", NA_integer_, "~ 0 + group + batch")
+            state$gate <- da_gate(A, "metabolomics", NA_integer_, "~ 0 + group")
             target <- file.path(out_dir, "integration", "metabolomics")
             written <- tryCatch(get("writeOmicsIntegrationInput", ns)(get("metabolomicsDeclarationBinding", ns), A$manager(), target), error = function(e) e)
             note("metab_integration_input_written", isTRUE(as.vector(written)), if (inherits(written, "error")) conditionMessage(written) else "writeOmicsIntegrationInput")
@@ -526,16 +602,23 @@ main <- function() {
         }
         drive_module(list(name = "metab", omic = "metabolomics", server = get("mod_metabolomics_server", ns), id = "metabolomics_workflow",
             tabs = "metabolomics_tabs", steps = steps))
+        note("no_error_notifications_through_metabolomics", ERRS$n == 0L, sprintf("%d error notification(s) in the run so far%s", ERRS$n, if (ERRS$n) paste0(": ", paste(ERRS$texts, collapse = " || ")) else ""))
         if (!is.null(state$target) && dir.exists(state$target)) {
             input <- tryCatch(get("readIntegrationInput", ns)(state$target), error = function(e) e)
             if (inherits(input, "error")) note("metab_integration_input_valid", FALSE, conditionMessage(input)) else {
                 note("metab_views", length(input$views) == 2L, paste(names(input$views), collapse = ","))
+                for (v in input$manifest$views) note(paste0("i2_metab_view_columns_", v$name), identical(as.integer(v$columns), 12L), paste(v$columns))
                 keys <- keyed_design(opt$type_gc, FALSE)
                 bio <- as.character(input$samples[[input$manifest$biological_sample_column]])
                 run <- sub(".*?([0-9]{4,}).*", "\\1", as.character(input$samples[[input$manifest$sample_id_column]]), perl = TRUE)
                 note("metab_biological_sample_keys", identical(bio, keys$key[match(run, keys$run)]), paste(bio, collapse = ","))
+                k <- p2_keyset(bio, P2_KEYS$metab)
+                note("i2_metab_keys", k$ok, k$detail)
+                b <- p2_batch_labels(as.character(input$samples$batch), 12L)
+                note("i2_metab_batch_labels", b$ok, b$detail)
+                say("metabolomics manifest differential_analysis: %s", if (is.null(input$manifest$differential_analysis)) "absent" else p2_da_block(input$manifest$differential_analysis, "~ 0 + group")$detail)
                 # the standards are used and removed by the normalisation (the step's notice names them); the input holds none
-                note("metab_internal_standards_used", grepl("used 2 \\(GC-MS\\) and 3 \\(LC-MS\\) rows", state$itsd_notice %||% "") || identical(opt$mode, "real"),
+                note("metab_internal_standards_used", grepl("used 2 \\(GC-MS\\) and 3 \\(LC-MS\\) rows", state$itsd_notice %||% ""),
                     state$itsd_notice %||% "no notice")
                 result_integration$metab <- list(manifest = input$manifest, samples = input$samples, dir = state$target)
             }
@@ -565,7 +648,6 @@ main <- function() {
         sha256 = vapply(file.path(out_dir, files), sha, ""), stringsAsFactors = FALSE), file.path(out_dir, "outputs-sha256.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
     all <- do.call(rbind, checks)
     utils::write.table(all, file.path(out_dir, "checks.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
-    if (opt$negative_control) all$ok[all$check == "df_gate_rna"] <- TRUE
     ok <- all(all$ok)
     say("RESULT %s: %d of %d checks pass", if (ok) "PASS" else "FAIL", sum(all$ok), nrow(all))
     ok
