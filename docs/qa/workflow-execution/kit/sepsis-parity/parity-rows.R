@@ -50,19 +50,21 @@ pp_family_rows <- function(acc, omic, source, row_id, fam_o, fam_t) {
 }
 
 #' Effect measures (the headline) and rank concordance. band_ok FALSE: numbers without a band (plan I-match).
-pp_effect_rows <- function(acc, omic, source, M, band_ok = TRUE) {
+pp_effect_rows <- function(acc, omic, source, M, band_ok = TRUE, scale = FALSE) {
     sp <- pm_spearman(M$lo, M$lt)
     pp_add(acc, omic, source, "E", "spearman_rho", n = sp[["n"]], estimate = sp[["rho"]], lo = sp[["lo"]], hi = sp[["hi"]],
         label = if (band_ok) pm_band(sp[["rho"]]) else NA_character_)
     fin <- is.finite(M$lo) & is.finite(M$lt)
-    sh <- pm_shift(M$lo, M$lt)
-    pp_add(acc, omic, source, "E", "shift_median", n = sum(fin), estimate = sh[["median"]], lo = sh[["q1"]], hi = sh[["q3"]])
-    pp_add(acc, omic, source, "E", "shift_mad_abs", n = sum(fin), estimate = sh[["mad_abs"]])
-    pp_add(acc, omic, source, "E", "slope", n = sum(fin), estimate = pm_slope(M$lo, M$lt))
+    if (!scale) {   # a scale outcome of the orientation check drops the fold-change measures (shift, slope) and keeps the rank and sign measures
+        sh <- pm_shift(M$lo, M$lt)
+        pp_add(acc, omic, source, "E", "shift_median", n = sum(fin), estimate = sh[["median"]], lo = sh[["q1"]], hi = sh[["q3"]])
+        pp_add(acc, omic, source, "E", "shift_mad_abs", n = sum(fin), estimate = sh[["mad_abs"]])
+        pp_add(acc, omic, source, "E", "slope", n = sum(fin), estimate = pm_slope(M$lo, M$lt))
+    }
     nz <- fin & M$lo != 0 & M$lt != 0
     same <- sum(sign(M$lo[nz]) == sign(M$lt[nz])); ex <- pm_exact(same, sum(nz))
     pp_add(acc, omic, source, "E", "sign_all_share", n = sum(nz), k = same, estimate = if (sum(nz)) same / sum(nz) else NA_real_, lo = ex[[1L]], hi = ex[[2L]])
-    ct <- pm_cat(M$id, M$po, M$lo, M$ord_t, M$lt)
+    ct <- pm_cat(M$id, M$po, M$lo, M$ord_t, M$lt)   # ties: by |log2 FC|, then by the in-memory feature identifier (M$id)
     for (i in seq_len(nrow(ct))) {
         pp_add(acc, omic, source, "E", "cat_value", n = nrow(M), k = ct$k[[i]], estimate = ct$cat[[i]])
         pp_add(acc, omic, source, "E", "cat_chance", n = nrow(M), k = ct$k[[i]], estimate = ct$chance[[i]])
@@ -88,13 +90,17 @@ pp_call_rows <- function(acc, omic, source, M, cr) {
     pp_add(acc, omic, source, id, "cell_ours_only", n = N, estimate = ov$ours_only)
     pp_add(acc, omic, source, id, "cell_theirs_only", n = N, estimate = ov$theirs_only)
     pp_add(acc, omic, source, id, "cell_neither", n = N, estimate = ov$neither)
-    w <- pm_wilson(ov$same, ov$theirs)
-    pp_add(acc, omic, source, id, "recovery_theirs_by_ours", n = ov$theirs, k = ov$same, estimate = ov$same / ov$theirs, lo = w[[1L]], hi = w[[2L]])
+    # the two recovery rows are written together or not at all (both suppressed, counted, when either side has fewer than 3 features)
+    if (ov$theirs >= PM$min_features && ov$ours >= PM$min_features) {
+        w <- pm_wilson(ov$same, ov$theirs)
+        pp_add(acc, omic, source, id, "recovery_theirs_by_ours", n = ov$theirs, k = ov$same, estimate = ov$same / ov$theirs, lo = w[[1L]], hi = w[[2L]])
+        w <- pm_wilson(ov$same, ov$ours)
+        pp_add(acc, omic, source, id, "recovery_ours_by_theirs", n = ov$ours, k = ov$same, estimate = ov$same / ov$ours, lo = w[[1L]], hi = w[[2L]])
+    } else acc$suppressed <- acc$suppressed + 2L
     pp_add(acc, omic, source, id, "chance_theirs_by_ours", n = N, k = ov$ours, estimate = ov$ours / N)
-    w <- pm_wilson(ov$same, ov$ours)
-    pp_add(acc, omic, source, id, "recovery_ours_by_theirs", n = ov$ours, k = ov$same, estimate = ov$same / ov$ours, lo = w[[1L]], hi = w[[2L]])
     pp_add(acc, omic, source, id, "chance_ours_by_theirs", n = N, k = ov$theirs, estimate = ov$theirs / N)
-    pp_add(acc, omic, source, id, "jaccard", n = ov$union, k = ov$same, estimate = ov$same / ov$union)
+    # Jaccard = the same-direction overlap over the union of the two call sets (stated by the label)
+    pp_add(acc, omic, source, id, "jaccard", n = ov$union, k = ov$same, estimate = ov$same / ov$union, label = "same_direction_over_union")
     ex <- pm_exact(ov$same, ov$both)
     pp_add(acc, omic, source, id, "sign_both_share", n = ov$both, k = ov$same, estimate = ov$same / ov$both, lo = ex[[1L]], hi = ex[[2L]])
     if (any(!is.na(M$as))) pp_add(acc, omic, source, id, "app_adj_calls", n = N, estimate = sum(pm_call(M$as, M$lo, cr$fc)))
@@ -102,10 +108,15 @@ pp_call_rows <- function(acc, omic, source, M, cr) {
 }
 
 #' Everything for one source of one omic or view.
-pp_source_rows <- function(acc, omic, source, M, call_rows, fam_o, fam_t, total_ours, total_theirs, mt, design_code, look_code) {
+#' scale TRUE (orientation outcome "scale"): the (ii) rows (the fold-change rule), shift, slope are not written; a status row says so.
+pp_source_rows <- function(acc, omic, source, M, call_rows, fam_o, fam_t, total_ours, total_theirs, mt, design_code, look_code, scale = FALSE) {
     flag <- pp_match_rows(acc, omic, source, total_ours, total_theirs, mt)
     pp_design_rows(acc, omic, source, design_code, look_code)
-    pp_effect_rows(acc, omic, source, M, band_ok = !identical(flag, "no_band"))
+    if (scale) {
+        pp_add(acc, omic, source, "E", "fc_dropped", label = "scale")
+        call_rows <- Filter(function(cr) !isTRUE(cr$fc), call_rows)
+    }
+    pp_effect_rows(acc, omic, source, M, band_ok = !identical(flag, "no_band"), scale = scale)
     for (cr in call_rows) {
         pp_family_rows(acc, omic, source, cr$id, fam_o, fam_t)
         pp_call_rows(acc, omic, source, M, cr)

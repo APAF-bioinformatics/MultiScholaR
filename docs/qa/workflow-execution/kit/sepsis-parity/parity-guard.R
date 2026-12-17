@@ -10,13 +10,13 @@ PG_MIN_FEATURES <- 3L
 PG_SIDES <- c("ours", "theirs")
 PG_HASH_NAMES <- c("workbook", "sd7", "sd9", "sd10", "geo_counts", "geo_gff", "maf_gc", "maf_lc", "design", "go", "mapping",
     "p3_da", "da_proteins", "da_rna", "da_gc", "da_lc", "script_parity", "script_handler", "script_guard", "script_measures", "script_rows", "script_selftest",
-    "script_declaration", "plan")
+    "script_declaration", "script_runner", "script_p2gate", "script_dryrun", "p3_record", "plan")
 PG_HASH_MEASURES <- paste0("hash_", PG_HASH_NAMES)
 
 # measures that summarise no feature count (n may be missing); every other measure needs n of at least 3
 PG_NOFEAT <- c(PG_HASH_MEASURES, "omic_status", "design_label", "earlier_look", "suppressed_rows", "app_formula_ok", "app_residual_df",
     "app_contrast_ok", "app_status_current", "app_hash_ok", "orient_status", "o_e_status", "regen_equal", "adj1_method", "sig_status",
-    "crit_status", "family_theirs", "g_verdict_ours", "g_verdict_theirs", "match_flag", "samples_n")
+    "crit_status", "family_theirs", "g_verdict_ours", "g_verdict_theirs", "match_flag", "samples_n", "samples_theirs", "fc_dropped")
 
 PG_MEASURES <- c(PG_NOFEAT,
     "spearman_rho", "shift_median", "shift_mad_abs", "slope", "sign_all_share", "sign_both_share",
@@ -27,7 +27,7 @@ PG_MEASURES <- c(PG_NOFEAT,
     "cat_value", "cat_chance", paste0("tied_share_", PG_SIDES),
     "match_exact_n", "match_second_n", "match_excluded_ours", "match_excluded_theirs", "match_share_theirs", "match_share_ours",
     "orient_n", "orient_share", "orient_slope",
-    "adj1_share_bh", "adj1_share_bonferroni", "adj1_missing_n", "adj2_within_n", "adj2_spearman", "adj3_equal_n",
+    "adj1_share_bh", "adj1_share_bonferroni", "adj1_missing_n", "adj1_missing_p_also", "adj2_within_n", "adj2_spearman", "adj3_equal_n",
     "sig_recomputed", "sig_given", "crit_n",
     paste0("g_in_group_", PG_SIDES), paste0("g_quantified_", PG_SIDES), paste0("g_up_", PG_SIDES), paste0("g_down_", PG_SIDES),
     paste0("g_sig_", PG_SIDES))
@@ -36,7 +36,7 @@ PG_LABELS <- c("high", "moderate", "low", "no_band", "flagged", "ok",
     "pass", "fail", "stop", "not_run", "recorded", "reversed", "scale", "few", "suppressed", "not_known",
     "agree", "disagree", "mixed", "not_testable", "none",
     "bh", "bonferroni", "neither",
-    "exact", "second_key",
+    "exact", "second_key", "same_direction_over_union",
     "D-PROT", "D-RNA", "D-METAB", "L-PROT", "L-RNA", "L-METAB",
     paste0("E0", 1:9), "E99")
 

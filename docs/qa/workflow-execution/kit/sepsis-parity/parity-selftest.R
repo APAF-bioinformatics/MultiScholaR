@@ -115,6 +115,26 @@ st_fixtures <- list(
         writeLines(sub("0.9", "0.8", readLines(p), fixed = TRUE), p)
         "reread_differs" %in% pg_reread(p, pg_format(st_good()))
     },
+    scale_outcome_drops_only_the_fold_change_measures = function() {
+        pg_reset_universe(); on.exit(pg_reset_universe())
+        M <- st_synthetic_M(); pg_register(M$id)
+        acc <- pp_new()
+        mt <- list(io = seq_len(nrow(M)), it = seq_len(nrow(M)), how = rep("exact", nrow(M)), excluded_ours = 0L, excluded_theirs = 0L)
+        pp_source_rows(acc, "rna", "sd7", M, list(list(id = "R-i", fc = FALSE), list(id = "R-ii", fc = TRUE)), 200L, NA, 210L, 220L, mt, "D-RNA", "L-RNA", scale = TRUE)
+        tab <- pp_table(acc)
+        length(pg_check(tab)) == 0L && !any(tab$measure_id %in% c("shift_median", "shift_mad_abs", "slope")) && !any(tab$row_id == "R-ii") &&
+            any(tab$row_id == "R-i") && any(tab$measure_id == "spearman_rho") && any(tab$measure_id == "sign_all_share") &&
+            any(tab$measure_id == "cat_value") && any(tab$measure_id == "fc_dropped" & tab$label %in% "scale")
+    },
+    recovery_rows_are_suppressed_together = function() {
+        pg_reset_universe(); on.exit(pg_reset_universe())
+        M <- st_synthetic_M(); M$at <- rep(1, nrow(M)); pg_register(M$id)
+        acc <- pp_new()
+        pp_call_rows(acc, "rna", "sd7", M, list(id = "R-i", fc = FALSE))
+        n_suppressed <- acc$suppressed
+        tab <- pp_table(acc)
+        n_suppressed >= 2L && !any(tab$measure_id %in% c("recovery_theirs_by_ours", "recovery_ours_by_theirs")) && any(tab$measure_id == "chance_theirs_by_ours")
+    },
     rows_of_a_planted_comparison_pass_the_guard = function() {
         pg_reset_universe(); on.exit(pg_reset_universe())
         M <- st_synthetic_M(); pg_register(M$id)
