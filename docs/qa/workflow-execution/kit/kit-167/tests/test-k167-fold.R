@@ -112,3 +112,50 @@ test_that("T-M15-1: V9's control restores the caller's random state", {
     invisible(sc$k167V9Control(pairs, sprintf("S%02d", 1:40), ref_order, seed = 5L))
     expect_identical(.Random.seed, before)
 })
+
+test_that("T-M10-2: the counted units table has 40 units and no seed 0; the lifecycle table holds only SF370 seed 0", {
+    cu <- gen$k167CountedUnits()
+    lu <- gen$k167LifecycleUnits()
+    expect_identical(nrow(cu), 40L)
+    expect_false(any(cu$seed_index == 0L))
+    expect_identical(anyDuplicated(cu$unit), 0L)
+    expect_identical(sort(unique(cu$reference)), sort(gen$K167_V8_REFERENCES))
+    expect_identical(lu$unit, c("UP000000750_s0_main", "UP000000750_s0_disjoint"))
+    expect_identical(length(intersect(cu$unit, lu$unit)), 0L)
+    expect_identical(gen$k167ConstructionSeed(4L, 0L), 20261163L)
+})
+
+test_that("T-M10-3: a construction has four LF-byte hashed files, the arm check passes on a regeneration and stops on a changed byte", {
+    ref <- toyReference()
+    elig <- ref[nchar(ref$sequence) >= 30L, ]
+    g <- gen$k167Groups(elig)
+    con <- gen$k167Construct(ref, seed = 20261124L, kind = "main", groups = g)
+    h <- gen$k167ConstructionHashes(con, "UP000000750", 2L, "main")
+    expect_identical(h$role, c("strain", "reference", "truth", "removed"))
+    expect_identical(h$file[[1L]], "UP000000750_s2_main.strain.faa")
+    expect_false(any(grepl("\r", unlist(gen$k167ConstructionText(con)), fixed = TRUE)))
+    expect_identical(h$sha256, gen$k167ConstructionHashes(
+        gen$k167Construct(ref, seed = 20261124L, kind = "main", groups = g), "UP000000750", 2L, "main")$sha256)
+    expect_silent(gen$k167VerifyConstruction(con, h, "UP000000750", 2L, "main"))
+    con$truth$class[[1L]] <- paste0(con$truth$class[[1L]], "x")
+    expect_error(gen$k167VerifyConstruction(con, h, "UP000000750", 2L, "main"), "truth")
+    d <- tempfile()
+    w <- gen$k167WriteConstruction(gen$k167Construct(ref, seed = 20261124L, kind = "main", groups = g), d,
+                                   "UP000000750", 2L, "main")
+    expect_identical(unname(vapply(file.path(d, w$file), function(f) digest::digest(file = f, algo = "sha256"), "")),
+                     w$sha256)
+})
+
+test_that("T-M10-4: k167E8Decide takes its units from the counted units table", {
+    f7 <- k167Source("gate-f7.R")
+    tab <- tempfile(fileext = ".tsv")
+    utils::write.table(data.frame(unit = c("u01", "u02")), tab, sep = "\t", quote = FALSE, row.names = FALSE)
+    p <- tempfile(fileext = ".tsv")
+    rows <- data.frame(unit = c("u01", "u02", "u99"), metric = "e8c", status = c("n=100;right=99", "n=100;right=98", "n=100;right=10"),
+                       stringsAsFactors = FALSE)
+    utils::write.table(rows, p, sep = "\t", quote = FALSE, row.names = FALSE)
+    a <- f7$k167E8Decide(p, units = tab)
+    b <- f7$k167E8Decide(p, units = c("u01", "u02"))
+    expect_identical(a$e8c$n, 200L)
+    expect_identical(a$e8c$x, b$e8c$x)
+})

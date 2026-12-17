@@ -267,19 +267,90 @@ k167Construct <- function(reference, seed, kind = c("main", "disjoint"), groups 
     })
 }
 
-#' Write a construction (UniProt-style reference FASTA, plain-header strain FASTA, truth table); the
-#' returned table is the file hashes the counted declaration carries
+#' The four references in the order of their seeds (`k167ConstructionSeed(ref_index, j)`; SF370 is index 4,
+#' so seed 0 there is 20261163, the lifecycle seed). K167M-10.
+K167_V8_REFERENCES <- c("UP000000625", "UP000008816", "UP000000265", "UP000000750")
+K167_V8_KINDS <- c("main", "disjoint")
+
+#' Unit id of a construction: `<UPID>_s<j>_<kind>`
+k167UnitId <- function(upid, j, kind) sprintf("%s_s%d_%s", upid, as.integer(j), kind)
+
+#' The counted units table of V8: seeds 1 to 5 of each reference, main and disjoint (40 rows). Seed 0 of
+#' SF370 is never listed (the counted phase runs every unit of the table, so a lifecycle unit in it would be
+#' counted; K167M-10). Columns `unit`, `unit_role`, plus `reference`, `seed_index`, `kind` for the arm.
+k167CountedUnits <- function() {
+    g <- expand.grid(kind = K167_V8_KINDS, j = 1:5, reference = K167_V8_REFERENCES, stringsAsFactors = FALSE)
+    g <- g[order(match(g$reference, K167_V8_REFERENCES), g$j, match(g$kind, K167_V8_KINDS)), ]
+    data.frame(unit = k167UnitId(g$reference, g$j, g$kind), unit_role = "independent", reference = g$reference,
+               seed_index = g$j, kind = g$kind, stringsAsFactors = FALSE, row.names = NULL)
+}
+
+#' The lifecycle units of V8: the sixth SF370 seed (index 0), main and disjoint; never counted.
+k167LifecycleUnits <- function() {
+    data.frame(unit = k167UnitId("UP000000750", 0L, K167_V8_KINDS), unit_role = "independent",
+               reference = "UP000000750", seed_index = 0L, kind = K167_V8_KINDS, stringsAsFactors = FALSE)
+}
+
+K167_CONSTRUCTION_FILES <- c(strain = "{reference}_s{seed}_{kind}.strain.faa",
+                             reference = "{reference}_s{seed}_{kind}.reference.faa",
+                             truth = "{reference}_s{seed}_{kind}.truth.tsv",
+                             removed = "{reference}_s{seed}_{kind}.removed.tsv")
+
+#' File names of a construction from the `{reference}`, `{seed}` and `{kind}` placeholders
+k167ConstructionFileNames <- function(upid, j, kind) {
+    vapply(K167_CONSTRUCTION_FILES, function(f) {
+        f <- sub("{reference}", upid, f, fixed = TRUE)
+        f <- sub("{seed}", as.character(as.integer(j)), f, fixed = TRUE)
+        sub("{kind}", kind, f, fixed = TRUE)
+    }, "")
+}
+
+#' The LF text of the four files of a construction (a UniProt-style reference FASTA, a plain-header strain
+#' FASTA, the truth table, the removed list); these are the bytes the counted declaration hashes.
+k167ConstructionText <- function(con) {
+    tsv <- function(d) {
+        out <- utils::capture.output(utils::write.table(d, sep = "\t", quote = FALSE, row.names = FALSE,
+                                                         na = "NA", eol = "\n"))
+        paste0(paste(out, collapse = "\n"), "\n")
+    }
+    list(strain = paste0(paste0(">", con$strain$id, "\n", con$strain$sequence, collapse = "\n"), "\n"),
+         reference = paste0(paste0(">sp|", con$reference$accession, "|", con$reference$accession,
+                                   "_K167 construction OS=K167 OX=0 PE=1 SV=1\n", con$reference$sequence,
+                                   collapse = "\n"), "\n"),
+         truth = tsv(con$truth), removed = tsv(con$removed))
+}
+
+k167Sha256Text <- function(text) digest::digest(charToRaw(enc2utf8(text)), algo = "sha256", serialize = FALSE)
+
+#' The hash rows of a construction: `unit`, `role`, `file` (placeholders filled), `sha256`, `bytes`
+k167ConstructionHashes <- function(con, upid, j, kind) {
+    text <- k167ConstructionText(con)
+    nm <- k167ConstructionFileNames(upid, j, kind)
+    data.frame(unit = k167UnitId(upid, j, kind), role = names(text), file = unname(nm[names(text)]),
+               sha256 = vapply(text, k167Sha256Text, ""), bytes = vapply(text, function(t) nchar(t, "bytes"), 1L),
+               stringsAsFactors = FALSE, row.names = NULL)
+}
+
+#' The counted arm's check: regenerate in memory, compare the LF-byte hashes with the declaration's table
+#' and stop before any mapping on a mismatch.
+k167VerifyConstruction <- function(con, pinned, upid, j, kind) {
+    now <- k167ConstructionHashes(con, upid, j, kind)
+    want <- pinned[pinned$unit == now$unit[[1L]], , drop = FALSE]
+    if (nrow(want) != nrow(now)) stop("no pinned hashes for unit ", now$unit[[1L]])
+    bad <- now$role[now$sha256 != want$sha256[match(now$role, want$role)]]
+    if (length(bad)) stop("construction hash mismatch for unit ", now$unit[[1L]], ": ", paste(bad, collapse = ", "))
+    invisible(now)
+}
+
+#' Write a construction's four files (LF bytes); the returned table is the file hashes
+#' (`k167ConstructionHashes`) the counted declaration carries
 #' @noRd
-k167WriteConstruction <- function(con, dir, name) {
+k167WriteConstruction <- function(con, dir, upid, j, kind) {
     dir.create(dir, recursive = TRUE, showWarnings = FALSE)
-    strain <- file.path(dir, paste0(name, ".strain.faa"))
-    ref <- file.path(dir, paste0(name, ".reference.faa"))
-    truth <- file.path(dir, paste0(name, ".truth.tsv"))
-    writeLines(paste0(">", con$strain$id, "\n", con$strain$sequence), strain)
-    writeLines(paste0(">sp|", con$reference$accession, "|", con$reference$accession, "_K167 construction OS=K167 OX=0 PE=1 SV=1\n",
-                      con$reference$sequence), ref)
-    utils::write.table(con$truth, truth, sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
-    files <- c(strain, ref, truth)
-    data.frame(file = basename(files), sha256 = vapply(files, function(f) digest::digest(file = f, algo = "sha256"), ""),
-               bytes = file.size(files), stringsAsFactors = FALSE, row.names = NULL)
+    text <- k167ConstructionText(con)
+    h <- k167ConstructionHashes(con, upid, j, kind)
+    for (i in seq_len(nrow(h))) {
+        writeBin(charToRaw(text[[h$role[[i]]]]), file.path(dir, h$file[[i]]))
+    }
+    h
 }

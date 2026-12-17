@@ -72,8 +72,12 @@ k167E8Interval <- function(status, metric = c("e8a", "e8c", "e8b"), conf = 0.95)
          pass = interval_pass && per_seed_ok)
 }
 
-#' E8a, E8c and E8b for the per-seed rows of `metrics.tsv` whose unit is in `units` (counted seeds)
+#' E8a, E8c and E8b for the per-seed rows of `metrics.tsv` whose unit is in `units` (counted seeds). `units` is
+#' the unit ids or the path of the counted units table (column `unit`; seed 0 is not in it, K167M-10).
 k167E8Decide <- function(path, units) {
+    if (length(units) == 1L && grepl("\\.tsv$", units) && file.exists(units)) {
+        units <- utils::read.delim(units, colClasses = "character", quote = "")$unit
+    }
     m <- utils::read.delim(path, colClasses = "character", na.strings = character(), quote = "",
                            stringsAsFactors = FALSE)
     stats::setNames(lapply(names(K167_E8_RULE), function(id) {
