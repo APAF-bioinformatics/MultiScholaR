@@ -2,6 +2,27 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (KIT-431). On Windows each step's worker now runs under an operating-system memory limit equal to the
+   limit the application already works out for the step. Windows refuses the memory a worker asks for beyond the limit, so the limit
+   holds; the application stops the step and reports it as a memory-limit stop, as on Linux with systemd, when Windows tells it
+   (Windows does not guarantee that message; if it does not arrive the step ends as an ordinary failure or at its time limit, and the limit still held).
+   The limit applies to each step's worker (and any process the worker starts), not to the whole application. The Linux plain launcher
+   (used where systemd cannot hold the limit) and steps that run inside the application (macOS, and any computer where the plain
+   launcher cannot start) have no hard limit: the limit is used only to size the work. If Windows cannot apply the limit to a step,
+   the step runs without it and its record says so.
+ * DRAFT WORDING FOR THE OWNER (KIT-440). On Linux, the program's R now uses the standard reference matrix library (the one the Windows
+   program and the test machines use) instead of an optimised one whose arithmetic depended on the computer's processor. The computer's
+   own system library still does the basic maths functions, and the integration step's Python keeps its own matrix library, so this
+   does not mean every digit is the same on every computer. The installed program was checked so far on two AMD processors, where
+   every analysis matched its stored reference; the test setup with the same R and matrix library also matched every stored reference
+   on the Intel processor on which the earlier differences appeared, but the installed program itself has not yet been run there.
+ * DRAFT WORDING FOR THE OWNER (KIT-436, stages A and B). The integration input can carry the differential analysis results of
+   each data set (log2 fold change, p-value, BH-adjusted p-value per feature and comparison; a new file da_<view>.parquet and a
+   block in the manifest, inside the same input version), for proteomics and transcriptomics only; lipidomics and metabolomics do not
+   carry one. The saved status is current, none, stale or unavailable; a save with
+   no current differential analysis still succeeds and says why. The protein feature table gains a column of the gene names of
+   all members of a protein group. Integration imports the tables, and a new internal function pairs transcripts with proteins
+   by gene and counts agreement between the two layers. No existing result changes; the view itself is not yet in the app.
  * DRAFT WORDING FOR THE OWNER (KIT-429). Integration enrichment no longer says that features "matched" a database when only the
    form of the identifier was checked. For STRING, a name look-up before the submission counts the identifiers sent, those STRING has an
    entry for and those it has none for; the counts are saved with the answer (a new STRING answer has a new checksum; an older one
@@ -2058,7 +2079,7 @@ First staging build with every omic in the distributable (Linux and Windows) and
    shell starts R through) runs each heavy step as a child process of the application where systemd is absent (Windows, or Linux without `systemctl`), or when the
    option `multischolar.workflow_launcher = "process"` is set. The worker keeps the per-step deadline, stops with the
    application and with its whole process tree, and returns its result the same way. Without systemd there is no
-   memory limit on the worker and no memory measurement. Linux with systemd is unchanged. `processx (>= 3.9.0)` and `ps`
+   memory limit on the worker and no memory measurement (KIT-431 later added one on Windows; see the unreleased section). Linux with systemd is unchanged. `processx (>= 3.9.0)` and `ps`
    are now declared imports (both were already installed through `callr`).
  * The packaged desktop application (KIT-134) has its own entry, `runPackagedApplication()` (internal), which the
    bundle's shell starts. It takes the launcher the shell's start-up probe chose and tries, in order: the systemd

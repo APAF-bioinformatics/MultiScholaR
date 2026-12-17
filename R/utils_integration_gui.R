@@ -1267,7 +1267,10 @@ integrationGuiTexts <- function() {
         enrich_direction_oriented = paste("Direction: the factor is oriented so that its largest weight (%s in %s) is",
             "positive (multiplied by %d)."),
         enrich_direction_camera = paste("Up: the term's features rise with the factor more than the other features do",
-            "on average; Down: they rise less, or fall more, than the other features do on average.")
+            "on average; Down: they rise less, or fall more, than the other features do on average."),
+        # KIT-436 stage B (DRAFT WORDING FOR THE OWNER; WORDING-093 rows K436-*): the co- and anti-regulation view's shared
+        # strings, defined with its functions (R/utils_integration_coregulation.R).
+        integrationCoregulationTexts()
     )
 }
 

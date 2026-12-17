@@ -406,6 +406,7 @@ Collate:
     'mod_integration_alignment.R'
     'mod_integration_model.R'
     'utils_integration_results.R'
+    'utils_integration_coregulation.R'
     'mod_integration_results.R'
     'utils_integration_record.R'
     'mod_integration_record.R'
