@@ -265,3 +265,28 @@ test_that("(KIT-445 item 4a) the Summary tab's two button-filled status boxes ar
         expect_gt(regexpr(sprintf("id=\"%s\"", pair[[2L]]), ui, fixed = TRUE), position)
     }
 })
+
+test_that("(KIT-445 merge with KIT-434) a DA record carrying both markers replays under both current rules; one without each replays as made before", {
+    voom <- workflowReplayRuleMarkers$voom_moderation
+    averaging <- workflowReplayRuleMarkers$replicate_averaging
+    treat <- workflowReplayRuleMarkers$treat_moderation
+    both <- workflowDaReplayRuleOptions(list(voom_moderation = voom$current, replicate_averaging_rule = averaging$current,
+        treat_moderation = treat$current))
+    expect_identical(both[[voom$option]], voom$current)
+    expect_identical(both[[averaging$option]], averaging$current)
+    expect_identical(both[[treat$option]], treat$current)
+    earlier <- workflowDaReplayRuleOptions(list())
+    expect_identical(earlier[[voom$option]], voom$earlier)
+    expect_identical(earlier[[averaging$option]], averaging$earlier)
+    expect_identical(earlier[[treat$option]], treat$earlier)
+    # each marker is read on its own
+    only_voom <- workflowDaReplayRuleOptions(list(voom_moderation = voom$current))
+    expect_identical(only_voom[[voom$option]], voom$current)
+    expect_identical(only_voom[[averaging$option]], averaging$earlier)
+    only_averaging <- workflowDaReplayRuleOptions(list(replicate_averaging_rule = averaging$current))
+    expect_identical(only_averaging[[averaging$option]], averaging$current)
+    expect_identical(only_averaging[[voom$option]], voom$earlier)
+    # a rule token this version cannot replay is still refused
+    expect_error(workflowDaReplayRuleOptions(list(voom_moderation = voom$current, replicate_averaging_rule = "unknown_rule")),
+        class = "workflow_replay_invalid")
+})
