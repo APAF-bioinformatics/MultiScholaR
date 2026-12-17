@@ -1,0 +1,83 @@
+{
+  "requested_by": "KIT-443 step 3 rehearsal at the BIND tree 8eae24cbb (test bed 8874515e, scripts only): P2 fixture checks, integration dry run, synthetic proteomics df check; synthetic/public data; ceiling 2.0 rh",
+  "label": "KIT-443 rehearsal at the BIND tree, test bed kit-443-reh 8874515e",
+  "package_commit": "8874515e34abec622444784c26727087f633d9a2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-id-preflight.R",
+      "args": [
+        "preflight-out"
+      ],
+      "out": "preflight-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-refusal-check.R",
+      "args": [
+        "refusal-out"
+      ],
+      "out": "refusal-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 8
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-driver.R",
+      "args": [
+        "p2-out",
+        "--mode",
+        "fixture",
+        "--omics",
+        "rna,metab"
+      ],
+      "out": "p2-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 25
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-driver.R",
+      "args": [
+        "p2-out-neg",
+        "--mode",
+        "fixture",
+        "--omics",
+        "rna",
+        "--negative-control"
+      ],
+      "out": "p2-out-neg",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 8
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/rehearsal-integration.R",
+      "args": [
+        "p2-out",
+        "rehearsal-int-out"
+      ],
+      "out": "rehearsal-int-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/rehearsal-prot-df.R",
+      "args": [
+        "rehearsal-prot-out"
+      ],
+      "out": "rehearsal-prot-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 35
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
