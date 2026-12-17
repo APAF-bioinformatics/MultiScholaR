@@ -224,7 +224,9 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
         output$concordance_text <- shiny::renderUI({
             value <- results()
             shiny::req(usable(value))
-            lines <- integrationConcordanceText(value$concordance, texts)
+            # KIT-438 (section 8a): where the co- and anti-regulation view is available (option on, both omics with a current
+            # differential analysis sharing a comparison) one sentence points to it; elsewhere the sentences as before.
+            lines <- integrationCoregulationConcordanceLines(value$concordance, workflow_data$state_manager, texts)
             shiny::tagList(lapply(lines, shiny::p))
         })
         output$stability_intro <- shiny::renderUI({

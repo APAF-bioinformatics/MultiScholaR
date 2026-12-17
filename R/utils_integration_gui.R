@@ -1268,6 +1268,103 @@ integrationGuiTexts <- function() {
             "positive (multiplied by %d)."),
         enrich_direction_camera = paste("Up: the term's features rise with the factor more than the other features do",
             "on average; Down: they rise less, or fall more, than the other features do on average."),
+        # KIT-438 (DRAFT WORDING FOR THE OWNER; WORDING-093 rows K438-*): the co- and anti-regulation tab's own strings (the cell
+        # headers, class words, summary sentences, caveats, notices and refusals are KIT-436's, below).
+        tab_coregulation = " Co- and anti-regulation",
+        step_coregulation = "Co-regulation",
+        cor_view_intro_glyph = paste("Each gene is drawn as a pair of markers: the upper marker is its RNA, the lower marker its",
+            "protein. The fill is the log2 fold change on one colour scale for both; a circle means the change was called in that",
+            "data set, a square means it was not."),
+        cor_view_intro_grid = paste("The columns say what the RNA did and the rows what the protein did (higher, no evidence of",
+            "change, or lower). Genes that changed in the same direction are on the diagonal from bottom left to top right; genes",
+            "that changed in opposite directions are on the other diagonal."),
+        cor_view_intro_source = paste("This view reads each omic's own differential analysis as it was saved from its Summary tab;",
+            "nothing is calculated again here."),
+        cor_view_not_imported = "Import the omics first: this view reads the import.",
+        cor_view_comparison_label = "Comparison",
+        cor_view_alpha_label = "Threshold on the adjusted p-value (for both data sets)",
+        cor_view_auto_hint = "Leave empty to use the value of the differential analyses.",
+        cor_view_limit_label = "Colour limit (log2 fold change)",
+        cor_view_factor_label = "Keep only genes with the largest weights on this factor",
+        cor_view_factor_none = "No filter",
+        # %s: the reason (the filter's own sentence).
+        cor_view_factor_unavailable = "The factor filter is not available: %s",
+        cor_view_topn_label = "Number of features per data set",
+        cor_view_topn_invalid = "The number of features must be a whole number of at least 1.",
+        cor_view_centre_label = "Show the genes without evidence in either data set",
+        cor_view_apply = "Apply the settings above",
+        cor_view_apply_hint = "Changes to the settings above take effect when you press Apply.",
+        cor_view_building = "Pairing the genes of the two data sets (once for each import)",
+        cor_view_working = "Calculating the view",
+        # %s: the cell's header, then %d: the genes of the cell.
+        cor_view_header_total = "%s (%d)",
+        # %d: the genes drawn, the genes of the cell, the genes of the cell.
+        cor_view_header_cap = "first %d of %d shown; all %d are in the table",
+        # %d: the genes of the centre cell.
+        cor_view_centre_collapsed = "%d genes; tick \"Show the genes without evidence in either data set\" to draw them",
+        cor_view_no_webgl = paste("This browser cannot use the faster way of drawing, so a large grid shows the first genes of",
+            "each cell only; the table lists all genes."),
+        cor_view_colour_title = "log2 fold change",
+        # %s: the colour limit.
+        cor_view_colour_low = "%s or lower",
+        cor_view_colour_high = "%s or higher",
+        # %s: the gene; the RNA identifier, log2 fold change, adjusted p-value; the protein group, log2 fold change, adjusted p-value.
+        cor_view_hover = "%s<br>RNA %s: log2 fold change %s, adjusted p-value %s<br>Protein group %s: log2 fold change %s, adjusted p-value %s",
+        cor_view_search_label = "Search by gene name or identifier",
+        cor_view_search_none = "Nothing matches the search.",
+        # %d: the rows that match, then %d: all rows.
+        cor_view_search_found = "%d of %d rows match; matching genes drawn on the grid are outlined.",
+        # %d: the matches outlined, then %d: all the matches.
+        cor_view_marks_limited = "The grid outlines the first %d matching genes; the table lists all %d.",
+        cor_view_table_heading = "Genes and features",
+        cor_view_pick_label = "Choose a gene (the same as clicking it on the grid)",
+        # %d: the rows listed.
+        cor_view_pick_limited = "The list holds the first %d rows of the table; use the search to narrow it.",
+        cor_view_details_heading = "Selected gene",
+        cor_view_details_none = "Click a marker on the grid, or choose a gene in the table, to see its details here.",
+        cor_view_cell_not_tested = "not tested in both data sets, not drawn",
+        cor_view_field_gene = "Gene",
+        cor_view_field_match = "Matched through",
+        cor_view_field_cell = "Position in the grid",
+        cor_view_field_rna = "RNA feature",
+        cor_view_field_protein = "Protein group",
+        cor_view_field_members = "Protein group members",
+        cor_view_field_protein_genes = "Protein gene names",
+        cor_view_field_dataset = "Data set",
+        cor_view_field_class = "Why it is not drawn",
+        # %s: the data set.
+        cor_view_field_fc = "%s: log2 fold change",
+        cor_view_field_p = "%s: p-value",
+        cor_view_field_padj = "%s: adjusted p-value",
+        cor_view_field_called = "%s: change called",
+        cor_view_field_test = "%s: test",
+        cor_view_field_min_change = "%s: smallest change tested for (log2)",
+        # %s: the data set, then the factor.
+        cor_view_field_weight = "%s: weight on %s",
+        cor_view_level_reference = "reference accession",
+        cor_view_level_identifier = "identifier",
+        cor_view_level_gene_name = "gene name",
+        cor_view_level_other_name = "alternative gene name",
+        cor_view_called_up = "yes, higher",
+        cor_view_called_down = "yes, lower",
+        cor_view_called_no = "no",
+        cor_view_called_not_tested = "not tested",
+        cor_view_col_gene = "Gene",
+        cor_view_col_kind = "Position or reason",
+        cor_view_col_rna_id = "RNA feature",
+        cor_view_col_rna_fc = "RNA log2 fold change",
+        cor_view_col_rna_padj = "RNA adjusted p-value",
+        cor_view_col_protein_id = "Protein group",
+        cor_view_col_protein_fc = "Protein log2 fold change",
+        cor_view_col_protein_padj = "Protein adjusted p-value",
+        cor_view_summary_heading = "Summary",
+        cor_view_classes_heading = "Features by pairing",
+        cor_view_col_class = "Features",
+        cor_view_subset_heading = "Subset chosen by the factor filter",
+        cor_view_help_heading = "What this view shows and does not show",
+        # The Results tab's sentence in place of the protein-against-RNA sentence, where the view is available.
+        cor_view_results_pointer = paste("Each gene's RNA and protein changes for this comparison are compared gene by gene in",
+            "the Co- and anti-regulation tab, the last tab of this workflow."),
         # KIT-436 stage B (DRAFT WORDING FOR THE OWNER; WORDING-093 rows K436-*): the co- and anti-regulation view's shared
         # strings, defined with its functions (R/utils_integration_coregulation.R).
         integrationCoregulationTexts()
@@ -1294,13 +1391,19 @@ integrationGuiConfig <- function() {
         tab("integration_enrichment", "enrichment", "tab_enrichment", "project-diagram", "step_enrichment"),
         # KIT-142: the Record tab (the analysis record, the study parameters and the report).
         tab("integration_record", "record", "tab_record", "file-alt", "step_record"))
+    bus <- list(state_manager = NULL, tab_status = NULL, integration_scan = NULL, integration_import = NULL,
+        integration_alignment = NULL, integration_model = NULL, integration_results = NULL, integration_enrichment = NULL,
+        integration_record = NULL)
+    # KIT-438: the co- and anti-regulation tab is the last tab (so it is no link of the status chain before the Record tab) and
+    # exists only with the option `MultiScholaR.coregulation_view` (default off).
+    if (integrationCoregulationViewEnabled()) {
+        tabs <- c(tabs, list(tab("integration_coregulation", "coregulation", "tab_coregulation", "th-large", "step_coregulation")))
+        bus["integration_coregulation"] <- list(NULL)
+    }
     shell <- list(omic_type = "integration", prefix = "integration", testid = "integration",
         label = texts[["workflow_label"]], label_lower = "integration", header_icon = NULL,
         tabset_id = "integration_tabs", tab_style = "icon_in_title", routes = "integration", tabs = tabs,
-        bus = list(state_manager = NULL, tab_status = NULL, integration_scan = NULL, integration_import = NULL,
-            integration_alignment = NULL, integration_model = NULL, integration_results = NULL, integration_enrichment = NULL,
-            integration_record = NULL),
-        bus_registration = "userData")
+        bus = bus, bus_registration = "userData")
     validateOmicGuiShell(shell, omicGuiConfigSchema())
     list(shell = shell, texts = texts)
 }
