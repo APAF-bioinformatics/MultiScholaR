@@ -680,6 +680,12 @@ runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, con
       type = "warning", duration = 8)
     return(invisible(FALSE))
   }
+  # KIT-432 fold-in 1 (M1): "My own file" without a chosen file is refused, never run silently on UniProt.
+  if (isTRUE(config$annotation_table$supported) && identical(input$annotation_source, "file") &&
+      (is.null(input$annotation_file) || !nrow(input$annotation_file))) {
+    shiny::showNotification("Choose your annotation file, or select UniProt (default).", type = "warning") # DRAFT
+    return(invisible(FALSE))
+  }
   # KIT-216 item 13 (KIT-212 F3): the tab keeps its DA manifest after the DA tab clears it; the Run is refused when that
   # manifest is no longer the current DA of the head's table.
   if (!omicEnrichManifestCurrent(workflowData, tab$da_results_data)) {

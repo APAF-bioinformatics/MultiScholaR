@@ -246,3 +246,42 @@ test_that("KIT-432 T17 (proteomics): the file is recorded by role, basename, byt
     changed$steps[[step_at]]$parameters[[at]]$value <- api("encodeWorkflowRecordValue")(39L)
     expect_error(replayWith(changed, given), class = "workflow_replay_invalid") # a changed matched count
 })
+
+test_that("KIT-432 fold-in 1 (M1): `My own file` without a chosen file is refused with a notice and the step is not called", {
+    config <- omicGuiConfig("proteomics")$enrichment
+    called <- 0L
+    notes <- list()
+    testthat::local_mocked_bindings(withProgress = function(expr, ...) expr,
+        showNotification = function(ui, ..., type = "default") {
+            notes[[length(notes) + 1L]] <<- list(text = ui, type = type)
+            invisible(NULL)
+        }, .package = "shiny")
+    testthat::local_mocked_bindings(runWorkflowEnrichment = function(...) {
+        called <<- called + 1L
+        list(saved = list(saved = TRUE), selected = list(found = FALSE), method = list(method = "clusterprofiler"),
+            contrasts = list(), results = NULL, service = character(), reference = NULL)
+    }, omicEnrichManifestCurrent = function(...) TRUE)
+    outcome <- new.env()
+    shiny::testServer(function(input, output, session) {
+        tab <- shiny::reactiveValues(da_results_data = list(source = "s"), analysis_complete = FALSE)
+        ran <- shiny::reactiveVal(NULL)
+    }, {
+        base_inputs <- list(selected_contrast = "B_vs_A", organism_taxid = "999999", up_cutoff = 0, down_cutoff = 0,
+            q_cutoff = 0.05, correction_method = "gSCS", enable_organism_filter = FALSE, significance_rule = "qvalue")
+        do.call(session$setInputs, c(base_inputs, list(annotation_source = "file")))
+        outcome$file_none <- utils::capture.output(outcome$value <- runOmicEnrichAnalysis(input, tab,
+            shiny::reactiveValues(), list(), config, ran))
+        outcome$called <- called
+        outcome$notes <- notes
+        # the control: UniProt selected reaches the step (the mock is reachable)
+        session$setInputs(annotation_source = "uniprot")
+        utils::capture.output(runOmicEnrichAnalysis(input, tab, shiny::reactiveValues(), list(), config, ran))
+        outcome$called_uniprot <- called
+    })
+    expect_false(outcome$value) # base: the step runs on UniProt
+    expect_identical(outcome$called, 0L)
+    expect_identical(vapply(outcome$notes, function(note) note$text, ""),
+        "Choose your annotation file, or select UniProt (default).")
+    expect_identical(outcome$notes[[1L]]$type, "warning")
+    expect_identical(outcome$called_uniprot, 1L)
+})
