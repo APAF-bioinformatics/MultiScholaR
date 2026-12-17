@@ -1129,13 +1129,15 @@ scRefCall <- function(b, se, df, point, alpha = SC_REF_ALPHA) {
 #' M5 rows of one cell and contrast: for each reference point (zero; the class median; its interval ends; the p15 species centres), per class of the
 #' tested features: tested, in the family, called, above and below the point, called in the expected direction and in the wrong one; and the scorer's own
 #' false discovery proportion and recall (a wrong-sign call on a changed feature is false). Also the F3 identity at zero and the family size (F7).
-scRefCallRows <- function(b, theta, cl, cls, set, meta, fitres, centres, app_adj, app_called, n_tested) {
+scRefCallRows <- function(b, theta, cl, cls, set, meta, fitres, centres, app_adj, app_called, n_tested, diag = NULL) {
     mm <- fitres$match
     base <- function(point, rule, value, kind, cname, ...) {
         data.frame(point = point, rule = rule, point_value = value, class_kind = kind, class = cname, n_tested = NA_integer_, n_in_family = NA_integer_, n_called = NA_integer_,
                    n_above = NA_integer_, n_below = NA_integer_, n_called_expected = NA_integer_, n_called_wrong = NA_integer_, n_false = NA_integer_, n_calls = NA_integer_,
                    fdp = NA_real_, recall = NA_real_, status = mm$status, source = fitres$source %||% "", f2_max_rel_p = mm$max_rel_dev %||% NA_real_,
                    f2_lfc_dev = fitres$lfc_dev, f2_t_dev = fitres$t_dev, f3_max_rel = NA_real_, f3_call_diff = NA_integer_, f7_tested = as.integer(n_tested),
+                   f3_both = NA_integer_, f3_app_only = NA_integer_, f3_mine_only = NA_integer_, f3_neither = NA_integer_, f3_key_diff = NA_integer_, f3_app_calls = NA_integer_,
+                   f3_dis_app_adj_le05 = NA_integer_, f3_dis_app_adj_le01 = NA_integer_, f3_dis_lfc_ge025 = NA_integer_, f3_dis_lfc_ge05 = NA_integer_, f3_dis_lfc_ge1 = NA_integer_, f3_dup_keys = NA_integer_,
                    stringsAsFactors = FALSE)
     }
     pts <- list(list(point = "zero", rule = "zero", value = 0))
@@ -1158,10 +1160,18 @@ scRefCallRows <- function(b, theta, cl, cls, set, meta, fitres, centres, app_adj
         ca <- scRefCall(b, se, df, pt$value)
         in_fam <- sum(ca$use)
         sg <- ifelse(is.finite(theta) & theta != 0, sign(theta), NA_real_)
+        ac <- app_called %in% TRUE
+        # KIT-448 F3 diagnosis (counts only): the cross-tab of the application's call and the recomputed call over a selection
+        f3_tab <- function(r, sel) {
+            r$f3_both <- sum(sel & ca$called & ac); r$f3_app_only <- sum(sel & !ca$called & ac)
+            r$f3_mine_only <- sum(sel & ca$called & !ac); r$f3_neither <- sum(sel & !ca$called & !ac)
+            r
+        }
         one <- function(sel, kind, cname) {
             r <- base(pt$point, pt$rule, pt$value, kind, cname)
             r$n_tested <- sum(sel); r$n_in_family <- sum(sel & ca$use); r$n_called <- sum(sel & ca$called)
             r$n_above <- sum(sel & ca$called & b > pt$value); r$n_below <- sum(sel & ca$called & b < pt$value)
+            if (identical(pt$point, "zero")) r <- f3_tab(r, sel)
             if (identical(kind, "changed")) {
                 dirn <- sign(b - pt$value) == sg
                 r$n_called_expected <- sum(sel & ca$called & dirn); r$n_called_wrong <- sum(sel & ca$called & !dirn)
@@ -1185,6 +1195,13 @@ scRefCallRows <- function(b, theta, cl, cls, set, meta, fitres, centres, app_adj
             both <- is.finite(ca$padj) & is.finite(app_adj)
             allr$f3_max_rel <- if (any(both)) max(abs(ca$padj[both] - app_adj[both]) / pmax(app_adj[both], 1e-300)) else NA_real_
             allr$f3_call_diff <- sum(ca$called != (app_called %in% TRUE))
+            allr <- f3_tab(allr, rep(TRUE, length(b)))
+            allr$f3_app_calls <- sum(ac)
+            dis <- ca$called != ac
+            aa <- if (!is.null(diag)) diag$app_adj else app_adj
+            allr$f3_dis_app_adj_le05 <- sum(dis & is.finite(aa) & aa <= 0.05); allr$f3_dis_app_adj_le01 <- sum(dis & is.finite(aa) & aa <= 0.01)
+            allr$f3_dis_lfc_ge025 <- sum(dis & abs(b) >= 0.25); allr$f3_dis_lfc_ge05 <- sum(dis & abs(b) >= 0.5); allr$f3_dis_lfc_ge1 <- sum(dis & abs(b) >= 1)
+            if (!is.null(diag)) { allr$f3_key_diff <- diag$key_diff; allr$f3_dup_keys <- diag$dup_keys }
         }
         rows[[length(rows) + 1L]] <- allr
     }
@@ -1297,7 +1314,17 @@ scRefCell <- function(d_truth, d_app, tr, meta, assay, contrast, truth_id, fs = 
     fitres <- scRefMatchFit(d_app, fs)
     centres <- scRefCentres(b, cl$theta, cls$u, cls$g, as.character(cl$species), as.character(meta$set))
     app_adj <- if ("adj_p" %in% names(d_truth)) d_truth$adj_p[r] else rep(NA_real_, length(r))
-    out$calls <- scRefCallRows(b, cl$theta, cl, cls, as.character(meta$set), mrow, fitres, centres, app_adj, d_truth$called[r], sum(is.finite(d_truth$p)))
+    diag <- NULL
+    if (identical(fitres$match$status, "computed")) {      # KIT-448: the key-joined comparison. The recomputed call is made on the application's own table rows (the rows `scMatchModerated` aligned the standard
+        # error to), then joined to the application's `called` on the feature key, not on row position; the count after the join stands beside the positional one
+        ca_d <- scRefCall(d_app$log2fc, fitres$match$se, fitres$match$df, 0)
+        kd <- as.character(d_app$key); kt <- as.character(d_truth$key)
+        kk <- !is.na(kd) & !duplicated(kd) & !is.na(match(kd, kt)) & !duplicated(kt)[match(kd, kt)]
+        j <- match(kd[kk], kt)
+        diag <- list(app_adj = app_adj, dup_keys = sum(duplicated(kt[!is.na(kt)])),
+                     key_diff = sum(ca_d$called[kk] != (d_truth$called[j] %in% TRUE)))
+    }
+    out$calls <- scRefCallRows(b, cl$theta, cl, cls, as.character(meta$set), mrow, fitres, centres, app_adj, d_truth$called[r], sum(is.finite(d_truth$p)), diag)
     mm <- fitres$match
     if (identical(as.character(meta$set), "cox") && identical(mm$status, "computed")) {
         cen <- centres[[1L]]$median

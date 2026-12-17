@@ -157,6 +157,16 @@ test_that("M5 of a fixture: the unchanged class is called against 0 and not agai
     bad <- fx; bad$d$adj_p <- bad$d$adj_p * 1.1
     chk2 <- scRefChecks(ref_run(bad)$calls, NULL)
     expect_false(chk2$pass[chk2$check == "F3_adj_p_rel"])
+    # the F3 diagnosis (counts only): the cross-tab, the key-joined count and the disagreeing features, on a fixture whose application calls differ at three features
+    expect_equal(all0$f3_both + all0$f3_app_only + all0$f3_mine_only + all0$f3_neither, all0$n_tested)
+    expect_equal(c(all0$f3_app_only, all0$f3_mine_only, all0$f3_key_diff, all0$f3_dup_keys), c(0L, 0L, 0L, 0L))
+    flip <- fx; i <- c(1L, 2L, 25L); flip$d$called[i] <- !flip$d$called[i]
+    fz <- crow(ref_run(flip), "zero", "all", "all")
+    expect_equal(fz$f3_call_diff, 3L); expect_equal(fz$f3_app_only + fz$f3_mine_only, 3L); expect_equal(fz$f3_key_diff, 3L)
+    expect_equal(fz$f3_app_calls, sum(flip$d$called)); expect_true(fz$f3_dis_app_adj_le05 <= 3L); expect_true(fz$f3_dis_lfc_ge025 <= 3L)
+    expect_true(all(is.na(crow(ref_run(flip), "c", "all", "all")$f3_both)))      # the cross-tab is the zero point's only
+    expect_equal(sum(crow(ref_run(flip), "zero", "unchanged", "unchanged")$f3_both, crow(ref_run(flip), "zero", "unchanged", "unchanged")$f3_app_only,
+                     crow(ref_run(flip), "zero", "unchanged", "unchanged")$f3_mine_only, crow(ref_run(flip), "zero", "unchanged", "unchanged")$f3_neither), 20L)
 })
 
 test_that("F2 and the outcomes of the capture: a fit that reproduces the p is used; a wrong df is a valid 'not computed'; no capture file is an instrument failure; a fit with no df is valid", {
