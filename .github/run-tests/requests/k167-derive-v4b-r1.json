@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-167 V4 correction pass rerun 1 of 3 (VAL-54 mechanics: SIGPIPE under pipefail at the GeneID step; DDA join rule fixed by ruling); derive ceiling 1.2 rh by coordinator ruling",
+  "label": "KIT-167 derive-v4b r1 d038fcff",
+  "package_commit": "d038fcff2f8bc4230794e09c28a5c1c22968bc8b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/derive-v4b.R",
+      "args": [
+        "k167-v4b-out"
+      ],
+      "env": {},
+      "out": "k167-v4b-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

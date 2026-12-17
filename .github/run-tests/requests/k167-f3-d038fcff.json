@@ -1,0 +1,56 @@
+{
+  "requested_by": "KIT-167 unit-prefixed V8 keys (T-M21-1) and the DDA join self-test: ticket tests, lint, split vs bc4d6939",
+  "label": "KIT-167 fold-in 3 d038fcff",
+  "package_commit": "d038fcff2f8bc4230794e09c28a5c1c22968bc8b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "lintr"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167o-head",
+        "--ticket",
+        "docs/qa/workflow-execution/kit/kit-167",
+        "--lint"
+      ],
+      "env": {},
+      "out": "k167o-head",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/split-ticket-tests.R",
+      "args": [
+        "k167o-split",
+        "bc4d69394fad06cbeb93c1707554a50f1cd86cc2"
+      ],
+      "env": {},
+      "out": "k167o-split",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/derive-v4b.R",
+      "args": [
+        "k167o-selftest",
+        "selftest"
+      ],
+      "env": {},
+      "out": "k167o-selftest",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 5
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
