@@ -254,6 +254,12 @@ if (is.null(k445T)) k445Instrument("the journey app did not attach: ", attachErr
 k445Drivers[[length(k445Drivers) + 1L]] <- k445T
 k445Put("p0t.attached", TRUE)
 k445Js <- function(js) k445T$get_js(js)
+# A bounded wait for Shiny's idle state that records whether it was reached (it may never be: a stuck busy output is
+# what 4(a) and 4(c) look for; the first attempt waited 300 s and stopped here, a mechanics failure with no result).
+k445Settle <- function(key) {
+    reached <- tryCatch({ e2e_wait_for_idle(k445T, duration = 1500, timeout = 60000L); TRUE }, error = function(e) FALSE)
+    k445Put(key, reached)
+}
 k445Opts <- function(id) k445Js(sprintf(paste0("(function() { var el = document.getElementById(%s); if (!el) return '';",
     " var v = el.selectize ? Object.keys(el.selectize.options) : Array.from(el.options).map(function(o) { return o.value; });",
     " return v.filter(function(x) { return x !== ''; }).sort().join(','); })()"), jsonlite::toJSON(id, auto_unbox = TRUE)))
@@ -323,7 +329,7 @@ e2e_with_failure_artifacts(k445T, k445Case, {
     # 4(c): the DE tab before any run, after idle
     e2e_switch_workflow_tab(k445T, "transcriptomics", "de", timeout = k445Timeout)
     e2e_wait_for_selector(k445T, "trx-da-run", timeout = k445Timeout)
-    e2e_wait_for_idle(k445T, duration = 1500, timeout = k445Timeout)
+    k445Settle("p4c.idle_reached")
     Sys.sleep(5)
     k445Put("p4c.de_recalculating_visible", k445RecalcVisible(k445T))
     k445Put("p4c.de_recalculating_all", k445Js("JSON.stringify(Array.from(document.querySelectorAll('.recalculating')).map(function(e) { return e.id; }).sort())"))
@@ -354,7 +360,7 @@ e2e_with_failure_artifacts(k445T, k445Case, {
     # 4(a): the Summary tab before any click on its buttons
     e2e_switch_workflow_tab(k445T, "transcriptomics", "summary", timeout = k445Timeout)
     e2e_wait_for_selector(k445T, "trx-tab-summary", timeout = k445Timeout)
-    e2e_wait_for_idle(k445T, duration = 1500, timeout = k445Timeout)
+    k445Settle("p4a.idle_reached")
     Sys.sleep(5)
     k445Put("p4a.export_state_status", k445Js(k445StateJs(k445Trx("summary", "export_state_status"))))
     k445Put("p4a.copy_status", k445Js(k445StateJs(k445Trx("summary", "copy_status"))))
