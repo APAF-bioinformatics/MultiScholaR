@@ -1,13 +1,14 @@
 # KIT-450: the entry point of the post hoc, descriptive checks B and C of the KIT-447 results audit. Diagnostic code only.
-# Rscript main.R <selftest|b|c> --harness <kit-347 folder> --out <upload folder> --private <runner-only folder> [mode arguments]
-#   selftest: [--fixture true|false] [--patched <patched run-job.R>]
+# Rscript main.R <selftest|b|c|m> --harness <kit-347 folder> --out <upload folder> --private <runner-only folder> [mode arguments]
+#   selftest: [--fixture true|false] [--engines true|false] [--patched <patched run-job.R>]
+#   m:        (arm M, median centring in the harness) --work <benchmark work folder> --da <folder of the counted tables, design-record.tsv, uniprot-cache.tsv> --units-private <folder of the none units' tables and matrices>
 #   b:        --work <benchmark work folder> --da <folder of the counted da-full-<ome>.tsv>
 #   c:        --work <benchmark work folder> --da <folder of the counted tables, design-record.tsv, uniprot-cache.tsv> --units-private <folder of the units' da and settings>
 # The KIT-447 helpers (lib447.R, omic.R for its constants, selftest.R for its fixture) are sourced from the sibling folder kit-447.
 # Tables are written to the private folder, checked there by the guard, and only then copied to the upload folder.
 
 argv <- commandArgs(trailingOnly = TRUE)
-if (length(argv) < 1L || length(argv) %% 2L != 1L) stop("usage: main.R <selftest|b|c> --key value ...")
+if (length(argv) < 1L || length(argv) %% 2L != 1L) stop("usage: main.R <selftest|b|c|m> --key value ...")
 mode <- argv[[1L]]
 a <- as.list(stats::setNames(argv[seq(3L, length(argv), 2L)], sub("^--", "", argv[seq(2L, length(argv), 2L)])))
 here <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[[1L]])))
@@ -17,7 +18,7 @@ source(file.path(a$harness, "lib.R"))
 k447 <- file.path(here, "..", "kit-447")
 for (f in c("lib447.R", "omic.R")) source(file.path(k447, f))
 if (mode == "selftest" && identical(tolower(a$fixture %||% "false"), "true")) source(file.path(k447, "selftest.R"))
-for (f in c("lib450.R", "runs.R", "selftest450.R")) source(file.path(here, f))
+for (f in c("lib450.R", "runs.R", "median450.R", "selftest450.R")) source(file.path(here, f))
 
 staged <- file.path(a$private, "staged")
 unlink(staged, recursive = TRUE); dir.create(staged, recursive = TRUE, showWarnings = FALSE); dir.create(a$out, recursive = TRUE, showWarnings = FALSE)
@@ -35,9 +36,10 @@ k447_stage("versions", function() {
 tables <- list()
 k447_stage(paste0("mode:", mode), function() {
     tables <<- switch(mode,
-        selftest = k450_selftest(list(tmp = file.path(a$private, "selftest"), schema = schema, fixture = identical(tolower(a$fixture %||% "false"), "true"), patched = a$patched, here = here)),
+        selftest = k450_selftest(list(tmp = file.path(a$private, "selftest"), schema = schema, fixture = identical(tolower(a$fixture %||% "false"), "true"), engines = identical(tolower(a$engines %||% "false"), "true"), patched = a$patched, here = here)),
         b = k450_run_b(list(work = a$work, da_dir = a$da, ref_dir = here)),
         c = k450_run_c(list(work = a$work, da_dir = a$da, ref_dir = here, private = a[["units-private"]])),
+        m = k450_run_m(list(work = a$work, da_dir = a$da, ref_dir = here, private = a[["units-private"]])),
         stop("unknown mode"))
 })
 

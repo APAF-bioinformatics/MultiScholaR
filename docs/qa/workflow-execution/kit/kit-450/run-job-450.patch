@@ -15,7 +15,7 @@
      res$wd <- wd
      if (!is.null(res$hook) && !identical(res$hook$status, "ok")) append_tsv(data.frame(unit = tag, ome = ome, hook = res$hook$status, class = res$hook$class %||% NA), "hook-errors.tsv")
      res
-@@ -610,6 +610,95 @@
+@@ -610,6 +610,120 @@
      list(status = "completed")
  }
  
@@ -42,6 +42,24 @@
 +    }
 +    NULL
 +}
++# KIT-450 arm M (K450M-11): the matrix by the object's own id column and its one assay (not by position), the sample columns named in the
++# design table. Written to the runner-private folder only.
++k450_matrix_id <- function(obj) {
++    sn <- methods::slotNames(obj)
++    pick <- if ("protein_quant_table" %in% sn) list(tbl = obj@protein_quant_table, id = obj@protein_id_column)
++        else if ("lipid_data" %in% sn) list(tbl = obj@lipid_data, id = obj@lipid_id_column)
++        else if ("metabolite_data" %in% sn) list(tbl = obj@metabolite_data, id = obj@metabolite_id_column)
++        else stop("no matrix slot")
++    tbl <- pick$tbl
++    if (is.list(tbl) && !is.data.frame(tbl)) { if (length(tbl) != 1L) stop("more than one assay"); tbl <- tbl[[1L]] }
++    dm <- obj@design_matrix; sc <- if (obj@sample_id %in% names(dm)) obj@sample_id else "Run"
++    cols <- intersect(names(tbl), as.character(dm[[sc]]))
++    if (!length(cols) || !pick$id %in% names(tbl)) stop("the id column or the sample columns are missing")
++    m <- as.matrix(tbl[, cols, drop = FALSE]); storage.mode(m) <- "double"; rownames(m) <- as.character(tbl[[pick$id]])
++    ann <- obj@annotation_id_column
++    list(m = m, ann = if (length(ann) == 1L && !is.na(ann) && ann %in% names(tbl)) as.character(tbl[[ann]]) else rownames(m), design = dm[, intersect(c(sc, "group"), names(dm)), drop = FALSE])
++}
++k450_write_matrix <- function(m, f) utils::write.table(cbind(id = rownames(m), as.data.frame(m, check.names = FALSE)), f, sep = "\t", quote = FALSE, row.names = FALSE, na = "")
 +k450_settings <- function(ctx, ome, tag, u) {
 +    priv <- Sys.getenv("KIT450_PRIVATE"); rows <- list()
 +    add <- function(f, v) rows[[length(rows) + 1L]] <<- data.frame(unit = tag, omic = ome, arm = as.character(u$arm), field = f,
@@ -90,6 +108,13 @@
 +    })
 +    field("multischolar_options", { o <- options(); o <- o[grepl("^MultiScholaR[.]", names(o))]
 +        if (length(o)) paste(paste0(names(o), "=", vapply(o, function(v) paste(as.character(v), collapse = ","), "")), collapse = " | ") else "none set" })
++    if (identical(as.character(u$arm), "nonorm")) field("matrices_private", {
++        mN <- k450_matrix_id(obj_post); mD <- k450_matrix_id(sm$getState(hist[length(hist)]))
++        k450_write_matrix(mN$m, file.path(priv, paste0("matN-", tag, ".tsv"))); k450_write_matrix(mD$m, file.path(priv, paste0("matD-", tag, ".tsv")))
++        utils::write.table(data.frame(id = rownames(mD$m), annotation = mD$ann), file.path(priv, paste0("ann-", tag, ".tsv")), sep = "\t", quote = FALSE, row.names = FALSE, na = "")
++        utils::write.table(mD$design, file.path(priv, paste0("design-", tag, ".tsv")), sep = "\t", quote = FALSE, row.names = FALSE, na = "")
++        sprintf("written: N %d x %d, D %d x %d", nrow(mN$m), ncol(mN$m), nrow(mD$m), ncol(mD$m))
++    })
 +    out <- do.call(rbind, rows)
 +    f <- file.path(priv, paste0("settings-", tag, ".tsv")); k347_write_tsv(out, f)
 +    invisible(NULL)
@@ -111,7 +136,7 @@
  # --- the loop -------------------------------------------------------------------------------------------------------------
  run_unit <- function(u) {
      tag <- u$unit
-@@ -618,7 +707,7 @@
+@@ -618,7 +732,7 @@
      append_tsv(data.frame(unit = tag, kind = u$kind, n = u$n, index = u$index, seed = unit_seed(u)), "unit-seeds.tsv")
      current$observe <- !u$kind %in% c("integration_enrich_null", "integration_calibration"); current$seen <- list(); current$direction_ids <- character()
      done <- tryCatch({

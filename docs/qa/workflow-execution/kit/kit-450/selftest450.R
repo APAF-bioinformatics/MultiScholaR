@@ -82,6 +82,82 @@ k450_selftest <- function(cfg) {
         } else k447_note("msrval is not installed here: the prefix and the plain arm are checked in the job that has it", "skipped", "INFO")
     })
 
+    k447_stage("selftest:armM", function() {
+        set.seed(11L)
+        u <- stats::rnorm(40L, 20, 3); tt <- c(0.5, -0.3, 0.1, 0, 0.8, -0.6, 0.2, -0.7)
+        N <- outer(u, tt, "+"); dimnames(N) <- list(sprintf("f%02d", 1:40), paste0("r", 1:8))
+        s <- k450_centre(N)
+        expect("centring: a planted per-sample shift is recovered (complete matrix)", isTRUE(all.equal(unname(s), tt - mean(tt), tolerance = 1e-12)), paste(round(s, 3), collapse = ","))
+        Dc <- sweep(N, 2L, s, "-")
+        expect("centring: after it every feature is constant across the samples", max(apply(Dc, 1L, function(x) diff(range(x)))) < 1e-12)
+        N2 <- N; N2[sample(length(N2), 60L)] <- NA; N2[3L, ] <- NA; s2 <- k450_centre(N2)
+        expect("centring: missing cells stay missing, and a row with no value is skipped", identical(is.na(sweep(N2, 2L, s2, "-")), is.na(N2)) && all(is.finite(s2)))
+        N3 <- N; N3[, 4L] <- NA
+        expect("centring: a sample with no observed value stops", refuses(k450_centre(N3)))
+        # the refit
+        M <- matrix(stats::rnorm(30L * 8L, 22, 2), 30L, 8L, dimnames = list(sprintf("f%02d", 1:30), paste0("r", 1:8)))
+        dm <- data.frame(Run = colnames(M), group = rep(c("ICU", "nonICU"), each = 4L), stringsAsFactors = FALSE)
+        rf <- k450_refit_da(M, dm)
+        expect("refit: the fold change is the difference of the group means", isTRUE(all.equal(rf$log2fc, unname(rowMeans(M[, 1:4]) - rowMeans(M[, 5:8])), tolerance = 1e-10)))
+        M2 <- M; M2[1L, ] <- NA; M2[2L, 1:3] <- NA
+        expect("refit: a feature with no value is dropped, one with some values is kept", { r2 <- k450_refit_da(M2, dm, TRUE); nrow(r2) == 29L && !"f01" %in% r2$feature_id && "f02" %in% r2$feature_id })
+        # the control rule
+        ut <- cbind(rf, assay = "a", contrast = "c", stringsAsFactors = FALSE)
+        expect("control: an identical refit passes", isTRUE(k450_refit_control(ut, rf)$pass))
+        rf2 <- rf; rf2$p[5L] <- rf2$p[5L] * 0.5
+        expect("control: a halved p-value fails", !isTRUE(k450_refit_control(ut, rf2)$pass))
+        expect("control: a different feature set fails and says so", { x <- k450_refit_control(ut, rf[-1L, ]); !x$same_features && !x$pass })
+        expect("control: a call count that differs fails", { rf3 <- rf; rf3$log2fc <- rf3$log2fc + 1e-3; !isTRUE(k450_refit_control(ut, rf3)$pass) })
+        # D equals N
+        expect("D equals N: identical, a subset of features", isTRUE(k450_d_equals_n(N[1:20, ], N)[["ok"]]))
+        expect("D equals N: a changed cell, a different missing pattern", !isTRUE(k450_d_equals_n(replace(N, 5L, N[5L] + 1), N)[["ok"]]) && !isTRUE(k450_d_equals_n(replace(N, 5L, NA), N)[["ok"]]))
+        # the per-sample summary
+        miss <- c(0.1, 0.2, 0.1, 0.3, 0.2, 0.1, 0.4, 0.2)
+        ss <- k450_sample_summary("protein", s, miss, rep(c("ICU", "nonICU"), each = 4L), 40L)
+        expect("summary: three rows, delta_s is the difference of the group means", identical(ss$group, c("all", "ICU", "nonICU")) && isTRUE(all.equal(ss$delta_s[[1L]], mean(s[1:4]) - mean(s[5:8]))) &&
+            isTRUE(all.equal(ss$mean_missing_share[2:3], c(mean(miss[1:4]), mean(miss[5:8])))))
+        # the writer cases for the new tables and the dropped app_call rows
+        out <- file.path(cfg$tmp, "armm"); unlink(out, recursive = TRUE)
+        sh <- data.frame(omic = "protein", profile = c("counted_minus_none", "counted_minus_median", "median_minus_none"), decile = 1L, n = 20L, median_shift = c(-0.2, -0.1, 0.1), stringsAsFactors = FALSE)
+        expect("writer: m_shift", !refuses(k447_write(sh, "m_shift", out, sc)))
+        expect("writer: m_shift refuses a profile that is not in the set", refuses(k447_write(transform(sh, profile = "other"), "m_shift", out, sc)))
+        expect("writer: m_sample_summary (with NA cells)", !refuses(k447_write(ss, "m_sample_summary", out, sc)))
+        bc <- data.frame(omic = "protein", arm = rep(c("median", "median", "none"), 1), source = "pkg", call_rule = c("bh", "app_call", "app_call"), tested = 10L, called = 1L, higher = 1L, lower = 0L, median_log2fc = 0, stringsAsFactors = FALSE)
+        expect("writer: b_calls accepts the arm median", !refuses(k447_write(bc, "b_calls", out, sc)))
+        kept <- k450_drop_median_app_call(list(b_calls = bc, b_overlap = NULL))$b_calls
+        expect("the app_call rows of arm median are dropped, those of arm none stay", nrow(kept) == 2L && !any(kept$arm == "median" & kept$call_rule == "app_call"))
+        expect("writer: instrument_m_settings and instrument_m", !refuses(k447_write(data.frame(unit = "c-none-proteomics", omic = "protein", arm = "nonorm", field = "x", value = "y", stringsAsFactors = FALSE), "instrument_m_settings", out, sc)) &&
+            !refuses(k447_write(data.frame(check = "a", value = "b", status = "PASS", detail = "", stringsAsFactors = FALSE), "instrument_m", out, sc)))
+        expect("the guard accepts what the writer wrote", !length(k447_guard(out, sc)), paste(k447_guard(out, sc), collapse = ";"))
+        unlink(out, recursive = TRUE)
+        if (!is.null(cfg$patched) && file.exists(cfg$patched)) {
+            txt <- paste(readLines(cfg$patched, warn = FALSE), collapse = "\n")
+            expect("the patched driver writes the matrices by the object's id column and one assay", grepl("k450_matrix_id <- function", txt, fixed = TRUE) && grepl("more than one assay", txt, fixed = TRUE) && grepl('paste0("matD-", tag', txt, fixed = TRUE))
+        }
+    })
+
+    if (isTRUE(cfg$engines)) k447_stage("selftest:engines", function() {
+        have <- requireNamespace("MultiScholaR", quietly = TRUE)
+        expect("the package is installed for the engine comparison", have)
+        if (!have) return(invisible(NULL))
+        set.seed(5L)
+        M <- matrix(stats::rnorm(60L * 12L, 22, 2), 60L, 12L, dimnames = list(sprintf("f%02d", 1:60), paste0("r", 1:12)))
+        M[1:30, 1:6] <- M[1:30, 1:6] + 0.4
+        M[sample(length(M), 80L)] <- NA; M[1L, ] <- NA
+        dm <- data.frame(Run = colnames(M), group = rep(c("ICU", "nonICU"), each = 6L), replicates = colnames(M), stringsAsFactors = FALSE); rownames(dm) <- dm$Run
+        ct <- "groupICU - groupnonICU"
+        same <- function(res, mine, label) {
+            fe <- res$fit.eb; r <- rownames(fe$coefficients); i <- match(mine$feature_id, r)
+            expect(paste0(label, ": the same features"), !anyNA(i) && setequal(r, mine$feature_id), paste(length(r), nrow(mine)))
+            d1 <- max(abs(fe$coefficients[i, 1L] - mine$log2fc)); d2 <- max(abs(fe$p.value[i, 1L] - mine$p))
+            expect(paste0(label, ": log2fc and p equal the package engine to 1e-9"), d1 <= 1e-9 && d2 <= 1e-9, sprintf("%.2g %.2g", d1, d2))
+        }
+        pe <- MultiScholaR::runTestsContrasts(M, ct, dm, "~ 0 + group", eBayes_trend = TRUE, eBayes_robust = TRUE, treat_lfc_cutoff = 0, group_id = "group", technical_replicate_id = "replicates")
+        same(pe, k450_refit_da(M, dm, TRUE), "proteins (runTestsContrasts, treat lfc 0)")
+        le <- MultiScholaR::runTestsContrastsLipidDA(M, ct, dm, "~ 0 + group", sample_id_col = "Run", treat_lfc_cutoff = NA, eBayes_trend = TRUE, eBayes_robust = TRUE, group_id = NULL, technical_replicate_id = NULL)
+        same(le, k450_refit_da(M, dm, FALSE), "lipids (runTestsContrastsLipidDA)")
+    })
+
     if (isTRUE(cfg$fixture)) k447_stage("selftest:pipeline", function() {
         fx <- k447_fixture(file.path(cfg$tmp, "world"))
         before <- length(k447_env$instrument); failed <- length(k447_env$failed)
