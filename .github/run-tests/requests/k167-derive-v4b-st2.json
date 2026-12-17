@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-167 derive-v4b self-test only (no network): wrapper retry and loud failure, range-member read, DDA join rule; before rerun 2 is sent",
+  "label": "KIT-167 derive-v4b selftest aabcf127",
+  "package_commit": "85a132937e9761e649b1cce54a55492c109e3936",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/derive-v4b.R",
+      "args": [
+        "k167p-selftest",
+        "selftest"
+      ],
+      "env": {},
+      "out": "k167p-selftest",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 5
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
