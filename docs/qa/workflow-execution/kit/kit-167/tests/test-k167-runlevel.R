@@ -5,7 +5,7 @@
 
 declaredMetrics <- function(ids) {
     path <- file.path(k167Dir(), "evidence", "lifecycle", "declaration.json")
-    skip_if_not(file.exists(path), "no lifecycle declaration in this tree")
+    if (!file.exists(path)) stop("no lifecycle declaration in this tree", call. = FALSE)
     decl <- msrval:::valReadDeclaration(path)
     decl$metrics <- Filter(function(m) m[["id"]] %in% ids, decl$metrics)
     decl
