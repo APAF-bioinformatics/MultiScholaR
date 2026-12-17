@@ -27,6 +27,11 @@ jaccard	same-direction overlap of the two call sets over their union (the label 
 go_db	the installed GO.db version is printed in the session line
 test_bed	check --bind <BIND> --driver <driver commit>: git diff --name-status BIND HEAD; every path is under the parity folder, is run-record.tsv, or is a file the driver commit changes and HEAD holds identical to it
 dry_run	dry-run-request.json: public tables only, 0.25 rh inside the 2.0 rh; not dispatched before the auditor closure check
+metabolomics_ours_bh	the within-view BH recomputed from raw_pvalue decides; the file fdr_value_bh must agree to 1e-12 with the same missing values, else that view stops with E05
+mapping_run_record	--export-p3 refuses (E03) unless the project mapping hash equals the run record mapping_sha256 row of run-record.tsv; the DA table is matched by its relative path
+dry_run_decision	a fetch failure line: stop and ask (8.1), no substitute source; E99: implementation defect (VAL-54); an E04 from a source: stop, report, and check the public file before any edit (a count assertion and a loader-shape error print the same code); E03 on an input: stop and report
+regeneration_budget	3.5 rh (coordinator engineering ruling, after rev 6): about 0.18 rh runner overhead per request and room for one dry-run rerun
+requests	runner-scripts.json and dry-run-request.json hold the scripts arrays of the run-tests requests; their check step passes --declaration-sha256, so the declaration does not list their hashes (they cannot hold each other); the dispatched request equals them (jq -S .scripts) and the output rows hash_script_runner and hash_script_dryrun record them
 export_p3	parity.R --export-p3 (owner, laptop, once): p3-record.tsv, mapping.parquet and inputs-p3.tsv written with the package readers from the P3 project; samples_n is the number of distinct samples of the design table in the analysis record (record$design), NA if the record holds none; no committed saved-project fixture exists that the export can open without real data, so no synthetic export exercise was built
 entry	Rscript --vanilla parity.R --check | --self-test | --fetch | --run | --finish
 pin:workbook	c2391274c0f00cdd36b87479a05e6c9ccf35556879d0a02b8f1b526a9347c5df
@@ -38,12 +43,10 @@ pin:geo_gff	46f5b166e1d3d572cda14fd4b268c9254a6c1f3eb461f99e05aa5e7f0df5920b
 pin:maf_gc	bba148f8a8fa6a0bb7176fab8a14eb798a11f9b1e13c2e3f8470e13a4fd2e708
 pin:maf_lc	ebd7bec11b9deb2ddd4ebfb40ac220b92d0cf01e302acce050cdf013984aefe3
 pin:design	4959e84fdb6015cd26bed0ba9c7945f5ad1c4ce4c4b5b07249eb51625bf561b4
-sha256:parity.R	54da489ec7bcd34144db3756237d59c532a8c87553eee7b50262aa4727ea35ba
-sha256:parity-handler.R	dec73553d4c8eaa5869c0ace8caee827cb1d356f92584be7e8adf2a1357375a5
+sha256:parity.R	50fb0452b699704e9e1bafb0dbb6b06b966bb918fa4d311e21f7c979bdf7c7c6
+sha256:parity-handler.R	1ad61acbce2e8bece872e18ed230da5ee8918a10102cb1fbd1af21dc41ca68d3
 sha256:parity-guard.R	b685a08bdfef4f78d4a13fa332d3890f0b3c8bd7a678fd9a49cfaf7f406d53cb
 sha256:parity-measures.R	f33c9b5af6fe79c127ccf7fceb3755f76a662f4a8dc1b6b2a8b34cdec6f14f65
 sha256:parity-rows.R	d6450b1ba5fa5ff4405d88e950eed35a5fff8985746917f3368362b529a57e4b
 sha256:parity-selftest.R	ec2827fa7fde54c8ca01994da78f5a634d32ff4cd97380f627cca45dd8b15d11
 sha256:parity-p2-gate.R	db3219d9ed883da40ca7d2120c4d09604b3a8dbf21121444e20b18523443dff8
-sha256:runner-scripts.json	1992f97c64966a63ff79fff94974fdb56a91dcbdca721b4a9656eb5df8a831cf
-sha256:dry-run-request.json	d06079052c6c163a1e6c09ace94ae78471a927d77f337f8c20a28a2ed317dd51

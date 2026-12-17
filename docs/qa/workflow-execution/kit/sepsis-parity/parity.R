@@ -41,7 +41,8 @@
 #   3 --run --inputs inputs.tsv --omics proteins --out out
 #   4 --finish --output out/parity-aggregates-proteins.tsv
 # RUNBOOK, runner (RNA and metabolomics). The test bed is the BIND commit plus the amended P2 driver commit (VAL-1146) plus the parity folder and run-record.tsv (columns file, sha256:
-#   the KIT-443 run record's DA tables, the metabolomics DA and features files and, where it lists them, the gate files), written by the coordinator from the run record, committed at the root. runner-scripts.json lists the steps in order: self-test, check --bind,
+#   the KIT-443 run record's DA tables, the metabolomics DA and features files, and for --export-p3 a row `mapping_sha256` (its sha256 column holds the run record's mapping_sha256); where it lists
+#   them also the gate files), written by the coordinator from the run record, committed at the root. The metabolomics rows are written only when P2's own log printed `metabolomics DA results: written`. runner-scripts.json lists the steps in order: self-test, check --bind,
 #   fetch, the P2 regeneration (through parity-p2-gate.R, which refuses unless the self-test and the check passed), run. --regen-sums is the regeneration's outputs-sha256.tsv; --da-root is
 #   the regeneration's folder (it holds integration/transcriptomics/da_<view>.parquet, gate-transcriptomics.tsv, integration-da/metabolomics/da_metabolomics_<GC-MS|LC-MS>.parquet,
 #   integration/metabolomics/features_metabolomics_<view>.parquet and gate-metabolomics.tsv). Formula and residual df of RNA, and the formula of the metabolomics views, come from the gate files.
@@ -144,6 +145,7 @@ pr_sink_off <- function() {
 
 # ---- inputs and their hashes -----------------------------------------------------------------------------------------------
 pr_inputs_read <- function(path) {
+    if (!file.exists(path)) ph_stop("E04")
     t <- utils::read.delim(path, colClasses = "character", quote = "", comment.char = "", na.strings = character(), stringsAsFactors = FALSE)
     if (!all(c("name", "path", "sha256") %in% names(t))) ph_stop("E04")
     pr_env$inputs <- t
@@ -496,7 +498,10 @@ pr_public_rows <- function(acc, omics) {
 }
 
 # ---- the application's tables (plan I-app) -------------------------------------------------------------------------------------
-pr_formula_ok <- function(f, expect = "~0+group+batch") identical(gsub("\\s+", "", paste(unlist(f), collapse = "")), expect)
+pr_formula_ok <- function(f, expect = "~0+group+batch") {   # every ;-separated part must be the expected formula
+    parts <- gsub("\\s+", "", unlist(strsplit(paste(unlist(f), collapse = ";"), ";", fixed = TRUE)))
+    length(parts) >= 1L && all(parts == expect)
+}
 pr_contrast_ok <- function(cmp) {
     u <- unique(as.character(cmp))
     length(u) == 1L && !is.na(u) && identical(gsub("group|\\s", "", sub("^[^=]*=", "", u)), "Sera-RPMI")   # Sera_vs_RPMI=groupSera-groupRPMI or groupSera-groupRPMI
@@ -674,7 +679,9 @@ pr_metab_available <- function(opt) {
         regen <- pr_listing(opt[["regen-sums"]]); rec <- pr_listing(opt[["run-record"]])
         files <- unlist(lapply(PR_METAB, function(v) c(v$da, v$features)))
         listed <- function(l, f) { j <- match(f, l$file); !is.na(j) && nzchar(l$sha256[[j]]) && !identical(l$sha256[[j]], PR_EMPTY_SHA) }
-        all(vapply(c(files, PR_METAB_GATE), function(f) listed(regen, f), logical(1))) && all(vapply(files, function(f) listed(rec, f), logical(1)))
+        steps <- file.path(opt[["da-root"]], "steps.log")   # P2's own log: the driver prints this fixed line only when both files were written
+        file.exists(steps) && any(grepl("metabolomics DA results: written", readLines(steps, warn = FALSE), fixed = TRUE)) &&
+            all(vapply(c(files, PR_METAB_GATE), function(f) listed(regen, f), logical(1))) && all(vapply(files, function(f) listed(rec, f), logical(1)))
     }, error = function(e) FALSE)
 }
 
@@ -699,13 +706,15 @@ pr_run_metab <- function(acc, opt) {
             feat <- as.data.frame(arrow::read_parquet(file.path(root, v$features)), stringsAsFactors = FALSE)
             pr_need(feat, c("feature_id", "display_name"))
             f <- match(as.character(da$metabolite_id), as.character(feat$feature_id))
-            if (mean(is.na(f)) > 0.5) ph_stop("E04")
+            if (anyNA(f)) ph_stop("E04")   # every DA row has a features row
             nm <- as.character(da$metabolite_id)
             has <- !is.na(f) & !is.na(feat$display_name[f]) & nzchar(feat$display_name[f])
             nm[has] <- as.character(feat$display_name[f][has])
             hmdb <- rep(NA_character_, nrow(feat))
             for (cn in names(feat)[grepl("hmdb|database_identifier", names(feat), ignore.case = TRUE)]) { h <- pm_hmdb(feat[[cn]]); hmdb <- ifelse(is.na(hmdb), h, hmdb) }
             o <- pr_ours_frame(da, as.character(da$metabolite_id), "logFC", "raw_pvalue", "fdr_value_bh")
+            # the recomputed within-view BH (o$ao) decides; the file's fdr_value_bh must agree to 1e-12 (same missing values), else this view stops (E05)
+            if (any(is.na(o$ao) != is.na(o$app)) || any(abs(o$ao - o$app) > 1e-12, na.rm = TRUE)) ph_stop("E05")
             o$hmdb <- hmdb[f]; o$namekey <- pm_name_key(nm)
             pg_register(c(feat$feature_id, nm, o$hmdb))
             scale <- pr_orient_gate(paste0("sd10_", v$key))
@@ -764,7 +773,8 @@ pr_mode_check <- function(opt) {
     cat("R ", R.version$major, ".", R.version$minor, "\n", sep = "")
     for (nm in setdiff(names(PR_SCRIPTS), "script_declaration")) {
         f <- file.path(script_dir, PR_SCRIPTS[[nm]])
-        say(nm, file.exists(f) && identical(pg_sha256(f), unname(decl[paste0("sha256:", PR_SCRIPTS[[nm]])])))
+        want <- unname(decl[paste0("sha256:", PR_SCRIPTS[[nm]])])
+        if (is.na(want)) say(nm, "unchecked") else say(nm, file.exists(f) && identical(pg_sha256(f), want))
     }
     if (!is.null(opt[["script-sha256"]])) say("script_expected", identical(pg_sha256(script_path), opt[["script-sha256"]]))
     if (!is.null(opt[["declaration-sha256"]])) say("declaration_expected", identical(pg_sha256(file.path(script_dir, "parity-declaration.tsv")), opt[["declaration-sha256"]]))
@@ -850,28 +860,38 @@ pr_mode_export_p3 <- function(opt) {
     rec <- pr_listing(opt[["run-record"]] %||% ph_stop("E09"))
     if (!dir.exists(project) || !file.exists(da)) ph_stop("E04")
     ns <- function(f) utils::getFromNamespace(f, "MultiScholaR")
+    stage <- function(w) cat("EXPORT stage ", w, "\n", sep = "", file = stderr())   # fixed words, on standard error (the sink diverts standard output only)
     pr_sink_on(); on.exit(pr_sink_off(), add = TRUE)
+    stage("reopen")
     identity <- ns("readSavedStoreIdentity")(file.path(project, ".workflow-entities", "store.json"))
     manager <- ns("newWorkflowStateOwner")(ns("newWorkflowEntityStore")(project, identity$project_id, identity$workflow_id), reopen = TRUE)
     on.exit(ns("closeWorkflowStateOwner")(manager), add = TRUE)
     manager$.context$session_format <- "native_v1"
     manager$.context$reference_states <- TRUE
+    stage("mapping")
     mapping <- ns("replayReferenceMapping")(manager)   # refuses unless the stored table matches its recorded canonical hash
     stored <- ns("readReferenceMapping")(manager)
     msha <- stored$record$value[stored$record$field == "mapping_sha256"]
     if (length(msha) != 1L || is.na(msha)) ph_stop("E04")
+    rmap <- match("mapping_sha256", rec$file)   # the KIT-443 run record's mapping_sha256 (a row of run-record.tsv): the project must be the one the record describes
+    if (is.na(rmap) || !identical(rec$sha256[[rmap]], msha)) ph_stop("E03")
+    stage("record")
     arec <- ns("buildWorkflowAnalysisRecord")(manager)
     model <- arec$analyses$differential_abundance$model
     # samples_n: the distinct samples of the design the record holds (the last assay state's design table); NA when the record carries none
     drows <- arec$design$rows; sid <- arec$design$sample_id
     samples_n <- if (!is.null(drows) && is.character(sid) && length(sid) == 1L && !is.na(sid) && sid %in% names(drows)) length(unique(as.character(drows[[sid]]))) else NA_integer_
+    stage("residual_df")
     entries <- ns("daResidualDfEntries")(model)
     dfv <- vapply(entries, function(e) as.integer(e$residual_df %||% NA_integer_), integer(1))
     if (!length(dfv) || anyNA(dfv) || length(unique(dfv)) != 1L) ph_stop("E04")
     formula <- paste(unlist(model$formula_used), collapse = " ; ")
     da_sha <- pg_sha256(da)
-    j <- match(basename(da), basename(rec$file))
-    if (is.na(j) || !identical(rec$sha256[[j]], da_sha)) ph_stop("E03")   # the DA table is the one the run record lists
+    stage("da_hash")
+    da_norm <- gsub("\\\\", "/", normalizePath(da))
+    hit <- which(vapply(rec$file, function(f) identical(da_norm, f) || endsWith(da_norm, paste0("/", f)), logical(1)))
+    if (length(hit) != 1L || !identical(rec$sha256[[hit]], da_sha)) ph_stop("E03")   # the DA table is the one the run record lists, matched by its relative path
+    stage("parquet")
     dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
     mp <- file.path(out_dir, "mapping.parquet")
     arrow::write_parquet(mapping, mp)
@@ -882,6 +902,7 @@ pr_mode_export_p3 <- function(opt) {
     utils::write.table(data.frame(name = c("p3_da", "p3_record", "mapping"), path = normalizePath(c(da, rp, mp)), sha256 = c(da_sha, pg_sha256(rp), ""), stringsAsFactors = FALSE),
         file.path(out_dir, "inputs-p3.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
     pr_sink_off()
+    stage("done")
     cat("EXPORT pass p3_record_sha256 ", pg_sha256(rp), " mapping_parquet_sha256 ", pg_sha256(mp), " mapping_sha256 ", msha, " da_sha256 ", da_sha, "\n", sep = "")
     invisible(TRUE)
 }
@@ -893,27 +914,29 @@ pr_mode_fetch <- function(opt) {
     into <- opt$into %||% ph_stop("E09")
     need <- unique(unlist(PR_NEEDS[omics]))
     dir.create(into, showWarnings = FALSE, recursive = TRUE)
-    rows <- list(); state <- "ok"
+    rows <- list(); state <- "ok"; failed <- character()
     for (nm in intersect(names(PR_URLS), need)) {
         dest <- file.path(into, basename(PR_URLS[[nm]]))
         got <- FALSE; downloaded <- FALSE
         for (try in 1:3) {
-            ok <- tryCatch({ curl::curl_download(PR_URLS[[nm]], dest, quiet = TRUE, handle = curl::new_handle(connecttimeout = 60, timeout = 600)); TRUE },
+            ok <- tryCatch({ curl::curl_download(PR_URLS[[nm]], dest, quiet = TRUE, handle = curl::new_handle(connecttimeout = 30, timeout = 120)); TRUE },
                 error = function(e) FALSE)
             downloaded <- downloaded || ok
             if (ok && identical(pg_sha256(dest), PR_PINS[[nm]])) { got <- TRUE; break }
             Sys.sleep(10 * try)
         }
         cat("fetch ", nm, ": ", if (got) "pass" else "fail", "\n", sep = "")
-        if (!got) state <- if (downloaded) "E03" else "E04"
+        if (!got) { failed <- c(failed, nm); state <- if (downloaded) "E03" else "E04" }
         rows[[nm]] <- data.frame(name = nm, path = dest, sha256 = PR_PINS[[nm]], stringsAsFactors = FALSE)
     }
     for (nm in intersect(names(PR_CHECKOUT_FILES), need)) {
         if (!file.exists(PR_CHECKOUT_FILES[[nm]])) { cat("fetch ", nm, ": absent\n", sep = ""); next }   # off the runner: the owner lists it in inputs.tsv (runbook)
         rows[[nm]] <- data.frame(name = nm, path = normalizePath(PR_CHECKOUT_FILES[[nm]]), sha256 = PR_PINS[[nm]], stringsAsFactors = FALSE)
     }
+    # the inputs file lists the files that passed (a failed file has its `fetch <name>: fail` line); a failed fetch then stops the step (E03 or E04)
+    ok_rows <- Filter(function(r) !(r$name %in% failed), rows)
+    if (length(ok_rows)) utils::write.table(do.call(rbind, ok_rows), file.path(into, "inputs-public.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
     if (!identical(state, "ok")) ph_stop(state)
-    utils::write.table(do.call(rbind, rows), file.path(into, "inputs-public.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
     cat("FETCH pass\n")
     invisible(TRUE)
 }

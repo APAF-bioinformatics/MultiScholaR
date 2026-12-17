@@ -1,6 +1,6 @@
 # Sepsis parity (post hoc, descriptive): the fixed-code condition handler (plan 8.2, 8.3).
 # Only a code of PH_CODES is ever printed. The text, call and traceback of an error, a warning or a message go only to the local
-# condition log (default parity-conditions.log in the working folder), which is never shared and is deleted at session end.
+# condition log (default local-errors.log in the working folder), which is never shared and is deleted at session end.
 # Base R only.
 
 PH_CODES <- c(
