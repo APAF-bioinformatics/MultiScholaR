@@ -1,0 +1,37 @@
+{
+  "requested_by": "KIT-446: new test file, dependents of DESCRIPTION/README/version, R CMD check base vs head, minimum-R scan",
+  "label": "KIT-446 final d61c575d vs staging bff6aba9",
+  "package_commit": "d61c575d2c88c44fc1748383fd1a14b2749c8624",
+  "base_commit": "bff6aba93db830df28ff92fef54eb9f29624f8f2",
+  "tools_ref": "",
+  "tests": [
+    "test-kit446-release-metadata.R",
+    "test-workflow-operations.R",
+    "test-workflow-operation-registry.R",
+    "test-workflow-checkpoint-harness.R",
+    "test-workflow-rollup-qualification.R",
+    "test-workflow-saved-installed.R",
+    "test-workflow-saved-consumers.R",
+    "test-workflow-integration-input.R",
+    "test-kit316-ruv-diagnostics-panel.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [
+    {
+      "path": "tools/kit446-min-r-scan.R",
+      "args": [],
+      "env": {},
+      "out": "",
+      "out_pattern": "",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
