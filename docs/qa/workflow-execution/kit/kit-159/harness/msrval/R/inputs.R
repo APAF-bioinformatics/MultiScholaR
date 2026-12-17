@@ -519,8 +519,9 @@ valRecordUniprot <- function(accessions, out_dir, cache_dir, annotate = NULL, re
 valCurlRange <- function() {
     sizes <- new.env(parent = emptyenv())
     handle <- function(...) {
-        curl::new_handle(useragent = USER_AGENT, timeout = 600, low_speed_limit = 1024,
-                         low_speed_time = 60, ...)
+        curl::new_handle(
+            useragent = USER_AGENT, timeout = 600, low_speed_limit = 1024, low_speed_time = 60, ...
+        )
     }
     list(
         size = function(url) {
@@ -539,21 +540,31 @@ valCurlRange <- function() {
             total <- sizes[[url]] %||% NA_real_
             whole <- from == 0 && !is.na(total) && to == total - 1
             if (!(r$status_code == 206L || (r$status_code == 200L && whole))) {
-                valAbort("range read {from}-{to} of {url} failed (HTTP {r$status_code})",
-                         "val_input_unavailable")
+                valAbort(
+                    "range read {from}-{to} of {url} failed (HTTP {r$status_code})",
+                    "val_input_unavailable"
+                )
             }
             if (r$status_code == 206L) {
                 cr <- curl::parse_headers_list(r$headers)[["content-range"]] %||% ""
                 p <- regmatches(cr, regexec("^bytes ([0-9]+)-([0-9]+)/([0-9]+)$", cr))[[1L]]
-                if (length(p) != 4L || as.numeric(p[[2L]]) != from || as.numeric(p[[3L]]) != to ||
-                        (!is.na(total) && as.numeric(p[[4L]]) != total)) {
-                    valAbort("range read {from}-{to} of {url}: Content-Range is '{cr}'",
-                             "val_input_unavailable")
+                bad_cr <- length(p) != 4L
+                if (!bad_cr) {
+                    bad_cr <- as.numeric(p[[2L]]) != from || as.numeric(p[[3L]]) != to
+                }
+                if (!bad_cr && !is.na(total)) bad_cr <- as.numeric(p[[4L]]) != total
+                if (bad_cr) {
+                    valAbort(
+                        "range read {from}-{to} of {url}: Content-Range is '{cr}'",
+                        "val_input_unavailable"
+                    )
                 }
             }
             if (length(r$content) != to - from + 1) {
-                valAbort("range read {from}-{to} of {url} returned {length(r$content)} bytes",
-                         "val_input_unavailable")
+                valAbort(
+                    "range read {from}-{to} of {url} returned {length(r$content)} bytes",
+                    "val_input_unavailable"
+                )
             }
             r$content
         })
@@ -576,27 +587,33 @@ valRangeRetries <- function(fetch, attempts = 5L, backoff = 5, sleep = Sys.sleep
                 NULL
             })
             ok <- !is.null(res)
-            cat(sprintf(paste0("KIT167-RANGE %s | attempt %d of %d | ok=%s | bytes=%s | ",
-                               "seconds=%.1f | error=%s\n"), what, i, attempts, ok,
-                        if (ok) format(length(res)) else "NA",
-                        as.numeric(difftime(Sys.time(), t0, units = "secs")),
-                        if (ok) "NA" else gsub("[\r\n]+", " ", err)), file = stderr())
+            secs <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
+            nbytes <- if (ok) format(length(res)) else "NA"
+            errtxt <- if (ok) "NA" else gsub("[\r\n]+", " ", err)
+            line <- sprintf(
+                "KIT167-RANGE %s | attempt %d of %d | ok=%s | bytes=%s | seconds=%.1f | error=%s\n",
+                what, i, attempts, ok, nbytes, secs, errtxt
+            )
+            cat(line, file = stderr())
             if (ok) return(res)
             if (i < attempts) sleep(backoff * 2^(i - 1))
         }
-        valAbort("range read {what} failed after {attempts} attempts: {err}",
-                 "val_input_unavailable")
+        valAbort(
+            "range read {what} failed after {attempts} attempts: {err}",
+            "val_input_unavailable"
+        )
     }
-    list(size = function(url) {
-             once(paste("size", basename(url)), function() {
-                 z <- fetch$size(url)
-                 if (is.finite(z)) z else NULL
-             })
-         },
-         get = function(url, from, to) {
-             once(sprintf("%s %.0f-%.0f", basename(url), from, to),
-                  function() fetch$get(url, from, to))
-         })
+    size <- function(url) {
+        once(paste("size", basename(url)), function() {
+            z <- fetch$size(url)
+            if (is.finite(z)) z else NULL
+        })
+    }
+    get <- function(url, from, to) {
+        what <- sprintf("%s %.0f-%.0f", basename(url), from, to)
+        once(what, function() fetch$get(url, from, to))
+    }
+    list(size = size, get = get)
 }
 
 #' An unsigned 32-bit number as eight hexadecimal digits
@@ -622,8 +639,9 @@ valHex32 <- function(v) sprintf("%04x%04x", as.integer(v %/% 65536), as.integer(
 #' @return A list: `zip_bytes`, `entries` (data frame: member, crc32, compressed_bytes,
 #'   uncompressed_bytes, method, local_offset), `paths` (the extracted files), `bytes_read`.
 #' @noRd
-valRangeMembers <- function(url, members, sparse_path, exdir, fetch = NULL, attempts = 5L,
-                            backoff = 5) {
+valRangeMembers <- function(
+    url, members, sparse_path, exdir, fetch = NULL, attempts = 5L, backoff = 5
+) {
     fetch <- valRangeRetries(fetch %||% valCurlRange(), attempts, backoff)
     refuse <- function(msg, .envir = parent.frame()) {
         valAbort(msg, "val_input_unavailable", .envir = .envir)
@@ -662,12 +680,16 @@ valRangeMembers <- function(url, members, sparse_path, exdir, fetch = NULL, atte
         m <- le(cd[(pos + 30L):(pos + 31L)], 2)
         k <- le(cd[(pos + 32L):(pos + 33L)], 2)
         nm <- rawToChar(cd[(pos + 46L):(pos + 45L + n)])
-        entries[[nm]] <- data.frame(
-            member = nm, crc32 = valHex32(le(cd[(pos + 16L):(pos + 19L)], 4)),
+        row <- data.frame(
+            member = nm,
+            crc32 = valHex32(le(cd[(pos + 16L):(pos + 19L)], 4)),
             compressed_bytes = le(cd[(pos + 20L):(pos + 23L)], 4),
             uncompressed_bytes = le(cd[(pos + 24L):(pos + 27L)], 4),
             method = le(cd[(pos + 10L):(pos + 11L)], 2),
-            local_offset = le(cd[(pos + 42L):(pos + 45L)], 4), stringsAsFactors = FALSE)
+            local_offset = le(cd[(pos + 42L):(pos + 45L)], 4),
+            stringsAsFactors = FALSE
+        )
+        entries[[nm]] <- row
         pos <- pos + 46L + n + m + k
     }
     missing <- setdiff(members, names(entries))
@@ -701,12 +723,14 @@ valRangeMembers <- function(url, members, sparse_path, exdir, fetch = NULL, atte
     flush(con)
     paths <- file.path(exdir, members)
     unlink(paths)
+    on_warning <- function(w) {
+        warn_text <- conditionMessage(w)
+        refuse("{url}: extraction failed: {warn_text}")
+    }
     withCallingHandlers(
         utils::unzip(sparse_path, files = members, exdir = exdir),
-        warning = function(w) {
-            msg <- conditionMessage(w)
-            refuse("{url}: extraction failed: {msg}")
-        })
+        warning = on_warning
+    )
     for (i in seq_along(members)) {
         en <- entries[[members[[i]]]]
         got_crc <- if (file.exists(paths[[i]])) {
@@ -715,14 +739,16 @@ valRangeMembers <- function(url, members, sparse_path, exdir, fetch = NULL, atte
         } else {
             NA_character_
         }
-        if (!identical(as.numeric(file.size(paths[[i]])), en$uncompressed_bytes) ||
-                !identical(got_crc, en$crc32)) {
+        size_ok <- identical(as.numeric(file.size(paths[[i]])), en$uncompressed_bytes)
+        if (!size_ok || !identical(got_crc, en$crc32)) {
             nm <- members[[i]]
             refuse("{url}: {nm} extracted with a size or CRC-32 differing from the central dir.")
         }
     }
-    list(zip_bytes = size, entries = do.call(rbind, unname(entries[members])), paths = paths,
-         bytes_read = bytes_read)
+    list(
+        zip_bytes = size, entries = do.call(rbind, unname(entries[members])),
+        paths = paths, bytes_read = bytes_read
+    )
 }
 
 #' One range-recorded draft row (see [valRecordInputs()], `range_members`)
@@ -733,24 +759,31 @@ valRecordRangeRow <- function(r, path, out_dir, dest, range_fetch, backoff = 5) 
         valAbort("{r$role}: a range-recorded row names exactly one member", "val_spec_invalid")
     }
     exdir <- file.path(dest, r$dataset, paste0(r$role, "-members"))
-    res <- valRangeMembers(r$url, names_m, paste0(path, ".sparse"), exdir, range_fetch,
-                           backoff = backoff)
-    mm <- data.frame(member = names_m, sha256 = vapply(res$paths, valSha256, character(1)),
-                     bytes = file.size(res$paths), crc32 = res$entries$crc32,
-                     compressed_bytes = res$entries$compressed_bytes,
-                     local_offset = res$entries$local_offset, zip_bytes = res$zip_bytes,
-                     stringsAsFactors = FALSE)
+    res <- valRangeMembers(
+        r$url, names_m, paste0(path, ".sparse"), exdir, range_fetch, backoff = backoff
+    )
+    mm <- data.frame(
+        member = names_m,
+        sha256 = vapply(res$paths, valSha256, character(1)),
+        bytes = file.size(res$paths),
+        crc32 = res$entries$crc32,
+        compressed_bytes = res$entries$compressed_bytes,
+        local_offset = res$entries$local_offset,
+        zip_bytes = res$zip_bytes,
+        stringsAsFactors = FALSE
+    )
     members_file <- paste0("members-", r$role, ".tsv")
-    utils::write.table(mm, file.path(out_dir, members_file), sep = "\t", quote = FALSE,
-                       row.names = FALSE)
+    members_path <- file.path(out_dir, members_file)
+    utils::write.table(mm, members_path, sep = "\t", quote = FALSE, row.names = FALSE)
     unlink(paste0(path, ".sparse"))
-    data.frame(dataset = r$dataset, role = r$role, file = basename(path), url = r$url,
-               accession = "", licence = r$licence, kind = r$kind,
-               redistribution = r$redistribution,
-               citation = r$citation, sha256 = mm$sha256[[1L]],
-               bytes = format(res$zip_bytes, scientific = FALSE), members = members_file,
-               keep_archive = FALSE, optional = FALSE, commit = FALSE,
-               retrieved = format(Sys.Date()), source_note = paste0(r$source_note,
-                   "; range-read member (sha256 is the member's, bytes the zip's)"),
-               stringsAsFactors = FALSE)
+    note <- paste0(r$source_note, "; range-read member (sha256 is the member's, bytes the zip's)")
+    data.frame(
+        dataset = r$dataset, role = r$role, file = basename(path), url = r$url,
+        accession = "", licence = r$licence, kind = r$kind,
+        redistribution = r$redistribution, citation = r$citation, sha256 = mm$sha256[[1L]],
+        bytes = format(res$zip_bytes, scientific = FALSE), members = members_file,
+        keep_archive = FALSE, optional = FALSE, commit = FALSE,
+        retrieved = format(Sys.Date()), source_note = note,
+        stringsAsFactors = FALSE
+    )
 }

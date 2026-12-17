@@ -24,7 +24,7 @@ test_that("T-FOLD-2 (K167R-01): one flipped byte of the member's data is refused
     f <- fileFetch(zp)
     flipping <- list(size = f$size, get = function(url, from, to) {
         x <- f$get(url, from, to)
-        if (from == 0 && to > 29 && to < 5000) x[[40]] <- as.raw(bitwXor(as.integer(x[[40]]), 1L))
+        if (from == 0 && to > 29 && to < 5000) x[[60]] <- as.raw(bitwXor(as.integer(x[[60]]), 1L))
         x
     })
     out <- utils::capture.output(
