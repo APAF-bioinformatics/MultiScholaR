@@ -347,7 +347,7 @@ test_that("T-B04-1: the V7 reader ignores the DIAMOND step's three-token KIT167 
 
 test_that("T-B03-1: the Windows leg's lifecycle run maps only the blind construction under 'win-lc'; the counted run keeps 'win'", {
     b7 <- b7_text("docs/qa/workflow-execution/kit/kit-167/b7-windows.R")
-    expect_match(b7, "\"win-lc\", \"SF370s0\"", fixed = TRUE)
+    expect_match(b7, "k167V7ConstructionLines(con, file.path(work, \"construction\"), \"win-lc\"", fixed = TRUE)
     expect_match(b7, "k167VerifyConstruction(con, K167_CONSTRUCTIONS", fixed = TRUE)
     lc <- sub("\\nfor \\(s in names\\(strains\\)\\).*$", "", sub("^.*if \\(identical\\(run, \"lifecycle\"\\)\\) \\{", "", b7))
     expect_false(grepl("mapStrainToReference", lc))                       # the lifecycle branch never maps a real strain
@@ -357,7 +357,7 @@ test_that("T-B03-1: the Windows leg's lifecycle run maps only the blind construc
 test_that("T-B05-1/B06/B07/B08/B10/B13: the code binding, one use, concurrency, early check, timeout and size format are written", {
     wf <- b7_text(".github/workflows/distributable.yml")
     b7 <- b7_text("docs/qa/workflow-execution/kit/kit-167/b7-windows.R")
-    expect_match(wf, "git diff --quiet $request.code_commit HEAD", fixed = TRUE)
+    expect_match(wf, "git diff --quiet $codeCommit HEAD", fixed = TRUE)
     expect_match(wf, "[ \"$(git log --format=%H -- \"$req\")\" = \"$GITHUB_SHA\" ]", fixed = TRUE)
     expect_match(wf, "inputs.stage != 'kit167-validate' && github.ref != 'refs/heads/run-k167-validate'", fixed = TRUE)
     expect_match(wf, "KIT-167 validate: the package commit is the request's commit under test (early check)", fixed = TRUE)
