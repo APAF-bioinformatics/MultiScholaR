@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-167 option 2: range-members tests, the one code correction (crc32 hex); ceiling 0.5 rh",
+  "label": "KIT-167 range-members 48b2680a",
+  "package_commit": "48b2680a0264b1011fb645352bce02df5e4acae9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167-rm-out",
+        "--files",
+        "range-members,inputs,valrun"
+      ],
+      "env": {},
+      "out": "k167-rm-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 25
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
