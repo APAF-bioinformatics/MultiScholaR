@@ -1,0 +1,57 @@
+{
+  "requested_by": "KIT-435 counted run, part B (tmt_tech); ticket sha256 8a0ca86a60a7c8fd0ea077d6252311393d3f59ec58adc28faa120e34f9fabb98; ceiling inside 10 runner-hours; one shared VAL-54 rerun; coordinator rulings 2026-12-17",
+  "label": "KIT-435 counted part B tmt_tech",
+  "package_commit": "92acbe9fd207838bbb0d20a474432bf71334f72b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "proteomics",
+        "162",
+        "prot_tmt",
+        "-",
+        "datasets=tmt_tech",
+        "kit435-ct-tmttech-92acbe9f-1",
+        "counted;units=tmt_tech-full;opts=technical_replicates;bd=batch_in_model,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score",
+        "K295_FEATURE_EXPORT": "1"
+      },
+      "out": "kit435-ct-tmttech-92acbe9f-1",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 67
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "kit435-ct-tmttech-92acbe9f-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score",
+        "K295_FEATURE_EXPORT": "1"
+      },
+      "out": "kit435-ct-tmttech-92acbe9f-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log|enc|rsa)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
