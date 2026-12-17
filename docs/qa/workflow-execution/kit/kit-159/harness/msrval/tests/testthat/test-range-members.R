@@ -110,3 +110,21 @@ test_that("T-RANGE-7: the real curl range path reads a member from a local HTTP 
     expect_lt(res$bytes_read, 1e5)
     expect_true(any(grepl("ok=FALSE.*HTTP 503", out)))       # the first range was refused once and retried
 })
+
+test_that("T-RANGE-8: the range back-off and pause settings reach valRangeMembers; defaults are 5 and 0", {
+    seen <- list()
+    testthat::local_mocked_bindings(valRangeMembers = function(url, members, sparse_path, exdir, fetch = NULL,
+                                                                attempts = 5L, backoff = 5, pause = 0) {
+        seen[[length(seen) + 1L]] <<- list(backoff = backoff, pause = pause)
+        stop("stop after capture")
+    })
+    draft <- data.frame(dataset = "d", role = "dda_x", url = "https://x.org/x_MQtxt.zip", members = "txt/pg.txt",
+                        licence = "CC0", kind = "data", redistribution = "permitted", citation = "c",
+                        source_note = "n", truth = "FALSE", stringsAsFactors = FALSE)
+    rec <- function(...) try(valRecordInputs(draft, withr::local_tempdir(), withr::local_tempdir(),
+                                             range_members = TRUE, ...), silent = TRUE)
+    rec()
+    rec(range_backoff = 30, range_pause = 20)
+    expect_identical(seen[[1L]], list(backoff = 5, pause = 0))
+    expect_identical(seen[[2L]], list(backoff = 30, pause = 20))
+})

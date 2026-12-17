@@ -273,10 +273,13 @@ valInputPath <- function(role, member = NULL) {
 #'   zip's size in `bytes` (the zip's own hash is then not known). Default `FALSE`: the whole file.
 #' @param range_fetch `NULL`, or `list(size = function(url), get = function(url, from, to))`
 #'   replacing the curl range reads (tests).
+#' @param range_backoff,range_pause The first back-off in seconds of a failed range read (doubled
+#'   each time, default 5) and the pause in seconds before each member's read (default 0).
 #' @return The recorded manifest.
 #' @export
 valRecordInputs <- function(draft, dest, out_dir, repo_root = ".", download = NULL, backoff = 30,
-                            range_members = FALSE, range_fetch = NULL) {
+                            range_members = FALSE, range_fetch = NULL, range_backoff = 5,
+                            range_pause = 0) {
     if (is.character(draft)) {
         draft <- utils::read.delim(draft, colClasses = "character", na.strings = character(),
                                    stringsAsFactors = FALSE)
@@ -295,7 +298,9 @@ valRecordInputs <- function(draft, dest, out_dir, repo_root = ".", download = NU
         path <- file.path(dest, r$dataset, file)
         dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
         if (isTRUE(range_members) && nzchar(r$members) && grepl("^https://.*\\.zip$", r$url)) {
-            return(valRecordRangeRow(r, path, out_dir, dest, range_fetch))
+            return(valRecordRangeRow(
+                r, path, out_dir, dest, range_fetch, backoff = range_backoff, pause = range_pause
+            ))
         }
         if (!valObtain(r$url, path, repo_root, download, 3L, backoff)) {
             valAbort("{r$role}: the input could not be fetched", "val_input_unavailable")
@@ -636,11 +641,12 @@ valHex32 <- function(v) sprintf("%04x%04x", as.integer(v %/% 65536), as.integer(
 #' @param fetch `list(size, get)` as [valRecordInputs()]'s `range_fetch`; default curl.
 #' @param attempts,backoff Attempts per range read (5 is the rule of use) and the first back-off in
 #'   seconds (doubled each time); every attempt is logged ([valRangeRetries()]).
+#' @param pause Seconds to wait before each member's read (default 0).
 #' @return A list: `zip_bytes`, `entries` (data frame: member, crc32, compressed_bytes,
 #'   uncompressed_bytes, method, local_offset), `paths` (the extracted files), `bytes_read`.
 #' @noRd
 valRangeMembers <- function(
-    url, members, sparse_path, exdir, fetch = NULL, attempts = 5L, backoff = 5
+    url, members, sparse_path, exdir, fetch = NULL, attempts = 5L, backoff = 5, pause = 0
 ) {
     fetch <- valRangeRetries(fetch %||% valCurlRange(), attempts, backoff)
     refuse <- function(msg, .envir = parent.frame()) {
@@ -715,6 +721,7 @@ valRangeMembers <- function(
     if (cd_off < tail_from) put(cd_off, cd)
     for (nm in members) {
         en <- entries[[nm]]
+        if (pause > 0) Sys.sleep(pause)
         lh <- fetch$get(url, en$local_offset, en$local_offset + 29)
         total <- 30 + le(lh[27:28], 2) + le(lh[29:30], 2) + en$compressed_bytes
         put(en$local_offset, fetch$get(url, en$local_offset, en$local_offset + total - 1))
@@ -752,14 +759,15 @@ valRangeMembers <- function(
 
 #' One range-recorded draft row (see [valRecordInputs()], `range_members`)
 #' @noRd
-valRecordRangeRow <- function(r, path, out_dir, dest, range_fetch, backoff = 5) {
+valRecordRangeRow <- function(r, path, out_dir, dest, range_fetch, backoff = 5, pause = 0) {
     names_m <- trimws(strsplit(r$members, ";", fixed = TRUE)[[1L]])
     if (length(names_m) != 1L) {
         valAbort("{r$role}: a range-recorded row names exactly one member", "val_spec_invalid")
     }
     exdir <- file.path(dest, r$dataset, paste0(r$role, "-members"))
     res <- valRangeMembers(
-        r$url, names_m, paste0(path, ".sparse"), exdir, range_fetch, backoff = backoff
+        r$url, names_m, paste0(path, ".sparse"), exdir, range_fetch, backoff = backoff,
+        pause = pause
     )
     mm <- data.frame(
         member = names_m,
