@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-167 range mode item, the one correction pass (lazy-promise recursion; test args); ceiling 1.0 rh item total",
+  "label": "KIT-167 range mode corr 1733bd99",
+  "package_commit": "1733bd9954a4ecd1b09a669faf2a331db8fc2a0c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167-rf-out",
+        "--files",
+        "range-members,inputs,valrun"
+      ],
+      "env": {},
+      "out": "k167-rf-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 25
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
