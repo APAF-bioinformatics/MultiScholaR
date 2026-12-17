@@ -918,6 +918,25 @@ integrationGuiTexts <- function() {
         # %d: identifiers in the right form, not in the right form, set aside as a second feature on one identifier.
         enrich_mapping = paste("Identifiers in the right form for the database: %d; not in the right form: %d; set aside",
             "as a second feature on one identifier: %d."),
+        # KIT-433 (DRAFT; the owner sets the wording): the reference organism route of STRING.
+        enrich_reference_label = "Use the reference organism mapping",
+        # %s: the reference organism; %s: its STRING species.
+        enrich_reference_help = paste("Your organism is not in STRING. This option uses the mapping you made in the",
+            "reference mapping step: each protein is matched to its counterpart in %s, and the counterpart's STRING",
+            "identifier is sent to STRING for species %s. Proteins without a counterpart, or with more than one match, are",
+            "left out, and the analysis says how many. The mapping has not been validated yet."),
+        # The manual alternative (K433-11): help text only, not automated.
+        enrich_reference_manual = paste("You can also upload your own protein sequences to STRING's website, which creates",
+            "your organism there. That organism is for STRING's own website: this tab accepts only a whole-number STRING",
+            "species and cannot use the identifiers an uploaded organism receives (for example STRG0...). Accepting them",
+            "would be a separate scope decision."),
+        # %d: resolved, ranked features; %.0f: the share; %s: the reference; %d: ambiguous, without a match, set aside.
+        enrich_reference = paste("%d of %d features (%.0f%%) could be matched to a STRING identifier of %s; %d matched more",
+            "than one entry and were left out; %d had no match; %d were set aside because several features share one",
+            "identifier."),
+        # %.0f: the share.
+        enrich_reference_floor = paste("Only %.0f%% of the features could be matched, so the enrichment describes only part",
+            "of your data. Interpret it with care."),
         # %s: the database; %d: found in its pathway table, with an identifier in the right form, not in the table.
         enrich_in_table = paste("Found in the downloaded %s pathway table for this organism: %d of the %d identifiers in",
             "the right form; %d are not in the table."),
