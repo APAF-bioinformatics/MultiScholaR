@@ -131,7 +131,7 @@ for s in B36 KPC2 BPH2900 HKU419; do
   base="$geo/${g:0:6}nnn/$g/suppl/${g}_${a}_${s}_genomic"
   pget "$base.gff.gz" "$out/dl/$s.gff.gz"; rec "$out/dl/$s.gff.gz"
   pget "$geo/${g:0:6}nnn/$g/suppl/${g}_gene_counts.txt.gz" "$out/dl/$s.counts.gz"; rec "$out/dl/$s.counts.gz"
-  pget "$pride/${dia[$s]}/Results$s.xlsx" "$out/dl/$s.xlsx"; rec "$out/dl/$s.xlsx"
+  if [ -n "${KIT167_PRIDE_COPY:-}" ]; then cp "$KIT167_PRIDE_COPY/$s.xlsx" "$out/dl/$s.xlsx"; else pget "$pride/${dia[$s]}/Results$s.xlsx" "$out/dl/$s.xlsx"; fi; rec "$out/dl/$s.xlsx"
   zcat "$out/dl/$s.gff.gz" | awk -F'\t' '$0!~/^#/ && $3=="CDS" { at=";" $9 ";"; if (match(at, /;protein_id=[^;]*/)) print substr(at, RSTART+12, RLENGTH-12) }' | sort -u > "$out/dl/$s.pid"
   zcat "$out/dl/$s.gff.gz" | awk -F'\t' '$0!~/^#/ && ($3=="gene"||$3=="pseudogene"||$3=="CDS"||$3=="exon") { at=";" $9 ";"; if (match(at, /;locus_tag=[^;]*/)) print substr(at, RSTART+11, RLENGTH-11) }' | sort -u > "$out/dl/$s.keys"
   unzip -p "$out/dl/$s.xlsx" xl/sharedStrings.xml > "$out/dl/$s.ss.xml"
@@ -140,7 +140,7 @@ for s in B36 KPC2 BPH2900 HKU419; do
   printf '%s.dia_wp_resolved_to_gff\t%s\n' "$s" "$(comm -12 "$out/dl/$s.dia" "$out/dl/$s.pid" | wc -l)" >> "$out/expected-v4b.tsv"
   comm -23 "$out/dl/$s.dia" "$out/dl/$s.pid" > "$out/unresolved-$s-dia.txt"
   printf '%s.dia_wp_unresolved\t%s\n' "$s" "$(wc -l < "$out/unresolved-$s-dia.txt")" >> "$out/expected-v4b.tsv"
-  zip_member "$pride/${dda[$s]}" txt/proteinGroups.txt "$out/dl/$s.zipwork" > "$out/dl/$s.pg.txt"; rec "$out/dl/$s.pg.txt"
+  if [ -n "${KIT167_PRIDE_COPY:-}" ]; then cp "$KIT167_PRIDE_COPY/$s.pg.txt" "$out/dl/$s.pg.txt"; else zip_member "$pride/${dda[$s]}" txt/proteinGroups.txt "$out/dl/$s.zipwork" > "$out/dl/$s.pg.txt"; fi; rec "$out/dl/$s.pg.txt"
   col=$(head -1 "$out/dl/$s.pg.txt" | tr -d '\r' | awk -F'\t' '{for(i=1;i<=NF;i++) if($i=="Majority protein IDs") print i}')
   [ -n "$col" ] || { echo "no Majority protein IDs column for $s" >&2; exit 1; }
   awk -F'\t' -v c="$col" 'NR>1 {n=split($c, a, ";"); for(i=1;i<=n;i++) if (a[i]!="" && a[i] !~ /^(CON|REV)__/) print a[i]}' "$out/dl/$s.pg.txt" | sort -u > "$out/dl/$s.maj"
