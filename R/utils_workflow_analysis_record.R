@@ -1501,9 +1501,11 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
         for (step in enrichment_steps) {
             if (is.null(da_manifest))
                 cli::cli_abort("step {.val {step$state}} cannot be replayed without a proteomics DA manifest", class = "workflow_replay_unsupported")
-            # KIT-432 B4: the user's annotation file's three declared values are read with the declaration's.
+            # KIT-432: the values a step records beyond the declaration's list (the reference identifiers' three, KIT-167,
+            # and the user's annotation file's three, B4) are read with the declaration's, so the replay receives and
+            # checks them; the filter dropped them before.
             parameters <- workflowReplayParameters(step$parameters, c(workflowOperationEntry("enrichment")$parameters,
-                userAnnotationEnrichmentNames))
+                referenceEnrichmentNames, userAnnotationEnrichmentNames))
             # KIT-205: the step replays with the background rule it was made with, as the loop's steps do above.
             withr::with_options(workflowReplayRuleOptions(step, workflowOperationEntry("enrichment")$declaration),
                 withWorkflowStateScope(manager, function() replayWorkflowEnrichmentStep(manager, step, parameters,
