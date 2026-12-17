@@ -1,0 +1,17 @@
+omic	comparison	their_call	our_call	matched	both	ours_only	theirs_only	neither
+protein	T1_stored_icu	stored_q_all_omes	bh	409	76	9	67	257
+protein	T1_stored_icu	stored_q_all_omes	app_call	409	95	24	48	242
+protein	T3_their_data_our_design	bh_within_omic	bh	409	73	12	57	267
+protein	T3_their_data_our_design	bh_within_omic	app_call	409	91	28	39	251
+rna	T1_stored_icu	stored_q_all_omes	bh	12926	6360	804	875	4887
+rna	T1_stored_icu	stored_q_all_omes	app_call	12926	6360	804	875	4887
+rna	T3_their_data_our_design	bh_within_omic	bh	12926	6465	699	263	5499
+rna	T3_their_data_our_design	bh_within_omic	app_call	12926	6465	699	263	5499
+lipid	T1_stored_icu	stored_q_all_omes	bh	641	174	129	19	319
+lipid	T1_stored_icu	stored_q_all_omes	app_call	641	188	231	5	217
+lipid	T3_their_data_our_design	bh_within_omic	bh	641	143	160	10	328
+lipid	T3_their_data_our_design	bh_within_omic	app_call	641	152	267	1	221
+metabolite	T1_stored_icu	stored_q_all_omes	bh	111	20	12	18	61
+metabolite	T1_stored_icu	stored_q_all_omes	app_call	111	22	18	16	55
+metabolite	T3_their_data_our_design	bh_within_omic	bh	111	19	13	7	72
+metabolite	T3_their_data_our_design	bh_within_omic	app_call	111	22	18	4	67

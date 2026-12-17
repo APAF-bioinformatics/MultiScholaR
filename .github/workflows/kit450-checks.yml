@@ -1,0 +1,325 @@
+name: KIT-450 post hoc checks B and C (Overmyer 2021 benchmark)
+
+# Post hoc, descriptive. Declaration: tickets/kit/KIT-450.md rev 2 (sha256 in ledger row VAL-1132). Nothing here reruns or rescores the counted
+# benchmark: job B reads its stored tables on the runner; job C runs the benchmark's own full units with one input changed (between-sample
+# normalisation none) beside shipped-arm controls. Only schema-typed aggregate tables leave a runner.
+# START: change .github/kit450/dispatch.json in a commit and push it to kit-450. Fields:
+#   mode   none | run        none: settings, check and prefetch only. run: also the jobs named in `jobs`.
+#   jobs   b | c | b,c       (run only; default b,c; a failed job is re-dispatched alone)
+#   omes   protein,lipid,metabolite   (job C only; the omics whose none unit and control unit run; default all three)
+# The package, harness and library come from the benchmarked commit (BENCH_SHA = origin/kit-442); the scripts come from the pushed commit.
+
+on:
+  push:
+    branches:
+      - kit-450
+    paths:
+      - .github/kit450/dispatch.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kit450-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  BENCH_SHA: 4b3aeb60fa6c897a118ad5723406ee8dfecf05a4
+  KIT: docs/qa/workflow-execution/kit/kit-347
+  RUN_JOB_SHA256: 16470130a9fd8502806500e3049c95b91a73bda3f107ff64f20a6d7ed157240b
+  PATCHED_SHA256: e60ef5ad440ab0aef90d3f3c0b0e13db676af0eb13a13acb92a489cd5712deb4
+  LEAK: '(^|[^A-Za-z0-9])p[0-9]{3}([^0-9A-Za-z]|$)|(^|[^A-Za-z0-9_])([OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2})([^A-Za-z0-9_]|$)|ENS[A-Z]*[GTP][0-9]{6,}'
+
+jobs:
+  settings:
+    name: Settings
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.s.outputs.mode }}
+      jobs: ${{ steps.s.outputs.jobs }}
+      omes: ${{ steps.s.outputs.omes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+      - id: s
+        run: |
+          f=.github/kit450/dispatch.json
+          jq -e 'type == "object"' "$f" > /dev/null || { echo "::error::dispatch.json is not an object"; exit 1; }
+          mode=$(jq -r '.mode // "none"' "$f"); jobs=$(jq -r '.jobs // "b,c"' "$f"); omes=$(jq -r '.omes // "protein,lipid,metabolite"' "$f")
+          [[ "$mode" =~ ^(none|run)$ ]] || { echo "::error::mode must be none or run"; exit 1; }
+          [[ "$jobs" =~ ^(b|c|b,c)$ ]] || { echo "::error::jobs must be b, c or b,c"; exit 1; }
+          [[ "$omes" =~ ^(protein|lipid|metabolite)(,(protein|lipid|metabolite))*$ ]] || { echo "::error::omes must be a list of protein, lipid, metabolite"; exit 1; }
+          { echo "mode=$mode"; echo "jobs=$jobs"; echo "omes=$omes"; } | tee -a "$GITHUB_OUTPUT"
+
+  check:
+    name: Check (parse, patch, schema, self-test, artifact metadata)
+    needs: settings
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    env:
+      K450: docs/qa/workflow-execution/kit/kit-450
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+      - name: R and the packages of the self-test
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq r-base-core r-cran-data.table r-cran-dbi r-cran-rsqlite r-cran-digest r-cran-jsonlite r-cran-openxlsx r-bioc-limma r-bioc-edger
+      - name: Every R file parses; the schema reads; the shell scripts parse
+        run: |
+          Rscript --vanilla -e 'for (d in commandArgs(TRUE)) for (f in list.files(d, "[.]R$", full.names = TRUE)) { invisible(parse(f)); cat("parsed", basename(f), "\n") }; s <- read.delim(file.path(commandArgs(TRUE)[[1]], "schema450.tsv"), quote = ""); stopifnot(all(c("table", "column", "kind") %in% names(s))); cat(length(unique(s$table)), "tables in the schema\n")' "$K450"
+          bash -n "$K450/fetch-omes.sh"
+      - name: The benchmarked driver and library file; the patch applies and gives the recorded file
+        run: |
+          git fetch -q --depth 1 "https://github.com/$GITHUB_REPOSITORY" "$BENCH_SHA"
+          mkdir -p "$RUNNER_TEMP/p" "$RUNNER_TEMP/harness"
+          git show "FETCH_HEAD:$KIT/run-job.R" > "$RUNNER_TEMP/p/run-job.R"
+          git show "FETCH_HEAD:$KIT/lib.R" > "$RUNNER_TEMP/harness/lib.R"
+          echo "$RUN_JOB_SHA256  $RUNNER_TEMP/p/run-job.R" | sha256sum -c -
+          patch -d "$RUNNER_TEMP/p" -p1 < "$K450/run-job-450.patch"
+          echo "$PATCHED_SHA256  $RUNNER_TEMP/p/run-job.R" | sha256sum -c -
+          Rscript --vanilla -e 'invisible(parse(commandArgs(TRUE)[[1]])); cat("the patched driver parses\n")' "$RUNNER_TEMP/p/run-job.R"
+      - name: Self-test (synthetic data; the measures, the class_label kind, the writer, jobs B and C on KIT-447's synthetic study)
+        run: |
+          set +e
+          S="$RUNNER_TEMP/private-selftest"; mkdir -p "$S" "$RUNNER_TEMP/upload-selftest"
+          Rscript --vanilla "$K450/main.R" selftest --harness "$RUNNER_TEMP/harness" --out "$RUNNER_TEMP/upload-selftest" --private "$S" --fixture true --patched "$RUNNER_TEMP/p/run-job.R" > "$S/console.log" 2>&1
+          status=$?
+          echo "self-test exit $status"
+          [ -f "$S/stage-log.txt" ] && cat "$S/stage-log.txt"
+          if [ $status -ne 0 ]; then echo "--- console tail (synthetic data only) ---"; tail -n 60 "$S/console.log"; fi
+          [ -f "$RUNNER_TEMP/upload-selftest/instrument_selftest.tsv" ] && { echo "### instrument_selftest.tsv"; sed 's/\t/ | /g' "$RUNNER_TEMP/upload-selftest/instrument_selftest.tsv"; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - name: The artifact this check reads is still there (name, size, date, digest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16987820377" --jq '[.id, .name, .size_in_bytes, .expired, .expires_at, .digest] | @tsv'
+
+  prefetch:
+    name: Prefetch public inputs
+    needs: [settings, check]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BENCH_SHA }}
+          persist-credentials: false
+          lfs: false
+      - name: "Cache key (the URLs only, as the benchmark's)"
+        id: inputs-key
+        run: echo "key=k347-inputs-v2-$(cut -f2 $KIT/inputs.tsv | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: inputs-cache
+        with:
+          path: ${{ runner.temp }}/work/raw
+          key: ${{ steps.inputs-key.outputs.key }}
+      - name: Fetch once, verify (Content-Length, sha256 where pinned)
+        if: ${{ steps.inputs-cache.outputs.cache-hit != 'true' }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest
+          mkdir -p "$RUNNER_TEMP/prefetch-out"
+          Rscript --vanilla "$KIT/step0.R" --work "$RUNNER_TEMP/work" --out "$RUNNER_TEMP/prefetch-out" --inputs "$KIT/inputs.tsv" --fetch-only true
+      - uses: actions/cache/save@v4
+        if: ${{ success() && steps.inputs-cache.outputs.cache-hit != 'true' }}
+        with:
+          path: ${{ runner.temp }}/work/raw
+          key: ${{ steps.inputs-key.outputs.key }}
+
+  b:
+    name: "Job B: the counted tables (parity by direction)"
+    needs: [settings, check, prefetch]
+    if: ${{ needs.settings.outputs.mode == 'run' && contains(needs.settings.outputs.jobs, 'b') }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BENCH_SHA }}
+          persist-credentials: false
+          lfs: false
+      - name: The scripts of the pushed commit (and KIT-447's helpers), outside the package checkout
+        run: |
+          D="$RUNNER_TEMP/k450"; git init -q "$D"
+          git -C "$D" remote add origin "https://github.com/$GITHUB_REPOSITORY"
+          git -C "$D" sparse-checkout set --no-cone /docs/qa/workflow-execution/kit/kit-450/ /docs/qa/workflow-execution/kit/kit-447/ /.github/kit450/
+          git -C "$D" fetch -q --depth 1 --filter=blob:none origin "$GITHUB_SHA"
+          git -C "$D" checkout -q FETCH_HEAD
+          { echo "K450=$D/docs/qa/workflow-execution/kit/kit-450"; echo "WORK=$RUNNER_TEMP/work"; echo "P=$RUNNER_TEMP/private"; } >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/work" "$RUNNER_TEMP/private" "$RUNNER_TEMP/upload"
+      - name: R 4.6.1, the KIT-134 library, the internal packages and MultiScholaR from the benchmarked commit (no cache)
+        uses: ./.github/actions/snapshot-library
+        with:
+          token: ${{ secrets.DEPS_READ_TOKEN }}
+          extra-packages: "any::DBI any::RSQLite any::data.table any::digest any::withr any::readxl any::openxlsx"
+      - name: Self-test before any benchmark file is read
+        run: |
+          set +e
+          S="$RUNNER_TEMP/private-selftest"; mkdir -p "$S" "$RUNNER_TEMP/upload-selftest"
+          Rscript --vanilla "$K450/main.R" selftest --harness "$KIT" --out "$RUNNER_TEMP/upload-selftest" --private "$S" --fixture true > "$S/console.log" 2>&1
+          status=$?
+          echo "self-test exit $status"
+          [ -f "$S/stage-log.txt" ] && grep -E '^(STAGE|KIT-450|GUARD|tables)|FAIL' "$S/stage-log.txt"
+          if [ $status -ne 0 ]; then tail -n 40 "$S/console.log"; fi
+          exit $status
+      - name: Public inputs (cached; every byte verified by sha256 in step 0)
+        id: inputs-key
+        run: echo "key=k347-inputs-v2-$(cut -f2 $KIT/inputs.tsv | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/work/raw
+          key: ${{ steps.inputs-key.outputs.key }}
+      - name: Step 0 of the benchmark (fetch, sha256, sample key, joins, analysis set, import tables)
+        run: |
+          mkdir -p "$P/step0"
+          Rscript --vanilla "$KIT/step0.R" --work "$WORK" --out "$P/step0" --inputs "$KIT/inputs.tsv" > "$P/step0-console.log" 2>&1 || { tail -n 15 "$P/step0-console.log" | grep -v -E "$LEAK"; exit 1; }
+      - name: The counted tables, read on the runner (zip and table sha256 checked)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash "$K450/fetch-omes.sh" "$P/art" b
+      - name: Job B
+        run: |
+          set +e
+          Rscript --vanilla "$K450/main.R" b --harness "$KIT" --out "$RUNNER_TEMP/upload" --private "$P" --work "$WORK" --da "$P/art/da" > "$P/console.log" 2>&1
+          status=$?
+          echo "job B exit $status"; echo "$status" > "$P/status"
+          [ -f "$P/stage-log.txt" ] && grep -v -E "$LEAK" "$P/stage-log.txt"
+          [ -f "$RUNNER_TEMP/upload/instrument_b.tsv" ] && { echo "### instrument_b.tsv"; sed 's/\t/ | /g' "$RUNNER_TEMP/upload/instrument_b.tsv"; } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: k450-b
+          path: ${{ runner.temp }}/upload
+          retention-days: 7
+      - name: The job's status
+        run: exit "$(cat "$P/status")"
+
+  c:
+    name: "Job C: normalisation none, with a shipped-arm control per omic"
+    needs: [settings, check, prefetch]
+    if: ${{ needs.settings.outputs.mode == 'run' && contains(needs.settings.outputs.jobs, 'c') }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
+    env:
+      OMES: ${{ needs.settings.outputs.omes }}
+    steps:
+      - name: Job start
+        run: echo "JOB_STARTED=$(date +%s)" | tee -a "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BENCH_SHA }}
+          persist-credentials: false
+          lfs: false
+      - name: The scripts of the pushed commit (and KIT-447's helpers), outside the package checkout
+        run: |
+          D="$RUNNER_TEMP/k450"; git init -q "$D"
+          git -C "$D" remote add origin "https://github.com/$GITHUB_REPOSITORY"
+          git -C "$D" sparse-checkout set --no-cone /docs/qa/workflow-execution/kit/kit-450/ /docs/qa/workflow-execution/kit/kit-447/ /.github/kit450/
+          git -C "$D" fetch -q --depth 1 --filter=blob:none origin "$GITHUB_SHA"
+          git -C "$D" checkout -q FETCH_HEAD
+          { echo "K450=$D/docs/qa/workflow-execution/kit/kit-450"; echo "WORK=$RUNNER_TEMP/work"; echo "P=$RUNNER_TEMP/private"; echo "RES=$RUNNER_TEMP/result"; } >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/work" "$RUNNER_TEMP/private" "$RUNNER_TEMP/upload" "$RUNNER_TEMP/result/measure"
+          echo "nproc: $(nproc)"; grep -E '^(MemTotal|SwapTotal)' /proc/meminfo; lscpu | grep -E '^(Model name|CPU\(s\))'
+      - name: R 4.6.1, the KIT-134 library, the internal packages and MultiScholaR from the benchmarked commit (as the counted job; no cache)
+        uses: ./.github/actions/snapshot-library
+        with:
+          token: ${{ secrets.DEPS_READ_TOKEN }}
+          extra-packages: "any::DBI any::RSQLite any::data.table any::digest any::withr any::testthat any::pkgload"
+      - name: msrval (the harness of KIT-159, installed from the benchmarked commit)
+        run: |
+          mkdir -p "$RUNNER_TEMP/val-lib"
+          R CMD INSTALL --library="$RUNNER_TEMP/val-lib" docs/qa/workflow-execution/kit/kit-159/harness/msrval > "$RUNNER_TEMP/msrval.log" 2>&1 || { tail -n 20 "$RUNNER_TEMP/msrval.log"; exit 1; }
+      - name: The benchmark's driver with the one added unit kind (run-job-450.patch; the patched file has the recorded sha256)
+        run: |
+          cp -r "$KIT" "$RUNNER_TEMP/kit347p"
+          echo "$RUN_JOB_SHA256  $RUNNER_TEMP/kit347p/run-job.R" | sha256sum -c -
+          patch -d "$RUNNER_TEMP/kit347p" -p1 < "$K450/run-job-450.patch"
+          echo "$PATCHED_SHA256  $RUNNER_TEMP/kit347p/run-job.R" | sha256sum -c -
+      - name: "Self-test before any benchmark file is read (light, no fixture)"
+        run: |
+          set +e
+          S="$RUNNER_TEMP/private-selftest"; mkdir -p "$S" "$RUNNER_TEMP/upload-selftest"
+          R_LIBS="$RUNNER_TEMP/val-lib" /opt/R/4.6.1/bin/Rscript --vanilla "$K450/main.R" selftest --harness "$KIT" --out "$RUNNER_TEMP/upload-selftest" --private "$S" --fixture false --patched "$RUNNER_TEMP/kit347p/run-job.R" > "$S/console.log" 2>&1
+          status=$?
+          echo "self-test exit $status"
+          [ -f "$S/stage-log.txt" ] && grep -E '^(STAGE|KIT-450|GUARD|tables)|FAIL' "$S/stage-log.txt"
+          if [ $status -ne 0 ]; then tail -n 40 "$S/console.log"; fi
+          exit $status
+      - name: Public inputs (cached; every byte verified by sha256 in step 0)
+        id: inputs-key
+        run: echo "key=k347-inputs-v2-$(cut -f2 $KIT/inputs.tsv | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/work/raw
+          key: ${{ steps.inputs-key.outputs.key }}
+      - name: Step 0 of the benchmark (fetch, sha256, sample key, joins, analysis set, import tables)
+        run: |
+          mkdir -p "$RES/step0"
+          Rscript --vanilla "$KIT/step0.R" --work "$WORK" --out "$RES/step0" --inputs "$KIT/inputs.tsv" > "$P/step0-console.log" 2>&1 || { tail -n 15 "$P/step0-console.log" | grep -v -E "$LEAK"; exit 1; }
+      - name: The counted tables and design record, read on the runner (zip and table sha256 checked)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash "$K450/fetch-omes.sh" "$P/art" c
+      - name: The units (the driver in process, one R process per unit; its console stays on the runner)
+        run: |
+          set +e
+          declare -A OME=( [protein]=proteomics [lipid]=lipidomics [metabolite]=metabolomics )
+          printf 'unit\tkind\tn\tindex\tarm\tenrich\tomes\n' > "$RES/units-header.tsv"
+          first=1
+          for o in ${OMES//,/ }; do
+            u="${OME[$o]}"
+            for kind in none ship; do
+              arm=$([ $kind = none ] && echo nonorm || echo shipped)
+              unit="c-$kind-$u"
+              { cat "$RES/units-header.tsv"; printf '%s\tkit450_full\t0\t1\t%s\tfalse\t%s\n' "$unit" "$arm" "$u"; } > "$RES/unit-$unit.tsv"
+              KIT450_PRIVATE="$P" timeout --kill-after=60 $(( 45 * 60 )) /opt/R/4.6.1/bin/Rscript --vanilla "$RUNNER_TEMP/kit347p/run-job.R" --work "$WORK" --out "$RES" \
+                --units "$RES/unit-$unit.tsv" --job "k450-$unit" --pkg-root "$GITHUB_WORKSPACE" --val-lib "$RUNNER_TEMP/val-lib" --lifecycle false --fresh false \
+                > "$P/driver-console-$unit.log" 2>&1
+              echo "unit $unit exit $? after $(( $(date +%s) - JOB_STARTED )) s from job start"
+              st=$(awk -F'\t' -v u="$unit" '$1==u {s=$6} END {print s}' "$RES/units-status.tsv" 2>/dev/null | sed -E 's/(driver_error:[A-Za-z_.0-9]+):.*/\1/')
+              echo "unit $unit status: ${st:-no status row}"
+              if [ -n "$first" ]; then
+                first=""
+                # fail fast (K450P-11): the first none unit must complete and its kernel must record the method none
+                if [ "$st" != completed ] || ! grep -qP '\tkernel_method\tnone\s*$' "$P/settings-$unit.tsv" 2>/dev/null; then
+                  echo "::error::the first none unit did not complete or its record does not show the method none; the other units are not run"
+                  cut -f2-5 "$RES/measure/steps.tsv" 2>/dev/null | grep -v -E "$LEAK" | tail -n 30
+                  exit 1
+                fi
+              fi
+            done
+          done
+          cut -f1,6 "$RES/units-status.tsv" | sed -E 's/(driver_error:[A-Za-z_.0-9]+):.*/\1/' | grep -v -E "$LEAK"
+          exit 0
+      - name: Job C
+        run: |
+          set +e
+          Rscript --vanilla "$K450/main.R" c --harness "$KIT" --out "$RUNNER_TEMP/upload" --private "$P/main" --work "$WORK" --da "$P/art/da" --units-private "$P" > "$P/console.log" 2>&1
+          status=$?
+          echo "job C exit $status"; echo "$status" > "$P/status"
+          [ -f "$P/main/stage-log.txt" ] && grep -v -E "$LEAK" "$P/main/stage-log.txt"
+          for t in instrument_c instrument_c_settings; do [ -f "$RUNNER_TEMP/upload/$t.tsv" ] && { echo "### $t.tsv"; sed 's/\t/ | /g' "$RUNNER_TEMP/upload/$t.tsv"; } >> "$GITHUB_STEP_SUMMARY"; done
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: k450-c
+          path: ${{ runner.temp }}/upload
+          retention-days: 7
+      - name: The job's status
+        run: exit "$(cat "$P/status" 2>/dev/null || echo 9)"

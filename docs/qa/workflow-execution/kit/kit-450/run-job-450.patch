@@ -1,0 +1,122 @@
+--- a/run-job.R
++++ b/run-job.R
+@@ -270,12 +270,12 @@
+     # the batch arm names the shipped route for a declared batch: the RUV design option batch_in_model (VAL-559/560); the
+     # primary arm is the shipped default (no batch declared)
+     cache <- if (ome == "proteomics") uniprot_cache_file()   # evaluated here: the cell closes the proxies before it would force a promise (F32)
+-    arm <- if (!is.null(batch_col)) list(id = "ruv_batch_in_model", kind = "workflow", builder = "design", design = "batch_in_model") else msrval::valArmShipped()
++    arm <- if (!is.null(batch_col)) list(id = "ruv_batch_in_model", kind = "workflow", builder = "design", design = "batch_in_model") else if (!is.null(KIT450_ARM)) KIT450_ARM else msrval::valArmShipped()
+     k347_set_context(rec, tag)
+     complete <- if (ome == "proteomics") function(ctx) prot_on_complete(ctx, tag, u) else function(ctx) { read_back(ctx, ome, tag, u$arm); NULL }
+     res <- msrval::valRunWorkflow(script, files, design, arm = arm, helpers = h, pkg_root = a[["pkg-root"]], work_dir = wd,
+         tables_dir = file.path(wd, "tables"), project = TRUE, seed = k347_unit_seed("full", 0L, 1L),
+-        uniprot_cache = cache, on_complete = complete)
++        uniprot_cache = cache, on_complete = if (identical(u$kind, "kit450_full")) function(ctx) { out <- complete(ctx); k450_settings(ctx, ome, tag, u); out } else complete)
+     res$wd <- wd
+     if (!is.null(res$hook) && !identical(res$hook$status, "ok")) append_tsv(data.frame(unit = tag, ome = ome, hook = res$hook$status, class = res$hook$class %||% NA), "hook-errors.tsv")
+     res
+@@ -610,6 +610,95 @@
+     list(status = "completed")
+ }
+ 
++# --- KIT-450 (post hoc, descriptive; not part of the counted benchmark) -----------------------------------------------------
++# One unit kind, `kit450_full`: the benchmark's full-n unit of one ome through the app's own route, with the arm taken from the unit
++# (`shipped`, or `nonorm` = the shipped arm plus one override: the between-sample normalisation method set to `none`), no enrichment and
++# no membership. The unit's DA table and its settings record are written to the runner-only folder KIT450_PRIVATE; nothing of it is
++# uploaded by this driver.
++KIT450_ARM <- NULL
++k450_matrix <- function(obj) {
++    cands <- list()
++    for (sn in methods::slotNames(obj)) {
++        x <- methods::slot(obj, sn)
++        if (is.data.frame(x)) cands[[sn]] <- x
++        else if (is.list(x) && length(x) && all(vapply(x, is.data.frame, logical(1)))) cands[[sn]] <- x[[1L]]
++    }
++    pref <- grepl("quant_table|_data$", names(cands)); cands <- cands[order(!pref)]
++    for (x in cands) {
++        num <- vapply(x, is.numeric, logical(1))
++        if (sum(num) >= 50L && any(!num)) {
++            m <- as.matrix(x[, num, drop = FALSE]); rownames(m) <- as.character(x[[names(x)[!num][[1L]]]])
++            return(m)
++        }
++    }
++    NULL
++}
++k450_settings <- function(ctx, ome, tag, u) {
++    priv <- Sys.getenv("KIT450_PRIVATE"); rows <- list()
++    add <- function(f, v) rows[[length(rows) + 1L]] <<- data.frame(unit = tag, omic = ome, arm = as.character(u$arm), field = f,
++        value = k347_clean_message(paste(as.character(v), collapse = ";"), 300L), stringsAsFactors = FALSE)
++    field <- function(f, expr) add(f, tryCatch(expr, error = function(e) paste0("unreadable:", class(e)[[1L]])))
++    wd <- ctx$workflow_data; vals <- ctx$inputs$values
++    prefix <- if (identical(ome, "proteomics")) "normalization-" else "norm-"
++    got <- function(f) tryCatch(shiny::isolate(f()), error = function(e) NULL)
++    field("norm_method_input", { v <- vals[[paste0(prefix, "norm_method")]]; if (is.null(v)) "not rendered" else v })
++    ids <- names(vals)
++    show <- function(pattern) { i <- ids[grepl(pattern, ids)]; i <- i[vapply(vals[i], function(v) length(v) <= 3L && all(nchar(as.character(v)) < 80L), logical(1))]
++        if (length(i)) paste(paste0(i, "=", vapply(vals[i], function(v) paste(as.character(v), collapse = ","), "")), collapse = " | ") else "not rendered" }
++    field("ruv_inputs_rendered", show("ruv"))
++    field("imputation_missing_inputs_rendered", show("imput|missing|miss_"))
++    field("da_test_inputs_rendered", show("da_test|signif|adjust|alpha|fdr|cutoff|correction"))
++    field("formula", { f <- got(function() wd$config_list$deAnalysisParameters$formula_string); if (length(f)) f[[1L]] else "unreadable" })
++    field("contrasts", { ct <- got(function() wd$contrasts_tbl); if (is.data.frame(ct)) paste(ct$full_format, collapse = ";") else "unreadable" })
++    field("design_columns", { dm <- got(function() wd$design_matrix); if (is.data.frame(dm)) paste(names(dm), collapse = ";") else "unreadable" })
++    field("design_rows", { dm <- got(function() wd$design_matrix); if (is.data.frame(dm)) nrow(dm) else "unreadable" })
++    field("config_between_sample_method", { x <- got(function() wd$config_list$normaliseBetweenSamples); if (is.null(x)) "not in the config" else paste(names(unlist(x)), unlist(x), sep = "=", collapse = " | ") })
++    sm <- got(function() wd$state_manager)
++    hist <- if (!is.null(sm)) tryCatch(as.character(unlist(sm$getHistory())), error = function(e) character()) else character()
++    field("state_history", if (length(hist)) paste(hist, collapse = ">") else "unreadable")
++    post <- hist[grepl("normali[sz]ed$", hist)][1L]
++    pre <- if (!is.na(post)) { i <- match(post, hist); if (i > 1L) hist[[i - 1L]] }
++    obj_post <- if (!is.na(post)) tryCatch(sm$getState(post), error = function(e) NULL)
++    obj_pre <- if (!is.null(pre)) tryCatch(sm$getState(pre), error = function(e) NULL)
++    flat <- function(a) { x <- tryCatch(rapply(a, function(v) if (is.atomic(v) && length(v) <= 3L) paste(as.character(v), collapse = ",") else NULL, how = "unlist"), error = function(e) NULL); if (is.null(x)) character() else x }
++    field("kernel_method", { fl <- flat(obj_post@args); m <- fl[grepl("(^|[.])normalisation_method$", names(fl))]; if (length(m)) m[[1L]] else "not recorded" })
++    field("ruv_applied_args", { fl <- flat(obj_post@args); i <- fl[grepl("ruv", names(fl), ignore.case = TRUE)]
++        if (length(i)) paste(paste0(names(i), "=", i), collapse = " | ") else "no ruv argument on the normalised state" })
++    field("ruv_states_in_history", paste(hist[grepl("ruv", hist)], collapse = ">"))
++    field("matrix_check", {
++        mp <- k450_matrix(obj_post); m0 <- k450_matrix(obj_pre)
++        if (is.null(mp) || is.null(m0)) "matrix not readable" else {
++            r <- intersect(rownames(mp), rownames(m0)); cc <- intersect(colnames(mp), colnames(m0))
++            d1 <- max(abs(mp[r, cc, drop = FALSE] - m0[r, cc, drop = FALSE]), na.rm = TRUE)
++            d2 <- suppressWarnings(max(abs(mp[r, cc, drop = FALSE] - log2(m0[r, cc, drop = FALSE])), na.rm = TRUE))
++            sprintf("features %d, samples %d; max abs difference to the matrix before: %.3g; to its log2: %.3g; equal to either at 1e-9: %s",
++                length(r), length(cc), d1, d2, min(d1, d2) <= 1e-9)
++        }
++    })
++    field("samples_entering_da", {
++        last <- hist[length(hist)]; mm <- k450_matrix(sm$getState(last))
++        if (is.null(mm)) "not readable" else paste0(ncol(mm), "; set hash ", digest::digest(sort(colnames(mm)), algo = "sha256", serialize = TRUE))
++    })
++    field("multischolar_options", { o <- options(); o <- o[grepl("^MultiScholaR[.]", names(o))]
++        if (length(o)) paste(paste0(names(o), "=", vapply(o, function(v) paste(as.character(v), collapse = ","), "")), collapse = " | ") else "none set" })
++    out <- do.call(rbind, rows)
++    f <- file.path(priv, paste0("settings-", tag, ".tsv")); k347_write_tsv(out, f)
++    invisible(NULL)
++}
++run_kit450 <- function(u, s, tag) {
++    priv <- Sys.getenv("KIT450_PRIVATE")
++    if (!nzchar(priv)) k347_stop("KIT450_PRIVATE is not set")
++    dir.create(priv, recursive = TRUE, showWarnings = FALSE)
++    ome <- u$omes
++    prefix <- if (identical(ome, "proteomics")) "normalization-" else "norm-"
++    KIT450_ARM <<- if (identical(u$arm, "nonorm")) list(id = "nonorm", options = list(), overrides = stats::setNames(list("none"), paste0(prefix, "norm_method"))) else NULL
++    on.exit(KIT450_ARM <<- NULL, add = TRUE)
++    res <- run_ome(ome, u, s, tag)
++    append_tsv(da_summary(res, ome, tag), "unit-results.tsv")
++    if (identical(res$exit, "completed")) file.copy(file.path(res$wd, "tables", "da.tsv"), file.path(priv, paste0("da-", tag, ".tsv")), overwrite = TRUE)
++    list(status = res$exit)
++}
++
+ # --- the loop -------------------------------------------------------------------------------------------------------------
+ run_unit <- function(u) {
+     tag <- u$unit
+@@ -618,7 +707,7 @@
+     append_tsv(data.frame(unit = tag, kind = u$kind, n = u$n, index = u$index, seed = unit_seed(u)), "unit-seeds.tsv")
+     current$observe <- !u$kind %in% c("integration_enrich_null", "integration_calibration"); current$seen <- list(); current$direction_ids <- character()
+     done <- tryCatch({
+-        if (u$kind == "integration_enrich_null") run_enrich_null(u, s, tag) else if (u$kind == "integration_calibration") run_calibration(u, s, tag)
++        if (u$kind == "kit450_full") run_kit450(u, s, tag) else if (u$kind == "integration_enrich_null") run_enrich_null(u, s, tag) else if (u$kind == "integration_calibration") run_calibration(u, s, tag)
+         else if (u$kind %in% c("integration", "integration_perm")) run_integration(u, s, tag) else {
+             ome <- u$omes
+             res <- run_ome(ome, u, s, tag)
