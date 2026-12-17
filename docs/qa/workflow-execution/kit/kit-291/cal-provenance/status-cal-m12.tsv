@@ -1,0 +1,7 @@
+cell	job	arm	arm_scale	scenario	mask	status	class	n
+M12	cal	G0		E0	vd20	ok		100
+M12	cal	G0		E1	vd20	ok		100
+M12	cal	G0		E2	vd20	ok		100
+M12	cal	G0		N0	vd20	ok		100
+M12	cal	G0		N1	vd20	ok		100
+M12	cal	G0		N2	vd20	ok		100
