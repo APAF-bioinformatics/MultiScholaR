@@ -28,19 +28,21 @@ k167ReferenceList <- function(shipped_name, reference_faa = NULL, scratch = temp
          string_species = ref$string_species, kegg_code = ref$kegg_code, locus_pattern = ref$locus_pattern)
 }
 
-#' The V8 kernel: map a construction's strain proteins (plain headers) against its R' and return a
-#' DA-like table: `feature_id` the strain id, `estimate` the partner's code in `accession_order` (the
-#' sorted accessions of the full reference), `p` pident / 100 (1 without a partner), `s_own` 0 for a
-#' one_to_one call and 1 otherwise. The partner is in `reference_accession_used`.
-k167KernelV8 <- function(strain_faa, reference_faa, shipped_name, accession_order, threads = 1L) {
+#' The V8 arm's table: map a construction's strain proteins (plain headers) against its R' and return the
+#' harness's DA table: `feature_id` the strain id, `contrast` "map", `log2fc` the partner's code
+#' (`k167AccOrder()`; NA without a partner), `p` pident / 100 (1 without a partner), `s_own` 0 for a
+#' one_to_one call and 1 otherwise, `called_own` for a one_to_one call. The partner is in
+#' `reference_accession_used`.
+k167KernelV8 <- function(strain_faa, reference_faa, shipped_name, threads = 1L) {
     ref <- k167ReferenceList(shipped_name, reference_faa)
     res <- k167Map(strain_faa, ref, threads = threads)
     m <- res$mapping
     one <- m$map_status == "one_to_one" & !is.na(m$reference_accession_used)
-    data.frame(feature_id = m$strain_accession,
-               estimate = ifelse(one, match(m$reference_accession_used, accession_order), NA_integer_),
-               p = ifelse(one & !is.na(m$pident), m$pident / 100, 1),
-               s_own = ifelse(one, 0, 1), stringsAsFactors = FALSE)
+    data.frame(feature_id = m$strain_accession, assay = "all", contrast = "map",
+               log2fc = ifelse(one, match(m$reference_accession_used, k167AccOrder()), NA_integer_),
+               p = ifelse(one & !is.na(m$pident), m$pident / 100, 1), s_own = ifelse(one, 0, 1),
+               call_statistic = "one_to_one", called_own = one, mean_expression = NA_real_,
+               stringsAsFactors = FALSE)
 }
 
 #' V1 on a self-mapping. `mapping` has strain_accession, reference_accession, reference_accession_used,

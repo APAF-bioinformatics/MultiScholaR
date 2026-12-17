@@ -123,8 +123,20 @@ k167MakeCalls <- function(mapping, truth) {
 
 K167_ACC_ORDER <- character()
 
+#' The partner code: an accession's rank among the sorted accessions of the four shipped references
+#' (`K167_ACC_ORDER` when set, as the tests do). The arm writes the code as `log2fc`; the metric reads it.
+k167AccOrder <- function() {
+    if (length(K167_ACC_ORDER)) return(K167_ACC_ORDER)
+    dir <- system.file("extdata", "reference_mapping", "references", package = "MultiScholaR")
+    acc <- unlist(lapply(list.files(dir, "\\.fasta$", full.names = TRUE), function(f) {
+        h <- grep("^>", readLines(f, warn = FALSE), value = TRUE)
+        vapply(strsplit(sub("^>", "", h), "|", fixed = TRUE), function(p) if (length(p) >= 2L) p[[2L]] else p[[1L]], "")
+    }))
+    sort(unique(acc), method = "radix")
+}
+
 k167RowsToCalls <- function(rows) {
-    partner <- if (length(K167_ACC_ORDER)) K167_ACC_ORDER[as.integer(rows$estimate)] else as.character(rows$estimate)
+    partner <- k167AccOrder()[as.integer(rows$estimate)]
     data.frame(key = rows$key, class = rows$class, called = rows$called_own %in% TRUE, partner = partner,
                pident = ifelse(rows$called_own %in% TRUE, 100 * rows$p, NA_real_),
                status = ifelse(rows$called_own %in% TRUE, "one_to_one", "other"), stringsAsFactors = FALSE)
