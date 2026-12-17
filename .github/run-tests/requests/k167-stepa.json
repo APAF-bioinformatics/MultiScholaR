@@ -1,0 +1,58 @@
+{
+  "requested_by": "KIT-167 step A (paced, backed-off record on the real draft inputs, no cache) with the harness tests and the base split of T-RANGE-9; budget 0.6 rh",
+  "label": "KIT-167 step A paced record 2a1f3ff4",
+  "package_commit": "2a1f3ff4fcc2f5da091ad36f495229a0d454c74d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167-sa-tests",
+        "--files",
+        "range-members,range-fold,inputs,valrun"
+      ],
+      "env": {},
+      "out": "k167-sa-tests",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 8
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/split-range-fold.R",
+      "args": [
+        "k167-sa-split",
+        "b08e439b8e9b2f959a21b82f98c84e6a766f52ad",
+        "range-members"
+      ],
+      "env": {},
+      "out": "k167-sa-split",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/record-twin.R",
+      "args": [
+        "record",
+        "docs/qa/workflow-execution/kit/kit-167",
+        "stepa",
+        "--range-members",
+        "--range-backoff",
+        "30"
+      ],
+      "env": {},
+      "out": "val-out",
+      "out_pattern": "\\.(tsv|txt|log|json|sha256)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
