@@ -28,40 +28,42 @@ declare -A dia=([B36]=PXD016840 [KPC2]=PXD016672 [BPH2900]=PXD016504 [HKU419]=PX
 declare -A dda=([B36]=PXD020545/Ecoli_B36_MQtxt.zip [KPC2]=PXD020839/Kpneumoniae_KPC2_MQtxt.zip
   [BPH2900]=PXD020791/Saureus_BPH2900_MQtxt.zip [HKU419]=PXD020863/Spyogenes_HKU419_MQtxt.zip)
 
-# curl with the PRIDE pacing and back-off of derive-v4.sh; $1 url, $2 out, $3 optional range "a-b"
+# The one network wrapper: EVERY network call of this script goes through pcurl (pget and psize call nothing else;
+# `grep -n 'curl\|wget' derive-v4b.sh` lists exactly the call sites: the line `"$KIT167_CURL" "$@"` inside pcurl).
+# Requests are at least KIT167_GAP (12) s apart, and a failed request is retried after each wait of KIT167_WAITS
+# (120, 240, 480 s) before it fails loudly (return 1 and a KIT167NET line). KIT167_CURL, KIT167_GAP and KIT167_WAITS
+# exist so the no-network self-test can simulate a refused connection; the real run leaves them unset.
+KIT167_CURL="${KIT167_CURL:-curl}"; KIT167_GAP="${KIT167_GAP:-12}"; KIT167_WAITS="${KIT167_WAITS:-120 240 480}"
+last_req=0
+pcurl() {
+  local url="${*: -1}" w gap
+  case "$url" in file://*) "$KIT167_CURL" "$@"; return ;; esac
+  for w in $KIT167_WAITS 0; do
+    gap=$(( last_req + KIT167_GAP - $(date +%s) )); [ "$gap" -gt 0 ] && sleep "$gap"
+    last_req=$(date +%s)
+    "$KIT167_CURL" "$@" && return 0
+    if [ "$w" = 0 ]; then echo "KIT167NET failed after every retry: $url" >&2; return 1; fi
+    echo "KIT167NET refused, retry in ${w} s: $url" >&2; sleep "$w"
+  done
+}
+# url, destination, optional byte range "a-b"
 pget() {
   local r=(); [ -n "${3:-}" ] && r=(-r "$3")
-  case "$1" in
-    *ftp.pride.ebi.ac.uk*)
-      sleep 12; local w
-      for w in 120 240 480 0; do
-        curl -fsSL --max-time 600 "${r[@]}" -o "$2" "$1" && return 0
-        [ "$w" = 0 ] && return 1
-        sleep "$w"
-      done ;;
-    *) curl -fsSL --retry 3 --retry-delay 30 --max-time 600 "${r[@]}" -o "$2" "$1" ;;
-  esac
+  pcurl -fsSL --max-time 600 "${r[@]}" -o "$2" "$1"
 }
-# size of a remote or file:// object (header probe; PRIDE paced and retried with the same back-off as a download)
+# the object's size into PSIZE (a header probe through pcurl; no subshell, so the pacing state is kept)
 psize() {
-  local w size
-  case "$1" in
-    file://*) stat -c %s "${1#file://}"; return 0 ;;
-    *ftp.pride.ebi.ac.uk*)
-      for w in 120 240 480 0; do
-        sleep 12
-        size=$(curl -fsSLI --max-time 120 "$1" | tr -d '\r' | awk 'tolower($1)=="content-length:"{v=$2} END{print v}') && [ -n "$size" ] && { echo "$size"; return 0; }
-        [ "$w" = 0 ] && return 1
-        sleep "$w"
-      done ;;
-    *) curl -fsSLI --max-time 120 "$1" | tr -d '\r' | awk 'tolower($1)=="content-length:"{v=$2} END{print v}' ;;
-  esac
+  case "$1" in file://*) PSIZE=$(stat -c %s "${1#file://}"); return 0 ;; esac
+  local hdr; hdr=$(mktemp)
+  pcurl -fsSLI --max-time 120 -o "$hdr" "$1" || { rm -f "$hdr"; return 1; }
+  PSIZE=$(tr -d '\r' < "$hdr" | awk 'tolower($1)=="content-length:"{v=$2} END{print v}'); rm -f "$hdr"
+  [ -n "$PSIZE" ]
 }
 # one member of a remote zip into stdout by byte ranges: the tail (central directory) and the member's bytes
 # are written into a sparse file of the full size, then unzip reads it
 zip_member() {
   local url=$1 member=$2 work=$3 size tailn start off csize
-  mkdir -p "$work"; size=$(psize "$url"); tailn=$((4*1024*1024)); [ "$size" -lt "$tailn" ] && tailn=$size
+  mkdir -p "$work"; psize "$url"; size=$PSIZE; tailn=$((4*1024*1024)); [ "$size" -lt "$tailn" ] && tailn=$size
   start=$((size - tailn))
   pget "$url" "$work/tail.bin" "$start-$((size-1))"
   : > "$work/sparse.zip"; truncate -s "$size" "$work/sparse.zip"
@@ -94,6 +96,24 @@ if [ "${2:-}" = selftest ] || [ "${KIT167_SELFTEST:-1}" = 1 ]; then
   (cd "$st/src" && zip -q -r ../t.zip txt2 txt)
   zip_member "file://$PWD/$st/t.zip" txt/proteinGroups.txt "$st/w" | cmp - "$st/src/pg.txt"
   echo "selftest: range-member read equal"
+  # a refused connection on a probe: the wrapper retries, then fails loudly (no network; the fake curl refuses)
+  cat > "$st/fakecurl" <<'FAKE'
+#!/bin/bash
+n=$(cat "$FAKE_COUNT" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" > "$FAKE_COUNT"
+if [ "$n" -le "$FAKE_FAILS" ]; then echo "curl: (7) Failed to connect: Connection refused" >&2; exit 7; fi
+exit 0
+FAKE
+  chmod +x "$st/fakecurl"
+  export FAKE_COUNT="$st/count"
+  save_curl=$KIT167_CURL; save_gap=$KIT167_GAP; save_waits=$KIT167_WAITS
+  KIT167_CURL="$st/fakecurl"; KIT167_GAP=0; KIT167_WAITS="0 0"
+  echo 0 > "$FAKE_COUNT"; FAKE_FAILS=2 pcurl -fsSLI -o /dev/null https://ftp.pride.ebi.ac.uk/x || { echo "selftest: the wrapper did not retry to success" >&2; exit 1; }
+  [ "$(cat "$FAKE_COUNT")" = 3 ] || { echo "selftest: expected 3 attempts, saw $(cat "$FAKE_COUNT")" >&2; exit 1; }
+  echo 0 > "$FAKE_COUNT"
+  if FAKE_FAILS=99 pcurl -fsSLI -o /dev/null https://ftp.pride.ebi.ac.uk/x 2> "$st/fail.err"; then echo "selftest: the wrapper hid a persistent refusal" >&2; exit 1; fi
+  [ "$(cat "$FAKE_COUNT")" = 3 ] && grep -q "KIT167NET failed after every retry" "$st/fail.err" || { echo "selftest: the wrapper did not fail loudly after its retries" >&2; exit 1; }
+  KIT167_CURL=$save_curl; KIT167_GAP=$save_gap; KIT167_WAITS=$save_waits
+  echo "selftest: wrapper retries a refused probe (3 attempts) and then fails loudly"
   printf 'WP_1.1\nWP_2.2\nWP_4.1\nWP_4.2\n' | sort > "$st/pid.txt"
   printf 'WP_1.1\nWP_2.1\nWP_3.1\nWP_4.3\nWP_9.1\n' | sort > "$st/maj.txt"
   join_dda "$st/maj.txt" "$st/pid.txt" "$st/j"
