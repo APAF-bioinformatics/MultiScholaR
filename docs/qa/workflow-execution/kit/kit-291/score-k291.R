@@ -10,6 +10,7 @@
 #
 # Usage:
 #   Rscript score-k291.R counted <k291 rows dir> <KIT-188 rows dir> <run set tsv> <out dir>
+#   Rscript score-k291.R gate1 <k291 rows dir> <KIT-188 rows dir> <run set tsv> <out dir>   (stage 1: X6, X9, thresholds, futility, the P5 rule)
 #   Rscript score-k291.R calibrate <calibration diag dir> <out dir>
 #   Rscript score-k291.R selftest <out dir>
 # A stop (stop()) from X6 or X9 is an instrument failure: nothing is scored around it.
@@ -23,6 +24,8 @@ FAMILY <- 288L
 R_DECLARED <- 400L
 EDGES <- c(S5w = 0.01, S1 = 0.01, S2 = 0.01, S3 = 0.01, power = 0.02, gross1 = 0.005)
 GATE_EDGE <- 0.05
+D_MIN_DECLARED <- 4 # the declaration's calibrated thresholds (K291C-03): a counted row at any other value stops the scoring
+C_MAX_DECLARED <- 1.5
 GUARDS <- c("G1", "G2")
 SCENARIOS <- c("N0", "N1", "E0", "E1", "N2", "E2")
 MASKS <- c("none", "vd5", "vd20")
@@ -152,10 +155,11 @@ X6_DROP <- c("job", "seconds", "warnings", "warning_classes", "smoke", "arm", "m
     "mamp_cf_n", "mamp_cf_singular", "mamp_cf_log10kappa", "mdf_null05", "mdf_null05_reduced", "mdf_df_le_k", "mdf_tested", "guard", "guard_threshold",
     "call_order", "da_seconds", "da_warning_classes", "w_features", "w_with", "w_off_df", "w_off_vif", "s5w", "tested_hash")
 #' G0's rows on the replay sample equal KIT-188's GA rows (and OR's and NO's equal KIT-188's), on the written columns.
-replayCheck <- function(mine, kit188, arm_mine, arm_kit188, reps) {
+replayCheck <- function(mine, kit188, arm_mine, arm_kit188, keys) {
     columns <- setdiff(intersect(names(mine), names(kit188)), X6_DROP)
     pick <- function(x, arm) {
-        x <- x[x$arm == arm & x$scoreset %in% "T" & x$rep %in% reps, columns, drop = FALSE]
+        # K291C-01: the replay keys are the run set's (cell, scenario, mask, rep) keys with rep <= 20; KIT-188's `none` rows have no counterpart here
+        x <- x[x$arm == arm & x$scoreset %in% "T" & paste(x$cell, x$scenario, x$mask, x$rep) %in% keys, columns, drop = FALSE]
         x[do.call(order, x[c("cell", "scenario", "mask", "rep", "assay", "contrast")]), , drop = FALSE]
     }
     a <- pick(mine, arm_mine)
@@ -164,6 +168,15 @@ replayCheck <- function(mine, kit188, arm_mine, arm_kit188, reps) {
     differ <- if (nrow(a) == nrow(b)) names(a)[!vapply(names(a), function(n) identical(as.character(a[[n]]), as.character(b[[n]])), NA)] else "rows"
     data.frame(check = "X6", arm = arm_mine, against = arm_kit188, rows = nrow(a), rows_kit188 = nrow(b), pass = nrow(a) > 0L && nrow(a) == nrow(b) && !length(differ),
         differ = paste(differ, collapse = ","), stringsAsFactors = FALSE)
+}
+#' K291C-03: every G1 row carries the declared d_min and every G2 row the declared c_max (the simulator's own defaults are the not-chosen P2 values).
+thresholdCheck <- function(mine) {
+    ok <- function(arm, declared) {
+        v <- num(mine$guard_threshold[mine$arm == arm])
+        length(v) > 0L && !anyNA(v) && all(v == declared)
+    }
+    data.frame(check = "threshold", arm = c("G1", "G2"), declared = c(D_MIN_DECLARED, C_MAX_DECLARED), pass = c(ok("G1", D_MIN_DECLARED), ok("G2", C_MAX_DECLARED)),
+        stringsAsFactors = FALSE)
 }
 #' X9: the tested set of each guard arm equals G0's in every family of every data set.
 testedCheck <- function(dataset) {
@@ -247,7 +260,11 @@ countedRun <- function(rows_dir, kit188_dir, runset_file, out_dir) {
     runset <- utils::read.delim(runset_file, stringsAsFactors = FALSE, colClasses = "character")
     ran <- paste(runset$cell, runset$scenario, runset$mask, runset$rep)
     # X6: the replay sample (data sets 1 to 20) of the re-run arms against KIT-188's rows; a failure is M7 and stops scoring
-    replay <- rbind(replayCheck(mine, kit188, "G0", "GA", 1:20), replayCheck(mine, kit188, "OR", "OR", 1:20), replayCheck(mine, kit188, "NO", "NO", 1:20))
+    replay_keys <- ran[as.integer(runset$rep) <= 20L]
+    thresholds <- thresholdCheck(mine)
+    writeTable(thresholds, file.path(out_dir, "checks-threshold.tsv"))
+    if (any(!thresholds$pass)) stop("KIT-291 scoring stops: guard_threshold is not the declared value on every G1 and G2 row (an instrument defect)")
+    replay <- rbind(replayCheck(mine, kit188, "G0", "GA", replay_keys), replayCheck(mine, kit188, "OR", "OR", replay_keys), replayCheck(mine, kit188, "NO", "NO", replay_keys))
     writeTable(replay, file.path(out_dir, "checks-x6.tsv"))
     if (any(!replay$pass)) stop(sprintf("KIT-291 scoring stops: X6 failed (%s): M7, return to the owner", paste(replay$arm[!replay$pass], collapse = ",")))
     # the skipped data sets (no re-run): KIT-188's GA rows stand for G0, G1 and G2 (5.2; declared), with no feature tested with W
@@ -277,6 +294,54 @@ countedRun <- function(rows_dir, kit188_dir, runset_file, out_dir) {
     case <- caseOf(verdicts)
     writeLines(c(sprintf("case %s", case), sprintf("%s: %s", verdicts$guard, verdicts$verdict)), file.path(out_dir, "outcome-case.txt"))
     invisible(list(conditions = conditions, verdicts = verdicts, case = case))
+}
+
+# ---- gate 1 (K291C-02): X6, X9, the threshold check, the futility of each guard and the P5 rule on stage 1 (data sets 1 to 100) ---------------
+#' Futility (section 10): a guard is futile when some masked condition has a W-kept S5w event among the data sets read (one event makes A1 false at R = 400).
+futilityOf <- function(dataset) {
+    x <- dataset[dataset$arm %in% GUARDS & dataset$mask != "none", , drop = FALSE]
+    table <- stats::aggregate(S5w ~ arm + cell + scenario + mask, x, function(v) sum(v >= 1))
+    names(table)[names(table) == "S5w"] <- "events"
+    table
+}
+#' The P5 rule: stage 2 runs unless both guards are futile; only then does the owner decide.
+p5Decision <- function(futility) {
+    futile <- vapply(GUARDS, function(g) any(futility$events[futility$arm == g] > 0L), NA)
+    list(futile = futile, decision = if (all(futile)) "OWNER DECIDES: both guards are futile at stage 1" else
+        sprintf("STAGE 2 PROCEEDS (both arms run in the same units; futile: %s)", if (any(futile)) paste(names(futile)[futile], collapse = ",") else "none"))
+}
+gate1Run <- function(rows_dir, kit188_dir, runset_file, out_dir) {
+    dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+    mine <- readRows(rows_dir, "k291")
+    if ("smoke" %in% names(mine) && any(mine$smoke %in% "1")) stop("KIT-291 gate 1 refuses: an input carries the smoke flag")
+    if (any(mine$status %in% "instrument")) stop("KIT-291 gate 1 stops: an instrument row (an instrument defect, VAL-54)")
+    kit188 <- readRows(kit188_dir, "deciding")
+    kit188 <- kit188[kit188$cell %in% CELLS, , drop = FALSE]
+    runset <- utils::read.delim(runset_file, stringsAsFactors = FALSE, colClasses = "character")
+    runset <- runset[as.integer(runset$rep) <= 100L, , drop = FALSE]
+    ran <- paste(runset$cell, runset$scenario, runset$mask, runset$rep)
+    thresholds <- thresholdCheck(mine)
+    writeTable(thresholds, file.path(out_dir, "checks-threshold.tsv"))
+    if (any(!thresholds$pass)) stop("KIT-291 gate 1 stops: guard_threshold is not the declared value on every G1 and G2 row (an instrument defect)")
+    replay_keys <- ran[as.integer(runset$rep) <= 20L]
+    replay <- rbind(replayCheck(mine, kit188, "G0", "GA", replay_keys), replayCheck(mine, kit188, "OR", "OR", replay_keys), replayCheck(mine, kit188, "NO", "NO", replay_keys))
+    writeTable(replay, file.path(out_dir, "checks-x6.tsv"))
+    if (any(!replay$pass)) stop(sprintf("KIT-291 gate 1 stops: X6 failed (%s): M7, return to the owner", paste(replay$arm[!replay$pass], collapse = ",")))
+    dataset <- datasetOf(mine[mine$arm %in% c("G0", "G1", "G2"), , drop = FALSE])
+    have <- paste(dataset$cell, dataset$scenario, dataset$mask, dataset$rep)
+    for (arm in c("G0", "G1", "G2")) {
+        missing <- setdiff(ran, have[dataset$arm == arm])
+        if (length(missing)) stop(sprintf("KIT-291 gate 1 stops: %d stage-1 data sets have no %s rows", length(missing), arm))
+    }
+    writeTable(dataset, file.path(out_dir, "dataset.tsv"))
+    x9 <- testedCheck(dataset)
+    writeTable(x9, file.path(out_dir, "checks-x9.tsv"))
+    if (any(!x9$pass)) stop("KIT-291 gate 1 stops: X9, a guard arm's tested set differs from G0's (an instrument defect)")
+    futility <- futilityOf(dataset)
+    writeTable(futility, file.path(out_dir, "gate1-futility.tsv"))
+    decision <- p5Decision(futility)
+    writeLines(c(sprintf("%s futile: %s", GUARDS, decision$futile), decision$decision), file.path(out_dir, "gate1-decision.txt"))
+    invisible(decision)
 }
 
 # ---- X8: the scorer on constructed rows --------------------------------------------------------------------------------------------
@@ -322,10 +387,32 @@ selftest <- function(out_dir) {
     expectClass("M5", cases("inconclusive", "not adoptable"), "M5")
     # the replay and tested-set checks on constructed rows (X9, E16's way)
     rows <- data.frame(arm = "G0", scoreset = "T", rep = 1L, cell = "L12", scenario = "N0", mask = "vd20", assay = "a", contrast = "B", k = 1, stringsAsFactors = FALSE)
-    same <- replayCheck(rows, transform(rows, arm = "GA"), "G0", "GA", 1L)
-    differ <- replayCheck(rows, transform(rows, arm = "GA", k = 2), "G0", "GA", 1L)
+    keys <- "L12 N0 vd20 1"
+    same <- replayCheck(rows, transform(rows, arm = "GA"), "G0", "GA", keys)
+    differ <- replayCheck(rows, transform(rows, arm = "GA", k = 2), "G0", "GA", keys)
     expectClass("X6 equal rows", same$pass, TRUE)
     expectClass("X6 differing rows", differ$pass, FALSE)
+    # K291C-01: KIT-188's `none` row has no counterpart here and is outside the replay keys; a masked replay row that is missing is a failure
+    kit188_rows <- transform(rbind(rows, transform(rows, mask = "none")), arm = "GA")
+    expectClass("X6 a KIT-188 none row the run lacks passes", replayCheck(rows, kit188_rows, "G0", "GA", keys)$pass, TRUE)
+    expectClass("X6 a missing masked replay row fails", replayCheck(rows[0, ], transform(rows, arm = "GA"), "G0", "GA", keys)$pass, FALSE)
+    # K291C-03: the declared thresholds on every G1 and G2 row
+    thr <- data.frame(arm = c("G0", "G1", "G2"), guard_threshold = c(NA, 4, 1.5), stringsAsFactors = FALSE)
+    expectClass("threshold: declared values pass", all(thresholdCheck(thr)$pass), TRUE)
+    expectClass("threshold: a G1 row at 3 stops", all(thresholdCheck(rbind(thr, data.frame(arm = "G1", guard_threshold = 3)))$pass), FALSE)
+    expectClass("threshold: G2 at the old default 2 stops", all(thresholdCheck(transform(thr, guard_threshold = c(NA, 4, 2)))$pass), FALSE)
+    # K291C-02: futility per guard and the P5 rule
+    stage1 <- constructed(s5w_events = 0L, n = 3L)
+    expectClass("gate 1: no event, stage 2 proceeds", startsWith(p5Decision(futilityOf(stage1))$decision, "STAGE 2 PROCEEDS"), TRUE)
+    one <- stage1
+    one$S5w[one$arm == "G1" & one$cell == "L12" & one$scenario == "N1" & one$mask == "vd20" & one$rep == 2L] <- 1
+    expectClass("gate 1: one guard futile, stage 2 proceeds", p5Decision(futilityOf(one))$decision, "STAGE 2 PROCEEDS (both arms run in the same units; futile: G1)")
+    both <- one
+    both$S5w[both$arm == "G2" & both$cell == "M12" & both$scenario == "E0" & both$mask == "vd5" & both$rep == 1L] <- 1
+    expectClass("gate 1: both guards futile, the owner decides", startsWith(p5Decision(futilityOf(both))$decision, "OWNER DECIDES"), TRUE)
+    nonmasked <- stage1
+    nonmasked$S5w[nonmasked$arm == "G1" & nonmasked$mask == "none"] <- 1
+    expectClass("gate 1: a none-mask value is not futility", any(p5Decision(futilityOf(nonmasked))$futile), FALSE)
     data <- constructed(n = 3L)
     expectClass("X9 equal tested sets", all(testedCheck(data)$pass), TRUE)
     data$tested[data$arm == "G1" & data$rep == 1L] <- "other"
@@ -341,10 +428,13 @@ mode <- args[[1L]]
 if (identical(mode, "counted")) {
     stopifnot(length(args) == 5L)
     countedRun(args[[2L]], args[[3L]], args[[4L]], args[[5L]])
+} else if (identical(mode, "gate1")) {
+    stopifnot(length(args) == 5L)
+    gate1Run(args[[2L]], args[[3L]], args[[4L]], args[[5L]])
 } else if (identical(mode, "calibrate")) {
     stopifnot(length(args) == 3L)
     calibrate(args[[2L]], args[[3L]])
 } else if (identical(mode, "selftest")) {
     stopifnot(length(args) == 2L)
     selftest(args[[2L]])
-} else stop("usage: Rscript score-k291.R counted|calibrate|selftest ...")
+} else stop("usage: Rscript score-k291.R counted|gate1|calibrate|selftest ...")
