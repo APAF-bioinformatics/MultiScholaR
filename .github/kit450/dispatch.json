@@ -1,1 +1,1 @@
-{"mode": "none", "jobs": "m", "omes": "protein,lipid,metabolite", "attempt": 1}
+{"mode": "run", "jobs": "m", "omes": "protein,lipid,metabolite", "attempt": 1}
