@@ -1236,7 +1236,7 @@ test_that("KIT-449 (K449P-02): the stale rule is KIT-216's currency rule, for re
     expect_false(omicEnrichResultsStale(tab, list(state_manager = NULL), config))
     shiny::isolate(tab$analysis_complete <- FALSE)
     expect_false(omicEnrichResultsStale(tab, list(state_manager = NULL), config))
-    expect_match(omicEnrichStaleNotice(), "no longer current", fixed = TRUE)
+    expect_match(omicEnrichResultsNotCurrentNotice(), "no longer current", fixed = TRUE)
 })
 
 test_that("KIT-277 G3 (guard): a first import into a project with no table processes and applies the FASTA file as before", {

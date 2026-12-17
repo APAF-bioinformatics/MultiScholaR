@@ -471,7 +471,7 @@ mod_omic_enrich_server <- function(id, workflow_data, experiment_paths, omic_typ
 
 #' KIT-449 (KIT-277 I09b). The DRAFT notice of results that are no longer current (the owner sets the final wording).
 #' @noRd
-omicEnrichStaleNotice <- function() {
+omicEnrichResultsNotCurrentNotice <- function() {
   paste("DRAFT: These enrichment results are no longer current: the organism, the model formula, the table or the",
     "differential analysis changed after they were made, so they cannot be downloaded. If asked, run the",
     "differential analysis again, then the enrichment.")
@@ -564,8 +564,8 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
     content = function(file) {
       # KIT-449 (K449P-04): checked at the click, shown, then refused.
       if (omicEnrichResultsStale(tab, workflowData, config)) {
-        shiny::showNotification(omicEnrichStaleNotice(), type = "warning", duration = NULL)
-        stop(omicEnrichStaleNotice())
+        shiny::showNotification(omicEnrichResultsNotCurrentNotice(), type = "warning", duration = NULL)
+        stop(omicEnrichResultsNotCurrentNotice())
       }
       used <- ran()
       writeProtEnrichResultsDownloadArchive(file = file, selectedContrast = input$selected_contrast,
@@ -835,7 +835,7 @@ registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = fu
       significanceRule = used$significance_rule %||% "qvalue",
       notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list) # KIT-203: the run's rule, never the selector's
     # KIT-449 (KIT-277 I09b): results that are no longer current are not presented as current.
-    if (isTRUE(stale())) paste(omicEnrichStaleNotice(), text, sep = "\n\n") else text
+    if (isTRUE(stale())) paste(omicEnrichResultsNotCurrentNotice(), text, sep = "\n\n") else text
   })
   invisible(output)
 }
