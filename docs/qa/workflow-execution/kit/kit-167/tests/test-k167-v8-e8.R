@@ -16,8 +16,10 @@ test_that("T-ACC-1: the partner code is the rank among the sorted accessions of 
 })
 
 test_that("T-ACC-2: an explicitly set order (as the tests do) replaces the shipped one", {
-    sc$K167_ACC_ORDER <- c("Q1", "Q2", "Q3")
-    expect_identical(sc$k167AccOrder(), c("Q1", "Q2", "Q3"))
+    own <- k167Source("score-k167.R")          # its own environment: the override must not leak
+    own$K167_ACC_ORDER <- c("Q1", "Q2", "Q3")
+    expect_identical(own$k167AccOrder(), c("Q1", "Q2", "Q3"))
+    expect_length(sc$k167AccOrder(), 14108L)
 })
 
 stubKernel <- function() {
