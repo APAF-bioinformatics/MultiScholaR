@@ -1,0 +1,34 @@
+{
+  "requested_by": "Figure 6 (KIT-443) readiness step 1 (ledger VAL-1123): checkpoint full suite, one process per file plus R CMD check, head staging ad9ae7660 vs base dd316a875",
+  "label": "k443 checkpoint ad9ae7660 vs staging dd316a875 full",
+  "package_commit": "ad9ae7660ddcef494281d2dee010b6e0cc07ece3",
+  "base_commit": "dd316a875b62ca17538fd62ace9f2720644af944",
+  "tools_ref": "",
+  "tests": "all",
+  "shards": 20,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 280,
+    "test-kit277-resave-carried-through.R": 90,
+    "test-kit266-limpa-combined-qc-figure.R": 90,
+    "test-prot-norm-core.R": 90,
+    "test-gui-entry-proteomics.R": 120,
+    "test-gui-entry-lipidomics.R": 120,
+    "test-gui-entry-metabolomics.R": 120,
+    "test-gui-entry-transcriptomics.R": 120,
+    "test-prot-missing-value-counts.R": 60,
+    "test-prot-norm-input-current.R": 60,
+    "test-kit129-run-path.R": 60,
+    "test-e2e-trx-journey.R": 120,
+    "test-e2e-proteomics-dia-limpa.R": 120
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
