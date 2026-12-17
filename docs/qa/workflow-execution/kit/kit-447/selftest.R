@@ -4,7 +4,7 @@
 
 K447_OMIC_TABLES <- c("q1_da_counts", "q1_target_members", "q1_tryptophan", "q2_family", "q2_grid", "q2_met", "q2_decision", "q2_counts", "q4_matching",
     "q4_reproduction", "q4_cat", "q4_effect", "q4_overlap", "q4_top219", "q4_named", "q4_classes", "q4_pathways", "q4_named_terms", "q3_fits", "q3_sizes")
-K447_FACTOR_TABLES <- c("q3_factor_members", "q3_factor_family", "q3_factor_tests", "q2_factor_route", "q3_max_r2", "q3_max_r2_null", "q3_coexpression")
+K447_FACTOR_TABLES <- c("q3_variance", "q3_factor_members", "q3_factor_family", "q3_factor_tests", "q2_factor_route", "q3_max_r2", "q3_max_r2_null", "q3_coexpression")
 
 #' A synthetic study in the shape of the benchmark's inputs, with planted ICU effects. Returns the paths and the fake services.
 k447_fixture <- function(dir) {
@@ -127,12 +127,13 @@ k447_fixture <- function(dir) {
             REAC = c(list(`REAC:R-HSA-114608` = first[41:60], `REAC:R-HSA-909733` = first[61:63]), filler("REAC:R-HSA-9100%02d", first[61:119], 12L))),
         rna = list(KEGG = c(list(`KEGG:04660` = genes[41:70], `KEGG:00100` = genes[101:117], `KEGG:00970` = genes[118:140], `KEGG:04146` = genes[141:170]), filler("KEGG:920%02d", genes[91:400], 15L)),
             REAC = c(list(`REAC:R-HSA-6798695` = genes[1:40], `REAC:R-HSA-909733` = genes[71:90]), filler("REAC:R-HSA-9200%02d", genes[91:400], 15L))))
-    members_fn <- function(ids, sources) {
+    members_as <- function(version) function(ids, sources) {
         view <- if (all(sources %in% names(sets$rna)) && any(ids %in% genes)) "rna" else "protein"
         s <- lapply(sets[[view]][sources], function(src) { x <- lapply(src, intersect, ids); x[lengths(x) > 0L] })
-        list(sets = s, names = stats::setNames(paste("term", unlist(lapply(s, names))), unlist(lapply(s, names))), version = K447_GPROFILER)
+        list(sets = s, names = stats::setNames(paste("term", unlist(lapply(s, names))), unlist(lapply(s, names))), version = version)
     }
-    list(work = work, da_dir = da_dir, mmc2 = file.path(dir, "mmc2.xlsx"), mmc3 = file.path(dir, "mmc3.xlsx"), assoc_dir = assoc, members_fn = members_fn,
+    members_fn <- members_as("synthetic_release")
+    list(work = work, da_dir = da_dir, mmc2 = file.path(dir, "mmc2.xlsx"), mmc3 = file.path(dir, "mmc3.xlsx"), assoc_dir = assoc, members_fn = members_fn, members_same_release = members_as(K447_GPROFILER),
         symbols_fn = function(a) stats::setNames(symbols[match(a, first)], a), kegg_fn = function() list(compounds = c("C00078", "C00328", "C03722"), release = "synthetic"),
         samples = samples, protein = list(id = first, E = Xs[at(1L), ]), rna = list(id = genes, E = log2(counts + 1)))
 }
@@ -155,7 +156,8 @@ k447_fixture_factor <- function(fx, dir) {
     R <- list(model_tag = "model-selftest", scored_factor = "Factor1", scored_orientation = 1, factors = colnames(Fm),
         orientation = data.frame(factor = colnames(Fm), sign_icu_raw = 1, direction_sign = 1, orientation = 1, stringsAsFactors = FALSE), factor_values = fv,
         association = data.frame(factor = colnames(Fm), r2_percent = unname(r2), p_value = 0.01, p_adjusted = 0.02, status = "ok", stringsAsFactors = FALSE),
-        model_ids = list(protein = fx$protein$id, rna = fx$rna$id), samples = s[, c("patient", "icu", "sex")],
+        model_ids = list(protein = fx$protein$id, rna = fx$rna$id), samples = s[, c("patient", "icu", "sex")], view_names = list(protein = "protein", rna = "rna"),
+        variance = data.frame(factor = rep(colnames(Fm), each = 3L), view = rep(c("protein", "rna", "lipid_view"), 6L), r2_percent = 5, stringsAsFactors = FALSE),
         reference = lapply(views, function(v) v$factors$Factor1$table), design = data.frame(biological_sample = s$patient, run = s$patient, stringsAsFactors = FALSE), views = views)
     dir.create(dir, recursive = TRUE, showWarnings = FALSE)
     saveRDS(R, file.path(dir, "kit447-factor.rds"))
@@ -197,6 +199,18 @@ k447_selftest <- function(cfg) {
         expect("over-representation: a directional target reads its own list", !k447_met(ora, "up") && k447_met(ora, "down") && k447_met(ora, "nondirectional"))
         expect("decision table", identical(c(k447_decision(2L, 0L, 0L, 0L)$outcome, k447_decision(1L, 1L, 1L, 3L)$outcome, k447_decision(1L, 2L, 0L, 0L)$outcome, k447_decision(0L, 0L, 2L, 0L)$outcome), c("A", "B", "C", "C")))
         expect("term keys of the three sources", identical(k347_term_key(c("REAC:R-HSA-6798695", "KEGG:04610", "GO:0006953")), c("REAC:6798695", "KEGG:04610", "GO:0006953")))
+        expect("signed z stays finite at p = 1e-300, 0 and 1", all(is.finite(k447_signed_z(c(1, -1, 1), c(1e-300, 0, 1)))))
+        ids <- sprintf("id%03d", 1:200); z <- stats::qnorm((200:1 - 0.5) / 200)
+        da <- k447_da_frame(ids, z, 3 * z, 2 * stats::pnorm(-abs(3 * z)))
+        sets <- list(`KEGG:00001` = ids[1:15], `KEGG:00002` = ids[seq(7L, 200L, 13L)], `KEGG:00003` = ids[186:200], `KEGG:00004` = ids[c(1:8, 193:200)])
+        cell <- k447_cell(da, list(KEGG = sets)); three <- c("ora", "gsea", "camera")
+        met <- function(set, method, expected) k447_met(cell[cell$set == set & cell$method == method, , drop = FALSE], expected)
+        expect("a planted set meets its threshold under the three methods in its direction and not in the other",
+            all(vapply(three, function(m) isTRUE(met("KEGG:00001", m, "up")) && !isTRUE(met("KEGG:00001", m, "down")) && isTRUE(met("KEGG:00003", m, "down")) && !isTRUE(met("KEGG:00003", m, "up")), logical(1))))
+        expect("an evenly spread set meets no threshold under the three methods", all(vapply(three, function(m) !isTRUE(met("KEGG:00002", m, "nondirectional")), logical(1))))
+        expect("a set at both ends meets the non-directional threshold by the union list", isTRUE(met("KEGG:00004", "ora", "nondirectional")))
+        up <- da$id[da$padj < K447$alpha & da$stat > 0]; o <- cell[cell$set == "KEGG:00001" & cell$method == "ora" & cell$list == "up", , drop = FALSE]
+        expect("over-representation equals phyper by hand", nrow(o) == 1L && isTRUE(all.equal(o$p, stats::phyper(length(intersect(sets[[1L]], up)) - 1, 15, 185, length(up), lower.tail = FALSE))), length(up))
         g <- rep(0:1, each = 10L); x <- c(stats::rnorm(10L), stats::rnorm(10L) + 3)
         expect("R squared with a group equals lm's", all.equal(k447_r2(x, g), summary(stats::lm(x ~ g))$r.squared))
         nl <- k447_max_r2_null(cbind(a = x, b = rev(x)), g, rep(c("M", "F"), 10L), n = 199L)
@@ -210,7 +224,10 @@ k447_selftest <- function(cfg) {
         tr <- data.frame(row = "name_tryptophan", measured = 1L, sig_bh = 0L, sig_up = 0L, sig_down = 0L, stringsAsFactors = FALSE)
         nt <- data.frame(group = "fig2_higher", side = "ours_matched", direction = "up", term = "a known term", in_list = 1L, in_background = 2L, p = 0.5, fdr = 0.5, stringsAsFactors = FALSE)
         expect("refused: a table that is not in the schema", refuses(k447_write(tr, "not_a_table", out, sc)))
-        expect("refused: a column that is not in the schema", refuses(k447_write(cbind(tr, feature = "LEAKGENE1"), "q1_tryptophan", out, sc)))
+        expect("refused: an fgsea leadingEdge list column", refuses(k447_write(cbind(tr, leadingEdge = I(list(c("LEAKGENE1", "P12345")))), "q1_tryptophan", out, sc)))
+        expect("refused: a g:Profiler intersection column", refuses(k447_write(cbind(tr, intersection = "LEAKGENE1,P12345"), "q1_tryptophan", out, sc)))
+        expect("refused: the authors' subset column", refuses(k447_write(cbind(tr, subset = "LEAKGENE1;P12345"), "q1_tryptophan", out, sc)))
+        expect("refused: a list in a column of the schema", refuses({ x <- tr; x$measured <- I(list(1L)); k447_write(x, "q1_tryptophan", out, sc) }))
         expect("refused: an identifier in a column with a fixed set of values", refuses(k447_write(transform(tr, row = "LEAKGENE1"), "q1_tryptophan", out, sc)))
         expect("refused: text in a number column", refuses(k447_write(transform(tr, measured = "LEAKGENE1"), "q1_tryptophan", out, sc)))
         expect("refused: a term name that is not in the term list", refuses(k447_write(transform(nt, term = "LEAKGENE1"), "q4_named_terms", out, sc)))
@@ -259,7 +276,11 @@ k447_selftest <- function(cfg) {
         expect("job A: matching counts", t$q4_matching$matched[t$q4_matching$omic == "protein"] == 115L && t$q4_matching$matched[t$q4_matching$omic == "rna"] == 400L)
         expect("job A: named transcripts measured on both sides", t$q4_named$measured_both[t$q4_named$group == "named_transcripts"] == 3L)
         expect("job A: named proteins measured on both sides", t$q4_named$measured_both[t$q4_named$group == "named_proteins"] == 10L)
-        expect("job A: the tryptophan pathway row", t$q1_tryptophan$measured[t$q1_tryptophan$row == "kegg_map00380"] == 3L)
+        expect("job A: the two named metabolites as one group", nrow(t$q4_named) == 3L && t$q4_named$measured_both[t$q4_named$group == "named_metabolites"] == 2L)
+        expect("job A: the tryptophan pathway row; rows by name carry no direction", t$q1_tryptophan$measured[t$q1_tryptophan$row == "kegg_map00380"] == 3L &&
+            all(is.na(t$q1_tryptophan$sig_up[grepl("^name_", t$q1_tryptophan$row)])) && all(t$q1_tryptophan$measured[grepl("^name_", t$q1_tryptophan$row)] == 1L))
+        tm <- t$q1_target_members; single <- tm[tm$members == 1L, , drop = FALSE]
+        expect("job A: a set with one measured member gets its count only", nrow(single) > 0L && all(is.na(single$sig_up)) && all(is.na(single$median_percentile_signed)), nrow(single))
         expect("job A: lipid classes", { c1 <- t$q4_classes; c1$members[c1$class == "class_TG" & c1$side == "ours"] == 20L && c1$share_higher_in_icu[c1$class == "class_TG" & c1$side == "theirs_T1"] > 0.9 })
         expect("job A: their enrichment on their list returns the planted term", { n <- t$q4_named_terms; any(n$group == "s2_G_higher" & n$side == "theirs_own_background" & grepl("neutrophil", n$term) & !is.na(n$fdr) & n$fdr < 0.05) })
         expect("job A: existing fits, two series, the later run kept", nrow(t$q3_fits) == 7L && sum(t$q3_fits$series == "kit442") == 1L &&
@@ -292,6 +313,16 @@ k447_selftest <- function(cfg) {
         expect("job B: R squared equals the association table's", all.equal(m$r2_percent, m$r2_percent_package))
         co <- t$q3_coexpression
         expect("job B: co-expression rows for the sets of 15 to 500 genes", nrow(co) > 0L && all(co$members >= 15L) && all(co$factors_tested == 5L))
+        fm <- t$q3_factor_members
+        expect("job B: members of the first factor's ranking, in the model, at both ends", { r <- fm[fm$view == "rna" & fm$set == "REAC:6798695", , drop = FALSE]
+            r$members == 40L && r$members_in_model == 40L && r$in_top_tenth_icu >= 15L && r$in_bottom_tenth_icu == 0L && r$median_percentile_icu > 80 })
+        expect("job B: variance explained per factor and view", nrow(t$q3_variance) == 18L && sum(t$q3_variance$view == "other") == 6L)
+        # the declared stop: member counts that differ from the frozen ones under the benchmark's own release
+        before <- length(k447_env$instrument); failed <- length(k447_env$failed)
+        t2 <- k447_run_factor(list(rds = ff$rds, harness = cfg$harness, identity_new = ff$identity, identity_stored = ff$identity, members_fn = S$fx$members_same_release, ns = NULL))
+        stopped <- length(k447_env$failed) == failed + 1L && identical(utils::tail(k447_env$failed, 1L), "membership")
+        k447_env$instrument <- utils::head(k447_env$instrument, before); k447_env$failed <- utils::head(k447_env$failed, failed)
+        expect("job B stops when member counts differ from the frozen ones under the benchmark's release", stopped && !"q3_factor_tests" %in% names(t2))
     })
 
     if (isTRUE(cfg$online)) k447_stage("selftest:services", function() {
@@ -319,7 +350,8 @@ k447_selftest <- function(cfg) {
         ids <- paste0("G", 1:13000); da <- data.frame(id = ids, effect = stats::rnorm(13000L), stat = stats::rnorm(13000L), stringsAsFactors = FALSE)
         sets <- stats::setNames(lapply(1:1500, function(i) sample(ids, sample(5:300, 1L))), paste0("S", 1:1500))
         t0 <- proc.time()[["elapsed"]]; r <- k447_gsea(da, sets)
-        k447_note("fgsea, 13,000 identifiers and 1,500 sets, one call (seconds)", round(proc.time()[["elapsed"]] - t0), "INFO", sprintf("%d sets tested", nrow(r)))
+        seconds <- round(proc.time()[["elapsed"]] - t0)
+        expect("fgsea, 13,000 identifiers and 1,500 sets, one call inside 900 seconds", seconds < 900, seconds)
         expect("fgsea under a fixed seed gives the same p values twice", identical(r$p, k447_gsea(da, sets)$p))
     })
 

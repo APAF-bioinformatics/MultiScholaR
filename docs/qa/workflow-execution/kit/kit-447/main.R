@@ -37,6 +37,14 @@ k447_kegg <- function() {
 }
 k447_package_ns <- function() { suppressPackageStartupMessages(loadNamespace("MultiScholaR")); asNamespace("MultiScholaR") }
 
+k447_stage("versions", function() {
+    v <- function(p) as.character(utils::packageVersion(p))
+    k447_check("R 4.6.1", identical(as.character(getRversion()), "4.6.1"), as.character(getRversion()))
+    k447_check("fgsea 1.38.0", identical(v("fgsea"), "1.38.0"), v("fgsea"))
+    k447_check("limma 3.68.4", identical(v("limma"), "3.68.4"), v("limma"))
+    for (p in c("fastmatch", "BiocParallel", "edgeR", "gprofiler2", "data.table", "DBI", "RSQLite", "readxl", "digest")) k447_note(paste("version of", p), v(p))
+})
+
 tables <- list()
 k447_stage(paste0("mode:", mode), function() {
     tables <<- switch(mode,

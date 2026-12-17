@@ -148,10 +148,11 @@ k447_run_omic <- function(cfg) {
                 g <- if (is.null(hit)) character() else intersect(hit$genes, d$id)
                 at <- match(g, d$id)
                 frozen <- pairs$members_measured[pairs$set_id == gene_sets$set[[i]] & pairs$view == v]
+                several <- length(g) >= 2L   # a set with one measured member gets its count only
                 add("q1_target_members", data.frame(set = gene_sets$term_key[[i]], role = gene_sets$role[[i]], view = v, da_source = src,
                     scored = gene_sets$set[[i]] %in% scored_in(v), members = length(g), members_frozen = if (length(frozen)) as.integer(frozen[[1L]]) else NA_integer_,
-                    sig_up = sum(d$padj[at] < K447$alpha & d$stat[at] > 0), sig_down = sum(d$padj[at] < K447$alpha & d$stat[at] < 0),
-                    in_top_tenth_by_p = sum(g %in% top), median_percentile_signed = if (length(g)) stats::median(pct[at]) else NA_real_,
+                    sig_up = if (several) sum(d$padj[at] < K447$alpha & d$stat[at] > 0) else NA_integer_, sig_down = if (several) sum(d$padj[at] < K447$alpha & d$stat[at] < 0) else NA_integer_,
+                    in_top_tenth_by_p = if (several) sum(g %in% top) else NA_integer_, median_percentile_signed = if (several) stats::median(pct[at]) else NA_real_,
                     features_in_view = N, stringsAsFactors = FALSE))
             }
         }
@@ -163,11 +164,13 @@ k447_run_omic <- function(cfg) {
         k <- cfg$kegg_fn()
         k447_note("KEGG map00380", sprintf("%d compounds; release line: %s", length(k$compounds), k$release))
         k447_note("metabolites: counted features matched to the import table", sum(!is.na(mt$index)), "INFO", sprintf("of %d", nrow(d)))
-        row <- function(label, sel) data.frame(row = label, measured = sum(sel), sig_bh = sum(sel & d$padj < K447$alpha),
-            sig_up = sum(sel & d$padj < K447$alpha & d$effect > 0), sig_down = sum(sel & d$padj < K447$alpha & d$effect < 0), stringsAsFactors = FALSE)
+        # a row by name says measured or not and significant or not (as declared); the split by direction is given for the pathway rows only
+        row <- function(label, sel, split = TRUE) data.frame(row = label, measured = sum(sel), sig_bh = sum(sel & d$padj < K447$alpha),
+            sig_up = if (split) sum(sel & d$padj < K447$alpha & d$effect > 0) else NA_integer_, sig_down = if (split) sum(sel & d$padj < K447$alpha & d$effect < 0) else NA_integer_,
+            stringsAsFactors = FALSE)
         add("q1_tryptophan", row("kegg_map00380", !is.na(kegg_id) & kegg_id %in% k$compounds))
         add("q1_tryptophan", row("with_a_kegg_compound_id", !is.na(kegg_id) & grepl("^C[0-9]{5}$", kegg_id)))
-        for (n in names(K447_TRYPTOPHAN)) add("q1_tryptophan", row(n, grepl(K447_TRYPTOPHAN[[n]], d$id, ignore.case = TRUE)))
+        for (n in names(K447_TRYPTOPHAN)) add("q1_tryptophan", row(n, grepl(K447_TRYPTOPHAN[[n]], d$id, ignore.case = TRUE), split = FALSE))
     })
 
     # --- question 2: the per-omic grid and the decision of the protein view ---------------------------------------------------------------
@@ -310,7 +313,8 @@ k447_run_omic <- function(cfg) {
         want <- K447_NAMED$named_transcripts
         add("q4_named", named_row("named_transcripts", length(want), match(want, S$parity$rna$tid), match(want, S$pkg$rna$da$id), "rna"))
         first <- function(pat, x) { i <- grep(pat, x, ignore.case = TRUE); if (length(i)) i[[1L]] else NA_integer_ }
-        for (n in names(K447_NAMED_METAB)) add("q4_named", named_row(n, 1L, first(K447_NAMED_METAB[[n]], S$parity$metabolite$tid), first(K447_NAMED_METAB[[n]], S$pkg$metabolite$da$id), "metabolite"))
+        add("q4_named", named_row("named_metabolites", length(K447_NAMED_METAB), vapply(K447_NAMED_METAB, first, integer(1), x = S$parity$metabolite$tid),
+            vapply(K447_NAMED_METAB, first, integer(1), x = S$pkg$metabolite$da$id), "metabolite"))
         cit <- grepl("citric|citrate", bio$standardized_name, ignore.case = TRUE)
         k447_note("citrate: names in their database by platform", sprintf("discovery kept %d, targeted kept %d", sum(cit & bio$omics_id == 3L & bio$keep == "1"), sum(cit & bio$omics_id == 4L & bio$keep == "1")))
         # how many named proteins are members of a pre-registered protein target (questions 2 and 4 are not independent)

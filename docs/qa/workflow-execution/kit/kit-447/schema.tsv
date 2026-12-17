@@ -143,7 +143,7 @@ q4_top219	same_direction_refit	int
 q4_top219	significant_same_direction_refit	int
 q4_top219	direction_elastic_net_defined	int
 q4_top219	same_direction_elastic_net	int
-q4_named	group	enum:named_proteins|named_transcripts|name_kynurenine|name_quinolinic_acid
+q4_named	group	enum:named_proteins|named_transcripts|named_metabolites
 q4_named	listed	int
 q4_named	measured_theirs	int
 q4_named	measured_ours	int
@@ -203,7 +203,9 @@ q3_factor_members	role	enum:target|decoy
 q3_factor_members	scored	flag
 q3_factor_members	members	int
 q3_factor_members	members_frozen	int
-q3_factor_members	in_top_tenth_by_abs_value	int
+q3_factor_members	members_in_model	int
+q3_factor_members	in_top_tenth_icu	int
+q3_factor_members	in_bottom_tenth_icu	int
 q3_factor_members	median_percentile_icu	num
 q3_factor_members	features_ranked	int
 q3_factor_family	view	enum:protein|rna
@@ -237,6 +239,10 @@ q2_factor_route	method	enum:gsea_ranking|pkg_camera|pkg_camera_pr
 q2_factor_route	scored_targets	int
 q2_factor_route	met	int
 q2_factor_route	reading	enum:loss_in_string_step|ranking_does_not_carry_targets|not_the_deciding_method
+q3_variance	factor	int
+q3_variance	view	enum:protein|rna|other
+q3_variance	view_position	int
+q3_variance	r2_percent	num
 q3_max_r2	factor	int
 q3_max_r2	scored_factor	flag
 q3_max_r2	r2_percent	num

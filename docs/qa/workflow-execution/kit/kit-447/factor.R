@@ -43,14 +43,22 @@ k447_run_factor <- function(cfg) {
         k447_note("model: factors", length(R$factors)); k447_note("model: position of the scored factor", S$scored)
         ori <- R$orientation$orientation[match(R$factors, R$orientation$factor)]; S$orientation <- ori
         k447_check("orientation of the scored factor: the table's value is the one the benchmark scored with", isTRUE(ori[[S$scored]] == R$scored_orientation), ori[[S$scored]])
-        a <- R$association; r2 <- as.numeric(a$r2_percent[match(R$scored_factor, a$factor)])
-        k447_check("scored factor: R squared with ICU within 0.01 of the stored 49.0721", isTRUE(abs(r2 - K447_STORED$r2) <= 0.01), sprintf("%.4f", r2),
-            sprintf("adjusted p %.4g", as.numeric(a$p_adjusted[match(R$scored_factor, a$factor)])))
         new <- k347_read_tsv(cfg$identity_new); old <- k347_read_tsv(cfg$identity_stored)
         same <- k347_identity_compare(new, old)
         hash <- new$value[new$field == "factor_values_sha256"]
         k447_check("identity of the retrained model against the freeze run (frozen rule)", same %in% c("equal", "within_tolerance"), same,
             if (identical(as.character(hash), K447_STORED$factor_values_sha256)) "factor values: the stored hash" else "factor values: a different hash")
+        if (!same %in% c("equal", "within_tolerance")) { S$halt <- TRUE; stop("the retrained model is not the freeze run's model: nothing is analysed") }
+        a <- R$association; r2 <- as.numeric(a$r2_percent[match(R$scored_factor, a$factor)])
+        detail <- sprintf("adjusted p %.4g", as.numeric(a$p_adjusted[match(R$scored_factor, a$factor)]))
+        if (identical(same, "equal")) k447_check("scored factor: R squared with ICU within 0.01 of the stored 49.0721", isTRUE(abs(r2 - K447_STORED$r2) <= 0.01), sprintf("%.4f", r2), detail)
+        else k447_note("scored factor: R squared with ICU (the model is within tolerance, not equal; the stored value is 49.0721)", sprintf("%.4f", r2), "INFO", detail)
+        v <- R$variance
+        if (is.data.frame(v) && nrow(v)) {
+            names_of <- unlist(R$view_names)
+            add("q3_variance", data.frame(factor = match(as.character(v$factor), R$factors), view = ifelse(v$view %in% names_of, names(names_of)[match(v$view, names_of)], "other"),
+                view_position = match(as.character(v$view), unique(as.character(v$view))), r2_percent = as.numeric(v$r2_percent), stringsAsFactors = FALSE))
+        }
         for (v in names(R$views)) {
             V <- R$views[[v]]; t1 <- V$factors[[R$scored_factor]]$table; ref <- R$reference[[v]]
             k447_check(paste0("ranked identifiers of the scored factor (", v, "): the stored count"), nrow(t1) == K447_STORED$ranked[[v]], nrow(t1), paste("stored", K447_STORED$ranked[[v]]))
@@ -63,6 +71,7 @@ k447_run_factor <- function(cfg) {
         cpu <- tryCatch(sub("^[^:]*:\\s*", "", grep("^model name", readLines("/proc/cpuinfo"), value = TRUE)[[1L]]), error = function(e) "unknown")
         k447_note("runner CPU", cpu)
     })
+    if (isTRUE(S$halt) || is.null(S$R)) return(tables)
 
     k447_stage("membership", function() {
         R <- S$R; S$mem <- list()
@@ -72,26 +81,34 @@ k447_run_factor <- function(cfg) {
             k447_add_terms(S$mem[[v]]$names)
             k447_check(paste0("g:Profiler release (", v, ")"), identical(S$mem[[v]]$version, K447_GPROFILER), S$mem[[v]]$version, paste("the benchmark saw", K447_GPROFILER))
             t1 <- R$views[[v]]$factors[[R$scored_factor]]$table
-            sp <- scored_pairs(v); sp <- sp[sp$role == "target", , drop = FALSE]
+            sp <- scored_pairs(v)
             now <- vapply(sp$set, function(k) { h <- k447_find_set(S$mem[[v]], k); if (is.null(h)) 0L else length(intersect(h$genes, t1$identifier)) }, integer(1))
-            k447_check(paste0("members of the scored targets among the ranked identifiers (", v, "): the frozen counts"),
-                all(now == as.integer(sp$members_measured)), paste(now, collapse = ";"), paste("frozen", paste(sp$members_measured, collapse = ";")))
+            equal <- all(now == as.integer(sp$members_measured))
+            k447_check(paste0("members of the scored sets among the ranked identifiers (", v, "): the frozen counts"),
+                equal, paste(now, collapse = ";"), paste("frozen", paste(sp$members_measured, collapse = ";")))
+            # declared: with the release the benchmark saw a difference stops the job; with a moved release it is reported side by side
+            if (!equal && identical(S$mem[[v]]$version, K447_GPROFILER)) { S$halt <- TRUE; stop("member counts differ from the frozen ones under the same release") }
         }
     })
+    if (isTRUE(S$halt) || length(S$mem) < 2L) return(tables)
 
     k447_stage("factor_members", function() {
         R <- S$R; f <- R$scored_factor; o <- S$orientation[[S$scored]]
         for (v in names(R$views)) {
-            t1 <- R$views[[v]]$factors[[f]]$table; N <- nrow(t1)
-            pct <- 100 * (rank(o * t1$value) - 0.5) / N; top <- t1$identifier[order(-abs(t1$value), t1$identifier)][seq_len(ceiling(0.1 * N))]
+            t1 <- R$views[[v]]$factors[[f]]$table; N <- nrow(t1); tenth <- ceiling(0.1 * N)
+            icu_value <- o * t1$value; pct <- 100 * (rank(icu_value) - 0.5) / N
+            top <- t1$identifier[order(-icu_value, t1$identifier)][seq_len(tenth)]; bottom <- t1$identifier[order(icu_value, t1$identifier)][seq_len(tenth)]
+            in_model <- t1$identifier[as.character(t1$feature_id) %in% as.character(R$model_ids[[R$view_names[[v]]]])]
             for (i in seq_len(nrow(gene_sets))) {
                 hit <- k447_find_set(S$mem[[v]], gene_sets$term_key[[i]])
                 g <- if (is.null(hit)) character() else intersect(hit$genes, t1$identifier)
                 frozen <- pairs$members_measured[pairs$set_id == gene_sets$set[[i]] & pairs$view == v]
+                several <- length(g) >= 2L   # a set with one measured member gets its count only
                 add("q3_factor_members", data.frame(view = v, set = gene_sets$term_key[[i]], role = gene_sets$role[[i]],
                     scored = gene_sets$set[[i]] %in% scored_pairs(v)$set_id, members = length(g), members_frozen = if (length(frozen)) as.integer(frozen[[1L]]) else NA_integer_,
-                    in_top_tenth_by_abs_value = sum(g %in% top), median_percentile_icu = if (length(g)) stats::median(pct[match(g, t1$identifier)]) else NA_real_,
-                    features_ranked = N, stringsAsFactors = FALSE))
+                    members_in_model = if (several) sum(g %in% in_model) else NA_integer_, in_top_tenth_icu = if (several) sum(g %in% top) else NA_integer_,
+                    in_bottom_tenth_icu = if (several) sum(g %in% bottom) else NA_integer_,
+                    median_percentile_icu = if (several) stats::median(pct[match(g, t1$identifier)]) else NA_real_, features_ranked = N, stringsAsFactors = FALSE))
             }
         }
     })
@@ -147,13 +164,14 @@ k447_run_factor <- function(cfg) {
         if (anyNA(at)) stop("a sample of the model has no row in the sample table")
         icu <- as.integer(R$samples$icu[at]); sex <- as.character(R$samples$sex[at])
         k447_check("groups of the model equal the sample table's", all((fv$group == "ICU") == (icu == 1L)), nrow(fv))
-        Fm <- as.matrix(fv[, S$factors, drop = FALSE]); ok <- stats::complete.cases(Fm)
+        used <- S$factors[S$use]   # declared: the largest R squared over factors 1 to 5
+        Fm <- as.matrix(fv[, used, drop = FALSE]); ok <- stats::complete.cases(Fm)
         k447_note("samples with a value on every factor", sum(ok), "INFO", sprintf("of %d", nrow(Fm)))
         r <- k447_max_r2_null(Fm[ok, , drop = FALSE], icu[ok], sex[ok])
-        a <- R$association[match(S$factors, R$association$factor), , drop = FALSE]
+        a <- R$association[match(used, R$association$factor), , drop = FALSE]
         exceed <- vapply(r$observed, function(x) sum(r$null >= x), integer(1))
-        add("q3_max_r2", data.frame(factor = seq_along(S$factors), scored_factor = seq_along(S$factors) == S$scored, r2_percent = 100 * unname(r$observed),
-            r2_percent_package = as.numeric(a$r2_percent), p_adjusted_package = as.numeric(a$p_adjusted), null_max_at_or_above = exceed, shuffles = length(r$null),
+        add("q3_max_r2", data.frame(factor = S$use, scored_factor = S$use == S$scored, r2_percent = 100 * unname(r$observed),
+            r2_percent_package = as.numeric(a$r2_percent), p_adjusted_package = as.numeric(a$p_adjusted), null_max_at_or_above = unname(exceed), shuffles = length(r$null),
             p_max_r2 = (1 + exceed) / (1 + length(r$null)), stringsAsFactors = FALSE))
         q <- c(0.5, 0.9, 0.95, 0.99, 1)
         add("q3_max_r2_null", data.frame(quantile = q, r2_percent = 100 * unname(stats::quantile(r$null, q, type = 7)), stringsAsFactors = FALSE))
