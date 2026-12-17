@@ -1,0 +1,63 @@
+{
+  "requested_by": "KIT-167 lifecycle attempt 1 of 1, Linux side: V8 seed-0 units and the 12 check units on the declared lifecycle stage; plus the linux-lc V7 lines",
+  "label": "KIT-167 lifecycle (Linux) ee15762a",
+  "package_commit": "ee15762a4d131c132321fcbb5f73fc3db4a6b51f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-run.R",
+      "args": [
+        "lifecycle",
+        "docs/qa/workflow-execution/kit/kit-167/evidence",
+        "lifecycle",
+        "k167-lc-v8",
+        "--dataset",
+        "v8_UP000000750",
+        "--chunks",
+        "4"
+      ],
+      "env": {},
+      "out": "val-out",
+      "out_pattern": "\\.(tsv|txt|log|json|md|sha256)$",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-run.R",
+      "args": [
+        "lifecycle",
+        "docs/qa/workflow-execution/kit/kit-167/evidence",
+        "lifecycle",
+        "k167-lc-chk",
+        "--dataset",
+        "checks",
+        "--chunks",
+        "4"
+      ],
+      "env": {},
+      "out": "val-out",
+      "out_pattern": "\\.(tsv|txt|log|json|md|sha256)$",
+      "timeout_minutes": 90
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/v7-linux.R",
+      "args": [
+        "k167-v7linux"
+      ],
+      "env": {},
+      "out": "k167-v7linux",
+      "out_pattern": "\\.(tsv|txt|log|json|md|sha256)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
