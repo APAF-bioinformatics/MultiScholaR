@@ -159,3 +159,120 @@ test_that("T-M10-4: k167E8Decide takes its units from the counted units table", 
     expect_identical(a$e8c$n, 200L)
     expect_identical(a$e8c$x, b$e8c$x)
 })
+
+test_that("T-M04-1: the tantan arm replaces exactly the masking and extension values of the package's search vector", {
+    ck <- k167Source("checks.R")
+    shipped <- c("blastp", "--query", "q", "--ultra-sensitive", "--masking", "none", "--ext", "full",
+                 "--comp-based-stats", "1", "--evalue", "1e-05")
+    out <- ck$k167TantanArguments(shipped)
+    expect_identical(which(out != shipped), c(6L, 8L))
+    expect_identical(out[c(6L, 8L)], c("tantan", "banded-slow"))
+    expect_error(ck$k167TantanArguments(c("blastp", "--ext", "full")), "--masking")
+})
+
+test_that("T-M04-2: the arm restores the package binding after the call, also when the mapping fails", {
+    skip_if_not_installed("MultiScholaR")
+    ck <- k167Source("checks.R")
+    ns <- asNamespace("MultiScholaR")
+    before <- get("diamondSearchArguments", envir = ns)
+    expect_error(ck$k167MapTantan("/nonexistent.faa", list(fasta = "/nonexistent")))
+    expect_identical(get("diamondSearchArguments", envir = ns), before)
+    expect_true(bindingIsLocked("diamondSearchArguments", ns))
+})
+
+test_that("T-M05-1: V9 is decided by valJackknife (key_block) and valClassify under the registered regime, and fails closed without one", {
+    g9 <- k167Source("gate-v9.R")
+    reg <- data.frame(request = "x", regime = "K167-V9", method = "jackknife", class = NA_character_,
+                      form = "key_block", design = NA_character_, transform = NA_character_, n = 20L,
+                      level = 0.95, status = "pass", coverage = 0.95, mc_se = 0.005, source = "ticket",
+                      statistic = NA_character_, coverage_min = 0.94, stringsAsFactors = FALSE)
+    tight <- list(share = 0.95, deletions = 0.95 + seq(-0.001, 0.001, length.out = 20L))
+    ok <- g9$k167V9Decide(tight, reg)
+    expect_identical(ok$decision, "pass")
+    expect_identical(ok$regime, "K167-V9")
+    expect_gte(ok$ci_low, 0.80)
+    wide <- list(share = 0.82, deletions = 0.82 + seq(-0.05, 0.05, length.out = 20L))
+    expect_identical(g9$k167V9Decide(wide, reg)$decision, "fail")
+    none <- g9$k167V9Decide(tight, reg[0L, ])
+    expect_identical(none$decision, "no_decision")
+    expect_match(none$reason, "no passing coverage regime")
+    nan <- g9$k167V9Decide(list(share = 0.9, deletions = c(NA, rep(0.9, 19L))), reg)
+    expect_identical(nan$decision, "no_decision")
+})
+
+test_that("T-M09-1: the E8 reader keeps valClassify's answer (or its refusal message) beside the frozen decision", {
+    f7 <- k167Source("gate-f7.R")
+    r <- f7$k167E8Interval(c("calls=1000;wrong=0;events=0", "calls=1000;wrong=0;events=0"), "e8a")
+    expect_true(r$interval_pass)
+    expect_true(is.list(r$classify) || (is.character(r$classify) && length(r$classify) == 1L))
+    expect_true("classify" %in% names(r))
+})
+
+test_that("T-M08-1: V5 rewrites UniParc headers to tr|UPI|UPI and sorts the population into categories that sum", {
+    ck <- k167Source("checks.R")
+    fa <- withr::local_tempfile(fileext = ".fasta")
+    writeLines(c(">UPI0000000001 status=active", "MKV", "LL", ">UPI000000000A status=active", "MAA"), fa)
+    ref <- ck$k167V5Reference(fa)
+    expect_identical(readLines(ref$fasta), c(">tr|UPI0000000001|UPI0000000001", "MKV", "LL", ">tr|UPI000000000A|UPI000000000A", "MAA"))
+    expect_identical(utils::read.delim(ref$xref, colClasses = "character", check.names = FALSE)$Entry,
+                     c("UPI0000000001", "UPI000000000A"))
+    mp <- data.frame(strain_accession = c("s1", "s2", "s3", "s4", "s5"),
+                     reference_accession_used = c("UPI1", "UPI9", NA, "UPI4", "UPI5"),
+                     map_status = c("one_to_one", "one_to_one", "no_hit", "tie", "one_to_one"), stringsAsFactors = FALSE)
+    hits <- data.frame(strain_accession = c("s1", "s2", "s3", "s4", "s6", "s5"),
+                       authors_accession = c("A1", "A2", "A3", "A4", "A6", "AX"), stringsAsFactors = FALSE)
+    au <- data.frame(accession = c("A1", "A2", "A3", "A4", "A6"), upi = c("UPI1", "UPI2", "UPI3", "UPI4", "UPI6"),
+                     stringsAsFactors = FALSE)
+    v <- ck$k167V5Categories(mp, hits, au)
+    got <- stats::setNames(v$categories$n, v$categories$category)
+    expect_identical(sum(got), 6L)
+    expect_identical(got[["same_partner"]], 1L)
+    expect_identical(got[["different_partner"]], 1L)
+    expect_identical(got[["status_no_hit"]], 1L)
+    expect_identical(got[["status_tie"]], 1L)
+    expect_identical(got[["no_mapping_row"]], 1L)
+    expect_identical(got[["authors_unresolved"]], 1L)
+    expect_false(v$evaluable)                       # 5 of 6 resolved is 83 percent
+    expect_true(v$ci_low < v$same_share && v$same_share < v$ci_high)
+})
+
+test_that("T-M14-1: V7 lines carry eight decision hashes per platform, and a missing, duplicated or malformed line is no result", {
+    ck <- k167Source("checks.R")
+    mp <- data.frame(strain_accession = c("b", "a"), reference_accession = c("R2", "R1"),
+                     reference_accession_used = c("R2", "R1"), map_status = c("one_to_one", "one_to_one"),
+                     pident = c(99.123456789012345, 80), stringsAsFactors = FALSE)
+    lines <- unlist(lapply(ck$K167_V7_STRAINS, function(s) unlist(lapply(ck$K167_V7_THREADS, function(th)
+        ck$k167V7Lines(mp, "linux", s, th, cpu_model = "AMD EPYC 7763", avx512f = FALSE)))))
+    expect_length(lines, 4L * 2L * 6L)
+    expect_match(lines[[1L]], "^KIT167 linux B36 1 decision_sha256 [0-9a-f]{64}$")
+    expect_identical(ck$k167DecisionHash(mp), ck$k167DecisionHash(mp[2:1, ]))     # radix order by accession
+    mp2 <- mp
+    mp2$pident[[1L]] <- mp2$pident[[1L]] + 1e-12
+    expect_identical(ck$k167DecisionHash(mp2), ck$k167DecisionHash(mp))           # the decision columns do not carry pident
+    expect_false(identical(ck$k167FullHash(mp2), ck$k167FullHash(mp)))            # the numeric column does
+    a <- ck$k167V7Read(lines, "linux")
+    expect_true(a$ok)
+    expect_identical(ck$k167V7Compare(a, ck$k167V7Read(sub("linux", "win", lines), "win"))$result, "identical")
+    expect_false(ck$k167V7Read(lines[-3L], "linux")$ok)                           # missing
+    expect_false(ck$k167V7Read(c(lines, lines[[1L]]), "linux")$ok)                # duplicated
+    expect_false(ck$k167V7Read(c(lines, "KIT167 linux B36 1 rows"), "linux")$ok)  # malformed
+    expect_identical(ck$k167V7Compare(ck$k167V7Read(lines[-3L], "linux"), a)$result, "no_result")
+    diff <- sub("(KIT167 linux KPC2 4 decision_sha256 )[0-9a-f]{64}", paste0("\\1", strrep("0", 64)), lines)
+    expect_identical(ck$k167V7Compare(ck$k167V7Read(diff, "linux"), a)$result, "different")
+})
+
+test_that("T-M18-1: the blastp arguments are the specified set and the reciprocal pairs apply the coverage rule and drop ties", {
+    ck <- k167Source("checks.R")
+    a <- ck$k167BlastArgs("q.faa", "db", "o.tsv", threads = 4L)
+    expect_true(all(c("-seg", "yes", "-soft_masking", "true", "-use_sw_tback", "-evalue", "1e-5") %in% a))
+    expect_match(a[[length(a)]], "qstart qend qlen sstart send slen")
+    h <- function(q, s, bits, qs = 1, qe = 100, ql = 100, ss = 1, se = 100, sl = 100, ev = 1e-10)
+        data.frame(qseqid = q, sseqid = s, pident = 90, length = 100, qstart = qs, qend = qe, qlen = ql, sstart = ss,
+                   send = se, slen = sl, evalue = ev, bitscore = bits, stringsAsFactors = FALSE)
+    fwd <- rbind(h("s1", "r1", 200), h("s2", "r2", 200), h("s3", "r3", 200), h("s4", "r4", 200, qe = 50),
+                 h("s5", "r5", 200), h("s5", "r6", 200))
+    rev <- rbind(h("r1", "s1", 200), h("r2", "s9", 200), h("r3", "s3", 200), h("r4", "s4", 200),
+                 h("r5", "s5", 200), h("r6", "s5", 150))
+    p <- ck$k167BlastPairs(fwd, rev)
+    expect_identical(sort(p$strain_accession), c("s1", "s3"))
+})

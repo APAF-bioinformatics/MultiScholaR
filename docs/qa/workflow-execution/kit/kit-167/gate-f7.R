@@ -60,6 +60,12 @@ k167E8Interval <- function(status, metric = c("e8a", "e8c", "e8b"), conf = 0.95)
     ci <- msrval::valInterval(as.integer(sum(x)), "clopper_pearson", conf = conf, n = as.integer(sum(n)),
                               scope = "within_run")
     rate <- x / n
+    # D2 (K167M-09): the harness classifier is called on the interval, oriented so that "better" means the
+    # rule's side of the margin (margin 0, fixed = the criterion). Its answer is kept beside the decision;
+    # a refusal (no coverage regime for this method at this n) is kept as its message, never read as a pass.
+    classify <- tryCatch(msrval::valClassify(ci, margin = 0, higher_is_better = rule$side == "lower",
+                                             fixed = rule$margin, feature_interval_decides = TRUE),
+                         error = function(e) conditionMessage(e))
     interval_pass <- if (rule$side == "upper") {
         if (metric == "e8a") ci$ci_high < rule$margin else ci$ci_high <= rule$margin
     } else {
@@ -68,7 +74,7 @@ k167E8Interval <- function(status, metric = c("e8a", "e8c", "e8b"), conf = 0.95)
     per_seed_ok <- if (rule$side == "upper") all(rate <= rule$seed_limit) else all(rate >= rule$seed_limit)
     list(metric = metric, x = as.integer(sum(x)), n = as.integer(sum(n)), estimate = ci$estimate,
          ci_low = ci$ci_low, ci_high = ci$ci_high, method = ci$method, scope = ci$scope,
-         interval_pass = interval_pass, per_seed = data.frame(rate = rate), per_seed_ok = per_seed_ok,
+         interval_pass = interval_pass, per_seed = data.frame(rate = rate), per_seed_ok = per_seed_ok, classify = classify,
          pass = interval_pass && per_seed_ok)
 }
 
