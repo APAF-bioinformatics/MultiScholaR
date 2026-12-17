@@ -1,0 +1,32 @@
+{
+  "requested_by": "staging merge agent (coordinator go): merge suite M4 for the transcriptomics annotation-source merge, full suite one process per file plus R CMD check, head staging-merge-k432 756ab2e71 vs staging dd316a875",
+  "label": "staging-merge-k432 756ab2e71 vs staging dd316a875 full",
+  "package_commit": "756ab2e71f4221675c0f09648b47ccfc5164eee2",
+  "base_commit": "dd316a875b62ca17538fd62ace9f2720644af944",
+  "tools_ref": "",
+  "tests": "all",
+  "shards": 20,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 280,
+    "test-kit277-resave-carried-through.R": 90,
+    "test-kit266-limpa-combined-qc-figure.R": 90,
+    "test-prot-norm-core.R": 90,
+    "test-gui-entry-proteomics.R": 120,
+    "test-gui-entry-lipidomics.R": 120,
+    "test-gui-entry-metabolomics.R": 120,
+    "test-gui-entry-transcriptomics.R": 120,
+    "test-prot-missing-value-counts.R": 60,
+    "test-prot-norm-input-current.R": 60,
+    "test-kit129-run-path.R": 60,
+    "test-e2e-trx-journey.R": 120,
+    "test-e2e-proteomics-dia-limpa.R": 120
+  },
+  "extra_packages": ["sva"],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
