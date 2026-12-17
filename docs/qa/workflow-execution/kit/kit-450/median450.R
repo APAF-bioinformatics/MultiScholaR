@@ -57,11 +57,11 @@ k450_read_matrix <- function(f) {
 
 #' D equals N where both exist: same samples, the features of D a subset of N, the same missing cells, maximum difference at most 1e-12.
 k450_d_equals_n <- function(D, N) {
-    if (!all(rownames(D) %in% rownames(N)) || !setequal(colnames(D), colnames(N))) return(c(ok = FALSE, max_diff = NA_real_))
+    if (!all(rownames(D) %in% rownames(N)) || !setequal(colnames(D), colnames(N))) return(list(ok = FALSE, max_diff = NA_real_))
     Nn <- N[rownames(D), colnames(D), drop = FALSE]
-    if (!identical(is.na(D), is.na(Nn))) return(c(ok = FALSE, max_diff = NA_real_))
+    if (!identical(is.na(D), is.na(Nn))) return(list(ok = FALSE, max_diff = NA_real_))
     d <- if (all(is.na(D))) 0 else max(abs(D - Nn), na.rm = TRUE)
-    c(ok = d <= 1e-12, max_diff = d)
+    list(ok = d <= 1e-12, max_diff = d)
 }
 
 #' Per-sample summary (M4): group means of s_j and of the missing share, the difference of the group means, and Spearman(s_j, missing share).
