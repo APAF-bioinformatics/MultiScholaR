@@ -1,0 +1,43 @@
+{
+  "requested_by": "KIT-167 phase 2 audit fold-in K167M-01/02/03/10/13/15/20: ticket tests at head, then split against b62e834e5 (new tests must fail on the old code)",
+  "label": "KIT-167 fold-in M01 945185d5",
+  "package_commit": "945185d5b45a8d4a6bdba914ba75af7bd7e3aff4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167m-head",
+        "--ticket",
+        "docs/qa/workflow-execution/kit/kit-167",
+        "--lint"
+      ],
+      "env": {},
+      "out": "k167m-head",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/split-ticket-tests.R",
+      "args": [
+        "k167m-split",
+        "b62e834e55ec293332d97482d20c5912dee1a759"
+      ],
+      "env": {},
+      "out": "k167m-split",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
