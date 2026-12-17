@@ -1000,7 +1000,6 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
     user_table <- parameters$annotation_table
     user_annotation <- NULL
     annotation_input <- NULL
-    annotation_origin <- NULL
     if (!is.null(user_table) && is.null(reference)) {
         early_method <- config[["organism"]]$method(organismTaxid = parameters$organism_taxid,
             supportedOrganisms = config[["organism"]]$supported())$methodInfo
@@ -1014,20 +1013,18 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
                 data_ids)
             # KIT-432 B4: the file is copied into the project under its own name; the record names the copy by role,
             # basename, bytes and SHA-256 (no path) when the run commits (`workflowEnrichmentFinish`).
-            # Fold-in 5 (L1): the copy is made there, after the run is saved, not here.
             if (!is.null(paths$source_dir)) {
-                annotation_input <- file.path(paths$source_dir, "enrichment_go_annotation",
-                    basename(user_table$name %||% user_table$path))
-                annotation_origin <- user_table$path
+                folder <- file.path(paths$source_dir, "enrichment_go_annotation")
+                dir.create(folder, recursive = TRUE, showWarnings = FALSE)
+                annotation_input <- file.path(folder, basename(user_table$name %||% user_table$path))
+                if (!identical(normalizePath(user_table$path, mustWork = FALSE), normalizePath(annotation_input, mustWork = FALSE))) {
+                    file.copy(user_table$path, annotation_input, overwrite = TRUE)
+                }
             }
         } else {
             notify(paste("Your annotation file was not used: for this organism the enrichment is run by g:Profiler,",
                 "which has its own annotation."), "warning", NULL) # DRAFT wording for the owner (KIT-432 B3 g:Profiler notice)
         }
-    } else if (!is.null(user_table)) {
-        # KIT-432 fold-in 5 (L2): the reference identifiers run on the reference's own annotation.
-        notify(paste("Your annotation file was not used: with the reference identifiers the enrichment uses the",
-            "reference's own annotation."), "warning", NULL) # DRAFT
     }
     resolved <- if (!is.null(user_annotation)) list(uniprotDatCln = user_annotation$annotations) else
       withCallingHandlers(if (is.null(reference)) {
@@ -1116,9 +1113,6 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
     # GUI audit R3, P-28: the organism filter is declared when it is on, and what it did is recorded as the step's
     # outcomes (provenance only). A run with the filter off declares and records what it did before.
     run_arguments <- arguments$processArgs
-    # KIT-432 fold-in 3 (M3): the strain-taxon hint belongs to the UniProt lookup; the file and the reference routes
-    # do not use it. Not declared, so neither identity nor record changes (`runDIAReferenceEnrichment` passes it on).
-    if (!is.null(user_annotation) || !is.null(reference)) run_arguments$coverage_strain_hint <- FALSE
     outcomes <- NULL
     # A107-03: the correction the backend applies is the declared one; the kernel is still called with the selection.
     correction <- workflowEnrichmentEffectiveCorrection(method, parameters$correction_method)
@@ -1163,7 +1157,6 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
     # KIT-432 B3: the user's table, provenance only (the file's record and replay are B4).
     if (!is.null(user_annotation)) {
         counts <- user_annotation$counts
-        # DRAFT (the counts sentence; fold-in 5, L5)
         outcomes <- c(outcomes, list(annotation_source = "user_table", annotation_table_sha256 = user_annotation$sha256,
             annotation_table_counts = sprintf("%d rows read; %d valid pairs; %d dropped; %d identifiers; %d GO terms; %d matched",
                 counts$rows_read, counts$valid_pairs, counts$dropped, counts$distinct_ids, counts$distinct_go_ids,
@@ -1182,8 +1175,7 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
         method = method, outcomes = outcomes, run_arguments = run_arguments, kernel = kernel, notify = notify,
         progress = progress, da_results = da_results, contrasts_tbl = contrasts_tbl, columns = columns,
         selected = selected, selection = selection, source_object = source_object, matching = matching,
-        organism_filter = organism_filter, manager = manager, annotation_input = annotation_input,
-        annotation_origin = annotation_origin)
+        organism_filter = organism_filter, manager = manager, annotation_input = annotation_input)
 }
 
 #' The enrichment run from the kernel call on (KIT-418: the segment after the kernel): the declaration's run (identity,
@@ -1247,7 +1239,6 @@ workflowEnrichmentFinish <- function(context, process_fn) {
         for (text in notices$share) notify(text, "message", NULL)
         for (text in notices$warning) notify(text, "warning", NULL)
         shown <- coverage$shares[coverage$shares$tested > 0L, , drop = FALSE]
-        # DRAFT (the three outcome sentences; fold-in 5, L5)
         outcomes$enrichment_coverage_share <- paste(sprintf("%s: %d of %d (%s percent)", shown$label, shown$annotated,
             shown$tested, shown$percent), collapse = "; ")
         outcomes$enrichment_coverage_warning <- if (isTRUE(coverage$warn)) "yes" else "no"
@@ -1282,25 +1273,8 @@ workflowEnrichmentFinish <- function(context, process_fn) {
         small_list = declared$small_list, source = manifest$source)
     if (isTRUE(saved$saved)) {
         # KIT-432 B4: the user's annotation file, recorded as an input by role (basename, bytes, SHA-256).
-        # Fold-in 5 (L1): the copy is made here, once the run is saved, so a refused or cancelled run never replaces a
-        # copy that an earlier record names; a failed copy aborts.
-        if (!is.null(context$annotation_input)) {
-            destination <- context$annotation_input
-            if (!identical(normalizePath(context$annotation_origin, mustWork = FALSE),
-                           normalizePath(destination, mustWork = FALSE))) {
-                dir.create(dirname(destination), recursive = TRUE, showWarnings = FALSE)
-                if (!isTRUE(file.copy(context$annotation_origin, destination, overwrite = TRUE))) {
-                    rlang::abort("Your annotation file could not be copied into the project, so the run was not recorded.",
-                        class = "workflow_enrichment_input") # DRAFT
-                }
-            }
-            recordWorkflowInputs(manager, c(enrichment_go_annotation = destination))
-        } else if (usesDIAReferenceStates(manager) &&
-                   "enrichment_go_annotation" %in% names(manager$.context$snapshot$file_dependencies)) {
-            # KIT-432 fold-in 2 (M2): a run that used no file does not keep an earlier run's file as its input.
-            snapshot <- manager$.context$snapshot
-            snapshot$file_dependencies[["enrichment_go_annotation"]] <- NULL
-            publishDIAStateHead(manager$.context, snapshot)
+        if (!is.null(context$annotation_input) && file.exists(context$annotation_input)) {
+            recordWorkflowInputs(manager, c(enrichment_go_annotation = context$annotation_input))
         }
         status <- workflow$tab_status
         status[[config$status_key]] <- "complete"
@@ -1618,8 +1592,8 @@ replayWorkflowEnrichmentStep <- function(manager, step, parameters, manifest, co
     # SHA-256 and matched count are compared below like every declared value.
     if (!is.null(parameters$annotation_table_sha256)) {
         if (is.null(annotation_path) || !file.exists(annotation_path)) {
-            # KIT-432 fold-in 5 (L5): DRAFT; a missing file is said to be missing, not to mismatch.
-            cli::cli_abort("replay input {.val enrichment_go_annotation} was not supplied", class = "workflow_replay_inputs")
+            cli::cli_abort("replay input {.val enrichment_go_annotation} does not match the record's sha256",
+                class = "workflow_replay_inputs")
         }
         run_parameters$annotation_table <- list(path = annotation_path, name = basename(annotation_path),
             id_column = parameters$annotation_table_columns[[1L]], go_column = parameters$annotation_table_columns[[2L]])

@@ -541,28 +541,10 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
         upCutoff = used$up_cutoff %||% input$up_cutoff, downCutoff = used$down_cutoff %||% input$down_cutoff,
         qCutoff = used$q_cutoff %||% input$q_cutoff, gprofilerResults = tab$gprofiler_results,
         clusterprofilerResults = tab$clusterprofiler_results, stringdbResults = tab$stringdb_results,
-        notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list, # KIT-215
-        coverageShare = omicEnrichRecordedCoverageShare(workflowData, config)) # KIT-432 plan 2c
+        notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list) # KIT-215
     })
 
   tab
-}
-
-#' KIT-432 (plan 2c): the annotated share of each comparison as the run's step recorded it (`enrichment_coverage_share`
-#' outcome), for the download summary; NULL when the state, the record or the outcome is absent (a run before the rule,
-#' a g:Profiler run).
-#' @noRd
-omicEnrichRecordedCoverageShare <- function(workflowData, config) {
-  tryCatch({
-    manager <- workflowData$state_manager
-    reference <- getWorkflowStateReference(manager, config$state_name)
-    if (is.null(reference)) return(NULL)
-    readComponentMetadata(manager, reference)$config$outcomes$enrichment_coverage_share
-  }, error = function(e) {
-    logger::log_warn(logger::skip_formatter(paste("The enrichment's annotated share could not be read:",
-      conditionMessage(e))))
-    NULL
-  })
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -696,12 +678,6 @@ runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, con
     # KIT-116 (AX-11): the Run stops before anything is written, as since KIT-107, and now says why.
     shiny::showNotification("Enter the organism's taxonomy ID before running the enrichment analysis.",
       type = "warning", duration = 8)
-    return(invisible(FALSE))
-  }
-  # KIT-432 fold-in 1 (M1): "My own file" without a chosen file is refused, never run silently on UniProt.
-  if (isTRUE(config$annotation_table$supported) && identical(input$annotation_source, "file") &&
-      (is.null(input$annotation_file) || !nrow(input$annotation_file))) {
-    shiny::showNotification("Choose your annotation file, or select UniProt (default).", type = "warning") # DRAFT
     return(invisible(FALSE))
   }
   # KIT-216 item 13 (KIT-212 F3): the tab keeps its DA manifest after the DA tab clears it; the Run is refused when that
@@ -879,15 +855,9 @@ omicEnrichAnnotationTableParameter <- function(input, config) {
 registerOmicEnrichAnnotationColumns <- function(input, session) {
   shiny::observeEvent(input$annotation_file, {
     file <- input$annotation_file
-    # KIT-432 fold-in 5 (L7): the unreadable file is logged; the Run refuses it with its reason.
-    logged <- function(e) {
-      logger::log_warn(logger::skip_formatter(paste("The annotation file's columns could not be read:",
-        conditionMessage(e))))
-      NULL
-    }
-    table <- tryCatch(enrichmentUserAnnotationTable(file$datapath[[1L]]), error = logged)
+    table <- tryCatch(enrichmentUserAnnotationTable(file$datapath[[1L]]), error = function(e) NULL)
     if (is.null(table)) return(invisible(NULL))
-    columns <- tryCatch(enrichmentUserAnnotationColumns(table), error = logged)
+    columns <- tryCatch(enrichmentUserAnnotationColumns(table), error = function(e) NULL)
     shiny::updateSelectInput(session, "annotation_id_column", choices = names(table), selected = columns[["id"]])
     shiny::updateSelectInput(session, "annotation_go_column", choices = names(table), selected = columns[["go"]])
   }, ignoreNULL = TRUE)
