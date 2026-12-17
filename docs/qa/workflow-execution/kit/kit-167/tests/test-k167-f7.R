@@ -41,3 +41,26 @@ test_that("T-F7-2: a missing E8c row is named and fails; so is a row without cou
     expect_false(r3$pass)
     expect_setequal(r3$missing, c("e8a", "e8c", "e8b"))
 })
+
+# K167C-03: k167E8Decide fails closed on missing, repeated or malformed per-unit rows (it pooled whatever was present)
+decideRows <- function(units, drop = NULL, dup = NULL, bad = NULL) {
+    one <- function(u) data.frame(unit = u, metric = c("e8a", "e8c", "e8b"),
+        status = c("calls=100;wrong=0;events=0", "n=100;right=99", "n=100;called=1"), stringsAsFactors = FALSE)
+    rows <- do.call(rbind, lapply(units, one))
+    if (!is.null(drop)) rows <- rows[!(rows$unit == drop[[1L]] & rows$metric == drop[[2L]]), ]
+    if (!is.null(dup)) rows <- rbind(rows, rows[rows$unit == dup, ])
+    if (!is.null(bad)) rows$status[rows$unit == bad[[1L]] & rows$metric == bad[[2L]]] <- "arm_not_completed"
+    p <- withr::local_tempfile(fileext = ".tsv", .local_envir = parent.frame())
+    utils::write.table(rows, p, sep = "\t", quote = FALSE, row.names = FALSE)
+    p
+}
+
+test_that("T-F7-3: a complete set of counted units is decided; a missing, repeated or malformed row is no result", {
+    us <- sprintf("u%02d", 1:5)
+    expect_identical(f7$k167E8Decide(decideRows(us), us)$e8a$n, 500L)
+    expect_error(f7$k167E8Decide(decideRows(us, drop = c("u03", "e8c")), us), "no result")
+    expect_error(f7$k167E8Decide(decideRows(us, dup = "u02"), us), "no result")
+    expect_error(f7$k167E8Decide(decideRows(us, bad = c("u04", "e8b")), us), "no result")
+    expect_error(f7$k167E8Decide(decideRows(us[1:3]), us), "no result")      # a subset of the seeds
+    expect_error(f7$k167E8Decide(decideRows(us), c(us, "u02")), "repeated")
+})
