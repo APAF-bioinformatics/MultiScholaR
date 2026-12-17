@@ -62,6 +62,17 @@
    the two-way degrees of freedom. A batch declared in some data sets but not alike in all, or removed before training, gives a reason
    instead of a p-value. The table
    is saved as factor_batch_pairing_association.tsv and in the record. No existing result changes.
+ * DRAFT WORDING FOR THE OWNER (KIT-444). The protein annotation lookup (after Save Design, and for a user-supplied or
+   current-release reference) asks UniProt for the declared organism with `taxonomy_id` (the taxon and every taxon below
+   it) instead of `organism_id` (that exact taxon only). UniProt files many entries under a strain rather than the species
+   (S. cerevisiae histone H4, P02309, sits under strain S288C, 559292, not 4932), so a project declaring the species could
+   get no GO annotation at all with the organism filter on. A declared species or strain with no taxa below it gets the
+   same entries as before; a taxon above species level (a genus, for example) now also takes in the species below it.
+   The analysis record says "taxonomy_id" instead of "organism_id". An annotation table cached by an earlier version with
+   the organism filter on is not reused: the next Save Design fetches it again from the current UniProt release, so
+   UniProt must be reachable then (if it is not, that run has no annotation; the earlier table is not used). A project
+   keeps the annotation it already has until Save Design is run again. Tables fetched without an organism term (Mixed
+   species FASTA) are unchanged.
  * DRAFT WORDING FOR THE OWNER (KIT-429). Integration enrichment no longer says that features "matched" a database when only the
    form of the identifier was checked. For STRING, a name look-up before the submission counts the identifiers sent, those STRING has an
    entry for and those it has none for; the counts are saved with the answer (a new STRING answer has a new checksum; an older one
