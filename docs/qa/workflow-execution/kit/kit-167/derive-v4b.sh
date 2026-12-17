@@ -106,7 +106,7 @@ FAKE
   chmod +x "$st/fakecurl"
   export FAKE_COUNT="$st/count"
   save_curl=$KIT167_CURL; save_gap=$KIT167_GAP; save_waits=$KIT167_WAITS
-  KIT167_CURL="$st/fakecurl"; KIT167_GAP=0; KIT167_WAITS="0 0"
+  KIT167_CURL="$st/fakecurl"; KIT167_GAP=0; KIT167_WAITS="1 1"
   echo 0 > "$FAKE_COUNT"; FAKE_FAILS=2 pcurl -fsSLI -o /dev/null https://ftp.pride.ebi.ac.uk/x || { echo "selftest: the wrapper did not retry to success" >&2; exit 1; }
   [ "$(cat "$FAKE_COUNT")" = 3 ] || { echo "selftest: expected 3 attempts, saw $(cat "$FAKE_COUNT")" >&2; exit 1; }
   echo 0 > "$FAKE_COUNT"
