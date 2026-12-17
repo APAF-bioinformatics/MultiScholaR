@@ -1,0 +1,49 @@
+name: Sepsis parity self-test (synthetic fixtures only)
+
+# The I-self self-test of the sepsis parity scripts (docs/qa/workflow-execution/kit/sepsis-parity). Synthetic fixtures only; no real table is
+# fetched or read; the job log shows only the file names, the declaration check and the pass or fail line of each fixture.
+# START: add .github/sepsis-parity/dispatch.json to a commit and push it to sepsis-parity-impl. Its field: {"mode": "selftest"} (anything else: nothing runs).
+on:
+  push:
+    branches:
+      - sepsis-parity-impl
+    paths:
+      - .github/sepsis-parity/dispatch.json
+
+permissions:
+  contents: read
+
+jobs:
+  selftest:
+    name: Self-test
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    env:
+      D: docs/qa/workflow-execution/kit/sepsis-parity
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+      - id: m
+        name: Mode
+        run: |
+          mode=$(jq -r '.mode // "none"' .github/sepsis-parity/dispatch.json)
+          echo "mode=$mode" | tee -a "$GITHUB_OUTPUT"
+      - name: R and digest
+        if: ${{ steps.m.outputs.mode == 'selftest' }}
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-digest
+      - name: Every R file parses
+        if: ${{ steps.m.outputs.mode == 'selftest' }}
+        run: |
+          Rscript --vanilla -e 'd <- commandArgs(TRUE)[[1]]; for (f in list.files(d, "[.]R$", full.names = TRUE)) { invisible(parse(f)); cat("parsed", basename(f), "\n") }' "$D"
+      - name: Declaration hashes
+        if: ${{ steps.m.outputs.mode == 'selftest' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/w" && cd "$RUNNER_TEMP/w"
+          Rscript --vanilla "$GITHUB_WORKSPACE/$D/parity.R" --check
+      - name: Self-test
+        if: ${{ steps.m.outputs.mode == 'selftest' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/w" && cd "$RUNNER_TEMP/w"
+          Rscript --vanilla "$GITHUB_WORKSPACE/$D/parity.R" --self-test

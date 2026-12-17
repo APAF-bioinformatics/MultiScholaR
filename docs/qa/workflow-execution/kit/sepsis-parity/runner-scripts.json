@@ -1,0 +1,34 @@
+{
+  "note": "The scripts array of a run-tests request for the runner part (RNA and metabolomics). package_commit is a test bed: the BIND commit 8eae24cbb2df18c33d9afd96210d1cbed4828a5b plus the files of this folder, and nothing else (git diff --stat against the BIND shows only added files here). The P2 regeneration folder is not under any uploaded out folder (plan 8.1 condition 3). Fill run-record.tsv (columns file, sha256: the KIT-443 run record's DA tables) before sending.",
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/sepsis-parity/parity.R",
+      "args": ["--self-test"],
+      "out": "parity-selftest-out",
+      "out_pattern": "^$",
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/sepsis-parity/parity.R",
+      "args": ["--fetch", "--into", "parity-public"],
+      "out": "parity-public-not-uploaded",
+      "out_pattern": "^$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-driver.R",
+      "args": ["p2-regen", "--mode", "real", "--omics", "rna,metab"],
+      "out": "p2-regen-not-uploaded",
+      "out_pattern": "^$",
+      "timeout_minutes": 120
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/sepsis-parity/parity.R",
+      "args": ["--run", "--inputs", "parity-public/inputs-public.tsv", "--omics", "rna,metabolomics", "--out", "parity-out",
+        "--da-root", "p2-regen", "--regen-sums", "p2-regen/outputs-sha256.tsv", "--run-record", "run-record.tsv"],
+      "out": "parity-out",
+      "out_pattern": "\\.tsv$",
+      "timeout_minutes": 30
+    }
+  ]
+}
