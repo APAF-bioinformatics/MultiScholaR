@@ -51,8 +51,9 @@ test_that("T-V8-1: the kernel writes the harness DA table with the partner code 
 })
 
 test_that("T-V8-2: the metric reads the code back to the accession (round trip)", {
-    rows <- data.frame(key = c("s1", "s4", "s3"), class = c("a|P11071", "a|A0A385XJ53", "b|X"),
+    rows <- data.frame(key = c("s1", "s4", "s3"), class = c("a|r05|i0|P11071", "a|r10|i1|A0A385XJ53", "b|r05|i0|X"),
                        estimate = c(7000L, 1L, NA), called_own = c(TRUE, TRUE, FALSE),
+                       call_statistic = c("one_to_one", "one_to_one", "no_hit"),
                        p = c(0.975, 1, 1), stringsAsFactors = FALSE)
     calls <- sc$k167RowsToCalls(rows)
     expect_identical(calls$partner, c("P11071", "A0A385XJ53", NA))

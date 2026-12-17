@@ -31,6 +31,20 @@ k167Tables <- function() {
     list(conditional = cond, background = bg)
 }
 
+#' A truth class: `<kind>|r<rate percent, two digits>|i<0 or 1>|<source>` for a protein with a divergence
+#' (K167M-01: the rate and the indel are in the class, so `valBlindTruth` blinds them with it), else
+#' `<kind>|<source>`
+#' @noRd
+k167ClassOf <- function(kind, source, rate = NA_real_, indel = NA) {
+    rate <- rep_len(rate, length(kind))
+    indel <- rep_len(indel, length(kind))
+    out <- paste0(kind, "|", source)
+    has <- !is.na(rate) & !is.na(indel)
+    out[has] <- sprintf("%s|r%02d|i%d|%s", kind[has], as.integer(round(100 * rate[has])),
+                        as.integer(indel[has]), source[has])
+    out
+}
+
 #' Run code under a seed and restore the caller's random state
 #' @noRd
 k167WithSeed <- function(seed, code) {
@@ -147,8 +161,10 @@ k167FusionPairs <- function(R, pool, n_d) {
 #' @param min_length Proteins under this length are left out.
 #' @param n_c,n_d,n_e,n_f Sizes of classes (c) to (f).
 #' @return list(strain, reference, truth, removed, kind, seed). `truth` has one row per strain
-#'   entry: key, class (`<kind>|<source>`), expected (NA), truth_status, reason, kind, source, rate,
-#'   indel, expected_status.
+#'   entry: key, class (`k167ClassOf()`: `<kind>|r<rate>|i<indel>|<source>`, `<kind>|<source>` for
+#'   fusions and the disjoint construction), expected (NA), truth_status, reason, kind, source, rate,
+#'   indel, expected_status. In the disjoint construction a member of an identical or contained
+#'   group is kind `grp` (excluded, outside E8h; K167M-02).
 #' @noRd
 k167Construct <- function(reference, seed, kind = c("main", "disjoint"), groups = NULL, min_length = 30L,
                           n_c = 50L, n_d = 25L, n_e = 25L, n_f = 25L, tables = k167Tables()) {
@@ -165,9 +181,13 @@ k167Construct <- function(reference, seed, kind = c("main", "disjoint"), groups 
             seqs <- vapply(S$sequence, k167Mutate, "", rate = 0.02, indel = FALSE, tables = tables, USE.NAMES = FALSE)
             ord <- sample.int(nrow(S))
             ids <- sprintf("%s%06d", prefix, seq_along(ord))
-            truth <- data.frame(key = ids, class = paste0("h1|", S$accession[ord]), expected = NA_real_,
-                                truth_status = "scored", reason = NA_character_, kind = "h1",
-                                source = S$accession[ord], rate = 0.02, indel = FALSE,
+            src <- S$accession[ord]
+            kinds <- ifelse(src %in% grp, "grp", "h1")
+            truth <- data.frame(key = ids, class = paste0(kinds, "|", src), expected = NA_real_,
+                                truth_status = ifelse(kinds == "grp", "excluded", "scored"),
+                                reason = ifelse(kinds == "grp", "member of an identical or contained group",
+                                                NA_character_), kind = kinds,
+                                source = src, rate = 0.02, indel = FALSE,
                                 expected_status = "none", stringsAsFactors = FALSE)
             list(strain = data.frame(id = ids, sequence = seqs[ord], stringsAsFactors = FALSE),
                  reference = R[-h1, , drop = FALSE], truth = truth,
@@ -234,7 +254,8 @@ k167Construct <- function(reference, seed, kind = c("main", "disjoint"), groups 
         ord <- sample.int(nrow(all))
         all <- all[ord, , drop = FALSE]
         ids <- sprintf("%s%06d", prefix, seq_len(nrow(all)))
-        truth <- data.frame(key = ids, class = paste0(all$kind, "|", all$source), expected = NA_real_,
+        truth <- data.frame(key = ids, class = k167ClassOf(all$kind, all$source, all$rate, all$indel),
+                            expected = NA_real_,
                             truth_status = all$truth_status, reason = all$reason, kind = all$kind,
                             source = all$source, rate = all$rate, indel = all$indel,
                             expected_status = all$expected_status, stringsAsFactors = FALSE)

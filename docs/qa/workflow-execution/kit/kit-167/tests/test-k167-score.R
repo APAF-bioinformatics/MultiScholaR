@@ -8,8 +8,8 @@ sc <- k167Source("score-k167.R")
 tenCalls <- function() {
     data.frame(
         key = sprintf("s%02d", 1:10),
-        class = c("a|P01", "a|P02", "a|P03", "a|P04", "a|P05", "a|P06", "b|P07", "b|P08", "c_orig|P09",
-                  "c_copy|P09"),
+        class = c("a|r05|i0|P01", "a|r05|i0|P02", "a|r10|i1|P03", "a|r10|i0|P04", "a|r02|i0|P05",
+                  "a|r02|i1|P06", "b|r05|i0|P07", "b|r05|i0|P08", "c_orig|r05|i0|P09", "c_copy|r05|i0|P09"),
         called = c(TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, TRUE, FALSE, TRUE, FALSE),
         partner = c("P01", "P02", "P03", "P05", "P04", NA, "G1", NA, "P09", NA),
         pident = c(99, 98, 97, 96, 95, NA, 55, NA, 94, NA),

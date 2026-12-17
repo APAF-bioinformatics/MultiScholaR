@@ -2,9 +2,10 @@
 # wrong-partner events, and V9's share and delete-one jackknife values (sections 6.1, 6.3, 6.5).
 # Pure functions on small tables, so the hand-computed cases test them without the engine.
 #
-# A `calls` table has one row per strain protein: key, class (`<kind>|<source>`), called (the
-# mapping called it one_to_one), partner (reference_accession_used or NA), pident, status
-# (map_status). The harness-facing metric functions (k167Metric*) read the standard scored rows
+# A `calls` table has one row per strain protein: key, class (`<kind>|r<rate>|i<indel>|<source>`, or
+# `<kind>|<source>` for fusions and the disjoint construction; K167M-01), called (the mapping called
+# it one_to_one), partner (reference_accession_used or NA), pident, status (map_status), cand (the
+# top hit is a candidate in R'). The harness-facing metric functions (k167Metric*) read the standard scored rows
 # instead: the mapping kernel writes each strain protein as a DA row whose `estimate` is the
 # partner's code in K167_ACC_ORDER (the sorted accessions of the full reference), `p` the pair's
 # identity / 100 (1 without a partner) and `s_own` 0 for a one_to_one call, 1 otherwise.
@@ -13,8 +14,41 @@ K167_E8A_KINDS <- c("a", "c_orig")
 K167_EXPECTED_STATUS <- c(c_orig = "one_to_one", c_copy = "many_to_one", d = "below_threshold",
                           e = "below_threshold", f = "below_threshold")
 
+K167_RANGE_MAX <- 0.10   # the criteria of E8a and E8c apply to the rates up to 10 percent
+K167_RATE_ROWS <- c(2L, 5L, 10L, 20L)
+
 k167ClassKind <- function(class) sub("\\|.*$", "", as.character(class))
-k167ClassSource <- function(class) sub("^[^|]*\\|", "", as.character(class))
+k167ClassSource <- function(class) sub("^.*\\|", "", as.character(class))
+k167ClassField <- function(class, i, pattern) {
+    parts <- strsplit(as.character(class), "|", fixed = TRUE)
+    vapply(parts, function(p) if (length(p) == 4L && grepl(pattern, p[[i]])) substring(p[[i]], 2L) else NA_character_, "")
+}
+#' The rate (fraction) and indel (0/1) a class carries; NA for a class without them
+k167ClassRate <- function(class) as.integer(k167ClassField(class, 2L, "^r[0-9]+$")) / 100
+k167ClassIndel <- function(class) as.integer(k167ClassField(class, 3L, "^i[01]$"))
+k167InRange <- function(class) {
+    r <- k167ClassRate(class)
+    !is.na(r) & r <= K167_RANGE_MAX + 1e-9
+}
+
+#' Per-rate and per-indel rows as status fields `<prefix>_r02`, `<prefix>_i0` (descriptive; the indel rows
+#' are over the rates in the criterion's range)
+k167RateFields <- function(class, selected, hit, n_name, hit_name) {
+    r <- round(100 * k167ClassRate(class))
+    ind <- k167ClassIndel(class)
+    f <- list()
+    for (k in K167_RATE_ROWS) {
+        i <- selected & r %in% k
+        f[[sprintf("%s_r%02d", n_name, k)]] <- sum(i)
+        f[[sprintf("%s_r%02d", hit_name, k)]] <- sum(i & hit)
+    }
+    for (v in 0:1) {
+        i <- selected & k167InRange(class) & ind %in% v
+        f[[sprintf("%s_i%d", n_name, v)]] <- sum(i)
+        f[[sprintf("%s_i%d", hit_name, v)]] <- sum(i & hit)
+    }
+    unlist(f)
+}
 
 #' One-sided exact (Clopper-Pearson) upper limit; level 0.975 gives the one-sided 97.5 percent limit
 k167ExactUpper <- function(x, n, level = 0.975) {
@@ -59,21 +93,27 @@ k167EventLimit <- function(n_calls, n_wrong, events, level = 0.975) {
 #' E8a: wrong-partner calls among the one_to_one calls of class (a) proteins and class (c) originals
 k167E8a <- function(calls) {
     kind <- k167ClassKind(calls$class)
-    sel <- kind %in% K167_E8A_KINDS & calls$called %in% TRUE
+    all_a <- kind %in% K167_E8A_KINDS & calls$called %in% TRUE
     src <- k167ClassSource(calls$class)
-    wrong <- sel & calls$partner != src
-    wrong[is.na(wrong)] <- FALSE
+    wrong_all <- all_a & calls$partner != src
+    wrong_all[is.na(wrong_all)] <- FALSE
+    sel <- all_a & k167InRange(calls$class)
+    wrong <- wrong_all & sel
     w <- data.frame(source = src[wrong], partner = calls$partner[wrong], stringsAsFactors = FALSE)
     list(calls = sum(sel), wrong = sum(wrong), events = k167WrongEvents(w), wrong_keys = calls$key[wrong],
-         rate = if (sum(sel)) sum(wrong) / sum(sel) else NA_real_)
+         rate = if (sum(sel)) sum(wrong) / sum(sel) else NA_real_,
+         fields = k167RateFields(calls$class, all_a, wrong_all, "calls", "wrong"))
 }
 
-#' E8c: recall of class (a) proteins and class (c) originals (groups are class `grp`, outside)
+#' E8c: recall of class (a) proteins and class (c) originals (groups are class `grp`, outside), rates up to 10 percent
 k167E8c <- function(calls) {
-    sel <- k167ClassKind(calls$class) %in% K167_E8A_KINDS
-    right <- sel & calls$called %in% TRUE & calls$partner == k167ClassSource(calls$class)
-    right[is.na(right)] <- FALSE
-    list(n = sum(sel), right = sum(right), rate = if (sum(sel)) sum(right) / sum(sel) else NA_real_)
+    all_c <- k167ClassKind(calls$class) %in% K167_E8A_KINDS
+    right_all <- all_c & calls$called %in% TRUE & calls$partner == k167ClassSource(calls$class)
+    right_all[is.na(right_all)] <- FALSE
+    sel <- all_c & k167InRange(calls$class)
+    right <- right_all & sel
+    list(n = sum(sel), right = sum(right), rate = if (sum(sel)) sum(right) / sum(sel) else NA_real_,
+         fields = k167RateFields(calls$class, all_c, right_all, "n", "right"))
 }
 
 #' E8b: class (b) proteins called one_to_one (the counterpart is absent: every call is false);
@@ -81,7 +121,7 @@ k167E8c <- function(calls) {
 k167E8b <- function(calls, paralogue_left = NULL) {
     b <- k167ClassKind(calls$class) == "b"
     called <- b & calls$called %in% TRUE
-    left <- if (is.null(paralogue_left)) rep(FALSE, nrow(calls)) else calls$key %in% paralogue_left
+    left <- if (!is.null(paralogue_left)) calls$key %in% paralogue_left else calls$cand %in% TRUE
     list(n = sum(b), called = sum(called), n_left = sum(b & left), called_left = sum(called & left),
          rate = if (sum(b)) sum(called) / sum(b) else NA_real_)
 }
@@ -116,7 +156,9 @@ k167MakeCalls <- function(mapping, truth) {
     data.frame(key = truth$key, class = truth$class, called = mapping$map_status[m] %in% "one_to_one",
                partner = mapping$reference_accession_used[m],
                pident = if (is.null(mapping$pident)) NA_real_ else mapping$pident[m],
-               status = mapping$map_status[m], stringsAsFactors = FALSE)
+               status = mapping$map_status[m],
+               cand = if (is.null(mapping$top_hit_is_candidate)) NA else mapping$top_hit_is_candidate[m] %in% TRUE,
+               stringsAsFactors = FALSE)
 }
 
 # ---- the harness-facing metric functions (standard scored rows in, list(value, status) out) ----
@@ -137,22 +179,35 @@ k167AccOrder <- function() {
 
 k167RowsToCalls <- function(rows) {
     partner <- k167AccOrder()[as.integer(rows$estimate)]
+    cs <- as.character(rows$call_statistic)
     data.frame(key = rows$key, class = rows$class, called = rows$called_own %in% TRUE, partner = partner,
                pident = ifelse(rows$called_own %in% TRUE, 100 * rows$p, NA_real_),
-               status = ifelse(rows$called_own %in% TRUE, "one_to_one", "other"), stringsAsFactors = FALSE)
+               status = sub("\\|cand$", "", cs), cand = grepl("\\|cand$", cs), stringsAsFactors = FALSE)
 }
+k167FieldText <- function(fields) paste(sprintf("%s=%d", names(fields), as.integer(fields)), collapse = ";")
 k167MetricE8a <- function(rows, ...) {
     a <- k167E8a(k167RowsToCalls(rows))
-    list(value = a$rate, status = sprintf("calls=%d;wrong=%d;events=%d", a$calls, a$wrong, a$events))
+    list(value = a$rate, status = paste(sprintf("calls=%d;wrong=%d;events=%d", a$calls, a$wrong, a$events),
+                                         k167FieldText(a$fields), sep = ";"))
 }
 k167MetricE8c <- function(rows, ...) {
     r <- k167E8c(k167RowsToCalls(rows))
-    list(value = r$rate, status = sprintf("n=%d;right=%d", r$n, r$right))
+    list(value = r$rate, status = paste(sprintf("n=%d;right=%d", r$n, r$right), k167FieldText(r$fields), sep = ";"))
 }
 k167MetricE8b <- function(rows, ...) {
     b <- k167E8b(k167RowsToCalls(rows))
-    list(value = b$rate, status = sprintf("n=%d;called=%d", b$n, b$called))
+    list(value = b$rate, status = sprintf("n=%d;called=%d;n_left=%d;called_left=%d", b$n, b$called, b$n_left,
+                                          b$called_left))
 }
+#' E8d: the status of classes (c) to (f), one status field per class
+k167MetricE8d <- function(rows, ...) {
+    d <- k167E8d(k167RowsToCalls(rows))
+    list(value = if (sum(d$n)) sum(d$n_as_expected) / sum(d$n) else NA_real_,
+         status = paste(sprintf("n_%s=%d;ok_%s=%d", d$kind, d$n, d$kind, d$n_as_expected), collapse = ";"))
+}
+k167MetricE8h40 <- function(rows, ...) k167MetricE8h(rows, floor = 40)
+k167MetricE8h60 <- function(rows, ...) k167MetricE8h(rows, floor = 60)
+k167MetricE8h80 <- function(rows, ...) k167MetricE8h(rows, floor = 80)
 k167MetricE8h <- function(rows, floor = NULL, ...) {
     h <- k167E8h(k167RowsToCalls(rows), floor = floor)
     list(value = h$rate, status = sprintf("n=%d;called=%d", h$n, h$called))
@@ -164,8 +219,8 @@ k167ParseCounts <- function(status) {
     stats::setNames(vapply(parts, function(p) as.integer(p[[2L]]), 1L), vapply(parts, `[`, "", 1L))
 }
 
-#' Pool E8a's per-seed statuses: calls, wrong, events (seeds' removed sets are disjoint, so events add)
-#' and the exact limit over events
+#' Pool E8a's per-seed statuses: calls, wrong, events (each seed's wrong-partner events are counted within
+#' the seed and summed) and the exact limit over events
 k167PoolE8a <- function(status) {
     x <- do.call(rbind, lapply(status, k167ParseCounts))
     calls <- sum(x[, "calls"])
@@ -236,7 +291,13 @@ k167V9 <- function(pairs, strain_order, ref_order, blocks = 20L, window = 2L) {
 
 #' V9's control: the reference partners permuted among the pairs (the statistic's check, not a claim)
 k167V9Control <- function(pairs, strain_order, ref_order, seed, blocks = 20L) {
-    set.seed(seed)
+    # every pair keeps its strain gene and takes another pair's reference partner, which is the reference
+    # positions shuffled among the pairs (6.3, V9 control); the caller's random state is restored (K167M-15)
+    had <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+    old <- if (had) get(".Random.seed", envir = globalenv())
+    on.exit(if (had) assign(".Random.seed", old, envir = globalenv()) else
+        if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) rm(".Random.seed", envir = globalenv()))
+    set.seed(seed, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
     shuffled <- pairs
     shuffled$ref <- sample(pairs$ref)
     k167V9(shuffled, strain_order, ref_order, blocks)

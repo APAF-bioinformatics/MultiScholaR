@@ -4,9 +4,14 @@
 
 K167_MAP_COLUMNS <- c("strain_accession", "reference_accession", "map_status", "reference_accession_used")
 
-k167Map <- function(strain_faa, reference, header_classes = "plain", threads = 1L, ...) {
-    MultiScholaR::mapStrainToReference(strain_faa, reference = reference, header_classes = header_classes,
-                                       threads = threads, ...)
+#' The package's resolver. `header_classes = NULL` (the default) leaves the argument out, so the shipped
+#' default applies (`c("refseq", "ncbi_cds", "plain", "uniprot")`); an arm that must select one class passes it
+#' (K167M-03: V8 `"plain"` for its constructions, V1 `"uniprot"` for a UniProt reference mapped on itself).
+k167Map <- function(strain_faa, reference, header_classes = NULL, threads = 1L, ...,
+                    resolver = MultiScholaR::mapStrainToReference) {
+    args <- list(strain_faa, reference = reference, threads = threads, ...)
+    if (!is.null(header_classes)) args$header_classes <- header_classes
+    do.call(resolver, args)
 }
 
 #' The shipped reference's list form, restricted to the accessions of `reference_faa` (a construction's R')
@@ -35,13 +40,15 @@ k167ReferenceList <- function(shipped_name, reference_faa = NULL, scratch = temp
 #' `reference_accession_used`.
 k167KernelV8 <- function(strain_faa, reference_faa, shipped_name, threads = 1L) {
     ref <- k167ReferenceList(shipped_name, reference_faa)
-    res <- k167Map(strain_faa, ref, threads = threads)
+    res <- k167Map(strain_faa, ref, header_classes = "plain", threads = threads)
     m <- res$mapping
     one <- m$map_status == "one_to_one" & !is.na(m$reference_accession_used)
+    cand <- if (is.null(m$top_hit_is_candidate)) FALSE else m$top_hit_is_candidate %in% TRUE
     data.frame(feature_id = m$strain_accession, assay = "all", contrast = "map",
                log2fc = ifelse(one, match(m$reference_accession_used, k167AccOrder()), NA_integer_),
                p = ifelse(one & !is.na(m$pident), m$pident / 100, 1), s_own = ifelse(one, 0, 1),
-               call_statistic = "one_to_one", called_own = one, mean_expression = NA_real_,
+               call_statistic = paste0(m$map_status, ifelse(cand, "|cand", "")), called_own = one,
+               mean_expression = NA_real_,
                stringsAsFactors = FALSE)
 }
 
@@ -54,8 +61,10 @@ k167V1 <- function(mapping, groups, proteins, long = 50L) {
     wrong <- sum(one & !is.na(mapping$reference_accession_used) &
                      mapping$reference_accession_used != mapping$strain_accession)
     grouped <- mapping$strain_accession %in% groups$accession[groups$kind == "identical"]
-    contained <- mapping$strain_accession %in% groups$accession[groups$kind == "contained"]
-    no_hit <- mapping$map_status %in% c("no_hit", "no_candidate")
+    # only the contained protein is outside (6.3, V1 (ii)); its containers (same group id `C<contained>`) are checked
+    contained_acc <- unique(sub("^C", "", groups$group[groups$kind == "contained"]))
+    contained <- mapping$strain_accession %in% contained_acc
+    no_hit <- mapping$map_status %in% c("no_hit", "below_threshold")
     self_missing <- sum(!grouped & !contained & !no_hit & !(one & mapping$reference_accession_used == mapping$strain_accession),
                         na.rm = TRUE)
     group_not_tie <- sum(grouped & mapping$map_status != "tie")

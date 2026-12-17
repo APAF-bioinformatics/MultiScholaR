@@ -7,7 +7,7 @@ gen <- k167Source("construct-v8.R")
 groups <- gen$k167Groups(elig)
 main <- gen$k167Construct(ref, seed = 20261124L, kind = "main", groups = groups)
 disj <- gen$k167Construct(ref, seed = 20261124L, kind = "disjoint", groups = groups)
-srcOf <- function(tr) sub("^[^|]*\\|", "", tr$class)
+srcOf <- function(tr) sub("^.*\\|", "", tr$class)
 kindOf <- function(tr) sub("\\|.*$", "", tr$class)
 
 test_that("T-GEN-1: class (b) sources are absent from R' and present in S; class (g) are absent from S", {
@@ -25,7 +25,7 @@ test_that("T-GEN-2: the disjoint halves partition the eligible reference", {
     r <- disj$reference$accession
     expect_identical(length(intersect(s, r)), 0L)
     expect_setequal(c(s, r), elig$accession)
-    expect_true(all(kindOf(disj$truth) == "h1"))
+    expect_true(all(kindOf(disj$truth) %in% c("h1", "grp")))
     expect_true(abs(length(s) - length(r)) <= 1L)
 })
 
