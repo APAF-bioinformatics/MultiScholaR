@@ -63,7 +63,12 @@ featureKey <- function(feature_id, arm) {
 unitTruth <- function(unit, prep_unit) {
     if (unit %in% k167CheckUnits(K167_CHECK_SET)$unit) return(k167CheckTruth(unit))
     con <- k167VerifiedUnit(unit, prep_unit$files$fasta)
-    k167UnitTruth(con, unit)[, c("key", "class", "expected", "truth_status")]
+    tr <- k167UnitTruth(con, unit)[, c("key", "class", "expected", "truth_status")]
+    # every V8 class carries the key's accession, and the harness refuses a coverage.tsv class that buildTruth does not
+    # declare (K167S-10); only the harness's coverage table reads this status, so "scored" is relabelled "ok" (the check
+    # units' convention). The construction and the scoring are unchanged; "excluded" stays.
+    tr$truth_status[tr$truth_status == "scored"] <- "ok"
+    tr
 }
 
 #' The shipped mapping of the unit's strain proteins against its R' (the package's `mapStrainToReference`, plain
