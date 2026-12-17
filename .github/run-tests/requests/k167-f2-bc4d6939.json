@@ -1,0 +1,56 @@
+{
+  "requested_by": "KIT-167 fold-ins K167M-04/05/08/09/10/14/18/19: ticket tests and lint at head, split vs 945185d5b, derive-v4b self-test (no network)",
+  "label": "KIT-167 fold-in 2 bc4d6939",
+  "package_commit": "bc4d69394fad06cbeb93c1707554a50f1cd86cc2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "lintr"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167n-head",
+        "--ticket",
+        "docs/qa/workflow-execution/kit/kit-167",
+        "--lint"
+      ],
+      "env": {},
+      "out": "k167m-head",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/split-ticket-tests.R",
+      "args": [
+        "k167n-split",
+        "945185d5b45a8d4a6bdba914ba75af7bd7e3aff4"
+      ],
+      "env": {},
+      "out": "k167m-split",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/derive-v4b.R",
+      "args": [
+        "k167n-selftest",
+        "selftest"
+      ],
+      "env": {},
+      "out": "k167n-selftest",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 5
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
