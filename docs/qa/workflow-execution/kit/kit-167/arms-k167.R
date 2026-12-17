@@ -18,6 +18,14 @@ k167EnsureEngine <- function(path) {
     invisible(path)
 }
 
+# The step a check is in, a fixed id the rehearsal prints when a cell fails (no message text is ever printed)
+K167_STEP <- new.env(parent = emptyenv())
+K167_STEP$id <- "start"
+k167Step <- function(id) {
+    K167_STEP$id <- id
+    invisible(id)
+}
+
 k167CheckUnits <- function(set = "lifecycle") {
     stopifnot(identical(set, "lifecycle"))
     data.frame(
@@ -76,6 +84,7 @@ k167MetricCheck <- function(rows, ...) {
 # ---- the blind seed-0 construction, written as the V8 arm writes it ----
 
 k167SeedZero <- function(inputs) {
+    k167Step("seed0")
     con <- k167VerifiedUnit(K167_SEED0_UNIT, inputs$files$fasta)
     dir <- tempfile("k167-s0-")
     k167WriteConstruction(con, dir, "UP000000750", 0L, "main")
@@ -84,6 +93,7 @@ k167SeedZero <- function(inputs) {
 }
 
 k167SeedZeroMapping <- function(s0, threads = 4L) {
+    k167Step("map")
     k167Map(s0$strain, k167ReferenceList("UP000000750", s0$reference), header_classes = "plain",
             threads = threads)$mapping
 }
@@ -92,6 +102,7 @@ k167SeedZeroMapping <- function(s0, threads = 4L) {
 
 #' V1: the shipped SF370 reference mapped against itself (UniProt headers)
 k167ChkV1 <- function(unit, inputs) {
+    k167Step("map")
     ref <- k167ReadFasta(inputs$files$fasta)
     groups <- k167Groups(ref[nchar(ref$sequence) >= 30L, , drop = FALSE])
     m <- k167Map(inputs$files$fasta, k167ReferenceList("UP000000750"), header_classes = "uniprot", threads = 4L)$mapping
@@ -160,6 +171,7 @@ k167ToyAnnotation <- function(ids, dir) {
 
 k167ChkV4 <- function(unit, inputs) {
     s0 <- k167SeedZero(inputs)
+    k167Step("parse")
     toy <- k167ToyAnnotation(s0$con$strain$id, s0$dir)
     ns <- asNamespace("MultiScholaR")
     g <- get("readGff3Cds", ns)(toy$gff)$rows
@@ -202,6 +214,7 @@ k167ChkV5 <- function(unit, inputs) {
 
 #' V6: the real HKU419 strain against the shipped SF370 reference (descriptive), at the unit's threads and masking
 k167ChkV6 <- function(unit, inputs) {
+    k167Step("map")
     th <- if (grepl("_t1$", unit)) 1L else 4L
     fn <- if (grepl("tantan", unit)) k167MapTantan else k167Map
     res <- fn(inputs$files$strain, k167ReferenceList("UP000000750"), threads = th)
@@ -232,6 +245,7 @@ k167ChkV9 <- function(unit, inputs) {
 #' V10 on the seed-0 inputs with the pinned BLAST+ (checksum verified), both directions
 k167ChkV10 <- function(unit, inputs) {
     s0 <- k167SeedZero(inputs)
+    k167Step("blast_setup")
     want <- strsplit(readLines(inputs$files$engine_md5, warn = FALSE)[[1L]], "\\s+")[[1L]][[1L]]
     if (!identical(unname(tools::md5sum(inputs$files$engine)), want)) stop("the BLAST+ archive differs from its md5")
     ex <- tempfile("k167-blast-")
@@ -244,6 +258,7 @@ k167ChkV10 <- function(unit, inputs) {
         if (!is.null(st) && st != 0L) stop(basename(prog), " failed: ", paste(utils::tail(out, 3L), collapse = " "))
         invisible(out)
     }
+    k167Step("blast_run")
     db_r <- file.path(s0$dir, "dbr"); db_s <- file.path(s0$dir, "dbs")
     run(mk, c("-in", s0$reference, "-dbtype", "prot", "-out", db_r))
     run(mk, c("-in", s0$strain, "-dbtype", "prot", "-out", db_s))
@@ -256,6 +271,7 @@ k167ChkV10 <- function(unit, inputs) {
         h$qseqid <- sub("^(sp|tr)\\|([^|]+)\\|.*$", "\\2", h$qseqid)
         h
     }
+    k167Step("blast_pairs")
     pairs <- k167BlastPairs(rd(fwd), rd(rev))
     m <- k167SeedZeroMapping(s0)
     v <- k167V10(pairs, m)

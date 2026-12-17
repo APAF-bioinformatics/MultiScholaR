@@ -26,13 +26,41 @@ files_for <- function(u) {
         file.path(refdir, if (grepl("fasta$", sub_)) sub("\\.fasta$", ".fasta", sub_) else sub("\\.xref$", "_xref.tsv", sub_))
     })
 }
+# Targeted checks that print fixed tokens only (TRUE/FALSE): the inputs of the blast unit
+bl_ok <- tryCatch({
+    want <- strsplit(readLines(paste0(eng, ".md5"), warn = FALSE)[[1L]], "\\s+")[[1L]][[1L]]
+    identical(unname(tools::md5sum(eng)), want)
+}, error = function(e) FALSE)
+cat(sprintf("KIT167REH check blast_archive_md5_matches %s\n", bl_ok))
+ex <- file.path(out, "blast-ex")
+untar_ok <- tryCatch({ utils::untar(eng, exdir = ex, tar = "internal"); TRUE }, error = function(e) FALSE)
+bin <- if (untar_ok) list.files(ex, "^blastp$", recursive = TRUE, full.names = TRUE) else character()
+cat(sprintf("KIT167REH check blastp_binary_found %s\n", length(bin) == 1L))
+if (length(bin) == 1L) {
+    Sys.chmod(bin, "0755")
+    ver <- tryCatch(suppressWarnings(system2(bin, "-version", stdout = TRUE, stderr = TRUE)), error = function(e) "")
+    cat(sprintf("KIT167REH check blastp_version_matches_2.17.0 %s\n", any(grepl("2\\.17\\.0", ver))))
+}
+dm_bin <- list.files(file.path(out, "diamond"), "^diamond$", recursive = TRUE, full.names = TRUE)
+cat(sprintf("KIT167REH check diamond_found %s\n", length(dm_bin) == 1L))
 res <- list()
 for (u in k167CheckUnits()$unit) {
     t0 <- Sys.time()
-    r <- tryCatch(k167CheckArm(u, list(files = files_for(u))), error = function(e) conditionMessage(e))
+    k167Step("inputs")
+    r <- tryCatch({
+        k167Step("inputs")
+        da <- k167CheckArm(u, list(files = files_for(u)))
+        k167Step("metric")
+        m <- k167MetricCheck(data.frame(class = k167CheckTruth(u)$class, call_statistic = da$call_statistic))
+        list(da = da, metric = m)
+    }, error = function(e) structure(list(cls = class(e)[[1L]], step = K167_STEP$id), class = "k167fail"))
     secs <- round(as.numeric(difftime(Sys.time(), t0, units = "secs")), 1)
-    txt <- if (is.data.frame(r)) r$call_statistic else paste("ERROR", r)
-    cat(sprintf("KIT167REH %s %s s | %s\n", u, secs, txt))
-    res[[u]] <- data.frame(unit = u, seconds = secs, result = txt, stringsAsFactors = FALSE)
+    if (inherits(r, "k167fail")) {
+        line <- sprintf("KIT167REH unit=%s arm=chk seconds=%s status=ERROR class=%s step=%s", u, secs, r$cls, r$step)
+    } else {
+        line <- sprintf("KIT167REH unit=%s arm=chk seconds=%s status=OK primary=%s", u, secs, r$metric$value)
+    }
+    cat(line, "\n", sep = "")
+    res[[u]] <- data.frame(line = line, stringsAsFactors = FALSE)
 }
 utils::write.table(do.call(rbind, res), file.path(out, "rehearsal.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
