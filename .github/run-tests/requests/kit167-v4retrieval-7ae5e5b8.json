@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-167 V4 retrieval attempt (VAL-1136, addendum VAL-1140): serial PRIDE fetch of 8 files, ceiling 3.0 rh, then derive from the copy",
+  "label": "KIT-167 V4 retrieval 7ae5e5b8",
+  "package_commit": "7ae5e5b852ef7752e046de72b8f9298e7b961d77",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/derive-v4c.R",
+      "args": [
+        "k167-v4c"
+      ],
+      "env": {},
+      "out": "k167-v4c",
+      "out_pattern": "(fetch-record|expected-v4b)\\.tsv$|\\.log$|(unresolved|ambiguous)-.*\\.txt$",
+      "timeout_minutes": 190
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
