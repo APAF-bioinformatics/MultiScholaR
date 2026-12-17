@@ -17,7 +17,7 @@ out <- normalizePath(out)
 HARNESS_COMMIT <- "6a3585b7fd167716bbfc86fbc589177e89293f6e"   # run-kit406: the counted-run dispatch commit
 KDIR <- "docs/qa/workflow-execution/kit/kit-406"
 here <- dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[[1L]]))
-root <- normalizePath(file.path(here, "..", "..", "..", "..", "..", ".."))
+root <- normalizePath(file.path(here, "..", "..", "..", "..", ".."))   # five levels: kit-445, kit, workflow-execution, qa, docs
 stopifnot(file.exists(file.path(root, "DESCRIPTION")))
 setwd(root)
 say <- function(...) cat(sprintf("[KIT-445 voom %s] %s\n", format(Sys.time(), "%H:%M:%S"), paste0(...)))
