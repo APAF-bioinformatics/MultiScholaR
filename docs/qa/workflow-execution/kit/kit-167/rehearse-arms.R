@@ -11,6 +11,7 @@ source(file.path(kit, "ticket.R"))
 refdir <- file.path("inst", "extdata", "reference_mapping", "references")
 eng <- file.path(out, "blast.tar.gz")
 base <- "https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/2.17.0/ncbi-blast-2.17.0+-x64-linux.tar.gz"
+options(timeout = 3600)   # the 296 MB BLAST+ archive took longer than the 60 s default on one runner (mechanics, run 50113965785)
 utils::download.file(base, eng, mode = "wb", quiet = TRUE)
 utils::download.file(paste0(base, ".md5"), paste0(eng, ".md5"), mode = "wb", quiet = TRUE)
 dm <- file.path(out, "diamond-linux64.tar.gz")
