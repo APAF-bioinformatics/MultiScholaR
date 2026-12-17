@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-167 derive-v4 rerun 1 of 3 (VAL-54 mechanics: PRIDE back-off in derive-v4.sh); derive ceiling 0.9 rh, 0.25 used",
+  "label": "KIT-167 derive-v4 rerun1 f1eeee5b",
+  "package_commit": "f1eeee5be81be8aae05fe20cc602dffd43efb7d7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/derive-v4.R",
+      "args": [
+        "k167-v4-out"
+      ],
+      "env": {},
+      "out": "k167-v4-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 25
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
