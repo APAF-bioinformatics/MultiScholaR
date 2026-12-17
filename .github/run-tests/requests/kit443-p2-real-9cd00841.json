@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-443 P2 real run, driver commit 9cd00841 (VAL-1146), plan rev 9 frozen VAL-1157; one attempt; step ceiling 108 min; counted in KIT-443's 6 rh",
+  "label": "KIT-443 P2 real, driver 9cd00841",
+  "package_commit": "9cd0084199e2bb2483cb7f186f3df2b9ac341cc2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-driver.R",
+      "args": [
+        "p2-out",
+        "--mode",
+        "real",
+        "--omics",
+        "rna,metab"
+      ],
+      "out": "p2-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 108
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
