@@ -469,6 +469,25 @@ mod_omic_enrich_server <- function(id, workflow_data, experiment_paths, omic_typ
   })
 }
 
+#' KIT-449 (KIT-277 I09b). The DRAFT notice of results that are no longer current (the owner sets the final wording).
+#' @noRd
+omicEnrichResultsNotCurrentNotice <- function() {
+  paste("DRAFT: These enrichment results are no longer current: the organism, the model formula, the table or the",
+    "differential analysis changed after they were made, so they cannot be downloaded. If asked, run the",
+    "differential analysis again, then the enrichment.")
+}
+
+#' KIT-449 (KIT-277 I09b). Whether the results the tab shows are no longer current: KIT-216's currency rule, as the Open's
+#' restore applies it (`restoreWorkflowEnrichment`): analysis complete, the owner uses reference states, the head is not
+#' the enrichment state itself and the store holds no current enrichment product. Another owner is never stale.
+#' @noRd
+omicEnrichResultsStale <- function(tab, workflowData, config) {
+  if (!isTRUE(shiny::isolate(tab$analysis_complete))) return(FALSE)
+  manager <- shiny::isolate(workflowData$state_manager)
+  if (!usesDIAReferenceStates(manager) || identical(manager$current_state, config$state_name)) return(FALSE)
+  is.null(withDIAStateScope(manager, function() diaEnrichmentProduct(manager)))
+}
+
 #' The tab's reactive values: today's 13 fields and initial values (mod_prot_enrich_observer_helpers.R:190-206 at
 #' 6129b546). The run adds the display tables, the service, the product and the full results.
 #' @noRd
@@ -520,7 +539,16 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
     holdOmicEnrichManifest(session, tab, workflowData$da_analysis_results_list)
   }, ignoreInit = TRUE, ignoreNULL = TRUE)
 
-  registerOmicEnrichStatusOutputs(output, input, tab, method, ran)
+  # KIT-449: re-evaluated when the tab's completion or the bus's state changes.
+  stale <- shiny::reactive({
+    tab$analysis_complete
+    workflowData$tab_status
+    workflowData$state_update_trigger
+    omicEnrichResultsStale(tab, workflowData, config)
+  })
+  shiny::observe(tryCatch(shinyjs::toggleState(id = "download_enrichment_results", condition = !stale()),
+    error = function(e) logger::log_warn(paste("The download button could not be changed:", conditionMessage(e)))))
+  registerOmicEnrichStatusOutputs(output, input, tab, method, ran, stale)
   if (isTRUE(config$annotation_table$supported)) registerOmicEnrichAnnotationColumns(input, session)
   # KIT-418: the Run goes to a background task with a Cancel button when the application is running.
   background <- omicEnrichBackgroundState(session)
@@ -534,6 +562,11 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   output$download_enrichment_results <- shiny::downloadHandler(
     filename = function() buildProtEnrichResultsDownloadFilename(input$selected_contrast),
     content = function(file) {
+      # KIT-449 (K449P-04): checked at the click, shown, then refused.
+      if (omicEnrichResultsStale(tab, workflowData, config)) {
+        shiny::showNotification(omicEnrichResultsNotCurrentNotice(), type = "warning", duration = NULL)
+        stop(omicEnrichResultsNotCurrentNotice())
+      }
       used <- ran()
       writeProtEnrichResultsDownloadArchive(file = file, selectedContrast = input$selected_contrast,
         significanceRule = used$significance_rule %||% "qvalue",
@@ -787,12 +820,13 @@ holdOmicEnrichOptionalFields <- function(tab, source) {
 
 #' The method, contrasts and status texts (mod_prot_enrich_registration_helpers.R at 6129b546).
 #' @noRd
-registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = function(...) NULL) {
+registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = function(...) NULL,
+                                            stale = function() FALSE) {
   output$analysis_method_display <- shiny::renderText(formatProtEnrichAnalysisMethodText(method()))
   output$contrasts_display <- shiny::renderText(formatProtEnrichContrastsText(tab$contrasts_available))
   output$enrichment_status <- shiny::renderText({
     used <- ran() # KIT-115 (A107-09)
-    formatProtEnrichStatusText(analysisComplete = tab$analysis_complete,
+    text <- formatProtEnrichStatusText(analysisComplete = tab$analysis_complete,
       methodInfo = if (tab$analysis_complete) method(), selectedContrast = input$selected_contrast,
       upCutoff = used$up_cutoff %||% input$up_cutoff, downCutoff = used$down_cutoff %||% input$down_cutoff,
       qCutoff = used$q_cutoff %||% input$q_cutoff,
@@ -800,6 +834,8 @@ registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = fu
       stringdbResults = tab$stringdb_results,
       significanceRule = used$significance_rule %||% "qvalue",
       notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list) # KIT-203: the run's rule, never the selector's
+    # KIT-449 (KIT-277 I09b): results that are no longer current are not presented as current.
+    if (isTRUE(stale())) paste(omicEnrichResultsNotCurrentNotice(), text, sep = "\n\n") else text
   })
   invisible(output)
 }

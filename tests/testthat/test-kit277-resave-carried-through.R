@@ -223,6 +223,7 @@ kit277Lane <- function(lane_id, until, actions) {
             modals = function() length(log$modals),
             modal_text = function() log$modal_text,
             bus = function(name) shiny::isolate(workflow_data[[name]]),
+            read = function(name) rootSession$getOutput(paste0(prefix, name)), # KIT-449
             steps = stats::setNames(standard, ids), tabs = spec$tabs,
             manager = manager, flush = function() session$flushReact())
         holder$result <- actions(api, probe)
@@ -674,7 +675,8 @@ kit277OrganismScenario <- function() {
             tsv = file.exists(file.path(cache, "uniprot_results.tsv")),
             integration = file.exists(file.path(integration, "proteomics")) ||
                 file.exists(file.path(integration, "proteomics_planted_final_s4.RDS")))
-        out <- list(places_before = places(), taxon_before = probe$bus("taxon_id"), organism_before = probe$bus("organism_name"),
+        out <- list(kit449_text_before = kit277Try(probe$read("enrichment_analysis-enrichment_status")),
+            places_before = places(), taxon_before = probe$bus("taxon_id"), organism_before = probe$bus("organism_name"),
             before = kit277State(api, probe), enrichment_before = !is.null(probe$manager()$.context$snapshot$enrichment_results))
         folder <- kit277ExportedDesign(probe, identity)
         modals <- probe$modals()
@@ -700,6 +702,9 @@ kit277OrganismScenario <- function() {
         out$record_da <- kit277RecordHasDa(probe)
         out$export_da <- kit277ExportHasDa(probe)
         out$status_enrichment <- probe$status()$enrichment_analysis
+        # KIT-449 (KIT-277 I09b): the enrichment tab after the real organism Save.
+        out$kit449_text_after <- kit277Try(probe$read("enrichment_analysis-enrichment_status"))
+        out$kit449_download_after <- kit277Try(probe$read("enrichment_analysis-download_enrichment_results"))
         out$copy_notes_after <- kit277CopyClick(api, probe, if (nzchar(Sys.getenv("MULTISCHOLAR_KIT277_DIAG"))) list(label = "B3", file = diag_file))
         kit277Diag("B_after_first_save_and_copy", api, probe)
         out$o5 <- kit277Try(withWorkflowStateScope(probe$manager(), function() {
@@ -796,6 +801,15 @@ test_that("KIT-277 O4 (S2): after an organism Save the earlier DA and enrichment
     expect_true(any(grepl("Copy error", out$copy_notes_after, fixed = TRUE)))
     expect_false(any(grepl("Copy error", out$copy_notes_rerun, fixed = TRUE)))
     expect_gt(length(out$copy_notes_rerun), 0L)
+})
+
+test_that("KIT-449 (KIT-277 I09b): after a real organism Save the enrichment tab says its results are no longer current and refuses the download", {
+    kit277Skip("S2")
+    out <- kit277OrganismScenario()
+    expect_false(grepl("no longer current", out$kit449_text_before, fixed = TRUE))
+    expect_true(grepl("DRAFT: These enrichment results are no longer current", out$kit449_text_after, fixed = TRUE))
+    expect_true(grepl("<error>", paste(out$kit449_download_after, collapse = " "), fixed = TRUE))
+    expect_true(grepl("no longer current", paste(out$kit449_download_after, collapse = " "), fixed = TRUE))
 })
 
 test_that("KIT-277 O5 (S2): after an organism Save, Save Workflow Arguments completes the session refresh without the removed annotation", {
@@ -1158,6 +1172,71 @@ test_that("KIT-277 R1b (S3, E-8): a confirmed FASTA Save refused after the files
     expect_identical(out$input, out$before$input)
     expect_identical(out$bus, out$before$bus)
     expect_identical(out$history, out$before$history)
+})
+
+kit449AddedFastaScenario <- function() {
+    kit277Once("kit449-added-fasta", function() kit277Lane("prot_dia", kit277PreCleanupId("prot_dia"), function(api, probe) {
+        lane <- probe$lane
+        manager <- probe$manager()
+        # A project that held no FASTA: no table on the bus or in the project, no recorded `fasta` input.
+        shiny::isolate(api$workflow_data$aa_seq_tbl_final <- NULL)
+        unlink(file.path(probe$paths$source_dir, "aa_seq_tbl_final.RDS"))
+        snapshot <- manager$.context$snapshot
+        snapshot$file_dependencies$fasta <- NULL
+        publishDIAStateHead(manager$.context, snapshot)
+        out <- list(start = kit277FastaState(probe))
+        step <- function(prepare) {
+            folder <- kit277ExportedDesign(probe, identity)
+            prepare(folder)
+            modals <- probe$modals()
+            probe$clear_notes()
+            kit277Import(api, lane, folder)
+            probe$flush()
+            state <- kit277FastaState(probe)
+            state$asked <- probe$modals() > modals
+            state
+        }
+        new_fasta <- function(folder) kit277ModifiedFasta(api, lane, "GENEX1", file.path(folder, "proteins.fasta"))
+        # The file cannot be processed: nothing is recorded, the history and the project are as before.
+        testthat::with_mocked_bindings(
+            out$failed <- step(new_fasta),
+            processProtDesignImportedFasta = function(...) stop("boom"), .package = "MultiScholaR")
+        out$added <- step(new_fasta)
+        out$again <- step(new_fasta)
+        out
+    }))
+}
+
+test_that("KIT-449 (KIT-277 I02): a FASTA added on re-save to a project that had none is a change, applied and recorded; a file that cannot be processed refuses", {
+    kit277Skip("S3")
+    out <- kit449AddedFastaScenario()
+    expect_identical(out$failed$sha, out$start$sha)
+    expect_identical(out$failed$history, out$start$history)
+    expect_identical(out$failed$project, "<none>")
+    expect_true(any(grepl("could not be processed", out$failed$notes, fixed = TRUE)))
+    expect_false(any(grepl("nothing changed", out$added$notes, fixed = TRUE)))
+    expect_true(grepl("GENEX1", out$added$bus, fixed = TRUE))
+    expect_true(grepl("GENEX1", out$added$project, fixed = TRUE))
+    expect_false(identical(out$added$sha, "<none>"))
+    expect_true(any(grepl("FASTA file saved", out$added$notes, fixed = TRUE)))
+    # The same file again: recorded, so nothing changed.
+    expect_identical(out$again$sha, out$added$sha)
+    expect_true(any(grepl("Design saved; nothing changed.", out$again$notes, fixed = TRUE)))
+})
+
+test_that("KIT-449 (K449P-05): the question for an added FASTA does not say an earlier file was used", {
+    text <- omicsDesignLimitedText(list(fasta = list(from = "none recorded", to = "a.fasta", added = TRUE, steps = "Accession Cleanup")))
+    expect_match(text, "Accession Cleanup ran without a FASTA file", fixed = TRUE)
+    expect_no_match(text, "used the earlier file", fixed = TRUE)
+})
+
+test_that("KIT-449 (K449P-02): the stale rule is KIT-216's currency rule, for reference-state owners only", {
+    tab <- shiny::reactiveValues(analysis_complete = TRUE)
+    config <- list(state_name = "enrichment_analysis")
+    expect_false(omicEnrichResultsStale(tab, list(state_manager = NULL), config))
+    shiny::isolate(tab$analysis_complete <- FALSE)
+    expect_false(omicEnrichResultsStale(tab, list(state_manager = NULL), config))
+    expect_match(omicEnrichResultsNotCurrentNotice(), "no longer current", fixed = TRUE)
 })
 
 test_that("KIT-277 G3 (guard): a first import into a project with no table processes and applies the FASTA file as before", {
