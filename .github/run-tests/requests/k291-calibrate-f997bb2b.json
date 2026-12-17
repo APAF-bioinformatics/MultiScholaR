@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-291 calibrate: thresholds from the three calibration runs' G0 diag tables (seeds 601-700, rule of 4.4 fixed before the run); one score-k291.R calibrate call; ceiling 1.5 core-hours",
+  "label": "KIT-291 calibrate f997bb2b",
+  "package_commit": "f997bb2b20295863681dbc26e12195e197d1624b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-291/score-k291.R",
+      "args": [
+        "calibrate",
+        "docs/qa/workflow-execution/kit/kit-291/cal-diag",
+        "k291-calibrate"
+      ],
+      "env": {},
+      "out": "k291-calibrate",
+      "out_pattern": "\\.(tsv|txt|json|md)$",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
