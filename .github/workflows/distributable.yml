@@ -36,6 +36,12 @@ name: KIT-134 distributable
 # kit-237/journey-win.R), and the check of its folder (journey-check), whose tables are printed to the job log. The
 # stage uploads nothing: it adds no upload step, and the plan guard below is not changed for it. No hosts, figure
 # paths or D5 container.
+# Stage kit167-validate (KIT-167 B7; K167M-12, K167M-19; dispatch only, only on the ref run-k167-validate, with input
+# kit167_request = docs/qa/workflow-execution/kit/kit-167/requests/<name>.json, one new file per run): the steps of
+# stage full up to the install and the test tools (no lifecycle, lanes or figures), then one step that fetches V6's
+# inputs with the harness's pacing and verifies each file's SHA-256 against the stage's inputs.tsv, closes the network
+# for the installed programs, and maps the four strains at threads 1 and 4 with the installed application's R
+# (kit-167/b7-windows.R), printing only KIT167 log lines. It adds no upload, no cache and no secret reference. Windows only.
 # [dist-linux] or [dist-windows] limits the run to one platform.
 
 on:
@@ -45,7 +51,7 @@ on:
         description: "Stage"
         type: choice
         default: library
-        options: [snapshot, library, full, container, parity, kit167-engine, journey]
+        options: [snapshot, library, full, container, parity, kit167-engine, journey, kit167-validate]
       platform:
         description: "Platform"
         type: choice
@@ -57,6 +63,10 @@ on:
         default: ""
       journey_request:
         description: "Stage journey: docs/qa/workflow-execution/kit/kit-237/requests/<name>.json"
+        type: string
+        default: ""
+      kit167_request:
+        description: "Stage kit167-validate: docs/qa/workflow-execution/kit/kit-167/requests/<name>.json"
         type: string
         default: ""
       encrypt_windows_installer:
@@ -88,7 +98,7 @@ concurrency:
   group: distributable-${{ github.ref }}
   # KIT-237: a journey run is never cancelled by a later dispatch on the same ref (it waits); runs on
   # run-k237-journey are still dispatched one at a time (stop rule 7).
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' || inputs.stage != 'journey' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' || (inputs.stage != 'journey' && inputs.stage != 'kit167-validate') }}
 
 env:
   R_VERSION: "4.6.1"
@@ -122,6 +132,8 @@ jobs:
       journey_e2e: ${{ steps.plan.outputs.journey_e2e }}
       journey_gui_entry: ${{ steps.plan.outputs.journey_gui_entry }}
       journey_timeout: ${{ steps.plan.outputs.journey_timeout }}
+      kit167_validate: ${{ steps.plan.outputs.kit167_validate }}
+      kit167_timeout: ${{ steps.plan.outputs.kit167_timeout }}
       encrypt_windows: ${{ steps.plan.outputs.encrypt_windows }}
     steps:
       - uses: actions/checkout@v4
@@ -195,6 +207,9 @@ jobs:
           INPUT_PLATFORM: ${{ inputs.platform }}
           INPUT_PARITY_REQUEST: ${{ inputs.parity_request }}
           INPUT_JOURNEY_REQUEST: ${{ inputs.journey_request }}
+          INPUT_KIT167_REQUEST: ${{ inputs.kit167_request }}
+          INPUT_K285_E2E_ONLY: ${{ inputs.k285_e2e_only }}
+          INPUT_K285_MEMORY: ${{ inputs.k285_memory }}
           INPUT_ENCRYPT_WINDOWS: ${{ inputs.encrypt_windows_installer }}
           INPUT_ENCRYPT_LINUX: ${{ inputs.encrypt_linux_archive }}
         run: |
@@ -206,9 +221,10 @@ jobs:
             platform=both
             case "$MESSAGE" in *'[dist-linux]'*) platform=linux ;; *'[dist-windows]'*) platform=windows ;; esac
           fi
-          case "$stage" in none|snapshot|library|full|container|parity|kit167-engine|journey) ;; *) echo "::error::unknown stage $stage"; exit 1 ;; esac
+          case "$stage" in none|snapshot|library|full|container|parity|kit167-engine|journey|kit167-validate) ;; *) echo "::error::unknown stage $stage"; exit 1 ;; esac
           build=false; full=false; container=false; parity=false; kit167_engine=false; linux_runners='["ubuntu-22.04"]'
           journey=false; journey_e2e=false; journey_gui_entry=false; journey_timeout=160
+          kit167_validate=false; kit167_timeout=150
           case "$stage" in
             kit167-engine) kit167_engine=true; platform=windows ;;
             library) build=true ;;
@@ -216,6 +232,7 @@ jobs:
             container) build=true; container=true; platform=windows ;;
             parity) build=true; full=true; parity=true ;;
             journey) build=true; full=true; journey=true; platform=windows ;;
+            kit167-validate) build=true; full=true; kit167_validate=true; platform=windows ;;
           esac
           if [ "$parity" = true ]; then
             # KIT-159 7.9: dispatch only, on run-val-parity, one new request file per run
@@ -259,6 +276,19 @@ jobs:
             journey_timeout="$(jq -r '.timeout_minutes // 160' "$req")"
             printf '%s' "$journey_timeout" | grep -qE '^[0-9]+$' && [ "$journey_timeout" -ge 10 ] && [ "$journey_timeout" -le 160 ] || { echo "::error::$req: timeout_minutes must be 10 to 160"; exit 1; }
           fi
+          if [ "$kit167_validate" = true ]; then
+            # KIT-167 B7 (K167M-12): dispatch only, on run-k167-validate only, one new request file per run (never reused)
+            req="docs/qa/workflow-execution/kit/kit-167/requests/$INPUT_KIT167_REQUEST.json"
+            [ "$EVENT" = workflow_dispatch ] && [ "$GITHUB_REF" = refs/heads/run-k167-validate ] || { echo "::error::stage kit167-validate runs only by dispatch on run-k167-validate"; exit 1; }
+            printf '%s' "$INPUT_KIT167_REQUEST" | grep -qE '^[a-z0-9][a-z0-9._-]{0,79}$' && [ -f "$req" ] || { echo "::error::no kit167 request $req"; exit 1; }
+            [ "$(git log --format=%H -- "$req" | wc -l)" = 1 ] || { echo "::error::$req was changed after it was added: write a new request"; exit 1; }
+            # the stage refuses the other stages' inputs
+            [ "$INPUT_ENCRYPT_WINDOWS" != true ] && [ "$INPUT_ENCRYPT_LINUX" != true ] && [ "$INPUT_K285_E2E_ONLY" != true ] && [ "$INPUT_K285_MEMORY" != true ] \
+              || { echo "::error::stage kit167-validate takes none of encrypt_windows_installer, encrypt_linux_archive, k285_e2e_only, k285_memory"; exit 1; }
+            # one whole-value check, so no request value is ever evaluated by the shell
+            jq -e '(.run == "lifecycle" or .run == "counted") and (.commit_under_test | type == "string" and test("^[0-9a-f]{40}$")) and (.inputs_path | type == "string" and test("^docs/qa/workflow-execution/kit/kit-167/[a-z0-9/_.-]+/inputs[.]tsv$")) and (.inputs_sha256 | type == "string" and test("^[0-9a-f]{64}$")) and ((.timeout_minutes // 150) | type == "number" and . == floor and . >= 10 and . <= 170)' "$req" > /dev/null || { echo "::error::$req: run, commit_under_test, inputs_path, inputs_sha256 or timeout_minutes not valid"; exit 1; }
+            kit167_timeout="$(jq -r '.timeout_minutes // 150' "$req")"
+          fi
           linux=false; windows=false
           case "$platform" in both) linux=true; windows=true ;; linux) linux=true ;; windows) windows=true ;; esac
           {
@@ -268,6 +298,7 @@ jobs:
             echo "encrypt_linux=$encrypt_linux"; echo "tests=$tests"
             echo "journey=$journey"; echo "journey_e2e=$journey_e2e"; echo "journey_gui_entry=$journey_gui_entry"
             echo "journey_timeout=$journey_timeout"
+            echo "kit167_validate=$kit167_validate"; echo "kit167_timeout=$kit167_timeout"
           } | tee -a "$GITHUB_OUTPUT"
           echo "stage **$stage**, platform **$platform**" >> "$GITHUB_STEP_SUMMARY"
 
@@ -1320,7 +1351,7 @@ jobs:
 
       - name: "P3 lifecycle: the installed application (network cut for its programs)"
         id: lifecycle
-        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.plan.outputs.parity != 'true' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.plan.outputs.parity != 'true' && needs.plan.outputs.kit167_validate != 'true' }}
         run: |
           Set-NetFirewallProfile -All -Enabled True
           $programs = Get-ChildItem -LiteralPath $env:APP_FOLDER -Recurse -File -Filter *.exe
@@ -1468,9 +1499,41 @@ jobs:
       # package or test code is changed. Every figure is listed with where it was drawn and where it ended, each path's
       # length and whether it is there (packaging/verify/figure-trace.R, FIGPAIR lines), and every refusal of unwritten
       # figures with its message (RAISED lines).
+      # KIT-167 B7 (stage kit167-validate only; K167M-12, K167M-14, K167M-19). The fetch runs with the network open, each
+      # input verified by SHA-256 and size against the stage's inputs.tsv (K167P-06); then the network is closed for the
+      # installed programs by the lifecycle step's rule, and the shipped mapping runs at threads 1 and 4. Log lines only:
+      # no upload step, no cache, no secret reference, nothing written to GITHUB_ENV.
+      - name: "KIT-167 V7 and the Windows lifecycle leg: V6's inputs verified, the installed programs' network closed, the shipped mapping at threads 1 and 4"
+        id: kit167validate
+        if: ${{ !cancelled() && needs.plan.outputs.kit167_validate == 'true' && steps.testtools.outcome == 'success' && steps.install.outcome == 'success' }}
+        timeout-minutes: ${{ fromJSON(needs.plan.outputs.kit167_timeout) }}
+        env:
+          KIT167_REQUEST: docs/qa/workflow-execution/kit/kit-167/requests/${{ inputs.kit167_request }}.json
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $request = Get-Content -Raw -LiteralPath $env:KIT167_REQUEST | ConvertFrom-Json
+          if ("$env:MSR_PACKAGE_COMMIT" -ne $request.commit_under_test) { throw "the package commit $env:MSR_PACKAGE_COMMIT is not the request's commit under test" }
+          $work = Join-Path $env:RUNNER_TEMP 'kit167'
+          New-Item -ItemType Directory -Force $work | Out-Null
+          $bundle = "$env:APP_FOLDER\resources\runtime"
+          $script = 'docs\qa\workflow-execution\kit\kit-167\b7-windows.R'
+          $inputs = Join-Path $env:GITHUB_WORKSPACE ($request.inputs_path -replace '/', '\')
+          & packaging\verify\windows-clean-run.ps1 -Bundle $bundle -Script $script -Arguments 'fetch', $env:GITHUB_WORKSPACE, $work, $inputs, $request.inputs_sha256
+          if ($LASTEXITCODE -ne 0) { throw "the fetch and verification of V6's inputs failed ($LASTEXITCODE)" }
+          Set-NetFirewallProfile -All -Enabled True
+          $programs = Get-ChildItem -LiteralPath $env:APP_FOLDER -Recurse -File -Filter *.exe
+          foreach ($program in $programs) {
+            New-NetFirewallRule -DisplayName "kit-134 block $($program.FullName)" -Direction Outbound -Action Block -Program $program.FullName | Out-Null
+          }
+          "outbound traffic blocked for the installed application's $($programs.Count) programs"
+          $cpu = (Get-CimInstance Win32_Processor | Select-Object -First 1).Name
+          $avx = try { [string][System.Runtime.Intrinsics.X86.Avx512F]::IsSupported } catch { 'unknown' }
+          & packaging\verify\windows-clean-run.ps1 -Bundle $bundle -Script $script -Arguments 'map', $env:GITHUB_WORKSPACE, $work, $inputs, $request.run, $cpu, $avx
+          if ($LASTEXITCODE -ne 0) { throw "the mapping at threads 1 and 4 failed ($LASTEXITCODE)" }
+
       - name: "Figure paths (KIT-052), long paths as the runner has them"
         id: figures
-        if: ${{ !cancelled() && inputs.k285_e2e_only != true && steps.testtools.outcome == 'success' && steps.install.outcome == 'success' && needs.plan.outputs.parity != 'true' && needs.plan.outputs.stage != 'journey' }}
+        if: ${{ !cancelled() && inputs.k285_e2e_only != true && steps.testtools.outcome == 'success' && steps.install.outcome == 'success' && needs.plan.outputs.parity != 'true' && needs.plan.outputs.stage != 'journey' && needs.plan.outputs.kit167_validate != 'true' }}
         timeout-minutes: 120
         run: |
           $key = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'
