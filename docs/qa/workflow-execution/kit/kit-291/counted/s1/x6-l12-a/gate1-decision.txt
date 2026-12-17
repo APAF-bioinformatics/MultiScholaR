@@ -1,0 +1,3 @@
+G1 futile: FALSE
+G2 futile: FALSE
+STAGE 2 PROCEEDS (both arms run in the same units; futile: none)
