@@ -66,7 +66,7 @@ passes("batch_day1_day6", p2_batch_labels(paste0("day", c(1:6, 1, 2, 3, 5, 6)), 
 # --- I3: the manifest's differential-analysis block ---
 good <- list(status = "current", model = list(formula = "~ 0 + group + batch"),
     comparisons = list(list(id = "c1", name = "Sera_vs_RPMI", expression = "groupSera-groupRPMI")))
-chg <- function(...) utils::modifyList(good, list(...))
+chg <- function(...) { x <- good; a <- list(...); for (n in names(a)) x[[n]] <- a[[n]]; x }
 fails("da_block_absent", p2_da_block(NULL, "~ 0 + group + batch"))
 fails("da_block_stale", p2_da_block(chg(status = "stale"), "~ 0 + group + batch"))
 fails("da_block_group_only_formula", p2_da_block(chg(model = list(formula = "~ 0 + group")), "~ 0 + group + batch"))
