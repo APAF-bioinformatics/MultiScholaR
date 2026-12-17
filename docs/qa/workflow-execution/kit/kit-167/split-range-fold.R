@@ -4,9 +4,9 @@
 # No mutants: T-FOLD-3/4/5/11 pin behaviour the base already has (argued in KIT-167.md 27.14).
 # Usage: Rscript split-range-fold.R <out dir> <base commit>
 a <- commandArgs(trailingOnly = TRUE)
-out <- normalizePath(a[[1L]], mustWork = FALSE)
 base <- a[[2L]]
-dir.create(out, recursive = TRUE, showWarnings = FALSE)
+dir.create(a[[1L]], recursive = TRUE, showWarnings = FALSE)
+out <- normalizePath(a[[1L]])
 harness <- "docs/qa/workflow-execution/kit/kit-159/harness"
 tests <- file.path(harness, "msrval/tests/testthat")
 wt <- file.path(tempdir(), "base-wt")

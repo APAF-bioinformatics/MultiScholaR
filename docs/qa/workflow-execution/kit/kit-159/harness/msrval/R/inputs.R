@@ -523,51 +523,51 @@ valCurlRange <- function() {
             useragent = USER_AGENT, timeout = 600, low_speed_limit = 1024, low_speed_time = 60, ...
         )
     }
-    list(
-        size = function(url) {
-            r <- curl::curl_fetch_memory(url, handle(nobody = TRUE))
-            if (r$status_code != 200L) {
-                valAbort("size of {url} failed (HTTP {r$status_code})", "val_input_unavailable")
+    size <- function(url) {
+        r <- curl::curl_fetch_memory(url, handle(nobody = TRUE))
+        if (r$status_code != 200L) {
+            valAbort("size of {url} failed (HTTP {r$status_code})", "val_input_unavailable")
+        }
+        hd <- curl::parse_headers_list(r$headers)
+        sizes[[url]] <- as.numeric(hd[["content-length"]])
+        sizes[[url]]
+    }
+    get <- function(url, from, to) {
+        h <- handle(maxfilesize = min(to - from + 1, 2147483647))
+        curl::handle_setheaders(h, Range = sprintf("bytes=%.0f-%.0f", from, to))
+        r <- curl::curl_fetch_memory(url, h)
+        total <- sizes[[url]] %||% NA_real_
+        whole <- from == 0 && !is.na(total) && to == total - 1
+        if (!(r$status_code == 206L || (r$status_code == 200L && whole))) {
+            valAbort(
+                "range read {from}-{to} of {url} failed (HTTP {r$status_code})",
+                "val_input_unavailable"
+            )
+        }
+        if (r$status_code == 206L) {
+            cr <- curl::parse_headers_list(r$headers)[["content-range"]] %||% ""
+            p <- regmatches(cr, regexec("^bytes ([0-9]+)-([0-9]+)/([0-9]+)$", cr))[[1L]]
+            bad_cr <- length(p) != 4L
+            if (!bad_cr) {
+                bad_cr <- as.numeric(p[[2L]]) != from || as.numeric(p[[3L]]) != to
             }
-            hd <- curl::parse_headers_list(r$headers)
-            sizes[[url]] <- as.numeric(hd[["content-length"]])
-            sizes[[url]]
-        },
-        get = function(url, from, to) {
-            h <- handle(maxfilesize = min(to - from + 1, 2147483647))
-            curl::handle_setheaders(h, Range = sprintf("bytes=%.0f-%.0f", from, to))
-            r <- curl::curl_fetch_memory(url, h)
-            total <- sizes[[url]] %||% NA_real_
-            whole <- from == 0 && !is.na(total) && to == total - 1
-            if (!(r$status_code == 206L || (r$status_code == 200L && whole))) {
+            if (!bad_cr && !is.na(total)) bad_cr <- as.numeric(p[[4L]]) != total
+            if (bad_cr) {
                 valAbort(
-                    "range read {from}-{to} of {url} failed (HTTP {r$status_code})",
+                    "range read {from}-{to} of {url}: Content-Range is '{cr}'",
                     "val_input_unavailable"
                 )
             }
-            if (r$status_code == 206L) {
-                cr <- curl::parse_headers_list(r$headers)[["content-range"]] %||% ""
-                p <- regmatches(cr, regexec("^bytes ([0-9]+)-([0-9]+)/([0-9]+)$", cr))[[1L]]
-                bad_cr <- length(p) != 4L
-                if (!bad_cr) {
-                    bad_cr <- as.numeric(p[[2L]]) != from || as.numeric(p[[3L]]) != to
-                }
-                if (!bad_cr && !is.na(total)) bad_cr <- as.numeric(p[[4L]]) != total
-                if (bad_cr) {
-                    valAbort(
-                        "range read {from}-{to} of {url}: Content-Range is '{cr}'",
-                        "val_input_unavailable"
-                    )
-                }
-            }
-            if (length(r$content) != to - from + 1) {
-                valAbort(
-                    "range read {from}-{to} of {url} returned {length(r$content)} bytes",
-                    "val_input_unavailable"
-                )
-            }
-            r$content
-        })
+        }
+        if (length(r$content) != to - from + 1) {
+            valAbort(
+                "range read {from}-{to} of {url} returned {length(r$content)} bytes",
+                "val_input_unavailable"
+            )
+        }
+        r$content
+    }
+    list(size = size, get = get)
 }
 
 #' Wrap range-read functions with bounded retries and a log line per attempt
@@ -724,8 +724,7 @@ valRangeMembers <- function(
     paths <- file.path(exdir, members)
     unlink(paths)
     on_warning <- function(w) {
-        warn_text <- conditionMessage(w)
-        refuse("{url}: extraction failed: {warn_text}")
+        refuse("{url}: extraction failed: {conditionMessage(w)}")
     }
     withCallingHandlers(
         utils::unzip(sparse_path, files = members, exdir = exdir),
