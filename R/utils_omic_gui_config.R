@@ -369,6 +369,8 @@ omicGuiConfigSchema <- function() {
         enrichment_organism = c(supported = "ref", method = "ref"),
         enrichment_annotation = c(resolve = "ref", match = "ref"),
         enrichment_kernel = c(select = "ref", test_double = "ref"),
+        # KIT-432 B3: the choice between the UniProt lookup and the user's own annotation file.
+        enrichment_annotation_table = c(supported = "lgl1", default = "chr1"),
         enrichment_organism_filter = c(mixed_species_from = "chr1"),
         enrichment_organism_filter_optional = c(mapping = "ref", apply = "ref"),
         # KIT-108 W1 (design 4.10, D1, D4, D9): the Summary & Export tab, every omic. The function fields W3 and W4 wired
@@ -902,6 +904,12 @@ validateOmicGuiEnrichment <- function(enrichment, schema) {
         if (!is.null(enrichment[[group]])) {
             checkOmicGuiFields(enrichment[[group]], schema[[paste0("enrichment_", group)]], paste0("enrichment$", group))
         }
+    }
+    # KIT-432 B3: the annotation-source choice is offered by the omics that carry the field; the rest do not need it.
+    if (!is.null(enrichment$annotation_table)) {
+        checkOmicGuiFields(enrichment$annotation_table, schema$enrichment_annotation_table, "enrichment$annotation_table")
+        checkOmicGuiChoice(enrichment$annotation_table$default, "enrichment$annotation_table$default",
+            c("uniprot", "file"))
     }
     invisible(enrichment)
 }
@@ -2751,6 +2759,7 @@ omicGuiProteomicsEnrichment <- function() {
         organism = list(supported = buildProtEnrichSupportedOrganisms, method = resolveProtEnrichAnalysisMethod),
         annotation = list(resolve = resolveProtEnrichUniprotAnnotations, match = resolveProtEnrichAnnotationMatching),
         kernel = list(select = resolveProtEnrichProcessEnrichmentsFn, test_double = runProtEnrichDeterministicProcessEnrichments),
+        annotation_table = list(supported = TRUE, default = "uniprot"), # KIT-432 B3
         state_name = "enrichment_completed")
 }
 

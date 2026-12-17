@@ -262,6 +262,10 @@ enrichmentGoTestable <- function(term2gene, background) {
 #'   `family_size` added to the result); `"qvalue"` by Storey's q-value over the terms with at least one listed protein,
 #'   as in earlier versions (in simulations it called terms on up to 42.9 % of random protein lists). Not used on the
 #'   g:Profiler route.
+#' @param coverage_noun For organisms outside the 13 served by g:Profiler: `"proteins"` or `"genes"`, the word of the
+#'   coverage sentences (KIT-432). Not used on the g:Profiler route.
+#' @param coverage_strain_hint For organisms outside the 13 served by g:Profiler: whether the coverage warning and
+#'   refusal add the hint to try the strain's taxon (the UniProt route). Not used on the g:Profiler route.
 #'
 #' @details The background (universe) of each comparison is the proteins tested in that comparison (KIT-205, VAL-129
 #'   (2)): before the up and down lists and the background are formed, the comparison's table is reduced to its rows
@@ -269,6 +273,13 @@ enrichmentGoTestable <- function(term2gene, background) {
 #'   `raw_pvalue` is reduced by `fdr_qvalue` alone). A protein without a p-value could never be in a list, so it is not
 #'   counted in the background either. One background per comparison serves both lists, on both routes; the number of
 #'   rows left out is written to the log. Analyses recorded before this rule replay with every row.
+#'
+#'   For organisms outside the 13 served by g:Profiler (KIT-432): before any test, the share of each comparison's tested
+#'   rows that the Gene Ontology sets hold (the background `enricher` tests on) is formed for the comparisons that have a
+#'   list. A share strictly below 10 percent of the lowest such comparison refuses the run (class
+#'   `workflow_enrichment_coverage_too_low`), unless a comparison with a list has no annotated row (KIT-215: this
+#'   function only signals that one, and the workflow's kernel refuses on it); a share strictly below 50 percent is flagged. The shares and the flag are returned as the attribute
+#'   `coverage` of the result.
 #'
 #' @return S4 EnrichmentResults object containing enrichment data and summaries. Its plot slots are left empty: the
 #'   plots are written to `pathway_dir` and rebuilt from the enrichment data when shown.
@@ -286,7 +297,9 @@ processEnrichments <- function(da_results,
                                contrast_names = NULL,
                                correction_method = "gSCS",
                                go_propagation = goPropagationShipped,
-                               significance_rule = enrichmentSignificanceShipped) {
+                               significance_rule = enrichmentSignificanceShipped,
+                               coverage_noun = "proteins",
+                               coverage_strain_hint = TRUE) {
 
   message("--- RUNNING processEnrichments VERSION [Timestamp: ", Sys.time(), "] ---")
 
@@ -650,6 +663,10 @@ processEnrichments <- function(da_results,
     }
     print(contrast_names_to_use)
 
+    # KIT-432: the annotated share of each comparison with a list, before any test (a share under the floor refuses).
+    coverage <- enrichmentKernelCoverage(da_results, internal_contrast_names, significance_column, q_cutoff, up_cutoff,
+      down_cutoff, protein_id_column, term2gene, coverage_noun, coverage_strain_hint)
+
     # Initialize lists
     results_list_long_names <- list() # Temporary list to hold results with original names
     enrichment_results <- createEnrichmentResults(da_results@contrasts)
@@ -963,6 +980,7 @@ processEnrichments <- function(da_results,
     })
     message("--- Finished Final Save Loop ---")
 
+    attr(enrichment_results, "coverage") <- coverage # KIT-432: the shares and the flag cross the stage-2 child
     return(enrichment_results)
   }
 }

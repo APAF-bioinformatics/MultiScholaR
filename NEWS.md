@@ -37,6 +37,14 @@
    no current differential analysis still succeeds and says why. The protein feature table gains a column of the gene names of
    all members of a protein group. Integration imports the tables, and a new internal function pairs transcripts with proteins
    by gene and counts agreement between the two layers. No existing result changes; the view itself is not yet in the app.
+ * DRAFT WORDING FOR THE OWNER (KIT-432). For organisms outside the 13 that g:Profiler serves, the Enrichment run now shows, for each
+   tested comparison, how many of its tested proteins have a Gene Ontology annotation, warns when fewer than 50 percent do, and
+   stops with an explanation when fewer than 10 percent do in a comparison that has a list (the tests then describe too small a
+   part of the genome to mean much). A comparison with no annotated protein at all keeps its earlier explanation. Results above
+   10 percent are unchanged. Analyses recorded before this rule replay without it. The proteomics Enrichment tab also offers
+   "My own file" under "Gene Ontology annotation": a csv, tsv or txt file with a protein identifier column and a Gene Ontology
+   column replaces the UniProt lookup for that run (nothing is merged with UniProt), and the analysis record names the file by
+   its name, size and SHA-256.
  * DRAFT WORDING FOR THE OWNER (KIT-418). The Enrichment run now runs in the background with a Cancel button, so the window keeps
    drawing during the wait (g:Profiler can take several minutes). Cancel stops the run, saves no results and leaves the tab and
    the pathway folder as they were; Run is disabled while the analysis is running, and a result that arrives after the

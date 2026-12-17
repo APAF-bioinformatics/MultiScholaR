@@ -976,7 +976,7 @@ diaEnrichmentOperation <- function() {
             "table with a p-value; the lists are drawn from it")),
         # KIT-205 (VAL-129 (2)): the background is each comparison's tested rows; a recorded step without this marker
         # replays with every row (`workflowReplayRuleMarkers`).
-        fixed = list(enrichment_background = "tested"),
+        fixed = list(enrichment_background = "tested", enrichment_coverage = "floors_50_10"),
         kernel = function(object, parameters, store) {
             process <- parameters$process_fn %||% processEnrichments
             arguments <- enrichmentKernelArguments(parameters)
@@ -1019,6 +1019,9 @@ enrichmentKernelArguments <- function(parameters) {
     if (!is.null(parameters$go_propagation)) arguments$go_propagation <- parameters$go_propagation
     # KIT-203: the significance rule, likewise.
     if (!is.null(parameters$significance_rule)) arguments$significance_rule <- parameters$significance_rule
+    # KIT-432: the word and the hint of the coverage sentences, likewise.
+    if (!is.null(parameters$coverage_noun)) arguments$coverage_noun <- parameters$coverage_noun
+    if (!is.null(parameters$coverage_strain_hint)) arguments$coverage_strain_hint <- parameters$coverage_strain_hint
     arguments
 }
 
@@ -1139,6 +1142,8 @@ diaEnrichmentDeclaredNames <- function(declared, arguments) {
     # KIT-167 (8.3 item 5): the reference identifiers' three names are added only when they are used; the declaration
     # itself is unchanged, so every existing run keeps its names, provenance and identity.
     if (identical(arguments$id_source, "reference")) declared <- c(declared, referenceEnrichmentNames)
+    # KIT-432 B4: the user's annotation table's three names, only when the run used one.
+    if (!is.null(arguments$annotation_table_sha256)) declared <- c(declared, userAnnotationEnrichmentNames)
     if (is.null(arguments$go_propagation) || identical(arguments$go_propagation, "none"))
         declared <- setdiff(declared, "go_propagation")
     if (is.null(arguments$significance_rule) || identical(arguments$significance_rule, "qvalue"))
@@ -1180,6 +1185,9 @@ runDIAReferenceEnrichment <- function(workflow, manifest, arguments, process_fn 
     # KIT-203: an undeclared `significance_rule` ("qvalue") still reaches the kernel, whose own default is the family's.
     if (!is.null(arguments$significance_rule) && !"significance_rule" %in% declared)
         parameters$significance_rule <- arguments$significance_rule
+    # KIT-432: the word and the hint of the coverage sentences reach the kernel and stay out of the declared names.
+    if (!is.null(arguments$coverage_noun)) parameters$coverage_noun <- arguments$coverage_noun
+    if (!is.null(arguments$coverage_strain_hint)) parameters$coverage_strain_hint <- arguments$coverage_strain_hint
     value <- runProjected(manager, declaration, manifest$source, parameters)
     declared_values <- parameters[declared]
     if (!is.null(arguments$correction_method_effective))

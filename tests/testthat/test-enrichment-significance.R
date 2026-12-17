@@ -251,23 +251,27 @@ test_that("KIT-203 S6: the default declares its rule; the q-value declares KIT-1
     ten <- c(utils::head(diaEnrichmentOperation()$parameters, 9L), "go_propagation")
     default <- k203Project("default")
     # KIT-205: every record step lists the fixed background rule marker last.
-    expect_identical(names_of(default$step), c(ten, "significance_rule", "enrichment_background"))
+    expect_identical(names_of(default$step), c(ten, "significance_rule", "enrichment_background",
+        "enrichment_coverage"))
     value <- Filter(function(p) identical(p$name, "significance_rule"), default$step$parameters)[[1L]]$value
     expect_identical(decodeWorkflowRecordValue(value), "bh_whole_family")
-    expect_identical(utils::tail(names(default$step$outcomes), 1L), "significance_rule")
+    # KIT-432 B2: the coverage outcomes follow the rule's (Finish adds them last).
+    expect_identical(utils::tail(names(default$step$outcomes), 4L),
+        c("significance_rule", "enrichment_coverage_share", "enrichment_coverage_warning", "enrichment_coverage_floors"))
     expect_identical(default$step$outcomes$significance_rule, "bh_whole_family")
     # The q-value run: the base run's declared names and values (its identity is formed from them with the store's
     # entity ids, which are store-local, so the values are compared without `results`).
     qvalue <- k203Project("qvalue", list(significance_rule = "qvalue"))
     base <- readRDS(k203Fixture("s6-identity.rds"))
     # KIT-205: the marker last; the names before it are the base run's (the stored fixture is not re-recorded).
-    expect_identical(names_of(qvalue$step), c(ten, "enrichment_background"))
-    expect_identical(setdiff(names_of(qvalue$step), "enrichment_background"), base$declared_names)
+    expect_identical(names_of(qvalue$step), c(ten, "enrichment_background", "enrichment_coverage"))
+    expect_identical(setdiff(names_of(qvalue$step), c("enrichment_background", "enrichment_coverage")), base$declared_names)
     without_results <- function(x) x[setdiff(names(x), "results")]
     expect_identical(without_results(qvalue$run$parameters), without_results(base$parameters))
     expect_identical(names(qvalue$run$parameters), names(base$parameters))
     expect_identical(qvalue$step$outcomes$significance_rule, "qvalue")
-    expect_identical(setdiff(names(qvalue$step$outcomes), "significance_rule"), base$outcome_names)
+    expect_identical(setdiff(names(qvalue$step$outcomes), c("significance_rule", "enrichment_coverage_share",
+        "enrichment_coverage_warning", "enrichment_coverage_floors")), base$outcome_names)
     # The g:Profiler route declares and passes nothing new, and records no rule.
     expect_identical(diaEnrichmentDeclaredNames(diaEnrichmentOperation()$parameters, list()),
         utils::head(diaEnrichmentOperation()$parameters, 9L))
@@ -275,7 +279,7 @@ test_that("KIT-203 S6: the default declares its rule; the q-value declares KIT-1
         list(significance_rule = "qvalue")), utils::head(diaEnrichmentOperation()$parameters, 9L))
     gprofiler <- k203Project("gprofiler", list(organism_taxid = "9606"), runProtEnrichDeterministicProcessEnrichments)
     expect_identical(names_of(gprofiler$step), c(utils::head(diaEnrichmentOperation()$parameters, 9L),
-        "enrichment_background")) # KIT-205
+        "enrichment_background", "enrichment_coverage")) # KIT-205, KIT-432
     expect_false("significance_rule" %in% names(gprofiler$step$outcomes))
     expect_null(buildProtEnrichProcessEnrichmentsArgs(NULL, "9606", 0, 0, 0.05, "p", NULL, "uniprot_acc", "B_vs_A",
         "gSCS")$processArgs$significance_rule)

@@ -956,6 +956,9 @@ workflowReplayRuleMarkers <- list(
     # KIT-205: the enrichment background is each comparison's tested rows (`enrichmentTestedRows`); earlier, every row.
     enrichment_background = list(option = "MultiScholaR.enrichment_background", current = "tested",
         earlier = "all_rows"),
+    # KIT-432 (VAL-1041, VAL-1043): the clusterProfiler route shows each comparison's annotated share, warns below 50
+    # percent and refuses below 10 percent ("floors_50_10"); records made before replay without the rule ("none").
+    enrichment_coverage = list(option = "MultiScholaR.enrichment_coverage", current = "floors_50_10", earlier = "none"),
     # KIT-202 (VAL-118 (1)): the lipid and metabolite intensity filter counts the design's samples ("design"); records
     # made before counted every numeric column of the assay ("numeric_columns").
     intensity_filter_samples = list(option = "MultiScholaR.intensity_filter_samples", current = "design",
@@ -1309,7 +1312,7 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
     for (input in record$inputs) {
         # KIT-062: the integration's inputs are the omics' manifests, one role `integration_input_<omic>` each.
         if (is.null(input$sha256) || is.na(input$sha256) || !(input$role %in% c("diann_report", "maxquant_report",
-            "fragpipe_report", "pd_tmt_report", "spectronaut_report", "fasta", "design_file", omics_roles) ||
+            "fragpipe_report", "pd_tmt_report", "spectronaut_report", "fasta", "design_file", "enrichment_go_annotation", omics_roles) ||
             grepl(omics_role_pattern, input$role) || startsWith(input$role, INTEGRATION_INPUT_ROLE_PREFIX))) next
         path <- if (input$role %in% names(inputs)) inputs[[input$role]] else NULL
         if (is.null(path) || !file.exists(path) || !identical(digest::digest(file = path, algo = "sha256"), input$sha256)) {
@@ -1523,11 +1526,16 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
         for (step in enrichment_steps) {
             if (is.null(da_manifest))
                 cli::cli_abort("step {.val {step$state}} cannot be replayed without a proteomics DA manifest", class = "workflow_replay_unsupported")
-            parameters <- workflowReplayParameters(step$parameters, workflowOperationEntry("enrichment")$parameters)
+            # KIT-432: the values a step records beyond the declaration's list (the reference identifiers' three, KIT-167,
+            # and the user's annotation file's three, B4) are read with the declaration's, so the replay receives and
+            # checks them; the filter dropped them before.
+            parameters <- workflowReplayParameters(step$parameters, c(workflowOperationEntry("enrichment")$parameters,
+                referenceEnrichmentNames, userAnnotationEnrichmentNames))
             # KIT-205: the step replays with the background rule it was made with, as the loop's steps do above.
             withr::with_options(workflowReplayRuleOptions(step, workflowOperationEntry("enrichment")$declaration),
                 withWorkflowStateScope(manager, function() replayWorkflowEnrichmentStep(manager, step, parameters,
-                    da_manifest, contrasts, paths, scratch, recorded_resources = record$external_resources)))
+                    da_manifest, contrasts, paths, scratch, recorded_resources = record$external_resources,
+                    annotation_path = if ("enrichment_go_annotation" %in% names(inputs)) inputs[["enrichment_go_annotation"]])))
             # KIT-216 (VAL-175, P01): the enrichment is a product of the DA's table; the head stays that table. A record
             # saved before (the enrichment its last history step) and one saved after replay through this same check.
             if (!identical(getDIACurrentReference(manager)$entity_id, da_manifest$source$entity_id) ||
