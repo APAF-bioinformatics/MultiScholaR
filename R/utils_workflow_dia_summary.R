@@ -62,10 +62,12 @@ protSummaryIntegrationWrite <- function(workflowData, path, object = NULL, sourc
     written <- withDIAStateScope(manager, function() {
       source <- protIntegrationInputSource(manager)
       if (is.null(source)) return(FALSE)
+      stored <- if (referenceMappingEnabled()) readReferenceMapping(manager)
       writeIntegrationInput(dirname(path), source$manifest, source$samples,
         matrices = list(proteomics = source$matrix),
         features = list(proteomics = protIntegrationInputFeatures(source$matrix$feature_id, annotation,
-          mapping = if (referenceMappingEnabled()) readReferenceMapping(manager)$mapping)),
+          mapping = stored$mapping, upid = referenceMappingUpid(stored$record),
+          settings = referenceMappingSettings(stored$record))),
         corrected = if (!is.null(source$corrected)) list(proteomics = source$corrected) else list(),
         differential = protIntegrationInputDifferential(manager, source))
       TRUE
@@ -349,10 +351,14 @@ protIntegrationInputCorrection <- function(manager, state, design) {
 #'   suffix removed), members separated by `;` in group order, empty where the annotation has no row for a member.
 #'   The parts are not aligned one per member: a member's own `gene_names` may hold several genes joined by `; ` (UniProt's
 #'   form), so the number of parts can exceed the number of members; consumers split on `;` and trim, and do not index by member.
+#' @param upid KIT-433: the reference's UniProt proteome id (`referenceMappingUpid()`), written as the constant column
+#'   `reference_upid` beside the mapping columns; NA when the mapping's record is not available.
+#' @param settings KIT-433: `referenceMappingSettings()`'s value (the mapping's identity checksum, coverage, e-value and
+#'   minimum identity), written as constant columns `reference_<name>`, or NULL.
 #' @return `data.frame(feature_id, display_name, uniprot_accession, gene_names, group_gene_names)`, and the four mapping
-#'   columns.
+#'   columns and `reference_upid` when a mapping is given.
 #' @noRd
-protIntegrationInputFeatures <- function(ids, annotation, mapping = NULL) {
+protIntegrationInputFeatures <- function(ids, annotation, mapping = NULL, upid = NA_character_, settings = NULL) {
   accession <- sub("-[0-9]+$", "", sub(";.*$", "", ids))
   genes <- rep(NA_character_, length(ids))
   if (is.data.frame(annotation) && all(c("Entry", "gene_names") %in% names(annotation))) {
@@ -378,7 +384,8 @@ protIntegrationInputFeatures <- function(ids, annotation, mapping = NULL) {
   features$reference_gene <- gene[match(groups$reference_accession_used, mapping$reference_accession_used)]
   features$locus_tag <- rep(NA_character_, length(ids))
   features$map_status <- groups$group_class
-  features
+  features$reference_upid <- rep(as.character(upid)[[1L]], length(ids))
+  referenceMappingSettingColumns(features, settings)
 }
 
 #' The session-state payload in the core's shape (`session_state`): today's `prepareProtSummarySessionStateExport`'s

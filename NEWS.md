@@ -43,6 +43,12 @@
    markers, RNA above and protein below, coloured by log2 fold change and sorted into nine cells by what each data set did; a
    click, a search or a table row shows the gene's numbers. With the option on, the Results tab points to the view where both
    data sets share a comparison; with it off nothing changes and the cross-omic concordance table is untouched.
+ * DRAFT WORDING FOR THE OWNER (KIT-433). Integration enrichment against STRING can use the reference organism mapping: when the
+   reference mapping tool is switched on and a mapping has been made, the Enrichment tab offers to send STRING the reference
+   organism's identifiers for the features of a proteomics or transcriptomics data set (for a strain that STRING does not have). The
+   result says how many features matched, were ambiguous or had no match, and warns when fewer than half matched. Of several
+   features on one identifier the one with the highest mean is kept. The mapping has not been validated yet. With the tool off,
+   nothing changes; no other result changes.
  * DRAFT WORDING FOR THE OWNER (KIT-429). Integration enrichment no longer says that features "matched" a database when only the
    form of the identifier was checked. For STRING, a name look-up before the submission counts the identifiers sent, those STRING has an
    entry for and those it has none for; the counts are saved with the answer (a new STRING answer has a new checksum; an older one
