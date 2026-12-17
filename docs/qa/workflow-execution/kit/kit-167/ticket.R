@@ -1,5 +1,5 @@
 # KIT-167 ticket code for the V8 data sets (lifecycle and counted; section 6.5, KIT-159 5.3 `route: "none"`).
-# Sourced beside construct-v8.R, score-k167.R, checks.R and the stage's constructions-<set>.R
+# Sourced beside construct-v8.R, score-k167.R, checks.R, arms-k167.R and the stage's constructions-<set>.R
 # (`K167_CONSTRUCTIONS`: per unit and file, the pinned SHA-256 and the key count; K167M-10).
 #
 # A unit is `<UPID>_s<j>_<kind>`. The arm regenerates the unit's construction in memory from the reference FASTA
@@ -7,6 +7,7 @@
 # mapping on a mismatch. Keys are `<unit>|<raw key>`, so the global key universe is the union of the units' keys.
 
 K167_ARM_THREADS <- 4L
+K167_CHECK_SET <- "lifecycle"
 
 k167PinnedUnit <- function(unit) {
     row <- K167_CONSTRUCTIONS[K167_CONSTRUCTIONS$unit == unit, , drop = FALSE]
@@ -36,6 +37,12 @@ prepareInputs <- function(data_dir, work_dir) {
                    feature_id = k167UnitKey(cons$unit[[i]], sprintf("%s%06d", prefix, seq_len(cons$n_keys[[i]]))),
                    stringsAsFactors = FALSE)
     }))
+    ck <- k167CheckUnits(K167_CHECK_SET)
+    for (u in ck$unit) {
+        roles <- k167CheckRoles(u)
+        units[[u]] <- list(files = lapply(roles, function(r) msrval::valInputPath(r)), contrasts = c(map = "map"))
+    }
+    feats <- rbind(feats, data.frame(assay = "all", feature_id = paste0(ck$unit, "|result"), stringsAsFactors = FALSE))
     list(units = units, features = feats)
 }
 
@@ -50,6 +57,7 @@ featureKey <- function(feature_id, arm) {
 }
 
 unitTruth <- function(unit, prep_unit) {
+    if (unit %in% k167CheckUnits(K167_CHECK_SET)$unit) return(k167CheckTruth(unit))
     con <- k167VerifiedUnit(unit, prep_unit$files$fasta)
     k167UnitTruth(con, unit)[, c("key", "class", "expected", "truth_status")]
 }
@@ -57,6 +65,7 @@ unitTruth <- function(unit, prep_unit) {
 #' The shipped mapping of the unit's strain proteins against its R' (the package's `mapStrainToReference`, plain
 #' headers, threads 4); the DA table of `k167KernelV8()` with unit-prefixed keys
 mapArm <- function(unit, inputs) {
+    k167EnsureEngine(msrval::valInputPath("engine_linux"))
     con <- k167VerifiedUnit(unit, inputs$files$fasta)
     text <- k167ConstructionText(con)
     dir <- tempfile("k167-unit-")
@@ -68,4 +77,10 @@ mapArm <- function(unit, inputs) {
     writeBin(charToRaw(text$reference), ref)
     row <- k167PinnedUnit(unit)
     k167KernelV8(strain, ref, row$reference[[1L]], threads = K167_ARM_THREADS, unit = unit)
+}
+
+#' The check arm (arms-k167.R): one result row per check unit
+chkArm <- function(unit, inputs) {
+    k167EnsureEngine(msrval::valInputPath("engine_linux"))
+    k167CheckArm(unit, inputs)
 }
