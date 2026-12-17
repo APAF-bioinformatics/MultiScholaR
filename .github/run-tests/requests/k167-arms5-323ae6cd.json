@@ -1,0 +1,51 @@
+{
+  "requested_by": "KIT-167 rehearsal rerun 5 (V4 count and blastp hypotheses, msrval lib path) and the V9 pilot",
+  "label": "KIT-167 rehearsal 5 and V9 pilot 323ae6cd",
+  "package_commit": "323ae6cd34b86f16df03f6eaee93ac0785ed90e1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167i-inst",
+        "--files",
+        "inputs"
+      ],
+      "env": {},
+      "out": "k167i-inst",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 8
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/rehearse-arms.R",
+      "args": [
+        "k167i-reh"
+      ],
+      "env": {},
+      "out": "k167i-reh",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 45
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/coverage-pilot.R",
+      "args": [
+        "k167i-pilot"
+      ],
+      "env": {},
+      "out": "k167i-pilot",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
