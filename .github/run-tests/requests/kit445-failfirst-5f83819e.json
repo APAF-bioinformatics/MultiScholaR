@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-445: fail-first of the new test file, head 5f83819e vs base d2edf6a4 (R/ as staging 2df3641f9); 1 shard per side, no check",
+  "label": "KIT-445 fail-first test-kit445-gui-defects 5f83819e vs d2edf6a4",
+  "package_commit": "5f83819e16e7977e8c4628a8cd5d7edf3251f0a9",
+  "base_commit": "d2edf6a402e0f25733b401f3c039a4ba4161f56e",
+  "tools_ref": "",
+  "tests": [
+    "test-kit445-gui-defects.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
