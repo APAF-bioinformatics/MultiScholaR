@@ -13,6 +13,7 @@ K167_SEED0_UNIT <- "UP000000750_s0_main"
 #' Make the shipped engine findable for the package's own resolver (`MultiScholaR.diamond_path`); the package checks
 #' its SHA-256 against the pin before every mapping
 k167EnsureEngine <- function(path) {
+    path <- normalizePath(path, mustWork = TRUE)   # the package runs the engine from another working directory
     Sys.chmod(path, "0755")
     options(MultiScholaR.diamond_path = path)
     invisible(path)
@@ -172,10 +173,14 @@ k167ToyAnnotation <- function(ids, dir) {
 k167ChkV4 <- function(unit, inputs) {
     s0 <- k167SeedZero(inputs)
     k167Step("parse")
+    k167Step("toy_write")
     toy <- k167ToyAnnotation(s0$con$strain$id, s0$dir)
     ns <- asNamespace("MultiScholaR")
+    k167Step("parse_gff")
     g <- get("readGff3Cds", ns)(toy$gff)$rows
+    k167Step("parse_gtf")
     t <- get("readGtfCds", ns)(toy$gtf)$rows
+    k167Step("count")
     cds <- g[g$type == "CDS", , drop = FALSE]
     with <- cds[!is.na(cds$protein_id), , drop = FALSE]
     per_pid <- tapply(with$locus_tag, with$protein_id, function(x) length(unique(x)))
@@ -248,10 +253,12 @@ k167ChkV10 <- function(unit, inputs) {
     k167Step("blast_setup")
     want <- strsplit(readLines(inputs$files$engine_md5, warn = FALSE)[[1L]], "\\s+")[[1L]][[1L]]
     if (!identical(unname(tools::md5sum(inputs$files$engine)), want)) stop("the BLAST+ archive differs from its md5")
+    k167Step("blast_untar")
     ex <- tempfile("k167-blast-")
     utils::untar(inputs$files$engine, exdir = ex, tar = "internal")
     bin <- list.files(ex, "^blastp$", recursive = TRUE, full.names = TRUE)[[1L]]
     mk <- file.path(dirname(bin), "makeblastdb")
+    Sys.chmod(c(bin, mk), "0755")
     run <- function(prog, args) {
         out <- suppressWarnings(system2(prog, args, stdout = TRUE, stderr = TRUE))
         st <- attr(out, "status")
@@ -260,11 +267,15 @@ k167ChkV10 <- function(unit, inputs) {
     }
     k167Step("blast_run")
     db_r <- file.path(s0$dir, "dbr"); db_s <- file.path(s0$dir, "dbs")
+    k167Step("makeblastdb")
     run(mk, c("-in", s0$reference, "-dbtype", "prot", "-out", db_r))
     run(mk, c("-in", s0$strain, "-dbtype", "prot", "-out", db_s))
+    k167Step("blastp_fwd")
     fwd <- file.path(s0$dir, "fwd.tsv"); rev <- file.path(s0$dir, "rev.tsv")
     run(bin, k167BlastArgs(s0$strain, db_r, fwd, threads = 4L))
+    k167Step("blastp_rev")
     run(bin, k167BlastArgs(s0$reference, db_s, rev, threads = 4L))
+    k167Step("blast_read")
     rd <- function(f) {
         h <- utils::read.delim(f, header = FALSE, col.names = K167_BLAST_FIELDS, stringsAsFactors = FALSE)
         h$sseqid <- sub("^(sp|tr)\\|([^|]+)\\|.*$", "\\2", h$sseqid)
