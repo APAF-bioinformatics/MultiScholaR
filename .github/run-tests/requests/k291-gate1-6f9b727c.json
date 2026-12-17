@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-291 gate 1: score-k291.R gate1 (thresholds, X6, X9, completeness, futility per guard, P5 rule) on the five stage-1 jobs; scorer e44c0fa5; ceiling 1.5 core-hours",
+  "label": "KIT-291 gate1 6f9b727c",
+  "package_commit": "6f9b727c797cc7a93e1e8211bd7399e3bdceaac1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-291/score-k291.R",
+      "args": [
+        "gate1",
+        "docs/qa/workflow-execution/kit/kit-291/counted/s1/rows",
+        "docs/qa/workflow-execution/kit/kit-188/counted/rows",
+        "docs/qa/workflow-execution/kit/kit-291/runset-k291.tsv.gz",
+        "k291-gate1"
+      ],
+      "env": {},
+      "out": "k291-gate1",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
