@@ -95,7 +95,7 @@ child_env <- c(paste0("R_LIBS=", paste(.libPaths(), collapse = ":")))
 rscript <- file.path(R.home("bin"), "Rscript")
 status0 <- system2(rscript, c("--vanilla", shQuote(file.path(K, "k347", "step0.R")), "--work", shQuote(work), "--out", shQuote(file.path(out, "step0")),
     "--inputs", shQuote(file.path(K, "k347", "inputs.tsv"))), env = child_env, stdout = file.path(out, "step0-console.log"), stderr = file.path(out, "step0-console.log"))
-if (!identical(status0, 0L)) { cat(utils::tail(readLines(file.path(out, "step0-console.log")), 15L), sep = "\n"); stop445("step 0 failed (exit ", status0, ")") }
+if (!identical(status0, 0L)) { l <- readLines(file.path(out, "step0-console.log")); cat(utils::tail(l[!grepl("(^|[^a-z0-9])p[0-9]{3}([^0-9]|$)", l)], 15L), sep = "\n"); stop445("step 0 failed (exit ", status0, ")") }
 say("step 0 done")
 
 # 4. the re-run ----------------------------------------------------------------------------------------------------------------------
@@ -103,9 +103,13 @@ res <- file.path(out, "result"); dir.create(res)
 status <- system2(rscript, c("--vanilla", shQuote(file.path(K, "kit406.R")), "--mode", "voomrerun", "--work", shQuote(work), "--out", shQuote(res),
     "--inputs", shQuote(file.path(K, "inputs")), "--yeast", shQuote(file.path(work, "yeast")), "--pkg-root", shQuote(root), "--setup-s", "0", "--limit-s", "0",
     "--spec", "none", "--job", "voomrerun"), env = child_env, stdout = file.path(out, "driver-console.log"), stderr = file.path(out, "driver-console.log"))
-log <- readLines(file.path(out, "driver-console.log"))
-cat(utils::tail(log, 40L), sep = "\n")
+# the patient key may not appear in what is uploaded or printed (KIT-406's rule): the console logs lose every line that names one
+keyed <- "(^|[^a-z0-9])p[0-9]{3}([^0-9]|$)"
+for (f in c("driver-console.log", "step0-console.log")) {
+    lines <- readLines(file.path(out, f), warn = FALSE)
+    writeLines(lines[!grepl(keyed, lines)], file.path(out, f))
+}
+cat(utils::tail(readLines(file.path(out, "driver-console.log")), 40L), sep = "\n")
 say("driver exit ", status)
-# the patient key may not appear in what is uploaded (KIT-406's rule)
 unlink(file.path(out, "work"), recursive = TRUE)
 if (!identical(status, 0L)) stop445("the driver exited with ", status)
