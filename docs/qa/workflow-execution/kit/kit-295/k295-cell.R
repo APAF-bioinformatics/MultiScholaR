@@ -715,6 +715,160 @@ k295ImportIds <- function(manager, ns, history, omic, route) {
     ids
 }
 
+
+# ---- KIT-448: the capture of the application's moderated fit inside the cell session (VAL-1125 (a), VAL-1126 D8) -----------------------------------------
+# Under `K448_FIT_CAPTURE=1`, on proteomics routes only. The package is not changed. Two sources, both read inside the session's own process:
+#   store_fit  the moderated fit the DA step saves per contrast in the workflow store as a scientific product (`public_result$fit.eb`), read by the hook;
+#   kernel_fit a recorder that wraps the two moderation kernels (`applyProtDaContrastModel`, `moderateDpcDaContrastFit`) in the package namespace for the duration of
+#              the cell and keeps what they return (the limpa route's fit is returned and dropped, so the store holds none).
+# Everything goes to one private file of the cell folder, `fit-stats.tsv`, and a counts-only `fit-capture.tsv`; neither is in an artifact or a commit. A capture that
+# fails never touches the cell: the hook's value is unchanged and the failure is a row of `fit-capture.tsv`.
+K448_REC <- new.env()
+K448_REC$fits <- list()
+K448_REC$orig <- list()
+K448_KERNELS <- list(applyProtDaContrastModel = c("moderated_fit", "public_fit"), moderateDpcDaContrastFit = "fit.eb")      # the public fit is the TREAT fit the table is read from
+
+k448CaptureOn <- function(route = "prot") identical(Sys.getenv("K448_FIT_CAPTURE"), "1") && startsWith(route, "prot")
+
+#' A wrapper that calls `orig` and keeps the fits of its value named by `fields` (one candidate each; a field equal to an earlier one is not kept twice),
+#' returning the value unchanged
+k448Recorder <- function(orig, name, fields, rec = K448_REC) {
+    force(orig); force(name); force(fields); force(rec)
+    function(...) {
+        val <- orig(...)
+        kept <- list()
+        for (fl in fields) {
+            fit <- tryCatch(val[[fl]], error = function(e) NULL)
+            if (is.null(fit) || any(vapply(kept, function(k) identical(k, fit), NA))) next
+            kept[[length(kept) + 1L]] <- fit
+            rec$fits[[length(rec$fits) + 1L]] <- list(source = "kernel_fit", kernel = name, fit = fit)
+        }
+        val
+    }
+}
+
+#' Wrap the kernels of the namespace `ns` (a test passes an environment of toy kernels); the earlier functions are kept for `k448CaptureRemove`
+k448CaptureInstall <- function(ns = asNamespace("MultiScholaR"), rec = K448_REC, kernels = K448_KERNELS) {
+    rec$fits <- list(); rec$orig <- list()
+    for (nm in names(kernels)) {
+        if (!exists(nm, envir = ns, inherits = FALSE)) next
+        orig <- get(nm, envir = ns, inherits = FALSE)
+        locked <- bindingIsLocked(nm, ns)
+        if (locked) unlockBinding(nm, ns)
+        assign(nm, k448Recorder(orig, nm, kernels[[nm]], rec), envir = ns)
+        if (locked) lockBinding(nm, ns)
+        rec$orig[[nm]] <- orig
+    }
+    invisible(names(rec$orig))
+}
+
+k448CaptureRemove <- function(ns = asNamespace("MultiScholaR"), rec = K448_REC) {
+    for (nm in names(rec$orig)) {
+        locked <- bindingIsLocked(nm, ns)
+        if (locked) unlockBinding(nm, ns)
+        assign(nm, rec$orig[[nm]], envir = ns)
+        if (locked) lockBinding(nm, ns)
+    }
+    rec$orig <- list()
+    invisible(NULL)
+}
+
+#' The moderated fits the DA step saved in the workflow store (`dia_contrast_results` products), each as `list(source = "store_fit", fit)`
+k448StoreFits <- function(manager, ns) {
+    ns$withWorkflowStateScope(manager, function() {
+        store <- manager$.context$store
+        found <- ns$findSavedWorkflowEntities(store, list(kind = "scientific_product"), max_matches = 1000L)
+        out <- list()
+        for (rec in found$matches) {
+            val <- tryCatch(ns$hydrateSavedWorkflowEntity(store, rec), error = function(e) NULL)
+            if (is.list(val) && identical(val$product_type, "dia_contrast_results")) {
+                fit <- tryCatch(val$value$public_result$fit.eb, error = function(e) NULL)
+                if (!is.null(fit)) out[[length(out) + 1L]] <- list(source = "store_fit", fit = fit)
+            }
+        }
+        out
+    })
+}
+
+#' One fit as rows: per feature and coefficient the estimate, the standard error `stdev.unscaled x sqrt(s2.post)`, the total degrees of freedom and the fit's t.
+#' A fit with no standard error or no degrees of freedom (a model with no residual degree of freedom) has `status` "no_df" and NA there.
+k448FitRows <- function(fit, cand, source) {
+    co <- tryCatch(as.matrix(fit$coefficients), error = function(e) NULL)
+    if (is.null(co) || is.null(rownames(co)) || !ncol(co)) return(NULL)
+    n <- nrow(co); k <- ncol(co)
+    su <- fit$stdev.unscaled; s2 <- fit$s2.post; dfv <- fit$df.total
+    has <- is.matrix(su) && all(dim(su) == dim(co)) && !is.null(s2) && length(s2) %in% c(1L, n) && !is.null(dfv) && length(dfv) %in% c(1L, n)
+    se <- if (has) su * sqrt(rep_len(s2, n)) else matrix(NA_real_, n, k)
+    df <- if (has) rep_len(as.numeric(dfv), n) else rep(NA_real_, n)
+    tt <- if (!is.null(fit$t) && all(dim(as.matrix(fit$t)) == dim(co))) as.matrix(fit$t) else matrix(NA_real_, n, k)
+    cn <- if (is.null(colnames(co))) paste0("coef", seq_len(k)) else colnames(co)
+    data.frame(feature_id = rep(rownames(co), k), assay = "all", contrast = rep(cn, each = n), coef = paste(cand, source, rep(cn, each = n), sep = "|"),
+               est = as.vector(co), se = as.vector(se), df = rep(df, k), t_fit = as.vector(tt), t_table = NA_real_, source = source,
+               status = if (has && any(is.finite(df))) "ok" else "no_df", stringsAsFactors = FALSE)
+}
+
+#' The test switch of the lifecycle (K448_TEST_CAPTURE = "absent=<run>;no_df=<run>"): the capture of the named cell is withheld ("absent": no file) or written
+#' without degrees of freedom ("no_df"); the cell itself is unchanged. Returns "" for every other cell.
+k448TestSwitch <- function(run, spec = Sys.getenv("K448_TEST_CAPTURE")) {
+    if (!nzchar(spec)) return("")
+    for (kv in strsplit(spec, ";", fixed = TRUE)[[1L]]) {
+        p <- strsplit(kv, "=", fixed = TRUE)[[1L]]
+        if (length(p) == 2L && identical(p[[2L]], run) && p[[1L]] %in% c("absent", "no_df")) return(p[[1L]])
+    }
+    ""
+}
+
+#' The source and model each route is declared to use (K448D-16): the limma cells save their moderated fit in the workflow store (`store_fit`); the limpa route runs
+#' `moderateDpcDaContrastFit` and drops the fit, so only the recorder sees it (`kernel_fit`). `da_model$model` of the analysis record names the kernel that ran.
+k448Expected <- function(route) if (identical(route, "prot_dia_limpa")) list(source = "kernel_fit", model = "dpcDE") else list(source = "store_fit", model = "limma")
+
+#' The capture of one completed cell, called by the hook: the fits of the declared source to `<cell_dir>/fit-stats.tsv`, one status row to `<cell_dir>/fit-capture.tsv`
+#' (status, the declared and the read source, the declared and the recorded `da_model$model`). A fit from another source, or a record naming another model, is
+#' "source_mismatch", an instrument failure; no fit at all is "no_fit". Never signals.
+k448CaptureFits <- function(manager, ns, cell_dir, route = "prot_dia", da_model = NA_character_, rec = K448_REC) {
+    run <- basename(cell_dir)
+    ex <- k448Expected(route)
+    status <- function(st, n_fits = 0L, n_rows = 0L, note = "", read = "") {
+        k295Write(data.frame(run = run, status = st, n_fits = n_fits, n_rows = n_rows, note = note, expected_source = ex$source, source_read = read,
+                             da_model = as.character(da_model), expected_model = ex$model, stringsAsFactors = FALSE), file.path(cell_dir, "fit-capture.tsv"))
+        invisible(st)
+    }
+    tryCatch({
+        sw <- k448TestSwitch(run)
+        stored <- tryCatch(k448StoreFits(manager, ns), error = function(e) list())
+        cands <- c(stored, rec$fits)
+        read <- paste(sort(unique(vapply(cands, function(x) x$source, ""))), collapse = ",")
+        if (!identical(as.character(da_model), ex$model)) return(status("source_mismatch", length(cands), 0L, "da_model", read))
+        use <- Filter(function(x) identical(x$source, ex$source), cands)
+        if (!length(use)) return(status(if (length(cands)) "source_mismatch" else "no_fit", length(cands), 0L, "", read))
+        rows <- lapply(seq_along(use), function(i) k448FitRows(use[[i]]$fit, i, use[[i]]$source))
+        rows <- Filter(Negate(is.null), rows)
+        if (!length(rows)) return(status("no_fit", length(use), 0L, "", read))
+        x <- do.call(rbind, rows)
+        if (identical(sw, "absent")) return(status("test_switch_absent", length(use), nrow(x), "", read))
+        if (identical(sw, "no_df")) { x$df <- NA_real_; x$status <- "no_df" }
+        num <- c("est", "se", "df", "t_fit", "t_table")
+        for (nm in num) x[[nm]] <- ifelse(is.finite(x[[nm]]), format(x[[nm]], digits = 17, scientific = TRUE, trim = TRUE), NA_character_)
+        k295Write(x, file.path(cell_dir, "fit-stats.tsv"))
+        status(if (identical(sw, "no_df")) "test_switch_no_df" else if (any(x$status == "ok")) "ok" else "no_df", length(use), nrow(x), "", ex$source)
+    }, error = function(e) status("capture_error", 0L, 0L, class(e)[[1L]]))
+}
+
+#' KS-paper (R2.3), built in the Cox request from the deposited table: the rows with none of the three MaxQuant flags marked (the key state's scored rows, which
+#' already exclude them and the ambiguous species), human or E. coli by KIT-161 5.3.3, and a non-zero `LFQ intensity` in at least 2 of 3 replicates in each
+#' condition (H1 to H3, L1 to L3). Returns `key, species` (private to the job; only the two counts are written).
+k448CoxPaperKeys <- function(env, data_dir, dataset = "cox") {
+    tbl <- env$readDatasetTable(data_dir, dataset)
+    cl <- env$loadKeyState(data_dir, dataset)$classes
+    pos <- function(prefix) {
+        cols <- paste0("LFQ intensity ", prefix, 1:3)
+        if (!all(cols %in% names(tbl))) stop("the LFQ intensity columns of the Cox table are not those the paper's rule reads", call. = FALSE)
+        rowSums(vapply(cols, function(cn) suppressWarnings(as.numeric(tbl[[cn]])) > 0, logical(nrow(tbl))) , na.rm = TRUE)
+    }
+    ok <- cl$truth_status %in% "scored" & cl$species %in% c("human", "ecoli") & pos("H") >= 2L & pos("L") >= 2L
+    data.frame(key = as.character(cl$key[ok]), species = as.character(cl$species[ok]), stringsAsFactors = FALSE)
+}
+
 #' The completion hook of a cell (runs inside the session): reads the tables the way the harness would, except
 #' that an assay the kernel refused is read as "off" (LC-02), and records the k fields (LC-05).
 k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = NULL) {
@@ -847,6 +1001,7 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = 
             k295Write(data.frame(state = attr(ii, "state"), level = "import", n_ids = length(unique(ii$id)), stringsAsFactors = FALSE), file.path(cell_dir, "private", "import-state.tsv"))   # counts only
         }, error = function(e) k295Write(data.frame(state = NA_character_, level = "absent", n_ids = NA_integer_, class = class(e)[[1L]], stringsAsFactors = FALSE), file.path(cell_dir, "private", "import-state.tsv")))
     }
+    if (k448CaptureOn(route)) k448CaptureFits(ctx$manager, ns, cell_dir, route, k295AppliedDaTest(arec))      # KIT-448: a failure is a row of fit-capture.tsv; the hook's value below is unchanged
     list(da_test_applied = k295AppliedDaTest(arec), ruv_wanted = want, ruv_read_as = used, controls_check = controls_check, w_from_design = w_from_design,
          uncorrected_quant_present = uncorrected_quant_present, assay_without_factors = no_factors, applied_design = k295AppliedDesign(arec), da_formula = k295AppliedDaFormula(arec)$formula, da_group_id = k295AppliedDaFormula(arec)$group_id,
          batch_declaration = if (option %in% K295_BATCH_OPTIONS) k295BatchDeclaration(arec, ns$omicBatchDeclaration),
@@ -899,6 +1054,7 @@ k295RunCell <- function(cell) {
         script <- k295BatchDesignScript(script, k295MergeDesign(wc$design, unit$design_path), bcol)      # the batch column is in the unit's design file, not in the workflow's design (GUI check, A6.3 (c))
     }
     warn <- character()
+    if (k448CaptureOn(cell$route)) { k448CaptureInstall(); on.exit(k448CaptureRemove(), add = TRUE) }      # KIT-448: the recorder of the moderation kernels, for this cell only
     hook <- function(ctx) k295Hook(ctx, cell$route, cell$option, cell_dir, rec_dir, runner_ids = roles$controls)
     # FT-7 (lifecycle read 7): the harness replaces digits in step messages by <n>, so the app's own count of the listed
     # controls is read from the app's log lines (stdout), which are written back unchanged

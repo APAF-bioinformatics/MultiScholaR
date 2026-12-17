@@ -102,6 +102,10 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
     export_mode <- if ((plan$export_features %||% "FALSE") %in% SC_EXPORT_MODES) plan$export_features else ""
     export_meta <- plan$meta %||% list(run = basename(rec_dir), set = "", unit = "", route = "", option = plan$option %||% "", variant = "N1", design = "A")
     feat_rows <- list(); feat_agg <- list(); feat_status <- list(); mod_check <- list(); mod_diag <- list()
+    # KIT-448: the referenced measures (aggregates only) of the flagged cells; the captured fit is read once per cell (SEQC has none: no referenced calls, VAL-1126 D3)
+    ref_on <- nzchar(export_mode) && (isTRUE(plan$ref_measures) || identical(Sys.getenv("K448_REF"), "1"))
+    ref_acc <- list()
+    ref_fs <- if (ref_on && !identical(as.character(export_meta$route), "trx_screen")) scReadFitStats(cell_dir)
 
     pre <- scMatrix(scReadTsv(file.path(cell_dir, "matrix_pre_ruv.tsv")))
     mat <- scMatrix(scReadTsv(file.path(cell_dir, "matrix.tsv")))
@@ -415,6 +419,9 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
                                                   message_sha256 = digest::digest(conditionMessage(e), algo = "sha256", serialize = FALSE),
                                                   stringsAsFactors = FALSE))
                 feat_status[[length(feat_status) + 1L]] <- est
+                if (ref_on) ref_acc[[length(ref_acc) + 1L]] <- tryCatch(scRefCell(d_truth, d, tr, export_meta, a, ct, id, ref_fs, scReadPaperKeys()),
+                    error = function(e) list(error = data.frame(run = as.character(export_meta$run), assay = a, contrast = ct, truth_id = id, error_class = class(e)[[1L]],
+                                                                message_sha256 = digest::digest(conditionMessage(e), algo = "sha256", serialize = FALSE), stringsAsFactors = FALSE)))
             }
             for (nm in c("n_tested", "n_scored", "n_positives_tested", "n_nulls_tested", "n_calls", "n_true_calls",
                          "n_true_calls_in_denominator", "n_true_calls_outside_denominator", "n_false_calls",
@@ -541,6 +548,7 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
         attr(out, "feature_status") <- if (length(feat_status)) do.call(rbind, feat_status)
         attr(out, "moderated_check") <- if (length(mod_check)) do.call(rbind, mod_check)
         attr(out, "moderated_diag") <- if (length(mod_diag)) do.call(rbind, mod_diag)
+        if (ref_on && length(ref_acc)) attr(out, "ref") <- ref_acc
     }
     out
 }
@@ -948,4 +956,438 @@ scSchemaCheck <- function(records_dir, cells_dir = NULL, truth_files = character
         return(scCheckRow("records", "", "", "", "at least one record.json", "fail: none found"))
     }
     do.call(rbind, res)
+}
+
+# ---- KIT-448: the Figure 4 measures referenced to the unchanged class (VAL-1116, VAL-1126; tickets/kit/KIT-448-design.md, revision 2) -------------
+# Built only under `K448_REF=1` (or plan$ref_measures), on the cells that carry the KIT-435 export flag. All results are aggregates (counts, medians,
+# intervals, shares): no feature key and no per-feature value is written (VAL-47). The standard error and degrees of freedom of the application's own
+# moderated fit are read from the cell's private `fit-stats.tsv`, written inside the cell session by the harness hook (k448CaptureFits); nothing is solved
+# back from a p value (VAL-1125 (c)).
+SC_REF_ALPHA <- 0.05
+SC_REF_TARGETS <- c(0.98, 0.95)
+SC_REF_PAPER_N <- c(ecoli = 1556, human = 3453)      # Cox et al. 2014, the class sizes of their precision-recall figure
+SC_REF_GRID <- seq(0, 1, by = 0.01)
+SC_REF_META <- c("run", "set", "unit", "route", "option", "variant", "design", "assay", "contrast", "truth_id")
+
+#' Distribution-free 95 % interval of a median from order statistics (R2.2): l = qbinom(0.025, n, 1/2), u = n + 1 - l, achieved coverage
+#' 1 - 2 P(Bin(n, 1/2) <= l - 1). No bootstrap and no seed. n below 6 has no 95 % interval ("not computed").
+scRefInterval <- function(x) {
+    x <- sort(x[is.finite(x)])
+    n <- length(x)
+    if (n == 0L) return(list(n = 0L, median = NA_real_, mean = NA_real_, lo = NA_real_, hi = NA_real_, coverage = NA_real_, status = scNC("no feature")))
+    l <- as.integer(stats::qbinom(0.025, n, 0.5))
+    base <- list(n = n, median = stats::median(x), mean = mean(x))
+    if (l < 1L) return(c(base, list(lo = NA_real_, hi = NA_real_, coverage = NA_real_, status = scNC("too few features for a 95 % interval"))))
+    u <- n + 1L - l
+    c(base, list(lo = x[[l]], hi = x[[u]], coverage = 1 - 2 * stats::pbinom(l - 1L, n, 0.5), status = "computed"))
+}
+
+#' Directional ROC-AUC of a changed class against the unchanged class (M4): the score of both classes is sign(theta_G) x log2 ratio; the area is the
+#' Mann-Whitney probability that a changed feature scores above an unchanged one, ties counted half. Unchanged by a common shift.
+scRefAuc <- function(s_g, s_u) {
+    s_g <- s_g[is.finite(s_g)]; s_u <- s_u[is.finite(s_u)]
+    ng <- length(s_g); nu <- length(s_u)
+    if (ng == 0L || nu == 0L) return(NA_real_)
+    r <- rank(c(s_g, s_u))
+    (sum(r[seq_len(ng)]) - ng * (ng + 1) / 2) / (ng * nu)
+}
+
+#' Benjamini-Hochberg over the rows with `use`; NA elsewhere
+scRefBh <- function(p, use) {
+    out <- rep(NA_real_, length(p))
+    out[use] <- stats::p.adjust(p[use], method = "BH")
+    out
+}
+
+#' The unchanged class U, the changed groups G and the label of each G feature, from `scFeatureClassify` rows. U: truth role "null" (a scored truth row whose
+#' expected ratio is 0); G: role "positive" with a finite non-zero expected ratio. Label of G: the species (p15, Cox, IonStar), the expected ratio (SEQC) or
+#' the truth class (TMT).
+scRefClasses <- function(cl, set) {
+    th <- cl$theta
+    u <- cl$role %in% "null" & cl$truth_status %in% "scored"
+    g <- cl$role %in% "positive" & cl$truth_status %in% "scored" & is.finite(th) & th != 0
+    lab <- if (set %in% c("p15", "cox", "ion1")) as.character(cl$species) else if (set %in% "seqc") format(round(th, 3), trim = TRUE) else as.character(cl$truth_class)
+    lab[!g] <- NA_character_
+    ulab <- if (set %in% c("p15", "cox", "ion1")) as.character(cl$species) else rep("unchanged", length(u))
+    ulab[!u] <- NA_character_
+    list(u = u, g = g, g_label = lab, u_label = ulab)
+}
+
+#' The centres of the unchanged class for one cell and contrast (D1, D2, D4). `b` is the log2 ratio of the classified rows (truth orientation), `u` and `g`
+#' as from scRefClasses, `species` the truth species of the rows. Rules: class_median (the primary), and for p15 ecoli_median and human_median
+#' (the pre-registered frame and the human centre); for SEQC all_ercc_median (the unweighted median of b - theta over every scored control, a sensitivity row).
+scRefCentres <- function(b, theta, u, g, species, set) {
+    rule <- function(name, v) c(list(rule = name), scRefInterval(v))
+    out <- list(rule("class_median", b[u & is.finite(b)]))
+    if (set %in% "p15") {
+        out[[length(out) + 1L]] <- rule("ecoli_median", b[u & species %in% "ecoli" & is.finite(b)])
+        out[[length(out) + 1L]] <- rule("human_median", b[u & species %in% "human" & is.finite(b)])
+    }
+    if (set %in% "seqc") {
+        any_c <- (u | g) & is.finite(b) & is.finite(theta)
+        out[[length(out) + 1L]] <- rule("all_ercc_median", (b - theta)[any_c])
+    }
+    out
+}
+
+#' M1 to M4 rows of one cell, contrast and truth id: per centre rule one "unchanged" row (n, centre, mean, interval, coverage, M2 about the centre and
+#' about 0) and one row per changed group (class median, expected ratio, M3 error and recovered share relative to the unchanged class and as tested, M4).
+scRefMeasureRows <- function(b, theta, cls, species, set, meta) {
+    u <- cls$u; g <- cls$g
+    centres <- scRefCentres(b, theta, u, g, species, set)
+    groups <- sort(unique(stats::na.omit(cls$g_label[g])))
+    rows <- list()
+    for (ce in centres) {
+        cval <- ce$median
+        bu <- b[u & is.finite(b)]
+        rows[[length(rows) + 1L]] <- data.frame(rule = ce$rule, class_kind = "unchanged", class = "all", n = ce$n, centre = cval, mean = ce$mean,
+            int_lo = ce$lo, int_hi = ce$hi, coverage = ce$coverage, m2_about_centre = if (length(bu) && is.finite(cval)) stats::median(abs(bu - cval)) else NA_real_,
+            m2_about_zero = if (length(bu)) stats::median(abs(bu)) else NA_real_, class_median = NA_real_, expected = NA_real_, m3_err_ref = NA_real_,
+            m3_share_ref = NA_real_, m3_err_zero = NA_real_, m3_share_zero = NA_real_, m4_auc = NA_real_, n_unchanged = length(bu), status = ce$status,
+            stringsAsFactors = FALSE)
+        for (gl in groups) {
+            sel <- g & cls$g_label %in% gl & is.finite(b)
+            if (!any(sel)) next
+            tg <- stats::median(theta[sel]); mg <- stats::median(b[sel])
+            rows[[length(rows) + 1L]] <- data.frame(rule = ce$rule, class_kind = "changed", class = gl, n = sum(sel), centre = cval, mean = NA_real_,
+                int_lo = NA_real_, int_hi = NA_real_, coverage = NA_real_, m2_about_centre = NA_real_, m2_about_zero = NA_real_, class_median = mg, expected = tg,
+                m3_err_ref = if (is.finite(cval)) mg - cval - tg else NA_real_, m3_share_ref = if (is.finite(cval)) (mg - cval) / tg else NA_real_,
+                m3_err_zero = mg - tg, m3_share_zero = mg / tg, m4_auc = scRefAuc(sign(tg) * b[sel], sign(tg) * b[u & is.finite(b)]), n_unchanged = length(bu),
+                status = ce$status, stringsAsFactors = FALSE)
+        }
+    }
+    out <- do.call(rbind, rows)
+    cbind(meta[rep(1L, nrow(out)), , drop = FALSE], out, row.names = NULL)
+}
+
+#' The standard error and degrees of freedom of the application's own fit for one cell: `fit-stats.tsv` of the private cell folder, written inside the cell
+#' session (k448CaptureFits). Returns the table `scMatchModerated` reads (`feature_id, coef, estimate, se, t, df_total`, feature ids as in `da.tsv`) and a status:
+#' "absent" (no file: an instrument failure of M5 to M7, VAL-1125 (c)), "no_df" (the capture ran and holds no degrees of freedom: the valid result "not computed"),
+#' or "ok". The ids of the file are the application's; `da-app.tsv` and `da.tsv` are the same table row for row (the key remap), as in scRefitModerated.
+scReadFitStats <- function(cell_dir) {
+    f <- file.path(cell_dir, "fit-stats.tsv")
+    cap_f <- file.path(cell_dir, "fit-capture.tsv")
+    cap <- if (file.exists(cap_f)) tryCatch(scReadTsv(cap_f, id_cols = c("run", "status", "note", "expected_source", "source_read", "da_model", "expected_model")), error = function(e) NULL)
+    cst <- if (!is.null(cap) && nrow(cap) && "status" %in% names(cap)) as.character(cap$status[[1L]]) else NA_character_
+    # the capture's own account (k448CaptureFits): the lifecycle switch is labelled; a wrong source or model, no fit or a failed capture is an instrument failure (K448D-16)
+    if (identical(cst, "test_switch_absent")) return(list(status = "switch"))
+    if (!is.na(cst) && !cst %in% c("ok", "no_df", "test_switch_no_df")) return(list(status = "absent", note = cst))
+    if (!file.exists(f)) return(list(status = "absent"))
+    fs <- tryCatch(scReadTsv(f, id_cols = c("feature_id", "assay", "contrast", "coef", "source", "status")), error = function(e) NULL)
+    if (is.null(fs) || !nrow(fs) || !all(c("feature_id", "coef", "est", "se", "df") %in% names(fs))) return(list(status = "absent"))
+    if (!any(is.finite(fs$se) & is.finite(fs$df))) return(list(status = "no_df", n_rows = nrow(fs)))
+    ids <- as.character(fs$feature_id)
+    assay <- if ("assay" %in% names(fs)) as.character(fs$assay) else rep("all", nrow(fs))
+    app_f <- file.path(cell_dir, "da-app.tsv")
+    if (file.exists(app_f)) {
+        a <- scReadTsv(app_f)
+        b <- scReadTsv(file.path(cell_dir, "da.tsv"))
+        if (nrow(a) != nrow(b)) return(list(status = "absent"))
+        from <- paste(if ("assay" %in% names(a)) a$assay else "all", a$feature_id, sep = "\r")
+        keep <- !duplicated(from)
+        ids <- as.character(b$feature_id)[keep][match(paste(assay, ids, sep = "\r"), from[keep])]
+    }
+    ok <- !is.na(ids) & is.finite(fs$se) & fs$se > 0 & is.finite(fs$df)
+    mod <- data.frame(feature_id = ids[ok], coef = as.character(fs$coef[ok]), estimate = fs$est[ok], se = fs$se[ok],
+                      t = fs$est[ok] / fs$se[ok], df_total = fs$df[ok], t_fit = if ("t_fit" %in% names(fs)) fs$t_fit[ok] else NA_real_, stringsAsFactors = FALSE)
+    src <- if ("source" %in% names(fs)) paste(sort(unique(as.character(fs$source))), collapse = ",") else ""
+    list(status = "ok", mod = mod, source = src, n_rows = nrow(fs), note = if (!is.null(cap) && "da_model" %in% names(cap)) as.character(cap$da_model[[1L]]) else "")
+}
+
+#' F2 and its second reading for one cell and contrast: the source reproduces the application's raw p (1e-6 relative) and log2 ratio (1e-8), by
+#' `scMatchModerated`; and the fit's own t equals estimate / se (1e-8 relative) on the matched coefficient. Returns the match and the readings.
+scRefMatchFit <- function(d, fs) {
+    if (is.null(fs) || !identical(fs$status, "ok")) {
+        why <- if (identical(fs$status, "no_df")) "the captured fit holds no degrees of freedom" else if (identical(fs$status, "switch")) "lifecycle switch: the capture was withheld on purpose"
+               else paste0("no captured fit (instrument failure: the capture file is absent, unreadable or from an undeclared source or model", if (nzchar(fs$note %||% "")) paste0(": ", fs$note) else "", ")")
+        return(list(match = list(status = scNC(why), se = rep(NA_real_, nrow(d)), df = rep(NA_real_, nrow(d)), max_rel_dev = NA_real_, coef = NA_character_),
+                    class = switch(fs$status, no_df = "no_df", switch = "switch", "capture_absent"), t_dev = NA_real_, lfc_dev = NA_real_, source = ""))
+    }
+    mm <- scMatchModerated(d, fs$mod, why = "no captured fit")
+    t_dev <- NA_real_; lfc_dev <- NA_real_
+    if (identical(mm$status, "computed")) {
+        mc <- fs$mod[fs$mod$coef == mm$coef & fs$mod$feature_id %in% d$feature_id, , drop = FALSE]
+        ok <- is.finite(mc$t_fit) & is.finite(mc$t) & mc$t != 0
+        t_dev <- if (any(ok)) max(abs(mc$t_fit[ok] - mc$t[ok]) / abs(mc$t[ok])) else NA_real_
+        m <- match(d$feature_id, mc$feature_id)
+        okd <- is.finite(d$p) & !is.na(m)
+        lfc_dev <- if (any(okd)) max(abs(mc$estimate[m[okd]] - d$log2fc[okd])) else NA_real_
+    }
+    list(match = mm, class = if (identical(mm$status, "computed")) "computed" else "f2_failed", t_dev = t_dev, lfc_dev = lfc_dev, source = fs$source)
+}
+
+#' The called features of one reference point (M5): t = (b - point) / se, p = 2 pt(-|t|, df), Benjamini-Hochberg over every tested feature with a standard
+#' error and degrees of freedom (the application's own family), called when the adjusted p is below `alpha`.
+scRefCall <- function(b, se, df, point, alpha = SC_REF_ALPHA) {
+    use <- is.finite(b) & is.finite(se) & se > 0 & is.finite(df)
+    p <- rep(NA_real_, length(b))
+    p[use] <- 2 * stats::pt(-abs((b[use] - point) / se[use]), df[use])
+    padj <- scRefBh(p, use)
+    list(use = use, p = p, padj = padj, called = use & padj < alpha)
+}
+
+#' M5 rows of one cell and contrast: for each reference point (zero; the class median; its interval ends; the p15 species centres), per class of the
+#' tested features: tested, in the family, called, above and below the point, called in the expected direction and in the wrong one; and the scorer's own
+#' false discovery proportion and recall (a wrong-sign call on a changed feature is false). Also the F3 identity at zero and the family size (F7).
+scRefCallRows <- function(b, theta, cl, cls, set, meta, fitres, centres, app_adj, app_called, n_tested) {
+    mm <- fitres$match
+    base <- function(point, rule, value, kind, cname, ...) {
+        data.frame(point = point, rule = rule, point_value = value, class_kind = kind, class = cname, n_tested = NA_integer_, n_in_family = NA_integer_, n_called = NA_integer_,
+                   n_above = NA_integer_, n_below = NA_integer_, n_called_expected = NA_integer_, n_called_wrong = NA_integer_, n_false = NA_integer_, n_calls = NA_integer_,
+                   fdp = NA_real_, recall = NA_real_, status = mm$status, source = fitres$source %||% "", f2_max_rel_p = mm$max_rel_dev %||% NA_real_,
+                   f2_lfc_dev = fitres$lfc_dev, f2_t_dev = fitres$t_dev, f3_max_rel = NA_real_, f3_call_diff = NA_integer_, f7_tested = as.integer(n_tested),
+                   stringsAsFactors = FALSE)
+    }
+    pts <- list(list(point = "zero", rule = "zero", value = 0))
+    for (ce in centres) {
+        if (identical(ce$rule, "all_ercc_median")) next
+        pts[[length(pts) + 1L]] <- list(point = "c", rule = ce$rule, value = ce$median)
+        if (identical(ce$rule, "class_median") && identical(ce$status, "computed")) {
+            pts[[length(pts) + 1L]] <- list(point = "c_lo", rule = ce$rule, value = ce$lo)
+            pts[[length(pts) + 1L]] <- list(point = "c_hi", rule = ce$rule, value = ce$hi)
+        }
+    }
+    if (!identical(mm$status, "computed")) {      # one row per point: nothing is computed (no fallback, no approximation)
+        return(do.call(rbind, lapply(pts, function(pt) cbind(meta[1L, , drop = FALSE], base(pt$point, pt$rule, pt$value, "all", "all"), row.names = NULL))))
+    }
+    se <- mm$se; df <- mm$df
+    rows <- list()
+    sp <- as.character(cl$species)
+    for (pt in pts) {
+        if (!is.finite(pt$value)) next
+        ca <- scRefCall(b, se, df, pt$value)
+        in_fam <- sum(ca$use)
+        sg <- ifelse(is.finite(theta) & theta != 0, sign(theta), NA_real_)
+        one <- function(sel, kind, cname) {
+            r <- base(pt$point, pt$rule, pt$value, kind, cname)
+            r$n_tested <- sum(sel); r$n_in_family <- sum(sel & ca$use); r$n_called <- sum(sel & ca$called)
+            r$n_above <- sum(sel & ca$called & b > pt$value); r$n_below <- sum(sel & ca$called & b < pt$value)
+            if (identical(kind, "changed")) {
+                dirn <- sign(b - pt$value) == sg
+                r$n_called_expected <- sum(sel & ca$called & dirn); r$n_called_wrong <- sum(sel & ca$called & !dirn)
+            }
+            r
+        }
+        for (ul in sort(unique(stats::na.omit(cls$u_label[cls$u])))) rows[[length(rows) + 1L]] <- one(cls$u & cls$u_label %in% ul, "unchanged", ul)
+        for (gl in sort(unique(stats::na.omit(cls$g_label[cls$g])))) rows[[length(rows) + 1L]] <- one(cls$g & cls$g_label %in% gl, "changed", gl)
+        scored <- cls$u | cls$g
+        rows[[length(rows) + 1L]] <- one(!scored, "not_scored", "not_scored")
+        # the scorer's own measures over the scored features (scTruthAccuracy): calls on scored features, null calls plus wrong-sign calls on changed ones
+        called <- ca$called & is.finite(b)
+        wrong <- cls$g & called & sign(b - pt$value) != sg
+        n_calls <- sum(called & scored); n_false <- sum(called & cls$u) + sum(wrong)
+        allr <- base(pt$point, pt$rule, pt$value, "all", "all")
+        allr$n_tested <- length(b); allr$n_in_family <- in_fam; allr$n_called <- sum(ca$called)
+        allr$n_calls <- n_calls; allr$n_false <- n_false; allr$fdp <- if (n_calls == 0L) 0 else n_false / n_calls
+        nchg <- sum(cls$g & is.finite(b))
+        allr$recall <- if (nchg) sum(called & cls$g & !wrong) / nchg else NA_real_
+        if (identical(pt$point, "zero")) {      # F3: at 0 the recomputed adjusted p and calls are the application's own
+            both <- is.finite(ca$padj) & is.finite(app_adj)
+            allr$f3_max_rel <- if (any(both)) max(abs(ca$padj[both] - app_adj[both]) / pmax(app_adj[both], 1e-300)) else NA_real_
+            allr$f3_call_diff <- sum(ca$called != (app_called %in% TRUE))
+        }
+        rows[[length(rows) + 1L]] <- allr
+    }
+    out <- do.call(rbind, rows)
+    cbind(meta[rep(1L, nrow(out)), , drop = FALSE], out, row.names = NULL)
+}
+
+#' Recall and precision along a ranking (M6). `rows`: `p` (the ranking value, ascending), `tie` (absolute log2 ratio, descending), `key`, `changed`; `n_changed`
+#' the changed features of the key set (misses included), `n_human` the unchanged features of the set, `paper` the class sizes. Returns one row per cut-off.
+scRefPrCurve <- function(rows, n_changed, n_human, paper = SC_REF_PAPER_N) {
+    o <- order(rows$p, -rows$tie, rows$key)
+    r <- rows[o, , drop = FALSE]
+    called <- seq_len(nrow(r)); tp <- cumsum(r$changed); fp <- called - tp
+    rec <- if (n_changed > 0) tp / n_changed else rep(NA_real_, length(tp))
+    fr <- if (n_human > 0) fp / n_human else rep(NA_real_, length(fp))
+    data.frame(n_called = called, recall = rec, precision = tp / called,
+               precision_paper = ifelse(rec * paper[["ecoli"]] + fr * paper[["human"]] > 0, rec * paper[["ecoli"]] / (rec * paper[["ecoli"]] + fr * paper[["human"]]), NA_real_))
+}
+
+#' The largest recall among the cut-offs whose precision is at least `target` (ties: the largest cut-off), as `scRecallAtPrecision`; "not reached" when none.
+scRefPrAt <- function(cv, target, col = "precision") {
+    ok <- which(cv[[col]] >= target)
+    if (!length(ok)) return(list(status = "not reached", recall = NA_real_, n_called = NA_real_))
+    i <- max(ok[cv$recall[ok] == max(cv$recall[ok])])
+    list(status = "computed", recall = cv$recall[[i]], n_called = cv$n_called[[i]])
+}
+
+#' Precision at each grid recall: the highest precision among the cut-offs with at least that recall (NA where none)
+scRefPrGrid <- function(cv, grid = SC_REF_GRID) {
+    vapply(grid, function(g) { ok <- which(cv$recall >= g - 1e-12); if (length(ok)) max(cv$precision[ok]) else NA_real_ }, numeric(1))
+}
+
+#' M6 for Cox: the 2 x 2 (two-sided or signed; against 0 or against the human centre) on the key sets KS-rec (the scorer's own recall rows), KS-union (KS-rec plus
+#' the paper's E. coli keys the application did not test, as misses) and KS-paper (the paper's key set; tested features outside it are not ranked). Anchor
+#' (F9): cell A (two-sided, against 0) on KS-rec is the recorded `scRecallAtPrecision` value. `paper_keys`: data frame `key, species`, or NULL.
+scRefPrRows <- function(d_truth, cl, b, se, df, theta, centre, meta, paper_keys = NULL, truth = NULL, paper_n = SC_REF_PAPER_N) {
+    scored <- cl$role %in% c("null", "positive") & !is.na(cl$key_row)
+    ok <- scored & is.finite(b) & is.finite(se) & se > 0 & is.finite(df)
+    key <- cl$key_row
+    chg <- cl$role %in% "positive" & is.finite(theta) & theta != 0
+    dirn <- if (any(chg & ok)) sign(stats::median(theta[chg & ok])) else 1
+    rank_p <- function(ref, signed) {
+        t <- (b - ref) / se
+        if (signed) stats::pt(-dirn * t, df) else 2 * stats::pt(-abs(t), df)
+    }
+    cells <- list(A = list(rank = "two_sided", ref = "zero", p = cl$p_app, tie = abs(b)),
+                  B = list(rank = "signed", ref = "zero", p = rank_p(0, TRUE), tie = abs(b)),
+                  C = list(rank = "two_sided", ref = "c", p = rank_p(centre, FALSE), tie = abs(b - centre)),
+                  D = list(rank = "signed", ref = "c", p = rank_p(centre, TRUE), tie = abs(b - centre)))
+    # the paper's key set is accepted only when KIT-161's group counts hold (within 2 % of the paper's): a build outside them is "not computed" (K448D-18)
+    paper_e <- if (!is.null(paper_keys)) paper_keys$key[paper_keys$species %in% "ecoli"] else NULL
+    paper_why <- if (is.null(paper_keys)) "paper key set not built" else {
+        nh <- sum(paper_keys$species %in% "human"); ne <- length(paper_e)
+        if (abs(nh - paper_n[["human"]]) <= 0.02 * paper_n[["human"]] && abs(ne - paper_n[["ecoli"]]) <= 0.02 * paper_n[["ecoli"]]) NULL
+        else sprintf("paper key set not reproduced (%d human, %d E. coli against %d and %d)", nh, ne, as.integer(paper_n[["human"]]), as.integer(paper_n[["ecoli"]]))
+    }
+    sets <- list(`KS-rec` = list(sel = ok, n_changed = sum(ok & chg), n_human = sum(ok & !chg), paper_basis = TRUE))
+    # KS-union (S6's union view): the scored truth keys of the changed class; one with no tested feature is a miss. From the truth file alone.
+    tp <- if (!is.null(truth)) scTruthPrep(truth)$table else NULL
+    miss <- if (!is.null(tp)) setdiff(tp$key[tp$role %in% "positive"], key[ok & chg]) else character()
+    sets[["KS-union"]] <- list(sel = ok, n_changed = sum(ok & chg) + length(miss), n_human = sum(ok & !chg), paper_basis = TRUE)
+    if (is.null(paper_why)) {
+        inset <- ok & key %in% paper_keys$key
+        sets[["KS-paper"]] <- list(sel = inset, n_changed = length(paper_e), n_human = sum(inset & !chg), paper_basis = FALSE)
+    }
+    rows <- list(); curves <- list()
+    add_row <- function(ks, cn, cell, basis, tg, res, n_extra) {
+        data.frame(key_set = ks, cell = cn, ranking = cell$rank, reference = cell$ref, size_basis = basis, target = tg, recall = res$recall, n_called = res$n_called,
+                   status = res$status, n_changed = n_extra$n_changed, n_unchanged = n_extra$n_human, stringsAsFactors = FALSE)
+    }
+    for (ks in names(sets)) {
+        s <- sets[[ks]]
+        for (cn in names(cells)) {
+            cell <- cells[[cn]]
+            rr <- data.frame(p = cell$p[s$sel], tie = cell$tie[s$sel], key = key[s$sel], changed = chg[s$sel], stringsAsFactors = FALSE)
+            cv <- scRefPrCurve(rr, s$n_changed, s$n_human)
+            for (tg in SC_REF_TARGETS) {
+                rows[[length(rows) + 1L]] <- add_row(ks, cn, cell, "observed", tg, scRefPrAt(cv, tg), s)
+                if (s$paper_basis) rows[[length(rows) + 1L]] <- add_row(ks, cn, cell, "paper_sizes", tg, scRefPrAt(cv, tg, "precision_paper"), s)
+            }
+            curves[[length(curves) + 1L]] <- data.frame(key_set = ks, cell = cn, ranking = cell$rank, reference = cell$ref, recall_grid = SC_REF_GRID, precision = scRefPrGrid(cv),
+                                                        stringsAsFactors = FALSE)
+        }
+    }
+    if (!is.null(paper_why)) {
+        rows[[length(rows) + 1L]] <- data.frame(key_set = "KS-paper", cell = "all", ranking = NA_character_, reference = NA_character_, size_basis = "observed", target = NA_real_,
+                                                recall = NA_real_, n_called = NA_real_, status = scNC(paper_why), n_changed = NA_real_, n_unchanged = NA_real_, stringsAsFactors = FALSE)
+    }
+    pr <- do.call(rbind, rows)
+    a <- pr$key_set == "KS-rec" & pr$cell == "A" & pr$size_basis == "observed"
+    pr$anchor_expected <- ifelse(a, "not reached", NA_character_)
+    pr$anchor_ok <- ifelse(a, pr$status == "not reached", NA)
+    m <- function(x) cbind(meta[rep(1L, nrow(x)), , drop = FALSE], x, row.names = NULL)
+    list(pr = m(pr), curve = m(do.call(rbind, curves)))
+}
+
+#' All referenced outputs of one cell, contrast and truth id. `d_truth` is the DA table in the truth contrast's orientation, `d_app` as the application wrote
+#' it (the orientation of the standard error and degrees of freedom), `tr` the truth, `fs` the result of `scReadFitStats` (NULL where the route has no
+#' referenced calls: SEQC, VAL-1126 D3). Aggregates only.
+scRefCell <- function(d_truth, d_app, tr, meta, assay, contrast, truth_id, fs = NULL, paper_keys = NULL, paper_n = SC_REF_PAPER_N) {
+    cl <- scFeatureClassify(d_truth, tr)
+    r <- cl$row
+    b <- d_truth$log2fc[r]
+    cls <- scRefClasses(cl, as.character(meta$set))
+    mrow <- cbind(as.data.frame(lapply(meta[c("run", "set", "unit", "route", "option", "variant", "design")], as.character), stringsAsFactors = FALSE),
+                  assay = as.character(assay), contrast = as.character(contrast), truth_id = as.character(truth_id), stringsAsFactors = FALSE)
+    measures <- scRefMeasureRows(b, cl$theta, cls, as.character(cl$species), as.character(meta$set), mrow)
+    out <- list(measures = measures, calls = NULL, pr = NULL, curve = NULL)
+    if (is.null(fs)) return(out)
+    fitres <- scRefMatchFit(d_app, fs)
+    centres <- scRefCentres(b, cl$theta, cls$u, cls$g, as.character(cl$species), as.character(meta$set))
+    app_adj <- if ("adj_p" %in% names(d_truth)) d_truth$adj_p[r] else rep(NA_real_, length(r))
+    out$calls <- scRefCallRows(b, cl$theta, cl, cls, as.character(meta$set), mrow, fitres, centres, app_adj, d_truth$called[r], sum(is.finite(d_truth$p)))
+    mm <- fitres$match
+    if (identical(as.character(meta$set), "cox") && identical(mm$status, "computed")) {
+        cen <- centres[[1L]]$median
+        cl$key_row <- as.character(d_truth$key[r]); cl$p_app <- d_truth$p[r]
+        pr <- scRefPrRows(d_truth, cl, b, mm$se[r], mm$df[r], cl$theta, cen, mrow, paper_keys, truth = tr, paper_n = paper_n)
+        out$pr <- pr$pr; out$curve <- pr$curve
+    }
+    out
+}
+
+#' The checks of one cell's referenced calls, one row per check (F2 to F4, F7, F9): value, expectation, pass. Cell-level, aggregates only.
+scRefChecks <- function(calls, pr = NULL) {
+    if (is.null(calls) || !nrow(calls)) return(NULL)
+    key <- unique(calls[, c(SC_REF_META), drop = FALSE])
+    rows <- list()
+    for (i in seq_len(nrow(key))) {
+        m <- calls$run == key$run[[i]] & calls$assay == key$assay[[i]] & calls$contrast == key$contrast[[i]] & calls$truth_id == key$truth_id[[i]]
+        cc <- calls[m, , drop = FALSE]
+        add <- function(check, value, expected, pass) rows[[length(rows) + 1L]] <<- cbind(key[i, , drop = FALSE], data.frame(check = check, value = value, expected = expected,
+                                                                                                         pass = pass, stringsAsFactors = FALSE), row.names = NULL)
+        st <- cc$status[[1L]]
+        add("capture_status", NA_real_, "computed", identical(st, "computed"))
+        if (!identical(st, "computed")) next
+        add("F2_p_rel_dev", cc$f2_max_rel_p[[1L]], "< 1e-6", is.finite(cc$f2_max_rel_p[[1L]]) && cc$f2_max_rel_p[[1L]] < 1e-6)
+        add("F2_lfc_dev", cc$f2_lfc_dev[[1L]], "< 1e-8", is.finite(cc$f2_lfc_dev[[1L]]) && cc$f2_lfc_dev[[1L]] < 1e-8)
+        add("F2_t_dev", cc$f2_t_dev[[1L]], "< 1e-8 (or no t)", is.na(cc$f2_t_dev[[1L]]) || cc$f2_t_dev[[1L]] < 1e-8)
+        if (identical(as.character(cc$set[[1L]]), "cox")) {      # F4: the Cox anchor of VAL-1013 at the human median
+            h <- cc[cc$point == "c" & cc$rule == "class_median" & cc$class_kind == "unchanged" & cc$class == "human", , drop = FALSE]
+            e <- cc[cc$point == "c" & cc$rule == "class_median" & cc$class_kind == "changed" & cc$class == "ecoli", , drop = FALSE]
+            n <- cc[cc$point == "c" & cc$rule == "class_median" & cc$class_kind == "not_scored", , drop = FALSE]
+            got <- c(if (nrow(h)) c(h$n_called, h$n_above, h$n_below, h$n_tested) else rep(NA, 4), if (nrow(e)) c(e$n_called, e$n_in_family) else rep(NA, 2),
+                     if (nrow(n)) c(n$n_called, n$n_in_family) else rep(NA, 2))
+            add("F4_cox_anchor", NA_real_, "human 282 (97 up, 185 down) of 2122; E. coli 1462 of 1541; not scored 215 of 1348",
+                identical(as.integer(got), c(282L, 97L, 185L, 2122L, 1462L, 1541L, 215L, 1348L)))
+        }
+        z <- cc[cc$point == "zero" & cc$class_kind == "all", , drop = FALSE]
+        if (nrow(z)) {
+            add("F3_adj_p_rel", z$f3_max_rel[[1L]], "< 1e-9", is.finite(z$f3_max_rel[[1L]]) && z$f3_max_rel[[1L]] < 1e-9)
+            add("F3_calls", z$f3_call_diff[[1L]], "0", identical(as.integer(z$f3_call_diff[[1L]]), 0L))
+            add("F7_family", z$n_in_family[[1L]], as.character(z$f7_tested[[1L]]), identical(as.integer(z$n_in_family[[1L]]), as.integer(z$f7_tested[[1L]])))
+        }
+    }
+    out <- do.call(rbind, rows)
+    if (!is.null(pr) && nrow(pr)) {
+        a <- pr[!is.na(pr$anchor_ok), , drop = FALSE]
+        for (i in seq_len(nrow(a))) rows[[length(rows) + 1L]] <- cbind(a[i, SC_REF_META, drop = FALSE], data.frame(check = paste0("F9_anchor_", a$target[[i]]), value = NA_real_,
+                                                                      expected = "not reached", pass = isTRUE(a$anchor_ok[[i]]), stringsAsFactors = FALSE), row.names = NULL)
+        out <- do.call(rbind, rows)
+    }
+    out
+}
+
+#' M7: the pooled false discovery proportion over the contrasts of one cell, from the M5 rows (calls over the scored features, false = null calls plus
+#' wrong-sign calls), per reference point and rule. TMT sets only (the publications' measure).
+scRefPooled <- function(calls) {
+    a <- calls[calls$class_kind == "all" & is.finite(calls$n_calls), , drop = FALSE]
+    if (!nrow(a)) return(NULL)
+    key <- paste(a$run, a$truth_id, a$assay, a$point, a$rule, sep = "\r")
+    do.call(rbind, lapply(split(seq_len(nrow(a)), key), function(ix) {
+        x <- a[ix, , drop = FALSE]
+        cbind(x[1L, c("run", "set", "unit", "route", "option", "variant", "design", "assay", "truth_id", "point", "rule"), drop = FALSE], contrast = "pooled", n_contrasts = nrow(x),
+              n_calls = sum(x$n_calls), n_false = sum(x$n_false), pooled_fdp = if (sum(x$n_calls)) sum(x$n_false) / sum(x$n_calls) else 0, row.names = NULL)
+    }))
+}
+
+#' The paper key set of the Cox data (KS-paper, R2.3): `key, species` from the file named by the option `k448.paper_keys` (written by the request's first script),
+#' or NULL where there is none. Keys are read in the job only; no output carries one.
+scReadPaperKeys <- function() {
+    f <- getOption("k448.paper_keys")
+    if (is.null(f) || !nzchar(f) || !file.exists(f)) return(NULL)
+    x <- tryCatch(scReadTsv(f, id_cols = c("key", "species")), error = function(e) NULL)
+    if (is.null(x) || !all(c("key", "species") %in% names(x))) NULL else x
+}
+
+#' The files of the referenced measures (aggregates only; no feature key, no per-feature value): `ref-measures.tsv` (M1 to M4), `ref-calls.tsv` (M5, and the
+#' pooled M7 rows of the TMT sets), `ref-pr-cox.tsv` and `ref-pr-cox-curve.tsv` (M6), `ref-checks.tsv` (F2 to F4, F7, F9) and `ref-errors.tsv`.
+scWriteRefExport <- function(ref_all, out_dir) {
+    pick <- function(nm) { x <- Filter(Negate(is.null), lapply(ref_all, `[[`, nm)); if (length(x)) do.call(rbind, x) }
+    meas <- pick("measures"); calls <- pick("calls"); pr <- pick("pr"); curve <- pick("curve"); err <- pick("error")
+    if (!is.null(meas)) scWriteTsv(meas, file.path(out_dir, "ref-measures.tsv"))
+    if (!is.null(calls)) {
+        scWriteTsv(calls, file.path(out_dir, "ref-calls.tsv"))
+        tmt <- calls[calls$set %in% c("tmt", "tmt_tech"), , drop = FALSE]
+        pooled <- if (nrow(tmt)) scRefPooled(tmt)
+        if (!is.null(pooled)) scWriteTsv(pooled, file.path(out_dir, "ref-calls-pooled.tsv"))
+    }
+    if (!is.null(pr)) scWriteTsv(pr, file.path(out_dir, "ref-pr-cox.tsv"))
+    if (!is.null(curve)) scWriteTsv(curve, file.path(out_dir, "ref-pr-cox-curve.tsv"))
+    chk <- if (!is.null(calls)) scRefChecks(calls, pr)
+    if (!is.null(chk)) scWriteTsv(chk, file.path(out_dir, "ref-checks.tsv"))
+    if (!is.null(err)) scWriteTsv(err, file.path(out_dir, "ref-errors.tsv"))
+    invisible(NULL)
 }

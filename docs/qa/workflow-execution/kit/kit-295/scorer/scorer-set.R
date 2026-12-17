@@ -147,7 +147,7 @@ scScoreRuns <- function(plan, records_dir, cells_dir, out_dir, truth_fn = NULL, 
     all_m <- list()
     das <- list()
     pca_all <- list()
-    feat_all <- list(); agg_all <- list(); fstat_all <- list(); mchk_all <- list(); mdiag_all <- list()
+    feat_all <- list(); agg_all <- list(); fstat_all <- list(); mchk_all <- list(); mdiag_all <- list(); ref_all <- list()
     for (i in seq_len(nrow(plan))) {
         row <- plan[i, , drop = FALSE]
         m <- tryCatch({
@@ -179,6 +179,7 @@ scScoreRuns <- function(plan, records_dir, cells_dir, out_dir, truth_fn = NULL, 
         if (!is.null(mc)) mchk_all[[length(mchk_all) + 1L]] <- mc
         md <- attr(m, "moderated_diag")
         if (!is.null(md)) mdiag_all[[length(mdiag_all) + 1L]] <- md
+        for (rf in attr(m, "ref")) ref_all[[length(ref_all) + 1L]] <- rf       # KIT-448: the referenced measures of the flagged cells
         all_m[[i]] <- cbind(data.frame(run = row$run, set = row$set, unit = row$unit, level = row$level, option = row$option,
                                        variant = row$variant, design = row$design, stringsAsFactors = FALSE), m)
     }
@@ -187,6 +188,7 @@ scScoreRuns <- function(plan, records_dir, cells_dir, out_dir, truth_fn = NULL, 
     # KIT-295 restart rule R1: written only when a plan row asked for it; sample-level scores, no feature-level value
     if (length(pca_all)) scWriteTsv(do.call(rbind, unname(pca_all)), file.path(out_dir, "pca-scores.tsv"))
     scWriteFeatureExport(feat_all, agg_all, fstat_all, mchk_all, plan, out_dir, features_dir, mdiag_all)
+    if (length(ref_all)) scWriteRefExport(ref_all, out_dir)
     if (isTRUE(set_layer)) scSetLayer(plan, metrics, das, out_dir)
     invisible(metrics)
 }

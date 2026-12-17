@@ -461,6 +461,13 @@ for (unit_id in unit_ids) {
                 writeLines(unique(keys[!is.na(keys) & nzchar(keys)]), kf)
                 kf
             }
+            if (identical(Sys.getenv("K448_REF"), "1") && grepl("^cox", set_id, ignore.case = TRUE)) {      # KIT-448: the paper's key set of the Cox data (R2.3), private to the job; only the two counts leave
+                tryCatch({
+                    pk <- k448CoxPaperKeys(env, data_dir, if (!is.null(unit$dataset)) as.character(unit$dataset) else "cox")
+                    k295Write(pk, file.path(job, "paper-keys-cox.tsv"))
+                    k295Write(data.frame(n_human = sum(pk$species == "human"), n_ecoli = sum(pk$species == "ecoli"), paper_human = 3453L, paper_ecoli = 1556L), file.path(out, "ref-paper-keyset.tsv"))
+                }, error = function(e) writeLines(paste(class(e)[[1L]], substr(conditionMessage(e), 1L, 200L)), file.path(out, "ref-paper-keyset-error.txt")))
+            }
             plan <- k295BuildPlan(allx, config,
                 design_file_of = function(run) file.path(cells_work, run, "design.tsv"),
                 primary_of = function(run) { p <- file.path(cells_work, run, "primary-groups.txt"); if (file.exists(p)) readLines(p, n = 1L) else "" },
