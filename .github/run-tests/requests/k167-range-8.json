@@ -1,0 +1,45 @@
+{
+  "requested_by": "KIT-167 range-mode fold-ins, VAL-54 instrument rerun 1 of 3 (T-FOLD-2 data byte, split from the worktree directory, lint reflow); ceiling 0.25 rh",
+  "label": "KIT-167 range fold-ins rerun 2dede20f",
+  "package_commit": "2dede20f7d550bf994f2831da1bf4d01974eabb7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "lintr"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167-ff-out",
+        "--files",
+        "range-members,range-fold,inputs,valrun",
+        "--lint"
+      ],
+      "env": {},
+      "out": "k167-ff-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 8
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/split-range-fold.R",
+      "args": [
+        "k167-split-out",
+        "a874382ca9259a3dc1916ea464f3911fe94ea022"
+      ],
+      "env": {},
+      "out": "k167-split-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
