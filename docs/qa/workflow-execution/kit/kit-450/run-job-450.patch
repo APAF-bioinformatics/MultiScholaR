@@ -56,7 +56,7 @@
 +    cols <- intersect(names(tbl), as.character(dm[[sc]]))
 +    if (!length(cols) || !pick$id %in% names(tbl)) stop("the id column or the sample columns are missing")
 +    m <- as.matrix(tbl[, cols, drop = FALSE]); storage.mode(m) <- "double"; rownames(m) <- as.character(tbl[[pick$id]])
-+    ann <- obj@annotation_id_column
++    ann <- if ("annotation_id_column" %in% sn) obj@annotation_id_column else NA_character_
 +    list(m = m, ann = if (length(ann) == 1L && !is.na(ann) && ann %in% names(tbl)) as.character(tbl[[ann]]) else rownames(m), design = dm[, intersect(c(sc, "group"), names(dm)), drop = FALSE])
 +}
 +k450_write_matrix <- function(m, f) utils::write.table(cbind(id = rownames(m), as.data.frame(m, check.names = FALSE)), f, sep = "\t", quote = FALSE, row.names = FALSE, na = "")
