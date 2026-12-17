@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-167 r1.4 (VAL-1166): check-declaration phase lifecycle, no cells",
+  "label": "KIT-167 r1.4 check-declaration lifecycle 6923d591",
+  "package_commit": "6923d5919043afd400d0ee71df26017f4bfb186c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/check-declaration.R",
+      "args": [
+        "lifecycle"
+      ],
+      "env": {},
+      "out": "k167d-decl",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
