@@ -1,0 +1,71 @@
+--- a/run-job.R	2026-12-17 16:36:33.419477945 +1100
++++ b/run-job.R	2026-12-17 16:36:33.435679733 +1100
+@@ -610,6 +610,59 @@
+     list(status = "completed")
+ }
+ 
++# --- KIT-447 (post hoc, descriptive; not part of the counted benchmark) -----------------------------------------------------
++# One unit kind, `kit447_factor`: the job's full-n model (enrich_model(), as the calibration and the permuted-factor null train it), then
++# for each factor and for the protein and the RNA view the ranking and the mapped list (the steps of with_ranking(), with the factor as
++# an argument) and the values the package's correlated tests read (integrationEnrichmentTestValues()). Everything is written to one file
++# in the runner-only folder KIT447_PRIVATE; nothing of it is uploaded. The reference list of with_ranking() for the scored factor is
++# kept beside it, so the analysis can check that the two routes give the same list.
++run_kit447_factor <- function(u, s, tag) {
++    priv <- Sys.getenv("KIT447_PRIVATE")
++    if (!nzchar(priv)) k347_stop("KIT447_PRIVATE is not set")
++    dir.create(priv, recursive = TRUE, showWarnings = FALSE)
++    m <- enrich_model(u, s); k347_set_context(rec, tag)
++    results <- m$results
++    fv <- results$results$factor_values
++    fcols <- setdiff(names(fv), c("biological_sample", "group")); fcols <- fcols[vapply(fv[fcols], is.numeric, logical(1))]
++    w <- results$results$weights
++    views <- list(protein = enrich_view(m, "proteomics"), rna = enrich_view(m, "transcriptomics"))
++    out <- list(model_tag = m$tag, scored_factor = m$factor, scored_orientation = m$orientation, factors = fcols,
++        orientation = integration_orientation(results), factor_values = fv, association = m$assoc,
++        variance = tryCatch(k347_variance_frame(results$results$variance), error = function(e) NULL),
++        model_ids = split(as.character(w$feature_id), as.character(w$view)), samples = s[, c("patient", "icu", "sex")],
++        view_names = views, reference = list(), views = list())
++    for (vn in names(views)) out$reference[[vn]] <- with_ranking(m, views[[vn]], NULL, function(p, mapped) mapped$table)
++    manager <- m$project$manager
++    k347_step(rec, "kit447:factors", function() ns$withWorkflowStateScope(manager, function() {
++        context <- manager$.context
++        export <- context$snapshot$exports[[ns$INTEGRATION_MODEL_OPERATION]]
++        source <- export$source
++        value <- ns$hydrateSavedWorkflowEntity(context$store, export$reference)$value
++        object <- ns$readWorkflowExecutionComponents(manager, source, fields = c("features", "design_matrix", "inputs"))
++        dm <- as.data.frame(object@design_matrix)
++        out$design <<- dm[, intersect(c("biological_sample", "run", "omic", "group"), names(dm)), drop = FALSE]
++        for (vn in names(views)) {
++            view <- views[[vn]]
++            n_samples <- length(ns$integrationEnrichmentViewSamples(object, value, export$parameters, view))
++            per <- list(); shared <- NULL
++            for (f in fcols) {
++                p <- ns$integrationResolveEnrichmentParameters(list(factor = f, view = view, database = "string"), value, object, n_samples, model_parameters = export$parameters)
++                ranking <- ns$integrationEnrichmentRank(object, manager, source, value, export$parameters, p$factor, p$view, p$correlation_method, p$min_samples)
++                mapped <- ns$integrationEnrichmentMappedList(ranking, p, object@features[[p$view]])
++                values <- ns$integrationEnrichmentTestValues(object, manager, source, value, export$parameters, ranking, mapped, view)
++                if (is.null(shared)) shared <- list(y = values$y, samples = values$samples, counts = values$counts)
++                per[[f]] <- list(table = mapped$table, mapped_counts = mapped$counts, ranking = ranking$ranking, ranking_samples = ranking$samples,
++                    direction_sign = ranking$direction$sign, correlation_method = p$correlation_method, f = values$f, design = values$design,
++                    same_y = identical(dim(values$y), dim(shared$y)) && identical(rownames(values$y), rownames(shared$y)))
++            }
++            out$views[[vn]] <<- c(list(view = view, factors = per), shared)
++        }
++        invisible(NULL)
++    }))
++    saveRDS(out, file.path(priv, "kit447-factor.rds"))
++    list(status = "completed")
++}
++
+ # --- the loop -------------------------------------------------------------------------------------------------------------
+ run_unit <- function(u) {
+     tag <- u$unit
+@@ -618,7 +671,7 @@
+     append_tsv(data.frame(unit = tag, kind = u$kind, n = u$n, index = u$index, seed = unit_seed(u)), "unit-seeds.tsv")
+     current$observe <- !u$kind %in% c("integration_enrich_null", "integration_calibration"); current$seen <- list(); current$direction_ids <- character()
+     done <- tryCatch({
+-        if (u$kind == "integration_enrich_null") run_enrich_null(u, s, tag) else if (u$kind == "integration_calibration") run_calibration(u, s, tag)
++        if (u$kind == "kit447_factor") run_kit447_factor(u, s, tag) else if (u$kind == "integration_enrich_null") run_enrich_null(u, s, tag) else if (u$kind == "integration_calibration") run_calibration(u, s, tag)
+         else if (u$kind %in% c("integration", "integration_perm")) run_integration(u, s, tag) else {
+             ome <- u$omes
+             res <- run_ome(ome, u, s, tag)
