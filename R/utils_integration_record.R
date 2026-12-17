@@ -82,7 +82,8 @@ integrationRecordTexts <- function() {
         col_variance = "Variance explained in the selected features (%)",
         col_note = "Note",
         col_status_meaning = "Meaning",
-        legend_decided = "a decision recorded in the methods ledger; not expected to change",
+        # KIT-445 item 2 (DRAFT): no ledger vocabulary in the legend.
+        legend_decided = "a standard setting of the app",
         # KIT-240 (VAL-221 (4)): printed in every report; only a default that still waits carries this status.
         legend_provisional_default = "a default not yet confirmed",
         legend_user_set = "changed by the user from the default",

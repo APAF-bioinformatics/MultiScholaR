@@ -764,7 +764,11 @@ trxDaApply <- function(fit, contrast_entry) {
 #' `FDR` = Benjamini-Hochberg), sorted by p-value as the default's top table is.
 #' @noRd
 trxDaApplyVoom <- function(fit, contrast_entry, parsed, contrasts_matrix) {
-    moderated <- limma::eBayes(limma::contrasts.fit(fit, contrasts_matrix[, parsed$name, drop = FALSE]))
+    # KIT-445 (VAL-1102): trend and robust on, as every other limma path of the package; a record made before replays with
+    # eBayes' defaults (`workflowVoomModerationCurrent`, K445P-02).
+    moderation <- workflowVoomModerationCurrent()
+    moderated <- limma::eBayes(limma::contrasts.fit(fit, contrasts_matrix[, parsed$name, drop = FALSE]), trend = moderation,
+        robust = moderation)
     tested <- limma::topTable(moderated, coef = 1L, number = Inf, sort.by = "P", adjust.method = "BH")
     top_genes <- data.frame(logFC = tested$logFC, logCPM = tested$AveExpr, t = tested$t, PValue = tested$P.Value,
         FDR = tested$adj.P.Val, row.names = rownames(tested))
@@ -848,14 +852,23 @@ trxDaCount <- function(table) {
     list(up = sum(table$significant == "Up"), down = sum(table$significant == "Down"), ns = sum(table$significant == "NS"))
 }
 
+#' The limma-voom record's test text (KIT-445): the moderation as it ran.
+#' @param moderated Whether trend and robust were on.
+#' @noRd
+trxVoomTestText <- function(moderated) {
+    setting <- if (isTRUE(moderated)) "TRUE" else "FALSE"
+    sprintf("moderated t-test (eBayes, trend = %s, robust = %s)", setting, setting)
+}
+
 #' The model record of the manifest (decision 2): edgeR QL, as the kernel runs it (limma-voom when chosen, KIT-407).
 #' @noRd
 trxDaModel <- function(parameters) {
     # KIT-407 (VAL-925): the record names the test that was run; the default's record is as it was.
     if (identical(daTestMethod(parameters$da_test), "limma_voom")) {
-        return(list(model = "limma_voom", dispersion = "voom precision weights (TMM factors)", fit = "lmFit",
-            test = "moderated t-test (eBayes, trend = FALSE, robust = FALSE)", adjust = "BH", formula_used = parameters$formula,
-            w_columns = regmatches(parameters$formula, gregexpr("W_[0-9]+", parameters$formula))[[1L]], treat_applied = FALSE))
+        return(c(list(model = "limma_voom", dispersion = "voom precision weights (TMM factors)", fit = "lmFit",
+            test = trxVoomTestText(workflowVoomModerationCurrent()), adjust = "BH", formula_used = parameters$formula,
+            w_columns = regmatches(parameters$formula, gregexpr("W_[0-9]+", parameters$formula))[[1L]], treat_applied = FALSE),
+            workflowVoomModerationRecord()))
     }
     if (identical(daTestMethod(parameters$da_test), "wilcoxon")) {
         return(list(model = "wilcoxon", dispersion = "none", fit = "TMM-normalised CPM, ranks (log2 CPM, prior count 2, for the fold change)",

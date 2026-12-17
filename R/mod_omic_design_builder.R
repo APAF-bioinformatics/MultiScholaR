@@ -463,6 +463,7 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
                 removed_samples = removed_samples, result = result_rv,
                 tech_rep_selection_clear = shiny::reactiveVal(FALSE),
                 selected_runs_clear = shiny::reactiveVal(FALSE),
+                factor_selects_clear = shiny::reactiveVal(FALSE), # KIT-445 item 7: the three factor boxes after an Assign
                 selections_reset = shiny::reactiveVal(FALSE), # KIT-368 (R5): an import empties every selection box
                 omic_type = config$shell$omic_type), # KIT-331: the design-tab line's noun and transcriptomics exclusion
             adapter, builder_texts, replicate_testid, function(value) {
@@ -778,6 +779,12 @@ registerOmicsDesignSelectionInputs <- function(input, session, state) {
             contrast_group2 = input$contrast_group2))
         currentFactors <- state$factors()
         currentGroups <- state$groups()
+        # KIT-445 item 7: after a successful Assign the three factor boxes show "Select Factor" again; this observer runs
+        # because the groups changed and would send the old values back (the inputs still hold them in this flush).
+        if (isTRUE(shiny::isolate(state$factor_selects_clear()))) {
+            for (inputId in c("factor1_select", "factor2_select", "factor3_select")) selected[[inputId]] <- ""
+            state$factor_selects_clear(FALSE)
+        }
         for (inputId in names(selected)) {
             choices <- c("", if (startsWith(inputId, "factor")) currentFactors else currentGroups)
             shiny::updateSelectInput(session, inputId, choices = choices, selected = selected[[inputId]])
@@ -898,7 +905,12 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
         if (!identical(updatedDesignMatrix, state$design_matrix())) state$selected_runs_clear(TRUE)
         state$design_matrix(updatedDesignMatrix)
         shiny::updateSelectizeInput(session, "selected_runs", selected = character(0))
-        state$groups(listOmicsDesignAssignedGroups(updatedDesignMatrix))
+        # KIT-445 item 7: the factor boxes are emptied as the run box is: a flag where the groups change (the observer
+        # that re-sends the boxes runs only then), and a direct clear for an Assign that leaves the groups as they were.
+        assignedGroups <- listOmicsDesignAssignedGroups(updatedDesignMatrix)
+        if (!identical(assignedGroups, state$groups())) state$factor_selects_clear(TRUE)
+        for (inputId in c("factor1_select", "factor2_select", "factor3_select")) shiny::updateSelectInput(session, inputId, selected = "")
+        state$groups(assignedGroups)
         # KIT-337 (VAL-826): a warning only, never a refusal; no number changes.
         if (!fromNames) {
             gapWarning <- omicsDesignReplicateGapWarning(input$selected_runs, updatedDesignMatrix$replicates[

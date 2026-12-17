@@ -1293,7 +1293,9 @@ integrationResultsAssociationTable <- function(results, texts = integrationGuiTe
 #' @noRd
 integrationResultsWeightsTable <- function(results, factor, view, texts = integrationGuiTexts()) {
     top <- results$top_weights[results$top_weights$factor == factor & results$top_weights$view == view, , drop = FALSE]
-    table <- data.frame(top$rank, top$display_name, top$feature_id, sprintf("%.4g", top$weight), sprintf("%.3f", top$weight_scaled),
+    # KIT-445 item 3: the table already names its data set, so the unique-name suffix " [view]" (for plots and joins) is not shown.
+    shown <- sub(sprintf(" [%s]", view), "", top$display_name, fixed = TRUE)
+    table <- data.frame(top$rank, shown, top$feature_id, sprintf("%.4g", top$weight), sprintf("%.3f", top$weight_scaled),
         stringsAsFactors = FALSE)
     names(table) <- unname(texts[c("col_rank", "col_feature", "col_feature_id", "col_weight", "col_weight_scaled")])
     table

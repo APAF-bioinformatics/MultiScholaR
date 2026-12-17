@@ -651,8 +651,9 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
         between_run <- NULL
         normData$normalization_complete <- TRUE
         figures(readWorkflowOmicsState(binding, manager, normData$post_norm_obj), "post_norm", "Post-normalization QC plots generated")
-        advance("Running RUV-III batch correction...")
         if (!identical(settings$ruv_mode, "skip")) {
+            # KIT-445 item 1: the progress line is announced only when RUV runs (a Skip run printed it as if it did).
+            advance("Running RUV-III batch correction...")
             addLog(paste("Running RUV-III (mode:", settings$ruv_mode, ")"))
             ruv <- runWorkflowOmicsReferenceRuv(binding, manager, settings$ruv_parameters, config)
             # KIT-305: the RUV result is delivered; a failure from here on is not a RUV stop, and an earlier stop's marker is stale.
