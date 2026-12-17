@@ -64,6 +64,18 @@ p2_batch_labels <- function(labels, n) {
     ok <- length(labels) == n && !anyNA(labels) && all(labels %in% P2_BATCH_LABELS)
     list(ok = ok, detail = sprintf("%d runs: %s", length(labels), paste(sort(unique(labels)), collapse = ",")))
 }
+# K443D-18: the RNA features that joined the GFF gene table have a map_status; none at all means the count-table ids do not match the
+# GFF locus tags (an instrument defect). The floor is an instrument floor, not a result: below it the join is treated as broken.
+P2_GENE_JOIN_FLOOR <- 0.5
+p2_gene_join <- function(map_status, floor = P2_GENE_JOIN_FLOOR) {
+    n <- length(map_status)
+    matched <- sum(!is.na(map_status))
+    share <- if (n) matched / n else 0
+    counts <- table(map_status, useNA = "ifany")
+    list(ok = n > 0L && matched > 0L && share >= floor,
+        detail = sprintf("%d of %d features have a map_status (%.3f; floor %.2f); table(useNA): %s", matched, n, share, floor,
+            paste(names(counts), counts, sep = "=", collapse = " ")))
+}
 p2_norm <- function(x) gsub("\\s+", "", paste(unlist(x), collapse = ""))
 # the manifest's differential_analysis block (KIT-436): current, the stated formula, one comparison, Sera minus RPMI
 p2_da_block <- function(block, formula) {
