@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-432 Part 2 fold-ins (audit READY WITH FOLD-INS): fail-first of the new rows, base 570d83d5 = the fold-in tests on the code of 6b747b5c0, head 83dbfd7f, no check",
+  "label": "kit432fold-ff-83dbfd7f",
+  "package_commit": "83dbfd7fee3e345d77285b5571fb958bf60f22ab",
+  "base_commit": "570d83d52c70c4581a45bf1d8fd674f00f90265f",
+  "tools_ref": "",
+  "tests": [
+    "test-kit432-user-annotation-run.R",
+    "test-kit432-coverage-step.R",
+    "test-reference-mapping-enrichment.R",
+    "test-kit241-enrich-download-zip.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

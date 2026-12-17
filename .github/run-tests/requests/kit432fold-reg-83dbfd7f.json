@@ -1,0 +1,28 @@
+{
+  "requested_by": "KIT-432 Part 2 fold-ins: regression and frozen-digest files (W113, product digests) on head 83dbfd7f only, no base, no check",
+  "label": "kit432fold-reg-83dbfd7f",
+  "package_commit": "83dbfd7fee3e345d77285b5571fb958bf60f22ab",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-enrich-module.R",
+    "test-omics-enrich-core.R",
+    "test-workflow-analysis-record.R",
+    "test-kit205-enrichment-background.R",
+    "test-kit418-enrichment-background.R",
+    "test-kit215-not-tested-lists.R",
+    "test-workflow-dia-products.R",
+    "test-enrichment-significance.R",
+    "test-kit226-gprofiler-columns.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
