@@ -1,0 +1,27 @@
+{
+  "requested_by": "KIT-167 declaration validation after pin path fix (rewritten branch run-k167-validate-2)",
+  "label": "KIT-167 declaration check cd863f9b",
+  "package_commit": "cd863f9bd66a139d48ed9eed454f3b0b58912c65",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/check-declaration.R",
+      "args": [],
+      "env": {},
+      "out": "k167j-decl",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
