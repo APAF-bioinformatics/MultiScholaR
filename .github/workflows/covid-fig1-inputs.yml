@@ -4,6 +4,9 @@ name: COVID Figure 1 app inputs (encrypted delivery to the laptop)
 # as the app imports them, and uploads ONLY a tar encrypted to the laptop-only key (same scheme as the Linux preview archive:
 # random AES-256 passphrase under RSA-OAEP to .github/k158/install-public.pem). Retention 3 days. No data value is printed.
 on:
+  push:
+    branches: [run-covid-fig1-inputs]
+    paths: [.github/workflows/covid-fig1-inputs.yml]
   workflow_dispatch:
 
 permissions:
