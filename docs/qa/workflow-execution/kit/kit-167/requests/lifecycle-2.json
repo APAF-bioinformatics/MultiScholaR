@@ -1,0 +1,8 @@
+{
+  "run": "lifecycle",
+  "commit_under_test": "47a2b795985ef01f064de876953e784be6c9bb47",
+  "code_commit": "cd863f9bd66a139d48ed9eed454f3b0b58912c65",
+  "inputs_path": "docs/qa/workflow-execution/kit/kit-167/evidence/lifecycle/inputs.tsv",
+  "inputs_sha256": "15aebd2829e7a2ef868532db44d9f6cffb2883622e3724e45f90c40297f585a7",
+  "timeout_minutes": 120
+}
