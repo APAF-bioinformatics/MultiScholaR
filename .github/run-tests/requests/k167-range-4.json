@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-167 range mode item (coordinator ruling): valFetchInputs range mode, retries, real curl path; one run of range-members, inputs, valrun; ceiling 1.0 rh",
+  "label": "KIT-167 range mode 6e16e6b9",
+  "package_commit": "6e16e6b94c7d97ead04d164e6ea68953a007bbee",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167-rf-out",
+        "--files",
+        "range-members,inputs,valrun"
+      ],
+      "env": {},
+      "out": "k167-rf-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 25
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
