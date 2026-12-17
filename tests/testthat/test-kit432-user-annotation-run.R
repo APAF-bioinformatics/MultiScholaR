@@ -35,12 +35,13 @@ k432uAnnotations <- function(n, env = parent.frame()) {
 #' A copy of KIT-215's `k215Project` (test-kit215-not-tested-lists.R) on the clusterProfiler route, without the g:Profiler
 #' recorder: one comparison B_vs_A of the 70 tested proteins; the notices the run raised are returned
 k432uProject <- function(root, annotations, extra = list(), config = omicGuiConfig("proteomics")$enrichment, taxon = "999999",
-                          env = parent.frame()) {
+                          second = NULL, env = parent.frame()) {
     k432uOffline(env)
     roles <- goPropReadTsv("t7-fixture-entries.tsv")
     paths <- goPropPaths(root)
     for (p in paths) dir.create(p, recursive = TRUE, showWarnings = FALSE)
     saveRDS(annotations, file.path(paths$source_dir, "uniprot_dat_cln.RDS"))
+    annotation_md5 <- unname(tools::md5sum(file.path(paths$source_dir, "uniprot_dat_cln.RDS")))
     manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "k432u-project", "DIA"),
         WorkflowState$new(audit_enabled = FALSE))
     withr::defer(closeDIAStateAdapter(manager), envir = env)
@@ -64,7 +65,7 @@ k432uProject <- function(root, annotations, extra = list(), config = omicGuiConf
         qc_params = list(protein_qc = list()), config_list = list()))
     parameters <- list(selected_contrast = "B_vs_A", organism_taxid = taxon, up_cutoff = 0, down_cutoff = 0,
         q_cutoff = 0.05, correction_method = "gSCS", enable_organism_filter = FALSE)
-    parameters <- c(parameters, extra)
+    first_parameters <- c(parameters, extra)
     notes <- list()
     run <- NULL
     error <- k432uCapture(withDIAStateScope(manager, function() {
@@ -75,10 +76,17 @@ k432uProject <- function(root, annotations, extra = list(), config = omicGuiConf
             treat_lfc_cutoff = 0), da_data, workflow, paths, contrasts = contrasts, publish = FALSE)
         produceDIADaPublication(manager, manifest, annotations, 0.05,
             paths[c("da_output_dir", "publication_graphs_dir")], save_assets = FALSE)
-        run <<- runWorkflowEnrichment(workflow, config, manifest, parameters, paths,
+        run <<- runWorkflowEnrichment(workflow, config, manifest, first_parameters, paths,
             process_fn = function(...) processEnrichments(...), notify = function(message, type, duration) {
                 notes[[length(notes) + 1L]] <<- list(text = message, type = type)
             })
+        # KIT-432 fold-in 2 (M2): a second committed run on the same manifest, with the given parameters (none: UniProt).
+        if (!is.null(second)) {
+            run <<- runWorkflowEnrichment(workflow, config, manifest, c(parameters, second), paths,
+                process_fn = function(...) processEnrichments(...), notify = function(message, type, duration) {
+                    notes[[length(notes) + 1L]] <<- list(text = message, type = type)
+                })
+        }
     }))
     metadata <- NULL
     if (!is.null(run)) {
@@ -89,7 +97,7 @@ k432uProject <- function(root, annotations, extra = list(), config = omicGuiConf
     list(run = run, error = error, text = vapply(notes, function(note) note$text, ""),
         types = vapply(notes, function(note) note$type, ""), outcomes = metadata$config$outcomes,
         evidence = if (!is.null(run)) goPropRunEvidence(run$results, run$pathway_dir), metadata = metadata,
-        manager = manager, root = root, paths = paths)
+        manager = manager, root = root, paths = paths, workflow = workflow, annotation_md5 = annotation_md5)
 }
 
 
@@ -160,6 +168,10 @@ test_that("KIT-432 T16 (proteomics): with a file the kernel tests the user's pai
     expect_identical(k432uOutcome(project, "annotation_table_sha256"), readEnrichmentUserAnnotation(file$path)$sha256)
     expect_match(k432uOutcome(project, "annotation_table_counts"), "^40 rows read; 80 valid pairs; 0 dropped; 40 identifiers; 2 ")
     expect_identical(k432uOutcome(project, "enrichment_coverage_share"), "B_vs_A: 40 of 70 (57.1 percent)")
+    # KIT-432 fold-in 4: the project's annotation slot and its stored table are untouched on the file route
+    expect_null(project$workflow$uniprot_dat_cln)
+    expect_identical(unname(tools::md5sum(file.path(project$paths$source_dir, "uniprot_dat_cln.RDS"))),
+        project$annotation_md5)
 })
 
 test_that("KIT-432 T16 (proteomics): without a file the UniProt lookup is made once and no user-table outcome is recorded", {
@@ -284,4 +296,94 @@ test_that("KIT-432 fold-in 1 (M1): `My own file` without a chosen file is refuse
         "Choose your annotation file, or select UniProt (default).")
     expect_identical(outcome$notes[[1L]]$type, "warning")
     expect_identical(outcome$called_uniprot, 1L)
+})
+
+#' The whole-record replay of a project's record with the given inputs (the project is copied; the replay runs on the copy)
+k432uReplay <- function(project, record, inputs, env = parent.frame()) {
+    h <- new.env(parent = globalenv())
+    sys.source(file.path(testthat::test_path("..", ".."), "tools", "profiling", "workflow_kit.R"), h)
+    api <- function(name) get(name, asNamespace("MultiScholaR"))
+    copy <- withr::local_tempdir(.local_envir = env)
+    stopifnot(system2("cp", c("-a", file.path(project$root, "."), copy)) == 0L)
+    prepared <- h$kitPrepareReplayProject(copy, c("initial", "correlation_filtered"), api)
+    utils::capture.output(replay <- suppressMessages(suppressWarnings(replayWorkflowAnalysisRecord(record, prepared,
+        inputs, project$paths, withr::local_tempdir(.local_envir = env)))))
+    replay
+}
+
+test_that("KIT-432 fold-in 2 (M2): a committed UniProt run after a committed file run leaves no file input in the record and replays without the file", {
+    k432uNeeds()
+    file <- k432uFile()
+    project <- k432uProject(tempfile("k432u-stale-"), k432uAnnotations(70L), extra = list(annotation_table = list(
+        path = file$path, name = "my annotations.csv", id_column = "accession", go_column = "GO_terms")), second = list())
+    expect_null(project$error)
+    expect_null(k432uOutcome(project, "annotation_source")) # the last committed run used UniProt
+    json <- file.path(project$root, "analysis_record.json")
+    writeWorkflowAnalysisRecord(project$manager, json)
+    record <- jsonlite::read_json(json, simplifyVector = FALSE)
+    roles <- vapply(record$inputs, function(input) input$role, "")
+    expect_false("enrichment_go_annotation" %in% roles) # base: the earlier run's file stays as an input
+    expect_identical(k432uReplay(project, record, character())$states, c("initial", "correlation_filtered")) # base: refuses
+})
+
+test_that("KIT-432 fold-in 3 (M3): on the file route the refusal and the warning carry no strain or UniProt hint", {
+    k432uNeeds()
+    roles <- goPropReadTsv("t7-fixture-entries.tsv")
+    columns <- list(id_column = "accession", go_column = "GO_terms")
+    refused_file <- k432uFile(ids = sort(roles$entry)[1:5])
+    refused <- k432uProject(tempfile("k432u-hint1-"), k432uAnnotations(70L),
+        extra = list(annotation_table = c(list(path = refused_file$path), columns)))
+    expect_s3_class(refused$error, "workflow_enrichment_coverage_too_low")
+    expect_false(grepl("strain|UniProt", conditionMessage(refused$error))) # base: the hint is in the sentence
+    members <- sort(roles$entry)
+    warned_file <- k432uFile(ids = c(roles$entry[roles$role == "p_term"],
+        setdiff(members, c(roles$entry[roles$role == "p_term"], roles$entry[roles$role == "d_term"]))[1:5]))
+    warned <- k432uProject(tempfile("k432u-hint2-"), k432uAnnotations(70L),
+        extra = list(annotation_table = c(list(path = warned_file$path), columns)))
+    expect_null(warned$error)
+    warning_text <- warned$text[warned$types == "warning" & grepl("only 42.8 percent", warned$text, fixed = TRUE)]
+    expect_length(warning_text, 1L)
+    expect_false(grepl("strain|UniProt", warning_text)) # base: the hint is in the sentence
+    # control: the UniProt route keeps the hint
+    uniprot <- k432uProject(tempfile("k432u-hint3-"), k432uAnnotations(5L))
+    expect_s3_class(uniprot$error, "workflow_enrichment_coverage_too_low")
+    expect_match(conditionMessage(uniprot$error), "strain's taxon", fixed = TRUE)
+})
+
+test_that("KIT-432 fold-in 5 (L1): a refused run does not replace the copy that an earlier committed run recorded", {
+    k432uNeeds()
+    roles <- goPropReadTsv("t7-fixture-entries.tsv")
+    first <- k432uFile()
+    other <- k432uFile(ids = sort(roles$entry)[1:5])
+    project <- k432uProject(tempfile("k432u-copy-"), k432uAnnotations(70L),
+        extra = list(annotation_table = list(path = first$path, name = "my annotations.csv", id_column = "accession",
+            go_column = "GO_terms")),
+        second = list(annotation_table = list(path = other$path, name = "my annotations.csv", id_column = "accession",
+            go_column = "GO_terms")))
+    expect_s3_class(project$error, "workflow_enrichment_coverage_too_low") # the second run is refused
+    copy <- file.path(project$paths$source_dir, "enrichment_go_annotation", "my annotations.csv")
+    expect_identical(digest::digest(file = copy, algo = "sha256"), digest::digest(file = first$path, algo = "sha256")) # base: overwritten
+})
+
+test_that("KIT-432 T16 (proteomics): inside the 13 (g:Profiler) the file is not used, the run says so and the file is not copied", {
+    k432uNeeds()
+    file <- k432uFile()
+    testthat::local_mocked_bindings(workflowEnrichmentFinish = function(context, process_fn) NULL) # only Prepare's notices are of interest
+    project <- k432uProject(tempfile("k432u-gp-"), k432uAnnotations(70L), taxon = "9606",
+        extra = list(annotation_table = list(path = file$path, id_column = "accession", go_column = "GO_terms")))
+    said <- grepl("Your annotation file was not used: for this organism the enrichment is run by g:Profiler",
+        project$text, fixed = TRUE)
+    expect_true(any(said))
+    expect_identical(project$types[said], "warning")
+    expect_false(dir.exists(file.path(project$paths$source_dir, "enrichment_go_annotation")))
+    expect_identical(unname(tools::md5sum(file.path(project$paths$source_dir, "uniprot_dat_cln.RDS"))),
+        project$annotation_md5)
+})
+
+test_that("KIT-432 T16 (proteomics, UI): the control is shown whenever the group supports it, inside the 13 or outside", {
+    enrichment <- omicGuiConfig("proteomics")$enrichment
+    for (taxon in c("9606", "999999")) { # 9606 is served by g:Profiler
+        enrichment$taxon$default <- taxon
+        expect_match(as.character(mod_omic_enrich_ui("enr", enrichment)), "enr-annotation_source", fixed = TRUE)
+    }
 })

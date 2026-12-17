@@ -3,8 +3,8 @@
 # 70 tested proteins) is run with a chosen number of annotated proteins. (a) 5 of 70 (7.1 percent) is refused with
 # `workflow_enrichment_coverage_too_low` and nothing is committed; (b) 30 of 70 (42.8 percent) runs with the share notice
 # and the warning, and its result equals the run under the earlier rule; (c) 45 of 70 shows the share and no warning;
-# (e) the rule marker. Rows (d) the mixed-species share and (f) the reference route are not in this file. No service is
-# called.
+# (e) the rule marker. Row (d), the mixed-species share, is here since the Part 2 fold-ins; row (f), the reference
+# route, is in test-reference-mapping-enrichment.R. No service is called.
 
 library(testthat)
 
@@ -36,7 +36,7 @@ k432sAnnotations <- function(n, env = parent.frame()) {
 
 #' A copy of KIT-215's `k215Project` (test-kit215-not-tested-lists.R) on the clusterProfiler route, without the g:Profiler
 #' recorder: one comparison B_vs_A of the 70 tested proteins; the notices the run raised are returned
-k432sProject <- function(root, annotations, env = parent.frame()) {
+k432sProject <- function(root, annotations, mixed = NULL, env = parent.frame()) {
     k432sOffline(env)
     roles <- goPropReadTsv("t7-fixture-entries.tsv")
     paths <- goPropPaths(root)
@@ -64,7 +64,9 @@ k432sProject <- function(root, annotations, env = parent.frame()) {
     workflow <- list2env(list(state_manager = manager, contrasts_tbl = contrasts, tab_status = list(),
         qc_params = list(protein_qc = list()), config_list = list()))
     parameters <- list(selected_contrast = "B_vs_A", organism_taxid = "999999", up_cutoff = 0, down_cutoff = 0,
-        q_cutoff = 0.05, correction_method = "gSCS", enable_organism_filter = FALSE)
+        q_cutoff = 0.05, correction_method = "gSCS", enable_organism_filter = !is.null(mixed))
+    # KIT-432 fold-in 4, T20 (d): `mixed` is the organism mapping (uniprot_acc, taxon_id) of a mixed-species project
+    if (!is.null(mixed)) workflow$mixed_species_analysis <- list(organism_mapping = mixed)
     notes <- list()
     run <- NULL
     error <- k432sCapture(withDIAStateScope(manager, function() {
@@ -133,6 +135,43 @@ test_that("KIT-432 T20 (c): 45 of 70 shows the share and no warning", {
     expect_true(any(grepl("45 of 70 tested proteins (64.2 percent)", project$text, fixed = TRUE)))
     expect_false(any(grepl("only 64.2 percent", project$text, fixed = TRUE)))
     expect_identical(project$outcomes$enrichment_coverage_warning, "no")
+})
+
+#' T20 (d): the fixture's 70 proteins as a mixed-species project: 40 of the chosen organism (taxon 999999: the 25 and 10
+#' proteins of the two lists and 5 more) and 30 of another (888888), every one of the 30 annotated. `chosen_annotated`
+#' of the 40 are annotated (half from each list). Over all 70 rows the share is high; over the chosen organism it is
+#' `chosen_annotated` of 40.
+k432sMixed <- function(chosen_annotated, env = parent.frame()) {
+    roles <- goPropReadTsv("t7-fixture-entries.tsv")
+    entries <- sort(roles$entry)
+    up <- roles$entry[roles$role == "p_term"]
+    down <- roles$entry[roles$role == "d_term"]
+    chosen <- c(up, down, setdiff(entries, c(up, down))[1:5])
+    full <- goPropAnnotate(goPropReadTsv("t7-annotation-ecoli.tsv"), withr::local_tempdir(.local_envir = env))
+    annotated <- unique(as.character(buildUniprotGoGeneSets(full, goPropagationShipped)$term2gene$Entry))
+    kept <- c(intersect(up, annotated)[seq_len(ceiling(chosen_annotated / 2))],
+        intersect(down, annotated)[seq_len(floor(chosen_annotated / 2))])
+    stopifnot(length(kept) == chosen_annotated, !anyNA(kept))
+    list(annotations = full[full$Entry %in% c(kept, intersect(setdiff(entries, chosen), annotated)), , drop = FALSE],
+        mapping = data.frame(uniprot_acc = entries, taxon_id = ifelse(entries %in% chosen, "999999", "888888"),
+            stringsAsFactors = FALSE))
+}
+
+test_that("KIT-432 T20 (d): in a mixed-species project the share is taken over the chosen organism's tested proteins", {
+    k432sNeeds()
+    # 18 of the chosen organism's 40 (45 percent, warns) while 48 of all 70 are annotated (68 percent, would not warn)
+    warned <- k432sMixed(18L)
+    project <- k432sProject(tempfile("k432s-d1-"), warned$annotations, mixed = warned$mapping)
+    expect_null(project$error)
+    expect_match(project$outcomes$enrichment_coverage_share, "^B_vs_A: 18 of 40 \\(")
+    expect_identical(project$outcomes$enrichment_coverage_warning, "yes")
+    # 2 of the chosen organism's 40 (5 percent, refused) while 32 of all 70 are annotated (45 percent, would run)
+    refused <- k432sMixed(2L)
+    project <- k432sProject(tempfile("k432s-d2-"), refused$annotations, mixed = refused$mapping)
+    expect_s3_class(project$error, "workflow_enrichment_coverage_too_low")
+    expect_identical(project$error$annotated, 2L)
+    expect_identical(project$error$tested, 40L)
+    expect_null(project$run)
 })
 
 test_that("KIT-432 T20 (e): the coverage rule marker is declared, recorded and read by the replay", {

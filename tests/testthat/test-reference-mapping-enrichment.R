@@ -141,7 +141,7 @@ test_that("the integration features gain the mapping columns only with a mapping
 
 # --- The run on a strain project (A17): the T7 fixture's proteins (KIT-173) renamed as strain accessions and mapped
 # one-to-one to their K-12 accessions; the project's own UniProt annotation is empty by design.
-k167EnrichProject <- function(root, id_source, enable_organism_filter = FALSE) {
+k167EnrichProject <- function(root, id_source, enable_organism_filter = FALSE, extra = list()) {
     withr::local_options(MultiScholaR.reference_mapping = TRUE)
     roles <- goPropReadTsv("t7-fixture-entries.tsv")
     entries <- sort(roles$entry)
@@ -181,6 +181,8 @@ k167EnrichProject <- function(root, id_source, enable_organism_filter = FALSE) {
     parameters <- list(selected_contrast = "B_vs_A", organism_taxid = "999999", up_cutoff = 0, down_cutoff = 0,
         q_cutoff = 0.05, correction_method = "gSCS", enable_organism_filter = enable_organism_filter,
         id_source = id_source)
+    parameters <- c(parameters, extra) # KIT-432 fold-ins: e.g. a user annotation file
+    notes <- character()
     run <- NULL
     error <- NULL
     withDIAStateScope(manager, function() {
@@ -192,7 +194,9 @@ k167EnrichProject <- function(root, id_source, enable_organism_filter = FALSE) {
         produceDIADaPublication(manager, manifest, createEmptyUniprotTable(), 0.05,
             paths[c("da_output_dir", "publication_graphs_dir")], save_assets = FALSE)
         run <<- tryCatch(suppressMessages(runWorkflowEnrichment(workflow, omicGuiConfig("proteomics")$enrichment,
-            manifest, parameters, paths, process_fn = processEnrichments)), error = function(e) {
+            manifest, parameters, paths, process_fn = processEnrichments, notify = function(message, type, duration) {
+                notes[[length(notes) + 1L]] <<- message
+            })), error = function(e) {
                 error <<- e
                 NULL
             })
@@ -203,7 +207,7 @@ k167EnrichProject <- function(root, id_source, enable_organism_filter = FALSE) {
         writeWorkflowAnalysisRecord(manager, path)
         record <- jsonlite::fromJSON(path, simplifyVector = FALSE)
     }
-    list(run = run, error = error, workflow = workflow, record = record)
+    list(run = run, error = error, workflow = workflow, record = record, notes = notes, paths = paths)
 }
 
 test_that("a strain whose project annotation is empty runs with the reference identifiers and refuses as imported", {
@@ -326,4 +330,38 @@ test_that("a whole-record replay hands the step the three recorded reference val
         character(), goPropPaths(root), withr::local_tempdir())))), class = "k432_captured")
     expect_true(all(c("id_source", "reference_mapping_sha256", "go_table_sha256") %in% names(captured))) # base: dropped
     expect_identical(captured$id_source, "reference")
+})
+
+test_that("KIT-432 T20 (f): the reference route with 3 of 70 annotated proteins is refused by the coverage rule, without the strain or UniProt hint", {
+    skip_if_not_installed("clusterProfiler")
+    skip_if_not_installed("GO.db")
+    real <- referenceAnnotationTable
+    testthat::local_mocked_bindings(referenceAnnotationTable = function(...) {
+        out <- real(...)
+        entries <- sort(goPropReadTsv("t7-fixture-entries.tsv")$entry)
+        sets <- buildUniprotGoGeneSets(out$table, goPropagationShipped)
+        keep <- utils::head(sort(intersect(unique(as.character(sets$term2gene$Entry)), entries), method = "radix"), 3L)
+        reduced <- out$table[out$table$Entry %in% keep, , drop = FALSE]
+        for (name in setdiff(names(attributes(out$table)), c("names", "row.names", "class")))
+            attr(reduced, name) <- attr(out$table, name)
+        out$table <- reduced
+        out
+    })
+    project <- k167EnrichProject(tempfile("k432f-"), "reference")
+    expect_s3_class(project$error, "workflow_enrichment_coverage_too_low")
+    expect_identical(project$error$annotated, 3L)
+    expect_identical(project$error$tested, 70L)
+    expect_false(grepl("strain|UniProt", conditionMessage(project$error))) # base: the UniProt hint is in the sentence
+})
+
+test_that("KIT-432 fold-in 5 (L2): a user annotation file on the reference route is not used and the run says so", {
+    skip_if_not_installed("clusterProfiler")
+    file <- tempfile("k432l2-", fileext = ".csv")
+    writeLines(c("accession,GO_terms", "P00001,GO:0006955"), file)
+    project <- k167EnrichProject(tempfile("k432l2-"), "reference", extra = list(annotation_table = list(path = file,
+        name = "mine.csv", id_column = "accession", go_column = "GO_terms")))
+    expect_null(project$error)
+    expect_true(any(grepl("Your annotation file was not used: with the reference identifiers", project$notes, fixed = TRUE)))
+    expect_false(dir.exists(file.path(project$paths$source_dir, "enrichment_go_annotation")))
+    expect_false("annotation_table_sha256" %in% names(project$run$parameters))
 })
