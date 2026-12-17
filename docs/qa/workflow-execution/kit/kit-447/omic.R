@@ -108,13 +108,22 @@ k447_run_omic <- function(cfg) {
     # --- membership ------------------------------------------------------------------------------------------------------------------
     k447_stage("membership", function() {
         S$mem <- list()
+        # Correction pass: one query per DA source (query = background = that source's identifiers, sorted). The first run sent the
+        # union of the sources in one query; gprofiler2 lists one input per gene, so a source lost the members another source had
+        # already brought under a different accession of the same gene.
         for (v in c("protein", "rna")) {
-            ids <- unique(unlist(lapply(S$da[[v]], function(d) d$id)))
-            S$mem[[v]] <- cfg$members_fn(ids, if (v == "protein") c("GO:BP", "KEGG", "REAC") else c("KEGG", "REAC"))
-            k447_add_terms(S$mem[[v]]$names)
-            k447_check(paste0("g:Profiler release (", v, ")"), identical(S$mem[[v]]$version, K447_GPROFILER), S$mem[[v]]$version, paste("the benchmark saw", K447_GPROFILER))
-            k447_note(paste0("membership (", v, ")"), sprintf("%d identifiers sent; sets returned: %s", length(ids),
-                paste(sprintf("%s %d", names(S$mem[[v]]$sets), lengths(S$mem[[v]]$sets)), collapse = ", ")))
+            S$mem[[v]] <- list(); sent <- list()
+            for (src in names(S$da[[v]])) {
+                ids <- sort(unique(S$da[[v]][[src]]$id))
+                same <- Find(function(o) identical(sent[[o]], ids), names(sent))   # D-auth and D-auth0 carry the same identifiers
+                S$mem[[v]][[src]] <- if (!is.null(same)) S$mem[[v]][[same]] else cfg$members_fn(ids, if (v == "protein") c("GO:BP", "KEGG", "REAC") else c("KEGG", "REAC"))
+                sent[[src]] <- ids
+                k447_add_terms(S$mem[[v]][[src]]$names)
+                k447_note(paste0("membership (", v, ", ", src, ")"), sprintf("%d identifiers sent%s; sets returned: %s", length(ids), if (!is.null(same)) paste0(" (the answer of ", same, ")") else "",
+                    paste(sprintf("%s %d", names(S$mem[[v]][[src]]$sets), lengths(S$mem[[v]][[src]]$sets)), collapse = ", ")))
+            }
+            versions <- unique(vapply(S$mem[[v]], function(m) as.character(m$version), character(1)))
+            k447_check(paste0("g:Profiler release (", v, ")"), identical(versions, K447_GPROFILER), paste(versions, collapse = ";"), paste("the benchmark saw", K447_GPROFILER))
         }
     })
 
@@ -144,7 +153,7 @@ k447_run_omic <- function(cfg) {
             d <- S$da[[v]][[src]]; N <- nrow(d)
             pct <- 100 * (rank(d$stat) - 0.5) / N; top <- d$id[order(d$p, -abs(d$stat), d$id)][seq_len(ceiling(0.1 * N))]
             for (i in seq_len(nrow(gene_sets))) {
-                hit <- k447_find_set(S$mem[[v]], gene_sets$term_key[[i]])
+                hit <- k447_find_set(S$mem[[v]][[src]], gene_sets$term_key[[i]])
                 g <- if (is.null(hit)) character() else intersect(hit$genes, d$id)
                 at <- match(g, d$id)
                 frozen <- pairs$members_measured[pairs$set_id == gene_sets$set[[i]] & pairs$view == v]
@@ -178,7 +187,7 @@ k447_run_omic <- function(cfg) {
         nd <- posthoc$set[posthoc$expected == "nondirectional"]
         met <- list()
         for (v in c("protein", "rna")) for (src in names(S$da[[v]])) {
-            cell <- k447_cell(S$da[[v]][[src]], S$mem[[v]]$sets)
+            cell <- k447_cell(S$da[[v]][[src]], S$mem[[v]][[src]]$sets)
             if (is.null(cell)) next
             cell$key <- k347_term_key(cell$set)
             fs <- stats::aggregate(data.frame(sets = rep(1L, nrow(cell)), sig = as.integer(!is.na(cell$p_adj) & cell$p_adj < K447$alpha)),
@@ -319,7 +328,7 @@ k447_run_omic <- function(cfg) {
         k447_note("citrate: names in their database by platform", sprintf("discovery kept %d, targeted kept %d", sum(cit & bio$omics_id == 3L & bio$keep == "1"), sum(cit & bio$omics_id == 4L & bio$keep == "1")))
         # how many named proteins are members of a pre-registered protein target (questions 2 and 4 are not independent)
         tg <- targets$term_key[targets$role == "target" & grepl("protein", targets$view)]
-        members <- unique(unlist(lapply(tg, function(k) { h <- k447_find_set(S$mem$protein, k); if (is.null(h)) character() else h$genes })))
+        members <- unique(unlist(lapply(S$mem$protein, function(m) lapply(tg, function(k) { h <- k447_find_set(m, k); if (is.null(h)) character() else h$genes }))))
         named_acc <- names(sym)[sym %in% K447_NAMED$named_proteins]
         k447_note("named proteins that are members of a pre-registered protein target", length(unique(sym[intersect(named_acc, members)])), "INFO",
             sprintf("of %d named proteins measured on either side", length(unique(sym[named_acc]))))

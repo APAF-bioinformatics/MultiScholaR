@@ -436,11 +436,12 @@ k447_decision <- function(P, S, K, O) {
 }
 
 # --- membership (g:Profiler; one call per source, the calibration unit's own options) ----------------------------------------------
-k447_gost_members <- function(ids, sources, exclude_iea = FALSE, chunk = 4000L) {
-    # Whether a gene belongs to a set does not depend on the other genes of the query, so the identifiers are sent in blocks and the
-    # members of each set are the union over the blocks (one answer for 13,000 identifiers with evidence codes does not fit the runner).
+k447_gost_members <- function(ids, sources, exclude_iea = FALSE, chunk = Inf) {
+    # One call per data source with every identifier of the list, as the benchmark's calibration unit calls it. gprofiler2 lists one
+    # input per gene in `intersection` (the first of the query), so a list is never mixed with another list's identifiers, and it is
+    # not cut into blocks unless `chunk` says so (the self-test's comparison only).
     ids <- unique(ids[!is.na(ids) & nzchar(ids)])
-    blocks <- split(ids, ceiling(seq_along(ids) / chunk))
+    blocks <- if (is.finite(chunk)) split(ids, ceiling(seq_along(ids) / chunk)) else list(ids)
     out <- list(sets = list(), names = character(), version = NA_character_)
     for (src in sources) {
         members <- list()

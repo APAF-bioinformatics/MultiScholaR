@@ -335,6 +335,9 @@ k447_selftest <- function(cfg) {
         m2 <- k447_gost_members(genes, c("KEGG", "REAC"), chunk = 11L)
         same <- vapply(names(m$sets), function(s) setequal(names(m$sets[[s]]), names(m2$sets[[s]])) && all(vapply(names(m$sets[[s]]), function(k) setequal(m$sets[[s]][[k]], m2$sets[[s]][[k]]), logical(1))), logical(1))
         expect("g:Profiler: sent in blocks, the same sets and members", all(same), sum(lengths(m$sets)))
+        # one gene sent under two identifiers: gprofiler2 lists the first input only, which is why each DA source has its own query
+        two <- tryCatch(length(intersect(c("P02768", "ALB"), unique(unlist(k447_gost_members(c("P02768", "ALB"), "REAC")$sets)))), error = function(e) NA_integer_)
+        k447_note("g:Profiler: inputs listed for one gene sent under two identifiers", two, "INFO", "1: the first input only")
         acc <- c("P01024", "P00734", "P02671", "P02675", "P02679", "P01009", "P01008", "P00747", "P01042", "P02768")
         ma <- cfg$members_fn(acc, "KEGG"); ha <- k447_find_set(ma, "KEGG:04610")
         expect("g:Profiler: UniProt accessions are read", !is.null(ha) && length(ha$genes) >= 5L, length(ha$genes))

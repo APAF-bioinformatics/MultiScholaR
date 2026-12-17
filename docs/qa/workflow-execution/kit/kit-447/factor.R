@@ -5,7 +5,8 @@
 # members_fn(ids, sources), ns (the package's namespace).
 
 K447_STORED <- list(r2 = 49.0721, ranked = c(protein = 736L, rna = 12934L),
-    factor_values_sha256 = "e5040e05d109ecfbb6d4d14c2f24578b6c4e44d5926cefc0baf23b04f6ff8cf0")
+    factor_values_sha256 = "e5040e05d109ecfbb6d4d14c2f24578b6c4e44d5926cefc0baf23b04f6ff8cf0",
+    calibration_sha256 = "84cf4bdd2683fd21b2aa8bfa77c2a1452068152f2e00939d4e43d6195613246d")   # frozen/calibration.tsv at 4b3aeb60f
 K447_SOURCES <- list(protein = c("GO:BP", "KEGG", "REAC"), rna = c("KEGG", "REAC"))
 
 #' One of the package's correlated tests on one factor and one family (the package's own function, sizes and BH).
@@ -25,6 +26,12 @@ k447_run_factor <- function(cfg) {
     S <- new.env()
     targets <- k347_read_tsv(file.path(cfg$harness, "targets.tsv"))
     pairs <- k347_read_tsv(file.path(cfg$harness, "frozen", "pairs.tsv"))
+    # the benchmark's own count of each set's members among the factor's ranked identifiers (its calibration unit); `pairs.tsv` was
+    # counted on the DA tables' identifiers and decides only which pairs are scored
+    calib <- k347_read_tsv(file.path(cfg$harness, "frozen", "calibration.tsv"))
+    calib_sha <- digest::digest(file.path(cfg$harness, "frozen", "calibration.tsv"), algo = "sha256", file = TRUE)
+    k447_check("frozen calibration table: the file committed with the benchmark", identical(calib_sha, K447_STORED$calibration_sha256), calib_sha)
+    frozen_count <- function(view, set_id) { n <- calib$members_measured[calib$view == view & calib$set_id == set_id]; if (length(n)) as.integer(n[[1L]]) else NA_integer_ }
     posthoc <- k347_read_tsv(file.path(cfg$harness, "frozen", "targets-posthoc.tsv"))
     gene_sets <- targets[targets$view != "metabolite", , drop = FALSE]
     nd <- posthoc$set[posthoc$expected == "nondirectional"]
@@ -76,16 +83,18 @@ k447_run_factor <- function(cfg) {
     k447_stage("membership", function() {
         R <- S$R; S$mem <- list()
         for (v in names(R$views)) {
-            ids <- unique(unlist(lapply(R$views[[v]]$factors, function(f) as.character(f$table$identifier))))
+            # the scored factor's list first and in its own order: the query the calibration unit sent
+            ids <- unique(c(as.character(R$views[[v]]$factors[[R$scored_factor]]$table$identifier), unlist(lapply(R$views[[v]]$factors, function(f) as.character(f$table$identifier)))))
             S$mem[[v]] <- cfg$members_fn(ids, K447_SOURCES[[v]])
             k447_add_terms(S$mem[[v]]$names)
             k447_check(paste0("g:Profiler release (", v, ")"), identical(S$mem[[v]]$version, K447_GPROFILER), S$mem[[v]]$version, paste("the benchmark saw", K447_GPROFILER))
             t1 <- R$views[[v]]$factors[[R$scored_factor]]$table
             sp <- scored_pairs(v)
             now <- vapply(sp$set, function(k) { h <- k447_find_set(S$mem[[v]], k); if (is.null(h)) 0L else length(intersect(h$genes, t1$identifier)) }, integer(1))
-            equal <- all(now == as.integer(sp$members_measured))
+            was <- vapply(sp$set_id, function(k) frozen_count(v, k), integer(1))
+            equal <- !anyNA(was) && all(now == was)
             k447_check(paste0("members of the scored sets among the ranked identifiers (", v, "): the frozen counts"),
-                equal, paste(now, collapse = ";"), paste("frozen", paste(sp$members_measured, collapse = ";")))
+                equal, paste(now, collapse = ";"), paste("frozen calibration", paste(was, collapse = ";"), "; frozen pairs (DA identifiers)", paste(sp$members_measured, collapse = ";")))
             # declared: with the release the benchmark saw a difference stops the job; with a moved release it is reported side by side
             if (!equal && identical(S$mem[[v]]$version, K447_GPROFILER)) { S$halt <- TRUE; stop("member counts differ from the frozen ones under the same release") }
         }
@@ -102,10 +111,9 @@ k447_run_factor <- function(cfg) {
             for (i in seq_len(nrow(gene_sets))) {
                 hit <- k447_find_set(S$mem[[v]], gene_sets$term_key[[i]])
                 g <- if (is.null(hit)) character() else intersect(hit$genes, t1$identifier)
-                frozen <- pairs$members_measured[pairs$set_id == gene_sets$set[[i]] & pairs$view == v]
                 several <- length(g) >= 2L   # a set with one measured member gets its count only
                 add("q3_factor_members", data.frame(view = v, set = gene_sets$term_key[[i]], role = gene_sets$role[[i]],
-                    scored = gene_sets$set[[i]] %in% scored_pairs(v)$set_id, members = length(g), members_frozen = if (length(frozen)) as.integer(frozen[[1L]]) else NA_integer_,
+                    scored = gene_sets$set[[i]] %in% scored_pairs(v)$set_id, members = length(g), members_frozen = frozen_count(v, gene_sets$set[[i]]),
                     members_in_model = if (several) sum(g %in% in_model) else NA_integer_, in_top_tenth_icu = if (several) sum(g %in% top) else NA_integer_,
                     in_bottom_tenth_icu = if (several) sum(g %in% bottom) else NA_integer_,
                     median_percentile_icu = if (several) stats::median(pct[match(g, t1$identifier)]) else NA_real_, features_ranked = N, stringsAsFactors = FALSE))
