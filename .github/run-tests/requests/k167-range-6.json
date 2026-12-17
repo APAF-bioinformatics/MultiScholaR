@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-167 range mode, VAL-54 instrument rerun 1 of 3 (test helper typo, no result); ceiling 0.25 rh",
+  "label": "KIT-167 range mode VAL-54 rerun a874382c",
+  "package_commit": "a874382ca9259a3dc1916ea464f3911fe94ea022",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167-rf-out",
+        "--files",
+        "range-members,inputs,valrun"
+      ],
+      "env": {},
+      "out": "k167-rf-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 25
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
