@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-445: browser reproduction on base (R/ = staging 2df3641f9), instrument rerun 1 of 3 (journey launch mechanics, no result)",
+  "label": "KIT-445 repro base 19ef03d9",
+  "package_commit": "19ef03d9d5004fd5649b23456a9286eaa76fa3f3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-445/browser-reproduction.R",
+      "args": [
+        "kit445-base",
+        "base"
+      ],
+      "env": {
+        "NOT_CRAN": "true"
+      },
+      "out": "kit445-base",
+      "out_pattern": "\\.(tsv|txt|log|R)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
