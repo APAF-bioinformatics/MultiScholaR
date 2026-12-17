@@ -1,0 +1,51 @@
+{
+  "requested_by": "KIT-443 step 3 rehearsal, VAL-54 re-send 1 (mechanics: no mofapy2 on the runner; planned-df read too early; no result): BIND tree 8eae24cbb plus scripts; synthetic/public data; ceiling 1.5 rh",
+  "label": "KIT-443 rehearsal re-send 1, test bed kit-443-reh 8c8d2343",
+  "package_commit": "8c8d23433a58f2a5de71410096d749f5e0f0a094",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-driver.R",
+      "args": [
+        "p2-out",
+        "--mode",
+        "fixture",
+        "--omics",
+        "rna,metab"
+      ],
+      "out": "p2-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 25
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/rehearsal-integration.R",
+      "args": [
+        "p2-out",
+        "rehearsal-int-out"
+      ],
+      "out": "rehearsal-int-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/rehearsal-prot-df.R",
+      "args": [
+        "rehearsal-prot-out"
+      ],
+      "out": "rehearsal-prot-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 35
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
