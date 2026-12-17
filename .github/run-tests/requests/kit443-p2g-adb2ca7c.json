@@ -1,0 +1,64 @@
+{
+  "requested_by": "KIT-443 P2 re-audit fixes (K443D-18..21): names-only id preflight, refusal check, fixture positive and negative runs on test bed kit-443-p2-tb2; item ceiling 0.5 runner-hours, this request at most 0.35",
+  "label": "KIT-443 P2 re-audit fixes, test bed kit-443-p2-tb2 adb2ca7c",
+  "package_commit": "adb2ca7c86301dfae516370bfab5be3f7e876d17",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-id-preflight.R",
+      "args": [
+        "preflight-out"
+      ],
+      "out": "preflight-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-refusal-check.R",
+      "args": [
+        "refusal-out"
+      ],
+      "out": "refusal-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-driver.R",
+      "args": [
+        "p2-out",
+        "--mode",
+        "fixture",
+        "--omics",
+        "rna,metab"
+      ],
+      "out": "p2-out",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 25
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-driver.R",
+      "args": [
+        "p2-out-neg",
+        "--mode",
+        "fixture",
+        "--omics",
+        "rna",
+        "--negative-control"
+      ],
+      "out": "p2-out-neg",
+      "out_pattern": "\\.(tsv|txt|json|log|parquet)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
