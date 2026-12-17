@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-291 first-job read of stage 1: gate1 (thresholds, X6, X9) on k291-s1-l12-a's rows with the job's run-set subset; scorer e44c0fa5; ceiling 1.5 core-hours",
+  "label": "KIT-291 X6 read l12-a ddaeed41",
+  "package_commit": "ddaeed4189c0f09d57c8930babd21f398990a16c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-291/score-k291.R",
+      "args": [
+        "gate1",
+        "docs/qa/workflow-execution/kit/kit-291/counted/s1/rows",
+        "docs/qa/workflow-execution/kit/kit-188/counted/rows",
+        "docs/qa/workflow-execution/kit/kit-291/runsets/runset-s1-l12-a.tsv.gz",
+        "k291-x6-l12-a"
+      ],
+      "env": {},
+      "out": "k291-x6-l12-a",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
