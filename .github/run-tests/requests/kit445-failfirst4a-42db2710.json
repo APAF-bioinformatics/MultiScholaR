@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-445 item 4(a) via conditionalPanel: head 42db2710 vs base ee5fbc03 (test and script only); expect UI digests of test-omic-summary-module to move (html, conditions)",
+  "label": "KIT-445 failfirst 4a ui",
+  "package_commit": "42db2710cb7b95728e17fc8b16c3d19cfa95409e",
+  "base_commit": "ee5fbc03b1ba36cea27c5a8379dce2338c20f71d",
+  "tools_ref": "",
+  "tests": [
+    "test-kit445-gui-defects.R",
+    "test-omic-summary-module.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
