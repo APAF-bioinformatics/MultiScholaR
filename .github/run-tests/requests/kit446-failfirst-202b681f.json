@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-446: fail-first, the new test file on the test-only commit (base staging 3417e4168 lacks the metadata)",
+  "label": "KIT-446 fail-first 202b681f",
+  "package_commit": "202b681f2bbc275a56fc84185fdc2b239c690b4f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit446-release-metadata.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
