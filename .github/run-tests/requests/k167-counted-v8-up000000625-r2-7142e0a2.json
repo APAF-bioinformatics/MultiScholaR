@@ -1,0 +1,38 @@
+{
+  "requested_by": "KIT-167 counted job L1 invocation c-v8_UP000000625: VAL-54 rerun 1 of 1, after run 50244445737 (val_input_unavailable, PRIDE retrieval, no result); same content; request file only, pushed alone",
+  "label": "KIT-167 counted c-v8_UP000000625 rerun 1 of 1 7142e0a2b",
+  "package_commit": "7142e0a2b2f1d30f644c5d378721b0e05c8ac9a4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-run.R",
+      "args": [
+        "counted",
+        "docs/qa/workflow-execution/kit/kit-167/evidence",
+        "counted",
+        "c-v8_UP000000625",
+        "--dataset",
+        "v8_UP000000625",
+        "--arms",
+        "map",
+        "--chunks",
+        "4"
+      ],
+      "env": {},
+      "out": "val-out",
+      "out_pattern": "\\.(tsv|txt|log|json|md|sha256|gz)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
