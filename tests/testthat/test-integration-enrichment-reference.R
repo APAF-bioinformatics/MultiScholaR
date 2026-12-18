@@ -93,6 +93,11 @@ test_that("KIT-433 R2: the mapper classes each feature once; the highest mean ke
     expect_identical(mapped$counts, list(features = 20L, mapped = 12L, unmapped = 2L, duplicated = 2L, missing_value = 1L,
         ambiguous = 3L))
     expect_identical(sum(unlist(mapped$counts[-1L])), mapped$counts$features)
+    # VAL-1206 APP-11 (IR-07): the two causes of "unmapped" (F14 has no reference accession; F16's accession has no STRING
+    # identifier), counted apart, and they add up to the unmapped count.
+    expect_identical(mapped$reference$no_partner, 1L)
+    expect_identical(mapped$reference$no_string_id, 1L)
+    expect_identical(mapped$reference$no_partner + mapped$reference$no_string_id, mapped$counts$unmapped)
     # The list: the kept features in input order, with their STRING identifiers.
     expect_identical(mapped$table$feature_id, c("F02", sprintf("F%02d", 3:12), "F17"))
     expect_identical(mapped$table$identifier, c("93061.X_02", sprintf("93061.X_%02d", 3:12), "93061.X_01"))

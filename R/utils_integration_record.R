@@ -253,7 +253,12 @@ integrationRecordTexts <- function() {
             "declared batch after training: the share of the factor's variation that lies between the batches, with a p-value from",
             "comparing it with the same share for every way of re-pairing the samples inside each medium (a sample always stays in its",
             "own medium). All %s arrangements were compared, none sampled, so a p-value is never smaller than %s; p-values were",
-            "adjusted across the %d factors tested (%s)."),
+            "adjusted across the %s tested (%s)."),
+        # DRAFT WORDING (VAL-1206; IR-03): the within-media share, its adjustment and the naming rule. %s: the factor named (or "none").
+        methods_pairing_shares = paste("Beside the p-value, the share of the variation left after the differences between media that",
+            "lies between the batches was given, and that share adjusted for the numbers of samples, batches and media (on the",
+            "(batches - 1) x (media - 1) degrees of freedom). The factor with the smallest adjusted p-value is named as the pairing",
+            "factor only if that value is 0.05 or less (a tie goes to the larger within-media share); factor named: %s."),
         pairing_setting_test = "Association with the declared batch: test",
         pairing_setting_test_value = "exact re-pairing within each medium",
         pairing_setting_arrangements = "Association with the declared batch: arrangements compared",
@@ -1241,7 +1246,9 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
         # VAL-1206 APP-02: the pairing test, when it ran (nothing said for a record without it or with it not run).
         pairing <- integrationRecordPairingFacts(results)
         if (!is.null(pairing)) sentences <- c(sentences, sprintf(texts[["methods_pairing"]], pairing$arrangements, pairing$floor,
-            pairing$adjusted_over, integrationTextOr(integrationGuiTexts(), paste0("padjust_", adjust), as.character(adjust))))
+            if (pairing$adjusted_over == 1L) "1 factor" else sprintf("%d factors", pairing$adjusted_over),
+            integrationTextOr(integrationGuiTexts(), paste0("padjust_", adjust), as.character(adjust))),
+            if (!is.null(pairing$named)) sprintf(texts[["methods_pairing_shares"]], pairing$named))
         sentences <- c(sentences, integrationMethodsOutputs(results$outputs, block$claim_limit, texts))
     }
     # KIT-141: the enrichment of the factors.
@@ -1273,8 +1280,8 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
 
 #' What the pairing (declared batch) association test did, from the record's results (VAL-1206 APP-02).
 #' @param results The record's `results` block.
-#' @return NULL when the test did not run (no table, or no factor tested); else `list(arrangements, floor, adjusted_over,
-#'   adjust)` as text/numbers for the sentence and the settings rows.
+#' @return NULL when the test did not run (no table, or no factor tested); else `list(arrangements, floor, adjusted_over, named)`
+#'   as text/numbers for the sentence and the settings rows.
 #' @noRd
 integrationRecordPairingFacts <- function(results) {
     table <- integrationRecordFrame(results$pairing_association)
@@ -1283,7 +1290,12 @@ integrationRecordPairingFacts <- function(results) {
     if (!nrow(done) || is.na(done$permutations[[1L]])) return(NULL)
     list(arrangements = format(round(as.numeric(done$permutations[[1L]])), big.mark = ",", scientific = FALSE, trim = TRUE),
         floor = format(signif(as.numeric(done$p_floor[[1L]]), 3L), scientific = FALSE, trim = TRUE),
-        adjusted_over = as.integer(done$adjusted_over[[1L]]))
+        adjusted_over = as.integer(done$adjusted_over[[1L]]),
+        # IR-03: the sentence on the within-media share and the naming rule needs the record to carry the share and the mark.
+        named = if (all(c("within_share_adjusted_percent", "named") %in% names(done)) && any(!is.na(done$within_share_adjusted_percent))) {
+            hit <- as.character(done$factor[as.logical(done$named) %in% TRUE])
+            if (length(hit)) hit[[1L]] else "none"
+        })
 }
 
 #' The facts of the report's Limitations section (KIT-239, INT-28), from the record only: the matched samples and the
@@ -1350,12 +1362,15 @@ integrationStudyParameterLines <- function(record, texts = integrationRecordText
     tables <- integrationRecordTables(record, texts)
     if (!length(tables)) return(character())
     section <- function(heading, lines) c(heading, strrep("-", nchar(heading)), lines, "")
-    # VAL-1206 APP-05: a field without a value (the factor's strength of a STRING entry, the settings of a figure that has
+    # VAL-1206 APP-05 (IR-06): a field without a value (the factor's strength of a STRING entry, the settings of a figure that has
     # none) is left out of its line, not printed as "Name: " with nothing after it.
     rows <- function(table) if (!nrow(table)) sprintf("* %s", texts[["none_recorded"]]) else
         vapply(seq_len(nrow(table)), function(i) {
             values <- unlist(table[i, ], use.names = FALSE)
-            filled <- !is.na(values) & nzchar(trimws(as.character(values)))
+            # Only the two fields named by the audit (an empty strength of the factor, an empty figure's settings) are left out.
+            blank <- names(table) %in% unname(texts[c("col_enrich_strength", "col_settings")]) & !is.na(values) &
+                !nzchar(trimws(as.character(values)))
+            filled <- !blank
             paste0("* ", paste(sprintf("%s: %s", names(table)[filled], values[filled]), collapse = "; "))
         }, character(1))
     pairs <- function(table) sprintf("* %s: %s", table[[1L]], table[[2L]])
@@ -1512,6 +1527,11 @@ integrationCompareModels <- function(recorded, replayed, tolerance = 1e-5) {
     columns <- names(recorded$view_summary)
     if (length(columns) && all(columns %in% names(replayed$view_summary))) {
         replayed$view_summary <- as.data.frame(replayed$view_summary)[columns]
+    }
+    # VAL-1206 (IR-01): the sample table gained `batch` (APP-01); one saved before is compared on the columns it recorded.
+    columns <- names(recorded$samples)
+    if (length(columns) && all(columns %in% names(replayed$samples))) {
+        replayed$samples <- as.data.frame(replayed$samples)[columns]
     }
     tables <-do.call(rbind, lapply(c("factors", "weights", "variance_explained", "variance_total", "samples", "view_summary"),
         \(name) integrationCompareTable(name, recorded[[name]], replayed[[name]], tolerance)))

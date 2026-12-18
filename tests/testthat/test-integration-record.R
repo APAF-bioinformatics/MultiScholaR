@@ -714,8 +714,11 @@ test_that("VAL-1206 (APP-01, 02, 04, 05): batch per sample, the workflow name, t
     expect_false(grepl("re-pairing the samples", integrationMethodsText(record), fixed = TRUE))
     ran <- record
     ran$analyses$integration_mofa_model$integration$results$pairing_association <- data.frame(factor = c("Factor1", "Factor2"),
-        status = "tested", permutations = 720, p_floor = 1 / 720, adjusted_over = 2L, stringsAsFactors = FALSE)
+        status = "tested", permutations = 720, p_floor = 1 / 720, adjusted_over = 2L, within_share_percent = c(60, 10),
+        within_share_adjusted_percent = c(55, -3), named = c(TRUE, FALSE), stringsAsFactors = FALSE)
     methods <- integrationMethodsText(ran)
+    expect_match(methods, "factor named: Factor1", fixed = TRUE)
+    expect_match(methods, "adjusted across the 2 factors tested", fixed = TRUE)
     expect_match(methods, "All 720 arrangements were compared, none sampled, so a p-value is never smaller than 0.00139", fixed = TRUE)
     settings <- integrationRecordTables(ran)$integration_settings
     expect_true(all(c("pairing_test", "pairing_arrangements", "pairing_p_floor", "pairing_p_adjust") %in% settings[[3L]]))

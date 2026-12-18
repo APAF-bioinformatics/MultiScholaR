@@ -292,16 +292,16 @@ protIntegrationInputRuvInput <- function(manager, record) {
 #' @param manager The session's owner, inside its state scope.
 #' @noRd
 protIntegrationInputNormMethod <- function(manager) {
-  lineage <- protIntegrationInputLineage(manager, until = character())
-  # VAL-1206 APP-09: a state that recorded the method under another field (the outcomes block, `normalisation_method`, or only
-  # in its step provenance, as the omics' writers read it) gave null in the manifest; those are read after `norm_method`.
-  for (state in names(lineage)) {
-    config <- lineage[[state]]$config
-    values <- manager$.context$snapshot$step_provenance[[state]]$values
-    for (method in list(config$norm_method, config$outcomes$norm_method, config$normalisation_method, values$norm_method,
-      values$normalisation_method)) {
-      if (is.character(method) && length(method) == 1L && !is.na(method)) return(method)
-    }
+  for (record in protIntegrationInputLineage(manager, until = character())) {
+    method <- record$config$norm_method
+    if (is.character(method) && length(method) == 1L && !is.na(method)) return(method)
+  }
+  # VAL-1206 APP-09 (IR-02): the lineage walk ends at a state without a readable record, and the step's own record may then
+  # not be reached. The method the normalisation step recorded in its provenance (the analysis record reads it there) is the
+  # fallback; the omics' writers read their method from the step provenance the same way.
+  for (state in c("protein_normalised", "normalized", "ruv_corrected")) {
+    method <- manager$.context$snapshot$step_provenance[[state]]$values$norm_method
+    if (is.character(method) && length(method) == 1L && !is.na(method)) return(method)
   }
   NA_character_
 }

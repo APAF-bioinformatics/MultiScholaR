@@ -2919,15 +2919,16 @@ integrationRecordStringNote <- function(entry, texts = integrationRecordTexts())
 }
 
 #' An entry's settings as the record keeps them (VAL-1206 APP-05): the organism settings of a database the entry did not use
-#' are left out (a STRING entry has no KEGG organism or Reactome organism, a KEGG entry no Reactome organism, a Reactome entry
-#' no KEGG organism), so that the human defaults are not recorded for an analysis that did not use them. The stored entry, and
+#' are left out (a STRING entry has no KEGG organism or Reactome organism, a KEGG entry no Reactome organism and none of STRING's
+#' species, FDR and rank direction, a Reactome entry no KEGG organism and none of STRING's), so that the human defaults are not recorded for an analysis that did not use them. The stored entry, and
 #' so the replay, is unchanged.
 #' @param settings The entry's settings.
 #' @param database `string`, `kegg` or `reactome`.
 #' @noRd
 integrationRecordEnrichmentSettings <- function(settings, database) {
-    unused <- switch(as.character(database), string = c("kegg_organism", "reactome_organism"), kegg = "reactome_organism",
-        reactome = "kegg_organism", character())
+    string_only <- c("string_species", "string_fdr", "string_rank_direction")
+    unused <- switch(as.character(database), string = c("kegg_organism", "reactome_organism"),
+        kegg = c("reactome_organism", string_only), reactome = c("kegg_organism", string_only), character())
     settings[setdiff(names(settings), unused)]
 }
 

@@ -38,18 +38,40 @@ test_that("APP-02: the Methods draft and the settings rows describe the declared
     rows <- jsonlite::fromJSON(jsonlite::toJSON(tested, auto_unbox = TRUE), simplifyVector = FALSE)
     expect_identical(integrationRecordPairingFacts(list(pairing_association = rows))$arrangements, "720")
     texts <- integrationRecordTexts()
-    sentence <- sprintf(texts[["methods_pairing"]], facts$arrangements, facts$floor, facts$adjusted_over, "Benjamini-Hochberg")
+    sentence <- sprintf(texts[["methods_pairing"]], facts$arrangements, facts$floor, "2 factors", "Benjamini-Hochberg")
     expect_match(sentence, "All 720 arrangements were compared, none sampled, so a p-value is never smaller than 0.00139", fixed = TRUE)
     expect_match(sentence, "adjusted across the 2 factors tested (Benjamini-Hochberg)", fixed = TRUE)
+    # IR-03: the within-media share, its adjustment and the naming rule, from the fields the record carries.
+    with_shares <- transform(tested, within_share_percent = c(60, 10), within_share_adjusted_percent = c(55, -3), named = c(TRUE, FALSE))
+    expect_identical(integrationRecordPairingFacts(list(pairing_association = with_shares))$named, "Factor1")
+    expect_identical(integrationRecordPairingFacts(list(pairing_association = transform(with_shares, named = FALSE)))$named, "none")
+    expect_null(facts$named)
+    expect_match(sprintf(texts[["methods_pairing_shares"]], "Factor1"), "factor named: Factor1", fixed = TRUE)
+    expect_match(sprintf(texts[["methods_pairing_shares"]], "Factor1"), "(batches - 1) x (media - 1)", fixed = TRUE)
+})
+
+test_that("IR-01: a sample table saved before the batch column is compared on the columns it recorded", {
+    recorded <- list(factors = data.frame(f = 1), weights = data.frame(w = 1), variance_explained = data.frame(v = 1),
+        variance_total = data.frame(t = 1), view_summary = data.frame(view = "v"),
+        samples = data.frame(biological_sample = c("a", "b"), group = c("g1", "g2"), views_present = 1:2, stringsAsFactors = FALSE))
+    replayed <- recorded
+    replayed$samples <- cbind(recorded$samples[1:2], batch = c("d1", "d2"), recorded$samples[3], stringsAsFactors = FALSE)
+    out <- integrationCompareModels(recorded, replayed)
+    expect_true(out$equal)
+    expect_true(out$identical)
+    # A real difference in a recorded column is still seen.
+    replayed$samples$group[[1L]] <- "other"
+    expect_false(integrationCompareModels(recorded, replayed)$equal)
 })
 
 test_that("APP-05 and APP-06: unused organism settings are not recorded; terms_in_table and the old name are both read", {
     settings <- list(correlation_method = "spearman", kegg_organism = "hsa", reactome_organism = "Homo sapiens", string_species = 93061L)
     expect_identical(names(integrationRecordEnrichmentSettings(settings, "string")), c("correlation_method", "string_species"))
-    expect_identical(names(integrationRecordEnrichmentSettings(settings, "kegg")),
-        c("correlation_method", "kegg_organism", "string_species"))
-    expect_identical(names(integrationRecordEnrichmentSettings(settings, "reactome")),
-        c("correlation_method", "reactome_organism", "string_species"))
+    # KEGG and Reactome entries do not use STRING's species, FDR or rank direction either (IR-05).
+    settings$string_fdr <- 0.05
+    settings$string_rank_direction <- -1L
+    expect_identical(names(integrationRecordEnrichmentSettings(settings, "kegg")), c("correlation_method", "kegg_organism"))
+    expect_identical(names(integrationRecordEnrichmentSettings(settings, "reactome")), c("correlation_method", "reactome_organism"))
     expect_identical(integrationRecordTermsInTable(list(terms_in_table = 33L)), 33L)
     expect_identical(integrationRecordTermsInTable(list(tests = 12L)), 12L)
     # A record made before the rename holds the checksum as `mapping_sha256`; a new one as `mapping_columns_sha256`.

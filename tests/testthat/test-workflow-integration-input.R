@@ -510,19 +510,12 @@ test_that("KIT-061: a classic route without RUV writes the normalised matrix and
     expect_true(all(is.na(features$gene_names[-(1:2)])))
 })
 
-test_that("VAL-1206 APP-09: the proteomics manifest names the normalisation method when the step recorded it in its outcomes", {
-    root <- withr::local_tempdir()
-    manager <- integrationProteinOwner(root, "LFQ")
-    withr::defer(closeDIAStateAdapter(manager))
-    protein <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
-    manager$saveState("normalized", protein, list(outcomes = list(norm_method = "cyclicloess"), ruv_mode = "skip",
-        ruv_applied = FALSE), "skipped")
-    manager$saveState("correlation_filtered", protein, list(min_pearson_correlation_threshold = 0.5), "correlation")
-    ids <- protein@protein_quant_table$Protein.Group
-    uniprot <- data.frame(Entry = ids[1:2], gene_names = c("ALPHA BETA", "GAMMA:x"), stringsAsFactors = FALSE)
-    workflow <- list2env(list(state_manager = manager, contrasts_tbl = NULL, config_list = NULL, uniprot_dat_cln = uniprot))
-    input <- readIntegrationInput(integrationSummarySave(manager, root, workflow)$dir)
-    expect_identical(input$manifest$normalisation$method, "cyclicloess")
+test_that("VAL-1206 APP-09: the normalisation method is read from the step's provenance when the lineage walk does not reach its state", {
+    manager <- list(.context = list(snapshot = list(step_provenance = list(protein_normalised = list(values = list(norm_method = "quantile"))))))
+    local_mocked_bindings(protIntegrationInputLineage = function(manager, until) list(ruv_covariates = list(config = list())))
+    expect_identical(protIntegrationInputNormMethod(manager), "quantile")
+    manager$.context$snapshot$step_provenance <- list()
+    expect_true(is.na(protIntegrationInputNormMethod(manager)))
 })
 
 test_that("KIT-061 (K061-1): after a classic re-run with RUV skipped the head's normalised matrix is written, not the old correction", {
