@@ -3,10 +3,15 @@
 # request without a run, is no result. Pure function over data frames (the request files are read by the caller).
 #' @param plan data frame: request, dataset, arms, units, chunks (the pinned invocation plan, one row per request)
 #' @param cells named list (names = plan requests): the request's cells.tsv (columns unit, arm, exit)
-#' @param provenance data frame: request, package_commit, harness_tree, declaration_commit
+#' @param provenance data frame: request, phase, package_commit, harness_tree, declaration_commit
 #' @param expected data frame: dataset, unit, arm (the pinned cell set, no cross cells)
+#' @param expect list(phase, package_commit, harness_tree, declaration_commit): what the counted declaration and the
+#'   dispatched commit require (K167S-08); every request's provenance must equal it, not merely agree with the others
 #' @return list(ok, problems): `ok` TRUE only when there is no problem; any problem means no result
-k167PlanCheck <- function(plan, cells, provenance, expected) {
+k167PlanCheck <- function(plan, cells, provenance, expected, expect) {
+    if (!all(c("phase", "package_commit", "harness_tree", "declaration_commit") %in% names(expect))) {
+        stop("k167PlanCheck: `expect` must name phase, package_commit, harness_tree and declaration_commit; no result", call. = FALSE)
+    }
     problems <- character()
     add <- function(...) problems <<- c(problems, sprintf(...))
     if (anyDuplicated(plan$request)) add("the plan repeats a request")
@@ -19,6 +24,12 @@ k167PlanCheck <- function(plan, cells, provenance, expected) {
     }
     for (col in c("package_commit", "harness_tree", "declaration_commit")) {
         if (length(unique(provenance[[col]])) != 1L || anyNA(provenance[[col]])) add("the requests do not share one %s", col)
+        if (!identical(unique(as.character(provenance[[col]])), as.character(expect[[col]]))) {
+            add("the requests' %s is not the expected one", col)
+        }
+    }
+    if (!identical(unique(as.character(provenance$phase)), as.character(expect$phase))) {
+        add("the requests' phase is not `%s`", expect$phase)
     }
     obs <- do.call(rbind, lapply(intersect(plan$request, names(cells)), function(r) {
         cl <- cells[[r]]
