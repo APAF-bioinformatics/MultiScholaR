@@ -222,7 +222,10 @@ loadProtDesignImportedConfigAndTables <- function(
     dataClnFile,
     contrastFile,
     readConfig = readProtGuiConfig,
-    readTabular = function(path) recoverSparseNumericColumns(vroom::vroom(path, show_col_types = FALSE), path, what = "Column"),
+    # VAL-1184 D1: the run names ("Run") are read as text, never as numbers.
+    readTabular = function(path) recoverSparseNumericColumns(suppressWarnings(
+        vroom::vroom(path, col_types = vroom::cols(Run = vroom::col_character(), .default = vroom::col_guess()),
+            show_col_types = FALSE), classes = "vroom_mismatched_column_name"), path, what = "Column"),
     systemFileFn = system.file,
     fileExists = file.exists,
     fileCopy = file.copy,

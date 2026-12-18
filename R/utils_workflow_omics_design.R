@@ -524,7 +524,12 @@ readOmicsDesignImportContrasts <- function(path) {
 #' The values and the column types are vroom's.
 #' @noRd
 readOmicsDesignTable <- function(path) {
-    table <- vroom::vroom(path, show_col_types = FALSE)
+    # VAL-1184 D1: the run names ("Run", where the table has that column) are labels, never numbers.
+    table <- suppressWarnings(
+        vroom::vroom(path, col_types = vroom::cols(Run = vroom::col_character(), .default = vroom::col_guess()),
+            show_col_types = FALSE),
+        classes = "vroom_mismatched_column_name"
+    )
     # KIT-410: a saved column that is NA in the rows first sampled is read again, so its later values are kept.
     table <- recoverSparseNumericColumns(table, path, what = "Column")
     attr(table, "problems") <- NULL
