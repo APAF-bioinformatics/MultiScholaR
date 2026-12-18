@@ -47,7 +47,11 @@ omicNormOptionSections <- function(ns, norm) {
             shiny::helpText("Variable to use for plot shapes")),
         itsd = list(shiny::hr(), shiny::h4("ITSD Normalization"),
             shiny::checkboxInput(ns("apply_itsd"), "Apply ITSD normalization", value = TRUE, width = "100%"),
-            shiny::helpText("Normalize using internal standards (per assay)"),
+            # DRAFT WORDING (VAL-1203): NRM-2 of WORDING-PASS-20261125.md.
+            shiny::helpText(paste("Recommended where your samples contain internal standards. Standards that do not change",
+                "between your groups correct each sample without the assumption that most features are unchanged (see",
+                "Between-Sample Normalization). Choose standards that are measured in every sample and are not affected by",
+                "your groups.")),
             shiny::conditionalPanel(condition = "input.apply_itsd == true", ns = ns,
                 shiny::selectInput(ns("itsd_aggregation"), "ITSD Aggregation:", choices = panels$itsd$aggregation,
                     selected = unname(panels$itsd$aggregation[[1L]]), width = "100%"),

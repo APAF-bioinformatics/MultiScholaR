@@ -163,7 +163,7 @@ omicQcFrozen <- list(
         trx_qc = "788f7435c573dd3d2988918f1a81ae89a9f2edfaabb054137e925ee17e2d5696",
         prot_DIA = "e6ab558147e708c43cc5390bb011b04825410fec3c46d9b662c007534f4e4f12",
         # KIT-116 P-02 (08e9b25e): the DIA_LIMPA normalisation choices labelled "approximate on limpa", with one line of
-        # help; re-frozen at KIT-109 (the file passes at 08e9b25e~1 and fails at 08e9b25e by these two digests only).
+        # help; VAL-1203 (14e2d9bf9 and its correction pass): Scale removed, the estimand help added (was c3fc49c4999d...); re-frozen at KIT-109 (the file passes at 08e9b25e~1 and fails at 08e9b25e by these two digests only).
         prot_DIA_LIMPA = "a8c20023bcabca6c042a2acf60002d8933b47ee4792d0132a57550388aa52a6b",
         prot_TMT = "5ed98cbf2aa8794a9c0595f9cb6cbdebc498a78a3f2e3edb8e5fc728e71cf5c1",
         prot_LFQ = "5ed98cbf2aa8794a9c0595f9cb6cbdebc498a78a3f2e3edb8e5fc728e71cf5c1"),

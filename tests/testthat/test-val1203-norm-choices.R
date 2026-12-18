@@ -41,7 +41,8 @@ test_that("VAL-1203: no between-sample menu offers scale, and each offers None",
     expect_true("none" %in% choices, info = omic)
     expect_identical(omicGuiConfig(omic)$norm$panels$between_sample$default, "cyclicloess", info = omic)
   }
-  # Transcriptomics has no between-sample choice: TMM is fixed, so there is no menu to offer None in.
+  # Transcriptomics has no between-sample choice today. Offering None there is not built: an open scope decision under
+  # VAL-1203 (1), because TMM is used by the filter, the logCPM, the RUV steps and the differential expression.
   expect_null(omicGuiConfig("transcriptomics")$norm$panels$between_sample)
 })
 
@@ -92,4 +93,32 @@ test_that("VAL-1203: the help text states what each proteomics choice estimates 
     expect_match(text, "cyclic loess by 0.068", fixed = TRUE)
     expect_false(grepl("scale", text, ignore.case = TRUE))
   }
+})
+
+test_that("VAL-1203 correction: the ITSD checkbox help, the estimand help and the standards tolerance are in the UI text", {
+  panels <- as.character(shiny::tagList(omicNormOptionSections(shiny::NS("x"), omicGuiConfig("lipidomics")$norm)$itsd))
+  expect_match(panels, "Recommended where your samples contain internal standards", fixed = TRUE)
+  expect_match(panels, "are not affected by your groups", fixed = TRUE)
+  for (omic in c("lipidomics", "metabolomics")) {
+    text <- omicGuiConfig(omic)$norm$panels$between_sample$help
+    expect_match(text, "Apply ITSD normalization", fixed = TRUE)
+    expect_match(text, "worse at 0.10", fixed = TRUE)
+    expect_match(text, "None without internal standards ranked last", fixed = TRUE)
+    expect_match(text, "extra false findings among the findings", fixed = TRUE)
+    expect_false(grepl("one design|false discovery proportion", text))
+  }
+  protein <- omicGuiConfig("proteomics")$norm$panels$between_sample$help
+  expect_match(protein, "typical protein of similar intensity", fixed = TRUE)
+  expect_match(protein, "instrument's response", fixed = TRUE)
+  expect_match(protein, "share of the total protein", fixed = TRUE)
+})
+
+test_that("VAL-1203 correction: reopening a classic proteomics project recorded with scale shows one notice, other methods none", {
+  shown <- character()
+  show <- function(text, ...) shown <<- c(shown, text)
+  expect_true(noticeProtNormScaleNoLongerOffered("scale", showFn = show))
+  expect_length(shown, 1L)
+  expect_match(shown, "no longer offers", fixed = TRUE)
+  for (method in c("cyclicloess", "quantile", "none", NULL)) expect_false(noticeProtNormScaleNoLongerOffered(method, showFn = show))
+  expect_length(shown, 1L)
 })

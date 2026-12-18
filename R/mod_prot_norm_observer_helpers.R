@@ -314,8 +314,24 @@ restoreProtNormTabState <- function(session, workflowData, normData) {
     # protein QC step's method, which the classic selector may not offer).
     if (isTRUE(metadata$normalization_method %in% omicGuiProteomicsNorm()$panels$between_sample$methods))
       shiny::updateSelectInput(session, "norm_method", selected = metadata$normalization_method)
+    noticeProtNormScaleNoLongerOffered(metadata$normalization_method)
     invisible(NULL)
   })
+}
+
+#' One line when a reopened classic proteomics project's record used the withdrawn `scale` method (VAL-1203; the
+#' VAL-946 precedent: the record and replay are unchanged, the screen says the choice is no longer offered).
+#' @param method The recorded between-sample method.
+#' @param showFn The notification function (injected for tests).
+#' @return `TRUE` when the notice was shown, invisibly.
+#' @noRd
+noticeProtNormScaleNoLongerOffered <- function(method, showFn = shiny::showNotification) {
+  if (!identical(method, "scale")) return(invisible(FALSE))
+  if (identical(showFn, shiny::showNotification) && is.null(shiny::getDefaultReactiveDomain())) return(invisible(FALSE))
+  # DRAFT WORDING (VAL-1203)
+  showFn("This project was normalised with 'Scale (Median Absolute Values)', which this version no longer offers for new runs; the saved results are unchanged.",
+    type = "warning", duration = 15)
+  invisible(TRUE)
 }
 
 #' The tab's three QC generators on its state (pre-normalisation, post-normalisation, RUV-corrected), as the tab's own

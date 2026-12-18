@@ -203,7 +203,7 @@ test_that("KIT-101 F-09: before the peptide stage has made its state, the DIA_LI
 # KIT-116 (P-02 interim, user 2026-11-11): on DIA_LIMPA a chosen method is applied to the DPC-quantified matrix and its
 # standard errors are not rescaled (KIT-101 F-23). That is exact for a shift, close for cyclic loess, and approximate
 # for quantile and scale, so those two say so where they are chosen. The choice values are unchanged.
-test_that("(KIT-116 P-02) the DIA_LIMPA normalisation choices label quantile and scale as approximate", {
+test_that("(KIT-116 P-02) the DIA_LIMPA normalisation choices label quantile as approximate", {
   ui <- mod_prot_qc_protein_normalisation_ui("x")
   html <- as.character(ui)
   options <- regmatches(html, gregexpr('<option value="[^"]+"[^>]*>[^<]*</option>', html))[[1L]]
