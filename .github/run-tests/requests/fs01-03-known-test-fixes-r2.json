@@ -2,7 +2,7 @@
   "requested_by": "VAL-712 FS-01..FS-03 test-only fixes: four files, head vs staging base",
   "label": "fs01-03 known test fixes vs staging 629dcb547",
   "package_commit": "b5c1737208f0e2d94904eb7163a582e85433ef9f",
-  "base_commit": "629dcb547",
+  "base_commit": "629dcb5474fe44ab124b3c0be001962a25bedba3",
   "tools_ref": "",
   "tests": [
     "test-ci-impact-workflow.R",
