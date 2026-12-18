@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-167 counted declaration: gen-constructions counted (40 V8 units, V1 groups tables); expected 0.2 rh; the one authorised dispatch, request file only",
+  "label": "KIT-167 counted constructions f6220cda",
+  "package_commit": "f6220cda2556c4f3a5334816ee8781f50d1967b6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/gen-constructions.R",
+      "args": [
+        "k167-gen-counted",
+        "counted"
+      ],
+      "env": {},
+      "out": "k167-gen-counted",
+      "out_pattern": "\\.(tsv|txt|log|R)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
