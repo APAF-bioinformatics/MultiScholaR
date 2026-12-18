@@ -164,7 +164,7 @@ omicQcFrozen <- list(
         prot_DIA = "e6ab558147e708c43cc5390bb011b04825410fec3c46d9b662c007534f4e4f12",
         # KIT-116 P-02 (08e9b25e): the DIA_LIMPA normalisation choices labelled "approximate on limpa", with one line of
         # help; re-frozen at KIT-109 (the file passes at 08e9b25e~1 and fails at 08e9b25e by these two digests only).
-        prot_DIA_LIMPA = "c3fc49c4999d65988695a97fd40f4e7bc625ec8e99cc596bd081328452fce3ce",
+        prot_DIA_LIMPA = "a8c20023bcabca6c042a2acf60002d8933b47ee4792d0132a57550388aa52a6b",
         prot_TMT = "5ed98cbf2aa8794a9c0595f9cb6cbdebc498a78a3f2e3edb8e5fc728e71cf5c1",
         prot_LFQ = "5ed98cbf2aa8794a9c0595f9cb6cbdebc498a78a3f2e3edb8e5fc728e71cf5c1"),
     # The exported sub-tab and group UIs.
@@ -181,7 +181,7 @@ omicQcFrozen <- list(
         prot_peptide_DIA = "0754b131dad654c76c6f02cf822f907b42f3cdf209e37938257f9cb236220b67",
         prot_peptide_DIA_LIMPA = "8cf8af4c2aff6815caa6c599ca8e5dfdcb916056a399fc39ef487eaaa8dcd024",
         prot_protein_DIA = "ba5bb664e5285bf271e53cf0c0f0fe143bad6c4424c636e5cb089f9068888645",
-        prot_protein_DIA_LIMPA = "867a7906fedbf87c8df88320a631a6ba9517485b2bf3d77eed2fc7a1ef819c93", # P-02, as above
+        prot_protein_DIA_LIMPA = "f9c6e8c8404b116c0726446fd45a81a2a167e3f51c97ab19d7257efa2dcef75f", # P-02, as above
         prot_protein_TMT = "468bc63dac91d5aa5c9f90b0efb0a6190896c90bb47a16b568ca7d3a7efb63b8",
         prot_protein_LFQ = "468bc63dac91d5aa5c9f90b0efb0a6190896c90bb47a16b568ca7d3a7efb63b8"),
     # The namespaced ids and test ids in the rendered tabset.
