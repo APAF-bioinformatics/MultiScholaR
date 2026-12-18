@@ -1,0 +1,31 @@
+{
+  "requested_by": "fix-staging-red-tests: leaf-level dump of the prot-norm-core W3 digests (1126), diagnostic script only, nothing applied",
+  "label": "w3 leaves 1126",
+  "package_commit": "572ef834be245d73d0b70477624786b084cde437",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "w3-leaves.R",
+      "args": [
+        "out-w3"
+      ],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-w3",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
