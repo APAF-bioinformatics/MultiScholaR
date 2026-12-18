@@ -4446,6 +4446,7 @@ test_that("(R3, A107-08) a failed commit is shown as a warning, the tab is not m
         },
         run = omicEnrichW1Run(2L))))
     expect_identical(seen$failed$notes, c("[default NULL enrichment_working] Running enrichment analysis...",
+        "[message NULL -] Gene names taken from the FASTA file because UniProt gave none (query and background sent to g:Profiler), B_vs_A: query 0 of 4, background 0 of 6.", # VAL-1204
         "[warning 10 -] The enrichment results were not saved to the workflow state: disk full",
         "remove enrichment_working"))
     expect_identical(seen$failed$tab_status, "<unchanged>")
