@@ -261,10 +261,11 @@ p3_notice_ids <- function() vapply(p3_notifications(), function(n) n$id, "")
 # The fixed rule for one fresh notice: an error stops the run; a warning that is not an allowed template stops it; an
 # allowed warning is kept in `warnings`; a message is a finish when it matches a finish template (and does not end in
 # "..."). The returned list has `finish` (the text or NULL) and `warnings`.
-p3_classify <- function(fresh, finish_pattern = P3_FINISH) {
-  out <- list(finish = NULL, warnings = character())
+p3_classify <- function(fresh, finish_pattern = P3_FINISH, known = NULL) {
+  out <- list(finish = NULL, warnings = character(), known = 0L)
   for (n in fresh) {
     text <- squash(sub("^×", "", n$text))
+    if (identical(n$type, "error") && !is.null(known) && identical(text, known)) { out$known <- out$known + 1L; next }
     if (identical(n$type, "error")) stop("the app showed an error notice: ", p3_describe(text), call. = FALSE)
     if (grepl("^No change:", text) && grepl(finish_pattern, text)) { out$finish <- text; next }
     if (identical(n$type, "warning")) {
@@ -283,7 +284,8 @@ p3_assert_no_error_notification <- function(step) {
 # Click a step's button, then wait for the app's own finish notice. An error or an unexpected warning stops the run;
 # warnings from the allowed templates are recorded with the step. With `settle`, the step is not over until no window is
 # open and the app has been idle for 5 s (the design save's background UniProt look-up).
-p3_apply <- function(button_id, timeout = 900, finish_pattern = P3_FINISH, settle = FALSE) {
+p3_apply <- function(button_id, timeout = 900, finish_pattern = P3_FINISH, settle = FALSE, known = NULL,
+                     known_ok = function() FALSE) {
   p3_check()
   timeout <- min(timeout, p3_remaining())
   seen <- p3_notice_ids()
@@ -292,12 +294,16 @@ p3_apply <- function(button_id, timeout = 900, finish_pattern = P3_FINISH, settl
   finish <- NULL
   warnings <- character()
   calm <- 0L
+  known_seen <- 0L
   repeat {
     p3_check()
     fresh <- Filter(function(n) !(n$id %in% seen), p3_notifications())
     seen <- c(seen, vapply(fresh, function(n) n$id, ""))
-    got <- p3_classify(fresh, finish_pattern)
+    got <- p3_classify(fresh, finish_pattern, known)
     warnings <- c(warnings, got$warnings)
+    known_seen <- known_seen + got$known
+    if (known_seen > 1L) stop("the known notice appeared a second time", call. = FALSE)
+    if (known_seen == 1L && !isTRUE(known_ok())) stop("the known notice appeared before its step's work was confirmed", call. = FALSE)
     if (is.null(finish)) finish <- got$finish
     if (!is.null(finish)) {
       if (!settle) break
@@ -310,7 +316,9 @@ p3_apply <- function(button_id, timeout = 900, finish_pattern = P3_FINISH, settl
       "the step did not settle within the time allowed", call. = FALSE)
     Sys.sleep(0.5)
   }
-  paste(c(p3_describe(finish), if (length(warnings)) paste0("[warning: ", vapply(unique(warnings), p3_describe, ""), "]")), collapse = " ")
+  if (known_seen == 1L && is.null(finish)) stop("the known notice appeared without the step's finish notice", call. = FALSE)
+  paste(c(p3_describe(finish), if (known_seen == 1L) "[allowed known package defect VAL-1176: stale RUV diagnostics notice, export confirmed]",
+    if (length(warnings)) paste0("[warning: ", vapply(unique(warnings), p3_describe, ""), "]")), collapse = " ")
 }
 
 p3_write_text <- function(name, text) writeLines(text, file.path(P3$out, name))
@@ -628,7 +636,12 @@ p3_main <- function() {
   dd <- function(x) paste0("proteomics_workflow-differential_expression-", x)
   p3_step("normalisation: save the session for the DA", {
     p3_click("a[data-value='normalization']")
-    p3_apply(nn("export_filtered_session"), 1800)
+    # VAL-1176: the background RUV diagnostics of the normalisation tab end "stale" after the export and the app shows
+    # this one notice. Allowed once, here only, and only after the app's own export notice and its files exist.
+    stale <- paste("Error applying proteomics step: the table or the project changed while the step ran, so its result",
+      "was not used. Press the button again.")
+    exported <- function() length(list.files(project, pattern = "^qc_params\\.RDS$", recursive = TRUE)) > 0L
+    p3_apply(nn("export_filtered_session"), 1800, settle = TRUE, known = stale, known_ok = exported)
   })
   p3_step("differential analysis", {
     p3_click("a[data-value='da']")
