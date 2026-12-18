@@ -399,7 +399,8 @@ fillAnnotationGeneNamesFromFasta <- function(annotations, identifiers, fasta) {
   if (nrow(added)) annotations <- dplyr::bind_rows(annotations, added)
   for (name in setdiff(names(kept), c("names", "row.names", "class"))) attr(annotations, name) <- kept[[name]]
   # VAL-1204: the source of each gene name, carried to the enrichment's count.
-  attr(annotations, "fasta_named_entries") <- unique(c(kept$fasta_named_entries, entry[fill_existing], added$Entry))
+  named_by_fasta <- unique(c(kept$fasta_named_entries, entry[fill_existing], added$Entry))
+  if (length(named_by_fasta)) attr(annotations, "fasta_named_entries") <- named_by_fasta
   annotations
 }
 

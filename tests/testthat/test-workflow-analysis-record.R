@@ -1094,7 +1094,7 @@ test_that("KIT-107 F-16: a DIA record's enrichment step replays after the DA to 
     expect_identical(replayed$provenance$values[keep], recorded[keep])
     expect_identical(names(replayed$provenance$values$results), names(recorded$results))
     # KIT-119 (A107-06): the replay read inputs with the recorded identities.
-    expect_identical(replayed$outcomes, step$outcomes[c("annotation_sha256", "da_inputs_sha256")])
+    expect_identical(replayed$outcomes, step$outcomes[c("annotation_sha256", "da_inputs_sha256", "enrichment_fasta_gene_names")]) # VAL-1204
     # A record whose enrichment step is legacy (a store written before F-16) is still refused by name.
     legacy <- record
     legacy$steps[[3L]]$operation <- "legacy"
