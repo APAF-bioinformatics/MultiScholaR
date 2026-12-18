@@ -27,6 +27,7 @@ k361Contains <- function(x) length(grepRaw(k361Key(), serialize(x, NULL), fixed 
 #' enclosing environments (stopping at namespaces, the global and base environments). Empty when nothing holds it.
 k361Where <- function(x, path = "x", seen = new.env(parent = emptyenv()), depth = 0L) {
     if (depth > 12L) return(character())
+    if (inherits(x, "reactivevalues")) x <- shiny::isolate(shiny::reactiveValuesToList(x))
     if (is.environment(x)) {
         if (isNamespace(x) || identical(x, globalenv()) || identical(x, baseenv()) || identical(x, emptyenv()) ||
             identical(x, environment(k361Where))) return(character())
