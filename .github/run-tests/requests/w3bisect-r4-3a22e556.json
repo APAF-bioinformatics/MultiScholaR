@@ -1,0 +1,29 @@
+{
+  "requested_by": "digest bisect request 4 of 4 (coordinator item): 11 commits inside the three merges that moved the digests (train 15, train 40, KIT-279); diagnostic only",
+  "label": "w3 digest bisect r4 (11 commits)",
+  "package_commit": "3a22e55659ea8d208305fa2a7a2d11da50fef98a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "w3-drive.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-w3",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 115
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
