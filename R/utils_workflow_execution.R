@@ -1083,13 +1083,16 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         if (!identical(result$status, "complete")) {
             # KIT-252: the internal code stays in the log; the user is told the cause in plain words, or (GUI audit A111-03)
             # the worker's own error, as the same step in process.
-            logger::log_error(paste("managed action", action$operation, "ended:", result$status))
+            # VAL-1184 D3: a RUV diagnostics action (quality-control plots only, nothing committed) that went stale because
+            # the table or project changed under it (for example by the session export) is dropped without an error notice;
+            # the error's class tells the omic runner to ask for the diagnostics once more.
+            quiet <- identical(result$status, "stale") && grepl("ruv[-_]diagnostics$", action$operation)
+            (if (quiet) logger::log_info else logger::log_error)(paste("managed action", action$operation, "ended:", result$status))
             minutes <- if (identical(result$worker$Result, "timeout"))
                 workflowActionWorkerDeadline(action$operation, action$owner$application$config$policy) / 60 else NA_real_
-            # VAL-1184 D3: a RUV diagnostics action (quality-control plots only, nothing committed) that went stale because
-            # the table or project changed under it (for example by the session export) is dropped without an error notice.
-            quiet <- identical(result$status, "stale") && grepl("ruv[-_]diagnostics$", action$operation)
-            fail(action, simpleError(workflowManagedFailureText(result, minutes)), result$status, quiet = quiet)
+            error <- simpleError(workflowManagedFailureText(result, minutes))
+            if (quiet) class(error) <- c("workflow_managed_stale_diagnostics", class(error))
+            fail(action, error, result$status, quiet = quiet)
             return()
         }
         tryCatch({

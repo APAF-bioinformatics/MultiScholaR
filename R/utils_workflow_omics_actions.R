@@ -27,6 +27,7 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
         run$done <- done
         run$failed <- failed
         run$dropped <- dropped
+        run$retried <- FALSE
         start()
     }
     delivered <- function() {
@@ -55,6 +56,12 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
         publication = list(experiment_label = experiment_label, experiment_paths = experiment_paths, omic_type = omic_type),
         ui = list(notification = paste0(omic_type, "_action_working"), label = paste(omic_type, "step"), delivered = delivered,
             failed = function(error) {
+                # VAL-1184 D3: diagnostics that went stale (the table did not change) are asked for once more; a second
+                # stale result in a row is the quiet failure.
+                if (inherits(error, "workflow_managed_stale_diagnostics") && !isTRUE(run$retried)) {
+                    run$retried <- TRUE
+                    return(start())
+                }
                 queued <- run$queued
                 run$queued <- NULL
                 if (is.function(run$failed)) run$failed(error)
