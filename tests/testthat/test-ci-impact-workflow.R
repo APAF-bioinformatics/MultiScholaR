@@ -35,5 +35,9 @@ test_that("ci impact workflow uploads only allowlisted artifact roots", {
   invisible(lapply(expected, function(path) expect_match(workflow, path, fixed = TRUE)))
 
   forbidden <- c("dev/", "renv/", "renv.lock", ".Rprofile", ".ticket-config.json", "Workbooks/")
-  expect_false(any(vapply(forbidden, grepl, logical(1), x = workflow, fixed = TRUE)))
+  # The `> /dev/null` redirections (VAL-410 family 0) are not artifact paths: strip exactly those before the scan (VAL-712 FS-01).
+  scanned <- gsub("> /dev/null", "", workflow, fixed = TRUE)
+  expect_false(any(vapply(forbidden, grepl, logical(1), x = scanned, fixed = TRUE)))
+  expect_true(grepl("dev/", gsub("> /dev/null", "", "x > /dev/null\n  path: dev/artifacts/", fixed = TRUE), fixed = TRUE))
+  expect_true(grepl("dev/", gsub("> /dev/null", "", "x > /dev/null\n  path: ./dev/null_out/", fixed = TRUE), fixed = TRUE))
 })
