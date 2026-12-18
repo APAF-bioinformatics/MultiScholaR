@@ -1,0 +1,35 @@
+{
+  "requested_by": "fix-omic-norm-html-pin: regenerate the omic-norm-module frozen UI block on the runner (KIT105 W1 dump) at staging fe10e98e3; nothing applied",
+  "label": "omic-norm frozen UI dump at fe10e98e3",
+  "package_commit": "fe10e98e3067f19e95fb289378709edf77a6cd06",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-dump",
+        "test-omic-norm-module.R",
+        "MULTISCHOLAR_KIT105_W1_DUMP"
+      ],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-dump",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 50
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
