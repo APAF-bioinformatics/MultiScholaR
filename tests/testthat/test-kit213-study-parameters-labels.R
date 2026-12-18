@@ -447,3 +447,14 @@ test_that("KIT-213 G4: a fasta_sha256 [input] line (protein_accession_cleanup) i
     cat(sprintf("KIT-213 G4 %s\n", paste(grep("fasta_sha256", text, value = TRUE), collapse = " || ")))
     expect_true(line %in% text, info = paste(grep("fasta_sha256", text, value = TRUE), collapse = " || "))
 })
+
+test_that("VAL-1184 D4: the organism and taxon of the workflow are written to study_parameters.txt", {
+    source_dir <- withr::local_tempdir()
+    object <- makeWorkflowCheckpointPeptide(readWorkflowCheckpointRecipe("small"))
+    suppressMessages(utils::capture.output(createWorkflowArgsFromConfig("organism", source_dir_path = source_dir,
+        final_s4_object = object, workflow_data = list(state_manager = WorkflowState$new(audit_enabled = FALSE),
+            config_list = list(), organism_name = "Homo sapiens", taxon_id = 9606L)), type = "output"))
+    text <- readLines(file.path(source_dir, "study_parameters.txt"))
+    expect_true("Organism Name: Homo sapiens" %in% text)
+    expect_true("Taxon ID: 9606" %in% text)
+})
