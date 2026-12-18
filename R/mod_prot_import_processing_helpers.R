@@ -167,7 +167,8 @@ finalizeProtImportSetupState <- function(
 
   workflowData$taxon_id <- taxonId
   workflowData$organism_name <- organismName
-  recordWorkflowOrganism(shiny::isolate(workflowData$state_manager), taxonId, organismName) # VAL-1184 D4
+  # VAL-1184 D4: in memory only; the import's input-file record writes the head at once (no extra store entry)
+  recordWorkflowOrganism(shiny::isolate(workflowData$state_manager), taxonId, organismName, publish = FALSE)
 
   timestamp <- now()
 

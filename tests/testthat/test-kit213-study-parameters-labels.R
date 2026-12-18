@@ -458,3 +458,28 @@ test_that("VAL-1184 D4: the organism and taxon of the workflow are written to st
     expect_true("Organism Name: Homo sapiens" %in% text)
     expect_true("Taxon ID: 9606" %in% text)
 })
+
+test_that("VAL-1184 D4: an organism-only Save through Import Existing Design changes the record and study_parameters.txt together", {
+    fixture <- analysisRecordFixture(withr::local_tempdir())
+    manager <- fixture$manager
+    withr::defer(closeDIAStateAdapter(manager))
+    recordWorkflowOrganism(manager, 9606L, "Homo sapiens")
+    bus <- list2env(list(state_manager = manager, config_list = list(), taxon_id = 9606L, organism_name = "Homo sapiens"))
+    testthat::local_mocked_bindings(invalidateProtAnnotations = function(...) NULL, setOmicsDaBack = function(...) NULL,
+        removeOmicIntegrationInput = function(...) NULL)
+
+    carryProtDesignOrganism(bus, list(), 10090L, "Mus musculus")
+
+    record <- buildWorkflowAnalysisRecord(manager)
+    expect_identical(record$organism$taxon_id, "10090")
+    expect_identical(record$organism$organism_name, "Mus musculus")
+    # The record is read first: a stale bus does not make the two files disagree.
+    bus$taxon_id <- 9606L
+    bus$organism_name <- "Homo sapiens"
+    source_dir <- withr::local_tempdir()
+    suppressMessages(utils::capture.output(createWorkflowArgsFromConfig("organism-only", source_dir_path = source_dir,
+        final_s4_object = getDIAStateReference(manager, "qvalue_filtered"), workflow_data = bus), type = "output"))
+    text <- readLines(file.path(source_dir, "study_parameters.txt"))
+    expect_true("Organism Name: Mus musculus" %in% text)
+    expect_true("Taxon ID: 10090" %in% text)
+})
