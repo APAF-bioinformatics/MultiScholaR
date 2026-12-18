@@ -123,6 +123,14 @@ k167ChkText <- function(primary, fields = list()) {
     paste(sprintf("%s=%s", names(f), as.character(f)), collapse = ";")
 }
 
+#' A list of rows in one cell-text field: entries separated by "," and their parts by ":"; any character that would break
+#' the field syntax (";", "=", ",", ":", whitespace) inside a value becomes "_"
+k167PackList <- function(...) {
+    parts <- lapply(list(...), function(x) gsub("[;=,:[:space:]]", "_", as.character(x)))
+    if (!length(parts[[1L]])) return("")
+    paste(do.call(paste, c(parts, sep = ":")), collapse = ",")
+}
+
 k167ChkRow <- function(unit, text) {
     # the primary count goes into log2fc: the harness's scored table has estimate but no call_statistic, and a finite
     # estimate keeps the row in the accuracy view (lifecycle run 50148876178)
@@ -523,13 +531,20 @@ k167CntV9 <- function(unit, inputs) {
     bin <- function(lo, hi) { u <- !is.na(sup) & !is.na(pid) & pid >= lo & pid < hi
         sprintf("%d/%d", sum(sup[u]), sum(u)) }
     sym <- data.frame(strain_gene = scds$gene[match(pairs$strain, scds$id)], reference_gene = one$reference_gene[joined],
-                      stringsAsFactors = FALSE)
+                      strain = pairs$strain, ref = pairs$ref, stringsAsFactors = FALSE)
     b <- k167V9b(sym)
     del <- stats::setNames(sprintf("%.17g", v$deletions), sprintf("del_%02d", seq_along(v$deletions)))
+    # the pair lists travel in the cell text (the published calls.tsv; a custom cell has no other channel): unsupported pairs
+    # as strain:reference_locus, V9b's disagreeing pairs as strain:reference_locus:strain_gene:reference_gene (K167D-21)
+    unsup <- !is.na(sup) & sup == 0
     k167ChkText(v$n, c(list(pairs = nrow(pairs), one_to_one = nrow(one), unjoined = sum(!joined),
                             share = sprintf("%.17g", v$share), control = sprintf("%.17g", ctl$share),
                             identity_ge90 = bin(90, Inf), identity_60_90 = bin(60, 90), identity_lt60 = bin(-Inf, 60),
-                            v9b_equal = b$equal, v9b_n = b$n), as.list(del)))
+                            v9b_equal = b$equal, v9b_n = b$n, supported = sum(sup == 1, na.rm = TRUE),
+                            decision_sha256 = k167DecisionHash(m)), as.list(del),
+                       list(unsupported = k167PackList(pairs$strain[unsup], pairs$ref[unsup]),
+                            v9b_diff = k167PackList(b$disagreeing$strain, b$disagreeing$ref, b$disagreeing$strain_gene,
+                                                    b$disagreeing$reference_gene))))
 }
 
 #' V10 for one strain: blastp reciprocal best hits (pinned BLAST+, checksum verified) against the shipped mapping
@@ -607,9 +622,11 @@ k167CntV5 <- function(unit, inputs) {
     }
     v <- k167V5Categories(m, hits, upi)
     cat <- stats::setNames(v$categories$n, paste0("cat_", v$categories$category))
+    per <- k167PackList(v$per_protein$strain_accession, v$per_protein$category)   # K167D-21: the category of every protein
     k167ChkText(v$population, c(list(evaluable = as.integer(v$evaluable), resolved_share = sprintf("%.6f", v$resolved_share),
                                      same_share = sprintf("%.6f", v$same_share), ci_low = sprintf("%.6f", v$ci_low),
-                                     ci_high = sprintf("%.6f", v$ci_high), workbook_rows = nrow(sheet)), as.list(cat)))
+                                     ci_high = sprintf("%.6f", v$ci_high), workbook_rows = nrow(sheet)), as.list(cat),
+                       list(protein_categories = per)))
 }
 
 k167CountedArm <- function(unit, inputs, check) {

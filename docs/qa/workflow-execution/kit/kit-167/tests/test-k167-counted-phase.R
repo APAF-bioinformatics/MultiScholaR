@@ -4,7 +4,7 @@
 # on behaviour: a run with another commit expectation, and a run that lacks a cell, give no result.
 
 STUB_COUNTED <- '
-K167_ACC_ORDER <- sprintf("P%%05d", 1:6000)
+K167_STUB_ORDER <- k167AccOrder()   # the arm own accession order: the installed package (K167D-20)
 k167StubDummy <- function() "%s"
 K167_STUB_CHK <- readRDS("%s")
 prepareInputs <- function(data_dir, work_dir) {
@@ -25,7 +25,7 @@ k167StubTruth <- function(unit) {
     row <- unique(K167_CONSTRUCTIONS[K167_CONSTRUCTIONS$unit == unit, c("kind", "n_keys")])
     n <- row$n_keys[[1L]]
     set.seed(nchar(unit) * 1000 + n)
-    src <- sample(K167_ACC_ORDER, n)
+    src <- sample(K167_STUB_ORDER, n)
     if (row$kind[[1L]] == "main") {
         kind <- sample(c("a", "c_orig", "c_copy", "b", "d", "e", "f", "grp"), n, replace = TRUE,
                        prob = c(0.55, 0.05, 0.03, 0.11, 0.05, 0.05, 0.05, 0.11))
@@ -50,7 +50,7 @@ mapArm <- function(unit, inputs) {
               ifelse(t$kind == "c_copy", "many_to_one", ifelse(t$kind %%in%% c("d", "e", "f"), "below_threshold",
                      sample(c("one_to_one", "no_hit"), n, TRUE))))
     one <- status == "one_to_one"
-    partner <- ifelse(one, ifelse(runif(n) < 0.999, t$src, sample(K167_ACC_ORDER, n, TRUE)), NA_character_)
+    partner <- ifelse(one, ifelse(runif(n) < 0.995, t$src, sample(K167_STUB_ORDER, n, TRUE)), NA_character_)
     da <- data.frame(feature_id = t$key, assay = "all", contrast = "map",
                      log2fc = ifelse(one, match(partner, k167AccOrder()), NA_integer_),
                      p = ifelse(one, runif(n, 0.3, 1), 1), s_own = ifelse(one, 0, 1),
@@ -81,7 +81,9 @@ test_that("T-CP-1: the nine counted invocations run through valRunPhase on synth
         v <- function(...) rdr$k167ChkText(...)
         switch(sub("_.*$", "", u),
                v1 = v(0L, list(self_missing = 0L, group_not_tie = 0L, unlisted_long = 0L)),
-               v2 = v(0L, list(rows = 10L)), v3 = v(5L, list(rows = 10L)), v5 = v(10L, list(evaluable = 1L, resolved_share = "1.000000", same_share = "0.800000", ci_low = "0.5", ci_high = "0.9")),
+               v2 = v(0L, list(rows = 10L)), v3 = v(5L, list(rows = 10L)), v5 = v(10L, list(evaluable = 1L, resolved_share = "1.000000", same_share = "0.800000", ci_low = "0.5", ci_high = "0.9",
+                            cat_same_partner = 8L, cat_different_partner = 2L,
+                            protein_categories = rdr$k167PackList(sprintf("WP_%03d.1", 1:10), rep(c("same_partner", "different_partner"), c(8, 2))))),
                v4 = {
                    e4 <- rbind(utils::read.delim(file.path(k167Dir(), "expected-v4.tsv"), colClasses = "character"),
                                utils::read.delim(file.path(k167Dir(), "v4-retrieval", "expected-v4b.tsv"), colClasses = "character"))
@@ -90,8 +92,10 @@ test_that("T-CP-1: the nine counted invocations run through valRunPhase on synth
                },
                v6 = v(900L, list(rows = 1000L, decision_sha256 = paste0("d", s, if (grepl("tantan", u)) "T" else ""), full_sha256 = paste0("f", s),
                                  status_counts = "one_to_one=900,no_hit=100", cpu_model = "TestCPU", avx512f = "FALSE")),
-               v9 = v(800L, c(list(share = "0.9", control = "0.01"),
-                              stats::setNames(as.list(sprintf("%.17g", 0.90 + 0.001 * (1:20))), sprintf("del_%02d", 1:20)))),
+               v9 = v(800L, c(list(share = "0.9", control = "0.01", supported = 797L, v9b_equal = 8L, v9b_n = 10L, decision_sha256 = paste0("d", s)),
+                              stats::setNames(as.list(sprintf("%.17g", 0.90 + 0.001 * (1:20))), sprintf("del_%02d", 1:20)),
+                              list(unsupported = rdr$k167PackList(sprintf("WP_%03d.1", 1:3), sprintf("R%03d", 1:3)),
+                                   v9b_diff = rdr$k167PackList(sprintf("WP_%03d.1", 4:5), sprintf("R%03d", 4:5), c("abc", "xyz"), c("ABD", "xyw"))))),
                v10 = v(500L, list(reproduced = 490L)))
     }, ""), chk_units)
     rds <- file.path(root, "chk.rds"); saveRDS(as.list(texts), rds)
@@ -163,8 +167,8 @@ test_that("T-CP-1: the nine counted invocations run through valRunPhase on synth
     for (f in c("ticket-coverage.tsv", "ticket-coverage-cells.tsv")) file.copy(file.path(k167Dir(), "evidence", "lifecycle", f), file.path(root, "evidence", "lifecycle", f))
     winlog <- file.path(root, "win.log")
     writeLines(paste0("2026-12-18T03:00:00.0000000Z ", win), winlog)
-    cli <- function(...) {
-        out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c(file.path(stage, "counted-reader.R"), runs, stage, pv$package_commit,
+    cli <- function(..., at = stage) {
+        out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c(file.path(at, "counted-reader.R"), runs, at, pv$package_commit,
                                        pv$harness_tree, pv$declaration_commit, winlog, ...), stdout = TRUE, stderr = TRUE,
                                        env = paste0("R_LIBS=", paste(.libPaths(), collapse = .Platform$path.sep))))
         list(out = out, status = attr(out, "status") %||% 0L)
@@ -175,6 +179,23 @@ test_that("T-CP-1: the nine counted invocations run through valRunPhase on synth
     expect_true(any(grepl("^v9_B36: .*: pass$", ok$out)), info = paste(utils::tail(ok$out, 12L), collapse = "\n"))
     expect_false(any(grepl("no_decision", ok$out)))
     expect_true(file.exists(file.path(root, "lists", "e8h_false_pairs_UP000000625.tsv")))
+    # K167D-20: the arms ran with the installed package's accession order, so the reader's lists reproduce metrics.tsv
+    m_all <- do.call(rbind, lapply(read_runs, `[[`, "metrics"))
+    u625 <- v8$unit[v8$reference == "UP000000625"]
+    pub_wrong <- sum(vapply(m_all$status[m_all$metric == "e8a" & m_all$unit %in% u625], function(x) rdr$k167E8ParseStatus(x)[["wrong"]], 1))
+    listed <- utils::read.delim(file.path(root, "lists", "e8a_wrong_pairs_UP000000625.tsv"), colClasses = "character")
+    expect_identical(nrow(listed), as.integer(pub_wrong))
+    expect_gt(nrow(listed), 0L)
+    expect_true(file.exists(file.path(root, "lists", "v9_unsupported_pairs_B36.tsv")))
+    expect_true(file.exists(file.path(root, "lists", "v5_protein_categories_KPC2.tsv")))
+    # a reader whose accession order is not the arms' must stop, not publish a contradicting list
+    other <- file.path(root, "evidence", "counted-other-order")
+    dir.create(other)
+    file.copy(list.files(stage, full.names = TRUE), other)
+    cat("\nK167_ACC_ORDER <- rev(k167AccOrder())\n", file = file.path(other, "score-k167.R"), append = TRUE)
+    wrong_order <- cli(file.path(root, "lists-other"), at = other)
+    expect_false(identical(wrong_order$status, 0L))
+    expect_true(any(grepl("metrics.tsv gives", wrong_order$out)), info = paste(utils::tail(wrong_order$out, 5L), collapse = "\n"))
     file.remove(file.path(root, "evidence", "lifecycle", "ticket-coverage.tsv"))
     bad <- cli()
     expect_false(identical(bad$status, 0L))

@@ -178,6 +178,7 @@ k167V5Categories <- function(mapping, hits, accession_upi = NULL, conf = 0.95) {
     list(population = n, resolved_share = if (n) mean(resolvable) else NA_real_,
          evaluable = n > 0L && mean(resolvable) >= 0.90,
          categories = data.frame(category = names(t), n = as.integer(t), stringsAsFactors = FALSE),
+         per_protein = data.frame(strain_accession = hits$strain_accession, category = cat, stringsAsFactors = FALSE),
          same_share = if (n) same / n else NA_real_, ci_low = if (n) ci$ci_low else NA_real_,
          ci_high = if (n) ci$ci_high else NA_real_)
 }

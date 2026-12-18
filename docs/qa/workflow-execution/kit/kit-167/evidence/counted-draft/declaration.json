@@ -2,7 +2,7 @@
   "schema": "msrval.declaration.v1",
   "ticket": "KIT-167",
   "stage": "counted",
-  "revision": "draft-3",
+  "revision": "draft-4",
   "date": "2026-12-18",
   "release_commit": "47a2b795985ef01f064de876953e784be6c9bb47",
   "harness_tree": "ddf9fe35c01a2de345e612882c0b8c241e554769",
@@ -22,7 +22,7 @@
     },
     {
       "path": "arms-k167.R",
-      "sha256": "6f46d796bcf80bed0fe3e5c879c20a94027a01d807108af882b5591fcb509f13"
+      "sha256": "11578fb1d57914ae7eb7ec1100511ca1e6b8bb8cf2ac75f4857a13981d1a47ae"
     },
     {
       "path": "construct-v8.R",
@@ -34,7 +34,7 @@
     },
     {
       "path": "checks.R",
-      "sha256": "b36bb4e4a0b6afbc88700f76ee5bf8b725f790106892fb57a91f8b72a2a3d902"
+      "sha256": "45b927f51c910262c3990edd781d273c1aee3b1756414138ddac1ad0038ce606"
     },
     {
       "path": "constructions-counted.R",
@@ -58,7 +58,7 @@
     },
     {
       "path": "counted-reader.R",
-      "sha256": "af16c5738634702426b0130a25eb7a7bb0cacd1cd6a4a224773cf623da12e28e"
+      "sha256": "3948cdba3a0dcda0aa7a806efa64832c9a550f100abe93de876dee2bbe7f9292"
     },
     {
       "path": "expected-v4.tsv",
@@ -582,6 +582,10 @@
     {
       "path": "arms-k167.R",
       "reason": "counted check arms: V1 per reference, V2/V3/V4/V5/V6/V9/V10 on the real strains, unit table, roles, threads parse (K167D-12)"
+    },
+    {
+      "path": "checks.R",
+      "reason": "differs from the lifecycle: see declaration.md section 3"
     },
     {
       "path": "constructions-counted.R",

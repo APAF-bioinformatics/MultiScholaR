@@ -112,6 +112,13 @@ test_that("T-CA-4: the V9 cell text carries the share, the shuffled control and 
     expect_false(anyNA(as.numeric(f[sprintf("del_%02d", 1:20)])))
     expect_gt(as.numeric(f[["share"]]), 0.99)               # identical gene order on both sides: every pair is supported
     expect_true(all(c("control", "identity_ge90", "v9b_equal", "v9b_n") %in% names(f)))
+    # K167D-21: the pair lists travel in the text and agree with the cell's own counts
+    n_list <- function(x) if (!is.na(x) && nzchar(x)) length(strsplit(x, ",", fixed = TRUE)[[1L]]) else 0L
+    expect_identical(n_list(f[["unsupported"]]), as.integer(f[["primary"]]) - as.integer(f[["supported"]]))
+    expect_identical(n_list(f[["v9b_diff"]]), as.integer(f[["v9b_n"]]) - as.integer(f[["v9b_equal"]]))
+    expect_true(nzchar(f[["decision_sha256"]]))
+    expect_identical(arms$k167PackList(c("a", "b:c"), c("x;y", "z")), "a:x_y,b_c:z")
+    expect_identical(arms$k167PackList(character(), character()), "")
 })
 
 test_that("T-CA-5: the V6 cell text carries the six V7 fields; the Linux V7 lines render from it", {
@@ -154,6 +161,7 @@ test_that("T-CA-6: the V5 arm reads the DIA sheet's Name and Uniprot columns and
     expect_identical(f[["cat_same_partner"]], "15")
     expect_identical(f[["workbook_rows"]], "20")
     expect_identical(f[["evaluable"]], "1")
+    expect_identical(length(strsplit(f[["protein_categories"]], ",", fixed = TRUE)[[1L]]), 18L)   # K167D-21: every protein's category
     expect_identical(arms$k167CheckRoles("v5_KPC2")[["authors"]], "authors_UP000001734_uniparc")
     expect_false("authors" %in% names(arms$k167CheckRoles("v5_B36")))
 })

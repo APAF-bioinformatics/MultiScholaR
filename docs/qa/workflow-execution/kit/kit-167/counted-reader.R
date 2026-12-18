@@ -3,7 +3,7 @@
 # plan-reader.R, gate-f7.R, gate-v9.R, checks.R and arms-k167.R. Pure over tables (`k167CountedDecide`); `k167ReadRun`
 # and the command-line driver read the published run folders.
 #
-#   Rscript <stage folder>/counted-reader.R <runs dir> <stage folder> <package commit> <harness tree> <declaration commit> [<windows log> [<output dir>]]
+#   Rscript <stage folder>/counted-reader.R <runs dir> <stage folder> <package commit> <harness tree> <declaration commit> [<windows log> [<output dir> [<unresolved lengths tsv>]]]
 # The stage folder is `evidence/counted`: the reader sources its own pinned code copies and tables from it (not from the
 # kit folder), and takes the regime evidence from the stage folder's parent (`evidence`, where `lifecycle/ticket-coverage.tsv`
 # is). A regimes error stops the reader; it is never read as a V9 "no_decision" (K167D-14).
@@ -55,22 +55,45 @@ k167E8Lists <- function(runs, metrics, v8_units) {
         calls <- k167RowsToCalls(data.frame(key = rows$key, class = rows$class, called_own = rows$called_own, estimate = rows$estimate,
                                             p = rows$p, stringsAsFactors = FALSE))
         # per-rate and indel rows (pooled over the reference's units) and the distinct wrong-partner events
-        for (id in c("e8a", "e8c")) {
+        # K167D-20: the lists are decoded here, with the accession order of the MultiScholaR installed where the reader runs. They are
+        # accepted only where they reproduce the published metrics; a different order shows as a different count and stops the reader.
+        pool <- function(id) {
             st <- metrics$status[metrics$metric == id & metrics$unit %in% units]
-            tot <- Reduce(`+`, lapply(st, function(s) { v <- k167E8ParseStatus(s); v[order(names(v))] }))
+            if (!length(st)) stop(sprintf("k167E8Lists: no %s metric rows for %s; no result", id, r), call. = FALSE)
+            v <- unlist(lapply(st, k167E8ParseStatus))              # fields absent in a seed (a class without keys) add nothing
+            tapply(v, names(v), sum)[sort(unique(names(v)))]
+        }
+        same <- function(what, listed, published) {
+            if (length(listed) != length(published) || !isTRUE(all.equal(as.numeric(listed), as.numeric(published)))) {
+                stop(sprintf("k167E8Lists: %s %s: the list gives %s, metrics.tsv gives %s (the reader's MultiScholaR differs from the arms'?); no result",
+                             r, what, paste(listed, collapse = "/"), paste(published, collapse = "/")), call. = FALSE)
+            }
+        }
+        for (id in c("e8a", "e8c")) {
+            tot <- pool(id)
             lines <- c(lines, sprintf("%s %s pooled counts: %s", r, toupper(id), paste(sprintf("%s=%d", names(tot), as.integer(tot)), collapse = " ")))
         }
         b <- k167E8b(calls)
         lines <- c(lines, sprintf("%s E8B (descriptive beside its rule): %d of %d class (b) proteins called one_to_one; %d of %d where a candidate paralogue was left",
                                   r, b$called, b$n, b$called_left, b$n_left))
         a <- k167E8a(calls)
+        unit_of <- sub("\\|.*$", "", calls$key)
+        a$events <- sum(vapply(units, function(u) k167E8a(calls[unit_of == u, , drop = FALSE])$events, 1))   # events are counted per seed, then summed
         wrong <- calls[calls$key %in% a$wrong_keys, c("key", "class", "partner", "pident"), drop = FALSE]
+        pa <- pool("e8a")
+        same("E8a wrong pairs and events", c(nrow(wrong), a$events), c(pa[["wrong"]], pa[["events"]]))
+        pb <- pool("e8b")
+        same("E8b class (b) proteins and calls", c(b$n, b$called), c(pb[["n"]], pb[["called"]]))
         lists[[paste0("e8a_wrong_pairs_", r)]] <- wrong
         lines <- c(lines, sprintf("%s E8A: %d wrong partners in %d calls, %d distinct events (list: %d rows)", r, a$wrong, a$calls, a$events, nrow(wrong)))
         h <- k167E8h(calls)
         for (fl in list(NULL, 40, 60, 80)) {
             hf <- k167E8h(calls, floor = fl)
             ci <- msrval::valInterval(as.integer(hf$called), "clopper_pearson", conf = 0.95, n = as.integer(hf$n), scope = "within_run")
+            if (!is.null(fl)) {
+                ph <- pool(sprintf("e8h%d", fl))
+                same(sprintf("E8h at %d", fl), c(hf$n, hf$called), c(ph[["n"]], ph[["called"]]))
+            }
             lines <- c(lines, sprintf("%s E8H%s: %d of %d disjoint proteins called one_to_one (every call false), exact 95%% interval %.6f to %.6f",
                                       r, if (is.null(fl)) " (no floor)" else sprintf(" (identity >= %d%%)", fl), hf$called, hf$n, ci$ci_low, ci$ci_high))
         }
@@ -83,9 +106,71 @@ k167E8Lists <- function(runs, metrics, v8_units) {
         dev <- calls[off, c("key", "class", "status"), drop = FALSE]
         dev$expected <- want[off]
         lists[[paste0("e8d_deviations_", r)]] <- dev
+        pd <- pool("e8d")
+        same("E8d class counts", c(d$n, d$n_as_expected), c(pd[paste0("n_", d$kind)], pd[paste0("ok_", d$kind)]))
         lines <- c(lines, sprintf("%s E8D: %d deviations listed (descriptive, no rule)", r, nrow(dev)))
     }
     list(lines = lines, lists = lists)
+}
+
+#' The rows of a `k167PackList` field as a data frame with the named columns (an empty field has no rows)
+k167UnpackList <- function(x, columns) {
+    rows <- if (is.na(x) || !nzchar(x)) character() else strsplit(x, ",", fixed = TRUE)[[1L]]
+    parts <- strsplit(rows, ":", fixed = TRUE)
+    if (any(lengths(parts) != length(columns))) stop("k167UnpackList: a malformed list entry; no result", call. = FALSE)
+    out <- as.data.frame(matrix(unlist(parts), ncol = length(columns), byrow = TRUE), stringsAsFactors = FALSE)
+    stats::setNames(out, columns)
+}
+
+#' V9's unsupported pairs, V9b's disagreeing pairs and V5's per-protein categories from the cells' text (K167D-21), each checked
+#' against the cell's own counts: unsupported = n - supported; disagreeing = v9b_n - v9b_equal; V9's mapping hash = V6's t4 decision
+#' hash of the same strain; V5's list = its population and every category count
+k167PairLists <- function(calls, strains = K167_STRAINS) {
+    bad <- function(...) stop(sprintf(...), call. = FALSE)
+    lists <- list()
+    v9 <- k167ReadCheckFields(calls, paste0("v9_", strains), c("primary", "supported", "v9b_equal", "v9b_n", "decision_sha256"))
+    v6 <- k167ReadCheckFields(calls, paste0("v6_", strains, "_map_t4"), "decision_sha256")
+    for (i in seq_along(strains)) {
+        s <- strains[[i]]; f <- v9[[i]]
+        un <- k167UnpackList(f[["unsupported"]], c("strain_protein", "reference_locus"))
+        dis <- k167UnpackList(f[["v9b_diff"]], c("strain_protein", "reference_locus", "strain_gene", "reference_gene"))
+        if (nrow(un) != as.integer(f[["primary"]]) - as.integer(f[["supported"]])) {
+            bad("k167PairLists: %s unsupported list has %d rows, the cell gives %s - %s; no result", s, nrow(un), f[["primary"]], f[["supported"]])
+        }
+        if (nrow(dis) != as.integer(f[["v9b_n"]]) - as.integer(f[["v9b_equal"]])) {
+            bad("k167PairLists: %s disagreeing list has %d rows, the cell gives %s - %s; no result", s, nrow(dis), f[["v9b_n"]], f[["v9b_equal"]])
+        }
+        if (!identical(f[["decision_sha256"]], v6[[i]][["decision_sha256"]])) {
+            bad("k167PairLists: %s V9 mapping hash differs from V6's decision hash; no result", s)
+        }
+        lists[[paste0("v9_unsupported_pairs_", s)]] <- un
+        lists[[paste0("v9b_disagreeing_pairs_", s)]] <- dis
+    }
+    v5 <- k167ReadCheckFields(calls, paste0("v5_", strains), "primary")
+    for (i in seq_along(strains)) {
+        s <- strains[[i]]; f <- v5[[i]]
+        pc <- k167UnpackList(f[["protein_categories"]], c("strain_protein", "category"))
+        if (nrow(pc) != as.integer(f[["primary"]])) bad("k167PairLists: %s V5 list has %d rows, the population is %s; no result", s, nrow(pc), f[["primary"]])
+        cats <- f[startsWith(names(f), "cat_")]
+        got <- table(pc$category)
+        want <- stats::setNames(as.integer(cats), sub("^cat_", "", names(cats)))
+        if (!identical(sort(names(got)), sort(names(want[want > 0L]))) || any(as.integer(got[names(want[want > 0L])]) != want[want > 0L])) {
+            bad("k167PairLists: %s V5 category counts differ from the list; no result", s)
+        }
+        lists[[paste0("v5_protein_categories_", s)]] <- pc
+    }
+    lists
+}
+
+#' A6 (V4): the re-derived unresolved identifier lists, each as long as the counted V4 cell's count of it
+k167UnresolvedCheck <- function(lengths, v4_cmp) {
+    items <- grep("unresolved", names(lengths), value = TRUE)
+    obs <- stats::setNames(v4_cmp$observed, v4_cmp$item)
+    off <- items[is.na(obs[items]) | obs[items] != lengths[items]]
+    if (!length(items) || length(off)) {
+        stop(sprintf("k167UnresolvedCheck: re-derived list lengths differ from the V4 cells (%s); no result", paste(if (length(items)) off else "no unresolved items", collapse = ", ")), call. = FALSE)
+    }
+    sprintf("A6: %d re-derived unresolved lists, each as long as its V4 cell's count", length(items))
 }
 
 #' V7's Linux lines rendered from the eight V6 `map` units at threads 1 and 4 (route (i) of K167D-08): six lines per
@@ -106,10 +191,11 @@ k167V7LinuxLines <- function(calls, strains = K167_V7_STRAINS, threads = K167_V7
 #' @param plan,expected,expect as `k167PlanCheck`
 #' @param v4_expected data frame (item, expected): `expected-v4.tsv` and `expected-v4b.tsv` together (76 items)
 #' @param regimes the classifier's regime table (`msrval::valClassifierRegimes()`)
+#' @param unresolved_lengths named integer vector (V4 item -> length of the re-derived unresolved list), or NULL
 #' @param windows_lines the Windows leg's `KIT167 win ...` lines (96 in all with Linux's); NULL means V7 is no result
 #' @param v8_units data frame (unit, reference): the 40 counted V8 units
 #' @return list(ok, lines, ...): `lines` is the text the results note carries; stops on any no-result condition
-k167CountedDecide <- function(runs, plan, expected, expect, v4_expected, regimes, windows_lines = NULL, v8_units) {
+k167CountedDecide <- function(runs, plan, expected, expect, v4_expected, regimes, windows_lines = NULL, v8_units, unresolved_lengths = NULL) {
     stopifnot(is.list(runs), !is.null(names(runs)))
     prov <- do.call(rbind, lapply(runs, `[[`, "provenance"))
     pc <- k167PlanCheck(plan, lapply(runs, `[[`, "cells"), prov, expected, expect)
@@ -201,7 +287,9 @@ k167CountedDecide <- function(runs, plan, expected, expect, v4_expected, regimes
     }))
     lines <- c(lines, sprintf("%s: share %.4f, jackknife lower limit %s, shuffled control %.4f (limit 0.05): %s", v9t$unit,
                               v9t$share, format(v9t$ci_low, digits = 4), v9t$control, v9t$verdict))
-    list(ok = TRUE, lines = lines, lists = desc$lists, e8 = e8, v1 = v1t, v2 = v2, v4 = cmp, v7 = v7, determinism = stats::setNames(det, strains), v9 = v9t)
+    pair_lists <- k167PairLists(calls)
+    if (!is.null(unresolved_lengths)) lines <- c(lines, k167UnresolvedCheck(unresolved_lengths, cmp))
+    list(ok = TRUE, lines = lines, lists = c(desc$lists, pair_lists), e8 = e8, v1 = v1t, v2 = v2, v4 = cmp, v7 = v7, determinism = stats::setNames(det, strains), v9 = v9t)
 }
 
 if (sys.nframe() == 0L && length(commandArgs(trailingOnly = TRUE)) >= 5L) {
@@ -222,8 +310,9 @@ if (sys.nframe() == 0L && length(commandArgs(trailingOnly = TRUE)) >= 5L) {
     if (!is.null(win)) win <- sub("^[^K]*(KIT167 )", "\\1", win)
     # the regimes are built here, eagerly: an error stops the reader (K167D-14), it is never a V9 no_decision
     regimes <- msrval::valClassifierRegimes(jsonlite::fromJSON(file.path(stage, "declaration.json"), simplifyVector = FALSE), evidence)
+    ul <- if (length(a) >= 8L && nzchar(a[[8L]])) { x <- utils::read.delim(a[[8L]], colClasses = "character"); stats::setNames(as.integer(x$length), x$item) }
     res <- k167CountedDecide(runs, plan, expected, list(phase = "counted", package_commit = a[[3L]], harness_tree = a[[4L]],
-                             declaration_commit = a[[5L]]), v4, regimes, win, v8)
+                             declaration_commit = a[[5L]]), v4, regimes, win, v8, ul)
     cat(res$lines, sep = "\n")
     if (length(a) >= 7L && nzchar(a[[7L]])) {
         dir.create(a[[7L]], showWarnings = FALSE, recursive = TRUE)
