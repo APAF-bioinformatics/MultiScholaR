@@ -1,0 +1,29 @@
+{
+  "requested_by": "digest bisect request 2 of 4 (coordinator item): 18 first-parent commits in three intervals (lipid/metab move; correlation and first manual move; second manual move); diagnostic only",
+  "label": "w3 digest bisect r2 (18 commits)",
+  "package_commit": "3cafe7769d15e8a4351b4f6f6fc7cbb12d6afd6a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "w3-drive.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-w3",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 115
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
