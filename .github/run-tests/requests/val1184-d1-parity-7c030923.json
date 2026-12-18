@@ -1,0 +1,22 @@
+{
+  "requested_by": "VAL-1184 D1: instrument defect in my kit410-parity test (write.table printed 1e+05); fixed fixture, test fails on base and passes on head",
+  "label": "VAL-1184 D1 parity fixture 7c030923 vs tests-only f1769abf",
+  "package_commit": "7c03092338bdf735ec764168532e2548e1561cc3",
+  "base_commit": "f1769abfdf1bafd655e722eeaac91411705fffb7",
+  "tools_ref": "",
+  "tests": [
+    "test-kit410-parity.R",
+    "test-prot-import-core.R",
+    "test-kit356-spectronaut-runs.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
