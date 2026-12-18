@@ -167,6 +167,7 @@ finalizeProtImportSetupState <- function(
 
   workflowData$taxon_id <- taxonId
   workflowData$organism_name <- organismName
+  recordWorkflowOrganism(shiny::isolate(workflowData$state_manager), taxonId, organismName) # VAL-1184 D4
 
   timestamp <- now()
 

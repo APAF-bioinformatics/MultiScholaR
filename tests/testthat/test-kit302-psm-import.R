@@ -592,3 +592,26 @@ test_that("KIT-302 S-2: the reader's whole return for protein-level inputs equal
     expect_identical(kit302ImportDigest(inputs[[name]]), expected$sha256[expected$input == name], info = name)
   }
 })
+
+test_that("VAL-1184 D4: the organism set on the import screen is recorded in the analysis record; a store without one has no organism key", {
+  root <- tempfile("val1184-organism-")
+  dir.create(root)
+  manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "val1184-organism", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+  withr::defer(closeDIAStateAdapter(manager))
+  manager$.context$reference_states <- TRUE
+  result <- list(data = data.frame(Protein.Ids = c("P1", "P2"), Run = "r1", Abundance = c(1, 2)), data_type = "protein",
+    column_mapping = list(protein_col = "Protein.Ids", run_col = "Run", quantity_col = "Abundance"))
+  recordDIAImportMetadata(manager, result$data, result, list(entity_id = "import-1"))
+  expect_false("organism" %in% names(buildWorkflowAnalysisRecord(manager)))
+
+  recordWorkflowOrganism(manager, 9606L, "Homo sapiens")
+
+  record <- buildWorkflowAnalysisRecord(manager)
+  expect_identical(record$organism$taxon_id, "9606")
+  expect_identical(record$organism$organism_name, "Homo sapiens")
+  path <- withr::local_tempfile(fileext = ".json")
+  writeWorkflowAnalysisRecord(manager, path)
+  back <- jsonlite::read_json(path, simplifyVector = FALSE)
+  expect_identical(back$organism$organism_name, "Homo sapiens")
+  expect_true(validateWorkflowAnalysisRecord(back)$valid)
+})
