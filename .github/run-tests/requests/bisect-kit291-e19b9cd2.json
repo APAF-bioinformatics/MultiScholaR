@@ -1,0 +1,26 @@
+{
+  "requested_by": "Bisect of three staging test failures (run 50255387714): KIT-291 tooltip merge e19b9cd2e vs its first parent",
+  "label": "bisect bisect-kit291-e19b9cd2",
+  "package_commit": "e19b9cd2eeee79a4ea2607cd7448bba93aac21f6",
+  "base_commit": "8d98599a5cb3c91f140d22ab5fad84aa55c25cca",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-norm-core.R",
+    "test-omic-norm-module.R",
+    "test-module-ci-trx-qc.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-prot-norm-core.R": 90
+  },
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
