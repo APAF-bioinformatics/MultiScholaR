@@ -228,3 +228,19 @@ test_that("DIA-NN, FragPipe and MaxQuant give identical output on their test inp
     expect_identical(protImportReaderDigest(maxquant),
         "289b06bb4ecefdd3af48bd3b293fe50abb60b1aad960bd68e0596498e217c966")
 })
+
+test_that("VAL-1184 D1: purely numeric DIA-NN run names are read as text and join to a character design matrix", {
+    path <- withr::local_tempfile(fileext = ".tsv")
+    report <- data.frame(Protein.Group = c("P1", "P1", "P2"), Stripped.Sequence = c("PEPA", "PEPA", "PEPB"),
+        Run = c(50590, 50591, 50590), Precursor.Normalised = c(10, 12, 8))
+    utils::write.table(report, path, sep = "\t", quote = FALSE, row.names = FALSE)
+
+    imported <- suppressMessages(importDIANNData(path))
+
+    expect_type(imported$data$Run, "character")
+    expect_identical(imported$data$Run, c("50590", "50591", "50590"))
+    design <- data.frame(Run = c("50590", "50591"), group = c("a", "b"))
+    joined <- dplyr::inner_join(data.frame(temp_sample_id = unique(imported$data$Run)), design,
+        by = dplyr::join_by(temp_sample_id == Run))
+    expect_identical(nrow(joined), 2L)
+})

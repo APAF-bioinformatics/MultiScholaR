@@ -213,7 +213,10 @@ importDIANNData <- function(filepath, use_precursor_norm = TRUE) {
     if (grepl("\\.parquet$", filepath, ignore.case = TRUE)) {
       arrow::read_parquet(filepath)
     } else {
-      vroom::vroom(filepath, show_col_types = FALSE)
+      # VAL-1184 D1: run names are labels, never numbers. vroom types a purely numeric run name ("50590") as double, which
+      # then fails the join against the character design matrix; a parquet report already holds them as text.
+      vroom::vroom(filepath, col_types = vroom::cols(Run = vroom::col_character(), .default = vroom::col_guess()),
+                   show_col_types = FALSE)
     }
   }, error = function(e) {
     stop("Failed to read file: ", e$message)
