@@ -659,6 +659,8 @@ test_that("KIT-061 (D14): DIA_LIMPA in covariates mode writes the RUV-adjusted p
     expect_identical(manifest$matrix_role, "normalised")
     expect_identical(manifest$source_state$name, "ruv_covariates")
     expect_identical(manifest$source_state$product$type, "ruv-adjusted-science")
+    # VAL-1206 APP-09 (IR-02): the Figure 6 lineage (protein_normalised "none", then ruv_covariates as head).
+    expect_identical(manifest$normalisation$method, "none")
     expect_identical(manifest$correction$id, "C2")
     expect_identical(manifest$correction$ruv_mode, "covariates")
     expect_equal(manifest$correction$k, readDIAStateMetadata(manager)$config$ruv_k)
