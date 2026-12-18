@@ -1,6 +1,7 @@
 # The counted declaration draft (evidence/counted-draft, not frozen): its units, expected cell set, invocation plan and
 # pins are consistent with each other and with the code (K167C-02, K167S-08, VAL-1145).
 
+LIFECYCLE_INPUTS_SHA <- "15aebd2829e7a2ef868532db44d9f6cffb2883622e3724e45f90c40297f585a7"
 draftDir <- function() file.path(k167Dir(), "evidence", "counted-draft")
 readTsv <- function(f) utils::read.delim(file.path(draftDir(), f), colClasses = "character", stringsAsFactors = FALSE)
 readDraft <- function() jsonlite::fromJSON(file.path(draftDir(), "declaration.json"), simplifyVector = FALSE)
@@ -26,9 +27,9 @@ test_that("T-CD-2: the expected cells are the declared datasets' units times the
     key <- function(x) paste(x$dataset, x$unit, x$arm, sep = "|")
     expect_setequal(key(exp), key(want))
     expect_false(anyDuplicated(key(exp)) > 0L)
-    expect_identical(nrow(exp), 89L)
+    expect_identical(nrow(exp), 85L)
     expect_identical(sum(exp$arm == "map"), 40L)
-    expect_identical(sum(exp$arm == "chk"), 49L)
+    expect_identical(sum(exp$arm == "chk"), 45L)
 })
 
 test_that("T-CD-3: the invocation plan names every dataset once with its arm, no --units, and the planned cells pass the plan reader", {
@@ -71,19 +72,44 @@ test_that("T-CD-4: the draft's pins equal the files; only the known values are P
         expect_false(is.na(f), info = x$path)
         expect_identical(sha(f), x$sha256, info = x$path)
     }
-    expect_identical(pend, "constructions-counted.R")
-    expect_true(startsWith(decl$inputs$sha256, "PENDING"))
+    expect_true(all(pend %in% "constructions-counted.R"))
+    expect_true(startsWith(decl$inputs$sha256, "PENDING") || identical(decl$inputs$sha256, LIFECYCLE_INPUTS_SHA))   # ruling (c): the lifecycle's own inputs.tsv
     paths <- vapply(decl$code, `[[`, "", "path")
-    expect_true("expected-v4b.tsv" %in% paths)
-    expect_false("expected-v4.tsv" %in% paths)
+    expect_true(all(c("expected-v4.tsv", "expected-v4b.tsv", "groups-v1.tsv", "counted-reader.R") %in% paths))
+    expect_false("derive-v4c.R" %in% paths)                       # K167D-04: a pinned .R is sourced into every cell
+    expect_identical(decl$blind$seed, 167201L)
+    expect_true(length(decl$changes_from_lifecycle) >= 1L)
+    expect_true(all(vapply(decl$changes_from_lifecycle, function(x) nzchar(x$reason), NA)))
     b <- utils::read.delim(file.path(kit, "v4-retrieval", "expected-v4b.tsv"), colClasses = "character")
+    a4 <- utils::read.delim(file.path(kit, "expected-v4.tsv"), colClasses = "character")
     expect_identical(names(b), c("item", "expected"))
     expect_identical(nrow(b), 44L)
-    expect_false(anyDuplicated(b$item) > 0L)
+    expect_identical(nrow(a4), 32L)
+    expect_false(anyDuplicated(c(a4$item, b$item)) > 0L)           # 32 + 44 = 76 items, none twice (K167D-05)
     expect_identical(sha(file.path(kit, "v4-retrieval", "expected-v4b.tsv")),
                      "44fc146f571875b5c009ce9009e78e2ff694b37f3f75a582ec0d0480dfa7f37c")
+    expect_identical(sha(file.path(kit, "expected-v4.tsv")),
+                     "f9d778ebef6adc336a81c5c518f668eff4db7e1b2fd93a985c3c89c69af2b22e")
     ck <- k167Source("checks.R")
-    obs <- data.frame(item = b$item, observed = as.integer(b$expected))     # an observed table equal to the expected one
-    v4 <- ck$k167V4(obs, transform(b, expected = as.integer(expected)))
+    both <- rbind(a4, b)
+    obs <- data.frame(item = both$item, observed = as.integer(both$expected))     # an observed table equal to the expected ones
+    v4 <- ck$k167V4(obs, transform(both, expected = as.integer(expected)))
+    expect_identical(nrow(v4), 76L)
     expect_true(all(v4$equal))
+})
+
+test_that("T-CD-5: each job's script timeouts plus the 14 min set-up equal its section-11 ceiling (K167P-05, K167D-09)", {
+    plan <- readTsv("design-invocations.tsv")
+    ceiling <- c(L1 = 180, L2 = 90, L3 = 60, L4 = 280)
+    got <- tapply(as.numeric(plan$script_timeout_minutes), plan$job, sum) + 14
+    expect_identical(sort(names(got)), sort(names(ceiling)))
+    expect_equal(as.numeric(got[names(ceiling)]), as.numeric(ceiling))
+    expect_equal(sum(ceiling) + 200, 810)              # with the Windows leg's 200 min: 13.5 rh
+})
+
+test_that("T-CD-6: the determinism repeat is V6 at threads 1, as K167M-14 says, and the thread parse reads it (K167D-12)", {
+    det <- readTsv("units-checks_det.tsv")$unit
+    expect_identical(det, paste0("v6_", c("B36", "BPH2900", "KPC2", "HKU419"), "_map_t1_rep"))
+    arms <- k167Source("arms-k167.R")
+    expect_true(all(vapply(det, arms$k167UnitThreads, 0L) == 1L))
 })

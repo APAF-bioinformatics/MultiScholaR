@@ -1,10 +1,10 @@
 request	job	dataset	arms	units	chunks	script_timeout_minutes
-c-v8_UP000000625	L1	v8_UP000000625	map		4	150
-c-v8_UP000008816	L1	v8_UP000008816	map		4	150
-c-v8_UP000000265	L1	v8_UP000000265	map		4	150
-c-v8_UP000000750	L1	v8_UP000000750	map		4	150
-c-checks_core	L1	checks_core	chk		4	150
-c-checks_v4	L1	checks_v4	chk		4	150
-c-checks_v6t1	L2	checks_v6t1	chk		4	150
-c-checks_det	L3	checks_det	chk		4	150
-c-checks_v10	L4	checks_v10	chk		4	270
+c-v8_UP000000625	L1	v8_UP000000625	map		4	20
+c-v8_UP000008816	L1	v8_UP000008816	map		4	20
+c-v8_UP000000265	L1	v8_UP000000265	map		4	20
+c-v8_UP000000750	L1	v8_UP000000750	map		4	20
+c-checks_core	L1	checks_core	chk		4	60
+c-checks_v4	L1	checks_v4	chk		4	26
+c-checks_v6t1	L2	checks_v6t1	chk		4	76
+c-checks_det	L3	checks_det	chk		4	46
+c-checks_v10	L4	checks_v10	chk		4	266

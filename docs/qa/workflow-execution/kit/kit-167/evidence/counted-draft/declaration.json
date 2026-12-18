@@ -2,7 +2,7 @@
   "schema": "msrval.declaration.v1",
   "ticket": "KIT-167",
   "stage": "counted",
-  "revision": "draft-1",
+  "revision": "draft-2",
   "date": "2026-12-18",
   "release_commit": "47a2b795985ef01f064de876953e784be6c9bb47",
   "harness_tree": "ddf9fe35c01a2de345e612882c0b8c241e554769",
@@ -13,16 +13,16 @@
   },
   "inputs": {
     "path": "inputs.tsv",
-    "sha256": "PENDING: counted record phase (widened V4 files per VAL-1145, counted check inputs)"
+    "sha256": "15aebd2829e7a2ef868532db44d9f6cffb2883622e3724e45f90c40297f585a7"
   },
   "code": [
     {
       "path": "ticket.R",
-      "sha256": "566676168020f89d340a3dad3f2ca9840353aaad2409f7b3f3809ed4d5bc49c2"
+      "sha256": "c262bc2347c4012884ed7d0d956f5a0706c91c8711c376ccf6513e155fd31ea2"
     },
     {
       "path": "arms-k167.R",
-      "sha256": "573ba3ec00425cb540ad36a87d1cbe260c5d773acea1d670ed7f5c3610e2c3a3"
+      "sha256": "66ee6488cd775a703f10352cccc3471a154e8839ee8dea837c263dec3e6e7257"
     },
     {
       "path": "construct-v8.R",
@@ -38,7 +38,7 @@
     },
     {
       "path": "constructions-counted.R",
-      "sha256": "PENDING: gen-constructions.R counted on a runner (shipped references, no network)"
+      "sha256": "40c9157384748ca67f3f8dcdfd25d8acc9fdb52bcfd68cf7e3eab1c305a17d0f"
     },
     {
       "path": "coverage-k167.R",
@@ -46,15 +46,35 @@
     },
     {
       "path": "gate-f7.R",
-      "sha256": "0d56cc96f7112f10fafffd566fa007616dae839292c07127f7717c93f48f0565"
+      "sha256": "dafbba5931939f78e2466d1423fde670810db13a3c74d1ee340d0425e381d237"
     },
     {
       "path": "gate-v9.R",
       "sha256": "9a3babd7fccc80cf2f8ce5ffcf62e65f0dd2dccd2aaa3275d8a81516a7f25aad"
     },
     {
+      "path": "plan-reader.R",
+      "sha256": "c5febec4bdb7d235098056acc69f580685824450776a8c48a630d6336d768b56"
+    },
+    {
+      "path": "counted-reader.R",
+      "sha256": "89726bbee5d46c10d4a97671d00096ce7a05783028786dbcdfd7897079ad38ca"
+    },
+    {
+      "path": "expected-v4.tsv",
+      "sha256": "f9d778ebef6adc336a81c5c518f668eff4db7e1b2fd93a985c3c89c69af2b22e"
+    },
+    {
       "path": "expected-v4b.tsv",
       "sha256": "44fc146f571875b5c009ce9009e78e2ff694b37f3f75a582ec0d0480dfa7f37c"
+    },
+    {
+      "path": "groups-v1.tsv",
+      "sha256": "bade3138b4215f02230011326d3a336cff2b5f19a42bf802c3bf465a8e0ea8d1"
+    },
+    {
+      "path": "fetch-record.tsv",
+      "sha256": "c5dba3e0be740e5c865ff7034dbb1de124c43a857925b754140b53f595d7ea9c"
     },
     {
       "path": "members-dda_B36_mq.tsv",
@@ -77,24 +97,12 @@
       "sha256": "c968f7e69dcd71f79ea617d3cc8d0c6b09d72ecf6a0a9481a8cafdba235e8c3d"
     },
     {
-      "path": "plan-reader.R",
-      "sha256": "756ae84aa9cbb45074c32a098717e4d5dcf1df5e27d9c0da381ea6fb06009b90"
-    },
-    {
       "path": "design-invocations.tsv",
-      "sha256": "f6197e26494a0928f5ba4242e958a3798574f9f3314ccecfb8d62560724d98e6"
+      "sha256": "406eb0a525cdc302e40db825cf459177e348ae42a3bdbfaee0887f80da42d7bf"
     },
     {
       "path": "expected-cells.tsv",
-      "sha256": "c68c9f0fb20d9c24fe0e4de7e0ad29a77654eba4af36bb44ece94f25afe7ced2"
-    },
-    {
-      "path": "fetch-record.tsv",
-      "sha256": "c5dba3e0be740e5c865ff7034dbb1de124c43a857925b754140b53f595d7ea9c"
-    },
-    {
-      "path": "derive-v4c.R",
-      "sha256": "75e449cd1a6bfb39a9a94474d43e3898ecf2afa5ff5bb8328d4898c43f2f67f9"
+      "sha256": "3af0d1ced8607dfdb8b08f11d381bf10d92476a8c721afd4dd6f38c6312776fa"
     },
     {
       "path": "units-checks_core.tsv",
@@ -102,7 +110,7 @@
     },
     {
       "path": "units-checks_det.tsv",
-      "sha256": "85368cd340359bfbc217ef9ef0ab509aa485bfb5f1db7288cb3aad1230dbd56d"
+      "sha256": "9bcc160091dec870d421e2399035197540203d4869937331c054daf8c5a72a1e"
     },
     {
       "path": "units-checks_v10.tsv",
@@ -449,7 +457,7 @@
       ],
       "truth": "primary",
       "call_rule": "own",
-      "higher_is_better": false,
+      "higher_is_better": true,
       "contrast": "map",
       "fixed": 0,
       "margin": 0,
@@ -564,12 +572,104 @@
     "correction": 1
   },
   "draft": {
-    "status": "DRAFT, not frozen, no stage folder; values marked PENDING need a runner step or the owner",
-    "pending": [
-      "inputs.tsv sha256",
-      "constructions-counted.R sha256",
-      "counted check arms (V1-V6, V9, V10 on real inputs) in arms-k167.R",
-      "units of the V6 t1 and repeat jobs"
-    ]
-  }
+    "status": "DRAFT, not frozen, no stage folder",
+    "pending": []
+  },
+  "blind": {
+    "seed": 167201
+  },
+  "changes_from_lifecycle": [
+    {
+      "path": "arms-k167.R",
+      "reason": "counted check arms: V1 per reference, V2/V3/V4/V5/V6/V9/V10 on the real strains, unit table, roles, threads parse (K167D-12)"
+    },
+    {
+      "path": "constructions-counted.R",
+      "reason": "replaces constructions-lifecycle.R: the 40 counted constructions"
+    },
+    {
+      "path": "constructions-lifecycle.R",
+      "reason": "differs from the lifecycle: see declaration.md section 3"
+    },
+    {
+      "path": "counted-reader.R",
+      "reason": "new: the pinned counted reader (K167D-06)"
+    },
+    {
+      "path": "design-invocations.tsv",
+      "reason": "new: the nine requests and their mechanical timeouts (K167C-02, K167D-09)"
+    },
+    {
+      "path": "expected-cells.tsv",
+      "reason": "new: the pinned counted cell set (K167C-02)"
+    },
+    {
+      "path": "expected-v4b.tsv",
+      "reason": "new: the 44 widened V4 items (VAL-1145, D5)"
+    },
+    {
+      "path": "fetch-record.tsv",
+      "reason": "new: record of the eight retrieved V4 files (run 50114430377)"
+    },
+    {
+      "path": "gate-f7.R",
+      "reason": "k167E8Decide fails closed; exact-limit note; per-seed lines and the frozen per-seed sentence (K167C-03, K167S-11, K167D-06)"
+    },
+    {
+      "path": "groups-v1.tsv",
+      "reason": "new: V1 group tables of the four references (27.15)"
+    },
+    {
+      "path": "plan-reader.R",
+      "reason": "new: plan, phase and commit check; check-count and check-field readers (K167C-02, K167S-08, K167D-06)"
+    },
+    {
+      "path": "score-k167.R",
+      "reason": "mapping status travels in the scored estimate; E8d has a source (K167S-02)"
+    },
+    {
+      "path": "ticket.R",
+      "reason": "K167_CHECK_SET counted; check inputs resolved through k167RolePath (archive members)"
+    },
+    {
+      "path": "units-checks.tsv",
+      "reason": "removed: counted check tables replace it"
+    },
+    {
+      "path": "units-checks_core.tsv",
+      "reason": "counted table"
+    },
+    {
+      "path": "units-checks_det.tsv",
+      "reason": "counted table"
+    },
+    {
+      "path": "units-checks_v10.tsv",
+      "reason": "counted table"
+    },
+    {
+      "path": "units-checks_v4.tsv",
+      "reason": "counted table"
+    },
+    {
+      "path": "units-checks_v6t1.tsv",
+      "reason": "counted table"
+    },
+    {
+      "path": "units-v8_UP000000265.tsv",
+      "reason": "counted table"
+    },
+    {
+      "path": "units-v8_UP000000625.tsv",
+      "reason": "counted table"
+    },
+    {
+      "path": "units-v8_UP000000750.tsv",
+      "reason": "the counted SF370 table: seeds 1 to 5 (the lifecycle table is seed 0)"
+    },
+    {
+      "path": "units-v8_UP000008816.tsv",
+      "reason": "counted table"
+    }
+  ]
 }

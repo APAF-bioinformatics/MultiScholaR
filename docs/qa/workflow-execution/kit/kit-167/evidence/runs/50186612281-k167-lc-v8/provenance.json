@@ -1,0 +1,1093 @@
+{
+  "schema": "msrval.provenance.v1",
+  "ticket": "KIT-167",
+  "stage": "lifecycle",
+  "label": "k167-lc-v8",
+  "phase": "lifecycle",
+  "amended": null,
+  "blinded": true,
+  "started": "2026-12-18T00:09:57Z",
+  "ended": "2026-12-18T00:10:19Z",
+  "status": "completed",
+  "refusal": null,
+  "run": {
+    "github_run_id": "50186612281",
+    "run_attempt": "1",
+    "job": "scripts",
+    "workflow": "run-tests",
+    "request_file": ".github/run-tests/requests/k167-lifecycle-r14-b36b5cfb.json",
+    "request_commit": "f5d733b1027c19a8fc8634714cde08ced1870990",
+    "runner": {
+      "image_os": "ubuntu22",
+      "image_version": "20261213.390.1",
+      "cpu_model": "AMD EPYC 7763 64-Core Processor",
+      "cores": 4,
+      "mem_total_mib": 15989,
+      "kernel": "6.8.0-1077-azure"
+    }
+  },
+  "code": {
+    "package_commit": "b36b5cfbca3e0a9dc2800abe16eda899ad7b102c",
+    "release_commit": "47a2b795985ef01f064de876953e784be6c9bb47",
+    "product_tree_identical": true,
+    "harness": {
+      "commit": "b36b5cfbca3e0a9dc2800abe16eda899ad7b102c",
+      "tree": "ddf9fe35c01a2de345e612882c0b8c241e554769"
+    },
+    "declaration": {
+      "stage": "lifecycle",
+      "commit": "6923d5919043afd400d0ee71df26017f4bfb186c",
+      "sha256_md": "51130816b1f3aecb0925ce5af3352fc1a1e2989581fb2a5514878946a311e6c5",
+      "sha256_json": "3c87889831a0eff2bbcba09ef0906e09ed362a3b39e993cb4db7de1a20334ce4"
+    },
+    "code_files": [
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/lifecycle/ticket.R",
+        "sha256": "566676168020f89d340a3dad3f2ca9840353aaad2409f7b3f3809ed4d5bc49c2"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/lifecycle/arms-k167.R",
+        "sha256": "573ba3ec00425cb540ad36a87d1cbe260c5d773acea1d670ed7f5c3610e2c3a3"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/lifecycle/construct-v8.R",
+        "sha256": "aa3fbcb46f55b05f8902d9b0d518c5a4075940eab49a20f68261082035e4b54b"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/lifecycle/score-k167.R",
+        "sha256": "ff6d67feaa6ed3ca9223af3affc96188138059106a7226fa6c83948bfb1683d3"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/lifecycle/checks.R",
+        "sha256": "b36bb4e4a0b6afbc88700f76ee5bf8b725f790106892fb57a91f8b72a2a3d902"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/lifecycle/constructions-lifecycle.R",
+        "sha256": "281895369319b20092aa3bc2183d92ca4cb993a199b049f5112d2e5689f57947"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/lifecycle/coverage-k167.R",
+        "sha256": "b0819757356635acd1aed84a2b0a395d13507d636f22c71b2c3d7ccd0e5a2e12"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/lifecycle/gate-f7.R",
+        "sha256": "244eb0af2e2dde9bfa4238d40b726a50fa2ec731540ac0a4c9abddefe1494574"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/lifecycle/gate-v9.R",
+        "sha256": "9a3babd7fccc80cf2f8ce5ffcf62e65f0dd2dccd2aaa3275d8a81516a7f25aad"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/lifecycle/expected-v4.tsv",
+        "sha256": "f9d778ebef6adc336a81c5c518f668eff4db7e1b2fd93a985c3c89c69af2b22e"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/lifecycle/units-v8_UP000000750.tsv",
+        "sha256": "0f75769e2790ea366a7398b2949dfc273220961c046e5e3b07a3b05d6b5289ff"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/lifecycle/units-checks.tsv",
+        "sha256": "be8fcf367b9769f883bce8e3548cb31cfe5f81d25d546cf212d7c5f79a95a974"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/lifecycle/members-dda_B36_mq.tsv",
+        "sha256": "ccae9fa5882995109ba10ac71e5ec1b6320d3a89f543969a6420159e0cdfce4e"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/lifecycle/members-dda_BPH2900_mq.tsv",
+        "sha256": "3c800bd28aacb0c17db6b2d4bc96b6312eb745ec8dbd471f4feadabd1f2fb624"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/lifecycle/members-dda_HKU419_mq.tsv",
+        "sha256": "f1bcee46c5843bfd61dff60cc8f620e77dc8a53589d79f5df06851466deeec0c"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/lifecycle/members-dda_KPC2_mq.tsv",
+        "sha256": "401d437041e343340b88c98a065f98799d0a2765fdabc0b0cb6575fb6cfadf77"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/lifecycle/members-engine_linux.tsv",
+        "sha256": "c968f7e69dcd71f79ea617d3cc8d0c6b09d72ecf6a0a9481a8cafdba235e8c3d"
+      }
+    ],
+    "helpers_extracted": [],
+    "environment_check": {
+      "ok": true,
+      "sha256": "1d30df703557c720ad725f8d43c97fb8f1b56739246e1707651d848af28a224c",
+      "extras": "none",
+      "differs_from_lockfile": null
+    }
+  },
+  "environment": {
+    "r_version": "R version 4.6.1 (2026-06-24)",
+    "bioc_version": null,
+    "lockfile_sha256": null,
+    "library_sha256": null,
+    "differs_from_lockfile": [],
+    "environment_check": null,
+    "packages": {
+      "MultiScholaR": "0.9.2",
+      "limma": "3.68.4",
+      "edgeR": "4.10.1",
+      "fastduckdb": "0.2.1.9000",
+      "fastlimpadpc": "0.1.0",
+      "duckdb": "1.5.5",
+      "arrow": "25.0.0",
+      "shiny": "1.14.0",
+      "testthat": "3.3.2",
+      "msrval": "1.1.0"
+    },
+    "blas": "/usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0",
+    "lapack": "/usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0",
+    "locale": "LC_CTYPE=C.UTF-8;LC_NUMERIC=C;LC_TIME=C.UTF-8;LC_COLLATE=C.UTF-8;LC_MONETARY=C.UTF-8;LC_MESSAGES=C.UTF-8;LC_PAPER=C.UTF-8;LC_NAME=C;LC_ADDRESS=C;LC_TELEPHONE=C;LC_MEASUREMENT=C.UTF-8;LC_IDENTIFICATION=C",
+    "timezone": "Etc/UTC",
+    "threads": {
+      "OMP_NUM_THREADS": "",
+      "OPENBLAS_NUM_THREADS": "",
+      "MKL_NUM_THREADS": ""
+    },
+    "test_mode": null,
+    "python": null
+  },
+  "inputs": {
+    "prepared": [
+      {
+        "path": "/home/runner/work/_temp/val-data/v8_UP000000750/UP000000750.fasta",
+        "sha256": "a777a5de83d2d065611bd514353f646d5ae4d5f1105c54b406e128b9e3f8f763"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/v8_UP000000750/UP000000750_xref.tsv",
+        "sha256": "b734bdc2b8f1d657f5f44370ba4fa727c151c72386a95a8a3b57cc087f794063"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/engine_linux-members/diamond",
+        "sha256": "d3d72578fa97e87cc0846a06d2f9d7dc481a2106265f9546bc91512972fcd1f1"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/v8_UP000000625/UP000000625.fasta",
+        "sha256": "fd3faad09b87e46d16d1dac0f21b1f6ae3c92c36b6269e886a114c4e731a0bfb"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/v8_UP000000625/UP000000625_xref.tsv",
+        "sha256": "2b28e804f57c6d52e4d9de5f0babb78ed1fae2b84c5a8be2be0d75be07f1d322"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/BPA_SEP_HKU419_Contaminants.fasta",
+        "sha256": "a21bd43f56e151da34ae8b36247a9f8358b78ef956ad2aa8271fcc3345c21ab2"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/ncbi-blast-2.17.0+-x64-linux.tar.gz",
+        "sha256": "3888112d8207831aa47371d93583c601f058f88b5db22dc782438b039a3a411b"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/ncbi-blast-2.17.0+-x64-linux.tar.gz.md5",
+        "sha256": "d0aea78ecb801aab347fb73a2a6d176673a6864c318369a83eb58e5b7a928eb8"
+      }
+    ],
+    "universe": {
+      "sha256": "6dfa63108b743086ecde9424aaeefb2ddcd5adc8ae6ed89ed4e9843f0f1329fa",
+      "rows": 2427,
+      "by_status": [
+        {
+          "status": "ok",
+          "reason": "",
+          "n": 2427
+        }
+      ]
+    }
+  },
+  "truth": {
+    "primary": {
+      "sha256": "ea08110451e0572e49a49d4aa9ce6d2a8c233a1c05d8faab8575c03f25a6141e",
+      "rows": 0,
+      "by_truth_status": []
+    },
+    "blind": {
+      "seed": 167201,
+      "applied": true
+    },
+    "per_unit": {
+      "UP000000750_s0_main": {
+        "primary": {
+          "sha256": "65f0f5f578aa68abdc10f60434d1deb5fc8c654e224c2d724702e14d40413c36",
+          "rows": 1570,
+          "by_truth_status": {
+            "ok": 1570
+          }
+        }
+      },
+      "UP000000750_s0_disjoint": {
+        "primary": {
+          "sha256": "71f7f052822ef5615d6580831d15d8e592d30339be50523a9aa0b570c6dfc561",
+          "rows": 845,
+          "by_truth_status": {
+            "ok": 845
+          }
+        }
+      }
+    }
+  },
+  "cells": [
+    {
+      "unit": "UP000000750_s0_main",
+      "arm": "map",
+      "kind": "custom",
+      "chunk": "a01",
+      "seed": 167001,
+      "rng_kind": "Mersenne-Twister/Inversion/Rejection",
+      "random_state_changed": false,
+      "seconds": 15.965441942215,
+      "exit": "completed",
+      "stop": {
+        "reason": null,
+        "class": null,
+        "step": null,
+        "message_sha256": null
+      },
+      "options_at_start": null,
+      "fallback": null,
+      "qvalue_fallback": null,
+      "ruv": {
+        "k": null,
+        "controls": null
+      },
+      "ledger_sha256": null,
+      "tables": [
+        {
+          "name": "da",
+          "sha256": "e0c3d44a39d1c42011c3073be72a66815e4ab892bb979bf7e9c9464fdae32da2"
+        }
+      ],
+      "replay": {
+        "status": "not_declared"
+      },
+      "hook": {
+        "status": "none"
+      },
+      "vmhwm_mib": 373.10546875
+    },
+    {
+      "unit": "UP000000750_s0_disjoint",
+      "arm": "map",
+      "kind": "custom",
+      "chunk": "a02",
+      "seed": 167002,
+      "rng_kind": "Mersenne-Twister/Inversion/Rejection",
+      "random_state_changed": false,
+      "seconds": 8.12223076820374,
+      "exit": "completed",
+      "stop": {
+        "reason": null,
+        "class": null,
+        "step": null,
+        "message_sha256": null
+      },
+      "options_at_start": null,
+      "fallback": null,
+      "qvalue_fallback": null,
+      "ruv": {
+        "k": null,
+        "controls": null
+      },
+      "ledger_sha256": null,
+      "tables": [
+        {
+          "name": "da",
+          "sha256": "36f4ee815d81a9263983677ebd1008e9dd311d18a40ad28debfe5f5349054d13"
+        }
+      ],
+      "replay": {
+        "status": "not_declared"
+      },
+      "hook": {
+        "status": "none"
+      },
+      "vmhwm_mib": 387.39453125
+    }
+  ],
+  "chunks": [
+    {
+      "chunk": "a01",
+      "started": 1797552600.47157,
+      "ended": 1797552616.4415,
+      "exit": 0,
+      "k": 2,
+      "peak_rss_mib": 373.10546875
+    },
+    {
+      "chunk": "a02",
+      "started": 1797552600.47743,
+      "ended": 1797552608.60434,
+      "exit": 0,
+      "k": 2,
+      "peak_rss_mib": 387.39453125
+    }
+  ],
+  "scoring": {
+    "metrics_sha256": "634f1edaa2ddfeb6f3583d14d3b8d7d2d547ae55e692a60c9fd1701ea66fc7ef",
+    "comparisons_sha256": "ab23804fc76217b565bea1fe28b720cd97cc514c75e21a28ffb13a02417541fb",
+    "intervals": [
+      {
+        "component": "e8a:map",
+        "member": null,
+        "metric": "e8a",
+        "arm": "map",
+        "comparator": "fixed",
+        "view": "intersection(map)",
+        "outcome": "blinded",
+        "conf": 0.95,
+        "regime": null,
+        "regime_status": null,
+        "regime_status_r113": null,
+        "coverage": null,
+        "mc_se": null,
+        "nsim": null,
+        "statistic": null,
+        "generator": null,
+        "coverage_min": null,
+        "miss_twice_nominal": false,
+        "family": null,
+        "m": null,
+        "within_note": "never(VAL-137:independent)"
+      },
+      {
+        "component": "e8c:map",
+        "member": null,
+        "metric": "e8c",
+        "arm": "map",
+        "comparator": "fixed",
+        "view": "intersection(map)",
+        "outcome": "blinded",
+        "conf": 0.95,
+        "regime": null,
+        "regime_status": null,
+        "regime_status_r113": null,
+        "coverage": null,
+        "mc_se": null,
+        "nsim": null,
+        "statistic": null,
+        "generator": null,
+        "coverage_min": null,
+        "miss_twice_nominal": false,
+        "family": null,
+        "m": null,
+        "within_note": "never(VAL-137:independent)"
+      },
+      {
+        "component": "e8b:map",
+        "member": null,
+        "metric": "e8b",
+        "arm": "map",
+        "comparator": "fixed",
+        "view": "intersection(map)",
+        "outcome": "blinded",
+        "conf": 0.95,
+        "regime": null,
+        "regime_status": null,
+        "regime_status_r113": null,
+        "coverage": null,
+        "mc_se": null,
+        "nsim": null,
+        "statistic": null,
+        "generator": null,
+        "coverage_min": null,
+        "miss_twice_nominal": false,
+        "family": null,
+        "m": null,
+        "within_note": "never(VAL-137:independent)"
+      },
+      {
+        "component": "chk:chk",
+        "member": null,
+        "metric": "chk",
+        "arm": "chk",
+        "comparator": "fixed",
+        "view": "intersection(chk)",
+        "outcome": "blinded",
+        "conf": 0.95,
+        "regime": null,
+        "regime_status": null,
+        "regime_status_r113": null,
+        "coverage": null,
+        "mc_se": null,
+        "nsim": null,
+        "statistic": null,
+        "generator": null,
+        "coverage_min": null,
+        "miss_twice_nominal": false,
+        "family": null,
+        "m": null,
+        "within_note": "never(VAL-137:independent)"
+      }
+    ],
+    "ticket_coverage": [
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 1,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.9445,
+        "mc_se": 0.00511955808639769,
+        "miss": 0.0555,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 1,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.9585,
+        "mc_se": 0.00445969449626317,
+        "miss": 0.0415,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 1,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.986,
+        "mc_se": 0.00262716577322406,
+        "miss": 0.014,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 2,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.946,
+        "mc_se": 0.00505390937789747,
+        "miss": 0.054,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 2,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.968,
+        "mc_se": 0.00393547964039963,
+        "miss": 0.032,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 2,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.978,
+        "mc_se": 0.00327993902382346,
+        "miss": 0.022,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 3,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.9585,
+        "mc_se": 0.00445969449626317,
+        "miss": 0.0415,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 3,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.9695,
+        "mc_se": 0.00384511053157123,
+        "miss": 0.0305,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 3,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.989,
+        "mc_se": 0.00233227356885937,
+        "miss": 0.011,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 4,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.944,
+        "mc_se": 0.00514120608417908,
+        "miss": 0.056,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 4,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.9635,
+        "mc_se": 0.0041933131292571,
+        "miss": 0.0365,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 4,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.9805,
+        "mc_se": 0.00309190475273738,
+        "miss": 0.0195,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 5,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.947,
+        "mc_se": 0.0050095408971282,
+        "miss": 0.053,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 5,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.9695,
+        "mc_se": 0.00384511053157123,
+        "miss": 0.0305,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 5,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.9775,
+        "mc_se": 0.00331615364541512,
+        "miss": 0.0225,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 6,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.953,
+        "mc_se": 0.00473238840333293,
+        "miss": 0.047,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 6,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.9735,
+        "mc_se": 0.00359150038284837,
+        "miss": 0.0265,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 6,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.9795,
+        "mc_se": 0.00316857617866448,
+        "miss": 0.0205,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 7,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.954,
+        "mc_se": 0.00468422885862764,
+        "miss": 0.046,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 7,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.9735,
+        "mc_se": 0.00359150038284837,
+        "miss": 0.0265,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 7,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.9805,
+        "mc_se": 0.00309190475273738,
+        "miss": 0.0195,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 8,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.96,
+        "mc_se": 0.00438178046004133,
+        "miss": 0.04,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 8,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.9785,
+        "mc_se": 0.00324328151722912,
+        "miss": 0.0215,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 8,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.9815,
+        "mc_se": 0.00301311715670002,
+        "miss": 0.0185,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 9,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.955,
+        "mc_se": 0.00463546114210873,
+        "miss": 0.045,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 9,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.973,
+        "mc_se": 0.00362429303451032,
+        "miss": 0.027,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 9,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.982,
+        "mc_se": 0.002972877394041,
+        "miss": 0.018,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 10,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.9505,
+        "mc_se": 0.0048502448391808,
+        "miss": 0.0495,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 10,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.9685,
+        "mc_se": 0.0039056209493498,
+        "miss": 0.0315,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 10,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.982,
+        "mc_se": 0.002972877394041,
+        "miss": 0.018,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 11,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.9545,
+        "mc_se": 0.00465992220965114,
+        "miss": 0.0455,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 11,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.9715,
+        "mc_se": 0.0037207358143249,
+        "miss": 0.0285,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 11,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.983,
+        "mc_se": 0.00289058817544112,
+        "miss": 0.017,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 12,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.947,
+        "mc_se": 0.0050095408971282,
+        "miss": 0.053,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 12,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.9705,
+        "mc_se": 0.0037835003634201,
+        "miss": 0.0295,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 12,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.9765,
+        "mc_se": 0.0033873108803297,
+        "miss": 0.0235,
+        "critical": null,
+        "pass": true
+      }
+    ],
+    "declaration_diff": [],
+    "key_status": [
+      {
+        "unit": "UP000000750_s0_main",
+        "arm": "map",
+        "status": "ok",
+        "reason": "",
+        "n": 1570,
+        "_row": "UP000000750_s0_main"
+      },
+      {
+        "unit": "UP000000750_s0_disjoint",
+        "arm": "map",
+        "status": "ok",
+        "reason": "",
+        "n": 845,
+        "_row": "UP000000750_s0_disjoint"
+      }
+    ],
+    "not_in_universe": [
+      {
+        "unit": "UP000000750_s0_main",
+        "arm": "map",
+        "n": 0,
+        "_row": "UP000000750_s0_main"
+      },
+      {
+        "unit": "UP000000750_s0_disjoint",
+        "arm": "map",
+        "n": 0,
+        "_row": "UP000000750_s0_disjoint"
+      }
+    ],
+    "tables": [
+      {
+        "run": "UP000000750_s0_main@map",
+        "name": "da",
+        "sha256": "e0c3d44a39d1c42011c3073be72a66815e4ab892bb979bf7e9c9464fdae32da2",
+        "rows": 1570
+      },
+      {
+        "run": "UP000000750_s0_disjoint@map",
+        "name": "da",
+        "sha256": "36f4ee815d81a9263983677ebd1008e9dd311d18a40ad28debfe5f5349054d13",
+        "rows": 845
+      }
+    ],
+    "cell_counts": {
+      "n": 2,
+      "completed": 2,
+      "refused": 0
+    },
+    "kernel_gates": {}
+  },
+  "outputs": [
+    {
+      "path": "allowed-paths.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "attribution.tsv",
+      "sha256": "2b6d83b8e1464cb1383fcc0f96b710fad05ae156b5431822ef41f60c97e4aeab"
+    },
+    {
+      "path": "calls.tsv",
+      "sha256": "1dd5e06cd985394a5de83ef160be531e798ca8ba9bc94717b78756e0eb53c092"
+    },
+    {
+      "path": "cells.tsv",
+      "sha256": "e1a320803cc2e189e9b2cabe4a30f8e79a1a76bed67a79cec04dff467385cc76"
+    },
+    {
+      "path": "comparisons.tsv",
+      "sha256": "ab23804fc76217b565bea1fe28b720cd97cc514c75e21a28ffb13a02417541fb"
+    },
+    {
+      "path": "coverage.tsv",
+      "sha256": "1df61f59fc16281f038ca65bd3029997c39fd1f747c4c4947af9c8b14a5e9f89"
+    },
+    {
+      "path": "metrics.tsv",
+      "sha256": "634f1edaa2ddfeb6f3583d14d3b8d7d2d547ae55e692a60c9fd1701ea66fc7ef"
+    },
+    {
+      "path": "not-committed.sha256",
+      "sha256": "b8c481d32de2e2b6f6d8a0a7aa4cbb4ef96e2a399b21561b355b68fad16569c1"
+    },
+    {
+      "path": "tables.sha256",
+      "sha256": "16d378e3241fb41e8baad3c7301bf713da87d29ce17141f7bc00d31eaf142377"
+    }
+  ]
+}
