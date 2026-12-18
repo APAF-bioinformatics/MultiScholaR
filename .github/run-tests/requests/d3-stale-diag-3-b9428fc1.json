@@ -1,0 +1,25 @@
+{
+  "requested_by": "VAL-1184 D3 closure (D3B-01): tests only, head only vs previous head 8b435118",
+  "label": "D3 closure b9428fc1",
+  "package_commit": "b9428fc19130c852ca5e1e05398b6e578c33f009",
+  "base_commit": "8b435118ce9b2ae3e5a85fa438ea6c6f35d2afee",
+  "tools_ref": "",
+  "tests": [
+    "test-val1184-d3-stale-diagnostics.R",
+    "test-kit252-managed-failure-text.R",
+    "test-workflow-omics-application-reads.R",
+    "test-workflow-omics-sessions.R",
+    "test-workflow-omics-worker.R",
+    "test-kit261-norm-run-button.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
