@@ -1,0 +1,1690 @@
+{
+  "schema": "msrval.provenance.v1",
+  "ticket": "KIT-167",
+  "stage": "counted",
+  "label": "c-checks_v10",
+  "phase": "counted",
+  "amended": null,
+  "blinded": false,
+  "started": "2026-12-18T07:50:35Z",
+  "ended": "2026-12-18T08:00:58Z",
+  "status": "completed",
+  "refusal": null,
+  "run": {
+    "github_run_id": "50247859396",
+    "run_attempt": "1",
+    "job": "scripts",
+    "workflow": "run-tests",
+    "request_file": ".github/run-tests/requests/k167-counted-l4-7142e0a2.json",
+    "request_commit": "9cd535fbefc48de02a52374433d2af814a8c5744",
+    "runner": {
+      "image_os": "ubuntu22",
+      "image_version": "20261213.390.1",
+      "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+      "cores": 4,
+      "mem_total_mib": 15989,
+      "kernel": "6.8.0-1077-azure"
+    }
+  },
+  "code": {
+    "package_commit": "7142e0a2b2f1d30f644c5d378721b0e05c8ac9a4",
+    "release_commit": "47a2b795985ef01f064de876953e784be6c9bb47",
+    "product_tree_identical": true,
+    "harness": {
+      "commit": "7142e0a2b2f1d30f644c5d378721b0e05c8ac9a4",
+      "tree": "ddf9fe35c01a2de345e612882c0b8c241e554769"
+    },
+    "declaration": {
+      "stage": "counted",
+      "commit": "7142e0a2b2f1d30f644c5d378721b0e05c8ac9a4",
+      "sha256_md": "88869bd78148b1157e0abaedb0b147adf6e76cb79af6e1afe9160aed781b738d",
+      "sha256_json": "4a22e2caeeb759c0d536692c42d9711bef3a742f719a10c0cbb2f69add982cf8"
+    },
+    "code_files": [
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/ticket.R",
+        "sha256": "c262bc2347c4012884ed7d0d956f5a0706c91c8711c376ccf6513e155fd31ea2"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/arms-k167.R",
+        "sha256": "41d856f130fda0571fd0c5e767fdf399b94b17a9ab5c921bb8a4eef2e789ba91"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/construct-v8.R",
+        "sha256": "aa3fbcb46f55b05f8902d9b0d518c5a4075940eab49a20f68261082035e4b54b"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/score-k167.R",
+        "sha256": "0da20c7c59bec434e63badcfdfd182bd7df3654c71b8ad79149b6e8333b6f6fc"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/checks.R",
+        "sha256": "45b927f51c910262c3990edd781d273c1aee3b1756414138ddac1ad0038ce606"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/constructions-counted.R",
+        "sha256": "40c9157384748ca67f3f8dcdfd25d8acc9fdb52bcfd68cf7e3eab1c305a17d0f"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/coverage-k167.R",
+        "sha256": "b0819757356635acd1aed84a2b0a395d13507d636f22c71b2c3d7ccd0e5a2e12"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/gate-f7.R",
+        "sha256": "80c62551f516acee3ca7f24aa99840167e459c093c1df3063660fe690a66515f"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/gate-v9.R",
+        "sha256": "c4dc23708f025ebf84bc2223a9e45c03a3d1838d8b60ab7c0a1f56968212ed54"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/plan-reader.R",
+        "sha256": "c5febec4bdb7d235098056acc69f580685824450776a8c48a630d6336d768b56"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/counted-reader.R",
+        "sha256": "c9d892d51f8049c9a166ea4afb322d11c614f0093b3f1b8d9fa1a18e534b0c0c"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/expected-v4.tsv",
+        "sha256": "f9d778ebef6adc336a81c5c518f668eff4db7e1b2fd93a985c3c89c69af2b22e"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/expected-v4b.tsv",
+        "sha256": "44fc146f571875b5c009ce9009e78e2ff694b37f3f75a582ec0d0480dfa7f37c"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/groups-v1.tsv",
+        "sha256": "bade3138b4215f02230011326d3a336cff2b5f19a42bf802c3bf465a8e0ea8d1"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/fetch-record.tsv",
+        "sha256": "c5dba3e0be740e5c865ff7034dbb1de124c43a857925b754140b53f595d7ea9c"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/members-dda_B36_mq.tsv",
+        "sha256": "ccae9fa5882995109ba10ac71e5ec1b6320d3a89f543969a6420159e0cdfce4e"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/members-dda_BPH2900_mq.tsv",
+        "sha256": "3c800bd28aacb0c17db6b2d4bc96b6312eb745ec8dbd471f4feadabd1f2fb624"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/members-dda_HKU419_mq.tsv",
+        "sha256": "f1bcee46c5843bfd61dff60cc8f620e77dc8a53589d79f5df06851466deeec0c"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/members-dda_KPC2_mq.tsv",
+        "sha256": "401d437041e343340b88c98a065f98799d0a2765fdabc0b0cb6575fb6cfadf77"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/members-engine_linux.tsv",
+        "sha256": "c968f7e69dcd71f79ea617d3cc8d0c6b09d72ecf6a0a9481a8cafdba235e8c3d"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/design-invocations.tsv",
+        "sha256": "20dd0b26600fac37ace885ccba93d8dafbd74be5d3dbc3c07e193f42d282a3f0"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/expected-cells.tsv",
+        "sha256": "3af0d1ced8607dfdb8b08f11d381bf10d92476a8c721afd4dd6f38c6312776fa"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/units-checks_core.tsv",
+        "sha256": "769b52a5c38a42cc2810a3865d93c135ec35a76f4dffcc1e0c0858466aae6e7f"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/units-checks_det.tsv",
+        "sha256": "9bcc160091dec870d421e2399035197540203d4869937331c054daf8c5a72a1e"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/units-checks_v10.tsv",
+        "sha256": "fc994043e195e01b6bb861efe1fc90211b5be072761efbc31a0ccb65568b193f"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/units-checks_v4.tsv",
+        "sha256": "945563bc9ba6ef03a33cf4527456d4923bcb29951849503df1b544a1e4a854ba"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/units-checks_v6t1.tsv",
+        "sha256": "6fdbcf4ba59a07b3f1cbfdaa0d79975b219aa96b5f2ba6091de5e69975bce758"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/units-v8_UP000000265.tsv",
+        "sha256": "cfb3b770c1e982e30ebb20e273aaad9734480a741209ce5efee726f39f7ced3d"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/units-v8_UP000000625.tsv",
+        "sha256": "074df8cc40529178b35f3716896934312082342b8376fbcc3989313e0a468e8c"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/units-v8_UP000000750.tsv",
+        "sha256": "44e89b7207fb3565e9e164296583bc8d9e123a0a18f4ea8430b46ea62198a9f9"
+      },
+      {
+        "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/units-v8_UP000008816.tsv",
+        "sha256": "c45244944e2df2ef212661688f48dabbe233d7d5bd1af4850b340279f5439b6c"
+      }
+    ],
+    "helpers_extracted": [],
+    "environment_check": {
+      "ok": true,
+      "sha256": "1d30df703557c720ad725f8d43c97fb8f1b56739246e1707651d848af28a224c",
+      "extras": "none",
+      "differs_from_lockfile": null
+    }
+  },
+  "environment": {
+    "r_version": "R version 4.6.1 (2026-06-24)",
+    "bioc_version": null,
+    "lockfile_sha256": null,
+    "library_sha256": null,
+    "differs_from_lockfile": [],
+    "environment_check": null,
+    "packages": {
+      "MultiScholaR": "0.9.2",
+      "limma": "3.68.4",
+      "edgeR": "4.10.1",
+      "fastduckdb": "0.2.1.9000",
+      "fastlimpadpc": "0.1.0",
+      "duckdb": "1.5.5",
+      "arrow": "25.0.0",
+      "shiny": "1.14.0",
+      "testthat": "3.3.2",
+      "msrval": "1.1.0"
+    },
+    "blas": "/usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0",
+    "lapack": "/usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0",
+    "locale": "LC_CTYPE=C.UTF-8;LC_NUMERIC=C;LC_TIME=C.UTF-8;LC_COLLATE=C.UTF-8;LC_MONETARY=C.UTF-8;LC_MESSAGES=C.UTF-8;LC_PAPER=C.UTF-8;LC_NAME=C;LC_ADDRESS=C;LC_TELEPHONE=C;LC_MEASUREMENT=C.UTF-8;LC_IDENTIFICATION=C",
+    "timezone": "Etc/UTC",
+    "threads": {
+      "OMP_NUM_THREADS": "",
+      "OPENBLAS_NUM_THREADS": "",
+      "MKL_NUM_THREADS": ""
+    },
+    "test_mode": null,
+    "python": null
+  },
+  "inputs": {
+    "prepared": [
+      {
+        "path": "/home/runner/work/_temp/val-data/v8_UP000000625/UP000000625.fasta",
+        "sha256": "fd3faad09b87e46d16d1dac0f21b1f6ae3c92c36b6269e886a114c4e731a0bfb"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/v8_UP000000625/UP000000625_xref.tsv",
+        "sha256": "2b28e804f57c6d52e4d9de5f0babb78ed1fae2b84c5a8be2be0d75be07f1d322"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/engine_linux-members/diamond",
+        "sha256": "d3d72578fa97e87cc0846a06d2f9d7dc481a2106265f9546bc91512972fcd1f1"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/v8_UP000008816/UP000008816.fasta",
+        "sha256": "9177de0f9e65c32962d3f751841c96eb156843e36c450da226e62f5fe3330116"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/v8_UP000008816/UP000008816_xref.tsv",
+        "sha256": "75264a9ae2a555e91786c99df5fe6af7d0a7c6b550f808b657425ef497422257"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/v8_UP000000265/UP000000265.fasta",
+        "sha256": "6f307f8d5de3b81509b13a98eb2e8141c17f52ce6c6dc87f21a2dc1088cf5981"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/v8_UP000000265/UP000000265_xref.tsv",
+        "sha256": "f07f03123a54606e33ae05cabc3d7dc49342f7d425aabdbc2b62de3e767c170f"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/v8_UP000000750/UP000000750.fasta",
+        "sha256": "a777a5de83d2d065611bd514353f646d5ae4d5f1105c54b406e128b9e3f8f763"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/v8_UP000000750/UP000000750_xref.tsv",
+        "sha256": "b734bdc2b8f1d657f5f44370ba4fa727c151c72386a95a8a3b57cc087f794063"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/B36-efetch.fasta",
+        "sha256": "8faeed71d51b4b19c9fefc56e474b35c4b16e7a644748e6f3fe18cdeecffd776"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/BPA_SEP_BPH2900_Contaminants.fasta",
+        "sha256": "0ab6a83cd0f15bb201c807df28a85088fd0860fbea1dfdcc6b1e81dc4b8b9abe"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/GSE152966_GCF_900622635.1_B36_genomic.gff.gz",
+        "sha256": "24d67f30592c2cbc6a0de9390eea3d856ff21ca089ac538aea125673aaee3024"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/GSE152966_GCF_900622635.1_B36_genomic.gtf.gz",
+        "sha256": "9d7e0a13e0d38df1cb79b3a4c1e6e8ce8e7b2491303aea9af15101f54a328dc2"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/GSE152966_gene_counts.txt.gz",
+        "sha256": "fe87df98a11b61b74a0b9bfa26a913138927315e88dbdf5c6c0f74d9480f31d5"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/ResultsB36.xlsx",
+        "sha256": "201efa11fbaa66ae8b6d73eda8098d790177f025b53ac6acc472f095b18723d5"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/dda_B36_mq-members/txt/proteinGroups.txt",
+        "sha256": "6af02ae5e7bd15c103e545abf54ba41211a937fdcbc6f90bda93508e6a8e59e1"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/GSE152835_GCF_900620235.1_BPH2900_genomic.gff.gz",
+        "sha256": "46f5b166e1d3d572cda14fd4b268c9254a6c1f3eb461f99e05aa5e7f0df5920b"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/GSE152835_GCF_900620235.1_BPH2900_genomic.gtf.gz",
+        "sha256": "9597a9f76a9a1c3b5ee42afc53bd353bfeaba7ce486c0e1ca743d45937f4cf4f"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/GSE152835_gene_counts.txt.gz",
+        "sha256": "c19dc404431d415abf8b06edcb66a897a9128c528940b9174df06d6411013ad1"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/ResultsBPH2900.xlsx",
+        "sha256": "c2391274c0f00cdd36b87479a05e6c9ccf35556879d0a02b8f1b526a9347c5df"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/dda_BPH2900_mq-members/txt/proteinGroups.txt",
+        "sha256": "a64f1c35d8c5a40a03b0ae8115d7e1945da1c14f6154939264bd0e204cc8ef0f"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/GSE152843_GCF_900622645.1_KPC2_genomic.gff.gz",
+        "sha256": "df1bded6f60ae3e1544210d65ae3b8a6d60cb248cadffb2c3c8e59d105943193"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/GSE152843_GCF_900622645.1_KPC2_genomic.gtf.gz",
+        "sha256": "e955cb68f29b8383e78cfb369ea925ba70ccc54336a440c1a26b7fa1bc453fa5"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/GSE152843_gene_counts.txt.gz",
+        "sha256": "a4d6293c7389aa76c3a2b0a1ba4289c372e88b3e5be0d56ab3fe5fe0a47863c0"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/ResultsKPC2.xlsx",
+        "sha256": "d349373ba9b219e23dca3549834cf4e8cb7f72ae43b6d08e8a26ce530cbdb6f2"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/dda_KPC2_mq-members/txt/proteinGroups.txt",
+        "sha256": "37ce35f20877a70f69cb883557a95f30462f2adf663ba507a2a8a92abacaa51d"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/GSE152824_GCF_900619605.1_HKU419_genomic.gff.gz",
+        "sha256": "ffa3c4c9a5f37aaefd0a399aceffee317759598120feab78eadc5cdf7d83c543"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/GSE152824_GCF_900619605.1_HKU419_genomic.gtf.gz",
+        "sha256": "b53b6fb57dcb58dd06b1b825b41a79e6faba169bddc89206c443fb37bd517971"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/GSE152824_gene_counts.txt.gz",
+        "sha256": "85168568108043d6711f5554f53e8767856cc2767497665774bd2843e3e072cf"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/ResultsHKU419.xlsx",
+        "sha256": "141ef026ba426d016ec6e02373cc6871fe2f843ea05af5ac8fca7a14bdf3a163"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/dda_HKU419_mq-members/txt/proteinGroups.txt",
+        "sha256": "9d182f7162b31fa29ee979fad653b2c9de55644a4c8b345cc5441f4d44a37762"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/UP000000530_uniparc.fasta",
+        "sha256": "37f073db90c795bf67bcd0fa7b2076bfdbd6290a949846f49eed6dab456d19c5"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/authors-accession-upi.tsv",
+        "sha256": "fa3d3d85b66fd57517ccd9d9a94b1663accace2261f818759f5c440866b38c3e"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/BPA_SEP_KPC2_Contaminants.fasta",
+        "sha256": "3139e262c1131121ec91ec5980dfc3b117263ad88fe6b687703ebd103bd288ca"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/UP000001734_uniparc.fasta",
+        "sha256": "01670c0538461898b0206c2bb4849a4dde523fca904301824b420583f264f15b"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/BPA_SEP_HKU419_Contaminants.fasta",
+        "sha256": "a21bd43f56e151da34ae8b36247a9f8358b78ef956ad2aa8271fcc3345c21ab2"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/UP000002436_uniparc.fasta",
+        "sha256": "b24026bbff1c398cd808d2db57330a8a581351669b563ae8520e872dcf52a4d6"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/GCA_000005845.2_ASM584v2_genomic.gff.gz",
+        "sha256": "5be073e97f95efe337d1e5b69cd5af61d8cbee3450f8cb92c3ea722c8cb0af9b"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/GCA_000013425.1_ASM1342v1_genomic.gff.gz",
+        "sha256": "9a0950382ad16c55d1e5cd9cc7ad8716da6c068f05b1e993fb67a72ef1af6e75"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/GCA_000016305.1_ASM1630v1_genomic.gff.gz",
+        "sha256": "1731e19c3972c0c9eb5897a14855869b0ad30c98afd3dfb50c9fe03247beb17e"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/GCA_000006785.2_ASM678v2_genomic.gff.gz",
+        "sha256": "62acb3d4aacc8af421fe1b76f2184c60fe010e0bea239a6a4ff48d458397f29a"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/ncbi-blast-2.17.0+-x64-linux.tar.gz",
+        "sha256": "3888112d8207831aa47371d93583c601f058f88b5db22dc782438b039a3a411b"
+      },
+      {
+        "path": "/home/runner/work/_temp/val-data/checks/ncbi-blast-2.17.0+-x64-linux.tar.gz.md5",
+        "sha256": "d0aea78ecb801aab347fb73a2a6d176673a6864c318369a83eb58e5b7a928eb8"
+      }
+    ],
+    "universe": {
+      "sha256": "89bf811c9a7633219fd1a799c8ba6fc9f54de657809b167f562cb6ece6a8321f",
+      "rows": 99060,
+      "by_status": [
+        {
+          "status": "ok",
+          "reason": "",
+          "n": 99060
+        }
+      ]
+    }
+  },
+  "truth": {
+    "primary": {
+      "sha256": "ea08110451e0572e49a49d4aa9ce6d2a8c233a1c05d8faab8575c03f25a6141e",
+      "rows": 0,
+      "by_truth_status": []
+    },
+    "blind": {
+      "seed": null,
+      "applied": false
+    },
+    "per_unit": {
+      "v10_B36": {
+        "primary": {
+          "sha256": "9a2be53ce126b56cd48c5dad7b3c83e4c48ab6cd504d195ada39c3085ead4b8b",
+          "rows": 1,
+          "by_truth_status": {
+            "ok": 1
+          }
+        }
+      },
+      "v10_BPH2900": {
+        "primary": {
+          "sha256": "f9f93e6bdd390600262ad3c073d0aebd2030ce1058fa1eb74de987fcd5be0151",
+          "rows": 1,
+          "by_truth_status": {
+            "ok": 1
+          }
+        }
+      },
+      "v10_KPC2": {
+        "primary": {
+          "sha256": "644c2b2ac67b7bb49cdf1732e119a404e6c5a323580f10551aac18aa3fa3a224",
+          "rows": 1,
+          "by_truth_status": {
+            "ok": 1
+          }
+        }
+      },
+      "v10_HKU419": {
+        "primary": {
+          "sha256": "37ca5c8090cd5f4c66363c9d72650dc9aa3fa019ca8cef725540b62fcedd9cf0",
+          "rows": 1,
+          "by_truth_status": {
+            "ok": 1
+          }
+        }
+      }
+    }
+  },
+  "cells": [
+    {
+      "unit": "v10_B36",
+      "arm": "chk",
+      "kind": "custom",
+      "chunk": "a01",
+      "seed": 167105,
+      "rng_kind": "Mersenne-Twister/Inversion/Rejection",
+      "random_state_changed": false,
+      "seconds": 281.658164978027,
+      "exit": "completed",
+      "stop": {
+        "reason": null,
+        "class": null,
+        "step": null,
+        "message_sha256": null
+      },
+      "options_at_start": null,
+      "fallback": null,
+      "qvalue_fallback": null,
+      "ruv": {
+        "k": null,
+        "controls": null
+      },
+      "ledger_sha256": null,
+      "tables": [
+        {
+          "name": "da",
+          "sha256": "98ffddccc6292f9853cebf1f5a54661849e67f97060955b381abb13ecff1a6f9"
+        }
+      ],
+      "replay": {
+        "status": "not_declared"
+      },
+      "hook": {
+        "status": "none"
+      },
+      "vmhwm_mib": 412.73046875
+    },
+    {
+      "unit": "v10_BPH2900",
+      "arm": "chk",
+      "kind": "custom",
+      "chunk": "a02",
+      "seed": 167106,
+      "rng_kind": "Mersenne-Twister/Inversion/Rejection",
+      "random_state_changed": false,
+      "seconds": 470.78373837471,
+      "exit": "completed",
+      "stop": {
+        "reason": null,
+        "class": null,
+        "step": null,
+        "message_sha256": null
+      },
+      "options_at_start": null,
+      "fallback": null,
+      "qvalue_fallback": null,
+      "ruv": {
+        "k": null,
+        "controls": null
+      },
+      "ledger_sha256": null,
+      "tables": [
+        {
+          "name": "da",
+          "sha256": "ada242a4fdcbec28fb61ebc8ad9cdfea6d9b2b076a8a1a6d4455a1aec5056280"
+        }
+      ],
+      "replay": {
+        "status": "not_declared"
+      },
+      "hook": {
+        "status": "none"
+      },
+      "vmhwm_mib": 479.15625
+    },
+    {
+      "unit": "v10_KPC2",
+      "arm": "chk",
+      "kind": "custom",
+      "chunk": "a03",
+      "seed": 167107,
+      "rng_kind": "Mersenne-Twister/Inversion/Rejection",
+      "random_state_changed": false,
+      "seconds": 614.366433143616,
+      "exit": "completed",
+      "stop": {
+        "reason": null,
+        "class": null,
+        "step": null,
+        "message_sha256": null
+      },
+      "options_at_start": null,
+      "fallback": null,
+      "qvalue_fallback": null,
+      "ruv": {
+        "k": null,
+        "controls": null
+      },
+      "ledger_sha256": null,
+      "tables": [
+        {
+          "name": "da",
+          "sha256": "18ab8b6034c43cf11f67dd5ecf50c4528c38dfc6a64d46fc877d38314c42223f"
+        }
+      ],
+      "replay": {
+        "status": "not_declared"
+      },
+      "hook": {
+        "status": "none"
+      },
+      "vmhwm_mib": 512.7890625
+    },
+    {
+      "unit": "v10_HKU419",
+      "arm": "chk",
+      "kind": "custom",
+      "chunk": "a04",
+      "seed": 167108,
+      "rng_kind": "Mersenne-Twister/Inversion/Rejection",
+      "random_state_changed": false,
+      "seconds": 368.152452707291,
+      "exit": "completed",
+      "stop": {
+        "reason": null,
+        "class": null,
+        "step": null,
+        "message_sha256": null
+      },
+      "options_at_start": null,
+      "fallback": null,
+      "qvalue_fallback": null,
+      "ruv": {
+        "k": null,
+        "controls": null
+      },
+      "ledger_sha256": null,
+      "tables": [
+        {
+          "name": "da",
+          "sha256": "820c13dc57977ab2cdfc43cdb4d88da5e180002ea957a38ea309e13c73cdc408"
+        }
+      ],
+      "replay": {
+        "status": "not_declared"
+      },
+      "hook": {
+        "status": "none"
+      },
+      "vmhwm_mib": 483.84765625
+    }
+  ],
+  "chunks": [
+    {
+      "chunk": "a01",
+      "started": 1797580238.73102,
+      "ended": 1797580520.39334,
+      "exit": 0,
+      "k": 4,
+      "peak_rss_mib": 412.73046875
+    },
+    {
+      "chunk": "a02",
+      "started": 1797580238.73109,
+      "ended": 1797580709.51896,
+      "exit": 0,
+      "k": 4,
+      "peak_rss_mib": 479.15625
+    },
+    {
+      "chunk": "a03",
+      "started": 1797580238.74199,
+      "ended": 1797580853.11217,
+      "exit": 0,
+      "k": 4,
+      "peak_rss_mib": 512.7890625
+    },
+    {
+      "chunk": "a04",
+      "started": 1797580238.76104,
+      "ended": 1797580606.91818,
+      "exit": 0,
+      "k": 4,
+      "peak_rss_mib": 483.84765625
+    }
+  ],
+  "scoring": {
+    "metrics_sha256": "76accded33c29a2438443656919ca45a4b0cfb75e66890cea0c5d70e34dfda79",
+    "comparisons_sha256": "6e4fa361ca6b7162520def5f9941d1d05ca990eb5223901de730ff099be3a2f6",
+    "intervals": [
+      {
+        "component": "e8a:map",
+        "member": null,
+        "metric": "e8a",
+        "arm": "map",
+        "comparator": "fixed",
+        "view": "intersection(map)",
+        "outcome": null,
+        "conf": 0.95,
+        "regime": "not_evaluable: 4 refused units exceed the rule (4.7)",
+        "regime_status": null,
+        "regime_status_r113": null,
+        "coverage": null,
+        "mc_se": null,
+        "nsim": null,
+        "statistic": null,
+        "generator": null,
+        "coverage_min": null,
+        "miss_twice_nominal": false,
+        "family": null,
+        "m": null,
+        "within_note": "never(VAL-137:independent)"
+      },
+      {
+        "component": "e8c:map",
+        "member": null,
+        "metric": "e8c",
+        "arm": "map",
+        "comparator": "fixed",
+        "view": "intersection(map)",
+        "outcome": null,
+        "conf": 0.95,
+        "regime": "not_evaluable: 4 refused units exceed the rule (4.7)",
+        "regime_status": null,
+        "regime_status_r113": null,
+        "coverage": null,
+        "mc_se": null,
+        "nsim": null,
+        "statistic": null,
+        "generator": null,
+        "coverage_min": null,
+        "miss_twice_nominal": false,
+        "family": null,
+        "m": null,
+        "within_note": "never(VAL-137:independent)"
+      },
+      {
+        "component": "e8b:map",
+        "member": null,
+        "metric": "e8b",
+        "arm": "map",
+        "comparator": "fixed",
+        "view": "intersection(map)",
+        "outcome": null,
+        "conf": 0.95,
+        "regime": "not_evaluable: 4 refused units exceed the rule (4.7)",
+        "regime_status": null,
+        "regime_status_r113": null,
+        "coverage": null,
+        "mc_se": null,
+        "nsim": null,
+        "statistic": null,
+        "generator": null,
+        "coverage_min": null,
+        "miss_twice_nominal": false,
+        "family": null,
+        "m": null,
+        "within_note": "never(VAL-137:independent)"
+      },
+      {
+        "component": "chk:chk",
+        "member": null,
+        "metric": "chk",
+        "arm": "chk",
+        "comparator": "fixed",
+        "view": "intersection(chk)",
+        "outcome": null,
+        "conf": 0.95,
+        "regime": "refused: regime C2 is flagged; accept_flagged is not declared",
+        "regime_status": null,
+        "regime_status_r113": null,
+        "coverage": null,
+        "mc_se": null,
+        "nsim": null,
+        "statistic": null,
+        "generator": null,
+        "coverage_min": null,
+        "miss_twice_nominal": false,
+        "family": null,
+        "m": null,
+        "within_note": "never(VAL-137:independent)"
+      },
+      {
+        "component": "e8d:map",
+        "member": null,
+        "metric": "e8d",
+        "arm": "map",
+        "comparator": "fixed",
+        "view": "intersection(map)",
+        "outcome": null,
+        "conf": 0.95,
+        "regime": "not_evaluable: 4 refused units exceed the rule (4.7)",
+        "regime_status": null,
+        "regime_status_r113": null,
+        "coverage": null,
+        "mc_se": null,
+        "nsim": null,
+        "statistic": null,
+        "generator": null,
+        "coverage_min": null,
+        "miss_twice_nominal": false,
+        "family": null,
+        "m": null,
+        "within_note": "never(VAL-137:independent)"
+      },
+      {
+        "component": "e8h40:map",
+        "member": null,
+        "metric": "e8h40",
+        "arm": "map",
+        "comparator": "fixed",
+        "view": "intersection(map)",
+        "outcome": null,
+        "conf": 0.95,
+        "regime": "not_evaluable: 4 refused units exceed the rule (4.7)",
+        "regime_status": null,
+        "regime_status_r113": null,
+        "coverage": null,
+        "mc_se": null,
+        "nsim": null,
+        "statistic": null,
+        "generator": null,
+        "coverage_min": null,
+        "miss_twice_nominal": false,
+        "family": null,
+        "m": null,
+        "within_note": "never(VAL-137:independent)"
+      },
+      {
+        "component": "e8h60:map",
+        "member": null,
+        "metric": "e8h60",
+        "arm": "map",
+        "comparator": "fixed",
+        "view": "intersection(map)",
+        "outcome": null,
+        "conf": 0.95,
+        "regime": "not_evaluable: 4 refused units exceed the rule (4.7)",
+        "regime_status": null,
+        "regime_status_r113": null,
+        "coverage": null,
+        "mc_se": null,
+        "nsim": null,
+        "statistic": null,
+        "generator": null,
+        "coverage_min": null,
+        "miss_twice_nominal": false,
+        "family": null,
+        "m": null,
+        "within_note": "never(VAL-137:independent)"
+      },
+      {
+        "component": "e8h80:map",
+        "member": null,
+        "metric": "e8h80",
+        "arm": "map",
+        "comparator": "fixed",
+        "view": "intersection(map)",
+        "outcome": null,
+        "conf": 0.95,
+        "regime": "not_evaluable: 4 refused units exceed the rule (4.7)",
+        "regime_status": null,
+        "regime_status_r113": null,
+        "coverage": null,
+        "mc_se": null,
+        "nsim": null,
+        "statistic": null,
+        "generator": null,
+        "coverage_min": null,
+        "miss_twice_nominal": false,
+        "family": null,
+        "m": null,
+        "within_note": "never(VAL-137:independent)"
+      }
+    ],
+    "ticket_coverage": [
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 1,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.9445,
+        "mc_se": 0.00511955808639769,
+        "miss": 0.0555,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 1,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.9585,
+        "mc_se": 0.00445969449626317,
+        "miss": 0.0415,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 1,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.986,
+        "mc_se": 0.00262716577322406,
+        "miss": 0.014,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 2,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.946,
+        "mc_se": 0.00505390937789747,
+        "miss": 0.054,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 2,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.968,
+        "mc_se": 0.00393547964039963,
+        "miss": 0.032,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 2,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.978,
+        "mc_se": 0.00327993902382346,
+        "miss": 0.022,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 3,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.9585,
+        "mc_se": 0.00445969449626317,
+        "miss": 0.0415,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 3,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.9695,
+        "mc_se": 0.00384511053157123,
+        "miss": 0.0305,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 3,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.989,
+        "mc_se": 0.00233227356885937,
+        "miss": 0.011,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 4,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.944,
+        "mc_se": 0.00514120608417908,
+        "miss": 0.056,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 4,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.9635,
+        "mc_se": 0.0041933131292571,
+        "miss": 0.0365,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 4,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.9805,
+        "mc_se": 0.00309190475273738,
+        "miss": 0.0195,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 5,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.947,
+        "mc_se": 0.0050095408971282,
+        "miss": 0.053,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 5,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.9695,
+        "mc_se": 0.00384511053157123,
+        "miss": 0.0305,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 5,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.9775,
+        "mc_se": 0.00331615364541512,
+        "miss": 0.0225,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 6,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.953,
+        "mc_se": 0.00473238840333293,
+        "miss": 0.047,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 6,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.9735,
+        "mc_se": 0.00359150038284837,
+        "miss": 0.0265,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 6,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.9795,
+        "mc_se": 0.00316857617866448,
+        "miss": 0.0205,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 7,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.954,
+        "mc_se": 0.00468422885862764,
+        "miss": 0.046,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 7,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.9735,
+        "mc_se": 0.00359150038284837,
+        "miss": 0.0265,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 7,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.9805,
+        "mc_se": 0.00309190475273738,
+        "miss": 0.0195,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 8,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.96,
+        "mc_se": 0.00438178046004133,
+        "miss": 0.04,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 8,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.9785,
+        "mc_se": 0.00324328151722912,
+        "miss": 0.0215,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 8,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.9815,
+        "mc_se": 0.00301311715670002,
+        "miss": 0.0185,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 9,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.955,
+        "mc_se": 0.00463546114210873,
+        "miss": 0.045,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 9,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.973,
+        "mc_se": 0.00362429303451032,
+        "miss": 0.027,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 9,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.982,
+        "mc_se": 0.002972877394041,
+        "miss": 0.018,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 10,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.9505,
+        "mc_se": 0.0048502448391808,
+        "miss": 0.0495,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 10,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.9685,
+        "mc_se": 0.0039056209493498,
+        "miss": 0.0315,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 10,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.982,
+        "mc_se": 0.002972877394041,
+        "miss": 0.018,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 11,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.9545,
+        "mc_se": 0.00465992220965114,
+        "miss": 0.0455,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 11,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.9715,
+        "mc_se": 0.0037207358143249,
+        "miss": 0.0285,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 11,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.983,
+        "mc_se": 0.00289058817544112,
+        "miss": 0.017,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 12,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "two_sided",
+        "coverage": 0.947,
+        "mc_se": 0.0050095408971282,
+        "miss": 0.053,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 12,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "lower",
+        "coverage": 0.9705,
+        "mc_se": 0.0037835003634201,
+        "miss": 0.0295,
+        "critical": null,
+        "pass": true
+      },
+      {
+        "regime": "k167_v9_key_block",
+        "cell": 12,
+        "method": "jackknife",
+        "class": "threshold_count",
+        "form": "key_block",
+        "g": 20,
+        "level": 0.95,
+        "simulations": 2000,
+        "bound": "upper",
+        "coverage": 0.9765,
+        "mc_se": 0.0033873108803297,
+        "miss": 0.0235,
+        "critical": null,
+        "pass": true
+      }
+    ],
+    "declaration_diff": [
+      {
+        "path": "ticket.R",
+        "lifecycle": "566676168020f89d340a3dad3f2ca9840353aaad2409f7b3f3809ed4d5bc49c2",
+        "counted": "c262bc2347c4012884ed7d0d956f5a0706c91c8711c376ccf6513e155fd31ea2",
+        "listed": true
+      },
+      {
+        "path": "arms-k167.R",
+        "lifecycle": "573ba3ec00425cb540ad36a87d1cbe260c5d773acea1d670ed7f5c3610e2c3a3",
+        "counted": "41d856f130fda0571fd0c5e767fdf399b94b17a9ab5c921bb8a4eef2e789ba91",
+        "listed": true
+      },
+      {
+        "path": "score-k167.R",
+        "lifecycle": "ff6d67feaa6ed3ca9223af3affc96188138059106a7226fa6c83948bfb1683d3",
+        "counted": "0da20c7c59bec434e63badcfdfd182bd7df3654c71b8ad79149b6e8333b6f6fc",
+        "listed": true
+      },
+      {
+        "path": "checks.R",
+        "lifecycle": "b36bb4e4a0b6afbc88700f76ee5bf8b725f790106892fb57a91f8b72a2a3d902",
+        "counted": "45b927f51c910262c3990edd781d273c1aee3b1756414138ddac1ad0038ce606",
+        "listed": true
+      },
+      {
+        "path": "constructions-lifecycle.R",
+        "lifecycle": "281895369319b20092aa3bc2183d92ca4cb993a199b049f5112d2e5689f57947",
+        "counted": null,
+        "listed": true
+      },
+      {
+        "path": "gate-f7.R",
+        "lifecycle": "244eb0af2e2dde9bfa4238d40b726a50fa2ec731540ac0a4c9abddefe1494574",
+        "counted": "80c62551f516acee3ca7f24aa99840167e459c093c1df3063660fe690a66515f",
+        "listed": true
+      },
+      {
+        "path": "gate-v9.R",
+        "lifecycle": "9a3babd7fccc80cf2f8ce5ffcf62e65f0dd2dccd2aaa3275d8a81516a7f25aad",
+        "counted": "c4dc23708f025ebf84bc2223a9e45c03a3d1838d8b60ab7c0a1f56968212ed54",
+        "listed": true
+      },
+      {
+        "path": "units-v8_UP000000750.tsv",
+        "lifecycle": "0f75769e2790ea366a7398b2949dfc273220961c046e5e3b07a3b05d6b5289ff",
+        "counted": "44e89b7207fb3565e9e164296583bc8d9e123a0a18f4ea8430b46ea62198a9f9",
+        "listed": true
+      },
+      {
+        "path": "units-checks.tsv",
+        "lifecycle": "be8fcf367b9769f883bce8e3548cb31cfe5f81d25d546cf212d7c5f79a95a974",
+        "counted": null,
+        "listed": true
+      },
+      {
+        "path": "constructions-counted.R",
+        "lifecycle": null,
+        "counted": "40c9157384748ca67f3f8dcdfd25d8acc9fdb52bcfd68cf7e3eab1c305a17d0f",
+        "listed": true
+      },
+      {
+        "path": "plan-reader.R",
+        "lifecycle": null,
+        "counted": "c5febec4bdb7d235098056acc69f580685824450776a8c48a630d6336d768b56",
+        "listed": true
+      },
+      {
+        "path": "counted-reader.R",
+        "lifecycle": null,
+        "counted": "c9d892d51f8049c9a166ea4afb322d11c614f0093b3f1b8d9fa1a18e534b0c0c",
+        "listed": true
+      },
+      {
+        "path": "expected-v4b.tsv",
+        "lifecycle": null,
+        "counted": "44fc146f571875b5c009ce9009e78e2ff694b37f3f75a582ec0d0480dfa7f37c",
+        "listed": true
+      },
+      {
+        "path": "groups-v1.tsv",
+        "lifecycle": null,
+        "counted": "bade3138b4215f02230011326d3a336cff2b5f19a42bf802c3bf465a8e0ea8d1",
+        "listed": true
+      },
+      {
+        "path": "fetch-record.tsv",
+        "lifecycle": null,
+        "counted": "c5dba3e0be740e5c865ff7034dbb1de124c43a857925b754140b53f595d7ea9c",
+        "listed": true
+      },
+      {
+        "path": "design-invocations.tsv",
+        "lifecycle": null,
+        "counted": "20dd0b26600fac37ace885ccba93d8dafbd74be5d3dbc3c07e193f42d282a3f0",
+        "listed": true
+      },
+      {
+        "path": "expected-cells.tsv",
+        "lifecycle": null,
+        "counted": "3af0d1ced8607dfdb8b08f11d381bf10d92476a8c721afd4dd6f38c6312776fa",
+        "listed": true
+      },
+      {
+        "path": "units-checks_core.tsv",
+        "lifecycle": null,
+        "counted": "769b52a5c38a42cc2810a3865d93c135ec35a76f4dffcc1e0c0858466aae6e7f",
+        "listed": true
+      },
+      {
+        "path": "units-checks_det.tsv",
+        "lifecycle": null,
+        "counted": "9bcc160091dec870d421e2399035197540203d4869937331c054daf8c5a72a1e",
+        "listed": true
+      },
+      {
+        "path": "units-checks_v10.tsv",
+        "lifecycle": null,
+        "counted": "fc994043e195e01b6bb861efe1fc90211b5be072761efbc31a0ccb65568b193f",
+        "listed": true
+      },
+      {
+        "path": "units-checks_v4.tsv",
+        "lifecycle": null,
+        "counted": "945563bc9ba6ef03a33cf4527456d4923bcb29951849503df1b544a1e4a854ba",
+        "listed": true
+      },
+      {
+        "path": "units-checks_v6t1.tsv",
+        "lifecycle": null,
+        "counted": "6fdbcf4ba59a07b3f1cbfdaa0d79975b219aa96b5f2ba6091de5e69975bce758",
+        "listed": true
+      },
+      {
+        "path": "units-v8_UP000000265.tsv",
+        "lifecycle": null,
+        "counted": "cfb3b770c1e982e30ebb20e273aaad9734480a741209ce5efee726f39f7ced3d",
+        "listed": true
+      },
+      {
+        "path": "units-v8_UP000000625.tsv",
+        "lifecycle": null,
+        "counted": "074df8cc40529178b35f3716896934312082342b8376fbcc3989313e0a468e8c",
+        "listed": true
+      },
+      {
+        "path": "units-v8_UP000008816.tsv",
+        "lifecycle": null,
+        "counted": "c45244944e2df2ef212661688f48dabbe233d7d5bd1af4850b340279f5439b6c",
+        "listed": true
+      }
+    ],
+    "key_status": [
+      {
+        "unit": "v10_B36",
+        "arm": "chk",
+        "status": "ok",
+        "reason": "",
+        "n": 1,
+        "_row": "v10_B36"
+      },
+      {
+        "unit": "v10_BPH2900",
+        "arm": "chk",
+        "status": "ok",
+        "reason": "",
+        "n": 1,
+        "_row": "v10_BPH2900"
+      },
+      {
+        "unit": "v10_KPC2",
+        "arm": "chk",
+        "status": "ok",
+        "reason": "",
+        "n": 1,
+        "_row": "v10_KPC2"
+      },
+      {
+        "unit": "v10_HKU419",
+        "arm": "chk",
+        "status": "ok",
+        "reason": "",
+        "n": 1,
+        "_row": "v10_HKU419"
+      }
+    ],
+    "not_in_universe": [
+      {
+        "unit": "v10_B36",
+        "arm": "chk",
+        "n": 0,
+        "_row": "v10_B36"
+      },
+      {
+        "unit": "v10_BPH2900",
+        "arm": "chk",
+        "n": 0,
+        "_row": "v10_BPH2900"
+      },
+      {
+        "unit": "v10_KPC2",
+        "arm": "chk",
+        "n": 0,
+        "_row": "v10_KPC2"
+      },
+      {
+        "unit": "v10_HKU419",
+        "arm": "chk",
+        "n": 0,
+        "_row": "v10_HKU419"
+      }
+    ],
+    "tables": [
+      {
+        "run": "v10_B36@chk",
+        "name": "da",
+        "sha256": "98ffddccc6292f9853cebf1f5a54661849e67f97060955b381abb13ecff1a6f9",
+        "rows": 1
+      },
+      {
+        "run": "v10_BPH2900@chk",
+        "name": "da",
+        "sha256": "ada242a4fdcbec28fb61ebc8ad9cdfea6d9b2b076a8a1a6d4455a1aec5056280",
+        "rows": 1
+      },
+      {
+        "run": "v10_KPC2@chk",
+        "name": "da",
+        "sha256": "18ab8b6034c43cf11f67dd5ecf50c4528c38dfc6a64d46fc877d38314c42223f",
+        "rows": 1
+      },
+      {
+        "run": "v10_HKU419@chk",
+        "name": "da",
+        "sha256": "820c13dc57977ab2cdfc43cdb4d88da5e180002ea957a38ea309e13c73cdc408",
+        "rows": 1
+      }
+    ],
+    "cell_counts": {
+      "n": 4,
+      "completed": 4,
+      "refused": 0
+    },
+    "kernel_gates": {}
+  },
+  "outputs": [
+    {
+      "path": "allowed-paths.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "attribution.tsv",
+      "sha256": "2b6d83b8e1464cb1383fcc0f96b710fad05ae156b5431822ef41f60c97e4aeab"
+    },
+    {
+      "path": "calls.tsv",
+      "sha256": "ecf4303da23baf86c27134726a7b6c5810db4ad60787d591e7aa4a60836321b0"
+    },
+    {
+      "path": "cells.tsv",
+      "sha256": "3e2b68ce3bb495c3f1d0b04cb887487f9d78c5489db7f124f866382758c919fe"
+    },
+    {
+      "path": "comparisons.tsv",
+      "sha256": "6e4fa361ca6b7162520def5f9941d1d05ca990eb5223901de730ff099be3a2f6"
+    },
+    {
+      "path": "coverage.tsv",
+      "sha256": "1df61f59fc16281f038ca65bd3029997c39fd1f747c4c4947af9c8b14a5e9f89"
+    },
+    {
+      "path": "metrics.tsv",
+      "sha256": "76accded33c29a2438443656919ca45a4b0cfb75e66890cea0c5d70e34dfda79"
+    },
+    {
+      "path": "not-committed.sha256",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "results.md",
+      "sha256": "33f8b8721430403ec88e92583c16470192f512013bb046f631911ee11496bccf"
+    },
+    {
+      "path": "scored.tsv.gz",
+      "sha256": "a81592e19f2119f78e55fb8e9d4ba6d6677dd9549eb79fdbd7a5d54c9e5a3e8e"
+    },
+    {
+      "path": "tables.sha256",
+      "sha256": "482cbf5e9645fef96172e822f710a3b966d3769c8f53d58f75c9e1d57f8c0b69"
+    }
+  ]
+}

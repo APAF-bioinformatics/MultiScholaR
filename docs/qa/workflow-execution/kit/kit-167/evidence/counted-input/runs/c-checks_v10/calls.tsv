@@ -1,0 +1,5 @@
+unit	arm	contrast	call_statistic	fallback_count
+v10_B36	chk	map	primary=3658;reproduced=3646;different_partner=0	NA
+v10_BPH2900	chk	map	primary=2442;reproduced=0;different_partner=0	NA
+v10_KPC2	chk	map	primary=4462;reproduced=0;different_partner=0	NA
+v10_HKU419	chk	map	primary=1574;reproduced=0;different_partner=0	NA

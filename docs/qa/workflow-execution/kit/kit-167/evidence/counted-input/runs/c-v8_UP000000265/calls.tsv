@@ -1,0 +1,11 @@
+unit	arm	contrast	call_statistic	fallback_count
+UP000000265_s1_main	map	map	one_to_one|cand	NA
+UP000000265_s1_disjoint	map	map	no_hit	NA
+UP000000265_s2_main	map	map	one_to_one|cand	NA
+UP000000265_s2_disjoint	map	map	below_threshold	NA
+UP000000265_s3_main	map	map	one_to_one|cand	NA
+UP000000265_s3_disjoint	map	map	one_to_one|cand	NA
+UP000000265_s4_main	map	map	one_to_one|cand	NA
+UP000000265_s4_disjoint	map	map	one_to_one|cand	NA
+UP000000265_s5_main	map	map	one_to_one|cand	NA
+UP000000265_s5_disjoint	map	map	below_threshold	NA

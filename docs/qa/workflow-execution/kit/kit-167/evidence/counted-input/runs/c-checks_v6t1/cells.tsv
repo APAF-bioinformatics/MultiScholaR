@@ -1,0 +1,9 @@
+unit	run	arm	exit	stop_reason	step	class	message_sha256	fallback	options_at_start	ruv_k	ruv_controls	seconds	chunk
+v6_B36_map_t1	v6_B36_map_t1	chk	completed	NA	NA	NA	NA	NA	NA	NA	NA	125.150626897812	a01
+v6_B36_tantan_t1	v6_B36_tantan_t1	chk	completed	NA	NA	NA	NA	NA	NA	NA	NA	115.374891519547	a02
+v6_BPH2900_map_t1	v6_BPH2900_map_t1	chk	completed	NA	NA	NA	NA	NA	NA	NA	NA	79.5482497215271	a03
+v6_BPH2900_tantan_t1	v6_BPH2900_tantan_t1	chk	completed	NA	NA	NA	NA	NA	NA	NA	NA	69.1090540885925	a04
+v6_KPC2_map_t1	v6_KPC2_map_t1	chk	completed	NA	NA	NA	NA	NA	NA	NA	NA	97.344250202179	a01
+v6_KPC2_tantan_t1	v6_KPC2_tantan_t1	chk	completed	NA	NA	NA	NA	NA	NA	NA	NA	91.2190053462982	a02
+v6_HKU419_map_t1	v6_HKU419_map_t1	chk	completed	NA	NA	NA	NA	NA	NA	NA	NA	46.7790007591248	a03
+v6_HKU419_tantan_t1	v6_HKU419_tantan_t1	chk	completed	NA	NA	NA	NA	NA	NA	NA	NA	44.0171597003937	a04

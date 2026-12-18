@@ -1,0 +1,11 @@
+unit	run	arm	exit	stop_reason	step	class	message_sha256	fallback	options_at_start	ruv_k	ruv_controls	seconds	chunk
+UP000000265_s1_main	UP000000265_s1_main	map	completed	NA	NA	NA	NA	NA	NA	NA	NA	113.949470758438	a01
+UP000000265_s1_disjoint	UP000000265_s1_disjoint	map	completed	NA	NA	NA	NA	NA	NA	NA	NA	37.1834275722504	a02
+UP000000265_s2_main	UP000000265_s2_main	map	completed	NA	NA	NA	NA	NA	NA	NA	NA	112.565607070923	a03
+UP000000265_s2_disjoint	UP000000265_s2_disjoint	map	completed	NA	NA	NA	NA	NA	NA	NA	NA	36.8270118236542	a04
+UP000000265_s3_main	UP000000265_s3_main	map	completed	NA	NA	NA	NA	NA	NA	NA	NA	66.8134543895721	a01
+UP000000265_s3_disjoint	UP000000265_s3_disjoint	map	completed	NA	NA	NA	NA	NA	NA	NA	NA	50.4464404582977	a02
+UP000000265_s4_main	UP000000265_s4_main	map	completed	NA	NA	NA	NA	NA	NA	NA	NA	67.4184370040894	a03
+UP000000265_s4_disjoint	UP000000265_s4_disjoint	map	completed	NA	NA	NA	NA	NA	NA	NA	NA	46.5114583969116	a04
+UP000000265_s5_main	UP000000265_s5_main	map	completed	NA	NA	NA	NA	NA	NA	NA	NA	37.5913105010986	a01
+UP000000265_s5_disjoint	UP000000265_s5_disjoint	map	completed	NA	NA	NA	NA	NA	NA	NA	NA	31.5051901340485	a02
