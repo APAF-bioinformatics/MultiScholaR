@@ -135,3 +135,63 @@ test_that("a caller's scratch folder and the files in it survive the mapping (au
     expect_identical(readLines(kept), "the caller's file")
     expect_identical(list.files(scratch), "keep-me.txt")
 })
+
+test_that("VAL-1184 D2: a mapping made on the pending owner survives the first import binding the owner", {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    source_dir <- file.path(root, "source")
+    dir.create(source_dir)
+    session <- new.env(parent = emptyenv())
+    session$userData <- new.env(parent = emptyenv())
+    session$onFlush <- session$onFlushed <- session$onSessionEnded <- function(...) function() invisible(NULL)
+    workflow <- list2env(list(state_update_trigger = NULL))
+    pending <- createDIASessionOwner(workflow, list(source_dir = source_dir), session)
+    withr::defer(closeDIAStateAdapter(workflow$state_manager %||% pending))
+    workflow$state_manager <- pending
+    strain <- k167StrainFromReference()
+    result <- k167Map(strain)
+    storeReferenceMapping(pending, result, inputs = c(reference_mapping_strain_fasta = strain$path))
+
+    bound <- initializeDIANativeImport(workflow, list(source_dir = source_dir), session, "maxquant", data_type = "protein")
+
+    expect_false(identical(bound, pending))
+    stored <- readReferenceMapping(bound)
+    expect_false(is.null(stored))
+    expect_identical(canonicalReferenceMappingText(stored$mapping), canonicalReferenceMappingText(result$mapping))
+    expect_identical(replayReferenceMapping(bound) |> canonicalReferenceMappingSha256(), result$provenance$mapping_sha256)
+    expect_identical(bound$.context$snapshot$file_dependencies$reference_mapping_strain_fasta$sha256,
+        digest::digest(file = strain$path, algo = "sha256"))
+})
+
+test_that("VAL-1184 D2: a gene table made on the pending transcriptomics owner survives the binding at import", {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    source_dir <- file.path(root, "source")
+    dir.create(source_dir)
+    session <- new.env(parent = emptyenv())
+    session$userData <- new.env(parent = emptyenv())
+    session$onFlush <- session$onFlushed <- session$onSessionEnded <- function(...) function() invisible(NULL)
+    workflow <- list2env(list(state_update_trigger = NULL))
+    pending <- createWorkflowSessionOwner(workflow, list(source_dir = source_dir), session, omic_type = "transcriptomics")
+    withr::defer(closeDIAStateAdapter(workflow$state_manager %||% pending))
+    workflow$state_manager <- pending
+    gff <- tempfile(fileext = ".gff")
+    writeLines(c("##gff-version 3",
+        "NZ_X.1\tRefSeq\tgene\t100\t399\t.\t+\t.\tID=gene-T_0001;Name=thrL;gene=thrL;gene_biotype=protein_coding;locus_tag=T_0001",
+        "NZ_X.1\tProtein Homology\tCDS\t100\t399\t.\t+\t0\tID=cds-WP_000001.1;Parent=gene-T_0001;gene=thrL;locus_tag=T_0001;protein_id=WP_000001.1",
+        "NZ_X.1\tRefSeq\tgene\t500\t900\t.\t+\t.\tID=gene-T_0002;Name=thrA;gene=thrA;gene_biotype=protein_coding;locus_tag=T_0002",
+        "NZ_X.1\tProtein Homology\tCDS\t500\t900\t.\t+\t0\tID=cds-WP_000002.1;Parent=gene-T_0002;gene=thrA;locus_tag=T_0002;protein_id=WP_000002.1"), gff)
+    mapping <- data.frame(strain_accession = c("WP_000001.1", "WP_000002.1"), reference_accession_used = c("P1", "P2"),
+        map_status = "one_to_one", stringsAsFactors = FALSE)
+    genes <- matchStrainGenesToProteins(gff, mapping = mapping)
+    storeReferenceGenes(pending, genes, inputs = c(reference_mapping_annotation = gff))
+    expect_false(is.null(readReferenceGenes(pending)))
+
+    bound <- bindDIASessionOwnerType(pending, NULL, "TRANSCRIPTOMICS", workflow, session, list(source_dir = source_dir))
+
+    stored <- readReferenceGenes(bound)
+    expect_false(is.null(stored))
+    expect_identical(sort(stored$locus_tag), c("T_0001", "T_0002"))
+    expect_identical(bound$.context$snapshot$file_dependencies$reference_mapping_annotation$sha256,
+        digest::digest(file = gff, algo = "sha256"))
+})

@@ -1033,9 +1033,35 @@ bindDIASessionOwnerType <- function(manager, format, workflow_type, workflow_dat
     bound$setWorkflowType(workflow_type)
     placeholder_root <- dirname(manager$.context$store$directory)
     workflow_data$state_manager <- attachDIAStateSession(bound, session, workflow_data, omic_type = bound$.context$omic_type)
+    carryReferenceMappingToBoundOwner(manager, workflow_data$state_manager)
     closeDIAStateAdapter(manager)
     unlink(placeholder_root, recursive = TRUE)
     invisible(workflow_data$state_manager)
+}
+
+#' VAL-1184 D2: a reference mapping made on the pending owner (the import screen's "Map to the reference" before the
+#' first import) lives in the placeholder's store, which the binding removes; the mapping tables and the mapping's input
+#' records are saved again on the bound owner so they reach the integration input.
+#' @param pending The pending owner, still open.
+#' @param bound The bound owner.
+#' @return NULL, invisibly.
+#' @noRd
+carryReferenceMappingToBoundOwner <- function(pending, bound) {
+    snapshot <- pending$.context$snapshot
+    labels <- grep("^reference_mapping", names(snapshot$gui_references), value = TRUE)
+    if (!length(labels)) return(invisible(NULL))
+    withWorkflowStateScope(bound, function() {
+        for (label in labels) {
+            saveWorkflowOwnedValue(resolveWorkflowOwnedValue(snapshot$gui_references[[label]], pending), label, bound)
+        }
+    })
+    roles <- grep("^reference_mapping", names(snapshot$file_dependencies), value = TRUE)
+    if (length(roles)) {
+        carried <- bound$.context$snapshot
+        carried$file_dependencies[roles] <- snapshot$file_dependencies[roles]
+        publishDIAStateHead(bound$.context, carried)
+    }
+    invisible(NULL)
 }
 
 initializeDIANativeImport <- function(workflow_data, paths, session, format, method = "iq", data_type = NULL) {
