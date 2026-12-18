@@ -78,6 +78,12 @@ k167CountedDecide <- function(runs, plan, expected, expect, v4_expected, regimes
     # ---- V3, descriptive ----
     v3 <- k167ReadCheckCounts(calls, "v3_B36_NCTC8325")
     lines <- c(lines, sprintf("V3 (descriptive) B36 against NCTC 8325: %d one_to_one", v3))
+    # ---- V5, descriptive: agreement with the authors' hits (no rule) ----
+    v5 <- k167ReadCheckFields(calls, paste0("v5_", K167_STRAINS), c("evaluable", "same_share", "ci_low", "ci_high", "resolved_share"))
+    lines <- c(lines, sprintf("V5 (descriptive) %s: population %s, same partner share %s (95%% interval %s to %s), authors' accessions resolved %s, %s",
+                              names(v5), vapply(v5, `[[`, "", "primary"), vapply(v5, `[[`, "", "same_share"), vapply(v5, `[[`, "", "ci_low"),
+                              vapply(v5, `[[`, "", "ci_high"), vapply(v5, `[[`, "", "resolved_share"),
+                              ifelse(vapply(v5, `[[`, "", "evaluable") == "1", "evaluable", "not evaluable")))
     # ---- V4: all 76 items ----
     strains <- K167_STRAINS
     v4 <- k167ReadCheckFields(calls, paste0("v4_", strains))

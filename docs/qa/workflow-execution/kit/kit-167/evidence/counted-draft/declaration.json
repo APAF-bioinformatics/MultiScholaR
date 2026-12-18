@@ -22,7 +22,7 @@
     },
     {
       "path": "arms-k167.R",
-      "sha256": "66ee6488cd775a703f10352cccc3471a154e8839ee8dea837c263dec3e6e7257"
+      "sha256": "c90128e4f6f58a36f55a90e12e9ab7638e85f1dde51148c0ad39243174cfa9ed"
     },
     {
       "path": "construct-v8.R",
@@ -58,7 +58,7 @@
     },
     {
       "path": "counted-reader.R",
-      "sha256": "89726bbee5d46c10d4a97671d00096ce7a05783028786dbcdfd7897079ad38ca"
+      "sha256": "5d675ebb7f99c520d0a80df755f49afba8c7e33dd58a724b829a6357d80a6b85"
     },
     {
       "path": "expected-v4.tsv",

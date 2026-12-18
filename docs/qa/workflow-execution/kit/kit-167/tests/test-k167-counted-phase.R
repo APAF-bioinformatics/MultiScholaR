@@ -81,7 +81,7 @@ test_that("T-CP-1: the nine counted invocations run through valRunPhase on synth
         v <- function(...) rdr$k167ChkText(...)
         switch(sub("_.*$", "", u),
                v1 = v(0L, list(self_missing = 0L, group_not_tie = 0L, unlisted_long = 0L)),
-               v2 = v(0L, list(rows = 10L)), v3 = v(5L, list(rows = 10L)), v5 = v(1L, list(same_partner = 1L)),
+               v2 = v(0L, list(rows = 10L)), v3 = v(5L, list(rows = 10L)), v5 = v(10L, list(evaluable = 1L, resolved_share = "1.000000", same_share = "0.800000", ci_low = "0.5", ci_high = "0.9")),
                v4 = {
                    e4 <- rbind(utils::read.delim(file.path(k167Dir(), "expected-v4.tsv"), colClasses = "character"),
                                utils::read.delim(file.path(k167Dir(), "v4-retrieval", "expected-v4b.tsv"), colClasses = "character"))

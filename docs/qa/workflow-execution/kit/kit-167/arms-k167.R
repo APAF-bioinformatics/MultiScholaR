@@ -29,6 +29,8 @@ k167Step <- function(id) {
 
 K167_STRAIN_REFERENCE <- c(B36 = "UP000000625", BPH2900 = "UP000008816", KPC2 = "UP000000265", HKU419 = "UP000000750")
 K167_STRAINS <- names(K167_STRAIN_REFERENCE)
+# the authors' reference proteome of each strain (research note A.2; B36 is compared by accession against the shipped K-12)
+K167_AUTHORS_PROTEOME <- c(B36 = NA_character_, KPC2 = "UP000001734", BPH2900 = "UP000000530", HKU419 = "UP000002436")
 
 #' The counted check units (6.3; unit ids as the counted declaration's units tables): V1 per reference, V2 and V3 on
 #' the strains the ticket names, V4/V5/V9/V10 per strain, V6 per strain and masking at threads 4 and 1, and the
@@ -92,7 +94,9 @@ k167CheckRoles <- function(unit) {
                       v4 = c(gff = sprintf("geo_%s_gff", s), gtf = sprintf("geo_%s_gtf", s),
                              counts = sprintf("geo_%s_counts", s), dia = sprintf("dia_%s_results", s),
                              dda = sprintf("dda_%s_mq|txt/proteinGroups.txt", s)),
-                      v5 = c(strain, ref(sref)),
+                      v5 = c(strain, ref(sref), dia = sprintf("dia_%s_results", s),
+                             if (!is.na(K167_AUTHORS_PROTEOME[s])) c(authors = sprintf("authors_%s_uniparc", K167_AUTHORS_PROTEOME[[s]]),
+                                                                     accession_upi = "authors_accession_upi")),
                       v6 = c(strain, ref(sref)),
                       v9 = c(strain, ref(sref), geo_gff = sprintf("geo_%s_gff", s),
                              genome_gff = sprintf("genome_%s_gff", sref)),
@@ -568,8 +572,42 @@ k167CntV10 <- function(unit, inputs) {
     k167ChkText(v$n, list(reproduced = v$reproduced, different_partner = v$different_partner))
 }
 
-#' V5 is not built for the counted stage: it needs the authors' hits from the DIA workbooks (open item); no result
-k167CntV5 <- function(unit, inputs) stop("the counted V5 arm is not built; no result", call. = FALSE)
+#' V5 (descriptive): agreement with the authors' hits. The population is every DIA-quantified protein with an authors' hit,
+#' read from the sheet `AllProteinsNorm` of `Results<strain>.xlsx` (public PRIDE CC0 files): the strain accession is the column
+#' `Name` (WP_...), the authors' accession the column `Uniprot` (an empty cell means no hit); the checked B36 workbook has 2,335
+#' rows and 2,229 hits. B36's authors' reference is the shipped K-12 reviewed entries (compared by accession); the other
+#' three are the captured UniParc proteomes (partner and authors' accession both expressed as UPI).
+k167CntV5 <- function(unit, inputs) {
+    s <- k167UnitStrain(unit)
+    k167Step("read_workbook")
+    sheet <- readxl::read_excel(inputs$files$dia, sheet = "AllProteinsNorm", col_types = "text")
+    if (!all(c("Name", "Uniprot") %in% names(sheet))) stop("the DIA workbook lacks the columns Name and Uniprot")
+    got <- !is.na(sheet$Uniprot)
+    hits <- data.frame(strain_accession = sheet$Name[got], authors_accession = sheet$Uniprot[got], stringsAsFactors = FALSE)
+    k167Step("map")
+    if (is.na(K167_AUTHORS_PROTEOME[[s]])) {
+        lines <- readLines(inputs$files$fasta, warn = FALSE)
+        head <- which(startsWith(lines, ">"))
+        keep <- unlist(lapply(seq_along(head), function(i) {
+            if (!startsWith(lines[[head[[i]]]], ">sp|")) return(integer())
+            head[[i]]:(c(head, length(lines) + 1L)[[i + 1L]] - 1L)
+        }))
+        reviewed <- tempfile("k167-k12-", fileext = ".faa")
+        writeLines(lines[keep], reviewed)
+        m <- k167Map(inputs$files$strain, k167ReferenceList(K167_STRAIN_REFERENCE[["B36"]], reviewed), threads = 4L)$mapping
+        upi <- NULL
+    } else {
+        m <- k167Map(inputs$files$strain, k167V5Reference(inputs$files$authors), threads = 4L)$mapping
+        tab <- utils::read.delim(inputs$files$accession_upi, colClasses = "character", na.strings = "")
+        tab <- tab[tab$strain == s & !is.na(tab$upi), , drop = FALSE]
+        upi <- data.frame(accession = tab$accession, upi = tab$upi, stringsAsFactors = FALSE)
+    }
+    v <- k167V5Categories(m, hits, upi)
+    cat <- stats::setNames(v$categories$n, paste0("cat_", v$categories$category))
+    k167ChkText(v$population, c(list(evaluable = as.integer(v$evaluable), resolved_share = sprintf("%.6f", v$resolved_share),
+                                     same_share = sprintf("%.6f", v$same_share), ci_low = sprintf("%.6f", v$ci_low),
+                                     ci_high = sprintf("%.6f", v$ci_high), workbook_rows = nrow(sheet)), as.list(cat)))
+}
 
 k167CountedArm <- function(unit, inputs, check) {
     switch(check,

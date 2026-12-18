@@ -27,7 +27,7 @@ cr_chk_text <- function(unit) {
                exp <- exp[startsWith(exp$item, paste0(s, ".")), ]
                v(nrow(exp), stats::setNames(as.list(exp$expected), exp$item))
            },
-           v5 = v(10L, list(same_partner = 8L)),
+           v5 = v(10L, list(evaluable = 1L, resolved_share = "1.000000", same_share = "0.800000", ci_low = "0.5", ci_high = "0.9")),
            v6 = {
                t <- rdr$k167UnitThreads(unit)
                v(900L, list(rows = 1000L, decision_sha256 = paste0("d", s, if (grepl("tantan", unit)) "T" else ""),

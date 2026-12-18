@@ -126,3 +126,33 @@ test_that("T-CA-5: the V6 cell text carries the six V7 fields; the Linux V7 line
     expect_true(all(c("primary", "rows", "decision_sha256", "full_sha256", "status_counts", "cpu_model", "avx512f") %in% nm))
     expect_false(grepl("[[:space:]]", text))
 })
+
+test_that("T-CA-6: the V5 arm reads the DIA sheet's Name and Uniprot columns and counts same and different partners against the authors' UniParc reference", {
+    skip_if_not_installed("MultiScholaR")
+    skip_if_not_installed("openxlsx")
+    dir <- tempfile("v5-"); dir.create(dir)
+    n <- 20L
+    sheet <- data.frame(Protein = sprintf("x|WP_%03d.1", seq_len(n)), Name = sprintf("WP_%03d.1", seq_len(n)),
+                        Uniprot = c(sprintf("A%05d", seq_len(n - 2L)), NA, NA), stringsAsFactors = FALSE)
+    xl <- file.path(dir, "r.xlsx")
+    openxlsx::write.xlsx(list(AllProteinsNorm = sheet, `Comp 1` = sheet[1:3, ]), xl)
+    writeLines(c(">UPI0000000001 status=active", "MKTAYIAKQR", ">UPI0000000002 status=active", "MKTAYIAKQRQ"), file.path(dir, "auth.fasta"))
+    writeLines(c("strain\taccession\tuniprotkb_status\tupi\trelease",
+                 sprintf("KPC2\tA%05d\tactive\tUPI%010d\t2026_04", seq_len(n - 2L), seq_len(n - 2L)),
+                 "BPH2900\tA00001\tactive\tUPI0000000099\t2026_04"), file.path(dir, "upi.tsv"))
+    m <- data.frame(strain_accession = sprintf("WP_%03d.1", seq_len(n)), reference_accession = NA_character_,
+                    reference_accession_used = sprintf("UPI%010d", seq_len(n)), map_status = "one_to_one", stringsAsFactors = FALSE)
+    m$reference_accession_used[1:3] <- sprintf("UPI%010d", 900L + 1:3)           # three different partners
+    arms$k167Map <- function(...) list(mapping = m)
+    arms$k167V5Reference <- function(...) list()
+    text <- arms$k167CntV5("v5_KPC2", list(files = list(dia = xl, authors = file.path(dir, "auth.fasta"), accession_upi = file.path(dir, "upi.tsv"))))
+    f <- strsplit(strsplit(text, ";")[[1L]], "=")
+    f <- stats::setNames(vapply(f, `[`, "", 2L), vapply(f, `[`, "", 1L))
+    expect_identical(f[["primary"]], "18")                    # the population is the rows with an authors' hit
+    expect_identical(f[["cat_different_partner"]], "3")
+    expect_identical(f[["cat_same_partner"]], "15")
+    expect_identical(f[["workbook_rows"]], "20")
+    expect_identical(f[["evaluable"]], "1")
+    expect_identical(arms$k167CheckRoles("v5_KPC2")[["authors"]], "authors_UP000001734_uniparc")
+    expect_false("authors" %in% names(arms$k167CheckRoles("v5_B36")))
+})
