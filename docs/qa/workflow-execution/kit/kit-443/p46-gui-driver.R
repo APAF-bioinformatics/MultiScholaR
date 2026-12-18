@@ -8,8 +8,10 @@
 #       store the app saved.
 #   P7  the aggregates only (below) are printed; nothing per feature.
 # It never calls a package function inside the app, never trains a second model and never sends a second STRING request set: a step the
-# GUI cannot take, a refusal or an error stops the run with the step's name (the STRING refusals are recorded as results and the run goes
-# on to the export, see below). There is no fallback and no rerun.
+# GUI cannot take, a refusal or an error stops the run with the step's name. A STRING refusal is classified against the package's own
+# refusal table and recorded as RESULT, INSTRUMENT FAILURE or MECHANICS in the step's outcome column; the run goes on to the export, and
+# the marker's first line is PASS only if both data sets ended in an answer or a RESULT class. There is no fallback and no rerun (the
+# app cannot reopen a saved integration project with its trained model, so there is no resend mode either).
 #
 # Run it with the installed app's Rscript and Brave:
 #   CHROMOTE_CHROME=/usr/bin/brave <app>/resources/runtime/bin/Rscript --vanilla p46-gui-driver.R \
@@ -19,13 +21,14 @@
 #
 # Real mode (no --synthetic true) is locked as the P3 driver's is: the sixteen input files of the three folders must be exactly the
 # pinned files (sha256), the P3 driver file, the PRE-3 script and the installed app's VERSION.json (package commit 8eae24cbb) must be the
-# pinned ones, --timeout-minutes is 180 and nothing else, --stop-after, --label and --key-file are refused (the key is read only from
+# pinned ones, the wall ceiling is 240 minutes (4 h, KIT-443 line 466) and --timeout-minutes is refused, --stop-after, --label and --key-file are refused (the key is read only from
 # ~/.config/multischolar/string_key, which must be a regular file of mode 600 owned by the user; it is stat-ed here and read only at the
 # moment of typing), --out must be new or empty. A refusal exits non-zero before the app starts and before anything is written.
 # Privacy in real mode: no raw app text is printed (a fixed template, a count, or the text's length and sha256; the full text goes to
 # owner-only/notice-texts.txt, which agents must not open), no screenshot, the app's stdout and stderr are never read, and the key is never
 # printed, logged, hashed, recorded, put in argv or in the environment of a child process; it reaches the browser only through the
 # DevTools Input.insertText call, and the typed length is compared with the file's length without either being printed.
+# Launch with core dumps off (ulimit -c 0): the key is in memory while it is typed.
 # A synthetic rehearsal refuses real inputs and the real key file, and never clicks "Run the enrichment" with a key in the box.
 #
 # The frozen settings (KIT-443 BIND item 5, Revision 3 T2): the shipped integration defaults, left as the app shows them (5 factors,
@@ -90,6 +93,7 @@ P46 <- local({
 })
 if (is.null(P3$label) || !P46$label_given) P3$label <- P46_LABEL
 P3$timeout_given <- !is.na(match("--timeout-minutes", commandArgs(trailingOnly = TRUE)))
+if (!P3$timeout_given) P3$timeout_minutes <- 240
 p46_started_at <- Sys.time()
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -104,6 +108,11 @@ p3_record <- function(step, outcome, detail = "", seconds = NA_real_) {
   if (isTRUE(P3$writable)) utils::write.table(p3_log, file.path(P3$out, "p46-steps.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
   invisible(row)
 }
+
+# Every wait is capped at the wall time that is left (P46D-05); at the ceiling a wait ends after one second and the step stops.
+p46_cap <- function(seconds) max(1, min(seconds, p3_remaining()))
+p46_click_uncapped <- p3_click
+p3_click <- function(selector, timeout = 60) p46_click_uncapped(selector, p46_cap(timeout))
 
 W <- function(x) paste0("integration_workflow-", x)
 p46_tab <- function(name) p3_click(sprintf("#%s a[data-value=\"%s\"]", W("integration_tabs"), name))
@@ -128,6 +137,7 @@ p46_value <- function(id) p3_js(sprintf("(function(){var e=document.getElementBy
 
 # Wait until a status area shows a success or a refusal; returns "ok" or "refused".
 p46_outcome <- function(id, ok_pattern, timeout, what) {
+  timeout <- p46_cap(timeout)
   p3_wait(sprintf(paste0("(function(){var e=document.getElementById(%s);if(!e)return false;",
     "return /%s/.test(e.innerText)||e.querySelector('.alert-danger')!==null;})()"), p3_q(W(id)), ok_pattern), what, timeout)
   if (isTRUE(p3_js(sprintf("document.getElementById(%s).querySelector('.alert-danger')!==null", p3_q(W(id)))))) "refused" else "ok"
@@ -167,6 +177,51 @@ p46_selftest_parser <- function() {
     "bridge resolved 200 of 250 (80%), ambiguous 7, no match 30, set aside 13", "app warning: only 40% matched",
     "sent 200, recognised 190, unrecognised 10", "STRING returned 1,234 terms, 56 publications", "no term passed the threshold")
   if (!identical(got, want)) stop("the Enrichment result reader does not match the package's sentence templates")
+  p46_selftest_classes()
+  invisible(TRUE)
+}
+
+# The STRING refusal classes (P46D-02): the app shows an enrichment refusal's class sentence (and an optional " (detail)") in a <code>
+# element. Each template of the package's own table becomes an anchored pattern (%s and %d match anything), so the class is read from the
+# fixed package vocabulary and no app text is printed. RESULT: the answer or a refusal the pre-registration treats as a finding;
+# INSTRUMENT FAILURE: the service did not answer (no result kept); MECHANICS: nothing was sent or the request was not valid.
+P46_RESULT_CLASSES <- c("too_few_mapped", "no_overlap", "no_testable_set", "too_few_complete")
+P46_INSTRUMENT_CLASSES <- c("service_unreachable", "service_failed", "service_timeout")
+p46_class_group <- function(class) {
+  if (class %in% P46_RESULT_CLASSES || grepl("^reference_route_", class)) "RESULT"
+  else if (class %in% P46_INSTRUMENT_CLASSES) "INSTRUMENT FAILURE"
+  else "MECHANICS"
+}
+p46_refusal_patterns <- function() {
+  table <- get("INTEGRATION_ENRICHMENT_REFUSALS", asNamespace("MultiScholaR"))
+  escaped <- gsub("([][{}()+*^$|\\\\?.])", "\\\\\\1", gsub("\\s+", " ", trimws(table)))
+  patterns <- paste0("^", gsub("%[sd]", ".*", escaped), "( \\(.*\\))?$")
+  names(patterns) <- sub("^integration_enrichment_", "", names(table))
+  patterns
+}
+# list(class, group) of the text of a refusal's <code>; text that matches no template (or more than one) is "unclassified" MECHANICS.
+p46_classify <- function(detail, patterns = p46_refusal_patterns()) {
+  detail <- gsub("\\s+", " ", trimws(detail))
+  hit <- names(patterns)[vapply(patterns, function(p) grepl(p, detail), logical(1))]
+  class <- if (length(hit) == 1L) hit else "unclassified"
+  list(class = class, group = p46_class_group(class))
+}
+p46_selftest_classes <- function() {
+  table <- get("INTEGRATION_ENRICHMENT_REFUSALS", asNamespace("MultiScholaR"))
+  patterns <- p46_refusal_patterns()
+  for (i in seq_along(table)) {
+    want <- names(patterns)[[i]]
+    filled <- gsub("%s", "something", gsub("%d", "7", gsub("\\s+", " ", trimws(table[[i]]))))
+    for (text in c(filled, paste0(filled, " (a detail (with brackets))"))) {
+      got <- p46_classify(text, patterns)
+      if (!identical(got$class, want)) stop(sprintf("the refusal class reader maps the template '%s' to '%s'", want, got$class))
+    }
+  }
+  want <- c(service_timeout = "INSTRUMENT FAILURE", service_unreachable = "INSTRUMENT FAILURE", service_failed = "INSTRUMENT FAILURE",
+    too_few_mapped = "RESULT", no_overlap = "RESULT", reference_route_no_string = "RESULT", no_testable_set = "RESULT", too_few_complete = "RESULT",
+    key_missing = "MECHANICS", parameters_invalid = "MECHANICS", no_model = "MECHANICS", test_not_offered = "MECHANICS")
+  for (class in names(want)) if (!identical(p46_class_group(class), unname(want[[class]]))) stop("the refusal group of ", class, " is not ", want[[class]])
+  if (!identical(p46_classify("some other sentence", patterns), list(class = "unclassified", group = "MECHANICS"))) stop("unmatched text is not unclassified")
   invisible(TRUE)
 }
 
@@ -236,7 +291,7 @@ p46_lock <- function() {
   pre3 <- file.path(P46_DIR, "pre3-panel-e.R")
   if (!identical(P46_SHA256(pre3), P46_PRE3_SHA)) stop("pre3-panel-e.R is not the pinned BIND file", call. = FALSE)
   if (P3$real) {
-    if (!identical(P3$timeout_minutes, 180) || P3$timeout_given) stop("real mode fixes the ceiling at 180 minutes and takes no --timeout-minutes", call. = FALSE)
+    if (!identical(P3$timeout_minutes, 240) || P3$timeout_given) stop("real mode fixes the ceiling at 240 minutes and takes no --timeout-minutes", call. = FALSE)
     if (!is.null(P3$stop_after)) stop("real mode refuses --stop-after", call. = FALSE)
     if (P46$label_given) stop("real mode refuses --label", call. = FALSE)
     if (P46$key_given) stop("real mode takes the key only from ~/.config/multischolar/string_key", call. = FALSE)
@@ -279,7 +334,7 @@ p46_main <- function() {
   files <- checked$files
   brave <- tryCatch(squash(system2(Sys.getenv("CHROMOTE_CHROME", "brave"), "--version", stdout = TRUE, stderr = FALSE)[1L]), error = function(e) "version not read")
   p3_record("run record", "ok", paste0("driver sha256=", P46_SHA256(P46_SELF), "; p3 driver sha256=", P46_P3_SHA, "; pre3-panel-e.R sha256=", P46_PRE3_SHA,
-    "; mode=", if (P3$real) "real" else "synthetic", "; installed VERSION.json sha256=",
+    "; mode=", if (P3$real) "real" else "synthetic", "; wall ceiling=", P3$timeout_minutes, " min; installed VERSION.json sha256=",
     if (file.exists(checked$version_file)) P46_SHA256(checked$version_file) else "missing", " package_commit=", checked$version$package_commit %||% "unknown",
     "; browser=", brave, "; chromote=", as.character(utils::packageVersion("chromote"))))
   p3_record("input hashes", "ok", paste(paste0(files$rel, "=", files$sha256), collapse = "; "))
@@ -409,8 +464,10 @@ p46_main <- function() {
       vapply(rownames(r2), function(f) sprintf("  %s: %s (summed %.2f)", f, paste(sprintf("%.2f", r2[f, ]), collapse = " | "), summed[[f]]), ""))
     cat(lines, sep = "\n")
     # the factor-level tables (support, medium association, pairing association) go to the work folder, not the console
-    texts <- vapply(c("support_table", "association_table", "pairing_table", "stability_table"), function(id) paste(vapply(p46_table(paste0("results-", id)), paste, "", collapse = " | "), collapse = "\n"), "")
-    p3_write_text("p46-factor-tables.txt", unlist(lapply(names(texts), function(n) c(paste("==", n), texts[[n]], ""))))
+    # (the pairing table is not scraped: its header has fewer cells than its rows; the saved factor_batch_pairing_association.tsv is the source)
+    texts <- vapply(c("support_table", "association_table", "stability_table"), function(id) paste(vapply(p46_table(paste0("results-", id)), paste, "", collapse = " | "), collapse = "\n"), "")
+    p3_write_text("p46-factor-tables.txt", c(unlist(lapply(names(texts), function(n) c(paste("==", n), texts[[n]], ""))),
+      "== pairing_table", "not scraped; see results/integration/mofa/tables/factor_batch_pairing_association.tsv in the project", ""))
     p3_click(p3_id(W("results-save")), 600)
     result <- p46_outcome("results-save_status", "Saved at", 300, "the Results save")
     if (!identical(result, "ok")) stop("the Results were not saved")
@@ -423,7 +480,7 @@ p46_main <- function() {
     if (!gate) stop("the pairing table fails the I3 gate (tested, 720 arrangements, floor 1/720, within-medium re-pairing, adjusted over the factors)")
     paste0("settings ", paste(names(settings), settings, sep = "=", collapse = ", "), "; gate I3 pairing table: ", n_factors, " rows, all tested, 720 arrangements, floor 1/720, ",
       "BH over ", n_factors, "; Factor1 ", if (identical(largest, "Factor1")) "has" else "does NOT have", " the largest summed variance explained (order: ",
-      paste(names(sort(summed, decreasing = TRUE)), collapse = " > "), "); the factor tables are in p46-factor-tables.txt")
+      paste(names(sort(summed, decreasing = TRUE)), collapse = " > "), "); the factor tables (not the pairing table) are in p46-factor-tables.txt")
   })
 
   # --- P5: STRING ---------------------------------------------------------------------------------------------------
@@ -442,6 +499,15 @@ p46_main <- function() {
     if (!identical(species, "93061")) stop(view, ": the STRING species the app set is not 93061")
     species
   }
+  string_outcome <- list()
+  p7_result <- NULL
+  # Sets the outcome column of a step's row (the P3 step wrapper writes "ok").
+  set_outcome <- function(step, outcome) {
+    p3_log$outcome[p3_log$step == step] <<- outcome
+    if (isTRUE(P3$writable)) utils::write.table(p3_log, file.path(P3$out, "p46-steps.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+    cat(sprintf("          %s outcome: %s\n", step, outcome))
+  }
+  # list(group, class, text): RESULT / INSTRUMENT FAILURE / MECHANICS (P46D-02); the class is the package's own vocabulary.
   string_result <- function(view) {
     outcome <- p46_outcome("enrichment-result", "STRING returned|No term or pathway|against STRING", min(2700, max(p3_remaining(), 1)), paste("the STRING answer for", view))
     lines <- strsplit(p3_text(p3_id(W("enrichment-result"))), "\n")[[1L]]
@@ -449,7 +515,9 @@ p46_main <- function() {
     if (identical(outcome, "ok")) {
       terms <- squash(p3_text(sprintf("#%s .dataTables_info", W("enrichment-terms"))))
       rows <- regmatches(terms, regexec("of ([0-9,]+) entries", terms))[[1L]]
-      return(paste(c(p46_enrich_numbers(lines), if (length(rows)) paste("terms table rows", rows[2L]) else "terms table rows 0"), collapse = "; "))
+      numbers <- p46_enrich_numbers(lines)
+      return(list(group = "RESULT", class = if ("no term passed the threshold" %in% numbers) "empty_table" else "answer",
+        text = paste(c(numbers, if (length(rows)) paste("terms table rows", rows[2L]) else "terms table info not found"), collapse = "; ")))
     }
     text <- paste(lines, collapse = " ")
     detail <- squash(p3_js(sprintf("(function(){var c=document.querySelector('#%s code');return c?c.textContent:'';})()", W("enrichment-result"))))
@@ -457,40 +525,42 @@ p46_main <- function() {
       dir.create(file.path(P3$out, "owner-only"), showWarnings = FALSE)
       cat(view, ": ", text, " | ", detail, "\n", file = file.path(P3$out, "owner-only", "notice-texts.txt"), append = TRUE)
     }
-    paste("REFUSED (a result, reported as found):", p3_describe(paste(text, detail)))
+    cl <- p46_classify(detail)
+    list(group = cl$group, class = cl$class, text = if (identical(cl$class, "unclassified")) p3_describe(paste(text, detail)) else
+      sprintf("refusal text sha256 %s", p3_sha256_text(squash(detail))))
   }
-  p3_step("STRING: proteomics", {
-    species <- string_view("proteomics")
+  string_step <- function(view) {
+    species <- string_view(view)
     if (P3$real) {
       p46_type_key(checked$key_file)
       p3_click(p3_id(W("enrichment-run")), 2700)
       if (!identical(p46_key_length(), 0L)) { p46_clear_key_box(); stop("the key box was not emptied by the app") }
-      paste0("one request set sent; STRING species ", species, "; ", string_result("proteomics"))
+      result <- string_result(view)
+      string_outcome[[view]] <<- result
+      paste0("one request set sent; STRING species ", species, "; ", result$group, " (", result$class, "): ", result$text)
     } else {
-      # rehearsal: only the refusal path (an empty key box) and the typing check; nothing is sent
-      if (!identical(p46_key_length(), 0L)) stop("the key box is not empty")
-      p3_click(p3_id(W("enrichment-run")), 300)
-      refused <- p46_outcome("enrichment-result", "The enrichment was not run", 60, "the refusal")
-      shown <- squash(p3_text(p3_id(W("enrichment-result"))))
-      if (!identical(refused, "refused") || !grepl("The enrichment was not run", shown)) stop("the empty-key path did not refuse")
-      typing <- if (!is.null(checked$key_file)) { p46_type_key(checked$key_file); p46_clear_key_box(); if (!identical(p46_key_length(), 0L)) stop("the key box was not cleared"); "canary typed, length checked, cleared; not sent" } else "no canary file given"
-      sprintf("REHEARSAL, nothing sent: species %s; empty key refused ('The enrichment was not run'); %s", species, typing)
-    }
-  })
-  p3_step("STRING: transcriptomics", {
-    species <- string_view("transcriptomics")
-    if (P3$real) {
-      p46_type_key(checked$key_file)
-      p3_click(p3_id(W("enrichment-run")), 2700)
-      if (!identical(p46_key_length(), 0L)) { p46_clear_key_box(); stop("the key box was not emptied by the app") }
-      paste0("one request set sent; STRING species ", species, "; ", string_result("transcriptomics"))
-    } else {
+      # rehearsal: only the refusal path (an empty key box) and, for the first data set, the typing check; nothing is sent
       if (!identical(p46_key_length(), 0L)) stop("the key box is not empty")
       p3_click(p3_id(W("enrichment-run")), 300)
       refused <- p46_outcome("enrichment-result", "The enrichment was not run", 60, "the refusal")
       if (!identical(refused, "refused")) stop("the empty-key path did not refuse")
-      sprintf("REHEARSAL, nothing sent: species %s; empty key refused", species)
+      detail <- squash(p3_js(sprintf("(function(){var c=document.querySelector('#%s code');return c?c.textContent:'';})()", W("enrichment-result"))))
+      cl <- p46_classify(detail)
+      if (!identical(cl$class, "key_missing") || !identical(cl$group, "MECHANICS")) stop("the empty-key refusal is not classified key_missing / MECHANICS")
+      string_outcome[[view]] <<- list(group = "REHEARSAL", class = cl$class)
+      typing <- if (identical(view, "proteomics") && !is.null(checked$key_file)) {
+        p46_type_key(checked$key_file); p46_clear_key_box()
+        if (!identical(p46_key_length(), 0L)) stop("the key box was not cleared")
+        "canary typed, length checked, cleared; not sent"
+      } else "no typing check"
+      sprintf("REHEARSAL, nothing sent: species %s; empty key refused; classified %s / %s; %s", species, cl$class, cl$group, typing)
     }
+  }
+  for (view in c("proteomics", "transcriptomics")) local({
+    step <- paste("STRING:", view)
+    p3_step(step, string_step(view))
+    group <- string_outcome[[view]]$group
+    set_outcome(step, group)
   })
 
   # --- the record, then close the app (the store must be at rest for P6) ---------------------------------------------
@@ -522,16 +592,27 @@ p46_main <- function() {
     rscript <- file.path(normalizePath(P3$app), "resources", "runtime", "bin", "Rscript")
     panel <- file.path(normalizePath(P3$out), "panel-e")
     run <- processx::run(rscript, c("--vanilla", checked$pre3, "--store", stores, "--out", panel), env = unlist(p46_child_env()), error_on_status = FALSE,
-      timeout = max(60, min(1800, p3_remaining())), wd = normalizePath(P3$out))
+      timeout = p46_cap(1800), wd = normalizePath(P3$out))
     lines <- c(strsplit(run$stdout, "\n")[[1L]], strsplit(run$stderr, "\n")[[1L]])
-    if (!identical(run$status, 0L)) {
-      refused <- grep("^REFUSED: ", lines, value = TRUE)
-      stop(sprintf("the export script exited %s: %s", format(run$status), if (length(refused)) p3_describe(sub("^REFUSED: ", "", refused[[1L]])) else "no refusal line"))
+    kept <- grep("^(Store created|Model id|Page )", lines, value = TRUE)
+    # P7's own bound is a result: fewer than 10 tested pairs (cor_refusal_too_few), read from the package's template
+    template <- get("integrationGuiTexts", asNamespace("MultiScholaR"))()[["cor_refusal_too_few"]]
+    few <- gsub("%d", "[0-9]+", gsub("([][{}()+*^$|\\\\?.])", "\\\\\\1", gsub("\\s+", " ", trimws(template))))
+    said <- squash(paste(lines, collapse = " "))
+    if (!identical(run$status, 0L) && grepl(few, said)) {
+      p7_result <- sub(paste0("^.*?(", few, ").*$"), "\\1", said, perl = TRUE)
+      paste0("the package refused the export, a P7 RESULT (too few tested pairs): ", p7_result, "; ", paste(kept, collapse = "; "))
+    } else {
+      if (!identical(run$status, 0L)) {
+        refused <- grep("^REFUSED: ", lines, value = TRUE)
+        stop(sprintf("the export script exited %s: %s", format(run$status), if (length(refused)) p3_describe(sub("^REFUSED: ", "", refused[[1L]])) else "no refusal line"))
+      }
+      page <- grep("^Page [0-9.]+ x [0-9.]+ mm", lines, value = TRUE)
+      sprintf("exit 0; %s; %s", paste(setdiff(kept, page), collapse = "; "), if (length(page)) sub("; the store.*$", "", page[[1L]]) else "page size not printed")
     }
-    page <- grep("^Page [0-9.]+ x [0-9.]+ mm", lines, value = TRUE)
-    sprintf("exit 0; %s", if (length(page)) sub("; the store.*$", "", page[[1L]]) else "page size not printed")
   })
-  p3_step("P7: aggregates of the co-/anti-regulation export", {
+  if (!is.null(p7_result)) set_outcome("P6: panel E export (pre3-panel-e.R)", "RESULT")
+  p3_step("P7: aggregates of the co-/anti-regulation export", if (!is.null(p7_result)) paste("RESULT: the package refused the co-/anti-regulation view:", p7_result) else {
     table <- list.files(file.path(P3$out, "panel-e", "results", "coregulation", "tables"), pattern = "^coregulation_summary_.*\\.tsv$", full.names = TRUE)
     if (length(table) != 1L) stop("the export's summary table is missing")
     s <- utils::read.delim(table, stringsAsFactors = FALSE, colClasses = "character")
@@ -554,7 +635,11 @@ p46_main <- function() {
     sprintf("%d output files listed with sha256 in p46-outputs.tsv", nrow(inventory))
   })
   # The completion marker is the last thing written; a run that stops earlier has none.
-  p3_write_text("P46-RESULT.txt", c("PASS", sprintf("wall %.1f s", p3_elapsed()), paste("driver sha256", P46_SHA256(P46_SELF))))
+  not_result <- Filter(function(v) !(v$group %in% c("RESULT", "REHEARSAL")), string_outcome)
+  first <- if (!length(not_result)) (if (P3$real) "PASS" else "PASS (rehearsal; STRING not sent)") else
+    paste0("COMPLETE; ", paste(sprintf("STRING %s: %s (%s)", names(not_result), vapply(not_result, `[[`, "", "group"), vapply(not_result, `[[`, "", "class")), collapse = "; "))
+  p3_write_text("P46-RESULT.txt", c(first, sprintf("wall %.1f s", p3_elapsed()), paste("driver sha256", P46_SHA256(P46_SELF))))
+  cat(first, "\n")
   invisible(TRUE)
 }
 
