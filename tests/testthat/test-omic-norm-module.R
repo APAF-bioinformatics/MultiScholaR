@@ -106,7 +106,7 @@ omicNormUiParts <- function(ui) {
 # OMIC_NORM_FROZEN_UI_START
 omicNormFrozenUi <- list(
     lipid = list(
-        html = "15e91e35958fa98ac5103b843076eb810d866c75601675829a0ca291684d9370",
+        html = "72386803ff69aa3a09545d0fa73a45aa6d4ab7ddb4cab24dfca0eff4aa808b10",
         inputs = c(
             "norm-adaptive_k_penalty", "norm-apply_correlation_filter", "norm-apply_itsd",
             "norm-auto_percentage_max", "norm-auto_percentage_min", "norm-color_variable",
@@ -144,7 +144,7 @@ omicNormFrozenUi <- list(
             "ITSD Selection", "RUV QC", "PCA", "PC1/PC2 box plots", "RLE", "Correlation",
             "Correlation Filtering", "Log")),
     metab = list(
-        html = "d2caccca50aac23872558323c45b71aee70bbf292333b1d7325c992ff403f907",
+        html = "e0c425a11c4bd8971cd02bca144cac8e39ce3177bd6256c58b2234bd339ee463",
         inputs = c(
             "norm-adaptive_k_penalty", "norm-apply_correlation_filter", "norm-apply_itsd",
             "norm-auto_percentage_max", "norm-auto_percentage_min", "norm-color_variable",

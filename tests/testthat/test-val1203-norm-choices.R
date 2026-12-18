@@ -81,7 +81,7 @@ test_that("VAL-1203: the help text states what each proteomics choice estimates 
   protein <- omicGuiConfig("proteomics")$norm$panels$between_sample$help
   expect_match(protein, "relative to the typical protein", fixed = TRUE)
   expect_match(protein, "changes in measured intensity", fixed = TRUE)
-  expect_match(protein, "same total amount of protein was loaded in every sample", fixed = TRUE)
+  expect_match(protein, "amount loaded and the instrument", fixed = TRUE)
   expect_match(protein, "alone cannot tell you which", fixed = TRUE)
   limpa <- as.character(mod_prot_qc_protein_normalisation_ui("x"))
   expect_match(limpa, "relative to the typical protein", fixed = TRUE)
@@ -89,8 +89,8 @@ test_that("VAL-1203: the help text states what each proteomics choice estimates 
   for (omic in c("lipidomics", "metabolomics")) {
     text <- omicGuiConfig(omic)$norm$panels$between_sample$help
     expect_match(text, "Recommended where your samples contain internal standards", fixed = TRUE)
-    expect_match(text, "quantile by 0.053", fixed = TRUE)
-    expect_match(text, "cyclic loess by 0.068", fixed = TRUE)
+    expect_match(text, "quantile 0.053", fixed = TRUE)
+    expect_match(text, "cyclic loess 0.068", fixed = TRUE)
     expect_false(grepl("scale", text, ignore.case = TRUE))
   }
 })
