@@ -55,18 +55,17 @@ test_that("KIT-030: the super-assignments in the lipid and metab code are the li
         "func_lipid_da_results.R", "func_metab_da_orchestration.R",
         "func_lipid_s4_correlation_methods.R", "func_metab_s4_qc_methods.R",
         # KIT-308: `uncorrected_by_assay` (defined in the ruvIII_C_Varying method body) filled from the lapply callback
-        "func_lipid_s4_ruv_methods.R", "func_metab_s4_ruv_methods.R",
-        # KIT-312 (VAL-712 FS-02): `exempt_entries` (defined in the lipidIntensityFiltering method for LipidomicsAssayData,
-        # filled from the per-assay callback); a local accumulator of that method.
-        "func_lipid_s4_normalization_methods.R",
-        # `message` (defined in runOmicSummaryServer's export_session_state observer, filled from the notify callback);
-        # a local of that observer.
-        "mod_omic_summary.R"
+        "func_lipid_s4_ruv_methods.R", "func_metab_s4_ruv_methods.R"
     )
     # KIT-261: registerOmicNormRunButtonState's `shown_idle` (R/mod_omic_norm.R), the last state sent to the page:
     # the one line is exempt, so any other `<<-` in that shared module still fails.
     # KIT-350 and KIT-351: `committed` (mod_omic_design.R) and `frames` (mod_omic_design_builder.R) are each an enclosing-function local.
-    hits <- omics_global_hits(sources, "<<-", allow = c("shown_idle <<- idle", "committed <<- isTRUE(saved)", "frames <<- vapply(calls,"))
+    # VAL-712 FS-02, per line: `exempt_entries` (func_lipid_s4_normalization_methods.R) is defined in the lipidIntensityFiltering
+    # method for LipidomicsAssayData and filled from its per-assay callback; `message` (mod_omic_summary.R) is defined in
+    # runOmicSummaryServer's export_session_state observer and set from its notify callback. Both are enclosing-function locals.
+    hits <- omics_global_hits(sources, "<<-", allow = c("shown_idle <<- idle", "committed <<- isTRUE(saved)", "frames <<- vapply(calls,",
+        "exempt_entries[[length(exempt_entries) + 1L]] <<- attr(filtered_assay, \"kept_by_exemption\")",
+        "if (identical(type, \"error\")) message <<- text"))
     files_hit <- unique(sub(":.*$", "", hits))
     expect_identical(setdiff(files_hit, allowed_files), character(0))
 })

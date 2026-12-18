@@ -84,10 +84,11 @@ test_that("MCI-025 artifact upload paths exclude ignored local files and expose 
   workflow <- module_ci_workflow_text()
 
   forbidden_paths <- c("renv/", "renv.lock", ".Rprofile", ".ticket-config.json", "dev/", "Workbooks/")
-  # The `> /dev/null` redirections (VAL-410 family 0) are not artifact paths: strip them before the scan (VAL-712 FS-01).
-  scanned <- gsub("/dev/null", "", workflow, fixed = TRUE)
+  # The `> /dev/null` redirections (VAL-410 family 0) are not artifact paths: strip exactly those before the scan (VAL-712 FS-01).
+  scanned <- gsub("> /dev/null", "", workflow, fixed = TRUE)
   expect_false(any(vapply(forbidden_paths, grepl, logical(1), x = scanned, fixed = TRUE)))
-  expect_true(grepl("dev/", gsub("/dev/null", "", "x > /dev/null\n  path: dev/artifacts/", fixed = TRUE), fixed = TRUE))
+  expect_true(grepl("dev/", gsub("> /dev/null", "", "x > /dev/null\n  path: dev/artifacts/", fixed = TRUE), fixed = TRUE))
+  expect_true(grepl("dev/", gsub("> /dev/null", "", "x > /dev/null\n  path: ./dev/null_out/", fixed = TRUE), fixed = TRUE))
 
   expected_artifact_paths <- c(
     "tests/testthat/_module_ci_artifacts/impact/",
