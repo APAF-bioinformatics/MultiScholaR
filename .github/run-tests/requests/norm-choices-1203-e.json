@@ -1,0 +1,24 @@
+{
+  "requested_by": "VAL-1203 scale removal, None offered, help text: targeted files and dependents, head vs staging base",
+  "label": "norm-choices-1203 correction pass digests",
+  "package_commit": "0f870522132c5f725f6e52b47aa9032a7ad494ca",
+  "base_commit": "9bc712987fdb04968547a97fb729ae597978fde8",
+  "tools_ref": "",
+  "tests": [
+    "test-val1203-norm-choices.R",
+    "test-omic-norm-module.R",
+    "test-omic-qc-module.R",
+    "test-module-ci-prot-dia-limpa.R",
+    "test-omic-gui-config.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
