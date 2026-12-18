@@ -3,22 +3,39 @@
 # It uses the installed app's bundled R and library (no system R, no shinytest2), starts the app exactly as the
 # desktop shell does (runtime/bin/Rscript --vanilla entry.R <port> <run folder> <pid>, with the test setting on),
 # and clicks and types only the app's own input ids and buttons. It never calls a package function. A step the GUI
-# cannot take stops the run with the step's name and a screenshot; there is no fallback.
+# cannot take stops the run with the step's name; there is no fallback.
 #
 # Run it with the installed app's Rscript and Brave (chromote does not find Brave by itself):
 #   CHROMOTE_CHROME=/usr/bin/brave <app>/resources/runtime/bin/Rscript --vanilla p3-gui-driver.R \
 #     --app <app folder, e.g. ~/.local/share/multischolar/0.9.2/app> \
-#     --report <DIA-NN main report (.tsv, .parquet or .zip)> --fasta <strain FASTA> --design <design table .tsv> \
-#     --out <empty work folder> [--label fig6-sepsis] [--strain BPH2900] [--timeout-minutes 180] [--synthetic true] [--stop-after <step name>]
+#     --report <DIA-NN main report (.parquet or .tsv)> --fasta <strain FASTA> --design <design table .tsv> \
+#     --out <new work folder> [--label fig6-sepsis] [--synthetic true [--strain BPH2900] [--timeout-minutes 180] [--stop-after <step>]]
+#
+# Real mode (no --synthetic true) is locked, as the P2 driver's VAL-1095 lock is: the report must be the pinned
+# 2026-12-01 report.parquet, the FASTA and the design table the pinned files, --timeout-minutes is 180 and nothing else,
+# --strain is BPH2900, --stop-after is refused, and the installed app's VERSION.json must name package commit
+# 8eae24cbb. A refusal exits non-zero before the app starts and before anything is written. In real mode the console and
+# p3-steps.tsv carry no raw notice text (the app's fixed notice templates are shown; any other text is shown as its
+# length and sha256, and written to owner-only/notice-texts.txt, which agents must not open), no screenshot is taken, and
+# the driver never reads the app's stdout or stderr logs. A non-empty --out is refused and its files are not touched.
+# A --synthetic rehearsal refuses the real report.
 #
 # The frozen analysis settings (KIT-443 BIND row, item 5) are fixed here and are not options:
-#   - DIA-NN import, FASTA = the strain FASTA, "Sanitize Sample Names" unticked, organism S. aureus NCTC 8325 (taxon 93061, owner decision), DIA workflow left at the shipped default;
-#   - reference mapping at import (NCTC 8325, UP000008816) run once, shipped settings;
+#   - DIA-NN import (format left on auto-detect and asserted to read DIA-NN), FASTA = the strain FASTA, "Sanitize Sample
+#     Names" unticked, organism S. aureus NCTC 8325 (taxon 93061, owner decision), DIA workflow "DIA with imputation
+#     leveraging limpa" (KIT-443 line 38);
+#   - Process Imported Data, then the reference mapping at import (NCTC 8325, UP000008816), run once, shipped settings;
 #   - design from the BPA design table: group RPMI and Sera (the BPA "Pooled sera" is Sera), sample key <medium>_<n>,
-#     batch day1 to day6 as text, formula ~ 0 + group + batch, contrast Sera minus RPMI;
-#   - normalisation: "Use the batch you entered in the model" (batch_in_model); every other choice is the shipped default;
-#   - differential analysis run once, the project saved (Session Summary) and the differential-abundance table saved.
-# Only aggregates are written to the log (counts, step times, file names, sizes, sha256); no value of the data is read.
+#     (replicate numbers taken from the keys), batch day1 to day6 as text, formula ~ 0 + group + batch, contrast Sera minus
+#     RPMI;
+#   - the seven DIA-with-limpa QC steps at their defaults; normalisation: "Use the batch you entered in the model"
+#     (batch_in_model), the correlation filter Applied at its shipped 0.5 (P2 precedent K443D-06), RUV covariates;
+#   - differential analysis run once; the DA table downloaded; Save Workflow Arguments (the integration input) and
+#     Export Session State.
+# Gates asserted (a failure stops the run): the Design tab reads residual df 5, the analysis record holds formula
+# "~ 0 + group + batch" and residual_df 5, the notice "Saved Integration input" appears, and the integration input's
+# features file has the columns reference_accession_used, map_status and reference_upid with reference_upid UP000008816.
+# No per-feature value of the data is read or written to a log.
 
 local({
   argv <- commandArgs(trailingOnly = TRUE)
@@ -26,33 +43,59 @@ local({
     at <- match(paste0("--", name), argv)
     if (is.na(at)) default else argv[[at + 1L]]
   }
+  synthetic <- identical(option("synthetic", "false"), "true")
   assign("P3", list(
     app = option("app"), report = option("report"), fasta = option("fasta"), design = option("design"),
     out = option("out"), label = option("label", "fig6-sepsis"), strain = option("strain", "BPH2900"),
-    timeout_minutes = as.numeric(option("timeout-minutes", "180")),
-    synthetic = identical(option("synthetic", "false"), "true"),
-    stop_after = option("stop-after")), envir = globalenv())
+    timeout_minutes = suppressWarnings(as.numeric(option("timeout-minutes", "180"))),
+    synthetic = synthetic, real = !synthetic, stop_after = option("stop-after"), writable = FALSE,
+    script = sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L])), envir = globalenv())
 })
+
+P3_PIN <- c(
+  report = "7b172826dcd644657f4255c0294853e4e97eca829fb12c7e230c2ce11ab73569",
+  fasta = "0ab6a83cd0f15bb201c807df28a85088fd0860fbea1dfdcc6b1e81dc4b8b9abe",
+  design = "4959e84fdb6015cd26bed0ba9c7945f5ad1c4ce4c4b5b07249eb51625bf561b4")
+P3_BIND <- "8eae24cbb2df18c33d9afd96210d1cbed4828a5b"
+# The app's own notice templates. A finish notice ends a step; an allowed warning is recorded and does not end a step;
+# any other warning and every error stops the run.
+P3_FINISH <- paste("applied successfully", "^No change:", "^Normalisation stage ready", "Correlation filtering completed",
+  "^RUV-III factors appended", "exported successfully", "^Session loaded successfully", "^Saved Integration input",
+  "^Session state exported", "saved successfully", sep = "|")
+P3_WARN_OK <- "^(UniProt annotation|Protein annotation|No change:)"
 
 # ---------------------------------------------------------------------------------------------------------------
 # Browser and app plumbing
 # ---------------------------------------------------------------------------------------------------------------
 
+`%||%` <- function(a, b) if (is.null(a)) b else a
 p3_started <- Sys.time()
 p3_log <- NULL           # data frame of steps
 p3_session <- NULL       # chromote session
 p3_app <- NULL           # processx handle of the app's R
 
 p3_elapsed <- function() as.numeric(difftime(Sys.time(), p3_started, units = "secs"))
+squash <- function(x) trimws(gsub("\\s+", " ", x))
 
-# The local wall-time ceiling (3 h for P3): a step that would start after it, or a wait that reaches it, stops the run
-# and reports the partial record; nothing is restarted.
+# The local wall-time ceiling (3 h for P3). After it nothing more is clicked: every wait and every action checks it.
 p3_remaining <- function() P3$timeout_minutes * 60 - p3_elapsed()
+p3_check <- function() {
+  if (p3_remaining() <= 0) stop("wall ceiling reached", call. = FALSE)
+  if (!is.null(p3_app) && !p3_app$is_alive()) stop("the app's R process has died", call. = FALSE)
+}
 
-p3_stop <- function(step, message) {
-  p3_record(step, "STOP", message)
-  try(p3_screenshot(paste0("stop-", gsub("[^A-Za-z0-9]+", "-", step))), silent = TRUE)
-  stop(sprintf("P3 stopped at '%s': %s", step, message), call. = FALSE)
+p3_sha256_text <- function(text) paste(as.character(openssl::sha256(charToRaw(enc2utf8(text)))), collapse = "")
+
+# App text for the console and the step record. Fixed templates are shown; in real mode anything else is a length and a
+# hash (the full text goes to owner-only/notice-texts.txt).
+p3_describe <- function(text, fixed = FALSE) {
+  text <- squash(sub("^×", "", text))
+  if (P3$synthetic || fixed || grepl(P3_FINISH, text) || grepl(P3_WARN_OK, text)) return(text)
+  if (P3$writable) {
+    dir.create(file.path(P3$out, "owner-only"), showWarnings = FALSE)
+    cat(text, "\n", file = file.path(P3$out, "owner-only", "notice-texts.txt"), append = TRUE)
+  }
+  sprintf("<app text, %d characters, sha256 %s>", nchar(text), p3_sha256_text(text))
 }
 
 p3_record <- function(step, outcome, detail = "", seconds = NA_real_) {
@@ -60,15 +103,27 @@ p3_record <- function(step, outcome, detail = "", seconds = NA_real_) {
     detail = detail, stringsAsFactors = FALSE)
   p3_log <<- rbind(p3_log, row)
   cat(sprintf("[%7.1fs] %-34s %-5s %s\n", p3_elapsed(), step, outcome, detail))
-  if (!is.null(P3$out) && dir.exists(P3$out)) {
+  if (isTRUE(P3$writable)) {
     utils::write.table(p3_log, file.path(P3$out, "p3-steps.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
   }
   invisible(row)
 }
 
+p3_screenshot <- function(name) {
+  if (P3$real || is.null(p3_session) || !isTRUE(P3$writable)) return(invisible(NULL))
+  dir.create(file.path(P3$out, "screens"), showWarnings = FALSE)
+  p3_session$screenshot(file.path(P3$out, "screens", paste0(name, ".png")))
+}
+
+p3_stop <- function(step, message) {
+  p3_record(step, "STOP", message)
+  try(p3_screenshot(paste0("stop-", gsub("[^A-Za-z0-9]+", "-", step))), silent = TRUE)
+  stop(sprintf("P3 stopped at '%s': %s", step, message), call. = FALSE)
+}
+
 p3_step <- function(step, expr) {
   began <- Sys.time()
-  if (p3_remaining() <= 0) p3_stop(step, sprintf("the %g-minute wall-time ceiling is reached; not started", P3$timeout_minutes))
+  if (p3_remaining() <= 0) p3_stop(step, "wall ceiling reached; not started")
   detail <- tryCatch(force(expr), error = function(e) p3_stop(step, conditionMessage(e)))
   p3_record(step, "ok", paste(as.character(detail %||% ""), collapse = "; "),
     as.numeric(difftime(Sys.time(), began, units = "secs")))
@@ -78,8 +133,6 @@ p3_step <- function(step, expr) {
   }
   invisible(detail)
 }
-
-`%||%` <- function(a, b) if (is.null(a)) b else a
 
 p3_js <- function(code) {
   reply <- p3_session$Runtime$evaluate(code, returnByValue = TRUE, awaitPromise = FALSE)
@@ -95,6 +148,7 @@ p3_q <- function(x) jsonlite::toJSON(x, auto_unbox = TRUE)
 p3_wait <- function(condition, what, timeout = 60, every = 0.25) {
   deadline <- Sys.time() + timeout
   repeat {
+    p3_check()
     ok <- tryCatch(isTRUE(p3_js(condition)), error = function(e) FALSE)
     if (ok) return(invisible(TRUE))
     if (Sys.time() > deadline) stop(sprintf("timed out after %g s waiting for %s", timeout, what), call. = FALSE)
@@ -102,11 +156,12 @@ p3_wait <- function(condition, what, timeout = 60, every = 0.25) {
   }
 }
 
-# Shiny's own busy flag; idle means not busy for three checks in a row (the same idea as AppDriver$wait_for_idle()).
+# Shiny's own busy flag; idle means not busy for three checks in a row (the idea of AppDriver$wait_for_idle()).
 p3_idle <- function(timeout = 120, quiet = 3L) {
   deadline <- Sys.time() + timeout
   calm <- 0L
   repeat {
+    p3_check()
     busy <- tryCatch(isTRUE(p3_js("document.documentElement.classList.contains('shiny-busy')")), error = function(e) TRUE)
     calm <- if (busy) 0L else calm + 1L
     if (calm >= quiet) return(invisible(TRUE))
@@ -115,9 +170,6 @@ p3_idle <- function(timeout = 120, quiet = 3L) {
   }
 }
 
-p3_exists <- function(selector) isTRUE(p3_js(sprintf("document.querySelector(%s) !== null", p3_q(selector))))
-p3_visible <- function(selector) isTRUE(p3_js(sprintf(
-  "(function(){var e=document.querySelector(%s);return !!(e && e.offsetParent !== null);})()", p3_q(selector))))
 p3_id <- function(id) paste0("#", gsub("([^A-Za-z0-9_-])", "\\\\\\1", id))
 p3_testid <- function(id) sprintf("[data-testid=\"%s\"]", id)
 
@@ -125,10 +177,11 @@ p3_wait_for <- function(selector, timeout = 60) {
   p3_wait(sprintf("document.querySelector(%s) !== null", p3_q(selector)), paste("the element", selector), timeout)
 }
 
+# A click needs a visible, enabled element (a user cannot click behind a window).
 p3_click <- function(selector, timeout = 60) {
-  p3_wait_for(selector, timeout)
-  p3_wait(sprintf("(function(){var e=document.querySelector(%s);return !!(e && !e.disabled);})()", p3_q(selector)),
-    paste("an enabled", selector), timeout)
+  p3_wait(sprintf(paste0("(function(){var e=document.querySelector(%s);return !!(e && !e.disabled && ",
+    "(e.offsetParent !== null || getComputedStyle(e).position === 'fixed'));})()"), p3_q(selector)),
+    paste("a visible, enabled", selector), timeout)
   p3_js(sprintf("(function(){var e=document.querySelector(%s);e.scrollIntoView({block:'center'});e.click();return true;})()",
     p3_q(selector)))
   Sys.sleep(0.4)
@@ -184,7 +237,7 @@ p3_select_options <- function(id, timeout = 60) {
 }
 
 p3_upload <- function(id, path, timeout = 120) {
-  if (!file.exists(path)) stop("the file to upload does not exist: ", path, call. = FALSE)
+  if (!file.exists(path)) stop("the file to upload does not exist", call. = FALSE)
   p3_wait_for(p3_id(id), timeout)
   document <- p3_session$DOM$getDocument()
   node <- p3_session$DOM$querySelector(document$root$nodeId, p3_id(id))
@@ -195,42 +248,69 @@ p3_upload <- function(id, path, timeout = 120) {
   p3_idle(timeout)
 }
 
-p3_screenshot <- function(name) {
-  if (is.null(p3_session) || is.null(P3$out)) return(invisible(NULL))
-  dir.create(file.path(P3$out, "screens"), showWarnings = FALSE)
-  p3_session$screenshot(file.path(P3$out, "screens", paste0(name, ".png")))
-}
-
-# Notifications shown by the app (Shiny's own notification boxes): their type and text.
+# Notifications shown by the app (Shiny's own boxes): id, type and text.
 p3_notifications <- function() {
   raw <- p3_js(paste0("JSON.stringify(Array.from(document.querySelectorAll('#shiny-notification-panel .shiny-notification'))",
-    ".map(function(n){return {error:n.classList.contains('shiny-notification-error'),",
-    "warning:n.classList.contains('shiny-notification-warning'),text:(n.innerText||'').trim()};}))"))
+    ".map(function(n){return {id:n.id,type:n.classList.contains('shiny-notification-error')?'error':",
+    "(n.classList.contains('shiny-notification-warning')?'warning':'message'),text:(n.innerText||'').trim()};}))"))
   if (is.null(raw)) list() else jsonlite::fromJSON(raw, simplifyVector = FALSE)
 }
 
-p3_assert_no_error_notification <- function(step) {
-  errors <- Filter(function(n) isTRUE(n$error), p3_notifications())
-  if (length(errors)) stop("the app showed an error notice: ", paste(vapply(errors, function(n) n$text, ""), collapse = " | "),
-    call. = FALSE)
+p3_notice_ids <- function() vapply(p3_notifications(), function(n) n$id, "")
+
+# The fixed rule for one fresh notice: an error stops the run; a warning that is not an allowed template stops it; an
+# allowed warning is kept in `warnings`; a message is a finish when it matches a finish template (and does not end in
+# "..."). The returned list has `finish` (the text or NULL) and `warnings`.
+p3_classify <- function(fresh, finish_pattern = P3_FINISH) {
+  out <- list(finish = NULL, warnings = character())
+  for (n in fresh) {
+    text <- squash(sub("^×", "", n$text))
+    if (identical(n$type, "error")) stop("the app showed an error notice: ", p3_describe(text), call. = FALSE)
+    if (grepl("^No change:", text) && grepl(finish_pattern, text)) { out$finish <- text; next }
+    if (identical(n$type, "warning")) {
+      if (!grepl(P3_WARN_OK, text)) stop("the app showed an unexpected warning: ", p3_describe(text), call. = FALSE)
+      out$warnings <- c(out$warnings, text)
+    } else if (!grepl("\\.\\.\\.$", text) && grepl(finish_pattern, text) && is.null(out$finish)) out$finish <- text
+  }
+  out
 }
 
-# Click a step's Apply button, then wait for the app's own finish notice (a new notice that does not end in "...").
-# An error notice stops the run. The busy flag alone is not used: a step can start after the click has returned.
-p3_apply <- function(button_id, timeout = 900) {
-  timeout <- min(timeout, max(p3_remaining(), 1))
-  seen <- vapply(p3_notifications(), function(n) n$text, "")
+p3_assert_no_error_notification <- function(step) {
+  errors <- Filter(function(n) identical(n$type, "error"), p3_notifications())
+  if (length(errors)) stop("the app showed an error notice: ", p3_describe(errors[[1L]]$text), call. = FALSE)
+}
+
+# Click a step's button, then wait for the app's own finish notice. An error or an unexpected warning stops the run;
+# warnings from the allowed templates are recorded with the step. With `settle`, the step is not over until no window is
+# open and the app has been idle for 5 s (the design save's background UniProt look-up).
+p3_apply <- function(button_id, timeout = 900, finish_pattern = P3_FINISH, settle = FALSE) {
+  p3_check()
+  timeout <- min(timeout, p3_remaining())
+  seen <- p3_notice_ids()
   p3_click(p3_id(button_id), 120)
   deadline <- Sys.time() + timeout
+  finish <- NULL
+  warnings <- character()
+  calm <- 0L
   repeat {
-    fresh <- Filter(function(n) !(n$text %in% seen), p3_notifications())
-    for (n in fresh) {
-      if (isTRUE(n$error)) stop("the app showed an error notice: ", gsub("\\s+", " ", n$text), call. = FALSE)
-      if (!grepl("\\.\\.\\.\\s*$", trimws(n$text))) return(gsub("\\s+", " ", sub("^\u00d7\\s*", "", n$text)))
+    p3_check()
+    fresh <- Filter(function(n) !(n$id %in% seen), p3_notifications())
+    seen <- c(seen, vapply(fresh, function(n) n$id, ""))
+    got <- p3_classify(fresh, finish_pattern)
+    warnings <- c(warnings, got$warnings)
+    if (is.null(finish)) finish <- got$finish
+    if (!is.null(finish)) {
+      if (!settle) break
+      open <- isTRUE(p3_js("document.querySelector('.modal.in, .modal.show') !== null"))
+      busy <- isTRUE(p3_js("document.documentElement.classList.contains('shiny-busy')"))
+      calm <- if (open || busy) 0L else calm + 1L
+      if (calm >= 10L) break
     }
-    if (Sys.time() > deadline) stop("no finish notice within ", timeout, " s", call. = FALSE)
-    Sys.sleep(0.25)
+    if (Sys.time() > deadline) stop(if (is.null(finish)) "no finish notice within the time allowed" else
+      "the step did not settle within the time allowed", call. = FALSE)
+    Sys.sleep(0.5)
   }
+  paste(c(p3_describe(finish), if (length(warnings)) paste0("[warning: ", vapply(unique(warnings), p3_describe, ""), "]")), collapse = " ")
 }
 
 p3_write_text <- function(name, text) writeLines(text, file.path(P3$out, name))
@@ -241,14 +321,12 @@ p3_sha256 <- function(path) {
 }
 
 p3_start_app <- function() {
-  dir.create(P3$out, recursive = TRUE, showWarnings = FALSE)
   folder <- file.path(P3$out, "app-run")
   dir.create(folder, showWarnings = FALSE)
   resources <- file.path(normalizePath(P3$app), "resources")
   rscript <- file.path(resources, "runtime", "bin", "Rscript")
   entry <- file.path(resources, "entry.R")
   port <- local({
-    server <- NULL
     for (candidate in sample(40000:49000, 20)) {
       server <- tryCatch(suppressWarnings(serverSocket(candidate)), error = function(e) NULL)
       if (!is.null(server)) { close(server); return(candidate) }
@@ -263,25 +341,23 @@ p3_start_app <- function() {
     MSR_LAUNCHER_PROBE = jsonlite::toJSON(list(launcher = "process", reason = "the P3 GUI driver starts the plain launcher"),
       auto_unbox = TRUE),
     MSR_RUN_FOLDER = folder, MULTISCHOLAR_TEST_FEATURES = "1")
+  # The app's own output goes to two files the driver never reads (they hold protein identifiers).
   p3_app <<- processx::process$new(rscript, c("--vanilla", entry, as.character(port), folder, as.character(Sys.getpid())),
     env = unlist(env), wd = folder, stdout = file.path(folder, "stdout.log"), stderr = file.path(folder, "stderr.log"),
     cleanup = TRUE, cleanup_tree = TRUE)
-  url <- sprintf("http://127.0.0.1:%d/", port)
   deadline <- Sys.time() + 120
   repeat {
-    ok <- tryCatch({ con <- url(url); on.exit(try(close(con), silent = TRUE), add = TRUE); readLines(con, n = 1L, warn = FALSE); TRUE },
-      error = function(e) FALSE, warning = function(w) FALSE)
-    if (ok) break
-    if (!p3_app$is_alive()) stop("the app's R exited at start: see ", file.path(folder, "stderr.log"), call. = FALSE)
+    con <- tryCatch(suppressWarnings(socketConnection("127.0.0.1", port, open = "r+", timeout = 1)), error = function(e) NULL)
+    if (!is.null(con)) { close(con); break }
+    if (!p3_app$is_alive()) stop("the app's R exited at start", call. = FALSE)
     if (Sys.time() > deadline) stop("the app did not answer within 120 s")
     Sys.sleep(1)
   }
-  url
+  sprintf("http://127.0.0.1:%d/", port)
 }
 
 p3_start_browser <- function(url) {
   options(chromote.timeout = 60)
-  args <- chromote::default_chrome_args()
   p3_session <<- chromote::ChromoteSession$new(width = 1500, height = 1100)
   p3_session$Page$navigate(url)
   p3_wait("typeof Shiny !== 'undefined' && Shiny.shinyapp && Shiny.shinyapp.isConnected()", "the Shiny session", 90)
@@ -319,38 +395,57 @@ p3_read_design <- function() {
   design
 }
 
+# The locks and the input checks. Nothing is created or written before they pass; a refusal exits non-zero before the app starts.
+p3_lock <- function() {
+  if (is.null(P3$app) || is.null(P3$report) || is.null(P3$fasta) || is.null(P3$design) || is.null(P3$out))
+    stop("usage: p3-gui-driver.R --app <app folder> --report <file> --fasta <file> --design <file> --out <new folder>", call. = FALSE)
+  for (path in c(P3$report, P3$fasta, P3$design)) if (!file.exists(path)) stop("no such input file: ", basename(path), call. = FALSE)
+  if (dir.exists(P3$out) && length(list.files(P3$out, all.files = TRUE, no.. = TRUE)) > 0L)
+    stop("--out must be a new or empty folder; it is left untouched", call. = FALSE)
+  hashes <- c(report = p3_sha256(P3$report), fasta = p3_sha256(P3$fasta), design = p3_sha256(P3$design))
+  version_file <- file.path(normalizePath(P3$app), "resources", "VERSION.json")
+  version <- if (file.exists(version_file)) jsonlite::fromJSON(version_file) else list()
+  if (P3$real) {
+    if (!identical(P3$timeout_minutes, 180)) stop("real mode fixes --timeout-minutes at 180", call. = FALSE)
+    if (!is.null(P3$stop_after)) stop("real mode refuses --stop-after", call. = FALSE)
+    if (!identical(P3$strain, "BPH2900")) stop("real mode fixes --strain at BPH2900", call. = FALSE)
+    wrong <- names(P3_PIN)[hashes[names(P3_PIN)] != P3_PIN]
+    if (length(wrong)) stop("sha256 differs from the pinned input: ", paste(wrong, collapse = ", "), call. = FALSE)
+    if (!identical(version$package_commit, P3_BIND))
+      stop("the installed app's VERSION.json does not name the BIND package commit 8eae24cbb", call. = FALSE)
+  } else if (identical(hashes[["report"]], P3_PIN[["report"]])) {
+    stop("a --synthetic rehearsal refuses the real report", call. = FALSE)
+  }
+  list(hashes = hashes, version_file = version_file, version = version)
+}
+
 # ---------------------------------------------------------------------------------------------------------------
 # The P3 steps
 # ---------------------------------------------------------------------------------------------------------------
 
 p3_main <- function() {
-  if (is.null(P3$app) || is.null(P3$report) || is.null(P3$fasta) || is.null(P3$design) || is.null(P3$out))
-    stop("usage: p3-gui-driver.R --app <app folder> --report <file> --fasta <file> --design <file> --out <folder>")
-  for (path in c(P3$report, P3$fasta, P3$design)) if (!file.exists(path)) stop("no such file: ", path)
-  if (dir.exists(P3$out) && length(list.files(P3$out)) > 0L) stop("--out must be a new or empty folder: ", P3$out)
-  dir.create(P3$out, recursive = TRUE)
+  checked <- p3_lock()
+  hashes <- checked$hashes
   design <- p3_read_design()
+  dir.create(P3$out, recursive = TRUE, showWarnings = FALSE)
+  P3$writable <<- TRUE
+  project <- file.path(normalizePath(P3$out), P3$label)
 
-  hashes <- c(report = p3_sha256(P3$report), fasta = p3_sha256(P3$fasta), design = p3_sha256(P3$design))
+  brave <- tryCatch(squash(system2(Sys.getenv("CHROMOTE_CHROME", "brave"), "--version", stdout = TRUE, stderr = FALSE)[1L]),
+    error = function(e) "version not read")
+  p3_record("run record", "ok", paste0("driver sha256=", p3_sha256(P3$script), "; mode=", if (P3$real) "real" else "synthetic",
+    "; installed VERSION.json sha256=", if (file.exists(checked$version_file)) p3_sha256(checked$version_file) else "missing",
+    " package_commit=", checked$version$package_commit %||% "unknown", "; browser=", brave,
+    "; chromote=", as.character(utils::packageVersion("chromote"))))
   p3_record("input hashes", "ok", paste(names(hashes), hashes, sep = "=", collapse = "; "))
-  # The frozen inputs (KIT-443 BIND row, item 4); a --synthetic rehearsal is exempt and says so.
-  pinned <- c(fasta = "0ab6a83cd0f15bb201c807df28a85088fd0860fbea1dfdcc6b1e81dc4b8b9abe",
-    design = "4959e84fdb6015cd26bed0ba9c7945f5ad1c4ce4c4b5b07249eb51625bf561b4")
-  wrong <- names(pinned)[hashes[names(pinned)] != pinned]
-  if (length(wrong) && !P3$synthetic) p3_stop("frozen inputs", paste("sha256 differs from the BIND row:", paste(wrong, collapse = ", ")))
+  wrong <- names(P3_PIN)[hashes[names(P3_PIN)] != P3_PIN]
   p3_record("frozen inputs", if (P3$synthetic) "synthetic" else "ok",
-    if (P3$synthetic) paste("rehearsal on synthetic files; differing from the pinned hash:", paste(wrong, collapse = ", ")) else "FASTA and design table equal the pinned sha256")
-  p3_record("browser", "ok", paste("Brave via", Sys.getenv("CHROMOTE_CHROME")))
+    if (P3$synthetic) paste("rehearsal on synthetic files; differing from the pinned hash:", paste(wrong, collapse = ", "))
+    else "report, FASTA and design table equal the pinned sha256; the app's VERSION.json names the BIND package commit")
 
   p3_step("start the app", {
-    url <- p3_start_app()
-    p3_start_browser(url)
-    sprintf("%s; the app's R pid %d", url, p3_app$get_pid())
-  })
-  p3_step("test features line", {
-    line <- grep("^MSR-TEST-FEATURES", readLines(file.path(P3$out, "app-run", "stdout.log"), warn = FALSE), value = TRUE)
-    if (!length(line) || !grepl("\"reference_mapping\":true", line[[1L]])) stop("the app did not report the reference mapping as on: ", line)
-    line[[1L]]
+    p3_start_browser(p3_start_app())
+    sprintf("the app's R pid %d", p3_app$get_pid())
   })
 
   # --- project --------------------------------------------------------------------------------------------------
@@ -358,28 +453,39 @@ p3_main <- function() {
   p3_step("new project", {
     p3_click(p3_testid("btn-start-analysis"))
     p3_set_text("experiment_label", P3$label)
-    p3_set_text("project_dir", normalizePath(file.path(P3$out)))
+    p3_set_text("project_dir", normalizePath(P3$out))
     p3_click(p3_testid("btn-confirm-setup"))
     p3_wait_for(p3_testid("prot-tab-setup"), 90)
-    sprintf("label %s in %s", P3$label, P3$out)
+    sprintf("label %s", P3$label)
   })
   p3_screenshot("01-project")
 
   # --- import ---------------------------------------------------------------------------------------------------
   imp <- function(x) paste0("proteomics_workflow-setup_import-", x)
-  squash <- function(x) gsub("\\s+", " ", x)
   p3_step("import: report and FASTA", {
     p3_set_text(imp("search_results_typed"), normalizePath(P3$report))
     p3_set_text(imp("fasta_file_typed"), normalizePath(P3$fasta))
-    p3_set_radio(imp("format_override"), "diann")
+    p3_wait(sprintf("(document.getElementById(%s)||{innerText:''}).innerText.indexOf('DIA-NN')>=0",
+      p3_q(imp("format_detection"))), "the format detection to read DIA-NN", 60)
     p3_set_radio(imp("dia_route"), "DIA_LIMPA")
     p3_set_checkbox(imp("sanitize_names"), FALSE)
     # Organism block (owner decision): S. aureus NCTC 8325, the taxon of the UP000008816 reference.
     p3_set_text(imp("taxon_id"), "93061")
     p3_set_text(imp("organism_name"), "Staphylococcus aureus NCTC 8325")
     p3_assert_no_error_notification("import inputs")
-    sprintf("format DIA-NN, workflow DIA_LIMPA (the engine that ran is recorded later), sanitize names off; %s",
-      squash(p3_text(p3_id(imp("format_detection")))))
+    "format auto-detected as DIA-NN, workflow DIA with limpa, sanitize names off, organism 93061 entered"
+  })
+  p3_step("import: process", {
+    p3_wait_for(p3_id(imp("refmap_run")), 30)   # the mapping panel is offered only when the test setting is on
+    p3_click(p3_id(imp("process_data")), 1800)
+    p3_wait(sprintf("(document.getElementById(%s)||{innerText:''}).innerText.indexOf('imported successfully')>=0",
+      p3_q(imp("import_status"))), "the import status", 600)
+    p3_assert_no_error_notification("import")
+    shown <- p3_text(p3_id(imp("data_summary")))
+    if (grepl("Organism is set to Homo sapiens|check it matches your data", shown) || !grepl("taxon: 93061", shown))
+      stop("the import summary does not show the organism as taxon 93061 without the default-organism warning")
+    p3_write_text("import-summary.txt", shown)
+    squash(shown)
   })
   p3_step("import: map to the reference", {
     p3_upload(imp("refmap_strain_fasta"), P3$fasta)
@@ -391,17 +497,6 @@ p3_main <- function() {
     p3_write_text("reference-mapping-summary.txt", summary)
     squash(paste(grep("^(Entries|Matched|No match|Match too|Tied|Several|Median)", strsplit(summary, "\n")[[1L]],
       value = TRUE), collapse = "; "))
-  })
-  p3_step("import: process", {
-    p3_click(p3_id(imp("process_data")), 1800)
-    p3_wait(sprintf("(document.getElementById(%s)||{innerText:''}).innerText.indexOf('imported successfully')>=0",
-      p3_q(imp("import_status"))), "the import status", 600)
-    p3_assert_no_error_notification("import")
-    shown <- p3_text(p3_id(imp("data_summary")))
-    if (grepl("Organism is set to Homo sapiens|check it matches your data", shown) || !grepl("93061", shown))
-      stop("the import summary does not show the organism as taxon 93061 without the default-organism warning: ", squash(shown))
-    p3_write_text("import-summary.txt", shown)
-    squash(p3_text(p3_id(imp("data_summary"))))
   })
   p3_screenshot("02-import")
 
@@ -418,9 +513,10 @@ p3_main <- function() {
     }, character(1))
     if (anyNA(found)) stop("run(s) of the design table not found exactly once among the app's runs: ",
       paste(design$run_id[is.na(found)], collapse = ", "))
+    if (anyDuplicated(found)) stop("two design-table ids matched the same run")
     if (length(runs) != 12L) stop(sprintf("the app lists %d runs, not 12", length(runs)))
     design$app_run <- unname(found)
-    sprintf("12 runs listed, all 12 design-table runs found once")
+    "12 runs listed, all 12 design-table runs found once"
   })
   p3_step("design: sample keys", {
     builder_tab("Rename Samples")
@@ -464,20 +560,21 @@ p3_main <- function() {
     p3_set_select(b("contrast_group2"), "RPMI")
     p3_click(p3_id(b("add_contrast")))
     shown <- squash(p3_text(p3_id(b("defined_contrasts_display"))))
-    if (!grepl("Sera", shown) || !grepl("RPMI", shown)) stop("the defined contrast is not shown: ", shown)
+    if (!grepl("Sera", shown) || !grepl("RPMI", shown)) stop("the defined contrast is not shown")
     shown
   })
   p3_step("design: formula", {
     builder_tab("Formula")
     p3_set_text(b("formula_string"), "~ 0 + group + batch")
     Sys.sleep(1); p3_idle()
-    squash(p3_text(p3_id(b("residual_df_line"))))
+    line <- squash(p3_text(p3_id(b("residual_df_line"))))
+    if (!grepl("Residual degrees of freedom of the differential model: 5\\.", line))
+      stop("the Design tab does not read residual degrees of freedom 5 (gate I3): ", line)
+    line
   })
   p3_step("design: save", {
     p3_screenshot("03-design")
-    p3_click(p3_id(b("save_results")), 300)
-    p3_assert_no_error_notification("save design")
-    squash(paste(vapply(p3_notifications(), function(n) n$text, ""), collapse = " | "))
+    p3_apply(b("save_results"), 900, finish_pattern = "saved successfully", settle = TRUE)
   })
 
   # --- quality control (every step at its shipped defaults, the DIA with limpa route's seven steps) -----------------
@@ -502,6 +599,7 @@ p3_main <- function() {
         tab_of(q(group[[2L]]), s[[1L]])
         began <- Sys.time()
         said <- p3_apply(q(s[[2L]]), 1800)
+        p3_assert_no_error_notification(s[[1L]])
         notes <- c(notes, sprintf("%s (%.0f s): %s", s[[1L]], as.numeric(difftime(Sys.time(), began, units = "secs")), said))
       }
     }
@@ -546,30 +644,54 @@ p3_main <- function() {
     p3_session$Browser$setDownloadBehavior(behavior = "allow", downloadPath = normalizePath(folder))
     p3_wait_for(p3_id(dd("download_da_results")), 120)
     p3_js(sprintf("document.querySelector(%s).click()", p3_q(p3_id(dd("download_da_results")))))
-    p3_wait_file <- Sys.time() + 300
+    until <- Sys.time() + min(300, max(p3_remaining(), 1))
     repeat {
+      p3_check()
       got <- list.files(folder, full.names = TRUE)
       got <- got[!grepl("\\.crdownload$", got)]
       if (length(got) && !length(list.files(folder, pattern = "\\.crdownload$"))) break
-      if (Sys.time() > p3_wait_file) stop("the DA table did not download within 300 s")
+      if (Sys.time() > until) stop("the DA table did not download in time")
       Sys.sleep(1)
     }
     sprintf("%s (%s bytes)", basename(got), file.size(got))
   })
 
-  # --- save the project -------------------------------------------------------------------------------------------
+  # --- save the project: the integration input and the session state ----------------------------------------------
   sm <- function(x) paste0("proteomics_workflow-session_summary-", x)
   p3_step("save the project", {
     p3_click("a[data-value='session_summary']")
-    a <- p3_apply(sm("save_workflow_args"), 900)
-    e <- p3_apply(sm("export_session_state"), 1800)
+    a <- p3_apply(sm("save_workflow_args"), 900, finish_pattern = "^Saved Integration input")
+    e <- p3_apply(sm("export_session_state"), 1800, finish_pattern = "^Session state exported")
     paste(a, e, sep = "; ")
   })
   p3_screenshot("07-summary")
 
+  # --- the gates: what P3 exists to make ---------------------------------------------------------------------------
+  p3_step("gates: record and integration input", {
+    record <- file.path(project, "scripts", "proteomics", "analysis_record.json")
+    if (!file.exists(record)) stop("the analysis record was not written")
+    model <- jsonlite::fromJSON(record, simplifyVector = FALSE)$analyses$differential_abundance$model
+    formula_used <- model$formula_used %||% "missing"
+    df <- model$da_residual_df$residual_df %||% NA
+    if (!identical(formula_used, "~ 0 + group + batch")) stop("the analysis record's formula is not ~ 0 + group + batch: ", formula_used)
+    if (!identical(as.integer(df), 5L)) stop("the analysis record's residual df is not 5: ", df)
+    folder <- file.path(project, "integration", "proteomics")
+    needed <- c("features_proteomics.parquet", "samples.parquet", "matrix_proteomics.parquet", "da_proteomics.parquet",
+      "integration_input.json")
+    missing <- needed[!file.exists(file.path(folder, needed))]
+    if (length(missing)) stop("the integration input was not written: missing ", paste(missing, collapse = ", "))
+    features <- file.path(folder, "features_proteomics.parquet")
+    columns <- arrow::ParquetFileReader$create(features)$GetSchema()$names
+    lacking <- setdiff(c("reference_accession_used", "map_status", "reference_upid"), columns)
+    if (length(lacking)) stop("PACKAGE DEFECT, not worked around: the integration input has no reference mapping; missing column(s) ",
+      paste(lacking, collapse = ", "))
+    upid <- unique(as.character(as.data.frame(arrow::read_parquet(features, col_select = "reference_upid"))$reference_upid))
+    if (!identical(upid, "UP000008816")) stop("reference_upid is not the single value UP000008816 (", length(upid), " distinct value(s))")
+    sprintf("formula %s; residual df %d; integration input written; mapping columns present; reference_upid UP000008816", formula_used, as.integer(df))
+  })
+
   # --- records ----------------------------------------------------------------------------------------------------
   p3_step("record: DIA engine and outputs", {
-    project <- file.path(normalizePath(P3$out), P3$label)
     ini <- file.path(project, "scripts", "proteomics", "config.ini")
     engine <- if (file.exists(ini)) {
       lines <- readLines(ini, warn = FALSE)
@@ -577,6 +699,8 @@ p3_main <- function() {
       hit <- if (length(at)) grep("^engine=", lines[-seq_len(at[[1L]])], value = TRUE) else character()
       if (length(hit)) sub("^engine=", "", hit[[1L]]) else "not recorded in config.ini"
     } else "config.ini missing"
+    shown <- readLines(file.path(P3$out, "import-summary.txt"), warn = FALSE)
+    organism <- squash(sub("^Organism: ", "", grep("^Organism: ", shown, value = TRUE)[1L]))
     files <- c(list.files(project, recursive = TRUE, full.names = TRUE, all.files = TRUE),
       list.files(file.path(P3$out, "downloads"), full.names = TRUE))
     files <- files[file.info(files)$isdir %in% FALSE & !grepl("/\\.workflow-(entities|export)/|/\\.dia-native", files)]
@@ -584,9 +708,11 @@ p3_main <- function() {
       bytes = file.size(files), sha256 = vapply(files, p3_sha256, ""), stringsAsFactors = FALSE)
     utils::write.table(inventory, file.path(P3$out, "p3-outputs.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
     p3_write_text("p3-engine.txt", c(paste("DIA engine (config.ini [limpaDpcQuant] engine):", engine),
-      "organism: user-set 93061 (owner decision)"))
-    sprintf("DIA engine %s; %d output files listed with sha256 in p3-outputs.tsv", engine, nrow(inventory))
+      "organism: user-set 93061 (owner decision)", paste("organism as the import summary showed it:", organism)))
+    sprintf("DIA engine %s; organism %s; %d output files listed with sha256 in p3-outputs.tsv", engine, organism, nrow(inventory))
   })
+  # The completion marker is the last thing written; a run that stops earlier has none.
+  p3_write_text("P3-RESULT.txt", c("PASS", sprintf("wall %.1f s", p3_elapsed()), paste("driver sha256", p3_sha256(P3$script))))
   invisible(design)
 }
 
