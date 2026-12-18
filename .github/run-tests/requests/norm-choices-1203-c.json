@@ -1,0 +1,20 @@
+{
+  "requested_by": "VAL-1203 scale removal, None offered, help text: targeted files and dependents, head vs staging base",
+  "label": "norm-choices-1203 new test file on base code",
+  "package_commit": "249520cb649f81fc253736aa2e6fa7caa8b346fd",
+  "base_commit": "9bc712987fdb04968547a97fb729ae597978fde8",
+  "tools_ref": "",
+  "tests": [
+    "test-val1203-norm-choices.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
