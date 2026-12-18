@@ -1,0 +1,27 @@
+{
+  "requested_by": "VAL-1184 val1184: defect fix, base versus head (changed test file, dependents, R CMD check)",
+  "label": "VAL-1184 val1184-d1-numeric-runs-ab6825c2 ab6825c2 vs staging fe10e98e3",
+  "package_commit": "ab6825c2668c3e2a19205062ef79d8139ea0b1bd",
+  "base_commit": "fe10e98e3067f19e95fb289378709edf77a6cd06",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-import-core.R",
+    "test-kit410-sparse-quantity.R",
+    "test-kit419-import-summary-after-filter.R",
+    "test-module-ci-prot-import.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-prot-01d-import-module-characterization.R",
+    "test-prot-01-import.R",
+    "test-prot-import-quantity-text.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
