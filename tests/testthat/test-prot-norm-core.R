@@ -187,8 +187,10 @@ test_that("the normalisation action and the correlation action give the recorded
 
     skipped <- run("skip")
     expect_true(skipped$value)
+    # resolveProtNormCompositeFigureInputs is called twice since 40a7ae4b0 (KIT-259 third pass, VAL-307): once to draw the
+    # combined figure and once by writeProtNormCompositePlaceholders, which lists the replaced panels beside it.
     expect_identical(skipped$calls, c(buildProtNormSkippedRuvResult = 1L, resolveProtRuvParameters = 0L,
-        stripProtNormQcPlotOwners = 0L, generateProtNormCompositeQcFigure = 1L, resolveProtNormCompositeFigureInputs = 1L,
+        stripProtNormQcPlotOwners = 0L, generateProtNormCompositeQcFigure = 1L, resolveProtNormCompositeFigureInputs = 2L,
         generateProtNormCompositeFromFiles = 1L, finalizeProtNormWorkflowState = 1L))
     protNormCoreExpectDigest("normalization_skip", list(protNormCoreNormState(norm, manager),
         protNormCoreFiles(fixture$root)))
