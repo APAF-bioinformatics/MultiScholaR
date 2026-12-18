@@ -1,0 +1,575 @@
+{
+  "schema": "msrval.declaration.v1",
+  "ticket": "KIT-167",
+  "stage": "counted",
+  "revision": "draft-1",
+  "date": "2026-12-18",
+  "release_commit": "47a2b795985ef01f064de876953e784be6c9bb47",
+  "harness_tree": "ddf9fe35c01a2de345e612882c0b8c241e554769",
+  "environment": {
+    "tools_ref": "47a2b795985ef01f064de876953e784be6c9bb47",
+    "library_sha256": "1d30df703557c720ad725f8d43c97fb8f1b56739246e1707651d848af28a224c",
+    "extra_packages": []
+  },
+  "inputs": {
+    "path": "inputs.tsv",
+    "sha256": "PENDING: counted record phase (widened V4 files per VAL-1145, counted check inputs)"
+  },
+  "code": [
+    {
+      "path": "ticket.R",
+      "sha256": "566676168020f89d340a3dad3f2ca9840353aaad2409f7b3f3809ed4d5bc49c2"
+    },
+    {
+      "path": "arms-k167.R",
+      "sha256": "573ba3ec00425cb540ad36a87d1cbe260c5d773acea1d670ed7f5c3610e2c3a3"
+    },
+    {
+      "path": "construct-v8.R",
+      "sha256": "aa3fbcb46f55b05f8902d9b0d518c5a4075940eab49a20f68261082035e4b54b"
+    },
+    {
+      "path": "score-k167.R",
+      "sha256": "0da20c7c59bec434e63badcfdfd182bd7df3654c71b8ad79149b6e8333b6f6fc"
+    },
+    {
+      "path": "checks.R",
+      "sha256": "b36bb4e4a0b6afbc88700f76ee5bf8b725f790106892fb57a91f8b72a2a3d902"
+    },
+    {
+      "path": "constructions-counted.R",
+      "sha256": "PENDING: gen-constructions.R counted on a runner (shipped references, no network)"
+    },
+    {
+      "path": "coverage-k167.R",
+      "sha256": "b0819757356635acd1aed84a2b0a395d13507d636f22c71b2c3d7ccd0e5a2e12"
+    },
+    {
+      "path": "gate-f7.R",
+      "sha256": "0d56cc96f7112f10fafffd566fa007616dae839292c07127f7717c93f48f0565"
+    },
+    {
+      "path": "gate-v9.R",
+      "sha256": "9a3babd7fccc80cf2f8ce5ffcf62e65f0dd2dccd2aaa3275d8a81516a7f25aad"
+    },
+    {
+      "path": "expected-v4b.tsv",
+      "sha256": "44fc146f571875b5c009ce9009e78e2ff694b37f3f75a582ec0d0480dfa7f37c"
+    },
+    {
+      "path": "members-dda_B36_mq.tsv",
+      "sha256": "ccae9fa5882995109ba10ac71e5ec1b6320d3a89f543969a6420159e0cdfce4e"
+    },
+    {
+      "path": "members-dda_BPH2900_mq.tsv",
+      "sha256": "3c800bd28aacb0c17db6b2d4bc96b6312eb745ec8dbd471f4feadabd1f2fb624"
+    },
+    {
+      "path": "members-dda_HKU419_mq.tsv",
+      "sha256": "f1bcee46c5843bfd61dff60cc8f620e77dc8a53589d79f5df06851466deeec0c"
+    },
+    {
+      "path": "members-dda_KPC2_mq.tsv",
+      "sha256": "401d437041e343340b88c98a065f98799d0a2765fdabc0b0cb6575fb6cfadf77"
+    },
+    {
+      "path": "members-engine_linux.tsv",
+      "sha256": "c968f7e69dcd71f79ea617d3cc8d0c6b09d72ecf6a0a9481a8cafdba235e8c3d"
+    },
+    {
+      "path": "plan-reader.R",
+      "sha256": "756ae84aa9cbb45074c32a098717e4d5dcf1df5e27d9c0da381ea6fb06009b90"
+    },
+    {
+      "path": "design-invocations.tsv",
+      "sha256": "f6197e26494a0928f5ba4242e958a3798574f9f3314ccecfb8d62560724d98e6"
+    },
+    {
+      "path": "expected-cells.tsv",
+      "sha256": "c68c9f0fb20d9c24fe0e4de7e0ad29a77654eba4af36bb44ece94f25afe7ced2"
+    },
+    {
+      "path": "fetch-record.tsv",
+      "sha256": "c5dba3e0be740e5c865ff7034dbb1de124c43a857925b754140b53f595d7ea9c"
+    },
+    {
+      "path": "derive-v4c.R",
+      "sha256": "75e449cd1a6bfb39a9a94474d43e3898ecf2afa5ff5bb8328d4898c43f2f67f9"
+    },
+    {
+      "path": "units-checks_core.tsv",
+      "sha256": "769b52a5c38a42cc2810a3865d93c135ec35a76f4dffcc1e0c0858466aae6e7f"
+    },
+    {
+      "path": "units-checks_det.tsv",
+      "sha256": "85368cd340359bfbc217ef9ef0ab509aa485bfb5f1db7288cb3aad1230dbd56d"
+    },
+    {
+      "path": "units-checks_v10.tsv",
+      "sha256": "fc994043e195e01b6bb861efe1fc90211b5be072761efbc31a0ccb65568b193f"
+    },
+    {
+      "path": "units-checks_v4.tsv",
+      "sha256": "945563bc9ba6ef03a33cf4527456d4923bcb29951849503df1b544a1e4a854ba"
+    },
+    {
+      "path": "units-checks_v6t1.tsv",
+      "sha256": "6fdbcf4ba59a07b3f1cbfdaa0d79975b219aa96b5f2ba6091de5e69975bce758"
+    },
+    {
+      "path": "units-v8_UP000000265.tsv",
+      "sha256": "cfb3b770c1e982e30ebb20e273aaad9734480a741209ce5efee726f39f7ced3d"
+    },
+    {
+      "path": "units-v8_UP000000625.tsv",
+      "sha256": "074df8cc40529178b35f3716896934312082342b8376fbcc3989313e0a468e8c"
+    },
+    {
+      "path": "units-v8_UP000000750.tsv",
+      "sha256": "44e89b7207fb3565e9e164296583bc8d9e123a0a18f4ea8430b46ea62198a9f9"
+    },
+    {
+      "path": "units-v8_UP000008816.tsv",
+      "sha256": "c45244944e2df2ef212661688f48dabbe233d7d5bd1af4850b340279f5439b6c"
+    }
+  ],
+  "datasets": [
+    {
+      "id": "v8_UP000000625",
+      "route": "none",
+      "contrasts": [
+        "map"
+      ],
+      "seed": 167001,
+      "not_under_test": {
+        "arms": [],
+        "units": []
+      },
+      "truth": [
+        {
+          "id": "primary",
+          "per_unit": "unitTruth"
+        }
+      ],
+      "units": {
+        "table": "units-v8_UP000000625.tsv"
+      }
+    },
+    {
+      "id": "v8_UP000008816",
+      "route": "none",
+      "contrasts": [
+        "map"
+      ],
+      "seed": 167002,
+      "not_under_test": {
+        "arms": [],
+        "units": []
+      },
+      "truth": [
+        {
+          "id": "primary",
+          "per_unit": "unitTruth"
+        }
+      ],
+      "units": {
+        "table": "units-v8_UP000008816.tsv"
+      }
+    },
+    {
+      "id": "v8_UP000000265",
+      "route": "none",
+      "contrasts": [
+        "map"
+      ],
+      "seed": 167003,
+      "not_under_test": {
+        "arms": [],
+        "units": []
+      },
+      "truth": [
+        {
+          "id": "primary",
+          "per_unit": "unitTruth"
+        }
+      ],
+      "units": {
+        "table": "units-v8_UP000000265.tsv"
+      }
+    },
+    {
+      "id": "v8_UP000000750",
+      "route": "none",
+      "contrasts": [
+        "map"
+      ],
+      "seed": 167004,
+      "not_under_test": {
+        "arms": [],
+        "units": []
+      },
+      "truth": [
+        {
+          "id": "primary",
+          "per_unit": "unitTruth"
+        }
+      ],
+      "units": {
+        "table": "units-v8_UP000000750.tsv"
+      }
+    },
+    {
+      "id": "checks_core",
+      "route": "none",
+      "contrasts": [
+        "map"
+      ],
+      "seed": 167101,
+      "not_under_test": {
+        "arms": [],
+        "units": []
+      },
+      "truth": [
+        {
+          "id": "primary",
+          "per_unit": "unitTruth"
+        }
+      ],
+      "units": {
+        "table": "units-checks_core.tsv"
+      }
+    },
+    {
+      "id": "checks_v4",
+      "route": "none",
+      "contrasts": [
+        "map"
+      ],
+      "seed": 167102,
+      "not_under_test": {
+        "arms": [],
+        "units": []
+      },
+      "truth": [
+        {
+          "id": "primary",
+          "per_unit": "unitTruth"
+        }
+      ],
+      "units": {
+        "table": "units-checks_v4.tsv"
+      }
+    },
+    {
+      "id": "checks_v6t1",
+      "route": "none",
+      "contrasts": [
+        "map"
+      ],
+      "seed": 167103,
+      "not_under_test": {
+        "arms": [],
+        "units": []
+      },
+      "truth": [
+        {
+          "id": "primary",
+          "per_unit": "unitTruth"
+        }
+      ],
+      "units": {
+        "table": "units-checks_v6t1.tsv"
+      }
+    },
+    {
+      "id": "checks_det",
+      "route": "none",
+      "contrasts": [
+        "map"
+      ],
+      "seed": 167104,
+      "not_under_test": {
+        "arms": [],
+        "units": []
+      },
+      "truth": [
+        {
+          "id": "primary",
+          "per_unit": "unitTruth"
+        }
+      ],
+      "units": {
+        "table": "units-checks_det.tsv"
+      }
+    },
+    {
+      "id": "checks_v10",
+      "route": "none",
+      "contrasts": [
+        "map"
+      ],
+      "seed": 167105,
+      "not_under_test": {
+        "arms": [],
+        "units": []
+      },
+      "truth": [
+        {
+          "id": "primary",
+          "per_unit": "unitTruth"
+        }
+      ],
+      "units": {
+        "table": "units-checks_v10.tsv"
+      }
+    }
+  ],
+  "arms": [
+    {
+      "id": "map",
+      "kind": "custom",
+      "function": "mapArm"
+    },
+    {
+      "id": "chk",
+      "kind": "custom",
+      "function": "chkArm"
+    }
+  ],
+  "hooks": {
+    "post_cell": null,
+    "summary": false
+  },
+  "metrics": [
+    {
+      "id": "e8a",
+      "function": "k167MetricE8a",
+      "class": "accuracy",
+      "views": [
+        "intersection"
+      ],
+      "truth": "primary",
+      "call_rule": "own",
+      "higher_is_better": false,
+      "contrast": "map",
+      "fixed": 0,
+      "margin": 0.005,
+      "conf": 0.95,
+      "interval": {
+        "method": "paired_t"
+      },
+      "comparisons": [
+        [
+          "map"
+        ]
+      ],
+      "primary": true,
+      "feature_interval_decides": true,
+      "feature_interval_reason": "The generator perturbs each protein independently, so the calls are independent trials with unequal probabilities, for which the exact binomial interval over keys is conservative (KIT-167 6.5). The frozen exact-interval rule decides E8a, E8c and E8b; the classifier's answer, or its refusal for lack of a clopper_pearson regime at the pooled n, is recorded beside the result as information only and is never read as a failure (D2)."
+    },
+    {
+      "id": "e8c",
+      "function": "k167MetricE8c",
+      "class": "accuracy",
+      "views": [
+        "intersection"
+      ],
+      "truth": "primary",
+      "call_rule": "own",
+      "higher_is_better": true,
+      "contrast": "map",
+      "fixed": 1,
+      "margin": 0.05,
+      "conf": 0.95,
+      "interval": {
+        "method": "paired_t"
+      },
+      "comparisons": [
+        [
+          "map"
+        ]
+      ],
+      "feature_interval_decides": true,
+      "feature_interval_reason": "The generator perturbs each protein independently, so the calls are independent trials with unequal probabilities, for which the exact binomial interval over keys is conservative (KIT-167 6.5). The frozen exact-interval rule decides E8a, E8c and E8b; the classifier's answer, or its refusal for lack of a clopper_pearson regime at the pooled n, is recorded beside the result as information only and is never read as a failure (D2)."
+    },
+    {
+      "id": "e8b",
+      "function": "k167MetricE8b",
+      "class": "accuracy",
+      "views": [
+        "intersection"
+      ],
+      "truth": "primary",
+      "call_rule": "own",
+      "higher_is_better": false,
+      "contrast": "map",
+      "fixed": 0,
+      "margin": 0.05,
+      "conf": 0.95,
+      "interval": {
+        "method": "paired_t"
+      },
+      "comparisons": [
+        [
+          "map"
+        ]
+      ],
+      "feature_interval_decides": true,
+      "feature_interval_reason": "The generator perturbs each protein independently, so the calls are independent trials with unequal probabilities, for which the exact binomial interval over keys is conservative (KIT-167 6.5). The frozen exact-interval rule decides E8a, E8c and E8b; the classifier's answer, or its refusal for lack of a clopper_pearson regime at the pooled n, is recorded beside the result as information only and is never read as a failure (D2)."
+    },
+    {
+      "id": "chk",
+      "function": "k167MetricCheck",
+      "class": "accuracy",
+      "views": [
+        "intersection"
+      ],
+      "truth": "primary",
+      "call_rule": "own",
+      "higher_is_better": false,
+      "contrast": "map",
+      "fixed": 0,
+      "margin": 0,
+      "conf": 0.95,
+      "interval": {
+        "method": "paired_t"
+      },
+      "comparisons": [
+        [
+          "chk"
+        ]
+      ]
+    },
+    {
+      "id": "e8d",
+      "function": "k167MetricE8d",
+      "class": "accuracy",
+      "views": [
+        "intersection"
+      ],
+      "truth": "primary",
+      "call_rule": "own",
+      "higher_is_better": false,
+      "contrast": "map",
+      "fixed": 0,
+      "margin": 0,
+      "conf": 0.95,
+      "interval": {
+        "method": "paired_t"
+      },
+      "comparisons": [
+        [
+          "map"
+        ]
+      ]
+    },
+    {
+      "id": "e8h40",
+      "function": "k167MetricE8h40",
+      "class": "accuracy",
+      "views": [
+        "intersection"
+      ],
+      "truth": "primary",
+      "call_rule": "own",
+      "higher_is_better": false,
+      "contrast": "map",
+      "fixed": 0,
+      "margin": 0,
+      "conf": 0.95,
+      "interval": {
+        "method": "paired_t"
+      },
+      "comparisons": [
+        [
+          "map"
+        ]
+      ]
+    },
+    {
+      "id": "e8h60",
+      "function": "k167MetricE8h60",
+      "class": "accuracy",
+      "views": [
+        "intersection"
+      ],
+      "truth": "primary",
+      "call_rule": "own",
+      "higher_is_better": false,
+      "contrast": "map",
+      "fixed": 0,
+      "margin": 0,
+      "conf": 0.95,
+      "interval": {
+        "method": "paired_t"
+      },
+      "comparisons": [
+        [
+          "map"
+        ]
+      ]
+    },
+    {
+      "id": "e8h80",
+      "function": "k167MetricE8h80",
+      "class": "accuracy",
+      "views": [
+        "intersection"
+      ],
+      "truth": "primary",
+      "call_rule": "own",
+      "higher_is_better": false,
+      "contrast": "map",
+      "fixed": 0,
+      "margin": 0,
+      "conf": 0.95,
+      "interval": {
+        "method": "paired_t"
+      },
+      "comparisons": [
+        [
+          "map"
+        ]
+      ]
+    }
+  ],
+  "refusal_tolerance": {},
+  "coverage_regimes": [
+    {
+      "id": "k167_v9_key_block",
+      "method": "jackknife",
+      "class": "threshold_count",
+      "form": "key_block",
+      "g": 20,
+      "levels": [
+        0.95
+      ],
+      "simulations": 2000,
+      "seed": 167401,
+      "generator": "coverage-k167.R"
+    }
+  ],
+  "ticket_coverage": {
+    "path": "lifecycle/ticket-coverage.tsv",
+    "sha256": "0c13b3629ba8e800b1b6e7c3c90d01377bfdaced396003e5c09b430fea3945f8"
+  },
+  "ceilings": {
+    "cell_minutes": 30,
+    "job_minutes": 280
+  },
+  "chunks": 4,
+  "attempts": {
+    "lifecycle": 1,
+    "counted": 1,
+    "correction": 1
+  },
+  "draft": {
+    "status": "DRAFT, not frozen, no stage folder; values marked PENDING need a runner step or the owner",
+    "pending": [
+      "inputs.tsv sha256",
+      "constructions-counted.R sha256",
+      "counted check arms (V1-V6, V9, V10 on real inputs) in arms-k167.R",
+      "units of the V6 t1 and repeat jobs"
+    ]
+  }
+}

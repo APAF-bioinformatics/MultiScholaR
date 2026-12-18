@@ -36,7 +36,7 @@ name: KIT-134 distributable
 # kit-237/journey-win.R), and the check of its folder (journey-check), whose tables are printed to the job log. The
 # stage uploads nothing: it adds no upload step, and the plan guard below is not changed for it. No hosts, figure
 # paths or D5 container.
-# Stage kit167-validate (KIT-167 B7; K167M-12, K167M-19; dispatch only, only on the ref run-k167-validate-2, with input
+# Stage kit167-validate (KIT-167 B7; K167M-12, K167M-19; dispatch only, only on the ref run-k167-counted-r14, with input
 # kit167_request = docs/qa/workflow-execution/kit/kit-167/requests/<name>.json, one new file per run): the steps of
 # stage full up to the install and the test tools (no lifecycle, lanes or figures), then one step that fetches V6's
 # inputs with the harness's pacing and verifies each file's SHA-256 against the stage's inputs.tsv, closes the network
@@ -98,7 +98,7 @@ concurrency:
   group: distributable-${{ github.ref }}
   # KIT-237: a journey run is never cancelled by a later dispatch on the same ref (it waits); runs on
   # run-k237-journey are still dispatched one at a time (stop rule 7).
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' || (inputs.stage != 'journey' && inputs.stage != 'kit167-validate' && github.ref != 'refs/heads/run-k167-validate-2') }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' || (inputs.stage != 'journey' && inputs.stage != 'kit167-validate' && github.ref != 'refs/heads/run-k167-counted-r14') }}
 
 env:
   R_VERSION: "4.6.1"
@@ -278,9 +278,9 @@ jobs:
             printf '%s' "$journey_timeout" | grep -qE '^[0-9]+$' && [ "$journey_timeout" -ge 10 ] && [ "$journey_timeout" -le 160 ] || { echo "::error::$req: timeout_minutes must be 10 to 160"; exit 1; }
           fi
           if [ "$kit167_validate" = true ]; then
-            # KIT-167 B7 (K167M-12): dispatch only, on run-k167-validate-2 only, one new request file per run (never reused)
+            # KIT-167 B7 (K167M-12): dispatch only, on run-k167-counted-r14 only, one new request file per run (never reused)
             req="docs/qa/workflow-execution/kit/kit-167/requests/$INPUT_KIT167_REQUEST.json"
-            [ "$EVENT" = workflow_dispatch ] && [ "$GITHUB_REF" = refs/heads/run-k167-validate-2 ] || { echo "::error::stage kit167-validate runs only by dispatch on run-k167-validate-2"; exit 1; }
+            [ "$EVENT" = workflow_dispatch ] && [ "$GITHUB_REF" = refs/heads/run-k167-counted-r14 ] || { echo "::error::stage kit167-validate runs only by dispatch on run-k167-counted-r14"; exit 1; }
             printf '%s' "$INPUT_KIT167_REQUEST" | grep -qE '^[a-z0-9][a-z0-9._-]{0,79}$' && [ -f "$req" ] || { echo "::error::no kit167 request $req"; exit 1; }
             # one use (K167B-06): the dispatched commit is the commit that added the request; any later commit (the runs.tsv record) retires it
             [ "$(git log --format=%H -- "$req")" = "$GITHUB_SHA" ] || { echo "::error::$req is not added by the dispatched commit $GITHUB_SHA: write a new request"; exit 1; }

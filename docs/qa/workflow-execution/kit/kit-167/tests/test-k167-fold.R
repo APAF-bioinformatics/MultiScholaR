@@ -359,7 +359,7 @@ test_that("T-B05-1/B06/B07/B08/B10/B13: the code binding, one use, concurrency, 
     b7 <- b7_text("docs/qa/workflow-execution/kit/kit-167/b7-windows.R")
     expect_match(wf, "git diff --quiet $codeCommit HEAD", fixed = TRUE)
     expect_match(wf, "[ \"$(git log --format=%H -- \"$req\")\" = \"$GITHUB_SHA\" ]", fixed = TRUE)
-    expect_match(wf, "inputs.stage != 'kit167-validate' && github.ref != 'refs/heads/run-k167-validate-2'", fixed = TRUE)
+    expect_match(wf, "inputs.stage != 'kit167-validate' && github.ref != 'refs/heads/run-k167-counted-r14'", fixed = TRUE)
     expect_match(wf, "KIT-167 validate: the package commit is the request's commit under test (early check)", fixed = TRUE)
     expect_match(b7, "options(timeout = 3600", fixed = TRUE)
     expect_match(b7, "format(file.size(dest), scientific = FALSE)", fixed = TRUE)
