@@ -1,0 +1,23 @@
+{
+  "requested_by": "VAL-1204 correction pass: files with updated stored g:Profiler notes, digests and summary hash, head vs staging base",
+  "label": "fasta-name-count-1204 correction vs staging 3ed1084c5",
+  "package_commit": "9cbc79731b9dc60229f31bfdab23a649df65c9f8",
+  "base_commit": "3ed1084c51ce93be52eaed4f0c1359ea9fa55261",
+  "tools_ref": "",
+  "tests": [
+    "test-kit208-gprofiler-identifiers.R",
+    "test-workflow-analysis-record.R",
+    "test-omic-enrich-module.R",
+    "test-omics-enrich-core.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
