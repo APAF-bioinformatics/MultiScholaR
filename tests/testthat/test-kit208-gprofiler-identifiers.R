@@ -449,21 +449,65 @@ test_that("VAL-1204 T7: a table filled before the mark existed gives 'not known'
     texts <- vapply(project$notes, function(note) note$text, "")
     expect_identical(sum(grepl("is not known for this project's protein annotation", texts, fixed = TRUE)), 1L)
     expect_false(any(grepl("query 0|0 of 35", texts)))
-    # the same table with no FASTA at all names nothing from a FASTA: a measured zero
-    expect_identical(k208Project(withr::local_tempdir(), annotations = filled)$outcomes$enrichment_fasta_gene_names,
+    # a table that was never filled, with no FASTA at all, names nothing from a FASTA: a measured zero
+    expect_identical(k208Project(withr::local_tempdir(), annotations = k208Annotations())$outcomes$enrichment_fasta_gene_names,
         "B_vs_A: query 0 of 35, background 0 of 70")
 })
 
-test_that("VAL-1204 T8: the table the enrichment resolver fetches carries the empty mark", {
-    k208Offline()
+test_that("VAL-1204 T8: the table the DA run fetches (fetchProtDaAnnotations) carries the empty mark", {
     setClass("k1204Object", representation(protein_quant_table = "data.frame"))
-    root <- withr::local_tempdir()
     workflow <- new.env()
-    fetched <- resolveProtEnrichUniprotAnnotations(workflow, list(source_dir = file.path(root, "none"), results_dir = root),
-        currentS4Object = new("k1204Object", protein_quant_table = data.frame(Protein.Ids = "P1")), organismTaxid = "9606",
-        getUniprotAnnotationsFn = function(...) data.frame(Entry = "P1", gene_names = "G1", stringsAsFactors = FALSE))
-    expect_identical(attr(fetched$uniprotDatCln, "fasta_named_entries"), character())
+    workflow$uniprot_annotation_removed <- TRUE
+    workflow$taxon_id <- "9606"
+    testthat::local_mocked_bindings(
+        readDIAStateMetadata = function(...) list(data = list(slots = list(protein_id_column = "Protein.Ids"))),
+        readDIAExecutionComponents = function(...) new("k1204Object", protein_quant_table = data.frame(Protein.Ids = "P1")),
+        resolveProtEnrichUniprotAnnotations = function(workflowData, ...) {
+            workflowData$uniprot_dat_cln <- data.frame(Entry = "P1", gene_names = "G1", stringsAsFactors = FALSE)
+        }, .package = "MultiScholaR")
+    shown <- fetchProtDaAnnotations(workflow, new.env(), list())
+    expect_identical(attr(shown, "fasta_named_entries"), character())
     expect_identical(attr(workflow$uniprot_dat_cln, "fasta_named_entries"), character())
+})
+
+test_that("VAL-1204 T8b: the table the enrichment fetches for itself carries no mark, so the count is 'not known'", {
+    k208Offline()
+    roles <- k208Roles()
+    full <- k208Annotations()
+    named <- roles$entry[roles$role == "p_term"][1:2]
+    fasta <- data.frame(database_id = named, gene_name = paste0("FASTA", 1:2), stringsAsFactors = FALSE)
+    testthat::local_mocked_bindings(getUniprotAnnotations = function(...) full, .package = "MultiScholaR")
+    # no project annotation: the DA rows were labelled by the FASTA alone; the enrichment then fetches UniProt's table
+    project <- k208Project(withr::local_tempdir(), annotations = NULL, fasta = fasta, display = TRUE)
+    expect_null(project$error)
+    expect_identical(project$outcomes$enrichment_fasta_gene_names, "B_vs_A: not known") # ee49b64f3: query 0 of 35, ...
+})
+
+test_that("VAL-1204 T8c: a replayed enrichment step has the project's FASTA table, so an unmarked annotation is 'not known'", {
+    root <- withr::local_tempdir()
+    fasta <- data.frame(database_id = "P1", gene_name = "FASTA1", stringsAsFactors = FALSE)
+    saveRDS(fasta, file.path(root, "aa_seq_tbl_final.RDS"))
+    as_recorded <- function(value) decodeWorkflowRecordValue(jsonlite::fromJSON(jsonlite::toJSON(
+        encodeWorkflowRecordValue(value), auto_unbox = TRUE, digits = I(17), null = "null", na = "null"),
+        simplifyVector = FALSE))
+    recorded <- lapply(list(taxon_id = 9606, up_cutoff = 0, down_cutoff = 0, q_cutoff = 0.05, correction_method = "BH",
+        results = c(B_vs_A = "e")), as_recorded)
+    seen <- NULL
+    testthat::local_mocked_bindings(
+        produceDIADaPublication = function(...) invisible(NULL),
+        runWorkflowEnrichment = function(workflow, ...) {
+            seen <<- workflow$aa_seq_tbl_final
+            list(parameters = recorded, service = character(), organism_filter = list())
+        })
+    replayWorkflowEnrichmentStep(NULL, list(state = "enrichment_completed", outcomes = list()), recorded,
+        list(parameters = list(qvalue = 0.05)), data.frame(friendly_names = "B_vs_A", stringsAsFactors = FALSE),
+        list(source_dir = root), withr::local_tempdir())
+    expect_identical(seen, fasta) # base: NULL, so the count was a measured zero
+    unmarked <- k208Annotations()
+    found <- workflowEnrichmentFastaGeneNames(k208DaResults(data.frame(uniprot_acc = "P1", gene_name = "FASTA1", log2FC = 2,
+        raw_pvalue = 0.001, fdr_qvalue = 0.01, stringsAsFactors = FALSE)), data.frame(contrasts = "groupB-groupA",
+        friendly_names = "B_vs_A"), unmarked, seen, "uniprot_acc", "gene_name", 0.05, 0, 0)
+    expect_identical(found$outcome, "B_vs_A: not known")
 })
 
 test_that("VAL-1204 T9: no count unless the identifier sent to g:Profiler is a gene name", {

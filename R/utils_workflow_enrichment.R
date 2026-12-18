@@ -1673,6 +1673,9 @@ replayWorkflowEnrichmentStep <- function(manager, step, parameters, manifest, co
     annotations <- if (nzchar(annotation_file) && file.exists(annotation_file)) readRDS(annotation_file) else data.frame()
     produceDIADaPublication(manager, manifest, annotations, manifest$parameters$qvalue, staged, save_assets = FALSE)
     workflow <- new.env(parent = emptyenv())
+    # VAL-1204: the project's FASTA table, as the DA's own run had it, so that the count of FASTA gene names is exact or "not known".
+    fasta_file <- if (is.null(paths$source_dir)) "" else file.path(paths$source_dir, "aa_seq_tbl_final.RDS")
+    if (nzchar(fasta_file) && file.exists(fasta_file)) workflow$aa_seq_tbl_final <- readRDS(fasta_file)
     workflow$state_manager <- manager
     workflow$contrasts_tbl <- contrasts
     workflow$tab_status <- list()
