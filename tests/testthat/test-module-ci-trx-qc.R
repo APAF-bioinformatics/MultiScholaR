@@ -59,28 +59,21 @@ test_that("MCI-028.1 in process the filter commits trx_expression_filtered and t
   expect_true(validateWorkflowAnalysisRecord(buildWorkflowAnalysisRecord(owner))$valid)
 })
 
-test_that("MCI-028.2 the QC tab's filter mask on a GUI-built design is identical to the journey's mask on the same summed design", {
+test_that("MCI-028.2 the QC tab's filter mask on a GUI-built design is identical to the KIT-040 reference mask", {
   skipWithoutTrxDeclReference()
   reference <- trxDeclReference("trx_edge_12")
   fixture <- module_ci_trx_fixture_owner()
-  built <- module_ci_trx_designed(fixture, reference$dir)
+  module_ci_trx_designed(fixture, reference$dir)
   owner <- fixture$workflow$state_manager
   out <- trxQcTabJourney(list(workflow = fixture$workflow, paths = fixture$paths), managed = FALSE)
   expect_identical(owner$current_state, "trx_qc_complete")
   filtered <- trxAssayInputs(withWorkflowStateScope(owner, function() readTrxWorkflowState(owner, "trx_expression_filtered")))$counts
-  # KIT-128 W4 (b396a2e62) made the design step sum the corpus's technical replicates, so the GUI-built state holds the
-  # biological samples, not the corpus's runs, and the KIT-040 reference (computed on the runs) is not its comparator.
-  # As MCI-027.2 does (KIT-355), the KIT-095 journey runs the same filter on the same corpus and the design the builder
-  # saved, with the technical replicates summed as the design step does; the genes kept, their order and every count
-  # are the journey's. The GUI keeps the counts file's order of the units, so the columns are compared by name.
-  journey <- trxDeclarationsOwner(withr::local_tempdir(), reference$dir, design = built$design_matrix,
-    technical_replicate_id = "tech_rep_group", sum_technical = TRUE)
-  withr::defer(closeDIAStateAdapter(journey$owner))
-  expected <- suppressWarnings(suppressMessages(runTrxReferenceExpressionFilter(journey$owner, list())))
-  journey_counts <- trxAssayInputs(withWorkflowStateScope(journey$owner, function() readTrxWorkflowState(journey$owner, "trx_expression_filtered")))$counts
-  expect_setequal(colnames(filtered), colnames(journey_counts))
-  expect_identical(trxDeclSha(filtered[, colnames(journey_counts)]), trxDeclSha(journey_counts))
-  expect_identical(out$shown$counts$after_filter_by_expr, expected$value$counts$after_filter_by_expr)
+  # The GUI's design keeps the counts file's run order; the reference is in the design file's order, so the comparison
+  # puts the runs in that order by name. The genes kept, their order and every count are the reference's.
+  design_order <- utils::read.delim(file.path(reference$dir, "design_matrix.tab"), stringsAsFactors = FALSE)$Run
+  expectTrxDeclProducts(list(count_matrix_filtered = filtered[, design_order]), reference, "the QC tab's filter")
+  prints <- reference$store$fingerprints
+  expect_identical(out$shown$counts$after_filter_by_expr, as.integer(prints$dims[prints$product == "gene_vars"]))
   expect_identical(out$shown$counts$after_zero_variance, nrow(filtered))
 })
 
