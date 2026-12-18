@@ -204,7 +204,7 @@ test_that("KIT-410: the recovery reads a failed or misaligned second read as an 
 
 test_that("VAL-1184 D1: a saved design's Run column is read as text by the design-only import and by Import existing design", {
     path <- withr::local_tempfile(fileext = ".tsv")
-    utils::write.table(data.frame(Run = c(50590, 100000, 50591), group = c("a", "b", "a")), path, sep = "\t", quote = FALSE,
+    utils::write.table(data.frame(Run = c("50590", "100000", "50591"), group = c("a", "b", "a")), path, sep = "\t", quote = FALSE,
         row.names = FALSE)
     expect_identical(readOmicsDesignTable(path)$Run, c("50590", "100000", "50591"))
     readTabular <- eval(formals(loadProtDesignImportedConfigAndTables)$readTabular)
