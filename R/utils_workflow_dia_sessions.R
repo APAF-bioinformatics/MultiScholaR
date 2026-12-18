@@ -1398,6 +1398,7 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
     for (field in c("aa_seq_tbl_final", "uniprot_dat_cln", "data_format", "data_type", "column_mapping", "ruv_control_list")) {
         workflow_data[[field]] <- imported$metadata[[field]]
     }
+    restoreDIANativeOrganism(workflow_data, manager)
     workflow_data$native_session_restored <- Sys.time()
     adopted <- TRUE
     # The replaced private folder goes once the swap is complete (KIT-013 item 5).
@@ -1405,6 +1406,19 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
         removeDIAReplacedSessionFolder(replaced_root, dirname(manager$.context$store$directory), experiment_paths)
     }
     view
+}
+
+#' VAL-1203 (OS-10): the organism the saved head records goes back to the bus on reopen, so that the design window offers
+#' the project's organism and not Homo sapiens. Nothing changes for a session that recorded none.
+#' @param workflow_data Workflow bus.
+#' @param manager The adopted owner.
+#' @noRd
+restoreDIANativeOrganism <- function(workflow_data, manager) {
+    organism <- manager$.context$snapshot$organism
+    taxon <- suppressWarnings(as.numeric(organism$taxon_id))
+    if (length(taxon) == 1L && is.finite(taxon)) workflow_data$taxon_id <- taxon
+    if (length(organism$organism_name) == 1L && nzchar(organism$organism_name)) workflow_data$organism_name <- organism$organism_name
+    invisible(NULL)
 }
 
 #' Ingest a supported old proteomics envelope (`filtered_session_data`) into a fresh native owner after validation.
@@ -2410,6 +2424,7 @@ openDIAPeptideCheckpoint <- function(path, workflow_data, session, paths) {
         "aa_seq_tbl_final", "uniprot_dat_cln", "data_format", "data_type", "column_mapping",
         "fasta_metadata", "accession_cleanup_results")) workflow_data[[field]] <- metadata[[field]]
     workflowExecutionBoundary("peptide_checkpoint_after_metadata")
+    restoreDIANativeOrganism(workflow_data, manager)
     workflow_data$native_session_restored <- Sys.time()
     workflow_data$state_update_trigger <- Sys.time()
     adopted <- TRUE

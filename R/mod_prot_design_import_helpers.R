@@ -521,10 +521,10 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     taxonId, organismName, session, qcTrigger, successMessage, successNotificationId, hydrateFastaSidecar,
     hydrateUniprotSidecar, initializeWorkflowState, buildStateCheckpointFn, completePostCheckpointFn, cut = FALSE,
     designImported = NULL) {
-  organismSource <- protDesignOrganismSource(workflowData, taxonId, organismName) # VAL-1203: before the import sets the bus
   # KIT-277 (AUDIT Q03): the file the hydrate applies (decided on the state before it), recorded as the project's input.
   appliedFasta <- protDesignFastaSource(workflowData, importArtifacts$importPath, experimentPaths$source_dir,
     importArtifacts$fastaPath)$file
+  organismSource <- protDesignOrganismSource(workflowData, taxonId, organismName, appliedFasta) # VAL-1203: before the import sets the bus
   hydrateFastaSidecar(
     workflowData = workflowData,
     importPath = importArtifacts$importPath,
@@ -1120,6 +1120,11 @@ carryProtDesignLimited <- function(workflowData, experimentPaths, importArtifact
       if (is.null(shiny::isolate(workflowData$aa_seq_tbl_final))) {
         rlang::abort("DRAFT: The FASTA file could not be processed, so nothing was saved.")
       }
+      # VAL-1203 (OS-04): an organism read from the earlier FASTA no longer says so; the input-file record below writes the head.
+      if (usesDIAReferenceStates(manager) && identical(manager$.context$snapshot$organism$source, "fasta")) {
+        kept <- manager$.context$snapshot$organism
+        recordWorkflowOrganism(manager, kept$taxon_id, kept$organism_name, publish = FALSE)
+      }
       recordDIAWorkflowInputs(manager, c(fasta = fasta$file))
       if (!is.null(fasta$steps)) {
         target <- shiny::isolate(diaStateHistory(manager))
@@ -1161,9 +1166,11 @@ carryProtDesignLimited <- function(workflowData, experimentPaths, importArtifact
 #' else is not recorded (NULL).
 #' @param workflowData Bus holding the organism before the import.
 #' @param taxonId,organismName The window's organism boxes.
+#' @param fastaFile The FASTA file the import applies, or NULL. A recorded "fasta" source is dropped when this file is not
+#'   the recorded `fasta` input (the organism was read from an earlier file; OS-04).
 #' @return One of "user", "default", the recorded source, or NULL.
 #' @noRd
-protDesignOrganismSource <- function(workflowData, taxonId, organismName) {
+protDesignOrganismSource <- function(workflowData, taxonId, organismName, fastaFile = NULL) {
   busTaxon <- shiny::isolate(workflowData$taxon_id)
   busName <- shiny::isolate(workflowData$organism_name)
   taxon <- function(x) if (length(x) == 1L && !is.na(suppressWarnings(as.numeric(x)))) format(as.numeric(x), scientific = FALSE, trim = TRUE)
@@ -1172,7 +1179,10 @@ protDesignOrganismSource <- function(workflowData, taxonId, organismName) {
   if (busSet && identical(c(taxon(busTaxon), name(busName)), c(taxon(taxonId), name(organismName)))) {
     manager <- shiny::isolate(workflowData$state_manager)
     recorded <- if (usesDIAReferenceStates(manager)) manager$.context$snapshot$organism
-    if (identical(recorded$taxon_id, taxon(taxonId)) && identical(recorded$organism_name, name(organismName))) recorded$source else NULL
+    if (!identical(recorded$taxon_id, taxon(taxonId)) || !identical(recorded$organism_name, name(organismName))) return(NULL)
+    if (identical(recorded$source, "fasta") && length(fastaFile) == 1L && file.exists(fastaFile) &&
+        !identical(hashWorkflowFile(fastaFile), manager$.context$snapshot$file_dependencies$fasta$sha256)) return(NULL)
+    recorded$source
   } else if (!busSet && identical(c(taxon(taxonId), name(organismName)), c("9606", "Homo sapiens"))) {
     "default"
   } else if (is.null(taxon(taxonId)) || is.null(name(organismName))) NULL else "user"

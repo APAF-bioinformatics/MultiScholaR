@@ -1430,3 +1430,27 @@ test_that("KIT-048: the proteomics session's owner exists from session start wit
     # Without a source directory or the packages there is no owner and no in-memory fallback.
     expect_error(createDIASessionOwner(workflow, list(), session), class = "saved_entity_scope")
 })
+
+test_that("VAL-1203 (OS-10): a reopened native session gives the saved organism back to the bus and the design window", {
+    root <- withr::local_tempdir()
+    paths <- makeDIANativeGuiPaths(root)
+    output <- withr::local_tempdir()
+    fixture <- makeDIANativeSessionFixture(paths$source_dir)
+    manager <- fixture$manager
+    manager$.context$session_format <- "native_v1"
+    convertDIANativeLegacyCheckpoints(manager)
+    manager$.context$experiment_paths <- paths
+    recordWorkflowOrganism(manager, 562L, "Escherichia coli", source = "fasta")
+    result <- runDIANativeSessionExport(manager, fixture$metadata, output,
+        dependencies = resolveDIANativeDependencies(manager))
+    closeDIAStateAdapter(manager)
+    fresh_paths <- makeDIANativeGuiPaths(withr::local_tempdir())
+    imported <- openDIANativeSession(result$publication$archive_path, fresh_paths$source_dir)
+    workflow <- list2env(list(state_manager = WorkflowState$new(audit_enabled = FALSE)), parent = emptyenv())
+    adoptDIANativeSession(imported, workflow, makeDIANativeFixtureSession(), fresh_paths$source_dir, fresh_paths)
+    withr::defer(closeDIAStateAdapter(workflow$state_manager))
+    expect_identical(protDesignModalOrganismDefaults(workflow), list(taxon_id = 562, organism_name = "Escherichia coli"))
+    # an unedited folder import keeps the organism and its source; an edited one is the user's
+    expect_identical(protDesignOrganismSource(workflow, 562, "Escherichia coli"), "fasta")
+    expect_identical(protDesignOrganismSource(workflow, 10090, "Mus musculus"), "user")
+})
