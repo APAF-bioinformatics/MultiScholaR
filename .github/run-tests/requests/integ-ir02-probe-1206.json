@@ -1,0 +1,20 @@
+{
+  "requested_by": "VAL-1206 IR-02: DIA_LIMPA covariates normalisation method, probe base vs head",
+  "label": "VAL-1206 IR-02 probe",
+  "package_commit": "b203e1a97f99a79eef303fe7562922ff489b966c",
+  "base_commit": "c059282c6e41a2049d2de0a16477381adc2e11bf",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-integration-input.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
