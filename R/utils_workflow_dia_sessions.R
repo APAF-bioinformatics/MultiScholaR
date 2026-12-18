@@ -1044,6 +1044,7 @@ bindDIASessionOwnerType <- function(manager, format, workflow_type, workflow_dat
 #' records are saved again on the bound owner so they reach the integration input.
 #' @param pending The pending owner, still open.
 #' @param bound The bound owner.
+#' @return NULL, invisibly.
 #' @noRd
 carryReferenceMappingToBoundOwner <- function(pending, bound) {
     snapshot <- pending$.context$snapshot
