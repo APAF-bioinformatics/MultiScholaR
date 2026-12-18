@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-167 A6 re-derivation after the counted batch (VAL-1183 reader inputs; md section 2): the pinned shell derivation re-run on the pinned PRIDE and GEO files, ceiling 190 min script, about 3.2 rh; request file only",
+  "label": "KIT-167 A6 re-derivation 7142e0a2b",
+  "package_commit": "7142e0a2b2f1d30f644c5d378721b0e05c8ac9a4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/derive-v4c.R",
+      "args": [
+        "k167-a6"
+      ],
+      "env": {},
+      "out": "k167-a6",
+      "out_pattern": "(fetch-record|expected-v4b)\\.tsv$|\\.log$|(unresolved|ambiguous)-.*\\.txt$",
+      "timeout_minutes": 190
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
