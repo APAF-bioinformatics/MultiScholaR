@@ -1,0 +1,3 @@
+guard	A1	A1_fails	A2	A2_fails	A3	S5w_events_not_determined	margins_not_determined	verdict
+G1	FALSE	FALSE	FALSE	TRUE	TRUE	5	2	not adoptable
+G2	TRUE	FALSE	FALSE	TRUE	TRUE	0	11	not adoptable

@@ -1,0 +1,3 @@
+case M4
+G1: not adoptable
+G2: not adoptable

@@ -1,0 +1,3 @@
+check	arm	declared	pass
+threshold	G1	4	TRUE
+threshold	G2	1.5	TRUE
