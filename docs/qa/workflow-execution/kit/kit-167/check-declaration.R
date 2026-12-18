@@ -10,8 +10,10 @@ if (!requireNamespace("msrval", lib.loc = library_dir, quietly = TRUE)) {
 }
 .libPaths(c(library_dir, .libPaths()))
 ev <- "docs/qa/workflow-execution/kit/kit-167/evidence"
+n_error <- 0L
 step <- function(id, expr) {
     r <- tryCatch({ force(expr); "OK" }, error = function(e) paste0("ERROR class=", class(e)[1L]))
+    if (startsWith(r, "ERROR")) n_error <<- n_error + 1L
     cat(sprintf("KIT167DECL step=%s status=%s\n", id, r))
     invisible(r)
 }
@@ -34,3 +36,4 @@ if (!is.null(chk)) {
     step("manifest", msrval::valReadManifest(file.path(ev, stage, decl$inputs$path)))
 }
 cat("KIT167DECL done\n")
+if (n_error > 0L) quit(status = 1L)
