@@ -374,7 +374,9 @@ getUniprotAnnotationsFull <- function(data_tbl,
 #' @param identifiers The protein identifiers of the data (character; groups may list accessions joined by `;`), or
 #'   NULL for every accession of the FASTA table.
 #' @param fasta The FASTA table (`aa_seq_tbl_final`: `database_id`, `gene_name`), or NULL.
-#' @return The annotation table with a row for each filled accession that it did not list; its attributes are kept.
+#' @return The annotation table with a row for each filled accession that it did not list; its attributes are kept, and
+#'   attribute `fasta_named_entries` (VAL-1204) lists the accessions whose gene name came from the FASTA (those of an
+#'   earlier fill kept; absent when none did).
 #' @noRd
 fillAnnotationGeneNamesFromFasta <- function(annotations, identifiers, fasta) {
   if (!is.data.frame(fasta) || !all(c("database_id", "gene_name") %in% names(fasta))) return(annotations)
@@ -396,6 +398,8 @@ fillAnnotationGeneNamesFromFasta <- function(annotations, identifiers, fasta) {
   kept <- attributes(annotations)
   if (nrow(added)) annotations <- dplyr::bind_rows(annotations, added)
   for (name in setdiff(names(kept), c("names", "row.names", "class"))) attr(annotations, name) <- kept[[name]]
+  # VAL-1204: the source of each gene name, carried to the enrichment's count.
+  attr(annotations, "fasta_named_entries") <- unique(c(kept$fasta_named_entries, entry[fill_existing], added$Entry))
   annotations
 }
 

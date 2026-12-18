@@ -332,3 +332,87 @@ test_that("KIT-208 T13 (guard, I07): an annotation entry with an empty name take
     expect_identical(as.character(da$gene_name[at]), paste0("GENE", match(da$uniprot_acc[at], entries)))
     expect_identical(as.character(da$gene_name[!at]), k208FirstName(full, da$uniprot_acc[!at]))
 })
+
+# --- VAL-1204 (VAL-820 (1)): the count of gene names taken from the FASTA --------------------------------------------
+
+#' `k208Annotations()` with the names of `blank` entries removed, then filled from a FASTA table that names them
+#' `FASTA<i>` (the design step's own fill), as `list(annotations, fasta, entries)`
+k1204Filled <- function(blank_entries) {
+    full <- k208Annotations()
+    full$gene_names[full$Entry %in% blank_entries] <- ""
+    fasta <- data.frame(database_id = blank_entries, gene_name = paste0("FASTA", seq_along(blank_entries)),
+        stringsAsFactors = FALSE)
+    fillAnnotationGeneNamesFromFasta(full, NULL, fasta)
+}
+
+test_that("VAL-1204 T1: the fill records which accessions took their gene name from the FASTA", {
+    k208Offline()
+    full <- k208Annotations()
+    blank <- full$Entry[1:3]
+    full$gene_names[full$Entry %in% blank] <- c("", NA, "")
+    fasta <- data.frame(database_id = c(blank, "NOTINTABLE", full$Entry[4]), gene_name = c("X1", "X2", "X3", "X4", "IGNORED"),
+        stringsAsFactors = FALSE)
+    filled <- fillAnnotationGeneNamesFromFasta(full, NULL, fasta)
+    expect_setequal(attr(filled, "fasta_named_entries"), c(blank, "NOTINTABLE")) # base: no attribute
+    expect_false(full$Entry[4] %in% attr(filled, "fasta_named_entries")) # UniProt's own name is kept and not counted
+    # a second fill (the display copy over a filled table) keeps the first fill's accessions
+    again <- fillAnnotationGeneNamesFromFasta(filled, NULL, fasta)
+    expect_setequal(attr(again, "fasta_named_entries"), attr(filled, "fasta_named_entries"))
+    # no FASTA name taken: no attribute
+    expect_null(attr(fillAnnotationGeneNamesFromFasta(k208Annotations(), NULL, fasta[5, ]), "fasta_named_entries"))
+})
+
+test_that("VAL-1204 T2: the count of a run with a mix of UniProt and FASTA names, in the query and the background", {
+    k208Offline()
+    roles <- k208Roles()
+    up <- roles$entry[roles$role == "p_term"]
+    down <- roles$entry[roles$role == "d_term"]
+    other <- setdiff(roles$entry, c(up, down))
+    chosen <- c(up[1:4], down[1:2], other[1:3]) # 4 in the up list, 2 in the down list, 3 in neither
+    project <- k208Project(withr::local_tempdir(), annotations = k1204Filled(chosen))
+    expect_null(project$error)
+    expect_identical(project$gost, c(rep("25,70", 5L), rep("10,70", 5L))) # the lists sent are unchanged
+    expect_identical(project$outcomes$enrichment_fasta_gene_names, "B_vs_A: query 6 of 35, background 9 of 70")
+    texts <- vapply(project$notes, function(note) note$text, "")
+    shown <- texts[grepl("taken from the FASTA", texts, fixed = TRUE)]
+    expect_length(shown, 1L)
+    expect_match(shown, "B_vs_A: query 6 of 35, background 9 of 70", fixed = TRUE)
+})
+
+test_that("VAL-1204 T3: no gene name from the FASTA is reported as zero", {
+    k208Offline()
+    project <- k208Project(withr::local_tempdir(), annotations = k208Annotations())
+    expect_null(project$error)
+    expect_identical(project$outcomes$enrichment_fasta_gene_names, "B_vs_A: query 0 of 35, background 0 of 70")
+    texts <- vapply(project$notes, function(note) note$text, "")
+    expect_identical(sum(grepl("query 0 of 35, background 0 of 70", texts, fixed = TRUE)), 1L)
+})
+
+test_that("VAL-1204 T4: the clusterProfiler route uses no gene names and records no count", {
+    k208Offline()
+    project <- k208Project(withr::local_tempdir(), annotations = k208Annotations(), taxon = "999999")
+    expect_null(project$error)
+    expect_null(project$outcomes$enrichment_fasta_gene_names)
+})
+
+test_that("VAL-1204 T5: the count is in the download summary, in the step's record and in the analysis record's outcomes", {
+    k208Offline()
+    roles <- k208Roles()
+    project <- k208Project(withr::local_tempdir(), annotations = k1204Filled(roles$entry[roles$role == "p_term"][1:2]))
+    recorded <- project$outcomes$enrichment_fasta_gene_names
+    expect_identical(recorded, "B_vs_A: query 2 of 35, background 2 of 70")
+    summary_of <- function(counts, contrast = "B_vs_A") {
+        written <- NULL
+        writeProtEnrichResultsDownloadArchive(file = tempfile(fileext = ".zip"), selectedContrast = contrast,
+            methodInfo = list(method = "gprofiler2", species_name = "Homo sapiens"), organismTaxid = "9606",
+            upCutoff = 0, downCutoff = 0, qCutoff = 0.05, tempDir = withr::local_tempdir(.local_envir = parent.frame()),
+            writeLinesFn = function(text, path) if (grepl("summary", path)) written <<- text,
+            zipFn = function(...) invisible(NULL), fastaGeneNames = counts)
+        written
+    }
+    expect_true(grepl("Gene names taken from the FASTA file because UniProt gave none, comparison B_vs_A: query 2 of 35, background 2 of 70.",
+        summary_of(recorded), fixed = TRUE))
+    expect_true(grepl("query 0 of 35, background 0 of 70.", summary_of("B_vs_A: query 0 of 35, background 0 of 70"), fixed = TRUE))
+    expect_false(grepl("taken from the FASTA", summary_of(NULL), fixed = TRUE)) # no count recorded: as before
+    expect_false(grepl("C_vs_A", summary_of(paste0(recorded, "; C_vs_A: query 1 of 5, background 1 of 9")), fixed = TRUE))
+})
