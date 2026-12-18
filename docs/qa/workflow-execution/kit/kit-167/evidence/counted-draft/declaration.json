@@ -2,7 +2,7 @@
   "schema": "msrval.declaration.v1",
   "ticket": "KIT-167",
   "stage": "counted",
-  "revision": "draft-2",
+  "revision": "draft-3",
   "date": "2026-12-18",
   "release_commit": "47a2b795985ef01f064de876953e784be6c9bb47",
   "harness_tree": "ddf9fe35c01a2de345e612882c0b8c241e554769",
@@ -22,7 +22,7 @@
     },
     {
       "path": "arms-k167.R",
-      "sha256": "c90128e4f6f58a36f55a90e12e9ab7638e85f1dde51148c0ad39243174cfa9ed"
+      "sha256": "6f46d796bcf80bed0fe3e5c879c20a94027a01d807108af882b5591fcb509f13"
     },
     {
       "path": "construct-v8.R",
@@ -46,11 +46,11 @@
     },
     {
       "path": "gate-f7.R",
-      "sha256": "dafbba5931939f78e2466d1423fde670810db13a3c74d1ee340d0425e381d237"
+      "sha256": "80c62551f516acee3ca7f24aa99840167e459c093c1df3063660fe690a66515f"
     },
     {
       "path": "gate-v9.R",
-      "sha256": "9a3babd7fccc80cf2f8ce5ffcf62e65f0dd2dccd2aaa3275d8a81516a7f25aad"
+      "sha256": "c4dc23708f025ebf84bc2223a9e45c03a3d1838d8b60ab7c0a1f56968212ed54"
     },
     {
       "path": "plan-reader.R",
@@ -58,7 +58,7 @@
     },
     {
       "path": "counted-reader.R",
-      "sha256": "5d675ebb7f99c520d0a80df755f49afba8c7e33dd58a724b829a6357d80a6b85"
+      "sha256": "af16c5738634702426b0130a25eb7a7bb0cacd1cd6a4a224773cf623da12e28e"
     },
     {
       "path": "expected-v4.tsv",
@@ -98,7 +98,7 @@
     },
     {
       "path": "design-invocations.tsv",
-      "sha256": "406eb0a525cdc302e40db825cf459177e348ae42a3bdbfaee0887f80da42d7bf"
+      "sha256": "20dd0b26600fac37ace885ccba93d8dafbd74be5d3dbc3c07e193f42d282a3f0"
     },
     {
       "path": "expected-cells.tsv",
@@ -614,6 +614,10 @@
     {
       "path": "gate-f7.R",
       "reason": "k167E8Decide fails closed; exact-limit note; per-seed lines and the frozen per-seed sentence (K167C-03, K167S-11, K167D-06)"
+    },
+    {
+      "path": "gate-v9.R",
+      "reason": "differs from the lifecycle: see declaration.md section 3"
     },
     {
       "path": "groups-v1.tsv",

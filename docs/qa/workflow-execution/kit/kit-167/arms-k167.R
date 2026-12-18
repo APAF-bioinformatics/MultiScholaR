@@ -583,7 +583,10 @@ k167CntV5 <- function(unit, inputs) {
     sheet <- readxl::read_excel(inputs$files$dia, sheet = "AllProteinsNorm", col_types = "text")
     if (!all(c("Name", "Uniprot") %in% names(sheet))) stop("the DIA workbook lacks the columns Name and Uniprot")
     got <- !is.na(sheet$Uniprot)
-    hits <- data.frame(strain_accession = sheet$Name[got], authors_accession = sheet$Uniprot[got], stringsAsFactors = FALSE)
+    # the authors' accession as F3 normalised it when it built authors-accession-upi.tsv (pass2-inputs.R): `sp|..|..` reduced to
+    # the accession, whitespace trimmed, the isoform suffix `-n` removed (K167D-17)
+    authors <- sub("-[0-9]+$", "", trimws(sub("^(sp|tr)\\|([^|]+)\\|.*$", "\\2", sheet$Uniprot[got])))
+    hits <- data.frame(strain_accession = sheet$Name[got], authors_accession = authors, stringsAsFactors = FALSE)
     k167Step("map")
     if (is.na(K167_AUTHORS_PROTEOME[[s]])) {
         lines <- readLines(inputs$files$fasta, warn = FALSE)

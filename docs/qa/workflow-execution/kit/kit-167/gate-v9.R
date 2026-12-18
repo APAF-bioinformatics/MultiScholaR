@@ -10,6 +10,7 @@ K167_V9_FLOOR <- 0.80
 #' @param regimes The classifier's regime table (`msrval::valClassifierRegimes()`).
 #' @return list(decision "pass"/"fail"/"no_decision", ci_low, ci_high, estimate, regime, reason)
 k167V9Decide <- function(v9, regimes, conf = 0.95, floor = K167_V9_FLOOR, accept_flagged = NULL) {
+    force(regimes)   # K167D-14: a regimes error stops here; it is never swallowed as a "no_decision" by the tryCatch below
     no <- function(reason) list(decision = "no_decision", ci_low = NA_real_, ci_high = NA_real_,
                                 estimate = v9$share, regime = NA_character_, reason = reason)
     jk <- msrval::valJackknife(full = v9$share, deletions = v9$deletions, conf = conf, form = "key_block",

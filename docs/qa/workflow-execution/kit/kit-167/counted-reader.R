@@ -3,7 +3,10 @@
 # plan-reader.R, gate-f7.R, gate-v9.R, checks.R and arms-k167.R. Pure over tables (`k167CountedDecide`); `k167ReadRun`
 # and the command-line driver read the published run folders.
 #
-#   Rscript counted-reader.R <runs dir> <evidence dir> <package commit> <harness tree> <declaration commit> [<windows log>]
+#   Rscript <stage folder>/counted-reader.R <runs dir> <stage folder> <package commit> <harness tree> <declaration commit> [<windows log> [<output dir>]]
+# The stage folder is `evidence/counted`: the reader sources its own pinned code copies and tables from it (not from the
+# kit folder), and takes the regime evidence from the stage folder's parent (`evidence`, where `lifecycle/ticket-coverage.tsv`
+# is). A regimes error stops the reader; it is never read as a V9 "no_decision" (K167D-14).
 #
 # F6 passed on all four references (feasibility.md), so V9 carries its criterion on every strain.
 
@@ -16,12 +19,73 @@ k167ReadRun <- function(dir) {
     rd <- function(f) utils::read.delim(file.path(dir, f), colClasses = "character", na.strings = character(),
                                         quote = "", stringsAsFactors = FALSE)
     prov <- jsonlite::fromJSON(file.path(dir, "provenance.json"), simplifyVector = FALSE)
-    list(cells = rd("cells.tsv"), calls = rd("calls.tsv"), metrics = rd("metrics.tsv"),
+    list(cells = rd("cells.tsv"), calls = rd("calls.tsv"), metrics = rd("metrics.tsv"), scored = k167ReadScored(dir),
          provenance = data.frame(request = basename(dir), phase = as.character(prov$phase),
                                  package_commit = as.character(prov$code$package_commit),
                                  harness_tree = as.character(prov$code$harness$tree),
                                  declaration_commit = as.character(prov$code$declaration$commit),
                                  stringsAsFactors = FALSE))
+}
+
+#' The rows of `scored.tsv.gz` that carry a class and belong to their own unit (the V8 construction keys); NULL when the folder has
+#' no scored table (a check invocation publishes one too, but without V8 classes)
+k167ReadScored <- function(dir) {
+    f <- file.path(dir, "scored.tsv.gz")
+    if (!file.exists(f)) return(NULL)
+    x <- utils::read.delim(gzfile(f), colClasses = c(unit = "character", key = "character", class = "character"),
+                           na.strings = "NA", quote = "", stringsAsFactors = FALSE)
+    x <- x[!is.na(x$class) & startsWith(x$key, paste0(x$unit, "|")), c("unit", "key", "class", "estimate", "p", "called_own"), drop = FALSE]
+    x$called_own <- as.logical(x$called_own)
+    x
+}
+
+#' K167D-15 (ticket rows A3 and 6.3): the descriptive V8 results derived from the published `metrics.tsv` and `scored.tsv.gz`, per
+#' reference: the per-rate and indel rows of E8a, E8c, E8b and the distinct wrong-partner events beside E8a; E8h with its exact
+#' interval and the identity floors 40, 60 and 80 percent; E8d with its per-class counts; and the lists (E8a wrong pairs, E8h false
+#' pairs with their identity, E8d deviations). Nothing here decides anything. Fails closed when a V8 run has no scored table.
+k167E8Lists <- function(runs, metrics, v8_units) {
+    scored <- do.call(rbind, lapply(runs, `[[`, "scored"))
+    if (is.null(scored) || !nrow(scored)) stop("k167E8Lists: no scored table with V8 classes; no result", call. = FALSE)
+    lines <- character()
+    lists <- list()
+    for (r in unique(v8_units$reference)) {
+        units <- v8_units$unit[v8_units$reference == r]
+        rows <- scored[scored$unit %in% units, , drop = FALSE]
+        if (!nrow(rows)) stop(sprintf("k167E8Lists: no scored rows for %s; no result", r), call. = FALSE)
+        calls <- k167RowsToCalls(data.frame(key = rows$key, class = rows$class, called_own = rows$called_own, estimate = rows$estimate,
+                                            p = rows$p, stringsAsFactors = FALSE))
+        # per-rate and indel rows (pooled over the reference's units) and the distinct wrong-partner events
+        for (id in c("e8a", "e8c")) {
+            st <- metrics$status[metrics$metric == id & metrics$unit %in% units]
+            tot <- Reduce(`+`, lapply(st, function(s) { v <- k167E8ParseStatus(s); v[order(names(v))] }))
+            lines <- c(lines, sprintf("%s %s pooled counts: %s", r, toupper(id), paste(sprintf("%s=%d", names(tot), as.integer(tot)), collapse = " ")))
+        }
+        b <- k167E8b(calls)
+        lines <- c(lines, sprintf("%s E8B (descriptive beside its rule): %d of %d class (b) proteins called one_to_one; %d of %d where a candidate paralogue was left",
+                                  r, b$called, b$n, b$called_left, b$n_left))
+        a <- k167E8a(calls)
+        wrong <- calls[calls$key %in% a$wrong_keys, c("key", "class", "partner", "pident"), drop = FALSE]
+        lists[[paste0("e8a_wrong_pairs_", r)]] <- wrong
+        lines <- c(lines, sprintf("%s E8A: %d wrong partners in %d calls, %d distinct events (list: %d rows)", r, a$wrong, a$calls, a$events, nrow(wrong)))
+        h <- k167E8h(calls)
+        for (fl in list(NULL, 40, 60, 80)) {
+            hf <- k167E8h(calls, floor = fl)
+            ci <- msrval::valInterval(as.integer(hf$called), "clopper_pearson", conf = 0.95, n = as.integer(hf$n), scope = "within_run")
+            lines <- c(lines, sprintf("%s E8H%s: %d of %d disjoint proteins called one_to_one (every call false), exact 95%% interval %.6f to %.6f",
+                                      r, if (is.null(fl)) " (no floor)" else sprintf(" (identity >= %d%%)", fl), hf$called, hf$n, ci$ci_low, ci$ci_high))
+        }
+        lists[[paste0("e8h_false_pairs_", r)]] <- h$pairs
+        d <- k167E8d(calls)
+        lines <- c(lines, sprintf("%s E8D class %s: %d of %d as expected (%s)", r, d$kind, d$n_as_expected, d$n, d$expected))
+        kind <- k167ClassKind(calls$class)
+        want <- unname(K167_EXPECTED_STATUS[kind])
+        off <- !is.na(want) & !is.na(calls$status) & calls$status != want
+        dev <- calls[off, c("key", "class", "status"), drop = FALSE]
+        dev$expected <- want[off]
+        lists[[paste0("e8d_deviations_", r)]] <- dev
+        lines <- c(lines, sprintf("%s E8D: %d deviations listed (descriptive, no rule)", r, nrow(dev)))
+    }
+    list(lines = lines, lists = lists)
 }
 
 #' V7's Linux lines rendered from the eight V6 `map` units at threads 1 and 4 (route (i) of K167D-08): six lines per
@@ -58,8 +122,10 @@ k167CountedDecide <- function(runs, plan, expected, expect, v4_expected, regimes
     utils::write.table(metrics, mpath, sep = "\t", quote = FALSE, row.names = FALSE)
     e8 <- stats::setNames(lapply(unique(v8_units$reference), function(r) k167E8Decide(mpath, v8_units$unit[v8_units$reference == r])),
                           unique(v8_units$reference))
-    for (r in names(e8)) lines <- c(lines, k167E8Note(e8[[r]])[1:3], k167E8PerSeedLines(e8[[r]], r))
+    for (r in names(e8)) lines <- c(lines, k167E8Note(e8[[r]], r)[1:3], k167E8PerSeedLines(e8[[r]], r))
     lines <- c(lines, "The harness's comparisons.tsv carries a run-level paired_t row per metric: informational, not the E8 interval.")
+    desc <- k167E8Lists(runs, metrics, v8_units)
+    lines <- c(lines, desc$lines)
     # ---- V1 (i) to (iv) per reference ----
     refs <- unname(K167_STRAIN_REFERENCE)
     v1 <- k167ReadCheckFields(calls, paste0("v1_", refs), K167_V1_FIELDS)
@@ -135,25 +201,32 @@ k167CountedDecide <- function(runs, plan, expected, expect, v4_expected, regimes
     }))
     lines <- c(lines, sprintf("%s: share %.4f, jackknife lower limit %s, shuffled control %.4f (limit 0.05): %s", v9t$unit,
                               v9t$share, format(v9t$ci_low, digits = 4), v9t$control, v9t$verdict))
-    list(ok = TRUE, lines = lines, e8 = e8, v1 = v1t, v2 = v2, v4 = cmp, v7 = v7, determinism = stats::setNames(det, strains), v9 = v9t)
+    list(ok = TRUE, lines = lines, lists = desc$lists, e8 = e8, v1 = v1t, v2 = v2, v4 = cmp, v7 = v7, determinism = stats::setNames(det, strains), v9 = v9t)
 }
 
 if (sys.nframe() == 0L && length(commandArgs(trailingOnly = TRUE)) >= 5L) {
     a <- commandArgs(trailingOnly = TRUE)
-    kit <- "docs/qa/workflow-execution/kit/kit-167"
-    for (f in c("plan-reader.R", "gate-f7.R", "gate-v9.R", "checks.R", "arms-k167.R", "construct-v8.R")) source(file.path(kit, f))
-    ev <- a[[2L]]
-    plan <- utils::read.delim(file.path(ev, "design-invocations.tsv"), colClasses = "character")
-    expected <- utils::read.delim(file.path(ev, "expected-cells.tsv"), colClasses = "character")
+    stage <- normalizePath(a[[2L]], mustWork = TRUE)
+    evidence <- dirname(stage)
+    for (f in c("plan-reader.R", "gate-f7.R", "gate-v9.R", "checks.R", "arms-k167.R", "construct-v8.R", "score-k167.R")) {
+        source(file.path(stage, f))
+    }
+    plan <- utils::read.delim(file.path(stage, "design-invocations.tsv"), colClasses = "character")
+    expected <- utils::read.delim(file.path(stage, "expected-cells.tsv"), colClasses = "character")
     runs <- stats::setNames(lapply(plan$request, function(r) k167ReadRun(file.path(a[[1L]], r))), plan$request)
-    v4 <- rbind(utils::read.delim(file.path(kit, "expected-v4.tsv"), colClasses = "character"),
-                utils::read.delim(file.path(kit, "v4-retrieval", "expected-v4b.tsv"), colClasses = "character"))
+    v4 <- rbind(utils::read.delim(file.path(stage, "expected-v4.tsv"), colClasses = "character"),
+                utils::read.delim(file.path(stage, "expected-v4b.tsv"), colClasses = "character"))
     v8 <- do.call(rbind, lapply(K167_V8_REFERENCES, function(r) data.frame(
-        unit = utils::read.delim(file.path(ev, sprintf("units-v8_%s.tsv", r)), colClasses = "character")$unit, reference = r)))
-    win <- if (length(a) >= 6L) readLines(a[[6L]], warn = FALSE) else NULL
+        unit = utils::read.delim(file.path(stage, sprintf("units-v8_%s.tsv", r)), colClasses = "character")$unit, reference = r)))
+    win <- if (length(a) >= 6L && nzchar(a[[6L]])) readLines(a[[6L]], warn = FALSE) else NULL
     if (!is.null(win)) win <- sub("^[^K]*(KIT167 )", "\\1", win)
+    # the regimes are built here, eagerly: an error stops the reader (K167D-14), it is never a V9 no_decision
+    regimes <- msrval::valClassifierRegimes(jsonlite::fromJSON(file.path(stage, "declaration.json"), simplifyVector = FALSE), evidence)
     res <- k167CountedDecide(runs, plan, expected, list(phase = "counted", package_commit = a[[3L]], harness_tree = a[[4L]],
-                             declaration_commit = a[[5L]]), v4, msrval::valClassifierRegimes(
-                                 jsonlite::fromJSON(file.path(ev, "declaration.json"), simplifyVector = FALSE), ev), win, v8)
+                             declaration_commit = a[[5L]]), v4, regimes, win, v8)
     cat(res$lines, sep = "\n")
+    if (length(a) >= 7L && nzchar(a[[7L]])) {
+        dir.create(a[[7L]], showWarnings = FALSE, recursive = TRUE)
+        for (n in names(res$lists)) utils::write.table(res$lists[[n]], file.path(a[[7L]], paste0(n, ".tsv")), sep = "\t", quote = FALSE, row.names = FALSE)
+    }
 }

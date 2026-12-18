@@ -152,4 +152,31 @@ test_that("T-CP-1: the nine counted invocations run through valRunPhase on synth
     short[["c-checks_det"]]$cells <- short[["c-checks_det"]]$cells[-1L, ]
     expect_error(rdr$k167CountedDecide(short, plan, exp, expect, e4, regimes, win, v8), "no result")
     expect_identical(rdr$k167CountedDecide(read_runs, plan, exp, expect, e4, regimes, win[-1L], v8)$v7$result, "no_result")
+
+    # K167D-14: the pinned command line, run on the published folders laid out as the frozen stage (`evidence/counted` beside
+    # `evidence/lifecycle`), gives V9 `pass` and a clean exit; with the regimes evidence missing it stops instead of reporting no_decision.
+    stage <- file.path(root, "evidence", "counted")
+    dir.create(stage, recursive = TRUE)
+    dir.create(file.path(root, "evidence", "lifecycle"))
+    for (f in c("declaration.json", "declaration.md", "design-invocations.tsv", "expected-cells.tsv")) file.copy(file.path(D, f), stage)
+    for (x in decl$code) file.copy(where(x$path), file.path(stage, x$path))
+    for (f in c("ticket-coverage.tsv", "ticket-coverage-cells.tsv")) file.copy(file.path(k167Dir(), "evidence", "lifecycle", f), file.path(root, "evidence", "lifecycle", f))
+    winlog <- file.path(root, "win.log")
+    writeLines(paste0("2026-12-18T03:00:00.0000000Z ", win), winlog)
+    cli <- function(...) {
+        out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c(file.path(stage, "counted-reader.R"), runs, stage, pv$package_commit,
+                                       pv$harness_tree, pv$declaration_commit, winlog, ...), stdout = TRUE, stderr = TRUE,
+                                       env = paste0("R_LIBS=", paste(.libPaths(), collapse = .Platform$path.sep))))
+        list(out = out, status = attr(out, "status") %||% 0L)
+    }
+    `%||%` <- function(a, b) if (is.null(a)) b else a
+    ok <- cli(file.path(root, "lists"))
+    expect_identical(ok$status, 0L, info = paste(utils::tail(ok$out, 5L), collapse = "\n"))
+    expect_true(any(grepl("^v9_B36: .*: pass$", ok$out)), info = paste(utils::tail(ok$out, 12L), collapse = "\n"))
+    expect_false(any(grepl("no_decision", ok$out)))
+    expect_true(file.exists(file.path(root, "lists", "e8h_false_pairs_UP000000625.tsv")))
+    file.remove(file.path(root, "evidence", "lifecycle", "ticket-coverage.tsv"))
+    bad <- cli()
+    expect_false(identical(bad$status, 0L))
+    expect_false(any(grepl("no_decision", bad$out)))
 })

@@ -111,12 +111,12 @@ k167E8Decide <- function(path, units) {
 #' limit computed here; the harness's own run-level row (`paired_t` over the per-unit rates, in comparisons.tsv and
 #' results.md) is informational and never the E8 interval.
 #' @param decided the value of `k167E8Decide`
-k167E8Note <- function(decided) {
+k167E8Note <- function(decided, reference = NULL) {
     side <- function(id) K167_E8_RULE[[id]]$side
     c(vapply(names(decided), function(id) {
         d <- decided[[id]]
-        sprintf("%s: exact Clopper-Pearson limit over %d pooled keys (gate-f7.R k167E8Interval, scope within_run): %s limit %.6f against %s; per-seed rule %s; claim %s",
-                toupper(id), d$n, side(id), if (side(id) == "upper") d$ci_high else d$ci_low,
+        sprintf("%s%s: exact Clopper-Pearson limit over %d pooled keys (gate-f7.R k167E8Interval, scope within_run): %s limit %.6f against %s; per-seed rule %s; claim %s",
+                if (is.null(reference)) "" else paste0(reference, " "), toupper(id), d$n, side(id), if (side(id) == "upper") d$ci_high else d$ci_low,
                 format(K167_E8_RULE[[id]]$margin), if (d$per_seed_ok) "holds" else "fails", if (d$pass) "holds" else "fails")
     }, ""),
       "The harness's comparisons.tsv and results.md carry a run-level paired_t row over the per-unit rates for each of these metrics: it is informational, it is not the E8 interval, and it decides nothing.")

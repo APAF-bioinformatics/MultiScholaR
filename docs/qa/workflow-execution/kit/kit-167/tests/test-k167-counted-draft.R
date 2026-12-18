@@ -100,11 +100,11 @@ test_that("T-CD-4: the draft's pins equal the files; only the known values are P
 
 test_that("T-CD-5: each job's script timeouts plus the 14 min set-up equal its section-11 ceiling (K167P-05, K167D-09)", {
     plan <- readTsv("design-invocations.tsv")
-    ceiling <- c(L1 = 180, L2 = 90, L3 = 60, L4 = 280)
+    ceiling <- c(L1 = 235, L2 = 90, L3 = 60, L4 = 280)          # L1 re-sized at the freeze audit (K167D-16)
     got <- tapply(as.numeric(plan$script_timeout_minutes), plan$job, sum) + 14
     expect_identical(sort(names(got)), sort(names(ceiling)))
     expect_equal(as.numeric(got[names(ceiling)]), as.numeric(ceiling))
-    expect_equal(sum(ceiling) + 200, 810)              # with the Windows leg's 200 min: 13.5 rh
+    expect_equal(sum(ceiling) + 300, 965)              # with the Windows job limit of 300 min: 16.08 rh (K167D-18)
 })
 
 test_that("T-CD-6: the determinism repeat is V6 at threads 1, as K167M-14 says, and the thread parse reads it (K167D-12)", {

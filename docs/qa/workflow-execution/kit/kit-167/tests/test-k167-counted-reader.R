@@ -41,6 +41,21 @@ cr_chk_text <- function(unit) {
            v10 = v(500L, list(reproduced = 490L)))
 }
 
+cr_scored <- function(u) {
+    n <- 8L
+    src <- sprintf("P%05d", 1:n)
+    kind <- c("a", "a", "b", "c_copy", "d", "h1", "h1", "h1")
+    cls <- c(k167ClassOfStub("a", src[1], 0.05, 0L), k167ClassOfStub("a", src[2], 0.1, 1L), k167ClassOfStub("b", src[3]),
+             k167ClassOfStub("c_copy", src[4], 0.05, 0L), k167ClassOfStub("d", src[5], 0.05, 0L), paste0("h1|", src[6:8]))
+    st <- c("one_to_one", "one_to_one", "one_to_one", "tie", "below_threshold", "one_to_one", "no_hit", "one_to_one")
+    one <- st == "one_to_one"
+    partner <- ifelse(one, match(c(src[1], src[2], src[3], NA, NA, "P00099", NA, "P00098"), rdr$k167AccOrder()), NA)
+    est <- ifelse(one, partner, 0) + 1e8 * match(st, rdr$K167_STATUS_LEVELS)
+    data.frame(unit = u, key = paste0(u, "|M", sprintf("%06d", 1:n)), class = cls, estimate = est, p = ifelse(one, 0.55 + 0.1 * (1:n), 1),
+               called_own = one, stringsAsFactors = FALSE)
+}
+k167ClassOfStub <- function(kind, src, rate = NA_real_, indel = NA) rdr$k167ClassOf(kind, src, rate, indel)
+
 cr_runs <- function(per_seed_bad = FALSE) {
     plan <- cr_text("design-invocations.tsv")
     exp <- cr_text("expected-cells.tsv")
@@ -59,7 +74,8 @@ cr_runs <- function(per_seed_bad = FALSE) {
                                       "n=1000;right=990", "n=100;called=1"), stringsAsFactors = FALSE)
             }))
         } else data.frame(metric = character(), unit = character(), status = character())
-        list(cells = data.frame(unit = e$unit, arm = e$arm, exit = "completed", stringsAsFactors = FALSE), calls = calls, metrics = metrics,
+        scored <- if (all(e$arm == "map")) do.call(rbind, lapply(e$unit, cr_scored)) else NULL
+        list(cells = data.frame(unit = e$unit, arm = e$arm, exit = "completed", stringsAsFactors = FALSE), calls = calls, metrics = metrics, scored = scored,
              provenance = data.frame(request = rq, phase = "counted", package_commit = "pc", harness_tree = "ht",
                                      declaration_commit = "dc", stringsAsFactors = FALSE))
     }), plan$request)
@@ -101,6 +117,12 @@ test_that("T-CR-1: synthetic counted runs give every verdict, the per-seed rates
     txt <- paste(res$lines, collapse = "\n")
     expect_match(txt, "UP000000625_s1_main 0/1000 = 0.000000", fixed = TRUE)         # per-seed counts beside the verdict
     expect_false(grepl("per-seed rule failed: no claim", txt, fixed = TRUE))
+    expect_match(txt, "UP000000625 E8A: exact Clopper-Pearson", fixed = TRUE)          # the E8 note names its reference (K167D-19)
+    expect_match(txt, "E8H (identity >= 60%)", fixed = TRUE)                            # K167D-15: derived, descriptive lists
+    expect_true(nrow(res$lists[["e8h_false_pairs_UP000000625"]]) > 0L)
+    expect_true(all(c("key", "partner", "pident") %in% names(res$lists[["e8h_false_pairs_UP000000625"]])))
+    expect_true(nrow(res$lists[["e8d_deviations_UP000000625"]]) > 0L)
+    expect_true("key" %in% names(res$lists[["e8a_wrong_pairs_UP000000625"]]))
     expect_match(txt, "V4: 76 of 76 items equal", fixed = TRUE)
 })
 

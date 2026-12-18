@@ -134,6 +134,7 @@ test_that("T-CA-6: the V5 arm reads the DIA sheet's Name and Uniprot columns and
     n <- 20L
     sheet <- data.frame(Protein = sprintf("x|WP_%03d.1", seq_len(n)), Name = sprintf("WP_%03d.1", seq_len(n)),
                         Uniprot = c(sprintf("A%05d", seq_len(n - 2L)), NA, NA), stringsAsFactors = FALSE)
+    sheet$Uniprot[4:6] <- c("sp|A00004|X_KLEPN", " A00005 ", "A00006-2")      # F3's normalisation: prefix, padding, isoform (K167D-17)
     xl <- file.path(dir, "r.xlsx")
     openxlsx::write.xlsx(list(AllProteinsNorm = sheet, `Comp 1` = sheet[1:3, ]), xl)
     writeLines(c(">UPI0000000001 status=active", "MKTAYIAKQR", ">UPI0000000002 status=active", "MKTAYIAKQRQ"), file.path(dir, "auth.fasta"))
