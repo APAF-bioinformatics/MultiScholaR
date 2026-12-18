@@ -1,0 +1,21 @@
+{
+  "requested_by": "VAL-1203 correction: the new tests alone on the staging base plus the test files only, to show them failing by assertion",
+  "label": "organism-source-1203 tests only ea51695f on staging 9bc712987",
+  "package_commit": "ea51695fe913c3503d2258e99f360991761cab06",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-val1203-organism-source.R",
+    "test-workflow-native-session.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

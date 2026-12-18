@@ -1,0 +1,38 @@
+{
+  "requested_by": "VAL-1203 item 4 correction pass (OS-01..OS-10): new tests, kit247 and gui-entry-proteomics at 120 min, dependents, head vs staging base",
+  "label": "organism-source-1203 correction 6d02b777 vs staging 9bc712987",
+  "package_commit": "6d02b777c115a541bffe5e042e656dd80f29e82b",
+  "base_commit": "9bc712987fdb04968547a97fb729ae597978fde8",
+  "tools_ref": "",
+  "tests": [
+    "test-val1203-organism-source.R",
+    "test-workflow-native-session.R",
+    "test-kit247-design-resave.R",
+    "test-gui-entry-proteomics.R",
+    "test-workflow-gui-memory-lifetimes.R",
+    "test-kit359-group-order.R",
+    "test-kit415-maxquant-import-options.R",
+    "test-kit313-replay-091-records.R",
+    "test-kit368-builder-adopts-import.R",
+    "test-kit353-r13-refused-import.R",
+    "test-kit250-organism-dialog.R",
+    "test-kit265-organism-routes.R",
+    "test-kit415-organism-filter-save-design.R",
+    "test-kit419-import-summary-after-filter.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-prot-01d-import-module-characterization.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 120,
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
