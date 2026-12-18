@@ -215,8 +215,12 @@ importDIANNData <- function(filepath, use_precursor_norm = TRUE) {
     } else {
       # VAL-1184 D1: run names are labels, never numbers. vroom types a purely numeric run name ("50590") as double, which
       # then fails the join against the character design matrix; a parquet report already holds them as text.
-      vroom::vroom(filepath, col_types = vroom::cols(Run = vroom::col_character(), .default = vroom::col_guess()),
-                   show_col_types = FALSE)
+      # A report without a Run column is refused below; vroom's warning about the unmatched name is not repeated.
+      suppressWarnings(
+        vroom::vroom(filepath, col_types = vroom::cols(Run = vroom::col_character(), .default = vroom::col_guess()),
+                     show_col_types = FALSE),
+        classes = "vroom_mismatched_column_name"
+      )
     }
   }, error = function(e) {
     stop("Failed to read file: ", e$message)
@@ -373,7 +377,12 @@ importSpectronautData <- function(filepath, quantity_type = "pg") {
         "protein group and run, and import that file instead."),
       class = "prot_import_spectronaut_peptide_unsupported", call = NULL)
   }
-  data <- vroom::vroom(filepath, show_col_types = FALSE)
+  # VAL-1184 D1: run names are labels, never numbers (an all-digit R.FileName is not read as double).
+  data <- suppressWarnings(
+    vroom::vroom(filepath, col_types = vroom::cols(R.FileName = vroom::col_character(), .default = vroom::col_guess()),
+                 show_col_types = FALSE),
+    classes = "vroom_mismatched_column_name"
+  )
   # KIT-102 parity: a text-numeric quantity column is read as numbers. P-05: missing-value tokens are read as NA with
   # a notice; other text refuses the import.
   data <- checkProtImportQuantityColumns(data, if (quantity_type == "pg") "PG.Quantity" else "PEP.Quantity", filepath)

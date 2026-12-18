@@ -201,3 +201,12 @@ test_that("KIT-410: the recovery reads a failed or misaligned second read as an 
     flags <- k410Write(data.frame(id = c("a", "b"), flag = c("", "TRUE"), stringsAsFactors = FALSE), environment())
     expect_type(recoverSparseNumericColumns(vroom::vroom(flags, delim = "\t", show_col_types = FALSE), flags)$flag, "logical")
 })
+
+test_that("VAL-1184 D1: a saved design's Run column is read as text by the design-only import and by Import existing design", {
+    path <- withr::local_tempfile(fileext = ".tsv")
+    utils::write.table(data.frame(Run = c(50590, 100000, 50591), group = c("a", "b", "a")), path, sep = "\t", quote = FALSE,
+        row.names = FALSE)
+    expect_identical(readOmicsDesignTable(path)$Run, c("50590", "100000", "50591"))
+    readTabular <- eval(formals(loadProtDesignImportedConfigAndTables)$readTabular)
+    expect_identical(readTabular(path)$Run, c("50590", "100000", "50591"))
+})

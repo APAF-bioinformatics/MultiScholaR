@@ -244,3 +244,10 @@ test_that("VAL-1184 D1: purely numeric DIA-NN run names are read as text and joi
         by = dplyr::join_by(temp_sample_id == Run))
     expect_identical(nrow(joined), 2L)
 })
+
+test_that("VAL-1184 D1: a DIA-NN tsv report without a Run column is refused as before, with no vroom warning", {
+    path <- withr::local_tempfile(fileext = ".tsv")
+    utils::write.table(data.frame(Protein.Group = "P1", Stripped.Sequence = "PEPA", File.Name = "a", Precursor.Normalised = 10),
+        path, sep = "\t", quote = FALSE, row.names = FALSE)
+    expect_no_warning(expect_error(suppressMessages(importDIANNData(path)), "Missing required DIA-NN columns: Run"))
+})

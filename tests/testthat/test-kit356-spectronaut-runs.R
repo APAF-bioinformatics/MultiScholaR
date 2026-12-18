@@ -69,3 +69,12 @@ test_that("KIT-356: a Spectronaut report is imported, its design built from the 
     expect_setequal(as.character(object@design_matrix[[object@sample_id]]), runs)
     expect_true(all(runs %in% names(as.data.frame(object@protein_quant_table))))
 })
+
+test_that("VAL-1184 D1: an all-digit R.FileName stays text, and a round name is not shown as 1e+05", {
+    root <- withr::local_tempdir()
+    runs <- c("50590", "100000", "50591")
+    imported <- suppressMessages(importSpectronautData(kit356Report(root, runs, sprintf("P%05d", 1:4))))
+    expect_type(imported$data$Run, "character")
+    expect_setequal(imported$data$Run, runs)
+    expect_false("1e+05" %in% imported$data$Run)
+})
