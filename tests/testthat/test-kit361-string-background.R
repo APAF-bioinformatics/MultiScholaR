@@ -112,6 +112,9 @@ test_that("KIT-361: the download body gives the tables the synchronous call give
 
 k361Session <- function() shiny::MockShinySession$new()
 
+# A task built outside any launcher's frame, so that it holds nothing of the launcher's arguments.
+k361PlainTask <- function() list(is_alive = function() TRUE)
+
 test_that("KIT-361 (A361-03): the launch reads the key once, empties the field, and leaves it in no frame that is kept", {
     seen <- new.env()
     seen$calls <- 0L
@@ -126,7 +129,7 @@ test_that("KIT-361 (A361-03): the launch reads the key once, empties the field, 
         seen$code <- code
         seen$names <- names(args)
         seen$key_seen <- identical(args$api_key, K361_KEY)
-        list(is_alive = function() TRUE)
+        k361PlainTask()
     }
     captured <- list(ranked = stringRanked(), species = 9606L, options = integrationStringOptions())
     task <- integrationStringLaunch(keeping_nothing, captured, list(string_key = K361_KEY), k361Session())
@@ -210,10 +213,13 @@ k361Resources <- function(manager) {
     lapply(rows, function(r) r[setdiff(names(r), "query_date")])
 }
 
+# What two stores can share: the value, and the entry without its store references (each store has its own owner
+# incarnation, so the references differ between any two runs) and without the clock.
 k361Comparable <- function(out) {
-    out$entry$saved_at <- NULL
-    out$run$value$service$queried_at <- NULL
-    out
+    entry <- out$entry
+    entry[c("saved_at", "reference", "ranking")] <- NULL
+    entry$stored$reference <- NULL
+    list(status = out$run$status, value = out$run$value, entry = entry, ranking = out$ranking$value)
 }
 
 k361Parity <- function(fixture_split, fixture_sync, request) {
@@ -242,9 +248,7 @@ test_that("KIT-361 (4): the split run equals the synchronous run from a fresh st
     split <- intEnrModel(intEnrProject())
     sync <- intEnrModel(intEnrProject())
     out <- k361Parity(split, sync, request)
-    expect_identical(k361Comparable(out$split)$run, k361Comparable(out$sync)$run)
-    expect_identical(k361Comparable(out$split)$entry, k361Comparable(out$sync)$entry)
-    expect_identical(out$split$ranking$value, out$sync$ranking$value)
+    expect_identical(k361Comparable(out$split), k361Comparable(out$sync))
     # Both string-db rows (the query and the name look-up), the same on both routes.
     rows <- k361Resources(split$manager)
     expect_length(rows, 2L)
@@ -305,7 +309,7 @@ test_that("KIT-361 (4): the reference route splits and joins the same way, and a
     expect_identical(body$kind, "response")
     a <- runIntegrationEnrichment(split$manager, request, api_key = NULL, query = integrationStringReplay(body$response))
     b <- runIntegrationEnrichment(sync$manager, request, api_key = K361_KEY, query = function(...) body$response)
-    expect_identical(k361Comparable(a)$run, k361Comparable(b)$run)
+    expect_identical(k361Comparable(a), k361Comparable(b))
     expect_identical(a$run$value$reference_route, b$run$value$reference_route)
     expect_identical(k361Resources(split$manager), k361Resources(sync$manager))
     # Too few identifiers mapped: refused before the query, so no capture and nothing for a child to do.
@@ -366,7 +370,7 @@ k361Tab <- function(env = parent.frame(), launcher_error = NULL) {
     log
 }
 
-k361Inputs <- function(database = "string", key = K361_KEY) {
+k361Inputs <- function(database = "string", key = "") {
     list(factor = "Factor1", view = "proteomics", database = database, correlation_method = "pearson", min_samples = 5L,
         seed = 20261121L, string_species = 9606L, string_fdr = 0.05, kegg_organism = "hsa", reactome_organism = "Homo sapiens",
         min_set_size = 5L, max_set_size = 500L, string_key = key)
@@ -403,9 +407,12 @@ k361WithTab <- function(code, launcher_error = NULL, query = integrationStringRa
 
 k361Clicks <- new.env()
 k361Clicks$n <- 0L
-k361Run <- function(session) {
+# One click as the browser sends it: the key is typed, Run is pressed, the client empties the field (the server asked it to).
+k361Run <- function(session, key = K361_KEY) {
     k361Clicks$n <- k361Clicks$n + 1L
+    session$setInputs(string_key = key)
     session$setInputs(run = k361Clicks$n)
+    session$setInputs(string_key = "")
 }
 
 test_that("KIT-361 (1, 2): Run starts a child and does not query STRING in its flush; the notice has Cancel; Run and Download are disabled", {
@@ -425,8 +432,7 @@ test_that("KIT-361 (1, 2): Run starts a child and does not query STRING in its f
         expect_false(working[[1L]]$closeButton)
         expect_identical(log$disabled, 2L)
         expect_identical(log$enabled, 0L)
-        # The key is in no stored frame once the field is emptied (the client does it after the server's message).
-        session$setInputs(string_key = "")
+        # The key is in no stored frame once the client has emptied the field.
         expect_false(k361Contains(bg))
         expect_false(k361Contains(state))
         expect_false(k361Contains(log$notes))
@@ -554,14 +560,13 @@ test_that("KIT-361: a crashed child gives the crash notice and an idle tab; a la
 
 test_that("KIT-361: no key leaves a refusal as today and starts no child; a pre-query refusal starts none either", {
     k361WithTab(quote({
-        session$setInputs(string_key = "")
-        k361Run(session)
+        k361Run(session, key = "")
         expect_length(log$launched, 0L)
         expect_false(bg$active)
         expect_identical(shiny::isolate(state$error), integrationRefusalText(tryCatch(
             integrationEnrichmentRefuse("integration_enrichment_key_missing"), error = function(e) e)))
         # Fewer features than the floor: the refusal comes from phase A.
-        session$setInputs(string_key = K361_KEY, min_samples = 100000L)
+        session$setInputs(min_samples = 100000L)
         k361Run(session)
         expect_length(log$launched, 0L)
         expect_false(is.null(shiny::isolate(state$error)))
@@ -645,8 +650,8 @@ test_that("KIT-361: an injected query or a switched-off route keeps today's sync
     k361WithTab(quote({
         k361Run(session)
         expect_length(log$launched, 0L)
-        expect_identical(seen$calls, 1L)
         expect_false(bg$active)
         expect_false(is.null(shiny::isolate(state$run)))
     }), query = stand_in)
+    expect_identical(seen$calls, 1L)
 })

@@ -299,6 +299,16 @@ integrationStringRunBackground <- function(session, input, state, workflow_data,
             session = session)
         return(invisible(NULL))
     }
+    integrationStringBegin(session, state, task, workflow_data, manager, request, mapping, texts, model_id, accept, fail,
+        time_limit)
+    invisible(NULL)
+}
+
+#' Put the started STRING task under the tab's control and say what its end does (phase B). Its own function, so that the
+#' closures stored on the tab's state are built in a frame that holds neither the launcher nor the input (A361-03).
+#' @noRd
+integrationStringBegin <- function(session, state, task, workflow_data, manager, request, mapping, texts, model_id, accept,
+    fail, time_limit) {
     finish <- function(value) {
         if (identical(value$kind, "refused")) return(fail(integrationRefusalText(backgroundRebuildCondition(value), texts)))
         current <- identical(workflow_data$state_manager, manager) &&
@@ -323,7 +333,6 @@ integrationStringRunBackground <- function(session, input, state, workflow_data,
     }
     integrationEnrichBegin(session, state, task, "run", texts, working = texts[["enrich_running_string_background"]],
         cancelled = texts[["enrich_cancelled"]], finish = finish, stale = stale)
-    invisible(NULL)
 }
 
 #' Download the KEGG or Reactome tables as a background task (D361-A). No key. The tables go to `accept(mapping)`.
