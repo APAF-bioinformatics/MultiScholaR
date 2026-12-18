@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-361 (VAL-1204 (2)): instrument diagnosis, walker fix (reactive values); only the new file",
+  "label": "KIT-361 instr4 e50c9512",
+  "package_commit": "e50c95120d6e291ce57d1cec1a54437bc3361c49",
+  "base_commit": "9e1c1974cc3e4c50ff07987936b65cd41810601e",
+  "tools_ref": "",
+  "tests": [
+    "test-kit361-string-background.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
