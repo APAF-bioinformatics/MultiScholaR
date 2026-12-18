@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-167 freeze-head declaration check at 7142e0a2b, attempt 2 (VAL-54 mechanics: extra_packages [] as the declaration pins); request file only, no manual dispatch",
+  "label": "KIT-167 freeze head declaration check 7142e0a2b",
+  "package_commit": "7142e0a2b2f1d30f644c5d378721b0e05c8ac9a4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/check-declaration.R",
+      "args": [
+        "counted"
+      ],
+      "env": {},
+      "out": "k167d-decl",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
