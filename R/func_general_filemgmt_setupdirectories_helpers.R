@@ -366,10 +366,9 @@ materializeSetupDirectoriesStructure <- function(
                 }
             } else {
                 dir.create(current_omic_paths_def$scripts_dest_dir, recursive = TRUE, showWarnings = FALSE) # Still create dest dir
-                # The integration project has no scripts by design (VAL-1206 APP-07): nothing to warn about.
-                if (!identical(current_omic_type, "integration")) {
-                    logger::log_warn(sprintf("Source script directory not found for %s: %s. No scripts copied.", current_omic_type, current_omic_paths_def$scripts_source_dir))
-                }
+                # No omic ships scripts, and the app makes and then clears scripts/<omic> before this runs, so a missing source
+                # folder is expected, not a warning (VAL-1206 APP-07, F-03). The destination folder is still created above.
+                logger::log_info(sprintf("No source script directory for %s (%s): no scripts copied.", current_omic_type, current_omic_paths_def$scripts_source_dir))
             }
         }
     } else {

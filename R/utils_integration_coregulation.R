@@ -140,9 +140,9 @@ integrationCoregulationTexts <- function() {
         # Stage B, the factor filter (D11); %1$s: the factor, %2$d: N.
         cor_filter_subset = paste("Subset: genes where the RNA or the protein is among the top %2$d features by absolute weight on",
             "%1$s. The counts, the grid and the statistics below describe this subset only."),
-        # %d: genes kept with a weight in both layers, %d: those whose two weights have the same sign.
         # DRAFT WORDING (VAL-1206) the label of the whole-set statistics in a filtered export's legend.
         cor_legend_all_pairs = "All tested pairs (the figure does not draw all of them; the subset below is drawn):",
+        # %d: genes kept with a weight in both layers, %d: those whose two weights have the same sign.
         cor_summary_weight_sign = "Of %d genes in the subset with both features in the model, %d have weights of the same sign.",
         cor_caveat_filter_selection = paste("The subset was chosen for the features' weights on one factor. What it shows describes",
             "that factor's selection and is not a statement about the whole data."),

@@ -76,13 +76,25 @@ test_that("VAL-1206 APP-07: the integration project setup logs print their value
     expect_true(all(dir.exists(dirs)))
 })
 
-test_that("VAL-1206 APP-07: a proteomics project still lists its four summary folders and warns when its scripts folder is missing", {
-    collected <- new.env()
-    collected$lines <- character()
-    capture_app_logging(collected)
+test_that("VAL-1206 APP-07 (F-03): no omic warns about a missing scripts folder; the folders each omic makes are unchanged", {
+    for (omic in c("proteomics", "transcriptomics")) {
+        collected <- new.env()
+        collected$lines <- character()
+        capture_app_logging(collected)
+        base <- withr::local_tempdir()
+        suppressMessages(capture.output(paths <- setupDirectories(base_dir = base, omic_types = omic, label = NULL, force = TRUE)))
+        expect_false(any(grepl("Source script directory", collected$lines, fixed = TRUE)), info = omic)
+        expect_false(any(grepl("WARN.*script", collected$lines)), info = omic)
+        expect_false(any(grepl("\\{[A-Za-z_.$]+\\}", collected$lines)), info = omic)
+        expect_true(all(c("qc_figures_dir", "publication_figures_dir", "publication_tables_dir", "study_report_dir") %in% names(paths[[1L]])), info = omic)
+        expect_true(dir.exists(paths[[1L]]$source_dir), info = omic)
+    }
+})
+
+test_that("VAL-1206 APP-07 (F-03): scripts that exist are still copied", {
     base <- withr::local_tempdir()
+    dir.create(file.path(base, "scripts", "proteomics"), recursive = TRUE)
+    writeLines("cat('x')", file.path(base, "scripts", "proteomics", "run_me.R"))
     suppressMessages(capture.output(paths <- setupDirectories(base_dir = base, omic_types = "proteomics", label = NULL, force = TRUE)))
-    expect_true(all(c("qc_figures_dir", "publication_figures_dir", "publication_tables_dir", "study_report_dir") %in% names(paths[[1L]])))
-    expect_true(any(grepl("Source script directory not found for proteomics", collected$lines, fixed = TRUE)))
-    expect_false(any(grepl("\\{[A-Za-z_.$]+\\}", collected$lines)))
+    expect_true(file.exists(file.path(paths[[1L]]$source_dir, "run_me.R")))
 })
