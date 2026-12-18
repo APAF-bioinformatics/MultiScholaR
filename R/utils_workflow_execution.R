@@ -962,15 +962,17 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
     failure_prefix <- paste0("Error applying ", ui$label, ":")
     ready_message <- function(action) session$sendCustomMessage("multischolar-perf107-ready",
         workflowManagedReadyPayload(session$ns, action, ui))
-    fail <- function(action, error, status = "error") {
+    fail <- function(action, error, status = "error", quiet = FALSE) {
         if (identical(status, "publication_pending")) pending_publication(action)
         if (!is.null(action$owner) && !is.null(action$owner$job)) cancelWorkflowAction(action$owner, status)
         if (!is.null(action$reservation) && !action$reservation$closed) finishWorkflowGUIAction(action$reservation, status)
         managed_action(NULL)
         shiny::removeNotification(ui$notification)
         message <- paste(failure_prefix, conditionMessage(error))
-        logger::log_error(message)
-        shiny::showNotification(message, type = "error", duration = 15)
+        if (quiet) logger::log_info(message) else {
+            logger::log_error(message)
+            shiny::showNotification(message, type = "error", duration = 15)
+        }
         if (is.function(ui$failed)) ui$failed(error)
         invisible(NULL)
     }
@@ -1084,7 +1086,10 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
             logger::log_error(paste("managed action", action$operation, "ended:", result$status))
             minutes <- if (identical(result$worker$Result, "timeout"))
                 workflowActionWorkerDeadline(action$operation, action$owner$application$config$policy) / 60 else NA_real_
-            fail(action, simpleError(workflowManagedFailureText(result, minutes)), result$status)
+            # VAL-1184 D3: a RUV diagnostics action (quality-control plots only, nothing committed) that went stale because
+            # the table or project changed under it (for example by the session export) is dropped without an error notice.
+            quiet <- identical(result$status, "stale") && grepl("ruv[-_]diagnostics$", action$operation)
+            fail(action, simpleError(workflowManagedFailureText(result, minutes)), result$status, quiet = quiet)
             return()
         }
         tryCatch({
