@@ -1,0 +1,21 @@
+{
+  "requested_by": "checkpoint full suite after VAL-1184 D1-D4 fixes, test repairs f0267abc1 and digest re-pins 3a101fd72 (VAL-1186, VAL-1191..1195): head vs base 97d0b0c3f",
+  "label": "checkpoint full d780cfb0e vs 97d0b0c3f",
+  "package_commit": "d780cfb0eef2b4de3829b568f29d1c7eb0cd3a7c",
+  "base_commit": "97d0b0c3f286c9348eecccc1ba9a129b8f6985d4",
+  "tools_ref": "",
+  "tests": "all",
+  "shards": 20,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 120,
+    "test-prot-norm-core.R": 90
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
