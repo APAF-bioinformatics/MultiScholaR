@@ -1,0 +1,45 @@
+{
+  "requested_by": "KIT-361 (VAL-1204 (2)): STRING and download as background tasks, targeted files, dependents and the A361-08 guards, head vs its staging base; lifecycle gate (no key, no live call)",
+  "label": "KIT-361 impl 904bd239 vs 9e1c1974c",
+  "package_commit": "904bd239a7009bbbacf1ab6c5dfa213c51d29f01",
+  "base_commit": "9e1c1974cc3e4c50ff07987936b65cd41810601e",
+  "tools_ref": "",
+  "tests": [
+    "test-kit361-string-background.R",
+    "test-kit364-wait-notices.R",
+    "test-integration-enrichment.R",
+    "test-integration-enrichment-mofa.R",
+    "test-integration-enrichment-options.R",
+    "test-integration-enrichment-tests.R",
+    "test-integration-enrichment-reference.R",
+    "test-integration-enrichment-string-counts.R",
+    "test-integration-enrichment-summary.R",
+    "test-integration-removed-factors.R",
+    "test-integration-gui.R",
+    "test-kit240-integration-default.R",
+    "test-kit357-service-answer-size.R",
+    "test-integration-workbook-api.R",
+    "test-integration-workbook-mofa.R",
+    "test-kit418-enrichment-background.R",
+    "test-kit412-uniprot-background.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [
+    {
+      "path": "tools/kit361-gate/lifecycle.R",
+      "args": ["kit361-out"],
+      "env": {},
+      "out": "kit361-out",
+      "out_pattern": "\\.tsv$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
