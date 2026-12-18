@@ -1,0 +1,20 @@
+{
+  "requested_by": "VAL-1184 d2: new test on the old code (base, fix absent) versus the fix (head)",
+  "label": "VAL-1184 val1184-d2-failbase fail-on-base",
+  "package_commit": "3279223b5ea5fe4de9a263331246d4aac99bee7f",
+  "base_commit": "3afe5782e26f77ca86932adf7defb97495ddcd8c",
+  "tools_ref": "",
+  "tests": [
+    "test-reference-mapping-workflow.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,20 @@
+{
+  "requested_by": "VAL-1184 d1: new test on the old code (base, fix absent) versus the fix (head)",
+  "label": "VAL-1184 val1184-d1-failbase fail-on-base",
+  "package_commit": "ab6825c2668c3e2a19205062ef79d8139ea0b1bd",
+  "base_commit": "5bb6a53972a9c1c9b28a13fb28a5f2d71df0b2a8",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-import-core.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

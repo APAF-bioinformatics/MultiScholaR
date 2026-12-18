@@ -1,0 +1,21 @@
+{
+  "requested_by": "VAL-1184 d4: new test on the old code (base, fix absent) versus the fix (head)",
+  "label": "VAL-1184 val1184-d4-failbase fail-on-base",
+  "package_commit": "a8f1e04151f3e9e71f44a642dc9197d91f815fb2",
+  "base_commit": "00e80cb67370faad1e691e1e77647bb356ac174c",
+  "tools_ref": "",
+  "tests": [
+    "test-kit302-psm-import.R",
+    "test-kit213-study-parameters-labels.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
