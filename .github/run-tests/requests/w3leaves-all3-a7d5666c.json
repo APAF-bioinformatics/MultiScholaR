@@ -1,0 +1,29 @@
+{
+  "requested_by": "fix-staging-red-tests: leaf-level dump of the prot-norm-core W3 digests at three commits (staging tip, 2026-11-26 40a7ae4b0, 2026-12-07 4a6cf53b9) in one run; request 4 of 4 (the first three had a script path defect: leaf files written outside the uploaded folder); diagnostic only",
+  "label": "w3 leaves all three commits",
+  "package_commit": "a7d5666c05f619af2d9fde33ffef212fb52fae22",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "w3-drive.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-w3",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 115
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
