@@ -22,6 +22,34 @@ k361Key <- function() paste(c("kit361-sentinel", "not-a-real-key", "Qm3x"), coll
 
 k361Contains <- function(x) length(grepRaw(k361Key(), serialize(x, NULL), fixed = TRUE)) > 0L
 
+
+#' Where the sentinel is reachable from `x`: the paths of every closure frame, list element or value that holds it, through
+#' enclosing environments (stopping at namespaces, the global and base environments). Empty when nothing holds it.
+k361Where <- function(x, path = "x", seen = new.env(parent = emptyenv()), depth = 0L) {
+    if (depth > 12L) return(character())
+    if (is.environment(x)) {
+        if (isNamespace(x) || identical(x, globalenv()) || identical(x, baseenv()) || identical(x, emptyenv()) ||
+            identical(x, environment(k361Where))) return(character())
+        id <- format(x)
+        if (!is.null(seen[[id]])) return(character())
+        seen[[id]] <- TRUE
+        out <- character()
+        for (name in ls(x, all.names = TRUE)) {
+            binding <- tryCatch(if (bindingIsActive(name, x)) NULL else get(name, envir = x), error = function(e) NULL)
+            out <- c(out, k361Where(binding, paste0(path, "$", name), seen, depth + 1L))
+        }
+        return(c(out, k361Where(parent.env(x), paste0(path, "^"), seen, depth + 1L)))
+    }
+    if (is.function(x)) return(k361Where(environment(x), paste0(path, "()"), seen, depth + 1L))
+    if (is.list(x) && !is.data.frame(x)) {
+        out <- character()
+        for (i in seq_along(x)) out <- c(out, k361Where(x[[i]], paste0(path, "[[", i, "]]"), seen, depth + 1L))
+        return(out)
+    }
+    if (is.atomic(x) && k361Contains(x)) return(path)
+    character()
+}
+
 #' The files under `root` that hold the sentinel: raw bytes, and `.rds` files also decoded (they are gzip-compressed, so
 #' a raw scan alone would miss a key inside them).
 k361Scan <- function(root) {
@@ -435,8 +463,8 @@ test_that("KIT-361 (1, 2): Run starts a child and does not query STRING in its f
         expect_identical(log$disabled, 2L)
         expect_identical(log$enabled, 0L)
         # The key is in no stored frame once the client has emptied the field.
-        expect_false(k361Contains(bg))
-        expect_false(k361Contains(state))
+        expect_identical(k361Where(bg, 'bg'), character())
+        expect_identical(k361Where(state, 'state'), character())
         expect_false(k361Contains(log$notes))
         # The synchronous route's notice is unchanged and not promised a Cancel.
         expect_false(grepl("Cancel", integrationGuiTexts()[["enrich_running_string"]], fixed = TRUE))
@@ -496,7 +524,7 @@ test_that("KIT-361 (3): a cancel leaves only the saved ranking: no row, no store
         expect_null(shiny::isolate(bus$integration_enrichment))
         expect_identical(shiny::isolate(bus$tab_status), status_before)
         expect_null(shiny::isolate(state$run))
-        expect_false(k361Contains(bg))
+        expect_identical(k361Where(bg, 'bg'), character())
         # Run is available again.
         k361Run(session)
         expect_length(log$launched, 2L)
@@ -520,7 +548,7 @@ test_that("KIT-361: a finished query is accepted by the replay; a refusal from t
         expect_identical(log$tasks[[1L]]$cleanups, 1L)
         expect_identical(log$enabled, 2L)
         expect_false(k361Contains(manager$.context$snapshot))
-        expect_false(k361Contains(bg))
+        expect_identical(k361Where(bg, 'bg'), character())
         # A timeout reaches the screen as the refusal the synchronous route shows, with the time and the last status.
         k361Run(session)
         timeout <- list(kind = "refused", class = c("integration_enrichment_service_timeout", "integration_enrichment_refused",
@@ -556,7 +584,7 @@ test_that("KIT-361: a crashed child gives the crash notice and an idle tab; a la
         expect_length(log$notice("enrich_crashed"), 1L)
         expect_length(log$notice("enrich_working"), 0L)
         expect_null(shiny::isolate(state$error))
-        expect_false(k361Contains(bg))
+        expect_identical(k361Where(bg, 'bg'), character())
     }), launcher_error = "the child could not start")
 })
 
@@ -599,7 +627,7 @@ test_that("KIT-361: the window closing during a query kills the child and clears
         expect_false(bg$active)
         expect_null(bg$handler)
         expect_null(bg$task)
-        expect_false(k361Contains(bg))
+        expect_identical(k361Where(bg, 'bg'), character())
     }))
 })
 
