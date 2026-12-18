@@ -1,0 +1,20 @@
+{
+  "requested_by": "VAL-1204 correction pass 2: one stored-notes expectation of test-omic-enrich-module.R, head vs staging base",
+  "label": "fasta-name-count-1204 correction 2 vs staging 3ed1084c5",
+  "package_commit": "e0539339ed92626c1082968e14c2967e5239e67d",
+  "base_commit": "3ed1084c51ce93be52eaed4f0c1359ea9fa55261",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-enrich-module.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
