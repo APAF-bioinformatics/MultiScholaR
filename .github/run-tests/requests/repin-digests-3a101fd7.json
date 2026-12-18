@@ -1,0 +1,20 @@
+{
+  "requested_by": "coordinator item: early re-record of the four test-prot-norm-core digests (VAL-319, VAL-418, VAL-444); proof, head vs base",
+  "label": "repin four digests proof",
+  "package_commit": "3a101fd722150e014af5338d6f8ba5bc2b03d46d",
+  "base_commit": "97d0b0c3f286c9348eecccc1ba9a129b8f6985d4",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-norm-core.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
