@@ -123,6 +123,24 @@ test_that("T-LP-1: both lifecycle invocations of the declaration run to the end 
         expect_false(any(bad))
         expect_true(all(utils::read.delim(file.path(rd, "metrics.tsv"))$blinded))
     }
+    # K167S-12: the cells completed (an arm error would still leave arm_not_completed metric rows), the run-level
+    # comparisons are four blinded paired_t rows, and the per-seed E8 rows are accepted by the kit's k167E8Decide
+    cells8 <- utils::read.delim(file.path(runs, "k167-lc-v8", "cells.tsv"), stringsAsFactors = FALSE)
+    expect_identical(sort(cells8$unit), c("UP000000750_s0_disjoint", "UP000000750_s0_main"))
+    expect_true(all(cells8$arm == "map" & cells8$exit == "completed"))
+    cellsc <- utils::read.delim(file.path(runs, "k167-lc-chk", "cells.tsv"), stringsAsFactors = FALSE)
+    expect_identical(nrow(cellsc), 12L)
+    expect_true(all(cellsc$arm == "chk" & cellsc$exit == "completed"))
+    for (lab in c("k167-lc-v8", "k167-lc-chk")) {
+        cmp <- utils::read.delim(file.path(runs, lab, "comparisons.tsv"), stringsAsFactors = FALSE)
+        expect_identical(nrow(cmp), 4L)
+        expect_true(all(cmp$method == "paired_t" & cmp$scope == "run_level" & cmp$outcome == "blinded"))
+    }
+    f7 <- k167Source("gate-f7.R")
+    decided <- tryCatch(f7$k167E8Decide(file.path(runs, "k167-lc-v8", "metrics.tsv"),
+                                        c("UP000000750_s0_main", "UP000000750_s0_disjoint")),
+                        error = function(e) conditionMessage(e))
+    expect_false(is.character(decided), info = if (is.character(decided)) decided else "")
     cov <- utils::read.delim(file.path(runs, "k167-lc-v8", "coverage.tsv"))
     expect_identical(nrow(cov), 0L)
     m <- utils::read.delim(file.path(runs, "k167-lc-v8", "metrics.tsv"), stringsAsFactors = FALSE)
