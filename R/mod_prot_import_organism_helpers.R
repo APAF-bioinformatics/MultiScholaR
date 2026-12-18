@@ -282,6 +282,7 @@ confirmProtImportOrganismSelection <- function(
 
   workflowData$taxon_id <- new_taxon_id
   workflowData$organism_name <- new_organism_name
+  recordWorkflowOrganism(shiny::isolate(workflowData$state_manager), new_taxon_id, new_organism_name) # VAL-1184 D4
 
   updateNumericInput(session, "taxon_id", value = new_taxon_id)
   updateTextInput(session, "organism_name", value = new_organism_name)

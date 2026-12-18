@@ -554,6 +554,9 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     actionLabel = "Import",
     validateColumnMapping = TRUE
   )
+  # VAL-1184 D4: the organism the folder's import is made with, after the checkpoint (a refused import records nothing);
+  # the input-file record below writes the head.
+  recordWorkflowOrganism(shiny::isolate(workflowData$state_manager), taxonId, organismName, publish = FALSE)
   # KIT-026: the directory import reads its design (and FASTA, when one is found) from files. KIT-247 (AUDIT C05): recorded
   # after the checkpoint, so an import refused there is never named as the project's input.
   recordDIAWorkflowInputs(workflowData$state_manager, c(design_file = importArtifacts$designFile,
@@ -1101,6 +1104,7 @@ carryProtDesignLimited <- function(workflowData, experimentPaths, importArtifact
     "uniprot_annotation_removed")
   keptBus <- lapply(stats::setNames(fields, fields), function(field) shiny::isolate(workflowData[[field]]))
   keptFiles <- readProtDesignProjectCopies(experimentPaths, manager)
+  keptOrganism <- if (usesDIAReferenceStates(manager)) manager$.context$snapshot$organism
   tryCatch({
     if (!is.null(detected$fasta)) {
       fasta <- detected$fasta
@@ -1136,6 +1140,7 @@ carryProtDesignLimited <- function(workflowData, experimentPaths, importArtifact
     invisible(TRUE)
   }, error = function(e) {
     for (field in fields) workflowData[[field]] <- keptBus[[field]]
+    restoreWorkflowOrganism(manager, keptOrganism) # VAL-1184 D4
     restoreProtDesignProjectCopies(keptFiles, manager)
     msg <- paste("Error during import:", conditionMessage(e))
     logger::log_error(msg)
@@ -1153,6 +1158,7 @@ carryProtDesignOrganism <- function(workflowData, experimentPaths, taxonId, orga
                                     notify = shiny::showNotification) {
   workflowData$taxon_id <- taxonId
   workflowData$organism_name <- organismName
+  recordWorkflowOrganism(shiny::isolate(workflowData$state_manager), taxonId, organismName) # VAL-1184 D4
   invalidateProtAnnotations(workflowData, experimentPaths)
   setOmicsDaBack(workflowData, "differential_expression", "enrichment_analysis")
   integrationDir <- experimentPaths$integration_dir %||%

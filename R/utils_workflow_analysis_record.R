@@ -770,7 +770,45 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
     # for a store written before this element, never a NULL element.
     import_options <- workflowRecordImportOptions(manager)
     if (length(import_options)) record$import_options <- import_options
+    # VAL-1184 D4: the organism set on the import screen, only for a store that recorded one (never a NULL element).
+    organism <- manager$.context$snapshot$organism
+    if (length(organism)) record$organism <- organism
     record
+}
+
+#' VAL-1184 D4: record the organism of the import screen (UniProt taxon and name) on the head, so the analysis record
+#' names it. A bus that holds no reference-state owner records nothing. An organism equal to the recorded one writes
+#' nothing.
+#' @param manager Current DIA owner; other owners are unchanged.
+#' @param taxon_id,organism_name The taxon and the organism name; an unset value is not recorded.
+#' @param publish When FALSE the head is only updated in memory, for a caller whose own head write follows at once (the
+#'   import's: the input-file record), so the import adds no store entry.
+#' @return NULL invisibly.
+#' @noRd
+recordWorkflowOrganism <- function(manager, taxon_id, organism_name, publish = TRUE) {
+    if (!usesDIAReferenceStates(manager)) return(invisible(NULL))
+    organism <- list(taxon_id = if (length(taxon_id) == 1L && !is.na(taxon_id))
+            format(taxon_id, scientific = FALSE, trim = TRUE),
+        organism_name = if (length(organism_name) == 1L && !is.na(organism_name) && nzchar(organism_name)) as.character(organism_name))
+    organism <- Filter(Negate(is.null), organism)
+    if (!length(organism) || identical(organism, manager$.context$snapshot$organism)) return(invisible(NULL))
+    snapshot <- manager$.context$snapshot
+    snapshot$organism <- organism
+    if (publish) publishDIAStateHead(manager$.context, snapshot) else manager$.context$snapshot <- snapshot
+    invisible(NULL)
+}
+
+#' VAL-1184 D4: put back the organism a failed Save had changed (`kept` is the head's `organism` before it).
+#' @param manager Current DIA owner.
+#' @param kept The recorded organism (a list) or NULL.
+#' @return NULL invisibly.
+#' @noRd
+restoreWorkflowOrganism <- function(manager, kept) {
+    if (!usesDIAReferenceStates(manager) || identical(kept, manager$.context$snapshot$organism)) return(invisible(NULL))
+    snapshot <- manager$.context$snapshot
+    snapshot$organism <- kept
+    publishDIAStateHead(manager$.context, snapshot)
+    invisible(NULL)
 }
 
 #' The import options (quantity columns, contaminant and decoy filter) stored with the import, or NULL.
