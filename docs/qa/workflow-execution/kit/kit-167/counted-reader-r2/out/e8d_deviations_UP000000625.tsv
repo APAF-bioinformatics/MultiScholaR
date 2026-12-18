@@ -1,0 +1,5 @@
+key	class	status	expected
+UP000000625_s4_main|M001796	c_orig|r10|i0|P0CF60	one_way	one_to_one
+UP000000625_s4_main|M002703	c_copy|r05|i0|P0CF60	one_way	many_to_one
+UP000000625_s5_main|M000712	c_copy|r05|i0|P57998	one_way	many_to_one
+UP000000625_s5_main|M001479	c_orig|r10|i1|P57998	one_way	one_to_one

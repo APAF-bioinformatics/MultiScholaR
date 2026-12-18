@@ -1,0 +1,195 @@
+UP000000625 E8A: exact Clopper-Pearson limit over 12357 pooled keys (gate-f7.R k167E8Interval, scope within_run): upper limit 0.000298 against 0.005; per-seed rule holds; claim holds
+UP000000625 E8C: exact Clopper-Pearson limit over 12407 pooled keys (gate-f7.R k167E8Interval, scope within_run): lower limit 0.994690 against 0.95; per-seed rule holds; claim holds
+UP000000625 E8B: exact Clopper-Pearson limit over 2155 pooled keys (gate-f7.R k167E8Interval, scope within_run): upper limit 0.044969 against 0.05; per-seed rule holds; claim holds
+UP000000625 E8A per-seed rate limit 0.01:
+  UP000000625: UP000000625_s1_main 0/2460 = 0.000000
+  UP000000625: UP000000625_s2_main 0/2483 = 0.000000
+  UP000000625: UP000000625_s3_main 0/2478 = 0.000000
+  UP000000625: UP000000625_s4_main 0/2437 = 0.000000
+  UP000000625: UP000000625_s5_main 0/2499 = 0.000000
+UP000000625 E8A: claim holds
+UP000000625 E8C per-seed rate limit 0.9:
+  UP000000625: UP000000625_s1_main 2460/2470 = 0.995951
+  UP000000625: UP000000625_s2_main 2483/2496 = 0.994792
+  UP000000625: UP000000625_s3_main 2478/2484 = 0.997585
+  UP000000625: UP000000625_s4_main 2437/2448 = 0.995507
+  UP000000625: UP000000625_s5_main 2499/2509 = 0.996014
+UP000000625 E8C: claim holds
+UP000000625 E8B per-seed rate limit 0.1:
+  UP000000625: UP000000625_s1_main 19/431 = 0.044084
+  UP000000625: UP000000625_s2_main 13/431 = 0.030162
+  UP000000625: UP000000625_s3_main 11/431 = 0.025522
+  UP000000625: UP000000625_s4_main 14/431 = 0.032483
+  UP000000625: UP000000625_s5_main 21/431 = 0.048724
+UP000000625 E8B: claim holds
+UP000008816 E8A: exact Clopper-Pearson limit over 8133 pooled keys (gate-f7.R k167E8Interval, scope within_run): upper limit 0.000453 against 0.005; per-seed rule holds; claim holds
+UP000008816 E8C: exact Clopper-Pearson limit over 8200 pooled keys (gate-f7.R k167E8Interval, scope within_run): lower limit 0.989635 against 0.95; per-seed rule holds; claim holds
+UP000008816 E8B: exact Clopper-Pearson limit over 1440 pooled keys (gate-f7.R k167E8Interval, scope within_run): upper limit 0.023870 against 0.05; per-seed rule holds; claim holds
+UP000008816 E8A per-seed rate limit 0.01:
+  UP000008816: UP000008816_s1_main 0/1673 = 0.000000
+  UP000008816: UP000008816_s2_main 0/1613 = 0.000000
+  UP000008816: UP000008816_s3_main 0/1617 = 0.000000
+  UP000008816: UP000008816_s4_main 0/1637 = 0.000000
+  UP000008816: UP000008816_s5_main 0/1593 = 0.000000
+UP000008816 E8A: claim holds
+UP000008816 E8C per-seed rate limit 0.9:
+  UP000008816: UP000008816_s1_main 1673/1685 = 0.992878
+  UP000008816: UP000008816_s2_main 1613/1628 = 0.990786
+  UP000008816: UP000008816_s3_main 1617/1628 = 0.993243
+  UP000008816: UP000008816_s4_main 1637/1656 = 0.988527
+  UP000008816: UP000008816_s5_main 1593/1603 = 0.993762
+UP000008816 E8C: claim holds
+UP000008816 E8B per-seed rate limit 0.1:
+  UP000008816: UP000008816_s1_main 3/288 = 0.010417
+  UP000008816: UP000008816_s2_main 5/288 = 0.017361
+  UP000008816: UP000008816_s3_main 4/288 = 0.013889
+  UP000008816: UP000008816_s4_main 4/288 = 0.013889
+  UP000008816: UP000008816_s5_main 7/288 = 0.024306
+UP000008816 E8B: claim holds
+UP000000265 E8A: exact Clopper-Pearson limit over 14846 pooled keys (gate-f7.R k167E8Interval, scope within_run): upper limit 0.000248 against 0.005; per-seed rule holds; claim holds
+UP000000265 E8C: exact Clopper-Pearson limit over 14957 pooled keys (gate-f7.R k167E8Interval, scope within_run): lower limit 0.991070 against 0.95; per-seed rule holds; claim holds
+UP000000265 E8B: exact Clopper-Pearson limit over 2560 pooled keys (gate-f7.R k167E8Interval, scope within_run): upper limit 0.037019 against 0.05; per-seed rule holds; claim holds
+UP000000265 E8A per-seed rate limit 0.01:
+  UP000000265: UP000000265_s1_main 0/2944 = 0.000000
+  UP000000265: UP000000265_s2_main 0/2969 = 0.000000
+  UP000000265: UP000000265_s3_main 0/2935 = 0.000000
+  UP000000265: UP000000265_s4_main 0/2999 = 0.000000
+  UP000000265: UP000000265_s5_main 0/2999 = 0.000000
+UP000000265 E8A: claim holds
+UP000000265 E8C per-seed rate limit 0.9:
+  UP000000265: UP000000265_s1_main 2944/2963 = 0.993588
+  UP000000265: UP000000265_s2_main 2969/2992 = 0.992313
+  UP000000265: UP000000265_s3_main 2935/2956 = 0.992896
+  UP000000265: UP000000265_s4_main 2999/3019 = 0.993375
+  UP000000265: UP000000265_s5_main 2999/3027 = 0.990750
+UP000000265 E8C: claim holds
+UP000000265 E8B per-seed rate limit 0.1:
+  UP000000265: UP000000265_s1_main 13/512 = 0.025391
+  UP000000265: UP000000265_s2_main 13/512 = 0.025391
+  UP000000265: UP000000265_s3_main 14/512 = 0.027344
+  UP000000265: UP000000265_s4_main 18/512 = 0.035156
+  UP000000265: UP000000265_s5_main 18/512 = 0.035156
+UP000000265 E8B: claim holds
+UP000000750 E8A: exact Clopper-Pearson limit over 4679 pooled keys (gate-f7.R k167E8Interval, scope within_run): upper limit 0.000788 against 0.005; per-seed rule holds; claim holds
+UP000000750 E8C: exact Clopper-Pearson limit over 4702 pooled keys (gate-f7.R k167E8Interval, scope within_run): lower limit 0.992669 against 0.95; per-seed rule holds; claim holds
+UP000000750 E8B: exact Clopper-Pearson limit over 845 pooled keys (gate-f7.R k167E8Interval, scope within_run): upper limit 0.026164 against 0.05; per-seed rule holds; claim holds
+UP000000750 E8A per-seed rate limit 0.01:
+  UP000000750: UP000000750_s1_main 0/922 = 0.000000
+  UP000000750: UP000000750_s2_main 0/940 = 0.000000
+  UP000000750: UP000000750_s3_main 0/931 = 0.000000
+  UP000000750: UP000000750_s4_main 0/947 = 0.000000
+  UP000000750: UP000000750_s5_main 0/939 = 0.000000
+UP000000750 E8A: claim holds
+UP000000750 E8C per-seed rate limit 0.9:
+  UP000000750: UP000000750_s1_main 922/926 = 0.995680
+  UP000000750: UP000000750_s2_main 940/944 = 0.995763
+  UP000000750: UP000000750_s3_main 931/938 = 0.992537
+  UP000000750: UP000000750_s4_main 947/949 = 0.997893
+  UP000000750: UP000000750_s5_main 939/945 = 0.993651
+UP000000750 E8C: claim holds
+UP000000750 E8B per-seed rate limit 0.1:
+  UP000000750: UP000000750_s1_main 1/169 = 0.005917
+  UP000000750: UP000000750_s2_main 3/169 = 0.017751
+  UP000000750: UP000000750_s3_main 5/169 = 0.029586
+  UP000000750: UP000000750_s4_main 2/169 = 0.011834
+  UP000000750: UP000000750_s5_main 2/169 = 0.011834
+UP000000750 E8B: claim holds
+The harness's comparisons.tsv carries a run-level paired_t row per metric: informational, not the E8 interval.
+V1 v1_UP000000625: (i) wrong partners 0, (ii) self missing 0, (iii) group not tie 0, (iv) unlisted long 0
+V1 v1_UP000008816: (i) wrong partners 0, (ii) self missing 0, (iii) group not tie 0, (iv) unlisted long 0
+V1 v1_UP000000265: (i) wrong partners 0, (ii) self missing 0, (iii) group not tie 0, (iv) unlisted long 0
+V1 v1_UP000000750: (i) wrong partners 0, (ii) self missing 0, (iii) group not tie 0, (iv) unlisted long 0
+V1: pass (all four counts zero on every reference)
+V2 v2_shuffle_B36: 0 one_to_one
+V2 v2_shuffle_BPH2900: 0 one_to_one
+V2 v2_reverse_B36: 0 one_to_one
+V2 v2_reverse_BPH2900: 0 one_to_one
+V2: pass
+V3 (descriptive) B36 against NCTC 8325: 702 one_to_one
+V5 (descriptive) v5_B36: population 2229, same partner share 0.948407 (95% interval 0.938394 to 0.957220), authors' accessions resolved 1.000000, evaluable
+V5 (descriptive) v5_BPH2900: population 1264, same partner share 0.963608 (95% interval 0.951754 to 0.973235), authors' accessions resolved 1.000000, evaluable
+V5 (descriptive) v5_KPC2: population 1947, same partner share 0.976888 (95% interval 0.969195 to 0.983093), authors' accessions resolved 1.000000, evaluable
+V5 (descriptive) v5_HKU419: population 1187, same partner share 0.952822 (95% interval 0.939170 to 0.964169), authors' accessions resolved 1.000000, evaluable
+V4: 76 of 76 items equal; pass
+V7: identical
+V7 B36 1: decision equal, full-text different
+V7 KPC2 1: decision equal, full-text different
+V7 BPH2900 1: decision equal, full-text different
+V7 HKU419 1: decision equal, full-text different
+V7 B36 4: decision equal, full-text different
+V7 KPC2 4: decision equal, full-text different
+V7 BPH2900 4: decision equal, full-text different
+V7 HKU419 4: decision equal, full-text different
+Determinism B36: repeat identical to job 2
+Determinism BPH2900: repeat identical to job 2
+Determinism KPC2: repeat identical to job 2
+Determinism HKU419: repeat identical to job 2
+V6 (descriptive) v6_B36_map_t4: 3664 one_to_one
+V6 (descriptive) v6_B36_tantan_t4: 3655 one_to_one
+V6 (descriptive) v6_BPH2900_map_t4: 2447 one_to_one
+V6 (descriptive) v6_BPH2900_tantan_t4: 2443 one_to_one
+V6 (descriptive) v6_KPC2_map_t4: 4456 one_to_one
+V6 (descriptive) v6_KPC2_tantan_t4: 4450 one_to_one
+V6 (descriptive) v6_HKU419_map_t4: 1574 one_to_one
+V6 (descriptive) v6_HKU419_tantan_t4: 1571 one_to_one
+v9_B36: share 0.9912, jackknife lower limit 0.9869, shuffled control 0.0060 (limit 0.05): pass
+v9_BPH2900: share 0.9897, jackknife lower limit 0.9795, shuffled control 0.0058 (limit 0.05): pass
+v9_KPC2: share 0.9937, jackknife lower limit 0.9875, shuffled control 0.0036 (limit 0.05): pass
+v9_HKU419: share 0.9936, jackknife lower limit 0.9868, shuffled control 0.0179 (limit 0.05): pass
+UP000000625 E8A pooled counts: calls=12357 calls_i0=9847 calls_i1=2510 calls_r02=4165 calls_r05=4149 calls_r10=4043 calls_r20=4002 events=0 wrong=0 wrong_i0=0 wrong_i1=0 wrong_r02=0 wrong_r05=0 wrong_r10=0 wrong_r20=0
+UP000000625 E8C pooled counts: n=12407 n_i0=9868 n_i1=2539 n_r02=4173 n_r05=4163 n_r10=4071 n_r20=4078 right=12357 right_i0=9847 right_i1=2510 right_r02=4165 right_r05=4149 right_r10=4043 right_r20=4002
+UP000000625 E8B (descriptive beside its rule): 78 of 2155 class (b) proteins called one_to_one; 78 of 603 where a candidate paralogue was left
+UP000000625 E8A: 0 wrong partners in 12357 calls, 0 distinct events (list: 0 rows)
+UP000000625 E8H (no floor): 1505 of 10653 disjoint proteins called one_to_one (every call false), exact 95% interval 0.134712 to 0.148034
+UP000000625 E8H (identity >= 40%): 715 of 10653 disjoint proteins called one_to_one (every call false), exact 95% interval 0.062437 to 0.072035
+UP000000625 E8H (identity >= 60%): 228 of 10653 disjoint proteins called one_to_one (every call false), exact 95% interval 0.018739 to 0.024332
+UP000000625 E8H (identity >= 80%): 72 of 10653 disjoint proteins called one_to_one (every call false), exact 95% interval 0.005292 to 0.008504
+UP000000625 E8D class c_orig: 248 of 250 as expected (one_to_one)
+UP000000625 E8D class c_copy: 248 of 250 as expected (many_to_one)
+UP000000625 E8D class d: 125 of 125 as expected (below_threshold)
+UP000000625 E8D class e: 250 of 250 as expected (below_threshold)
+UP000000625 E8D class f: 125 of 125 as expected (below_threshold)
+UP000000625 E8D: 4 deviations listed (descriptive, no rule)
+UP000008816 E8A pooled counts: calls=8133 calls_i0=6546 calls_i1=1587 calls_r02=2719 calls_r05=2672 calls_r10=2742 calls_r20=2777 events=0 wrong=0 wrong_i0=0 wrong_i1=0 wrong_r02=0 wrong_r05=0 wrong_r10=0 wrong_r20=0
+UP000008816 E8C pooled counts: n=8200 n_i0=6568 n_i1=1632 n_r02=2729 n_r05=2692 n_r10=2779 n_r20=2835 right=8133 right_i0=6546 right_i1=1587 right_r02=2719 right_r05=2672 right_r10=2742 right_r20=2777
+UP000008816 E8B (descriptive beside its rule): 23 of 1440 class (b) proteins called one_to_one; 23 of 274 where a candidate paralogue was left
+UP000008816 E8A: 0 wrong partners in 8133 calls, 0 distinct events (list: 0 rows)
+UP000008816 E8H (no floor): 742 of 7210 disjoint proteins called one_to_one (every call false), exact 95% interval 0.095991 to 0.110157
+UP000008816 E8H (identity >= 40%): 326 of 7210 disjoint proteins called one_to_one (every call false), exact 95% interval 0.040534 to 0.050268
+UP000008816 E8H (identity >= 60%): 146 of 7210 disjoint proteins called one_to_one (every call false), exact 95% interval 0.017124 to 0.023771
+UP000008816 E8H (identity >= 80%): 52 of 7210 disjoint proteins called one_to_one (every call false), exact 95% interval 0.005391 to 0.009447
+UP000008816 E8D class c_orig: 249 of 250 as expected (one_to_one)
+UP000008816 E8D class c_copy: 249 of 250 as expected (many_to_one)
+UP000008816 E8D class d: 125 of 125 as expected (below_threshold)
+UP000008816 E8D class e: 250 of 250 as expected (below_threshold)
+UP000008816 E8D class f: 125 of 125 as expected (below_threshold)
+UP000008816 E8D: 2 deviations listed (descriptive, no rule)
+UP000000265 E8A pooled counts: calls=14846 calls_i0=11887 calls_i1=2959 calls_r02=5014 calls_r05=4994 calls_r10=4838 calls_r20=4797 events=0 wrong=0 wrong_i0=0 wrong_i1=0 wrong_r02=0 wrong_r05=0 wrong_r10=0 wrong_r20=0
+UP000000265 E8C pooled counts: n=14957 n_i0=11947 n_i1=3010 n_r02=5034 n_r05=5027 n_r10=4896 n_r20=4923 right=14846 right_i0=11887 right_i1=2959 right_r02=5014 right_r05=4994 right_r10=4838 right_r20=4797
+UP000000265 E8B (descriptive beside its rule): 76 of 2560 class (b) proteins called one_to_one; 76 of 852 where a candidate paralogue was left
+UP000000265 E8A: 0 wrong partners in 14846 calls, 0 distinct events (list: 0 rows)
+UP000000265 E8H (no floor): 2104 of 12739 disjoint proteins called one_to_one (every call false), exact 95% interval 0.158752 to 0.171726
+UP000000265 E8H (identity >= 40%): 1085 of 12739 disjoint proteins called one_to_one (every call false), exact 95% interval 0.080380 to 0.090153
+UP000000265 E8H (identity >= 60%): 407 of 12739 disjoint proteins called one_to_one (every call false), exact 95% interval 0.028963 to 0.035151
+UP000000265 E8H (identity >= 80%): 157 of 12739 disjoint proteins called one_to_one (every call false), exact 95% interval 0.010481 to 0.014395
+UP000000265 E8D class c_orig: 247 of 250 as expected (one_to_one)
+UP000000265 E8D class c_copy: 247 of 250 as expected (many_to_one)
+UP000000265 E8D class d: 125 of 125 as expected (below_threshold)
+UP000000265 E8D class e: 250 of 250 as expected (below_threshold)
+UP000000265 E8D class f: 125 of 125 as expected (below_threshold)
+UP000000265 E8D: 6 deviations listed (descriptive, no rule)
+UP000000750 E8A pooled counts: calls=4679 calls_i0=3722 calls_i1=957 calls_r02=1612 calls_r05=1579 calls_r10=1488 calls_r20=1536 events=0 wrong=0 wrong_i0=0 wrong_i1=0 wrong_r02=0 wrong_r05=0 wrong_r10=0 wrong_r20=0
+UP000000750 E8C pooled counts: n=4702 n_i0=3730 n_i1=972 n_r02=1615 n_r05=1586 n_r10=1501 n_r20=1553 right=4679 right_i0=3722 right_i1=957 right_r02=1612 right_r05=1579 right_r10=1488 right_r20=1536
+UP000000750 E8B (descriptive beside its rule): 13 of 845 class (b) proteins called one_to_one; 13 of 147 where a candidate paralogue was left
+UP000000750 E8A: 0 wrong partners in 4679 calls, 0 distinct events (list: 0 rows)
+UP000000750 E8H (no floor): 364 of 4225 disjoint proteins called one_to_one (every call false), exact 95% interval 0.077863 to 0.095022
+UP000000750 E8H (identity >= 40%): 144 of 4225 disjoint proteins called one_to_one (every call false), exact 95% interval 0.028818 to 0.040004
+UP000000750 E8H (identity >= 60%): 63 of 4225 disjoint proteins called one_to_one (every call false), exact 95% interval 0.011477 to 0.019038
+UP000000750 E8H (identity >= 80%): 35 of 4225 disjoint proteins called one_to_one (every call false), exact 95% interval 0.005777 to 0.011502
+UP000000750 E8D class c_orig: 246 of 250 as expected (one_to_one)
+UP000000750 E8D class c_copy: 246 of 250 as expected (many_to_one)
+UP000000750 E8D class d: 125 of 125 as expected (below_threshold)
+UP000000750 E8D class e: 250 of 250 as expected (below_threshold)
+UP000000750 E8D class f: 125 of 125 as expected (below_threshold)
+UP000000750 E8D: 8 deviations listed (descriptive, no rule)
+A6: 12 re-derived unresolved lists, each as long as its V4 cell's count

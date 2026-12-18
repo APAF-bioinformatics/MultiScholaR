@@ -1,0 +1,7 @@
+key	class	status	expected
+UP000000265_s1_main|M001504	c_orig|r10|i0|A6TIF4	one_way	one_to_one
+UP000000265_s1_main|M003598	c_copy|r05|i0|A6TIF4	one_way	many_to_one
+UP000000265_s3_main|M000581	c_orig|r20|i1|A6T6H4	one_way	one_to_one
+UP000000265_s3_main|M003052	c_copy|r05|i0|A6T6H4	one_way	many_to_one
+UP000000265_s5_main|M001003	c_orig|r20|i0|A6TIT6	one_way	one_to_one
+UP000000265_s5_main|M001879	c_copy|r05|i0|A6TIT6	one_way	many_to_one

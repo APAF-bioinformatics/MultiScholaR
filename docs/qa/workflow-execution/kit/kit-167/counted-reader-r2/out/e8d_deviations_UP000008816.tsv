@@ -1,0 +1,3 @@
+key	class	status	expected
+UP000008816_s4_main|M001428	c_orig|r10|i0|Q2FX33	one_way	one_to_one
+UP000008816_s4_main|M001644	c_copy|r05|i0|Q2FX33	one_way	many_to_one
