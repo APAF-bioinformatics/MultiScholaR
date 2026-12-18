@@ -49,13 +49,11 @@ test_that("VAL-1206 APP-03: without the filter the legend has one block of stati
 
 # The app's logger configuration (setup_shiny_logger: paste formatter, simple layout, INFO), writing into `collected$lines`.
 capture_app_logging <- function(collected, frame = parent.frame()) {
-    old <- list(appender = logger::log_appender(), layout = logger::log_layout(), formatter = logger::log_formatter(),
-        threshold = logger::log_threshold())
     withr::defer({
-        logger::log_appender(old$appender)
-        logger::log_layout(old$layout)
-        logger::log_formatter(old$formatter)
-        logger::log_threshold(old$threshold)
+        logger::log_appender(logger::appender_console)
+        logger::log_layout(logger::layout_simple)
+        logger::log_formatter(logger::formatter_glue)
+        logger::log_threshold(logger::INFO)
     }, envir = frame)
     logger::log_appender(function(lines) collected$lines <- c(collected$lines, lines))
     logger::log_layout(logger::layout_simple)
