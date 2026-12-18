@@ -64,3 +64,20 @@ test_that("T-F7-3: a complete set of counted units is decided; a missing, repeat
     expect_error(f7$k167E8Decide(decideRows(us[1:3]), us), "no result")      # a subset of the seeds
     expect_error(f7$k167E8Decide(decideRows(us), c(us, "u02")), "repeated")
 })
+
+test_that("T-F7-4: the results note names gate-f7's exact key-level limit, not the harness's paired_t row (K167S-11)", {
+    skip_if_not_installed("msrval")
+    units <- c("u1", "u2")
+    m <- data.frame(unit = rep(units, 3L), metric = rep(c("e8a", "e8c", "e8b"), each = 2L),
+                    status = c("calls=1000;wrong=0;events=0", "calls=1000;wrong=1;events=1", "n=500;right=498", "n=500;right=499",
+                               "n=100;called=1", "n=100;called=0"), stringsAsFactors = FALSE)
+    path <- tempfile(fileext = ".tsv")
+    utils::write.table(m, path, sep = "\t", quote = FALSE, row.names = FALSE)
+    decided <- f7$k167E8Decide(path, units)
+    note <- f7$k167E8Note(decided)
+    expect_length(note, 4L)
+    expect_match(note[[1L]], "^E8A: exact Clopper-Pearson limit over 2000 pooled keys")
+    expect_match(note[[1L]], sprintf("upper limit %.6f", decided$e8a$ci_high), fixed = TRUE)
+    expect_match(note[[2L]], sprintf("lower limit %.6f", decided$e8c$ci_low), fixed = TRUE)
+    expect_match(note[[4L]], "paired_t row .* informational")
+})
