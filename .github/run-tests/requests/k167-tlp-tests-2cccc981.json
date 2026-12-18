@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-167 K167S-12: head tests and lint with the tightened T-LP-1, no val-run",
+  "label": "KIT-167 T-LP-1 tightened 2cccc981",
+  "package_commit": "2cccc981bae8ec62e57a4caf92098a7cad13508d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "lintr"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167d-head",
+        "--ticket",
+        "docs/qa/workflow-execution/kit/kit-167",
+        "--lint"
+      ],
+      "env": {},
+      "out": "k167d-head",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
