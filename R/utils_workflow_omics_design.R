@@ -521,7 +521,7 @@ readOmicsDesignImportContrasts <- function(path) {
 #' One table of an exported design (vroom, as today's imports), without vroom's live parser pointer
 #' (the `problems` attribute): the session owner refuses to hold a process pointer (KIT-075), which
 #' made today's imports fail with "payload contains a nonportable resource" (KIT-103 W2 finding).
-#' The values and the column types are vroom's.
+#' The values are vroom's; the column types are vroom's guess, except `Run`, which is always read as text (VAL-1184 D1).
 #' @noRd
 readOmicsDesignTable <- function(path) {
     # VAL-1184 D1: the run names ("Run", where the table has that column) are labels, never numbers.
