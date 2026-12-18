@@ -141,6 +141,8 @@ integrationCoregulationTexts <- function() {
         cor_filter_subset = paste("Subset: genes where the RNA or the protein is among the top %2$d features by absolute weight on",
             "%1$s. The counts, the grid and the statistics below describe this subset only."),
         # %d: genes kept with a weight in both layers, %d: those whose two weights have the same sign.
+        # DRAFT WORDING (VAL-1206) the label of the whole-set statistics in a filtered export's legend.
+        cor_legend_all_pairs = "All tested pairs (the figure does not draw all of them; the subset below is drawn):",
         cor_summary_weight_sign = "Of %d genes in the subset with both features in the model, %d have weights of the same sign.",
         cor_caveat_filter_selection = paste("The subset was chosen for the features' weights on one factor. What it shows describes",
             "that factor's selection and is not a statement about the whole data."),
@@ -1540,6 +1542,13 @@ integrationCoregulationLegendText <- function(result, layout, preset, format, te
     s <- integrationCoregulationSentences(result, texts)
     keys <- integrationCoregulationKeyTexts(result, texts)
     active <- isTRUE(result$settings$filter$active)
+    # With the filter on, the statistics after the subset line are the subset's own (the same sentences the Results tab shows).
+    subset_s <- if (active) {
+        inner <- result
+        inner$summary <- result$summary$subset
+        inner$summary$subset <- result$summary$subset
+        integrationCoregulationSentences(inner, texts)
+    }
     clamped <- if (active) result$counts$subset$clamped else result$counts$clamped
     centre <- layout$cells$count[layout$cells$cell == "rna_none_protein_none"]
     over <- sum(layout$cells$more)
@@ -1550,8 +1559,10 @@ integrationCoregulationLegendText <- function(result, layout, preset, format, te
         sprintf(texts[["cor_fig_legend_drawn"]], centre + over, centre, over),
         if (identical(layout$labels, "gene") && any(!layout$placed$labelled)) sprintf(texts[["cor_fig_legend_ranked"]], sum(!layout$placed$labelled)),
         if (!is.null(pages)) sprintf(texts[["cor_fig_legend_supplement"]], pages$n_pages, supplement_file), "",
+        if (active) texts[["cor_legend_all_pairs"]],
         unname(s[c("correlation", "agreement_counts", "agreement", "sign")]),
-        if (active) unname(s[c("subset", "weight_sign", "filter_limit")]), "",
+        if (active) c(unname(s["subset"]), unname(subset_s[c("correlation", "agreement_counts", "agreement", "sign")]),
+            unname(s[c("weight_sign", "filter_limit")])), "",
         vapply(result$notices, function(notice) notice$text, ""), if (length(result$notices)) "", unname(texts[INTEGRATION_COREGULATION_CAVEATS]))
 }
 
