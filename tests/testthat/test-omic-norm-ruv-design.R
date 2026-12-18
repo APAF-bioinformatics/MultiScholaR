@@ -172,6 +172,17 @@ test_that("the wording rulings of 2026-11-19 are the shipped notes and labels (R
         expect_match(options$groups_all_features$note, "If you expect unwanted variation", fixed = TRUE, info = name)
         expect_identical(grepl("be cautious: the correction is less reliable", options$groups_all_features$note, fixed = TRUE),
             feature_omic, info = name)
+        # KIT-291 (VAL-1174, VAL-1175; DRAFT wording): the caution on missing values is in the first option's tooltip for
+        # lipids and metabolites only, with the omic's own noun.
+        expect_identical(grepl("Caution if your data have many missing values.", options$groups_all_features$tooltip, fixed = TRUE),
+            feature_omic, info = name)
+        if (feature_omic) {
+            expect_match(options$groups_all_features$tooltip, "(2,353 of 9,600)", fixed = TRUE, info = name)
+            expect_match(options$groups_all_features$tooltip, sprintf("The errors fall on the %s with the fewest measured values.",
+                features), fixed = TRUE, info = name)
+            expect_match(options$groups_all_features$tooltip, sprintf("When a %s is missing in many samples", sub("s$", "", features)),
+                fixed = TRUE, info = name)
+        }
         expect_match(options$supplied_controls$note, if (feature_omic) "internal standards" else "spike-ins or housekeeping",
             fixed = TRUE, info = name)
         expect_identical(options$first_pass_nulls$note, if (name == "proteomics.dia_limpa") {
