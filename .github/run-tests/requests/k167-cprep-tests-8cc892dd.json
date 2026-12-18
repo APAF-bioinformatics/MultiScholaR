@@ -1,0 +1,45 @@
+{
+  "requested_by": "KIT-167 counted-declaration preparation: head tests and lint, split against 43e171358, no val-run",
+  "label": "KIT-167 counted prep head tests 8cc892dd",
+  "package_commit": "8cc892ddd3bab9415487cfc260bd644826b28155",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "lintr"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167d-head",
+        "--ticket",
+        "docs/qa/workflow-execution/kit/kit-167",
+        "--lint"
+      ],
+      "env": {},
+      "out": "k167d-head",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/split-ticket-tests.R",
+      "args": [
+        "k167d-split",
+        "43e17135877100124b0e786d6b72191b54fd12d4"
+      ],
+      "env": {},
+      "out": "k167d-split",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
