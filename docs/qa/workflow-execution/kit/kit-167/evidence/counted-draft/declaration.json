@@ -2,7 +2,7 @@
   "schema": "msrval.declaration.v1",
   "ticket": "KIT-167",
   "stage": "counted",
-  "revision": "draft-4",
+  "revision": "draft-5",
   "date": "2026-12-18",
   "release_commit": "47a2b795985ef01f064de876953e784be6c9bb47",
   "harness_tree": "ddf9fe35c01a2de345e612882c0b8c241e554769",
@@ -22,7 +22,7 @@
     },
     {
       "path": "arms-k167.R",
-      "sha256": "11578fb1d57914ae7eb7ec1100511ca1e6b8bb8cf2ac75f4857a13981d1a47ae"
+      "sha256": "41d856f130fda0571fd0c5e767fdf399b94b17a9ab5c921bb8a4eef2e789ba91"
     },
     {
       "path": "construct-v8.R",
@@ -58,7 +58,7 @@
     },
     {
       "path": "counted-reader.R",
-      "sha256": "3948cdba3a0dcda0aa7a806efa64832c9a550f100abe93de876dee2bbe7f9292"
+      "sha256": "c9d892d51f8049c9a166ea4afb322d11c614f0093b3f1b8d9fa1a18e534b0c0c"
     },
     {
       "path": "expected-v4.tsv",

@@ -213,7 +213,12 @@ test_that("T-CR-4: the E8 lists must reproduce metrics.tsv (K167D-20); V9, V9b a
     good <- get("K167_ACC_ORDER", env)
     on.exit(assign("K167_ACC_ORDER", good, env), add = TRUE)
     assign("K167_ACC_ORDER", rev(good), env)
-    expect_error(cr_decide(x), "metrics.tsv gives")
+    bad_order <- cr_decide(x)                                # K167D-22: the verdicts stand, only the V8 lists are "no result"
+    expect_true(bad_order$ok)
+    expect_match(bad_order$list_failures[["V8 lists"]], "metrics.tsv gives")
+    expect_false(any(grepl("^e8", names(bad_order$lists))))
+    expect_true(any(grepl("^V8 lists: no result \\(", bad_order$lines)))
+    expect_true(any(grepl("^V1 ", bad_order$lines)) && any(grepl("^v9_B36: ", bad_order$lines)))
     assign("K167_ACC_ORDER", good, env)
     # the pair lists
     expect_identical(nrow(res$lists[["v9_unsupported_pairs_B36"]]), 3L)
@@ -229,17 +234,25 @@ test_that("T-CR-4: the E8 lists must reproduce metrics.tsv (K167D-20); V9, V9b a
         }
         y
     }
-    expect_error(cr_decide(edit("v9_B36", "unsupported=WP_001.1:R001,", "unsupported=")), "unsupported list has 2 rows")
-    expect_error(cr_decide(edit("v9_B36", "v9b_diff=WP_004.1:R004:abc:ABD,", "v9b_diff=")), "disagreeing list has 1 rows")
-    expect_error(cr_decide(edit("v9_B36", "decision_sha256=dB36", "decision_sha256=other")), "mapping hash differs")
-    expect_error(cr_decide(edit("v5_KPC2", "WP_010.1:different_partner", "WP_010.1:same_partner")), "category counts differ")
-    expect_error(cr_decide(edit("v5_KPC2", ",WP_010.1:different_partner", "")), "V5 list has 9 rows")
+    fails <- function(y) cr_decide(y)$list_failures
+    expect_match(fails(edit("v9_B36", "unsupported=WP_001.1:R001,", "unsupported="))[["V9 and V9b lists"]], "unsupported list has 2 rows")
+    expect_match(fails(edit("v9_B36", "v9b_diff=WP_004.1:R004:abc:ABD,", "v9b_diff="))[["V9 and V9b lists"]], "disagreeing list has 1 rows")
+    y9 <- cr_decide(edit("v9_B36", "decision_sha256=dB36", "decision_sha256=other"))
+    expect_match(y9$list_failures[["V9 and V9b lists"]], "mapping hash differs")
+    expect_false("V5 lists" %in% names(y9$list_failures))      # the V5 lists are checked on their own
+    expect_true(any(grepl("^v9_B36: ", y9$lines)))
+    expect_match(fails(edit("v5_KPC2", "WP_010.1:different_partner", "WP_010.1:same_partner"))[["V5 lists"]], "category counts differ")
+    expect_match(fails(edit("v5_KPC2", ",WP_010.1:different_partner", ""))[["V5 lists"]], "V5 list has 9 rows")
     # A6: the re-derived unresolved lists are as long as the cells' counts
     e4 <- rbind(utils::read.delim(file.path(k167Dir(), "expected-v4.tsv"), colClasses = "character"),
                 utils::read.delim(file.path(k167Dir(), "v4-retrieval", "expected-v4b.tsv"), colClasses = "character"))
-    un <- e4[grepl("unresolved", e4$item), ]
-    lens <- stats::setNames(as.integer(un$expected), un$item)
-    expect_match(rdr$k167UnresolvedCheck(lens, res$v4), "A6: [0-9]+ re-derived")
+    want <- paste0(rep(rdr$K167_STRAINS, each = 3L), ".", c("dia_wp_unresolved", "dda_majority_unresolved_ambiguous", "dda_majority_unresolved"))
+    un <- e4[e4$item %in% want, ]
+    lens <- stats::setNames(as.integer(un$expected), un$item)[want]
+    expect_length(lens, 12L)
+    expect_match(rdr$k167UnresolvedCheck(lens, res$v4), "A6: 12 re-derived")
+    expect_error(rdr$k167UnresolvedCheck(lens[-1L], res$v4), "exactly the 12")                              # K167D-24: a missing item
+    expect_error(rdr$k167UnresolvedCheck(c(lens, B36.other_unresolved = 0L), res$v4), "exactly the 12")      # an extra item
     lens[[2L]] <- lens[[2L]] + 1L
     expect_error(rdr$k167UnresolvedCheck(lens, res$v4), "differ from the V4 cells")
 })

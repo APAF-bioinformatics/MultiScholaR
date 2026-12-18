@@ -167,8 +167,8 @@ test_that("T-CP-1: the nine counted invocations run through valRunPhase on synth
     for (f in c("ticket-coverage.tsv", "ticket-coverage-cells.tsv")) file.copy(file.path(k167Dir(), "evidence", "lifecycle", f), file.path(root, "evidence", "lifecycle", f))
     winlog <- file.path(root, "win.log")
     writeLines(paste0("2026-12-18T03:00:00.0000000Z ", win), winlog)
-    cli <- function(..., at = stage) {
-        out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c(file.path(at, "counted-reader.R"), runs, at, pv$package_commit,
+    cli <- function(..., at = stage, runs_dir = runs) {
+        out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c(file.path(at, "counted-reader.R"), runs_dir, at, pv$package_commit,
                                        pv$harness_tree, pv$declaration_commit, winlog, ...), stdout = TRUE, stderr = TRUE,
                                        env = paste0("R_LIBS=", paste(.libPaths(), collapse = .Platform$path.sep))))
         list(out = out, status = attr(out, "status") %||% 0L)
@@ -196,6 +196,33 @@ test_that("T-CP-1: the nine counted invocations run through valRunPhase on synth
     wrong_order <- cli(file.path(root, "lists-other"), at = other)
     expect_false(identical(wrong_order$status, 0L))
     expect_true(any(grepl("metrics.tsv gives", wrong_order$out)), info = paste(utils::tail(wrong_order$out, 5L), collapse = "\n"))
+    # K167D-22: the verdicts are printed first; only the V8 lists are "no result" and no V8 list file is written
+    expect_true(any(grepl("^v9_B36: .*: pass$", wrong_order$out)) && any(grepl("^V1 ", wrong_order$out)))
+    expect_true(any(grepl("^V8 lists: no result \\(", wrong_order$out)))
+    expect_false(file.exists(file.path(root, "lists-other", "e8a_wrong_pairs_UP000000625.tsv")))
+    expect_true(file.exists(file.path(root, "lists-other", "v9_unsupported_pairs_B36.tsv")))
+    # one V8 scored table removed (as when the harness withholds an oversized one): verdicts, no E8 lists, non-zero exit
+    held <- file.path(root, "runs-held")
+    dir.create(held)
+    file.copy(list.files(runs, full.names = TRUE), held, recursive = TRUE)
+    unlink(grep("v8", list.files(held, "scored.tsv.gz", recursive = TRUE, full.names = TRUE), value = TRUE)[[1L]])
+    no_scored <- cli(file.path(root, "lists-held"), runs_dir = held)
+    expect_false(identical(no_scored$status, 0L))
+    expect_true(any(grepl("^v9_B36: .*: pass$", no_scored$out)))
+    expect_true(any(grepl("^V8 lists: no result", no_scored$out)))
+    # a changed V9 decision hash: verdicts printed, the V9 lists "no result"
+    hashed <- file.path(root, "runs-hash")
+    dir.create(hashed)
+    file.copy(list.files(runs, full.names = TRUE), hashed, recursive = TRUE)
+    cf <- file.path(hashed, "c-checks_core", "calls.tsv")
+    ct <- readLines(cf)
+    ct[grepl("^v9_B36\\t", ct)] <- sub("decision_sha256=dB36", "decision_sha256=other", ct[grepl("^v9_B36\\t", ct)])
+    writeLines(ct, cf)
+    bad_hash <- cli(file.path(root, "lists-hash"), runs_dir = hashed)
+    expect_false(identical(bad_hash$status, 0L))
+    expect_true(any(grepl("^v9_B36: .*: pass$", bad_hash$out)))
+    expect_true(any(grepl("^V9 and V9b lists: no result", bad_hash$out)))
+    expect_false(file.exists(file.path(root, "lists-hash", "v9_unsupported_pairs_B36.tsv")))
     file.remove(file.path(root, "evidence", "lifecycle", "ticket-coverage.tsv"))
     bad <- cli()
     expect_false(identical(bad$status, 0L))

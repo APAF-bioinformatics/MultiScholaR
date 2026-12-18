@@ -125,9 +125,10 @@ k167UnpackList <- function(x, columns) {
 #' V9's unsupported pairs, V9b's disagreeing pairs and V5's per-protein categories from the cells' text (K167D-21), each checked
 #' against the cell's own counts: unsupported = n - supported; disagreeing = v9b_n - v9b_equal; V9's mapping hash = V6's t4 decision
 #' hash of the same strain; V5's list = its population and every category count
-k167PairLists <- function(calls, strains = K167_STRAINS) {
+k167PairLists <- function(calls, strains = K167_STRAINS, which = c("v9", "v5")) {
     bad <- function(...) stop(sprintf(...), call. = FALSE)
     lists <- list()
+    if ("v9" %in% which) {
     v9 <- k167ReadCheckFields(calls, paste0("v9_", strains), c("primary", "supported", "v9b_equal", "v9b_n", "decision_sha256"))
     v6 <- k167ReadCheckFields(calls, paste0("v6_", strains, "_map_t4"), "decision_sha256")
     for (i in seq_along(strains)) {
@@ -146,6 +147,8 @@ k167PairLists <- function(calls, strains = K167_STRAINS) {
         lists[[paste0("v9_unsupported_pairs_", s)]] <- un
         lists[[paste0("v9b_disagreeing_pairs_", s)]] <- dis
     }
+    }
+    if ("v5" %in% which) {
     v5 <- k167ReadCheckFields(calls, paste0("v5_", strains), "primary")
     for (i in seq_along(strains)) {
         s <- strains[[i]]; f <- v5[[i]]
@@ -159,16 +162,22 @@ k167PairLists <- function(calls, strains = K167_STRAINS) {
         }
         lists[[paste0("v5_protein_categories_", s)]] <- pc
     }
+    }
     lists
 }
 
 #' A6 (V4): the re-derived unresolved identifier lists, each as long as the counted V4 cell's count of it
 k167UnresolvedCheck <- function(lengths, v4_cmp) {
-    items <- grep("unresolved", names(lengths), value = TRUE)
+    want <- paste0(rep(K167_STRAINS, each = 3L), ".", c("dia_wp_unresolved", "dda_majority_unresolved_ambiguous", "dda_majority_unresolved"))
+    if (anyDuplicated(names(lengths)) || !setequal(names(lengths), want)) {
+        stop(sprintf("k167UnresolvedCheck: the lengths must cover exactly the 12 unresolved items (missing: %s; extra: %s); no result",
+                     paste(setdiff(want, names(lengths)), collapse = ","), paste(setdiff(names(lengths), want), collapse = ",")), call. = FALSE)
+    }
+    items <- want
     obs <- stats::setNames(v4_cmp$observed, v4_cmp$item)
     off <- items[is.na(obs[items]) | obs[items] != lengths[items]]
-    if (!length(items) || length(off)) {
-        stop(sprintf("k167UnresolvedCheck: re-derived list lengths differ from the V4 cells (%s); no result", paste(if (length(items)) off else "no unresolved items", collapse = ", ")), call. = FALSE)
+    if (length(off)) {
+        stop(sprintf("k167UnresolvedCheck: re-derived list lengths differ from the V4 cells (%s); no result", paste(off, collapse = ", ")), call. = FALSE)
     }
     sprintf("A6: %d re-derived unresolved lists, each as long as its V4 cell's count", length(items))
 }
@@ -210,8 +219,6 @@ k167CountedDecide <- function(runs, plan, expected, expect, v4_expected, regimes
                           unique(v8_units$reference))
     for (r in names(e8)) lines <- c(lines, k167E8Note(e8[[r]], r)[1:3], k167E8PerSeedLines(e8[[r]], r))
     lines <- c(lines, "The harness's comparisons.tsv carries a run-level paired_t row per metric: informational, not the E8 interval.")
-    desc <- k167E8Lists(runs, metrics, v8_units)
-    lines <- c(lines, desc$lines)
     # ---- V1 (i) to (iv) per reference ----
     refs <- unname(K167_STRAIN_REFERENCE)
     v1 <- k167ReadCheckFields(calls, paste0("v1_", refs), K167_V1_FIELDS)
@@ -287,9 +294,29 @@ k167CountedDecide <- function(runs, plan, expected, expect, v4_expected, regimes
     }))
     lines <- c(lines, sprintf("%s: share %.4f, jackknife lower limit %s, shuffled control %.4f (limit 0.05): %s", v9t$unit,
                               v9t$share, format(v9t$ci_low, digits = 4), v9t$control, v9t$verdict))
-    pair_lists <- k167PairLists(calls)
-    if (!is.null(unresolved_lengths)) lines <- c(lines, k167UnresolvedCheck(unresolved_lengths, cmp))
-    list(ok = TRUE, lines = lines, lists = c(desc$lists, pair_lists), e8 = e8, v1 = v1t, v2 = v2, v4 = cmp, v7 = v7, determinism = stats::setNames(det, strains), v9 = v9t)
+    # K167D-22: the descriptive lists come after every verdict, each in its own tryCatch. A list that fails its check is "no result" for
+    # that list only (no file, a reason line); the verdicts above never depend on a list and stand.
+    lists <- list()
+    failures <- character()
+    attempt <- function(name, expr) {
+        got <- tryCatch(expr, error = function(e) e)
+        if (inherits(got, "error")) {
+            failures[[name]] <<- conditionMessage(got)
+            lines <<- c(lines, sprintf("%s: no result (%s)", name, conditionMessage(got)))
+            NULL
+        } else got
+    }
+    desc <- attempt("V8 lists", k167E8Lists(runs, metrics, v8_units))
+    if (!is.null(desc)) { lines <- c(lines, desc$lines); lists <- c(lists, desc$lists) }
+    for (w in c("v9", "v5")) {
+        pl <- attempt(if (w == "v9") "V9 and V9b lists" else "V5 lists", k167PairLists(calls, which = w))
+        if (!is.null(pl)) lists <- c(lists, pl)
+    }
+    if (!is.null(unresolved_lengths)) {
+        a6 <- attempt("A6 unresolved lists", k167UnresolvedCheck(unresolved_lengths, cmp))
+        if (!is.null(a6)) lines <- c(lines, a6)
+    }
+    list(ok = TRUE, lines = lines, lists = lists, list_failures = failures, e8 = e8, v1 = v1t, v2 = v2, v4 = cmp, v7 = v7, determinism = stats::setNames(det, strains), v9 = v9t)
 }
 
 if (sys.nframe() == 0L && length(commandArgs(trailingOnly = TRUE)) >= 5L) {
@@ -318,4 +345,5 @@ if (sys.nframe() == 0L && length(commandArgs(trailingOnly = TRUE)) >= 5L) {
         dir.create(a[[7L]], showWarnings = FALSE, recursive = TRUE)
         for (n in names(res$lists)) utils::write.table(res$lists[[n]], file.path(a[[7L]], paste0(n, ".tsv")), sep = "\t", quote = FALSE, row.names = FALSE)
     }
+    if (length(res$list_failures)) quit(save = "no", status = 1L)   # every verdict is printed above; a failed list check is an exit status
 }

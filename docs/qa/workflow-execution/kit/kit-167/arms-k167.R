@@ -124,9 +124,9 @@ k167ChkText <- function(primary, fields = list()) {
 }
 
 #' A list of rows in one cell-text field: entries separated by "," and their parts by ":"; any character that would break
-#' the field syntax (";", "=", ",", ":", whitespace) inside a value becomes "_"
+#' the field syntax (";", "=", ",", ":", '"', whitespace) inside a value becomes "_"
 k167PackList <- function(...) {
-    parts <- lapply(list(...), function(x) gsub("[;=,:[:space:]]", "_", as.character(x)))
+    parts <- lapply(list(...), function(x) gsub("[;=,:\"[:space:]]", "_", as.character(x)))
     if (!length(parts[[1L]])) return("")
     paste(do.call(paste, c(parts, sep = ":")), collapse = ",")
 }

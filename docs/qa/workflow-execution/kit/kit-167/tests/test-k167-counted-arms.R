@@ -119,6 +119,7 @@ test_that("T-CA-4: the V9 cell text carries the share, the shuffled control and 
     expect_true(nzchar(f[["decision_sha256"]]))
     expect_identical(arms$k167PackList(c("a", "b:c"), c("x;y", "z")), "a:x_y,b_c:z")
     expect_identical(arms$k167PackList(character(), character()), "")
+    expect_identical(arms$k167PackList("a\"b", "c"), "a_b:c")                      # K167D-23: a quote would make read.delim drop the cell's row
 })
 
 test_that("T-CA-5: the V6 cell text carries the six V7 fields; the Linux V7 lines render from it", {
