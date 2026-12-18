@@ -1,0 +1,22 @@
+{
+  "requested_by": "fix-omic-norm-html-pin: prove the re-frozen lipid/metab html pins pass on the runner (head) and fail without them (base fe10e98e3)",
+  "label": "omic-norm html pins 90ab2c78 vs staging fe10e98e",
+  "package_commit": "90ab2c784dcb75e56b6d309e18a899e3494ceee0",
+  "base_commit": "fe10e98e3067f19e95fb289378709edf77a6cd06",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-norm-module.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
