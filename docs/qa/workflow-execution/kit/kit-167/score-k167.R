@@ -181,18 +181,24 @@ k167AccOrder <- function() {
 #' `call_statistic` (SCORED_COLUMNS, score.R:3-7; lifecycle run 50148876178 failed on that). The V8 arm therefore
 #' puts what the metrics need into `estimate` of EVERY row, called or not (a finite estimate also keeps the row in the
 #' harness's accuracy view): partner code (`k167AccOrder()` index, 0 without a call) plus K167_CAND_OFFSET when the top
-#' hit is a candidate. The mapping status text does not reach the metrics through the scored table (E8d then has no result, see k167MetricE8d); a table that still carries `call_statistic` (a ticket-side reader on the DA tables) supplies it.
+#' hit is a candidate. The mapping status travels the same way (E8d, K167S-02): its index in K167_STATUS_LEVELS times K167_STATUS_UNIT. A table without a status (a legacy or hand-built one) leaves E8d with no result (see k167MetricE8d).
 K167_CAND_OFFSET <- 1e7
+K167_STATUS_UNIT <- 1e8   # the mapping status of the row, as 1-based index into K167_STATUS_LEVELS, times this (E8d, K167S-02)
+K167_STATUS_LEVELS <- c("no_hit", "below_threshold", "tie", "one_to_one", "many_to_one", "one_way")   # referenceMappingStatuses
 k167EncodeDa <- function(da) {
     if (any(da$called_own %in% TRUE & is.na(da$log2fc)))
         stop("k167EncodeDa: a called row has no partner code (accession outside k167AccOrder()); the cell fails instead of scoring")
     cand <- grepl("\\|cand$", da$call_statistic)
-    da$log2fc <- ifelse(is.na(da$log2fc), 0, da$log2fc) + K167_CAND_OFFSET * cand
+    status <- match(sub("\\|cand$", "", da$call_statistic), K167_STATUS_LEVELS)
+    if (anyNA(status)) stop("k167EncodeDa: a row has a mapping status outside K167_STATUS_LEVELS; the cell fails instead of scoring")
+    da$log2fc <- ifelse(is.na(da$log2fc), 0, da$log2fc) + K167_CAND_OFFSET * cand + K167_STATUS_UNIT * status
     da
 }
 k167RowsToCalls <- function(rows) {
     called <- rows$called_own %in% TRUE
     est <- as.numeric(rows$estimate)
+    sidx <- ifelse(is.finite(est), floor(est / K167_STATUS_UNIT), 0)
+    est <- est - K167_STATUS_UNIT * sidx
     cand <- is.finite(est) & est >= K167_CAND_OFFSET
     idx <- est - ifelse(cand, K167_CAND_OFFSET, 0)
     partner <- rep(NA_character_, length(est))
@@ -200,7 +206,8 @@ k167RowsToCalls <- function(rows) {
     partner[ok] <- k167AccOrder()[as.integer(idx[ok])]
     data.frame(key = rows$key, class = rows$class, called = called, partner = partner,
                pident = ifelse(called, 100 * rows$p, NA_real_),
-               status = if ("call_statistic" %in% names(rows)) sub("\\|cand$", "", as.character(rows$call_statistic)) else rep(NA_character_, length(est)),
+               status = if ("call_statistic" %in% names(rows)) sub("\\|cand$", "", as.character(rows$call_statistic)) else
+                   ifelse(sidx >= 1 & sidx <= length(K167_STATUS_LEVELS), K167_STATUS_LEVELS[pmax(sidx, 1)], NA_character_),
                cand = cand | (if ("call_statistic" %in% names(rows)) grepl("\\|cand$", as.character(rows$call_statistic)) else FALSE),
                stringsAsFactors = FALSE)
 }

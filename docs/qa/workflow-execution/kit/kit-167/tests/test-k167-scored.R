@@ -74,13 +74,44 @@ test_that("T-SC-4: a called row without a partner code stops the encoding (K167S
     expect_no_error(sc$k167EncodeDa(f$da))
 })
 
-test_that("T-SC-5: E8d has no result when the scored table carries no status, and equals the DA-table value when it does (K167S-02)", {
+test_that("T-SC-5: E8d has no result when the scored table carries no status (K167S-02, fail closed)", {
     skip_if_not_installed("msrval")
     f <- v8Fixture()
     kept <- scoredFromDa(sc$k167EncodeDa(f$da), f$truth)
-    d <- sc$k167MetricE8d(kept)
+    legacy <- kept
+    legacy$estimate <- legacy$estimate %% sc$K167_STATUS_UNIT          # a table without the status index
+    d <- sc$k167MetricE8d(legacy)
     expect_true(is.na(d$value))
     expect_identical(d$status, "no_result")
-    withStatus <- cbind(kept, call_statistic = f$da$call_statistic[match(kept$key, f$da$feature_id)])
-    expect_false(identical(sc$k167MetricE8d(withStatus)$status, "no_result"))   # the fixture has no class (c) to (f) key, so the value itself is NA
+    expect_false(identical(sc$k167MetricE8d(kept)$status, "no_result"))   # the encoded table has its status
+})
+
+test_that("T-SC-6: E8d through the harness's scoring has the value and counts of the DA table, for classes (c) to (f)", {
+    skip_if_not_installed("msrval")
+    acc <- sc$k167AccOrder()
+    kinds <- c("c_orig", "c_orig", "c_copy", "c_copy", "d", "d", "e", "f", "a")
+    keys <- sprintf("s%d", seq_along(kinds))
+    src <- acc[seq_along(kinds) + 20L]
+    status <- c("one_to_one", "one_to_one", "many_to_one", "one_to_one", "below_threshold", "no_hit", "below_threshold",
+                "tie", "one_to_one")
+    one <- status == "one_to_one"
+    truth <- data.frame(key = keys, class = c(sprintf("c_orig|r05|i0|%s", src[1:2]), sprintf("c_copy|%s", src[3:4]),
+                                              sprintf("d|%s", src[5:6]), sprintf("e|%s", src[7]), sprintf("f|%s", src[8]),
+                                              sprintf("a|r05|i0|%s", src[9])),
+                        expected = NA_real_, truth_status = "ok", stringsAsFactors = FALSE)
+    da <- data.frame(feature_id = keys, assay = "all", contrast = "map",
+                     log2fc = ifelse(one, match(src, acc), NA_integer_), p = ifelse(one, 0.98, 1), s_own = ifelse(one, 0, 1),
+                     call_statistic = ifelse(c(TRUE, rep(FALSE, 8L)), paste0(status, "|cand"), status), called_own = one,
+                     mean_expression = NA_real_, stringsAsFactors = FALSE)
+    rows <- data.frame(key = keys, class = truth$class, called_own = one, estimate = da$log2fc, p = da$p,
+                       call_statistic = da$call_statistic, stringsAsFactors = FALSE)
+    direct <- sc$k167MetricE8d(rows)                                 # a table that carries call_statistic (the DA table)
+    expect_equal(direct$value, 5 / 8)
+    expect_identical(direct$status, paste0("n_c_orig=2;ok_c_orig=2;n_c_copy=2;ok_c_copy=1;n_d=2;ok_d=1;n_e=1;ok_e=1;",
+                                           "n_f=1;ok_f=0"))
+    through <- sc$k167MetricE8d(scoredFromDa(sc$k167EncodeDa(da), truth))
+    expect_identical(through$value, direct$value)
+    expect_identical(through$status, direct$status)
+    expect_error(sc$k167EncodeDa(replace(da, "call_statistic", list(replace(da$call_statistic, 1L, "not_a_status")))),
+                 "outside K167_STATUS_LEVELS")
 })
