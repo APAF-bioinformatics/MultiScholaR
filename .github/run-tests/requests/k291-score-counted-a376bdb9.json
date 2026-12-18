@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-291 counted scoring (once): score-k291.R counted over stage 1 and 2 rows (R = 400), scorer e44c0fa5, declaration VAL-1141; ceiling 4.67 core-hours",
+  "label": "KIT-291 counted scoring a376bdb9",
+  "package_commit": "a376bdb98fe55962e7196b954804838541e54f4d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-291/score-k291.R",
+      "args": [
+        "counted",
+        "docs/qa/workflow-execution/kit/kit-291/counted/rows",
+        "docs/qa/workflow-execution/kit/kit-188/counted/rows",
+        "docs/qa/workflow-execution/kit/kit-291/runset-k291.tsv.gz",
+        "k291-counted"
+      ],
+      "env": {},
+      "out": "k291-counted",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
