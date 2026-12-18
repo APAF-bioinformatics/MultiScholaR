@@ -132,3 +132,7 @@ total	7142e0a2b	running total before the first counted push (VAL-1183): actual 2
 50261259245	7142e0a2b	counted V8 rerun 1 of 1 (request run 50261174511; k167-counted-v8-up000008816-r2-7142e0a2): c-v8_UP000008816	21.7	success
 50264594498	7142e0a2b	counted V8 rerun 1 of 1 (request run 50264519394; k167-counted-v8-up000000265-r2-7142e0a2): c-v8_UP000000265	35.7	success
 total	3cc90960b	counted batch complete: 9 invocations plus Windows all have a result; batch hours 5.199 (1.143 + 0.337 + 0.368 + 0.443 + 0.614 + 0.694 + 0.645 + 0.361 + 0.594); actual total 30.38 rh (25.18 before the batch) of 45.0	30.38 of 45.0	no outcome file opened; the reader step has not run
+50271143796	7142e0a2b	A6 re-derivation after the counted batch (request run 50271060595; k167-a6-derive-7142e0a2); 12 unresolved lengths equal the V4 counts	99.6	success (1.66 rh)
+50287663790	a4125a65f	reader attempt 1 (request run 50287578753; k167-counted-reader-7142e0a2): msrval not installed, exit 1 after 19 s, no result (VAL-54)	0.3	failed, no result (0.22 rh)
+50290124419	7ce166f62	reader attempt 2 (request run 50290059711; k167-counted-reader-r2-7142e0a2): msrval install step, then the frozen reader once; exit 0	0.5	success (0.24 rh)
+total	7ce166f62	reader step done; actual total 32.50 rh (30.38 + 1.66 + 0.22 + 0.24) of 45.0	32.50 of 45.0	reader printed its verdicts; see the report to main
