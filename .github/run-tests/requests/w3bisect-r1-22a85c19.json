@@ -1,0 +1,29 @@
+{
+  "requested_by": "digest bisect request 1 of 4 (coordinator item): 8 evenly spaced first-parent commits between 40a7ae4b0 and 4a6cf53b9, leaf dump of the two W3 tests; diagnostic only, nothing applied",
+  "label": "w3 digest bisect r1 (8 commits)",
+  "package_commit": "22a85c198eb535a941aff5c581fa7f38dc034f00",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "w3-drive.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-w3",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 115
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
