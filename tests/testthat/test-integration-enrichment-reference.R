@@ -109,11 +109,11 @@ test_that("KIT-433 R2: the mapper classes each feature once; the highest mean ke
     expect_identical(again$mapping$status[again$mapping$feature_id %in% c("F01", "F17")], c("mapped", "duplicated"))
     # The checksum of the mapping columns read does not depend on the order of the features and changes with a status.
     reversed <- integrationEnrichmentMapReference(input$ranked[20:1, ], input$features, k433Reference(), input$means)
-    expect_identical(reversed$reference$mapping_sha256, mapped$reference$mapping_sha256)
+    expect_identical(reversed$reference$mapping_columns_sha256, mapped$reference$mapping_columns_sha256)
     changed <- input$features
     changed$map_status[[14L]] <- "mapped"
-    expect_false(identical(integrationEnrichmentMapReference(input$ranked, changed, k433Reference(), input$means)$reference$mapping_sha256,
-        mapped$reference$mapping_sha256))
+    expect_false(identical(integrationEnrichmentMapReference(input$ranked, changed, k433Reference(), input$means)$reference$mapping_columns_sha256,
+        mapped$reference$mapping_columns_sha256))
     # Fewer than 10 mapped is refused with the counts, as for every route.
     few <- input$features
     few$reference_accession_used[3:12] <- NA_character_
@@ -317,7 +317,7 @@ test_that("KIT-433 R3 and R4: the run sends the reference's STRING identifiers a
     expect_identical(route$upid, "UP000008816")
     expect_identical(route$string_species, "93061")
     expect_false(route$below_floor)
-    expect_match(route$mapping_sha256, "^[0-9a-f]{64}$")
+    expect_match(route$mapping_columns_sha256, "^[0-9a-f]{64}$")
     expect_identical(route$xref_sha256, digest::digest(file = referenceOrganismFiles("UP000008816")$xref, algo = "sha256"))
     # The last 20 features have no accession: those that were ranked are unmapped.
     features <- integrationImportedObject(manager, fields = c("features", "inputs"))@features$proteomics
@@ -475,7 +475,7 @@ test_that("KIT-433 I433-02 and I433-03: the route's record, counts cell and Meth
         entry <- block$enrichment[[1L]]
         expect_identical(as.character(entry$reference_route$upid), "UP000008816")
         expect_identical(as.character(entry$reference_route$release), route$release)
-        expect_identical(as.character(entry$reference_route$mapping_sha256), route$mapping_sha256)
+        expect_identical(as.character(entry$reference_route$mapping_columns_sha256), route$mapping_columns_sha256)
         expect_identical(as.character(entry$reference_route$xref_sha256), route$xref_sha256)
         expect_identical(as.character(entry$reference_route$identity_sha256), strrep("a", 64L))
         sentences <- integrationMethodsEnrichment(block)
@@ -484,7 +484,7 @@ test_that("KIT-433 I433-02 and I433-03: the route's record, counts cell and Meth
         # The settings are the mapping's own, not fixed text; the checksums are named for what they are.
         expect_match(hit, "at least 80 % of both sequences covered, e-value at most 1e-05, no minimum identity", fixed = TRUE)
         expect_match(hit, paste0("the reference mapping's settings ", strrep("a", 64L)), fixed = TRUE)
-        expect_match(hit, paste0("the identifier columns read ", route$mapping_sha256), fixed = TRUE)
+        expect_match(hit, paste0("the identifier columns read ", route$mapping_columns_sha256), fixed = TRUE)
         expect_match(hit, "UP000008816", fixed = TRUE)
         expect_false(grepl("Fewer than", hit, fixed = TRUE))
         expect_false(grepl(" $", hit))

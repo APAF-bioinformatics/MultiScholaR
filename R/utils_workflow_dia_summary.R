@@ -97,7 +97,10 @@ protIntegrationInputDifferential <- function(manager, source) {
     id_column <- da$protein_id_column
     comparisons <- lapply(seq_len(nrow(contrasts)), function(i) {
       key <- as.character(contrasts$contrasts[[i]])
-      list(id = key, name = as.character(contrasts$friendly_names[[i]] %||% key), expression = sub("^[^=]*=", "", key),
+      name <- as.character(contrasts$friendly_names[[i]] %||% key)
+      expression <- sub("^[^=]*=", "", key)
+      # VAL-1206 APP-09: the id is `name=expression`, the form every omic's manifest uses.
+      list(id = integrationInputComparisonId(name, expression), name = name, expression = expression,
         table = protIntegrationInputDaTable(manager, da$results[[key]], id_column))
     })
     parameters <- da$parameters
@@ -289,9 +292,16 @@ protIntegrationInputRuvInput <- function(manager, record) {
 #' @param manager The session's owner, inside its state scope.
 #' @noRd
 protIntegrationInputNormMethod <- function(manager) {
-  for (record in protIntegrationInputLineage(manager, until = character())) {
-    method <- record$config$norm_method
-    if (is.character(method) && length(method) == 1L && !is.na(method)) return(method)
+  lineage <- protIntegrationInputLineage(manager, until = character())
+  # VAL-1206 APP-09: a state that recorded the method under another field (the outcomes block, `normalisation_method`, or only
+  # in its step provenance, as the omics' writers read it) gave null in the manifest; those are read after `norm_method`.
+  for (state in names(lineage)) {
+    config <- lineage[[state]]$config
+    values <- manager$.context$snapshot$step_provenance[[state]]$values
+    for (method in list(config$norm_method, config$outcomes$norm_method, config$normalisation_method, values$norm_method,
+      values$normalisation_method)) {
+      if (is.character(method) && length(method) == 1L && !is.na(method)) return(method)
+    }
   }
   NA_character_
 }

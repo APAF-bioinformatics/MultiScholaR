@@ -57,6 +57,8 @@ test_that("KIT-061: the contract round trip writes the fixed files and reads the
     expect_identical(manifest$source_state$entity_id, strrep("a", 64))
     expect_identical(manifest$software$package, "MultiScholaR")
     expect_identical(manifest$software$version, as.character(utils::packageVersion("MultiScholaR")))
+    # VAL-1206 APP-09: the commit and the build beside the version (NA, written as null, when the install records no commit).
+    expect_identical(manifest$software$build, workflowSoftwareIdentity()$build)
     expect_identical(manifest$written_at, "2026-11-17T10:00:00Z")
     expect_identical(manifest$views[[1]][c("name", "matrix_file", "features_file", "rows", "columns", "row_groups")],
         list(name = "proteomics", matrix_file = "matrix_proteomics.parquet", features_file = "features_proteomics.parquet",
@@ -506,6 +508,21 @@ test_that("KIT-061: a classic route without RUV writes the normalised matrix and
     expect_identical(features$display_name, c("ALPHA", "GAMMA", ids[-(1:2)]))
     expect_identical(features$gene_names[1:2], c("ALPHA BETA", "GAMMA:x"))
     expect_true(all(is.na(features$gene_names[-(1:2)])))
+})
+
+test_that("VAL-1206 APP-09: the proteomics manifest names the normalisation method when the step recorded it in its outcomes", {
+    root <- withr::local_tempdir()
+    manager <- integrationProteinOwner(root, "LFQ")
+    withr::defer(closeDIAStateAdapter(manager))
+    protein <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    manager$saveState("normalized", protein, list(outcomes = list(norm_method = "cyclicloess"), ruv_mode = "skip",
+        ruv_applied = FALSE), "skipped")
+    manager$saveState("correlation_filtered", protein, list(min_pearson_correlation_threshold = 0.5), "correlation")
+    ids <- protein@protein_quant_table$Protein.Group
+    uniprot <- data.frame(Entry = ids[1:2], gene_names = c("ALPHA BETA", "GAMMA:x"), stringsAsFactors = FALSE)
+    workflow <- list2env(list(state_manager = manager, contrasts_tbl = NULL, config_list = NULL, uniprot_dat_cln = uniprot))
+    input <- readIntegrationInput(integrationSummarySave(manager, root, workflow)$dir)
+    expect_identical(input$manifest$normalisation$method, "cyclicloess")
 })
 
 test_that("KIT-061 (K061-1): after a classic re-run with RUV skipped the head's normalised matrix is written, not the old correction", {

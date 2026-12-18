@@ -177,6 +177,7 @@ integrationGuiTexts <- function() {
         sample_table_heading = "Biological samples",
         col_sample = "Biological sample",
         col_group = "Group",
+        col_batch = "Declared batch", # DRAFT WORDING (VAL-1206)
         col_views_present = "Data sets measured",
         cell_missing = "missing",
         confirm_button = "Confirm this sample table",
@@ -503,6 +504,9 @@ integrationGuiTexts <- function() {
             "100%% means all samples of a group have the same value; 0%% means the groups have the same average. In a small",
             "study this share is too high on average even when the groups do not differ (about 20%% for 3 against 3",
             "samples), so the next column gives it adjusted for the number of samples and groups."),
+        # DRAFT WORDING (VAL-1206; the owner sets the final wording). One line under the adjusted share.
+        association_adjusted_negative = paste("An adjusted share can be below zero: the adjustment takes off the share that chance",
+            "alone would give, so a value at or below zero means the groups explain no more than chance would."),
         padjust_BH = "Benjamini-Hochberg",
         padjust_holm = "Holm",
         padjust_bonferroni = "Bonferroni",
@@ -955,10 +959,16 @@ integrationGuiTexts <- function() {
             "your organism there. That organism is for STRING's own website: this tab accepts only a whole-number STRING",
             "species and cannot use the identifiers an uploaded organism receives (for example STRG0...). Accepting them",
             "would be a separate scope decision."),
-        # %d: resolved, ranked features; %.0f: the share; %s: the reference; %d: ambiguous, without a match, set aside.
+        # %d: resolved, ranked features; %.0f: the share; %s: the reference; %d: ambiguous; %s: the "no match" phrase (below);
+        # %d: set aside.
         enrich_reference = paste("%d of %d features (%.0f%%) could be matched to a STRING identifier of %s; %d matched more",
-            "than one entry and were left out; %d had no match; %d were set aside because several features share one",
+            "than one entry and were left out; %s; %d were set aside because several features share one",
             "identifier."),
+        # DRAFT WORDING (VAL-1206; the owner sets the final wording). The "no match" count in its two causes. %d: no match;
+        # %d: with no partner in the reference organism; %d: with a partner that has no STRING identifier.
+        enrich_reference_no_match = "%d had no match",
+        enrich_reference_no_match_split = paste("%d had no match (%d have no partner in the reference organism; %d have a",
+            "partner that has no STRING identifier)"),
         # %.0f: the share.
         enrich_reference_floor = paste("Only %.0f%% of the features could be matched, so the enrichment describes only part",
             "of your data. Interpret it with care."),
@@ -1888,6 +1898,11 @@ integrationAlignmentSampleTable <- function(preview, texts = integrationGuiTexts
     samples <- preview$aligned$samples
     table <- data.frame(samples$biological_sample, samples$group, samples$views_present, stringsAsFactors = FALSE)
     names(table) <- unname(texts[c("col_sample", "col_group", "col_views_present")])
+    # VAL-1206 APP-01: the declared batch beside the group, when one is declared.
+    if ("batch" %in% names(samples)) {
+        table[[texts[["col_batch"]]]] <- samples$batch
+        table <- table[c(1:2, ncol(table), 3:(ncol(table) - 1L))]
+    }
     for (view in preview$views) {
         runs <- samples[[paste0(view, "_runs")]]
         table[[view]] <- ifelse(nzchar(runs), gsub(";", ", ", runs, fixed = TRUE), texts[["cell_missing"]])

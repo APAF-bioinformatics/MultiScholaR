@@ -246,6 +246,20 @@ integrationRecordTexts <- function() {
         methods_association = paste("Each factor was related to the experimental groups after training: a one-way analysis",
             "of variance of the factor's values on the group, with the share of the factor's variance that lies between",
             "the groups (R-squared) as the effect size, and p-values adjusted across all the factors of the model (%s)."),
+        # VAL-1206 APP-02 (DRAFT WORDING (VAL-1206); the owner sets the final wording). The association with the declared batch
+        # (the pairing test). %d: arrangements compared; %s: the smallest possible p-value; %d: factors it was adjusted over;
+        # %s: the adjustment's name.
+        methods_pairing = paste("Where the samples were declared in pairs (a batch column), each factor was also related to the",
+            "declared batch after training: the share of the factor's variation that lies between the batches, with a p-value from",
+            "comparing it with the same share for every way of re-pairing the samples inside each medium (a sample always stays in its",
+            "own medium). All %s arrangements were compared, none sampled, so a p-value is never smaller than %s; p-values were",
+            "adjusted across the %d factors tested (%s)."),
+        pairing_setting_test = "Association with the declared batch: test",
+        pairing_setting_test_value = "exact re-pairing within each medium",
+        pairing_setting_arrangements = "Association with the declared batch: arrangements compared",
+        pairing_setting_floor = "Association with the declared batch: smallest possible p-value",
+        pairing_setting_adjust = "Association with the declared batch: p-value adjustment",
+        pairing_setting_settled_by = "the declared batch and the design",
         # KIT-349 (VAL-852; DRAFT). %s: the adjustment's name.
         methods_association_permutation = paste("Each factor was related to the experimental groups after training: the share",
             "of the factor's variance that lies between the groups (R-squared), with a p-value from the same share for every",
@@ -412,7 +426,14 @@ integrationRecordTexts <- function() {
         # KIT-433 (DRAFT): the reference organism route. %s: the reference; %d: resolved to one STRING identifier, of the
         # ranked features, ambiguous, without a match, set aside as a second feature on one identifier.
         enrich_counts_reference = paste("; reference organism mapping to %s: %d of %d resolved to one STRING identifier,",
-            "%d ambiguous, %d without a match, %d set aside as a second feature on one identifier"),
+            "%d ambiguous, %s, %d set aside as a second feature on one identifier"),
+        # DRAFT WORDING (VAL-1206): the "without a match" count and its two causes. %d: without a match; %d: with no partner
+        # in the reference; %d: with a partner without a STRING identifier.
+        enrich_counts_no_match = "%d without a match",
+        enrich_counts_no_match_split = "%d without a match (%d with no partner in the reference, %d with a partner without a STRING identifier)",
+        methods_enrich_no_match = "%d had no match",
+        methods_enrich_no_match_split = paste("%d had no match (%d with no partner in the reference organism, %d with a partner",
+            "that has no STRING identifier)"),
         enrich_counts_reference_floor = paste("; fewer than %.0f%% of the features could be matched, so the enrichment",
             "describes only part of the data"),
         # %d: with an entry, sent, with none.
@@ -429,7 +450,7 @@ integrationRecordTexts <- function() {
         methods_enrich_reference = paste("The identifiers sent to STRING were those of the reference organism mapping",
             "(reciprocal best hits of DIAMOND v2.2.8 searches of the strain's proteins against %s, UniProt proteome %s,",
             "release %s, at least %s %% of both sequences covered, e-value at most %s, %s), STRING species %s: %d of %d",
-            "features (%.0f %%) resolved to one STRING identifier, %d were ambiguous and left out, %d had no match and",
+            "features (%.0f %%) resolved to one STRING identifier, %d were ambiguous and left out, %s and",
             "%d were set aside as a second feature on one identifier (of several features on one identifier the one with",
             "the highest mean over the biological samples was kept). The mapping has not been validated; proteins without",
             "a one-to-one partner leave the list and the background, and a gene with no counterpart in the reference can",
@@ -990,6 +1011,18 @@ integrationRecordTables <- function(record, texts = integrationRecordTexts()) {
     for (parameter in results$parameters %||% list()) {
         settings[[length(settings) + 1L]] <- setting(texts[["applies_results"]], parameter, as.character(s(parameter$name)))
     }
+    # VAL-1206 APP-02: the pairing test's own rows when it ran (it has no setting of its own: the data and the design fix it).
+    pairing <- integrationRecordPairingFacts(results)
+    if (!is.null(pairing)) {
+        adjust <- as.character(integrationRecordParameter(results$parameters, "p_adjust_method"))
+        row <- function(key, name, value) data.frame(applies = texts[["applies_results"]], setting = texts[[key]], name = name,
+            value = value, status = status_word("input"), settled_by = texts[["pairing_setting_settled_by"]], stringsAsFactors = FALSE)
+        settings <- c(settings, list(
+            row("pairing_setting_test", "pairing_test", texts[["pairing_setting_test_value"]]),
+            row("pairing_setting_arrangements", "pairing_arrangements", pairing$arrangements),
+            row("pairing_setting_floor", "pairing_p_floor", pairing$floor),
+            row("pairing_setting_adjust", "pairing_p_adjust", sprintf("%s (over %d factors)", adjust, pairing$adjusted_over))))
+    }
     settings <- do.call(rbind, Filter(Negate(is.null), settings))
     names(settings) <- unname(texts[c("col_applies_to", "col_setting", "col_name", "col_value", "col_status", "col_settled_by")])
     model <- block$model
@@ -1205,6 +1238,10 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
         sentences <- c(sentences, sprintf(texts[[switch(if (length(test) == 1L) as.character(test) else "", kruskal_wallis = "methods_association_kruskal_wallis",
             permutation = "methods_association_permutation", "methods_association")]],
             integrationTextOr(integrationGuiTexts(), paste0("padjust_", adjust), as.character(adjust))))
+        # VAL-1206 APP-02: the pairing test, when it ran (nothing said for a record without it or with it not run).
+        pairing <- integrationRecordPairingFacts(results)
+        if (!is.null(pairing)) sentences <- c(sentences, sprintf(texts[["methods_pairing"]], pairing$arrangements, pairing$floor,
+            pairing$adjusted_over, integrationTextOr(integrationGuiTexts(), paste0("padjust_", adjust), as.character(adjust))))
         sentences <- c(sentences, integrationMethodsOutputs(results$outputs, block$claim_limit, texts))
     }
     # KIT-141: the enrichment of the factors.
@@ -1232,6 +1269,21 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
     changed <- by_status("user_set")
     if (length(changed)) sentences <- c(sentences, sprintf(texts[["methods_user_set"]], paste(changed, collapse = "; ")))
     paste(sentences[nzchar(sentences)], collapse = " ")
+}
+
+#' What the pairing (declared batch) association test did, from the record's results (VAL-1206 APP-02).
+#' @param results The record's `results` block.
+#' @return NULL when the test did not run (no table, or no factor tested); else `list(arrangements, floor, adjusted_over,
+#'   adjust)` as text/numbers for the sentence and the settings rows.
+#' @noRd
+integrationRecordPairingFacts <- function(results) {
+    table <- integrationRecordFrame(results$pairing_association)
+    if (!nrow(table) || !"status" %in% names(table)) return(NULL)
+    done <- table[table$status %in% "tested", , drop = FALSE]
+    if (!nrow(done) || is.na(done$permutations[[1L]])) return(NULL)
+    list(arrangements = format(round(as.numeric(done$permutations[[1L]])), big.mark = ",", scientific = FALSE, trim = TRUE),
+        floor = format(signif(as.numeric(done$p_floor[[1L]]), 3L), scientific = FALSE, trim = TRUE),
+        adjusted_over = as.integer(done$adjusted_over[[1L]]))
 }
 
 #' The facts of the report's Limitations section (KIT-239, INT-28), from the record only: the matched samples and the
@@ -1298,9 +1350,14 @@ integrationStudyParameterLines <- function(record, texts = integrationRecordText
     tables <- integrationRecordTables(record, texts)
     if (!length(tables)) return(character())
     section <- function(heading, lines) c(heading, strrep("-", nchar(heading)), lines, "")
+    # VAL-1206 APP-05: a field without a value (the factor's strength of a STRING entry, the settings of a figure that has
+    # none) is left out of its line, not printed as "Name: " with nothing after it.
     rows <- function(table) if (!nrow(table)) sprintf("* %s", texts[["none_recorded"]]) else
-        vapply(seq_len(nrow(table)), \(i) paste0("* ", paste(sprintf("%s: %s", names(table), unlist(table[i, ], use.names = FALSE)),
-            collapse = "; ")), character(1))
+        vapply(seq_len(nrow(table)), function(i) {
+            values <- unlist(table[i, ], use.names = FALSE)
+            filled <- !is.na(values) & nzchar(trimws(as.character(values)))
+            paste0("* ", paste(sprintf("%s: %s", names(table)[filled], values[filled]), collapse = "; "))
+        }, character(1))
     pairs <- function(table) sprintf("* %s: %s", table[[1L]], table[[2L]])
     # KIT-141: an enrichment sheet without an enrichment holds one row saying so.
     enriched <- function(table) if (identical(as.character(table[[1L]]), unname(texts[["none_recorded"]])))

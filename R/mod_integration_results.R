@@ -259,7 +259,8 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             shiny::req(usable(value))
             intro <- switch(value$parameters$association_test, kruskal_wallis = "association_intro_kruskal_wallis",
                 permutation = "association_intro_permutation", "association_intro")
-            shiny::p(sprintf(texts[[intro]], texts[[paste0("padjust_", value$parameters$p_adjust_method)]]))
+            shiny::tagList(shiny::p(sprintf(texts[[intro]], texts[[paste0("padjust_", value$parameters$p_adjust_method)]])),
+                shiny::p(texts[["association_adjusted_negative"]]))
         })
         output$pairing_intro <- shiny::renderUI({
             value <- results()

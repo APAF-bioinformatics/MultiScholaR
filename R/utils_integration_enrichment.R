@@ -1743,7 +1743,13 @@ integrationEnrichmentMapReference <- function(ranked, features, reference, means
         stringsAsFactors = FALSE)
     read <- read[order(read$feature_id, method = "radix"), , drop = FALSE]
     rownames(read) <- NULL
-    reference$mapping_sha256 <- digest::digest(read, algo = "sha256", serializeVersion = 2L)
+    # VAL-1206 APP-06: named for what it covers (the mapping columns this data set's route read), not `mapping_sha256`, which
+    # is the reference mapping record's own checksum. Records made before carry the old name (`integrationReferenceColumnsSha`).
+    reference$mapping_columns_sha256 <- digest::digest(read, algo = "sha256", serializeVersion = 2L)
+    # VAL-1206 APP-11: the two causes of "no match", counted apart (a feature with no reference partner; a feature whose partner
+    # has no STRING identifier). Counts only: the classes above are unchanged.
+    reference$no_partner <- sum(status == "unmapped" & is.na(accession))
+    reference$no_string_id <- sum(status == "unmapped" & !is.na(accession))
     if (counts$mapped < INTEGRATION_ENRICHMENT_MIN_MAPPED) {
         integrationEnrichmentRefuse("integration_enrichment_too_few_mapped",
             sprintf("%d of %d features have an identifier in the right form", counts$mapped, counts$features), counts = counts, rule = rule)
@@ -1788,7 +1794,8 @@ integrationEnrichmentReferenceRoute <- function(mapped) {
     share <- if (counts$features > 0L) resolved / counts$features else NA_real_
     list(upid = reference$upid, name = reference$name, release = reference$release,
         string_species = reference$string_species, xref_sha256 = reference$xref_sha256,
-        mapping_sha256 = reference$mapping_sha256, identity_sha256 = reference$identity_sha256,
+        mapping_columns_sha256 = reference$mapping_columns_sha256, identity_sha256 = reference$identity_sha256,
+        no_partner = reference$no_partner, no_string_id = reference$no_string_id,
         coverage = reference$coverage, evalue = reference$evalue, min_identity = reference$min_identity,
         features = counts$features, resolved = resolved,
         mapped = counts$mapped, duplicated = counts$duplicated, ambiguous = counts$ambiguous, unmapped = counts$unmapped,
@@ -2812,6 +2819,44 @@ integrationRecordStringTableBytes <- function(terms) {
     sum(nchar(names(terms), type = "bytes")) + cells + (nrow(terms) + 1) * ncol(terms)
 }
 
+#' The checksum of the identifier columns a reference organism route read (VAL-1206 APP-06): `mapping_columns_sha256` in a
+#' record made now, `mapping_sha256` in one made before the rename.
+#' @param route An entry's `reference_route` (record or product).
+#' @return One string, or NA.
+#' @noRd
+integrationReferenceColumnsSha <- function(route) {
+    s <- integrationRecordScalar
+    value <- s(route$mapping_columns_sha256)
+    if (is.na(value)) value <- s(route$mapping_sha256)
+    as.character(value)
+}
+
+#' The "no match" count of a reference organism route as a phrase (VAL-1206 APP-11, DRAFT WORDING (VAL-1206)): the total, and
+#' where the route recorded them apart, its two causes. A route recorded before the split gives the total only.
+#' @param route An entry's `reference_route` (record or product).
+#' @param total_format,split_format Wordings with `%d` for the total; the split one with two more `%d`: no reference partner,
+#'   partner without a STRING identifier.
+#' @return One string.
+#' @noRd
+integrationReferenceNoMatchText <- function(route, total_format, split_format) {
+    s <- integrationRecordScalar
+    unmapped <- as.integer(s(route$unmapped))
+    partner <- as.integer(s(route$no_partner))
+    string_id <- as.integer(s(route$no_string_id))
+    if (is.na(partner) || is.na(string_id)) return(sprintf(total_format, unmapped))
+    sprintf(split_format, unmapped, partner, string_id)
+}
+
+#' An enrichment entry's number of terms or pathways in its table (VAL-1206 APP-05): `terms_in_table` in a record made now,
+#' `tests` in one made before.
+#' @noRd
+integrationRecordTermsInTable <- function(entry) {
+    s <- integrationRecordScalar
+    value <- s(entry$terms_in_table)
+    if (is.na(value)) value <- s(entry$tests)
+    value
+}
+
 #' KIT-429: the record's counts cell of an entry: measured, ranked, identifiers in the right form, then what was found
 #' in the database (the pathway table for KEGG and Reactome, STRING's name look-up for STRING), or "not recorded" for an
 #' entry made before the counts existed.
@@ -2826,7 +2871,8 @@ integrationRecordCountsText <- function(entry, texts = integrationRecordTexts())
         route <- entry$reference_route
         reference <- if (!is.null(route)) paste0(sprintf(texts[["enrich_counts_reference"]], as.character(s(route$name)),
             as.integer(s(route$resolved)), as.integer(s(route$features)), as.integer(s(route$ambiguous)),
-            as.integer(s(route$unmapped)), as.integer(s(route$duplicated))),
+            integrationReferenceNoMatchText(route, texts[["enrich_counts_no_match"]], texts[["enrich_counts_no_match_split"]]),
+            as.integer(s(route$duplicated))),
             if (isTRUE(as.logical(s(route$below_floor)))) sprintf(texts[["enrich_counts_reference_floor"]],
                 100 * as.numeric(s(route$floor))))
         return(paste0(base, switch(lookup$state,
@@ -2872,6 +2918,19 @@ integrationRecordStringNote <- function(entry, texts = integrationRecordTexts())
         format(s(entry$answer_bytes), big.mark = ",", scientific = FALSE))
 }
 
+#' An entry's settings as the record keeps them (VAL-1206 APP-05): the organism settings of a database the entry did not use
+#' are left out (a STRING entry has no KEGG organism or Reactome organism, a KEGG entry no Reactome organism, a Reactome entry
+#' no KEGG organism), so that the human defaults are not recorded for an analysis that did not use them. The stored entry, and
+#' so the replay, is unchanged.
+#' @param settings The entry's settings.
+#' @param database `string`, `kegg` or `reactome`.
+#' @noRd
+integrationRecordEnrichmentSettings <- function(settings, database) {
+    unused <- switch(as.character(database), string = c("kegg_organism", "reactome_organism"), kegg = "reactome_organism",
+        reactome = "kegg_organism", character())
+    settings[setdiff(names(settings), unused)]
+}
+
 #' The enrichment entries of the record (KIT-141): per entry the settings, the direction, the counts, the service and
 #' release, the family and number of tests, and the terms (as rows). Read from the store; plain values. STRING's terms
 #' are the short columns without the "Publications" rows (KIT-357 I04).
@@ -2889,9 +2948,12 @@ integrationRecordEnrichmentBlock <- function(context, export) {
         kept <- if (string) integrationRecordStringTerms(terms)
         if (string) terms <- kept$rows
         c(list(factor = value$factor, view = value$view, omic = value$omic, database = value$database, complete = TRUE,
-            settings = entry$settings, direction = value$direction, ranking_counts = value$ranking_counts,
+            settings = integrationRecordEnrichmentSettings(entry$settings, value$database), direction = value$direction, ranking_counts = value$ranking_counts,
             mapping_counts = value$mapping_counts, mapping_rule = value$mapping_rule, service = value$service,
-            stored_sha256 = entry$stored$sha256, family = value$family, tests = value$tests, entity_id = entry$reference$entity_id,
+            stored_sha256 = entry$stored$sha256, family = value$family,
+            # VAL-1206 APP-05: the number of rows of the answer or table (STRING's terms returned, publications included; the
+            # pathways of the downloaded table), which is not a count of tests made: it was `tests` in earlier records.
+            terms_in_table = value$tests, entity_id = entry$reference$entity_id,
             # KIT-183: the test (absent: the pre-ranked test), its counts and design, the factor's strength, the values.
             # KIT-191: exactly `test` (`value$test` would partially match the pre-ranked product's `tests`, the count).
             test = value[["test", exact = TRUE]] %||% (if (!identical(value$database, "string")) "gsea"),
@@ -2929,7 +2991,7 @@ integrationRecordEnrichmentTables <- function(block, texts = integrationRecordTe
             direction = sprintf(texts[["enrich_direction_value"]], text(entry$direction$feature_id), text(entry$direction$view),
                 as.integer(s(entry$direction$sign))),
             features = integrationRecordCountsText(entry, texts),
-            tests = as.character(as.integer(s(entry$tests))), family = text(entry$family), checksum = text(entry$stored_sha256),
+            tests = as.character(as.integer(integrationRecordTermsInTable(entry))), family = text(entry$family), checksum = text(entry$stored_sha256),
             strength = integrationEnrichmentStrengthText(entry, texts),
             # KIT-357 I04: what the record lists of STRING's terms (empty for KEGG and Reactome).
             kept = if (identical(s(entry$database), "string") && !is.na(s(entry$terms_returned))) integrationRecordStringNote(entry, texts) else "",
@@ -3123,8 +3185,9 @@ integrationMethodsReferenceRoute <- function(entry, texts = integrationRecordTex
         as.character(s(route$release)), text(route$coverage), text(route$evalue), identity_floor,
         as.character(s(route$string_species)), as.integer(s(route$resolved)),
         as.integer(s(route$features)), 100 * as.numeric(s(route$share)), as.integer(s(route$ambiguous)),
-        as.integer(s(route$unmapped)), as.integer(s(route$duplicated)), text(route$identity_sha256),
-        as.character(s(route$mapping_sha256)), as.character(s(route$xref_sha256))),
+        integrationReferenceNoMatchText(route, texts[["methods_enrich_no_match"]], texts[["methods_enrich_no_match_split"]]),
+        as.integer(s(route$duplicated)), text(route$identity_sha256),
+        integrationReferenceColumnsSha(route), as.character(s(route$xref_sha256))),
         if (isTRUE(as.logical(s(route$below_floor)))) sprintf(texts[["methods_enrich_reference_floor"]],
             100 * as.numeric(s(route$floor)))), collapse = " ")
 }
@@ -3174,7 +3237,7 @@ integrationMethodsEnrichment <- function(block, texts = integrationRecordTexts()
                     as.integer(s(service$max_set_size)), as.integer(s(service$pathways_testable)))
                 # VAL-115 (3): the permutation's floor, as the tab states it.
                 if (identical(test, "permutation")) {
-                    clause <- integrationMethodsPermutationFloor(entry$permutation, as.integer(s(entry$tests)), texts)
+                    clause <- integrationMethodsPermutationFloor(entry$permutation, as.integer(integrationRecordTermsInTable(entry)), texts)
                     if (length(clause)) sentence <- paste(sentence, clause)
                 }
                 sentence
