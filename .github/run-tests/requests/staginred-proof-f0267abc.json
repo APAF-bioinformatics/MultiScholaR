@@ -1,0 +1,26 @@
+{
+  "requested_by": "fix-staging-red-tests proof: MCI-028.2 and the prot-norm-core call count go from failing to passing; head f0267abc vs its parent dc136bbec (staging tip when the branch was cut)",
+  "label": "staging red tests proof f0267abc vs dc136bbec",
+  "package_commit": "f0267abc1375f7fc024e1fb4574546b55d57dddf",
+  "base_commit": "dc136bbecce40cace098bab16f815b84fc74b6f8",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-norm-core.R",
+    "test-omic-norm-module.R",
+    "test-module-ci-trx-qc.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-prot-norm-core.R": 90
+  },
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
