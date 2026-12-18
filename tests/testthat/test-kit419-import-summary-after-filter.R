@@ -36,12 +36,12 @@ kit419RecordLog <- function(route, format) {
 }
 
 # The user confirms the human organism, with the filter ticked or not (the real confirm function).
-kit419Confirm <- function(route, filter = TRUE) {
+kit419Confirm <- function(route, filter = TRUE, taxon = 9606L) {
     mapping <- route$mapping
     localData <- list2env(list(organism_distribution = data.frame(organism_name = c("Homo sapiens", "Mus musculus"),
         taxon_id = c(9606L, 10090L), protein_count = as.integer(table(mapping$taxon_id)), percentage = 50,
         stringsAsFactors = FALSE), organism_mapping = mapping, waiting_for_organism_selection = TRUE))
-    withDIAStateScope(route$manager, function() confirmProtImportOrganismSelection(selectedTaxon = 9606L,
+    withDIAStateScope(route$manager, function() confirmProtImportOrganismSelection(selectedTaxon = taxon,
         filterToOrganism = filter, workflowData = route$workflow, localData = localData,
         session = structure(list(), class = "MockShinySession"), updateNumericInput = function(...) NULL,
         updateTextInput = function(...) NULL, showNotification = function(...) NULL, removeModal = function() NULL,
@@ -169,4 +169,15 @@ test_that("KIT-419 check 5: with no owner active the summary keeps the import-ti
     summary <- kit419Summary(route, "spectronaut", owner = FALSE)
     expect_match(summary, "<li>Number of protein groups: 8</li>", fixed = TRUE)
     expect_match(summary, "<li>Total rows: 44</li>", fixed = TRUE)
+})
+
+test_that("VAL-1184 D4: the real import log records the form's organism and the real confirmation replaces it in the analysis record", {
+    skip_if_not(workflowOwnerCapable())
+    route <- kit419Route("spectronaut")
+    organism <- function() withDIAStateScope(route$manager, function() buildWorkflowAnalysisRecord(route$manager))$organism
+    expect_identical(organism()$taxon_id, "9606")
+    expect_identical(organism()$organism_name, "Homo sapiens")
+    expect_true(kit419Confirm(route, filter = FALSE, taxon = 10090L))
+    expect_identical(organism()$taxon_id, "10090")
+    expect_identical(organism()$organism_name, "Mus musculus")
 })
