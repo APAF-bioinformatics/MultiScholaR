@@ -16,9 +16,11 @@ k361Borrow <- function(file, env = parent.frame()) {
 k361Borrow("test-integration-enrichment.R")
 k361Borrow("test-integration-enrichment-reference.R")
 
-K361_KEY <- "kit361-sentinel-not-a-real-key-Qm3x"
+# The sentinel is built at run time and never stored in the test environment as one string: `serialize()` follows a closure's
+# enclosing environment, and every closure made in this file would otherwise carry the sentinel with it.
+k361Key <- function() paste(c("kit361-sentinel", "not-a-real-key", "Qm3x"), collapse = "-")
 
-k361Contains <- function(x) length(grepRaw(K361_KEY, serialize(x, NULL), fixed = TRUE)) > 0L
+k361Contains <- function(x) length(grepRaw(k361Key(), serialize(x, NULL), fixed = TRUE)) > 0L
 
 #' The files under `root` that hold the sentinel: raw bytes, and `.rds` files also decoded (they are gzip-compressed, so
 #' a raw scan alone would miss a key inside them).
@@ -26,7 +28,7 @@ k361Scan <- function(root) {
     files <- list.files(root, recursive = TRUE, full.names = TRUE, all.files = TRUE)
     files <- files[file.exists(files) & !dir.exists(files)]
     hit <- vapply(files, function(path) {
-        if (length(grepRaw(K361_KEY, readBin(path, "raw", file.info(path)$size), fixed = TRUE))) return(TRUE)
+        if (length(grepRaw(k361Key(), readBin(path, "raw", file.info(path)$size), fixed = TRUE))) return(TRUE)
         decoded <- if (grepl("\\.rds$", path)) tryCatch(readRDS(path), error = function(e) NULL)
         !is.null(decoded) && k361Contains(decoded)
     }, logical(1))
@@ -37,14 +39,14 @@ k361Scan <- function(root) {
 
 k361Args <- function(...) {
     args <- list(ranked = stringRanked(), species = 9606L, options = integrationStringOptions(poll_interval_seconds = 0),
-        api_key = K361_KEY)
+        api_key = k361Key())
     changes <- list(...)
     args[names(changes)] <- changes
     args
 }
 
 test_that("KIT-361 (A361-04): the body returns the answer redacted, and a refusal as plain data with no key anywhere", {
-    mock <- newStringMock(download_url = paste0(STRING_HOST, "/api/tsv/download?networkId=abc&api_key=", K361_KEY),
+    mock <- newStringMock(download_url = paste0(STRING_HOST, "/api/tsv/download?networkId=abc&api_key=", k361Key()),
         results_tsv = intEnrTerms)
     localNetworkFailure()
     httr2::local_mocked_responses(mock$handler)
@@ -78,7 +80,7 @@ test_that("KIT-361 (A361-04): the body returns the answer redacted, and a refusa
 })
 
 test_that("KIT-361 (A361-04): a failure in the argument checks is also returned as plain data, never thrown", {
-    out <- integrationStringBackgroundBody(list(api_key = K361_KEY), NULL)
+    out <- integrationStringBackgroundBody(list(api_key = k361Key()), NULL)
     expect_identical(out$kind, "refused")
     expect_false(k361Contains(out))
     # No key at all: the client's own refusal, as today.
@@ -128,11 +130,11 @@ test_that("KIT-361 (A361-03): the launch reads the key once, empties the field, 
         seen$calls <- seen$calls + 1L
         seen$code <- code
         seen$names <- names(args)
-        seen$key_seen <- identical(args$api_key, K361_KEY)
+        seen$key_seen <- identical(args$api_key, k361Key())
         k361PlainTask()
     }
     captured <- list(ranked = stringRanked(), species = 9606L, options = integrationStringOptions())
-    task <- integrationStringLaunch(keeping_nothing, captured, list(string_key = K361_KEY), k361Session())
+    task <- integrationStringLaunch(keeping_nothing, captured, list(string_key = k361Key()), k361Session())
     expect_identical(seen$calls, 1L)
     expect_identical(seen$emptied, 1L)
     expect_identical(seen$code, INTEGRATION_STRING_BACKGROUND_CODE)
@@ -141,7 +143,7 @@ test_that("KIT-361 (A361-03): the launch reads the key once, empties the field, 
     expect_false(k361Contains(task))
     # The instrument can see a leak: a launcher whose task keeps its arguments holds the key.
     keeping <- function(code, args) list(is_alive = function() length(args))
-    expect_true(k361Contains(integrationStringLaunch(keeping, captured, list(string_key = K361_KEY), k361Session())))
+    expect_true(k361Contains(integrationStringLaunch(keeping, captured, list(string_key = k361Key()), k361Session())))
     # No usable key: nothing is started and the field is still emptied.
     seen$calls <- 0L
     for (key in list(NULL, "", "   ", NA_character_)) {
@@ -150,16 +152,16 @@ test_that("KIT-361 (A361-03): the launch reads the key once, empties the field, 
     expect_identical(seen$calls, 0L)
     # A launcher that throws gives the condition (no key in it), and the key is dropped.
     failing <- function(code, args) stop("the child could not start")
-    failed <- integrationStringLaunch(failing, captured, list(string_key = K361_KEY), k361Session())
+    failed <- integrationStringLaunch(failing, captured, list(string_key = k361Key()), k361Session())
     expect_s3_class(failed, "condition")
     expect_false(k361Contains(failed))
 })
 
 test_that("KIT-361: the child's environment never holds the key, and a scan of a real child's folder sees a planted key", {
-    withr::local_envvar(STRING_API_KEY = K361_KEY)
+    withr::local_envvar(STRING_API_KEY = k361Key())
     environment <- backgroundTaskEnvironment()
     expect_false("STRING_API_KEY" %in% names(environment))
-    expect_false(any(grepl(K361_KEY, environment, fixed = TRUE)))
+    expect_false(any(grepl(k361Key(), environment, fixed = TRUE)))
     wait <- function(task) {
         deadline <- Sys.time() + 90
         while (task$is_alive() && Sys.time() < deadline) Sys.sleep(0.1)
@@ -167,22 +169,22 @@ test_that("KIT-361: the child's environment never holds the key, and a scan of a
     }
     # Positive control: a body that writes the key to the console and into its result is found by the scan, in the log
     # (raw) and in the result (gzip-compressed, found only by decoding).
-    leaking <- backgroundTaskStart("cat(args$api_key, '\\n'); list(echo = args$api_key)", list(api_key = K361_KEY))
+    leaking <- backgroundTaskStart("cat(args$api_key, '\\n'); list(echo = args$api_key)", list(api_key = k361Key()))
     wait(leaking)
     found <- basename(k361Scan(leaking$dir))
     expect_true("child.log" %in% found)
     expect_true("result.rds" %in% found)
-    expect_false(length(grepRaw(K361_KEY, readBin(file.path(leaking$dir, "result.rds"), "raw", 1e6), fixed = TRUE)) > 0L)
+    expect_false(length(grepRaw(k361Key(), readBin(file.path(leaking$dir, "result.rds"), "raw", 1e6), fixed = TRUE)) > 0L)
     leaking$cleanup()
     # A body that keeps the key to itself leaves a clean folder (every file, stderr included).
-    quiet <- backgroundTaskStart("list(n = nchar(args$api_key))", list(api_key = K361_KEY))
+    quiet <- backgroundTaskStart("list(n = nchar(args$api_key))", list(api_key = k361Key()))
     wait(quiet)
-    expect_identical(quiet$collect()$value$n, nchar(K361_KEY))
+    expect_identical(quiet$collect()$value$n, nchar(k361Key()))
     expect_identical(k361Scan(quiet$dir), character())
     quiet$cleanup()
     expect_false(dir.exists(quiet$dir))
     # Killed in a long body: the child is gone, nothing holds the key, the folder goes at clean-up.
-    sleeping <- backgroundTaskStart("Sys.sleep(120); 1", list(api_key = K361_KEY))
+    sleeping <- backgroundTaskStart("Sys.sleep(120); 1", list(api_key = k361Key()))
     expect_true(sleeping$is_alive())
     sleeping$cancel()
     expect_false(sleeping$is_alive())
@@ -191,7 +193,7 @@ test_that("KIT-361: the child's environment never holds the key, and a scan of a
     sleeping$cleanup()
     expect_false(dir.exists(sleeping$dir))
     # A crash (the process leaves with a status) is a crash outcome, with no key.
-    crashing <- backgroundTaskStart("quit(save = 'no', status = 3L)", list(api_key = K361_KEY))
+    crashing <- backgroundTaskStart("quit(save = 'no', status = 3L)", list(api_key = k361Key()))
     wait(crashing)
     outcome <- crashing$collect()
     expect_identical(outcome$status, "crashed")
@@ -231,13 +233,13 @@ k361Parity <- function(fixture_split, fixture_sync, request) {
     # Phase A left what a refused query leaves: the saved ranking, no answer, no string-db row.
     expect_length(k361Resources(fixture_split$manager), 0L)
     expect_length(fixture_split$manager$.context$snapshot$exports[[INTEGRATION_MODEL_OPERATION]]$enrichment, 0L)
-    args <- list(ranked = captured$ranked, species = captured$species, options = captured$options, api_key = K361_KEY)
+    args <- list(ranked = captured$ranked, species = captured$species, options = captured$options, api_key = k361Key())
     args$options$poll_interval_seconds <- 0
     body <- integrationStringBackgroundBody(args, NULL)
     expect_identical(body$kind, "response")
     split <- runIntegrationEnrichment(fixture_split$manager, request, api_key = NULL,
         query = integrationStringReplay(body$response))
-    sync <- runIntegrationEnrichment(fixture_sync$manager, request, api_key = K361_KEY, query = function(ranked, api_key,
+    sync <- runIntegrationEnrichment(fixture_sync$manager, request, api_key = k361Key(), query = function(ranked, api_key,
         species, options) body$response)
     list(split = split, sync = sync, response = body$response)
 }
@@ -274,7 +276,7 @@ test_that("KIT-361 (A361-07): a phase B given another list refuses before any re
     localNetworkFailure()
     httr2::local_mocked_responses(mock$handler)
     captured <- k361Phases(fixture$manager, request)
-    args <- list(ranked = captured$ranked, species = captured$species, options = captured$options, api_key = K361_KEY)
+    args <- list(ranked = captured$ranked, species = captured$species, options = captured$options, api_key = k361Key())
     args$options$poll_interval_seconds <- 0
     response <- integrationStringBackgroundBody(args, NULL)$response
     expect_true(integrationStringResponseMatches(response, captured$ranked, 9606L, 0.05, -1L))
@@ -303,12 +305,12 @@ test_that("KIT-361 (4): the reference route splits and joins the same way, and a
     captured <- k361Phases(split$manager, request)
     expect_s3_class(captured, "integration_string_captured")
     expect_identical(as.character(captured$species), "93061")
-    args <- list(ranked = captured$ranked, species = captured$species, options = captured$options, api_key = K361_KEY)
+    args <- list(ranked = captured$ranked, species = captured$species, options = captured$options, api_key = k361Key())
     args$options$poll_interval_seconds <- 0
     body <- integrationStringBackgroundBody(args, NULL)
     expect_identical(body$kind, "response")
     a <- runIntegrationEnrichment(split$manager, request, api_key = NULL, query = integrationStringReplay(body$response))
-    b <- runIntegrationEnrichment(sync$manager, request, api_key = K361_KEY, query = function(...) body$response)
+    b <- runIntegrationEnrichment(sync$manager, request, api_key = k361Key(), query = function(...) body$response)
     expect_identical(k361Comparable(a), k361Comparable(b))
     expect_identical(a$run$value$reference_route, b$run$value$reference_route)
     expect_identical(k361Resources(split$manager), k361Resources(sync$manager))
@@ -408,7 +410,7 @@ k361WithTab <- function(code, launcher_error = NULL, query = integrationStringRa
 k361Clicks <- new.env()
 k361Clicks$n <- 0L
 # One click as the browser sends it: the key is typed, Run is pressed, the client empties the field (the server asked it to).
-k361Run <- function(session, key = K361_KEY) {
+k361Run <- function(session, key = k361Key()) {
     k361Clicks$n <- k361Clicks$n + 1L
     session$setInputs(string_key = key)
     session$setInputs(run = k361Clicks$n)
@@ -422,7 +424,7 @@ test_that("KIT-361 (1, 2): Run starts a child and does not query STRING in its f
         expect_length(log$launched, 1L)
         expect_identical(log$launched[[1L]]$code, INTEGRATION_STRING_BACKGROUND_CODE)
         expect_identical(names(log$launched[[1L]]$args), c("ranked", "species", "options", "api_key"))
-        expect_identical(log$launched[[1L]]$args$api_key, K361_KEY)
+        expect_identical(log$launched[[1L]]$args$api_key, k361Key())
         expect_true(bg$active)
         working <- log$notice("enrich_working")
         expect_length(working, 1L)
@@ -440,7 +442,7 @@ test_that("KIT-361 (1, 2): Run starts a child and does not query STRING in its f
         expect_false(grepl("Cancel", integrationGuiTexts()[["enrich_running_string"]], fixed = TRUE))
         # The scanner sees a closure kept on the state: the control.
         control <- new.env()
-        local({ secret <- K361_KEY; control$handler <- function() secret })
+        local({ secret <- k361Key(); control$handler <- function() secret })
         expect_true(k361Contains(control))
     }))
 })
