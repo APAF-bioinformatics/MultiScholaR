@@ -1,0 +1,22 @@
+{
+  "requested_by": "VAL-1184 D4 audit repair: new tests fail on base (fix absent), pass on head",
+  "label": "VAL-1184 D4 new tests a0469b07 vs tests-only a9bab31e",
+  "package_commit": "a0469b07d47df89662e746e401fe8f244669eda3",
+  "base_commit": "a9bab31ed4c8492b05a1faa7b208492a55580c0d",
+  "tools_ref": "",
+  "tests": [
+    "test-kit419-import-summary-after-filter.R",
+    "test-kit213-study-parameters-labels.R",
+    "test-kit302-psm-import.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
