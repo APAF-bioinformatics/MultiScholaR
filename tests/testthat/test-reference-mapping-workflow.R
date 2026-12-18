@@ -135,3 +135,30 @@ test_that("a caller's scratch folder and the files in it survive the mapping (au
     expect_identical(readLines(kept), "the caller's file")
     expect_identical(list.files(scratch), "keep-me.txt")
 })
+
+test_that("VAL-1184 D2: a mapping made on the pending owner survives the first import binding the owner", {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    source_dir <- file.path(root, "source")
+    dir.create(source_dir)
+    session <- new.env(parent = emptyenv())
+    session$userData <- new.env(parent = emptyenv())
+    session$onFlush <- session$onFlushed <- session$onSessionEnded <- function(...) function() invisible(NULL)
+    workflow <- list2env(list(state_update_trigger = NULL))
+    pending <- createDIASessionOwner(workflow, list(source_dir = source_dir), session)
+    withr::defer(closeDIAStateAdapter(workflow$state_manager %||% pending))
+    workflow$state_manager <- pending
+    strain <- k167StrainFromReference()
+    result <- k167Map(strain)
+    storeReferenceMapping(pending, result, inputs = c(reference_mapping_strain_fasta = strain$path))
+
+    bound <- initializeDIANativeImport(workflow, list(source_dir = source_dir), session, "maxquant", data_type = "protein")
+
+    expect_false(identical(bound, pending))
+    stored <- readReferenceMapping(bound)
+    expect_false(is.null(stored))
+    expect_identical(canonicalReferenceMappingText(stored$mapping), canonicalReferenceMappingText(result$mapping))
+    expect_identical(replayReferenceMapping(bound) |> canonicalReferenceMappingSha256(), result$provenance$mapping_sha256)
+    expect_identical(bound$.context$snapshot$file_dependencies$reference_mapping_strain_fasta$sha256,
+        digest::digest(file = strain$path, algo = "sha256"))
+})
