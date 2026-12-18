@@ -1,0 +1,45 @@
+{
+  "requested_by": "KIT-167 counted draft 3 fix pass: head tests and split against c3c567e82; request file only, no manual dispatch",
+  "label": "KIT-167 counted draft 3 tests 551af916",
+  "package_commit": "551af916b7cfa9797d028f5ab1da8eed3bfed228",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "lintr"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "k167d-head",
+        "--ticket",
+        "docs/qa/workflow-execution/kit/kit-167",
+        "--lint"
+      ],
+      "env": {},
+      "out": "k167d-head",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 25
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/split-ticket-tests.R",
+      "args": [
+        "k167d-split",
+        "c3c567e825f85554a1113156074a2dfb3fed765e"
+      ],
+      "env": {},
+      "out": "k167d-split",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 25
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
