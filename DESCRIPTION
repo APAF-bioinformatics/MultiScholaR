@@ -418,6 +418,7 @@ Collate:
     'utils_integration_record.R'
     'mod_integration_record.R'
     'utils_integration_enrichment.R'
+    'utils_integration_enrichment_background.R'
     'mod_integration_enrichment.R'
     'mod_integration_coregulation.R'
     'utils_integration_workbook.R'
