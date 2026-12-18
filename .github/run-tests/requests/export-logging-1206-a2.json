@@ -1,0 +1,21 @@
+{
+  "requested_by": "VAL-1206 export-logging implementer: one correction pass (test logger restore, two more glue log lines)",
+  "label": "VAL-1206 export-logging a2",
+  "package_commit": "dc14f32a0f91171b000a89774ac3d0474462a0af",
+  "base_commit": "0a198218294f03a0fefc9d972af0f63b3a74a1bd",
+  "tools_ref": "",
+  "tests": [
+    "test-val1206-export-logging.R",
+    "test-general-filemgmt-path-contracts.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
