@@ -124,7 +124,7 @@ test_that("T-L1: the stage folder's code copies equal the kit's files", {
         decl <- jsonlite::fromJSON(file.path(stage, "declaration.json"), simplifyVector = FALSE)
         pin <- Filter(function(x) identical(x$path, f), decl$code)[[1L]]$sha256
         expect_identical(digest::digest(file = file.path(stage, f), algo = "sha256"), pin, info = f)
-        if (f %in% c("gate-f7.R", "score-k167.R", "ticket.R", "arms-k167.R")) next   # counted versions (K167D-03 changes_from_lifecycle)
+        if (f %in% c("gate-f7.R", "score-k167.R", "ticket.R", "arms-k167.R", "gate-v9.R")) next   # counted versions (K167D-03 changes_from_lifecycle)
         expect_identical(unname(tools::md5sum(file.path(stage, f))), unname(tools::md5sum(file.path(k167Dir(), f))), info = f)
     }
     cu <- read.delim(file.path(stage, "units-checks.tsv"), colClasses = "character")$unit
