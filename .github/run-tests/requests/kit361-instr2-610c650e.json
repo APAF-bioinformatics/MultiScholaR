@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-361 (VAL-1204 (2)): test-instrument fix (sentinel carried by test-file closures into the scan); only the new file, head vs same base",
+  "label": "KIT-361 instr2 610c650e",
+  "package_commit": "610c650e3b15be4fa392e2e214071fbf6dacc325",
+  "base_commit": "9e1c1974cc3e4c50ff07987936b65cd41810601e",
+  "tools_ref": "",
+  "tests": [
+    "test-kit361-string-background.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
