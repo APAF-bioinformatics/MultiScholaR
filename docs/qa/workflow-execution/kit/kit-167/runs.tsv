@@ -115,3 +115,5 @@ run_id	commit	purpose	minutes	result
 50206391130	f6220cda2	gen-constructions.R counted: the 40 counted constructions' hashes and key counts, and groups-v1.tsv; request file only	0.23	success: constructions-counted.R (160 rows), groups-v1.tsv (70 rows)
 50209417587	32961d2a6	counted draft 2 head tests; CANCELLED by the agent before completion (superseded by the V5 arm), request file only	0.2	cancelled after 11.6 min of job time
 50211084578	f4b8111ca	counted draft 2 head tests, lint (request file only, no manual dispatch)	0.26	head 91 tests, 0 not passing, 0 skipped, lint 0
+50219289463	551af916b	draft 3 head tests and split against c3c567e82 (request file only)	0.26	head 91 tests, 1 not passing (T-L1, fixed in b491aadba), lint 0; base c3c567e82: 4 not passing incl. T-CP-1 (the command-line V9 pass)
+50221508502	b491aadba	draft 3 head tests, lint (request file only)	0.32	head 91 tests, 0 not passing, 0 skipped, lint 0
