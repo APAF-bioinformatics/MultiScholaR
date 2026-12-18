@@ -12,7 +12,7 @@
 #     --out <empty work folder> [--label fig6-sepsis] [--strain BPH2900] [--timeout-minutes 180] [--synthetic true] [--stop-after <step name>]
 #
 # The frozen analysis settings (KIT-443 BIND row, item 5) are fixed here and are not options:
-#   - DIA-NN import, FASTA = the strain FASTA, "Sanitize Sample Names" unticked, DIA workflow left at the shipped default;
+#   - DIA-NN import, FASTA = the strain FASTA, "Sanitize Sample Names" unticked, organism S. aureus NCTC 8325 (taxon 93061, owner decision), DIA workflow left at the shipped default;
 #   - reference mapping at import (NCTC 8325, UP000008816) run once, shipped settings;
 #   - design from the BPA design table: group RPMI and Sera (the BPA "Pooled sera" is Sera), sample key <medium>_<n>,
 #     batch day1 to day6 as text, formula ~ 0 + group + batch, contrast Sera minus RPMI;
@@ -374,6 +374,9 @@ p3_main <- function() {
     p3_set_radio(imp("format_override"), "diann")
     p3_set_radio(imp("dia_route"), "DIA_LIMPA")
     p3_set_checkbox(imp("sanitize_names"), FALSE)
+    # Organism block (owner decision): S. aureus NCTC 8325, the taxon of the UP000008816 reference.
+    p3_set_text(imp("taxon_id"), "93061")
+    p3_set_text(imp("organism_name"), "Staphylococcus aureus NCTC 8325")
     p3_assert_no_error_notification("import inputs")
     sprintf("format DIA-NN, workflow DIA_LIMPA (the engine that ran is recorded later), sanitize names off; %s",
       squash(p3_text(p3_id(imp("format_detection")))))
@@ -394,7 +397,10 @@ p3_main <- function() {
     p3_wait(sprintf("(document.getElementById(%s)||{innerText:''}).innerText.indexOf('imported successfully')>=0",
       p3_q(imp("import_status"))), "the import status", 600)
     p3_assert_no_error_notification("import")
-    p3_write_text("import-summary.txt", p3_text(p3_id(imp("data_summary"))))
+    shown <- p3_text(p3_id(imp("data_summary")))
+    if (grepl("Organism is set to Homo sapiens|check it matches your data", shown) || !grepl("93061", shown))
+      stop("the import summary does not show the organism as taxon 93061 without the default-organism warning: ", squash(shown))
+    p3_write_text("import-summary.txt", shown)
     squash(p3_text(p3_id(imp("data_summary"))))
   })
   p3_screenshot("02-import")
@@ -577,7 +583,8 @@ p3_main <- function() {
     inventory <- data.frame(file = sub(paste0(normalizePath(P3$out), "/"), "", files, fixed = TRUE),
       bytes = file.size(files), sha256 = vapply(files, p3_sha256, ""), stringsAsFactors = FALSE)
     utils::write.table(inventory, file.path(P3$out, "p3-outputs.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
-    p3_write_text("p3-engine.txt", paste("DIA engine (config.ini [limpaDpcQuant] engine):", engine))
+    p3_write_text("p3-engine.txt", c(paste("DIA engine (config.ini [limpaDpcQuant] engine):", engine),
+      "organism: user-set 93061 (owner decision)"))
     sprintf("DIA engine %s; %d output files listed with sha256 in p3-outputs.tsv", engine, nrow(inventory))
   })
   invisible(design)
