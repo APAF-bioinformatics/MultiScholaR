@@ -1,0 +1,44 @@
+{
+  "requested_by": "KIT-167 reader step attempt 2 of VAL-54 (msrval was not installed in attempt 1, run 50287663790, no result); frozen reader unchanged, msrval from the frozen harness tree 7142e0a2b, same inputs (evidence commit a4125a65)",
+  "label": "KIT-167 counted reader attempt 2 7ce166f6",
+  "package_commit": "7ce166f6221943737a8d8c4c93be63ebe20998c8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted-input/install-msrval.R",
+      "args": [],
+      "env": {},
+      "out": "k167-install-out",
+      "out_pattern": ".*",
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/counted-reader.R",
+      "args": [
+        "docs/qa/workflow-execution/kit/kit-167/evidence/counted-input/runs",
+        "docs/qa/workflow-execution/kit/kit-167/evidence/counted",
+        "7142e0a2b2f1d30f644c5d378721b0e05c8ac9a4",
+        "ddf9fe35c01a2de345e612882c0b8c241e554769",
+        "7142e0a2b2f1d30f644c5d378721b0e05c8ac9a4",
+        "docs/qa/workflow-execution/kit/kit-167/evidence/counted-input/win.log",
+        "k167-reader-out",
+        "docs/qa/workflow-execution/kit/kit-167/evidence/counted-input/a6-lengths.tsv"
+      ],
+      "env": {},
+      "out": "k167-reader-out",
+      "out_pattern": ".*",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
