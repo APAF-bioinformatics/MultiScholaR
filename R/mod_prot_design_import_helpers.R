@@ -521,6 +521,7 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     taxonId, organismName, session, qcTrigger, successMessage, successNotificationId, hydrateFastaSidecar,
     hydrateUniprotSidecar, initializeWorkflowState, buildStateCheckpointFn, completePostCheckpointFn, cut = FALSE,
     designImported = NULL) {
+  organismSource <- protDesignOrganismSource(workflowData, taxonId, organismName) # VAL-1203: before the import sets the bus
   # KIT-277 (AUDIT Q03): the file the hydrate applies (decided on the state before it), recorded as the project's input.
   appliedFasta <- protDesignFastaSource(workflowData, importArtifacts$importPath, experimentPaths$source_dir,
     importArtifacts$fastaPath)$file
@@ -559,7 +560,8 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
   )
   # VAL-1184 D4: the organism the folder's import is made with, after the checkpoint (a refused import records nothing);
   # the input-file record below writes the head.
-  recordWorkflowOrganism(shiny::isolate(workflowData$state_manager), taxonId, organismName, publish = FALSE)
+  recordWorkflowOrganism(shiny::isolate(workflowData$state_manager), taxonId, organismName, publish = FALSE,
+    source = organismSource)
   # KIT-026: the directory import reads its design (and FASTA, when one is found) from files. KIT-247 (AUDIT C05): recorded
   # after the checkpoint, so an import refused there is never named as the project's input.
   recordDIAWorkflowInputs(workflowData$state_manager, c(design_file = importArtifacts$designFile,
@@ -1153,15 +1155,39 @@ carryProtDesignLimited <- function(workflowData, experimentPaths, importArtifact
   })
 }
 
+#' VAL-1203: the source of the organism the design window applies, read before the bus takes it. A value that differs from
+#' what the bus holds was typed in the window ("user"). An unchanged value keeps the recorded source when the head records
+#' the same organism; a bus that holds none and an unchanged Homo sapiens (9606) box is the default ("default"); anything
+#' else is not recorded (NULL).
+#' @param workflowData Bus holding the organism before the import.
+#' @param taxonId,organismName The window's organism boxes.
+#' @return One of "user", "default", the recorded source, or NULL.
+#' @noRd
+protDesignOrganismSource <- function(workflowData, taxonId, organismName) {
+  busTaxon <- shiny::isolate(workflowData$taxon_id)
+  busName <- shiny::isolate(workflowData$organism_name)
+  taxon <- function(x) if (length(x) == 1L && !is.na(suppressWarnings(as.numeric(x)))) format(as.numeric(x), scientific = FALSE, trim = TRUE)
+  name <- function(x) if (length(x) == 1L && !is.na(x) && nzchar(trimws(x))) trimws(as.character(x))
+  busSet <- !is.null(taxon(busTaxon)) && !is.null(name(busName))
+  if (busSet && identical(c(taxon(busTaxon), name(busName)), c(taxon(taxonId), name(organismName)))) {
+    manager <- shiny::isolate(workflowData$state_manager)
+    recorded <- if (usesDIAReferenceStates(manager)) manager$.context$snapshot$organism
+    if (identical(recorded$taxon_id, taxon(taxonId)) && identical(recorded$organism_name, name(organismName))) recorded$source else NULL
+  } else if (!busSet && identical(c(taxon(taxonId), name(organismName)), c("9606", "Homo sapiens"))) {
+    "default"
+  } else if (is.null(taxon(taxonId)) || is.null(name(organismName))) NULL else "user"
+}
+
 #' KIT-277 (stage 2). On Save of an organism-only change: the bus takes the organism, the annotation is invalidated
 #' everywhere it survives, the DA and the enrichment are set back, and the omic's earlier integration input is removed
 #' (VAL-353 (2)). No network call here: the next DA or enrichment run fetches the annotation.
 #' @noRd
 carryProtDesignOrganism <- function(workflowData, experimentPaths, taxonId, organismName,
                                     notify = shiny::showNotification) {
+  organismSource <- protDesignOrganismSource(workflowData, taxonId, organismName) # VAL-1203: before the bus takes it
   workflowData$taxon_id <- taxonId
   workflowData$organism_name <- organismName
-  recordWorkflowOrganism(shiny::isolate(workflowData$state_manager), taxonId, organismName) # VAL-1184 D4
+  recordWorkflowOrganism(shiny::isolate(workflowData$state_manager), taxonId, organismName, source = organismSource) # VAL-1184 D4
   invalidateProtAnnotations(workflowData, experimentPaths)
   setOmicsDaBack(workflowData, "differential_expression", "enrichment_analysis")
   integrationDir <- experimentPaths$integration_dir %||%

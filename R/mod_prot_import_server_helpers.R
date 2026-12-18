@@ -481,6 +481,7 @@ registerProtImportObservers <- function(
 
         # KIT-345: where the organism came from, for the import summary's warning.
         tryCatch(workflowData$processing_log$setup_import$organism_source <- organism$source, error = function(e) NULL)
+        recordProtImportOrganismSource(workflowData, organism)
 
         completeDIAInputFiles(workflowData$state_manager)
         finalizeProcessingFn(
@@ -589,5 +590,17 @@ registerProtImportOrganismTouched <- function(input, organism_state, observeEven
       organism_state$app_name <- NULL
     } else organism_state$touched <- TRUE
   }, ignoreInit = FALSE)
+  invisible(NULL)
+}
+
+#' VAL-1203: the source of the import screen's organism (`user`, `fasta` or `default`) in the analysis record, in memory (the
+#' input-file record that follows writes the head). A mixed-species import records no source here: the organism is chosen
+#' in the dialog afterwards, which records "user". Nothing changes for a bus that holds no reference-state owner.
+#' @param workflowData Workflow bus.
+#' @param organism `resolveProtImportOrganism()`'s value.
+#' @noRd
+recordProtImportOrganismSource <- function(workflowData, organism) {
+  tryCatch(recordWorkflowOrganism(shiny::isolate(workflowData$state_manager), organism$taxon_id, organism$organism_name,
+    publish = FALSE, source = organism$source), error = function(e) NULL)
   invisible(NULL)
 }

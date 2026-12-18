@@ -24,6 +24,13 @@ show(tables$software)
 show(tables$packages)
 ```
 
+```{r organism, results = "asis"}
+if (!is.null(tables$organism)) {
+    cat("\n\n# Organism\n\n")
+    show(tables$organism)
+}
+```
+
 # Inputs
 
 ```{r inputs, results = "asis"}

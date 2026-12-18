@@ -776,6 +776,10 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
     record
 }
 
+#' VAL-1203: the sources an organism is recorded with.
+#' @noRd
+WORKFLOW_ORGANISM_SOURCES <- c("user", "fasta", "default")
+
 #' VAL-1184 D4: record the organism of the import screen (UniProt taxon and name) on the head, so the analysis record
 #' names it. A bus that holds no reference-state owner records nothing. An organism equal to the recorded one writes
 #' nothing.
@@ -783,14 +787,18 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
 #' @param taxon_id,organism_name The taxon and the organism name; an unset value is not recorded.
 #' @param publish When FALSE the head is only updated in memory, for a caller whose own head write follows at once (the
 #'   import's: the input-file record), so the import adds no store entry.
+#' @param source VAL-1203: where the organism came from, `user` (chosen or edited by the user), `fasta` (read from the
+#'   FASTA) or `default` (the unchanged default); NULL or anything else records no source ("not recorded").
 #' @return NULL invisibly.
 #' @noRd
-recordWorkflowOrganism <- function(manager, taxon_id, organism_name, publish = TRUE) {
+recordWorkflowOrganism <- function(manager, taxon_id, organism_name, publish = TRUE, source = NULL) {
     if (!usesDIAReferenceStates(manager)) return(invisible(NULL))
     organism <- list(taxon_id = if (length(taxon_id) == 1L && !is.na(taxon_id))
             format(taxon_id, scientific = FALSE, trim = TRUE),
         organism_name = if (length(organism_name) == 1L && !is.na(organism_name) && nzchar(organism_name)) as.character(organism_name))
     organism <- Filter(Negate(is.null), organism)
+    if (length(organism) && length(source) == 1L && !is.na(source) && source %in% WORKFLOW_ORGANISM_SOURCES)
+        organism$source <- as.character(source)
     if (!length(organism) || identical(organism, manager$.context$snapshot$organism)) return(invisible(NULL))
     snapshot <- manager$.context$snapshot
     snapshot$organism <- organism
@@ -1793,6 +1801,19 @@ workflowAnalysisRecordTables <- function(record) {
     external <- frame(record$external_resources, c("service", "release", "release_kind", "query_date", "query_summary"))
     out <- list(software = software, packages = packages, inputs = inputs, design = design, steps = steps, parameters = parameters,
         analyses = analyses, external_resources = external)
+    # VAL-1203: the organism and where it came from (a record written before the source was kept says "not recorded"; no
+    # sheet for a record that holds no organism).
+    if (length(record$organism)) {
+        source_text <- function(x) {
+            x <- chr(x)
+            if (is.na(x) || !x %in% WORKFLOW_ORGANISM_SOURCES) return("not recorded")
+            c(user = "chosen by the user", fasta = "read from the FASTA file", default = "the unchanged default")[[x]] # DRAFT WORDING (VAL-1203)
+        }
+        out$organism <- data.frame(field = c("organism", "taxon id", "source of the organism"), # DRAFT WORDING (VAL-1203)
+            value = c(if (is.na(chr(record$organism$organism_name))) "not recorded" else chr(record$organism$organism_name),
+                if (is.na(chr(record$organism$taxon_id))) "not recorded" else chr(record$organism$taxon_id),
+                source_text(record$organism$source)), stringsAsFactors = FALSE)
+    }
     # KIT-129 sixth pass item 6: a new RUV design in words, as the study parameters state it (none for today's design).
     ruv <- workflowRuvDesignSummary(record)
     if (!is.null(ruv)) out$ruv_design <- ruv$rows
@@ -1818,7 +1839,7 @@ workflowAnalysisRecordTables <- function(record) {
 #' @noRd
 writeWorkflowAnalysisRecordWorkbook <- function(record, path) {
     tables <- workflowAnalysisRecordTables(record)
-    openxlsx::write.xlsx(tables[intersect(c("software", "inputs", "design", "parameters", "external_resources", "steps", "analyses",
+    openxlsx::write.xlsx(tables[intersect(c("software", "organism", "inputs", "design", "parameters", "external_resources", "steps", "analyses",
         "packages", "ruv_design", "sample_removal", "ruv_diagnostics", "psm_rollup", INTEGRATION_RECORD_SHEETS, INTEGRATION_RECORD_EVIDENCE_SHEET), names(tables))], path,
         overwrite = TRUE)
     invisible(path)
