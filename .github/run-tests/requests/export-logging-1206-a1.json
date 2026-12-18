@@ -1,0 +1,27 @@
+{
+  "requested_by": "VAL-1206 export-logging implementer (APP-03, APP-07): new tests plus dependents, base vs head",
+  "label": "VAL-1206 export-logging",
+  "package_commit": "654f2745b43cb98eaf3874995b266a32df279eee",
+  "base_commit": "0a198218294f03a0fefc9d972af0f63b3a74a1bd",
+  "tools_ref": "",
+  "tests": [
+    "test-val1206-export-logging.R",
+    "test-kit439-coregulation-export.R",
+    "test-kit438-coregulation-module.R",
+    "test-kit436-coregulation-pairs.R",
+    "test-general-filemgmt-path-contracts.R",
+    "test-kit236-report-sentences.R",
+    "test-kit259b-second-correction.R",
+    "test-kit327-report-paragraph.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
