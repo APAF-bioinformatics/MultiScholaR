@@ -2438,7 +2438,7 @@ omicGuiRuvTableTrx <- function() {
 omicGuiRuvTableFeature <- function(features) {
     cell <- omicGuiRuvCells()
     when <- omicGuiRuvWhenToUse(features)
-    omicGuiRuvTable(features, c(replicates = "RUV-III", controls = "RUV-III"), list(
+    table <- omicGuiRuvTable(features, c(replicates = "RUV-III", controls = "RUV-III"), list(
         groups_all_features = list(status = "measured", fdp = 0.085, fdp_where = cell[["c5"]], power = 0.47,
             needs = "no_technical_replicates",
             # KIT-400 (DRAFT, M3c): one more sentence for lipids and metabolites.
@@ -2486,6 +2486,22 @@ omicGuiRuvTableFeature <- function(features) {
         batch_rows = omicGuiRuvBatchRows("s4", not_advised = list(
             batch_in_model = sprintf("Not advised for %s: use the first option.", features),
             groups_all_features_batch = sprintf("Not advised for %s: use the first option.", features))))
+    # KIT-291 (VAL-1174, VAL-1175): DRAFT wording for the owner. The caution on missing values is added to the tooltip (hover
+    # text) of the first option, for lipids and metabolites only: the notes carry no figure (KIT-400), the tooltip is the place
+    # for extra detail. The figures are the counted simulation's (KIT-291).
+    at <- match("groups_all_features", vapply(table$options, `[[`, "", "id"))
+    table$options[[at]]$tooltip <- paste(table$options[[at]]$tooltip, sprintf(paste(
+        "Caution if your data have many missing values. This option applies the unwanted-variation correction to every",
+        "%s, including %s with many missing values. When a %s is missing in many samples, too little data is left to",
+        "separate the correction from the real group difference, and the reported fold change for that %s can be wrong by a",
+        "very large amount. In our simulated tests with 5%% to 20%% of values missing, at least one fold-change error of more",
+        "than 32-fold (5 on the log2 scale) occurred in about 1 in 4 simulated datasets (2,353 of 9,600), compared with about",
+        "1 in 400 (26 of 9,600) when no unwanted-variation correction was used. The errors fall on the %s with the fewest",
+        "measured values. If your %s often have missing values, check how many values were measured in each group for any %s",
+        "with a surprisingly large fold change, or choose a different correction option. These figures come from simulated",
+        "data and may differ in your experiment."), sub("s$", "", features), features, sub("s$", "", features),
+        sub("s$", "", features), features, features, sub("s$", "", features)))
+    table
 }
 
 #' The DA tab of lipid and metab at the KIT-106 start commit (b75561de; the DA files unchanged since
