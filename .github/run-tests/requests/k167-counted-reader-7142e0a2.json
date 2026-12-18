@@ -1,0 +1,36 @@
+{
+  "requested_by": "KIT-167 reader step, single run of the frozen counted-reader.R (VAL-1183 sha256 c9d892d5...) on the nine counted run folders, Windows log and A6 lengths; evidence commit a4125a65 adds only inputs under evidence/counted-input",
+  "label": "KIT-167 counted reader a4125a65",
+  "package_commit": "a4125a65f2b39387d71ad905fcaf1fd6998c538d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-167/evidence/counted/counted-reader.R",
+      "args": [
+        "docs/qa/workflow-execution/kit/kit-167/evidence/counted-input/runs",
+        "docs/qa/workflow-execution/kit/kit-167/evidence/counted",
+        "7142e0a2b2f1d30f644c5d378721b0e05c8ac9a4",
+        "ddf9fe35c01a2de345e612882c0b8c241e554769",
+        "7142e0a2b2f1d30f644c5d378721b0e05c8ac9a4",
+        "docs/qa/workflow-execution/kit/kit-167/evidence/counted-input/win.log",
+        "k167-reader-out",
+        "docs/qa/workflow-execution/kit/kit-167/evidence/counted-input/a6-lengths.tsv"
+      ],
+      "env": {},
+      "out": "k167-reader-out",
+      "out_pattern": ".*",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
