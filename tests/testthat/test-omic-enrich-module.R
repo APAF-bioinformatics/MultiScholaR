@@ -1051,7 +1051,7 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             stringdb_summary_stats = "STRING-DB analysis not yet implemented.\nThis will show network enrichment statistics."),
         notes = c(
             "[default NULL enrichment_working] Running enrichment analysis...",
-        "[message NULL -] Gene names taken from the FASTA file because UniProt gave none (query and background sent to g:Profiler), B_vs_A: query 0 of 4, background 0 of 6.", # VAL-1204
+        "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 4 genes in your significant list, 0 of 6 genes tested).", # VAL-1204
             "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A",
             "remove enrichment_working"),
         updates = character(0),
@@ -1862,7 +1862,7 @@ omicEnrichW1Frozen[["kernel_gprofiler"]] <- list(
             stringdb_summary_stats = "STRING-DB analysis not yet implemented.\nThis will show network enrichment statistics."),
         notes = c(
             "[default NULL enrichment_working] Running enrichment analysis...",
-        "[message NULL -] Gene names taken from the FASTA file because UniProt gave none (query and background sent to g:Profiler), B_vs_A: query 0 of 4, background 0 of 6.", # VAL-1204
+        "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 4 genes in your significant list, 0 of 6 genes tested).", # VAL-1204
             "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A",
             "remove enrichment_working"),
         updates = character(0),
@@ -2365,7 +2365,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
         notes = c(
             "[default NULL enrichment_working] Running enrichment analysis...",
             "[warning 8 -] Multi-species filtering enabled but no organism mapping available. Proceeding without filtering.",
-        "[message NULL -] Gene names taken from the FASTA file because UniProt gave none (query and background sent to g:Profiler), B_vs_A: query 0 of 4, background 0 of 6.", # VAL-1204
+        "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 4 genes in your significant list, 0 of 6 genes tested).", # VAL-1204
             "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A",
             "remove enrichment_working"),
         updates = character(0),
@@ -2638,7 +2638,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             stringdb_summary_stats = "STRING-DB analysis not yet implemented.\nThis will show network enrichment statistics."),
         notes = c(
             "[default NULL enrichment_working] Running enrichment analysis...",
-        "[message NULL -] Gene names taken from the FASTA file because UniProt gave none (query and background sent to g:Profiler), B_vs_A: query 0 of 0, background 0 of 0.", # VAL-1204
+        "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 0 genes in your significant list, 0 of 0 genes tested).", # VAL-1204
             "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A",
             "remove enrichment_working"),
         updates = character(0),
@@ -3462,7 +3462,7 @@ omicEnrichW1Frozen[["restore"]] <- list(
             stringdb_summary_stats = "STRING-DB analysis not yet implemented.\nThis will show network enrichment statistics."),
         notes = c(
             "[default NULL enrichment_working] Running enrichment analysis...",
-        "[message NULL -] Gene names taken from the FASTA file because UniProt gave none (query and background sent to g:Profiler), B_vs_A: query 0 of 4, background 0 of 6.", # VAL-1204
+        "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 4 genes in your significant list, 0 of 6 genes tested).", # VAL-1204
             "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A",
             "remove enrichment_working"),
         updates = character(0),
@@ -4272,7 +4272,7 @@ test_that("(R3, P-07) a Run with the organism filter applied completes on the ta
     seen <- omicEnrichR3FilterDrive()
     expect_identical(seen$run$errors, character())
     expect_identical(seen$run$notes, c("[default NULL enrichment_working] Running enrichment analysis...",
-        "[message NULL -] Gene names taken from the FASTA file because UniProt gave none (query and background sent to g:Profiler), B_vs_A: query 0 of 3, background 0 of 3.", # VAL-1204
+        "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 3 genes in your significant list, 0 of 3 genes tested).", # VAL-1204
         "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A", "remove enrichment_working"))
     expect_identical(seen$run$history, "<unchanged>") # KIT-216 (VAL-175; r1.4, F06): the history is left as it was
     expect_identical(omicEnrichR3Filter(seen$run), c(enabled = "TRUE", filter_applied = "TRUE", target_taxon_id = "9606",
@@ -4420,7 +4420,7 @@ test_that("(R3, A107-04) a service that answers with no significant terms comple
     seen <- omicEnrichW1Drive(w1$setup, c(w1$steps[c("da", "open", "select")], list(
         run = omicEnrichR3RunWithGost(function(...) NULL, 1L))), live = TRUE)
     expect_identical(seen$run$notes, c("[default NULL enrichment_working] Running enrichment analysis...",
-        "[message NULL -] Gene names taken from the FASTA file because UniProt gave none (query and background sent to g:Profiler), B_vs_A: query 0 of 4, background 0 of 6.", # VAL-1204
+        "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 4 genes in your significant list, 0 of 6 genes tested).", # VAL-1204
         "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A", "remove enrichment_working"))
     expect_identical(seen$run$history, "<unchanged>") # KIT-216 (VAL-175; r1.4, F06): the history is left as it was
     # `gost` reports its database version with a result only, so a run of no terms names no service version.
@@ -4446,7 +4446,7 @@ test_that("(R3, A107-08) a failed commit is shown as a warning, the tab is not m
         },
         run = omicEnrichW1Run(2L))))
     expect_identical(seen$failed$notes, c("[default NULL enrichment_working] Running enrichment analysis...",
-        "[message NULL -] Gene names taken from the FASTA file because UniProt gave none (query and background sent to g:Profiler), B_vs_A: query 0 of 4, background 0 of 6.", # VAL-1204
+        "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 4 genes in your significant list, 0 of 6 genes tested).", # VAL-1204
         "[warning 10 -] The enrichment results were not saved to the workflow state: disk full",
         "remove enrichment_working"))
     expect_identical(seen$failed$tab_status, "<unchanged>")

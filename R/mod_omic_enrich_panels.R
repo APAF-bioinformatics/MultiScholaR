@@ -698,6 +698,10 @@ protEnrichDownloadFastaLine <- function(fastaGeneNames, selectedContrast) {
   entry <- entries[startsWith(entries, paste0(selectedContrast, ": "))]
   if (!length(entry)) return(NULL)
   # DRAFT WORDING (VAL-1204)
+  if (grepl(": not known$", entry[[1L]])) {
+    return(sprintf(paste("The number of gene names taken from the FASTA file is not known for comparison %s: the protein",
+      "annotation was saved before this count existed. Save the design again to count them."), sub(": not known$", "", entry[[1L]])))
+  }
   sprintf("Gene names taken from the FASTA file because UniProt gave none, comparison %s.", entry[[1L]])
 }
 

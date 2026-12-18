@@ -511,6 +511,11 @@ resolveProtEnrichUniprotAnnotations <- function(workflowData,
           taxon_id = as.numeric(organismTaxid)
         )
 
+        # VAL-1204: a table fetched here has no FASTA name; the empty mark lets the enrichment's count be exact (the
+        # display copy adds the FASTA names and marks them).
+        if (is.data.frame(uniprotDatCln) && is.null(attr(uniprotDatCln, "fasta_named_entries"))) {
+          attr(uniprotDatCln, "fasta_named_entries") <- character()
+        }
         workflowData$uniprot_dat_cln <- uniprotDatCln
         shareAnnotations(uniprotDatCln)
         annotationSource <- "generated"
