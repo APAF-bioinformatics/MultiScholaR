@@ -1,5 +1,5 @@
 # KIT-361 lifecycle gate (installed package; Linux through run-tests `scripts`, Windows through its own workflow).
-# Usage: Rscript tools/kit361-gate/lifecycle.R <out-dir>
+# Usage: Rscript tools/kit361-gate/lifecycle.R [<bundle>] <out-dir>
 #
 # No STRING call and no real key: the "service" is a local listener that accepts connections and never answers, and the
 # key is an invented sentinel. Nothing leaves the machine. Checks (one row each in <out-dir>/lifecycle.tsv):
@@ -14,7 +14,11 @@
 #  L4  positive control of the parent-death scan: the same harness with a parent whose child leaks the sentinel is found.
 
 args <- commandArgs(TRUE)
-out <- if (length(args)) args[[1L]] else file.path(tempdir(), "kit361-lifecycle")
+# The last argument is the output folder (the Windows launcher passes the bundle folder first).
+out <- if (length(args)) args[[length(args)]] else file.path(tempdir(), "kit361-lifecycle")
+tools <- Sys.getenv("TEST_TOOLS")
+if (nzchar(tools) && dir.exists(tools)) .libPaths(c(.libPaths(), tools))
+Sys.setenv(R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep))
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
 out <- normalizePath(out, winslash = "/")
 ns <- asNamespace("MultiScholaR")
