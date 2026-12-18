@@ -1,0 +1,38 @@
+{
+  "requested_by": "KIT-167 counted batch, job L3 (VAL-1183): request file only, no manual dispatch",
+  "label": "KIT-167 counted L3 7142e0a2b",
+  "package_commit": "7142e0a2b2f1d30f644c5d378721b0e05c8ac9a4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-run.R",
+      "args": [
+        "counted",
+        "docs/qa/workflow-execution/kit/kit-167/evidence",
+        "counted",
+        "c-checks_det",
+        "--dataset",
+        "checks_det",
+        "--arms",
+        "chk",
+        "--chunks",
+        "4"
+      ],
+      "env": {},
+      "out": "val-out",
+      "out_pattern": "\\.(tsv|txt|log|json|md|sha256|gz)$",
+      "timeout_minutes": 46
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
