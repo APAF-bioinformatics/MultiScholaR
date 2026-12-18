@@ -108,4 +108,31 @@ test_that("VAL-1184 D3: the omic runner asks for stale diagnostics once more, an
     callbacks$ui$failed(stale)
     expect_identical(applied, c("lipid_ruv_diagnostics", "lipid_ruv_diagnostics"))
     expect_identical(told, 1L)
+    # A new run starts with a fresh retry (`begin()` resets it): its first stale result is asked for again.
+    runner$run(list(omicsManagedProduct("lipid_ruv_diagnostics", list(), function(result) NULL)),
+        failed = function(error) told <<- told + 1L)
+    expect_length(applied, 3L)
+    callbacks$ui$failed(stale)
+    expect_length(applied, 4L)
+    expect_identical(told, 1L)
+})
+
+test_that("VAL-1184 D3: the omic runner does not retry any other failure", {
+    applied <- character()
+    told <- 0L
+    callbacks <- NULL
+    testthat::local_mocked_bindings(workflowSessionApplication = function(session) "application",
+        installWorkflowManagedStep = function(session, a, workflow_data, b, publication, ui, deliver, read_result) {
+            callbacks <<- list(ui = ui, deliver = deliver)
+            list(apply = function(parameters, operation, context) applied <<- c(applied, operation),
+                active = function() NULL, pending = function() NULL)
+        }, .package = "MultiScholaR")
+    session <- shiny::MockShinySession$new()
+    runner <- installWorkflowOmicsActions(session, list(), "lipidomics", "label", list())
+    runner$run(list(omicsManagedProduct("lipid_ruv_diagnostics", list(), function(result) NULL)),
+        failed = function(error) told <<- told + 1L)
+    expect_length(applied, 1L)
+    callbacks$ui$failed(simpleError("x"))
+    expect_length(applied, 1L)
+    expect_identical(told, 1L)
 })
