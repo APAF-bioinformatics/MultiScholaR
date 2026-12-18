@@ -7,7 +7,7 @@
 # mapping on a mismatch. Keys are `<unit>|<raw key>`, so the global key universe is the union of the units' keys.
 
 K167_ARM_THREADS <- 4L
-K167_CHECK_SET <- "lifecycle"
+K167_CHECK_SET <- "counted"
 
 k167PinnedUnit <- function(unit) {
     row <- K167_CONSTRUCTIONS[K167_CONSTRUCTIONS$unit == unit, , drop = FALSE]
@@ -43,7 +43,7 @@ prepareInputs <- function(data_dir, work_dir) {
     ck <- k167CheckUnits(K167_CHECK_SET)
     for (u in ck$unit) {
         roles <- k167CheckRoles(u)
-        units[[u]] <- list(files = c(lapply(roles, function(r) msrval::valInputPath(r)), list(diamond = diamond)),
+        units[[u]] <- list(files = c(lapply(roles, k167RolePath), list(diamond = diamond)),
                            contrasts = c(map = "map"))
     }
     feats <- rbind(feats, data.frame(assay = "all", feature_id = paste0(ck$unit, "|result"), stringsAsFactors = FALSE))

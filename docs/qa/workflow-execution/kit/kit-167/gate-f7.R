@@ -48,7 +48,7 @@ k167E8ParseStatus <- function(status) {
 #'   `n=..;called=..`); seeds without calls (n = 0) are left out
 #' @return list(metric, x, n, estimate, ci_low, ci_high, method, scope, interval_pass, per_seed (rate per seed),
 #'   per_seed_ok, pass)
-k167E8Interval <- function(status, metric = c("e8a", "e8c", "e8b"), conf = 0.95) {
+k167E8Interval <- function(status, metric = c("e8a", "e8c", "e8b"), conf = 0.95, units = NULL) {
     metric <- match.arg(metric)
     rule <- K167_E8_RULE[[metric]]
     counts <- lapply(status, k167E8ParseStatus)
@@ -57,6 +57,7 @@ k167E8Interval <- function(status, metric = c("e8a", "e8c", "e8b"), conf = 0.95)
     keep <- n > 0
     x <- x[keep]
     n <- n[keep]
+    seed_unit <- if (is.null(units)) rep(NA_character_, length(x)) else units[keep]
     ci <- msrval::valInterval(as.integer(sum(x)), "clopper_pearson", conf = conf, n = as.integer(sum(n)),
                               scope = "within_run")
     rate <- x / n
@@ -74,7 +75,7 @@ k167E8Interval <- function(status, metric = c("e8a", "e8c", "e8b"), conf = 0.95)
     per_seed_ok <- if (rule$side == "upper") all(rate <= rule$seed_limit) else all(rate >= rule$seed_limit)
     list(metric = metric, x = as.integer(sum(x)), n = as.integer(sum(n)), estimate = ci$estimate,
          ci_low = ci$ci_low, ci_high = ci$ci_high, method = ci$method, scope = ci$scope,
-         interval_pass = interval_pass, per_seed = data.frame(rate = rate), per_seed_ok = per_seed_ok, classify = classify,
+         interval_pass = interval_pass, per_seed = data.frame(unit = seed_unit, x = x, n = n, rate = rate, stringsAsFactors = FALSE), per_seed_ok = per_seed_ok, classify = classify,
          pass = interval_pass && per_seed_ok)
 }
 
@@ -102,7 +103,7 @@ k167E8Decide <- function(path, units) {
             all(c(rule$x, rule$n) %in% got)
         }, logical(1))
         if (!all(ok)) stop(sprintf("k167E8Decide: %s has %d rows without its counts; no result", id, sum(!ok)), call. = FALSE)
-        k167E8Interval(rows$status, id)
+        k167E8Interval(rows$status, id, units = rows$unit)
     }), names(K167_E8_RULE))
 }
 
@@ -119,6 +120,21 @@ k167E8Note <- function(decided) {
                 format(K167_E8_RULE[[id]]$margin), if (d$per_seed_ok) "holds" else "fails", if (d$pass) "holds" else "fails")
     }, ""),
       "The harness's comparisons.tsv and results.md carry a run-level paired_t row over the per-unit rates for each of these metrics: it is informational, it is not the E8 interval, and it decides nothing.")
+}
+
+#' 6.5 (ii) and (iii): each seed's observed rate and counts beside each metric's verdict, and the frozen sentence
+#' "per-seed rule failed: no claim" whenever a seed is beyond its limit (the class in comparisons.tsv is the harness's)
+#' @param decided one reference's value of `k167E8Decide`
+k167E8PerSeedLines <- function(decided, reference) {
+    unlist(lapply(names(decided), function(id) {
+        d <- decided[[id]]
+        rule <- K167_E8_RULE[[id]]
+        seeds <- sprintf("%s: %s %d/%d = %.6f", reference, d$per_seed$unit, as.integer(d$per_seed$x), as.integer(d$per_seed$n),
+                         d$per_seed$rate)
+        verdict <- if (!d$per_seed_ok) "per-seed rule failed: no claim" else if (d$pass) "claim holds" else "interval limit not met: no claim"
+        c(sprintf("%s %s per-seed rate limit %s:", reference, toupper(id), format(rule$seed_limit)),
+          paste0("  ", seeds), sprintf("%s %s: %s", reference, toupper(id), verdict))
+    }), use.names = FALSE)
 }
 
 if (sys.nframe() == 0L && length(commandArgs(trailingOnly = TRUE)) >= 2L) {

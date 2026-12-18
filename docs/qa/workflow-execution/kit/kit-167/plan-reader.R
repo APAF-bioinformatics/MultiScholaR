@@ -65,3 +65,21 @@ k167ReadCheckCounts <- function(calls, units) {
     if (!all(ok)) stop(sprintf("k167ReadCheckCounts: %d rows without a primary count; no result", sum(!ok)), call. = FALSE)
     stats::setNames(as.integer(sub("^primary=([0-9]+).*$", "\\1", txt)), units)
 }
+
+#' K167D-06: every field of each counted check unit's result text, not only the primary count. `required` names the
+#' fields the counted decision needs; a unit without one of them, or with an empty value, is no result.
+#' @return a named list (names = `units`) of named character vectors (`primary` and the other fields)
+k167ReadCheckFields <- function(calls, units, required = character()) {
+    k167ReadCheckCounts(calls, units)                    # one well-formed row per unit, or no result
+    txt <- as.character(calls$call_statistic[match(units, calls$unit)])
+    out <- stats::setNames(lapply(txt, function(x) {
+        parts <- strsplit(strsplit(x, ";", fixed = TRUE)[[1L]], "=", fixed = TRUE)
+        stats::setNames(vapply(parts, function(p) paste(p[-1L], collapse = "="), ""), vapply(parts, `[`, "", 1L))
+    }), units)
+    bad <- vapply(out, function(f) !all(required %in% names(f)) || any(!nzchar(f[required])), NA)
+    if (any(bad)) {
+        stop(sprintf("k167ReadCheckFields: %d units without a required field (%s); no result", sum(bad),
+                     paste(required, collapse = ",")), call. = FALSE)
+    }
+    out
+}

@@ -27,7 +27,30 @@ k167Step <- function(id) {
     invisible(id)
 }
 
-k167CheckUnits <- function(set = "lifecycle") {
+K167_STRAIN_REFERENCE <- c(B36 = "UP000000625", BPH2900 = "UP000008816", KPC2 = "UP000000265", HKU419 = "UP000000750")
+K167_STRAINS <- names(K167_STRAIN_REFERENCE)
+
+#' The counted check units (6.3; unit ids as the counted declaration's units tables): V1 per reference, V2 and V3 on
+#' the strains the ticket names, V4/V5/V9/V10 per strain, V6 per strain and masking at threads 4 and 1, and the
+#' determinism repeat of V6 at threads 1 (`map_t1_rep`, K167M-14). V7's Linux lines are rendered from V6's units.
+k167CountedCheckUnits <- function() {
+    u <- list(
+        paste0("v1_", K167_STRAIN_REFERENCE),
+        c("v2_shuffle_B36", "v2_shuffle_BPH2900", "v2_reverse_B36", "v2_reverse_BPH2900"),
+        "v3_B36_NCTC8325",
+        paste0("v4_", K167_STRAINS),
+        paste0("v5_", K167_STRAINS),
+        paste0("v6_", rep(K167_STRAINS, each = 2L), "_", c("map", "tantan"), "_t4"),
+        paste0("v6_", rep(K167_STRAINS, each = 2L), "_", c("map", "tantan"), "_t1"),
+        paste0("v6_", K167_STRAINS, "_map_t1_rep"),
+        paste0("v9_", K167_STRAINS),
+        paste0("v10_", K167_STRAINS))
+    unit <- unlist(u)
+    data.frame(unit = unit, check = sub("_.*$", "", unit), stringsAsFactors = FALSE)
+}
+
+k167CheckUnits <- function(set = get0("K167_CHECK_SET", ifnotfound = "lifecycle")) {
+    if (identical(set, "counted")) return(k167CountedCheckUnits())
     stopifnot(identical(set, "lifecycle"))
     data.frame(
         unit = c("v1_UP000000750", "v2_shuffle_s0", "v2_reverse_s0", "v3_cross_s0", "v4_toy", "v5_toy",
@@ -36,9 +59,46 @@ k167CheckUnits <- function(set = "lifecycle") {
         stringsAsFactors = FALSE)
 }
 
+#' The strain of a counted unit id (`v6_B36_map_t4` -> B36); NA for a unit without one
+k167UnitStrain <- function(unit) {
+    hit <- K167_STRAINS[vapply(K167_STRAINS, function(s) grepl(paste0("_", s, "(_|$)"), unit), NA)]
+    if (length(hit) == 1L) hit else NA_character_
+}
+
+#' The threads of a V6 unit id: `_t1` or `_t4`, optionally followed by `_rep`; any other id is an error
+k167UnitThreads <- function(unit) {
+    m <- regmatches(unit, regexec("_t([14])(_rep)?$", unit))[[1L]]
+    if (length(m) != 3L) stop("no threads in unit id ", unit)
+    as.integer(m[[2L]])
+}
+
+#' A role entry `role` or `role|member` (an archive member), resolved through the harness
+k167RolePath <- function(r) {
+    p <- strsplit(r, "|", fixed = TRUE)[[1L]]
+    if (length(p) == 2L) msrval::valInputPath(p[[1L]], p[[2L]]) else msrval::valInputPath(p[[1L]])
+}
+
 #' The manifest roles each check unit reads (all through `valInputPath`)
 k167CheckRoles <- function(unit) {
     ref <- function(upid) c(fasta = sprintf("ref_%s_fasta", upid), xref = sprintf("ref_%s_xref", upid))
+    if (identical(get0("K167_CHECK_SET", ifnotfound = "lifecycle"), "counted")) {
+        s <- k167UnitStrain(unit)
+        sref <- if (is.na(s)) NA_character_ else K167_STRAIN_REFERENCE[[s]]
+        strain <- c(strain = sprintf("strain_%s_fasta", s))
+        return(switch(sub("_.*$", "", unit),
+                      v1 = ref(sub("^v1_", "", unit)),
+                      v2 = c(strain, ref(sref)),
+                      v3 = c(strain, ref(K167_STRAIN_REFERENCE[["BPH2900"]])),
+                      v4 = c(gff = sprintf("geo_%s_gff", s), gtf = sprintf("geo_%s_gtf", s),
+                             counts = sprintf("geo_%s_counts", s), dia = sprintf("dia_%s_results", s),
+                             dda = sprintf("dda_%s_mq|txt/proteinGroups.txt", s)),
+                      v5 = c(strain, ref(sref)),
+                      v6 = c(strain, ref(sref)),
+                      v9 = c(strain, ref(sref), geo_gff = sprintf("geo_%s_gff", s),
+                             genome_gff = sprintf("genome_%s_gff", sref)),
+                      v10 = c(strain, ref(sref), engine = "engine_blastp", engine_md5 = "engine_blastp_md5"),
+                      stop("no roles for check unit ", unit)))
+    }
     switch(sub("_.*$", "", unit),
            v1 = ref("UP000000750"),
            v2 = ref("UP000000750"),
@@ -307,9 +367,229 @@ k167ChkV7 <- function(unit, inputs) {
     k167ChkText(length(lines), list(threads = 2L))
 }
 
+# ---- the counted checks (6.3) on the real strains and references ----
+# Every counted unit reads its inputs through the manifest roles of `k167CheckRoles` and returns ONE result row whose
+# text carries the fields the counted reader (`counted-reader.R`) needs. Nothing here prints a result.
+
+k167CpuInfo <- function() {
+    ci <- tryCatch(readLines("/proc/cpuinfo", warn = FALSE), error = function(e) character())
+    model <- sub("^[^:]*:\\s*", "", grep("^model name", ci, value = TRUE)[1L])
+    list(model = if (is.na(model)) "unknown" else gsub("[[:space:]]+", "_", model),
+         avx512f = any(grepl("^flags.*\\bavx512f\\b", ci)))
+}
+
+#' V1 on one shipped reference mapped against itself (UniProt headers); the counts of (i) to (iv)
+k167CntV1 <- function(unit, inputs) {
+    upid <- sub("^v1_", "", unit)
+    k167Step("map")
+    ref <- k167ReadFasta(inputs$files$fasta)
+    groups <- k167Groups(ref[nchar(ref$sequence) >= 30L, , drop = FALSE])
+    m <- k167Map(inputs$files$fasta, k167ReferenceList(upid), header_classes = "uniprot", threads = 4L)$mapping
+    v <- k167V1(m, groups, data.frame(accession = ref$accession, length = nchar(ref$sequence), stringsAsFactors = FALSE))
+    k167ChkText(v$wrong_partner, list(self_missing = v$self_missing, group_not_tie = v$group_not_tie,
+                                      unlisted_long = v$unlisted_long, no_self_hit = nrow(v$no_self_hit),
+                                      groups = nrow(groups), proteins = nrow(ref)))
+}
+
+#' V2 (one_to_one against a shuffled or reversed own reference) and V3 (the strain against the other species)
+k167CntNegative <- function(unit, inputs) {
+    k167Step("map")
+    ref_faa <- inputs$files$fasta
+    upid <- if (grepl("^v3_", unit)) K167_STRAIN_REFERENCE[["BPH2900"]] else K167_STRAIN_REFERENCE[[k167UnitStrain(unit)]]
+    if (grepl("^v2_", unit)) {
+        mode <- if (grepl("shuffle", unit)) "shuffle" else "reverse"
+        ref_faa <- tempfile("k167-neg-", fileext = ".faa")
+        k167ShuffleFasta(inputs$files$fasta, ref_faa, mode = mode, seed = 20261123L)
+        reflist <- k167ReferenceList(upid, ref_faa)
+    } else {
+        reflist <- k167ReferenceList(upid)
+    }
+    m <- k167Map(inputs$files$strain, reflist, threads = 4L)$mapping
+    k167ChkText(sum(m$map_status == "one_to_one"), list(rows = nrow(m)))
+}
+
+#' V6 per strain against its own reference at the unit's threads and masking; carries the six V7 fields
+k167CntV6 <- function(unit, inputs) {
+    k167Step("map")
+    s <- k167UnitStrain(unit)
+    fn <- if (grepl("_tantan_", unit)) k167MapTantan else k167Map
+    res <- fn(inputs$files$strain, k167ReferenceList(K167_STRAIN_REFERENCE[[s]]), threads = k167UnitThreads(unit))
+    m <- res$mapping
+    st <- table(m$map_status)
+    cpu <- k167CpuInfo()
+    k167ChkText(sum(m$map_status == "one_to_one"),
+                list(rows = nrow(m), decision_sha256 = k167DecisionHash(m), full_sha256 = k167FullHash(m),
+                     status_counts = paste(sprintf("%s=%d", names(st), as.integer(st)), collapse = ","),
+                     cpu_model = cpu$model, avx512f = cpu$avx512f))
+}
+
+# V4 helpers: the token rules and the join of derive-v4.sh and derive-v4b.sh (shell tools, written there)
+k167TokenCount <- function(text, pattern) length(unique(regmatches(text, gregexpr(pattern, text))[[1L]]))
+
+#' The DDA join rule (derive-v4b.sh `join_dda`): exact match, then match after stripping a trailing version suffix from
+#' both sides (one protein id), then ambiguous, then unresolved
+k167JoinDda <- function(majority, pid) {
+    exact <- intersect(majority, pid)
+    rest <- setdiff(majority, pid)
+    strip <- function(x) sub("\\.[0-9]+$", "", x)
+    n <- table(strip(pid))
+    c <- ifelse(strip(rest) %in% names(n), as.integer(n[strip(rest)]), 0L)
+    list(exact = exact, stripped = rest[c == 1L], ambiguous = rest[c > 1L], unresolved = rest[c == 0L])
+}
+
+#' The 19 V4 items of one strain from its real files (the package's GFF and GTF parsers are the code under test; the
+#' DIA tokens, the DDA majority accessions and the GeneID join are read as the shell derivation reads them)
+k167V4Observed <- function(strain, files) {
+    ns <- asNamespace("MultiScholaR")
+    g <- get("readGff3Cds", ns)(files$gff)$rows
+    t <- get("readGtfCds", ns)(files$gtf)$rows
+    cds <- g[g$type == "CDS", , drop = FALSE]
+    with <- cds[!is.na(cds$protein_id), , drop = FALSE]
+    per_pid <- tapply(with$locus_tag, with$protein_id, function(x) length(unique(x)))
+    xml_dir <- tempfile("k167-xlsx-")
+    utils::unzip(files$dia, files = "xl/sharedStrings.xml", exdir = xml_dir)
+    ss <- paste(readLines(file.path(xml_dir, "xl", "sharedStrings.xml"), warn = FALSE), collapse = "\n")
+    dia <- unique(regmatches(ss, gregexpr("WP_[0-9]*\\.[0-9][0-9]*", ss))[[1L]])
+    pid <- unique(with$protein_id)
+    pg <- utils::read.delim(files$dda, colClasses = "character", check.names = FALSE, quote = "", comment.char = "")
+    maj <- unlist(strsplit(pg[["Majority protein IDs"]], ";", fixed = TRUE), use.names = FALSE)
+    maj <- unique(maj[nzchar(maj) & !grepl("^(CON|REV)__", maj)])
+    j <- k167JoinDda(maj, pid)
+    keys <- unique(g$locus_tag[g$type %in% c("gene", "pseudogene", "CDS", "exon") & !is.na(g$locus_tag)])
+    cnt <- utils::read.delim(files$counts, colClasses = "character", check.names = FALSE, quote = "", comment.char = "")
+    ids <- unique(sub("\r$", "", cnt[["GeneID"]]))
+    obs <- c(gff_cds_rows = nrow(cds), gff_cds_with_protein_id = nrow(with),
+             gff_cds_without_protein_id = sum(is.na(cds$protein_id)), gff_distinct_protein_ids = length(pid),
+             gff_protein_ids_on_several_locus_tags = sum(per_pid > 1L),
+             gff_locus_tags_with_protein = length(unique(with$locus_tag)), gtf_cds_rows = sum(t$type == "CDS"),
+             dia_distinct_wp = k167TokenCount(ss, "WP_[0-9]*\\.[0-9]"),
+             dia_wp_two_digit_version_tokens = sum(grepl("WP_[0-9]*\\.[0-9][0-9][0-9]*", dia)),
+             dia_wp_resolved_to_gff = length(intersect(dia, pid)), dia_wp_unresolved = length(setdiff(dia, pid)),
+             dda_majority_accessions = length(maj), dda_majority_resolved_to_gff = length(j$exact),
+             dda_majority_resolved_stripped = length(j$stripped),
+             dda_majority_unresolved_ambiguous = length(j$ambiguous), dda_majority_unresolved = length(j$unresolved),
+             geneid_in_both = length(intersect(ids, keys)), geneid_count_only = length(setdiff(ids, keys)),
+             geneid_annotation_only = length(setdiff(keys, ids)))
+    stats::setNames(as.integer(obs), paste0(strain, ".", names(obs)))
+}
+
+#' V4 for one strain: its 19 observed items travel in the result text; the counted reader compares all 76 items with
+#' `expected-v4.tsv` and `expected-v4b.tsv` (the comparison is not made in the cell)
+k167CntV4 <- function(unit, inputs) {
+    k167Step("parse")
+    s <- k167UnitStrain(unit)
+    obs <- k167V4Observed(s, inputs$files)
+    k167ChkText(length(obs), as.list(obs))
+}
+
+#' V9 and V9b for one strain: V6's `one_to_one` pairs, strain order from the GEO GFF (all CDS by start, per replicon),
+#' reference order from the genome record (protein-coding loci by start, joined on `reference_locus`, else the old
+#' locus tag); the share, its 20 deletion values, the shuffled control and the join counts
+k167CntV9 <- function(unit, inputs) {
+    k167Step("map")
+    s <- k167UnitStrain(unit)
+    m <- k167Map(inputs$files$strain, k167ReferenceList(K167_STRAIN_REFERENCE[[s]]), threads = 4L)$mapping
+    ns <- asNamespace("MultiScholaR")
+    attr_of <- get("annotationAttribute", ns)
+    k167Step("annotation")
+    sg <- get("readGff3Cds", ns)(inputs$files$geo_gff)$rows
+    scds <- sg[sg$type == "CDS", , drop = FALSE]
+    scds$id <- ifelse(is.na(scds$protein_id), scds$locus_tag, scds$protein_id)
+    scds <- scds[order(scds$seqid, scds$start), , drop = FALSE]
+    scds <- scds[!duplicated(scds$id), , drop = FALSE]
+    strain_order <- lapply(split(scds$id, factor(scds$seqid, levels = unique(scds$seqid))), identity)
+    rg <- get("readGff3Cds", ns)(inputs$files$genome_gff)$rows
+    rg$old <- attr_of(rg$attributes, "old_locus_tag", "gff3")
+    rcds <- rg[rg$type == "CDS" & !rg$pseudo & !is.na(rg$locus_tag), , drop = FALSE]
+    rcds <- rcds[order(rcds$seqid, rcds$start), , drop = FALSE]
+    rcds <- rcds[!duplicated(rcds$locus_tag), , drop = FALSE]
+    ref_order <- lapply(split(rcds$locus_tag, factor(rcds$seqid, levels = unique(rcds$seqid))), identity)
+    old_map <- stats::setNames(rg$locus_tag[!is.na(rg$old)], rg$old[!is.na(rg$old)])
+    one <- m[m$map_status == "one_to_one" & !is.na(m$reference_accession_used), , drop = FALSE]
+    loc <- one$reference_locus
+    ref_locus <- ifelse(loc %in% rcds$locus_tag, loc, unname(old_map[loc]))
+    ref_locus[!ref_locus %in% rcds$locus_tag] <- NA_character_
+    joined <- one$strain_accession %in% scds$id & !is.na(ref_locus)
+    pairs <- data.frame(strain = one$strain_accession[joined], ref = ref_locus[joined], stringsAsFactors = FALSE)
+    k167Step("v9")
+    v <- k167V9(pairs, strain_order, ref_order, blocks = 20L)
+    ctl <- k167V9Control(pairs, strain_order, ref_order, seed = 167301L, blocks = 20L)
+    sup <- v$support
+    pid <- one$pident[joined]
+    bin <- function(lo, hi) { u <- !is.na(sup) & !is.na(pid) & pid >= lo & pid < hi
+        sprintf("%d/%d", sum(sup[u]), sum(u)) }
+    sym <- data.frame(strain_gene = scds$gene[match(pairs$strain, scds$id)], reference_gene = one$reference_gene[joined],
+                      stringsAsFactors = FALSE)
+    b <- k167V9b(sym)
+    del <- stats::setNames(sprintf("%.17g", v$deletions), sprintf("del_%02d", seq_along(v$deletions)))
+    k167ChkText(v$n, c(list(pairs = nrow(pairs), one_to_one = nrow(one), unjoined = sum(!joined),
+                            share = sprintf("%.17g", v$share), control = sprintf("%.17g", ctl$share),
+                            identity_ge90 = bin(90, Inf), identity_60_90 = bin(60, 90), identity_lt60 = bin(-Inf, 60),
+                            v9b_equal = b$equal, v9b_n = b$n), as.list(del)))
+}
+
+#' V10 for one strain: blastp reciprocal best hits (pinned BLAST+, checksum verified) against the shipped mapping
+k167CntV10 <- function(unit, inputs) {
+    s <- k167UnitStrain(unit)
+    k167Step("blast_setup")
+    want <- strsplit(readLines(inputs$files$engine_md5, warn = FALSE)[[1L]], "\\s+")[[1L]][[1L]]
+    if (!identical(unname(tools::md5sum(inputs$files$engine)), want)) stop("the BLAST+ archive differs from its md5")
+    ex <- tempfile("k167-blast-")
+    utils::untar(inputs$files$engine, exdir = ex, tar = "internal")
+    bin <- list.files(ex, "^blastp$", recursive = TRUE, full.names = TRUE)[[1L]]
+    mk <- file.path(dirname(bin), "makeblastdb")
+    Sys.chmod(c(bin, mk), "0755")
+    run <- function(prog, args) {
+        args <- vapply(args, function(x) if (grepl("[[:space:]]", x)) shQuote(x) else x, "")
+        out <- suppressWarnings(system2(prog, args, stdout = TRUE, stderr = TRUE))
+        st <- attr(out, "status")
+        if (!is.null(st) && st != 0L) stop(basename(prog), " failed: ", paste(utils::tail(out, 3L), collapse = " "))
+        invisible(out)
+    }
+    dir <- tempfile("k167-v10-"); dir.create(dir)
+    db_r <- file.path(dir, "dbr"); db_s <- file.path(dir, "dbs")
+    k167Step("makeblastdb")
+    run(mk, c("-in", inputs$files$fasta, "-dbtype", "prot", "-out", db_r))
+    run(mk, c("-in", inputs$files$strain, "-dbtype", "prot", "-out", db_s))
+    fwd <- file.path(dir, "fwd.tsv"); rev <- file.path(dir, "rev.tsv")
+    k167Step("blastp")
+    run(bin, k167BlastArgs(inputs$files$strain, db_r, fwd, threads = 4L))
+    run(bin, k167BlastArgs(inputs$files$fasta, db_s, rev, threads = 4L))
+    rd <- function(f) {
+        h <- utils::read.delim(f, header = FALSE, col.names = K167_BLAST_FIELDS, stringsAsFactors = FALSE)
+        h$sseqid <- sub("^(sp|tr)\\|([^|]+)\\|.*$", "\\2", h$sseqid)
+        h$qseqid <- sub("^(sp|tr)\\|([^|]+)\\|.*$", "\\2", h$qseqid)
+        h
+    }
+    pairs <- k167BlastPairs(rd(fwd), rd(rev))
+    k167Step("map")
+    m <- k167Map(inputs$files$strain, k167ReferenceList(K167_STRAIN_REFERENCE[[s]]), threads = 4L)$mapping
+    v <- k167V10(pairs, m)
+    k167ChkText(v$n, list(reproduced = v$reproduced, different_partner = v$different_partner))
+}
+
+#' V5 is not built for the counted stage: it needs the authors' hits from the DIA workbooks (open item); no result
+k167CntV5 <- function(unit, inputs) stop("the counted V5 arm is not built; no result", call. = FALSE)
+
+k167CountedArm <- function(unit, inputs, check) {
+    switch(check,
+           v1 = k167CntV1(unit, inputs),
+           v2 = k167CntNegative(unit, inputs),
+           v3 = k167CntNegative(unit, inputs),
+           v4 = k167CntV4(unit, inputs),
+           v5 = k167CntV5(unit, inputs),
+           v6 = k167CntV6(unit, inputs),
+           v9 = k167CntV9(unit, inputs),
+           v10 = k167CntV10(unit, inputs),
+           stop("unknown counted check unit ", unit))
+}
+
 #' The `chk` arm: dispatch on the unit's check
 k167CheckArm <- function(unit, inputs) {
     check <- k167CheckUnits()$check[match(unit, k167CheckUnits()$unit)]
+    if (identical(get0("K167_CHECK_SET", ifnotfound = "lifecycle"), "counted")) {
+        return(k167ChkRow(unit, k167CountedArm(unit, inputs, check)))
+    }
     text <- switch(check,
                    v1 = k167ChkV1(unit, inputs),
                    v2 = k167ChkV2(unit, inputs, if (grepl("shuffle", unit)) "shuffle" else "reverse"),
