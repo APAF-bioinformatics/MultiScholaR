@@ -43,11 +43,16 @@ mod_prot_qc_protein_normalisation_ui <- function(id) {
           shiny::selectInput(ns("norm_method"), "Normalisation method",
             # KIT-116 (P-02 interim): the values are unchanged; quantile and scale say they are approximate here (F-23).
             choices = c("None (limpa default)" = "none", "Cyclic loess" = "cyclicloess",
-              "Quantile (approximate on limpa)" = "quantile", "Scale (median absolute value; approximate on limpa)" = "scale"),
+              "Quantile (approximate on limpa)" = "quantile"),
             selected = "none", width = "100%"),
           shiny::helpText("The method and the resulting state are recorded; none commits the quantified matrix unchanged."),
-          shiny::helpText(paste("Quantile and scale are applied to the DPC-quantified matrix without rescaling its standard errors,",
-            "so their DA results are approximate.")),
+          shiny::helpText(paste("Quantile is applied to the DPC-quantified matrix without rescaling its standard errors,",
+            "so its DA results are approximate.")),
+          # DRAFT WORDING (VAL-1203): what each choice estimates.
+          shiny::helpText(paste("Cyclic loess and quantile centre each sample on the typical protein, so the fold changes you get",
+            "are changes relative to the typical protein. None leaves the intensities as measured, so the fold changes are",
+            "changes in measured intensity, and this assumes that the same total amount of protein was loaded in every sample.",
+            "Your data alone cannot tell you which of the two applies.")),
           shiny::hr(),
           shiny::div(
             shiny::actionButton(ns("apply_protein_normalisation"), "Apply", class = "btn-primary", width = "48%"),

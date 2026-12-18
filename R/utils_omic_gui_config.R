@@ -1326,7 +1326,19 @@ omicGuiFeatureNorm <- function(prefix, noun, export, itsd_table, skip_correlatio
             # KIT-172: plain log2 (the offset is no longer offered; a record's offset replays).
             log2 = list(offset = 0),
             between_sample = list(methods = c("Cyclic Loess" = "cyclicloess", "Quantile" = "quantile",
-                "Scale (Median Absolute Values)" = "scale", "None" = "none"), default = "cyclicloess"),
+                "None" = "none"), default = "cyclicloess",
+                # DRAFT WORDING (VAL-1203): the help line and the "Recommended" note of WORDING-PASS-20261125 (NRM-1), without
+                # the option VAL-1203 removed.
+                help = paste(
+                    "These methods assume that most features do not differ between your groups. In simulated lipidomics",
+                    "and metabolomics data with 20 % of features changed (no unwanted variation, RUV off) they raised the",
+                    "false discovery proportion above the ideal analysis: quantile by 0.053 (lipidomics, 64 samples) and",
+                    "0.059 (metabolomics, 168 samples); cyclic loess by 0.068 (lipidomics) and 0.045 (metabolomics), which in",
+                    "the metabolomics design is not clearly different from quantile. Normalising to internal standards alone",
+                    "did not (0.001, one design, ideal standards). Recommended where your samples contain internal",
+                    "standards: tick the internal standard normalisation and set this method to None (cyclic loess stays",
+                    "the default). It assumes the standards behave ideally; check them in the Internal Standards tab.",
+                    "None applies no between-sample correction beyond the internal standards.")),
             # KIT-294 (VAL-458): with the design panel off (today's tab) the mode radio defaults to Skip; with the panel on,
             # the radio under the `legacy` design offers Automatic and Manual only and defaults to Automatic
             # (`omicNormRuvWithoutSkipMode`). Automatic is not labelled "recommended" (draft labels, VAL-41). With the
@@ -2626,8 +2638,14 @@ omicGuiProteomicsNorm <- function() {
     list(module_id = "normalization",
         panels = list(aesthetics = list(),
             between_sample = list(methods = c("Cyclic Loess" = "cyclicloess", "Quantile" = "quantile",
-                "Scale (Median Absolute Values)" = "scale", "None" = "none"), default = "cyclicloess",
-                help = "Method for between-sample normalization (default: Cyclic Loess)"),
+                "None" = "none"), default = "cyclicloess",
+                # DRAFT WORDING (VAL-1203): what each choice estimates.
+                help = paste(
+                    "Method for between-sample normalization (default: Cyclic Loess). Cyclic Loess and Quantile centre",
+                    "each sample on the typical protein, so the fold changes you get are changes relative to the typical",
+                    "protein. None leaves the intensities as measured, so the fold changes are changes in measured",
+                    "intensity, and this assumes that the same total amount of protein was loaded in every sample. Your",
+                    "data alone cannot tell you which of the two applies.")),
             ruv_iii = list(modes = c("Automatic" = "automatic", "Manual (advanced users)" = "manual",
                 "Skip RUV (troublesome datasets)" = "skip"), default = "automatic", percentage = 5, k = NULL, noun = "Proteins",
                 help = c(

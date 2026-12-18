@@ -208,10 +208,9 @@ test_that("(KIT-116 P-02) the DIA_LIMPA normalisation choices label quantile and
   html <- as.character(ui)
   options <- regmatches(html, gregexpr('<option value="[^"]+"[^>]*>[^<]*</option>', html))[[1L]]
   labels <- stats::setNames(sub('.*>([^<]*)</option>$', "\\1", options), sub('^<option value="([^"]+)".*$', "\\1", options))
-  expect_identical(names(labels), c("none", "cyclicloess", "quantile", "scale"))
+  expect_identical(names(labels), c("none", "cyclicloess", "quantile"))
   expect_identical(unname(labels[c("none", "cyclicloess")]), c("None (limpa default)", "Cyclic loess"))
   expect_identical(unname(labels[["quantile"]]), "Quantile (approximate on limpa)")
-  expect_identical(unname(labels[["scale"]]), "Scale (median absolute value; approximate on limpa)")
-  expect_match(html, paste("Quantile and scale are applied to the DPC-quantified matrix without rescaling its standard errors,",
-    "so their DA results are approximate."), fixed = TRUE)
+  expect_match(html, paste("Quantile is applied to the DPC-quantified matrix without rescaling its standard errors,",
+    "so its DA results are approximate."), fixed = TRUE)
 })
