@@ -1,0 +1,26 @@
+{
+  "requested_by": "VAL-1215 (3): a sample PNG of the enrichment plot from a synthetic table (review only)",
+  "label": "int enrichment plot sample render bf0f3f77",
+  "package_commit": "bf0f3f77efef903eec81d122a135ee1293159f7d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/enrichment-plot-sample/render.R",
+      "args": [],
+      "env": {},
+      "out": "out/enrichment-plot-sample",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
