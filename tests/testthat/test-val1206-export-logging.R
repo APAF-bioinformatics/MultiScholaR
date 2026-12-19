@@ -95,6 +95,6 @@ test_that("VAL-1206 APP-07 (F-03): scripts that exist are still copied", {
     base <- withr::local_tempdir()
     dir.create(file.path(base, "scripts", "proteomics"), recursive = TRUE)
     writeLines("cat('x')", file.path(base, "scripts", "proteomics", "run_me.R"))
-    suppressMessages(capture.output(paths <- setupDirectories(base_dir = base, omic_types = "proteomics", label = NULL, force = TRUE)))
+    suppressMessages(capture.output(paths <- setupDirectories(base_dir = base, omic_types = "proteomics", label = "Alpha", force = TRUE)))
     expect_true(file.exists(file.path(paths[[1L]]$source_dir, "run_me.R")))
 })
