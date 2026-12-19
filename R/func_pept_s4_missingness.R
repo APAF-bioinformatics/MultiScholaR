@@ -182,8 +182,8 @@ setMethod(f="peptideMissingValueImputationLimpa"
 
             if (verbose) {
               log_info("Starting limpa-based missing value imputation...")
-              log_info("Data dimensions: {nrow(peptide_matrix)} peptides x {ncol(peptide_matrix)} samples")
-              log_info("Missing value percentage: {round(100 * mean(is.na(peptide_matrix)), 1)}%")
+              log_info(sprintf("Data dimensions: %s peptides x %s samples", nrow(peptide_matrix), ncol(peptide_matrix)))
+              log_info(sprintf("Missing value percentage: %s%%", round(100 * mean(is.na(peptide_matrix)), 1)))
             }
 
             # Prepare data for limpa (peptides as rows, samples as columns)
@@ -244,9 +244,9 @@ setMethod(f="peptideMissingValueImputationLimpa"
 
               if (verbose) {
                 log_info("DPC parameters estimated:")
-                log_info("  beta0 (intercept): {round(dpcfit$dpc[1], 4)}")
-                log_info("  beta1 (slope): {round(dpcfit$dpc[2], 4)}")
-                log_info("  Interpretation: {slope_interpretation}")
+                log_info(sprintf("  beta0 (intercept): %s", round(dpcfit$dpc[1], 4)))
+                log_info(sprintf("  beta1 (slope): %s", round(dpcfit$dpc[2], 4)))
+                log_info(sprintf("  Interpretation: %s", slope_interpretation))
               }
 
               # Perform row-wise imputation using limpa
@@ -258,7 +258,7 @@ setMethod(f="peptideMissingValueImputationLimpa"
 
               if (verbose) {
                 log_info("Imputation completed successfully")
-                log_info("No missing values remaining: {!any(is.na(y_imputed$E))}")
+                log_info(sprintf("No missing values remaining: %s", !any(is.na(y_imputed$E))))
               }
 
               # Extract the imputed matrix
@@ -324,14 +324,14 @@ setMethod(f="peptideMissingValueImputationLimpa"
 
               if (verbose) {
                 log_info("limpa-based imputation completed successfully!")
-                log_info("New imputed column: {imputed_value_column}")
+                log_info(sprintf("New imputed column: %s", imputed_value_column))
                 log_info("DPC parameters stored in object@args$limpa_dpc_results")
               }
 
               return(theObject)
 
             }, error = function(e) {
-              log_error("Error during limpa imputation: {e$message}")
+              log_error(sprintf("Error during limpa imputation: %s", e$message))
               stop(paste("limpa imputation failed:", e$message))
             })
           })
