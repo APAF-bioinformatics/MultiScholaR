@@ -171,3 +171,18 @@ test_that("VAL-1215 (3): saving writes the terms table, a PDF and a PNG into the
     again <- integrationSaveEnrichment(fixture$manager, run, paths)
     expect_identical(sort(again$figures), sort(display$figures))
 })
+
+test_that("D-1: a long enrichment plot title is wrapped and anchored to the whole plot, so no part is cut at the saved edge", {
+    value <- epValue(reference_route = list(a = 1))
+    value$view <- "proteomics with a long view name that is typed by the user"
+    full <- integrationEnrichmentPlotTitle(value, integrationGuiTexts())
+    expect_gt(nchar(full), INTEGRATION_ENRICHMENT_PLOT_TITLE_WIDTH)
+    plot <- integrationEnrichmentPlot(value)
+    title <- as.character(if (exists("get_labs", asNamespace("ggplot2"))) ggplot2::get_labs(plot)$title else plot$labels$title)
+    lines <- strsplit(title, "\n", fixed = TRUE)[[1L]]
+    expect_gt(length(lines), 1L)
+    expect_lte(max(nchar(lines)), INTEGRATION_ENRICHMENT_PLOT_TITLE_WIDTH)
+    expect_identical(paste(lines, collapse = " "), full)
+    expect_identical(plot$theme$plot.title.position, "plot")
+    expect_identical(INTEGRATION_ENRICHMENT_PLOT_VERSION, 3L)
+})
