@@ -12,11 +12,12 @@ test_that("the bundle's fonts.conf resolves sans and Helvetica to Liberation San
 
     folder <- withr::local_tempdir()
     file.copy(conf, file.path(folder, "fonts.conf"))
-    file.symlink(host_fonts, file.path(folder, "liberation"))
+    dir.create(file.path(folder, "liberation"))
+    file.copy(list.files(host_fonts, "[.]ttf$", full.names = TRUE), file.path(folder, "liberation"))
     withr::local_envvar(FONTCONFIG_FILE = file.path(folder, "fonts.conf"), XDG_CACHE_HOME = withr::local_tempdir())
 
     for (family in c("sans", "sans-serif", "Helvetica", "Arial")) {
-        match <- system2("fc-match", c(shQuote(family), "-f", shQuote("%{family}")), stdout = TRUE, stderr = FALSE)
-        expect_identical(match, "Liberation Sans", info = family)
+        match <- system2("fc-match", c(shQuote(family), "-f", shQuote("%{family}")), stdout = TRUE, stderr = TRUE)
+        expect_identical(match, "Liberation Sans", info = paste(family, "in", host_fonts))
     }
 })
