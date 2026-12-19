@@ -481,6 +481,7 @@ registerProtImportObservers <- function(
 
         # KIT-345: where the organism came from, for the import summary's warning.
         tryCatch(workflowData$processing_log$setup_import$organism_source <- organism$source, error = function(e) NULL)
+        recordProtImportOrganismSource(workflowData, organism)
 
         completeDIAInputFiles(workflowData$state_manager)
         finalizeProcessingFn(
@@ -589,5 +590,22 @@ registerProtImportOrganismTouched <- function(input, organism_state, observeEven
       organism_state$app_name <- NULL
     } else organism_state$touched <- TRUE
   }, ignoreInit = FALSE)
+  invisible(NULL)
+}
+
+#' VAL-1203: the source of the import screen's organism (`user`, `fasta` or `default`) in the analysis record, in memory (the
+#' input-file record that follows writes the head). "default" is recorded only for the Homo sapiens (9606) default itself: the
+#' untouched boxes can hold an earlier FASTA's organism, which is not the default (OS-01). A mixed-species import records no
+#' source here: the organism is chosen in the dialog afterwards, which records "user". Nothing changes for a bus that holds no
+#' reference-state owner.
+#' @param workflowData Workflow bus.
+#' @param organism `resolveProtImportOrganism()`'s value.
+#' @noRd
+recordProtImportOrganismSource <- function(workflowData, organism) {
+  source <- organism$source
+  if (identical(source, "default") && !(isTRUE(as.numeric(organism$taxon_id) == 9606) &&
+      identical(trimws(as.character(organism$organism_name)), "Homo sapiens"))) source <- NULL
+  recordWorkflowOrganism(shiny::isolate(workflowData$state_manager), organism$taxon_id, organism$organism_name,
+    publish = FALSE, source = source)
   invisible(NULL)
 }

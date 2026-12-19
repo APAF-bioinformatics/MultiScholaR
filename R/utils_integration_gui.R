@@ -170,6 +170,11 @@ integrationGuiTexts <- function() {
         # %d: samples in every data set, the threshold.
         few_samples = paste("Only %d biological samples are measured in every data set (fewer than %d). A factor model",
             "needs more samples; its results may be unstable."),
+        # DRAFT WORDING FOR THE OWNER (VAL-1214). %d: factors asked for, biological samples in the model, the most factors
+        # MOFA2 advises for that many samples.
+        factors_many_for_samples = paste("You asked for %d factors, but only %d biological samples enter the model.",
+            "MOFA2 warns that this is too many factors for so few samples: it advises no more than about %d. You can",
+            "still train the model; the later factors may not be supported by the data."),
         view_table_heading = "Data sets",
         col_standards_removed = "Internal standards removed",
         col_sparse = "Features left out (measured in too few samples)",
@@ -177,6 +182,7 @@ integrationGuiTexts <- function() {
         sample_table_heading = "Biological samples",
         col_sample = "Biological sample",
         col_group = "Group",
+        col_batch = "Declared batch", # DRAFT WORDING (VAL-1206)
         col_views_present = "Data sets measured",
         cell_missing = "missing",
         confirm_button = "Confirm this sample table",
@@ -503,6 +509,9 @@ integrationGuiTexts <- function() {
             "100%% means all samples of a group have the same value; 0%% means the groups have the same average. In a small",
             "study this share is too high on average even when the groups do not differ (about 20%% for 3 against 3",
             "samples), so the next column gives it adjusted for the number of samples and groups."),
+        # DRAFT WORDING (VAL-1206; the owner sets the final wording). One line under the adjusted share.
+        association_adjusted_negative = paste("An adjusted share can be below zero: the adjustment takes off the share that chance",
+            "alone would give, so a value at or below zero means the groups explain no more than chance would."),
         padjust_BH = "Benjamini-Hochberg",
         padjust_holm = "Holm",
         padjust_bonferroni = "Bonferroni",
@@ -932,6 +941,17 @@ integrationGuiTexts <- function() {
         # KIT-364 (DRAFT): shown for STRING only (a web service that can take many minutes); the owner sets the wording.
         enrich_running_string = paste("Running the enrichment. This is usually a few minutes, and sometimes 15 or more.",
             "The window may not respond until it finishes; please leave it open."),
+        # DRAFT WORDING (VAL-1204): KIT-361, the STRING query and the pathway-table download as cancellable background tasks;
+        # the owner sets the wording. `enrich_running_string` stays for the synchronous route (no Cancel there).
+        enrich_running_string_background = paste("Running the enrichment. This is usually a few minutes, and sometimes 15 or more.",
+            "You can keep working, or press Cancel to stop it."),
+        enrich_cancel = "Cancel",
+        enrich_cancelled = "The enrichment was cancelled. No result was kept. Run it again when you are ready.",
+        enrich_crashed = "The enrichment stopped unexpectedly. No result was kept. Try again.",
+        enrich_stale = paste("The enrichment was stopped because the model changed while it was running. No result was kept.",
+            "Run it again."),
+        enrich_downloading_background = "Downloading the pathway tables. You can press Cancel to stop it.",
+        enrich_download_cancelled = "The download was cancelled. No tables were kept.",
         # %s: the reason.
         enrich_refused = "The enrichment was not run. %s",
         # %s: factor, data set, database, release.
@@ -955,10 +975,16 @@ integrationGuiTexts <- function() {
             "your organism there. That organism is for STRING's own website: this tab accepts only a whole-number STRING",
             "species and cannot use the identifiers an uploaded organism receives (for example STRG0...). Accepting them",
             "would be a separate scope decision."),
-        # %d: resolved, ranked features; %.0f: the share; %s: the reference; %d: ambiguous, without a match, set aside.
+        # %d: resolved, ranked features; %.0f: the share; %s: the reference; %d: ambiguous; %s: the "no match" phrase (below);
+        # %d: set aside.
         enrich_reference = paste("%d of %d features (%.0f%%) could be matched to a STRING identifier of %s; %d matched more",
-            "than one entry and were left out; %d had no match; %d were set aside because several features share one",
+            "than one entry and were left out; %s; %d were set aside because several features share one",
             "identifier."),
+        # DRAFT WORDING (VAL-1206; the owner sets the final wording). The "no match" count in its two causes. %d: no match;
+        # %d: with no partner in the reference organism; %d: with a partner that has no STRING identifier.
+        enrich_reference_no_match = "%d had no match",
+        enrich_reference_no_match_split = paste("%d had no match (%d have no partner in the reference organism; %d have a",
+            "partner that has no STRING identifier)"),
         # %.0f: the share.
         enrich_reference_floor = paste("Only %.0f%% of the features could be matched, so the enrichment describes only part",
             "of your data. Interpret it with care."),
@@ -987,6 +1013,31 @@ integrationGuiTexts <- function() {
             "database only, not across factors, data sets or databases."),
         enrich_none = "No term or pathway passed the threshold.",
         enrich_terms_heading = "Enriched terms and pathways",
+        # VAL-1215 (3), DRAFT WORDING FOR THE OWNER (VAL-41): the enrichment plot and its save. %s: factor, data set, detail.
+        enrich_plot_heading = "Enrichment plot",
+        enrich_plot_title = "%s, %s: enriched terms (%s)",
+        enrich_plot_legend = "Direction",
+        enrich_plot_axis = "-log10 adjusted p-value",
+        enrich_plot_reference = "reference organism route",
+        enrich_plot_adjusted = "adjusted for removed RUV factors",
+        enrich_plot_test_camera = "camera",
+        enrich_plot_test_camera_floor = "camera with negative correlations counted as zero",
+        enrich_plot_test_camera_pr = "cameraPR",
+        enrich_plot_test_permutation = "permutation",
+        enrich_plot_test_gsea = "pre-ranked test (GSEA)",
+        # %d: the number of terms the plot draws at most.
+        enrich_plot_note = paste("The plot shows at most %d terms or pathways: those with an adjusted p-value below 0.05 and the",
+            "smallest adjusted p-value, over all categories (STRING's Publications are left out). The bar is -log10 of the",
+            "adjusted p-value, and the category is written beside each term. Positive (red): the term's features follow the",
+            "factor (STRING: the top of the ranked list; KEGG and Reactome: Up, or a positive NES). Negative (blue): they go",
+            "against it (STRING: the bottom; Down, or a negative NES). Both (black): STRING found the term enriched at both ends.",
+            "The table below lists every term returned."),
+        # %d: terms with an adjusted p-value below 0.05 whose direction could not be read.
+        enrich_plot_unplaced = "%d terms below the threshold are not drawn because their direction could not be read.",
+        enrich_plot_none = paste("No term, other than STRING's Publications, has an adjusted p-value below 0.05 with a direction that",
+            "can be read, so there is no plot."),
+        enrich_save = "Save the table and the plot",
+        enrich_saved = "Saved %d table and %d figure files: tables in %s, figures in %s.",
         # KIT-183 (VAL-51, VAL-53; proposed wording, VAL-41: the owner edits before release). The numbers in brackets
         # are the simulation's measured rates (docs/qa/workflow-execution/kit/kit-183/results.md), written in as constants.
         # VAL-115 (4): the permutation notes take the number of reorderings chosen (%s; their literal % doubled), and every
@@ -1831,6 +1882,22 @@ integrationSaveSampleMatch <- function(match, dir) {
     path
 }
 
+#' MOFA2's own check of the number of factors against the number of samples (VAL-1214), the one `MOFA2::prepare_mofa`
+#' makes (1.22.0, R/prepare_mofa.R): when the samples (the app passes no sample groups, so one group of all the biological
+#' samples in the model) are fewer than four per factor, MOFA2 warns and names `floor(samples / 4)` as the most it advises.
+#' MOFA2 gives that warning after training starts; this gives the same condition before it.
+#' @param samples The biological samples that enter the model.
+#' @param factors The number of factors asked for.
+#' @return NULL when MOFA2 would not warn; else `list(samples, factors, limit)`.
+#' @noRd
+integrationFactorSampleLimit <- function(samples, factors) {
+    if (length(samples) != 1L || length(factors) != 1L) return(NULL)
+    samples <- suppressWarnings(as.integer(samples))
+    factors <- suppressWarnings(as.integer(factors))
+    if (anyNA(c(samples, factors)) || samples >= 4L * factors) return(NULL)
+    list(samples = samples, factors = factors, limit = as.integer(floor(samples / 4)))
+}
+
 #' The facts the Sample Matching tab states, in words, each from the preview's counts and the parameter's value (so a
 #' changed default changes the sentence, not a hard-coded rule).
 #' @param preview `integrationAlignmentPreview()`'s value.
@@ -1888,6 +1955,11 @@ integrationAlignmentSampleTable <- function(preview, texts = integrationGuiTexts
     samples <- preview$aligned$samples
     table <- data.frame(samples$biological_sample, samples$group, samples$views_present, stringsAsFactors = FALSE)
     names(table) <- unname(texts[c("col_sample", "col_group", "col_views_present")])
+    # VAL-1206 APP-01: the declared batch beside the group, when one is declared.
+    if ("batch" %in% names(samples)) {
+        table[[texts[["col_batch"]]]] <- samples$batch
+        table <- table[c(1:2, ncol(table), 3:(ncol(table) - 1L))]
+    }
     for (view in preview$views) {
         runs <- samples[[paste0(view, "_runs")]]
         table[[view]] <- ifelse(nzchar(runs), gsub(";", ", ", runs, fixed = TRUE), texts[["cell_missing"]])

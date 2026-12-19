@@ -192,6 +192,15 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
 
     git_info <- resolveWorkflowGitInfo()
 
+    # VAL-1184 D4: the organism and taxon the project records (the analysis record, so that the two files agree), else the
+    # workflow's own (the import screen's), are read before any global.
+    if (is.null(organism_name)) organism_name <- analysis_record$organism$organism_name
+    if (is.null(taxon_id)) taxon_id <- analysis_record$organism$taxon_id
+    if (!is.null(workflow_data)) {
+        if (is.null(organism_name)) organism_name <- workflow_data$organism_name
+        if (is.null(taxon_id)) taxon_id <- workflow_data$taxon_id
+    }
+
     # Get organism information from session if not provided
     if (is.null(organism_name) && exists("organism_name", envir = .GlobalEnv)) {
         organism_name <- get("organism_name", envir = .GlobalEnv)

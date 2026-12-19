@@ -61,6 +61,7 @@ setMethod(
     )
 
     theObject <- updateParamInObject(theObject, "normalisation_method")
+    warnOmicsScaleNormalisationNotOffered(normalisation_method) # VAL-1203
 
     frozen_protein_matrix <- protein_quant_table |>
       column_to_rownames(protein_id_column) |>

@@ -6,7 +6,10 @@ test_that("MCI-031.1 the DA tab runs on the RUVs head; the record names the edge
   skipWithoutTrxDeclReference()
   reference <- trxDeclReference("trx_edge_12")
   fixture <- module_ci_trx_project(reference$dir)
-  out <- module_ci_trx_tabs_journey(fixture)
+  # The reference is the unchanged notebook, which estimates the RUVs factors on the raw filtered counts (newSeqExpressionSet on
+  # count_matrix_filtered, transcriptomics_workflow.rmd:405-413); KIT-318 (VAL-643 (1)) made upper-quartile counts the default,
+  # so the run chooses the raw counts to reproduce the reference's declared settings (VAL-712 FS-03).
+  out <- module_ci_trx_tabs_journey(fixture, norm = list(ruv_mode = "automatic", ruv_estimation_counts = "raw"))
   expect_identical(out$errors, character())
   record <- buildWorkflowAnalysisRecord(fixture$owner)
   da <- record$analyses$differential_abundance

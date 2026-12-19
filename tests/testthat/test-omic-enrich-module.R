@@ -1051,6 +1051,7 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             stringdb_summary_stats = "STRING-DB analysis not yet implemented.\nThis will show network enrichment statistics."),
         notes = c(
             "[default NULL enrichment_working] Running enrichment analysis...",
+        "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 4 genes in your significant list, 0 of 6 genes tested).", # VAL-1204
             "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A",
             "remove enrichment_working"),
         updates = character(0),
@@ -1265,7 +1266,7 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
         errors = character(0),
         download = c(
             file = "Enrichment_results_B_vs_A_<DATE>.zip",
-            enrichment_analysis_summary.txt = "c5b5570d3304f3043b5f45de8f6cb511a96b428ef2465722b67809d6a2b5570a",
+            enrichment_analysis_summary.txt = "6a0065e36a99c95827827c1365a1bd9546282da89dd8c11f2e0cc747b53cfe3b",
             gprofiler2_results.tsv = "71e8ee7c32c6db160f7ae0397d29e4c62120d8a4fb1a9deaf295f371ff7406b5")))
 
 omicEnrichW1Frozen[["clusterprofiler"]] <- list(
@@ -1861,6 +1862,7 @@ omicEnrichW1Frozen[["kernel_gprofiler"]] <- list(
             stringdb_summary_stats = "STRING-DB analysis not yet implemented.\nThis will show network enrichment statistics."),
         notes = c(
             "[default NULL enrichment_working] Running enrichment analysis...",
+        "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 4 genes in your significant list, 0 of 6 genes tested).", # VAL-1204
             "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A",
             "remove enrichment_working"),
         updates = character(0),
@@ -2363,6 +2365,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
         notes = c(
             "[default NULL enrichment_working] Running enrichment analysis...",
             "[warning 8 -] Multi-species filtering enabled but no organism mapping available. Proceeding without filtering.",
+        "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 4 genes in your significant list, 0 of 6 genes tested).", # VAL-1204
             "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A",
             "remove enrichment_working"),
         updates = character(0),
@@ -2635,6 +2638,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             stringdb_summary_stats = "STRING-DB analysis not yet implemented.\nThis will show network enrichment statistics."),
         notes = c(
             "[default NULL enrichment_working] Running enrichment analysis...",
+        "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 0 genes in your significant list, 0 of 0 genes tested).", # VAL-1204
             "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A",
             "remove enrichment_working"),
         updates = character(0),
@@ -3458,6 +3462,7 @@ omicEnrichW1Frozen[["restore"]] <- list(
             stringdb_summary_stats = "STRING-DB analysis not yet implemented.\nThis will show network enrichment statistics."),
         notes = c(
             "[default NULL enrichment_working] Running enrichment analysis...",
+        "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 4 genes in your significant list, 0 of 6 genes tested).", # VAL-1204
             "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A",
             "remove enrichment_working"),
         updates = character(0),
@@ -3915,6 +3920,8 @@ omicEnrichW113DumpPath <- function() {
     if (nzchar(path)) path else NULL
 }
 
+# VAL-1204 re-freeze: the g:Profiler captures' `state$config$outcomes` gain `enrichment_fasta_gene_names` (digests changed; the
+#   `restore` and `gprofiler` digest 83c639e0603586f8 is now b0c897791d111f77); nothing else in these captures moved.
 # OMIC_ENRICH_W113_FROZEN_START
 omicEnrichW113Frozen <- list()
 omicEnrichW113Frozen[["gprofiler"]] <- list(
@@ -3924,7 +3931,7 @@ omicEnrichW113Frozen[["gprofiler"]] <- list(
         `config$organism_supported` = "TRUE", `config$up_cutoff` = "0", `config$down_cutoff` = "0",
         `config$q_cutoff` = "0.05", `config$organism_taxid` = "9606",
         `config$pathway_dir` = "<ROOT>/results/pathway_enrichment",
-        `config$outcomes` = "<digest> 83c639e0603586f8",
+        `config$outcomes` = "<digest> b0c897791d111f77",
         description = "Enrichment analysis completed using gprofiler2 for contrast: B_vs_A",
         previous = "correlation_filtered", products = ""),
     results = c(
@@ -4000,7 +4007,7 @@ omicEnrichW113Frozen[["kernel_gprofiler"]] <- list(
         `config$organism_supported` = "TRUE", `config$up_cutoff` = "0", `config$down_cutoff` = "0",
         `config$q_cutoff` = "0.05", `config$organism_taxid` = "9606",
         `config$pathway_dir` = "<ROOT>/results/pathway_enrichment",
-        `config$outcomes` = "<digest> f248383bc5451ad1",
+        `config$outcomes` = "<digest> 57b669f4d150e8ba",
         `config$small_list` = "<digest> 41ae304f26cbeec6",
         description = "Enrichment analysis completed using gprofiler2 for contrast: B_vs_A",
         previous = "correlation_filtered", products = ""),
@@ -4077,7 +4084,7 @@ omicEnrichW113Frozen[["organism_filter/no_mapping"]] <- list(
         `config$organism_supported` = "TRUE", `config$up_cutoff` = "0", `config$down_cutoff` = "0",
         `config$q_cutoff` = "0.05", `config$organism_taxid` = "9606",
         `config$pathway_dir` = "<ROOT>/results/pathway_enrichment",
-        `config$outcomes` = "<digest> a3fad64ece50efbd",
+        `config$outcomes` = "<digest> 4307fb47450a1ae8",
         description = "Enrichment analysis completed using gprofiler2 for contrast: B_vs_A",
         previous = "correlation_filtered", products = ""),
     results = c(
@@ -4116,7 +4123,7 @@ omicEnrichW113Frozen[["organism_filter/mapped"]] <- list(
         `config$organism_supported` = "TRUE", `config$up_cutoff` = "0", `config$down_cutoff` = "0",
         `config$q_cutoff` = "0.05", `config$organism_taxid` = "9606",
         `config$pathway_dir` = "<ROOT>/results/pathway_enrichment",
-        `config$outcomes` = "<digest> e219d467ecf658c4",
+        `config$outcomes` = "<digest> 01df0e61fbbe282c",
         description = "Enrichment analysis completed using gprofiler2 for contrast: B_vs_A",
         previous = "correlation_filtered", products = ""),
     results = c(
@@ -4179,7 +4186,7 @@ omicEnrichW113Frozen[["restore"]] <- list(
         `config$organism_supported` = "TRUE", `config$up_cutoff` = "0", `config$down_cutoff` = "0",
         `config$q_cutoff` = "0.05", `config$organism_taxid` = "9606",
         `config$pathway_dir` = "<ROOT>/results/pathway_enrichment",
-        `config$outcomes` = "<digest> 83c639e0603586f8",
+        `config$outcomes` = "<digest> b0c897791d111f77",
         description = "Enrichment analysis completed using gprofiler2 for contrast: B_vs_A",
         previous = "correlation_filtered", products = ""),
     results = c(
@@ -4265,6 +4272,7 @@ test_that("(R3, P-07) a Run with the organism filter applied completes on the ta
     seen <- omicEnrichR3FilterDrive()
     expect_identical(seen$run$errors, character())
     expect_identical(seen$run$notes, c("[default NULL enrichment_working] Running enrichment analysis...",
+        "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 3 genes in your significant list, 0 of 3 genes tested).", # VAL-1204
         "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A", "remove enrichment_working"))
     expect_identical(seen$run$history, "<unchanged>") # KIT-216 (VAL-175; r1.4, F06): the history is left as it was
     expect_identical(omicEnrichR3Filter(seen$run), c(enabled = "TRUE", filter_applied = "TRUE", target_taxon_id = "9606",
@@ -4337,7 +4345,8 @@ test_that("(R3, P-28) an unfiltered run keeps its nine declared names, its recor
         "enrichment_background", "enrichment_coverage"))
     # KIT-119 (2), A107-06: every run records its inputs' identities beside the outcomes every step has (it recorded
     # `rows` and `columns` only); the organism filter's outcomes are still absent from an unfiltered run.
-    expect_identical(names(r3$step$outcomes), c("rows", "columns", "annotation_sha256", "da_inputs_sha256"))
+    expect_identical(names(r3$step$outcomes), c("rows", "columns", "annotation_sha256", "da_inputs_sha256",
+        "enrichment_fasta_gene_names")) # VAL-1204
     expect_identical(r3$d6, omicEnrichW113Frozen$gprofiler)
 })
 
@@ -4411,6 +4420,7 @@ test_that("(R3, A107-04) a service that answers with no significant terms comple
     seen <- omicEnrichW1Drive(w1$setup, c(w1$steps[c("da", "open", "select")], list(
         run = omicEnrichR3RunWithGost(function(...) NULL, 1L))), live = TRUE)
     expect_identical(seen$run$notes, c("[default NULL enrichment_working] Running enrichment analysis...",
+        "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 4 genes in your significant list, 0 of 6 genes tested).", # VAL-1204
         "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A", "remove enrichment_working"))
     expect_identical(seen$run$history, "<unchanged>") # KIT-216 (VAL-175; r1.4, F06): the history is left as it was
     # `gost` reports its database version with a result only, so a run of no terms names no service version.
@@ -4436,6 +4446,7 @@ test_that("(R3, A107-08) a failed commit is shown as a warning, the tab is not m
         },
         run = omicEnrichW1Run(2L))))
     expect_identical(seen$failed$notes, c("[default NULL enrichment_working] Running enrichment analysis...",
+        "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 4 genes in your significant list, 0 of 6 genes tested).", # VAL-1204
         "[warning 10 -] The enrichment results were not saved to the workflow state: disk full",
         "remove enrichment_working"))
     expect_identical(seen$failed$tab_status, "<unchanged>")

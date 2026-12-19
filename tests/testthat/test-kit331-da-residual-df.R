@@ -440,6 +440,9 @@ test_that("T6 the lines as tags: the df as plain text, the warnings in the alert
     # the design tab: the plan for the formula as typed, before any factor (k = 0 reads correctly)
     plan <- as.character(daPlannedResidualDfTags(layout, "~ 0 + group + batch", "lipids", batch_column = "batch", lead = omicGuiRuvTexts("lipids")[["da_df_planned_lead"]]))
     expect_match(plan, "Before any unwanted-variation factors are added: Residual degrees of freedom of the differential model: 5. 12 samples, minus 7 fitted values: 2 for the groups, 0 for the unwanted-variation factors, 5 for batch, 0 for other terms.", fixed = TRUE)
+    # the design tab passes no batch column: a six-level batch in the formula still counts under batch, not under other terms
+    tab_plan <- as.character(daPlannedResidualDfTags(layout, "~ 0 + group + batch", "lipids"))
+    expect_match(tab_plan, "2 for the groups, 0 for the unwanted-variation factors, 5 for batch, 0 for other terms.", fixed = TRUE)
     expect_false(grepl("ruv-design-warning", plan, fixed = TRUE))
     expect_null(daPlannedResidualDfTags(layout, "", "lipids"))
     # no residual degree of freedom at k = 0: the words do not ask for fewer factors that are not there

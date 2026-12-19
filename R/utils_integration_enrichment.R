@@ -1743,7 +1743,13 @@ integrationEnrichmentMapReference <- function(ranked, features, reference, means
         stringsAsFactors = FALSE)
     read <- read[order(read$feature_id, method = "radix"), , drop = FALSE]
     rownames(read) <- NULL
-    reference$mapping_sha256 <- digest::digest(read, algo = "sha256", serializeVersion = 2L)
+    # VAL-1206 APP-06: named for what it covers (the mapping columns this data set's route read), not `mapping_sha256`, which
+    # is the reference mapping record's own checksum. Records made before carry the old name (`integrationReferenceColumnsSha`).
+    reference$mapping_columns_sha256 <- digest::digest(read, algo = "sha256", serializeVersion = 2L)
+    # VAL-1206 APP-11: the two causes of "no match", counted apart (a feature with no reference partner; a feature whose partner
+    # has no STRING identifier). Counts only: the classes above are unchanged.
+    reference$no_partner <- sum(status == "unmapped" & is.na(accession))
+    reference$no_string_id <- sum(status == "unmapped" & !is.na(accession))
     if (counts$mapped < INTEGRATION_ENRICHMENT_MIN_MAPPED) {
         integrationEnrichmentRefuse("integration_enrichment_too_few_mapped",
             sprintf("%d of %d features have an identifier in the right form", counts$mapped, counts$features), counts = counts, rule = rule)
@@ -1788,7 +1794,8 @@ integrationEnrichmentReferenceRoute <- function(mapped) {
     share <- if (counts$features > 0L) resolved / counts$features else NA_real_
     list(upid = reference$upid, name = reference$name, release = reference$release,
         string_species = reference$string_species, xref_sha256 = reference$xref_sha256,
-        mapping_sha256 = reference$mapping_sha256, identity_sha256 = reference$identity_sha256,
+        mapping_columns_sha256 = reference$mapping_columns_sha256, identity_sha256 = reference$identity_sha256,
+        no_partner = reference$no_partner, no_string_id = reference$no_string_id,
         coverage = reference$coverage, evalue = reference$evalue, min_identity = reference$min_identity,
         features = counts$features, resolved = resolved,
         mapped = counts$mapped, duplicated = counts$duplicated, ambiguous = counts$ambiguous, unmapped = counts$unmapped,
@@ -2264,6 +2271,19 @@ integrationEnrichmentTableIdentifiers <- function(p, table) {
         regexpr("[0-9]+", as.character(rows$chebi_id[has])))))))
 }
 
+#' Whether a STRING answer is the answer to this list (KIT-361, A361-07): the SHA-256 of the identifiers as sent, the
+#' species, the false discovery rate and the rank direction. The kernel and the background run's replay both ask it.
+#' @param response The answer (`integrationStringRankedEnrichment()`'s value).
+#' @param ranked The ranked table (`identifier`, `value`).
+#' @noRd
+integrationStringResponseMatches <- function(response, ranked, species, ge_fdr, rank_direction) {
+    request <- response$request
+    identical(as.character(request$identifiers_sha256), digest::digest(integrationStringIdentifiersText(ranked),
+        algo = "sha256", serialize = FALSE)) && identical(as.character(request$species), as.character(species)) &&
+        isTRUE(all.equal(as.numeric(request$ge_fdr), as.numeric(ge_fdr))) &&
+        identical(as.integer(request$rank_direction), as.integer(rank_direction))
+}
+
 #' The enrichment kernel (KIT-141): the ranked list mapped to the database's identifiers, then for STRING the terms of
 #' the saved answer (checked to be the answer to this list and these settings), for KEGG and Reactome the pathway test
 #' on the saved tables. Refused when no pathway holds between `min_set_size` and `max_set_size` mapped features
@@ -2290,11 +2310,9 @@ integrationEnrichmentKernel <- function(object, parameters) {
     if (identical(p$database, "string")) {
         response <- parameters$response
         request <- response$request
-        same <- identical(as.character(request$identifiers_sha256), digest::digest(integrationStringIdentifiersText(ranked),
-            algo = "sha256", serialize = FALSE)) && identical(as.character(request$species), as.character(p$string_species)) &&
-            isTRUE(all.equal(as.numeric(request$ge_fdr), as.numeric(p$string_fdr))) &&
-            identical(as.integer(request$rank_direction), as.integer(p$string_rank_direction))
-        if (!same) integrationEnrichmentRefuse("integration_enrichment_response_mismatch")
+        if (!integrationStringResponseMatches(response, ranked, p$string_species, p$string_fdr, p$string_rank_direction)) {
+            integrationEnrichmentRefuse("integration_enrichment_response_mismatch")
+        }
         terms <- response$terms
         if (!is.data.frame(terms)) integrationEnrichmentRefuse("integration_enrichment_service_failed", "the results table could not be read")
         rownames(terms) <- NULL
@@ -2812,6 +2830,44 @@ integrationRecordStringTableBytes <- function(terms) {
     sum(nchar(names(terms), type = "bytes")) + cells + (nrow(terms) + 1) * ncol(terms)
 }
 
+#' The checksum of the identifier columns a reference organism route read (VAL-1206 APP-06): `mapping_columns_sha256` in a
+#' record made now, `mapping_sha256` in one made before the rename.
+#' @param route An entry's `reference_route` (record or product).
+#' @return One string, or NA.
+#' @noRd
+integrationReferenceColumnsSha <- function(route) {
+    s <- integrationRecordScalar
+    value <- s(route$mapping_columns_sha256)
+    if (is.na(value)) value <- s(route$mapping_sha256)
+    as.character(value)
+}
+
+#' The "no match" count of a reference organism route as a phrase (VAL-1206 APP-11, DRAFT WORDING (VAL-1206)): the total, and
+#' where the route recorded them apart, its two causes. A route recorded before the split gives the total only.
+#' @param route An entry's `reference_route` (record or product).
+#' @param total_format,split_format Wordings with `%d` for the total; the split one with two more `%d`: no reference partner,
+#'   partner without a STRING identifier.
+#' @return One string.
+#' @noRd
+integrationReferenceNoMatchText <- function(route, total_format, split_format) {
+    s <- integrationRecordScalar
+    unmapped <- as.integer(s(route$unmapped))
+    partner <- as.integer(s(route$no_partner))
+    string_id <- as.integer(s(route$no_string_id))
+    if (is.na(partner) || is.na(string_id)) return(sprintf(total_format, unmapped))
+    sprintf(split_format, unmapped, partner, string_id)
+}
+
+#' An enrichment entry's number of terms or pathways in its table (VAL-1206 APP-05): `terms_in_table` in a record made now,
+#' `tests` in one made before.
+#' @noRd
+integrationRecordTermsInTable <- function(entry) {
+    s <- integrationRecordScalar
+    value <- s(entry$terms_in_table)
+    if (is.na(value)) value <- s(entry$tests)
+    value
+}
+
 #' KIT-429: the record's counts cell of an entry: measured, ranked, identifiers in the right form, then what was found
 #' in the database (the pathway table for KEGG and Reactome, STRING's name look-up for STRING), or "not recorded" for an
 #' entry made before the counts existed.
@@ -2826,7 +2882,8 @@ integrationRecordCountsText <- function(entry, texts = integrationRecordTexts())
         route <- entry$reference_route
         reference <- if (!is.null(route)) paste0(sprintf(texts[["enrich_counts_reference"]], as.character(s(route$name)),
             as.integer(s(route$resolved)), as.integer(s(route$features)), as.integer(s(route$ambiguous)),
-            as.integer(s(route$unmapped)), as.integer(s(route$duplicated))),
+            integrationReferenceNoMatchText(route, texts[["enrich_counts_no_match"]], texts[["enrich_counts_no_match_split"]]),
+            as.integer(s(route$duplicated))),
             if (isTRUE(as.logical(s(route$below_floor)))) sprintf(texts[["enrich_counts_reference_floor"]],
                 100 * as.numeric(s(route$floor))))
         return(paste0(base, switch(lookup$state,
@@ -2872,6 +2929,20 @@ integrationRecordStringNote <- function(entry, texts = integrationRecordTexts())
         format(s(entry$answer_bytes), big.mark = ",", scientific = FALSE))
 }
 
+#' An entry's settings as the record keeps them (VAL-1206 APP-05): the organism settings of a database the entry did not use
+#' are left out (a STRING entry has no KEGG organism or Reactome organism, a KEGG entry no Reactome organism and none of STRING's
+#' species, FDR and rank direction, a Reactome entry no KEGG organism and none of STRING's), so that the human defaults are not recorded for an analysis that did not use them. The stored entry, and
+#' so the replay, is unchanged.
+#' @param settings The entry's settings.
+#' @param database `string`, `kegg` or `reactome`.
+#' @noRd
+integrationRecordEnrichmentSettings <- function(settings, database) {
+    string_only <- c("string_species", "string_fdr", "string_rank_direction")
+    unused <- switch(as.character(database), string = c("kegg_organism", "reactome_organism"),
+        kegg = c("reactome_organism", string_only), reactome = c("kegg_organism", string_only), character())
+    settings[setdiff(names(settings), unused)]
+}
+
 #' The enrichment entries of the record (KIT-141): per entry the settings, the direction, the counts, the service and
 #' release, the family and number of tests, and the terms (as rows). Read from the store; plain values. STRING's terms
 #' are the short columns without the "Publications" rows (KIT-357 I04).
@@ -2889,9 +2960,12 @@ integrationRecordEnrichmentBlock <- function(context, export) {
         kept <- if (string) integrationRecordStringTerms(terms)
         if (string) terms <- kept$rows
         c(list(factor = value$factor, view = value$view, omic = value$omic, database = value$database, complete = TRUE,
-            settings = entry$settings, direction = value$direction, ranking_counts = value$ranking_counts,
+            settings = integrationRecordEnrichmentSettings(entry$settings, value$database), direction = value$direction, ranking_counts = value$ranking_counts,
             mapping_counts = value$mapping_counts, mapping_rule = value$mapping_rule, service = value$service,
-            stored_sha256 = entry$stored$sha256, family = value$family, tests = value$tests, entity_id = entry$reference$entity_id,
+            stored_sha256 = entry$stored$sha256, family = value$family,
+            # VAL-1206 APP-05: the number of rows of the answer or table (STRING's terms returned, publications included; the
+            # pathways of the downloaded table), which is not a count of tests made: it was `tests` in earlier records.
+            terms_in_table = value$tests, entity_id = entry$reference$entity_id,
             # KIT-183: the test (absent: the pre-ranked test), its counts and design, the factor's strength, the values.
             # KIT-191: exactly `test` (`value$test` would partially match the pre-ranked product's `tests`, the count).
             test = value[["test", exact = TRUE]] %||% (if (!identical(value$database, "string")) "gsea"),
@@ -2929,7 +3003,7 @@ integrationRecordEnrichmentTables <- function(block, texts = integrationRecordTe
             direction = sprintf(texts[["enrich_direction_value"]], text(entry$direction$feature_id), text(entry$direction$view),
                 as.integer(s(entry$direction$sign))),
             features = integrationRecordCountsText(entry, texts),
-            tests = as.character(as.integer(s(entry$tests))), family = text(entry$family), checksum = text(entry$stored_sha256),
+            tests = as.character(as.integer(integrationRecordTermsInTable(entry))), family = text(entry$family), checksum = text(entry$stored_sha256),
             strength = integrationEnrichmentStrengthText(entry, texts),
             # KIT-357 I04: what the record lists of STRING's terms (empty for KEGG and Reactome).
             kept = if (identical(s(entry$database), "string") && !is.na(s(entry$terms_returned))) integrationRecordStringNote(entry, texts) else "",
@@ -3123,8 +3197,9 @@ integrationMethodsReferenceRoute <- function(entry, texts = integrationRecordTex
         as.character(s(route$release)), text(route$coverage), text(route$evalue), identity_floor,
         as.character(s(route$string_species)), as.integer(s(route$resolved)),
         as.integer(s(route$features)), 100 * as.numeric(s(route$share)), as.integer(s(route$ambiguous)),
-        as.integer(s(route$unmapped)), as.integer(s(route$duplicated)), text(route$identity_sha256),
-        as.character(s(route$mapping_sha256)), as.character(s(route$xref_sha256))),
+        integrationReferenceNoMatchText(route, texts[["methods_enrich_no_match"]], texts[["methods_enrich_no_match_split"]]),
+        as.integer(s(route$duplicated)), text(route$identity_sha256),
+        integrationReferenceColumnsSha(route), as.character(s(route$xref_sha256))),
         if (isTRUE(as.logical(s(route$below_floor)))) sprintf(texts[["methods_enrich_reference_floor"]],
             100 * as.numeric(s(route$floor)))), collapse = " ")
 }
@@ -3174,7 +3249,7 @@ integrationMethodsEnrichment <- function(block, texts = integrationRecordTexts()
                     as.integer(s(service$max_set_size)), as.integer(s(service$pathways_testable)))
                 # VAL-115 (3): the permutation's floor, as the tab states it.
                 if (identical(test, "permutation")) {
-                    clause <- integrationMethodsPermutationFloor(entry$permutation, as.integer(s(entry$tests)), texts)
+                    clause <- integrationMethodsPermutationFloor(entry$permutation, as.integer(integrationRecordTermsInTable(entry)), texts)
                     if (length(clause)) sentence <- paste(sentence, clause)
                 }
                 sentence
@@ -3397,4 +3472,173 @@ integrationReplayEnrichment <- function(manager, recorded, mode = c("recorded", 
     out <- do.call(rbind, rows)
     rownames(out) <- NULL
     out
+}
+
+# --- The Enrichment tab's plot and its saved files (VAL-1215 (3)) ---
+
+# VAL-1219 (3): N = 10, the owner's decision (audit of feat-int-enrich-plot, C-1): how many terms the plot draws, the same for STRING, KEGG and
+# Reactome. The per-omic module offers no setting for it, so the tab offers none. The threshold and the word cut are the
+# per-omic STRING plot's (`plotStringDbEnrichmentResults`: `fdr_threshold = 0.05`, `word_limit = 7`).
+INTEGRATION_ENRICHMENT_PLOT_TOP_TERMS <- 10L
+INTEGRATION_ENRICHMENT_PLOT_FDR <- 0.05
+INTEGRATION_ENRICHMENT_PLOT_WORDS <- 7L
+# The version of the drawing, part of the save's identity: a change to what is drawn republishes the files.
+INTEGRATION_ENRICHMENT_PLOT_VERSION <- 3L
+# The width in characters at which the plot's title is wrapped, so the whole title shows at the saved width.
+INTEGRATION_ENRICHMENT_PLOT_TITLE_WIDTH <- 60L
+INTEGRATION_ENRICHMENT_PLOT_COLOURS <- c(Positive = "red", Negative = "blue", Both = "black")
+
+#' The terms the plot draws, in the columns `plotEnrichmentBarplot` reads (VAL-1215 (3); VAL-1214 (6.7))
+#'
+#' The adapter between the integration term tables and the package's bar plot. The terms with an adjusted p-value (STRING:
+#' FDR) below 0.05, STRING's category "Publications" left out, are ranked by it across all categories of the data set and
+#' the first `INTEGRATION_ENRICHMENT_PLOT_TOP_TERMS` are kept. Ties: STRING the larger enrichment score, then the term ID;
+#' KEGG and Reactome the smaller raw p-value, then the ID. The direction is explicit: STRING top is Positive and bottom
+#' Negative (only for rank direction -1, the tab's), "both ends" is Both; KEGG and Reactome Up and Down, or the sign of NES.
+#' A term whose direction cannot be read is not drawn and is counted (`attr(, "unplaced")`). The label is the description
+#' (at most seven words) with its category beside it, and the term ID too where two labels would be the same.
+#' @param value The enrichment product (`database`, `terms`, for STRING `service$rank_direction`).
+#' @return A data frame (`term`, `qvalue`, `gene_set`, `category`) with the count of terms not drawn for their direction,
+#'   or NULL when no term remains.
+#' @noRd
+integrationEnrichmentPlotTable <- function(value) {
+    terms <- as.data.frame(value$terms, stringsAsFactors = FALSE)
+    if (!nrow(terms)) return(NULL)
+    place <- function(positive, negative, both = rep(FALSE, length(positive))) ifelse(both, "Both", ifelse(positive, "Positive", ifelse(negative, "Negative", NA_character_)))
+    if (identical(value$database, "string")) {
+        if (!all(c("category", "termID", "termDescription", "enrichmentScore", "falseDiscoveryRate", "direction") %in% names(terms))) return(NULL)
+        terms <- terms[!as.character(terms$category) %in% "Publications", , drop = FALSE]
+        if (!nrow(terms)) return(NULL)
+        # top means high values only for rank direction -1, the one the tab sends; another is not read as Positive.
+        top_is_positive <- isTRUE(as.integer(value$service$rank_direction %||% -1L) == -1L)
+        table <- data.frame(category = as.character(terms$category), id = as.character(terms$termID),
+            description = as.character(terms$termDescription), qvalue = as.numeric(terms$falseDiscoveryRate),
+            first = -as.numeric(terms$enrichmentScore), second = 0,
+            gene_set = place(top_is_positive & terms$direction %in% "top", top_is_positive & terms$direction %in% "bottom",
+                terms$direction %in% "both ends"), stringsAsFactors = FALSE)
+    } else {
+        if (!all(c("ID", "Description", "p.adjust") %in% names(terms))) return(NULL)
+        if ("Direction" %in% names(terms)) {
+            sign_up <- terms$Direction %in% "Up"
+            sign_down <- terms$Direction %in% "Down"
+        } else if ("NES" %in% names(terms)) {
+            sign_up <- !is.na(terms$NES) & terms$NES > 0
+            sign_down <- !is.na(terms$NES) & terms$NES < 0
+        } else {
+            sign_up <- sign_down <- rep(FALSE, nrow(terms))
+        }
+        raw <- if ("pvalue" %in% names(terms)) as.numeric(terms$pvalue) else rep(0, nrow(terms))
+        table <- data.frame(category = integrationEnrichmentDatabaseName(value$database), id = as.character(terms$ID),
+            description = as.character(terms$Description), qvalue = as.numeric(terms$p.adjust), first = raw, second = 0,
+            gene_set = place(sign_up, sign_down), stringsAsFactors = FALSE)
+    }
+    table <- table[!is.na(table$qvalue) & table$qvalue < INTEGRATION_ENRICHMENT_PLOT_FDR, , drop = FALSE]
+    unplaced <- sum(is.na(table$gene_set))
+    table <- table[!is.na(table$gene_set), , drop = FALSE]
+    if (!nrow(table)) return(NULL)
+    table <- table[order(table$qvalue, table$first, table$id, method = "radix"), , drop = FALSE]
+    table <- utils::head(table, INTEGRATION_ENRICHMENT_PLOT_TOP_TERMS)
+    words <- strsplit(table$description, " ", fixed = TRUE)
+    short <- vapply(words, function(x) if (length(x) > INTEGRATION_ENRICHMENT_PLOT_WORDS) {
+        paste(c(utils::head(x, INTEGRATION_ENRICHMENT_PLOT_WORDS), "..."), collapse = " ")
+    } else paste(x, collapse = " "), "")
+    label <- paste0(short, " [", table$category, "]")
+    # Two labels the same after the cut would be one bar for the plot's duplicate rule: the ID tells them apart.
+    same <- duplicated(label) | duplicated(label, fromLast = TRUE)
+    table$term <- ifelse(same, paste0(short, " (", table$id, ") [", table$category, "]"), label)
+    table$qvalue <- pmax(table$qvalue, .Machine$double.xmin)
+    table <- table[c("term", "qvalue", "gene_set", "category")]
+    attr(table, "unplaced") <- unplaced
+    table
+}
+
+#' The plot's title: the data set and factor, the database and, for KEGG and Reactome, the test (and the adjustment for
+#' removed RUV factors where it was made); for STRING, the reference organism route where it was used (audit C-6).
+#' @noRd
+integrationEnrichmentPlotTitle <- function(value, texts = integrationGuiTexts()) {
+    database <- integrationEnrichmentDatabaseName(value$database)
+    detail <- if (identical(value$database, "string")) {
+        if (!is.null(value$reference_route)) paste(database, texts[["enrich_plot_reference"]], sep = ", ") else database
+    } else {
+        test <- as.character(value$test %||% "gsea")
+        name <- texts[[paste0("enrich_plot_test_", test)]] %||% test
+        paste(c(database, name, if (!is.null(value$design_detail)) texts[["enrich_plot_adjusted"]]), collapse = ", ")
+    }
+    sprintf(texts[["enrich_plot_title"]], value$factor, value$view, detail)
+}
+
+#' The enrichment bar plot of one stored result (VAL-1215 (3)): `plotEnrichmentBarplot`, the package's enrichment bar
+#' plot, drawn from the product's table (no service call), with its colours named by direction.
+#' @param value The enrichment product.
+#' @return A ggplot, or NULL when no term passes (`integrationEnrichmentPlotTable`).
+#' @noRd
+integrationEnrichmentPlot <- function(value, texts = integrationGuiTexts()) {
+    table <- integrationEnrichmentPlotTable(value)
+    if (is.null(table)) return(NULL)
+    plot <- plotEnrichmentBarplot(table[c("term", "qvalue", "gene_set")], legend_title = texts[["enrich_plot_legend"]],
+        xlab_string = texts[["enrich_plot_axis"]], legend_colours = INTEGRATION_ENRICHMENT_PLOT_COLOURS)
+    title <- paste(strwrap(integrationEnrichmentPlotTitle(value, texts), width = INTEGRATION_ENRICHMENT_PLOT_TITLE_WIDTH), collapse = "\n")
+    plot + ggplot2::labs(title = title) + ggplot2::theme(plot.title.position = "plot")
+}
+
+#' The height of the plot in inches for `n` bars; the tab shows it at 72 pixels to the inch.
+#' @noRd
+integrationEnrichmentPlotHeight <- function(n) min(max(2.5 + 0.3 * n, 4), 24)
+
+#' Write one enrichment's terms table and its plot, as PDF and PNG, into staged folders (VAL-1215 (3)). The STRING table is
+#' written as the record keeps it (the short columns, without the Publications rows and the member lists).
+#' @param value The enrichment product.
+#' @param name The files' base name.
+#' @param tables_dir,plots_dir The folders.
+#' @return `list(tables, figures)`: the files written.
+#' @noRd
+integrationEnrichmentWriteFiles <- function(value, name, tables_dir, plots_dir, texts = integrationGuiTexts()) {
+    terms <- as.data.frame(value$terms)
+    if (identical(value$database, "string")) terms <- integrationRecordStringTerms(terms)$rows
+    table <- file.path(tables_dir, paste0(name, ".tsv"))
+    utils::write.table(terms, table, sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
+    plot <- integrationEnrichmentPlot(value, texts)
+    figures <- character()
+    if (!is.null(plot)) {
+        height <- integrationEnrichmentPlotHeight(nrow(plot$data))
+        figures <- file.path(plots_dir, paste0(name, c(".pdf", ".png")))
+        for (path in figures) ggplot2::ggsave(path, plot, width = 10, height = height, units = "in", dpi = 300, bg = "white")
+    }
+    checkWorkflowFigureFiles(c(table, figures), "the enrichment files were not written")
+    list(tables = table, figures = figures)
+}
+
+INTEGRATION_ENRICHMENT_LABEL <- "integration-enrichment"
+
+#' Save one enrichment run's terms table and plot to the project (VAL-1215 (3)), through the owner's action-output
+#' publication and into the folders the Results tab saves to (`results/integration/mofa/{tables,plots}`), as
+#' `integrationSaveResults` does. The plot is drawn from the stored answer; no service is called.
+#' @param manager The integration owner.
+#' @param run `runIntegrationEnrichment`'s value.
+#' @param paths `project_dirs$integration`.
+#' @return `list(tables, figures, tables_dir, plots_dir)`: the file names and the folders.
+#' @noRd
+integrationSaveEnrichment <- function(manager, run, paths, texts = integrationGuiTexts()) {
+    value <- run$run$value
+    entry <- run$entry
+    destinations <- list(mofa_tables_dir = paths$mofa_tables_dir %||% file.path(paths$results_dir, "mofa", "tables"),
+        mofa_plots_dir = paths$mofa_plots_dir %||% file.path(paths$results_dir, "mofa", "plots"))
+    for (dir in destinations) dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+    name <- gsub("[^A-Za-z0-9_-]", "_", paste0("enrichment_", integrationEnrichmentKey(entry$factor, entry$view, entry$database,
+        entry$settings$test, entry$settings$adjust_ruv_factors)))
+    identity <- digest::digest(list(schema = "multischolar.integration_enrichment_export.v2", drawing = INTEGRATION_ENRICHMENT_PLOT_VERSION,
+        run = entry$reference$entity_id,
+        name = name, top = INTEGRATION_ENRICHMENT_PLOT_TOP_TERMS, fdr = INTEGRATION_ENRICHMENT_PLOT_FDR), algo = "sha256")
+    display <- withWorkflowStateScope(manager, function() {
+        if (is.null(manager$.context$experiment_paths) && is.character(paths$source_dir)) {
+            manager$.context$experiment_paths <- list(source_dir = paths$source_dir)
+        }
+        publishWorkflowActionOutputs(manager, getWorkflowStateReference(manager), INTEGRATION_ENRICHMENT_LABEL, destinations,
+            function(staging) withWorkflowShortStaging(staging, function(staged) {
+                written <- integrationEnrichmentWriteFiles(value, name, staged$mofa_tables_dir, staged$mofa_plots_dir, texts)
+                list(completed = TRUE, tables = basename(written$tables), figures = basename(written$figures))
+            }, "the enrichment files could not be copied into the project's staging folder"),
+            identity = identity)
+    })
+    c(display, list(tables_dir = destinations$mofa_tables_dir, plots_dir = destinations$mofa_plots_dir))
 }

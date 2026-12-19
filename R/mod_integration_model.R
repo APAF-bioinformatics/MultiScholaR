@@ -43,6 +43,7 @@ mod_integration_model_ui <- function(id) {
         shiny::h5(texts[["settings_matching_heading"]]),
         testid(shiny::uiOutput(ns("matching_settings")), "integration-model-matching"),
         testid(shiny::div(integrationModelSettingsUi(ns, texts = texts)), "integration-model-settings"),
+        testid(shiny::uiOutput(ns("factors_notice")), "integration-model-factors-notice"),
         testid(shiny::actionButton(ns("run"), texts[["run_button"]], class = "btn-primary", icon = shiny::icon("play")),
             "integration-model-run"),
         testid(shiny::uiOutput(ns("run_status")), "integration-model-run-status"),
@@ -150,6 +151,16 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
             confirmed <- workflow_data$integration_alignment
             if (is.null(confirmed)) return(NULL)
             do.call(shiny::tags$ul, lapply(integrationModelMatchingSettings(confirmed$parameters, spec, texts), shiny::tags$li))
+        })
+        # VAL-1214: MOFA2's warning that the factors are many for the samples, shown before training; training stays possible.
+        output$factors_notice <- shiny::renderUI({
+            confirmed <- workflow_data$integration_alignment
+            if (is.null(confirmed)) return(NULL)
+            factors <- tryCatch(integrationModelSettings(settings_values(), spec, texts)$num_factors, integration_parameters_invalid = function(error) NULL)
+            limit <- integrationFactorSampleLimit(nrow(confirmed$samples), factors)
+            if (is.null(limit)) return(NULL)
+            shiny::div(class = "alert alert-warning", sprintf(texts[["factors_many_for_samples"]],
+                limit$factors, limit$samples, limit$limit))
         })
         output$run_status <- shiny::renderUI({
             error <- model$error

@@ -97,7 +97,10 @@ protIntegrationInputDifferential <- function(manager, source) {
     id_column <- da$protein_id_column
     comparisons <- lapply(seq_len(nrow(contrasts)), function(i) {
       key <- as.character(contrasts$contrasts[[i]])
-      list(id = key, name = as.character(contrasts$friendly_names[[i]] %||% key), expression = sub("^[^=]*=", "", key),
+      name <- as.character(contrasts$friendly_names[[i]] %||% key)
+      expression <- sub("^[^=]*=", "", key)
+      # VAL-1206 APP-09: the id is `name=expression`, the form every omic's manifest uses.
+      list(id = integrationInputComparisonId(name, expression), name = name, expression = expression,
         table = protIntegrationInputDaTable(manager, da$results[[key]], id_column))
     })
     parameters <- da$parameters
@@ -154,7 +157,8 @@ protSummaryRefreshArchive <- function(workflowData, sourceDir) {
 }
 
 #' The head's lineage (K061-1): the current state, then each record's `previous_state`, until a state without a
-#' reference, a repeated name, a state stored as a whole legacy object (its record NULL) or one of `until`.
+#' reference, a repeated name (a state committed again on itself is stepped past, U-1), a state stored as a whole
+#' legacy object (its record NULL) or one of `until`.
 #' @param manager The session's owner, inside its state scope.
 #' @param until The state names that end the walk (included).
 #' @return Named list of the states' records, head first.
@@ -170,7 +174,19 @@ protIntegrationInputLineage <- function(manager, until) {
     record <- tryCatch(readComponentMetadata(manager, reference), saved_entity_unsupported = function(error) NULL)
     lineage[state] <- list(record)
     if (is.null(record) || state %in% until) break
-    state <- record$previous_state
+    next_state <- record$previous_state
+    # U-1: a state the differential analysis (or the formula box) committed again on itself names itself as its
+    # previous state, and its own earlier record is gone. The state before it in the active history, which holds the
+    # steps that produced the current table in order (`workflowHistoryAfterCommit`), is the one it was committed on.
+    if (identical(next_state, state)) {
+      history <- diaStateHistory(manager)
+      position <- match(state, history)
+      # A history that holds both classic normalisation modes (written before KIT-279) cannot say which run produced
+      # the table: the walk stops there, as before.
+      ambiguous <- all(c("normalized", "ruv_corrected") %in% history)
+      next_state <- if (!ambiguous && !is.na(position) && position > 1L) history[[position - 1L]] else NULL
+    }
+    state <- next_state
   }
   lineage
 }
@@ -285,7 +301,7 @@ protIntegrationInputRuvInput <- function(manager, record) {
 }
 
 #' The between-sample normalisation of a proteomics input (KIT-153): the `norm_method` of the state nearest the head
-#' in its lineage that records one, else NA.
+#' in its lineage that records one; else the one method the normalisation steps' provenance agrees on; else NA.
 #' @param manager The session's owner, inside its state scope.
 #' @noRd
 protIntegrationInputNormMethod <- function(manager) {
@@ -293,6 +309,15 @@ protIntegrationInputNormMethod <- function(manager) {
     method <- record$config$norm_method
     if (is.character(method) && length(method) == 1L && !is.na(method)) return(method)
   }
+  # VAL-1206 APP-09 (IR-02): a step after normalisation run on the final table (the differential analysis) re-commits onto the
+  # head, whose previous state is then itself, so the walk stops before the normalisation step's own record. The method that step
+  # recorded in its provenance is read instead, and only when every candidate state that has one agrees.
+  methods <- character()
+  for (state in c("protein_normalised", "normalized", "ruv_corrected")) {
+    method <- manager$.context$snapshot$step_provenance[[state]]$values$norm_method
+    if (is.character(method) && length(method) == 1L && !is.na(method)) methods <- c(methods, method)
+  }
+  if (length(methods) && length(unique(methods)) == 1L) return(methods[[1L]])
   NA_character_
 }
 

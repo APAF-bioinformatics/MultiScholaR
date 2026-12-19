@@ -688,6 +688,23 @@ protEnrichDownloadCoverageLine <- function(coverageShare, selectedContrast) {
     "annotated proteins only."), entry[[1L]])
 }
 
+#' VAL-1204: the summary's line on the gene names taken from the FASTA, for the selected comparison, from the run's
+#' recorded `enrichment_fasta_gene_names` ("<comparison>: query <n> of <m>, background <b> of <t>; ..."); NULL when the
+#' run recorded none (a clusterProfiler run, a run before this record). A zero count is shown as zero.
+#' @noRd
+protEnrichDownloadFastaLine <- function(fastaGeneNames, selectedContrast) {
+  if (!is.character(fastaGeneNames) || length(fastaGeneNames) != 1L || is.na(fastaGeneNames)) return(NULL)
+  entries <- strsplit(fastaGeneNames, "; ", fixed = TRUE)[[1L]]
+  entry <- entries[startsWith(entries, paste0(selectedContrast, ": "))]
+  if (!length(entry)) return(NULL)
+  # DRAFT WORDING (VAL-1204)
+  if (grepl(": not known$", entry[[1L]])) {
+    return(sprintf(paste("The number of gene names taken from the FASTA file is not known for comparison %s: the protein",
+      "annotation was saved before this count existed. Save the design again to count them."), sub(": not known$", "", entry[[1L]])))
+  }
+  sprintf("Gene names taken from the FASTA file because UniProt gave none, comparison %s.", entry[[1L]])
+}
+
 writeProtEnrichResultsDownloadArchive <- function(file,
                                                   selectedContrast,
                                                   methodInfo,
@@ -709,7 +726,8 @@ writeProtEnrichResultsDownloadArchive <- function(file,
                                                   significanceRule = NULL,
                                                   notTested = NULL,
                                                   noList = NULL,
-                                                  coverageShare = NULL) {
+                                                  coverageShare = NULL,
+                                                  fastaGeneNames = NULL) {
   tryCatch({
     filesToZip <- character()
 
@@ -739,6 +757,9 @@ writeProtEnrichResultsDownloadArchive <- function(file,
     # KIT-432 (plan 2c): the selected comparison's annotated share, before the notes.
     shareLine <- protEnrichDownloadCoverageLine(coverageShare, selectedContrast)
     if (!is.null(shareLine)) stringdbLine <- paste(stringdbLine, shareLine, sep = "\n")
+    # VAL-1204: the gene names taken from the FASTA, after the share.
+    fastaLine <- protEnrichDownloadFastaLine(fastaGeneNames, selectedContrast)
+    if (!is.null(fastaLine)) stringdbLine <- paste(stringdbLine, fastaLine, sep = "\n")
     summaryContent <- paste(
       "# MultiScholaR Enrichment Analysis Results",
       paste("Date:", sysTimeFn()),

@@ -172,6 +172,17 @@ test_that("the wording rulings of 2026-11-19 are the shipped notes and labels (R
         expect_match(options$groups_all_features$note, "If you expect unwanted variation", fixed = TRUE, info = name)
         expect_identical(grepl("be cautious: the correction is less reliable", options$groups_all_features$note, fixed = TRUE),
             feature_omic, info = name)
+        # KIT-291 (VAL-1174, VAL-1175; DRAFT wording): the caution on missing values is in the first option's tooltip for
+        # lipids and metabolites only, with the omic's own noun.
+        expect_identical(grepl("Caution if your data have many missing values.", options$groups_all_features$tooltip, fixed = TRUE),
+            feature_omic, info = name)
+        if (feature_omic) {
+            expect_match(options$groups_all_features$tooltip, "(2,353 of 9,600)", fixed = TRUE, info = name)
+            expect_match(options$groups_all_features$tooltip, sprintf("The errors fall on the %s with the fewest measured values.",
+                features), fixed = TRUE, info = name)
+            expect_match(options$groups_all_features$tooltip, sprintf("When a %s is missing in many samples", sub("s$", "", features)),
+                fixed = TRUE, info = name)
+        }
         expect_match(options$supplied_controls$note, if (feature_omic) "internal standards" else "spike-ins or housekeeping",
             fixed = TRUE, info = name)
         expect_identical(options$first_pass_nulls$note, if (name == "proteomics.dia_limpa") {
@@ -184,6 +195,24 @@ test_that("the wording rulings of 2026-11-19 are the shipped notes and labels (R
         }, info = name)
         notes <- vapply(options[c("groups_all_features", "supplied_controls", "first_pass_nulls", "none", ruvDesignBatchIds)], `[[`, "", "note")
         expect_false(any(grepl("false discover|simulat|power|%", notes, ignore.case = TRUE)), info = name)
+    }
+    # KIT-291 (VAL-1174, VAL-1175; VAL-1180): the owner's exact caution text, locked for lipids and metabolites; it comes first
+    # in the tooltip, before the method sentence.
+    caution <- paste("Caution if your data have many missing values. This option applies the unwanted-variation correction to",
+        "every FEATURE, including FEATURES with many missing values. When a FEATURE is missing in many samples, too little data",
+        "is left to separate the correction from the real group difference, and the reported fold change for that FEATURE can be",
+        "wrong by a very large amount. In our simulated tests with 5% or 20% of values missing, at least one fold-change error",
+        "of more than 32-fold (5 on the log2 scale) occurred in about 1 in 4 simulated data sets (2,353 of 9,600), compared with",
+        "about 1 in 370 (26 of 9,600) when no unwanted-variation correction was used. The errors fall on the FEATURES with the",
+        "fewest measured values. If your FEATURES often have missing values, check how many values were measured in each group",
+        "for any FEATURE with a surprisingly large fold change, or choose a different correction option. These figures come from",
+        "simulated data and may differ in your experiment.")
+    for (name in c("lipidomics.features", "metabolomics.features")) {
+        features <- tables[[name]]$features
+        text <- gsub("FEATURE", sub("s$", "", features), gsub("FEATURES", features, caution, fixed = TRUE), fixed = TRUE)
+        tooltip <- ruvDesignOptions(tables[[name]])$groups_all_features$tooltip
+        expect_identical(substr(tooltip, 1L, nchar(text)), text, info = name)
+        expect_match(substring(tooltip, nchar(text) + 2L), "^RUV-III with the experimental groups as replicate sets", info = name)
     }
     expect_match(ruvDesignOptions(tables[["proteomics.dia_limpa"]])$none$note, "For DIA with limpa the app starts on the first option",
         fixed = TRUE)
@@ -211,6 +240,20 @@ test_that("each design offers the k rules defined for it, with the rule its figu
             # (`[[`: `$k_rule` would partially match `k_rules`)
             expect_identical(option[["k_rule"]], expected$default, info = paste(name, option$id))
             expect_identical(option$k_rules_pending, expected$pending, info = paste(name, option$id))
+        }
+    }
+})
+
+test_that("every shown tooltip fits Windows' 1,024-character cut, the caution in full (KIT-291, H1)", {
+    # Chromium cuts a tooltip at 1,024 characters on Windows. A legacy row is never shown (the first option of lipids and
+    # metabolites is the exception: its caution comes first and must end inside the limit, the method sentence follows).
+    for (name in names(ruvDesignTables())) {
+        for (option in ruvDesignOptions(ruvDesignTables()[[name]])) {
+            if (identical(option$tier, "legacy")) next
+            shown <- if (identical(option$id, "groups_all_features") && grepl("^Caution if your data", option$tooltip)) {
+                sub(" RUV-III with the experimental groups.*$", "", option$tooltip)
+            } else option$tooltip
+            expect_lte(nchar(shown), 1024L, label = paste(name, option$id))
         }
     }
 })

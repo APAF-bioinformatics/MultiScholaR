@@ -692,7 +692,8 @@ setMethod(
         )
         # Store the *actually used* method back into args
         theObject@args$normalisation_method <- normalisation_method_final
-        log_info("Applying between-sample normalization method: {normalisation_method_final}")
+        warnOmicsScaleNormalisationNotOffered(normalisation_method_final) # VAL-1203
+        log_info(sprintf("Applying between-sample normalization method: %s", normalisation_method_final))
         # KIT-242 (VAL-242): the rule this run is made under (the earlier one only when replaying an older record).
         current_rule <- omicsNormalisationCurrentRule()
         norm_collector <- new.env(parent = emptyenv())

@@ -57,13 +57,17 @@ protNormCoreOutputDigests <- c(
     # lowest), and with it the correlation on that table (was 14c84122...: its final, the Pearson vector, the PCA
     # data and the published tables). Every other part of the two, and the six other digests, are as recorded;
     # with R1 alone (9e8db5a7) all eight are.
-    normalization_manual = "e741aaed67b4371eb675644924c46bc2bdd7bccf0a9b9b407b9121398ef5a05c",
-    correlation = "a5d707779c1311d65a32a6664cc56a94d569796b78dc878fdde1de292a956bf2",
+    # Re-recorded early for VAL-444 (KIT-279 history order) and VAL-418 (KIT-280 rule B).
+    normalization_manual = "d34acaf8962a4b4ba0a0de4d020f10eae74039fc8136a200dfe4ca3e3fa7d8a5",
+    # Re-recorded early for VAL-418 (KIT-280 rule B, missing-value filter).
+    correlation = "8eb10d8f2513147f7b5429866b08a5865a74d775e08fac0a3bb24aa7eff651e8",
     pass_through = "68675c8adcc8002b98967526924cc466c7d9749e9c7002442012677021826d41",
     legacy_restore = "79679191afcc5b1fe9a0d8bd84c611b8cfc94aa241abc2e93c89860adf817916",
     summary_archive = "cb4e0787fc2fb873b79f7c8858e6ac8671948894b85310e72583f1bed5289e41",
-    lipid_ruv = "0921c3d1d2dae12528e3b3690680e84dc1d9749fea2226a419aeade1b11390f6",
-    metab_ruv = "dea4b04738e8b80a58bbd8639b8eef9eb90ae27d6c6da30da0d434592f9d10df"
+    # Re-recorded early for VAL-319 (KIT-190 RUV control selection).
+    lipid_ruv = "1cfd7586c748f4976e4f5c3b4fdd85324152293f8e892e6db334b7b29e5ac08f",
+    # Re-recorded early for VAL-319 (KIT-190 RUV control selection).
+    metab_ruv = "f7593cff12d12ed9030c998bba6ed4062b730df7e763003a28a676061883606a"
 )
 
 # MULTISCHOLAR_KIT105_W3_DUMP=1 prints each digest (how the values above were recorded).
@@ -187,8 +191,10 @@ test_that("the normalisation action and the correlation action give the recorded
 
     skipped <- run("skip")
     expect_true(skipped$value)
+    # resolveProtNormCompositeFigureInputs is called twice since 40a7ae4b0 (KIT-259 third pass, VAL-307): once to draw the
+    # combined figure and once by writeProtNormCompositePlaceholders, which lists the replaced panels beside it.
     expect_identical(skipped$calls, c(buildProtNormSkippedRuvResult = 1L, resolveProtRuvParameters = 0L,
-        stripProtNormQcPlotOwners = 0L, generateProtNormCompositeQcFigure = 1L, resolveProtNormCompositeFigureInputs = 1L,
+        stripProtNormQcPlotOwners = 0L, generateProtNormCompositeQcFigure = 1L, resolveProtNormCompositeFigureInputs = 2L,
         generateProtNormCompositeFromFiles = 1L, finalizeProtNormWorkflowState = 1L))
     protNormCoreExpectDigest("normalization_skip", list(protNormCoreNormState(norm, manager),
         protNormCoreFiles(fixture$root)))

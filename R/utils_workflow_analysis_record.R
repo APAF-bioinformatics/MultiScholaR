@@ -599,6 +599,11 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
         }
         parameters <- workflowRecordIntensityFilterEarlier(operation, parameters)
         previous <- record$previous_state
+        # F-4: a proteomics state committed again onto itself (the formula box, the DA arguments, a second correlation
+        # Apply or Skip) names itself as its previous state; its input is the step before it in the history. Not when the
+        # history holds both modes (as U-1), and never for lipidomics or metabolomics, whose self-reference KIT-254 reads.
+        if (identical(previous, state) && i > 1L && snapshot$workflow_type %in% c("DIA", "DIA_LIMPA", "LFQ", "TMT") &&
+            !all(c("normalized", "ruv_corrected") %in% history)) previous <- history[[i - 1L]]
         input <- if (is.character(previous) && length(previous) == 1L && !is.na(previous)) snapshot$states[[previous]]$entity_id else NULL
         if (!is.null(product) && identical(state, product$state)) input <- product$source$entity_id
         products <- lapply(unname(record$data$products %||% list()), function(product) {
@@ -736,7 +741,9 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
     }
     step_defaults <- unique(vapply(steps, function(step) step$defaults_sha256, character(1)))
     record <- list(schema = "multischolar.analysis_record.v1", generated_at = format(now, "%Y-%m-%dT%H:%M:%OS3%z"),
-        workflow = snapshot$workflow_type %||% NA_character_,
+        # VAL-1206 APP-04: an integration store never sets a data-type workflow, so the state class's "LFQ" default is not
+        # recorded for it; the record says it is an integration record (the field is read by nothing).
+        workflow = if (identical(context$omic_type, "integration")) "integration" else snapshot$workflow_type %||% NA_character_,
         omic_type = context$omic_type %||% "proteomics", # KIT-070: the owner's omic (the replay's directories)
         store_identity = list(project_id = context$store$identity$project_id %||% NA_character_,
             workflow_id = context$store$identity$workflow_id %||% NA_character_),
@@ -770,7 +777,53 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
     # for a store written before this element, never a NULL element.
     import_options <- workflowRecordImportOptions(manager)
     if (length(import_options)) record$import_options <- import_options
+    # VAL-1184 D4: the organism set on the import screen, only for a store that recorded one (never a NULL element).
+    organism <- manager$.context$snapshot$organism
+    if (length(organism)) record$organism <- organism
     record
+}
+
+#' VAL-1203: the sources an organism is recorded with.
+#' @noRd
+WORKFLOW_ORGANISM_SOURCES <- c("user", "fasta", "default")
+
+#' VAL-1184 D4: record the organism of the import screen (UniProt taxon and name) on the head, so the analysis record
+#' names it. A bus that holds no reference-state owner records nothing. An organism equal to the recorded one writes
+#' nothing.
+#' @param manager Current DIA owner; other owners are unchanged.
+#' @param taxon_id,organism_name The taxon and the organism name; an unset value is not recorded.
+#' @param publish When FALSE the head is only updated in memory, for a caller whose own head write follows at once (the
+#'   import's: the input-file record), so the import adds no store entry.
+#' @param source VAL-1203: where the organism came from, `user` (chosen or edited by the user), `fasta` (read from the
+#'   FASTA) or `default` (the unchanged default); NULL or anything else records no source ("not recorded").
+#' @return NULL invisibly.
+#' @noRd
+recordWorkflowOrganism <- function(manager, taxon_id, organism_name, publish = TRUE, source = NULL) {
+    if (!usesDIAReferenceStates(manager)) return(invisible(NULL))
+    organism <- list(taxon_id = if (length(taxon_id) == 1L && !is.na(taxon_id))
+            format(taxon_id, scientific = FALSE, trim = TRUE),
+        organism_name = if (length(organism_name) == 1L && !is.na(organism_name) && nzchar(organism_name)) as.character(organism_name))
+    organism <- Filter(Negate(is.null), organism)
+    if (length(organism) && length(source) == 1L && !is.na(source) && source %in% WORKFLOW_ORGANISM_SOURCES)
+        organism$source <- as.character(source)
+    if (!length(organism) || identical(organism, manager$.context$snapshot$organism)) return(invisible(NULL))
+    snapshot <- manager$.context$snapshot
+    snapshot$organism <- organism
+    if (publish) publishDIAStateHead(manager$.context, snapshot) else manager$.context$snapshot <- snapshot
+    invisible(NULL)
+}
+
+#' VAL-1184 D4: put back the organism a failed Save had changed (`kept` is the head's `organism` before it).
+#' @param manager Current DIA owner.
+#' @param kept The recorded organism (a list) or NULL.
+#' @return NULL invisibly.
+#' @noRd
+restoreWorkflowOrganism <- function(manager, kept) {
+    if (!usesDIAReferenceStates(manager) || identical(kept, manager$.context$snapshot$organism)) return(invisible(NULL))
+    snapshot <- manager$.context$snapshot
+    snapshot$organism <- kept
+    publishDIAStateHead(manager$.context, snapshot)
+    invisible(NULL)
 }
 
 #' The import options (quantity columns, contaminant and decoy filter) stored with the import, or NULL.
@@ -1755,6 +1808,19 @@ workflowAnalysisRecordTables <- function(record) {
     external <- frame(record$external_resources, c("service", "release", "release_kind", "query_date", "query_summary"))
     out <- list(software = software, packages = packages, inputs = inputs, design = design, steps = steps, parameters = parameters,
         analyses = analyses, external_resources = external)
+    # VAL-1203: the organism and where it came from (a record written before the source was kept says "not recorded"; no
+    # sheet for a record that holds no organism).
+    if (length(record$organism)) {
+        source_text <- function(x) {
+            x <- chr(x)
+            if (is.na(x) || !x %in% WORKFLOW_ORGANISM_SOURCES) return("not recorded")
+            c(user = "chosen by the user", fasta = "read from the FASTA file", default = "the unchanged default")[[x]] # DRAFT WORDING (VAL-1203)
+        }
+        out$organism <- data.frame(field = c("organism", "taxon id", "source of the organism"), # DRAFT WORDING (VAL-1203)
+            value = c(if (is.na(chr(record$organism$organism_name))) "not recorded" else chr(record$organism$organism_name),
+                if (is.na(chr(record$organism$taxon_id))) "not recorded" else chr(record$organism$taxon_id),
+                source_text(record$organism$source)), stringsAsFactors = FALSE)
+    }
     # KIT-129 sixth pass item 6: a new RUV design in words, as the study parameters state it (none for today's design).
     ruv <- workflowRuvDesignSummary(record)
     if (!is.null(ruv)) out$ruv_design <- ruv$rows
@@ -1780,7 +1846,7 @@ workflowAnalysisRecordTables <- function(record) {
 #' @noRd
 writeWorkflowAnalysisRecordWorkbook <- function(record, path) {
     tables <- workflowAnalysisRecordTables(record)
-    openxlsx::write.xlsx(tables[intersect(c("software", "inputs", "design", "parameters", "external_resources", "steps", "analyses",
+    openxlsx::write.xlsx(tables[intersect(c("software", "organism", "inputs", "design", "parameters", "external_resources", "steps", "analyses",
         "packages", "ruv_design", "sample_removal", "ruv_diagnostics", "psm_rollup", INTEGRATION_RECORD_SHEETS, INTEGRATION_RECORD_EVIDENCE_SHEET), names(tables))], path,
         overwrite = TRUE)
     invisible(path)

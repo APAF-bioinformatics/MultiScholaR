@@ -521,10 +521,15 @@ readOmicsDesignImportContrasts <- function(path) {
 #' One table of an exported design (vroom, as today's imports), without vroom's live parser pointer
 #' (the `problems` attribute): the session owner refuses to hold a process pointer (KIT-075), which
 #' made today's imports fail with "payload contains a nonportable resource" (KIT-103 W2 finding).
-#' The values and the column types are vroom's.
+#' The values are vroom's; the column types are vroom's guess, except `Run`, which is always read as text (VAL-1184 D1).
 #' @noRd
 readOmicsDesignTable <- function(path) {
-    table <- vroom::vroom(path, show_col_types = FALSE)
+    # VAL-1184 D1: the run names ("Run", where the table has that column) are labels, never numbers.
+    table <- suppressWarnings(
+        vroom::vroom(path, col_types = vroom::cols(Run = vroom::col_character(), .default = vroom::col_guess()),
+            show_col_types = FALSE),
+        classes = "vroom_mismatched_column_name"
+    )
     # KIT-410: a saved column that is NA in the rows first sampled is read again, so its later values are kept.
     table <- recoverSparseNumericColumns(table, path, what = "Column")
     attr(table, "problems") <- NULL
@@ -1029,8 +1034,11 @@ omicsDesignLimitedText <- function(limited) {
         organism = paste("Saving the organism keeps Quality Control and normalisation, sets the differential analysis",
             "and enrichment back and removes this omic's earlier integration input. The protein annotation for the new",
             "organism is fetched when you next run the differential analysis or enrichment."),
-        fasta = paste0("Accession Cleanup used the earlier file, so Accession Cleanup and every later step are set ",
-            "aside: ", paste(limited$fasta$steps, collapse = ", "), ". Saving sets them aside and removes this omic's ",
+        fasta = paste0(if (isTRUE(limited$fasta$added)) {
+            # KIT-449 (K449P-05): DRAFT, the project had no FASTA file.
+            "Accession Cleanup ran without a FASTA file, so Accession Cleanup and every later step are set aside: "
+        } else "Accession Cleanup used the earlier file, so Accession Cleanup and every later step are set aside: ",
+            paste(limited$fasta$steps, collapse = ", "), ". Saving sets them aside and removes this omic's ",
             "earlier integration input; you apply them again.")), "")
     paste("This save changes", paste(what, collapse = ", "), "only.", paste(effects, collapse = " "))
 }

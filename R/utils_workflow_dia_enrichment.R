@@ -636,6 +636,14 @@ fetchProtDaAnnotations <- function(workflowData, daData, experimentPaths) {
     resolveProtEnrichUniprotAnnotations(workflowData, experimentPaths, currentS4Object = object,
       organismTaxid = workflowData$taxon_id)
     if (!is.null(workflowData$uniprot_dat_cln)) workflowData$uniprot_annotation_removed <- NULL
+    # VAL-1204: the table that labels this DA run has no FASTA name of its own; the empty mark lets the enrichment's count
+    # be exact (the display copy adds the FASTA names and marks them). A table the enrichment fetches for itself is not
+    # marked: it did not label the DA rows.
+    fetched <- workflowData$uniprot_dat_cln
+    if (is.data.frame(fetched) && is.null(attr(fetched, "fasta_named_entries"))) {
+      attr(fetched, "fasta_named_entries") <- character()
+      workflowData$uniprot_dat_cln <- fetched
+    }
     protDaDisplayAnnotations(workflowData$uniprot_dat_cln, workflowData)
   }, error = function(e) {
     shiny::showNotification(paste("The protein annotation for the new organism could not be fetched:",

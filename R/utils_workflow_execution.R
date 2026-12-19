@@ -680,10 +680,37 @@ workflowLaunchProcess <- function(config, unit, role, expression, path, hash, de
     environment <- c(R_LIBS = paste(unique(c(config$library, .libPaths())), collapse = .Platform$path.sep),
         OMP_NUM_THREADS = "1", OPENBLAS_NUM_THREADS = "1", MKL_NUM_THREADS = "1",
         DUCKPLYR_FALLBACK_AUTOUPLOAD = "0", DUCKPLYR_FALLBACK_COLLECT = "0", TMPDIR = scratch,
-        MULTISCHOLAR_WORKFLOW_WORKER = "1")
+        MULTISCHOLAR_WORKFLOW_WORKER = "1", workflowWorkerOptionEnvironment())
     rscript <- file.path(R.home("bin"), if (identical(.Platform$OS.type, "windows")) "Rscript.exe" else "Rscript")
     workflowProcessStart(unit, rscript, c("--vanilla", "-e", expression, path, hash), environment, scratch,
         file.path(config$root, paste0(role, "-", unit, ".log")), deadline, cap)
+}
+
+#' The session options a worker must share with the controller, as environment values (a worker starts with `--vanilla`
+#' and does not inherit options). Only options that are set are passed.
+#' @return Named character vector (possibly empty).
+#' @noRd
+workflowWorkerOptionEnvironment <- function() {
+    options <- c(MULTISCHOLAR_OPT_REFERENCE_MAPPING = "MultiScholaR.reference_mapping",
+        MULTISCHOLAR_OPT_RUV_DESIGN_PANEL = "MultiScholaR.ruv_design_panel")
+    values <- vapply(options, function(name) {
+        value <- getOption(name)
+        if (is.null(value)) NA_character_ else as.character(isTRUE(value))
+    }, character(1))
+    values[!is.na(values)]
+}
+
+#' Set, in the worker, the options the controller passed with `workflowWorkerOptionEnvironment()`.
+#' @return NULL invisibly.
+#' @noRd
+workflowWorkerApplyOptions <- function() {
+    passed <- c(MULTISCHOLAR_OPT_REFERENCE_MAPPING = "MultiScholaR.reference_mapping",
+        MULTISCHOLAR_OPT_RUV_DESIGN_PANEL = "MultiScholaR.ruv_design_panel")
+    for (variable in names(passed)) {
+        value <- Sys.getenv(variable, unset = NA_character_)
+        if (!is.na(value) && nzchar(value)) do.call(options, stats::setNames(list(identical(value, "TRUE")), passed[[variable]]))
+    }
+    invisible(NULL)
 }
 
 #' Read one kernel memory counter without guessing missing values.
@@ -962,15 +989,17 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
     failure_prefix <- paste0("Error applying ", ui$label, ":")
     ready_message <- function(action) session$sendCustomMessage("multischolar-perf107-ready",
         workflowManagedReadyPayload(session$ns, action, ui))
-    fail <- function(action, error, status = "error") {
+    fail <- function(action, error, status = "error", quiet = FALSE) {
         if (identical(status, "publication_pending")) pending_publication(action)
         if (!is.null(action$owner) && !is.null(action$owner$job)) cancelWorkflowAction(action$owner, status)
         if (!is.null(action$reservation) && !action$reservation$closed) finishWorkflowGUIAction(action$reservation, status)
         managed_action(NULL)
         shiny::removeNotification(ui$notification)
         message <- paste(failure_prefix, conditionMessage(error))
-        logger::log_error(message)
-        shiny::showNotification(message, type = "error", duration = 15)
+        if (quiet) logger::log_info(message) else {
+            logger::log_error(message)
+            shiny::showNotification(message, type = "error", duration = 15)
+        }
         if (is.function(ui$failed)) ui$failed(error)
         invisible(NULL)
     }
@@ -1081,10 +1110,16 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         if (!identical(result$status, "complete")) {
             # KIT-252: the internal code stays in the log; the user is told the cause in plain words, or (GUI audit A111-03)
             # the worker's own error, as the same step in process.
-            logger::log_error(paste("managed action", action$operation, "ended:", result$status))
+            # VAL-1184 D3: a RUV diagnostics action (quality-control plots only, nothing committed) that went stale because
+            # the table or project changed under it (for example by the session export) is dropped without an error notice;
+            # the error's class tells the omic runner to ask for the diagnostics once more.
+            quiet <- identical(result$status, "stale") && grepl("ruv[-_]diagnostics$", action$operation)
+            (if (quiet) logger::log_info else logger::log_error)(paste("managed action", action$operation, "ended:", result$status))
             minutes <- if (identical(result$worker$Result, "timeout"))
                 workflowActionWorkerDeadline(action$operation, action$owner$application$config$policy) / 60 else NA_real_
-            fail(action, simpleError(workflowManagedFailureText(result, minutes)), result$status)
+            error <- simpleError(workflowManagedFailureText(result, minutes))
+            if (quiet) class(error) <- c("workflow_managed_stale_diagnostics", class(error))
+            fail(action, error, result$status, quiet = quiet)
             return()
         }
         tryCatch({
@@ -1557,13 +1592,16 @@ workflowLaunchService <- function(config, unit, role, path, hash, cap = NULL, bi
     scratch <- file.path(dirname(path), paste0(role, "-scratch"))
     dir.create(scratch, showWarnings = FALSE)
     args <- c(args, paste0("--setenv=TMPDIR=", scratch))
-    if (role == "worker") args <- c(args, "--setenv=MULTISCHOLAR_WORKFLOW_WORKER=1")
+    if (role == "worker") {
+        passed <- workflowWorkerOptionEnvironment()
+        args <- c(args, "--setenv=MULTISCHOLAR_WORKFLOW_WORKER=1", if (length(passed)) paste0("--setenv=", names(passed), "=", passed))
+    }
     # KIT-134 (F3, U3): inside the packaged bundle (`MSR_BUNDLE` set by its launcher) the bundled R/bin/Rscript needs
     # the bundle's R home and shared libraries, and a unit gets the bundle's library, Python, pandoc, PATH and locale
     # rather than the user manager's. Without `MSR_BUNDLE` the arguments are unchanged.
     if (nzchar(Sys.getenv("MSR_BUNDLE"))) {
         variables <- c("RHOME", "LD_LIBRARY_PATH", "R_LIBS_USER", "R_LIBS_SITE", "RETICULATE_PYTHON", "PYTHONNOUSERSITE",
-            "RSTUDIO_PANDOC", "MSR_BUNDLE", "PATH", "LANG", "LC_CTYPE", "LC_ALL")
+            "RSTUDIO_PANDOC", "MSR_BUNDLE", "PATH", "LANG", "LC_CTYPE", "LC_ALL", "FONTCONFIG_FILE")
         values <- unname(Sys.getenv(variables))
         args <- c(args, paste0("--setenv=", variables, "=", values)[nzchar(values)])
     }
@@ -1886,6 +1924,7 @@ computeWorkflowFixture <- function(request) {
 workflowWorkerMain <- function(arguments) {
     request <- readWorkflowExecutionRequest(arguments)
     if (!identical(Sys.getenv("MULTISCHOLAR_WORKFLOW_WORKER"), "1")) stop("worker role is missing")
+    workflowWorkerApplyOptions()
     result <- tryCatch({
         handler <- workflowActionSpec(request$operation)$compute
         # The registry's compute role selects the worker's entry: the fixture, or the scientific action for

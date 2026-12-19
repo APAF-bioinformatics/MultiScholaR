@@ -1326,7 +1326,25 @@ omicGuiFeatureNorm <- function(prefix, noun, export, itsd_table, skip_correlatio
             # KIT-172: plain log2 (the offset is no longer offered; a record's offset replays).
             log2 = list(offset = 0),
             between_sample = list(methods = c("Cyclic Loess" = "cyclicloess", "Quantile" = "quantile",
-                "Scale (Median Absolute Values)" = "scale", "None" = "none"), default = "cyclicloess"),
+                "None" = "none"), default = "cyclicloess",
+                # DRAFT WORDING (VAL-1203): NRM-1 of WORDING-PASS-20261125, revised with KIT-293 (VAL-477,
+                # docs/qa/workflow-execution/kit/kit-293/outcome.md): sections 1 (ordering, power), 3 (standards) and RS-07.
+                help = paste(
+                    "These methods assume that most features do not differ between your groups. In simulated data with 20 %",
+                    "of features changed (no unwanted variation, RUV off), the extra false findings among the findings,",
+                    "compared with the ideal analysis, were: lipidomics (64 samples) quantile 0.053, cyclic loess 0.068;",
+                    "metabolomics (168 samples) quantile 0.059, cyclic loess 0.045. Over all the designs simulated, from",
+                    "fewest to most extra false findings: lipidomics, internal standards alone (0.001), quantile (0.058),",
+                    "cyclic loess (0.074); metabolomics with standards, internal standards alone (0.008), cyclic loess",
+                    "(0.025), quantile (0.046); metabolomics without standards, cyclic loess (0.023), quantile (0.042), a",
+                    "narrow lead. None without internal standards ranked last: it lost the most power to find real",
+                    "differences (0.071 on average in lipidomics, 0.395 with 6 samples per group; 0.136 in metabolomics",
+                    "without standards). Recommended where your samples contain internal standards: tick 'Apply ITSD",
+                    "normalization' and set this method to None (cyclic loess stays the default). This holds while the",
+                    "standards do not move with your groups: it was better than cyclic loess at a common shift of 0.025 in",
+                    "log2 between groups, no longer clearly better at 0.05 and worse at 0.10, and one standard of five",
+                    "shifted by 1 log2 made it worse. Check the standards in the Internal Standards tab. None applies no",
+                    "between-sample correction beyond the internal standards.")),
             # KIT-294 (VAL-458): with the design panel off (today's tab) the mode radio defaults to Skip; with the panel on,
             # the radio under the `legacy` design offers Automatic and Manual only and defaults to Automatic
             # (`omicNormRuvWithoutSkipMode`). Automatic is not labelled "recommended" (draft labels, VAL-41). With the
@@ -2438,7 +2456,7 @@ omicGuiRuvTableTrx <- function() {
 omicGuiRuvTableFeature <- function(features) {
     cell <- omicGuiRuvCells()
     when <- omicGuiRuvWhenToUse(features)
-    omicGuiRuvTable(features, c(replicates = "RUV-III", controls = "RUV-III"), list(
+    table <- omicGuiRuvTable(features, c(replicates = "RUV-III", controls = "RUV-III"), list(
         groups_all_features = list(status = "measured", fdp = 0.085, fdp_where = cell[["c5"]], power = 0.47,
             needs = "no_technical_replicates",
             # KIT-400 (DRAFT, M3c): one more sentence for lipids and metabolites.
@@ -2486,6 +2504,23 @@ omicGuiRuvTableFeature <- function(features) {
         batch_rows = omicGuiRuvBatchRows("s4", not_advised = list(
             batch_in_model = sprintf("Not advised for %s: use the first option.", features),
             groups_all_features_batch = sprintf("Not advised for %s: use the first option.", features))))
+    # KIT-291 (VAL-1174, VAL-1175): DRAFT wording for the owner. The caution on missing values is added to the tooltip (hover
+    # text) of the first option, for lipids and metabolites only: the notes carry no figure (KIT-400), the tooltip is the place
+    # for extra detail. The figures are the counted simulation's (KIT-291). The caution comes first: Chromium cuts a tooltip at
+    # 1,024 characters on Windows, so the method sentence after it is what a cut would remove.
+    at <- match("groups_all_features", vapply(table$options, `[[`, "", "id"))
+    table$options[[at]]$tooltip <- paste(sprintf(paste(
+        "Caution if your data have many missing values. This option applies the unwanted-variation correction to every",
+        "%s, including %s with many missing values. When a %s is missing in many samples, too little data is left to",
+        "separate the correction from the real group difference, and the reported fold change for that %s can be wrong by a",
+        "very large amount. In our simulated tests with 5%% or 20%% of values missing, at least one fold-change error of more",
+        "than 32-fold (5 on the log2 scale) occurred in about 1 in 4 simulated data sets (2,353 of 9,600), compared with about",
+        "1 in 370 (26 of 9,600) when no unwanted-variation correction was used. The errors fall on the %s with the fewest",
+        "measured values. If your %s often have missing values, check how many values were measured in each group for any %s",
+        "with a surprisingly large fold change, or choose a different correction option. These figures come from simulated",
+        "data and may differ in your experiment."), sub("s$", "", features), features, sub("s$", "", features),
+        sub("s$", "", features), features, features, sub("s$", "", features)), table$options[[at]]$tooltip)
+    table
 }
 
 #' The DA tab of lipid and metab at the KIT-106 start commit (b75561de; the DA files unchanged since
@@ -2609,8 +2644,17 @@ omicGuiProteomicsNorm <- function() {
     list(module_id = "normalization",
         panels = list(aesthetics = list(),
             between_sample = list(methods = c("Cyclic Loess" = "cyclicloess", "Quantile" = "quantile",
-                "Scale (Median Absolute Values)" = "scale", "None" = "none"), default = "cyclicloess",
-                help = "Method for between-sample normalization (default: Cyclic Loess)"),
+                "None" = "none"), default = "cyclicloess",
+                # DRAFT WORDING (VAL-1203): what each choice estimates.
+                help = paste(
+                    "Method for between-sample normalization (default: Cyclic Loess). Cyclic Loess makes the typical protein",
+                    "of similar intensity the same in every sample, and Quantile makes the whole distribution the same, so",
+                    "the fold changes are changes relative to the typical protein. None applies no further normalisation;",
+                    "values from DIA-NN, MaxQuant or other software may already be normalised by that software. The fold",
+                    "changes are then changes in measured intensity. Reading them as changes in the amount of the",
+                    "protein assumes that the amount loaded and the instrument's response did not differ systematically",
+                    "between your groups; with equal total protein loaded, they are changes in the protein's share of the",
+                    "total protein. Your data alone cannot tell you which of the two applies.")),
             ruv_iii = list(modes = c("Automatic" = "automatic", "Manual (advanced users)" = "manual",
                 "Skip RUV (troublesome datasets)" = "skip"), default = "automatic", percentage = 5, k = NULL, noun = "Proteins",
                 help = c(

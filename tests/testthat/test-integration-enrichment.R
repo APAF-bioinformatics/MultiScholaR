@@ -1178,7 +1178,7 @@ test_that("KIT-357 I04: the stored answer and the product keep every row and col
     # The record holds the short columns, the non-Publications rows, the counts and the sentence.
     record <- buildWorkflowAnalysisRecord(manager)
     entry <- record$analyses$integration_mofa_model$integration$enrichment[[1L]]
-    expect_identical(entry$tests, 33L)
+    expect_identical(entry$terms_in_table, 33L)
     expect_identical(entry$terms_returned, 33L)
     expect_identical(entry$publications_terms, 30L)
     expect_equal(entry$answer_bytes, nchar(results_tsv, type = "bytes"))

@@ -1032,7 +1032,10 @@ test_that("KIT-107 F-16: a DIA record's enrichment step replays after the DA to 
     expect_identical(vapply(step$parameters, `[[`, "", "source"), c(rep("provenance", 9L), "fixed", "fixed"))
     # KIT-119 (A107-06): the step records the identities of the inputs it read, the annotation table and each contrast's
     # DA table (the table's sha256, `diaAnnotationDigest`), beside the outcomes every step has.
-    expect_identical(names(step$outcomes), c("rows", "columns", "annotation_sha256", "da_inputs_sha256"))
+    # VAL-1204: a g:Profiler run adds the count of gene names the FASTA gave (here none: it is zero, not absent).
+    expect_identical(names(step$outcomes), c("rows", "columns", "annotation_sha256", "da_inputs_sha256",
+        "enrichment_fasta_gene_names"))
+    expect_match(step$outcomes$enrichment_fasta_gene_names, "^B_vs_A: query 0 of [0-9]+, background 0 of [0-9]+$")
     expect_true(is.data.frame(workflow$uniprot_dat_cln) && nrow(workflow$uniprot_dat_cln) > 0L)
     expect_identical(step$outcomes$annotation_sha256, diaAnnotationDigest(workflow$uniprot_dat_cln))
     da_read <- suppressWarnings(createDAResultsForEnrichment(contrasts, design, paths$da_output_dir))@da_data
@@ -1091,7 +1094,7 @@ test_that("KIT-107 F-16: a DIA record's enrichment step replays after the DA to 
     expect_identical(replayed$provenance$values[keep], recorded[keep])
     expect_identical(names(replayed$provenance$values$results), names(recorded$results))
     # KIT-119 (A107-06): the replay read inputs with the recorded identities.
-    expect_identical(replayed$outcomes, step$outcomes[c("annotation_sha256", "da_inputs_sha256")])
+    expect_identical(replayed$outcomes, step$outcomes[c("annotation_sha256", "da_inputs_sha256", "enrichment_fasta_gene_names")]) # VAL-1204
     # A record whose enrichment step is legacy (a store written before F-16) is still refused by name.
     legacy <- record
     legacy$steps[[3L]]$operation <- "legacy"

@@ -178,12 +178,18 @@ buildSetupDirectoriesPathList <- function(
         publication_tables_dir = file.path(current_omic_paths_def$results_summary_base, "Publication_tables"),
         study_report_dir = file.path(current_omic_paths_def$results_summary_base, "Study_report")
     )
+    # Only the summary folders this omic type creates are listed (VAL-1206 APP-07): the integration project makes the study
+    # report folder alone, and the three it never makes were printed as "Directory not found/created!".
+    summary_dirs <- c(qc_figures_dir = "QC_figures", publication_figures_dir = "Publication_figures",
+        publication_tables_dir = "Publication_tables", study_report_dir = "Study_report")
+    unused_summary <- names(summary_dirs)[!summary_dirs %in% omic_config$results_summary_subdirs]
+    omic_specific_paths_list[unused_summary] <- NULL
 
     # Add UniProt Annotation Directory specifically for proteomics
     if (current_omic_type == "proteomics") {
         uniprot_annotation_path <- file.path(base_dir, "data", "UniProt")
         dir.create(uniprot_annotation_path, recursive = TRUE, showWarnings = FALSE)
-        logger::log_info("Ensured UniProt annotation directory exists: {uniprot_annotation_path}")
+        logger::log_info(sprintf("Ensured UniProt annotation directory exists: %s", uniprot_annotation_path))
         omic_specific_paths_list$uniprot_annotation_dir <- uniprot_annotation_path
     }
 
@@ -258,33 +264,33 @@ handleSetupDirectoriesExistingDirs <- function(
     existing_dirs_found <- dir.exists(results_path) || dir.exists(results_summary_path) || dir.exists(scripts_path)
 
     if (reuse_existing && existing_dirs_found) {
-        logger::log_info("Reusing existing directory structure for '{omic_label_dirname}' as requested by non-interactive call.")
+        logger::log_info(sprintf("Reusing existing directory structure for '%s' as requested by non-interactive call.", omic_label_dirname))
         reuse_current_omic_dirs <- TRUE
     } else if (!force && existing_dirs_found) {
-        logger::log_warn("Key directory(ies) for '{current_omic_type}' (label: '{omic_label_dirname}') already exist:")
-        if (dir.exists(results_path)) logger::log_warn("- {results_path}")
-        if (dir.exists(results_summary_path)) logger::log_warn("- {results_summary_path}")
-        if (dir.exists(scripts_path)) logger::log_warn("- {scripts_path}")
+        logger::log_warn(sprintf("Key directory(ies) for '%s' (label: '%s') already exist:", current_omic_type, omic_label_dirname))
+        if (dir.exists(results_path)) logger::log_warn(sprintf("- %s", results_path))
+        if (dir.exists(results_summary_path)) logger::log_warn(sprintf("- %s", results_summary_path))
+        if (dir.exists(scripts_path)) logger::log_warn(sprintf("- %s", scripts_path))
 
         response_overwrite <- readline(prompt = sprintf("Overwrite directories for '%s'? (y/n): ", omic_label_dirname))
 
         if (tolower(substr(response_overwrite, 1, 1)) == "y") {
-            logger::log_info("Overwriting existing directories for '{omic_label_dirname}' as requested.")
+            logger::log_info(sprintf("Overwriting existing directories for '%s' as requested.", omic_label_dirname))
             if (dir.exists(results_path)) unlink(results_path, recursive = TRUE, force = TRUE)
             if (dir.exists(results_summary_path)) unlink(results_summary_path, recursive = TRUE, force = TRUE)
             if (dir.exists(scripts_path)) unlink(scripts_path, recursive = TRUE, force = TRUE)
         } else {
             response_reuse <- readline(prompt = sprintf("Use existing directory structure for '%s' this session? (y/n): ", omic_label_dirname))
             if (tolower(substr(response_reuse, 1, 1)) == "y") {
-                logger::log_info("Reusing existing directory structure for '{omic_label_dirname}'.")
+                logger::log_info(sprintf("Reusing existing directory structure for '%s'.", omic_label_dirname))
                 reuse_current_omic_dirs <- TRUE
             } else {
-                logger::log_info("Setup for '{omic_label_dirname}' cancelled by user. Directory variables will not be set for this omic type.")
+                logger::log_info(sprintf("Setup for '%s' cancelled by user. Directory variables will not be set for this omic type.", omic_label_dirname))
                 process_current_omic <- FALSE
             }
         }
     } else if (force && existing_dirs_found) {
-        logger::log_info("Force=TRUE: Overwriting existing directories for '{omic_label_dirname}' if they exist.")
+        logger::log_info(sprintf("Force=TRUE: Overwriting existing directories for '%s' if they exist.", omic_label_dirname))
         if (dir.exists(results_path)) unlink(results_path, recursive = TRUE, force = TRUE)
         if (dir.exists(results_summary_path)) unlink(results_summary_path, recursive = TRUE, force = TRUE)
         if (dir.exists(scripts_path)) unlink(scripts_path, recursive = TRUE, force = TRUE)
@@ -308,9 +314,9 @@ materializeSetupDirectoriesStructure <- function(
 ) {
     if (!reuse_current_omic_dirs || (reuse_current_omic_dirs && !dir.exists(current_omic_paths_def$results_base))) {
         if (!reuse_current_omic_dirs) {
-            logger::log_info("Creating directory structure for '{omic_label_dirname}'...")
+            logger::log_info(sprintf("Creating directory structure for '%s'...", omic_label_dirname))
         } else {
-            logger::log_info("Ensuring directory structure exists for '{omic_label_dirname}' (Reuse Mode)...")
+            logger::log_info(sprintf("Ensuring directory structure exists for '%s' (Reuse Mode)...", omic_label_dirname))
         }
 
         # Create results base and defined subdirs
@@ -337,7 +343,7 @@ materializeSetupDirectoriesStructure <- function(
                 script_files <- script_files[!grepl("renv/|renv\\.lock|\\.Rmd$", script_files, ignore.case = TRUE)]
 
                 if (length(script_files) > 0) {
-                    logger::log_info("Copying scripts for {current_omic_type} from {current_omic_paths_def$scripts_source_dir} to {current_omic_paths_def$scripts_dest_dir}...")
+                    logger::log_info(sprintf("Copying scripts for %s from %s to %s...", current_omic_type, current_omic_paths_def$scripts_source_dir, current_omic_paths_def$scripts_dest_dir))
                     copied_scripts_ok <- TRUE
                     # Normalize source path to forward slashes for Windows regex compatibility
                     source_abs_normalized <- gsub("\\\\", "/", tools::file_path_as_absolute(current_omic_paths_def$scripts_source_dir))
@@ -348,19 +354,21 @@ materializeSetupDirectoriesStructure <- function(
                         dest_file <- file.path(current_omic_paths_def$scripts_dest_dir, rel_path)
                         dir.create(dirname(dest_file), recursive = TRUE, showWarnings = FALSE)
                         if (!file.copy(f, dest_file, overwrite = TRUE)) {
-                            logger::log_warn("Failed to copy script: {f} to {dest_file}")
+                            logger::log_warn(sprintf("Failed to copy script: %s to %s", f, dest_file))
                             copied_scripts_ok <- FALSE
                         }
                     }
                     if (!copied_scripts_ok) {
-                        logger::log_warn("Some script files failed to copy for {current_omic_type}.")
+                        logger::log_warn(sprintf("Some script files failed to copy for %s.", current_omic_type))
                     }
                 } else {
-                    logger::log_info("No scripts (excluding Rmd/renv) found in {current_omic_paths_def$scripts_source_dir} to copy.")
+                    logger::log_info(sprintf("No scripts (excluding Rmd/renv) found in %s to copy.", current_omic_paths_def$scripts_source_dir))
                 }
             } else {
                 dir.create(current_omic_paths_def$scripts_dest_dir, recursive = TRUE, showWarnings = FALSE) # Still create dest dir
-                logger::log_warn("Source script directory not found for {current_omic_type}: {current_omic_paths_def$scripts_source_dir}. No scripts copied.")
+                # No omic ships scripts, and the app makes and then clears scripts/<omic> before this runs, so a missing source
+                # folder is expected, not a warning (VAL-1206 APP-07, F-03). The destination folder is still created above.
+                logger::log_info(sprintf("No source script directory for %s (%s): no scripts copied.", current_omic_type, current_omic_paths_def$scripts_source_dir))
             }
         }
     } else {
@@ -368,7 +376,7 @@ materializeSetupDirectoriesStructure <- function(
         # But maybe we should double check subdirs?
         # For robustness, let's just ensure subdirs exist even in reuse mode.
 
-        logger::log_info("Reusing existing directory structure for '{omic_label_dirname}'. Checking subdirectories...")
+        logger::log_info(sprintf("Reusing existing directory structure for '%s'. Checking subdirectories...", omic_label_dirname))
 
         # Ensure subdirs exist
         dir.create(current_omic_paths_def$results_base, recursive = TRUE, showWarnings = FALSE)
@@ -458,7 +466,7 @@ initializeSetupDirectoriesOmicPaths <- function(
     # Create the omic-specific data directory (for example data/proteomics).
     omic_specific_data_dir <- file.path(base_dir, "data", current_omic_type)
     dir.create(omic_specific_data_dir, recursive = TRUE, showWarnings = FALSE)
-    logger::log_info("Ensured omic-specific data directory exists: {omic_specific_data_dir}")
+    logger::log_info(sprintf("Ensured omic-specific data directory exists: %s", omic_specific_data_dir))
 
     current_omic_paths_def <- list(
         results_base = results_path,
@@ -474,7 +482,7 @@ initializeSetupDirectoriesOmicPaths <- function(
     # Ensure the session timestamp directory exists before downstream
     # materialization references it.
     dir.create(current_omic_paths_def$time_dir, recursive = TRUE, showWarnings = FALSE)
-    logger::log_info("Ensured timestamped directory exists: {current_omic_paths_def$time_dir}")
+    logger::log_info(sprintf("Ensured timestamped directory exists: %s", current_omic_paths_def$time_dir))
 
     current_omic_paths_def
 }

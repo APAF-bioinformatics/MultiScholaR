@@ -222,7 +222,10 @@ loadProtDesignImportedConfigAndTables <- function(
     dataClnFile,
     contrastFile,
     readConfig = readProtGuiConfig,
-    readTabular = function(path) recoverSparseNumericColumns(vroom::vroom(path, show_col_types = FALSE), path, what = "Column"),
+    # VAL-1184 D1: the run names ("Run") are read as text, never as numbers.
+    readTabular = function(path) recoverSparseNumericColumns(suppressWarnings(
+        vroom::vroom(path, col_types = vroom::cols(Run = vroom::col_character(), .default = vroom::col_guess()),
+            show_col_types = FALSE), classes = "vroom_mismatched_column_name"), path, what = "Column"),
     systemFileFn = system.file,
     fileExists = file.exists,
     fileCopy = file.copy,
@@ -521,6 +524,7 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
   # KIT-277 (AUDIT Q03): the file the hydrate applies (decided on the state before it), recorded as the project's input.
   appliedFasta <- protDesignFastaSource(workflowData, importArtifacts$importPath, experimentPaths$source_dir,
     importArtifacts$fastaPath)$file
+  organismSource <- protDesignOrganismSource(workflowData, taxonId, organismName, appliedFasta) # VAL-1203: before the import sets the bus
   hydrateFastaSidecar(
     workflowData = workflowData,
     importPath = importArtifacts$importPath,
@@ -554,6 +558,10 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     actionLabel = "Import",
     validateColumnMapping = TRUE
   )
+  # VAL-1184 D4: the organism the folder's import is made with, after the checkpoint (a refused import records nothing);
+  # the input-file record below writes the head.
+  recordWorkflowOrganism(shiny::isolate(workflowData$state_manager), taxonId, organismName, publish = FALSE,
+    source = organismSource)
   # KIT-026: the directory import reads its design (and FASTA, when one is found) from files. KIT-247 (AUDIT C05): recorded
   # after the checkpoint, so an import refused there is never named as the project's input.
   recordDIAWorkflowInputs(workflowData$state_manager, c(design_file = importArtifacts$designFile,
@@ -1028,15 +1036,18 @@ protDesignOrganismChange <- function(workflowData, taxonId, organismName) {
 protDesignFastaChange <- function(workflowData, importArtifacts, experimentPaths) {
   choice <- protDesignFastaSource(workflowData, importArtifacts$importPath, experimentPaths$source_dir,
     importArtifacts$fastaPath)
-  if (!choice$source %in% c("fasta_new", "folder_rds")) return(NULL)
   manager <- workflowData$state_manager
+  # KIT-449 (KIT-277 I02): a `.fasta` added to a project that held no table is a change when it is not the recorded input.
+  added <- identical(choice$source, "fasta") && inherits(manager, "DIAStateAdapter") && file.exists(choice$file) &&
+    !identical(hashWorkflowFile(choice$file), manager$.context$snapshot$file_dependencies$fasta$sha256)
+  if (!added && !choice$source %in% c("fasta_new", "folder_rds")) return(NULL)
   if (identical(choice$source, "folder_rds")) {
     projectTable <- file.path(experimentPaths$source_dir, "aa_seq_tbl_final.RDS")
     inForce <- workflowData$aa_seq_tbl_final %||% if (file.exists(projectTable)) readRDS(projectTable)
     if (!is.null(inForce) && identical(readRDS(choice$file), inForce)) return(NULL)
   }
   recorded <- manager$.context$snapshot$file_dependencies$fasta$name
-  list(from = recorded %||% "none recorded", to = basename(choice$file), file = choice$file,
+  list(from = recorded %||% "none recorded", to = basename(choice$file), file = choice$file, added = added,
     steps = if (!is.null(protDesignCleanupState(manager))) protDesignFastaSteps(manager))
 }
 
@@ -1098,12 +1109,22 @@ carryProtDesignLimited <- function(workflowData, experimentPaths, importArtifact
     "uniprot_annotation_removed")
   keptBus <- lapply(stats::setNames(fields, fields), function(field) shiny::isolate(workflowData[[field]]))
   keptFiles <- readProtDesignProjectCopies(experimentPaths, manager)
+  keptOrganism <- if (usesDIAReferenceStates(manager)) manager$.context$snapshot$organism
   tryCatch({
     if (!is.null(detected$fasta)) {
       fasta <- detected$fasta
       hydrateFastaSidecar(workflowData = workflowData, importPath = importArtifacts$importPath,
         sourceDir = experimentPaths$source_dir, resultsDir = experimentPaths$results_dir,
         fastaPath = importArtifacts$fastaPath, organismName = organismName)
+      # KIT-449 (K449P-01): a file that left no table was not applied; the handler below puts everything back.
+      if (is.null(shiny::isolate(workflowData$aa_seq_tbl_final))) {
+        rlang::abort("DRAFT: The FASTA file could not be processed, so nothing was saved.")
+      }
+      # VAL-1203 (OS-04): an organism read from the earlier FASTA no longer says so; the input-file record below writes the head.
+      if (usesDIAReferenceStates(manager) && identical(manager$.context$snapshot$organism$source, "fasta")) {
+        kept <- manager$.context$snapshot$organism
+        recordWorkflowOrganism(manager, kept$taxon_id, kept$organism_name, publish = FALSE)
+      }
       recordDIAWorkflowInputs(manager, c(fasta = fasta$file))
       if (!is.null(fasta$steps)) {
         target <- shiny::isolate(diaStateHistory(manager))
@@ -1129,6 +1150,7 @@ carryProtDesignLimited <- function(workflowData, experimentPaths, importArtifact
     invisible(TRUE)
   }, error = function(e) {
     for (field in fields) workflowData[[field]] <- keptBus[[field]]
+    restoreWorkflowOrganism(manager, keptOrganism) # VAL-1184 D4
     restoreProtDesignProjectCopies(keptFiles, manager)
     msg <- paste("Error during import:", conditionMessage(e))
     logger::log_error(msg)
@@ -1138,14 +1160,44 @@ carryProtDesignLimited <- function(workflowData, experimentPaths, importArtifact
   })
 }
 
+#' VAL-1203: the source of the organism the design window applies, read before the bus takes it. A value that differs from
+#' what the bus holds was typed in the window ("user"). An unchanged value keeps the recorded source when the head records
+#' the same organism; a bus that holds none and an unchanged Homo sapiens (9606) box is the default ("default"); anything
+#' else is not recorded (NULL).
+#' @param workflowData Bus holding the organism before the import.
+#' @param taxonId,organismName The window's organism boxes.
+#' @param fastaFile The FASTA file the import applies, or NULL. A recorded "fasta" source is dropped when this file is not
+#'   the recorded `fasta` input (the organism was read from an earlier file; OS-04).
+#' @return One of "user", "default", the recorded source, or NULL.
+#' @noRd
+protDesignOrganismSource <- function(workflowData, taxonId, organismName, fastaFile = NULL) {
+  busTaxon <- shiny::isolate(workflowData$taxon_id)
+  busName <- shiny::isolate(workflowData$organism_name)
+  taxon <- function(x) if (length(x) == 1L && !is.na(suppressWarnings(as.numeric(x)))) format(as.numeric(x), scientific = FALSE, trim = TRUE)
+  name <- function(x) if (length(x) == 1L && !is.na(x) && nzchar(trimws(x))) trimws(as.character(x))
+  busSet <- !is.null(taxon(busTaxon)) && !is.null(name(busName))
+  if (busSet && identical(c(taxon(busTaxon), name(busName)), c(taxon(taxonId), name(organismName)))) {
+    manager <- shiny::isolate(workflowData$state_manager)
+    recorded <- if (usesDIAReferenceStates(manager)) manager$.context$snapshot$organism
+    if (!identical(recorded$taxon_id, taxon(taxonId)) || !identical(recorded$organism_name, name(organismName))) return(NULL)
+    if (identical(recorded$source, "fasta") && length(fastaFile) == 1L && file.exists(fastaFile) &&
+        !identical(hashWorkflowFile(fastaFile), manager$.context$snapshot$file_dependencies$fasta$sha256)) return(NULL)
+    recorded$source
+  } else if (!busSet && identical(c(taxon(taxonId), name(organismName)), c("9606", "Homo sapiens"))) {
+    "default"
+  } else if (is.null(taxon(taxonId)) || is.null(name(organismName))) NULL else "user"
+}
+
 #' KIT-277 (stage 2). On Save of an organism-only change: the bus takes the organism, the annotation is invalidated
 #' everywhere it survives, the DA and the enrichment are set back, and the omic's earlier integration input is removed
 #' (VAL-353 (2)). No network call here: the next DA or enrichment run fetches the annotation.
 #' @noRd
 carryProtDesignOrganism <- function(workflowData, experimentPaths, taxonId, organismName,
                                     notify = shiny::showNotification) {
+  organismSource <- protDesignOrganismSource(workflowData, taxonId, organismName) # VAL-1203: before the bus takes it
   workflowData$taxon_id <- taxonId
   workflowData$organism_name <- organismName
+  recordWorkflowOrganism(shiny::isolate(workflowData$state_manager), taxonId, organismName, source = organismSource) # VAL-1184 D4
   invalidateProtAnnotations(workflowData, experimentPaths)
   setOmicsDaBack(workflowData, "differential_expression", "enrichment_analysis")
   integrationDir <- experimentPaths$integration_dir %||%
