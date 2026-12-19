@@ -288,7 +288,7 @@ protIntegrationInputRuvInput <- function(manager, record) {
 }
 
 #' The between-sample normalisation of a proteomics input (KIT-153): the `norm_method` of the state nearest the head
-#' in its lineage that records one, else NA.
+#' in its lineage that records one; else the one method the normalisation steps' provenance agrees on; else NA.
 #' @param manager The session's owner, inside its state scope.
 #' @noRd
 protIntegrationInputNormMethod <- function(manager) {
@@ -296,13 +296,15 @@ protIntegrationInputNormMethod <- function(manager) {
     method <- record$config$norm_method
     if (is.character(method) && length(method) == 1L && !is.na(method)) return(method)
   }
-  # VAL-1206 APP-09 (IR-02): the lineage walk ends at a state without a readable record, and the step's own record may then
-  # not be reached. The method the normalisation step recorded in its provenance (the analysis record reads it there) is the
-  # fallback; the omics' writers read their method from the step provenance the same way.
+  # VAL-1206 APP-09 (IR-02): a step after normalisation run on the final table (the differential analysis) re-commits onto the
+  # head, whose previous state is then itself, so the walk stops before the normalisation step's own record. The method that step
+  # recorded in its provenance is read instead, and only when every candidate state that has one agrees.
+  methods <- character()
   for (state in c("protein_normalised", "normalized", "ruv_corrected")) {
     method <- manager$.context$snapshot$step_provenance[[state]]$values$norm_method
-    if (is.character(method) && length(method) == 1L && !is.na(method)) return(method)
+    if (is.character(method) && length(method) == 1L && !is.na(method)) methods <- c(methods, method)
   }
+  if (length(methods) && length(unique(methods)) == 1L) return(methods[[1L]])
   NA_character_
 }
 

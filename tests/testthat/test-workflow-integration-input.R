@@ -516,6 +516,12 @@ test_that("VAL-1206 APP-09: the normalisation method is read from the step's pro
     expect_identical(protIntegrationInputNormMethod(manager), "quantile")
     manager$.context$snapshot$step_provenance <- list()
     expect_true(is.na(protIntegrationInputNormMethod(manager)))
+    # Two normalisation states that disagree give no method; two that agree give it.
+    manager$.context$snapshot$step_provenance <- list(normalized = list(values = list(norm_method = "cyclicloess")),
+        ruv_corrected = list(values = list(norm_method = "quantile")))
+    expect_true(is.na(protIntegrationInputNormMethod(manager)))
+    manager$.context$snapshot$step_provenance$normalized$values$norm_method <- "quantile"
+    expect_identical(protIntegrationInputNormMethod(manager), "quantile")
 })
 
 test_that("KIT-061 (K061-1): after a classic re-run with RUV skipped the head's normalised matrix is written, not the old correction", {
@@ -752,6 +758,8 @@ test_that("KIT-061 (K061-7): DIA_LIMPA correlation -> covariates writes the corr
     input <- readIntegrationInputWithMatrices(integrationSummarySave(manager, root)$dir)
     manifest <- input$manifest
     expect_identical(manifest$source_state$name, "correlation_filtered")
+    # VAL-1206 IR-02: the walk stops at the repeated correlation step; the method is read from the normalisation step's record.
+    expect_identical(manifest$normalisation$method, "none")
     expect_identical(manifest$matrix_role, "normalised")
     expect_null(manifest$correction)
     expect_null(manifest$source_state$product)

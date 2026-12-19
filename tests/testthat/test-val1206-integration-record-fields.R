@@ -46,6 +46,9 @@ test_that("APP-02: the Methods draft and the settings rows describe the declared
     expect_identical(integrationRecordPairingFacts(list(pairing_association = with_shares))$named, "Factor1")
     expect_identical(integrationRecordPairingFacts(list(pairing_association = transform(with_shares, named = FALSE)))$named, "none")
     expect_null(facts$named)
+    # IR-10: a table cut by "Factors shown" (one row of the two tested factors, the named one absent) gives no naming clause.
+    cut <- with_shares[2L, ]
+    expect_null(integrationRecordPairingFacts(list(pairing_association = cut))$named)
     expect_match(sprintf(texts[["methods_pairing_shares"]], "Factor1"), "factor named: Factor1", fixed = TRUE)
     expect_match(sprintf(texts[["methods_pairing_shares"]], "Factor1"), "(batches - 1) x (media - 1)", fixed = TRUE)
 })

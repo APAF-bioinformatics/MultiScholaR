@@ -1292,7 +1292,9 @@ integrationRecordPairingFacts <- function(results) {
         floor = format(signif(as.numeric(done$p_floor[[1L]]), 3L), scientific = FALSE, trim = TRUE),
         adjusted_over = as.integer(done$adjusted_over[[1L]]),
         # IR-03: the sentence on the within-media share and the naming rule needs the record to carry the share and the mark.
-        named = if (all(c("within_share_adjusted_percent", "named") %in% names(done)) && any(!is.na(done$within_share_adjusted_percent))) {
+        # IR-10: "none" is said only when the table holds every tested factor (a table cut by "Factors shown" may lack the named row).
+        named = if (nrow(done) >= as.integer(done$adjusted_over[[1L]]) &&
+            all(c("within_share_adjusted_percent", "named") %in% names(done)) && any(!is.na(done$within_share_adjusted_percent))) {
             hit <- as.character(done$factor[as.logical(done$named) %in% TRUE])
             if (length(hit)) hit[[1L]] else "none"
         })
