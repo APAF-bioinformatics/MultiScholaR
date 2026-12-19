@@ -11,8 +11,8 @@ recordSelfInputManager <- function(root, route) {
 
 recordSelfInputStep <- function(record, state) Filter(function(step) identical(step$state, state), record$steps)[[1L]]
 
-test_that("F-4: a proteomics head committed again on itself takes the step before it as its input", {
-    manager <- recordSelfInputManager(withr::local_tempdir(), "DIA")
+for (route in c("DIA", "LFQ", "TMT")) test_that(paste("F-4:", route, "a proteomics head committed again on itself takes the step before it as its input"), {
+    manager <- recordSelfInputManager(withr::local_tempdir(), route)
     withr::defer(closeDIAStateAdapter(manager))
     protein <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
     manager$saveState("protein_replicate_filtered", protein, list(), "filtered")
