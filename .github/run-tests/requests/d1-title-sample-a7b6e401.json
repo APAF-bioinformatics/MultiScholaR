@@ -1,0 +1,26 @@
+{
+  "requested_by": "D-1: sample PNG of the enrichment plot with the wrapped title, synthetic data (review only)",
+  "label": "D-1 sample a7b6e401",
+  "package_commit": "a7b6e401fd1a2a98e389a8cc0f27c0e6059cff80",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/enrichment-plot-sample/render.R",
+      "args": [],
+      "env": {},
+      "out": "out/enrichment-plot-sample",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
