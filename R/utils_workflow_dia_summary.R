@@ -157,7 +157,8 @@ protSummaryRefreshArchive <- function(workflowData, sourceDir) {
 }
 
 #' The head's lineage (K061-1): the current state, then each record's `previous_state`, until a state without a
-#' reference, a repeated name (a state committed again on itself is stepped past, U-1), a state stored as a whole legacy object (its record NULL) or one of `until`.
+#' reference, a repeated name (a state committed again on itself is stepped past, U-1), a state stored as a whole
+#' legacy object (its record NULL) or one of `until`.
 #' @param manager The session's owner, inside its state scope.
 #' @param until The state names that end the walk (included).
 #' @return Named list of the states' records, head first.
@@ -180,7 +181,10 @@ protIntegrationInputLineage <- function(manager, until) {
     if (identical(next_state, state)) {
       history <- diaStateHistory(manager)
       position <- match(state, history)
-      next_state <- if (!is.na(position) && position > 1L) history[[position - 1L]] else NULL
+      # A history that holds both classic normalisation modes (written before KIT-279) cannot say which run produced
+      # the table: the walk stops there, as before.
+      ambiguous <- all(c("normalized", "ruv_corrected") %in% history)
+      next_state <- if (!ambiguous && !is.na(position) && position > 1L) history[[position - 1L]] else NULL
     }
     state <- next_state
   }
