@@ -159,13 +159,13 @@ setMethod(
         args_list$design_matrix[[args_list$sample_id]] <- as.character(args_list$design_matrix[[args_list$sample_id]])
 
         logger::log_debug(
-          "Initialize ProteinQuantitativeData: Converted column '{args_list$sample_id}' in design_matrix to character."
+          sprintf("Initialize ProteinQuantitativeData: Converted column '%s' in design_matrix to character.", args_list$sample_id)
         )
       } else {
         # This case should ideally be caught by validity, but good to be aware
 
         logger::log_warn(
-          "Initialize ProteinQuantitativeData: Sample ID column '{args_list$sample_id}' not found in the provided design_matrix during initialization."
+          sprintf("Initialize ProteinQuantitativeData: Sample ID column '%s' not found in the provided design_matrix during initialization.", args_list$sample_id)
         )
       }
     }

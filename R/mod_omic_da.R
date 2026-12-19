@@ -563,7 +563,7 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     # head's DA model record; nothing for transcriptomics or a record without the field)
     if (inherits(workflowData$state_manager, "DIAStateAdapter")) {
         model <- tryCatch(buildWorkflowAnalysisRecord(workflowData$state_manager)$analyses$differential_abundance$model, error = function(error) {
-            logger::log_warn("   The replicate-averaging record could not be read: {conditionMessage(error)}")
+            logger::log_warn(sprintf("   The replicate-averaging record could not be read: %s", conditionMessage(error)))
             NULL
         })
         notifyDaReplicateAveraging(model)

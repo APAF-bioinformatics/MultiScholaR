@@ -618,8 +618,8 @@ setMethod(
 
     if (verbose) {
       log_info("Starting protein filtering based on peptide and peptidoform evidence...")
-      log_info("Minimum unique peptides per protein: {num_peptides_per_protein_thresh}")
-      log_info("Minimum total peptidoforms per protein: {num_peptidoforms_per_protein_thresh}")
+      log_info(sprintf("Minimum unique peptides per protein: %s", num_peptides_per_protein_thresh))
+      log_info(sprintf("Minimum total peptidoforms per protein: %s", num_peptidoforms_per_protein_thresh))
     }
 
     # Get the peptide summary table (which is now guaranteed to be in sync)
@@ -643,11 +643,11 @@ setMethod(
     proteins_after <- nrow(filtered_protein_table)
 
     if (verbose) {
-      log_info("Proteins before filtering: {proteins_before}")
-      log_info("Proteins after filtering: {proteins_after}")
-      log_info("Proteins removed: {proteins_before - proteins_after}")
+      log_info(sprintf("Proteins before filtering: %s", proteins_before))
+      log_info(sprintf("Proteins after filtering: %s", proteins_after))
+      log_info(sprintf("Proteins removed: %s", proteins_before - proteins_after))
       if (proteins_before > 0) {
-        log_info("Retention rate: {round(100 * proteins_after / proteins_before, 1)}%")
+        log_info(sprintf("Retention rate: %s%%", round(100 * proteins_after / proteins_before, 1)))
       }
     }
 
