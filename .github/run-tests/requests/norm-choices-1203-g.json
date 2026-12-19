@@ -1,0 +1,22 @@
+{
+  "requested_by": "VAL-1203 scale removal, None offered, help text: targeted files and dependents, head vs staging base",
+  "label": "norm-choices-1203 limpa digest re-freeze",
+  "package_commit": "e18f4a683170d37079a4497d3561c81406c4f986",
+  "base_commit": "9bc712987fdb04968547a97fb729ae597978fde8",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-qc-module.R",
+    "test-val1203-norm-choices.R",
+    "test-module-ci-prot-dia-limpa.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
