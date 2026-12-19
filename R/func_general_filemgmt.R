@@ -64,7 +64,7 @@ setupDirectories <- function(base_dir = here::here(), omic_types, label = NULL, 
 
     # --- Loop Through Each Omic Type ---
     for (current_omic_type in parsed_omic_types) {
-        logger::log_info("--- Processing setup for omic type: {current_omic_type} ---")
+        logger::log_info(sprintf("--- Processing setup for omic type: %s ---", current_omic_type))
 
         # Fetch Configuration for the current omic type
         omic_config <- getSetupDirectoriesOmicConfig(current_omic_type)
@@ -122,7 +122,7 @@ setupDirectories <- function(base_dir = here::here(), omic_types, label = NULL, 
         )
 
         all_created_paths[[omic_label_dirname]] <- omic_specific_paths_list # Use omic_label_dirname as key
-        logger::log_info("Stored paths for {omic_label_dirname}.")
+        logger::log_info(sprintf("Stored paths for %s.", omic_label_dirname))
     } # End loop over omic types
 
     printSetupDirectoriesSummary(all_created_paths)
