@@ -138,7 +138,7 @@ omicEnrichSettingsColumn <- function(ns, config) {
         shiny::hr(),
         shiny::radioButtons(ns("id_source"), "Identifiers for enrichment:",
           choices = c(`Protein accessions as imported` = "imported", `Orthologues in the mapped reference` = "reference"),
-          selected = "reference"),
+          selected = "imported"),
         shiny::helpText(referenceMappingTexts$applicability),
         shiny::conditionalPanel(sprintf("input['%s'] == 'reference'", ns("id_source")),
           shiny::helpText(referenceMappingTexts$organism_filter_not_needed),

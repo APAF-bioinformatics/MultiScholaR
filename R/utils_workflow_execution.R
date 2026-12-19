@@ -680,10 +680,37 @@ workflowLaunchProcess <- function(config, unit, role, expression, path, hash, de
     environment <- c(R_LIBS = paste(unique(c(config$library, .libPaths())), collapse = .Platform$path.sep),
         OMP_NUM_THREADS = "1", OPENBLAS_NUM_THREADS = "1", MKL_NUM_THREADS = "1",
         DUCKPLYR_FALLBACK_AUTOUPLOAD = "0", DUCKPLYR_FALLBACK_COLLECT = "0", TMPDIR = scratch,
-        MULTISCHOLAR_WORKFLOW_WORKER = "1")
+        MULTISCHOLAR_WORKFLOW_WORKER = "1", workflowWorkerOptionEnvironment())
     rscript <- file.path(R.home("bin"), if (identical(.Platform$OS.type, "windows")) "Rscript.exe" else "Rscript")
     workflowProcessStart(unit, rscript, c("--vanilla", "-e", expression, path, hash), environment, scratch,
         file.path(config$root, paste0(role, "-", unit, ".log")), deadline, cap)
+}
+
+#' The session options a worker must share with the controller, as environment values (a worker starts with `--vanilla`
+#' and does not inherit options). Only options that are set are passed.
+#' @return Named character vector (possibly empty).
+#' @noRd
+workflowWorkerOptionEnvironment <- function() {
+    options <- c(MULTISCHOLAR_OPT_REFERENCE_MAPPING = "MultiScholaR.reference_mapping",
+        MULTISCHOLAR_OPT_RUV_DESIGN_PANEL = "MultiScholaR.ruv_design_panel")
+    values <- vapply(options, function(name) {
+        value <- getOption(name)
+        if (is.null(value)) NA_character_ else as.character(isTRUE(value))
+    }, character(1))
+    values[!is.na(values)]
+}
+
+#' Set, in the worker, the options the controller passed with `workflowWorkerOptionEnvironment()`.
+#' @return NULL invisibly.
+#' @noRd
+workflowWorkerApplyOptions <- function() {
+    passed <- c(MULTISCHOLAR_OPT_REFERENCE_MAPPING = "MultiScholaR.reference_mapping",
+        MULTISCHOLAR_OPT_RUV_DESIGN_PANEL = "MultiScholaR.ruv_design_panel")
+    for (variable in names(passed)) {
+        value <- Sys.getenv(variable, unset = NA_character_)
+        if (!is.na(value) && nzchar(value)) do.call(options, stats::setNames(list(identical(value, "TRUE")), passed[[variable]]))
+    }
+    invisible(NULL)
 }
 
 #' Read one kernel memory counter without guessing missing values.
@@ -1565,7 +1592,10 @@ workflowLaunchService <- function(config, unit, role, path, hash, cap = NULL, bi
     scratch <- file.path(dirname(path), paste0(role, "-scratch"))
     dir.create(scratch, showWarnings = FALSE)
     args <- c(args, paste0("--setenv=TMPDIR=", scratch))
-    if (role == "worker") args <- c(args, "--setenv=MULTISCHOLAR_WORKFLOW_WORKER=1")
+    if (role == "worker") {
+        passed <- workflowWorkerOptionEnvironment()
+        args <- c(args, "--setenv=MULTISCHOLAR_WORKFLOW_WORKER=1", if (length(passed)) paste0("--setenv=", names(passed), "=", passed))
+    }
     # KIT-134 (F3, U3): inside the packaged bundle (`MSR_BUNDLE` set by its launcher) the bundled R/bin/Rscript needs
     # the bundle's R home and shared libraries, and a unit gets the bundle's library, Python, pandoc, PATH and locale
     # rather than the user manager's. Without `MSR_BUNDLE` the arguments are unchanged.
@@ -1894,6 +1924,7 @@ computeWorkflowFixture <- function(request) {
 workflowWorkerMain <- function(arguments) {
     request <- readWorkflowExecutionRequest(arguments)
     if (!identical(Sys.getenv("MULTISCHOLAR_WORKFLOW_WORKER"), "1")) stop("worker role is missing")
+    workflowWorkerApplyOptions()
     result <- tryCatch({
         handler <- workflowActionSpec(request$operation)$compute
         # The registry's compute role selects the worker's entry: the fixture, or the scientific action for
