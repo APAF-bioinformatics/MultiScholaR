@@ -698,7 +698,7 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
             current <- result()
             if (!usable(current)) return(NULL)
             built <- guarded(integrationCoregulationTable(current, layers(), texts))
-            if (inherits(built, "error")) logger::log_warn("Co-/anti-regulation table not built: {conditionMessage(built)}")
+            if (inherits(built, "error")) logger::log_warn(sprintf("Co-/anti-regulation table not built: %s", conditionMessage(built)))
             built
         })
         table_data <- shiny::reactive({

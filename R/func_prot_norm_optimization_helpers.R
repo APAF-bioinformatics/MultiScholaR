@@ -133,7 +133,7 @@ findBestKForAssayList <- function(cancor_plots_list) {
 
         # Check if it's a ggplot object
         if (!inherits(current_plot, "ggplot")) {
-            log_warn("Element '{assay_name}' in the list is not a ggplot object. Skipping.", .logr = TRUE)
+            log_warn(sprintf("Element '%s' in the list is not a ggplot object. Skipping.", assay_name))
             return(NA_integer_)
         }
 
@@ -926,7 +926,7 @@ findBestNegCtrlPercentage <- function(normalised_protein_matrix_obj,
     adaptive_max_k <- calculateAdaptiveMaxK(sample_size)
 
     if (verbose) {
-      log_info("Adaptive penalty enabled: Sample size = {sample_size}, Adaptive max_acceptable_k = {adaptive_max_k} (original = {max_acceptable_k})")
+      log_info(sprintf("Adaptive penalty enabled: Sample size = %s, Adaptive max_acceptable_k = %s (original = %s)", sample_size, adaptive_max_k, max_acceptable_k))
     }
 
     max_acceptable_k <- adaptive_max_k
@@ -934,19 +934,19 @@ findBestNegCtrlPercentage <- function(normalised_protein_matrix_obj,
 
   if (sample_size < 15 && max(percentage_range) < 30) {
     if (verbose) {
-      log_warn("Small dataset detected (n={sample_size}). Consider testing higher percentages (up to 30-50%) for better negative control identification.")
-      log_warn("Current range: {paste(range(percentage_range), collapse = '-')}%. May need wider range for optimal results.")
+      log_warn(sprintf("Small dataset detected (n=%s). Consider testing higher percentages (up to 30-50%%) for better negative control identification.", sample_size))
+      log_warn(sprintf("Current range: %s%%. May need wider range for optimal results.", paste(range(percentage_range), collapse = '-')))
     }
   }
 
   if (verbose) {
     log_info("Starting optimization of negative control percentage with k value consideration...")
-    log_info("Testing {length(percentage_range)} different percentages: {paste(range(percentage_range), collapse = '-')}%")
-    log_info("K penalty weight: {k_penalty_weight}, Max acceptable k: {max_acceptable_k}")
+    log_info(sprintf("Testing %s different percentages: %s%%", length(percentage_range), paste(range(percentage_range), collapse = '-')))
+    log_info(sprintf("K penalty weight: %s, Max acceptable k: %s", k_penalty_weight, max_acceptable_k))
     if (adaptive_k_penalty) {
       log_info("Using adaptive k penalty based on sample size")
     }
-    log_info("Processing {length(percentage_range)} percentages using vectorized operations...")
+    log_info(sprintf("Processing %s percentages using vectorized operations...", length(percentage_range)))
   }
 
   # Helper: build a trace row for a failed or skipped percentage
@@ -993,7 +993,7 @@ findBestNegCtrlPercentage <- function(normalised_protein_matrix_obj,
   # Process a single percentage, returning a fully annotated trace record
   process_percentage <- function(current_percentage, index) {
     if (verbose && index %% 5 == 0) {
-      log_info("Testing percentage {index}/{length(percentage_range)}: {current_percentage}%")
+      log_info(sprintf("Testing percentage %s/%s: %s%%", index, length(percentage_range), current_percentage))
     }
 
     # Step 1: Select negative controls
@@ -1029,7 +1029,7 @@ findBestNegCtrlPercentage <- function(normalised_protein_matrix_obj,
 
     if (realized_num_controls < 5L) {
       if (verbose) {
-        log_warn("Percentage {current_percentage}%: Only {realized_num_controls} control genes found (minimum 5 required). Skipping.")
+        log_warn(sprintf("Percentage %s%%: Only %s control genes found (minimum 5 required). Skipping.", current_percentage, realized_num_controls))
       }
       return(.make_failed_row(current_percentage, "skipped_insufficient_controls",
         realized_num_controls = realized_num_controls,
@@ -1086,7 +1086,7 @@ findBestNegCtrlPercentage <- function(normalised_protein_matrix_obj,
     complete_controls <- sum(complete_rows[which(control_genes_index)], na.rm = TRUE)
     if (best_k > complete_controls) {
       if (verbose) {
-        log_warn("Percentage {current_percentage}%: elbow k = {best_k} exceeds the {complete_controls} control proteins observed in every sample. Skipping.")
+        log_warn(sprintf("Percentage %s%%: elbow k = %s exceeds the %s control proteins observed in every sample. Skipping.", current_percentage, best_k, complete_controls))
       }
       return(.make_failed_row(current_percentage, "skipped_k_exceeds_complete_controls",
         realized_num_controls = realized_num_controls,
@@ -1191,10 +1191,10 @@ findBestNegCtrlPercentage <- function(normalised_protein_matrix_obj,
 
   if (verbose) {
     log_info("Optimization complete!")
-    log_info("Best percentage: {best_percentage}% (composite score: {round(best_composite_score, 4)})")
-    log_info("  - Separation score: {round(best_separation_score, 4)}")
-    log_info("  - Best k value: {best_k}")
-    log_info("  - Number of control genes: {sum(best_control_genes_index, na.rm = TRUE)}")
+    log_info(sprintf("Best percentage: %s%% (composite score: %s)", best_percentage, round(best_composite_score, 4)))
+    log_info(sprintf("  - Separation score: %s", round(best_separation_score, 4)))
+    log_info(sprintf("  - Best k value: %s", best_k))
+    log_info(sprintf("  - Number of control genes: %s", sum(best_control_genes_index, na.rm = TRUE)))
   }
 
 
@@ -1258,7 +1258,7 @@ findBestNegCtrlPercentageCapped <- function(normalised_protein_matrix_obj,
 
   process_percentage <- function(current_percentage, index) {
     if (verbose && index %% 5 == 0) {
-      log_info("Testing percentage {index}/{length(percentage_range)}: {current_percentage}%")
+      log_info(sprintf("Testing percentage %s/%s: %s%%", index, length(percentage_range), current_percentage))
     }
     tryCatch({
       control_genes_index <- getNegCtrlProtAnova(

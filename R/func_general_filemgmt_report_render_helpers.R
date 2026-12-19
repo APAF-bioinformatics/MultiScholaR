@@ -24,7 +24,7 @@ downloadReportTemplate <- function(omic_type, rmd_filename) {
     if (file.exists(cached_file)) {
         file_age_days <- as.numeric(difftime(Sys.time(), file.info(cached_file)$mtime, units = "days"))
         if (file_age_days < 7) {
-            logger::log_info("Using cached template: {cached_file}")
+            logger::log_info(sprintf("Using cached template: %s", cached_file))
             return(cached_file)
         } else {
             logger::log_info("Cached template is older than 7 days, re-downloading...")
@@ -37,13 +37,13 @@ downloadReportTemplate <- function(omic_type, rmd_filename) {
         omic_type, rmd_filename
     )
 
-    logger::log_info("Downloading template from GitHub: {github_url}")
+    logger::log_info(sprintf("Downloading template from GitHub: %s", github_url))
 
     # Download
     tryCatch(
         {
             download.file(github_url, cached_file, mode = "wb", quiet = TRUE)
-            logger::log_info("Successfully downloaded template to: {cached_file}")
+            logger::log_info(sprintf("Successfully downloaded template to: %s", cached_file))
             return(cached_file)
         },
         error = function(e) {
@@ -148,9 +148,9 @@ RenderReport <- function(omic_type,
 
 
     logger::log_info("Attempting to render report:")
-    logger::log_info("- Rmd Source (Template): {rmd_input_path}")
-    logger::log_info("- Output File: {output_file_path}")
-    logger::log_info("- Params: omic_type=\'{omic_type}\', experiment_label=\'{experiment_label}\'")
+    logger::log_info(sprintf("- Rmd Source (Template): %s", rmd_input_path))
+    logger::log_info(sprintf("- Output File: %s", output_file_path))
+    logger::log_info(sprintf("- Params: omic_type=\'%s\', experiment_label=\'%s\'", omic_type, experiment_label))
 
     # Read study_parameters.txt to extract workflow_name and timestamp
     params_path <- file.path(current_paths$source_dir, "study_parameters.txt")
@@ -192,16 +192,16 @@ RenderReport <- function(omic_type,
         },
         error = function(e) {
             print(e)
-            logger::log_error("Failed to render R Markdown report: {e$message}")
-            logger::log_error("Input path: {rmd_input_path}")
-            logger::log_error("Output path: {output_file_path}")
+            logger::log_error(sprintf("Failed to render R Markdown report: %s", e$message))
+            logger::log_error(sprintf("Input path: %s", rmd_input_path))
+            logger::log_error(sprintf("Output path: %s", output_file_path))
             NULL # Return NULL on failure
         }
     )
 
 
     if (!is.null(rendered_path) && file.exists(rendered_path)) {
-        logger::log_info("Report successfully rendered to: {rendered_path}")
+        logger::log_info(sprintf("Report successfully rendered to: %s", rendered_path))
     } else {
         logger::log_warn("Report rendering failed or output file not found at expected location.")
     }

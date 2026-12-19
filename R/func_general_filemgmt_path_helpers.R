@@ -53,7 +53,7 @@ getProjectPaths <- function(omic_type,
     # Try each potential key
     for (key in potential_keys) {
         if (key %in% names(project_dirs_global)) {
-            logger::log_debug("Found project paths using key: {key}")
+            logger::log_debug(sprintf("Found project paths using key: %s", key))
             return(project_dirs_global[[key]])
         }
     }
