@@ -1,0 +1,33 @@
+{
+  "requested_by": "VAL-1229 O-2: re-run the sepsis P2 driver (RNA, GC-MS, LC-MS) on current staging 3a6f6ae0 to export the per-omic volcano files for the SI; hash check against the KIT-443 DA record; attempt 1; ceiling 108 min",
+  "label": "SI sepsis volcano export, staging 3a6f6ae0 + driver 2ca68443",
+  "package_commit": "2ca684435a5e733ce3650a7a39a507026aad89a3",
+  "base_commit": "3a6f6ae087b0fc16f7d556b2c8a1ee2fde441f17",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-driver.R",
+      "args": [
+        "p2-out",
+        "--mode",
+        "real",
+        "--omics",
+        "rna,metab"
+      ],
+      "env": {},
+      "out": "p2-out",
+      "out_pattern": "(\\.(pdf|png)$|/outputs-sha256\\.tsv$|/checks\\.tsv$)",
+      "timeout_minutes": 108
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
