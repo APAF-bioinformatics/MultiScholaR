@@ -1,0 +1,22 @@
+{
+  "requested_by": "F-04 correction: corrected F-04 test alone on 9af90e07 plus the test file (C1 cases fail first)",
+  "label": "F-04 corr fail-first",
+  "package_commit": "83e18beb5af7aef0683858b7dcc13b49e7b1631c",
+  "base_commit": "none",
+  "tests": [
+    "test-f04-log-placeholders.R"
+  ],
+  "shards": 1,
+  "check": false,
+  "tools_ref": "",
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
