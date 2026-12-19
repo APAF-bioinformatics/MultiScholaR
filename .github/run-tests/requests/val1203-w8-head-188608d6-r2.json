@@ -1,0 +1,23 @@
+{
+  "requested_by": "VAL-1214 (3) W8: None help wording, run 2 after the digest re-freeze (fix-none-help-w8)",
+  "label": "val1203 W8 none help, head vs staging 185a730e, run 2",
+  "package_commit": "188608d65c2fd73143717fa15fd34c972ca763d0",
+  "base_commit": "185a730e067ec2d4b8b1900a075def51caaee9dc",
+  "tools_ref": "",
+  "tests": [
+    "test-val1203-norm-choices.R",
+    "test-omic-qc-module.R",
+    "test-omic-norm-module.R",
+    "test-module-ci-prot-dia-limpa.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
