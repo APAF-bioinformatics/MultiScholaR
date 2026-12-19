@@ -911,6 +911,10 @@ integrationRecordAnalysis <- function(manager, analysis, export) {
     if (length(value$notes)) advisories <- c(advisories, list(list(kind = "few_samples",
         sentence = sprintf(integrationRecordTexts()[["note_few_samples"]], as.integer(value$shared_samples),
             INTEGRATION_FEW_SAMPLES), detail = paste(value$notes, collapse = " "))))
+    # VAL-1214: the notice the Model tab showed before training, from the same condition (MOFA2 gives its own after).
+    many <- integrationFactorSampleLimit(nrow(value$samples), parameters$num_factors)
+    if (!is.null(many)) advisories <- c(advisories, list(list(kind = "factors_many_for_samples",
+        sentence = sprintf(gui[["factors_many_for_samples"]], many$factors, many$samples, many$limit), detail = NA_character_)))
     claim_facts <- list(group_corrected = names(corrected)[corrected],
         corrections = vapply(object@inputs, function(entry) integrationCorrectionText(entry$manifest, gui), character(1)),
         uncorrected = identical(input_matrix, "uncorrected"))
