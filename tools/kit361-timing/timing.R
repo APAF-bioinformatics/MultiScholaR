@@ -38,21 +38,21 @@ ns <- asNamespace("MultiScholaR")
 root <- normalizePath(getwd())
 Sys.setenv(TESTTHAT = "true")
 setwd(file.path(root, "tests", "testthat"))
-env <- new.env(parent = ns)
-sys.source("helper-integration-string.R", envir = env)
+tenv <- new.env(parent = ns)
+sys.source("helper-integration-string.R", envir = tenv)
 borrow <- function(file) {
-    for (expr in parse(file)) if (is.call(expr) && identical(expr[[1L]], as.name("<-"))) eval(expr, envir = env)
+    for (expr in parse(file)) if (is.call(expr) && identical(expr[[1L]], as.name("<-"))) eval(expr, envir = tenv)
 }
 borrow("test-integration-enrichment.R")
 
 # ---- Part 1 ----
 part1 <- function() {
     request <- list(factor = "Factor1", view = "proteomics", database = "string")
-    mock <- env$newStringMock(results_tsv = env$intEnrTerms)
-    env$localNetworkFailure()
+    mock <- tenv$newStringMock(results_tsv = tenv$intEnrTerms)
+    tenv$localNetworkFailure()
     httr2::local_mocked_responses(mock$handler)
     run <- function(label, answer = NULL) {
-        fixture <- env$intEnrModel(env$intEnrProject())
+        fixture <- tenv$intEnrModel(tenv$intEnrProject())
         manager <- fixture$manager
         a <- timed(withCallingHandlers(
             tryCatch(runIntegrationEnrichment(manager, request, api_key = NULL, query = integrationStringCapture),
@@ -77,11 +77,11 @@ part1 <- function() {
     template <- "KEGG\thsa%06d\tpathway %d\t5\t105\t1.5\ttop\t0.001\tafc\tP1,P2,P3,P4\tG1,G2\tG1,G2\t0.5_1\t1_1"
     per_row <- nchar(sprintf(template, 1234567L, 1234567L)) + 1L
     n <- ceiling(106e6 / per_row)
-    answer <- paste0(paste(env$INT_STRING_ANSWER_HEADER, collapse = "\t"), "\n",
+    answer <- paste0(paste(tenv$INT_STRING_ANSWER_HEADER, collapse = "\t"), "\n",
         paste(sprintf(template, seq_len(n), seq_len(n)), collapse = "\n"), "\n")
     run("large", answer)
 }
-environment(part1) <- env
+environment(part1) <- tenv
 p1 <- tryCatch(part1(), error = function(e) note("part1_error", conditionMessage(e)))
 
 # ---- Part 2 ----
@@ -95,11 +95,11 @@ part2 <- function() {
     x <- x[nzchar(x[[1L]]), , drop = FALSE]
     m <- as.matrix(x[-1L]); mode(m) <- "numeric"
     unlink(file)
-    keep <- rowSums(!is.na(m) & m > 0) >= 0.5 * ncol(m)
+    keep <- rowSums(!is.na(m) & m > 0) >= 10L
     m <- m[keep, , drop = FALSE]
     for (i in seq_len(nrow(m))) { bad <- is.na(m[i, ]) | m[i, ] <= 0; if (any(bad)) m[i, bad] <- min(m[i, !bad]) / 2 }
     y <- log2(m)
-    note("view_features", nrow(y), "", "features kept (at least half the samples measured)")
+    note("view_features", nrow(y), "", "features kept (measured in at least 10 samples; the table is sparse, missing values set to half the feature's minimum)")
     note("view_samples", ncol(y), "")
     kegg <- timed(integrationDownloadKeggMapping("hsa"))
     if (inherits(kegg$value, "error")) stop("KEGG download: ", conditionMessage(kegg$value))
@@ -128,6 +128,6 @@ part2 <- function() {
         note(paste0("kegg_", test, "_peak_rss"), proc("VmHWM"), "MiB", "process peak so far")
     }
 }
-environment(part2) <- env
+environment(part2) <- tenv
 p2 <- tryCatch(part2(), error = function(e) note("part2_error", conditionMessage(e)))
 cat("done\n")
