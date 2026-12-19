@@ -39,7 +39,7 @@ root <- normalizePath(getwd())
 Sys.setenv(TESTTHAT = "true")
 setwd(file.path(root, "tests", "testthat"))
 env <- new.env(parent = ns)
-testthat::source_test_helpers(".", env = env)
+sys.source("helper-integration-string.R", envir = env)
 borrow <- function(file) {
     for (expr in parse(file)) if (is.call(expr) && identical(expr[[1L]], as.name("<-"))) eval(expr, envir = env)
 }
