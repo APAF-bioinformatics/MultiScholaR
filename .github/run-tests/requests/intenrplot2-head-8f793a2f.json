@@ -1,0 +1,33 @@
+{
+  "requested_by": "VAL-1215 (3): audit corrections C-1..C-9, head against staging base, with R CMD check",
+  "label": "int enrichment plot corrected head 8f793a2f vs staging 63ea70be",
+  "package_commit": "8f793a2f1e9eda05a7c5beff8ce2d4473e790240",
+  "base_commit": "63ea70be3ce638ba188896d522b04938b1428b15",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-enrichment-plot.R",
+    "test-integration-enrichment.R",
+    "test-integration-enrichment-mofa.R",
+    "test-integration-enrichment-options.R",
+    "test-integration-enrichment-reference.R",
+    "test-integration-enrichment-string-counts.R",
+    "test-integration-enrichment-summary.R",
+    "test-integration-enrichment-tests.R",
+    "test-kit361-string-background.R",
+    "test-integration-gui.R",
+    "test-kit240-integration-default.R",
+    "test-kit267-enrichment-defaults.R",
+    "test-kit364-wait-notices.R",
+    "test-e2e-test-mode-integration.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
