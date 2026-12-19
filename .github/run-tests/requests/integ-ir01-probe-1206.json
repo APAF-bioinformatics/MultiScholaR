@@ -1,0 +1,20 @@
+{
+  "requested_by": "VAL-1206 IR-01: new val1206 tests on the pre-correction code (base) vs the correction (head)",
+  "label": "VAL-1206 IR-01 probe",
+  "package_commit": "0fe987eb131be1898d9b19f4d559154d62dbd763",
+  "base_commit": "2b20aef84f2d56ecb3374cbb0150e0d86b75510d",
+  "tools_ref": "",
+  "tests": [
+    "test-val1206-integration-record-fields.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
