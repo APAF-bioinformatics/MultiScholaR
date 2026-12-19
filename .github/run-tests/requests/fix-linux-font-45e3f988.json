@@ -1,0 +1,18 @@
+{
+  "requested_by": "VAL-1214 (2) APP-08 Liberation Sans in the Linux bundle: the new font test, head only (ceiling 1 runner-hour)",
+  "label": "fix-linux-font 45e3f988",
+  "package_commit": "45e3f988ae0d50f3282981c0d8415674a0d55666",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": ["test-linux-bundle-font.R"],
+  "shards": 1,
+  "file_timeout_minutes": 15,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
