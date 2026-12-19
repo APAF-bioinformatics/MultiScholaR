@@ -2649,8 +2649,9 @@ omicGuiProteomicsNorm <- function() {
                 help = paste(
                     "Method for between-sample normalization (default: Cyclic Loess). Cyclic Loess makes the typical protein",
                     "of similar intensity the same in every sample, and Quantile makes the whole distribution the same, so",
-                    "the fold changes are changes relative to the typical protein. None leaves the intensities as measured;",
-                    "the fold changes are then changes in measured intensity. Reading them as changes in the amount of the",
+                    "the fold changes are changes relative to the typical protein. None applies no further normalisation;",
+                    "values from DIA-NN, MaxQuant or other software may already be normalised by that software. The fold",
+                    "changes are then changes in measured intensity. Reading them as changes in the amount of the",
                     "protein assumes that the amount loaded and the instrument's response did not differ systematically",
                     "between your groups; with equal total protein loaded, they are changes in the protein's share of the",
                     "total protein. Your data alone cannot tell you which of the two applies.")),

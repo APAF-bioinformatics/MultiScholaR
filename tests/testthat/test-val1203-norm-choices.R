@@ -80,11 +80,15 @@ test_that("VAL-1203: the other methods do not raise the scale warning", {
 test_that("VAL-1203: the help text states what each proteomics choice estimates and the lipid and metabolite order", {
   protein <- omicGuiConfig("proteomics")$norm$panels$between_sample$help
   expect_match(protein, "relative to the typical protein", fixed = TRUE)
+  expect_match(protein, "None applies no further normalisation; values from DIA-NN, MaxQuant or other software may already be normalised by that software.", fixed = TRUE)
+  expect_false(grepl("leaves the intensities as measured", protein, fixed = TRUE))
   expect_match(protein, "changes in measured intensity", fixed = TRUE)
   expect_match(protein, "Reading them as changes in the amount of the protein assumes that the amount loaded", fixed = TRUE)
   expect_match(protein, "alone cannot tell you which", fixed = TRUE)
   limpa <- as.character(mod_prot_qc_protein_normalisation_ui("x"))
   expect_match(limpa, "relative to the typical protein", fixed = TRUE)
+  expect_match(limpa, "None applies no further normalisation; values from DIA-NN, MaxQuant or other software may already be normalised by that software.", fixed = TRUE)
+  expect_false(grepl("leaves the intensities as measured", limpa, fixed = TRUE))
   expect_match(limpa, "changes in measured intensity", fixed = TRUE)
   for (omic in c("lipidomics", "metabolomics")) {
     text <- omicGuiConfig(omic)$norm$panels$between_sample$help

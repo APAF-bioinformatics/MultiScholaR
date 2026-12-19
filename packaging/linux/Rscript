@@ -28,6 +28,24 @@ RSTUDIO_PANDOC="$bundle/pandoc"
 MSR_DIAMOND="$bundle/diamond/diamond"
 PATH=/usr/bin:/bin
 MSR_BUNDLE="$bundle"
+# VAL-1214 (APP-08): the bundled fontconfig reads a font configuration made from the bundle's template
+# (fonts/fonts.conf.in) with this bundle's absolute font folder and a font cache folder of the user's; it does not
+# read the host's /etc/fonts. Written at every start (the bundle may have moved); a temporary folder if the user's
+# cache folder is not writable. Paths are XML-escaped (& < >) and sed-escaped (\ & |).
+if [ -f "$bundle/fonts/fonts.conf.in" ]; then
+    font_home="${XDG_CACHE_HOME:-${HOME:-/nonexistent}/.cache}/multischolar"
+    if ! { mkdir -p "$font_home/fontconfig" 2>/dev/null && [ -w "$font_home" ]; }; then
+        font_home="$(mktemp -d 2>/dev/null)" && mkdir -p "$font_home/fontconfig" || font_home=""
+    fi
+    if [ -n "$font_home" ]; then
+        font_path() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' -e 's/[\\&|]/\\&/g'; }
+        if sed -e "s|@FONTDIR@|$(font_path "$bundle/fonts/liberation")|" -e "s|@CACHEDIR@|$(font_path "$font_home/fontconfig")|" \
+            "$bundle/fonts/fonts.conf.in" > "$font_home/fonts.conf.$$" 2>/dev/null &&
+            mv -f "$font_home/fonts.conf.$$" "$font_home/fonts.conf"; then
+            FONTCONFIG_FILE="$font_home/fonts.conf"; export FONTCONFIG_FILE
+        fi
+    fi
+fi
 export RHOME R_LIBS_USER R_LIBS_SITE RETICULATE_PYTHON PYTHONNOUSERSITE RSTUDIO_PANDOC \
     MSR_DIAMOND PATH MSR_BUNDLE
 

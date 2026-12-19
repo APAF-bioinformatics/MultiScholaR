@@ -1601,7 +1601,7 @@ workflowLaunchService <- function(config, unit, role, path, hash, cap = NULL, bi
     # rather than the user manager's. Without `MSR_BUNDLE` the arguments are unchanged.
     if (nzchar(Sys.getenv("MSR_BUNDLE"))) {
         variables <- c("RHOME", "LD_LIBRARY_PATH", "R_LIBS_USER", "R_LIBS_SITE", "RETICULATE_PYTHON", "PYTHONNOUSERSITE",
-            "RSTUDIO_PANDOC", "MSR_BUNDLE", "PATH", "LANG", "LC_CTYPE", "LC_ALL")
+            "RSTUDIO_PANDOC", "MSR_BUNDLE", "PATH", "LANG", "LC_CTYPE", "LC_ALL", "FONTCONFIG_FILE")
         values <- unname(Sys.getenv(variables))
         args <- c(args, paste0("--setenv=", variables, "=", values)[nzchar(values)])
     }

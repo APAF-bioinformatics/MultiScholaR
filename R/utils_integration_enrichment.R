@@ -3473,3 +3473,169 @@ integrationReplayEnrichment <- function(manager, recorded, mode = c("recorded", 
     rownames(out) <- NULL
     out
 }
+
+# --- The Enrichment tab's plot and its saved files (VAL-1215 (3)) ---
+
+# VAL-1219 (3): N = 10, the owner's decision (audit of feat-int-enrich-plot, C-1): how many terms the plot draws, the same for STRING, KEGG and
+# Reactome. The per-omic module offers no setting for it, so the tab offers none. The threshold and the word cut are the
+# per-omic STRING plot's (`plotStringDbEnrichmentResults`: `fdr_threshold = 0.05`, `word_limit = 7`).
+INTEGRATION_ENRICHMENT_PLOT_TOP_TERMS <- 10L
+INTEGRATION_ENRICHMENT_PLOT_FDR <- 0.05
+INTEGRATION_ENRICHMENT_PLOT_WORDS <- 7L
+# The version of the drawing, part of the save's identity: a change to what is drawn republishes the files.
+INTEGRATION_ENRICHMENT_PLOT_VERSION <- 2L
+INTEGRATION_ENRICHMENT_PLOT_COLOURS <- c(Positive = "red", Negative = "blue", Both = "black")
+
+#' The terms the plot draws, in the columns `plotEnrichmentBarplot` reads (VAL-1215 (3); VAL-1214 (6.7))
+#'
+#' The adapter between the integration term tables and the package's bar plot. The terms with an adjusted p-value (STRING:
+#' FDR) below 0.05, STRING's category "Publications" left out, are ranked by it across all categories of the data set and
+#' the first `INTEGRATION_ENRICHMENT_PLOT_TOP_TERMS` are kept. Ties: STRING the larger enrichment score, then the term ID;
+#' KEGG and Reactome the smaller raw p-value, then the ID. The direction is explicit: STRING top is Positive and bottom
+#' Negative (only for rank direction -1, the tab's), "both ends" is Both; KEGG and Reactome Up and Down, or the sign of NES.
+#' A term whose direction cannot be read is not drawn and is counted (`attr(, "unplaced")`). The label is the description
+#' (at most seven words) with its category beside it, and the term ID too where two labels would be the same.
+#' @param value The enrichment product (`database`, `terms`, for STRING `service$rank_direction`).
+#' @return A data frame (`term`, `qvalue`, `gene_set`, `category`) with the count of terms not drawn for their direction,
+#'   or NULL when no term remains.
+#' @noRd
+integrationEnrichmentPlotTable <- function(value) {
+    terms <- as.data.frame(value$terms, stringsAsFactors = FALSE)
+    if (!nrow(terms)) return(NULL)
+    place <- function(positive, negative, both = rep(FALSE, length(positive))) ifelse(both, "Both", ifelse(positive, "Positive", ifelse(negative, "Negative", NA_character_)))
+    if (identical(value$database, "string")) {
+        if (!all(c("category", "termID", "termDescription", "enrichmentScore", "falseDiscoveryRate", "direction") %in% names(terms))) return(NULL)
+        terms <- terms[!as.character(terms$category) %in% "Publications", , drop = FALSE]
+        if (!nrow(terms)) return(NULL)
+        # top means high values only for rank direction -1, the one the tab sends; another is not read as Positive.
+        top_is_positive <- isTRUE(as.integer(value$service$rank_direction %||% -1L) == -1L)
+        table <- data.frame(category = as.character(terms$category), id = as.character(terms$termID),
+            description = as.character(terms$termDescription), qvalue = as.numeric(terms$falseDiscoveryRate),
+            first = -as.numeric(terms$enrichmentScore), second = 0,
+            gene_set = place(top_is_positive & terms$direction %in% "top", top_is_positive & terms$direction %in% "bottom",
+                terms$direction %in% "both ends"), stringsAsFactors = FALSE)
+    } else {
+        if (!all(c("ID", "Description", "p.adjust") %in% names(terms))) return(NULL)
+        if ("Direction" %in% names(terms)) {
+            sign_up <- terms$Direction %in% "Up"
+            sign_down <- terms$Direction %in% "Down"
+        } else if ("NES" %in% names(terms)) {
+            sign_up <- !is.na(terms$NES) & terms$NES > 0
+            sign_down <- !is.na(terms$NES) & terms$NES < 0
+        } else {
+            sign_up <- sign_down <- rep(FALSE, nrow(terms))
+        }
+        raw <- if ("pvalue" %in% names(terms)) as.numeric(terms$pvalue) else rep(0, nrow(terms))
+        table <- data.frame(category = integrationEnrichmentDatabaseName(value$database), id = as.character(terms$ID),
+            description = as.character(terms$Description), qvalue = as.numeric(terms$p.adjust), first = raw, second = 0,
+            gene_set = place(sign_up, sign_down), stringsAsFactors = FALSE)
+    }
+    table <- table[!is.na(table$qvalue) & table$qvalue < INTEGRATION_ENRICHMENT_PLOT_FDR, , drop = FALSE]
+    unplaced <- sum(is.na(table$gene_set))
+    table <- table[!is.na(table$gene_set), , drop = FALSE]
+    if (!nrow(table)) return(NULL)
+    table <- table[order(table$qvalue, table$first, table$id, method = "radix"), , drop = FALSE]
+    table <- utils::head(table, INTEGRATION_ENRICHMENT_PLOT_TOP_TERMS)
+    words <- strsplit(table$description, " ", fixed = TRUE)
+    short <- vapply(words, function(x) if (length(x) > INTEGRATION_ENRICHMENT_PLOT_WORDS) {
+        paste(c(utils::head(x, INTEGRATION_ENRICHMENT_PLOT_WORDS), "..."), collapse = " ")
+    } else paste(x, collapse = " "), "")
+    label <- paste0(short, " [", table$category, "]")
+    # Two labels the same after the cut would be one bar for the plot's duplicate rule: the ID tells them apart.
+    same <- duplicated(label) | duplicated(label, fromLast = TRUE)
+    table$term <- ifelse(same, paste0(short, " (", table$id, ") [", table$category, "]"), label)
+    table$qvalue <- pmax(table$qvalue, .Machine$double.xmin)
+    table <- table[c("term", "qvalue", "gene_set", "category")]
+    attr(table, "unplaced") <- unplaced
+    table
+}
+
+#' The plot's title: the data set and factor, the database and, for KEGG and Reactome, the test (and the adjustment for
+#' removed RUV factors where it was made); for STRING, the reference organism route where it was used (audit C-6).
+#' @noRd
+integrationEnrichmentPlotTitle <- function(value, texts = integrationGuiTexts()) {
+    database <- integrationEnrichmentDatabaseName(value$database)
+    detail <- if (identical(value$database, "string")) {
+        if (!is.null(value$reference_route)) paste(database, texts[["enrich_plot_reference"]], sep = ", ") else database
+    } else {
+        test <- as.character(value$test %||% "gsea")
+        name <- texts[[paste0("enrich_plot_test_", test)]] %||% test
+        paste(c(database, name, if (!is.null(value$design_detail)) texts[["enrich_plot_adjusted"]]), collapse = ", ")
+    }
+    sprintf(texts[["enrich_plot_title"]], value$factor, value$view, detail)
+}
+
+#' The enrichment bar plot of one stored result (VAL-1215 (3)): `plotEnrichmentBarplot`, the package's enrichment bar
+#' plot, drawn from the product's table (no service call), with its colours named by direction.
+#' @param value The enrichment product.
+#' @return A ggplot, or NULL when no term passes (`integrationEnrichmentPlotTable`).
+#' @noRd
+integrationEnrichmentPlot <- function(value, texts = integrationGuiTexts()) {
+    table <- integrationEnrichmentPlotTable(value)
+    if (is.null(table)) return(NULL)
+    plot <- plotEnrichmentBarplot(table[c("term", "qvalue", "gene_set")], legend_title = texts[["enrich_plot_legend"]],
+        xlab_string = texts[["enrich_plot_axis"]], legend_colours = INTEGRATION_ENRICHMENT_PLOT_COLOURS)
+    plot + ggplot2::labs(title = integrationEnrichmentPlotTitle(value, texts))
+}
+
+#' The height of the plot in inches for `n` bars; the tab shows it at 72 pixels to the inch.
+#' @noRd
+integrationEnrichmentPlotHeight <- function(n) min(max(2.5 + 0.3 * n, 4), 24)
+
+#' Write one enrichment's terms table and its plot, as PDF and PNG, into staged folders (VAL-1215 (3)). The STRING table is
+#' written as the record keeps it (the short columns, without the Publications rows and the member lists).
+#' @param value The enrichment product.
+#' @param name The files' base name.
+#' @param tables_dir,plots_dir The folders.
+#' @return `list(tables, figures)`: the files written.
+#' @noRd
+integrationEnrichmentWriteFiles <- function(value, name, tables_dir, plots_dir, texts = integrationGuiTexts()) {
+    terms <- as.data.frame(value$terms)
+    if (identical(value$database, "string")) terms <- integrationRecordStringTerms(terms)$rows
+    table <- file.path(tables_dir, paste0(name, ".tsv"))
+    utils::write.table(terms, table, sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
+    plot <- integrationEnrichmentPlot(value, texts)
+    figures <- character()
+    if (!is.null(plot)) {
+        height <- integrationEnrichmentPlotHeight(nrow(plot$data))
+        figures <- file.path(plots_dir, paste0(name, c(".pdf", ".png")))
+        for (path in figures) ggplot2::ggsave(path, plot, width = 10, height = height, units = "in", dpi = 300, bg = "white")
+    }
+    checkWorkflowFigureFiles(c(table, figures), "the enrichment files were not written")
+    list(tables = table, figures = figures)
+}
+
+INTEGRATION_ENRICHMENT_LABEL <- "integration-enrichment"
+
+#' Save one enrichment run's terms table and plot to the project (VAL-1215 (3)), through the owner's action-output
+#' publication and into the folders the Results tab saves to (`results/integration/mofa/{tables,plots}`), as
+#' `integrationSaveResults` does. The plot is drawn from the stored answer; no service is called.
+#' @param manager The integration owner.
+#' @param run `runIntegrationEnrichment`'s value.
+#' @param paths `project_dirs$integration`.
+#' @return `list(tables, figures, tables_dir, plots_dir)`: the file names and the folders.
+#' @noRd
+integrationSaveEnrichment <- function(manager, run, paths, texts = integrationGuiTexts()) {
+    value <- run$run$value
+    entry <- run$entry
+    destinations <- list(mofa_tables_dir = paths$mofa_tables_dir %||% file.path(paths$results_dir, "mofa", "tables"),
+        mofa_plots_dir = paths$mofa_plots_dir %||% file.path(paths$results_dir, "mofa", "plots"))
+    for (dir in destinations) dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+    name <- gsub("[^A-Za-z0-9_-]", "_", paste0("enrichment_", integrationEnrichmentKey(entry$factor, entry$view, entry$database,
+        entry$settings$test, entry$settings$adjust_ruv_factors)))
+    identity <- digest::digest(list(schema = "multischolar.integration_enrichment_export.v2", drawing = INTEGRATION_ENRICHMENT_PLOT_VERSION,
+        run = entry$reference$entity_id,
+        name = name, top = INTEGRATION_ENRICHMENT_PLOT_TOP_TERMS, fdr = INTEGRATION_ENRICHMENT_PLOT_FDR), algo = "sha256")
+    display <- withWorkflowStateScope(manager, function() {
+        if (is.null(manager$.context$experiment_paths) && is.character(paths$source_dir)) {
+            manager$.context$experiment_paths <- list(source_dir = paths$source_dir)
+        }
+        publishWorkflowActionOutputs(manager, getWorkflowStateReference(manager), INTEGRATION_ENRICHMENT_LABEL, destinations,
+            function(staging) withWorkflowShortStaging(staging, function(staged) {
+                written <- integrationEnrichmentWriteFiles(value, name, staged$mofa_tables_dir, staged$mofa_plots_dir, texts)
+                list(completed = TRUE, tables = basename(written$tables), figures = basename(written$figures))
+            }, "the enrichment files could not be copied into the project's staging folder"),
+            identity = identity)
+    })
+    c(display, list(tables_dir = destinations$mofa_tables_dir, plots_dir = destinations$mofa_plots_dir))
+}
