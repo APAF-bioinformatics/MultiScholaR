@@ -223,6 +223,12 @@ referenceMappingUnmappedTable <- function(counts) {
     data.frame(protein_group = as.character(counts$unmapped_changed_groups %||% character()), stringsAsFactors = FALSE)
 }
 
+#' Whether a reference mapping is stored on the head of this dataset's workflow
+#' @noRd
+referenceMappingStored <- function(manager) {
+    !is.null(manager) && !is.null(tryCatch(readReferenceMapping(manager), error = function(e) NULL))
+}
+
 #' The enrichment tab's reference mapping outputs (gate on): the 2 x 2 tables, the download and the taxon pre-fill
 #' @noRd
 registerReferenceMappingEnrichOutputs <- function(input, output, session, workflowData) {
@@ -242,6 +248,13 @@ registerReferenceMappingEnrichOutputs <- function(input, output, session, workfl
             table <- if (length(rows)) do.call(rbind, rows) else data.frame(contrast = character(), protein_group = character())
             utils::write.table(table, file, sep = "\t", quote = FALSE, row.names = FALSE)
         })
+    # IA443P1-01: "reference" is selected, once, when a mapping exists for this dataset; the page starts on "imported".
+    defaulted <- FALSE
+    shiny::observeEvent(list(workflowData$reference_mapping_done, workflowData$da_analysis_results_list), {
+        if (defaulted || !referenceMappingStored(workflowData$state_manager)) return(invisible(NULL))
+        defaulted <<- TRUE
+        shiny::updateRadioButtons(session, "id_source", selected = "reference")
+    })
     # KIT-345 (P01/VAL-835): also when a mapping is made while "reference" is already selected (the default).
     shiny::observeEvent(list(input$id_source, workflowData$reference_mapping_done), {
         if (!identical(input$id_source, "reference")) return(invisible(NULL))
