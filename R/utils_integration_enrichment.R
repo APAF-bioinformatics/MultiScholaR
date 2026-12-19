@@ -3502,10 +3502,11 @@ INTEGRATION_ENRICHMENT_PLOT_COLOURS <- c(Positive = "red", Negative = "blue", Bo
 integrationEnrichmentPlotTable <- function(value) {
     terms <- as.data.frame(value$terms, stringsAsFactors = FALSE)
     if (!nrow(terms)) return(NULL)
-    place <- function(positive, negative, both = FALSE) ifelse(both, "Both", ifelse(positive, "Positive", ifelse(negative, "Negative", NA_character_)))
+    place <- function(positive, negative, both = rep(FALSE, length(positive))) ifelse(both, "Both", ifelse(positive, "Positive", ifelse(negative, "Negative", NA_character_)))
     if (identical(value$database, "string")) {
         if (!all(c("category", "termID", "termDescription", "enrichmentScore", "falseDiscoveryRate", "direction") %in% names(terms))) return(NULL)
         terms <- terms[!as.character(terms$category) %in% "Publications", , drop = FALSE]
+        if (!nrow(terms)) return(NULL)
         # top means high values only for rank direction -1, the one the tab sends; another is not read as Positive.
         top_is_positive <- isTRUE(as.integer(value$service$rank_direction %||% -1L) == -1L)
         table <- data.frame(category = as.character(terms$category), id = as.character(terms$termID),
