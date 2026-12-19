@@ -374,7 +374,9 @@ getUniprotAnnotationsFull <- function(data_tbl,
 #' @param identifiers The protein identifiers of the data (character; groups may list accessions joined by `;`), or
 #'   NULL for every accession of the FASTA table.
 #' @param fasta The FASTA table (`aa_seq_tbl_final`: `database_id`, `gene_name`), or NULL.
-#' @return The annotation table with a row for each filled accession that it did not list; its attributes are kept.
+#' @return The annotation table with a row for each filled accession that it did not list; its attributes are kept, and
+#'   attribute `fasta_named_entries` (VAL-1204) lists the accessions whose gene name came from the FASTA (those of an
+#'   earlier fill kept; empty when the FASTA named none; absent only on a table that never passed the fill).
 #' @noRd
 fillAnnotationGeneNamesFromFasta <- function(annotations, identifiers, fasta) {
   if (!is.data.frame(fasta) || !all(c("database_id", "gene_name") %in% names(fasta))) return(annotations)
@@ -384,7 +386,11 @@ fillAnnotationGeneNamesFromFasta <- function(annotations, identifiers, fasta) {
   gene <- trimws(as.character(fasta$gene_name[match(accessions, as.character(fasta$database_id))]))
   known <- !is.na(gene) & nzchar(gene)
   pairs <- data.frame(Entry = accessions[known], gene_names = gene[known], stringsAsFactors = FALSE)
-  if (!nrow(pairs)) return(annotations)
+  # VAL-1204: a table given a usable FASTA is marked, with an empty mark when the FASTA named nothing in it.
+  if (!nrow(pairs)) {
+    attr(annotations, "fasta_named_entries") <- unique(as.character(attr(annotations, "fasta_named_entries")))
+    return(annotations)
+  }
   if (!"gene_names" %in% names(annotations)) annotations$gene_names <- rep(NA_character_, nrow(annotations))
   annotations$gene_names <- as.character(annotations$gene_names)
   entry <- as.character(annotations$Entry)
@@ -396,6 +402,9 @@ fillAnnotationGeneNamesFromFasta <- function(annotations, identifiers, fasta) {
   kept <- attributes(annotations)
   if (nrow(added)) annotations <- dplyr::bind_rows(annotations, added)
   for (name in setdiff(names(kept), c("names", "row.names", "class"))) attr(annotations, name) <- kept[[name]]
+  # VAL-1204: the source of each gene name, carried to the enrichment's count.
+  attr(annotations, "fasta_named_entries") <- unique(c(as.character(kept$fasta_named_entries), entry[fill_existing],
+    added$Entry))
   annotations
 }
 

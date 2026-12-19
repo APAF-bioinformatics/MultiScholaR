@@ -575,7 +575,8 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
         qCutoff = used$q_cutoff %||% input$q_cutoff, gprofilerResults = tab$gprofiler_results,
         clusterprofilerResults = tab$clusterprofiler_results, stringdbResults = tab$stringdb_results,
         notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list, # KIT-215
-        coverageShare = omicEnrichRecordedCoverageShare(workflowData, config)) # KIT-432 plan 2c
+        coverageShare = omicEnrichRecordedCoverageShare(workflowData, config), # KIT-432 plan 2c
+        fastaGeneNames = omicEnrichRecordedFastaGeneNames(workflowData, config)) # VAL-1204
     })
 
   tab
@@ -593,6 +594,22 @@ omicEnrichRecordedCoverageShare <- function(workflowData, config) {
     readComponentMetadata(manager, reference)$config$outcomes$enrichment_coverage_share
   }, error = function(e) {
     logger::log_warn(logger::skip_formatter(paste("The enrichment's annotated share could not be read:",
+      conditionMessage(e))))
+    NULL
+  })
+}
+
+#' VAL-1204: the gene names taken from the FASTA as the run's step recorded them (`enrichment_fasta_gene_names` outcome),
+#' for the download summary; NULL when the state, the record or the outcome is absent.
+#' @noRd
+omicEnrichRecordedFastaGeneNames <- function(workflowData, config) {
+  tryCatch({
+    manager <- workflowData$state_manager
+    reference <- getWorkflowStateReference(manager, config$state_name)
+    if (is.null(reference)) return(NULL)
+    readComponentMetadata(manager, reference)$config$outcomes$enrichment_fasta_gene_names
+  }, error = function(e) {
+    logger::log_warn(logger::skip_formatter(paste("The enrichment's FASTA gene-name count could not be read:",
       conditionMessage(e))))
     NULL
   })

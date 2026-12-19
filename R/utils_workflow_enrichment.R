@@ -856,6 +856,72 @@ workflowEnrichmentUnnamedProteins <- function(da_results, contrasts_tbl, id_colu
         vapply(tables, nrow, 0L)), collapse = "; ")
 }
 
+#' The gene names taken from the FASTA per comparison on the g:Profiler route (VAL-1204, VAL-820 (1))
+#'
+#' Of the distinct gene names g:Profiler is sent, how many belong to a protein whose name the FASTA `GN=` field gave
+#' because UniProt gave none: in the query (the up and down lists of the tested rows together) and in the background (the
+#' tested rows). A name is counted once however many proteins carry it, and counts as FASTA when any protein that carries it
+#' was named by the FASTA. Which names are sent is not changed. Zero is counted as zero, and a project whose annotation
+#' cannot say is "not known", never zero.
+#' @param da_results The run's `da_results_for_enrichment`.
+#' @param contrasts_tbl The contrasts table (display names).
+#' @param annotations The annotation table the run read (before the display copy).
+#' @param fasta The workflow's FASTA table (`aa_seq_tbl_final`) or NULL.
+#' @param accession_column The DA tables' protein identifier column.
+#' @param id_column The identifier column sent to g:Profiler; the count is made for `gene_name` only.
+#' @param q_cutoff,up_cutoff,down_cutoff The run's cutoffs.
+#' @return NULL (nothing to record), or `list(outcome, counts)`: the recorded string, "<comparison>: query <n> of <m>,
+#'   background <b> of <t>" joined by "; " (or "<comparison>: not known"), and the numbers (NULL when not known) with the
+#'   comparison names.
+#' @noRd
+workflowEnrichmentFastaGeneNames <- function(da_results, contrasts_tbl, annotations, fasta, accession_column, id_column,
+    q_cutoff, up_cutoff, down_cutoff, workflow = list(aa_seq_tbl_final = fasta)) {
+    if (!identical(id_column, "gene_name")) return(NULL)
+    significance_column <- daEnrichmentColumn(da_results@da_data)
+    tables <- Filter(is.data.frame, da_results@da_data)
+    if (!length(tables)) return(NULL)
+    labels <- enrichmentContrastDisplayNames(contrasts_tbl, names(tables))
+    fasta_has_names <- is.data.frame(fasta) && all(c("database_id", "gene_name") %in% names(fasta)) &&
+        any(!is.na(fasta$gene_name) & nzchar(trimws(as.character(fasta$gene_name))))
+    if (is.null(attr(annotations, "fasta_named_entries")) && fasta_has_names) {
+        return(list(outcome = paste0(labels, ": not known", collapse = "; "), counts = NULL))
+    }
+    # the copy that labelled the DA rows: it adds the FASTA names of the accessions the project table leaves unnamed
+    entries <- as.character(attr(protDaDisplayAnnotations(annotations, workflow), "fasta_named_entries"))
+    counts <- vapply(tables, function(table) {
+        tested <- enrichmentTestedRows(table, significance_column)$rows
+        names_sent <- stripEnrichmentIdSuffix(as.character(tested[[id_column]]))
+        named <- !is.na(names_sent) & nzchar(names_sent)
+        accessions <- if (accession_column %in% names(tested)) sub("-.*", "", as.character(tested[[accession_column]])) else
+            rep(NA_character_, nrow(tested))
+        from_fasta <- named & accessions %in% entries
+        listed <- referenceMappingChanged(tested, q_cutoff, up_cutoff, down_cutoff, significance_column)
+        c(query_fasta = length(unique(names_sent[from_fasta & listed])), query = length(unique(names_sent[named & listed])),
+            background_fasta = length(unique(names_sent[from_fasta])), background = length(unique(names_sent[named])))
+    }, c(query_fasta = 0L, query = 0L, background_fasta = 0L, background = 0L))
+    list(outcome = paste(sprintf("%s: query %d of %d, background %d of %d", labels, counts["query_fasta", ],
+        counts["query", ], counts["background_fasta", ], counts["background", ]), collapse = "; "),
+        counts = list(labels = labels, counts = counts))
+}
+
+#' The on-screen sentence of the FASTA gene-name count (VAL-1204; DRAFT WORDING, the owner sets the final wording)
+#' @param found `workflowEnrichmentFastaGeneNames`' result.
+#' @noRd
+workflowEnrichmentFastaNotice <- function(found) {
+    # DRAFT WORDING (VAL-1204)
+    if (is.null(found$counts)) {
+        return(paste("The number of gene names taken from the FASTA file is not known for this project's protein",
+            "annotation, which was saved before this count existed. Save the design again to count them."))
+    }
+    counts <- found$counts$counts
+    each <- sprintf("comparison %s: %d of %d genes in your significant list, %d of %d genes tested", found$counts$labels,
+        counts["query_fasta", ], counts["query", ], counts["background_fasta", ], counts["background", ])
+    if (!any(counts[c("query_fasta", "background_fasta"), ] > 0L)) {
+        return(paste0("No gene names came from the FASTA file (", paste(each, collapse = "; "), ")."))
+    }
+    paste0("Gene names taken from the FASTA file because UniProt gave none: ", paste(each, collapse = "; "), ".")
+}
+
 #' Run the enrichment on an accepted DA manifest (KIT-107 D3)
 #'
 #' The module's manifest path at the start commit (`runProtEnrichAnalysisBody`, its setup, finalise and persist steps,
@@ -1183,7 +1249,7 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
         progress = progress, da_results = da_results, contrasts_tbl = contrasts_tbl, columns = columns,
         selected = selected, selection = selection, source_object = source_object, matching = matching,
         organism_filter = organism_filter, manager = manager, annotation_input = annotation_input,
-        annotation_origin = annotation_origin)
+        annotation_origin = annotation_origin, annotations = annotations)
 }
 
 #' The enrichment run from the kernel call on (KIT-418: the segment after the kernel): the declaration's run (identity,
@@ -1237,6 +1303,15 @@ workflowEnrichmentFinish <- function(context, process_fn) {
     if (identical(method$method, "gprofiler2")) {
         outcomes$enrichment_unnamed_proteins <- workflowEnrichmentUnnamedProteins(da_results, contrasts_tbl,
             columns$idColumn)
+        # VAL-1204 (VAL-820 (1)): how many of the gene names g:Profiler is sent came from the FASTA `GN=` field, shown
+        # once and recorded for the summary and the analysis record; zero is reported as zero.
+        fasta_found <- workflowEnrichmentFastaGeneNames(da_results, contrasts_tbl, context$annotations,
+            workflow$aa_seq_tbl_final, source_object@protein_id_column, columns$idColumn, parameters$q_cutoff,
+            parameters$up_cutoff, parameters$down_cutoff, workflow = workflow)
+        if (!is.null(fasta_found)) {
+            outcomes$enrichment_fasta_gene_names <- fasta_found$outcome
+            notify(workflowEnrichmentFastaNotice(fasta_found), "message", NULL)
+        }
     }
     results <- declared$results
     # KIT-432 (VAL-1041, VAL-1043): the annotated share of each comparison with a list, always shown, with a warning
@@ -1598,6 +1673,9 @@ replayWorkflowEnrichmentStep <- function(manager, step, parameters, manifest, co
     annotations <- if (nzchar(annotation_file) && file.exists(annotation_file)) readRDS(annotation_file) else data.frame()
     produceDIADaPublication(manager, manifest, annotations, manifest$parameters$qvalue, staged, save_assets = FALSE)
     workflow <- new.env(parent = emptyenv())
+    # VAL-1204: the project's FASTA table, as the DA's own run had it, so that the count of FASTA gene names is exact or "not known".
+    fasta_file <- if (is.null(paths$source_dir)) "" else file.path(paths$source_dir, "aa_seq_tbl_final.RDS")
+    if (nzchar(fasta_file) && file.exists(fasta_file)) workflow$aa_seq_tbl_final <- readRDS(fasta_file)
     workflow$state_manager <- manager
     workflow$contrasts_tbl <- contrasts
     workflow$tab_status <- list()
