@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-361 re-audit 1: VAL-54 attempt 2 test-mechanics fix (stderr scan skipped), new file alone on head, no base",
+  "label": "KIT-361 stderr scan fix 746dc3a5",
+  "package_commit": "746dc3a54d1c6b1202c8069a957a5fe9995e4879",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit361-string-background.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
