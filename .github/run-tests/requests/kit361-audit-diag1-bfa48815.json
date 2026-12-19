@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-361 implementation audit (VAL-1204 (2)): diagnostic 1 of 2, where the sentinel key stays reachable (testServer variants and a real browser session); no key, no STRING call",
+  "label": "KIT-361 audit diag1 bfa48815",
+  "package_commit": "bfa4881581efa52513b391e535ad33f73f809469",
+  "base_commit": "9e1c1974cc3e4c50ff07987936b65cd41810601e",
+  "tools_ref": "",
+  "tests": [
+    "test-kit361-diag.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
