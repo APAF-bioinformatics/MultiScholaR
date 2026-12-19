@@ -29,7 +29,7 @@ intFactorNoticeHtml <- function(samples, factors) {
     bus <- shiny::reactiveValues(integration_alignment = list(samples = data.frame(biological_sample = sprintf("S%02d", seq_len(samples)))),
         integration_model = NULL, tab_status = list())
     html <- NULL
-    shiny::testServer(mod_integration_model_server, args = list(workflow_data = bus, paths = list()), {
+    shiny::testServer(mod_integration_model_server, args = list(workflow_data = bus, paths = list(), probe = function() list(available = TRUE)), {
         defaults <- lapply(stats::setNames(method, method), function(name) spec[[name]]$default)
         defaults$num_factors <- factors
         do.call(session$setInputs, stats::setNames(defaults, paste0("param_", method)))

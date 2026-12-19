@@ -156,7 +156,7 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
         output$factors_notice <- shiny::renderUI({
             confirmed <- workflow_data$integration_alignment
             if (is.null(confirmed)) return(NULL)
-            factors <- tryCatch(integrationModelSettings(settings_values(), spec, texts)$num_factors, error = function(error) NULL)
+            factors <- tryCatch(integrationModelSettings(settings_values(), spec, texts)$num_factors, integration_parameters_invalid = function(error) NULL)
             limit <- integrationFactorSampleLimit(nrow(confirmed$samples), factors)
             if (is.null(limit)) return(NULL)
             shiny::div(class = "alert alert-warning", sprintf(texts[["factors_many_for_samples"]],
