@@ -20,6 +20,24 @@ omicsCyclicLoessMinimumActive <- function() {
     isTRUE(getOption("MultiScholaR.cyclic_loess_minimum", FALSE))
 }
 
+#' Warn that the between-sample method `scale` is no longer offered (VAL-1203). It still runs, so that records, replays
+#' and scripts that name it reproduce; it is only withdrawn from the menus.
+#' @param method The between-sample method the run uses.
+#' @return `TRUE` when a warning was raised, invisibly.
+#' @noRd
+warnOmicsScaleNormalisationNotOffered <- function(method) {
+    if (!identical(method, "scale")) {
+        return(invisible(FALSE))
+    }
+    # DRAFT WORDING (VAL-1203)
+    rlang::warn(paste(
+        "The 'scale' (median absolute value) normalisation is no longer offered, and is run here only because this",
+        "record or script names it. It divides each sample's log2 values by one factor, which rescales fold changes;",
+        "it was designed for log-ratios centred at zero, not for log2 intensities. Cyclic loess, quantile or None",
+        "are the choices offered."), class = "omics_normalisation_scale_not_offered")
+    invisible(TRUE)
+}
+
 #' Refuse cyclic loess on an assay with too few features (KIT-145).
 #'
 #' "Features at the point of the fit": `limma::normalizeCyclicLoess` (method "fast") fits one curve per sample through
@@ -62,8 +80,8 @@ checkOmicsCyclicLoessMinimum <- function(assay_matrix, assay_name, feature_noun)
                 feature_noun
             ),
             i = paste(
-                "Choose another between-sample method under 'Normalization Method' (Quantile, Scale (Median Absolute Values)",
-                "or None) and run the normalisation again."
+                "Choose another between-sample method under 'Normalization Method' (Quantile or None)",
+                "and run the normalisation again." # DRAFT WORDING (VAL-1203)
             )
         ),
         class = "omics_cyclic_loess_too_few_features",

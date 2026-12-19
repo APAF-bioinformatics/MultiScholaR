@@ -899,7 +899,7 @@ test_that("the norm group holds today's values for lipid and metab, trx has one 
         # KIT-172: plain log2 (offset 0) is the default; the tab no longer offers the field.
         expect_identical(norm$panels$log2$offset, 0)
         expect_identical(norm$panels$between_sample$methods, c("Cyclic Loess" = "cyclicloess", "Quantile" = "quantile",
-            "Scale (Median Absolute Values)" = "scale", "None" = "none"))
+            "None" = "none"))
         expect_identical(norm$panels$between_sample$default, "cyclicloess")
         expect_identical(norm$panels$ruv_iii[c("modes", "default", "percentage", "k")], list(
             # KIT-294 (VAL-458): RUV off is the pre-selected mode for the 0.9.1 alpha; Automatic is no longer labelled
@@ -2073,7 +2073,7 @@ test_that("KIT-120 W2: proteomics' norm group holds its tab's values (mod_prot_n
     expect_identical(norm$module_id, "normalization")
     expect_identical(names(norm$panels), c("aesthetics", "between_sample", "ruv_iii", "actions", "export", "s4_download"))
     expect_identical(norm$panels$between_sample[c("methods", "default")], list(methods = c("Cyclic Loess" = "cyclicloess",
-        "Quantile" = "quantile", "Scale (Median Absolute Values)" = "scale", "None" = "none"), default = "cyclicloess"))
+        "Quantile" = "quantile", "None" = "none"), default = "cyclicloess"))
     expect_identical(norm$panels$ruv_iii[c("modes", "default", "percentage", "k", "noun")], list(
         modes = c("Automatic" = "automatic", "Manual (advanced users)" = "manual",
             "Skip RUV (troublesome datasets)" = "skip"), default = "automatic", percentage = 5, k = NULL, noun = "Proteins"))

@@ -41,13 +41,20 @@ mod_prot_qc_protein_normalisation_ui <- function(id) {
           shiny::p("Optionally normalise the DPC-quantified log2 protein matrix between samples. The limpa workflow carries the quantified matrix unchanged (none)."),
           shiny::hr(),
           shiny::selectInput(ns("norm_method"), "Normalisation method",
-            # KIT-116 (P-02 interim): the values are unchanged; quantile and scale say they are approximate here (F-23).
+            # KIT-116 (P-02 interim): the values are unchanged; quantile says it is approximate here (F-23; scale withdrawn, VAL-1203).
             choices = c("None (limpa default)" = "none", "Cyclic loess" = "cyclicloess",
-              "Quantile (approximate on limpa)" = "quantile", "Scale (median absolute value; approximate on limpa)" = "scale"),
+              "Quantile (approximate on limpa)" = "quantile"),
             selected = "none", width = "100%"),
           shiny::helpText("The method and the resulting state are recorded; none commits the quantified matrix unchanged."),
-          shiny::helpText(paste("Quantile and scale are applied to the DPC-quantified matrix without rescaling its standard errors,",
-            "so their DA results are approximate.")),
+          shiny::helpText(paste("Quantile is applied to the DPC-quantified matrix without rescaling its standard errors,",
+            "so its DA results are approximate.")),
+          # DRAFT WORDING (VAL-1203): what each choice estimates.
+          shiny::helpText(paste("Cyclic loess makes the typical protein of similar intensity the same in every sample, and quantile",
+            "makes the whole distribution the same, so the fold changes are changes relative to the typical protein. None",
+            "leaves the intensities as measured; the fold changes are then changes in measured intensity. Reading them as changes",
+            "in the amount of the protein assumes that the amount loaded and the instrument's response did not differ",
+            "systematically between your groups; with equal total protein loaded, they are changes in the protein's share of",
+            "the total protein. Your data alone cannot tell you which of the two applies.")),
           shiny::hr(),
           shiny::div(
             shiny::actionButton(ns("apply_protein_normalisation"), "Apply", class = "btn-primary", width = "48%"),

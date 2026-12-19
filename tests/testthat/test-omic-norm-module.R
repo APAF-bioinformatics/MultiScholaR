@@ -104,9 +104,11 @@ omicNormUiParts <- function(ui) {
 
 # The frozen values between the markers are the dump's (MULTISCHOLAR_KIT105_W1_DUMP), pasted.
 # OMIC_NORM_FROZEN_UI_START
+# VAL-1203 (norm-choices-1203): the lipid and metab `html` digests were re-frozen from the runner (50393812807 for the removed
+# Scale entry; 50408286312 for the ITSD checkbox help and the KIT-293 between-sample help); they were f15c0d5c... and b7866271....
 omicNormFrozenUi <- list(
     lipid = list(
-        html = "f15c0d5ced4406f5a1c29abbce750080eebee235dbed5aa20b2a35a904468a40",
+        html = "72386803ff69aa3a09545d0fa73a45aa6d4ab7ddb4cab24dfca0eff4aa808b10",
         inputs = c(
             "norm-adaptive_k_penalty", "norm-apply_correlation_filter", "norm-apply_itsd",
             "norm-auto_percentage_max", "norm-auto_percentage_min", "norm-color_variable",
@@ -144,7 +146,7 @@ omicNormFrozenUi <- list(
             "ITSD Selection", "RUV QC", "PCA", "PC1/PC2 box plots", "RLE", "Correlation",
             "Correlation Filtering", "Log")),
     metab = list(
-        html = "b786627165e2393606c6a738d2f2df2208447c269600a2579388f453c7b6820c",
+        html = "e0c425a11c4bd8971cd02bca144cac8e39ce3177bd6256c58b2234bd339ee463",
         inputs = c(
             "norm-adaptive_k_penalty", "norm-apply_correlation_filter", "norm-apply_itsd",
             "norm-auto_percentage_max", "norm-auto_percentage_min", "norm-color_variable",

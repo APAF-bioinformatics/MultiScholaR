@@ -26,6 +26,7 @@ setMethod(f="normaliseBetweenSamples"
                                                                       , "cyclicloess")
 
             theObject <- updateParamInObject(theObject, "normalisation_method")
+            warnOmicsScaleNormalisationNotOffered(normalisation_method) # VAL-1203
 
             # Create wide format data frame then convert to matrix (exactly like protein version)
             temp_peptide_wide <- peptide_data |>
