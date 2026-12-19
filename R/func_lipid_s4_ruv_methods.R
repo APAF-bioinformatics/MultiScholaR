@@ -423,8 +423,8 @@ setMethod(
         log_info("Starting RUV-III C Varying correction for lipids.")
         log_info("Parameters (Resolved):")
         log_info(sprintf("  - RUV Grouping Variable: %s", ruv_grouping_variable_final))
-        log_info(sprintf("  - RUV Number K (k): Type '%s' (Value(s) resolved per assay)", class(ruv_number_k_resolved)))
-        log_info(sprintf("  - Control Features (ctrl): Type '%s' (Value(s) resolved per assay)", class(ctrl_resolved)))
+        log_info(sprintf("  - RUV Number K (k): Type '%s' (Value(s) resolved per assay)", paste(class(ruv_number_k_resolved), collapse = ", ")))
+        log_info(sprintf("  - Control Features (ctrl): Type '%s' (Value(s) resolved per assay)", paste(class(ctrl_resolved), collapse = ", ")))
 
         if (!is.list(assay_list)) {
             assay_list <- list(assay_list)
@@ -487,7 +487,7 @@ setMethod(
 
             # Validate k_assay
             if (!is.numeric(k_assay) || length(k_assay) != 1 || is.na(k_assay) || k_assay < 0) {
-                log_warn(sprintf("Assay '%s': Invalid K value resolved (%s). Must be a non-negative integer. Skipping.", assay_name, k_assay), .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Invalid K value resolved (%s). Must be a non-negative integer. Skipping.", assay_name, paste(k_assay, collapse = ", ")), .logr = TRUE)
                 return(NULL)
             }
             k_assay <- as.integer(k_assay) # Ensure integer

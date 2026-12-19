@@ -211,12 +211,12 @@ setMethod(
                     # Check 1a: Named list/vector provided - try to match name
                     if (assay_name %in% names(percentage_as_neg_ctrl)) {
                         percentage_to_use_for_assay <- percentage_as_neg_ctrl[[assay_name]]
-                        log_info(sprintf("   Assay '%s': Using percentage from named argument: %s", assay_name, percentage_to_use_for_assay), .logr = TRUE)
+                        log_info(sprintf("   Assay '%s': Using percentage from named argument: %s", assay_name, paste(percentage_to_use_for_assay, collapse = ", ")), .logr = TRUE)
                     }
                 } else if (is.vector(percentage_as_neg_ctrl) && is.null(names(percentage_as_neg_ctrl)) && length(percentage_as_neg_ctrl) == length(assay_list)) {
                     # Check 1b: Unnamed vector of correct length provided - use position
                     percentage_to_use_for_assay <- percentage_as_neg_ctrl[[i]]
-                    log_info(sprintf("   Assay '%s': Using percentage from positional argument: %s", assay_name, percentage_to_use_for_assay), .logr = TRUE)
+                    log_info(sprintf("   Assay '%s': Using percentage from positional argument: %s", assay_name, paste(percentage_to_use_for_assay, collapse = ", ")), .logr = TRUE)
                 } else if (is.numeric(percentage_as_neg_ctrl) && length(percentage_as_neg_ctrl) == 1) {
                     # Check 1c: Single numeric value provided
                     percentage_to_use_for_assay <- percentage_as_neg_ctrl
@@ -230,7 +230,7 @@ setMethod(
                     theObject, "percentage_as_neg_ctrl",
                     default_value = 10
                 ) # Generic key, hardcoded default 10
-                log_info(sprintf("   Assay '%s': Using percentage from config/default: %s", assay_name, percentage_to_use_for_assay), .logr = TRUE)
+                log_info(sprintf("   Assay '%s': Using percentage from config/default: %s", assay_name, paste(percentage_to_use_for_assay, collapse = ", ")), .logr = TRUE)
                 # Update object args only if we resolved from config/default
                 # Avoid overwriting if a specific value was passed via function arg
                 if (is.null(percentage_as_neg_ctrl)) { # Only update args if function call arg was NULL
@@ -240,7 +240,7 @@ setMethod(
 
             # Validate the resolved percentage
             if (!is.numeric(percentage_to_use_for_assay) || length(percentage_to_use_for_assay) != 1 || is.na(percentage_to_use_for_assay) || percentage_to_use_for_assay < 0 || percentage_to_use_for_assay > 100) {
-                log_warn(sprintf("   Assay '%s': Invalid percentage resolved (%s). Must be numeric between 0 and 100. Skipping assay.", assay_name, percentage_to_use_for_assay), .logr = TRUE)
+                log_warn(sprintf("   Assay '%s': Invalid percentage resolved (%s). Must be numeric between 0 and 100. Skipping assay.", assay_name, paste(percentage_to_use_for_assay, collapse = ", ")), .logr = TRUE)
                 return(NULL)
             }
 
@@ -265,7 +265,7 @@ setMethod(
                     theObject, "num_neg_ctrl",
                     default_value = default_num_neg_ctrl
                 ) # Generic key
-                log_info(sprintf("   Assay '%s': Using num_neg_ctrl from config/calculated default: %s", assay_name, num_neg_ctrl_assay), .logr = TRUE)
+                log_info(sprintf("   Assay '%s': Using num_neg_ctrl from config/calculated default: %s", assay_name, paste(num_neg_ctrl_assay, collapse = ", ")), .logr = TRUE)
                 # Update object args only if resolved from config/default and function arg was NULL/invalid
                 if (is.null(num_neg_ctrl) || !(is.numeric(num_neg_ctrl) && length(num_neg_ctrl) == 1 && !is.na(num_neg_ctrl) && num_neg_ctrl >= 0)) {
                     theObject <- updateParamInObject(theObject, "num_neg_ctrl")
@@ -273,7 +273,7 @@ setMethod(
             }
             # Validate the resolved num_neg_ctrl
             if (!is.numeric(num_neg_ctrl_assay) || length(num_neg_ctrl_assay) != 1 || is.na(num_neg_ctrl_assay) || num_neg_ctrl_assay < 0) {
-                log_warn(sprintf("   Assay '%s': Invalid num_neg_ctrl resolved (%s). Must be non-negative integer. Skipping assay.", assay_name, num_neg_ctrl_assay), .logr = TRUE)
+                log_warn(sprintf("   Assay '%s': Invalid num_neg_ctrl resolved (%s). Must be non-negative integer. Skipping assay.", assay_name, paste(num_neg_ctrl_assay, collapse = ", ")), .logr = TRUE)
                 return(NULL)
             }
             # Ensure integer
