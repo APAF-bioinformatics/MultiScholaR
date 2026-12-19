@@ -3476,7 +3476,7 @@ integrationReplayEnrichment <- function(manager, recorded, mode = c("recorded", 
 
 # --- The Enrichment tab's plot and its saved files (VAL-1215 (3)) ---
 
-# DRAFT FOR THE OWNER (audit of feat-int-enrich-plot, C-1): how many terms the plot draws, the same for STRING, KEGG and
+# VAL-1219 (3): N = 10, the owner's decision (audit of feat-int-enrich-plot, C-1): how many terms the plot draws, the same for STRING, KEGG and
 # Reactome. The per-omic module offers no setting for it, so the tab offers none. The threshold and the word cut are the
 # per-omic STRING plot's (`plotStringDbEnrichmentResults`: `fdr_threshold = 0.05`, `word_limit = 7`).
 INTEGRATION_ENRICHMENT_PLOT_TOP_TERMS <- 10L
