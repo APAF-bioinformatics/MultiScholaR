@@ -28,6 +28,9 @@ RSTUDIO_PANDOC="$bundle/pandoc"
 MSR_DIAMOND="$bundle/diamond/diamond"
 PATH=/usr/bin:/bin
 MSR_BUNDLE="$bundle"
+# VAL-1214 (APP-08): the bundled fontconfig reads the bundle's font configuration (Liberation Sans, shipped in
+# fonts/), not the host's /etc/fonts.
+if [ -f "$bundle/fonts/fonts.conf" ]; then FONTCONFIG_FILE="$bundle/fonts/fonts.conf"; export FONTCONFIG_FILE; fi
 export RHOME R_LIBS_USER R_LIBS_SITE RETICULATE_PYTHON PYTHONNOUSERSITE RSTUDIO_PANDOC \
     MSR_DIAMOND PATH MSR_BUNDLE
 

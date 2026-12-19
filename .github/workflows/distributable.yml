@@ -517,6 +517,13 @@ jobs:
           bash packaging/verify/linux-bare-container.sh none "$MOVED" "/srv/any where/msr app" check-diamond.R \
             2>&1 | tee "$OUT/check-diamond.log"
 
+      - name: "Check: the bundled fonts; a cairo_pdf and a ggsave pdf drawn with sans embed Liberation Sans (VAL-1214; bare ubuntu:22.04, network off)"
+        if: ${{ !cancelled() && steps.move.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          bash packaging/verify/linux-bare-container.sh none "$MOVED" "/srv/any where/msr app" check-fonts.R \
+            2>&1 | tee "$OUT/check-fonts.log"
+
       # ------------------------------------------------ stage full: the shell, the archive, the install
       - uses: actions/setup-node@v4
         if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && steps.check.outcome == 'success' }}

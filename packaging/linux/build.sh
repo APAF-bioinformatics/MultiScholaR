@@ -129,12 +129,14 @@ diamond)
     "$BUNDLE/diamond/diamond" version
     ;;
 assemble)
+    # VAL-1214 (APP-08): the Liberation fonts that assemble.sh copies into the bundle.
+    sudo apt-get install -y --no-install-recommends fonts-liberation
     MSR_LDPATHS_ORIGINAL="$OUT/ldpaths.original" bash packaging/linux/assemble.sh "$r_prefix/lib/R" "$BUNDLE" 2>&1 | tee "$OUT/assemble.log"
     sudo rm -rf "$r_prefix"
     {
         echo "### Linux bundle, size (MiB)"
         echo '```'
-        for part in "" /R /R/library /python /syslib /pandoc /diamond; do du -sm "$BUNDLE$part"; done
+        for part in "" /R /R/library /python /syslib /pandoc /diamond /fonts; do du -sm "$BUNDLE$part"; done
         echo "files: $(find "$BUNDLE" -type f | wc -l)"
         echo "largest R packages:"; du -sm "$BUNDLE"/R/library/* | sort -rn | sed -n 1,12p
         echo '```'

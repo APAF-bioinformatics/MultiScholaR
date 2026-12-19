@@ -1,0 +1,33 @@
+# VAL-1214 (APP-08): the bundled fonts in a bare container (network off, the bundle read-only under a path with
+# spaces): the launcher points FONTCONFIG_FILE at the bundle's fonts.conf, the Liberation files and their licence are in
+# the bundle, and a cairo_pdf drawn with the generic family "sans" embeds Liberation Sans, as does a ggplot2 figure
+# saved with ggsave. Prints `VAL1214 <field> <value>` lines; exits 1 when a check fails.
+arguments <- commandArgs(trailingOnly = TRUE)
+bundle <- arguments[[1L]]
+conf <- Sys.getenv("FONTCONFIG_FILE")
+cat(sprintf("VAL1214 fontconfig_file %s\n", conf))
+files <- list.files(file.path(bundle, "fonts", "liberation"), pattern = "^Liberation(Sans|Serif|Mono)-.*[.]ttf$")
+cat(sprintf("VAL1214 liberation_files %d\n", length(files)))
+licence <- file.path(bundle, "fonts", "LICENSE-liberation-fonts.txt")
+licence_ok <- file.exists(licence) && any(grepl("open font license", readLines(licence, warn = FALSE), ignore.case = TRUE))
+cat(sprintf("VAL1214 licence_names_ofl %s\n", licence_ok))
+embeddedFonts <- function(path) {
+    bytes <- readBin(path, "raw", file.size(path))
+    text <- rawToChar(bytes[bytes != as.raw(0L)], multiple = FALSE)
+    unique(regmatches(text, gregexpr("/BaseFont */[A-Za-z+-]+", text, useBytes = TRUE))[[1L]])
+}
+pdf_path <- tempfile(fileext = ".pdf")
+grDevices::cairo_pdf(pdf_path)
+plot.new()
+text(0.5, 0.5, "sans", family = "sans")
+grDevices::dev.off()
+direct <- embeddedFonts(pdf_path)
+cat(sprintf("VAL1214 cairo_pdf_fonts %s\n", paste(direct, collapse = " ")))
+ggsave_path <- tempfile(fileext = ".pdf")
+ggplot2::ggsave(ggsave_path, ggplot2::ggplot(data.frame(x = 1:3, y = 1:3), ggplot2::aes(x, y)) + ggplot2::geom_point() +
+    ggplot2::theme(text = ggplot2::element_text(family = "sans")), device = grDevices::cairo_pdf, width = 3, height = 3)
+gg <- embeddedFonts(ggsave_path)
+cat(sprintf("VAL1214 ggsave_fonts %s\n", paste(gg, collapse = " ")))
+ok <- identical(conf, file.path(bundle, "fonts", "fonts.conf")) && length(files) >= 12L && licence_ok &&
+    length(direct) > 0L && all(grepl("LiberationSans", direct)) && length(gg) > 0L && all(grepl("LiberationSans", gg))
+if (!ok) quit(status = 1L)

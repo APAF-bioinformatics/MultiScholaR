@@ -1,0 +1,22 @@
+# VAL-1214 (APP-08): the Linux bundle's font configuration (packaging/linux/fonts/fonts.conf) resolves the generic
+# family "sans" to Liberation Sans. The check against the built bundle is packaging/verify/check-fonts.R.
+
+test_that("the bundle's fonts.conf resolves sans and Helvetica to Liberation Sans on Linux", {
+    skip_if_not(identical(Sys.info()[["sysname"]], "Linux"), "Linux only")
+    skip_if(!nzchar(Sys.which("fc-match")), "fc-match is not installed")
+    conf <- testthat::test_path("..", "..", "packaging", "linux", "fonts", "fonts.conf")
+    skip_if_not(file.exists(conf), "the packaging folder is not part of the installed package")
+    host_fonts <- "/usr/share/fonts/truetype/liberation"
+    skip_if_not(dir.exists(host_fonts) && length(list.files(host_fonts, "^LiberationSans-")) > 0L,
+        "fonts-liberation is not installed on this host")
+
+    folder <- withr::local_tempdir()
+    file.copy(conf, file.path(folder, "fonts.conf"))
+    file.symlink(host_fonts, file.path(folder, "liberation"))
+    withr::local_envvar(FONTCONFIG_FILE = file.path(folder, "fonts.conf"), XDG_CACHE_HOME = withr::local_tempdir())
+
+    for (family in c("sans", "sans-serif", "Helvetica", "Arial")) {
+        match <- system2("fc-match", c(shQuote(family), "-f", shQuote("%{family}")), stdout = TRUE, stderr = FALSE)
+        expect_identical(match, "Liberation Sans", info = family)
+    }
+})

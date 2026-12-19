@@ -133,3 +133,16 @@ grep 'not found' "$ldd_out" | sort -u || true
 
 # 4. The launcher.
 install -m 0755 "$here/Rscript" "$bundle/bin/Rscript"
+
+# 5. Fonts (VAL-1214, APP-08): Liberation Sans, Serif and Mono (fonts-liberation, SIL Open Font License 1.1)
+#    with the package's copyright and licence file, and the font configuration the launcher points
+#    FONTCONFIG_FILE at, so exported figures use Liberation Sans on every Linux host.
+font_source="${MSR_FONT_SOURCE:-/usr/share/fonts/truetype/liberation}"
+licence_source="${MSR_FONT_LICENCE:-/usr/share/doc/fonts-liberation/copyright}"
+mkdir -p "$bundle/fonts/liberation"
+cp -L "$font_source"/LiberationSans-*.ttf "$font_source"/LiberationSerif-*.ttf "$font_source"/LiberationMono-*.ttf "$bundle/fonts/liberation/"
+cp -L "$licence_source" "$bundle/fonts/LICENSE-liberation-fonts.txt"
+grep -qi "open font license" "$bundle/fonts/LICENSE-liberation-fonts.txt" ||
+    { echo "the Liberation fonts' licence file does not name the SIL Open Font License" >&2; exit 1; }
+install -m 0644 "$here/fonts/fonts.conf" "$bundle/fonts/fonts.conf"
+echo "== fonts: $(ls "$bundle/fonts/liberation" | wc -l) Liberation files"
