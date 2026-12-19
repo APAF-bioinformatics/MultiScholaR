@@ -1,0 +1,34 @@
+{
+  "requested_by": "Checkpoint full suite gating tester build 3: v0.9-staging dffdc1f25 (merges VAL-1218..1228) vs last passing checkpoint 573090331; one process per file plus R CMD check. VAL-54 rerun 1 (requested_by too long).",
+  "label": "checkpoint-full-dffdc1f25-r2",
+  "package_commit": "dffdc1f2520e701a89ee213f562707311d5b3001",
+  "base_commit": "5730903315e84892ec8750b1dcb01f44c7fc9024",
+  "tools_ref": "",
+  "tests": "all",
+  "shards": 20,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 280,
+    "test-kit277-resave-carried-through.R": 90,
+    "test-kit266-limpa-combined-qc-figure.R": 90,
+    "test-prot-norm-core.R": 90,
+    "test-gui-entry-proteomics.R": 120,
+    "test-gui-entry-lipidomics.R": 120,
+    "test-gui-entry-metabolomics.R": 120,
+    "test-gui-entry-transcriptomics.R": 120,
+    "test-prot-missing-value-counts.R": 60,
+    "test-prot-norm-input-current.R": 60,
+    "test-kit129-run-path.R": 60,
+    "test-e2e-trx-journey.R": 120,
+    "test-e2e-proteomics-dia-limpa.R": 120
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
