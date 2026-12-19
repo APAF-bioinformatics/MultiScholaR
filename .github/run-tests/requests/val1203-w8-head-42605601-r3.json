@@ -1,0 +1,22 @@
+{
+  "requested_by": "VAL-1214 (3) W8: after merge of staging 63ea70be3 and the gui-entry oracle hash (fix-none-help-w8)",
+  "label": "val1203 W8 none help, head vs staging 63ea70be, run 3",
+  "package_commit": "42605601c8bd53a37bc04fa0138815f9d1b9b7bf",
+  "base_commit": "63ea70be3ce638ba188896d522b04938b1428b15",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-proteomics.R",
+    "test-omic-qc-module.R",
+    "test-val1203-norm-choices.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
