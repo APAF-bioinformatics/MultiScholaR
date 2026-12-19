@@ -13,8 +13,12 @@ licence_ok <- file.exists(licence) && any(grepl("open font license", readLines(l
 cat(sprintf("VAL1214 licence_names_ofl %s\n", licence_ok))
 embeddedFonts <- function(path) {
     bytes <- readBin(path, "raw", file.size(path))
-    text <- rawToChar(bytes[bytes != as.raw(0L)], multiple = FALSE)
-    unique(regmatches(text, gregexpr("/BaseFont */[A-Za-z+-]+", text, useBytes = TRUE))[[1L]])
+    bytes[bytes == as.raw(0L)] <- as.raw(32L)
+    text <- iconv(rawToChar(bytes), "latin1", "ASCII", sub = " ")
+    found <- regmatches(text, gregexpr("(BaseFont|FontName) */[A-Za-z0-9+-]+", text))[[1L]]
+    cat(sprintf("VAL1214 pdf_bytes %d font_mentions %d liberationsans_mentions %d\n", length(bytes), length(found),
+        lengths(regmatches(text, gregexpr("LiberationSans", text)))))
+    unique(sub("^(BaseFont|FontName) */", "", found))
 }
 pdf_path <- tempfile(fileext = ".pdf")
 grDevices::cairo_pdf(pdf_path)
