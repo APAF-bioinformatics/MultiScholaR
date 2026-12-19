@@ -3473,3 +3473,124 @@ integrationReplayEnrichment <- function(manager, recorded, mode = c("recorded", 
     rownames(out) <- NULL
     out
 }
+
+# --- The Enrichment tab's plot and its saved files (VAL-1215 (3)) ---
+
+# The per-omic STRING plot's own defaults (`plotStringDbEnrichmentResults`: `top_n_terms = 5`, `fdr_threshold = 0.05`,
+# `word_limit = 7`), read from that function's signature in R/func_multiomics_enrich_stringdb_reporting_helpers.R. The
+# per-omic module offers no setting for them, so the tab offers none either.
+INTEGRATION_ENRICHMENT_PLOT_TOP_TERMS <- 5L
+INTEGRATION_ENRICHMENT_PLOT_FDR <- 0.05
+INTEGRATION_ENRICHMENT_PLOT_WORDS <- 7L
+
+#' The terms the plot draws, in the columns `plotEnrichmentBarplot` reads (VAL-1215 (3))
+#'
+#' The adapter between the integration term tables and the package's per-omic bar plot. STRING: the rows of the category
+#' "Publications" are left out (as the record leaves them out), then per category the five terms of largest enrichment
+#' score (ties by FDR) with an FDR below 0.05, as `plotStringDbEnrichmentResults` keeps them; STRING's `direction` gives the
+#' group (top: Positive, bottom: Negative, both ends: Both). KEGG and Reactome: the five of smallest adjusted p-value
+#' below 0.05, the test's own direction (Up: Positive, Down: Negative; the pre-ranked test's sign of NES). The term's label
+#' is its description (at most seven words) with its category beside it.
+#' @param value The enrichment product (`database`, `terms`).
+#' @return A data frame (`term`, `qvalue`, `gene_set`, `category`), or NULL when no term remains.
+#' @noRd
+integrationEnrichmentPlotTable <- function(value) {
+    terms <- as.data.frame(value$terms, stringsAsFactors = FALSE)
+    if (!nrow(terms)) return(NULL)
+    group <- function(positive, negative) ifelse(positive, "Positive", ifelse(negative, "Negative", "Both"))
+    if (identical(value$database, "string")) {
+        if (!all(c("category", "termDescription", "enrichmentScore", "falseDiscoveryRate", "direction") %in% names(terms))) return(NULL)
+        terms <- terms[!as.character(terms$category) %in% "Publications", , drop = FALSE]
+        table <- data.frame(category = as.character(terms$category), description = as.character(terms$termDescription),
+            qvalue = as.numeric(terms$falseDiscoveryRate), order = -as.numeric(terms$enrichmentScore),
+            gene_set = group(terms$direction %in% "top", terms$direction %in% "bottom"), stringsAsFactors = FALSE)
+    } else {
+        if (!all(c("Description", "p.adjust") %in% names(terms))) return(NULL)
+        positive <- if ("Direction" %in% names(terms)) terms$Direction %in% "Up" else if ("NES" %in% names(terms)) terms$NES > 0 else FALSE
+        negative <- if ("Direction" %in% names(terms)) terms$Direction %in% "Down" else if ("NES" %in% names(terms)) terms$NES < 0 else FALSE
+        table <- data.frame(category = integrationEnrichmentDatabaseName(value$database), description = as.character(terms$Description),
+            qvalue = as.numeric(terms$p.adjust), order = as.numeric(terms$p.adjust), gene_set = group(positive, negative),
+            stringsAsFactors = FALSE)
+    }
+    table <- table[!is.na(table$qvalue) & table$qvalue < INTEGRATION_ENRICHMENT_PLOT_FDR, , drop = FALSE]
+    if (!nrow(table)) return(NULL)
+    table <- table[order(table$category, table$order, table$qvalue, table$description, method = "radix"), , drop = FALSE]
+    table <- table[stats::ave(seq_len(nrow(table)), table$category, FUN = seq_along) <= INTEGRATION_ENRICHMENT_PLOT_TOP_TERMS, , drop = FALSE]
+    words <- strsplit(table$description, " ", fixed = TRUE)
+    short <- vapply(words, function(x) if (length(x) > INTEGRATION_ENRICHMENT_PLOT_WORDS) {
+        paste(c(utils::head(x, INTEGRATION_ENRICHMENT_PLOT_WORDS), "..."), collapse = " ")
+    } else paste(x, collapse = " "), "")
+    table$term <- paste0(short, " [", table$category, "]")
+    table$qvalue <- pmax(table$qvalue, .Machine$double.xmin)
+    table[c("term", "qvalue", "gene_set", "category")]
+}
+
+#' The enrichment bar plot of one stored result (VAL-1215 (3)): `plotEnrichmentBarplot`, the per-omic plot, drawn from the
+#' product's table (no service call). Its colours, bar order, duplicate rule and axis are that function's.
+#' @param value The enrichment product.
+#' @return A ggplot, or NULL when no term passes (`integrationEnrichmentPlotTable`).
+#' @noRd
+integrationEnrichmentPlot <- function(value, texts = integrationGuiTexts()) {
+    table <- integrationEnrichmentPlotTable(value)
+    if (is.null(table)) return(NULL)
+    plot <- plotEnrichmentBarplot(table[c("term", "qvalue", "gene_set")], legend_title = texts[["enrich_plot_legend"]])
+    plot + ggplot2::labs(title = sprintf(texts[["enrich_plot_title"]], value$factor, value$view,
+        integrationEnrichmentDatabaseName(value$database)))
+}
+
+#' Write one enrichment's terms table and its plot, as PDF and PNG, into staged folders (VAL-1215 (3)). The STRING table is
+#' written as the record keeps it (the short columns, without the Publications rows and the member lists).
+#' @param value The enrichment product.
+#' @param name The files' base name.
+#' @param tables_dir,plots_dir The folders.
+#' @return `list(tables, figures)`: the files written.
+#' @noRd
+integrationEnrichmentWriteFiles <- function(value, name, tables_dir, plots_dir, texts = integrationGuiTexts()) {
+    terms <- as.data.frame(value$terms)
+    if (identical(value$database, "string")) terms <- integrationRecordStringTerms(terms)$rows
+    table <- file.path(tables_dir, paste0(name, ".tsv"))
+    utils::write.table(terms, table, sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
+    plot <- integrationEnrichmentPlot(value, texts)
+    figures <- character()
+    if (!is.null(plot)) {
+        height <- min(max(2.5 + 0.3 * nrow(plot$data), 4), 24)
+        figures <- file.path(plots_dir, paste0(name, c(".pdf", ".png")))
+        for (path in figures) ggplot2::ggsave(path, plot, width = 10, height = height, units = "in", dpi = 300, bg = "white")
+    }
+    checkWorkflowFigureFiles(c(table, figures), "the enrichment files were not written")
+    list(tables = table, figures = figures)
+}
+
+INTEGRATION_ENRICHMENT_LABEL <- "integration-enrichment"
+
+#' Save one enrichment run's terms table and plot to the project (VAL-1215 (3)), through the owner's action-output
+#' publication and into the folders the Results tab saves to (`results/integration/mofa/{tables,plots}`), as
+#' `integrationSaveResults` does. The plot is drawn from the stored answer; no service is called.
+#' @param manager The integration owner.
+#' @param run `runIntegrationEnrichment`'s value.
+#' @param paths `project_dirs$integration`.
+#' @return `list(tables, figures, tables_dir, plots_dir)`: the file names and the folders.
+#' @noRd
+integrationSaveEnrichment <- function(manager, run, paths, texts = integrationGuiTexts()) {
+    value <- run$run$value
+    entry <- run$entry
+    destinations <- list(mofa_tables_dir = paths$mofa_tables_dir %||% file.path(paths$results_dir, "mofa", "tables"),
+        mofa_plots_dir = paths$mofa_plots_dir %||% file.path(paths$results_dir, "mofa", "plots"))
+    for (dir in destinations) dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+    name <- gsub("[^A-Za-z0-9_-]", "_", paste0("enrichment_", integrationEnrichmentKey(entry$factor, entry$view, entry$database,
+        entry$settings$test, entry$settings$adjust_ruv_factors)))
+    identity <- digest::digest(list(schema = "multischolar.integration_enrichment_export.v1", run = entry$reference$entity_id,
+        name = name, top = INTEGRATION_ENRICHMENT_PLOT_TOP_TERMS, fdr = INTEGRATION_ENRICHMENT_PLOT_FDR), algo = "sha256")
+    display <- withWorkflowStateScope(manager, function() {
+        if (is.null(manager$.context$experiment_paths) && is.character(paths$source_dir)) {
+            manager$.context$experiment_paths <- list(source_dir = paths$source_dir)
+        }
+        publishWorkflowActionOutputs(manager, getWorkflowStateReference(manager), INTEGRATION_ENRICHMENT_LABEL, destinations,
+            function(staging) withWorkflowShortStaging(staging, function(staged) {
+                written <- integrationEnrichmentWriteFiles(value, name, staged$mofa_tables_dir, staged$mofa_plots_dir, texts)
+                list(completed = TRUE, tables = basename(written$tables), figures = basename(written$figures))
+            }, "the enrichment files could not be copied into the project's staging folder"),
+            identity = identity)
+    })
+    c(display, list(tables_dir = destinations$mofa_tables_dir, plots_dir = destinations$mofa_plots_dir))
+}

@@ -121,6 +121,12 @@ mod_integration_enrichment_ui <- function(id) {
         testid(shiny::actionButton(ns("run"), texts[["enrich_run"]], class = "btn-primary", icon = shiny::icon("play")),
             "integration-enrichment-run"),
         testid(shiny::uiOutput(ns("result")), "integration-enrichment-result"),
+        shiny::h4(texts[["enrich_plot_heading"]]),
+        testid(shiny::uiOutput(ns("plot_note")), "integration-enrichment-plot-note"),
+        testid(shiny::plotOutput(ns("plot"), height = "420px"), "integration-enrichment-plot"),
+        testid(shiny::actionButton(ns("save"), texts[["enrich_save"]], icon = shiny::icon("floppy-disk")),
+            "integration-enrichment-save"),
+        testid(shiny::uiOutput(ns("save_status")), "integration-enrichment-save-status"),
         shiny::h4(texts[["enrich_terms_heading"]]),
         shiny::div(`data-testid` = "integration-enrichment-terms", DT::DTOutput(ns("terms")))))
 }
@@ -172,7 +178,7 @@ integrationEnrichmentRequest <- function(input, has_reference = TRUE) {
 mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = integrationGuiTexts(),
     query = integrationStringRankedEnrichment, download = integrationEnrichmentDownload, withProgressFn = shiny::withProgress) {
     shiny::moduleServer(id, function(input, output, session) {
-        state <- shiny::reactiveValues(model = NULL, run = NULL, error = NULL, mapping = NULL, download_error = NULL)
+        state <- shiny::reactiveValues(model = NULL, run = NULL, error = NULL, mapping = NULL, download_error = NULL, saved = NULL)
         # KIT-361: the tab's background tasks (one at a time: the STRING query or the download).
         bg <- integrationEnrichBackgroundState(session)
         shiny::observeEvent(input$enrich_cancel, endIntegrationEnrich(bg), ignoreInit = TRUE)
@@ -189,6 +195,7 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
             # KIT-361: a STRING query for the old model is stopped; its answer is not kept.
             endIntegrationEnrich(bg, "stale", kind = "run")
             state$run <- NULL
+            state$saved <- NULL
             state$error <- NULL
             workflow_data$integration_enrichment <- NULL
             model <- workflow_data$integration_model
@@ -332,6 +339,7 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
         # The run's acceptance: what the tab keeps of a finished run, for the synchronous and the background route alike.
         accept <- function(run) {
             state$run <- run
+            state$saved <- NULL
             workflow_data$integration_enrichment <- list(model = workflow_data$integration_model$reference$entity_id,
                 entry = integrationEnrichmentKey(run$entry$factor, run$entry$view, run$entry$database, run$entry$settings$test,
                     run$entry$settings$adjust_ruv_factors))
@@ -393,6 +401,37 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
             run <- state$run
             shiny::req(!is.null(run))
             DT::datatable(as.data.frame(run$run$value$terms), rownames = FALSE, options = list(pageLength = 15, scrollX = TRUE))
+        })
+        # VAL-1215 (3): the plot of the stored answer (no service call) and its save with the table.
+        output$plot_note <- shiny::renderUI({
+            run <- state$run
+            if (is.null(run)) return(NULL)
+            shiny::p(shiny::em(texts[[if (is.null(integrationEnrichmentPlotTable(run$run$value))) "enrich_plot_none" else
+                "enrich_plot_note"]]))
+        })
+        output$plot <- shiny::renderPlot({
+            run <- state$run
+            shiny::req(!is.null(run))
+            plot <- integrationEnrichmentPlot(run$run$value, texts)
+            shiny::req(!is.null(plot))
+            plot
+        })
+        shiny::observeEvent(input$save, {
+            state$saved <- NULL
+            run <- state$run
+            manager <- workflow_data$state_manager
+            if (is.null(run) || is.null(manager)) return()
+            state$saved <- tryCatch(c(integrationSaveEnrichment(manager, run, paths, texts), list(failed = FALSE)),
+                error = function(error) c(integrationRefusalText(error, texts), list(failed = TRUE)))
+        })
+        output$save_status <- shiny::renderUI({
+            saved <- state$saved
+            if (is.null(saved)) return(NULL)
+            if (isTRUE(saved$failed)) {
+                return(integrationRefusalUi(sprintf(texts[["save_refused"]], saved$sentence), saved$detail, texts = texts))
+            }
+            shiny::div(class = "alert alert-success", sprintf(texts[["enrich_saved"]], length(saved$tables), length(saved$figures),
+                saved$tables_dir, saved$plots_dir))
         })
         shiny::reactive(state$run)
     })

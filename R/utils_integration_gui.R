@@ -1008,6 +1008,16 @@ integrationGuiTexts <- function() {
             "database only, not across factors, data sets or databases."),
         enrich_none = "No term or pathway passed the threshold.",
         enrich_terms_heading = "Enriched terms and pathways",
+        # VAL-1215 (3), DRAFT WORDING FOR THE OWNER (VAL-41): the enrichment plot and its save. %s: factor, data set, database.
+        enrich_plot_heading = "Enrichment plot",
+        enrich_plot_title = "%s, %s: enriched terms (%s)",
+        enrich_plot_legend = "Direction",
+        enrich_plot_note = paste("The plot shows, for each category, the five terms with the largest enrichment score (STRING) or the",
+            "smallest adjusted p-value (KEGG, Reactome) among those with an adjusted p-value below 0.05; STRING's Publications are left out.",
+            "The table below lists every term returned."),
+        enrich_plot_none = "No term has an adjusted p-value below 0.05, so there is no plot.",
+        enrich_save = "Save the table and the plot",
+        enrich_saved = "Saved %d table and %d figure files: tables in %s, figures in %s.",
         # KIT-183 (VAL-51, VAL-53; proposed wording, VAL-41: the owner edits before release). The numbers in brackets
         # are the simulation's measured rates (docs/qa/workflow-execution/kit/kit-183/results.md), written in as constants.
         # VAL-115 (4): the permutation notes take the number of reorderings chosen (%s; their literal % doubled), and every
