@@ -1,0 +1,26 @@
+{
+  "requested_by": "fix-refmap-worker audit corrections C1-C4 on the merge head: head vs base with R CMD check",
+  "label": "refmap worker corrections head vs base",
+  "package_commit": "e54588dfc557c4d2ae28d89ca4f45f040effe697",
+  "base_commit": "001df7c173ab3820e093a837cec3cecddd08a8ea",
+  "tools_ref": "",
+  "tests": [
+    "test-val-refmap-worker-options.R",
+    "test-run-packaged-application.R",
+    "test-workflow-execution.R",
+    "test-reference-mapping-gui.R",
+    "test-reference-mapping-enrichment.R",
+    "test-kit290-worker-result-write-failure.R",
+    "test-integration-input-transcriptomics.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
