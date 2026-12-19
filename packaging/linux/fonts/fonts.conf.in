@@ -4,9 +4,12 @@
      fills in the two absolute paths (@FONTDIR@, @CACHEDIR@; the bundle can sit anywhere, and fontconfig 2.13's
      relative directories found no fonts), writes the result to the user's cache folder at every start and
      points FONTCONFIG_FILE at it, so the bundled fontconfig no longer reads the host's /etc/fonts (whose newer
-     syntax it cannot parse) and the figure font does not depend on the host. Liberation Sans (SIL Open Font
-     License 1.1, shipped beside this file) answers the generic names R's devices ask for. Only the bundle's own
-     font folder is searched. Edits to this file change the bundle's tests (packaging/verify/check-fonts.R). -->
+     syntax it cannot parse) and the font R draws with does not depend on the host. Liberation Sans, Serif and Mono
+     (SIL Open Font License 1.1, shipped beside this file) answer the names R's devices ask for; any other family
+     gets Liberation Sans. Only the bundle's own font folder is searched and there is no fallback to host fonts
+     (decision D-1): characters outside Latin, Greek, Cyrillic and Hebrew (for example Chinese, Japanese, Arabic,
+     Devanagari, emoji, check marks) draw as empty boxes. Applies to the devices that use fontconfig (Cairo, ragg and
+     systemfonts), not to grDevices::pdf. Edits to this file change the bundle's tests (packaging/verify/check-fonts.R). -->
 <fontconfig>
   <dir>@FONTDIR@</dir>
   <cachedir>@CACHEDIR@</cachedir>
@@ -34,4 +37,31 @@
     <family>monospace</family>
     <prefer><family>Liberation Mono</family></prefer>
   </alias>
+  <alias binding="same">
+    <family>times</family>
+    <prefer><family>Liberation Serif</family></prefer>
+  </alias>
+  <alias binding="same">
+    <family>Times New Roman</family>
+    <prefer><family>Liberation Serif</family></prefer>
+  </alias>
+  <alias binding="same">
+    <family>courier</family>
+    <prefer><family>Liberation Mono</family></prefer>
+  </alias>
+  <alias binding="same">
+    <family>Courier New</family>
+    <prefer><family>Liberation Mono</family></prefer>
+  </alias>
+  <alias binding="same">
+    <family>mono</family>
+    <prefer><family>Liberation Mono</family></prefer>
+  </alias>
+  <alias binding="same">
+    <family>Symbol</family>
+    <prefer><family>Liberation Sans</family></prefer>
+  </alias>
+  <match target="pattern">
+    <edit name="family" mode="append_last"><string>Liberation Sans</string></edit>
+  </match>
 </fontconfig>

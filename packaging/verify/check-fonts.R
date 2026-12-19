@@ -1,7 +1,7 @@
 # VAL-1214 (APP-08): the bundled fonts in a bare container (network off, the bundle read-only under a path with
 # spaces): the launcher points FONTCONFIG_FILE at the bundle's fonts.conf, the Liberation files and their licence are in
 # the bundle, and a cairo_pdf drawn with the generic family "sans" embeds Liberation Sans, as does a ggplot2 figure
-# saved with ggsave. Prints `VAL1214 <field> <value>` lines; exits 1 when a check fails.
+# saved with ggsave using device = cairo_pdf (not the app's grDevices::pdf path); systemfonts (the png path) and serif are checked too. Prints `VAL1214 <field> <value>` lines; exits 1 when a check fails.
 arguments <- commandArgs(trailingOnly = TRUE)
 bundle <- arguments[[1L]]
 conf <- Sys.getenv("FONTCONFIG_FILE")
@@ -36,6 +36,21 @@ ggplot2::ggsave(ggsave_path, ggplot2::ggplot(data.frame(x = 1:3, y = 1:3), ggplo
 gg <- embeddedFonts(ggsave_path)
 cat(sprintf("VAL1214 ggsave_fonts %s\n", paste(gg, collapse = " ")))
 cat(sprintf("VAL1214 cache_files %s\n", paste(list.files(dirname(conf), recursive = TRUE), collapse = " ")))
-ok <- nzchar(conf) && file.exists(conf) && grepl(file.path(bundle, "fonts", "liberation"), paste(readLines(conf, warn = FALSE), collapse = "\n"), fixed = TRUE) && length(files) >= 12L && licence_ok &&
+# serif: a cairo_pdf drawn with family "serif" embeds Liberation Serif (aliases in fonts.conf.in)
+serif_path <- tempfile(fileext = ".pdf")
+grDevices::cairo_pdf(serif_path)
+plot.new()
+text(0.5, 0.5, "serif", family = "serif")
+grDevices::dev.off()
+serif <- embeddedFonts(serif_path)
+cat(sprintf("VAL1214 cairo_pdf_serif_fonts %s\n", paste(serif, collapse = " ")))
+# the png path (ragg, Shiny plots) asks systemfonts, which reads the same fontconfig
+matched <- tryCatch(systemfonts::match_fonts("sans")$path, error = function(e) conditionMessage(e))
+cat(sprintf("VAL1214 systemfonts_sans %s\n", paste(matched, collapse = " ")))
+matched_serif <- tryCatch(systemfonts::match_fonts("serif")$path, error = function(e) conditionMessage(e))
+cat(sprintf("VAL1214 systemfonts_serif %s\n", paste(matched_serif, collapse = " ")))
+systemfonts_ok <- identical(unname(matched), file.path(bundle, "fonts", "liberation", "LiberationSans-Regular.ttf")) &&
+    identical(unname(matched_serif), file.path(bundle, "fonts", "liberation", "LiberationSerif-Regular.ttf"))
+ok <- systemfonts_ok && length(serif) > 0L && all(grepl("LiberationSerif", serif)) && nzchar(conf) && file.exists(conf) && grepl(file.path(bundle, "fonts", "liberation"), paste(readLines(conf, warn = FALSE), collapse = "\n"), fixed = TRUE) && length(files) >= 12L && licence_ok &&
     length(direct) > 0L && all(grepl("LiberationSans", direct)) && length(gg) > 0L && all(grepl("LiberationSans", gg))
 if (!ok) quit(status = 1L)

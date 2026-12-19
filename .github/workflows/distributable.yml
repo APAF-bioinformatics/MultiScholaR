@@ -662,6 +662,7 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
           grep -q "Exec=\"$dest/multischolar\"" "$XDG_DATA_HOME/applications/multischolar.desktop"
           grep -q '/usr/bin/which' "$dest/THIRD-PARTY-NOTICES.txt" && echo "the notices name the /usr/bin/which requirement (M25)"
+          grep -q 'Liberation' "$dest/THIRD-PARTY-NOTICES.txt" && echo "the notices name the Liberation fonts (VAL-1214)" || { echo "::error::the notices do not name the Liberation fonts (VAL-1214)"; exit 1; }
           cd "$RUNNER_TEMP"
           rm -rf "$RUNNER_TEMP/unpack" "$RUNNER_TEMP/dist"
           test ! -e "$MOVED" && test ! -e "$GITHUB_WORKSPACE/packaging/electron/runtime" && test ! -e "$GITHUB_WORKSPACE/packaging/electron/dist" && test ! -e "$ARCHIVE"

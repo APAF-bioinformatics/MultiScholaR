@@ -136,7 +136,10 @@ install -m 0755 "$here/Rscript" "$bundle/bin/Rscript"
 
 # 5. Fonts (VAL-1214, APP-08): Liberation Sans, Serif and Mono (fonts-liberation2, 2.x, SIL Open Font License 1.1)
 #    with the package's copyright and licence file, and the font configuration the launcher points
-#    FONTCONFIG_FILE at, so exported figures use Liberation Sans on every Linux host.
+#    FONTCONFIG_FILE at, so figures drawn through fontconfig (Cairo, ragg, systemfonts) use Liberation Sans on every
+#    Linux launch route; PDFs written by grDevices::pdf name Helvetica without embedding it and are not affected. The
+#    bundle's fonts are the only ones R sees (no fallback to host fonts): characters outside Latin, Greek, Cyrillic and
+#    Hebrew draw as empty boxes.
 font_source="${MSR_FONT_SOURCE:-/usr/share/fonts/truetype/liberation2}"
 licence_source="${MSR_FONT_LICENCE:-/usr/share/doc/fonts-liberation2/copyright}"
 mkdir -p "$bundle/fonts/liberation"
@@ -145,4 +148,6 @@ cp -L "$licence_source" "$bundle/fonts/LICENSE-liberation-fonts.txt"
 grep -qi "open font license" "$bundle/fonts/LICENSE-liberation-fonts.txt" ||
     { echo "the Liberation fonts' licence file does not name the SIL Open Font License" >&2; exit 1; }
 install -m 0644 "$here/fonts/fonts.conf.in" "$bundle/fonts/fonts.conf.in"
+dpkg-query -W -f '${Package}\t${Version}\n' fonts-liberation2 > "$bundle/fonts/PACKAGE.tsv"
+cat "$bundle/fonts/PACKAGE.tsv"
 echo "== fonts: $(ls "$bundle/fonts/liberation" | wc -l) Liberation files"

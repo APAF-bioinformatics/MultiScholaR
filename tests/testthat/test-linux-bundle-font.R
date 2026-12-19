@@ -1,7 +1,7 @@
 # VAL-1214 (APP-08): the Linux bundle's font configuration (packaging/linux/fonts/fonts.conf.in, filled in as the launcher does) resolves the generic
 # family "sans" to Liberation Sans. The check against the built bundle is packaging/verify/check-fonts.R.
 
-test_that("the bundle's fonts.conf resolves sans and Helvetica to Liberation Sans on Linux", {
+test_that("the bundle's fonts.conf resolves R's font names to the Liberation faces on Linux", {
     skip_if_not(identical(Sys.info()[["sysname"]], "Linux"), "Linux only")
     skip_if(!nzchar(Sys.which("fc-match")), "fc-match is not installed")
     template <- testthat::test_path("..", "..", "packaging", "linux", "fonts", "fonts.conf.in")
@@ -18,10 +18,14 @@ test_that("the bundle's fonts.conf resolves sans and Helvetica to Liberation San
         readLines(template, warn = FALSE), fixed = TRUE), fixed = TRUE), file.path(folder, "fonts.conf"))
     withr::local_envvar(FONTCONFIG_FILE = file.path(folder, "fonts.conf"))
 
-    for (family in c("sans", "sans-serif", "Helvetica", "Arial")) {
+    expected <- c(sans = "Liberation Sans", "sans-serif" = "Liberation Sans", Helvetica = "Liberation Sans",
+        Arial = "Liberation Sans", Symbol = "Liberation Sans", "no such family" = "Liberation Sans",
+        serif = "Liberation Serif", times = "Liberation Serif", "Times New Roman" = "Liberation Serif",
+        monospace = "Liberation Mono", mono = "Liberation Mono", courier = "Liberation Mono", "Courier New" = "Liberation Mono")
+    for (family in names(expected)) {
         match <- system2("fc-match", c(shQuote(family), "-f", shQuote("%{family}\\n")), stdout = TRUE, stderr = TRUE)
         listing <- system2("fc-list", stdout = TRUE, stderr = TRUE)
-        expect_identical(match, "Liberation Sans",
+        expect_identical(match, unname(expected[[family]]),
             info = paste(family, "in", host_fonts, "; config", Sys.getenv("FONTCONFIG_FILE"), "; fc-list:", paste(utils::head(listing, 3L), collapse = " | ")))
     }
 })

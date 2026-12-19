@@ -184,7 +184,8 @@ test_that("inside the bundle a systemd unit also gets the bundle's environment, 
     bundle <- c(MSR_BUNDLE = "/opt/msr", RHOME = "/opt/msr/R", LD_LIBRARY_PATH = "/opt/msr/syslib",
         R_LIBS_USER = "/opt/msr/R/no-user-library", R_LIBS_SITE = "/opt/msr/R/no-site-library",
         RETICULATE_PYTHON = "/opt/msr/python/bin/python3", PYTHONNOUSERSITE = "1", RSTUDIO_PANDOC = "/opt/msr/pandoc",
-        PATH = "/usr/bin:/bin", LANG = "C.UTF-8", LC_CTYPE = "C.UTF-8", LC_ALL = NA)
+        PATH = "/usr/bin:/bin", LANG = "C.UTF-8", LC_CTYPE = "C.UTF-8", LC_ALL = NA,
+        FONTCONFIG_FILE = "/home/u/.cache/multischolar/fonts.conf")
     root <- withr::local_tempdir()
     plain <- serviceArguments(root = root)$args
     inside <- serviceArguments(bundle, root = root)$args
@@ -192,7 +193,8 @@ test_that("inside the bundle a systemd unit also gets the bundle's environment, 
         "--setenv=R_LIBS_USER=/opt/msr/R/no-user-library", "--setenv=R_LIBS_SITE=/opt/msr/R/no-site-library",
         "--setenv=RETICULATE_PYTHON=/opt/msr/python/bin/python3", "--setenv=PYTHONNOUSERSITE=1",
         "--setenv=RSTUDIO_PANDOC=/opt/msr/pandoc", "--setenv=MSR_BUNDLE=/opt/msr", "--setenv=PATH=/usr/bin:/bin",
-        "--setenv=LANG=C.UTF-8", "--setenv=LC_CTYPE=C.UTF-8")
+        "--setenv=LANG=C.UTF-8", "--setenv=LC_CTYPE=C.UTF-8",
+        "--setenv=FONTCONFIG_FILE=/home/u/.cache/multischolar/fonts.conf")
     # The same vector with the bundle's values inserted just before the command (the bundled R/bin/Rscript).
     expect_identical(inside, append(plain, added, after = match(file.path(R.home("bin"), "Rscript"), plain) - 1L))
     expect_false(any(startsWith(inside, "--setenv=LC_ALL=")))
