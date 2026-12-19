@@ -255,7 +255,7 @@ registerReferenceMappingEnrichOutputs <- function(input, output, session, workfl
         defaulted <<- TRUE
         shiny::updateRadioButtons(session, "id_source", selected = "reference")
     })
-    # KIT-345 (P01/VAL-835): also when a mapping is made while "reference" is already selected (the default).
+    # KIT-345 (P01/VAL-835): also when a mapping is made while "reference" is already selected.
     shiny::observeEvent(list(input$id_source, workflowData$reference_mapping_done), {
         if (!identical(input$id_source, "reference")) return(invisible(NULL))
         taxon <- referenceMappingTaxon(workflowData$state_manager)

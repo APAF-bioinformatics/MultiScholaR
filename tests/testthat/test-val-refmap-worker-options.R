@@ -57,3 +57,57 @@ test_that("the enrichment identifier choice starts on the imported accessions; a
     testthat::local_mocked_bindings(readReferenceMapping = function(manager) NULL)
     expect_false(referenceMappingStored(list()))
 })
+
+test_that("the worker entry applies the passed options before it computes", {
+    withr::local_options(MultiScholaR.reference_mapping = NULL, MultiScholaR.ruv_design_panel = NULL)
+    directory <- withr::local_tempdir()
+    seen <- new.env(parent = emptyenv())
+    testthat::local_mocked_bindings(
+        workflowExecutionBuildIdentity = function() strrep("f", 64),
+        workflowActionSpec = function(operation) list(compute = "omics"),
+        computeWorkflowOmicsAction = function(request) {
+            seen$enabled <- referenceMappingEnabled()
+            seen$panel <- getOption("MultiScholaR.ruv_design_panel")
+            list()
+        }, .package = "MultiScholaR")
+    request <- list(schema = 1L, build = workflowExecutionBuildIdentity(), operation = "refmap_operation",
+        token = list(request_id = "wfx-refmap"), directory = directory)
+    path <- file.path(directory, "request.rds")
+    writeWorkflowExecutionMessage(path, request)
+    withr::with_envvar(c(MULTISCHOLAR_WORKFLOW_WORKER = "1", MULTISCHOLAR_OPT_REFERENCE_MAPPING = "TRUE",
+        MULTISCHOLAR_OPT_RUV_DESIGN_PANEL = "TRUE"),
+        suppressWarnings(suppressMessages(utils::capture.output(
+            try(workflowWorkerMain(c(path, digest::digest(file = path, algo = "sha256"))), silent = TRUE)))))
+    expect_true(seen$enabled)
+    expect_true(seen$panel)
+})
+
+test_that("the enrichment tab selects the reference identifiers once, after a mapping is stored", {
+    withr::local_options(MultiScholaR.reference_mapping = TRUE)
+    manager <- k167Owner()
+    updates <- new.env(parent = emptyenv())
+    updates$selected <- character()
+    testthat::local_mocked_bindings(updateRadioButtons = function(session = NULL, inputId, label = NULL, choices = NULL,
+        selected = NULL, ...) updates$selected <- c(updates$selected, paste(inputId, selected)), .package = "shiny")
+    workflow_data <- shiny::reactiveValues(state_manager = manager, reference_mapping_done = NULL,
+        da_analysis_results_list = NULL, enrichment_reference_mapping = NULL)
+    shiny::testServer(function(input, output, session) {
+        registerReferenceMappingEnrichOutputs(input, output, session, workflow_data)
+    }, {
+        session$flushReact()
+        expect_length(updates$selected, 0L)
+        mapping <- data.frame(strain_accession = "s1", reference_accession_used = "r1", map_status = "one_to_one",
+            stringsAsFactors = FALSE)
+        record <- data.frame(field = "mapping_sha256", value = "x", stringsAsFactors = FALSE)
+        withDIAStateScope(manager, function() {
+            saveWorkflowOwnedValue(mapping, "reference_mapping", manager)
+            saveWorkflowOwnedValue(record, "reference_mapping_record", manager)
+        })
+        workflow_data$reference_mapping_done <- Sys.time()
+        session$flushReact()
+        expect_identical(updates$selected, "id_source reference")
+        workflow_data$reference_mapping_done <- Sys.time() + 1
+        session$flushReact()
+        expect_identical(updates$selected, "id_source reference")
+    })
+})
