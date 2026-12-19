@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-361 A361-10 / D361-B: the runner timing job against staging 1caca4d3, attempt 2 of 3 (attempt 1: helper sourcing failed before any measurement); no key, STRING mocked",
+  "label": "KIT-361 timing 6e43e7d2 on 1caca4d3",
+  "package_commit": "6e43e7d29819b5d38425ae73c16cb23db7bd995e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/kit361-timing/timing.R",
+      "args": [
+        "kit361-timing-out"
+      ],
+      "env": {},
+      "out": "kit361-timing-out",
+      "out_pattern": "\\.tsv$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
