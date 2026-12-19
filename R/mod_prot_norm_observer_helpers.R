@@ -314,7 +314,7 @@ restoreProtNormTabState <- function(session, workflowData, normData) {
     # protein QC step's method, which the classic selector may not offer).
     if (isTRUE(metadata$normalization_method %in% omicGuiProteomicsNorm()$panels$between_sample$methods))
       shiny::updateSelectInput(session, "norm_method", selected = metadata$normalization_method)
-    noticeProtNormScaleNoLongerOffered(metadata$normalization_method, normalised = normalized_active)
+    noticeProtNormScaleNoLongerOffered(metadata$normalization_method, normalised = normalized_active || "protein_normalised" %in% active_history)
     invisible(NULL)
   })
 }

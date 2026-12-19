@@ -124,3 +124,31 @@ test_that("VAL-1203 correction: reopening a classic proteomics project recorded 
   expect_false(noticeProtNormScaleNoLongerOffered("scale", showFn = show, normalised = FALSE))
   expect_length(shown, 1L)
 })
+
+test_that("VAL-1203 R1-b: a restored session passes `normalised` for a limpa project that ended QC, a classic normalised one, and not otherwise", {
+  seen <- list()
+  run <- function(history, workflow_type) {
+    captured <- NULL
+    testthat::local_mocked_bindings(
+      withDIAStateScope = function(manager, operation) operation(),
+      getDIAStateReference = function(...) NULL,
+      diaStateHistory = function(manager) history,
+      resolveDIAStateValue = function(context, reference) list(normalization_method = "scale"),
+      noticeProtNormScaleNoLongerOffered = function(method, showFn, normalised = TRUE) {
+        captured <<- list(method = method, normalised = normalised)
+        invisible(FALSE)
+      }
+    )
+    bus <- new.env()
+    bus$ruv_run_failed <- FALSE
+    bus$state_manager <- list(workflow_type = workflow_type, .context = list(native_metadata_reference = "metadata"))
+    normData <- list2env(list(plot_refresh_trigger = 0L))
+    suppressMessages(suppressWarnings(restoreProtNormTabState(NULL, bus, normData)))
+    captured
+  }
+  limpa <- run(c("raw_data_s4", "peptide_count_filtered", "protein_normalised"), "DIA_LIMPA")
+  expect_identical(limpa$method, "scale")
+  expect_true(limpa$normalised)
+  expect_true(run(c("raw_data_s4", "normalized"), "DIA")$normalised)
+  expect_false(run(c("raw_data_s4", "peptide_count_filtered"), "DIA")$normalised)
+})
