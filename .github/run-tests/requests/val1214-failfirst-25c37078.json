@@ -1,0 +1,20 @@
+{
+  "requested_by": "VAL-1214 fix-mofa-factor-warning: fail-first, tests-only commit (no implementation)",
+  "label": "val1214 fail-first tests only",
+  "package_commit": "25c37078f7d3d38373e82eb9dd32535d60bd8051",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-factor-sample-limit.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

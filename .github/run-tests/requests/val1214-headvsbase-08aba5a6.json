@@ -1,0 +1,33 @@
+{
+  "requested_by": "VAL-1214 fix-mofa-factor-warning: head versus staging base, new file, integration GUI/record/model tests, R CMD check",
+  "label": "val1214 head vs base",
+  "package_commit": "08aba5a6f6631afc7e460586384464d0779ae98a",
+  "base_commit": "185a730e067ec2d4b8b1900a075def51caaee9dc",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-factor-sample-limit.R",
+    "test-integration-gui.R",
+    "test-integration-record.R",
+    "test-integration-record-mofa.R",
+    "test-integration-model-tab-mofa.R",
+    "test-integration-model.R",
+    "test-integration-results.R",
+    "test-integration-results-mofa.R",
+    "test-integration-outputs.R",
+    "test-integration-outputs-mofa.R",
+    "test-kit240-integration-default.R",
+    "test-val1206-integration-record-fields.R",
+    "test-kit348-integration-output-defects.R",
+    "test-kit349-integration-support.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
