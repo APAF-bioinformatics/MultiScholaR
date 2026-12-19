@@ -1,0 +1,20 @@
+{
+  "requested_by": "U-1 fail-first: the new lineage test alone on staging 573090331 code (tests-only branch, never merged); must fail by assertion",
+  "label": "U-1 fail-first fix-u1-tests-only 3c4df35f",
+  "package_commit": "3c4df35fa9b27bf18e1dfaca8adc3f57f636f26f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-u1-da-recommit-lineage.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
