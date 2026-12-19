@@ -1,0 +1,20 @@
+{
+  "requested_by": "F-04 implementer: the new placeholder test alone on staging 573090331 plus the test file (fail-first)",
+  "label": "F-04 tests-only fail-first",
+  "package_commit": "89f18643acb8d784c55fa795a597c3e09d8c66c1",
+  "base_commit": "none",
+  "tests": [
+    "test-f04-log-placeholders.R"
+  ],
+  "shards": 1,
+  "check": false,
+  "tools_ref": "",
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
