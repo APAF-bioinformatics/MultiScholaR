@@ -1,0 +1,23 @@
+{
+  "requested_by": "VAL-1214 fix-mofa-factor-warning: audit corrections C1-C4, head vs staging base",
+  "label": "val1214 corrections head vs base",
+  "package_commit": "29f7181001d14896415e463e477c484ed47a8972",
+  "base_commit": "185a730e067ec2d4b8b1900a075def51caaee9dc",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-factor-sample-limit.R",
+    "test-kit240-integration-default.R",
+    "test-integration-record.R",
+    "test-integration-gui.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
