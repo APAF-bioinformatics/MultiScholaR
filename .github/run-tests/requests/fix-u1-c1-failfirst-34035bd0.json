@@ -1,0 +1,20 @@
+{
+  "requested_by": "U-1 correction C1 fail-first: the correction pass's test file on the d5e54fbe0 code (disposable branch, never merged); the both-modes test must fail by assertion",
+  "label": "U-1 C1 fail-first on d5e54fbe0 code 34035bd0",
+  "package_commit": "34035bd09e03bd3bd79407f4869fe7fad66ebec7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-u1-da-recommit-lineage.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

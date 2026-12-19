@@ -1,0 +1,29 @@
+{
+  "requested_by": "U-1 correction pass: head 6189e1cb vs base 573090331: the U-1 file, integration-input files, record files, plus R CMD check",
+  "label": "U-1 correction head 6189e1cb vs base 573090331",
+  "package_commit": "6189e1cb250282285b29dae547ed5a7c2907e0cc",
+  "base_commit": "5730903315e84892ec8750b1dcb01f44c7fc9024",
+  "tools_ref": "",
+  "tests": [
+    "test-u1-da-recommit-lineage.R",
+    "test-workflow-integration-input.R",
+    "test-integration-input-lipid-metab.R",
+    "test-integration-input-transcriptomics.R",
+    "test-kit228-integration-input-refused-save.R",
+    "test-dia-limpa-ruv-rules.R",
+    "test-val1206-integration-record-fields.R",
+    "test-integration-record.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
