@@ -517,6 +517,13 @@ jobs:
           bash packaging/verify/linux-bare-container.sh none "$MOVED" "/srv/any where/msr app" check-diamond.R \
             2>&1 | tee "$OUT/check-diamond.log"
 
+      - name: "Check: the bundled fonts; a cairo_pdf and a ggsave pdf drawn with sans embed Liberation Sans (VAL-1214; bare ubuntu:22.04, network off)"
+        if: ${{ !cancelled() && steps.move.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          bash packaging/verify/linux-bare-container.sh none "$MOVED" "/srv/any where/msr app" check-fonts.R \
+            2>&1 | tee "$OUT/check-fonts.log"
+
       # ------------------------------------------------ stage full: the shell, the archive, the install
       - uses: actions/setup-node@v4
         if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && steps.check.outcome == 'success' }}
@@ -655,6 +662,7 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
           grep -q "Exec=\"$dest/multischolar\"" "$XDG_DATA_HOME/applications/multischolar.desktop"
           grep -q '/usr/bin/which' "$dest/THIRD-PARTY-NOTICES.txt" && echo "the notices name the /usr/bin/which requirement (M25)"
+          grep -q 'Liberation' "$dest/THIRD-PARTY-NOTICES.txt" && echo "the notices name the Liberation fonts (VAL-1214)" || { echo "::error::the notices do not name the Liberation fonts (VAL-1214)"; exit 1; }
           cd "$RUNNER_TEMP"
           rm -rf "$RUNNER_TEMP/unpack" "$RUNNER_TEMP/dist"
           test ! -e "$MOVED" && test ! -e "$GITHUB_WORKSPACE/packaging/electron/runtime" && test ! -e "$GITHUB_WORKSPACE/packaging/electron/dist" && test ! -e "$ARCHIVE"

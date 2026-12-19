@@ -93,6 +93,14 @@ if (file.exists(syslib)) {
     }
 }
 
+fonts <- file.path(bundle, "fonts", "PACKAGE.tsv")
+if (file.exists(fonts)) {
+    font_row <- strsplit(readLines(fonts, n = 1L, warn = FALSE), "\t", fixed = TRUE)[[1L]]
+    component("fonts (Ubuntu 22.04)", "Liberation Sans, Serif and Mono", sprintf("%s %s", font_row[[1L]], font_row[[2L]]),
+        "SIL-OFL-1.1 (fonts/LICENSE-liberation-fonts.txt)",
+        sprintf("https://launchpad.net/ubuntu/+source/%s/%s", font_row[[1L]], font_row[[2L]]))
+}
+
 if (!is.null(python$CPython)) {
     component("Python", "CPython", python$CPython, "PSF-2.0",
         sprintf("https://www.python.org/ftp/python/%s/Python-%s.tgz", python$CPython, python$CPython))
