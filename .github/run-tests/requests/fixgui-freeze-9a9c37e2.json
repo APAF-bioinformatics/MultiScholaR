@@ -1,0 +1,27 @@
+{
+  "requested_by": "fix-gui-entry-oracles: re-dump the prot_dia and prot_dia_limpa gui-entry oracles on the runner (freeze mode) for staging 696203b5; attempt 1 of 3",
+  "label": "gui-entry prot_dia oracle freeze 9a9c37e2",
+  "package_commit": "9a9c37e279fa65816ff4ff77c3eb9bde770dfbd8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/fix-gui-entry-freeze.R",
+      "args": [],
+      "env": {},
+      "out": "fixgui-out",
+      "out_pattern": "\\.json$",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
