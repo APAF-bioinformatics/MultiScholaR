@@ -736,7 +736,9 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
     }
     step_defaults <- unique(vapply(steps, function(step) step$defaults_sha256, character(1)))
     record <- list(schema = "multischolar.analysis_record.v1", generated_at = format(now, "%Y-%m-%dT%H:%M:%OS3%z"),
-        workflow = snapshot$workflow_type %||% NA_character_,
+        # VAL-1206 APP-04: an integration store never sets a data-type workflow, so the state class's "LFQ" default is not
+        # recorded for it; the record says it is an integration record (the field is read by nothing).
+        workflow = if (identical(context$omic_type, "integration")) "integration" else snapshot$workflow_type %||% NA_character_,
         omic_type = context$omic_type %||% "proteomics", # KIT-070: the owner's omic (the replay's directories)
         store_identity = list(project_id = context$store$identity$project_id %||% NA_character_,
             workflow_id = context$store$identity$workflow_id %||% NA_character_),

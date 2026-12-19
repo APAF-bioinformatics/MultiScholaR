@@ -435,6 +435,12 @@ integrationInputDifferential <- function(view, ids, comparisons, source, model, 
         tables = stats::setNames(list(table), view))
 }
 
+#' The comparison id of a manifest's differential analysis (VAL-1206 APP-09): `name=expression` (`Sera_vs_RPMI=groupSera-groupRPMI`)
+#' in every omic's manifest, so that the ids of two omics read alike.
+#' @param name The comparison's name. @param expression Its contrast expression.
+#' @noRd
+integrationInputComparisonId <- function(name, expression) paste0(trimws(name), "=", trimws(expression))
+
 #' The reason the item is missing when the store's DA is not current (KIT-436): plain words.
 #' @param status `none` or `stale` (`workflowDaResultStatus()`).
 #' @noRd
@@ -769,7 +775,10 @@ writeIntegrationInput <- function(dir, manifest, samples, matrices, features, no
     manifest$files <- stats::setNames(lapply(written, function(name) {
         digest::digest(file = file.path(staging, name), algo = "sha256")
     }), written)
-    manifest$software <- list(package = "MultiScholaR", version = as.character(utils::packageVersion("MultiScholaR")))
+    # VAL-1206 APP-09: the commit the install was made from and the build identity, beside the version (null when unknown).
+    identity <- workflowSoftwareIdentity()
+    manifest$software <- list(package = "MultiScholaR", version = as.character(utils::packageVersion("MultiScholaR")),
+        commit = identity$source_commit, build = identity$build)
     manifest$written_at <- format(now, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
     jsonlite::write_json(manifest, file.path(staging, INTEGRATION_INPUT_MANIFEST), auto_unbox = TRUE, pretty = TRUE,
         digits = NA, null = "null", na = "null")

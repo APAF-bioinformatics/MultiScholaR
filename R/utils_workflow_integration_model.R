@@ -1129,6 +1129,10 @@ integrationAlignedValue <- function(final, plan, present, runs, views, summary, 
         views_present = unname(vapply(kept, function(name) sum(vapply(present, function(p) name %in% p, logical(1))),
             integer(1))),
         stringsAsFactors = FALSE, row.names = NULL)
+    # VAL-1206 APP-01: the declared batch sits beside the group in the sample table (and so in the saved design file and
+    # the record); no column when no batch is declared the same way in every data set.
+    if (!is.null(batch)) samples <- cbind(samples[c("biological_sample", "group")], batch = unname(batch[kept]),
+        samples[c("views_present")], stringsAsFactors = FALSE)
     for (view in views) samples[[paste0(view, "_runs")]] <- unname(ifelse(kept %in% names(runs[[view]]),
         runs[[view]][kept], ""))
     summary <- do.call(rbind, summary)

@@ -460,7 +460,9 @@ test_that("KIT-436 A (criteria 1, 3): a classic proteomics store writes its DA w
     expect_identical(block$model$formula, "~ 0 + group")
     expect_equal(unlist(block$comparisons[[1L]]$weights)[c("A", "B")], c(A = -1, B = 1))
     table <- readIntegrationInputDa(dirname(out), "proteomics", input)
-    expect_identical(unique(table$comparison), "groupB-groupA")
+    # VAL-1206 APP-09: the proteomics comparison id is `name=expression`, as the transcriptomics one is (it was the bare expression).
+    expect_identical(unique(table$comparison), "B_vs_A=groupB-groupA")
+    expect_identical(block$comparisons[[1L]]$id, "B_vs_A=groupB-groupA")
     expect_setequal(table$feature_id, paste0("P", sprintf("%02d", 1:12)))
     expect_true(all(table$p_adjusted_bh >= table$p_value, na.rm = TRUE))
     # the values are the saved DA table's

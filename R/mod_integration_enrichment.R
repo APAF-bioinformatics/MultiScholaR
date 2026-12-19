@@ -460,7 +460,9 @@ integrationEnrichmentEvidenceUi <- function(omic, texts = integrationGuiTexts())
 #' @noRd
 integrationEnrichmentReferenceSentences <- function(route, texts = integrationGuiTexts()) {
     c(sprintf(texts[["enrich_reference"]], as.integer(route$resolved), as.integer(route$features), 100 * route$share,
-        as.character(route$name), as.integer(route$ambiguous), as.integer(route$unmapped), as.integer(route$duplicated)),
+        as.character(route$name), as.integer(route$ambiguous),
+        integrationReferenceNoMatchText(route, texts[["enrich_reference_no_match"]], texts[["enrich_reference_no_match_split"]]),
+        as.integer(route$duplicated)),
         if (isTRUE(route$below_floor)) sprintf(texts[["enrich_reference_floor"]], 100 * route$share))
 }
 

@@ -57,6 +57,8 @@ test_that("KIT-061: the contract round trip writes the fixed files and reads the
     expect_identical(manifest$source_state$entity_id, strrep("a", 64))
     expect_identical(manifest$software$package, "MultiScholaR")
     expect_identical(manifest$software$version, as.character(utils::packageVersion("MultiScholaR")))
+    # VAL-1206 APP-09: the commit and the build beside the version (NA, written as null, when the install records no commit).
+    expect_identical(manifest$software$build, workflowSoftwareIdentity()$build)
     expect_identical(manifest$written_at, "2026-11-17T10:00:00Z")
     expect_identical(manifest$views[[1]][c("name", "matrix_file", "features_file", "rows", "columns", "row_groups")],
         list(name = "proteomics", matrix_file = "matrix_proteomics.parquet", features_file = "features_proteomics.parquet",
@@ -508,6 +510,20 @@ test_that("KIT-061: a classic route without RUV writes the normalised matrix and
     expect_true(all(is.na(features$gene_names[-(1:2)])))
 })
 
+test_that("VAL-1206 APP-09: the normalisation method is read from the step's provenance when the lineage walk does not reach its state", {
+    manager <- list(.context = list(snapshot = list(step_provenance = list(protein_normalised = list(values = list(norm_method = "quantile"))))))
+    local_mocked_bindings(protIntegrationInputLineage = function(manager, until) list(ruv_covariates = list(config = list())))
+    expect_identical(protIntegrationInputNormMethod(manager), "quantile")
+    manager$.context$snapshot$step_provenance <- list()
+    expect_true(is.na(protIntegrationInputNormMethod(manager)))
+    # Two normalisation states that disagree give no method; two that agree give it.
+    manager$.context$snapshot$step_provenance <- list(normalized = list(values = list(norm_method = "cyclicloess")),
+        ruv_corrected = list(values = list(norm_method = "quantile")))
+    expect_true(is.na(protIntegrationInputNormMethod(manager)))
+    manager$.context$snapshot$step_provenance$normalized$values$norm_method <- "quantile"
+    expect_identical(protIntegrationInputNormMethod(manager), "quantile")
+})
+
 test_that("KIT-061 (K061-1): after a classic re-run with RUV skipped the head's normalised matrix is written, not the old correction", {
     root <- withr::local_tempdir()
     manager <- integrationProteinOwner(root, "DIA")
@@ -642,6 +658,8 @@ test_that("KIT-061 (D14): DIA_LIMPA in covariates mode writes the RUV-adjusted p
     expect_identical(manifest$matrix_role, "normalised")
     expect_identical(manifest$source_state$name, "ruv_covariates")
     expect_identical(manifest$source_state$product$type, "ruv-adjusted-science")
+    # VAL-1206 APP-09 (IR-02): the Figure 6 lineage (protein_normalised "none", then ruv_covariates as head).
+    expect_identical(manifest$normalisation$method, "none")
     expect_identical(manifest$correction$id, "C2")
     expect_identical(manifest$correction$ruv_mode, "covariates")
     expect_equal(manifest$correction$k, readDIAStateMetadata(manager)$config$ruv_k)
@@ -740,6 +758,8 @@ test_that("KIT-061 (K061-7): DIA_LIMPA correlation -> covariates writes the corr
     input <- readIntegrationInputWithMatrices(integrationSummarySave(manager, root)$dir)
     manifest <- input$manifest
     expect_identical(manifest$source_state$name, "correlation_filtered")
+    # VAL-1206 IR-02: the walk stops at the repeated correlation step; the method is read from the normalisation step's record.
+    expect_identical(manifest$normalisation$method, "none")
     expect_identical(manifest$matrix_role, "normalised")
     expect_null(manifest$correction)
     expect_null(manifest$source_state$product)
