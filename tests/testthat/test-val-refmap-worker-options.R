@@ -5,7 +5,7 @@ refmapHtml <- function(tags) as.character(htmltools::renderTags(tags)$html)
 
 refmapOptionsPassed <- function(envir = parent.frame()) {
     withr::local_options(MultiScholaR.reference_mapping = TRUE, MultiScholaR.ruv_design_panel = TRUE, .local_envir = envir)
-    root <- withr::local_tempdir()
+    root <- withr::local_tempdir(.local_envir = envir)
     request <- file.path(root, "request.rds")
     config <- list(root = root, slice = "x.slice", library = "/library", mode = "gui", policy = list(diagnostic = FALSE))
     list(root = root, request = request, config = config)
