@@ -267,6 +267,11 @@ test_that("KIT-240 T7: each seed's final ELBO is kept and the reported model's r
     # The record keeps the rank, and its methods paragraph states it, as built and from JSON.
     record <- buildWorkflowAnalysisRecord(fixture$manager)
     expect_equal(record$analyses$integration_mofa_model$integration$model$elbo_rank, seeds$elbo_rank)
+    # VAL-1214: 3 factors on 5 samples is below four samples per factor; MOFA2 advises about 1.
+    advisories <- record$analyses$integration_mofa_model$integration$advisories
+    many <- Filter(function(advisory) identical(advisory$kind, "factors_many_for_samples"), advisories)
+    expect_length(many, 1L)
+    expect_identical(many[[1L]]$sentence, sprintf(integrationRecordTexts()[["note_factors_many"]], 3L, 5L, 1L))
     json <- file.path(fixture$root, "record.json")
     writeWorkflowAnalysisRecord(fixture$manager, json)
     methods <- integrationMethodsText(record)

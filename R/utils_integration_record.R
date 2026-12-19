@@ -131,6 +131,9 @@ integrationRecordTexts <- function() {
         model_factors_value = "%d of %d",
         # The few-samples note (D7). %d: samples in every data set, the threshold.
         note_few_samples = "Only %d biological samples are measured in every data set (fewer than %d).",
+        # DRAFT WORDING FOR THE OWNER (VAL-1214). %d: factors, biological samples, the most factors MOFA2 advises.
+        note_factors_many = paste("The model was trained with %d factors on %d biological samples; MOFA2 warns when there are fewer",
+            "than four samples per factor and advises no more than about %d."),
         # The methods paragraph (KIT-142), each sentence from the record's values.
         # %d: data sets, omics; %s: the list of data sets.
         methods_inputs = "%d data sets from %d omics were combined: %s.",
@@ -911,6 +914,10 @@ integrationRecordAnalysis <- function(manager, analysis, export) {
     if (length(value$notes)) advisories <- c(advisories, list(list(kind = "few_samples",
         sentence = sprintf(integrationRecordTexts()[["note_few_samples"]], as.integer(value$shared_samples),
             INTEGRATION_FEW_SAMPLES), detail = paste(value$notes, collapse = " "))))
+    # VAL-1214: computed from the trained model's samples and factors by the Model tab's condition (MOFA2 gives its own after).
+    many <- integrationFactorSampleLimit(nrow(value$samples), parameters$num_factors)
+    if (!is.null(many)) advisories <- c(advisories, list(list(kind = "factors_many_for_samples",
+        sentence = sprintf(integrationRecordTexts()[["note_factors_many"]], many$factors, many$samples, many$limit), detail = NA_character_)))
     claim_facts <- list(group_corrected = names(corrected)[corrected],
         corrections = vapply(object@inputs, function(entry) integrationCorrectionText(entry$manifest, gui), character(1)),
         uncorrected = identical(input_matrix, "uncorrected"))

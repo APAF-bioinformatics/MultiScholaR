@@ -170,6 +170,11 @@ integrationGuiTexts <- function() {
         # %d: samples in every data set, the threshold.
         few_samples = paste("Only %d biological samples are measured in every data set (fewer than %d). A factor model",
             "needs more samples; its results may be unstable."),
+        # DRAFT WORDING FOR THE OWNER (VAL-1214). %d: factors asked for, biological samples in the model, the most factors
+        # MOFA2 advises for that many samples.
+        factors_many_for_samples = paste("You asked for %d factors, but only %d biological samples enter the model.",
+            "MOFA2 warns that this is too many factors for so few samples: it advises no more than about %d. You can",
+            "still train the model; the later factors may not be supported by the data."),
         view_table_heading = "Data sets",
         col_standards_removed = "Internal standards removed",
         col_sparse = "Features left out (measured in too few samples)",
@@ -1850,6 +1855,22 @@ integrationSaveSampleMatch <- function(match, dir) {
     path <- file.path(dir, "integration_sample_match.tsv")
     vroom::vroom_write(as.data.frame(match, stringsAsFactors = FALSE), path, delim = "\t", na = "NA", progress = FALSE)
     path
+}
+
+#' MOFA2's own check of the number of factors against the number of samples (VAL-1214), the one `MOFA2::prepare_mofa`
+#' makes (1.22.0, R/prepare_mofa.R): when the samples (the app passes no sample groups, so one group of all the biological
+#' samples in the model) are fewer than four per factor, MOFA2 warns and names `floor(samples / 4)` as the most it advises.
+#' MOFA2 gives that warning after training starts; this gives the same condition before it.
+#' @param samples The biological samples that enter the model.
+#' @param factors The number of factors asked for.
+#' @return NULL when MOFA2 would not warn; else `list(samples, factors, limit)`.
+#' @noRd
+integrationFactorSampleLimit <- function(samples, factors) {
+    if (length(samples) != 1L || length(factors) != 1L) return(NULL)
+    samples <- suppressWarnings(as.integer(samples))
+    factors <- suppressWarnings(as.integer(factors))
+    if (anyNA(c(samples, factors)) || samples >= 4L * factors) return(NULL)
+    list(samples = samples, factors = factors, limit = as.integer(floor(samples / 4)))
 }
 
 #' The facts the Sample Matching tab states, in words, each from the preview's counts and the parameter's value (so a
