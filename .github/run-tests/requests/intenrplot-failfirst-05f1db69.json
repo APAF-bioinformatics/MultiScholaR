@@ -1,0 +1,20 @@
+{
+  "requested_by": "VAL-1215 (3): fail-first of the integration enrichment plot tests (tests-only commit against base)",
+  "label": "int enrichment plot fail-first, tests only 05f1db69 vs staging 2ed58a4a",
+  "package_commit": "05f1db6952e71b908b28454bb61fe960a21b6cd3",
+  "base_commit": "2ed58a4a8f0f9634b7018cf3cb7b714378e954a6",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-enrichment-plot.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
