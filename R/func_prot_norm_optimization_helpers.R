@@ -133,7 +133,7 @@ findBestKForAssayList <- function(cancor_plots_list) {
 
         # Check if it's a ggplot object
         if (!inherits(current_plot, "ggplot")) {
-            log_warn(sprintf("Element '%s' in the list is not a ggplot object. Skipping.", assay_name), .logr = TRUE)
+            log_warn(sprintf("Element '%s' in the list is not a ggplot object. Skipping.", assay_name))
             return(NA_integer_)
         }
 

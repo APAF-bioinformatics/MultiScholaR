@@ -191,9 +191,9 @@ setMethod(
 
             # --- Basic Checks ---
             if (!tibble::is_tibble(assay_tibble)) {
-                log_warn(sprintf("Assay '%s' is not a tibble. Attempting coercion.", assay_name), .logr = TRUE)
+                log_warn(sprintf("Assay '%s' is not a tibble. Attempting coercion.", assay_name))
                 assay_tibble <- tryCatch(tibble::as_tibble(assay_tibble), error = function(e) {
-                    log_warn(sprintf("Failed to coerce assay '%s' to tibble: %s. Skipping.", assay_name, e$message), .logr = TRUE)
+                    log_warn(sprintf("Failed to coerce assay '%s' to tibble: %s. Skipping.", assay_name, e$message))
                     return(NULL)
                 })
                 if (is.null(assay_tibble)) {
@@ -201,11 +201,11 @@ setMethod(
                 } # Skip assay
             }
             if (!metabolite_id_col_name %in% colnames(assay_tibble)) {
-                log_warn(sprintf("Assay '%s': Metabolite ID column '%s' not found. Skipping.", assay_name, metabolite_id_col_name), .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Metabolite ID column '%s' not found. Skipping.", assay_name, metabolite_id_col_name))
                 return(NULL)
             }
             if (nrow(assay_tibble) == 0) {
-                log_warn(sprintf("Assay '%s': Contains zero rows (features). Skipping.", assay_name), .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Contains zero rows (features). Skipping.", assay_name))
                 return(NULL)
             }
 
@@ -214,19 +214,19 @@ setMethod(
                 character(0)
             })
             if (length(design_samples) == 0) {
-                log_warn(sprintf("Assay '%s': Could not extract valid sample IDs from design matrix column '%s'. Skipping.", assay_name, sample_id), .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Could not extract valid sample IDs from design matrix column '%s'. Skipping.", assay_name, sample_id))
                 return(NULL)
             }
             all_assay_cols <- colnames(assay_tibble)
             sample_cols <- intersect(all_assay_cols, design_samples)
             if (length(sample_cols) < 2) { # Need at least 2 samples for ANOVA
-                log_warn(sprintf("Assay '%s': Fewer than 2 sample columns identified matching design matrix. Skipping ANOVA.", assay_name), .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Fewer than 2 sample columns identified matching design matrix. Skipping ANOVA.", assay_name))
                 return(NULL)
             }
             # Ensure sample columns are numeric
             non_numeric_samples <- sample_cols[!purrr::map_lgl(assay_tibble[sample_cols], is.numeric)]
             if (length(non_numeric_samples) > 0) {
-                log_warn(sprintf("Assay '%s': Non-numeric sample columns found: %s. Attempting coercion.", assay_name, paste(non_numeric_samples, collapse=', ')), .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Non-numeric sample columns found: %s. Attempting coercion.", assay_name, paste(non_numeric_samples, collapse=', ')))
                 assay_tibble <- assay_tibble |>
                     dplyr::mutate(dplyr::across(dplyr::all_of(non_numeric_samples), as.numeric))
             }
@@ -240,7 +240,7 @@ setMethod(
                         as.matrix()
                 },
                 error = function(e) {
-                    log_warn(sprintf("Assay '%s': Error converting tibble to matrix: %s. Skipping.", assay_name, e$message), .logr = TRUE)
+                    log_warn(sprintf("Assay '%s': Error converting tibble to matrix: %s. Skipping.", assay_name, e$message))
                     skip_collector$reasons[[assay_name]] <- list(reason = "not_read")
                     return(NULL)
                 }
@@ -255,7 +255,7 @@ setMethod(
             valid_rows <- rowSums(!is.na(assay_matrix)) > 1
             valid_cols <- colSums(!is.na(assay_matrix)) > 1
             if (sum(valid_rows) < 2 || sum(valid_cols) < 2) {
-                log_warn(sprintf("Assay '%s': Insufficient non-NA data points (<2 features or <2 samples with data) for ANOVA. Skipping.", assay_name), .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Insufficient non-NA data points (<2 features or <2 samples with data) for ANOVA. Skipping.", assay_name))
                 skip_collector$reasons[[assay_name]] <- list(reason = "too_little_data")
                 return(NULL)
             }
@@ -275,7 +275,7 @@ setMethod(
             }
             group_counts <- table(design_matrix_filtered[[ruv_grouping_variable_final]])
             if (length(group_counts) < 2 || any(group_counts < 2)) {
-                log_warn(sprintf("Assay '%s': Insufficient groups (%s) or samples per group (<2) for ANOVA based on '%s' after filtering. Skipping.", assay_name, length(group_counts), ruv_grouping_variable_final), .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Insufficient groups (%s) or samples per group (<2) for ANOVA based on '%s' after filtering. Skipping.", assay_name, length(group_counts), ruv_grouping_variable_final))
                 all_groups <- unique(as.character(design_matrix[[ruv_grouping_variable_final]]))
                 skip_collector$reasons[[assay_name]] <- list(reason = "group_counts", groups = unique(c(names(group_counts)[group_counts < 2],
                     setdiff(all_groups[!is.na(all_groups)], names(group_counts)))))
@@ -294,16 +294,16 @@ setMethod(
                     # Check 1a: Named list/vector provided - try to match name
                     if (assay_name %in% names(percentage_as_neg_ctrl)) {
                         percentage_to_use_for_assay <- percentage_as_neg_ctrl[[assay_name]]
-                        log_info(sprintf("   Assay '%s': Using percentage from named argument: %s", assay_name, paste(percentage_to_use_for_assay, collapse = ", ")), .logr = TRUE)
+                        log_info(sprintf("   Assay '%s': Using percentage from named argument: %s", assay_name, paste(percentage_to_use_for_assay, collapse = ", ")))
                     }
                 } else if (is.vector(percentage_as_neg_ctrl) && is.null(names(percentage_as_neg_ctrl)) && length(percentage_as_neg_ctrl) == length(assay_list)) {
                     # Check 1b: Unnamed vector of correct length provided - use position
                     percentage_to_use_for_assay <- percentage_as_neg_ctrl[[i]]
-                    log_info(sprintf("   Assay '%s': Using percentage from positional argument: %s", assay_name, paste(percentage_to_use_for_assay, collapse = ", ")), .logr = TRUE)
+                    log_info(sprintf("   Assay '%s': Using percentage from positional argument: %s", assay_name, paste(percentage_to_use_for_assay, collapse = ", ")))
                 } else if (is.numeric(percentage_as_neg_ctrl) && length(percentage_as_neg_ctrl) == 1) {
                     # Check 1c: Single numeric value provided
                     percentage_to_use_for_assay <- percentage_as_neg_ctrl
-                    log_info(sprintf("   Assay '%s': Using single percentage value from argument: %s", assay_name, percentage_to_use_for_assay), .logr = TRUE)
+                    log_info(sprintf("   Assay '%s': Using single percentage value from argument: %s", assay_name, percentage_to_use_for_assay))
                 }
             }
 
@@ -313,7 +313,7 @@ setMethod(
                     theObject, "percentage_as_neg_ctrl",
                     default_value = 10
                 ) # Generic key, hardcoded default 10
-                log_info(sprintf("   Assay '%s': Using percentage from config/default: %s", assay_name, paste(percentage_to_use_for_assay, collapse = ", ")), .logr = TRUE)
+                log_info(sprintf("   Assay '%s': Using percentage from config/default: %s", assay_name, paste(percentage_to_use_for_assay, collapse = ", ")))
                 # Update object args only if we resolved from config/default
                 # Avoid overwriting if a specific value was passed via function arg
                 if (is.null(percentage_as_neg_ctrl)) { # Only update args if function call arg was NULL
@@ -323,7 +323,7 @@ setMethod(
 
             # Validate the resolved percentage
             if (!is.numeric(percentage_to_use_for_assay) || length(percentage_to_use_for_assay) != 1 || is.na(percentage_to_use_for_assay) || percentage_to_use_for_assay < 0 || percentage_to_use_for_assay > 100) {
-                log_warn(sprintf("   Assay '%s': Invalid percentage resolved (%s). Must be numeric between 0 and 100. Skipping assay.", assay_name, paste(percentage_to_use_for_assay, collapse = ", ")), .logr = TRUE)
+                log_warn(sprintf("   Assay '%s': Invalid percentage resolved (%s). Must be numeric between 0 and 100. Skipping assay.", assay_name, paste(percentage_to_use_for_assay, collapse = ", ")))
                 return(NULL)
             }
 
@@ -338,9 +338,9 @@ setMethod(
                 # For now, assume num_neg_ctrl function arg is single value if provided
                 if (is.numeric(num_neg_ctrl) && length(num_neg_ctrl) == 1 && !is.na(num_neg_ctrl) && num_neg_ctrl >= 0) {
                     num_neg_ctrl_assay <- num_neg_ctrl
-                    log_info(sprintf("   Assay '%s': Using num_neg_ctrl from argument: %s", assay_name, num_neg_ctrl_assay), .logr = TRUE)
+                    log_info(sprintf("   Assay '%s': Using num_neg_ctrl from argument: %s", assay_name, num_neg_ctrl_assay))
                 } else {
-                    log_warn(sprintf("   Assay '%s': Invalid num_neg_ctrl argument provided. Ignoring.", assay_name), .logr = TRUE)
+                    log_warn(sprintf("   Assay '%s': Invalid num_neg_ctrl argument provided. Ignoring.", assay_name))
                 }
             }
             if (is.null(num_neg_ctrl_assay)) { # If not provided or invalid in args, check config/default
@@ -348,7 +348,7 @@ setMethod(
                     theObject, "num_neg_ctrl",
                     default_value = default_num_neg_ctrl
                 ) # Generic key
-                log_info(sprintf("   Assay '%s': Using num_neg_ctrl from config/calculated default: %s", assay_name, paste(num_neg_ctrl_assay, collapse = ", ")), .logr = TRUE)
+                log_info(sprintf("   Assay '%s': Using num_neg_ctrl from config/calculated default: %s", assay_name, paste(num_neg_ctrl_assay, collapse = ", ")))
                 # Update object args only if resolved from config/default and function arg was NULL/invalid
                 if (is.null(num_neg_ctrl) || !(is.numeric(num_neg_ctrl) && length(num_neg_ctrl) == 1 && !is.na(num_neg_ctrl) && num_neg_ctrl >= 0)) {
                     theObject <- updateParamInObject(theObject, "num_neg_ctrl")
@@ -356,13 +356,13 @@ setMethod(
             }
             # Validate the resolved num_neg_ctrl
             if (!is.numeric(num_neg_ctrl_assay) || length(num_neg_ctrl_assay) != 1 || is.na(num_neg_ctrl_assay) || num_neg_ctrl_assay < 0) {
-                log_warn(sprintf("   Assay '%s': Invalid num_neg_ctrl resolved (%s). Must be non-negative integer. Skipping assay.", assay_name, paste(num_neg_ctrl_assay, collapse = ", ")), .logr = TRUE)
+                log_warn(sprintf("   Assay '%s': Invalid num_neg_ctrl resolved (%s). Must be non-negative integer. Skipping assay.", assay_name, paste(num_neg_ctrl_assay, collapse = ", ")))
                 return(NULL)
             }
             # Ensure integer
             num_neg_ctrl_assay <- as.integer(num_neg_ctrl_assay)
 
-            log_info(sprintf("  Assay '%s': Final Neg Ctrl Count: %s (based on percentage: %s%%)", assay_name, num_neg_ctrl_assay, percentage_to_use_for_assay), .logr = TRUE)
+            log_info(sprintf("  Assay '%s': Final Neg Ctrl Count: %s (based on percentage: %s%%)", assay_name, num_neg_ctrl_assay, percentage_to_use_for_assay))
 
 
             # --- Prepare Design Matrix for Helper ---
@@ -383,7 +383,7 @@ setMethod(
                     }
                 },
                 error = function(e) {
-                    log_warn(sprintf("Assay '%s': Error preparing design matrix for helper: %s. Skipping.", assay_name, e$message), .logr = TRUE)
+                    log_warn(sprintf("Assay '%s': Error preparing design matrix for helper: %s. Skipping.", assay_name, e$message))
                     return(NULL)
                 }
             )
@@ -423,13 +423,13 @@ setMethod(
                             class = c("multischolar_ruv_grouping_unusable", "multischolar_refusal")
                         )
                     }
-                    log_warn(sprintf("Assay '%s': Error calling getNegCtrlProtAnovaHelper: %s. Skipping.", assay_name, e$message), .logr = TRUE)
+                    log_warn(sprintf("Assay '%s': Error calling getNegCtrlProtAnovaHelper: %s. Skipping.", assay_name, e$message))
                     return(NULL) # Return NULL for this assay on error
                 }
             )
 
             num_ctrl_selected <- sum(control_indices_assay, na.rm = TRUE)
-            log_info(sprintf("  Assay '%s': Selected %s control features.", assay_name, sum(control_indices_assay, na.rm = TRUE)), .logr = TRUE)
+            log_info(sprintf("  Assay '%s': Selected %s control features.", assay_name, sum(control_indices_assay, na.rm = TRUE)))
             return(control_indices_assay)
         })
 

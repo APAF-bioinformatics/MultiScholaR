@@ -86,7 +86,7 @@ f04_cases <- list(
     list(file = "func_pept_s4_norm_methods.R", marker = "Small dataset detected",
         values = list(sample_size = 7L), expect = "n=7"),
     list(file = "func_prot_norm_optimization_helpers.R", marker = "is not a ggplot object",
-        values = list(assay_name = "SENT_ASSAY"), expect = "SENT_ASSAY"),
+        values = list(assay_name = "SENT_ASSAY"), expect = "SENT_ASSAY", not_end = " TRUE"),
     list(file = "func_prot_s4_core.R", marker = "Sample ID column",
         values = list(args_list = list(sample_id = "SENT_ID")), expect = "SENT_ID"),
     list(file = "func_prot_s4_missingness.R", marker = "Protein matrix dimensions",
@@ -122,6 +122,7 @@ for (case in f04_cases) {
             expect_length(collected$lines, 1L)
             expect_false(any(grepl("\\{[A-Za-z_.]", collected$lines)))
             expect_true(any(grepl(case$expect, collected$lines, fixed = TRUE)))
+            if (!is.null(case$not_end)) expect_false(any(endsWith(collected$lines, case$not_end)))
         })
     })
 }
