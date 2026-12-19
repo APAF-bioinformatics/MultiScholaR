@@ -51,10 +51,10 @@ mod_prot_qc_protein_normalisation_ui <- function(id) {
           # DRAFT WORDING (VAL-1203): what each choice estimates.
           shiny::helpText(paste("Cyclic loess makes the typical protein of similar intensity the same in every sample, and quantile",
             "makes the whole distribution the same, so the fold changes are changes relative to the typical protein. None",
-            "leaves the intensities as measured; the fold changes are then changes in measured intensity, which assumes that",
-            "the amount loaded and the instrument's response did not differ systematically between your groups. With equal",
-            "total protein loaded, they are changes in the protein's share of the total protein. Your data alone cannot tell",
-            "you which of the two applies.")),
+            "leaves the intensities as measured; the fold changes are then changes in measured intensity. Reading them as changes",
+            "in the amount of the protein assumes that the amount loaded and the instrument's response did not differ",
+            "systematically between your groups; with equal total protein loaded, they are changes in the protein's share of",
+            "the total protein. Your data alone cannot tell you which of the two applies.")),
           shiny::hr(),
           shiny::div(
             shiny::actionButton(ns("apply_protein_normalisation"), "Apply", class = "btn-primary", width = "48%"),

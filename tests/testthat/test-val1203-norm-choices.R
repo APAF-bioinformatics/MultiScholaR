@@ -81,7 +81,7 @@ test_that("VAL-1203: the help text states what each proteomics choice estimates 
   protein <- omicGuiConfig("proteomics")$norm$panels$between_sample$help
   expect_match(protein, "relative to the typical protein", fixed = TRUE)
   expect_match(protein, "changes in measured intensity", fixed = TRUE)
-  expect_match(protein, "amount loaded and the instrument", fixed = TRUE)
+  expect_match(protein, "Reading them as changes in the amount of the protein assumes that the amount loaded", fixed = TRUE)
   expect_match(protein, "alone cannot tell you which", fixed = TRUE)
   limpa <- as.character(mod_prot_qc_protein_normalisation_ui("x"))
   expect_match(limpa, "relative to the typical protein", fixed = TRUE)
@@ -119,6 +119,8 @@ test_that("VAL-1203 correction: reopening a classic proteomics project recorded 
   expect_true(noticeProtNormScaleNoLongerOffered("scale", showFn = show))
   expect_length(shown, 1L)
   expect_match(shown, "no longer offers", fixed = TRUE)
-  for (method in c("cyclicloess", "quantile", "none", NULL)) expect_false(noticeProtNormScaleNoLongerOffered(method, showFn = show))
+  for (method in list("cyclicloess", "quantile", "none", NULL)) expect_false(noticeProtNormScaleNoLongerOffered(method, showFn = show))
+  # A session saved with the selector on scale but never normalised shows no notice.
+  expect_false(noticeProtNormScaleNoLongerOffered("scale", showFn = show, normalised = FALSE))
   expect_length(shown, 1L)
 })

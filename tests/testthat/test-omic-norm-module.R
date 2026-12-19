@@ -104,6 +104,8 @@ omicNormUiParts <- function(ui) {
 
 # The frozen values between the markers are the dump's (MULTISCHOLAR_KIT105_W1_DUMP), pasted.
 # OMIC_NORM_FROZEN_UI_START
+# VAL-1203 (norm-choices-1203): the lipid and metab `html` digests were re-frozen from the runner (50393812807 for the removed
+# Scale entry; 50408286312 for the ITSD checkbox help and the KIT-293 between-sample help); they were f15c0d5c... and b7866272....
 omicNormFrozenUi <- list(
     lipid = list(
         html = "72386803ff69aa3a09545d0fa73a45aa6d4ab7ddb4cab24dfca0eff4aa808b10",
