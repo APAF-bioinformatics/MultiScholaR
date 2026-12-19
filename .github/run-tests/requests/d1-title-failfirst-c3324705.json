@@ -1,0 +1,20 @@
+{
+  "requested_by": "D-1 enrichment plot title: fail-first, tests-only commit on unfixed code",
+  "label": "D-1 fail-first c3324705 (tests only) vs staging 7eff02a7",
+  "package_commit": "c33247053d5c20289b0fea30cc761fc6362728eb",
+  "base_commit": "7eff02a7e4454060dd4ccf1a6b44bacbbc800f32",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-enrichment-plot.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
