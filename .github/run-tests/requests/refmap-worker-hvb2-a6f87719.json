@@ -1,0 +1,22 @@
+{
+  "requested_by": "fix-refmap-worker (IA443P1-01, -02): head vs base rerun after a test-instrument fix (VAL-54, run 50452589023 had a test mechanics error); R CMD check passed there on the code, unchanged",
+  "label": "refmap worker head vs base rerun 1",
+  "package_commit": "a6f87719f2607be1b46a5851d89af87e0c9c6e67",
+  "base_commit": "001df7c173ab3820e093a837cec3cecddd08a8ea",
+  "tools_ref": "",
+  "tests": [
+    "test-val-refmap-worker-options.R",
+    "test-run-packaged-application.R",
+    "test-workflow-execution.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
