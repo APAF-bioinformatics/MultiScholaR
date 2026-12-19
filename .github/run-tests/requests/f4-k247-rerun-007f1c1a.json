@@ -1,0 +1,20 @@
+{
+  "requested_by": "F-4 analysis-record self-input: VAL-54 mechanics rerun 1 of test-kit247-design-resave.R, which timed out at 45 min on both sides in run 50443557822; limit 150 min (ceiling 5 runner-hours)",
+  "label": "F-4 kit247 rerun 007f1c1a vs staging 696203b5",
+  "package_commit": "007f1c1ac605658e096d8215b6bb56f5923a4148",
+  "base_commit": "696203b5e204b94bec3ff620d5a4eb1da81dbaaf",
+  "tools_ref": "",
+  "tests": [
+    "test-kit247-design-resave.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
