@@ -40,7 +40,7 @@ setMethod(f = "chooseBestProteinAccession"
 
             if (verbose) {
               log_info("Choosing best protein accession at the peptide level...")
-              log_info("Aggregation method for duplicate peptides will be: '{aggregation_method}'")
+              log_info(sprintf("Aggregation method for duplicate peptides will be: '%s'", aggregation_method))
             }
 
             # --- Robustly handle list input for seqinr_obj ---
@@ -109,7 +109,7 @@ setMethod(f = "chooseBestProteinAccession"
               )
 
             if (verbose) {
-              log_info("Aggregation complete. Before: {nrow(updated_peptide_data)} rows. After: {nrow(aggregated_data)} rows.")
+              log_info(sprintf("Aggregation complete. Before: %s rows. After: %s rows.", nrow(updated_peptide_data), nrow(aggregated_data)))
             }
 
             theObject@peptide_data <- aggregated_data

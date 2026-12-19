@@ -38,8 +38,8 @@ setMethod(
         log_info("Starting RUV Canonical Correlation plot generation for metabolites.")
         log_info("Parameters (Resolved):")
         log_info("  - Control Features Key: 'ctrl' (Value type depends on input/config)")
-        log_info("  - Num Imputation Components: {num_components_to_impute_final}")
-        log_info("  - RUV Grouping Variable: {ruv_grouping_variable_final}")
+        log_info(sprintf("  - Num Imputation Components: %s", num_components_to_impute_final))
+        log_info(sprintf("  - RUV Grouping Variable: %s", ruv_grouping_variable_final))
 
         # --- Input Validation ---
         if (is.null(ctrl_final)) {
@@ -51,11 +51,11 @@ setMethod(
             stop("Missing required 'ruv_grouping_variable' parameter for ruvCancor.")
         }
         if (!ruv_grouping_variable_final %in% colnames(design_matrix)) {
-            log_error("The 'ruv_grouping_variable' ('{ruv_grouping_variable_final}') is not a column in the design matrix.")
+            log_error(sprintf("The 'ruv_grouping_variable' ('%s') is not a column in the design matrix.", ruv_grouping_variable_final))
             stop(paste0("The 'ruv_grouping_variable = ", ruv_grouping_variable_final, "' is not a column in the design matrix."))
         }
         if (!is.numeric(num_components_to_impute_final) || is.na(num_components_to_impute_final) || num_components_to_impute_final < 1) {
-            log_error("Invalid 'num_components_to_impute': {num_components_to_impute_final}. Must be a positive integer.")
+            log_error(sprintf("Invalid 'num_components_to_impute': %s. Must be a positive integer.", num_components_to_impute_final))
             stop(paste0("The num_components_to_impute = ", num_components_to_impute_final, " value is invalid."))
         }
 
@@ -79,9 +79,9 @@ setMethod(
 
             # --- Basic Checks ---
             if (!tibble::is_tibble(assay_tibble)) {
-                log_warn("Assay '{assay_name}' is not a tibble. Attempting coercion.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s' is not a tibble. Attempting coercion.", assay_name), .logr = TRUE)
                 assay_tibble <- tryCatch(tibble::as_tibble(assay_tibble), error = function(e) {
-                    log_warn("Failed to coerce assay '{assay_name}' to tibble: {e$message}. Skipping.", .logr = TRUE)
+                    log_warn(sprintf("Failed to coerce assay '%s' to tibble: %s. Skipping.", assay_name, e$message), .logr = TRUE)
                     return(NULL)
                 })
                 if (is.null(assay_tibble)) {
@@ -89,11 +89,11 @@ setMethod(
                 } # Skip assay
             }
             if (!metabolite_id_col_name %in% colnames(assay_tibble)) {
-                log_warn("Assay '{assay_name}': Metabolite ID column '{metabolite_id_col_name}' not found. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Metabolite ID column '%s' not found. Skipping.", assay_name, metabolite_id_col_name), .logr = TRUE)
                 return(NULL)
             }
             if (nrow(assay_tibble) == 0) {
-                log_warn("Assay '{assay_name}': Contains zero rows (features). Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Contains zero rows (features). Skipping.", assay_name), .logr = TRUE)
                 return(NULL)
             }
 
@@ -102,19 +102,19 @@ setMethod(
                 character(0)
             })
             if (length(design_samples) == 0) {
-                log_warn("Assay '{assay_name}': Could not extract valid sample IDs from design matrix column '{sample_id}'. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Could not extract valid sample IDs from design matrix column '%s'. Skipping.", assay_name, sample_id), .logr = TRUE)
                 return(NULL)
             }
             all_assay_cols <- colnames(assay_tibble)
             sample_cols <- intersect(all_assay_cols, design_samples)
             if (length(sample_cols) < 2) {
-                log_warn("Assay '{assay_name}': Fewer than 2 sample columns identified matching design matrix. Skipping RUV cancor plot.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Fewer than 2 sample columns identified matching design matrix. Skipping RUV cancor plot.", assay_name), .logr = TRUE)
                 return(NULL)
             }
             # Ensure sample columns are numeric
             non_numeric_samples <- sample_cols[!purrr::map_lgl(assay_tibble[sample_cols], is.numeric)]
             if (length(non_numeric_samples) > 0) {
-                log_warn("Assay '{assay_name}': Non-numeric sample columns found: {paste(non_numeric_samples, collapse=', ')}. Attempting coercion.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Non-numeric sample columns found: %s. Attempting coercion.", assay_name, paste(non_numeric_samples, collapse=', ')), .logr = TRUE)
                 assay_tibble <- assay_tibble |>
                     dplyr::mutate(dplyr::across(dplyr::all_of(non_numeric_samples), as.numeric))
             }
@@ -128,7 +128,7 @@ setMethod(
                         as.matrix()
                 },
                 error = function(e) {
-                    log_warn("Assay '{assay_name}': Error converting tibble to matrix: {e$message}. Skipping.", .logr = TRUE)
+                    log_warn(sprintf("Assay '%s': Error converting tibble to matrix: %s. Skipping.", assay_name, e$message), .logr = TRUE)
                     return(NULL)
                 }
             )
@@ -149,13 +149,13 @@ setMethod(
 
             # --- Imputation (NIPALS: imputeNipalsMatrix, KIT-087) ---
             if (anyNA(Y_matrix)) {
-                log_info("   Assay '{assay_name}': Missing values detected. Performing NIPALS imputation with {num_components_to_impute_final} components.", .logr = TRUE)
+                log_info(sprintf("   Assay '%s': Missing values detected. Performing NIPALS imputation with %s components.", assay_name, num_components_to_impute_final), .logr = TRUE)
                 Y_imputed <- tryCatch(
                     {
                         imputeNipalsMatrix(Y_matrix, ncomp = num_components_to_impute_final)
                     },
                     error = function(e) {
-                        log_warn("Assay '{assay_name}': Error during NIPALS imputation: {e$message}. Skipping.", .logr = TRUE)
+                        log_warn(sprintf("Assay '%s': Error during NIPALS imputation: %s. Skipping.", assay_name, e$message), .logr = TRUE)
                         return(NULL)
                     }
                 )
@@ -170,7 +170,7 @@ setMethod(
             # --- Prepare X (Grouping Variable) ---
             if (!ruv_grouping_variable_final %in% colnames(design_matrix_filtered)) {
                 # This check should be redundant due to the initial check, but safe
-                log_error("Assay '{assay_name}': Grouping variable '{ruv_grouping_variable_final}' lost after filtering design matrix. This shouldn't happen.", .logr = TRUE)
+                log_error(sprintf("Assay '%s': Grouping variable '%s' lost after filtering design matrix. This shouldn't happen.", assay_name, ruv_grouping_variable_final), .logr = TRUE)
                 return(NULL)
             }
             X_vector <- design_matrix_filtered[[ruv_grouping_variable_final]]
@@ -181,21 +181,21 @@ setMethod(
             if (is.list(ctrl_final)) {
                 if (assay_name %in% names(ctrl_final)) {
                     ctrl_assay <- ctrl_final[[assay_name]]
-                    log_info("   Assay '{assay_name}': Found assay-specific controls in 'ctrl' list.", .logr = TRUE)
+                    log_info(sprintf("   Assay '%s': Found assay-specific controls in 'ctrl' list.", assay_name), .logr = TRUE)
                 } else {
-                    log_warn("Assay '{assay_name}': 'ctrl' is a list, but does not contain an element named '{assay_name}'. Skipping.", .logr = TRUE)
+                    log_warn(sprintf("Assay '%s': 'ctrl' is a list, but does not contain an element named '%s'. Skipping.", assay_name, assay_name), .logr = TRUE)
                     return(NULL)
                 }
             } else {
                 # If ctrl_final is not a list, assume it's a global vector (numeric, logical, character)
                 # This maintains backwards compatibility if a global ctrl vector is provided
                 ctrl_assay <- ctrl_final
-                log_info("   Assay '{assay_name}': Using the globally provided 'ctrl' vector.", .logr = TRUE)
+                log_info(sprintf("   Assay '%s': Using the globally provided 'ctrl' vector.", assay_name), .logr = TRUE)
             }
 
             if (is.null(ctrl_assay)) {
                 # This case should ideally be caught by the list check above, but as a safeguard:
-                log_warn("Assay '{assay_name}': Failed to resolve control features for this assay. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Failed to resolve control features for this assay. Skipping.", assay_name), .logr = TRUE)
                 return(NULL)
             }
 
@@ -206,7 +206,7 @@ setMethod(
             if (is.numeric(ctrl_assay)) {
                 # If numeric indices are provided, check bounds
                 if (any(ctrl_assay < 1) || any(ctrl_assay > length(feature_names_in_assay))) {
-                    log_warn("Assay '{assay_name}': Numeric 'ctrl' indices are out of bounds for the features in this assay ({length(feature_names_in_assay)}). Skipping.", .logr = TRUE)
+                    log_warn(sprintf("Assay '%s': Numeric 'ctrl' indices are out of bounds for the features in this assay (%s). Skipping.", assay_name, length(feature_names_in_assay)), .logr = TRUE)
                     return(NULL)
                 }
                 control_indices_assay <- ctrl_assay
@@ -219,17 +219,17 @@ setMethod(
                         # KIT-242 (VAL-242 Q6.1): under the current rule a feature the control vector does not name is
                         # not a control; the earlier rule skipped the assay.
                         if (anyNA(feature_match) && !omicsRuvFallbackCurrent()) {
-                            log_warn("Assay '{assay_name}': Some assay features not found in named logical 'ctrl' vector. Skipping.", .logr = TRUE)
+                            log_warn(sprintf("Assay '%s': Some assay features not found in named logical 'ctrl' vector. Skipping.", assay_name), .logr = TRUE)
                             return(NULL)
                         }
                         control_indices_assay <- if (anyNA(feature_match)) ctrl_assay[feature_match] %in% TRUE else ctrl_assay[feature_match]
                         if (length(control_indices_assay) != length(feature_names_in_assay)) {
-                            log_warn("Assay '{assay_name}': Length mismatch after aligning named logical 'ctrl' vector ({length(control_indices_assay)}) with assay features ({length(feature_names_in_assay)}). Skipping.", .logr = TRUE)
+                            log_warn(sprintf("Assay '%s': Length mismatch after aligning named logical 'ctrl' vector (%s) with assay features (%s). Skipping.", assay_name, length(control_indices_assay), length(feature_names_in_assay)), .logr = TRUE)
                             return(NULL)
                         }
-                        log_info("   Assay '{assay_name}': Aligned named logical 'ctrl' vector to assay features.", .logr = TRUE)
+                        log_info(sprintf("   Assay '%s': Aligned named logical 'ctrl' vector to assay features.", assay_name), .logr = TRUE)
                     } else {
-                        log_warn("Assay '{assay_name}': Unnamed logical 'ctrl' vector length ({length(ctrl_assay)}) does not match number of features ({length(feature_names_in_assay)}). Skipping.", .logr = TRUE)
+                        log_warn(sprintf("Assay '%s': Unnamed logical 'ctrl' vector length (%s) does not match number of features (%s). Skipping.", assay_name, length(ctrl_assay), length(feature_names_in_assay)), .logr = TRUE)
                         return(NULL)
                     }
                 } else {
@@ -240,29 +240,29 @@ setMethod(
                 # If character IDs, find which ones are in the current assay
                 control_indices_assay <- feature_names_in_assay %in% ctrl_assay
                 if (sum(control_indices_assay) == 0) {
-                    log_warn("Assay '{assay_name}': None of the provided character 'ctrl' IDs were found in the features of this assay. Skipping.", .logr = TRUE)
+                    log_warn(sprintf("Assay '%s': None of the provided character 'ctrl' IDs were found in the features of this assay. Skipping.", assay_name), .logr = TRUE)
                     return(NULL)
                 }
                 # ruv_cancorplot expects logical or numeric indices, convert the logical vector derived from character IDs
                 # control_indices_assay remains logical here, which is valid for ruv_cancorplot ctl
             } else {
-                log_warn("Assay '{assay_name}': Invalid type for resolved 'ctrl_assay' parameter. Expected numeric, logical, or character. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Invalid type for resolved 'ctrl_assay' parameter. Expected numeric, logical, or character. Skipping.", assay_name), .logr = TRUE)
                 return(NULL)
             }
 
             # Final check on number of controls (use sum for logical, length for numeric)
             # Need to ensure control_indices_assay is not NULL before checking
             if (is.null(control_indices_assay)) {
-                log_warn("Assay '{assay_name}': Control indices could not be determined. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Control indices could not be determined. Skipping.", assay_name), .logr = TRUE)
                 return(NULL)
             }
             num_controls_found <- if (is.logical(control_indices_assay)) sum(control_indices_assay, na.rm = TRUE) else length(control_indices_assay)
             if (num_controls_found < 5) {
-                log_warn("Assay '{assay_name}': Fewer than 5 negative control features found/specified for this assay ({num_controls_found}). RUV results may be unreliable. Skipping cancor plot.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Fewer than 5 negative control features found/specified for this assay (%s). RUV results may be unreliable. Skipping cancor plot.", assay_name, num_controls_found), .logr = TRUE)
                 # Proceeding might still work but is discouraged by the original protein code's check
                 return(NULL) # Skip plot generation as per original check
             }
-            log_info("   Assay '{assay_name}': Using {num_controls_found} control features for cancor plot.", .logr = TRUE)
+            log_info(sprintf("   Assay '%s': Using %s control features for cancor plot.", assay_name, num_controls_found), .logr = TRUE)
 
             # --- Call ruv_cancorplot ---
             cancor_plot_assay <- tryCatch(
@@ -278,7 +278,7 @@ setMethod(
                     )
                 },
                 error = function(e) {
-                    log_warn("Assay '{assay_name}': Error calling ruv_cancorplot: {e$message}. Check if the function exists and is loaded correctly. Skipping.", .logr = TRUE)
+                    log_warn(sprintf("Assay '%s': Error calling ruv_cancorplot: %s. Check if the function exists and is loaded correctly. Skipping.", assay_name, e$message), .logr = TRUE)
                     return(NULL) # Return NULL for this assay on error
                 }
             )
@@ -292,7 +292,7 @@ setMethod(
         # Remove NULL elements (skipped assays)
         final_plots_list <- cancor_plots_list[!sapply(cancor_plots_list, is.null)]
 
-        log_info("Finished RUV Canonical Correlation plot generation for {length(final_plots_list)} assay(s).")
+        log_info(sprintf("Finished RUV Canonical Correlation plot generation for %s assay(s).", length(final_plots_list)))
         return(final_plots_list)
     }
 )
@@ -363,10 +363,10 @@ setMethod(
         # 1. RUV Grouping Variable
         if (!is.null(ruv_grouping_variable)) {
             ruv_grouping_variable_final <- ruv_grouping_variable
-            log_info("Using 'ruv_grouping_variable' from function argument: {ruv_grouping_variable_final}")
+            log_info(sprintf("Using 'ruv_grouping_variable' from function argument: %s", ruv_grouping_variable_final))
         } else {
             ruv_grouping_variable_final <- checkParamsObjectFunctionSimplify(theObject, "ruv_grouping_variable", default_value = NULL)
-            log_info("Using 'ruv_grouping_variable' from object args or default: {ruv_grouping_variable_final}")
+            log_info(sprintf("Using 'ruv_grouping_variable' from object args or default: %s", ruv_grouping_variable_final))
         }
 
         # 2. RUV Number K (k)
@@ -408,7 +408,7 @@ setMethod(
             stop("Missing required 'ruv_grouping_variable'")
         }
         if (!ruv_grouping_variable_final %in% colnames(design_matrix)) {
-            log_error("Resolved 'ruv_grouping_variable' ('{ruv_grouping_variable_final}') not found as a column in the design matrix.", .logr = TRUE)
+            log_error(sprintf("Resolved 'ruv_grouping_variable' ('%s') not found as a column in the design matrix.", ruv_grouping_variable_final), .logr = TRUE)
             stop("'ruv_grouping_variable' not in design matrix")
         }
         if (is.null(ruv_number_k_resolved)) {
@@ -422,9 +422,9 @@ setMethod(
 
         log_info("Starting RUV-III C Varying correction for metabolites.")
         log_info("Parameters (Resolved):")
-        log_info("  - RUV Grouping Variable: {ruv_grouping_variable_final}")
-        log_info("  - RUV Number K (k): Type '{class(ruv_number_k_resolved)}' (Value(s) resolved per assay)")
-        log_info("  - Control Features (ctrl): Type '{class(ctrl_resolved)}' (Value(s) resolved per assay)")
+        log_info(sprintf("  - RUV Grouping Variable: %s", ruv_grouping_variable_final))
+        log_info(sprintf("  - RUV Number K (k): Type '%s' (Value(s) resolved per assay)", class(ruv_number_k_resolved)))
+        log_info(sprintf("  - Control Features (ctrl): Type '%s' (Value(s) resolved per assay)", class(ctrl_resolved)))
 
         if (!is.list(assay_list)) {
             assay_list <- list(assay_list)
@@ -452,13 +452,13 @@ setMethod(
         # Validate names if k is a list
         if (is_k_list && !all(assay_names %in% names(ruv_number_k_resolved))) {
             missing_k <- setdiff(assay_names, names(ruv_number_k_resolved))
-            log_error("If 'ruv_number_k' is a list, its names must match assay names. Missing K for: {paste(missing_k, collapse=', ')}", .logr = TRUE)
+            log_error(sprintf("If 'ruv_number_k' is a list, its names must match assay names. Missing K for: %s", paste(missing_k, collapse=', ')), .logr = TRUE)
             stop("Names in 'ruv_number_k' list do not match assay names.")
         }
         # Validate names if ctrl is a list
         if (is_ctrl_list && !all(assay_names %in% names(ctrl_resolved))) {
             missing_ctrl <- setdiff(assay_names, names(ctrl_resolved))
-            log_error("If 'ctrl' is a list, its names must match assay names. Missing ctrl for: {paste(missing_ctrl, collapse=', ')}", .logr = TRUE)
+            log_error(sprintf("If 'ctrl' is a list, its names must match assay names. Missing ctrl for: %s", paste(missing_ctrl, collapse=', ')), .logr = TRUE)
             stop("Names in 'ctrl' list do not match assay names.")
         }
         # Validate type if k is NOT a list (must be single numeric for multiple assays)
@@ -487,22 +487,22 @@ setMethod(
 
             # Validate k_assay
             if (!is.numeric(k_assay) || length(k_assay) != 1 || is.na(k_assay) || k_assay < 0) {
-                log_warn("Assay '{assay_name}': Invalid K value resolved ({k_assay}). Must be a non-negative integer. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Invalid K value resolved (%s). Must be a non-negative integer. Skipping.", assay_name, k_assay), .logr = TRUE)
                 return(NULL)
             }
             k_assay <- as.integer(k_assay) # Ensure integer
 
             # --- Basic Checks & Data Prep ---
             if (!tibble::is_tibble(assay_tibble)) {
-                log_warn("Assay '{assay_name}' is not a tibble. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s' is not a tibble. Skipping.", assay_name), .logr = TRUE)
                 return(NULL)
             }
             if (!metabolite_id_col_name %in% colnames(assay_tibble)) {
-                log_warn("Assay '{assay_name}': ID column '{metabolite_id_col_name}' not found. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': ID column '%s' not found. Skipping.", assay_name, metabolite_id_col_name), .logr = TRUE)
                 return(NULL)
             }
             if (nrow(assay_tibble) < 1) {
-                log_warn("Assay '{assay_name}' has no features. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s' has no features. Skipping.", assay_name), .logr = TRUE)
                 return(NULL)
             }
 
@@ -511,20 +511,20 @@ setMethod(
                 character(0)
             })
             if (length(design_samples) == 0) {
-                log_warn("Assay '{assay_name}': No valid sample IDs in design matrix. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': No valid sample IDs in design matrix. Skipping.", assay_name), .logr = TRUE)
                 return(NULL)
             }
             all_assay_cols <- colnames(assay_tibble)
             sample_cols <- intersect(all_assay_cols, design_samples)
             if (length(sample_cols) < 2) {
-                log_warn("Assay '{assay_name}': Fewer than 2 sample columns found. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Fewer than 2 sample columns found. Skipping.", assay_name), .logr = TRUE)
                 return(NULL)
             }
 
             # Ensure sample columns are numeric
             non_numeric_samples <- sample_cols[!purrr::map_lgl(assay_tibble[sample_cols], is.numeric)]
             if (length(non_numeric_samples) > 0) {
-                log_warn("Assay '{assay_name}': Coercing non-numeric sample columns to numeric: {paste(non_numeric_samples, collapse=', ')}", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Coercing non-numeric sample columns to numeric: %s", assay_name, paste(non_numeric_samples, collapse=', ')), .logr = TRUE)
                 assay_tibble <- assay_tibble |> dplyr::mutate(dplyr::across(dplyr::all_of(non_numeric_samples), as.numeric))
             }
 
@@ -539,7 +539,7 @@ setMethod(
                         dplyr::ungroup()
                     n_final <- nrow(assay_tibble_unique)
                     if (n_final < n_initial) {
-                        log_warn("Assay '{assay_name}': Duplicate feature IDs detected in '{metabolite_id_col_name}'. Keeping first instance only ({n_final}/{n_initial} features).", .logr = TRUE)
+                        log_warn(sprintf("Assay '%s': Duplicate feature IDs detected in '%s'. Keeping first instance only (%s/%s features).", assay_name, metabolite_id_col_name, n_final, n_initial), .logr = TRUE)
                     }
                     assay_tibble_unique |>
                         tibble::column_to_rownames(var = metabolite_id_col_name) |>
@@ -547,7 +547,7 @@ setMethod(
                         as.matrix()
                 },
                 error = function(e) {
-                    log_warn("Assay '{assay_name}': Error converting to matrix: {e$message}. Skipping.", .logr = TRUE)
+                    log_warn(sprintf("Assay '%s': Error converting to matrix: %s. Skipping.", assay_name, e$message), .logr = TRUE)
                     return(NULL)
                 }
             )
@@ -562,11 +562,11 @@ setMethod(
                 as.data.frame() # Ensure data.frame
 
             if (nrow(design_matrix_filtered) < 2) {
-                log_warn("Assay '{assay_name}': Fewer than 2 samples remain after filtering design matrix. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Fewer than 2 samples remain after filtering design matrix. Skipping.", assay_name), .logr = TRUE)
                 return(NULL)
             }
             if (nrow(assay_matrix) < 1) {
-                log_warn("Assay '{assay_name}': Fewer than 1 feature remains. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Fewer than 1 feature remains. Skipping.", assay_name), .logr = TRUE)
                 return(NULL)
             }
 
@@ -577,12 +577,12 @@ setMethod(
 
             # Check for NAs *before* RUV-III, as the helper might not handle them
             if (anyNA(Y_final)) {
-                log_warn("   Assay '{assay_name}': Some values are missing in this data set. The correction fills each missing value with a prediction from the other measurements only to work out the unwanted variation; the corrected table keeps these values missing.", .logr = TRUE)
+                log_warn(sprintf("   Assay '%s': Some values are missing in this data set. The correction fills each missing value with a prediction from the other measurements only to work out the unwanted variation; the corrected table keeps these values missing.", assay_name), .logr = TRUE)
             }
 
             # Check dimensions after transpose
             if (nrow(Y_final) < 2 || ncol(Y_final) < 1) {
-                log_warn("Assay '{assay_name}': Insufficient dimensions after preparing Y matrix. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Insufficient dimensions after preparing Y matrix. Skipping.", assay_name), .logr = TRUE)
                 return(NULL)
             }
 
@@ -597,7 +597,7 @@ setMethod(
                     )
                 },
                 error = function(e) {
-                    log_warn("Assay '{assay_name}': Error getting RUV III Replicate Matrix: {e$message}. Skipping.", .logr = TRUE)
+                    log_warn(sprintf("Assay '%s': Error getting RUV III Replicate Matrix: %s. Skipping.", assay_name, e$message), .logr = TRUE)
                     return(NULL)
                 }
             )
@@ -607,7 +607,7 @@ setMethod(
 
             # Ensure M matrix dimensions match Y_final rows (samples)
             if (nrow(M) != nrow(Y_final) || !identical(rownames(M), rownames(Y_final))) {
-                log_warn("Assay '{assay_name}': M matrix rownames do not match Y matrix rownames after filtering. Attempting to reorder.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': M matrix rownames do not match Y matrix rownames after filtering. Attempting to reorder.", assay_name), .logr = TRUE)
                 # Attempt to reorder M based on Y_final rownames if possible
                 matched_m_rows <- match(rownames(Y_final), rownames(M))
                 if (anyNA(matched_m_rows)) {
@@ -629,11 +629,11 @@ setMethod(
             # Resolve ctrl_assay_input into a logical vector aligned with feature_names_in_assay
             ctrl_logical_assay <- NULL
             if (is.null(ctrl_assay_input)) {
-                log_warn("Assay '{assay_name}': Resolved control features ('ctrl') is NULL. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Resolved control features ('ctrl') is NULL. Skipping.", assay_name), .logr = TRUE)
                 return(NULL)
             } else if (is.numeric(ctrl_assay_input)) {
                 if (any(ctrl_assay_input < 1) || any(ctrl_assay_input > length(feature_names_in_assay))) {
-                    log_warn("Assay '{assay_name}': Numeric 'ctrl' indices are out of bounds ({length(feature_names_in_assay)} features). Skipping.", .logr = TRUE)
+                    log_warn(sprintf("Assay '%s': Numeric 'ctrl' indices are out of bounds (%s features). Skipping.", assay_name, length(feature_names_in_assay)), .logr = TRUE)
                     return(NULL)
                 }
                 ctrl_logical_assay <- seq_along(feature_names_in_assay) %in% ctrl_assay_input
@@ -643,17 +643,17 @@ setMethod(
                         # Try to align based on names
                         feature_match <- match(feature_names_in_assay, names(ctrl_assay_input))
                         if (anyNA(feature_match)) {
-                            log_warn("Assay '{assay_name}': Some assay features not found in named logical 'ctrl' vector. Skipping.", .logr = TRUE)
+                            log_warn(sprintf("Assay '%s': Some assay features not found in named logical 'ctrl' vector. Skipping.", assay_name), .logr = TRUE)
                             return(NULL)
                         }
                         ctrl_logical_assay <- ctrl_assay_input[feature_match]
                         if (length(ctrl_logical_assay) != length(feature_names_in_assay)) {
-                            log_warn("Assay '{assay_name}': Length mismatch after aligning named logical 'ctrl' vector. Skipping.", .logr = TRUE)
+                            log_warn(sprintf("Assay '%s': Length mismatch after aligning named logical 'ctrl' vector. Skipping.", assay_name), .logr = TRUE)
                             return(NULL)
                         }
-                        log_info("   Assay '{assay_name}': Aligned named logical 'ctrl' vector to assay features.", .logr = TRUE)
+                        log_info(sprintf("   Assay '%s': Aligned named logical 'ctrl' vector to assay features.", assay_name), .logr = TRUE)
                     } else {
-                        log_warn("Assay '{assay_name}': Unnamed logical 'ctrl' vector length ({length(ctrl_assay_input)}) does not match features ({length(feature_names_in_assay)}). Skipping.", .logr = TRUE)
+                        log_warn(sprintf("Assay '%s': Unnamed logical 'ctrl' vector length (%s) does not match features (%s). Skipping.", assay_name, length(ctrl_assay_input), length(feature_names_in_assay)), .logr = TRUE)
                         return(NULL)
                     }
                 } else {
@@ -662,20 +662,20 @@ setMethod(
             } else if (is.character(ctrl_assay_input)) {
                 ctrl_logical_assay <- feature_names_in_assay %in% ctrl_assay_input
             } else {
-                log_warn("Assay '{assay_name}': Invalid type for resolved 'ctrl' parameter. Expected numeric, logical, or character. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Invalid type for resolved 'ctrl' parameter. Expected numeric, logical, or character. Skipping.", assay_name), .logr = TRUE)
                 return(NULL)
             }
 
             if (is.null(ctrl_logical_assay)) {
-                log_warn("Assay '{assay_name}': Failed to resolve control features to logical vector. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': Failed to resolve control features to logical vector. Skipping.", assay_name), .logr = TRUE)
                 return(NULL)
             }
             num_controls_found <- sum(ctrl_logical_assay, na.rm = TRUE)
             if (num_controls_found < 1) {
-                log_warn("Assay '{assay_name}': No control features identified after resolution. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': No control features identified after resolution. Skipping.", assay_name), .logr = TRUE)
                 return(NULL)
             }
-            log_info("   Assay '{assay_name}': Using {num_controls_found} control features.", .logr = TRUE)
+            log_info(sprintf("   Assay '%s': Using %s control features.", assay_name, num_controls_found), .logr = TRUE)
 
             # Get the names of the control features
             potential_controls_names <- feature_names_in_assay[ctrl_logical_assay]
@@ -718,12 +718,12 @@ setMethod(
                     }
                 },
                 error = function(e) {
-                    log_warn("Assay '{assay_name}': Error calling RUVIII_C_Varying: {e$message}. Skipping.", .logr = TRUE)
+                    log_warn(sprintf("Assay '%s': Error calling RUVIII_C_Varying: %s. Skipping.", assay_name, e$message), .logr = TRUE)
                     return(NULL)
                 }
             )
             if (is.null(cln_mat) || !is.matrix(cln_mat)) {
-                log_warn("Assay '{assay_name}': RUVIII_C_Varying did not return a valid matrix. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': RUVIII_C_Varying did not return a valid matrix. Skipping.", assay_name), .logr = TRUE)
                 return(NULL) # Skip assay if RUV fails
             }
 
@@ -743,7 +743,7 @@ setMethod(
             uncorrected_by_assay[[assay_name]] <<- rownames(corrected_matrix)[!valid_features]
             corrected_matrix_filt_f <- corrected_matrix[valid_features, , drop = FALSE]
             if (nrow(corrected_matrix_filt_f) == 0) {
-                log_warn("Assay '{assay_name}': No features remained after removing non-finite rows post-RUV. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': No features remained after removing non-finite rows post-RUV. Skipping.", assay_name), .logr = TRUE)
                 return(NULL)
             }
 
@@ -751,11 +751,11 @@ setMethod(
             valid_samples <- colSums(is.finite(corrected_matrix_filt_f), na.rm = TRUE) > 0
             corrected_matrix_filt_fs <- corrected_matrix_filt_f[, valid_samples, drop = FALSE]
             if (ncol(corrected_matrix_filt_fs) == 0) {
-                log_warn("Assay '{assay_name}': No samples remained after removing non-finite columns post-RUV. Skipping.", .logr = TRUE)
+                log_warn(sprintf("Assay '%s': No samples remained after removing non-finite columns post-RUV. Skipping.", assay_name), .logr = TRUE)
                 return(NULL)
             }
 
-            log_info("   Assay '{assay_name}': RUV correction applied. Dimensions before cleaning: {nrow(corrected_matrix)}x{ncol(corrected_matrix)}, After: {nrow(corrected_matrix_filt_fs)}x{ncol(corrected_matrix_filt_fs)}", .logr = TRUE)
+            log_info(sprintf("   Assay '%s': RUV correction applied. Dimensions before cleaning: %sx%s, After: %sx%s", assay_name, nrow(corrected_matrix), ncol(corrected_matrix), nrow(corrected_matrix_filt_fs), ncol(corrected_matrix_filt_fs)), .logr = TRUE)
 
             # --- Reconstruct Tibble ---
             # Get original metadata columns relevant to the remaining features
@@ -793,13 +793,13 @@ setMethod(
 
                     # Check if join resulted in expected columns
                     if (!identical(sort(colnames(final_tibble)), sort(c(colnames(original_metadata_tibble), colnames(corrected_matrix_filt_fs))))) {
-                        log_warn("Assay '{assay_name}': Column mismatch after joining corrected data and metadata.", .logr = TRUE)
+                        log_warn(sprintf("Assay '%s': Column mismatch after joining corrected data and metadata.", assay_name), .logr = TRUE)
                         # Potentially return NULL or the corrected_data_tibble only
                     }
                     final_tibble
                 },
                 error = function(e) {
-                    log_warn("Assay '{assay_name}': Error reconstructing tibble after RUV correction: {e$message}. Skipping.", .logr = TRUE)
+                    log_warn(sprintf("Assay '%s': Error reconstructing tibble after RUV correction: %s. Skipping.", assay_name, e$message), .logr = TRUE)
                     return(NULL) # Return NULL on error
                 }
             )
@@ -836,12 +836,12 @@ setMethod(
                 cleanDesignMatrix(theObject)
             },
             error = function(e) {
-                log_warn("Error running cleanDesignMatrix after RUV correction: {e$message}. Design matrix might not be fully synchronized.", .logr = TRUE)
+                log_warn(sprintf("Error running cleanDesignMatrix after RUV correction: %s. Design matrix might not be fully synchronized.", e$message), .logr = TRUE)
                 return(theObject)
             }
         )
 
-        log_info("RUV-III correction process finished for {length(final_corrected_list)} assay(s).")
+        log_info(sprintf("RUV-III correction process finished for %s assay(s).", length(final_corrected_list)))
         return(theObject)
     }
 )
