@@ -1,0 +1,35 @@
+{
+  "requested_by": "Tester build 3, tester 1 sepsis: RNA, GC-MS, LC-MS DA counts and DA parquet hashes at dffdc1f25 (P2 driver + count script); one counted run, VAL-54 for mechanics; ceiling 108 min",
+  "label": "Tester build 3 sepsis DA counts on sepsis-tb3-code",
+  "package_commit": "6d429b7240ff2e3708f311f8e974ed8dc2977364",
+  "base_commit": "dffdc1f2520e701a89ee213f562707311d5b3001",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/p2-driver.R",
+      "args": ["p2-out", "--mode", "real", "--omics", "rna,metab"],
+      "env": {},
+      "out": "p2-out",
+      "out_pattern": "^(outputs-sha256\\.tsv|checks\\.tsv)$",
+      "timeout_minutes": 108
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/tb3-da-counts.R",
+      "args": ["p2-out", "tb3-counts"],
+      "env": {},
+      "out": "tb3-counts",
+      "out_pattern": "^da-counts\\.tsv$",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
