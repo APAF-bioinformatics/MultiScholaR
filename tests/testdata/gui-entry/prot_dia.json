@@ -6356,6 +6356,10 @@
         },
         {
           "type": "message",
+          "message": "No gene names came from the FASTA file (comparison KO_vs_WT: 0 of 15 genes in your significant list, 0 of 385 genes tested)."
+        },
+        {
+          "type": "message",
           "message": "Enrichment analysis completed successfully for contrast: KO_vs_WT"
         }
       ]
