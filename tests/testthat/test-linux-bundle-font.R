@@ -6,8 +6,8 @@ test_that("the bundle's fonts.conf resolves sans and Helvetica to Liberation San
     skip_if(!nzchar(Sys.which("fc-match")), "fc-match is not installed")
     conf <- testthat::test_path("..", "..", "packaging", "linux", "fonts", "fonts.conf")
     skip_if_not(file.exists(conf), "the packaging folder is not part of the installed package")
-    host_fonts <- "/usr/share/fonts/truetype/liberation"
-    skip_if_not(dir.exists(host_fonts) && length(list.files(host_fonts, "^LiberationSans-")) > 0L,
+    host_fonts <- Sys.glob("/usr/share/fonts/truetype/liberation*")[1L]
+    skip_if_not(!is.na(host_fonts) && length(list.files(host_fonts, "^LiberationSans-")) > 0L,
         "fonts-liberation is not installed on this host")
 
     folder <- withr::local_tempdir()

@@ -130,7 +130,7 @@ diamond)
     ;;
 assemble)
     # VAL-1214 (APP-08): the Liberation fonts that assemble.sh copies into the bundle.
-    sudo apt-get install -y --no-install-recommends fonts-liberation
+    sudo apt-get install -y --no-install-recommends fonts-liberation2
     MSR_LDPATHS_ORIGINAL="$OUT/ldpaths.original" bash packaging/linux/assemble.sh "$r_prefix/lib/R" "$BUNDLE" 2>&1 | tee "$OUT/assemble.log"
     sudo rm -rf "$r_prefix"
     {
