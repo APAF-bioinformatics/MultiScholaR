@@ -123,7 +123,7 @@ mod_integration_enrichment_ui <- function(id) {
         testid(shiny::uiOutput(ns("result")), "integration-enrichment-result"),
         shiny::h4(texts[["enrich_plot_heading"]]),
         testid(shiny::uiOutput(ns("plot_note")), "integration-enrichment-plot-note"),
-        testid(shiny::plotOutput(ns("plot"), height = "420px"), "integration-enrichment-plot"),
+        testid(shiny::plotOutput(ns("plot"), height = "auto"), "integration-enrichment-plot"),
         testid(shiny::actionButton(ns("save"), texts[["enrich_save"]], icon = shiny::icon("floppy-disk")),
             "integration-enrichment-save"),
         testid(shiny::uiOutput(ns("save_status")), "integration-enrichment-save-status"),
@@ -406,15 +406,23 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
         output$plot_note <- shiny::renderUI({
             run <- state$run
             if (is.null(run)) return(NULL)
-            shiny::p(shiny::em(texts[[if (is.null(integrationEnrichmentPlotTable(run$run$value))) "enrich_plot_none" else
-                "enrich_plot_note"]]))
+            table <- integrationEnrichmentPlotTable(run$run$value)
+            unplaced <- if (is.null(table)) 0L else attr(table, "unplaced")
+            shiny::tagList(
+                shiny::p(shiny::em(if (is.null(table)) texts[["enrich_plot_none"]] else
+                    sprintf(texts[["enrich_plot_note"]], INTEGRATION_ENRICHMENT_PLOT_TOP_TERMS))),
+                if (unplaced > 0L) shiny::p(shiny::em(sprintf(texts[["enrich_plot_unplaced"]], unplaced))))
         })
+        # The height follows the bars, as the saved file's does.
         output$plot <- shiny::renderPlot({
             run <- state$run
             shiny::req(!is.null(run))
             plot <- integrationEnrichmentPlot(run$run$value, texts)
             shiny::req(!is.null(plot))
             plot
+        }, height = function() {
+            table <- if (!is.null(state$run)) integrationEnrichmentPlotTable(state$run$run$value)
+            as.integer(72 * integrationEnrichmentPlotHeight(if (is.null(table)) 0L else nrow(table)))
         })
         shiny::observeEvent(input$save, {
             state$saved <- NULL

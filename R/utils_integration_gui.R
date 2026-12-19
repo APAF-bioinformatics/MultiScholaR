@@ -1008,14 +1008,29 @@ integrationGuiTexts <- function() {
             "database only, not across factors, data sets or databases."),
         enrich_none = "No term or pathway passed the threshold.",
         enrich_terms_heading = "Enriched terms and pathways",
-        # VAL-1215 (3), DRAFT WORDING FOR THE OWNER (VAL-41): the enrichment plot and its save. %s: factor, data set, database.
+        # VAL-1215 (3), DRAFT WORDING FOR THE OWNER (VAL-41): the enrichment plot and its save. %s: factor, data set, detail.
         enrich_plot_heading = "Enrichment plot",
         enrich_plot_title = "%s, %s: enriched terms (%s)",
         enrich_plot_legend = "Direction",
-        enrich_plot_note = paste("The plot shows, for each category, the five terms with the largest enrichment score (STRING) or the",
-            "smallest adjusted p-value (KEGG, Reactome) among those with an adjusted p-value below 0.05; STRING's Publications are left out.",
+        enrich_plot_axis = "-log10 adjusted p-value",
+        enrich_plot_reference = "reference organism route",
+        enrich_plot_adjusted = "adjusted for removed RUV factors",
+        enrich_plot_test_camera = "camera",
+        enrich_plot_test_camera_floor = "camera with negative correlations counted as zero",
+        enrich_plot_test_camera_pr = "cameraPR",
+        enrich_plot_test_permutation = "permutation",
+        enrich_plot_test_gsea = "pre-ranked test (GSEA)",
+        # %d: the number of terms the plot draws at most.
+        enrich_plot_note = paste("The plot shows at most %d terms or pathways: those with an adjusted p-value below 0.05 and the",
+            "smallest adjusted p-value, over all categories (STRING's Publications are left out). The bar is -log10 of the",
+            "adjusted p-value, and the category is written beside each term. Positive (red): the term's features follow the",
+            "factor (STRING: the top of the ranked list; KEGG and Reactome: Up, or a positive NES). Negative (blue): they go",
+            "against it (STRING: the bottom; Down, or a negative NES). Both (black): STRING found the term enriched at both ends.",
             "The table below lists every term returned."),
-        enrich_plot_none = "No term has an adjusted p-value below 0.05, so there is no plot.",
+        # %d: terms with an adjusted p-value below 0.05 whose direction could not be read.
+        enrich_plot_unplaced = "%d terms below the threshold are not drawn because their direction could not be read.",
+        enrich_plot_none = paste("No term, other than STRING's Publications, has an adjusted p-value below 0.05 with a direction that",
+            "can be read, so there is no plot."),
         enrich_save = "Save the table and the plot",
         enrich_saved = "Saved %d table and %d figure files: tables in %s, figures in %s.",
         # KIT-183 (VAL-51, VAL-53; proposed wording, VAL-41: the owner edits before release). The numbers in brackets
