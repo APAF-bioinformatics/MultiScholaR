@@ -1,0 +1,20 @@
+{
+  "requested_by": "F-4 correction pass: fail-first of the route-looped test file, tests-only branch vs staging 696203b5 (ceiling 0.5 runner-hours)",
+  "label": "F-4 correction fail-first 92cd971a vs 696203b5",
+  "package_commit": "92cd971a28157189d6b37adfaab7bd635323661a",
+  "base_commit": "696203b5e204b94bec3ff620d5a4eb1da81dbaaf",
+  "tools_ref": "",
+  "tests": [
+    "test-record-self-input.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
