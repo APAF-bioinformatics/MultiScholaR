@@ -8,7 +8,7 @@ f04_r_dir <- function() {
     dir
 }
 
-f04_glue_pattern <- "(?<!\\{)\\{[A-Za-z_.][^{}]*\\}"
+f04_glue_pattern <- "(?<!\\{)\\{[^{}]+\\}(?!\\})"
 
 # Every logger::log_*() call in one source file, as a call object.
 f04_log_calls <- function(path) {
@@ -39,10 +39,25 @@ f04_capture_app_logging <- function(collected, frame = parent.frame()) {
         logger::log_layout(logger::layout_simple)
         logger::log_formatter(logger::formatter_glue)
         logger::log_threshold(logger::INFO)
+        logger::delete_logger_index(index = 2)
     }, envir = frame)
     setup_shiny_logger()
     logger::log_appender(function(lines) collected$lines <- c(collected$lines, lines))
     logger::log_threshold(logger::TRACE)
+}
+
+# The logger's default outside the app (notebooks, headless workflow units, tests): the glue formatter.
+f04_capture_glue_logging <- function(collected, frame = parent.frame()) {
+    withr::defer({
+        logger::log_appender(logger::appender_console)
+        logger::log_layout(logger::layout_simple)
+        logger::log_formatter(logger::formatter_glue)
+        logger::log_threshold(logger::INFO)
+    }, envir = frame)
+    logger::log_appender(function(lines) collected$lines <- c(collected$lines, lines))
+    logger::log_layout(logger::layout_simple)
+    logger::log_formatter(logger::formatter_glue)
+    logger::log_threshold(logger::INFO)
 }
 
 f04_cases <- list(
@@ -71,7 +86,7 @@ f04_cases <- list(
     list(file = "func_pept_s4_norm_methods.R", marker = "Small dataset detected",
         values = list(sample_size = 7L), expect = "n=7"),
     list(file = "func_prot_norm_optimization_helpers.R", marker = "is not a ggplot object",
-        values = list(assay_name = "SENT_ASSAY"), expect = "SENT_ASSAY"),
+        values = list(assay_name = "SENT_ASSAY"), expect = "SENT_ASSAY", not_end = " TRUE"),
     list(file = "func_prot_s4_core.R", marker = "Sample ID column",
         values = list(args_list = list(sample_id = "SENT_ID")), expect = "SENT_ID"),
     list(file = "func_prot_s4_missingness.R", marker = "Protein matrix dimensions",
@@ -107,6 +122,39 @@ for (case in f04_cases) {
             expect_length(collected$lines, 1L)
             expect_false(any(grepl("\\{[A-Za-z_.]", collected$lines)))
             expect_true(any(grepl(case$expect, collected$lines, fixed = TRUE)))
+            if (!is.null(case$not_end)) expect_false(any(endsWith(collected$lines, case$not_end)))
+        })
+    })
+}
+
+# A resolved parameter that is NULL or longer than one value is logged in its own validation branch (F-01).
+for (omic in c("lipid", "metab")) {
+    local({
+        omic <- omic
+        file <- sprintf("func_%s_s4_ruv_methods.R", omic)
+        k_call <- function() {
+            calls <- Filter(function(cl) grepl("Invalid K value resolved", paste(deparse(cl), collapse = " "), fixed = TRUE),
+                f04_log_calls(file.path(f04_r_dir(), file)))
+            expect_gte(length(calls), 1L)
+            calls[[1L]]
+        }
+        test_that(paste0("F-04 C1: ", file, ": an invalid K value of length 2 is logged and skipped under the glue formatter, not an error"), {
+            cl <- k_call()
+            collected <- new.env()
+            collected$lines <- character()
+            f04_capture_glue_logging(collected)
+            env <- list2env(list(assay_name = "SENT_ASSAY", k_assay = c(1, 2)), parent = asNamespace("MultiScholaR"))
+            expect_no_error(eval(cl, env))
+            expect_true(any(grepl("Invalid K value resolved (1, 2)", collected$lines, fixed = TRUE)))
+        })
+        test_that(paste0("F-04 C1: ", file, ": an invalid K value of NULL keeps its reason in the app log line"), {
+            cl <- k_call()
+            collected <- new.env()
+            collected$lines <- character()
+            f04_capture_app_logging(collected)
+            env <- list2env(list(assay_name = "SENT_ASSAY", k_assay = NULL), parent = asNamespace("MultiScholaR"))
+            eval(cl, env)
+            expect_true(any(grepl("Invalid K value resolved", collected$lines, fixed = TRUE)))
         })
     })
 }
