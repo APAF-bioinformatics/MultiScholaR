@@ -62,7 +62,7 @@ setMethod(
 
     if (verbose) {
       log_info("Converting protein data to matrix format...")
-      log_info("Found {length(sample_columns)} sample columns")
+      log_info(sprintf("Found %s sample columns", length(sample_columns)))
     }
 
     # Create protein matrix
@@ -72,8 +72,8 @@ setMethod(
       as.matrix()
 
     if (verbose) {
-      log_info("Protein matrix dimensions: {nrow(protein_matrix)} proteins x {ncol(protein_matrix)} samples")
-      log_info("Missing value percentage: {round(100 * mean(is.na(protein_matrix)), 1)}%")
+      log_info(sprintf("Protein matrix dimensions: %s proteins x %s samples", nrow(protein_matrix), ncol(protein_matrix)))
+      log_info(sprintf("Missing value percentage: %s%%", round(100 * mean(is.na(protein_matrix)), 1)))
     }
 
     # Check if we need log2 transformation
@@ -83,12 +83,12 @@ setMethod(
 
     if (needs_log_transform) {
       if (verbose) {
-        log_info("Converting to log2 scale for limpa (max value: {round(max_val, 2)})...")
+        log_info(sprintf("Converting to log2 scale for limpa (max value: %s)...", round(max_val, 2)))
       }
       protein_matrix <- log2(protein_matrix + 1)
     } else {
       if (verbose) {
-        log_info("Data appears to be log2-scale already (max value: {round(max_val, 2)})")
+        log_info(sprintf("Data appears to be log2-scale already (max value: %s)", round(max_val, 2)))
       }
     }
 
@@ -117,13 +117,13 @@ setMethod(
           dpc_params <- dpcfit
           if (verbose) {
             log_info("DPC parameters estimated:")
-            log_info("  beta0 (intercept): {round(dpcfit$dpc[1], 4)}")
-            log_info("  beta1 (slope): {round(dpcfit$dpc[2], 4)}")
+            log_info(sprintf("  beta0 (intercept): %s", round(dpcfit$dpc[1], 4)))
+            log_info(sprintf("  beta1 (slope): %s", round(dpcfit$dpc[2], 4)))
           }
         },
         error = function(e) {
           if (verbose) {
-            log_warn("DPC estimation failed, using default slope: {dpc_slope}")
+            log_warn(sprintf("DPC estimation failed, using default slope: %s", dpc_slope))
           }
           dpc_params <- NULL
         }
@@ -146,7 +146,7 @@ setMethod(
 
         if (verbose) {
           log_info("Protein-level imputation completed successfully")
-          log_info("No missing values remaining: {!any(is.na(imputed_result$E))}")
+          log_info(sprintf("No missing values remaining: %s", !any(is.na(imputed_result$E))))
         }
 
         # Extract imputed matrix
@@ -210,7 +210,7 @@ setMethod(
 
         if (verbose) {
           log_info("limpa protein-level imputation completed successfully!")
-          log_info("New imputed column: {quantified_protein_column}")
+          log_info(sprintf("New imputed column: %s", quantified_protein_column))
           log_info("DPC results stored in object@args$limpa_protein_imputation_results")
         }
 
@@ -362,8 +362,8 @@ setMethod(
 
     if (verbose) {
       log_info("Starting limpa DPC-Quant protein quantification...")
-      log_info("Peptide data dimensions: {nrow(peptide_matrix)} peptides x {ncol(peptide_matrix)} samples")
-      log_info("Missing value percentage in peptides: {round(100 * mean(is.na(peptide_matrix)), 1)}%")
+      log_info(sprintf("Peptide data dimensions: %s peptides x %s samples", nrow(peptide_matrix), ncol(peptide_matrix)))
+      log_info(sprintf("Missing value percentage in peptides: %s%%", round(100 * mean(is.na(peptide_matrix)), 1)))
     }
 
     # Check if peptide matrix exists and is properly formatted
@@ -399,7 +399,7 @@ setMethod(
     if (any(all_na_rows)) {
       num_removed <- sum(all_na_rows)
       if (verbose) {
-        log_warn("Found and removed {num_removed} peptides with no observations across all samples.")
+        log_warn(sprintf("Found and removed %s peptides with no observations across all samples.", num_removed))
       }
       y_peptide <- y_peptide[!all_na_rows, ]
     }
@@ -413,8 +413,8 @@ setMethod(
       if (verbose) {
         log_info("Using provided DPC results")
         if (is.numeric(dpc_results) && length(dpc_results) == 2) {
-          log_info("  beta0 (intercept): {round(dpc_results[1], 4)}")
-          log_info("  beta1 (slope): {round(dpc_results[2], 4)}")
+          log_info(sprintf("  beta0 (intercept): %s", round(dpc_results[1], 4)))
+          log_info(sprintf("  beta1 (slope): %s", round(dpc_results[2], 4)))
         }
       }
     } else if (!is.null(theObject@args$limpa_dpc_results)) {
@@ -427,9 +427,9 @@ setMethod(
         }
         if (verbose) {
           log_info("Using full DPC object from previous peptide analysis:")
-          log_info("  beta0 (intercept): {round(dpc_params$dpc[1], 4)}")
-          log_info("  beta1 (slope): {round(dpc_params$dpc[2], 4)}")
-          log_info("  Interpretation: {slope_interpretation}")
+          log_info(sprintf("  beta0 (intercept): %s", round(dpc_params$dpc[1], 4)))
+          log_info(sprintf("  beta1 (slope): %s", round(dpc_params$dpc[2], 4)))
+          log_info(sprintf("  Interpretation: %s", slope_interpretation))
         }
       } else if (!is.null(theObject@args$limpa_dpc_results$dpc_parameters)) {
         dpc_params <- theObject@args$limpa_dpc_results$dpc_parameters
@@ -439,9 +439,9 @@ setMethod(
         }
         if (verbose) {
           log_info("Using DPC parameters from previous peptide analysis:")
-          log_info("  beta0 (intercept): {round(dpc_params[1], 4)}")
-          log_info("  beta1 (slope): {round(dpc_params[2], 4)}")
-          log_info("  Interpretation: {slope_interpretation}")
+          log_info(sprintf("  beta0 (intercept): %s", round(dpc_params[1], 4)))
+          log_info(sprintf("  beta1 (slope): %s", round(dpc_params[2], 4)))
+          log_info(sprintf("  Interpretation: %s", slope_interpretation))
         }
       }
     } else {
@@ -468,14 +468,14 @@ setMethod(
 
           if (verbose) {
             log_info("DPC parameters estimated on-the-fly:")
-            log_info("  beta0 (intercept): {round(dpcfit$dpc[1], 4)}")
-            log_info("  beta1 (slope): {round(dpcfit$dpc[2], 4)}")
-            log_info("  Interpretation: {slope_interpretation}")
+            log_info(sprintf("  beta0 (intercept): %s", round(dpcfit$dpc[1], 4)))
+            log_info(sprintf("  beta1 (slope): %s", round(dpcfit$dpc[2], 4)))
+            log_info(sprintf("  Interpretation: %s", slope_interpretation))
           }
         },
         error = function(e) {
           if (verbose) {
-            log_warn("DPC estimation failed: {e$message}. Using default slope: {dpc_slope}")
+            log_warn(sprintf("DPC estimation failed: %s. Using default slope: %s", e$message, dpc_slope))
           }
           dpc_params <<- NULL # Will let dpcQuant estimate with default slope
           slope_interpretation <<- "unable to determine (DPC estimation failed)"
@@ -514,7 +514,7 @@ setMethod(
 
     if (verbose) {
       unique_proteins <- nrow(peptide_summary)
-      log_info("Found {unique_proteins} unique proteins from {nrow(y_peptide)} peptidoforms")
+      log_info(sprintf("Found %s unique proteins from %s peptidoforms", unique_proteins, nrow(y_peptide)))
 
       peptide_count_summary <- peptide_summary |>
         dplyr::summarise(
@@ -526,9 +526,9 @@ setMethod(
           median_peptidoforms = median(peptidoform_count),
           proteins_with_2plus_peptides = sum(peptide_count >= 2)
         )
-      log_info("Unique peptide counts per protein - min: {peptide_count_summary$min_peptides}, max: {peptide_count_summary$max_peptides}, median: {round(peptide_count_summary$median_peptides, 1)}")
-      log_info("Total peptidoform counts per protein - min: {peptide_count_summary$min_peptidoforms}, max: {peptide_count_summary$max_peptidoforms}, median: {round(peptide_count_summary$median_peptidoforms, 1)}")
-      log_info("Proteins with >=2 unique peptides: {peptide_count_summary$proteins_with_2plus_peptides} / {unique_proteins}")
+      log_info(sprintf("Unique peptide counts per protein - min: %s, max: %s, median: %s", peptide_count_summary$min_peptides, peptide_count_summary$max_peptides, round(peptide_count_summary$median_peptides, 1)))
+      log_info(sprintf("Total peptidoform counts per protein - min: %s, max: %s, median: %s", peptide_count_summary$min_peptidoforms, peptide_count_summary$max_peptidoforms, round(peptide_count_summary$median_peptidoforms, 1)))
+      log_info(sprintf("Proteins with >=2 unique peptides: %s / %s", peptide_count_summary$proteins_with_2plus_peptides, unique_proteins))
     }
 
     # Apply DPC-Quant for protein quantification
@@ -570,9 +570,9 @@ setMethod(
 
         if (verbose) {
           log_info("DPC-Quant completed successfully")
-          log_info("Quantified proteins: {nrow(protein_quant_result$E)}")
-          log_info("Samples: {ncol(protein_quant_result$E)}")
-          log_info("No missing values in protein quantification: {!any(is.na(protein_quant_result$E))}")
+          log_info(sprintf("Quantified proteins: %s", nrow(protein_quant_result$E)))
+          log_info(sprintf("Samples: %s", ncol(protein_quant_result$E)))
+          log_info(sprintf("No missing values in protein quantification: %s", !any(is.na(protein_quant_result$E))))
         }
 
         # Extract quantified protein matrix. KIT-047: limpa 1.4.x no longer returns the protein id as a `genes`
@@ -619,7 +619,7 @@ setMethod(
           dplyr::filter(!!sym(protein_id_column) %in% final_protein_ids)
 
         if (verbose) {
-          log_info("Synchronized peptide summary table with quantified proteins. Kept {nrow(peptide_summary_synced)} of {nrow(peptide_summary)} entries.")
+          log_info(sprintf("Synchronized peptide summary table with quantified proteins. Kept %s of %s entries.", nrow(peptide_summary_synced), nrow(peptide_summary)))
         }
         # --- END NEW ---
 
@@ -680,8 +680,8 @@ setMethod(
 
         if (verbose) {
           log_info("limpa DPC-Quant protein quantification completed successfully!")
-          log_info("Protein data stored in wide format with {ncol(protein_matrix)} sample columns")
-          log_info("Proteins quantified: {nrow(protein_matrix)}")
+          log_info(sprintf("Protein data stored in wide format with %s sample columns", ncol(protein_matrix)))
+          log_info(sprintf("Proteins quantified: %s", nrow(protein_matrix)))
           log_info("DPC-Quant results stored in object@args$limpa_dpc_quant_results")
         }
 

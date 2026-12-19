@@ -157,7 +157,8 @@ protSummaryRefreshArchive <- function(workflowData, sourceDir) {
 }
 
 #' The head's lineage (K061-1): the current state, then each record's `previous_state`, until a state without a
-#' reference, a repeated name, a state stored as a whole legacy object (its record NULL) or one of `until`.
+#' reference, a repeated name (a state committed again on itself is stepped past, U-1), a state stored as a whole
+#' legacy object (its record NULL) or one of `until`.
 #' @param manager The session's owner, inside its state scope.
 #' @param until The state names that end the walk (included).
 #' @return Named list of the states' records, head first.
@@ -173,7 +174,19 @@ protIntegrationInputLineage <- function(manager, until) {
     record <- tryCatch(readComponentMetadata(manager, reference), saved_entity_unsupported = function(error) NULL)
     lineage[state] <- list(record)
     if (is.null(record) || state %in% until) break
-    state <- record$previous_state
+    next_state <- record$previous_state
+    # U-1: a state the differential analysis (or the formula box) committed again on itself names itself as its
+    # previous state, and its own earlier record is gone. The state before it in the active history, which holds the
+    # steps that produced the current table in order (`workflowHistoryAfterCommit`), is the one it was committed on.
+    if (identical(next_state, state)) {
+      history <- diaStateHistory(manager)
+      position <- match(state, history)
+      # A history that holds both classic normalisation modes (written before KIT-279) cannot say which run produced
+      # the table: the walk stops there, as before.
+      ambiguous <- all(c("normalized", "ruv_corrected") %in% history)
+      next_state <- if (!ambiguous && !is.na(position) && position > 1L) history[[position - 1L]] else NULL
+    }
+    state <- next_state
   }
   lineage
 }
