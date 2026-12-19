@@ -6,6 +6,9 @@ arguments <- commandArgs(trailingOnly = TRUE)
 bundle <- arguments[[1L]]
 conf <- Sys.getenv("FONTCONFIG_FILE")
 cat(sprintf("VAL1214 fontconfig_file %s\n", conf))
+if (nzchar(conf) && file.exists(conf)) cat(paste0("VAL1214 conf| ", grep("<dir>|<cachedir>", readLines(conf, warn = FALSE), value = TRUE), "\n"), sep = "")
+# fontconfig reads FC_DEBUG when it starts, at the first font use below: 1 match, 8 font sets, 16 cache
+Sys.setenv(FC_DEBUG = "25")
 files <- list.files(file.path(bundle, "fonts", "liberation"), pattern = "^Liberation(Sans|Serif|Mono)-.*[.]ttf$")
 cat(sprintf("VAL1214 liberation_files %d\n", length(files)))
 licence <- file.path(bundle, "fonts", "LICENSE-liberation-fonts.txt")
@@ -32,6 +35,7 @@ ggplot2::ggsave(ggsave_path, ggplot2::ggplot(data.frame(x = 1:3, y = 1:3), ggplo
     ggplot2::theme(text = ggplot2::element_text(family = "sans")), device = grDevices::cairo_pdf, width = 3, height = 3)
 gg <- embeddedFonts(ggsave_path)
 cat(sprintf("VAL1214 ggsave_fonts %s\n", paste(gg, collapse = " ")))
-ok <- identical(conf, file.path(bundle, "fonts", "fonts.conf")) && length(files) >= 12L && licence_ok &&
+cat(sprintf("VAL1214 cache_files %s\n", paste(list.files(dirname(conf), recursive = TRUE), collapse = " ")))
+ok <- nzchar(conf) && file.exists(conf) && grepl(file.path(bundle, "fonts", "liberation"), paste(readLines(conf, warn = FALSE), collapse = "\n"), fixed = TRUE) && length(files) >= 12L && licence_ok &&
     length(direct) > 0L && all(grepl("LiberationSans", direct)) && length(gg) > 0L && all(grepl("LiberationSans", gg))
 if (!ok) quit(status = 1L)

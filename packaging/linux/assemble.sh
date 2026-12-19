@@ -144,5 +144,5 @@ cp -L "$font_source"/LiberationSans-*.ttf "$font_source"/LiberationSerif-*.ttf "
 cp -L "$licence_source" "$bundle/fonts/LICENSE-liberation-fonts.txt"
 grep -qi "open font license" "$bundle/fonts/LICENSE-liberation-fonts.txt" ||
     { echo "the Liberation fonts' licence file does not name the SIL Open Font License" >&2; exit 1; }
-install -m 0644 "$here/fonts/fonts.conf" "$bundle/fonts/fonts.conf"
+install -m 0644 "$here/fonts/fonts.conf.in" "$bundle/fonts/fonts.conf.in"
 echo "== fonts: $(ls "$bundle/fonts/liberation" | wc -l) Liberation files"
