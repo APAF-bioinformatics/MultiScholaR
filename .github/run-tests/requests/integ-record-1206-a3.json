@@ -1,0 +1,22 @@
+{
+  "requested_by": "VAL-1206 second correction pass: new tests on staging code (base) vs corrected head",
+  "label": "VAL-1206 integration record second correction",
+  "package_commit": "5db37b4a1e55fd6d33ce85985277b633803518bf",
+  "base_commit": "c2dc4371fad9a9c2811c5449ba989ff50d4bb4e3",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-integration-input.R",
+    "test-val1206-integration-record-fields.R",
+    "test-integration-record.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
