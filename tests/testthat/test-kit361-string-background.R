@@ -466,7 +466,6 @@ test_that("KIT-361 (1, 2): Run starts a child and does not query STRING in its f
 })
 
 test_that("KIT-361 (A361-03, check 5): with setup_shiny_logger() active, the sentinel reaches stderr in no ending of a background Run", {
-    withr::local_dir(withr::local_tempdir())
     withr::defer({
         logger::log_appender(logger::appender_console)
         logger::log_layout(logger::layout_simple)
@@ -489,8 +488,21 @@ test_that("KIT-361 (A361-03, check 5): with setup_shiny_logger() active, the sen
             log$tasks[[3L]]$alive <- FALSE
             log$wait(session, 20, until = function() !isTRUE(bg$active))
             expect_false(bg$active)
-            expect_length(log$launched, 3L)
+            k361Run(session)
+            refusal <- list(kind = "refused", class = c("integration_enrichment_service_timeout", "integration_enrichment_refused",
+                "integration_refused", "error", "condition"), message = "STRING was asked 90 times over 900 seconds and its last status was \"running\"",
+                fields = list(polls = 90L, elapsed_seconds = 900, last_status = "running"))
+            log$tasks[[4L]]$outcome <- list(status = "ok", value = refusal)
+            log$tasks[[4L]]$alive <- FALSE
+            log$wait(session, 20, until = function() !isTRUE(bg$active))
+            expect_false(bg$active)
+            expect_length(log$launched, 4L)
         }))
+        # The launcher-failure ending is the one that writes a log line (log_warn).
+        k361WithTab(quote({
+            k361Run(session)
+            expect_false(bg$active)
+        }), launcher_error = "the child could not start")
     }, type = "message")
     expect_true(any(grepl("kit361 stderr canary", stream, fixed = TRUE)))
     expect_false(any(grepl(k361Key(), stream, fixed = TRUE)))
@@ -580,6 +592,7 @@ test_that("KIT-361: a finished query is accepted by the replay; a refusal from t
         error <- shiny::isolate(state$error)
         expect_identical(error$detail, timeout$message)
         expect_identical(error$sentence, integrationRefusalText(backgroundRebuildCondition(timeout))$sentence)
+        expect_false(k361Contains(bg))
     }))
 })
 
@@ -595,6 +608,7 @@ test_that("KIT-361: a crashed child gives the crash notice and an idle tab; a la
         expect_match(crashed[[1L]]$text, "exit status 3", fixed = TRUE)
         expect_null(shiny::isolate(state$run))
         expect_identical(log$enabled, 2L)
+        expect_false(k361Contains(bg))
     }))
     k361WithTab(quote({
         k361Run(session)
@@ -633,6 +647,7 @@ test_that("KIT-361: a model change while the query runs cancels it with the stal
         expect_length(log$notice("enrich_stale"), 1L)
         expect_null(shiny::isolate(bus$integration_enrichment))
         expect_null(shiny::isolate(state$run))
+        expect_false(k361Contains(bg))
     }))
 })
 
