@@ -1,0 +1,21 @@
+{
+  "requested_by": "VAL-1206 export-logging: test-mechanics fix (copy test needs a label), new file only",
+  "label": "VAL-1206 c2",
+  "package_commit": "7d511c0652c5e7601f303dd42aad6c92f3bce54a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-val1206-export-logging.R",
+    "test-general-filemgmt-path-contracts.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
