@@ -1,0 +1,29 @@
+{
+  "requested_by": "Tester build 3 pack: re-emit the three sepsis input files the KIT-443 P2 run derived; data preparation only, not a KIT-443 attempt, no analysis; VAL-54 mechanics only",
+  "label": "TB3 emit sepsis P2 inputs",
+  "package_commit": "40db167168b215f84d24e9f08b81eaaf2f317bd9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-443/tb3-emit-inputs.R",
+      "args": [
+        "tb3-out"
+      ],
+      "env": {},
+      "out": "tb3-out",
+      "out_pattern": "\\.(tsv)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
