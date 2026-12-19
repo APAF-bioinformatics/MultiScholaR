@@ -3483,7 +3483,9 @@ INTEGRATION_ENRICHMENT_PLOT_TOP_TERMS <- 10L
 INTEGRATION_ENRICHMENT_PLOT_FDR <- 0.05
 INTEGRATION_ENRICHMENT_PLOT_WORDS <- 7L
 # The version of the drawing, part of the save's identity: a change to what is drawn republishes the files.
-INTEGRATION_ENRICHMENT_PLOT_VERSION <- 2L
+INTEGRATION_ENRICHMENT_PLOT_VERSION <- 3L
+# The width in characters at which the plot's title is wrapped, so the whole title shows at the saved width.
+INTEGRATION_ENRICHMENT_PLOT_TITLE_WIDTH <- 60L
 INTEGRATION_ENRICHMENT_PLOT_COLOURS <- c(Positive = "red", Negative = "blue", Both = "black")
 
 #' The terms the plot draws, in the columns `plotEnrichmentBarplot` reads (VAL-1215 (3); VAL-1214 (6.7))
@@ -3575,7 +3577,8 @@ integrationEnrichmentPlot <- function(value, texts = integrationGuiTexts()) {
     if (is.null(table)) return(NULL)
     plot <- plotEnrichmentBarplot(table[c("term", "qvalue", "gene_set")], legend_title = texts[["enrich_plot_legend"]],
         xlab_string = texts[["enrich_plot_axis"]], legend_colours = INTEGRATION_ENRICHMENT_PLOT_COLOURS)
-    plot + ggplot2::labs(title = integrationEnrichmentPlotTitle(value, texts))
+    title <- paste(strwrap(integrationEnrichmentPlotTitle(value, texts), width = INTEGRATION_ENRICHMENT_PLOT_TITLE_WIDTH), collapse = "\n")
+    plot + ggplot2::labs(title = title) + ggplot2::theme(plot.title.position = "plot")
 }
 
 #' The height of the plot in inches for `n` bars; the tab shows it at 72 pixels to the inch.
