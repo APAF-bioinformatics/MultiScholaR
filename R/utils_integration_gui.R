@@ -932,6 +932,17 @@ integrationGuiTexts <- function() {
         # KIT-364 (DRAFT): shown for STRING only (a web service that can take many minutes); the owner sets the wording.
         enrich_running_string = paste("Running the enrichment. This is usually a few minutes, and sometimes 15 or more.",
             "The window may not respond until it finishes; please leave it open."),
+        # DRAFT WORDING (VAL-1204): KIT-361, the STRING query and the pathway-table download as cancellable background tasks;
+        # the owner sets the wording. `enrich_running_string` stays for the synchronous route (no Cancel there).
+        enrich_running_string_background = paste("Running the enrichment. This is usually a few minutes, and sometimes 15 or more.",
+            "You can keep working, or press Cancel to stop it."),
+        enrich_cancel = "Cancel",
+        enrich_cancelled = "The enrichment was cancelled. No result was kept. Run it again when you are ready.",
+        enrich_crashed = "The enrichment stopped unexpectedly. No result was kept. Try again.",
+        enrich_stale = paste("The enrichment was stopped because the model changed while it was running. No result was kept.",
+            "Run it again."),
+        enrich_downloading_background = "Downloading the pathway tables. You can press Cancel to stop it.",
+        enrich_download_cancelled = "The download was cancelled. No tables were kept.",
         # %s: the reason.
         enrich_refused = "The enrichment was not run. %s",
         # %s: factor, data set, database, release.

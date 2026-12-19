@@ -2264,6 +2264,19 @@ integrationEnrichmentTableIdentifiers <- function(p, table) {
         regexpr("[0-9]+", as.character(rows$chebi_id[has])))))))
 }
 
+#' Whether a STRING answer is the answer to this list (KIT-361, A361-07): the SHA-256 of the identifiers as sent, the
+#' species, the false discovery rate and the rank direction. The kernel and the background run's replay both ask it.
+#' @param response The answer (`integrationStringRankedEnrichment()`'s value).
+#' @param ranked The ranked table (`identifier`, `value`).
+#' @noRd
+integrationStringResponseMatches <- function(response, ranked, species, ge_fdr, rank_direction) {
+    request <- response$request
+    identical(as.character(request$identifiers_sha256), digest::digest(integrationStringIdentifiersText(ranked),
+        algo = "sha256", serialize = FALSE)) && identical(as.character(request$species), as.character(species)) &&
+        isTRUE(all.equal(as.numeric(request$ge_fdr), as.numeric(ge_fdr))) &&
+        identical(as.integer(request$rank_direction), as.integer(rank_direction))
+}
+
 #' The enrichment kernel (KIT-141): the ranked list mapped to the database's identifiers, then for STRING the terms of
 #' the saved answer (checked to be the answer to this list and these settings), for KEGG and Reactome the pathway test
 #' on the saved tables. Refused when no pathway holds between `min_set_size` and `max_set_size` mapped features
@@ -2290,11 +2303,9 @@ integrationEnrichmentKernel <- function(object, parameters) {
     if (identical(p$database, "string")) {
         response <- parameters$response
         request <- response$request
-        same <- identical(as.character(request$identifiers_sha256), digest::digest(integrationStringIdentifiersText(ranked),
-            algo = "sha256", serialize = FALSE)) && identical(as.character(request$species), as.character(p$string_species)) &&
-            isTRUE(all.equal(as.numeric(request$ge_fdr), as.numeric(p$string_fdr))) &&
-            identical(as.integer(request$rank_direction), as.integer(p$string_rank_direction))
-        if (!same) integrationEnrichmentRefuse("integration_enrichment_response_mismatch")
+        if (!integrationStringResponseMatches(response, ranked, p$string_species, p$string_fdr, p$string_rank_direction)) {
+            integrationEnrichmentRefuse("integration_enrichment_response_mismatch")
+        }
         terms <- response$terms
         if (!is.data.frame(terms)) integrationEnrichmentRefuse("integration_enrichment_service_failed", "the results table could not be read")
         rownames(terms) <- NULL

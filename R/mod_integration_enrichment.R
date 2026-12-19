@@ -18,10 +18,14 @@
 # model the Model tab trained last, it ranks every measured feature of a chosen data set by its correlation with a
 # chosen factor and enriches the ranked list: STRING for proteins and genes (the user's key, used for this query only
 # and never kept), KEGG or Reactome for metabolites and lipids (tables downloaded in the app, their release and
-# SHA-256 kept). Everything runs in the app process (`runIntegrationEnrichment`); the key never reaches the managed
-# worker. The step is optional: the tab opens the Record tab as soon as the Results tab is complete. Recorded divergence
-# from conventions/R-shiny.md (module function names, fluidRow layout, no ExtendedTask): the integration tabs' existing
-# pattern is kept, under the existing-code rule of conventions/R.md.
+# SHA-256 kept). KEGG and Reactome tests run in the app process (`runIntegrationEnrichment`, bounded by the 120 s limit of
+# the permutation test). KIT-361: while the application runs, the STRING query and the pathway-table download are
+# background tasks with a Cancel (`R/utils_integration_enrichment_background.R`); the key reaches only the child that
+# queries STRING, on its standard input; never the managed worker, an environment variable, a command line, a file or a
+# log. Where the query or the download is an injected stand-in, or test mode is on, the call stays in process. The step is
+# optional: the tab opens the Record tab as soon as the Results tab is complete. Recorded divergence from
+# conventions/R-shiny.md (module function names, fluidRow layout; `actionButton` with `shinyjs` instead of
+# `input_task_button`): the integration tabs' existing pattern is kept, under the existing-code rule of conventions/R.md.
 
 #' The Enrichment settings whose default is the human one (KIT-267, VAL-310): they carry the organism mark.
 #' @noRd
@@ -169,6 +173,9 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
     query = integrationStringRankedEnrichment, download = integrationEnrichmentDownload, withProgressFn = shiny::withProgress) {
     shiny::moduleServer(id, function(input, output, session) {
         state <- shiny::reactiveValues(model = NULL, run = NULL, error = NULL, mapping = NULL, download_error = NULL)
+        # KIT-361: the tab's background tasks (one at a time: the STRING query or the download).
+        bg <- integrationEnrichBackgroundState(session)
+        shiny::observeEvent(input$enrich_cancel, endIntegrationEnrich(bg), ignoreInit = TRUE)
         # The Record tab does not wait for this optional step.
         shiny::observeEvent(workflow_data$tab_status$integration_results, {
             status <- workflow_data$tab_status
@@ -179,6 +186,8 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
         }, ignoreNULL = TRUE)
         # A new model (or none): its factors and data sets; no earlier result is shown.
         shiny::observeEvent(workflow_data$integration_model, {
+            # KIT-361: a STRING query for the old model is stopped; its answer is not kept.
+            endIntegrationEnrich(bg, "stale", kind = "run")
             state$run <- NULL
             state$error <- NULL
             workflow_data$integration_enrichment <- NULL
@@ -291,9 +300,17 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
             integrationEnrichmentEvidenceUi(facts$omics[[input$view]], texts)
         })
         shiny::observeEvent(input$download, {
+            # KIT-361 (A361-06): a click while a task runs is ignored on the server (the browser's disabling is not enough).
+            if (isTRUE(bg$active)) return()
             state$download_error <- NULL
             database <- input$database
             if (!isTRUE(database %in% c("kegg", "reactome"))) return()
+            if (integrationEnrichBackgroundRoute(download, integrationEnrichmentDownload)) {
+                integrationDownloadRunBackground(session, bg, database, input$kegg_organism, texts,
+                    accept = function(mapping) state$mapping[[database]] <- mapping,
+                    fail = function(refusal) state$download_error <- refusal)
+                return()
+            }
             mapping <- tryCatch(withProgressFn(message = texts[["enrich_downloading"]], value = 0.5,
                 if (database == "kegg") integrationDownloadKeggMapping(input$kegg_organism, download) else
                     integrationDownloadReactomeMapping(download)),
@@ -312,7 +329,19 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
             shiny::div(class = "alert alert-info", sprintf(texts[["enrich_downloaded"]], mapping$database, mapping$release,
                 nrow(mapping$table)))
         })
+        # The run's acceptance: what the tab keeps of a finished run, for the synchronous and the background route alike.
+        accept <- function(run) {
+            state$run <- run
+            workflow_data$integration_enrichment <- list(model = workflow_data$integration_model$reference$entity_id,
+                entry = integrationEnrichmentKey(run$entry$factor, run$entry$view, run$entry$database, run$entry$settings$test,
+                    run$entry$settings$adjust_ruv_factors))
+            status <- shiny::isolate(workflow_data$tab_status)
+            status$integration_enrichment <- "complete"
+            workflow_data$tab_status <- status
+        }
         shiny::observeEvent(input$run, {
+            # KIT-361 (A361-06): ignored while a task runs, before the key is read.
+            if (isTRUE(bg$active)) return()
             state$error <- NULL
             manager <- workflow_data$state_manager
             if (is.null(manager) || is.null(workflow_data$integration_model)) {
@@ -321,6 +350,14 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
             }
             request <- integrationEnrichmentRequest(shiny::reactiveValuesToList(input),
                 has_reference = !is.null(state$model$reference[[input$view %||% ""]]))
+            # KIT-361: STRING goes to a background task. The key is read in `integrationStringLaunch`, not here.
+            if (identical(request$database, "string") && integrationEnrichBackgroundRoute(query, integrationStringRankedEnrichment)) {
+                integrationStringRunBackground(session, input, bg, workflow_data, manager, request,
+                    mapping = state$mapping[[request$database %||% ""]], texts = texts, withProgressFn = withProgressFn,
+                    accept = accept, fail = function(refusal) state$error <- refusal,
+                    time_limit = INTEGRATION_ENRICHMENT_TAB_SECONDS)
+                return()
+            }
             # The key is read here and handed to this call only; the field is emptied straight after.
             key <- input$string_key
             shiny::updateTextInput(session, "string_key", value = "")
@@ -336,13 +373,7 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
                 })
             key <- NULL
             if (is.null(run)) return()
-            state$run <- run
-            workflow_data$integration_enrichment <- list(model = workflow_data$integration_model$reference$entity_id,
-                entry = integrationEnrichmentKey(run$entry$factor, run$entry$view, run$entry$database, run$entry$settings$test,
-                    run$entry$settings$adjust_ruv_factors))
-            status <- shiny::isolate(workflow_data$tab_status)
-            status$integration_enrichment <- "complete"
-            workflow_data$tab_status <- status
+            accept(run)
         })
         output$status <- shiny::renderUI({
             if (is.null(workflow_data$integration_model)) return(shiny::div(class = "alert alert-info", texts[["enrich_not_trained"]]))
