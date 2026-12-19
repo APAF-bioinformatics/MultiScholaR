@@ -1,0 +1,26 @@
+{
+  "requested_by": "VAL-1215 (3): sample PNGs of the corrected enrichment plot, synthetic data (review only)",
+  "label": "int enrichment plot corrected sample b0902fb6",
+  "package_commit": "b0902fb60b82294fd8ddd9a43ef58b93d86762b8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/enrichment-plot-sample/render.R",
+      "args": [],
+      "env": {},
+      "out": "out/enrichment-plot-sample",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
