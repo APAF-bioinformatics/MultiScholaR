@@ -1,0 +1,18 @@
+{
+  "requested_by": "VAL-1214 (2) audit C1-C5: font test, packaged-application test, R CMD check; head vs the head without the FONTCONFIG_FILE line (ceiling 3 runner-hours)",
+  "label": "fix-linux-font 8e8907bd vs fail-first base 839c082c",
+  "package_commit": "8e8907bdb7adfad2abd05a005ec7af774ee754b4",
+  "base_commit": "839c082cc919db8d8ce7fb41a6d0e4116fad22b7",
+  "tools_ref": "",
+  "tests": ["test-linux-bundle-font.R", "test-run-packaged-application.R"],
+  "shards": 2,
+  "file_timeout_minutes": 15,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
