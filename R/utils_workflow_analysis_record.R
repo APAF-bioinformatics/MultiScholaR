@@ -599,6 +599,11 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
         }
         parameters <- workflowRecordIntensityFilterEarlier(operation, parameters)
         previous <- record$previous_state
+        # F-4: a proteomics state committed again onto itself (the formula box, the DA arguments, a second correlation
+        # Apply or Skip) names itself as its previous state; its input is the step before it in the history. Not when the
+        # history holds both modes (as U-1), and never for lipidomics or metabolomics, whose self-reference KIT-254 reads.
+        if (identical(previous, state) && i > 1L && snapshot$workflow_type %in% c("DIA", "DIA_LIMPA", "LFQ", "TMT") &&
+            !all(c("normalized", "ruv_corrected") %in% history)) previous <- history[[i - 1L]]
         input <- if (is.character(previous) && length(previous) == 1L && !is.na(previous)) snapshot$states[[previous]]$entity_id else NULL
         if (!is.null(product) && identical(state, product$state)) input <- product$source$entity_id
         products <- lapply(unname(record$data$products %||% list()), function(product) {
