@@ -305,7 +305,9 @@ integrationStringRunBackground <- function(session, input, state, workflow_data,
 }
 
 #' Put the started STRING task under the tab's control and say what its end does (phase B). Its own function, so that the
-#' closures stored on the tab's state are built in a frame that holds neither the launcher nor the input (A361-03).
+#' closures stored on the tab's state are not built in `integrationStringRunBackground`'s frame. Its arguments are unforced
+#' promises, which keep that frame (input, launcher, captured, task) alive while the task runs; that frame holds no key
+#' (A361-03).
 #' @noRd
 integrationStringBegin <- function(session, state, task, workflow_data, manager, request, mapping, texts, model_id, accept,
     fail, time_limit) {

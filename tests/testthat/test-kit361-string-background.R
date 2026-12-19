@@ -23,34 +23,6 @@ k361Key <- function() paste(c("kit361-sentinel", "not-a-real-key", "Qm3x"), coll
 k361Contains <- function(x) length(grepRaw(k361Key(), serialize(x, NULL), fixed = TRUE)) > 0L
 
 
-#' Where the sentinel is reachable from `x`: the paths of every closure frame, list element or value that holds it, through
-#' enclosing environments (stopping at namespaces, the global and base environments). Empty when nothing holds it.
-k361Where <- function(x, path = "x", seen = new.env(parent = emptyenv()), depth = 0L) {
-    if (depth > 12L) return(character())
-    if (inherits(x, "reactivevalues")) x <- shiny::isolate(shiny::reactiveValuesToList(x))
-    if (is.environment(x)) {
-        if (isNamespace(x) || identical(x, globalenv()) || identical(x, baseenv()) || identical(x, emptyenv()) ||
-            identical(x, environment(k361Where))) return(character())
-        id <- format(x)
-        if (!is.null(seen[[id]])) return(character())
-        seen[[id]] <- TRUE
-        out <- character()
-        for (name in ls(x, all.names = TRUE)) {
-            binding <- tryCatch(if (bindingIsActive(name, x)) NULL else get(name, envir = x), error = function(e) NULL)
-            out <- c(out, k361Where(binding, paste0(path, "$", name), seen, depth + 1L))
-        }
-        return(c(out, k361Where(parent.env(x), paste0(path, "^"), seen, depth + 1L)))
-    }
-    if (is.function(x)) return(k361Where(environment(x), paste0(path, "()"), seen, depth + 1L))
-    if (is.list(x) && !is.data.frame(x)) {
-        out <- character()
-        for (i in seq_along(x)) out <- c(out, k361Where(x[[i]], paste0(path, "[[", i, "]]"), seen, depth + 1L))
-        return(out)
-    }
-    if (is.atomic(x) && k361Contains(x)) return(path)
-    character()
-}
-
 #' The files under `root` that hold the sentinel: raw bytes, and `.rds` files also decoded (they are gzip-compressed, so
 #' a raw scan alone would miss a key inside them).
 k361Scan <- function(root) {
@@ -348,6 +320,16 @@ test_that("KIT-361 (4): the reference route splits and joins the same way, and a
     expect_error(k361Phases(few$manager, request), class = "integration_enrichment_too_few_mapped")
 })
 
+#' The child's answer, built in a frame of its own with its own STRING double: the key is put back into a copy of the recorded
+#' arguments only here, so no request log or frame the test session can reach holds it.
+k361Answer <- function(args) {
+    args$api_key <- k361Key()
+    args$options$poll_interval_seconds <- 0
+    mock <- newStringMock(results_tsv = intEnrTerms)
+    httr2::local_mocked_responses(mock$handler)
+    integrationStringBackgroundBody(args, NULL)
+}
+
 # --- the module -----------------------------------------------------------------------------------------------------------
 
 k361Task <- function() {
@@ -389,7 +371,9 @@ k361Tab <- function(env = parent.frame(), launcher_error = NULL) {
         multischolar.background_launcher = function(code, args) {
             if (!is.null(launcher_error)) stop(launcher_error)
             fake <- k361Task()
-            log$launched[[length(log$launched) + 1L]] <- list(code = code, args = args)
+            # The key is not kept: a copy here would sit in the log, which the test session can reach.
+            log$launched[[length(log$launched) + 1L]] <- list(code = code, args = args[setdiff(names(args), "api_key")],
+                arg_names = names(args), has_key = identical(args$api_key, k361Key()))
             log$tasks[[length(log$tasks) + 1L]] <- fake
             fake$task
         }, .local_envir = env)
@@ -448,12 +432,17 @@ k361Run <- function(session, key = k361Key()) {
 
 test_that("KIT-361 (1, 2): Run starts a child and does not query STRING in its flush; the notice has Cancel; Run and Download are disabled", {
     k361WithTab(quote({
-        k361Run(session)
+        # Positive control: after Run and before the client empties the field, the tab's state reaches the key (input store).
+        k361Clicks$n <- k361Clicks$n + 1L
+        session$setInputs(string_key = k361Key())
+        session$setInputs(run = k361Clicks$n)
+        expect_true(k361Contains(bg))
+        session$setInputs(string_key = "")
         expect_length(log$mock$log$requests, 0L)
         expect_length(log$launched, 1L)
         expect_identical(log$launched[[1L]]$code, INTEGRATION_STRING_BACKGROUND_CODE)
-        expect_identical(names(log$launched[[1L]]$args), c("ranked", "species", "options", "api_key"))
-        expect_identical(log$launched[[1L]]$args$api_key, k361Key())
+        expect_identical(log$launched[[1L]]$arg_names, c("ranked", "species", "options", "api_key"))
+        expect_true(log$launched[[1L]]$has_key)
         expect_true(bg$active)
         working <- log$notice("enrich_working")
         expect_length(working, 1L)
@@ -464,8 +453,8 @@ test_that("KIT-361 (1, 2): Run starts a child and does not query STRING in its f
         expect_identical(log$disabled, 2L)
         expect_identical(log$enabled, 0L)
         # The key is in no stored frame once the client has emptied the field.
-        expect_identical(k361Where(bg, 'bg'), character())
-        expect_identical(k361Where(state, 'state'), character())
+        expect_false(k361Contains(bg))
+        expect_false(k361Contains(state))
         expect_false(k361Contains(log$notes))
         # The synchronous route's notice is unchanged and not promised a Cancel.
         expect_false(grepl("Cancel", integrationGuiTexts()[["enrich_running_string"]], fixed = TRUE))
@@ -474,6 +463,37 @@ test_that("KIT-361 (1, 2): Run starts a child and does not query STRING in its f
         local({ secret <- k361Key(); control$handler <- function() secret })
         expect_true(k361Contains(control))
     }))
+})
+
+test_that("KIT-361 (A361-03, check 5): with setup_shiny_logger() active, the sentinel reaches stderr in no ending of a background Run", {
+    withr::local_dir(withr::local_tempdir())
+    withr::defer({
+        logger::log_appender(logger::appender_console)
+        logger::log_layout(logger::layout_simple)
+        logger::log_formatter(logger::formatter_glue_or_sprintf)
+        logger::log_threshold(logger::INFO)
+        logger::delete_logger_index(index = 2)
+    })
+    setup_shiny_logger()
+    stream <- utils::capture.output({
+        logger::log_info("kit361 stderr canary")
+        k361WithTab(quote({
+            k361Run(session)
+            session$setInputs(enrich_cancel = 1)
+            k361Run(session)
+            log$tasks[[2L]]$outcome <- list(status = "crashed", message = "the background task ended without a result", exit_status = 3L)
+            log$tasks[[2L]]$alive <- FALSE
+            log$wait(session, 20, until = function() !isTRUE(bg$active))
+            k361Run(session)
+            log$tasks[[3L]]$outcome <- list(status = "ok", value = k361Answer(log$launched[[3L]]$args))
+            log$tasks[[3L]]$alive <- FALSE
+            log$wait(session, 20, until = function() !isTRUE(bg$active))
+            expect_false(bg$active)
+            expect_length(log$launched, 3L)
+        }))
+    }, type = "message")
+    expect_true(any(grepl("kit361 stderr canary", stream, fixed = TRUE)))
+    expect_false(any(grepl(k361Key(), stream, fixed = TRUE)))
 })
 
 test_that("KIT-361 (A361-06): a second Run, a Download while STRING runs, and a Cancel when idle do nothing; a late end is a no-op", {
@@ -525,7 +545,7 @@ test_that("KIT-361 (3): a cancel leaves only the saved ranking: no row, no store
         expect_null(shiny::isolate(bus$integration_enrichment))
         expect_identical(shiny::isolate(bus$tab_status), status_before)
         expect_null(shiny::isolate(state$run))
-        expect_identical(k361Where(bg, 'bg'), character())
+        expect_false(k361Contains(bg))
         # Run is available again.
         k361Run(session)
         expect_length(log$launched, 2L)
@@ -536,9 +556,7 @@ test_that("KIT-361: a finished query is accepted by the replay; a refusal from t
     k361WithTab(quote({
         manager <- log$fixture$manager
         k361Run(session)
-        args <- log$launched[[1L]]$args
-        args$options$poll_interval_seconds <- 0
-        log$tasks[[1L]]$outcome <- list(status = "ok", value = integrationStringBackgroundBody(args, NULL))
+        log$tasks[[1L]]$outcome <- list(status = "ok", value = k361Answer(log$launched[[1L]]$args))
         log$tasks[[1L]]$alive <- FALSE
         log$wait(session, 20, until = function() !isTRUE(bg$active))
         expect_false(bg$active)
@@ -549,7 +567,7 @@ test_that("KIT-361: a finished query is accepted by the replay; a refusal from t
         expect_identical(log$tasks[[1L]]$cleanups, 1L)
         expect_identical(log$enabled, 2L)
         expect_false(k361Contains(manager$.context$snapshot))
-        expect_identical(k361Where(bg, 'bg'), character())
+        expect_false(k361Contains(bg))
         # A timeout reaches the screen as the refusal the synchronous route shows, with the time and the last status.
         k361Run(session)
         timeout <- list(kind = "refused", class = c("integration_enrichment_service_timeout", "integration_enrichment_refused",
@@ -585,7 +603,7 @@ test_that("KIT-361: a crashed child gives the crash notice and an idle tab; a la
         expect_length(log$notice("enrich_crashed"), 1L)
         expect_length(log$notice("enrich_working"), 0L)
         expect_null(shiny::isolate(state$error))
-        expect_identical(k361Where(bg, 'bg'), character())
+        expect_false(k361Contains(bg))
     }), launcher_error = "the child could not start")
 })
 
@@ -628,7 +646,7 @@ test_that("KIT-361: the window closing during a query kills the child and clears
         expect_false(bg$active)
         expect_null(bg$handler)
         expect_null(bg$task)
-        expect_identical(k361Where(bg, 'bg'), character())
+        expect_false(k361Contains(bg))
     }))
 })
 
