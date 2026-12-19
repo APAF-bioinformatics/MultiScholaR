@@ -693,3 +693,50 @@ test_that("KIT-246: the Methods paragraph's scaling sentence states the simulati
         expect_false(grepl(phrase, help, fixed = TRUE) || grepl(phrase, sentence, fixed = TRUE), info = phrase)
     }
 })
+
+test_that("VAL-1206 (APP-01, 02, 04, 05): batch per sample, the workflow name, the pairing test in the Methods and no empty fields", {
+    project <- intRecProject(pairs = TRUE)
+    journey <- intRecJourney(project)
+    record <- buildWorkflowAnalysisRecord(journey$manager)
+    # APP-04: an integration record is not an "LFQ" record.
+    expect_identical(record$workflow, "integration")
+    block <- record$analyses$integration_mofa_model$integration
+    # APP-01: the declared batch (the sample's own number, KO_5 and WT_5 one pair) beside the group, in the record, the saved
+    # design file and the report's sample table.
+    samples <- block$matching$samples
+    expect_identical(names(samples)[1:3], c("biological_sample", "group", "batch"))
+    expect_identical(samples$batch, sprintf("pair%02d", as.integer(sub("^.*_", "", samples$biological_sample))))
+    design <- utils::read.delim(block$matching$confirmation$design_file, stringsAsFactors = FALSE)
+    expect_identical(design$batch, samples$batch)
+    expect_true("batch" %in% names(integrationRecordTables(record)$integration_samples))
+    # APP-02: the test did not run (cannot_test), so the Methods say nothing of it; with a table that ran, they do, and
+    # the settings carry its rows.
+    expect_false(grepl("re-pairing the samples", integrationMethodsText(record), fixed = TRUE))
+    ran <- record
+    ran$analyses$integration_mofa_model$integration$results$pairing_association <- data.frame(factor = c("Factor1", "Factor2"),
+        status = "tested", permutations = 720, p_floor = 1 / 720, adjusted_over = 2L, within_share_percent = c(60, 10),
+        within_share_adjusted_percent = c(55, -3), named = c(TRUE, FALSE), stringsAsFactors = FALSE)
+    methods <- integrationMethodsText(ran)
+    expect_match(methods, "factor named: Factor1", fixed = TRUE)
+    expect_match(methods, "adjusted across the 2 factors tested", fixed = TRUE)
+    expect_match(methods, "All 720 arrangements were compared, none sampled, so a p-value is never smaller than 0.00139", fixed = TRUE)
+    settings <- integrationRecordTables(ran)$integration_settings
+    expect_true(all(c("pairing_test", "pairing_arrangements", "pairing_p_floor", "pairing_p_adjust") %in% settings[[3L]]))
+    expect_identical(settings[[4L]][settings[[3L]] == "pairing_arrangements"], "720")
+    expect_false("pairing_test" %in% integrationRecordTables(record)$integration_settings[[3L]])
+    # APP-05: a STRING entry has no strength of the factor and no organism of KEGG or Reactome, and the lines have no empty
+    # field ("Strength of the factor in this data set: ", "Settings: ").
+    ran$analyses$integration_mofa_model$integration$enrichment <- list(list(complete = TRUE, factor = "Factor1",
+        view = "proteomics_a", database = "string", service = list(version = list(string_version = "12.0"), host = "string-db.org"),
+        settings = integrationRecordEnrichmentSettings(list(correlation_method = "spearman", min_samples = 3L, kegg_organism = "hsa",
+            reactome_organism = "Homo sapiens"), "string"),
+        direction = list(feature_id = "P1", view = "proteomics_a", sign = 1L), ranking_counts = list(features = 10L, ranked = 10L),
+        mapping_counts = list(mapped = 5L), terms_in_table = 3L, family = "terms", stored_sha256 = strrep("e", 64L)))
+    entry <- ran$analyses$integration_mofa_model$integration$enrichment[[1L]]
+    expect_null(entry$settings$kegg_organism)
+    expect_null(entry$settings$reactome_organism)
+    lines <- integrationStudyParameterLines(ran)
+    expect_true(any(grepl("Terms or pathways in the table: 3", lines, fixed = TRUE)))
+    expect_false(any(grepl("Strength of the factor in this data set: *(;|$)", lines)))
+    expect_false(any(grepl("Settings: *$", lines)))
+})
