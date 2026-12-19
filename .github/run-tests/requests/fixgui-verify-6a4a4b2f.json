@@ -1,0 +1,18 @@
+{
+  "requested_by": "fix-gui-entry-oracles: test-gui-entry-proteomics.R head 6a4a4b2f (two oracles refrozen) versus staging 696203b5; expect head 0 failures, base 2",
+  "label": "gui-entry proteomics oracles 6a4a4b2f vs staging 696203b5",
+  "package_commit": "6a4a4b2fe33c29280ab9aa16d2d20abbf26bb08b",
+  "base_commit": "696203b5e204b94bec3ff620d5a4eb1da81dbaaf",
+  "tools_ref": "",
+  "tests": ["test-gui-entry-proteomics.R"],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {"test-gui-entry-proteomics.R": 120},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
