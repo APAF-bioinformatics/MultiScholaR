@@ -1,0 +1,93 @@
+{
+  "requested_by": "Sepsis parity main request (plan rev 10, freeze VAL-1221): RNA and metabolomics, single-shot, test bed eec2ead3 (61411dc8 + run-record.tsv); ceiling about 2.56 rh inside the 3.5 rh",
+  "label": "Sepsis parity main, test bed eec2ead3 (self-test, check, fetch, P2 regeneration, run)",
+  "package_commit": "eec2ead372ed29ad71a38d28db70259789cdf906",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/sepsis-parity/parity.R",
+      "args": [
+        "--self-test"
+      ],
+      "out": "parity-selftest-out",
+      "out_pattern": "^$",
+      "timeout_minutes": 5
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/sepsis-parity/parity.R",
+      "args": [
+        "--check",
+        "--bind",
+        "8eae24cbb2df18c33d9afd96210d1cbed4828a5b",
+        "--driver",
+        "9cd0084199e2bb2483cb7f186f3df2b9ac341cc2",
+        "--declaration-sha256",
+        "b6ae64f134774cb6fb4c8d01343f67dd4877cb309d6051bb21ac0bd2e024eb0b"
+      ],
+      "out": "parity-check-out",
+      "out_pattern": "^$",
+      "timeout_minutes": 5
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/sepsis-parity/parity.R",
+      "args": [
+        "--fetch",
+        "--omics",
+        "rna,metabolomics",
+        "--into",
+        "parity-public",
+        "--gated",
+        "yes"
+      ],
+      "out": "parity-public-not-uploaded",
+      "out_pattern": "^$",
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/sepsis-parity/parity-p2-gate.R",
+      "args": [
+        "docs/qa/workflow-execution/kit/kit-443/p2-driver.R",
+        "p2-regen",
+        "--mode",
+        "real",
+        "--omics",
+        "rna,metab"
+      ],
+      "out": "p2-regen-not-uploaded",
+      "out_pattern": "^$",
+      "timeout_minutes": 108
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/sepsis-parity/parity.R",
+      "args": [
+        "--run",
+        "--inputs",
+        "parity-public/inputs-public.tsv",
+        "--omics",
+        "rna,metabolomics",
+        "--out",
+        "parity-out",
+        "--da-root",
+        "p2-regen",
+        "--regen-sums",
+        "p2-regen/outputs-sha256.tsv",
+        "--run-record",
+        "run-record.tsv"
+      ],
+      "out": "parity-out",
+      "out_pattern": "\\.tsv$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
