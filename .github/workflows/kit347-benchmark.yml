@@ -1,0 +1,418 @@
+name: KIT-347 human multi-omics benchmark (Overmyer 2021)
+
+# START: change .github/kit347/dispatch.json in a commit and push it to kit-428 (KIT-428: the copy of the KIT-347 workflow; the branch filter is the only start change) (a workflow_dispatch only works for workflows on the
+# default branch, so this lane starts like k150-measure.yml: a push that touches that file; workflow_dispatch with the same inputs
+# stays as the alternative). dispatch.json fields (defaults in brackets): mode lifecycle|counted, stage freeze|matrix ["freeze"],
+# chunk ["50"], only [""], units [""], pairs_sha256 [""], prior_runs [""]. Every later dispatch is a new commit to dispatch.json.
+# The gh commands below describe the same settings as dispatch inputs.
+#
+# Run-only workflow on branch kit-347 (ticket tickets/kit/KIT-347.md, revision 4). Dispatch by hand:
+#   gh workflow run kit347-benchmark.yml --ref kit-347 -f mode=lifecycle
+#   gh workflow run kit347-benchmark.yml --ref kit-347 -f mode=counted -f stage=freeze     (after the lifecycle audit)
+#   gh workflow run kit347-benchmark.yml --ref kit-347 -f mode=counted -f stage=matrix -f pairs_sha256=<sha printed by the freeze run> -f prior_runs=<freeze run id>
+#     (after the pair table is committed; the plan job refuses a committed file whose sha256 differs from the one the freeze run printed)
+#   split re-dispatch of unfinished units: add -f units="id1,id2" (the unit ids of unfinished-units.txt); prior_runs=<run ids> in the summary
+# mode lifecycle: n = 12 per ome (fresh process per unit), a batch-arm unit, a full-n unit, a full-n permuted unit, integration at n = 20
+#   per group, a MOFA2 null unit, the controls (1 GiB with a child process, failing step, spaced online call); not counted.
+# mode counted, stage freeze: full n per ome (primary and batch arms), four sizes, a repeated size, full integration; writes
+#   pairs.tsv (the scored (set, view, engine) pairs, from FULL membership tables: term ids and measured-member counts only) and prints its
+#   sha256; no outcome table is printed or summarised. The coordinator commits the file before the matrix; outcome files of the freeze run
+#   are not opened before that (they are read later by the matrix run's summary: full-n results are needed for Jaccard and recovery).
+# mode counted, stage matrix: the replication curve, the nulls and the integration curve; refuses without the frozen pairs.
+# Structure after k150-measure.yml (KIT-150): the KIT-134 snapshot library (R 4.6.1, MultiScholaR from this checkout), the
+# MOFA2 closure and the bundle's Python for integration jobs, one measured job per matrix row.
+# Rules: the token goes only to the library action; no cache of anything built with it; only the public input files are
+# cached (every byte checked by sha256); the upload holds aggregate tables only (no per-patient data); nothing token-like.
+# STRING_API_KEY: counted runs stop in the plan job without it; a lifecycle run without it continues with STRING marked skipped and its
+#   check table says so (the STRING extraction check fails: the lifecycle then cannot certify the counted run).
+# A job that reaches its limit (exit 124, or 137 after the kill grace) is a mechanics failure with results kept: the unfinished units are
+# listed in unfinished-units.txt and re-dispatched with the `units` input (VAL-54); counts are never cut.
+
+on:
+  push:
+    branches:
+      - covid-tb3-code
+    paths:
+      - .github/kit347/dispatch.json
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "lifecycle or counted"
+        required: true
+        default: lifecycle
+        type: choice
+        options: [lifecycle, counted]
+      stage:
+        description: "counted only: freeze or matrix"
+        required: false
+        default: freeze
+        type: choice
+        options: [freeze, matrix]
+      chunk:
+        description: "draws per job (curve and null)"
+        required: false
+        default: "50"
+      only:
+        description: "run only the jobs whose name contains this text; empty = all"
+        required: false
+        default: ""
+      units:
+        description: "run only these unit ids (comma separated; the unfinished units of a job that hit its limit); empty = all"
+        required: false
+        default: ""
+      pairs_sha256:
+        description: "matrix stage: the sha256 the freeze run printed for pairs.tsv; the committed file must match"
+        required: false
+        default: ""
+      prior_runs:
+        description: "summary: run ids whose job artifacts are aggregated with this run's (space separated)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kit347-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+      mode: ${{ steps.settings.outputs.mode }}
+      stage: ${{ steps.settings.outputs.stage }}
+      chunk: ${{ steps.settings.outputs.chunk }}
+      only: ${{ steps.settings.outputs.only }}
+      units: ${{ steps.settings.outputs.units }}
+      pairs_sha256: ${{ steps.settings.outputs.pairs_sha256 }}
+      prior_runs: ${{ steps.settings.outputs.prior_runs }}
+    env:
+      STRING_API_KEY: ${{ secrets.STRING_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+          fetch-depth: 0   # the freeze rule compares HEAD with the freeze commit (VAL-875, T3)
+      - id: settings
+        name: "Settings (dispatch.json on a push, the dispatch inputs otherwise)"
+        env:
+          EVENT: ${{ github.event_name }}
+          I_MODE: ${{ inputs.mode }}
+          I_STAGE: ${{ inputs.stage }}
+          I_CHUNK: ${{ inputs.chunk }}
+          I_ONLY: ${{ inputs.only }}
+          I_UNITS: ${{ inputs.units }}
+          I_PAIRS: ${{ inputs.pairs_sha256 }}
+          I_PRIOR: ${{ inputs.prior_runs }}
+        run: |
+          if [ "$EVENT" = push ]; then
+            f=.github/kit347/dispatch.json
+            jq -e 'type == "object" and (.mode | IN("lifecycle", "counted"))' "$f" > /dev/null || { echo "::error::dispatch.json needs a mode (lifecycle or counted)"; exit 1; }
+            g() { jq -r --arg k "$1" --arg d "$2" '.[$k] // $d | tostring' "$f"; }
+            mode=$(g mode lifecycle); stage=$(g stage freeze); chunk=$(g chunk 50); only=$(g only ""); units=$(g units ""); pairs=$(g pairs_sha256 ""); prior=$(g prior_runs "")
+          else
+            mode=$I_MODE; stage=${I_STAGE:-freeze}; chunk=${I_CHUNK:-50}; only=$I_ONLY; units=$I_UNITS; pairs=$I_PAIRS; prior=$I_PRIOR
+          fi
+          [[ "$mode" =~ ^(lifecycle|counted)$ ]] || { echo "::error::mode must be lifecycle or counted"; exit 1; }
+          [[ "$stage" =~ ^(freeze|matrix)$ ]] || { echo "::error::stage must be freeze or matrix"; exit 1; }
+          [[ "$chunk" =~ ^[0-9]+$ ]] || { echo "::error::chunk must be a number"; exit 1; }
+          [[ "$units$only$pairs$prior" =~ ^[A-Za-z0-9,._:\ -]*$ ]] || { echo "::error::unexpected characters in the settings"; exit 1; }
+          { echo "mode=$mode"; echo "stage=$stage"; echo "chunk=$chunk"; echo "only=$only"; echo "units=$units"; echo "pairs_sha256=$pairs"; echo "prior_runs=$prior"; } | tee -a "$GITHUB_OUTPUT"
+      - name: STRING key (counted runs stop here without it)
+        env:
+          MODE: ${{ steps.settings.outputs.mode }}
+        run: |
+          if [ -z "$STRING_API_KEY" ]; then
+            if [ "$MODE" = counted ]; then
+              echo "::error::The repository secret STRING_API_KEY is not set. A counted run scores the STRING-ranked views and stops here rather than skipping them. Add the secret, then dispatch again."
+              exit 1
+            fi
+            echo "::warning::STRING_API_KEY is not set: the lifecycle run continues with the STRING views marked skipped."
+          fi
+      - name: "Frozen pairs (matrix stage): committed, and the file the freeze run printed"
+        if: ${{ steps.settings.outputs.mode == 'counted' && steps.settings.outputs.stage == 'matrix' }}
+        env:
+          PAIRS_SHA256: ${{ steps.settings.outputs.pairs_sha256 }}
+          PRIOR_RUNS: ${{ steps.settings.outputs.prior_runs }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          KIT=docs/qa/workflow-execution/kit/kit-347
+          # the summaries of the prior runs are fetched; the newest one holding a pairs.sha256 governs (VAL-870, W11: older freeze summaries are ignored)
+          for id in $PRIOR_RUNS; do
+            gh run download "$id" --repo "$GITHUB_REPOSITORY" --name summary --dir "$RUNNER_TEMP/freeze/$id" 2>/dev/null || true
+          done
+          bash "$KIT/check-frozen.sh" "$KIT/frozen/pairs.tsv" "$PAIRS_SHA256" "$RUNNER_TEMP/freeze" .
+      - name: R for the plan (distribution packages)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest
+      - id: plan
+        env:
+          MODE: ${{ steps.settings.outputs.mode }}
+          STAGE: ${{ steps.settings.outputs.stage }}
+          CHUNK: ${{ steps.settings.outputs.chunk }}
+          ONLY: ${{ steps.settings.outputs.only }}
+          UNITS: ${{ steps.settings.outputs.units }}
+        run: |
+          Rscript docs/qa/workflow-execution/kit/kit-347/plan.R --mode "$MODE" --stage "$STAGE" --out "$RUNNER_TEMP/plan" --chunk "$CHUNK" --units "$UNITS"
+          jq -c --arg only "$ONLY" '[.[] | select($only == "" or (.name | contains($only)))]' "$RUNNER_TEMP/plan/jobs.json" > "$RUNNER_TEMP/plan/selected.json"
+          test "$(jq length "$RUNNER_TEMP/plan/selected.json")" -gt 0 || { echo "::error::no job left after the only/units selection"; exit 1; }
+          echo "jobs=$(cat "$RUNNER_TEMP/plan/selected.json")" >> "$GITHUB_OUTPUT"
+          jq -r '.[] | "\(.name)\t\(.units_n) units\t\(.timeout) min"' "$RUNNER_TEMP/plan/selected.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan
+          path: ${{ runner.temp }}/plan
+          retention-days: 7
+
+  prefetch:
+    name: Prefetch public inputs
+    needs: plan
+    runs-on: ubuntu-22.04
+    env:
+      KIT: docs/qa/workflow-execution/kit/kit-347
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+      - name: "Cache key (the URLs only: pinning a sha256 later does not change it, so a counted run restores the lifecycle's bytes)"
+        id: inputs-key
+        run: echo "key=k347-inputs-v2-$(cut -f2 $KIT/inputs.tsv | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: inputs-cache
+        with:
+          path: ${{ runner.temp }}/work/raw
+          key: ${{ steps.inputs-key.outputs.key }}
+      - name: Fetch once, verify (Content-Length, sha256 where pinned), before the matrix starts
+        if: ${{ steps.inputs-cache.outputs.cache-hit != 'true' }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest
+          mkdir -p "$RUNNER_TEMP/prefetch-out"
+          Rscript --vanilla "$KIT/step0.R" --work "$RUNNER_TEMP/work" --out "$RUNNER_TEMP/prefetch-out" --inputs "$KIT/inputs.tsv" --fetch-only true
+      - uses: actions/cache/save@v4
+        if: ${{ success() && steps.inputs-cache.outputs.cache-hit != 'true' }}
+        with:
+          path: ${{ runner.temp }}/work/raw
+          key: ${{ steps.inputs-key.outputs.key }}
+
+  run:
+    name: ${{ matrix.job.name }}
+    needs: [plan, prefetch]
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    env:
+      STRING_API_KEY: ${{ secrets.STRING_API_KEY }}
+      MODE: ${{ needs.plan.outputs.mode }}
+      STAGE: ${{ needs.plan.outputs.stage }}
+      KIT: docs/qa/workflow-execution/kit/kit-347
+    steps:
+      - name: Job start
+        run: echo "JOB_STARTED=$(date +%s)" | tee -a "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+
+      - name: Versions from the distributable workflow; paths; the runner
+        run: |
+          for key in R_VERSION PBS_RELEASE PBS_PYTHON; do
+            value="$(sed -n "s/^  $key: \"\(.*\)\"$/\1/p" .github/workflows/distributable.yml)"
+            test -n "$value" || { echo "::error::$key not found in distributable.yml"; exit 1; }
+            echo "$key=$value" | tee -a "$GITHUB_ENV"
+          done
+          {
+            echo "BUNDLE=$RUNNER_TEMP/bundle"
+            echo "OUT=$RUNNER_TEMP/evidence"
+            echo "RES=$RUNNER_TEMP/result"
+            echo "WORK=$RUNNER_TEMP/work"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/result/measure" "$RUNNER_TEMP/work"
+          {
+            echo "image: ${ImageOS:-?} ${ImageVersion:-?}"
+            echo "nproc: $(nproc)"
+            grep -E '^(MemTotal|SwapTotal)' /proc/meminfo
+            lscpu | grep -E '^(Model name|CPU\(s\))'
+            echo "commit: $GITHUB_SHA"
+            echo "job: ${{ matrix.job.name }}"
+          } | tee "$RUNNER_TEMP/result/runner.txt"
+
+      - name: R 4.6.1, the KIT-134 library, the internal packages and MultiScholaR from this checkout (no cache)
+        uses: ./.github/actions/snapshot-library
+        with:
+          token: ${{ secrets.DEPS_READ_TOKEN }}
+          extra-packages: "any::DBI any::RSQLite any::data.table any::digest any::withr any::testthat any::pkgload"
+
+      - name: MOFA2's closure and the bundle's Python (integration jobs only)
+        if: ${{ matrix.job.integration }}
+        run: |
+          set -o pipefail
+          R_LIBS="$MSR_TOOLS_LIB" /opt/R/4.6.1/bin/Rscript --vanilla .github/kit347/install-mofa-library.R plan . "$OUT"
+          bash packaging/linux/build.sh sysreqs
+          R_LIBS="$MSR_TOOLS_LIB" /opt/R/4.6.1/bin/Rscript --vanilla .github/kit347/install-mofa-library.R install . "$OUT" 2>&1 | tail -n 20
+          bash packaging/linux/build.sh python
+          mkdir -p "$BUNDLE/bin"
+          install -m 0755 packaging/linux/Rscript "$BUNDLE/bin/Rscript"
+          ln -s "/opt/R/$R_VERSION/lib/R" "$BUNDLE/R"
+          sudo apt-get install -y -qq pandoc
+
+      - name: msrval (the harness of KIT-159, installed from this checkout)
+        run: |
+          mkdir -p "$RUNNER_TEMP/val-lib"
+          R CMD INSTALL --library="$RUNNER_TEMP/val-lib" docs/qa/workflow-execution/kit/kit-159/harness/msrval > "$RUNNER_TEMP/msrval.log" 2>&1 || { tail -n 20 "$RUNNER_TEMP/msrval.log"; exit 1; }
+
+      - name: Public inputs (cached; every byte verified by sha256 in step 0)
+        id: inputs-key
+        run: echo "key=k347-inputs-v2-$(cut -f2 $KIT/inputs.tsv | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: inputs-cache
+        with:
+          path: ${{ runner.temp }}/work/raw
+          key: ${{ steps.inputs-key.outputs.key }}
+
+      - name: Step 0 (fetch, sha256, sample key, joins, analysis set, import tables)
+        run: |
+          mkdir -p "$RES/step0"
+          Rscript --vanilla "$KIT/step0.R" --work "$WORK" --out "$RES/step0" --inputs "$KIT/inputs.tsv" > "$RES/step0/console.log" 2>&1 || { tail -n 15 "$RES/step0/console.log" | grep -v -E '(^|[^a-z0-9])p[0-9]{3}([^0-9]|$)'; exit 1; }
+
+      - name: The job's units
+        env:
+          LIFECYCLE: ${{ needs.plan.outputs.mode == 'lifecycle' }}
+          CHUNK: ${{ needs.plan.outputs.chunk }}
+          UNITS: ${{ needs.plan.outputs.units }}
+        run: |
+          Rscript --vanilla "$KIT/plan.R" --mode "$MODE" --stage "$STAGE" --out "$RUNNER_TEMP/plan" --chunk "$CHUNK" --units "$UNITS" > /dev/null
+          cp "$RUNNER_TEMP/plan/${{ matrix.job.units }}" "$RES/units.tsv"
+
+      - name: Measure (driver in process; 1 s process-tree sampler beside it)
+        env:
+          JOB: ${{ matrix.job.name }}
+          LIMIT_MIN: ${{ matrix.job.timeout }}
+          LIFECYCLE: ${{ needs.plan.outputs.mode == 'lifecycle' }}
+          RSCRIPT_CMD: ${{ matrix.job.integration && format('{0}/bundle/bin/Rscript', runner.temp) || '/opt/R/4.6.1/bin/Rscript' }}
+          FRESH: ${{ matrix.job.fresh }}
+        run: |
+          set +e
+          python3 -I "$KIT/sampler.py" "$RES/driver.pid" "$RES/measure/current-step.txt" "$RES/measure/tree.tsv" 1 &
+          SAMPLER=$!
+          timeout --kill-after=60 $(( LIMIT_MIN * 60 )) "$RSCRIPT_CMD" --vanilla "$KIT/run-job.R" --work "$WORK" --out "$RES" \
+            --units "$RES/units.tsv" --job "$JOB" --pkg-root "$GITHUB_WORKSPACE" --val-lib "$RUNNER_TEMP/val-lib" --lifecycle "$LIFECYCLE" --fresh "$FRESH" \
+            > "$RES/driver-console.log" 2>&1
+          status=$?
+          echo "driver exit $status after $(( $(date +%s) - JOB_STARTED )) s from job start" | tee "$RES/driver-exit.txt"
+          # the console goes to a file only (no tee into the job log); the job log gets the last lines without patient keys
+          # (not in the freeze stage: an app message there can carry full-n counts before the pairs are committed)
+          if ! { [ "$MODE" = counted ] && [ "$STAGE" = freeze ]; }; then tail -n 25 "$RES/driver-console.log" | grep -v -E '(^|[^a-z0-9])p[0-9]{3}([^0-9]|$)'; fi
+          wait $SAMPLER
+          # every unit with no status row, whatever the exit (a limit, a kill, a driver that died): listed for the split re-dispatch (VAL-54, W14)
+          cut -f1 "$RES/units.tsv" | tail -n +2 | grep -vxFf <(cut -f1 "$RES/units-status.tsv" 2>/dev/null | tail -n +2) > "$RES/unfinished-units.txt" || true
+          if [ -s "$RES/unfinished-units.txt" ]; then echo "::warning::$(wc -l < "$RES/unfinished-units.txt") unit(s) have no status row (exit $status); listed in unfinished-units.txt (re-dispatch with the units input, VAL-54)"; else rm -f "$RES/unfinished-units.txt"; fi
+          exit 0
+
+      - name: Nothing token-like in the upload; per-patient data and internal package files withheld
+        if: ${{ always() }}
+        run: |
+          rm -rf "$RES/cells" "$RES/driver.pid"
+          mkdir -p "$RES/manifest"; cp "$OUT"/mofa-library-versions.tsv "$RES/manifest/" 2>/dev/null || true
+          # console logs: lines with a patient key are dropped before upload (the app prints design and selection details)
+          for f in "$RES/driver-console.log" "$RES/step0/console.log"; do
+            [ -f "$f" ] && { { grep -v -E '(^|[^a-z0-9])p[0-9]{3}([^0-9]|$)' "$f" > "$f.filtered" || true; } ; mv "$f.filtered" "$f"; } || true   # grep -v exits 1 when it selects nothing: never abort the step before the filter (V2)
+          done
+          # flagged files are deleted (or, for status tables, redacted) BEFORE the step can fail, so the always() upload never holds one (VAL-870, D13/W5)
+          rm -f "$RUNNER_TEMP/withhold.done"; bash docs/qa/workflow-execution/kit/kit-347/withhold.sh "$RES" "$RUNNER_TEMP/withhold.done" || { du -sh "$RES"; exit 1; }
+          du -sh "$RES"
+
+      - name: Stage the upload (the result folder only when the filter ran to the end)
+        if: ${{ always() }}
+        run: bash docs/qa/workflow-execution/kit/kit-347/stage-upload.sh "$RES" "$RUNNER_TEMP/withhold.done" "$RUNNER_TEMP/upload"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: k347-${{ matrix.job.name }}
+          path: ${{ runner.temp }}/upload
+          retention-days: 7
+
+  summary:
+    name: Summary
+    needs: [plan, run]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: k347-*
+          path: ${{ runner.temp }}/jobs
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: ${{ runner.temp }}/plan
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-jsonlite r-cran-digest
+      - name: "Artifacts of earlier runs (cross-run aggregation: freeze run, split re-dispatches)"
+        if: ${{ needs.plan.outputs.prior_runs != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRIOR: ${{ needs.plan.outputs.prior_runs }}
+        run: |
+          for id in $PRIOR; do
+            gh run download "$id" --repo "$GITHUB_REPOSITORY" --pattern 'k347-*' --dir "$RUNNER_TEMP/prior/$id"
+          done
+      - name: Decision tables (lifecycle instrument check, freeze pairs, matrix gates and curves)
+        env:
+          MODE: ${{ needs.plan.outputs.mode }}
+          STAGE: ${{ needs.plan.outputs.stage }}
+        run: |
+          KIT=docs/qa/workflow-execution/kit/kit-347
+          S="$RUNNER_TEMP/summary"; mkdir -p "$S"
+          IN="$RUNNER_TEMP/jobs"; for d in "$RUNNER_TEMP"/prior/*; do [ -d "$d" ] && IN="$IN:$d"; done
+          if [ "$MODE" = lifecycle ]; then
+            Rscript "$KIT/lifecycle-check.R" --in "$RUNNER_TEMP/jobs" --out "$S"
+            test -s "$S/lifecycle-check.tsv" || { echo "::error::no lifecycle check table"; exit 1; }
+            Rscript "$KIT/aggregate.R" report --in "$IN" --out "$S" --plan "$RUNNER_TEMP/plan"
+          elif [ "$STAGE" = freeze ]; then
+            # the freeze run prints no outcome: only the pair table, its sha256 and the measurement table
+            fz=0; Rscript "$KIT/aggregate.R" freeze --in "$IN" --out "$S" --calibration required || fz=$?
+            if [ "$fz" != 0 ]; then
+              # an incomplete enrichment writes no pair table (VAL-870, W4): the status table is shown, the step fails, the summary is still uploaded
+              echo "ENRICHMENT INCOMPLETE (aggregate.R exit $fz): no pairs.tsv was written; do NOT commit a pair table, re-dispatch the missing units" | tee -a "$GITHUB_STEP_SUMMARY"
+              [ -f "$S/full-enrichment-status.tsv" ] && { echo "### full-enrichment-status.tsv" >> "$GITHUB_STEP_SUMMARY"; sed 's/\t/ | /g' "$S/full-enrichment-status.tsv" >> "$GITHUB_STEP_SUMMARY"; }
+              exit 1
+            fi
+            test -s "$S/pairs.tsv" && test -s "$S/pairs.sha256" || { echo "::error::no pair table or no sha256"; exit 1; }
+            test -s "$S/calibration.tsv" && test -s "$S/calibration.sha256" || { echo "::error::no calibration table or no sha256"; exit 1; }
+            echo "pairs.tsv sha256 $(cat "$S/pairs.sha256") (commit the file as $KIT/frozen/pairs.tsv, then dispatch the matrix stage with this value as pairs_sha256); calibration.tsv sha256 $(cat "$S/calibration.sha256") (commit it as $KIT/frozen/calibration.tsv beside it)" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "$(( $(wc -l < "$S/pairs.tsv") - 1 )) pairs; commit it unchanged." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          else
+            Rscript "$KIT/aggregate.R" report --in "$IN" --out "$S" --pairs "$KIT/frozen/pairs.tsv" --calibration "$KIT/frozen/calibration.tsv" --plan "$RUNNER_TEMP/plan"
+          fi
+          test "$(ls "$S"/*.tsv 2>/dev/null | wc -l)" -gt 0 || { echo "::error::no decision table written"; exit 1; }
+          # KIT-428 H14: the summary folder is aggregate-only: no inventory file and no top20 column, checked before anything is printed into the run summary
+          bad=0
+          for pat in 'da-full*' 'membership-*' 'uniprot-cache*' 'driver-console*' 'steps-app*'; do compgen -G "$S/$pat" > /dev/null && bad=1; done
+          grep -l -P '(^|\t)top20(\t|$)' "$S"/*.tsv 2>/dev/null | grep -q . && bad=1
+          [ "$bad" = 0 ] || { rm -rf "$S"/*; echo "::error::the summary folder held an inventory file or a top20 column and was emptied"; exit 1; }
+          for f in "$S"/*.tsv; do case "$(basename "$f")" in measurement.tsv) continue;; esac; echo "### $(basename "$f")" >> "$GITHUB_STEP_SUMMARY"; head -n 30 "$f" | sed 's/\t/ | /g' >> "$GITHUB_STEP_SUMMARY"; done
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: summary
+          path: ${{ runner.temp }}/summary
+          retention-days: 7

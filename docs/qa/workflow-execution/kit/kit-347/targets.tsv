@@ -1,0 +1,11 @@
+set	term_key	name	view	engine	expected	role	source
+hsa04610	KEGG:04610	Complement and coagulation cascades	protein	proteomics_gprofiler;integration_string	up	target	Messner 2020 Cell Syst 11:11; Shen 2020 Cell 182:59
+GO:0006953	GO:0006953	Acute-phase response	protein	proteomics_gprofiler;integration_string	up	target	Messner 2020; Shen 2020 (plasma proteomes: protein view only)
+R-HSA-6798695	REAC:6798695	Neutrophil degranulation	rna	integration_string	up	target	Schulte-Schrepping 2020 Cell 182:1419; Aschenbrenner 2021 Genome Med 13:7 (blood transcriptomes: RNA view only)
+R-HSA-114608	REAC:114608	Platelet degranulation	protein	proteomics_gprofiler;integration_string	down	target	Shen 2020 Cell 182:59 (15 of 17 down in severe)
+hsa04660	KEGG:04660	T cell receptor signaling pathway	rna	integration_string	down	target	Schulte-Schrepping 2020; Aschenbrenner 2021 (lymphopenia)
+R-HSA-909733	REAC:909733	Interferon alpha/beta signaling	protein;rna	proteomics_gprofiler;integration_string	nondirectional	target	Hadjadj 2020 Science 369:718; Lee 2020 Sci Immunol (direction not settled)
+hsa00380	KEGG:00380	Tryptophan metabolism	metabolite	integration_kegg	up	target	Thomas 2020 JCI Insight 5:e140327; Shen 2020 (scored only if the size rule holds; expected not to)
+hsa00100	KEGG:00100	Steroid biosynthesis	protein;rna	proteomics_gprofiler;integration_string	none	decoy	expressed in blood, no reported link to severity
+hsa00970	KEGG:00970	Aminoacyl-tRNA biosynthesis	protein;rna	proteomics_gprofiler;integration_string	none	decoy	same
+hsa04146	KEGG:04146	Peroxisome	protein;rna	proteomics_gprofiler;integration_string	none	decoy	same
