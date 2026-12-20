@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-444 K444I-01 correction pass (FHU-04) fail-first: msrval --files corpus; ceiling 1.2 runner-hours, one attempt",
+  "label": "K444I-01 correction fail-first 9cb59d69",
+  "package_commit": "9cb59d69629c2766efeef99d8b4304ae01bacbe5",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "docs/qa/workflow-execution/kit/kit-159/k444-out",
+        "--files",
+        "corpus"
+      ],
+      "env": {},
+      "out": "docs/qa/workflow-execution/kit/kit-159/k444-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

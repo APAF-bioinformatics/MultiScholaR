@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-444 K444I-01 correction pass (FHU-04) dependents: msrval --files corpus,tab-ruv,tab-repair,e2e,alternatives,replay,valrun,g1a-entry,tab; ceiling 1.2 runner-hours, one attempt",
+  "label": "K444I-01 correction dependents b0b8cd1e",
+  "package_commit": "b0b8cd1e1daf3d54a920465fd443e1073d09f4f7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "docs/qa/workflow-execution/kit/kit-159/k444-out",
+        "--files",
+        "corpus,tab-ruv,tab-repair,e2e,alternatives,replay,valrun,g1a-entry,tab"
+      ],
+      "env": {},
+      "out": "docs/qa/workflow-execution/kit/kit-159/k444-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 55
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
