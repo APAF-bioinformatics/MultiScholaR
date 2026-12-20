@@ -173,9 +173,9 @@ test_that("KIT-062: the inputs and parameters are refused in plain words with cl
     expect_identical(table$default[table$parameter %in% decided[5:6]], c("slow", "10000"))
     # KIT-153: the input matrix is the user's decision INT-23, the uncorrected one by default.
     expect_identical(table$default[table$parameter == "input_matrix"], "uncorrected")
-    expect_match(table$settled_by[table$parameter == "input_matrix"], "INT-23")
+    expect_match(table$settled_by[table$parameter == "input_matrix"], "^Decided 2026-11-21: the normalised matrix before RUV")
     expect_identical(table$default[table$parameter == "precision"], "double")
-    expect_match(table$settled_by[table$parameter == "precision"], "INT-6")
+    expect_match(table$settled_by[table$parameter == "precision"], "^Decided 2026-11-19: double; corrected 2026-11-21")
     expect_identical(integrationResolveMofaParameters(object)$precision, "double")
     expect_identical(integrationMofaOptions(integrationResolveMofaParameters(object, list(precision = "single")))$precision, "single")
     expect_error(integrationResolveMofaParameters(object, list(precision = "half")), class = "integration_parameters_invalid")

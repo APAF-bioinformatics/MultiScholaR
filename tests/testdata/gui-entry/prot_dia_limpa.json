@@ -1,9 +1,9 @@
 {
   "lane": "prot_dia_limpa",
-  "source_sha": "3c586e18e8890621c8ee4363fd694c69de92fdcc",
+  "source_sha": "127009f156e1e6a56533d45e120a3651db4e96fc",
   "load_mode": "load_all",
   "r_version": "R version 4.6.1 (2026-06-24)",
-  "frozen": "2026-12-19",
+  "frozen": "2026-12-20",
   "steps": {
     "import_refusal": {
       "step": "import_refusal",

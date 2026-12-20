@@ -4426,7 +4426,7 @@ omicSummaryW1Frozen[["prot_github_fallback"]] <- list(
             copy_status = "Files copied to publication directory successfully [OK]",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Workflow args created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK]",
-            template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
+            template_status = "[WARNING] Report templates will be downloaded when generating report"),
         notes = "[message 5 -] Publication files copied",
         updates = "session_summary-experiment_label: <same> -> kit108",
         progress = "start Copying files to publication directory... 0.1",
@@ -4434,6 +4434,7 @@ omicSummaryW1Frozen[["prot_github_fallback"]] <- list(
             files_copied = "TRUE", files_copied_status = "Files copied [OK]", report_generated = "FALSE",
             report_path = "<NULL>", workflow_args_saved = "FALSE"),
         calls = c(
+            "system.file(path=reports/proteomics, package=MultiScholaR)",
             "copyToResultsSummary(omic_type=proteomics, experiment_label=kit108, contrasts_tbl=<table 1x3 950ddbb7d830df8c>, design_matrix=<table 4x3 bcd78aff6b352869>, force=TRUE, current_rmd=<NULL>, project_dirs_object_name=project_dirs, global=the session's)",
             "  copyToResultsSummary returned: "),
         global = c(before = "absent", after = "the session's"),
@@ -4480,7 +4481,7 @@ omicSummaryW1Frozen[["prot_github_fallback"]] <- list(
             copy_status = "Files copied to publication directory successfully [OK]",
             report_ready = "<error> unused arguments (self, name)",
             session_summary = "Workflow args created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK]",
-            template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
+            template_status = "[WARNING] Report templates will be downloaded when generating report"),
         notes = "[error 10 -] Template retrieval failed: kit108 download double: offline",
         updates = character(0),
         progress = c(

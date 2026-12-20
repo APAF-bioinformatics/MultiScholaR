@@ -1,9 +1,9 @@
 {
   "lane": "prot_dia",
-  "source_sha": "9a9c37e279fa65816ff4ff77c3eb9bde770dfbd8",
+  "source_sha": "127009f156e1e6a56533d45e120a3651db4e96fc",
   "load_mode": "load_all",
   "r_version": "R version 4.6.1 (2026-06-24)",
-  "frozen": "2026-12-19",
+  "frozen": "2026-12-20",
   "steps": {
     "import_refusal": {
       "step": "import_refusal",

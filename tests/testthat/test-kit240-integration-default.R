@@ -178,7 +178,7 @@ test_that("KIT-240 T6: the marks name the decision behind each default; the eigh
         expect_false(any(grepl("workbook|provisional|may override|awaiting", table$settled_by)),
             info = paste(name, paste(table$parameter[grepl("workbook|provisional|may override|awaiting", table$settled_by)],
                 collapse = ", ")))
-        expect_true(all(grepl("INT-|VAL-|KIT-060", table$settled_by)), info = name)
+        expect_true(all(grepl("^(Decided|Added in this version)", table$settled_by)), info = name)
     }
     for (spec in list(integrationMofaParameterSpec(), integrationResultsParameterSpec())) {
         expect_false(any(vapply(spec, integrationParameterProvisional, logical(1))))

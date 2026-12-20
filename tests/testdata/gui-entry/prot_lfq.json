@@ -1,9 +1,9 @@
 {
   "lane": "prot_lfq",
-  "source_sha": "99143d695b7b1505a1f78b0b67598de70f449fdf",
+  "source_sha": "127009f156e1e6a56533d45e120a3651db4e96fc",
   "load_mode": "load_all",
   "r_version": "R version 4.6.1 (2026-06-24)",
-  "frozen": "2026-12-16",
+  "frozen": "2026-12-20",
   "steps": {
     "import_refusal": {
       "step": "import_refusal",
