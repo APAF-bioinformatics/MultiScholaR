@@ -168,6 +168,19 @@ valSecondSpeciesFasta <- function(path, second) {
     invisible(path)
 }
 
+#' The organism_term mark of a UniProt cache table (KIT-444, K444I-01)
+#'
+#' The package's design step treats a single-organism cache without the mark as the earlier
+#' query and fetches it again. The mark is the package's own `UNIPROT_ORGANISM_TERM`; a
+#' checkout before KIT-444 has no such constant and the table is returned unchanged (frozen
+#' binds).
+#' @noRd
+valMarkUniprotCache <- function(cache) {
+    term <- get0("UNIPROT_ORGANISM_TERM", envir = asNamespace("MultiScholaR"), inherits = FALSE)
+    if (is.character(term)) attr(cache, "organism_term") <- term
+    cache
+}
+
 #' The offline UniProt cache of a synthetic FASTA, in the columns the design step reads, as
 #' tests/testdata/gui-entry/uniprot/build.R builds it for the e2e universe, with each entry's
 #' organism taken from its header (no network: KIT-159 ruling 4)
@@ -187,13 +200,7 @@ valCorpusUniprotCache <- function(fasta, path) {
         go_id_go_cellular_compartment = "GO:0005739",
         go_term_go_cellular_compartment = "mitochondrion", stringsAsFactors = FALSE
     )
-    # KIT-444 (K444I-01): the package's design step treats a single-organism cache without the organism_term mark as an
-    # earlier query and fetches it again. The mark is set from the package's own constant when the checkout under test has
-    # it; a checkout before KIT-444 has none and the file is unchanged for it (frozen binds).
-    term <- tryCatch(get0("UNIPROT_ORGANISM_TERM", envir = asNamespace("MultiScholaR"), inherits = FALSE),
-                     error = function(e) NULL)
-    if (is.character(term)) attr(cache, "organism_term") <- term
-    saveRDS(cache, path, version = 3)
+    saveRDS(valMarkUniprotCache(cache), path, version = 3)
     invisible(path)
 }
 

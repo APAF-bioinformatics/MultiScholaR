@@ -521,9 +521,21 @@ valFixtureCell <- function(route, pkg_root) {
     list(route = route, omic = omic, script = script, files = files, design = design,
          contrasts = contrasts, assays = assays, forced_inputs = forced_inputs,
          uniprot_cache = if (identical(omic, "proteomics")) {
-             file.path(pkg_root, "tests", "testdata", "gui-entry", "uniprot",
-                       "uniprot_annotations.RDS")
+             valMarkedFixtureCache(file.path(pkg_root, "tests", "testdata", "gui-entry", "uniprot",
+                                             "uniprot_annotations.RDS"))
          })
+}
+
+#' The committed gui-entry UniProt cache with the KIT-444 mark, as a temporary copy; the
+#' committed path itself when the package has no mark (K444I-01)
+#' @noRd
+valMarkedFixtureCache <- function(path) {
+    cache <- readRDS(path)
+    marked <- valMarkUniprotCache(cache)
+    if (identical(attributes(marked), attributes(cache))) return(path)
+    out <- tempfile(fileext = ".RDS")
+    saveRDS(marked, out, version = 3)
+    out
 }
 
 #' Drop inputs from the state (a modal's inputs when it is removed)
