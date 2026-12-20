@@ -102,7 +102,7 @@ test_that("proteomics summary state and template helpers preserve selection and 
       projectDirs = list(proteomics = list(base_dir = fixture_dir)),
       omicType = "proteomics"
     ),
-    "[WARNING] The report template is not in your project yet; it will be added when you create the report."
+    "[WARNING] Report templates will be downloaded when generating report"
   )
 
   writeLines("report", file.path(template_dir, "DIANN_report.rmd"))
