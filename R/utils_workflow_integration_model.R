@@ -311,34 +311,34 @@ INTEGRATION_FEW_SAMPLES <- 16L
 #' @noRd
 integrationMofaParameterSpec <- function() {
     # KIT-240 (VAL-221 (4)): the values kept, the decision named.
-    kept <- "VAL-221 (decided 2026-11-25: %s)"
+    kept <- "Decided 2026-11-25 (default kept): %s"
     list(
         # KIT-153 (INT-23, user 2026-11-21): each data set's normalised matrix before RUV by default; the RUV-corrected
         # matrix selectable where every data set in the model has one.
         input_matrix = list(default = "uncorrected", choices = c("uncorrected", "ruv_corrected"),
-            settled_by = "INT-23 (decided 2026-11-21: the normalised matrix before RUV; the RUV-corrected matrix selectable)"),
+            settled_by = "Decided 2026-11-21: the normalised matrix before RUV; the RUV-corrected matrix selectable"),
         technical_replicates = list(default = "average", choices = "average",
-            settled_by = "INT-2 (decided 2026-11-19: averaged per biological sample)"),
+            settled_by = "Decided 2026-11-19: averaged per biological sample"),
         internal_standards = list(default = "drop", choices = c("drop", "keep"),
-            settled_by = "INT-3 (decided 2026-11-19: dropped)"),
+            settled_by = "Decided 2026-11-19: dropped"),
         missing_samples = list(default = "keep_missing", choices = c("keep_missing", "drop_incomplete"),
-            settled_by = "INT-010 (KIT-060 D4, decided 2026-11-17: kept as missing in that data set)"),
+            settled_by = "Decided 2026-11-17: kept as missing in that data set"),
         # INT-12 (user, 2026-11-21): decided. The features whose variance lies furthest above the data set's fitted
         # mean-variance trend (`integrationFeatureSelectionScore`), 1,000 per data set (a smaller data set keeps all),
         # among the features observed in at least half the biological samples; raw variance and none stay selectable.
         feature_selection = list(default = "variance_above_trend", choices = c("variance_above_trend", "top_variance", "none"),
-            settled_by = "INT-12 (decided 2026-11-21: variance above the fitted mean-variance trend)"),
+            settled_by = "Decided 2026-11-21: variance above the fitted mean-variance trend"),
         features_per_view = list(default = 1000L, choices = NULL,
-            settled_by = "INT-12 (decided 2026-11-21: about 1,000 per data set; a smaller data set keeps all)"),
+            settled_by = "Decided 2026-11-21: about 1,000 per data set; a smaller data set keeps all"),
         min_observed_fraction = list(default = 0.5, choices = NULL, type = "number",
-            settled_by = "INT-12 (decided 2026-11-21: observed in at least half the biological samples)"),
+            settled_by = "Decided 2026-11-21: observed in at least half the biological samples"),
         # INT-24 (user, 2026-11-21): decided. Each selected feature scaled to mean 0 and standard deviation 1 (after the
         # selection, which is computed on the unscaled values), and each data set divided by its overall standard
         # deviation; the z-score stays selectable off.
         scaling = list(default = "feature_zscore", choices = c("none", "feature_zscore"),
-            settled_by = "INT-24 (decided 2026-11-21: each selected feature scaled to mean 0 and standard deviation 1)"),
+            settled_by = "Decided 2026-11-21: each selected feature scaled to mean 0 and standard deviation 1"),
         scale_views = list(default = TRUE, choices = NULL,
-            settled_by = "INT-24 (decided 2026-11-21: each data set divided by its overall standard deviation)"),
+            settled_by = "Decided 2026-11-21: each data set divided by its overall standard deviation"),
         # MOFA2's group centring: the app passes no sample groups (`create_mofa(views)`), so it centres each feature over
         # all samples.
         center_groups = list(default = TRUE, choices = NULL,
@@ -348,26 +348,26 @@ integrationMofaParameterSpec <- function() {
         # million of at least INTEGRATION_RNA_MIN_LOG2CPM in at least the smallest group's size of samples); `none` is
         # the rule of earlier versions.
         min_expression = list(default = "rna_log2cpm", choices = c("rna_log2cpm", "none"),
-            settled_by = "VAL-853 (KIT-349: a minimum-expression rule for RNA before the variance selection; DRAFT)"),
+            settled_by = "Added in this version: a minimum-expression rule for RNA before the variance selection; DRAFT"),
         # KIT-349 (VAL-855, S6): off by default; the group means (and the declared batch) taken out of every feature
         # before the selection and the training, to look below the group effect.
         remove_before_training = list(default = "none", choices = c("none", "group_means", "group_means_and_batch"),
-            settled_by = "VAL-855 (KIT-349: optional removal of the group means and the declared batch before training)"),
+            settled_by = "Added in this version: optional removal of the group means and the declared batch before training"),
         # KIT-349 (VAL-864): the leave-out check of which factors the data support trains the model again up to 24 times;
         # it can be turned off (owner 2026-12-11).
         support_check = list(default = TRUE, choices = NULL,
-            settled_by = "VAL-864 (KIT-349: the leave-out check of the factors can be turned off; DRAFT)"),
+            settled_by = "Added in this version: the leave-out check of the factors can be turned off; DRAFT"),
         # INT-15 (user, 2026-11-21): decided. Training stops by its convergence rule well within 10,000 rounds (none of
         # the 1,020 slow fits of KIT-151 run b passed 3,486); whether it stopped by the rule or at the limit is kept.
         convergence_mode = list(default = "slow", choices = c("fast", "medium", "slow"),
-            settled_by = "INT-15 (decided 2026-11-21: slow)"),
+            settled_by = "Decided 2026-11-21: slow"),
         maxiter = list(default = 10000L, choices = NULL,
-            settled_by = "INT-15 (decided 2026-11-21: a limit training stops well within)"),
+            settled_by = "Decided 2026-11-21: a limit training stops well within"),
         seed = list(default = 20261119L, choices = NULL, settled_by = sprintf(kept, "20261119, the seed of the reported model")),
         # INT-14 (user, 2026-11-21): the model is trained from several seeds and each factor's agreement across them
         # reported (`integrationSeedStability`); the reported model is the declared seed's. VAL-221 (2): five seeds.
         training_seeds = list(default = 5L, choices = NULL,
-            settled_by = paste("INT-14 (several seeds, 2026-11-21);", sprintf(kept, "5 seeds, the declared seed and the next four"))),
+            settled_by = paste("Decided 2026-11-21: several seeds;", sprintf(kept, "5 seeds, the declared seed and the next four"))),
         # INT-6 (user, 2026-11-19): decided, not provisional. Double precision (KIT-062 diagnosis run 44462198417:
         # MOFA2's float32 default followed one of two training paths depending on the CPU model and thread count);
         # single precision uses less memory for very large studies, and its results differ more between computers.
@@ -376,8 +376,8 @@ integrationMofaParameterSpec <- function() {
         # bit-identical across the AMD processors tested; without it they agree to about 1e-12 and a factor near the
         # detection limit can differ between processor models.
         precision = list(default = "double", choices = c("double", "single"),
-            settled_by = paste("INT-6 (decided 2026-11-19: double), corrected by INT-17 (2026-11-21: identical on the same",
-                "computer and software, not guaranteed across processors)")))
+            settled_by = paste("Decided 2026-11-19: double; corrected 2026-11-21: identical on the same",
+                "computer and software, not guaranteed across processors")))
 }
 
 #' The method-parameter table (one row per method parameter, with the decision behind each default), for the ticket,

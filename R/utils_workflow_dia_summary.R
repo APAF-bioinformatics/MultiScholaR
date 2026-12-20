@@ -493,6 +493,11 @@ buildProtSummaryTemplateStatus <- function(projectDirs,
 
   if (any(grepl("\\[OK\\]", templatesStatus))) {
     paste("Templates:", paste(templatesStatus, collapse = ", "))
+  } else if (any(nzchar(vapply(templateMap, function(template) {
+    system.file("reports", omicType, template, package = "MultiScholaR")
+  }, character(1))))) {
+    # The templates ship with the app; the report step copies the one it needs into the project.
+    "[WARNING] The report template is not in your project yet; it will be added when you create the report."
   } else {
     "[WARNING] Report templates will be downloaded when generating report"
   }
