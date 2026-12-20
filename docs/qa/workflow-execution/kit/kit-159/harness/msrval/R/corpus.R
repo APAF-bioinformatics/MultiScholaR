@@ -187,6 +187,12 @@ valCorpusUniprotCache <- function(fasta, path) {
         go_id_go_cellular_compartment = "GO:0005739",
         go_term_go_cellular_compartment = "mitochondrion", stringsAsFactors = FALSE
     )
+    # KIT-444 (K444I-01): the package's design step treats a single-organism cache without the organism_term mark as an
+    # earlier query and fetches it again. The mark is set from the package's own constant when the checkout under test has
+    # it; a checkout before KIT-444 has none and the file is unchanged for it (frozen binds).
+    term <- tryCatch(get0("UNIPROT_ORGANISM_TERM", envir = asNamespace("MultiScholaR"), inherits = FALSE),
+                     error = function(e) NULL)
+    if (is.character(term)) attr(cache, "organism_term") <- term
     saveRDS(cache, path, version = 3)
     invisible(path)
 }

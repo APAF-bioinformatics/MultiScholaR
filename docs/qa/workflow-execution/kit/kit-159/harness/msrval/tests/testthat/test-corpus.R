@@ -164,3 +164,24 @@ test_that("T-CORP-6: on the two-species input the driver confirms the organism m
     pressed <- res$actions$input_id[res$actions$kind == "press"]
     expect_true("setup_import-confirm_organism" %in% pressed)
 })
+
+test_that("T-CORP-7 (K444I-01): the corpus UniProt cache is a hit for the package at the KIT-444 mark, offline", {
+    ns <- asNamespace("MultiScholaR")
+    skip_if(is.null(get0("UNIPROT_ORGANISM_TERM", envir = ns, inherits = FALSE)),
+            "the package under test is from before KIT-444")
+    root <- driverPkgRoot()
+    corpus <- valWriteCorpus("prot_lfq", withr::local_tempdir(), root)
+    cell <- valCorpusCell("prot_lfq", corpus)
+    cache_dir <- withr::local_tempdir()
+    file.copy(cell$uniprot_cache, file.path(cache_dir, "uniprot_annotations.RDS"))
+    expect_identical(get("uniprotCacheStatus", envir = ns)(file.path(cache_dir, "uniprot_annotations.RDS"), TRUE)$status,
+                     "hit")
+    # The cell's own condition: proxies at a closed port; a miss would try the network and come back empty.
+    withr::local_envvar(c(http_proxy = "http://127.0.0.1:9", https_proxy = "http://127.0.0.1:9",
+                          HTTP_PROXY = "http://127.0.0.1:9", HTTPS_PROXY = "http://127.0.0.1:9"))
+    fasta <- grep("^>", readLines(cell$files$fasta), value = TRUE)
+    input <- data.frame(Protein.Ids = sub("^>sp\\|([^|]+)\\|.*$", "\\1", fasta))
+    got <- suppressMessages(MultiScholaR::getUniprotAnnotations(input, cache_dir, taxon_id = 9606, api_delay = 0))
+    expect_gt(nrow(got), 0L)
+    expect_setequal(got$Entry, input$Protein.Ids)
+})
