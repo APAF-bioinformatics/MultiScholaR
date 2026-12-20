@@ -191,10 +191,10 @@ test_that("KIT-240 T6: the marks name the decision behind each default; the eigh
     expect_setequal(enrichment$setting[grepl("awaiting the owner", enrichment$settled_by, fixed = TRUE)], character(0))
     for (name in decided) {
         settled_by <- enrichment$settled_by[enrichment$setting == name]
-        expect_true(grepl("decided 2026-11-26", settled_by, fixed = TRUE) && grepl("VAL-310", settled_by, fixed = TRUE),
+        expect_true(grepl("decided 2026-11-26", settled_by, fixed = TRUE) && !grepl("VAL-|KIT-|INT-", settled_by),
             info = name)
     }
-    expect_true(all(grepl("^KIT-141 \\(decided 2026-11-20",
+    expect_true(all(grepl("^Decided 2026-11-20 as recorded best practice",
         enrichment$settled_by[enrichment$setting %in% c("string_fdr", "string_rank_direction")])))
     # (c) No value changes: every default and choice as at the base commit (frozen here from 3eeaf100).
     d <- function(default, choices = NULL) list(default = default, choices = choices)

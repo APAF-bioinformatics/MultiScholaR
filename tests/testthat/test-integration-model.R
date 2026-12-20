@@ -159,17 +159,17 @@ test_that("KIT-062: the inputs and parameters are refused in plain words with cl
     # the input matrix (INT-23; KIT-153); KIT-240 (VAL-221 (4)): the others kept by VAL-221 or the matching rules' rows.
     decided <- c("feature_selection", "features_per_view", "min_observed_fraction", "precision", "convergence_mode", "maxiter",
         "scaling", "scale_views")
-    expect_true(all(grepl("^VAL-221 \\(decided 2026-11-25",
+    expect_true(all(grepl("^Decided 2026-11-25 \\(default kept\\)",
         table$settled_by[table$parameter %in% c("center_groups", "num_factors", "seed")])))
     expect_identical(table$settled_by[table$parameter %in% c("technical_replicates", "internal_standards", "missing_samples")],
-        c("INT-2 (decided 2026-11-19: averaged per biological sample)", "INT-3 (decided 2026-11-19: dropped)",
-            "INT-010 (KIT-060 D4, decided 2026-11-17: kept as missing in that data set)"))
+        c("Decided 2026-11-19: averaged per biological sample", "Decided 2026-11-19: dropped",
+            "Decided 2026-11-17: kept as missing in that data set"))
     expect_false(any(grepl("workbook|provisional|may override|awaiting", table$settled_by)))
     # INT-14: several seeds decided; their number (5) by VAL-221.
-    expect_match(table$settled_by[table$parameter == "training_seeds"], "^INT-14 .*VAL-221 \\(decided 2026-11-25: 5 seeds")
-    expect_true(all(grepl("^INT-12 \\(decided", table$settled_by[table$parameter %in% decided[1:3]])))
+    expect_match(table$settled_by[table$parameter == "training_seeds"], "^Decided 2026-11-21: several seeds; Decided 2026-11-25 \\(default kept\\): 5 seeds")
+    expect_true(all(grepl("^Decided 2026-11-21: ", table$settled_by[table$parameter %in% decided[1:3]])))
     expect_identical(table$default[table$parameter %in% decided[1:3]], c("variance_above_trend", "1000", "0.5"))
-    expect_true(all(grepl("^INT-15 \\(decided", table$settled_by[table$parameter %in% decided[5:6]])))
+    expect_true(all(grepl("^Decided 2026-11-21: ", table$settled_by[table$parameter %in% decided[5:6]])))
     expect_identical(table$default[table$parameter %in% decided[5:6]], c("slow", "10000"))
     # KIT-153: the input matrix is the user's decision INT-23, the uncorrected one by default.
     expect_identical(table$default[table$parameter == "input_matrix"], "uncorrected")
@@ -808,8 +808,8 @@ test_that("KIT-151 (SCI-12): variance explained and scale_views are described as
     spec <- integrationMofaParameterSpec()
     expect_identical(spec$scale_views$default, TRUE)
     expect_identical(spec$scaling$default, "feature_zscore")
-    expect_match(spec$scaling$settled_by, "^INT-24 \\(decided")
-    expect_match(spec$scale_views$settled_by, "^INT-24 \\(decided")
+    expect_match(spec$scaling$settled_by, "^Decided 2026-11-21: ")
+    expect_match(spec$scale_views$settled_by, "^Decided 2026-11-21: ")
     expect_identical(spec$center_groups$default, TRUE)
 })
 

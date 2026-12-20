@@ -496,7 +496,7 @@ test_that("KIT-191 U9: the record: evidence sheet, Methods per test, limits per 
     sheet <- tables[[INTEGRATION_RECORD_EVIDENCE_SHEET]]
     expect_identical(nrow(sheet), nrow(INTEGRATION_ENRICHMENT_TEST_EVIDENCE))
     expect_identical(sheet[[texts[["col_evidence_value"]]]], INTEGRATION_ENRICHMENT_TEST_EVIDENCE$value_text)
-    expect_true(all(startsWith(sheet[[texts[["col_evidence_source"]]]], "KIT-183 simulation, run 45225854502")))
+    expect_true(all(startsWith(sheet[[texts[["col_evidence_source"]]]], "Simulation, run 45225854502")))
     expect_setequal(unique(sheet[[texts[["col_evidence_kind"]]]]), c("metabolite", "gene and protein"))
     # Methods: each entry's sentence, its fragments formatted, no format code left.
     methods <- integrationMethodsEnrichment(block, texts)
