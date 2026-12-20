@@ -296,7 +296,7 @@ test_that("KIT-349 (A1, A2): a data set summary saved before the new column stil
         low_expression_dropped = 0L, stringsAsFactors = FALSE))))$equal)
     texts <- integrationRecordTexts()
     expect_match(sprintf(texts[["methods_support"]], 12L, texts[["methods_support_sample"]], "0.80", "0.50"), "leaving out one sample", fixed = TRUE)
-    expect_match(texts[["replay_min_expression_new_default"]], "VAL-853", fixed = TRUE)
+    expect_false(grepl("VAL-853", texts[["replay_min_expression_new_default"]], fixed = TRUE))
     expect_match(sprintf(texts[["methods_support"]], 12L, texts[["methods_support_sample"]], "0.80", "0.50"),
         "more of the factor than 99% of factors do in normally distributed data of the same size", fixed = TRUE)
     expect_match(texts[["methods_support_off"]], "turned off by the user", fixed = TRUE)

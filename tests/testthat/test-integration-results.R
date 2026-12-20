@@ -138,7 +138,7 @@ test_that("KIT-063: the Results parameters are one table, resolved and checked",
     table <- integrationResultsParameterTable()
     expect_identical(table$parameter, names(spec))
     # KIT-240 (VAL-221 (4)): every default kept by the owner's decision, which each row names.
-    expect_true(all(grepl("^VAL-221 \\(decided 2026-11-25|^VAL-852 ", table$settled_by)))
+    expect_true(all(grepl("^Decided 2026-11-25 \\(default kept\\)|^Added in this version: ", table$settled_by)))
     factors <- paste0("Factor", 1:5)
     p <- integrationResolveResultsParameters(list(), factors)
     expect_identical(p$factors_shown, factors)

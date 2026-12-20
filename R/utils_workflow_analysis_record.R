@@ -764,7 +764,7 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
         external_resources = lapply(snapshot$external_resources %||% list(), function(resource)
             resource[c("service", "release", "release_kind", "query_date", "query_summary")]),
         limits = list(
-            external_resources = "services queried inside a worker process are not recorded (KIT-026); the list covers queries made by the controlling process",
+            external_resources = "services queried inside a worker process are not recorded; the list covers queries made by the controlling process",
             legacy_steps = "a step committed before step provenance was recorded is `legacy` and lists its arguments without provenance"))
     # KIT-316: the RUV choice diagnostics computed for states of the history; a record without any has no such section.
     diagnostics <- workflowRecordRuvDiagnostics(manager, snapshot)

@@ -464,6 +464,12 @@ resolveProtSummaryFinalS4State <- function(workflowData,
   list(finalS4Object = NULL, dataStateUsed = NULL)
 }
 
+# Whether the app ships any of the report templates (the report step copies the one it needs into the project).
+packagedTemplatesPresent <- function(omicType, templateMap) {
+  packagedDir <- system.file("reports", omicType, package = "MultiScholaR")
+  nzchar(packagedDir) && any(file.exists(file.path(packagedDir, templateMap)))
+}
+
 buildProtSummaryTemplateStatus <- function(projectDirs,
                                            omicType = "proteomics") {
   if (!omicType %in% names(projectDirs)) {
@@ -493,6 +499,9 @@ buildProtSummaryTemplateStatus <- function(projectDirs,
 
   if (any(grepl("\\[OK\\]", templatesStatus))) {
     paste("Templates:", paste(templatesStatus, collapse = ", "))
+  } else if (packagedTemplatesPresent(omicType, templateMap)) {
+    # The templates ship with the app; the report step copies the one it needs into the project.
+    "[WARNING] The report template is not in your project yet; it will be added when you create the report."
   } else {
     "[WARNING] Report templates will be downloaded when generating report"
   }

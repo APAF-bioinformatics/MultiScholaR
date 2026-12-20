@@ -33,7 +33,7 @@ INTEGRATION_RESULTS_LABEL <- "integration-results"
 #' @return Named list by parameter: `default`, `choices` (NULL for a number or a free value), `settled_by`.
 #' @noRd
 integrationResultsParameterSpec <- function() {
-    kept <- "VAL-221 (decided 2026-11-25: the default kept)"
+    kept <- "Decided 2026-11-25 (default kept)"
     list(
         # Which factors the figures and tables show: "all", or factor names (Factor1, ...).
         factors_shown = list(default = "all", choices = NULL, type = "factors", settled_by = kept),
@@ -50,7 +50,7 @@ integrationResultsParameterSpec <- function() {
         # permutation p (complete enumeration where feasible, else a declared number of permutations); the analysis of
         # variance and the Kruskal-Wallis test stay selectable.
         association_test = list(default = "permutation", choices = c("permutation", "anova", "kruskal_wallis"),
-            settled_by = "VAL-852 (KIT-349: R-squared with a permutation p replaces the analysis of variance p; DRAFT)"),
+            settled_by = "Added in this version: R-squared with a permutation p replaces the analysis of variance p; DRAFT"),
         # The p-values' adjustment across the factors tested.
         p_adjust_method = list(default = "BH", choices = c("BH", "holm", "bonferroni", "none"), settled_by = kept),
         figure_format = list(default = "png", choices = c("png", "pdf"), settled_by = kept),

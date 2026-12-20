@@ -75,7 +75,7 @@ integrationRecordTexts <- function() {
         col_setting = "Setting",
         col_name = "Internal name",
         col_status = "Status",
-        col_settled_by = "Settled by",
+        col_settled_by = "Basis for the default",
         col_applies_to = "Applies to",
         col_file = "File",
         col_view = "Data set",
@@ -224,7 +224,7 @@ integrationRecordTexts <- function() {
             "existed. The repeat does not run it, as the recorded model did not, so the support of its factors is not assessed."),
         # KIT-349 (VAL-853; DRAFT).
         replay_min_expression_new_default = paste("This record was saved before transcriptomics genes with very few reads were",
-            "left out before the features were selected (VAL-853). The repeat applies that rule, so its model can differ from",
+            "left out before the features were selected. The repeat applies that rule, so its model can differ from",
             "the recorded one."),
         # KIT-349 (VAL-853; DRAFT). %s: the log2 counts per million; %d: the samples; %s: the genes removed, data set by data set.
         methods_min_expression = paste("Before the features were selected, transcriptomics genes were kept only when their log2",
@@ -587,7 +587,7 @@ integrationRecordTexts <- function() {
             "allows for, so the enrichment results are exploratory: features the model was trained on shaped the factor",
             "and tend to be more strongly associated with it than other features even without a biological link, the more",
             "so for factors weaker than the main effect. In a check on simulated data with 12 biological samples (800",
-            "simulated studies per data set; KIT-183), at the 5 % level:"),
+            "simulated studies per data set), at the 5 % level:"),
         methods_enrich_limits_clause = paste("the %s, on %s, called terms with no link to the factor in %s of cases",
             "against values unrelated to the data, terms made only of the most variable features, those the model",
             "selects, in %s, and, on factors weaker than the main effect, %s in up to %s"),

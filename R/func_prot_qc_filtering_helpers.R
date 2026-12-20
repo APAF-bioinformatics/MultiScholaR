@@ -498,7 +498,7 @@ proteinThresholdValuesSentence <- function(rule, record_present, percentile, suf
   paste(paste0("A value at or below the ", position, " of all intensities in the table counted as present: only an ",
     "absent value counted as missing."),
   paste("Proteins kept with such a value in one of the two groups compared are marked in the results table (column",
-    "low_intensity_value). In simulated data (KIT-211; ten settings pooled), unchanged proteins kept with such a value in",
+    "low_intensity_value). In simulated data (ten settings pooled), unchanged proteins kept with such a value in",
     "one of the two groups compared reached p < 0.05 1.9 times as often as other kept proteins (two-sided 95 % interval",
     "1.83 to 1.96; 1.5 to 3.3 times in the individual simulated settings; measured at the 1st percentile only). Treat",
     "such calls with caution."),

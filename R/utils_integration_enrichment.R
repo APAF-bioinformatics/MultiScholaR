@@ -1174,15 +1174,14 @@ INTEGRATION_ENRICHMENT_TEST_EVIDENCE <- local({
         C3 = "C3 (identifiers carrying 2 or 3 unrelated features) against values unrelated to the data (F_ind)",
         power = paste("power at BH <= 0.05 within result tables of about 87 terms (metabolites, 12 % truly linked) or 119",
             "to 152 terms (genes and proteins, 17 to 20 %); in larger tables with fewer linked terms every test finds",
-            "fewer, the permutation test most (expected, not measured: BH's step-up and the permutation's floor, KIT-191 5.2",
-            "step 8)"))
+            "fewer, the permutation test most (expected, not measured: BH's step-up and the permutation's floor)"))
     measure <- rows[, 4L]
     key <- ifelse(measure %in% c("G", "H", "I"), "power", ifelse(measure == "E", paste0("E_", rows[, 1L]), measure))
     source <- ifelse(measure %in% c("G", "H", "I"), "s/power.tsv", ifelse(measure == "F", "s/familywise.tsv",
         "s/error-rates.tsv"))
     data.frame(kind = rows[, 1L], test = rows[, 2L], samples = as.integer(rows[, 3L]), measure = measure,
         value_text = rows[, 5L], applies_to = unname(applies[key]),
-        source = paste("KIT-183 simulation, run 45225854502,", source), stringsAsFactors = FALSE)
+        source = paste("Simulation, run 45225854502,", source), stringsAsFactors = FALSE)
 })
 
 #' KIT-191: the canonical settings text of a correlated test (`test_settings`, declared in its identity).
@@ -1219,10 +1218,10 @@ integrationEnrichmentTestOfRecord <- function(n_samples) "camera"
 #' @return Named list by setting: `default`, `choices` (NULL for a number or a free value), `settled_by`.
 #' @noRd
 integrationEnrichmentParameterSpec <- function() {
-    ranked <- "KIT-141 (chosen 2026-11-21 under INT-18; decided 2026-11-26, VAL-310; methods ledger, the ranked list)"
-    pathways <- paste("KIT-141 (chosen 2026-11-21 under INT-19; decided 2026-11-26, VAL-310; methods ledger, KEGG and",
+    ranked <- "Chosen 2026-11-21; decided 2026-11-26 (the ranked list)"
+    pathways <- paste("Chosen 2026-11-21; decided 2026-11-26 (KEGG and",
         "Reactome rules)")
-    string <- "KIT-141 (decided 2026-11-20 as recorded best practice; methods ledger, the STRING ranked enrichment client)"
+    string <- "Decided 2026-11-20 as recorded best practice (the STRING ranked enrichment client)"
     list(
         # The correlation of each feature with the factor over the biological samples (pairwise complete).
         correlation_method = list(default = "pearson", choices = c("pearson", "spearman"), settled_by = ranked),
@@ -1231,7 +1230,7 @@ integrationEnrichmentParameterSpec <- function() {
         # STRING: the species (NCBI taxon), the false discovery rate of the terms it reports, the rank direction
         # (`ge_enrichment_rank_direction`, as STRING's own example: -1).
         string_species = list(default = 9606L, choices = NULL, type = "whole",
-            settled_by = "KIT-141 (human, 9606, as the starting value; decided 2026-11-26, VAL-310)"),
+            settled_by = "Human (9606), as the starting value; decided 2026-11-26"),
         string_fdr = list(default = 0.05, choices = NULL, type = "number", settled_by = string),
         string_rank_direction = list(default = -1L, choices = NULL, type = "whole", settled_by = string),
         # KEGG and Reactome: the organism, the pathway sizes tested (measured, mapped members), the seed of the test.
@@ -1245,16 +1244,16 @@ integrationEnrichmentParameterSpec <- function() {
         # (`integrationEnrichmentTestOfRecord()`); STRING ignores it. KIT-191: four tests offered (VAL-85 (2)).
         test = list(default = NULL, choices = INTEGRATION_ENRICHMENT_TESTS_OFFERED, type = "text",
             default_text = paste("the test of record for the data set (camera); or camera_floor, permutation or gsea"),
-            settled_by = "VAL-51; VAL-85; KIT-183 simulation, run 45225854502"),
+            settled_by = "Project decisions, and a simulation (run 45225854502)"),
         # KIT-191 (D1): the permutation test's number of random reorderings of the factor's values.
         permutations = list(default = INTEGRATION_ENRICHMENT_PERMUTATIONS[[1L]], choices = INTEGRATION_ENRICHMENT_PERMUTATIONS,
-            type = "whole", default_text = "1000 (or 10000; the permutation test only)", settled_by = "VAL-85; VAL-97; KIT-191"),
+            type = "whole", default_text = "1000 (or 10000; the permutation test only)", settled_by = "Project decisions on the permutation test"),
         # KIT-184 (VAL-62, VAL-160): "Adjust for removed RUV factors", for the tests that have a design (camera,
         # camera_floor): the unwanted factors the RUV correction removed from the data set go into the test's design.
         # Off unless chosen, whatever the model was trained on (the owner's decision after the counted simulation).
         adjust_ruv_factors = list(default = FALSE, choices = c(TRUE, FALSE), type = "flag",
             default_text = "no (optional: yes adds the unwanted factors the RUV correction removed to the test's model)",
-            settled_by = "VAL-53; VAL-58; VAL-62; VAL-160"))
+            settled_by = "Decided after a counted simulation: off unless chosen"))
 }
 
 #' Resolve and check an enrichment request against the model (KIT-141). Refused in plain words
