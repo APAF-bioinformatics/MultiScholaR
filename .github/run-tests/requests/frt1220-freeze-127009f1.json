@@ -1,0 +1,28 @@
+{
+  "requested_by": "fix-report-text-1220: re-freeze the five proteomics gui-entry oracles on the runner at 127009f15 (head code plus one-off script), as VAL-1218 did; header source_sha and frozen date come from the runner",
+  "label": "frt1220 gui-entry proteomics refreeze at 127009f15",
+  "package_commit": "127009f156e1e6a56533d45e120a3651db4e96fc",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/fix-gui-entry-freeze.R",
+      "args": [],
+      "env": {},
+      "out": "fixgui-out",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

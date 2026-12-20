@@ -1,0 +1,32 @@
+{
+  "requested_by": "Fail-first for fix-report-text-1220 (KIT-445 item 5, K445P-04; K445P-17): tests-only c29d3afa0 (new expectations, old code) vs base 9c5b98dfa; the changed files must fail by assertion on old code",
+  "label": "frt1220 fail-first: tests only c29d3afa0 vs base 9c5b98dfa",
+  "package_commit": "c29d3afa01b13ade841e604d7af504cad438be9f",
+  "base_commit": "9c5b98dfa6731c98e3f669fe3dc177517d108866",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-summary-module.R",
+    "test-prot-12a-summary-module-characterization.R",
+    "test-gui-entry-proteomics.R",
+    "test-integration-model.R",
+    "test-integration-results.R",
+    "test-integration-outputs.R",
+    "test-kit240-integration-default.R",
+    "test-integration-enrichment-options.R",
+    "test-kit-ids-record-text-1220.R"
+  ],
+  "shards": 9,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
