@@ -1,0 +1,22 @@
+{
+  "requested_by": "Protein QC fix: the new test file alone after the mock-session correction (instrument defect of the test, no result yet; run 50758994346 had 5 failures and 2 errors in this file only)",
+  "label": "diag2-prot-qc-1221-7dcf8dc2",
+  "package_commit": "7dcf8dc2855992337b62f00f4f1c1d8218f39436",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-qc-protein-busy-outputs-1221.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
