@@ -1,0 +1,35 @@
+{
+  "requested_by": "Protein QC fix, owner scope change: re-freeze the five proteomics gui-entry oracles on the runner at the restored-boxes tree; ceiling 30 job-minutes",
+  "label": "freeze2-prot-1221-5ba117e7",
+  "package_commit": "5ba117e782ebf89392a5dce3c70a4b568ba99fa3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "limpa",
+    "mixOmics"
+  ],
+  "env": {
+    "MULTISCHOLAR_GUI_ENTRY_FREEZE": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-1221/freeze.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE": "1"
+      },
+      "out": "gui-entry-freeze",
+      "out_pattern": "\\.(json|txt|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

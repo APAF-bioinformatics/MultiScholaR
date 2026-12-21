@@ -1,0 +1,22 @@
+{
+  "requested_by": "Protein QC fix, owner scope change (restore Accession Cleanup info boxes): fail-first of the new tests on the previous head plus tests",
+  "label": "failfirst2-prot-qc-1221-9f03f416",
+  "package_commit": "9f03f416bcf7caef1d7f0baffc77d6bc2daaf029",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-qc-protein-busy-outputs-1221.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
