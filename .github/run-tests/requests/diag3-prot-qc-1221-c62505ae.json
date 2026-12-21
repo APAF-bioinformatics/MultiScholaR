@@ -1,0 +1,22 @@
+{
+  "requested_by": "Protein QC fix: the new test file alone, instrument correction of the test (result stored out of the expression's scope; direct read of the module's reactive)",
+  "label": "diag3-prot-qc-1221-c62505ae",
+  "package_commit": "c62505aed1d9d6c1907659d5a28dfa2f2dd6bbc4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-qc-protein-busy-outputs-1221.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
