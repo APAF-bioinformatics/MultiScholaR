@@ -45,6 +45,24 @@ mod_prot_qc_protein_cleanup_ui <- function(id) {
           ),
           shiny::helpText("Character separating multiple protein IDs (default: ';')"),
           
+          # Detected delimiters info box
+          shiny::div(
+            style = "background-color: #e7f3ff; padding: 10px; border-left: 4px solid #2196F3; border-radius: 4px; margin-top: 10px;",
+            shiny::icon("info-circle", style = "color: #2196F3;"),
+            shiny::strong(" Detected Delimiters in Your Data:"),
+            shiny::br(),
+            shiny::textOutput(ns("detected_delimiters"), inline = TRUE)
+          ),
+          
+          # Sample protein IDs display
+          shiny::div(
+            style = "background-color: #f5f5f5; padding: 10px; border-left: 4px solid #9E9E9E; border-radius: 4px; margin-top: 10px; font-family: monospace; font-size: 11px;",
+            shiny::icon("list", style = "color: #9E9E9E;"),
+            shiny::strong(" Sample Protein IDs:"),
+            shiny::br(),
+            shiny::verbatimTextOutput(ns("sample_protein_ids"))
+          ),
+          
           shiny::selectInput(ns("aggregation_method"), 
             "Aggregation Method", 
             choices = c("sum", "mean", "median"),
@@ -221,6 +239,47 @@ runProteinAccessionCleanupRevertObserver <- function(workflowData,
   })
 }
 
+# The two info boxes of the tab (delimiters in the protein ids, sample ids), as the in-memory version of this tab showed them
+# (commit 526d7ab8b). The ids are one column of the current state's saved protein table, read by key from the owner's store;
+# the table itself is not loaded. NULL when there is no protein table to read.
+readProteinIdsForCleanupPreview <- function(workflowData) {
+  manager <- workflowData$state_manager
+  if (is.null(manager)) return(NULL)
+  withDIAStateScope(manager, function() {
+    spec <- readDIAStateMetadata(manager, getDIAStateReference(manager))$data
+    table <- spec$components$protein_quant_table
+    if (is.null(table)) return(NULL)
+    scope <- newWorkflowTableReadScope(manager$.context$store, table)
+    on.exit(releaseWorkflowTableReadScope(scope), add = TRUE)
+    assertWorkflowPhysicalTableScope(scope)
+    key <- as.character(DBI::dbQuoteIdentifier(scope$connection, spec$slots$protein_id_column))
+    as.character(DBI::dbGetQuery(scope$connection, paste0("SELECT DISTINCT ", key, " FROM read_parquet(?)"),
+      params = list(scope$path))[[1L]])
+  })
+}
+
+# The text of the two boxes from the ids (NULL ids: the table is not available yet, said in plain words).
+buildProteinCleanupIdPreview <- function(proteinIds) {
+  if (is.null(proteinIds)) {
+    unavailable <- "Not available yet: the protein table has not been loaded."
+    return(list(delimiters = unavailable, samples = unavailable))
+  }
+  delimiters <- c(";", ":", ",", "|", "/", "_")
+  counts <- vapply(delimiters, function(delimiter) sum(grepl(delimiter, proteinIds, fixed = TRUE)), numeric(1))
+  found <- delimiters[counts > 0]
+  hasDelimiter <- grepl("[;:,|/_]", proteinIds)
+  examples <- if (any(hasDelimiter)) {
+    c(utils::head(proteinIds[hasDelimiter], 7), utils::head(proteinIds[!hasDelimiter], 3))
+  } else {
+    utils::head(proteinIds, 10)
+  }
+  list(
+    delimiters = if (length(found)) paste0(found, " (", counts[counts > 0], " IDs)", collapse = ", ") else
+      "No common delimiters detected (single accessions only)",
+    samples = if (length(examples)) paste(examples, collapse = "\n") else "The protein table has no protein IDs."
+  )
+}
+
 bindProteinAccessionCleanupPlot <- function(output, accessionCleanupPlot, plotIdentity = NULL) {
   output$accession_cleanup_plot <- if (is.null(plotIdentity)) renderPlot({
     req(accessionCleanupPlot())
@@ -248,6 +307,23 @@ mod_prot_qc_protein_cleanup_server <- function(id, workflow_data, experiment_pat
         omicType = omic_type, experimentLabel = experiment_label),
       read_result = readManagedProteinResult)
     
+    # The two info boxes follow the current state: read on entering the tab, again after an Apply (the delivered figure
+    # changes) and after a Revert (`head_changed`). A read that fails is logged and shown as a plain message.
+    head_changed <- shiny::reactiveVal(0L)
+    id_preview <- shiny::reactive({
+      head_changed()
+      accession_cleanup_plot()
+      workflow_data$state_update_trigger
+      workflow_data$qc_params
+      tryCatch(buildProteinCleanupIdPreview(readProteinIdsForCleanupPreview(workflow_data)), error = function(e) {
+        logger::log_warn(paste("Accession cleanup info boxes: the protein ids could not be read:", conditionMessage(e)))
+        text <- "Not available: the protein IDs could not be read."
+        list(delimiters = text, samples = text)
+      })
+    })
+    output$detected_delimiters <- shiny::renderText(id_preview()$delimiters)
+    output$sample_protein_ids <- shiny::renderText(id_preview()$samples)
+
     # Step 2: Protein Accession Cleanup (chunk 19)
     shiny::observeEvent(input$apply_accession_cleanup, {
       if (!is.null(workflowSessionApplication(session))) {
@@ -273,6 +349,7 @@ mod_prot_qc_protein_cleanup_server <- function(id, workflow_data, experiment_pat
         workflowData = workflow_data,
         output = output
       )
+      head_changed(shiny::isolate(head_changed()) + 1L)
     })
 
     bindProteinAccessionCleanupPlot(
