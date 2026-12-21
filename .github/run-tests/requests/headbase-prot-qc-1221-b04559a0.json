@@ -1,0 +1,40 @@
+{
+  "requested_by": "Tester build 3 protein QC spinner/figure fix: head vs base, affected files and dependents plus R CMD check",
+  "label": "headbase-prot-qc-1221-b04559a0",
+  "package_commit": "b04559a0d36f059b3029c80e400e79e082553c14",
+  "base_commit": "04c7ce95d9760d563a7814f7a066fd746f9e33b1",
+  "tools_ref": "",
+  "tests": [
+    "test-kit206-prot-norm-export-guard.R",
+    "test-kit279-history-superseded.R",
+    "test-kit280-prot-threshold-values.R",
+    "test-kit312-qc-modules-control-list.R",
+    "test-perf107-audit.R",
+    "test-prot-02b-qc-peptide-module-contracts.R",
+    "test-prot-02c-qc-peptide-intensity-shared.R",
+    "test-prot-02c-qc-protein-module-contracts.R",
+    "test-prot-02d-qc-protein-intensity-shared.R",
+    "test-prot-02e-qc-protein-cleanup-shared.R",
+    "test-prot-02p-qc-protein-orchestrator-shared.R",
+    "test-prot-norm-input-current.R",
+    "test-prot-norm-worker-figures.R",
+    "test-workflow-memory-mechanism-member.R",
+    "test-prot-qc-protein-busy-outputs-1221.R",
+    "test-gui-entry-proteomics.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120,
+    "test-prot-norm-input-current.R": 60
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
