@@ -1,0 +1,24 @@
+{
+  "requested_by": "Protein QC fix: new tests report output errors; the two frozen design output lists include session_info (3 files, instrument run for the failing cleanup and design-info tests of run 50750516439)",
+  "label": "diag-prot-qc-1221-8936209f",
+  "package_commit": "8936209f1eb960fb7574d518f69b1655d89a6cfe",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-qc-protein-busy-outputs-1221.R",
+    "test-omic-design-module.R",
+    "test-prot-04b-design-server-shared.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
