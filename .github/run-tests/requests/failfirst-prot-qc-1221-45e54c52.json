@@ -1,0 +1,22 @@
+{
+  "requested_by": "Tester build 3 protein QC spinner/figure defect: fail-first of the tests-only commit (expect failures by assertion)",
+  "label": "failfirst-prot-qc-1221-45e54c52",
+  "package_commit": "45e54c525d3712b623dbbe5f0b176c30c78e3b52",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-qc-protein-busy-outputs-1221.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
