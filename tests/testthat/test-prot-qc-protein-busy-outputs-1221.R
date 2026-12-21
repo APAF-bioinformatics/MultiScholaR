@@ -13,6 +13,7 @@ k1221Module <- function(server, workflow, inputs = list(), outputs) {
   shiny::testServer(server,
     args = list(workflow_data = workflow, experiment_paths = list(), omic_type = "proteomics", experiment_label = "t"), {
       do.call(session$setInputs, inputs)
+      session$flushReact()
       for (name in outputs) seen[[name]] <- tryCatch(output[[name]], error = function(e) {
         seen$errors <- c(seen$errors, paste(name, conditionMessage(e)))
         NULL
@@ -109,6 +110,7 @@ test_that("the design builder's Information box shows the table, factors and con
   shiny::testServer(function(input, output, session) {
     registerOmicsDesignOutputs(input, output, session, NULL, state, list(), NA)
   }, {
+    session$flushReact()
     shown <- tryCatch(output$session_info, error = function(e) paste("ERROR", conditionMessage(e)))
   })
   lines <- strsplit(shown, "\n", fixed = TRUE)[[1L]]
