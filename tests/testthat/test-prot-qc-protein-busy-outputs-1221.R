@@ -1,7 +1,7 @@
 # Tester build 3 (COVID pack, MaxQuant LFQ): protein Quality Control tabs showed permanent busy indicators on two
 # info boxes, and the "Number of Proteins" figure held one bar per step instead of the steps so far.
 
-k1221Intensity <- function() {
+k1221Module <- function(server, workflow, inputs = list(), outputs) {
   seen <- new.env(parent = emptyenv())
   testthat::local_mocked_bindings(
     workflowSessionApplication = function(session) NULL,
@@ -10,38 +10,44 @@ k1221Intensity <- function() {
       step$cancel <- function(...) invisible(NULL)
       step
     }, .package = "MultiScholaR")
-  shiny::testServer(mod_prot_qc_protein_intensity_server,
-    args = list(workflow_data = shiny::reactiveValues(state_manager = NULL), experiment_paths = list(),
-      omic_type = "proteomics", experiment_label = "t"), {
-      session$setInputs(min_reps_per_group = 2, min_groups = 3)
-      seen$groupwise <- tryCatch(output$calculated_groupwise_percent, error = function(e) NULL)
-      seen$max_groups <- tryCatch(output$calculated_max_groups_percent, error = function(e) NULL)
+  shiny::testServer(server,
+    args = list(workflow_data = workflow, experiment_paths = list(), omic_type = "proteomics", experiment_label = "t"), {
+      do.call(session$setInputs, inputs)
+      for (name in outputs) seen[[name]] <- tryCatch(output[[name]], error = function(e) NULL)
     })
   as.list(seen)
 }
 
-test_that("the protein intensity filter's Calculated Thresholds box is rendered from the replicate inputs", {
-  shown <- k1221Intensity()
-  expect_identical(shown$groupwise, "Group passes: >= 2 distinct observed runs")
-  expect_identical(shown$max_groups, "Protein passes: >= 3 biological groups")
+# The cutoffs of the filter, by hand: the largest group's allowed missing share applies to every group.
+k1221ByHand <- function(design, minReps, minGroups) {
+  sizes <- as.numeric(table(design$group))
+  c(groupwise = max(round((sizes - pmin(sizes, minReps)) / sizes * 100, 3)),
+    max_groups = round((length(sizes) - minGroups) / length(sizes) * 100, 3))
+}
+
+test_that("the Calculated Thresholds box shows the cutoffs the filter applies, from the design matrix", {
+  fixture <- protNormCoreOwner()
+  design <- fixture$original@design_matrix
+  expect_true("group" %in% names(design))
+  shown <- suppressMessages(k1221Module(mod_prot_qc_protein_intensity_server, fixture$workflow,
+    list(min_reps_per_group = 2, min_groups = 1), c("calculated_groupwise_percent", "calculated_max_groups_percent")))
+  expected <- k1221ByHand(design, 2, 1)
+  expect_identical(shown$calculated_groupwise_percent, sprintf("Groupwise %% cutoff: %.3f%% (calculated)", expected[["groupwise"]]))
+  expect_identical(shown$calculated_max_groups_percent, sprintf("Max groups %% cutoff: %.3f%% (calculated)", expected[["max_groups"]]))
 })
 
-k1221Cleanup <- function(workflow) {
-  seen <- new.env(parent = emptyenv())
-  testthat::local_mocked_bindings(
-    workflowSessionApplication = function(session) NULL,
-    installWorkflowManagedStep = function(...) {
-      step <- new.env(parent = emptyenv())
-      step$cancel <- function(...) invisible(NULL)
-      step
-    }, .package = "MultiScholaR")
-  shiny::testServer(mod_prot_qc_protein_cleanup_server,
-    args = list(workflow_data = workflow, experiment_paths = list(), omic_type = "proteomics", experiment_label = "t"), {
-      seen$delimiters <- tryCatch(output$detected_delimiters, error = function(e) NULL)
-      seen$samples <- tryCatch(output$sample_protein_ids, error = function(e) NULL)
-    })
-  as.list(seen)
-}
+test_that("the shared cutoff calculation applies the largest group's missing share to every group", {
+  design <- data.frame(group = c(rep("a", 6), rep("b", 3)))
+  cutoffs <- missingValueCutoffs(design, 2, 2)
+  expect_identical(cutoffs$groupwise_cutoff, 66.667)
+  expect_identical(cutoffs$max_groups_cutoff, 0)
+  preview <- buildProteinIntensityThresholdPreview(design, 2, 2)
+  expect_identical(preview$groupwiseText, "Groupwise % cutoff: 66.667% (calculated)")
+  expect_identical(preview$maxGroupsText, "Max groups % cutoff: 0.000% (calculated)")
+})
+
+k1221Cleanup <- function(workflow) k1221Module(mod_prot_qc_protein_cleanup_server, workflow, list(),
+  c("detected_delimiters", "sample_protein_ids"))
 
 test_that("the Accession Cleanup info boxes show the delimiters and sample ids of the current protein table", {
   fixture <- protNormCoreOwner()
@@ -86,4 +92,19 @@ test_that("a managed protein step's display starts from the progress the session
   })
   expect_identical(captured$prior$steps, "10_protein_accession_cleaned")
   expect_identical(captured$prior$proteins, 766)
+})
+
+test_that("the design builder's Information box shows the table, factors and contrasts", {
+  design <- data.frame(Run = c("r1", "r2", "r3"), group = c("a", NA, "b"))
+  state <- list(design_matrix = shiny::reactiveVal(design), removed_samples = shiny::reactiveVal("r3"),
+    factors = shiny::reactiveVal(c("batch", "sex")), contrasts = shiny::reactiveVal(NULL), omic_type = "proteomics")
+  shown <- NULL
+  shiny::testServer(function(input, output, session) {
+    registerOmicsDesignOutputs(input, output, session, NULL, state, list(), NA)
+  }, {
+    shown <- tryCatch(output$session_info, error = function(e) NULL)
+  })
+  lines <- strsplit(shown, "\n", fixed = TRUE)[[1L]]
+  expect_identical(lines[1:4], c("Total samples: 2", "Assigned samples: 1", "Available factors: batch, sex", "Defined contrasts: 0"))
+  expect_match(lines[5], "^Last modified: [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:]{8}$")
 })

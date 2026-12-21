@@ -793,6 +793,18 @@ registerOmicsDesignSelectionInputs <- function(input, session, state) {
     invisible(NULL)
 }
 
+#' The text of the Information box.
+#' @noRd
+formatOmicsDesignSessionInfo <- function(activeDesignMatrix, factors, contrasts, now = Sys.time()) {
+    paste0(
+        "Total samples: ", nrow(activeDesignMatrix), "\n",
+        "Assigned samples: ", sum(!is.na(activeDesignMatrix[["group"]])), "\n",
+        "Available factors: ", if (length(factors)) paste(factors, collapse = ", ") else "none", "\n",
+        "Defined contrasts: ", if (is.data.frame(contrasts)) nrow(contrasts) else 0L, "\n",
+        "Last modified: ", format(now, "%Y-%m-%d %H:%M:%S")
+    )
+}
+
 #' The builder's outputs: the design table (rendered, then replaced in place), the technical
 #' replicate, removal and contrast-note texts, the factor and contrast lists, the range preview and
 #' the replicate-start input.
@@ -817,6 +829,13 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
     })
     output$removed_samples_display <- shiny::renderText({
         formatOmicsDesignRemovedSamples(state$removed_samples())
+    })
+    # The "Information" box, as the first design applet showed it (commit 3fbf24194): the table's size, the assigned samples,
+    # the factors and the contrasts. The samples are those of the table shown (removed runs are not counted).
+    output$session_info <- shiny::renderText({
+        currentDesignMatrix <- state$design_matrix()
+        shiny::req(currentDesignMatrix)
+        formatOmicsDesignSessionInfo(activeTable(currentDesignMatrix), state$factors(), state$contrasts())
     })
     output$contrast_factors_info <- shiny::renderText({
         formatOmicsDesignContrastFactorsInfo(input$formula_string, builderTexts)
