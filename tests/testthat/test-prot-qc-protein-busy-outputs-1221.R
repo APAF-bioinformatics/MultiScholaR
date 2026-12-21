@@ -45,7 +45,9 @@ test_that("a managed protein step's display starts from the progress the session
       invisible(NULL)
     }, .package = "MultiScholaR")
   result <- list(stateReference = list(entity_id = "s"), filteringSummary = list(), resultText = "x")
-  shiny::withReactiveDomain(list(userData = list(workflow_data = owner)), {
+  domain <- shiny::MockShinySession$new()
+  domain$userData$workflow_data <- owner
+  shiny::withReactiveDomain(domain, {
     publishDIAProteinProgress(result, "11_protein_intensity_filtered", "proteomics", "t", function(...) NULL)
   })
   expect_identical(captured$prior$steps, "10_protein_accession_cleaned")
