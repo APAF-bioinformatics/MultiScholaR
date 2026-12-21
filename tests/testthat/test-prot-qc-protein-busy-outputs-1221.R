@@ -1,0 +1,53 @@
+# Tester build 3 (COVID pack, MaxQuant LFQ): protein Quality Control tabs showed permanent busy indicators on two
+# info boxes, and the "Number of Proteins" figure held one bar per step instead of the steps so far.
+
+k1221Intensity <- function() {
+  seen <- new.env(parent = emptyenv())
+  testthat::local_mocked_bindings(
+    workflowSessionApplication = function(session) NULL,
+    installWorkflowManagedStep = function(...) {
+      step <- new.env(parent = emptyenv())
+      step$cancel <- function(...) invisible(NULL)
+      step
+    }, .package = "MultiScholaR")
+  shiny::testServer(mod_prot_qc_protein_intensity_server,
+    args = list(workflow_data = shiny::reactiveValues(state_manager = NULL), experiment_paths = list(),
+      omic_type = "proteomics", experiment_label = "t"), {
+      session$setInputs(min_reps_per_group = 2, min_groups = 3)
+      seen$groupwise <- tryCatch(output$calculated_groupwise_percent, error = function(e) NULL)
+      seen$max_groups <- tryCatch(output$calculated_max_groups_percent, error = function(e) NULL)
+    })
+  as.list(seen)
+}
+
+test_that("the protein intensity filter's Calculated Thresholds box is rendered from the replicate inputs", {
+  shown <- k1221Intensity()
+  expect_identical(shown$groupwise, "Group passes: >= 2 distinct observed runs")
+  expect_identical(shown$max_groups, "Protein passes: >= 3 biological groups")
+})
+
+test_that("the protein Accession Cleanup tab declares no output that nothing renders", {
+  html <- as.character(mod_prot_qc_protein_cleanup_ui("t"))
+  expect_false(grepl("detected_delimiters", html, fixed = TRUE))
+  expect_false(grepl("sample_protein_ids", html, fixed = TRUE))
+})
+
+test_that("a managed protein step's display starts from the progress the session already holds", {
+  held <- methods::new("FilteringProgress", steps = "10_protein_accession_cleaned", proteins = 766)
+  owner <- new.env()
+  owner$filtering_progress <- held
+  captured <- new.env()
+  testthat::local_mocked_bindings(
+    getDIAActiveManager = function(...) list(.context = list(experiment_paths = list())),
+    withDIAProteinProgressIds = function(manager, reference, summary, ...) summary,
+    publishDIAQvalueOutput = function(manager, result, arguments, render_fn) {
+      captured$prior <- result$priorProgress
+      invisible(NULL)
+    }, .package = "MultiScholaR")
+  result <- list(stateReference = list(entity_id = "s"), filteringSummary = list(), resultText = "x")
+  shiny::withReactiveDomain(list(userData = list(workflow_data = owner)), {
+    publishDIAProteinProgress(result, "11_protein_intensity_filtered", "proteomics", "t", function(...) NULL)
+  })
+  expect_identical(captured$prior$steps, "10_protein_accession_cleaned")
+  expect_identical(captured$prior$proteins, 766)
+})
