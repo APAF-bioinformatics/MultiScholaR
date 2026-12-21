@@ -1,0 +1,35 @@
+{
+  "requested_by": "Protein QC fix, owner scope change: re-freeze the GUI-entry oracles of all four omics on the runner at the fix tree; ceiling 40 job-minutes",
+  "label": "freeze3-prot-1221-a61f3f35",
+  "package_commit": "a61f3f35d17079c1cf1d12dad7e1ff28daa98e65",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "limpa",
+    "mixOmics"
+  ],
+  "env": {
+    "MULTISCHOLAR_GUI_ENTRY_FREEZE": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-1221/freeze.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE": "1"
+      },
+      "out": "gui-entry-freeze",
+      "out_pattern": "\\.(json|txt|log)$",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
