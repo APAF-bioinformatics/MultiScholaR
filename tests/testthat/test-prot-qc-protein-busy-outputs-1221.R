@@ -13,10 +13,15 @@ k1221Module <- function(server, workflow, inputs = list(), outputs) {
   shiny::testServer(server,
     args = list(workflow_data = workflow, experiment_paths = list(), omic_type = "proteomics", experiment_label = "t"), {
       do.call(session$setInputs, inputs)
-      for (name in outputs) seen[[name]] <- tryCatch(output[[name]], error = function(e) NULL)
+      for (name in outputs) seen[[name]] <- tryCatch(output[[name]], error = function(e) {
+        seen$errors <- c(seen$errors, paste(name, conditionMessage(e)))
+        NULL
+      })
     })
   as.list(seen)
 }
+
+expectNoOutputErrors <- function(shown) expect_identical(shown$errors, NULL)
 
 # The cutoffs of the filter, by hand: the largest group's allowed missing share applies to every group.
 k1221ByHand <- function(design, minReps, minGroups) {
@@ -52,6 +57,7 @@ k1221Cleanup <- function(workflow) k1221Module(mod_prot_qc_protein_cleanup_serve
 test_that("the Accession Cleanup info boxes show the delimiters and sample ids of the current protein table", {
   fixture <- protNormCoreOwner()
   shown <- suppressMessages(k1221Cleanup(fixture$workflow))
+  expectNoOutputErrors(shown)
   ids <- fixture$original@protein_quant_table[[fixture$original@protein_id_column]]
   expect_true(is.character(shown$delimiters) && length(shown$delimiters) == 1L && nzchar(shown$delimiters))
   expect_false(grepl("^(Not available|Unable)", shown$delimiters))
@@ -68,6 +74,7 @@ test_that("the Accession Cleanup info boxes show the delimiters and sample ids o
 
 test_that("the Accession Cleanup info boxes say so in plain words when there is no protein table yet", {
   shown <- k1221Cleanup(list(state_manager = NULL))
+  expectNoOutputErrors(shown)
   expect_identical(shown$delimiters, "Not available yet: the protein table has not been loaded.")
   expect_identical(shown$samples, "Not available yet: the protein table has not been loaded.")
 })
@@ -102,7 +109,7 @@ test_that("the design builder's Information box shows the table, factors and con
   shiny::testServer(function(input, output, session) {
     registerOmicsDesignOutputs(input, output, session, NULL, state, list(), NA)
   }, {
-    shown <- tryCatch(output$session_info, error = function(e) NULL)
+    shown <- tryCatch(output$session_info, error = function(e) paste("ERROR", conditionMessage(e)))
   })
   lines <- strsplit(shown, "\n", fixed = TRUE)[[1L]]
   expect_identical(lines[1:4], c("Total samples: 2", "Assigned samples: 1", "Available factors: batch, sex", "Defined contrasts: 0"))
