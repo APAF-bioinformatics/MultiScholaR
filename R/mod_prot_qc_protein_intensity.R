@@ -273,6 +273,36 @@ runProteinIntensityFilterRevertObserver <- function(workflowData,
   })
 }
 
+# The design matrix of the current state, for the "Calculated Thresholds" box. NULL when there is no state yet.
+readProteinIntensityDesignMatrix <- function(workflowData) {
+  manager <- workflowData$state_manager
+  if (is.null(manager)) return(NULL)
+  withDIAStateScope(manager, function() {
+    readDIAExecutionComponents(manager, getDIAStateReference(manager), fields = "design_matrix")@design_matrix
+  })
+}
+
+# The two read-only lines of the "Calculated Thresholds" box: the cutoffs the filter applies, from the design matrix by the
+# same calculation as the filter (`missingValueCutoffs`), worded as the applied result text. A NULL input (the browser has not
+# sent it yet) is waited for; a cleared or invalid entry gets the message.
+buildProteinIntensityThresholdPreview <- function(designMatrix, minRepsPerGroup, minGroups) {
+  count <- function(value, name) {
+    if (is.null(value)) shiny::req(FALSE)
+    number <- suppressWarnings(as.numeric(value))
+    if (length(number) != 1L || is.na(number) || !is.finite(number) || number < 1L || number != floor(number)) {
+      stop(sprintf("%s must be a positive integer.", name), call. = FALSE)
+    }
+    as.integer(number)
+  }
+  shiny::req(designMatrix)
+  cutoffs <- missingValueCutoffs(designMatrix, count(minRepsPerGroup, "Min replicates per group"),
+    count(minGroups, "Min groups"))
+  list(
+    groupwiseText = sprintf("Groupwise %% cutoff: %.3f%% (calculated)", cutoffs$groupwise_cutoff),
+    maxGroupsText = sprintf("Max groups %% cutoff: %.3f%% (calculated)", cutoffs$max_groups_cutoff)
+  )
+}
+
 bindProteinIntensityFilterPlot <- function(output, proteinIntensityFilterPlot, plotIdentity = NULL) {
   output$protein_intensity_filter_plot <- if (is.null(plotIdentity)) renderPlot({
     req(proteinIntensityFilterPlot())
@@ -329,6 +359,17 @@ mod_prot_qc_protein_intensity_server <- function(id, workflow_data, experiment_p
         output = output
       )
     })
+
+    # The "Calculated Thresholds" box has two text outputs; without a renderer they stay in the busy state for good.
+    threshold_design <- shiny::reactive({
+      workflow_data$state_update_trigger
+      workflow_data$qc_params
+      readProteinIntensityDesignMatrix(workflow_data)
+    })
+    threshold_preview <- shiny::reactive(buildProteinIntensityThresholdPreview(threshold_design(), input$min_reps_per_group,
+      input$min_groups))
+    output$calculated_groupwise_percent <- shiny::renderText(threshold_preview()$groupwiseText)
+    output$calculated_max_groups_percent <- shiny::renderText(threshold_preview()$maxGroupsText)
 
     bindProteinIntensityFilterPlot(
       output = output,

@@ -1210,6 +1210,13 @@ publishDIAProteinProgress <- function(result, step_name, omic_type, experiment_l
     arguments <- list(data = result$filteringSummary %||% legacy_object, step_name = step_name,
         omic_type = omic_type, experiment_label = experiment_label, return_grid = TRUE, overwrite = TRUE)
     if (is.null(result$stateReference)) return(do.call(render_fn, arguments))
+    # A managed protein step's worker is given no prior progress (its completion context is empty), so the display starts
+    # from the steps the session already holds: the figure then shows every earlier step as the in-process path does.
+    if (is.null(result$priorProgress)) {
+        held <- readWorkflowFilteringProgress(workflowFilteringProgressOwner())
+        if (length(held@steps)) result$priorProgress <- stats::setNames(
+            lapply(methods::slotNames(held), \(name) methods::slot(held, name)), methods::slotNames(held))
+    }
     manager <- getDIAActiveManager()
     arguments$data <- withDIAProteinProgressIds(manager, result$stateReference, arguments$data, step = step_name) # KIT-329
     # KIT-023: the owner's experiment paths, never the global `project_dirs`.

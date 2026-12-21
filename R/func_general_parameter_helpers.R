@@ -1,3 +1,43 @@
+#' The missing-value cutoffs the protein and peptide intensity filters apply, from a design matrix (the one calculation of
+#' `updateMissingValueParameters` and of the Calculated Thresholds box of the Protein Intensity Filter tab).
+#' @param design_matrix Design matrix with the grouping column.
+#' @param min_reps_per_group,min_groups The tab's two settings.
+#' @param grouping_variable Grouping column.
+#' @return List: `group_thresholds` (per group), `total_groups`, `groupwise_cutoff`, `max_groups_cutoff` (percent).
+#' @noRd
+missingValueCutoffs <- function(design_matrix, min_reps_per_group, min_groups, grouping_variable = "group") {
+    # Get number of replicates per group
+    reps_per_group_tbl <- design_matrix |>
+        dplyr::group_by(!!rlang::sym(grouping_variable)) |>
+        dplyr::summarise(n_reps = dplyr::n(), .groups = "drop")
+    
+    # Get total number of groups
+    total_groups <- nrow(reps_per_group_tbl)
+    
+    if (min_groups > total_groups) {
+        stop("min_groups cannot be larger than total number of groups")
+    }
+    
+    # Calculate percentage missing allowed for each group
+    group_thresholds <- reps_per_group_tbl |>
+        dplyr::mutate(
+            adjusted_min_reps = pmin(n_reps, min_reps_per_group),
+            max_missing = n_reps - adjusted_min_reps,
+            missing_percent = round((max_missing / n_reps) * 100, 3)
+        )
+    
+    # Use a consistent percentage threshold across all groups: the largest group's allowed share is applied to every
+    # group, so smaller groups may pass with fewer values than min_reps_per_group (plan section 13 candidate; KIT-187)
+    groupwise_cutoff <- max(group_thresholds$missing_percent)
+    
+    # Calculate maximum failing groups allowed
+    max_failing_groups <- total_groups - min_groups
+    max_groups_cutoff <- round((max_failing_groups / total_groups) * 100, 3)
+
+    list(group_thresholds = group_thresholds, total_groups = total_groups, groupwise_cutoff = groupwise_cutoff,
+        max_groups_cutoff = max_groups_cutoff)
+}
+
 # ----------------------------------------------------------------------------
 # setArgsDefault
 # ----------------------------------------------------------------------------
@@ -238,33 +278,11 @@ updateMissingValueParameters <- function(theObject,
     # Retrieve the global config list
     config_list <- get(config_list_name, envir = env)
     
-    # Get number of replicates per group
-    reps_per_group_tbl <- design_matrix |>
-        dplyr::group_by(!!rlang::sym(grouping_variable)) |>
-        dplyr::summarise(n_reps = dplyr::n(), .groups = "drop")
-    
-    # Get total number of groups
-    total_groups <- nrow(reps_per_group_tbl)
-    
-    if (min_groups > total_groups) {
-        stop("min_groups cannot be larger than total number of groups")
-    }
-    
-    # Calculate percentage missing allowed for each group
-    group_thresholds <- reps_per_group_tbl |>
-        dplyr::mutate(
-            adjusted_min_reps = pmin(n_reps, min_reps_per_group),
-            max_missing = n_reps - adjusted_min_reps,
-            missing_percent = round((max_missing / n_reps) * 100, 3)
-        )
-    
-    # Use a consistent percentage threshold across all groups: the largest group's allowed share is applied to every
-    # group, so smaller groups may pass with fewer values than min_reps_per_group (plan section 13 candidate; KIT-187)
-    groupwise_cutoff <- max(group_thresholds$missing_percent)
-    
-    # Calculate maximum failing groups allowed
-    max_failing_groups <- total_groups - min_groups
-    max_groups_cutoff <- round((max_failing_groups / total_groups) * 100, 3)
+    cutoffs <- missingValueCutoffs(design_matrix, min_reps_per_group, min_groups, grouping_variable)
+    group_thresholds <- cutoffs$group_thresholds
+    total_groups <- cutoffs$total_groups
+    groupwise_cutoff <- cutoffs$groupwise_cutoff
+    max_groups_cutoff <- cutoffs$max_groups_cutoff
     
     # Update global config_list
     if (is.null(config_list[[function_name]])) {
