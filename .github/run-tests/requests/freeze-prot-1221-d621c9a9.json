@@ -1,0 +1,35 @@
+{
+  "requested_by": "Protein QC spinner fix: re-freeze the five proteomics gui-entry oracles on the runner at the fix tree (QC tabs UI hash and two outputs moved); ceiling 30 job-minutes",
+  "label": "freeze-prot-1221-d621c9a9",
+  "package_commit": "d621c9a966b17b58191bac3bf51853e9372fc0ba",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "limpa",
+    "mixOmics"
+  ],
+  "env": {
+    "MULTISCHOLAR_GUI_ENTRY_FREEZE": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-1221/freeze.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE": "1"
+      },
+      "out": "gui-entry-freeze",
+      "out_pattern": "\\.(json|txt|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
