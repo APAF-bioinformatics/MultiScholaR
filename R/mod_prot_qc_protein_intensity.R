@@ -273,6 +273,23 @@ runProteinIntensityFilterRevertObserver <- function(workflowData,
   })
 }
 
+# The two read-only lines of the "Calculated Thresholds" box, from the two replicate inputs. A NULL input (the browser has not
+# sent it yet) is waited for; a cleared or invalid entry gets the message.
+buildProteinIntensityThresholdPreview <- function(minRepsPerGroup, minGroups) {
+  count <- function(value, name) {
+    if (is.null(value)) shiny::req(FALSE)
+    number <- suppressWarnings(as.numeric(value))
+    if (length(number) != 1L || is.na(number) || !is.finite(number) || number < 1L || number != floor(number)) {
+      stop(sprintf("%s must be a positive integer.", name), call. = FALSE)
+    }
+    as.integer(number)
+  }
+  list(
+    groupwiseText = sprintf("Group passes: >= %d distinct observed runs", count(minRepsPerGroup, "Min replicates per group")),
+    maxGroupsText = sprintf("Protein passes: >= %d biological groups", count(minGroups, "Min groups"))
+  )
+}
+
 bindProteinIntensityFilterPlot <- function(output, proteinIntensityFilterPlot, plotIdentity = NULL) {
   output$protein_intensity_filter_plot <- if (is.null(plotIdentity)) renderPlot({
     req(proteinIntensityFilterPlot())
@@ -329,6 +346,11 @@ mod_prot_qc_protein_intensity_server <- function(id, workflow_data, experiment_p
         output = output
       )
     })
+
+    # The "Calculated Thresholds" box has two text outputs; without a renderer they stay in the busy state for good.
+    threshold_preview <- shiny::reactive(buildProteinIntensityThresholdPreview(input$min_reps_per_group, input$min_groups))
+    output$calculated_groupwise_percent <- shiny::renderText(threshold_preview()$groupwiseText)
+    output$calculated_max_groups_percent <- shiny::renderText(threshold_preview()$maxGroupsText)
 
     bindProteinIntensityFilterPlot(
       output = output,
