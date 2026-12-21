@@ -1,9 +1,9 @@
 {
   "lane": "prot_dia_limpa",
-  "source_sha": "127009f156e1e6a56533d45e120a3651db4e96fc",
+  "source_sha": "d621c9a966b17b58191bac3bf51853e9372fc0ba",
   "load_mode": "load_all",
   "r_version": "R version 4.6.1 (2026-06-24)",
-  "frozen": "2026-12-20",
+  "frozen": "2026-12-21",
   "steps": {
     "import_refusal": {
       "step": "import_refusal",
@@ -83,7 +83,7 @@
         "proteomics_workflow-normalization-ruv_optimization_summary": "Run normalization to see RUV optimization results",
         "proteomics_workflow-normalization-ruv_optimization_table": "<text> 3985cd34b3b02110ff88bbf69ff614405b27e41f1431ee998409482b3016355d",
         "proteomics_workflow-peptide_checkpoint_status": "",
-        "proteomics_workflow-quality_control-dynamic_qc_tabs": "<ui> 8be4e88242da0b1324bafcda3cd542042b4b2c1522e20a1f28e535e37e0ef3dc",
+        "proteomics_workflow-quality_control-dynamic_qc_tabs": "<ui> b9f406147082460bc1e52a7b4f8112e920f825d83ad56974f8341445c686717a",
         "proteomics_workflow-session_summary-report_ready": "<error> unused arguments (self, name)",
         "proteomics_workflow-session_summary-session_summary": "Ready to save workflow parameters and generate report",
         "proteomics_workflow-session_summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
