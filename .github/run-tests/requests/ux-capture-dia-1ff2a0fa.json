@@ -1,0 +1,41 @@
+{
+  "requested_by": "UX review: opt-in screen captures of the prot_dia and prot_dia_limpa browser lanes (every page, before and after each step) on ux-capture-1222; no merge",
+  "label": "ux-capture-dia-1ff2a0fa",
+  "package_commit": "1ff2a0faa5978c8b3c68e6d315c9578f53f5c3b6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/run-ux-capture.R",
+      "args": [
+        "test-e2e-proteomics-dia.R"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-capture-out/dia"
+      },
+      "out": "ux-capture-out/dia",
+      "timeout_minutes": 90
+    },
+    {
+      "path": "tests/ux-capture/run-ux-capture.R",
+      "args": [
+        "test-e2e-proteomics-dia-limpa.R"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-capture-out/limpa"
+      },
+      "out": "ux-capture-out/limpa",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
