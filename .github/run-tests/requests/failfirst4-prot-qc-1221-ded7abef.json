@@ -1,0 +1,22 @@
+{
+  "requested_by": "Protein QC fix, owner scope change: fail-first of the final test file on the base code (04c7ce95d plus the test file only)",
+  "label": "failfirst4-prot-qc-1221-ded7abef",
+  "package_commit": "ded7abefa7053ec35547eeacf69fcc89ef796174",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-qc-protein-busy-outputs-1221.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
