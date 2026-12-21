@@ -14,6 +14,7 @@ k1221Module <- function(server, workflow, inputs = list(), outputs) {
     args = list(workflow_data = workflow, experiment_paths = list(), omic_type = "proteomics", experiment_label = "t"), {
       # an input event is what makes the mock session evaluate its outputs
       do.call(session$setInputs, c(list(tab_opened = 1), inputs))
+      if (exists("id_preview", inherits = TRUE)) seen$direct <- tryCatch(id_preview(), error = function(e) conditionMessage(e))
       for (name in outputs) seen[[name]] <- tryCatch(output[[name]], error = function(e) {
         seen$errors <- c(seen$errors, paste(name, conditionMessage(e)))
         NULL
@@ -59,6 +60,7 @@ test_that("the Accession Cleanup info boxes show the delimiters and sample ids o
   fixture <- protNormCoreOwner()
   shown <- suppressMessages(k1221Cleanup(fixture$workflow))
   expectNoOutputErrors(shown)
+  expect_identical(shown$direct, "diagnostic")
   ids <- fixture$original@protein_quant_table[[fixture$original@protein_id_column]]
   expect_true(is.character(shown$delimiters) && length(shown$delimiters) == 1L && nzchar(shown$delimiters))
   expect_false(grepl("^(Not available|Unable)", shown$delimiters))
@@ -106,13 +108,14 @@ test_that("the design builder's Information box shows the table, factors and con
   design <- data.frame(Run = c("r1", "r2", "r3"), group = c("a", NA, "b"))
   state <- list(design_matrix = shiny::reactiveVal(design), removed_samples = shiny::reactiveVal("r3"),
     factors = shiny::reactiveVal(c("batch", "sex")), contrasts = shiny::reactiveVal(NULL), omic_type = "proteomics")
-  shown <- NULL
+  seen <- new.env(parent = emptyenv())
   shiny::testServer(function(input, output, session) {
     registerOmicsDesignOutputs(input, output, session, NULL, state, list(), NA)
   }, {
     session$setInputs(tab_opened = 1)
-    shown <- tryCatch(output$session_info, error = function(e) paste("ERROR", conditionMessage(e)))
+    seen$shown <- tryCatch(output$session_info, error = function(e) paste("ERROR", conditionMessage(e)))
   })
+  shown <- seen$shown
   lines <- strsplit(shown, "\n", fixed = TRUE)[[1L]]
   expect_identical(lines[1:4], c("Total samples: 2", "Assigned samples: 1", "Available factors: batch, sex", "Defined contrasts: 0"))
   expect_match(lines[5], "^Last modified: [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:]{8}$")
