@@ -14,7 +14,6 @@ k1221Module <- function(server, workflow, inputs = list(), outputs) {
     args = list(workflow_data = workflow, experiment_paths = list(), omic_type = "proteomics", experiment_label = "t"), {
       # an input event is what makes the mock session evaluate its outputs
       do.call(session$setInputs, c(list(tab_opened = 1), inputs))
-      if (exists("id_preview", inherits = TRUE)) seen$direct <- tryCatch(id_preview(), error = function(e) conditionMessage(e))
       for (name in outputs) seen[[name]] <- tryCatch(output[[name]], error = function(e) {
         seen$errors <- c(seen$errors, paste(name, conditionMessage(e)))
         NULL
@@ -60,26 +59,25 @@ test_that("the Accession Cleanup info boxes show the delimiters and sample ids o
   fixture <- protNormCoreOwner()
   shown <- suppressMessages(k1221Cleanup(fixture$workflow))
   expectNoOutputErrors(shown)
-  expect_identical(shown$direct, "diagnostic")
   ids <- fixture$original@protein_quant_table[[fixture$original@protein_id_column]]
-  expect_true(is.character(shown$delimiters) && length(shown$delimiters) == 1L && nzchar(shown$delimiters))
-  expect_false(grepl("^(Not available|Unable)", shown$delimiters))
-  expect_true(is.character(shown$samples) && length(shown$samples) == 1L && nzchar(shown$samples))
-  lines <- strsplit(shown$samples, "\n", fixed = TRUE)[[1L]]
+  expect_true(is.character(shown$detected_delimiters) && length(shown$detected_delimiters) == 1L && nzchar(shown$detected_delimiters))
+  expect_false(grepl("^(Not available|Unable)", shown$detected_delimiters))
+  expect_true(is.character(shown$sample_protein_ids) && length(shown$sample_protein_ids) == 1L && nzchar(shown$sample_protein_ids))
+  lines <- strsplit(shown$sample_protein_ids, "\n", fixed = TRUE)[[1L]]
   expect_gt(length(lines), 0L)
   expect_true(all(lines %in% ids))
   # the delimiter counts are those of the table's ids
   for (delimiter in c(";", ":", ",", "|", "/", "_")) {
     n <- sum(grepl(delimiter, ids, fixed = TRUE))
-    expect_identical(grepl(paste0(delimiter, " (", n, " IDs)"), shown$delimiters, fixed = TRUE), n > 0L, info = delimiter)
+    expect_identical(grepl(paste0(delimiter, " (", n, " IDs)"), shown$detected_delimiters, fixed = TRUE), n > 0L, info = delimiter)
   }
 })
 
 test_that("the Accession Cleanup info boxes say so in plain words when there is no protein table yet", {
   shown <- k1221Cleanup(list(state_manager = NULL))
   expectNoOutputErrors(shown)
-  expect_identical(shown$delimiters, "Not available yet: the protein table has not been loaded.")
-  expect_identical(shown$samples, "Not available yet: the protein table has not been loaded.")
+  expect_identical(shown$detected_delimiters, "Not available yet: the protein table has not been loaded.")
+  expect_identical(shown$sample_protein_ids, "Not available yet: the protein table has not been loaded.")
 })
 
 test_that("a managed protein step's display starts from the progress the session already holds", {
