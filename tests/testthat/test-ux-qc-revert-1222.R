@@ -66,7 +66,8 @@ test_that("A12: the managed apply shows the refusal as a warning, not as an erro
         seen$text <- c(seen$text, as.character(ui))
         invisible(NULL)
     }, .package = "shiny")
-    testthat::local_mocked_bindings(usesDIAReferenceStates = function(manager) TRUE, .package = "MultiScholaR")
+    testthat::local_mocked_bindings(usesDIAReferenceStates = function(manager) TRUE,
+        withDIAStateScope = function(manager, operation) operation(), .package = "MultiScholaR")
     workflow <- list(state_manager = uxFakeManager(uxHistory))
     expect_false(protQcManagedApplyAllowed(workflow, "peptide intensity filter", "intensity_filtered", NULL, head = FALSE))
     expect_identical(seen$types, "warning")
