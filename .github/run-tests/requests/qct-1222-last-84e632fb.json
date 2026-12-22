@@ -1,0 +1,22 @@
+{
+  "requested_by": "UX fix package qc-text (A8,A11,A17,A21-A25,A44): last correction: perf107-audit and qc-text tests, trigger starts unset",
+  "label": "last correction: perf107-audit and qc-text tests, trigger starts unset",
+  "package_commit": "84e632fb68d8a75d72a1fb14c7027f23d39ba626",
+  "base_commit": "813dd13ebb8baf2328b59766f37cdfadbade8f0d",
+  "tools_ref": "",
+  "tests": [
+    "test-perf107-audit.R",
+    "test-ux-qc-text-1222.R",
+    "test-prot-02c-qc-protein-module-contracts.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
