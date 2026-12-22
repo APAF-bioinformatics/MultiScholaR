@@ -1,0 +1,42 @@
+{
+  "requested_by": "Re-audit of ux-fix-da-enrich-1222 at 8fdf8dc1: the gui-entry helper's mask tests and every other test file using the helper that the correction runs did not include, head vs base, plus one more enrichment module run",
+  "label": "ux-daen re-audit B 8fdf8dc1",
+  "package_commit": "8fdf8dc1a56cbee6cc602ccf69baff598854b072",
+  "base_commit": "813dd13ebb8baf2328b59766f37cdfadbade8f0d",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-browser-harness.R",
+    "test-e2e-proteomics-dia-limpa.R",
+    "test-e2e-proteomics-dia.R",
+    "test-e2e-proteomics-enrichment.R",
+    "test-e2e-proteomics-tmt-lfq.R",
+    "test-kit202-intensity-filter-samples.R",
+    "test-kit214-sample-columns.R",
+    "test-kit217-intensity-filter-missing.R",
+    "test-kit242-normalisation-fallback.R",
+    "test-kit247-design-resave.R",
+    "test-kit256-tech-rep-selection-cleared.R",
+    "test-kit260-itsd-default-pattern.R",
+    "test-kit392-select-runs-cleared.R",
+    "test-kit411-gui-entry-mask.R",
+    "test-kit424-gui-entry-mask.R",
+    "test-omic-enrich-module.R",
+    "test-omic-norm-module.R",
+    "test-omics-da-core.R",
+    "test-omics-norm-core.R",
+    "test-prot-design-core.R",
+    "test-trx-norm-module.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
