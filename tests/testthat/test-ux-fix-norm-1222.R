@@ -85,13 +85,14 @@ test_that("A36: a skipped RUV stage says no RUV was chosen", {
   expect_identical(alt, "No RUV in this run, so there is no RUV view.")
 })
 
-test_that("A37: the RUV QC tab presents the control search as reference and the summary as what the run used", {
+test_that("A37: the RUV QC tab presents the control search apart from what the run used", {
+  withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
   config <- omicGuiConfig("proteomics")$norm
   expect_false(grepl("Parameter Optimization", config$ruv_heading, fixed = TRUE))
   expect_match(config$ruv_help, "reference only", fixed = TRUE)
   html <- as.character(omicNormRuvSingleResult(identity))
   expect_match(html, "What RUV used in this run", fixed = TRUE)
-  expect_match(html, "Reference only", fixed = TRUE)
+  expect_match(html, "The control search of earlier versions", fixed = TRUE)
   summary <- buildProtNormRuvOptimizationSummary(list(best_percentage = 100, best_k = 2L, best_control_genes_index = c(TRUE, TRUE),
     separation_metric_used = "max_difference"), "covariates", "group")
   expect_match(summary, "Control proteins: 2", fixed = TRUE)
