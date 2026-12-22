@@ -1189,6 +1189,9 @@ installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, un
         if (is.null(session)) return(undo())
         text <- qcUndoConfirmText(workflowData$state_manager, target)
         if (is.null(text)) {
+            # With a readable history, nothing to undo is said plainly; otherwise the tab's own undo reports it.
+            if (!length(tryCatch(diaStateHistory(workflowData$state_manager), error = function(e) character())))
+                return(undo())
             shiny::showNotification("There is nothing to undo on this tab.", type = "message")
             return(invisible(NULL))
         }
