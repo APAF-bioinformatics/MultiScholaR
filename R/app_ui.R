@@ -670,7 +670,8 @@ app_ui <- function(request) {
         /* KIT-344 (T16, DRAFT wording): a plot that is not there shows a plain note, not a broken image with its file name */
         .shiny-image-output img[alt^='Plot not generated yet'],
         .shiny-image-output img[alt^='Plot could not be drawn'],
-        .shiny-image-output img[alt^='No RUV in this run, so there is no RUV view'],
+        .shiny-image-output img[alt^='Plot not produced for this route'],
+        .shiny-image-output img[alt^='No RUV in this run'],
         .shiny-image-output img[alt='Assay not detected yet'],
         .shiny-image-output img[alt='QC directory not configured'],
         .shiny-image-output img[alt='RUVIII export not run yet'] {
@@ -678,7 +679,8 @@ app_ui <- function(request) {
         }
         .shiny-image-output:has(img[alt^='Plot not generated yet'])::before,
         .shiny-image-output:has(img[alt^='Plot could not be drawn'])::before,
-        .shiny-image-output:has(img[alt^='No RUV in this run, so there is no RUV view'])::before,
+        .shiny-image-output:has(img[alt^='Plot not produced for this route'])::before,
+        .shiny-image-output:has(img[alt^='No RUV in this run'])::before,
         .shiny-image-output:has(img[alt='Assay not detected yet'])::before,
         .shiny-image-output:has(img[alt='QC directory not configured'])::before,
         .shiny-image-output:has(img[alt='RUVIII export not run yet'])::before {
@@ -692,7 +694,10 @@ app_ui <- function(request) {
         .shiny-image-output:has(img[alt='QC directory not configured'])::before {
           content: 'This plot could not be drawn.';
         }
-        .shiny-image-output:has(img[alt^='No RUV in this run, so there is no RUV view'])::before {
+        .shiny-image-output:has(img[alt^='Plot not produced for this route'])::before {
+          content: 'Not produced for this route.';
+        }
+        .shiny-image-output:has(img[alt^='No RUV in this run'])::before {
           content: 'No RUV in this run, so there is no RUV view.';
         }
         .shiny-image-output:has(img[alt='Assay not detected yet'])::before {

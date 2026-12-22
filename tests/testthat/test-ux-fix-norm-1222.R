@@ -73,12 +73,11 @@ test_that("A36: a skipped RUV stage says no RUV was chosen", {
   shiny::testServer(function(input, output, session) {
     normData <- shiny::reactiveValues(plot_refresh_trigger = 0L, assay_names = "protein", normalization_complete = TRUE,
       normalized_protein_obj = list(1), ruv_normalized_obj = list(1))
-    output$image <- omicNormQcImageRenderer(normData, list(qc = dir), qcDirKey = "qc")(1L, "pca", "ruv_corrected")
+    output$image <- omicNormQcImageRenderer(normData, list(qc = dir), qcDirKey = "qc", noRuvNote = TRUE)(1L, "pca", "ruv_corrected")
   }, {
     alt <<- output$image$alt
   })
-  expect_match(alt, "^No RUV in this run", perl = TRUE)
-  expect_false(grepl("route|\\.png", alt))
+  expect_identical(alt, "No RUV in this run, so there is no RUV view.")
 })
 
 test_that("A37: the RUV QC tab presents the control search as reference and the summary as what the run used", {
@@ -126,4 +125,20 @@ test_that("V-15: the greyed method box on DIA with limpa is given the method use
   # The observer needs a running session; its call is the unit under test, so its source is read.
   src <- gsub("\\s+", " ", paste(deparse(registerProtNormServerObservers), collapse = " "))
   expect_match(src, 'updateSelectInput(session, "norm_method", selected =', fixed = TRUE)
+})
+
+test_that("the other omics' correlation tab and plot note are unchanged", {
+  html <- as.character(omicNormCorrelationFilterTab(identity, NULL))
+  expect_match(html, "Skip Filtering &amp; Proceed to DE", fixed = TRUE)
+  expect_match(html, "Samples with correlation below this threshold will be flagged", fixed = TRUE)
+  dir <- withr::local_tempdir()
+  alt <- NULL
+  shiny::testServer(function(input, output, session) {
+    normData <- shiny::reactiveValues(plot_refresh_trigger = 0L, assay_names = "A", normalization_complete = TRUE,
+      post_norm_obj = list(1), ruv_corrected_obj = list(1))
+    output$image <- omicNormQcImageRenderer(normData, list(qc = dir), qcDirKey = "qc")(1L, "pca", "ruv_corrected")
+  }, {
+    alt <<- output$image$alt
+  })
+  expect_match(alt, "^Plot not produced for this route:")
 })

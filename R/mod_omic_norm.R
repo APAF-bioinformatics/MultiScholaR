@@ -145,9 +145,10 @@ registerOmicNormStageGrid <- function(output, normData, experimentPaths, norm, q
     slots <- norm$output_assay_slots %||% norm$assay_slots
     stem <- if (isTRUE(norm$image_stemless)) "" else norm$image_stem
     renderer <- if (is.null(stem)) {
-        omicNormQcImageRenderer(normData, experimentPaths, qcDirKey = qcDirKey)
+        omicNormQcImageRenderer(normData, experimentPaths, qcDirKey = qcDirKey, noRuvNote = !is.null(norm$server))
     } else {
-        omicNormQcImageRenderer(normData, experimentPaths, sanitizeAssayNameFn = function(assayName) stem, qcDirKey = qcDirKey)
+        omicNormQcImageRenderer(normData, experimentPaths, sanitizeAssayNameFn = function(assayName) stem, qcDirKey = qcDirKey,
+            noRuvNote = !is.null(norm$server))
     }
     if (is.null(norm$stage_prefixes)) {
         registerOmicNormQcImageOutputs(output, renderer, assaySlots = slots)

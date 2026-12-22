@@ -1255,14 +1255,15 @@ omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
                 else "Filter samples based on their correlation with other samples in the same group. Low correlation indicates potential technical issues. On DIA with limpa, after this filter press 'Compute RUV-III Covariates' below the results to apply your RUV choice."),
             shiny::sliderInput(ns("min_pearson_correlation_threshold"), "Min. Pearson Correlation Threshold:", min = 0.0, max = 1.0,
                 value = 0.5, step = 0.05, width = "100%"),
-            shiny::helpText("Samples with correlation below this threshold are removed from the rest of the analysis."),
+            shiny::helpText(if (is.null(slot)) "Samples with correlation below this threshold will be flagged"
+                else "Samples with correlation below this threshold are removed from the rest of the analysis."),
             shiny::br(),
             shiny::actionButton(ns("apply_correlation_filter"), "Apply Correlation Filter", class = "btn-primary", width = "100%",
                 icon = shiny::icon("play")),
             shiny::br(), shiny::br(),
-            shiny::actionButton(ns("skip_correlation_filter"), "Skip the correlation filter (keep all samples)", class = "btn-info", width = "100%",
+            shiny::actionButton(ns("skip_correlation_filter"), if (is.null(slot)) "Skip Filtering & Proceed to DE" else "Skip the correlation filter (keep all samples)", class = "btn-info", width = "100%",
                 icon = shiny::icon("forward")),
-            shiny::helpText(if (is.null(slot)) "Keeps every sample. Then go to Differential Expression."
+            shiny::helpText(if (is.null(slot)) "Bypass sample filtering and proceed directly to DE"
                 else "Keeps every sample. Then go to Differential Expression (on DIA with limpa, first press 'Compute RUV-III Covariates' below)."),
             shiny::br(), shiny::br(),
             shiny::h5("Filter Results"),
@@ -1320,7 +1321,7 @@ omicNormPlotAestheticsGetter <- function(input) {
 #' @param qcDirKey The QC directory's key in `experimentPaths`.
 #' @noRd
 omicNormQcImageRenderer <- function(normData, experimentPaths,
-    sanitizeAssayNameFn = function(assayName) gsub("[^A-Za-z0-9]", "_", tolower(assayName)), qcDirKey) {
+    sanitizeAssayNameFn = function(assayName) gsub("[^A-Za-z0-9]", "_", tolower(assayName)), qcDirKey, noRuvNote = FALSE) {
     function(assaySlot, plotType, stagePrefix) {
         # Bind this output's own spec now: the registrars call this in a loop (F105-01).
         force(assaySlot)
@@ -1344,8 +1345,10 @@ omicNormQcImageRenderer <- function(normData, experimentPaths,
                 post <- normData$post_norm_obj %||% normData$normalized_protein_obj
                 ruv <- normData$ruv_corrected_obj %||% normData$ruv_normalized_obj
                 reason <- if (!isTRUE(normData$normalization_complete)) "Plot not generated yet:"
-                    else if (grepl("^ruv", stagePrefix) && !is.null(post) && identical(ruv, post)) "No RUV in this run, so there is no RUV view:"
+                    else if (grepl("^ruv", stagePrefix) && !is.null(post) && identical(ruv, post)) "Plot not produced for this route:"
                     else "Plot could not be drawn:"
+                # Proteomics (`noRuvNote`): a skipped RUV is the user's choice, said so, without the file name.
+                if (noRuvNote && identical(reason, "Plot not produced for this route:")) return(list(src = "", alt = "No RUV in this run, so there is no RUV view."))
                 return(list(src = "", alt = paste(reason, filename)))
             }
             list(src = img_path, contentType = "image/png", width = "100%", height = "auto", alt = paste(plotType, "-", assay_name))
