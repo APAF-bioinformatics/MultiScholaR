@@ -126,7 +126,7 @@ test_that("A41 a failed report tells installed-app users where the log is", {
         expect_match(hint, "Open the logs folder", fixed = TRUE)
         expect_false(grepl("R console", hint, fixed = TRUE))
     })
-    withr::with_envvar(c(MSR_BUNDLE = ""), expect_match(workflowSummaryFailureHint(), "R console", fixed = TRUE))
+    withr::with_envvar(c(MSR_BUNDLE = ""), expect_match(workflowSummaryFailureHint(), "Check R console", fixed = TRUE))
 })
 
 test_that("A42 runtime check: the exported session state cannot be reopened, and the status says so", {

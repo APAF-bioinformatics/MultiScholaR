@@ -833,7 +833,7 @@ workflowSummaryFailureHint <- function() {
     if (nzchar(Sys.getenv("MSR_BUNDLE"))) {
         "If this keeps failing, send the newest r-*.log file to support. Open its folder with Help > Open the logs folder."
     } else {
-        "If this keeps failing, see the R console for the error details."
+        "Debug info: Check R console for detailed error trace"
     }
 }
 
