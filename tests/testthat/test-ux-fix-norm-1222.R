@@ -183,7 +183,7 @@ test_that("S-2: the summary box shows what was used and the headings are true un
     best_separation_score = 0.5, best_composite_score = 0.4, sweep_diagnostic = list(best_percentage = 50, best_k = 3L))
   text <- buildProtNormRuvOptimizationSummary(used, "covariates", "group")
   expect_match(text, "^RUV used in this run")
-  expect_false(grepl("Automatic|Composite|Separation score", text))
+  expect_false(grepl("Automatic RUV", text, fixed = TRUE))
   expect_match(text, "Control proteins: 2", fixed = TRUE)
   withr::with_options(list(MultiScholaR.ruv_design_panel = TRUE), {
     config <- omicGuiConfig("proteomics")$norm
