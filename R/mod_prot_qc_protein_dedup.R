@@ -258,7 +258,7 @@ mod_prot_qc_protein_dedup_server <- function(id, workflow_data, experiment_paths
     })
     
     # Revert Duplicate Removal
-    shiny::observeEvent(input$revert_duplicate_removal, {
+    installQcUndoGuard(input, "revert_duplicate_removal", workflow_data, undo = function() {
       managed_step$cancel("reverted")
       runProteinDuplicateRemovalRevertObserver(
         workflowData = workflow_data,

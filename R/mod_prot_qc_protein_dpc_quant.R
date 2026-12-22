@@ -167,7 +167,7 @@ mod_prot_qc_protein_dpc_quant_server <- function(id, workflow_data, experiment_p
         omicType = omic_type, experimentLabel = experiment_label)
     })
 
-    shiny::observeEvent(input$revert_dpc_quant, {
+    installQcUndoGuard(input, "revert_dpc_quant", workflow_data, undo = function() {
       managed_step$cancel("reverted")
       runProteinDpcQuantRevertObserver(workflowData = workflow_data, output = output)
     })

@@ -25,8 +25,9 @@ k279Error <- function(code) tryCatch({
 
 # ---- the texts (drafts, VAL-41) ----
 
-k279TextApplied <- function(step) paste0(step, " has already been applied to this table. To apply it with other ",
-    "settings, press Revert until the step before it is current, then apply it and the later steps again.")
+# A12: a plain notice that names the step, the current step and the number of undo presses.
+k279AppliedPattern <- function(step) paste0("^", step, " is already done; its result is on its tab\\. The table is now at: .+\\. ",
+    "To redo it, press \"Undo last step\" [0-9]+ times?, then apply it again\\.$")
 k279TextQc <- paste0("quality-control steps cannot be applied to a table that has already been normalised. To change ",
     "quality control, press Revert in this tab until the step before the one you want to change is current, then apply ",
     "that step and the later steps again, and press \"Run Normalization & RUV\" again.")
@@ -403,7 +404,7 @@ k279ExpectRefused <- function(fixture, step, title, info) {
     history <- k279History(fixture)
     error <- k279Error(k279Quiet(k279Scope(fixture, step)))
     expect_s3_class(error, "prot_qc_step_applied")
-    if (inherits(error, "prot_qc_step_applied")) expect_identical(conditionMessage(error), k279TextApplied(title), info = info)
+    if (inherits(error, "prot_qc_step_applied")) expect_match(conditionMessage(error), k279AppliedPattern(title), info = info)
     expect_identical(k279Head(fixture), head, info = info)
     expect_identical(k279History(fixture), history, info = info)
 }
@@ -433,6 +434,7 @@ k279ManagedServer <- function(fixture, server, button, pending = NULL) {
     seen <- new.env(parent = emptyenv())
     seen$applied <- 0L
     seen$errors <- character()
+    seen$warnings <- character()
     testthat::local_mocked_bindings(
         workflowSessionApplication = function(session) "managed",
         installWorkflowManagedStep = function(...) {
@@ -445,6 +447,7 @@ k279ManagedServer <- function(fixture, server, button, pending = NULL) {
         }, .package = "MultiScholaR")
     testthat::local_mocked_bindings(showNotification = function(ui, ..., type = "default") {
         if (identical(type, "error")) seen$errors <- c(seen$errors, paste(as.character(ui), collapse = " "))
+        if (identical(type, "warning")) seen$warnings <- c(seen$warnings, paste(as.character(ui), collapse = " "))
         invisible(NULL)
     }, removeNotification = function(...) invisible(NULL), .package = "shiny")
     protNormCoreQuiet(shiny::testServer(server, args = list(workflow_data = fixture$workflow,
@@ -460,7 +463,8 @@ test_that("KIT-279 N7 (managed): a step already applied is refused before apply;
     k279QcFirst(fixture)
     refused <- k279ManagedServer(fixture, mod_prot_qc_protein_intensity_server, "apply_protein_intensity_filter")
     expect_identical(refused$applied, 0L)
-    expect_identical(refused$errors, paste0("Error applying protein intensity filter: ", k279TextApplied("Protein Intensity Filter")))
+    expect_length(refused$errors, 0L)
+    expect_match(refused$warnings, k279AppliedPattern("Protein Intensity Filter"))
     retry <- k279ManagedServer(fixture, mod_prot_qc_protein_intensity_server, "apply_protein_intensity_filter",
         pending = list(owner = list(manager = fixture$manager)))
     expect_identical(retry$applied, 1L)
@@ -470,7 +474,8 @@ test_that("KIT-279 N7 (managed): a step already applied is refused before apply;
     other <- k279ManagedServer(fixture, mod_prot_qc_protein_intensity_server, "apply_protein_intensity_filter",
         pending = list(owner = list(manager = new.env())))
     expect_identical(other$applied, 0L)
-    expect_identical(other$errors, paste0("Error applying protein intensity filter: ", k279TextApplied("Protein Intensity Filter")))
+    expect_length(other$errors, 0L)
+    expect_match(other$warnings, k279AppliedPattern("Protein Intensity Filter"))
     k279Revert(fixture, "protein_replicate_filtered")
     allowed <- k279ManagedServer(fixture, mod_prot_qc_protein_intensity_server, "apply_protein_intensity_filter")
     expect_identical(allowed$applied, 1L)
@@ -492,7 +497,7 @@ test_that("KIT-279 N8: the peptide runners refuse a step already in the history,
     for (state in names(steps)) {
         error <- k279Error(k279Quiet(k279Scope(fixture, steps[[state]])))
         expect_s3_class(error, "prot_qc_step_applied")
-        if (inherits(error, "prot_qc_step_applied")) expect_match(conditionMessage(error), "has already been applied to this table",
+        if (inherits(error, "prot_qc_step_applied")) expect_match(conditionMessage(error), " is already done; its result is on its tab.",
             fixed = TRUE, info = state)
         expect_identical(k279History(fixture), planted, info = state)
     }

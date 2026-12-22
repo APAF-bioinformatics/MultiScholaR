@@ -161,7 +161,7 @@ mod_prot_qc_peptide_log2_server <- function(id, workflow_data, omic_type, experi
       do.call(runPeptideLog2ApplyObserver, apply_arguments)
     })
 
-    shiny::observeEvent(input$revert_log2_matrix, {
+    installQcUndoGuard(input, "revert_log2_matrix", workflow_data, undo = function() {
       managed_step$cancel("reverted")
       runPeptideLog2RevertObserver(workflowData = workflow_data, output = output)
     })

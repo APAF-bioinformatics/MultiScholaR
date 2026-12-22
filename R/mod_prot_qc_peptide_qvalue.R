@@ -274,7 +274,7 @@ mod_prot_qc_peptide_qvalue_server <- function(id, workflow_data, omic_type, expe
     })
     
     # Revert Q-Value Filter
-    shiny::observeEvent(input$revert_qvalue, {
+    installQcUndoGuard(input, "revert_qvalue", workflow_data, target = function(history) "raw_data_s4", undo = function() {
       managed_step$cancel("reverted")
       runPeptideQvalueRevertObserver(
         workflowData = workflow_data,

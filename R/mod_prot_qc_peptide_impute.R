@@ -287,7 +287,7 @@ mod_prot_qc_peptide_impute_server <- function(id, workflow_data, omic_type, expe
     })
     
     # Revert Imputation
-    shiny::observeEvent(input$revert_imputation, {
+    installQcUndoGuard(input, "revert_imputation", workflow_data, undo = function() {
       managed_step$cancel("reverted")
       runPeptideImputationRevertObserver(
         workflow_data = workflow_data,

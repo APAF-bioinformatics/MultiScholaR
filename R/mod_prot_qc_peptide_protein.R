@@ -269,7 +269,7 @@ mod_prot_qc_peptide_protein_server <- function(id, workflow_data, omic_type, exp
     })
     
     # Revert Protein Peptide Filter
-    shiny::observeEvent(input$revert_protein_peptide, {
+    installQcUndoGuard(input, "revert_protein_peptide", workflow_data, undo = function() {
       managed_step$cancel("reverted")
       runProteinPeptideRevertObserver(
         workflowData = workflow_data,

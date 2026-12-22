@@ -167,7 +167,7 @@ mod_prot_qc_protein_normalisation_server <- function(id, workflow_data, experime
         normalisationPlot = normalisation_plot, omicType = omic_type, experimentLabel = experiment_label)
     })
 
-    shiny::observeEvent(input$revert_protein_normalisation, {
+    installQcUndoGuard(input, "revert_protein_normalisation", workflow_data, undo = function() {
       managed_step$cancel("reverted")
       runProteinNormalisationRevertObserver(workflowData = workflow_data, output = output)
     })

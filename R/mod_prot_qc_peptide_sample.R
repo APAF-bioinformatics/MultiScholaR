@@ -300,7 +300,7 @@ mod_prot_qc_peptide_sample_server <- function(id, workflow_data, omic_type, expe
     })
 
     # Revert Sample Filter
-    shiny::observeEvent(input$revert_sample, {
+    installQcUndoGuard(input, "revert_sample", workflow_data, undo = function() {
       managed_step$cancel("reverted")
       runPeptideSampleRevertObserver(
         workflowData = workflow_data,

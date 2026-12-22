@@ -189,7 +189,7 @@ mod_prot_qc_peptide_accession_server <- function(id, workflow_data, omic_type, e
       do.call(runPeptideAccessionApplyObserver, apply_arguments)
     })
 
-    shiny::observeEvent(input$revert_peptide_accession, {
+    installQcUndoGuard(input, "revert_peptide_accession", workflow_data, undo = function() {
       managed_step$cancel("reverted")
       runPeptideAccessionRevertObserver(workflowData = workflow_data, output = output)
     })

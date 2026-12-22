@@ -310,7 +310,7 @@ mod_prot_qc_protein_replicate_server <- function(id, workflow_data, experiment_p
     })
     
     # Revert Protein Replicate Filter
-    shiny::observeEvent(input$revert_protein_replicate_filter, {
+    installQcUndoGuard(input, "revert_protein_replicate_filter", workflow_data, undo = function() {
       managed_step$cancel("reverted")
       runProteinReplicateFilterRevertObserver(
         workflowData = workflow_data,

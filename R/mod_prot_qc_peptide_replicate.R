@@ -260,7 +260,7 @@ mod_prot_qc_peptide_replicate_server <- function(id, workflow_data, omic_type, e
     })
     
     # Revert Replicate Filter
-    shiny::observeEvent(input$revert_replicate, {
+    installQcUndoGuard(input, "revert_replicate", workflow_data, undo = function() {
       managed_step$cancel("reverted")
       runPeptideReplicateRevertObserver(
         workflowData = workflow_data,

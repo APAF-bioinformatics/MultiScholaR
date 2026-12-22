@@ -158,7 +158,7 @@ mod_prot_qc_protein_peptide_count_server <- function(id, workflow_data, experime
         omicType = omic_type, experimentLabel = experiment_label)
     })
 
-    shiny::observeEvent(input$revert_peptide_count, {
+    installQcUndoGuard(input, "revert_peptide_count", workflow_data, undo = function() {
       managed_step$cancel("reverted")
       runProteinPeptideCountRevertObserver(workflowData = workflow_data, output = output)
     })

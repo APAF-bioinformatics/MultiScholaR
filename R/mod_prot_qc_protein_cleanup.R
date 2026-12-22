@@ -344,7 +344,7 @@ mod_prot_qc_protein_cleanup_server <- function(id, workflow_data, experiment_pat
     })
     
     # Revert Accession Cleanup
-    shiny::observeEvent(input$revert_accession_cleanup, {
+    installQcUndoGuard(input, "revert_accession_cleanup", workflow_data, undo = function() {
       managed_step$cancel("reverted")
       runProteinAccessionCleanupRevertObserver(
         workflowData = workflow_data,

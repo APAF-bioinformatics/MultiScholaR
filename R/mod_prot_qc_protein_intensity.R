@@ -352,7 +352,7 @@ mod_prot_qc_protein_intensity_server <- function(id, workflow_data, experiment_p
     })
     
     # Revert Protein Intensity Filter
-    shiny::observeEvent(input$revert_protein_intensity_filter, {
+    installQcUndoGuard(input, "revert_protein_intensity_filter", workflow_data, undo = function() {
       managed_step$cancel("reverted")
       runProteinIntensityFilterRevertObserver(
         workflowData = workflow_data,

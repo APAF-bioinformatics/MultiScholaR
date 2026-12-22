@@ -355,7 +355,7 @@ setupPeptideIntensityServerBootstrap <- function(input,
     do.call(runApplyObserverFn, apply_arguments)
   })
 
-  observeEventFn(input$revert_intensity, {
+  installQcUndoGuard(input, "revert_intensity", workflowData, observeEventFn = observeEventFn, undo = function() {
     runRevertObserverFn(
       workflowData = workflowData,
       output = output

@@ -247,7 +247,7 @@ mod_prot_qc_peptide_rollup_server <- function(id, workflow_data, omic_type, expe
     })
     
     # Revert Precursor Rollup
-    shiny::observeEvent(input$revert_rollup, {
+    installQcUndoGuard(input, "revert_rollup", workflow_data, undo = function() {
       managed_step$cancel("reverted")
       runPeptideRollupRevertObserver(
         workflowData = workflow_data,
