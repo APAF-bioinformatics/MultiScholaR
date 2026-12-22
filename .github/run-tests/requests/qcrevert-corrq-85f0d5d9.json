@@ -1,0 +1,32 @@
+{
+  "requested_by": "UX review qc-revert audit correction: quick targeted run of the new tests and the files that pin the changed texts",
+  "label": "qc-revert correction quick",
+  "package_commit": "85f0d5d9b6af1b9292969ee584a0629b48e93c87",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-qc-revert-1222.R",
+    "test-ux-qc-a2-hidden-tab-browser.R",
+    "test-prot-02b-qc-peptide-module-contracts.R",
+    "test-prot-02c-qc-protein-module-contracts.R",
+    "test-perf107-checkpoints.R",
+    "test-kit312-qc-modules-control-list.R",
+    "test-prot-norm-input-current.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-prot-norm-input-current.R": 60
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
