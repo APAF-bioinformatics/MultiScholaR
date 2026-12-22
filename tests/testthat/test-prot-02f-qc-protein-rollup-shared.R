@@ -683,12 +683,12 @@ test_that("proteomics protein rollup module preserves revert error behavior", {
     experiment_label = "DIA Experiment"
   )
 
-  expect_true(any(grepl("Error reverting:", captured$log_error, fixed = TRUE)))
+  expect_true(any(grepl("The step could not be undone:", captured$log_error, fixed = TRUE)))
   expect_true(any(vapply(
     captured$notifications,
     function(notification) {
       identical(notification$type, "error") &&
-        grepl("Error reverting:", notification$message, fixed = TRUE)
+        grepl("The step could not be undone:", notification$message, fixed = TRUE)
     },
     logical(1)
   )))

@@ -46,7 +46,7 @@ mod_prot_qc_protein_peptide_count_ui <- function(id) {
           shiny::hr(),
           shiny::div(
             shiny::actionButton(ns("apply_peptide_count"), "Apply Filter", class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_peptide_count"), "Revert", class = "btn-warning", width = "48%", style = "margin-left: 4%")
+            shiny::actionButton(ns("revert_peptide_count"), "Undo last step", class = "btn-warning", width = "48%", style = "margin-left: 4%")
           )
         )
       ),
@@ -114,14 +114,14 @@ runProteinPeptideCountRevertObserver <- function(workflowData, output,
   withDIAStateScope(getDIAActiveManager(), function() {
   tryCatch({
     history <- diaStateHistory(workflowData$state_manager)
-    if (length(history) <= 1) stop("No previous state to revert to.")
+    if (length(history) <= 1) stop("There is no earlier step to go back to.")
     previousState <- history[length(history) - 1]
     selectDIAStateReference(workflowData$state_manager, previousState)
-    output$peptide_count_results <- renderPeptideQcResultText(paste("Reverted to previous state:", previousState), renderTextFn)
-    showNotificationFn("Reverted successfully", type = "message")
+    output$peptide_count_results <- renderPeptideQcResultText(qcUndoDoneText(previousState), renderTextFn)
+    showNotificationFn("Undone.", type = "message")
     list(status = "success", previousState = previousState)
   }, error = function(e) {
-    errorMessage <- paste("Error reverting:", e$message)
+    errorMessage <- paste("The step could not be undone:", e$message)
     logErrorFn(errorMessage)
     showNotificationFn(errorMessage, type = "error")
     list(status = "error", errorMessage = errorMessage)
@@ -158,7 +158,7 @@ mod_prot_qc_protein_peptide_count_server <- function(id, workflow_data, experime
         omicType = omic_type, experimentLabel = experiment_label)
     })
 
-    shiny::observeEvent(input$revert_peptide_count, {
+    installQcUndoGuard(input, "revert_peptide_count", workflow_data, undo = function() {
       managed_step$cancel("reverted")
       runProteinPeptideCountRevertObserver(workflowData = workflow_data, output = output)
     })

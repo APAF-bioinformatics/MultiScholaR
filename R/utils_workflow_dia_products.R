@@ -979,7 +979,7 @@ diaPreNormalisationStepName <- function(manager) {
 abortDIANormalisedInput <- function(manager) {
     rlang::abort(paste0("this normalisation would start from a table that has already been normalised ",
         "(quality-control steps were applied after normalisation, or the project recorded a normalised table as its ",
-        "starting table), so it cannot be normalised again. In the Quality Control tab press Revert until the step ",
+        "starting table), so it cannot be normalised again. In the Quality Control tab press \"Undo last step\" until the step ",
         "before the one you want to change is current, apply that step and the later steps again, then press ",
         "\"Run Normalization & RUV\" again."),
         class = "prot_norm_input_after_normalisation")
@@ -1041,7 +1041,7 @@ assertProtQcHeadNotNormalised <- function(workflowData) {
     manager <- workflowData$state_manager
     if (is.null(manager) || !usesDIAReferenceStates(manager)) return(invisible(TRUE))
     refuse <- function() rlang::abort(paste0("quality-control steps cannot be applied to a table that has already ",
-        "been normalised. To change quality control, press Revert in this tab until the step before the one you want ",
+        "been normalised. To change quality control, press \"Undo last step\" in this tab until the step before the one you want ",
         "to change is current, then apply that step and the later steps again, and press \"Run Normalization & RUV\" ",
         "again."), class = "prot_qc_input_normalised")
     if (isTRUE(manager$current_state %in% DIA_QC_REFUSED_HEADS)) refuse()
@@ -1064,16 +1064,157 @@ assertQcStepNotApplied <- function(workflowData, state_name) {
     manager <- workflowData$state_manager
     if (is.null(manager) || !usesDIAReferenceStates(manager)) return(invisible(TRUE))
     if (!state_name %in% diaStateHistory(manager)) return(invisible(TRUE))
-    titles <- c(DIA_QC_STEP_TITLES, DIA_QC_PEPTIDE_STEP_TITLES)
-    step <- if (state_name %in% names(titles)) titles[[state_name]] else "This step"
-    rlang::abort(paste0(step, " has already been applied to this table. To apply it with other settings, press Revert ",
-        "until the step before it is current, then apply it and the later steps again."), class = "prot_qc_step_applied")
+    history <- diaStateHistory(manager)
+    step <- qcUndoStepTitle(state_name)
+    if (is.na(step)) step <- "This step"
+    current <- qcUndoStepTitle(history[[length(history)]])
+    presses <- length(history) - match(state_name, history) + 1L
+    # A12 (UX review 2026-12-22): a plain notice that names the current step and how to redo this one. Q-value Filter and
+    # IQ Protein Rollup go back further than one step in one press, so their own tab needs one press.
+    how <- if (state_name %in% c("qvalue_filtered", "protein_s4_created"))
+        paste0("press \"Undo\" on its own tab (one press undoes it and everything after it)") else
+        paste0("press \"Undo last step\" ", presses, if (presses == 1L) " time" else " times")
+    rlang::abort(paste0(step, " is already done; its result is on its tab. ",
+        if (!is.na(current)) paste0("The table is now at: ", current, ". ") else "",
+        "To redo it, ", how, ", then apply it and the later steps again."), class = "prot_qc_step_applied")
+}
+
+#' The Quality Control step named by a state, as its tab names it, or NA for a state with no step name (A1, A12, S-2).
+#' The normalisation-tab states that Undo also discards are named too, so the question can say so.
+#' @param state A state name from the active history.
+#' @return A step title, "the imported data" for the raw state, or NA_character_.
+#' @noRd
+qcUndoStepTitle <- function(state) {
+    titles <- c(DIA_QC_STEP_TITLES, DIA_QC_PEPTIDE_STEP_TITLES, raw_data_s4 = "the imported data",
+        normalized = "Normalisation", ruv_corrected = "RUV correction", ruv_covariates = "RUV covariates",
+        correlation_filtered = "Correlation Filter", enrichment_completed = "Enrichment")
+    if (length(state) == 1L && !is.na(state) && state %in% names(titles)) titles[[state]] else NA_character_
+}
+
+#' What a tab's Undo discards (A1, S-1, S-2): the state it goes back to and every state it removes.
+#' @param manager Session owner.
+#' @param target Function(history) naming the state the tab's undo returns to; NULL for the previous state.
+#' @return list(back, undone) or NULL when the tab has nothing to undo.
+#' @noRd
+qcUndoPlan <- function(manager, target = NULL) {
+    history <- tryCatch(diaStateHistory(manager), error = function(e) character())
+    if (length(history) < 2L) return(NULL)
+    back <- if (is.null(target)) history[[length(history) - 1L]] else target(history)
+    position <- match(back, history)
+    if (length(back) != 1L || is.na(position) || position >= length(history)) return(NULL)
+    list(back = back, undone = history[(position + 1L):length(history)])
+}
+
+#' The state's title for the undo texts: the step name, "the imported data", or the generic "the previous step".
+#' @noRd
+qcUndoWhere <- function(state) {
+    title <- qcUndoStepTitle(state)
+    if (is.na(title) || identical(state, "protein_s4_initial")) "the previous step" else title
+}
+
+#' The label of a Quality Control Undo button, from the tab's own undo (A1, S-1).
+#' @param manager Session owner.
+#' @param target Function(history) naming the state the tab's undo returns to; NULL for the previous state.
+#' @return "Undo last step (<step title>)", "Undo N steps (back to <title>)" or "Nothing to undo on this tab".
+#' @noRd
+qcUndoLabel <- function(manager, target = NULL) {
+    plan <- qcUndoPlan(manager, target)
+    if (is.null(plan)) return("Nothing to undo on this tab")
+    if (length(plan$undone) > 1L) return(paste0("Undo ", length(plan$undone), " steps (back to ", qcUndoWhere(plan$back), ")"))
+    title <- qcUndoStepTitle(plan$undone)
+    if (is.na(title) || identical(plan$undone, "protein_s4_initial")) "Undo last step" else paste0("Undo last step (", title, ")")
+}
+
+#' The confirmation an Undo asks before it undoes (A1, S-2): every state it discards, counted and named, and where the
+#' table goes back to.
+#' @param manager Session owner.
+#' @param target Function(history) naming the state the tab's undo returns to; NULL for the previous state.
+#' @return A single string, or NULL when there is nothing to undo.
+#' @noRd
+qcUndoConfirmText <- function(manager, target = NULL) {
+    plan <- qcUndoPlan(manager, target)
+    if (is.null(plan)) return(NULL)
+    where <- if (identical(plan$back, "raw_data_s4")) "the imported data" else
+        paste0("how it was after ", qcUndoWhere(plan$back))
+    titles <- vapply(plan$undone, qcUndoStepTitle, character(1))
+    named <- unname(titles[!is.na(titles) & plan$undone != "protein_s4_initial"])
+    n <- length(plan$undone)
+    body <- if (n == 1L && length(named) == 1L) paste0("Undo ", named, "?") else
+        paste0("This undoes ", n, if (n == 1L) " step" else " steps",
+            if (length(named)) paste0(" (", paste(named, collapse = ", "),
+                if (length(named) < n) paste0(" and ", n - length(named), " more") else "", ")") else "", ".")
+    paste0(body, " The table goes back to ", where, ". A step that is still running is stopped.")
+}
+
+#' The text shown after an undo (S-3): the step the table is now at.
+#' @param state The state the undo returned to.
+#' @noRd
+qcUndoDoneText <- function(state) {
+    title <- qcUndoStepTitle(state)
+    if (is.na(title) || identical(state, "protein_s4_initial")) "Undone. The table is back at the previous step." else
+        paste0("Undone. The table is now at: ", title, ".")
+}
+
+#' Wire one Quality Control Undo button (A1): its label names what it undoes, it says so when there is nothing to
+#' undo, and a press asks for confirmation before `undo` runs. The undo itself, and which state it returns to, are the
+#' tab's own. Without a session (a unit test of the wiring) the press runs `undo` directly.
+#' @param input The module's input.
+#' @param button_id The Undo button's input id.
+#' @param workflowData The workflow bus (`state_manager`).
+#' @param target Function(history) naming the state the undo returns to, or NULL for the previous state.
+#' @param undo Function() that runs the tab's undo.
+#' @param observeEventFn `shiny::observeEvent`, injectable for the wiring tests.
+#' @noRd
+installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, undo, observeEventFn = shiny::observeEvent) {
+    session <- shiny::getDefaultReactiveDomain()
+    confirmed_head <- NULL
+    head_state <- function() {
+        history <- tryCatch(diaStateHistory(workflowData$state_manager), error = function(e) character())
+        if (length(history)) history[[length(history)]] else NA_character_
+    }
+    if (!is.null(session)) {
+        poll <- function() paste(qcUndoLabel(workflowData$state_manager, target), head_state(), sep = "|")
+        state <- shiny::reactivePoll(1000, session, poll, poll)
+        can_disable <- "disabled" %in% names(formals(shiny::updateActionButton))
+        shiny::observe({
+            state()
+            label <- qcUndoLabel(shiny::isolate(workflowData$state_manager), target)
+            if (can_disable) shiny::updateActionButton(session, button_id, label = label,
+                disabled = identical(label, "Nothing to undo on this tab")) else
+                shiny::updateActionButton(session, button_id, label = label)
+        })
+    }
+    confirm_id <- paste0(button_id, "_confirm")
+    observeEventFn(input[[button_id]], {
+        if (is.null(session)) return(undo())
+        text <- qcUndoConfirmText(workflowData$state_manager, target)
+        if (is.null(text)) {
+            # With a readable history, nothing to undo is said plainly; otherwise the tab's own undo reports it.
+            if (!length(tryCatch(diaStateHistory(workflowData$state_manager), error = function(e) character())))
+                return(undo())
+            shiny::showNotification("There is nothing to undo on this tab.", type = "message")
+            return(invisible(NULL))
+        }
+        confirmed_head <<- head_state()
+        shiny::showModal(shiny::modalDialog(title = "Undo last step?", text, easyClose = TRUE,
+            footer = shiny::tagList(shiny::modalButton("Keep it"),
+                shiny::actionButton(session$ns(confirm_id), "Undo", class = "btn-warning"))))
+    })
+    observeEventFn(input[[confirm_id]], {
+        shiny::removeModal()
+        if (!is.null(session) && !identical(confirmed_head, head_state())) {
+            shiny::showNotification("The table changed while the question was open. Press Undo again.", type = "warning")
+            return(invisible(NULL))
+        }
+        undo()
+    })
+    invisible(NULL)
 }
 
 #' The managed Quality Control sub-tab's check before `apply` (KIT-182, VAL-91 D1; KIT-279): the normalised-head refusal
 #' (protein sub-tabs with a head assertion, `head`) and, when `state_name` is given and no publication is waiting on
 #' `managed_step` (a waiting publication is the retry of a committed step, never refused), the refusal of a step already
-#' applied. The refusal, or any error reading the head, is shown as the managed step's own failures are ("Error applying
+#' applied. The refusal, or any error reading the head, is shown as a warning that names the current step (the refusal) or as an error ("Error applying
 #' <label>: ...") and the step is not started.
 #' @param workflowData The workflow bus.
 #' @param label The label the sub-tab gives `installWorkflowManagedStep`.
@@ -1093,6 +1234,12 @@ protQcManagedApplyAllowed <- function(workflowData, label, state_name = NULL, ma
         })
         TRUE
     }, error = function(e) {
+        if (inherits(e, "prot_qc_step_applied")) {
+            # A12: the step is already done; a plain notice, not an error.
+            logger::log_info(conditionMessage(e))
+            shiny::showNotification(conditionMessage(e), type = "warning", duration = 15)
+            return(FALSE)
+        }
         message <- paste0("Error applying ", label, ": ", conditionMessage(e))
         logger::log_error(message)
         shiny::showNotification(message, type = "error", duration = 15)

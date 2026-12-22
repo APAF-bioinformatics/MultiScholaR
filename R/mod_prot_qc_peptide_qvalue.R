@@ -54,7 +54,7 @@ mod_prot_qc_peptide_qvalue_ui <- function(id) {
           shiny::div(
             shiny::actionButton(ns("apply_qvalue_filter"), "Apply Filter", 
               class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_qvalue"), "Revert", 
+            shiny::actionButton(ns("revert_qvalue"), "Undo last step", 
               class = "btn-warning", width = "48%", style = "margin-left: 4%")
           )
         )
@@ -197,7 +197,7 @@ runPeptideQvalueRevertStep <- function(workflowData,
   list(
     revertedS4 = revertedS4,
     revertStateName = revertStateName,
-    resultText = "Reverted to raw data state"
+    resultText = qcUndoDoneText("raw_data_s4")
   )
 }
 
@@ -218,7 +218,7 @@ runPeptideQvalueRevertObserver <- function(workflowData,
       revertResult = revertResult
     )
   }, error = function(e) {
-    errorMessage <- paste("Error reverting:", e$message)
+    errorMessage <- paste("The step could not be undone:", e$message)
     logErrorFn(errorMessage)
     showNotificationFn(errorMessage, type = "error")
 
@@ -274,7 +274,7 @@ mod_prot_qc_peptide_qvalue_server <- function(id, workflow_data, omic_type, expe
     })
     
     # Revert Q-Value Filter
-    shiny::observeEvent(input$revert_qvalue, {
+    installQcUndoGuard(input, "revert_qvalue", workflow_data, target = function(history) "raw_data_s4", undo = function() {
       managed_step$cancel("reverted")
       runPeptideQvalueRevertObserver(
         workflowData = workflow_data,

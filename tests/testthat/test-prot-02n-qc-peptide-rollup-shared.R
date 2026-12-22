@@ -423,12 +423,12 @@ test_that("mod_prot_qc_peptide_rollup_server preserves revert error behavior", {
   )
 
   expect_false(exists("reverted_state", envir = captured, inherits = FALSE))
-  expect_true(any(grepl("No previous state to revert to.", captured$log_error, fixed = TRUE)))
+  expect_true(any(grepl("There is no earlier step to go back to.", captured$log_error, fixed = TRUE)))
   expect_true(any(vapply(
     captured$notifications,
     function(notification) {
       identical(notification$type, "error") &&
-        grepl("No previous state to revert to.", notification$message, fixed = TRUE)
+        grepl("There is no earlier step to go back to.", notification$message, fixed = TRUE)
     },
     logical(1)
   )))

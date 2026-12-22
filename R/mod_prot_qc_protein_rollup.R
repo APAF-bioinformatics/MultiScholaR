@@ -42,7 +42,7 @@ mod_prot_qc_protein_rollup_ui <- function(id) {
           shiny::div(
             shiny::actionButton(ns("apply_iq_rollup"), "Run IQ Rollup & Create S4 Object", 
               class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_iq_rollup"), "Revert", 
+            shiny::actionButton(ns("revert_iq_rollup"), "Undo last step", 
               class = "btn-warning", width = "48%", style = "margin-left: 4%")
           )
         )
@@ -172,9 +172,8 @@ runProteinIqRollupApplyObserver <- function(workflowData,
   })
 }
 
-runProteinIqRollupRevertStep <- function(workflowData) {
-  shiny::req(workflowData$state_manager)
-  history <- diaStateHistory(workflowData$state_manager)
+# The state IQ Protein Rollup's Revert returns to: the latest peptide-level state in the history.
+iqRollupRevertTarget <- function(history) {
   peptideStates <- c(
     "imputed",
     "replicate_filtered",
@@ -185,10 +184,16 @@ runProteinIqRollupRevertStep <- function(workflowData) {
     "qvalue_filtered",
     "raw_data_s4"
   )
-  previousState <- intersect(rev(history), peptideStates)[1]
+  intersect(rev(history), peptideStates)[1]
+}
+
+runProteinIqRollupRevertStep <- function(workflowData) {
+  shiny::req(workflowData$state_manager)
+  history <- diaStateHistory(workflowData$state_manager)
+  previousState <- iqRollupRevertTarget(history)
 
   if (length(previousState) == 0 || is.na(previousState)) {
-    stop("No previous peptide state to revert to.")
+    stop("There is no earlier step to go back to.")
   }
 
   revertedS4 <- selectDIAStateReference(workflowData$state_manager, previousState)
@@ -196,7 +201,7 @@ runProteinIqRollupRevertStep <- function(workflowData) {
   list(
     previousState = previousState,
     revertedS4 = revertedS4,
-    resultText = paste("Reverted to", previousState, "state")
+    resultText = qcUndoDoneText(previousState)
   )
 }
 
@@ -212,14 +217,14 @@ runProteinIqRollupRevertObserver <- function(workflowData,
     revertResult <- runRevertStepFn(workflowData = workflowData)
     output$iq_rollup_results <- renderPeptideQcResultText(revertResult$resultText, renderTextFn)
     logInfoFn(paste("Reverted IQ rollup to", revertResult$previousState))
-    showNotificationFn("Reverted successfully", type = "message")
+    showNotificationFn("Undone.", type = "message")
 
     list(
       status = "success",
       revertResult = revertResult
     )
   }, error = function(e) {
-    errorMessage <- paste("Error reverting:", e$message)
+    errorMessage <- paste("The step could not be undone:", e$message)
     logErrorFn(errorMessage)
     showNotificationFn(errorMessage, type = "error")
 
@@ -278,7 +283,7 @@ mod_prot_qc_protein_rollup_server <- function(id, workflow_data, experiment_path
     })
     
     # Revert IQ Rollup
-    shiny::observeEvent(input$revert_iq_rollup, {
+    installQcUndoGuard(input, "revert_iq_rollup", workflow_data, target = iqRollupRevertTarget, undo = function() {
       managed_step$cancel("reverted")
       runProteinIqRollupRevertObserver(
         workflowData = workflow_data,

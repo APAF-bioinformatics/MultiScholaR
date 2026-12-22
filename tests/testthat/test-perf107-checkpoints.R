@@ -160,6 +160,8 @@ test_that("checkpoint cutoff waits for its input binding and preserves later edi
     messages <- list()
     mock_session <- shiny::MockShinySession$new()
     mock_session$sendInputMessage <- function(inputId, message) {
+        # The Undo button's label update is not a cutoff message.
+        if (grepl("revert_sample$", inputId)) return(invisible(NULL))
         messages[[length(messages) + 1L]] <<- list(id = inputId, message = message)
     }
     shiny::testServer(mod_prot_qc_peptide_sample_server, session = mock_session,

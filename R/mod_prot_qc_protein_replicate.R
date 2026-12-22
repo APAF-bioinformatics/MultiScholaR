@@ -56,7 +56,7 @@ mod_prot_qc_protein_replicate_ui <- function(id) {
           shiny::div(
             shiny::actionButton(ns("apply_protein_replicate_filter"), "Apply Filter", 
               class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_protein_replicate_filter"), "Revert", 
+            shiny::actionButton(ns("revert_protein_replicate_filter"), "Undo last step", 
               class = "btn-warning", width = "48%", style = "margin-left: 4%")
           )
         )
@@ -208,7 +208,7 @@ runProteinReplicateFilterRevertStep <- function(workflowData) {
   history <- diaStateHistory(workflowData$state_manager)
 
   if (length(history) <= 1) {
-    stop("No previous state to revert to.")
+    stop("There is no earlier step to go back to.")
   }
 
   previousState <- history[length(history) - 1]
@@ -217,7 +217,7 @@ runProteinReplicateFilterRevertStep <- function(workflowData) {
   list(
     previousState = previousState,
     revertedS4 = revertedS4,
-    resultText = paste("Reverted to previous state:", previousState)
+    resultText = qcUndoDoneText(previousState)
   )
 }
 
@@ -233,14 +233,14 @@ runProteinReplicateFilterRevertObserver <- function(workflowData,
     revertResult <- runRevertStepFn(workflowData = workflowData)
     output$protein_replicate_filter_results <- renderPeptideQcResultText(revertResult$resultText, renderTextFn)
     logInfoFn(paste("Reverted protein replicate filter to", revertResult$previousState))
-    showNotificationFn("Reverted successfully", type = "message")
+    showNotificationFn("Undone.", type = "message")
 
     list(
       status = "success",
       revertResult = revertResult
     )
   }, error = function(e) {
-    errorMessage <- paste("Error reverting:", e$message)
+    errorMessage <- paste("The step could not be undone:", e$message)
     logErrorFn(errorMessage)
     showNotificationFn(errorMessage, type = "error")
 
@@ -310,7 +310,7 @@ mod_prot_qc_protein_replicate_server <- function(id, workflow_data, experiment_p
     })
     
     # Revert Protein Replicate Filter
-    shiny::observeEvent(input$revert_protein_replicate_filter, {
+    installQcUndoGuard(input, "revert_protein_replicate_filter", workflow_data, undo = function() {
       managed_step$cancel("reverted")
       runProteinReplicateFilterRevertObserver(
         workflowData = workflow_data,

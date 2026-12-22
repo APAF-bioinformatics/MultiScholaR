@@ -833,6 +833,23 @@ workflowManagedCompletionContext <- function(operation, workflow_data) {
     if (identical(entry$completion, "peptide")) workflowCompletionContext(workflow_data) else NULL
 }
 
+#' Seconds the managed step waits for the browser to show an accepted result before it releases the action (A2).
+#' @noRd
+workflowManagedAckSeconds <- function() 30
+
+#' A plain alt text for a managed step's figure (A40): the step's name and the first line of its result that carries a
+#' number (for example "Proteins remaining: 4210"), without the internal "S4" names. The browser check compares the
+#' image's alt with this text. It repeats when the same step gives the same first numbered line twice, so on its own it
+#' does not tell two applications apart; the check also needs the full result text and a stable, settled image.
+#' @noRd
+workflowManagedPlotAlt <- function(label, result_text) {
+    lines <- trimws(unlist(strsplit(as.character(result_text), "\n", fixed = TRUE)))
+    lines <- lines[nzchar(lines) & grepl("[0-9]", lines) & !grepl("S4", lines, fixed = TRUE)]
+    name <- paste0(toupper(substr(label, 1L, 1L)), substring(label, 2L))
+    alt <- if (length(lines)) paste0(name, ": ", lines[[1L]]) else paste(name, "figure")
+    if (nchar(alt) > 200L) paste0(substr(alt, 1L, 197L), "...") else alt
+}
+
 #' The browser's ready message for a managed step: the accepted text and, when the step shows a plot at
 #' completion, the plot's output id. A step whose completion shows no plot (`ui$plot` NULL: the DA publication,
 #' whose static volcano renders only when its sub-tab is shown; KIT-017 audit PH-04, KIT-037) is acknowledged on
@@ -840,7 +857,7 @@ workflowManagedCompletionContext <- function(operation, workflow_data) {
 #' @noRd
 workflowManagedReadyPayload <- function(ns, action, ui) {
     list(request_id = action$reservation$id, content_id = action$content_id,
-        expected_text = action$expected_text, plot_identity = action$content_id,
+        expected_text = action$expected_text, plot_identity = action$plot_alt %||% action$content_id,
         input_id = ns(ui$ack), text_id = ns(ui$text),
         plot_id = if (is.null(ui$plot)) NULL else ns(ui$plot))
 }
@@ -989,12 +1006,20 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
     failure_prefix <- paste0("Error applying ", ui$label, ":")
     ready_message <- function(action) session$sendCustomMessage("multischolar-perf107-ready",
         workflowManagedReadyPayload(session$ns, action, ui))
-    fail <- function(action, error, status = "error", quiet = FALSE) {
+    fail <- function(action, error, status = "error", quiet = FALSE, notice = FALSE) {
         if (identical(status, "publication_pending")) pending_publication(action)
         if (!is.null(action$owner) && !is.null(action$owner$job)) cancelWorkflowAction(action$owner, status)
         if (!is.null(action$reservation) && !action$reservation$closed) finishWorkflowGUIAction(action$reservation, status)
         managed_action(NULL)
         shiny::removeNotification(ui$notification)
+        if (notice) {
+            step_name <- paste0(toupper(substr(ui$label, 1L, 1L)), substring(ui$label, 2L))
+            logger::log_warn(paste(ui$label, "finished and is saved; the browser did not confirm showing it within",
+                workflowManagedAckSeconds(), "seconds"))
+            shiny::showNotification(paste0(step_name, " has finished and its result is saved. If its figure is not ",
+                "shown, open its tab; you do not need to run it again."), type = "message", duration = 15)
+            return(invisible(NULL))
+        }
         message <- paste(failure_prefix, conditionMessage(error))
         if (quiet) logger::log_info(message) else {
             logger::log_error(message)
@@ -1021,7 +1046,10 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         action$accepted_reference <- getWorkflowStateReference(workflow_data$state_manager)
         # Match renderText's output conversion exactly, including its treatment of a final newline.
         action$expected_text <- paste(utils::capture.output(cat(result$resultText)), collapse = "\n")
-        if (is.function(ui$plot_identity)) ui$plot_identity(content_id)
+        # A40: the figure's alt text is a plain summary of the accepted result (the browser check still compares it).
+        # A step with no plot (the DA publication) keeps its content id as the figure identity.
+        if (!is.null(ui$plot)) action$plot_alt <- workflowManagedPlotAlt(ui$label, result$resultText)
+        if (is.function(ui$plot_identity)) ui$plot_identity(action$plot_alt %||% content_id)
         action$ack_started <- proc.time()[["elapsed"]]
         action$phase <- "awaiting_browser"
         managed_action(action)
@@ -1135,8 +1163,10 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
             fail(action, simpleError("result was superseded"), "stale")
             return()
         }
-        if (proc.time()[["elapsed"]] - action$ack_started >= 30) {
-            fail(action, simpleError("browser acknowledgement timed out"), "browser_ack_timeout")
+        if (proc.time()[["elapsed"]] - action$ack_started >= workflowManagedAckSeconds()) {
+            # A2: the step is committed and its result is on the module's outputs; a browser that never shows them (the
+            # user is on another tab) is not a failure. Release the action and say so; the figure draws when the tab opens.
+            fail(action, simpleError("browser acknowledgement timed out"), "browser_ack_timeout", notice = TRUE)
             return()
         }
         shiny::invalidateLater(1000, session)

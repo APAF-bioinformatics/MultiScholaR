@@ -42,7 +42,7 @@ mod_prot_qc_peptide_rollup_ui <- function(id) {
           shiny::div(
             shiny::actionButton(ns("apply_rollup"), "Apply Rollup", 
               class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_rollup"), "Revert", 
+            shiny::actionButton(ns("revert_rollup"), "Undo last step", 
               class = "btn-warning", width = "48%", style = "margin-left: 4%")
           )
         )
@@ -165,7 +165,7 @@ runPeptideRollupRevertStep <- function(workflowData,
                                        logInfoFn = logger::log_info) {
   history <- diaStateHistory(workflowData$state_manager)
   if (length(history) <= 1) {
-    stop("No previous state to revert to.")
+    stop("There is no earlier step to go back to.")
   }
 
   previousState <- history[length(history) - 1]
@@ -175,7 +175,7 @@ runPeptideRollupRevertStep <- function(workflowData,
   list(
     previousState = previousState,
     revertedS4 = revertedS4,
-    resultText = paste("Reverted to previous state:", previousState)
+    resultText = qcUndoDoneText(previousState)
   )
 }
 
@@ -189,14 +189,14 @@ runPeptideRollupRevertObserver <- function(workflowData,
   tryCatch({
     revertResult <- runRevertStepFn(workflowData = workflowData)
     output$rollup_results <- renderPeptideQcResultText(revertResult$resultText, renderTextFn)
-    showNotificationFn("Reverted successfully", type = "message")
+    showNotificationFn("Undone.", type = "message")
 
     list(
       status = "success",
       revertResult = revertResult
     )
   }, error = function(e) {
-    errorMessage <- paste("Error reverting:", e$message)
+    errorMessage <- paste("The step could not be undone:", e$message)
     logErrorFn(errorMessage)
     showNotificationFn(errorMessage, type = "error")
 
@@ -247,7 +247,7 @@ mod_prot_qc_peptide_rollup_server <- function(id, workflow_data, omic_type, expe
     })
     
     # Revert Precursor Rollup
-    shiny::observeEvent(input$revert_rollup, {
+    installQcUndoGuard(input, "revert_rollup", workflow_data, undo = function() {
       managed_step$cancel("reverted")
       runPeptideRollupRevertObserver(
         workflowData = workflow_data,
