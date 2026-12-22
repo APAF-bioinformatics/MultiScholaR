@@ -1,0 +1,23 @@
+{
+  "requested_by": "UX review qc-revert audit correction: browser check rerun after a test-mechanics fix (the helper's history reader was defined outside the global environment)",
+  "label": "qc-revert browser check 3",
+  "package_commit": "18de46ca2705c019e71659dfc15bd4986127e5cb",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-qc-a2-hidden-tab-browser.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
