@@ -1,0 +1,27 @@
+{
+  "requested_by": "UX fix package qc-text (A8,A11,A17,A21-A25,A44): A44 probe with the QC tab opened; gui-entry and qc-core on head (digests)",
+  "label": "A44 probe with the QC tab opened; gui-entry and qc-core on head (digests)",
+  "package_commit": "60d6721e2e5701456b6f40c044e24c2c756aa126",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-a44-qc-before-design.R",
+    "test-gui-entry-proteomics.R",
+    "test-prot-qc-core.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-a44-qc-before-design.R": 60,
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [
+    "shinytest2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
