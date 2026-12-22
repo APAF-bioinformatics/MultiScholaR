@@ -122,12 +122,8 @@ test_that("V-14: a skipped RUV run says RUV was not used, with no NA values or m
     expect_false(grepl("Post-Normalisation QC", buildProtNormCompletionNotification(mode), fixed = TRUE))
 })
 
-test_that("V-15: the greyed method box on DIA with limpa shows the method used", {
-  selected <- NULL
-  testthat::local_mocked_bindings(updateSelectInput = function(session, inputId, label = NULL, choices = NULL, selected = NULL, ...) {
-    if (identical(inputId, "norm_method")) assign("selected", selected, envir = parent.env(environment())); invisible(NULL)
-  }, .package = "shiny")
-  # the observer's call is the unit: read the source for the argument rather than run a session
-  src <- paste(deparse(registerProtNormServerObservers), collapse = "\n")
-  expect_match(src, 'updateSelectInput\\(session, "norm_method", selected', perl = TRUE)
+test_that("V-15: the greyed method box on DIA with limpa is given the method used", {
+  # The observer needs a running session; its call is the unit under test, so its source is read.
+  src <- gsub("\\s+", " ", paste(deparse(registerProtNormServerObservers), collapse = " "))
+  expect_match(src, 'updateSelectInput(session, "norm_method", selected =', fixed = TRUE)
 })
