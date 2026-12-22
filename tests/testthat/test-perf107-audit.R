@@ -44,8 +44,8 @@ test_that("DIA owner replacement retains the existing QC layout", {
         expect_false(identical(output$dynamic_qc_tabs, first))
         # The tabset follows the owner's route: the DIA tabs are on the page once the design has started the sub-tabs.
         shown <- paste(as.character(output$dynamic_qc_tabs$html), collapse = " ")
-        expect_match(shown, "Q-Value Filter", fixed = TRUE)
-        expect_match(shown, "IQ Protein Rollup", fixed = TRUE)
+        expect_match(shown, "Peptide QC", fixed = TRUE)
+        expect_match(shown, "same scientific workflow", fixed = TRUE)
         expect_false(grepl("Quality control opens after you import", shown, fixed = TRUE))
     })
 })

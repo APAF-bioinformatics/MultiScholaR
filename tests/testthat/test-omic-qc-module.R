@@ -150,6 +150,8 @@ test_that("(a) parity: trx refuses a misaligned design at finalise, with no comm
 # (b) Identity: the QC UI's digests and namespaced ids, frozen at b423b764.
 # ------------------------------------------------------------------------------------------------
 
+# UX qc-text (2026-12-22): the proteomics tabs/subtabs digests were re-frozen from a runner after the A17, A22-A25 and A44 text and class changes
+# (tabs, peptide_DIA, protein_DIA/TMT/LFQ); ids, id_counts and outputs are unchanged.
 omicQcFrozen <- list(
     # The tab's own UI (the well panel, title and `dynamic_qc_tabs` slot).
     static = c(lipid_qc = "8961d9dce8d1c7b7cc0e567d3178fcf5ce894824e37c7e3975ab0d10de268878",
@@ -161,12 +163,12 @@ omicQcFrozen <- list(
     tabs = c(lipid_qc = "16310c394d8a9228df081ef94ee48dc78021797c058a03049e89011e69a68821",
         metab_qc = "eb95f2d0d55e1e04bab58f5e0cf2032497da58d414b62c8b25e4b72dca1b07ba",
         trx_qc = "788f7435c573dd3d2988918f1a81ae89a9f2edfaabb054137e925ee17e2d5696",
-        prot_DIA = "e6ab558147e708c43cc5390bb011b04825410fec3c46d9b662c007534f4e4f12",
+        prot_DIA = "021b77d4a4a850d597ca1f5b8294f4779d80583905dfdc05f206a0819ad8014d",
         # KIT-116 P-02 (08e9b25e): the DIA_LIMPA normalisation choices labelled "approximate on limpa", with one line of
         # help; VAL-1203 (14e2d9bf9 and its correction pass): Scale removed, the estimand help added (was c3fc49c4999d..., then a8c20023bcab..., then 0aea18c50041... (run 50408286312), then 3f9f39b2c131... (run 50416421303 re-freeze)); re-frozen at KIT-109 (the file passes at 08e9b25e~1 and fails at 08e9b25e by these two digests only).
         prot_DIA_LIMPA = "4efe4870c251ce07f8f385e1f045fd5bd7b9d26751c3c14aea845e0a572376b2", # VAL-1214 (3) W8 (the None help sentence): was 3f9f39b2c131... (run 50444148163 re-freeze)
-        prot_TMT = "5ed98cbf2aa8794a9c0595f9cb6cbdebc498a78a3f2e3edb8e5fc728e71cf5c1",
-        prot_LFQ = "5ed98cbf2aa8794a9c0595f9cb6cbdebc498a78a3f2e3edb8e5fc728e71cf5c1"),
+        prot_TMT = "92ff266d182564ce79217d546d47194e0cda5375127e71efd7c0df810e25d3f2",
+        prot_LFQ = "92ff266d182564ce79217d546d47194e0cda5375127e71efd7c0df810e25d3f2"),
     # The exported sub-tab and group UIs.
     subtabs = c(lipid_intensity = "60dc957de7d39f2508c7276aa773dd586f124d96b9566d8819b3e74293481fea",
         lipid_duplicates = "c88cc0cdacba66e19b7e6457d0223b520c7f8745b60312cf1f06640b2271de02",
@@ -178,12 +180,12 @@ omicQcFrozen <- list(
         metab_finalize = "28a729156715813ad043c3e60dc493ec8166fc6020baec8ea344be89622367ee",
         trx_filter = "41e56b422ecce7e338b13b551a8eb01f1ddf6df8f293c789d4fc1ce0f3db5e08",
         trx_finalize = "bb5978191704f746d821032c894afaee695f9b6f0dc17319ba9ead806e0ae0b8",
-        prot_peptide_DIA = "0754b131dad654c76c6f02cf822f907b42f3cdf209e37938257f9cb236220b67",
+        prot_peptide_DIA = "46b3245c0ed18a6b88cd1486a166c5235ab59dd6c33b62d8218a1f4407db92fb",
         prot_peptide_DIA_LIMPA = "8cf8af4c2aff6815caa6c599ca8e5dfdcb916056a399fc39ef487eaaa8dcd024",
-        prot_protein_DIA = "ba5bb664e5285bf271e53cf0c0f0fe143bad6c4424c636e5cb089f9068888645",
+        prot_protein_DIA = "78a6009124b4250373cd2c519c20bf6ba66c50c54c2e2bebe4da39f70d0bb79b",
         prot_protein_DIA_LIMPA = "9aa557eaea1c8d9aa248a7d605640e808d829f692bd06021be5ee51dc101e977", # P-02, as above; VAL-1203 subtabs digest: 867a7906... then f9c6e8c8... then e70c52c9... then 5f155abf... then 9aa557ea... (VAL-1214 (3) W8, run 50444148163)
-        prot_protein_TMT = "468bc63dac91d5aa5c9f90b0efb0a6190896c90bb47a16b568ca7d3a7efb63b8",
-        prot_protein_LFQ = "468bc63dac91d5aa5c9f90b0efb0a6190896c90bb47a16b568ca7d3a7efb63b8"),
+        prot_protein_TMT = "7a44e496912612c3e9a2883ee7fcbd8eea76345bcb36804b826868974ded1abc",
+        prot_protein_LFQ = "7a44e496912612c3e9a2883ee7fcbd8eea76345bcb36804b826868974ded1abc"),
     # The namespaced ids and test ids in the rendered tabset.
     ids = c(lipid_qc = "5054cfbe096760518e45ca8d2c09b73d885adb9efdb7b946d5e90447685af6c5",
         metab_qc = "5dde5e558f4818a2fa18005b438758bb72199a41228532d3032e76be9e9255f7",
