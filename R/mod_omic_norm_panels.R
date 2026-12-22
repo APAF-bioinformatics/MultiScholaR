@@ -1239,8 +1239,9 @@ omicNormRuvSingleResult <- function(ns) {
     shiny::fluidRow(
         shiny::column(8, shinyjqui::jqui_resizable(shiny::plotOutput(ns("ruv_canonical_correlation_plot"), height = "500px"))),
         shiny::column(4, shiny::wellPanel(
-            shiny::h5("Optimization Summary"), shiny::verbatimTextOutput(ns("ruv_optimization_summary")), shiny::br(),
-            shiny::h5("Optimization Results"), shiny::helpText("Detailed results for all tested percentages:"),
+            shiny::h5("What RUV used in this run"), shiny::verbatimTextOutput(ns("ruv_optimization_summary")), shiny::br(),
+            shiny::h5("Reference only: the control search of earlier versions"),
+            shiny::helpText("Results for all tested percentages. This search chose the controls and k in this run only with the earlier-versions option."),
             DT::dataTableOutput(ns("ruv_optimization_table")))))
 }
 
@@ -1250,17 +1251,19 @@ omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
     shiny::tabPanel("Correlation Filtering", icon = shiny::icon("filter"), shiny::br(), shiny::fluidRow(
         shiny::column(4, shiny::wellPanel(
             shiny::h5("Sample Correlation Filtering"),
-            shiny::helpText("FINAL STEP: Filter samples based on their correlation with other samples in the same group. Low correlation indicates potential technical issues."),
+            shiny::helpText(if (is.null(slot)) "FINAL STEP: Filter samples based on their correlation with other samples in the same group. Low correlation indicates potential technical issues."
+                else "Filter samples based on their correlation with other samples in the same group. Low correlation indicates potential technical issues. On DIA with limpa, after this filter press 'Compute RUV-III Covariates' below the results to apply your RUV choice."),
             shiny::sliderInput(ns("min_pearson_correlation_threshold"), "Min. Pearson Correlation Threshold:", min = 0.0, max = 1.0,
                 value = 0.5, step = 0.05, width = "100%"),
-            shiny::helpText("Samples with correlation below this threshold will be flagged"),
+            shiny::helpText("Samples with correlation below this threshold are removed from the rest of the analysis."),
             shiny::br(),
             shiny::actionButton(ns("apply_correlation_filter"), "Apply Correlation Filter", class = "btn-primary", width = "100%",
                 icon = shiny::icon("play")),
             shiny::br(), shiny::br(),
-            shiny::actionButton(ns("skip_correlation_filter"), "Skip Filtering & Proceed to DE", class = "btn-info", width = "100%",
+            shiny::actionButton(ns("skip_correlation_filter"), "Skip the correlation filter (keep all samples)", class = "btn-info", width = "100%",
                 icon = shiny::icon("forward")),
-            shiny::helpText("Bypass sample filtering and proceed directly to DE"),
+            shiny::helpText(if (is.null(slot)) "Keeps every sample. Then go to Differential Expression."
+                else "Keeps every sample. Then go to Differential Expression (on DIA with limpa, first press 'Compute RUV-III Covariates' below)."),
             shiny::br(), shiny::br(),
             shiny::h5("Filter Results"),
             # M18: long lines wrap instead of being cut off at the right.
@@ -1341,7 +1344,7 @@ omicNormQcImageRenderer <- function(normData, experimentPaths,
                 post <- normData$post_norm_obj %||% normData$normalized_protein_obj
                 ruv <- normData$ruv_corrected_obj %||% normData$ruv_normalized_obj
                 reason <- if (!isTRUE(normData$normalization_complete)) "Plot not generated yet:"
-                    else if (grepl("^ruv", stagePrefix) && !is.null(post) && identical(ruv, post)) "Plot not produced for this route:"
+                    else if (grepl("^ruv", stagePrefix) && !is.null(post) && identical(ruv, post)) "No RUV in this run, so there is no RUV view:"
                     else "Plot could not be drawn:"
                 return(list(src = "", alt = paste(reason, filename)))
             }

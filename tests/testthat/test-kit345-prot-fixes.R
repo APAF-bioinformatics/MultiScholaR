@@ -120,7 +120,7 @@ test_that("KIT-345 F-01: the differential analysis waits for the RUV-III result 
   expect_false(protNormRuvPendingForDa(bus(FALSE, "correlation_filtered")))
   expect_false(protNormRuvPendingForDa(list2env(list(state_manager = list(workflow_type = "DIA_LIMPA", current_state = "x")))))
   expect_false(protNormRuvPendingForDa(bus(TRUE, "correlation_filtered", type = "DIA")))
-  expect_match(protNormRuvPendingText(), "press 'Compute RUV-III Covariates' on the Normalization tab, or choose 'No RUV'", fixed = TRUE)
+  expect_match(protNormRuvPendingText(), "press 'Compute RUV-III Covariates' on the Normalization tab, or choose 'No removal of unwanted variation' at the top of that tab", fixed = TRUE)
 })
 
 test_that("KIT-345 F-05: the zero-term warning says nothing was tested when nothing was", {

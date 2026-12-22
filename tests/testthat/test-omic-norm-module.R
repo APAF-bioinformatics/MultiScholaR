@@ -1670,7 +1670,7 @@ omicNormSlotMismatches <- function(capture) {
         ok <- if (file %in% capture$qc_files) {
             file %in% strsplit(sub(" alt=.*$", "", shown), "|", fixed = TRUE)[[1L]] &&
                 identical(sub("^.* alt=", "", shown), paste(parts[[2L]], "-", assay))
-        } else any(vapply(c("Plot not generated yet:", "Plot could not be drawn:", "Plot not produced for this route:"),
+        } else any(vapply(c("Plot not generated yet:", "Plot could not be drawn:", "No RUV in this run, so there is no RUV view:"),
             function(reason) identical(shown, paste("<none>", reason, file)), logical(1))) # KIT-344: the alt names the reason
         if (!ok) bad <- c(bad, sprintf("%s shows '%s', not %s", id, shown, file))
     }

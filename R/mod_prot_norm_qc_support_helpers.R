@@ -14,7 +14,7 @@ buildProtNormRuvOptimizationSummary <- function(ruvOptimizationResult, ruvMode, 
   if (ruvMode %in% c("automatic", "covariates", "correction")) { # KIT-041/056: the DIA_LIMPA sweep shares the summary
     return(sprintf(
       paste(
-        paste0(if (ruvMode == "covariates") "RUV-III Covariates (negative-control sweep):" else if (ruvMode == "correction") "RUV-III Correction (negative-control sweep):" else "Automatic RUV Optimization Results:", "\n\n* Best percentage: %.1f%%\n* Best k value: %d\n* Separation score: %.4f\n* Composite score: %.4f\n* Control genes: %d\n* RUV grouping variable: %s\n* Separation metric: %s\n* K penalty weight: %.1f\n* Adaptive penalty: %s\n* Sample size: %s"),
+        paste0(if (ruvMode == "covariates") "RUV-III Covariates (negative-control sweep):" else if (ruvMode == "correction") "RUV-III Correction (negative-control sweep):" else "Automatic RUV Optimization Results:", "\n\n* Best percentage: %.1f%%\n* Best k value: %d\n* Separation score: %.4f\n* Composite score: %.4f\n* Control proteins: %d\n* RUV grouping variable: %s\n* Separation metric: %s\n* K penalty weight: %.1f\n* Adaptive penalty: %s\n* Sample size: %s"),
         collapse = ""
       ),
       ruvOptimizationResult$best_percentage,
@@ -32,7 +32,7 @@ buildProtNormRuvOptimizationSummary <- function(ruvOptimizationResult, ruvMode, 
 
   sprintf(
     paste(
-      "Manual RUV Parameters:\n\n* Selected percentage: %.1f%%\n* Selected k value: %d\n* Control genes: %d\n* RUV grouping variable: %s\n* Mode: Manual selection",
+      "Manual RUV Parameters:\n\n* Selected percentage: %.1f%%\n* Selected k value: %d\n* Control proteins: %d\n* RUV grouping variable: %s\n* Mode: Manual selection",
       collapse = ""
     ),
     ruvOptimizationResult$best_percentage,

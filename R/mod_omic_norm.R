@@ -91,6 +91,8 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     # KIT-120: an omic with its own server (`norm$server`, a module function's name; proteomics) registers its actions and its other outputs
     # itself, on the frame's state. The frame keeps the design's choices above and the stage grid.
     if (!is.null(norm$server)) {
+        # The Run button waits while a managed step of the omic runs (as for the omics without their own server, below).
+        if ("actions" %in% panels) registerOmicNormRunButtonState(session, "proteomics", norm$panels$actions$run_label)
         registerOmicNormStageGrid(output, normData, experimentPaths, norm, norm$qc_dir %||% config$binding$binding$qc_dir_role)
         omicGuiFunction(norm$server)(input, output, session, list(workflow_data = workflowData, experiment_paths = experimentPaths,
             omic_type = omicType, experiment_label = experimentLabel, selected_tab = selectedTab, norm_data = normData,

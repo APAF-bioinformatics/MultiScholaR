@@ -43,7 +43,7 @@ test_that("T16, M13, M20: the app's styles (the head) hold the empty-plot notes 
     css <- paste(c(page$head, page$html), collapse = "\n")
     expect_match(css, "img[alt^='Plot not generated yet']", fixed = TRUE)
     for (note in c("This plot appears after you run normalisation.", "This plot could not be drawn.",
-        "Not produced for this route.", "No assay in this row.", "This figure appears after you run the RUVIII export."))
+        "No RUV in this run, so there is no RUV view.", "No assay in this row.", "This figure appears after you run the RUVIII export."))
         expect_match(css, note, fixed = TRUE, info = note)
     expect_match(css, "pre.shiny-text-output", fixed = TRUE)
 })
@@ -81,7 +81,7 @@ test_that("M1: a missing RUV-corrected plot after a Skip RUV run is 'not produce
         })
         result
     }
-    expect_match(alt(TRUE, TRUE, "ruv_corrected"), "^Plot not produced for this route:")
+    expect_match(alt(TRUE, TRUE, "ruv_corrected"), "^No RUV in this run, so there is no RUV view:")
     expect_match(alt(TRUE, FALSE, "ruv_corrected"), "^Plot could not be drawn:")
     expect_match(alt(TRUE, TRUE, "post_norm"), "^Plot could not be drawn:")
     expect_match(alt(FALSE, TRUE, "ruv_corrected"), "^Plot not generated yet:")
@@ -100,6 +100,6 @@ test_that("M1: the same note on the proteomics field names (normalized_protein_o
         })
         result
     }
-    expect_match(alt(TRUE), "^Plot not produced for this route:")
+    expect_match(alt(TRUE), "^No RUV in this run, so there is no RUV view:")
     expect_match(alt(FALSE), "^Plot could not be drawn:")
 })
