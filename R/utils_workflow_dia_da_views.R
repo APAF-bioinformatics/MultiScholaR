@@ -33,11 +33,16 @@ diaDaContrastsView <- function(contrastsAvailable, texts) {
     }
 }
 
-#' The status text (mod_prot_da_handlers_init.R:328-335 at fe97aac1).
+#' The status text (mod_prot_da_handlers_init.R:328-335 at fe97aac1). Before a run it says what is missing first (no data
+#' loaded yet), else how many comparisons will be tested; `ready` is whether the filtered data is loaded.
 #' @noRd
-diaDaStatusView <- function(analysisComplete, contrastsAvailable, texts) {
-    if (analysisComplete) {
+diaDaStatusView <- function(analysisComplete, contrastsAvailable, texts, ready = TRUE) {
+    if (isTRUE(analysisComplete)) {
         diaDaStatusText(length(contrastsAvailable))
+    } else if (!isTRUE(ready) && !is.null(texts[["status_not_ready"]])) {
+        texts[["status_not_ready"]]
+    } else if (length(contrastsAvailable) && !is.null(texts[["status_ready_n"]])) {
+        sprintf(texts[["status_ready_n"]], length(contrastsAvailable))
     } else {
         texts[["status_waiting"]]
     }
@@ -212,7 +217,7 @@ diaDaResultsTableView <- function(daResultsList, tableContrast, tableSignificanc
                 pager$read <- function(offset, limit) readDIAResultPage(manifest, contrast, significance, qvalue, lfc,
                     offset = offset, limit = limit, manager = manager)$data
                 return(DT::datatable(first$data, options = diaDisplayTableOptions(page_length, scrollX = TRUE,
-                    dom = "Bfrtip", buttons = c("copy", "csv", "excel")), extensions = "Buttons", rownames = FALSE) |>
+                    dom = "Bfrtip", buttons = diaDisplayTablePageButtons()), extensions = "Buttons", rownames = FALSE) |>
                     diaDaFormatTable(names(first$data)))
             }
             # Get DA results from the new format

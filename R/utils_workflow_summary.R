@@ -821,9 +821,20 @@ workflowSummaryRenderReport <- function(config, workflowData, paths, omicType, l
         list(path = rendered, template = template, templateSource = templateSource, bundleError = bundleError)
     }, error = function(e) {
         notify(paste("Report generation failed:", conditionMessage(e)), "error", 15)
-        notify("Debug info: Check R console for detailed error trace", "warning", 10)
+        notify(workflowSummaryFailureHint(), "warning", 10)
         list(path = NULL, template = template, templateSource = templateSource, bundleError = bundleError)
     })
+}
+
+#' Where to look after a failed report (A41): the installed application writes its log in the folder the Help menu opens;
+#' a session started from R has the R console. DRAFT WORDING FOR THE OWNER.
+#' @noRd
+workflowSummaryFailureHint <- function() {
+    if (nzchar(Sys.getenv("MSR_BUNDLE"))) {
+        "If this keeps failing, send the newest r-*.log file to support. Open its folder with Help > Open the logs folder."
+    } else {
+        "If this keeps failing, see the R console for the error details."
+    }
 }
 
 #' Export the session state: `session_state_<date>.RDS` in the source directory, from the omic's payload

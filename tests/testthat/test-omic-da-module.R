@@ -382,7 +382,7 @@ omicDaW1FrozenUi <- list(
             `differential_expression-heatmap_tree_cut_method` = "Tree Cutting:",
             `differential_expression-session_archive_standard` = "Saved session (optional):",
             `differential_expression-table_contrast` = "Select Contrast:",
-            `differential_expression-table_max_rows` = "Max Rows:",
+            `differential_expression-table_max_rows` = "Rows per page:",
             `differential_expression-table_significance` = "Show:",
             `differential_expression-treat_lfc_cutoff` = "Log Fold-Change Cutoff:",
             `differential_expression-volcano_contrast` = "Select Contrast:",
@@ -3251,15 +3251,16 @@ omicDaW1Frozen[["trx_main"]] <- list(
 omicDaW1Frozen[["prot_refusals"]] <- list(
     load_missing = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "No contrasts available.\nComplete normalization and\ncorrelation filtering first.",
-            da_results_table = "<req>",
+            da_residual_df_lines = "<NULL>", da_results_table = "<req>",
             da_status = "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
             da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
-            volcano_glimma = "<req>", volcano_plot_static = "<req>"),
+            ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),
         notes = "[error 10 -] Error loading session: No exported session data found. Please export session data from the Normalization tab first.",
         updates = character(0),
@@ -3277,15 +3278,16 @@ omicDaW1Frozen[["prot_refusals"]] <- list(
         errors = character(0)),
     run_no_data = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "No contrasts available.\nComplete normalization and\ncorrelation filtering first.",
-            da_results_table = "<req>",
+            da_residual_df_lines = "<NULL>", da_results_table = "<req>",
             da_status = "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
             da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
-            volcano_glimma = "<req>", volcano_plot_static = "<req>"),
+            ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),
         notes = "[error 10 -] Error in DA analysis: no filtered protein data is loaded.",
         updates = character(0),
@@ -3301,14 +3303,15 @@ omicDaW1Frozen[["prot_refusals"]] <- list(
 omicDaW1Frozen[["prot_load"]] <- list(
     load = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
-            contrasts_display = "groupB-groupA", da_results_table = "<req>",
+            contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
             da_status = "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
             da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
-            volcano_glimma = "<req>", volcano_plot_static = "<req>"),
+            ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),
         notes = c(
             "[message 5 -] Protein annotations loaded for 6 proteins (UniProt, and FASTA gene names where UniProt gave none).",
@@ -3347,14 +3350,15 @@ omicDaW1Frozen[["prot_load"]] <- list(
         errors = character(0)),
     run = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
-            contrasts_display = "groupB-groupA", da_results_table = "<req>",
+            contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
-            volcano_glimma = "<req>", volcano_plot_static = "<req>"),
+            ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
@@ -3412,15 +3416,16 @@ omicDaW1Frozen[["prot_load"]] <- list(
 omicDaW1Frozen[["prot_main"]] <- list(
     start = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "No contrasts available.\nComplete normalization and\ncorrelation filtering first.",
-            da_results_table = "<req>",
+            da_residual_df_lines = "<NULL>", da_results_table = "<req>",
             da_status = "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
             da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
-            volcano_glimma = "<req>", volcano_plot_static = "<req>"),
+            ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),
         notes = character(0),
         updates = character(0),
@@ -3440,14 +3445,15 @@ omicDaW1Frozen[["prot_main"]] <- list(
         errors = character(0)),
     open = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
-            contrasts_display = "groupB-groupA", da_results_table = "<req>",
+            contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
             da_status = "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
             da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
-            volcano_glimma = "<req>", volcano_plot_static = "<req>"),
+            ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),
         notes = character(0),
         updates = c(
@@ -3469,14 +3475,15 @@ omicDaW1Frozen[["prot_main"]] <- list(
         errors = character(0)),
     run = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
-            contrasts_display = "groupB-groupA", da_results_table = "<req>",
+            contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
-            volcano_glimma = "<req>", volcano_plot_static = "<req>"),
+            ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
@@ -3520,16 +3527,17 @@ omicDaW1Frozen[["prot_main"]] <- list(
         errors = character(0)),
     select = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 4\n----------------------------------\n\nCluster 1 (1 proteins):\nP1\n\nCluster 2 (1 proteins):\nP2\n\nCluster 3 (1 proteins):\nP3\n\nCluster 4 (1 proteins):\nP6",
             contrasts_display = "groupB-groupA",
-            da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
+            da_residual_df_lines = "<NULL>", da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
             download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
             volcano_plot_static = "<plot> alt=Plot object"),
         calls = c(
             "generateProtDAVolcanoStatic(selected_contrast=B_vs_A, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=10) -> ggplot <HEX>",
@@ -3575,16 +3583,17 @@ omicDaW1Frozen[["prot_main"]] <- list(
         errors = character(0)),
     volcano_unticked = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 4\n----------------------------------\n\nCluster 1 (1 proteins):\nP1\n\nCluster 2 (1 proteins):\nP2\n\nCluster 3 (1 proteins):\nP3\n\nCluster 4 (1 proteins):\nP6",
             contrasts_display = "groupB-groupA",
-            da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
+            da_residual_df_lines = "<NULL>", da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
             download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            volcano_glimma = "<req>", volcano_plot_static = "<plot> alt=Plot object"),
+            ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<plot> alt=Plot object"),
         calls = character(0),
         notes = character(0),
         updates = character(0),
@@ -3598,16 +3607,17 @@ omicDaW1Frozen[["prot_main"]] <- list(
         errors = character(0)),
     volcano_ticked = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 4\n----------------------------------\n\nCluster 1 (1 proteins):\nP1\n\nCluster 2 (1 proteins):\nP2\n\nCluster 3 (1 proteins):\nP3\n\nCluster 4 (1 proteins):\nP6",
             contrasts_display = "groupB-groupA",
-            da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
+            da_residual_df_lines = "<NULL>", da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
             download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
             volcano_plot_static = "<plot> alt=Plot object"),
         calls = character(0),
         notes = character(0),
@@ -3622,16 +3632,17 @@ omicDaW1Frozen[["prot_main"]] <- list(
         errors = character(0)),
     volcano_labels = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 4\n----------------------------------\n\nCluster 1 (1 proteins):\nP1\n\nCluster 2 (1 proteins):\nP2\n\nCluster 3 (1 proteins):\nP3\n\nCluster 4 (1 proteins):\nP6",
             contrasts_display = "groupB-groupA",
-            da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
+            da_residual_df_lines = "<NULL>", da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
             download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
             volcano_plot_static = "<plot> alt=Plot object"),
         calls = "generateProtDAVolcanoStatic(selected_contrast=B_vs_A, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=FALSE, n_labels=3) -> ggplot <HEX>",
         notes = character(0),
@@ -3646,16 +3657,17 @@ omicDaW1Frozen[["prot_main"]] <- list(
         errors = character(0)),
     tree_k = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 3\n----------------------------------\n\nCluster 1 (2 proteins):\nP1, P2\n\nCluster 2 (1 proteins):\nP3\n\nCluster 3 (1 proteins):\nP6",
             contrasts_display = "groupB-groupA",
-            da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
+            da_residual_df_lines = "<NULL>", da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
             download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
             volcano_plot_static = "<plot> alt=Plot object"),
         calls = "generateProtDAHeatmap(selected_contrast=B_vs_A, top_n_genes=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_gene_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=k_clusters, n_clusters=3, cut_height=0.5, min_cluster_size=3, show_dendrogram=TRUE) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
@@ -3698,16 +3710,17 @@ omicDaW1Frozen[["prot_main"]] <- list(
         errors = character(0)),
     tree_height = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 2\n----------------------------------\n\nCluster 1 (3 proteins):\nP1, P2, P3\n\nCluster 2 (1 proteins):\nP6",
             contrasts_display = "groupB-groupA",
-            da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
+            da_residual_df_lines = "<NULL>", da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
             download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
             volcano_plot_static = "<plot> alt=Plot object"),
         calls = "generateProtDAHeatmap(selected_contrast=B_vs_A, top_n_genes=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_gene_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=height_cutoff, n_clusters=3, cut_height=5, min_cluster_size=3, show_dendrogram=TRUE) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
@@ -3750,16 +3763,17 @@ omicDaW1Frozen[["prot_main"]] <- list(
         errors = character(0)),
     tree_dynamic = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 4\n----------------------------------\n\nCluster 1 (1 proteins):\nP1\n\nCluster 2 (1 proteins):\nP2\n\nCluster 3 (1 proteins):\nP3\n\nCluster 4 (1 proteins):\nP6",
             contrasts_display = "groupB-groupA",
-            da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
+            da_residual_df_lines = "<NULL>", da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
             download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
             volcano_plot_static = "<plot> alt=Plot object"),
         calls = "generateProtDAHeatmap(selected_contrast=B_vs_A, top_n_genes=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_gene_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=dynamic, n_clusters=3, cut_height=5, min_cluster_size=2, show_dendrogram=TRUE) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
@@ -3802,15 +3816,16 @@ omicDaW1Frozen[["prot_main"]] <- list(
         errors = character(0)),
     tree_none = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "<req>", contrasts_display = "groupB-groupA",
-            da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
+            da_residual_df_lines = "<NULL>", da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
             download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
             volcano_plot_static = "<plot> alt=Plot object"),
         calls = "generateProtDAHeatmap(selected_contrast=B_vs_A, top_n_genes=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_gene_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=none, n_clusters=3, cut_height=5, min_cluster_size=2, show_dendrogram=TRUE) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
@@ -3853,16 +3868,17 @@ omicDaW1Frozen[["prot_main"]] <- list(
         errors = character(0)),
     dendrogram_off = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 3\n----------------------------------\n\nCluster 1 (2 proteins):\nP1, P2\n\nCluster 2 (1 proteins):\nP3\n\nCluster 3 (1 proteins):\nP6",
             contrasts_display = "groupB-groupA",
-            da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
+            da_residual_df_lines = "<NULL>", da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
             download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
             volcano_plot_static = "<plot> alt=Plot object"),
         calls = "generateProtDAHeatmap(selected_contrast=B_vs_A, top_n_genes=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_gene_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=k_clusters, n_clusters=3, cut_height=5, min_cluster_size=2, show_dendrogram=FALSE) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
@@ -3905,16 +3921,17 @@ omicDaW1Frozen[["prot_main"]] <- list(
         errors = character(0)),
     save_heatmap = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 3\n----------------------------------\n\nCluster 1 (2 proteins):\nP1, P2\n\nCluster 2 (1 proteins):\nP3\n\nCluster 3 (1 proteins):\nP6",
             contrasts_display = "groupB-groupA",
-            da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
+            da_residual_df_lines = "<NULL>", da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
             download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
             volcano_plot_static = "<plot> alt=Plot object"),
         calls = "save_heatmap_products(output_dir=<ROOT>/publication_graphs, file_prefix=prot_B_vs_A, params_list$contrast=B_vs_A, params_list$top_n=20, params_list$clustering_method=average, params_list$distance_method=manhattan, params_list$cluster_rows=TRUE, params_list$cluster_cols=TRUE, params_list$scaling=column, params_list$color_scheme=viridis, params_list$tree_cut_method=k_clusters, params_list$n_clusters=3, params_list$cut_height=5, params_list$min_cluster_size=2) -> <list>",
         notes = "[message 5 -] Heatmap and cluster info saved to publication_graphs/Heatmap",
@@ -3955,16 +3972,17 @@ omicDaW1Frozen[["prot_main"]] <- list(
         errors = character(0)),
     table_down = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 3\n----------------------------------\n\nCluster 1 (2 proteins):\nP1, P2\n\nCluster 2 (1 proteins):\nP3\n\nCluster 3 (1 proteins):\nP6",
             contrasts_display = "groupB-groupA",
-            da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
+            da_residual_df_lines = "<NULL>", da_results_table = "<text> 8ecf8b177a9aeacad515f1dd8cf4e8b73476f6cf29bb22dc81d88a0a2b49422a",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
             download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
             volcano_plot_static = "<plot> alt=Plot object"),
         calls = "DT::datatable(extensions=Buttons, rownames=FALSE) -> data.frame 1x5 <HEX>",
         notes = character(0),
@@ -3979,16 +3997,17 @@ omicDaW1Frozen[["prot_main"]] <- list(
         errors = character(0)),
     table_limit = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 3\n----------------------------------\n\nCluster 1 (2 proteins):\nP1, P2\n\nCluster 2 (1 proteins):\nP3\n\nCluster 3 (1 proteins):\nP6",
             contrasts_display = "groupB-groupA",
-            da_results_table = "<text> 15aef037b25b6c12579ba9f2cd300e6efb01c4b8725a319e64fd350f7ef40c86",
+            da_residual_df_lines = "<NULL>", da_results_table = "<text> 15aef037b25b6c12579ba9f2cd300e6efb01c4b8725a319e64fd350f7ef40c86",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
             download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
             volcano_plot_static = "<plot> alt=Plot object"),
         calls = "DT::datatable(extensions=Buttons, rownames=FALSE) -> data.frame 5x5 <HEX>",
         notes = character(0),
@@ -4003,16 +4022,17 @@ omicDaW1Frozen[["prot_main"]] <- list(
         errors = character(0)),
     download = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 3\n----------------------------------\n\nCluster 1 (2 proteins):\nP1, P2\n\nCluster 2 (1 proteins):\nP3\n\nCluster 3 (1 proteins):\nP6",
             contrasts_display = "groupB-groupA",
-            da_results_table = "<text> 15aef037b25b6c12579ba9f2cd300e6efb01c4b8725a319e64fd350f7ef40c86",
+            da_residual_df_lines = "<NULL>", da_results_table = "<text> 15aef037b25b6c12579ba9f2cd300e6efb01c4b8725a319e64fd350f7ef40c86",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
             download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
             volcano_plot_static = "<plot> alt=Plot object"),
         calls = character(0),
         notes = character(0),
@@ -4032,14 +4052,15 @@ omicDaW1Frozen[["prot_main"]] <- list(
 omicDaW1Frozen[["prot_invalid_preflight"]] <- list(
     open = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
-            contrasts_display = "groupZ-groupA", da_results_table = "<req>",
+            contrasts_display = "groupZ-groupA", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
             da_status = "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
             da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
-            volcano_glimma = "<req>", volcano_plot_static = "<req>"),
+            ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),
         notes = character(0),
         updates = c(
@@ -4064,14 +4085,15 @@ omicDaW1Frozen[["prot_invalid_preflight"]] <- list(
         errors = character(0)),
     run_invalid = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
-            contrasts_display = "groupZ-groupA", da_results_table = "<req>",
+            contrasts_display = "groupZ-groupA", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
             da_status = "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
             da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
-            volcano_glimma = "<req>", volcano_plot_static = "<req>"),
+            ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
@@ -4090,14 +4112,15 @@ omicDaW1Frozen[["prot_invalid_preflight"]] <- list(
 omicDaW1Frozen[["prot_no_contrasts"]] <- list(
     open = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
-            contrasts_display = "groupA-groupB", da_results_table = "<req>",
+            contrasts_display = "groupA-groupB", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
             da_status = "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
             da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
-            volcano_glimma = "<req>", volcano_plot_static = "<req>"),
+            ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),
         notes = "[warning 5 -] No user-specified contrasts found. Auto-generating all possible contrasts.",
         updates = c(
@@ -4122,14 +4145,15 @@ omicDaW1Frozen[["prot_no_contrasts"]] <- list(
         errors = character(0)),
     run_no_contrasts = list(
         outputs = c(
-            "cluster_summary", "contrasts_display", "da_results_table", "da_status", "da_summary_stats",
-            "download_da_results", "heatmap_plot", "volcano_glimma", "volcano_plot_static"),
+            "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
+            "volcano_plot_static"),
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
-            contrasts_display = "groupA-groupB", da_results_table = "<req>",
+            contrasts_display = "groupA-groupB", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
-            volcano_glimma = "<req>", volcano_plot_static = "<req>"),
+            ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",

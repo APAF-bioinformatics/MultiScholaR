@@ -642,7 +642,7 @@ omicDaPluginTableTab <- function(da) {
         omicDaRow(list(4, omicDaSelect("table_contrast", "Select Contrast:", NULL, width = "100%")),
             list(4, omicDaSelect("table_significance", "Show:", list("All Results" = "all", "Significant Only" = "significant",
                 "Up-regulated" = "up", "Down-regulated" = "down"), selected = table$significance)),
-            list(4, node("numericInput", "Max Rows:", value = table$max_rows, min = 100, max = 10000, step = 100,
+            list(4, node("numericInput", "Rows per page:", value = table$max_rows, min = 100, max = 10000, step = 100,
                 id = "table_max_rows"))),
         node("hr"),
         omicDaRow(list(12, node("wellPanel", children = list(node("h5", "Summary Statistics"),

@@ -115,7 +115,7 @@ startOmicWorkflow <- function(input, output, session, config, context) {
     for (extra in shell$extras) omicGuiFunction(omicGuiComponent(extra)$server)(input, output, session, context)
     workflow_data$active_tab <- context$selected_tab
     for (tab in shell$tabs) omicGuiComponentServer(tab$component, tab$module_id, context)
-    steps <- omicWorkflowSteps(shell$tabs)
+    steps <- omicWorkflowSteps(shell$tabs, shell$chain_rules$optional)
     output$workflow_progress <- shiny::renderUI(render_workflow_stepper(steps, workflow_data$tab_status))
     installOmicWorkflowChain(workflow_data, shell)
     invisible(NULL)
@@ -133,10 +133,14 @@ omicWorkflowInitialBus <- function(shell) {
     bus
 }
 
-#' The stepper's steps (`render_workflow_stepper`), one per tab.
+#' The stepper's steps (`render_workflow_stepper`), one per tab; a tab named in `optional` is marked so (A33).
 #' @noRd
-omicWorkflowSteps <- function(tabs) {
-    lapply(tabs, function(tab) list(name = tab$step_name, key = tab$status_key, icon = tab$step_icon))
+omicWorkflowSteps <- function(tabs, optional = NULL) {
+    lapply(tabs, function(tab) {
+        step <- list(name = tab$step_name, key = tab$status_key, icon = tab$step_icon)
+        if (tab$status_key %in% optional) step$optional <- TRUE
+        step
+    })
 }
 
 #' The status chain, one observer per link in tab order: when a tab completes, the next opens. The import opens the
@@ -148,10 +152,12 @@ omicWorkflowSteps <- function(tabs) {
 installOmicWorkflowChain <- function(workflow_data, shell) {
     keys <- vapply(shell$tabs, `[[`, character(1), "status_key")
     bypass_routes <- shell$chain_rules$qc_bypass
+    optional_keys <- shell$chain_rules$optional
     for (i in seq_along(keys)[-c(1L, length(keys))]) local({
         done <- keys[[i]]
         next_key <- keys[[i + 1L]]
         after <- if (i + 2L <= length(keys)) keys[[i + 2L]] else NULL
+        skippable <- next_key %in% optional_keys
         bypassable <- !is.null(bypass_routes) && identical(next_key, "quality_control")
         shiny::observeEvent(workflow_data$tab_status[[done]], {
             status <- workflow_data$tab_status
@@ -161,7 +167,7 @@ installOmicWorkflowChain <- function(workflow_data, shell) {
                 bypass <- workflow_type %in% bypass_routes
                 if (bypass) logger::log_info(sprintf("%s workflow detected, bypassing QC tab.", workflow_type))
             }
-            updated <- advanceOmicWorkflowStatus(status, done, next_key, after, bypass)
+            updated <- advanceOmicWorkflowStatus(status, done, next_key, after, bypass, skippable)
             if (!identical(updated, status)) workflow_data$tab_status <- updated
         }, ignoreNULL = TRUE)
     })
@@ -170,13 +176,15 @@ installOmicWorkflowChain <- function(workflow_data, shell) {
 
 #' One link of the chain: when `done` is complete, a disabled `next_key` becomes pending; with `bypass`, an incomplete
 #' `next_key` becomes complete and a disabled `after` pending (mod_proteomics.R's TMT/LFQ rule before KIT-102; no shell
-#' sets it since KIT-180, VAL-26).
+#' sets it since KIT-180, VAL-26). With `skippable`, a finished `done` opens `after` as well (the optional step between).
 #' @return The statuses, changed or not.
 #' @noRd
-advanceOmicWorkflowStatus <- function(status, done, next_key, after = NULL, bypass = FALSE) {
+advanceOmicWorkflowStatus <- function(status, done, next_key, after = NULL, bypass = FALSE, skippable = FALSE) {
     if (!identical(status[[done]], "complete")) return(status)
     if (!bypass) {
         if (identical(status[[next_key]], "disabled")) status[[next_key]] <- "pending"
+        # A33: a step that may be skipped does not hold back the one after it.
+        if (skippable && !is.null(after) && identical(status[[after]], "disabled")) status[[after]] <- "pending"
         return(status)
     }
     if (!identical(status[[next_key]], "complete")) {

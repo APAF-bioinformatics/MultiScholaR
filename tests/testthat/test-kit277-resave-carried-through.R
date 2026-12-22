@@ -803,13 +803,13 @@ test_that("KIT-277 O4 (S2): after an organism Save the earlier DA and enrichment
     expect_gt(length(out$copy_notes_rerun), 0L)
 })
 
-test_that("KIT-449 (KIT-277 I09b): after a real organism Save the enrichment tab says its results are no longer current and refuses the download", {
+test_that("KIT-449 (KIT-277 I09b): after a real organism Save the enrichment tab says its results are out of date and refuses the download", {
     kit277Skip("S2")
     out <- kit277OrganismScenario()
-    expect_false(grepl("no longer current", out$kit449_text_before, fixed = TRUE))
-    expect_true(grepl("DRAFT: These enrichment results are no longer current", out$kit449_text_after, fixed = TRUE))
+    expect_false(grepl("out of date", out$kit449_text_before, fixed = TRUE))
+    expect_true(grepl("These enrichment results are out of date", out$kit449_text_after, fixed = TRUE))
     expect_true(grepl("<error>", paste(out$kit449_download_after, collapse = " "), fixed = TRUE))
-    expect_true(grepl("no longer current", paste(out$kit449_download_after, collapse = " "), fixed = TRUE))
+    expect_true(grepl("out of date", paste(out$kit449_download_after, collapse = " "), fixed = TRUE))
 })
 
 test_that("KIT-277 O5 (S2): after an organism Save, Save Workflow Arguments completes the session refresh without the removed annotation", {
@@ -1236,7 +1236,7 @@ test_that("KIT-449 (K449P-02): the stale rule is KIT-216's currency rule, for re
     expect_false(omicEnrichResultsStale(tab, list(state_manager = NULL), config))
     shiny::isolate(tab$analysis_complete <- FALSE)
     expect_false(omicEnrichResultsStale(tab, list(state_manager = NULL), config))
-    expect_match(omicEnrichResultsNotCurrentNotice(), "no longer current", fixed = TRUE)
+    expect_match(omicEnrichResultsNotCurrentNotice(), "out of date", fixed = TRUE)
 })
 
 test_that("KIT-277 G3 (guard): a first import into a project with no table processes and applies the FASTA file as before", {

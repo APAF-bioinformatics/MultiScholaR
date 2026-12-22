@@ -72,7 +72,7 @@ generateProtDAHeatmap <- function(
       log2fc_column = log2fc_column, tree_cut_method = tree_cut_method,
       n_clusters = n_clusters, cut_height = cut_height, min_cluster_size = min_cluster_size)))
   if (is.null(product)) return(NULL)
-  renderProtDAHeatmapProduct(product, color_scheme, show_gene_names, show_dendrogram)
+  renderProtDAHeatmapProduct(product, color_scheme, show_gene_names, show_dendrogram, scale_data)
 }
 
 #' Compute the unchanged heatmap selection, scaling and clustering independently of style.
@@ -253,7 +253,7 @@ computeProtDAHeatmapProduct <- function(
 #' @param color_scheme,show_gene_names,show_dendrogram Existing render-only choices.
 #' @return Existing plot and cluster handoff; no clustering is recalculated.
 #' @noRd
-renderProtDAHeatmapProduct <- function(product, color_scheme, show_gene_names, show_dendrogram = TRUE) {
+renderProtDAHeatmapProduct <- function(product, color_scheme, show_gene_names, show_dendrogram = TRUE, scale_data = NULL) {
   requireOptionalPackage("ComplexHeatmap", "differential-analysis heatmaps")
   requireOptionalPackage("circlize", "differential-analysis heatmaps")
   expr_matrix <- product$expr_matrix
@@ -321,7 +321,7 @@ renderProtDAHeatmapProduct <- function(product, color_scheme, show_gene_names, s
     {
       hm <- ComplexHeatmap::Heatmap(
         expr_matrix,
-        name = "Z-score",
+        name = protDaHeatmapLegendName(scale_data),
         col = color_fn,
         cluster_rows = if (is.null(row_clust)) cluster_rows else row_clust,
         cluster_columns = if (is.null(col_clust)) cluster_cols else col_clust,
@@ -393,3 +393,15 @@ getDataMatrix <- function(obj) {
   }
 }
 
+
+#' The heatmap legend's title for the scaling chosen (A32): a z-score per protein, per sample or both, or the values as
+#' they are (log2 intensity) without scaling.
+#' @noRd
+protDaHeatmapLegendName <- function(scale_data) {
+  switch(as.character(scale_data %||% ""),
+    row = "Z-score (per protein)",
+    column = "Z-score (per sample)",
+    both = "Z-score (per protein, then per sample)",
+    none = "log2 intensity",
+    "Z-score")
+}

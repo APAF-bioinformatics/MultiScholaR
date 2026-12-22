@@ -46,7 +46,6 @@ formatProtEnrichStatusText <- function(analysisComplete,
   if (isTRUE(analysisComplete)) {
     gprofilerCount <- if (!is.null(gprofilerResults)) nrow(gprofilerResults) else 0
     clusterprofilerCount <- if (!is.null(clusterprofilerResults)) nrow(clusterprofilerResults) else 0
-    stringdbCount <- if (!is.null(stringdbResults)) nrow(stringdbResults) else 0
 
     # KIT-345 (P01; DRAFT): a finished run with no terms is a warning, not an [OK].
     header <- if (gprofilerCount + clusterprofilerCount == 0) {
@@ -62,7 +61,7 @@ formatProtEnrichStatusText <- function(analysisComplete,
     return(paste(
       paste0(header, "\n"),
       sprintf("Method: %s\n", methodInfo$method),
-      sprintf("Contrast: %s\n", selectedContrast),
+      sprintf("Comparison shown: %s\n", selectedContrast),
       sprintf("Up log2FC cutoff: %.1f\n", upCutoff),
       sprintf("Down log2FC cutoff: %.1f\n", downCutoff),
       # KIT-203: the run's significance rule, on the clusterProfiler route only. It is joined to the cutoff's line
@@ -74,7 +73,6 @@ formatProtEnrichStatusText <- function(analysisComplete,
       "Results Available:",
       sprintf("* gprofiler2: %d terms", gprofilerCount),
       sprintf("* clusterProfileR: %d terms", clusterprofilerCount),
-      sprintf("* STRING-DB: %d networks", stringdbCount),
       "",
       "[OK] Results saved to workflow state",
       sep = "\n"
@@ -101,7 +99,7 @@ formatProtEnrichAnalysisMethodText <- function(methodInfo) {
       "[OK] SUPPORTED ORGANISM\n",
       sprintf("Method: %s\n", methodInfo$method),
       sprintf("Species: %s\n", methodInfo$species_name),
-      "All enrichment methods available"
+      sprintf("g:Profiler will be used for %s. It tests GO, KEGG and Reactome terms.", methodInfo$species_name)
     ))
   }
 
@@ -360,7 +358,7 @@ renderProtEnrichGprofilerResultsTable <- function(gprofilerResults,
           scrollX = TRUE,
           dom = "Bfrtip",
           buttons = c("copy", "csv", "excel")
-        ) else diaDisplayTableOptions(25L, scrollX = TRUE, dom = "Bfrtip", buttons = c("copy", "csv", "excel")),
+        ) else diaDisplayTableOptions(25L, scrollX = TRUE, dom = "Bfrtip", buttons = diaDisplayTablePageButtons()),
         extensions = "Buttons",
         rownames = FALSE
       ) |>
@@ -373,6 +371,22 @@ renderProtEnrichGprofilerResultsTable <- function(gprofilerResults,
       datatableFn(data.frame(Message = paste("Error:", e$message)))
     })
   }, server = TRUE, funcFilter = diaDisplayTableFilter(pager))
+}
+
+#' The enrichment plot for the directions asked: one direction gives its plot; "all" gives the up and the down plot side by
+#' side when both exist (A29: the plot used to show the up list only), else the one that exists.
+#' @param results The stored enrichment results. @param contrast The comparison. @param directions `"up"`, `"down"` or both.
+#' @return A plot, or NULL when no direction has one.
+#' @noRd
+resolveEnrichmentDirectionPlot <- function(results, contrast, directions) {
+  plots <- lapply(stats::setNames(directions, directions), function(direction) resolveEnrichmentPlotly(results, contrast, direction))
+  plots <- plots[!vapply(plots, is.null, logical(1))]
+  if (!length(plots)) return(NULL)
+  if (length(plots) == 1L || !all(vapply(plots, inherits, logical(1), what = "plotly"))) return(plots[[1L]])
+  titles <- c(up = "Up list", down = "Down list")[names(plots)]
+  plotly::layout(plotly::subplot(plots, nrows = 1L, margin = 0.06, titleX = TRUE, titleY = TRUE),
+    annotations = lapply(seq_along(plots), function(i) list(text = titles[[i]], x = c(0.25, 0.75)[[i]], y = 1.02, xref = "paper",
+      yref = "paper", xanchor = "center", yanchor = "bottom", showarrow = FALSE)))
 }
 
 renderProtEnrichGprofilerPlot <- function(analysisComplete,
@@ -414,11 +428,9 @@ renderProtEnrichGprofilerPlot <- function(analysisComplete,
       # the builder the run wrote its saved file with (`resolveEnrichmentPlotly`). "all" shows up, else down.
       directions <- if (identical(directionFilterNow, "all")) c("up", "down") else
         intersect(directionFilterNow, c("up", "down"))
-      for (direction in directions) {
-        plot <- resolveEnrichmentPlotly(enrichmentResultsFullNow, rawContrastNow, direction)
-        if (!is.null(plot)) {
-          return(plot)
-        }
+      plot <- resolveEnrichmentDirectionPlot(enrichmentResultsFullNow, rawContrastNow, directions)
+      if (!is.null(plot)) {
+        return(plot)
       }
 
       # KIT-215 (VAL-170): a direction that was not tested says so, with its reason.
@@ -486,11 +498,9 @@ renderProtEnrichClusterProfilerPlot <- function(analysisComplete,
       # the builder the run wrote its saved file with (`resolveEnrichmentPlotly`). "all" shows up, else down.
       directions <- if (identical(directionFilterNow, "all")) c("up", "down") else
         intersect(directionFilterNow, c("up", "down"))
-      for (direction in directions) {
-        plot <- resolveEnrichmentPlotly(enrichmentResultsFullNow, rawContrastNow, direction)
-        if (!is.null(plot)) {
-          return(plot)
-        }
+      plot <- resolveEnrichmentDirectionPlot(enrichmentResultsFullNow, rawContrastNow, directions)
+      if (!is.null(plot)) {
+        return(plot)
       }
 
       # KIT-215 (VAL-170): a direction that was not tested says so, with its reason.
@@ -569,7 +579,7 @@ renderProtEnrichClusterProfilerResultsTable <- function(clusterprofilerResults,
           scrollX = TRUE,
           dom = "Bfrtip",
           buttons = c("copy", "csv", "excel")
-        ) else diaDisplayTableOptions(25L, scrollX = TRUE, dom = "Bfrtip", buttons = c("copy", "csv", "excel")),
+        ) else diaDisplayTableOptions(25L, scrollX = TRUE, dom = "Bfrtip", buttons = diaDisplayTablePageButtons()),
         extensions = "Buttons",
         rownames = FALSE
       ) |>

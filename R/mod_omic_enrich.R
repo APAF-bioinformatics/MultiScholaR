@@ -65,11 +65,11 @@ omicEnrichSettingsColumn <- function(ns, config) {
       # Contrast selector
       shiny::selectInput(
         ns("selected_contrast"),
-        "Select Contrast:",
+        "Comparison to display:",
         choices = NULL,
         width = "100%"
       ),
-      shiny::helpText("Choose which DE contrast to analyze"),
+      shiny::helpText("Every comparison is analysed when you press Run. This choice only sets which one is shown."),
 
       shiny::hr(),
 
@@ -188,7 +188,7 @@ omicEnrichSettingsColumn <- function(ns, config) {
       # Download button
       shiny::downloadButton(
         ns("download_enrichment_results"),
-        "Download All Results",
+        "Download results for this comparison (.zip)",
         class = "btn-success",
         width = "100%"
       ),
@@ -386,72 +386,11 @@ omicEnrichServiceTab <- function(service, ns) {
           
           shiny::div(
             style = "background-color: #fef5e7; padding: 10px; border-radius: 5px; margin-bottom: 15px;",
-            shiny::h5("STRING-DB Network Analysis", style = "color: #744210 !important; margin-top: 0;"),
-            shiny::p("Protein-protein interaction network enrichment using STRING database. 
-                     Identifies functional networks and interaction clusters.", 
+            shiny::h5("STRING enrichment", style = "color: #744210 !important; margin-top: 0;"),
+            # DRAFT WORDING FOR THE OWNER (A31): this tab runs nothing; STRING with a key is in the Integration module.
+            shiny::p("STRING enrichment is not run on this tab. To test your proteins with STRING, open the Integration module",
+                     "and use its Enrichment tab with your STRING key.",
                      style = "margin-bottom: 0; color: #744210 !important;")
-          ),
-          
-          # STRING-DB results display
-          shiny::conditionalPanel(
-            condition = sprintf("input['%s'] == 'stringdb'", ns("enrichment_method_tabs")),
-            
-            # Filter controls for STRING-DB
-            shiny::fluidRow(
-              shiny::column(4,
-                shiny::selectInput(
-                  ns("stringdb_ranking_method"),
-                  "Ranking Method:",
-                  choices = list(
-                    "Combined Score" = "combined_score",
-                    "FDR Q-value" = "fdr_qvalue",
-                    "Log2 Fold Change" = "log2fc"
-                  ),
-                  selected = "combined_score"
-                )
-              ),
-              shiny::column(4,
-                shiny::checkboxInput(
-                  ns("stringdb_filter_significant"),
-                  "Filter Significant Only",
-                  value = FALSE
-                )
-              ),
-              shiny::column(4,
-                shiny::numericInput(
-                  ns("stringdb_max_results"),
-                  "Max Results:",
-                  value = 50,
-                  min = 10,
-                  max = 500,
-                  step = 10
-                )
-              )
-            ),
-            
-            shiny::hr(),
-            
-            # [OK] NEW: Add plot display for STRING-DB
-            shiny::fluidRow(
-              shiny::column(12,
-                shiny::h5("Network Plot"),
-                shinyjqui::jqui_resizable(
-                  plotly::plotlyOutput(ns("stringdb_plot"), height = "500px", width = "100%")
-                ),
-                shiny::br()
-              )
-            ),
-            
-            # STRING-DB results table
-            DT::DTOutput(ns("stringdb_results_table")),
-            
-            shiny::br(),
-            
-            # STRING-DB summary stats  
-            shiny::wellPanel(
-              shiny::h5("STRING-DB Network Summary"),
-              shiny::verbatimTextOutput(ns("stringdb_summary_stats"))
-            )
           )
         ))
 }
@@ -469,12 +408,21 @@ mod_omic_enrich_server <- function(id, workflow_data, experiment_paths, omic_typ
   })
 }
 
-#' KIT-449 (KIT-277 I09b). The DRAFT notice of results that are no longer current (the owner sets the final wording).
+#' KIT-449 (KIT-277 I09b). The notice of results that are no longer current (the owner sets the final wording).
 #' @noRd
 omicEnrichResultsNotCurrentNotice <- function() {
-  paste("DRAFT: These enrichment results are no longer current: the organism, the model formula, the table or the",
-    "differential analysis changed after they were made, so they cannot be downloaded. If asked, run the",
-    "differential analysis again, then the enrichment.")
+  paste("These enrichment results are out of date: the organism, the model formula, the table or the",
+    "differential analysis changed after they were made, so they cannot be downloaded. Press Run Enrichment",
+    "Analysis again. If it refuses, run the differential analysis again first.")
+}
+
+#' The message when an enrichment run finishes: the run covers every comparison; the selection only sets which is shown (A30).
+#' @param selected The comparison on screen. @param results The run's results, one entry per comparison.
+#' @noRd
+omicEnrichCompletedText <- function(selected, results) {
+  n <- length(results)
+  paste0(if (n) sprintf("Enrichment finished for all %d comparison%s.", n, if (n == 1L) "" else "s") else "Enrichment finished.",
+    " Showing: ", selected, ".")
 }
 
 #' KIT-449 (KIT-277 I09b). Whether the results the tab shows are no longer current: KIT-216's currency rule, as the Open's
@@ -790,7 +738,7 @@ runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, con
   tab$current_s4_object <- tab$da_results_data$source
   if (completed) {
     ran(parameters) # KIT-115 (A107-09)
-    shiny::showNotification(paste("Enrichment analysis completed successfully for contrast:", input$selected_contrast),
+    shiny::showNotification(omicEnrichCompletedText(input$selected_contrast, tab$all_enrichment_results),
       type = "message", duration = 5)
     cat("=== ENRICHMENT ANALYSIS COMPLETED ===\n")
   }

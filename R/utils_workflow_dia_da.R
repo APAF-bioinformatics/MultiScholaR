@@ -454,7 +454,7 @@ generateDIAReferenceHeatmap <- function(manifest, contrast, parameters, color_sc
         c(parameters, list(result = selected$tables$da_proteins_long$entity_id)))
     hit <- resolveSavedWorkflowEntity(manager$.context$store, "scientific_product", identity)
     if (identical(hit$status, "hit")) return(renderProtDAHeatmapProduct(hit$value$value,
-        color_scheme, show_gene_names, show_dendrogram))
+        color_scheme, show_gene_names, show_dendrogram, parameters$scale_data))
     result_scope <- newWorkflowTableReadScope(manager$.context$store, selected$tables$da_proteins_long)
     on.exit(releaseWorkflowTableReadScope(result_scope), add = TRUE)
     assertWorkflowPhysicalTableScope(result_scope)
@@ -497,7 +497,7 @@ generateDIAReferenceHeatmap <- function(manifest, contrast, parameters, color_sc
         newSavedWorkflowScientificProduct(product, "dia-heatmap-clustering"),
         basename(tempfile("dia-heatmap-")), identity, "scientific_product")
     rootDIAProduct(manager, reference, list(manifest$source, selected$tables$da_proteins_long))
-    renderProtDAHeatmapProduct(product, color_scheme, show_gene_names, show_dendrogram)
+    renderProtDAHeatmapProduct(product, color_scheme, show_gene_names, show_dendrogram, parameters$scale_data)
 }
 
 #' Resolve one contrast's saved tables or display products for an output consumer.

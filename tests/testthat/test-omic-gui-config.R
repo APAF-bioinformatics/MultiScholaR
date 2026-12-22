@@ -1373,6 +1373,8 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
     expect_identical(trx$texts[c("status_ready", "status_waiting")], rep("Ready. The analysis runs on the normalised counts.", 2) |>
         stats::setNames(c("status_ready", "status_waiting")))
     expect_identical(prot$texts, c(status_waiting = "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
+        status_not_ready = "[NOT READY] No data is loaded yet.\nFinish the Normalization tab, then come back here.",
+        status_ready_n = "[READY] %d comparison(s) will be tested.\nPress 'Run DA Analysis' to start.",
         contrasts_none = "No contrasts available.\nComplete normalization and\ncorrelation filtering first."))
     expect_null(prot$status_text)
     # GUI audit R5, item 4 (P-26): proteomics downloads its long results table as CSV, named as the feature omics' (was

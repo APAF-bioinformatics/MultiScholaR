@@ -148,16 +148,13 @@ omicEnrichW1FrozenUi <- list(
         "enrichment_analysis-gprofiler_direction_filter", "enrichment_analysis-organism_taxid",
         "enrichment_analysis-q_cutoff", "enrichment_analysis-run_enrichment_analysis",
         "enrichment_analysis-selected_contrast", "enrichment_analysis-significance_rule",
-        "enrichment_analysis-stringdb_filter_significant", "enrichment_analysis-stringdb_max_results",
-        "enrichment_analysis-stringdb_ranking_method", "enrichment_analysis-up_cutoff"),
+        "enrichment_analysis-up_cutoff"),
     outputs = c(
         "enrichment_analysis-analysis_method_display", "enrichment_analysis-clusterprofiler_plot",
         "enrichment_analysis-clusterprofiler_results_table",
         "enrichment_analysis-clusterprofiler_summary_stats", "enrichment_analysis-contrasts_display",
         "enrichment_analysis-enrichment_status", "enrichment_analysis-gprofiler_plot",
-        "enrichment_analysis-gprofiler_results_table", "enrichment_analysis-gprofiler_summary_stats",
-        "enrichment_analysis-stringdb_plot", "enrichment_analysis-stringdb_results_table",
-        "enrichment_analysis-stringdb_summary_stats"),
+        "enrichment_analysis-gprofiler_results_table", "enrichment_analysis-gprofiler_summary_stats"),
     testids = character(0),
     tabs = c("gprofiler2", "clusterprofiler", "stringdb"),
     labels = c(
@@ -172,14 +169,11 @@ omicEnrichW1FrozenUi <- list(
         `enrichment_analysis-gprofiler_direction_filter` = "Direction:",
         `enrichment_analysis-organism_taxid` = "Organism Taxon ID:",
         `enrichment_analysis-q_cutoff` = "Significance cutoff:",
-        `enrichment_analysis-selected_contrast` = "Select Contrast:",
+        `enrichment_analysis-selected_contrast` = "Comparison to display:",
         `enrichment_analysis-significance_rule` = "Significance rule (clusterProfiler route):",
-        `enrichment_analysis-stringdb_filter_significant` = "Filter Significant Only",
-        `enrichment_analysis-stringdb_max_results` = "Max Results:",
-        `enrichment_analysis-stringdb_ranking_method` = "Ranking Method:",
         `enrichment_analysis-up_cutoff` = "Up Log2FC Cutoff:"),
     help = c(
-        "Choose which DE contrast to analyze", "Minimum log2 fold change for up-regulated genes",
+        "Every comparison is analysed when you press Run. This choice only sets which one is shown.", "Minimum log2 fold change for up-regulated genes",
         "Minimum log2 fold change for down-regulated genes",
         "Features with a differential-abundance value below this value (on the column that decided significance) form the up and down lists; a term is called significant when its adjusted value (below) is below it.",
         "Used for organisms outside g:Profiler's 13 (the clusterProfiler route); g:Profiler applies its own correction.",
@@ -201,9 +195,7 @@ omicEnrichW1FrozenUi <- list(
         `enrichment_analysis-selected_contrast` = character(0),
         `enrichment_analysis-significance_rule` = c(
             "bh_whole_family=Benjamini-Hochberg over every term of 10 to 500 tested proteins (default) selected",
-            "qvalue=Storey q-value over the terms with at least one listed protein (as in earlier versions)"),
-        `enrichment_analysis-stringdb_ranking_method` = c(
-            "combined_score=Combined Score selected", "fdr_qvalue=FDR Q-value", "log2fc=Log2 Fold Change")),
+            "qvalue=Storey q-value over the terms with at least one listed protein (as in earlier versions)")),
     defaults = c(
         `enrichment_analysis-annotation_source` = "uniprot",
         `enrichment_analysis-clusterprofiler_direction_filter` = "all",
@@ -212,9 +204,6 @@ omicEnrichW1FrozenUi <- list(
         `enrichment_analysis-gprofiler_direction_filter` = "all",
         `enrichment_analysis-organism_taxid` = "9606", `enrichment_analysis-q_cutoff` = "0.05",
         `enrichment_analysis-significance_rule` = "bh_whole_family",
-        `enrichment_analysis-stringdb_filter_significant` = "FALSE",
-        `enrichment_analysis-stringdb_max_results` = "50",
-        `enrichment_analysis-stringdb_ranking_method` = "combined_score",
         `enrichment_analysis-up_cutoff` = "0"))
 # OMIC_ENRICH_FROZEN_UI_END
 
@@ -853,7 +842,7 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -899,7 +888,7 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -969,7 +958,7 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -1003,7 +992,7 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -1037,12 +1026,12 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nContrast: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
+            enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n\n[OK] Results saved to workflow state",
             gprofiler_plot = "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
             gprofiler_results_table = "<text> 258d7618d36e652109d22e91f0603cfc38c88bf23edde3410223c5e50ed4711f",
             gprofiler_summary_stats = "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\n\nResults displayed in table below.",
@@ -1052,7 +1041,7 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
         notes = c(
             "[default NULL enrichment_working] Running enrichment analysis...",
         "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 4 genes in your significant list, 0 of 6 genes tested).", # VAL-1204
-            "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A",
+            "[message 5 -] Enrichment finished for all 1 comparison. Showing: B_vs_A.",
             "remove enrichment_working"),
         updates = character(0),
         progress = c(
@@ -1135,12 +1124,12 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nContrast: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
+            enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n\n[OK] Results saved to workflow state",
             gprofiler_plot = "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
             gprofiler_results_table = "<text> 258d7618d36e652109d22e91f0603cfc38c88bf23edde3410223c5e50ed4711f",
             gprofiler_summary_stats = "Showing 5 up-regulated pathways\n\nResults displayed in table below.",
@@ -1169,12 +1158,12 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nContrast: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
+            enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n\n[OK] Results saved to workflow state",
             gprofiler_plot = "<text> 2298435056ffd0ee14d729802221eae1cd2986822050d9ab20040d2ab90a9a5b",
             gprofiler_results_table = "<text> 258d7618d36e652109d22e91f0603cfc38c88bf23edde3410223c5e50ed4711f",
             gprofiler_summary_stats = "Showing 5 down-regulated pathways\n\nResults displayed in table below.",
@@ -1203,12 +1192,12 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nContrast: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
+            enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n\n[OK] Results saved to workflow state",
             gprofiler_plot = "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
             gprofiler_results_table = "<text> 258d7618d36e652109d22e91f0603cfc38c88bf23edde3410223c5e50ed4711f",
             gprofiler_summary_stats = "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\n\nResults displayed in table below.",
@@ -1237,12 +1226,12 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nContrast: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
+            enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n\n[OK] Results saved to workflow state",
             gprofiler_plot = "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
             gprofiler_results_table = "<text> 258d7618d36e652109d22e91f0603cfc38c88bf23edde3410223c5e50ed4711f",
             gprofiler_summary_stats = "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\n\nResults displayed in table below.",
@@ -1277,7 +1266,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -1323,7 +1312,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -1393,7 +1382,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -1472,7 +1461,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             clusterprofiler_results_table = "<text> f30b2e0be6ce4389129c8badc9e79a89c56d017116ba48b18b1f42ba73954083",
             clusterprofiler_summary_stats = "Total GO terms: 6\nUp-regulated: 3\nDown-regulated: 3\n\nResults displayed in table below.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[OK] Analysis Complete\n\nMethod: clusterprofiler\n\nContrast: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nSignificance: Benjamini-Hochberg over every term of 10 to 500 tested proteins (default)\n\nOrganism: Taxon ID 999999\n\n\nResults Available:\n* gprofiler2: 0 terms\n* clusterProfileR: 6 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
+            enrichment_status = "[OK] Analysis Complete\n\nMethod: clusterprofiler\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nSignificance: Benjamini-Hochberg over every term of 10 to 500 tested proteins (default)\n\nOrganism: Taxon ID 999999\n\n\nResults Available:\n* gprofiler2: 0 terms\n* clusterProfileR: 6 terms\n\n[OK] Results saved to workflow state",
             gprofiler_plot = "<text> a6d285083d30b88bb27483536326613cc71189d7ef8563ed2657465fe8bb6d22",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available.",
@@ -1482,7 +1471,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
         notes = c(
             "[default NULL enrichment_working] Running enrichment analysis...",
             "[warning 8 -] For this organism, terms are called significant by the Benjamini-Hochberg adjusted p-value over every term of 10 to 500 tested proteins. The selected correction, gSCS, applies to g:Profiler only and was not used.",
-            "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A",
+            "[message 5 -] Enrichment finished for all 1 comparison. Showing: B_vs_A.",
             "remove enrichment_working"),
         updates = character(0),
         progress = c(
@@ -1571,7 +1560,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             clusterprofiler_results_table = "<text> f30b2e0be6ce4389129c8badc9e79a89c56d017116ba48b18b1f42ba73954083",
             clusterprofiler_summary_stats = "Showing 3 up-regulated GO terms\n\nResults displayed in table below.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[OK] Analysis Complete\n\nMethod: clusterprofiler\n\nContrast: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nSignificance: Benjamini-Hochberg over every term of 10 to 500 tested proteins (default)\n\nOrganism: Taxon ID 999999\n\n\nResults Available:\n* gprofiler2: 0 terms\n* clusterProfileR: 6 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
+            enrichment_status = "[OK] Analysis Complete\n\nMethod: clusterprofiler\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nSignificance: Benjamini-Hochberg over every term of 10 to 500 tested proteins (default)\n\nOrganism: Taxon ID 999999\n\n\nResults Available:\n* gprofiler2: 0 terms\n* clusterProfileR: 6 terms\n\n[OK] Results saved to workflow state",
             gprofiler_plot = "<text> a6d285083d30b88bb27483536326613cc71189d7ef8563ed2657465fe8bb6d22",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available.",
@@ -1605,7 +1594,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             clusterprofiler_results_table = "<text> f30b2e0be6ce4389129c8badc9e79a89c56d017116ba48b18b1f42ba73954083",
             clusterprofiler_summary_stats = "Showing 3 down-regulated GO terms\n\nResults displayed in table below.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[OK] Analysis Complete\n\nMethod: clusterprofiler\n\nContrast: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nSignificance: Benjamini-Hochberg over every term of 10 to 500 tested proteins (default)\n\nOrganism: Taxon ID 999999\n\n\nResults Available:\n* gprofiler2: 0 terms\n* clusterProfileR: 6 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
+            enrichment_status = "[OK] Analysis Complete\n\nMethod: clusterprofiler\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nSignificance: Benjamini-Hochberg over every term of 10 to 500 tested proteins (default)\n\nOrganism: Taxon ID 999999\n\n\nResults Available:\n* gprofiler2: 0 terms\n* clusterProfileR: 6 terms\n\n[OK] Results saved to workflow state",
             gprofiler_plot = "<text> a6d285083d30b88bb27483536326613cc71189d7ef8563ed2657465fe8bb6d22",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available.",
@@ -1639,7 +1628,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             clusterprofiler_results_table = "<text> f30b2e0be6ce4389129c8badc9e79a89c56d017116ba48b18b1f42ba73954083",
             clusterprofiler_summary_stats = "Total GO terms: 6\nUp-regulated: 3\nDown-regulated: 3\n\nResults displayed in table below.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[OK] Analysis Complete\n\nMethod: clusterprofiler\n\nContrast: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nSignificance: Benjamini-Hochberg over every term of 10 to 500 tested proteins (default)\n\nOrganism: Taxon ID 999999\n\n\nResults Available:\n* gprofiler2: 0 terms\n* clusterProfileR: 6 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
+            enrichment_status = "[OK] Analysis Complete\n\nMethod: clusterprofiler\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nSignificance: Benjamini-Hochberg over every term of 10 to 500 tested proteins (default)\n\nOrganism: Taxon ID 999999\n\n\nResults Available:\n* gprofiler2: 0 terms\n* clusterProfileR: 6 terms\n\n[OK] Results saved to workflow state",
             gprofiler_plot = "<text> a6d285083d30b88bb27483536326613cc71189d7ef8563ed2657465fe8bb6d22",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available.",
@@ -1673,7 +1662,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             clusterprofiler_results_table = "<text> f30b2e0be6ce4389129c8badc9e79a89c56d017116ba48b18b1f42ba73954083",
             clusterprofiler_summary_stats = "Total GO terms: 6\nUp-regulated: 3\nDown-regulated: 3\n\nResults displayed in table below.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[OK] Analysis Complete\n\nMethod: clusterprofiler\n\nContrast: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nSignificance: Benjamini-Hochberg over every term of 10 to 500 tested proteins (default)\n\nOrganism: Taxon ID 999999\n\n\nResults Available:\n* gprofiler2: 0 terms\n* clusterProfileR: 6 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
+            enrichment_status = "[OK] Analysis Complete\n\nMethod: clusterprofiler\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nSignificance: Benjamini-Hochberg over every term of 10 to 500 tested proteins (default)\n\nOrganism: Taxon ID 999999\n\n\nResults Available:\n* gprofiler2: 0 terms\n* clusterProfileR: 6 terms\n\n[OK] Results saved to workflow state",
             gprofiler_plot = "<text> a6d285083d30b88bb27483536326613cc71189d7ef8563ed2657465fe8bb6d22",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available.",
@@ -1708,7 +1697,7 @@ omicEnrichW1Frozen[["kernel_gprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -1780,7 +1769,7 @@ omicEnrichW1Frozen[["kernel_gprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -1814,7 +1803,7 @@ omicEnrichW1Frozen[["kernel_gprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -1848,12 +1837,12 @@ omicEnrichW1Frozen[["kernel_gprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<text> e29b944ad1405722099a5372cd3b0804915eb7931c9b3c3f5e9a54e6b9731948",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.\nUp-regulated: 3 proteins could be tested in this list. A result from a list this small rests on one to four proteins and may be unstable.\nDown-regulated: 1 protein could be tested in this list. A result from a list this small rests on one to four proteins and may be unstable.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nContrast: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
+            enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n\n[OK] Results saved to workflow state",
             gprofiler_plot = "<text> e29b944ad1405722099a5372cd3b0804915eb7931c9b3c3f5e9a54e6b9731948",
             gprofiler_results_table = "<text> ef47d5f9e9ef452a020dd04eb12485a66164fc491df0f831771dbff4dcecfda2",
             gprofiler_summary_stats = "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\nUp-regulated: 3 proteins could be tested in this list. A result from a list this small rests on one to four proteins and may be unstable.\nDown-regulated: 1 protein could be tested in this list. A result from a list this small rests on one to four proteins and may be unstable.\n\nResults displayed in table below.",
@@ -1863,7 +1852,7 @@ omicEnrichW1Frozen[["kernel_gprofiler"]] <- list(
         notes = c(
             "[default NULL enrichment_working] Running enrichment analysis...",
         "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 4 genes in your significant list, 0 of 6 genes tested).", # VAL-1204
-            "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A",
+            "[message 5 -] Enrichment finished for all 1 comparison. Showing: B_vs_A.",
             "remove enrichment_working"),
         updates = character(0),
         progress = c(
@@ -1955,7 +1944,7 @@ omicEnrichW1Frozen[["kernel_clusterprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -2027,7 +2016,7 @@ omicEnrichW1Frozen[["kernel_clusterprofiler"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -2106,7 +2095,7 @@ omicEnrichW1Frozen[["kernel_clusterprofiler"]] <- list(
             clusterprofiler_results_table = "<text> df4429afb7198599ba09e7101d22eb4a422dd839e3db2f8fce6ebece1b157aa4",
             clusterprofiler_summary_stats = "Total GO terms: 6\nUp-regulated: 3\nDown-regulated: 3\n\nResults displayed in table below.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[OK] Analysis Complete\n\nMethod: clusterprofiler\n\nContrast: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nSignificance: Benjamini-Hochberg over every term of 10 to 500 tested proteins (default)\n\nOrganism: Taxon ID 999999\n\n\nResults Available:\n* gprofiler2: 0 terms\n* clusterProfileR: 6 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
+            enrichment_status = "[OK] Analysis Complete\n\nMethod: clusterprofiler\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nSignificance: Benjamini-Hochberg over every term of 10 to 500 tested proteins (default)\n\nOrganism: Taxon ID 999999\n\n\nResults Available:\n* gprofiler2: 0 terms\n* clusterProfileR: 6 terms\n\n[OK] Results saved to workflow state",
             gprofiler_plot = "<text> 2825c92f301db45a95d71909556546f8c6ebd8881fa407a4cf7c1752dbbb1aed",
             gprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             gprofiler_summary_stats = "No gprofiler2 results available.",
@@ -2118,7 +2107,7 @@ omicEnrichW1Frozen[["kernel_clusterprofiler"]] <- list(
             "[warning 8 -] For this organism, terms are called significant by the Benjamini-Hochberg adjusted p-value over every term of 10 to 500 tested proteins. The selected correction, gSCS, applies to g:Profiler only and was not used.",
             "[message NULL -] In comparison B_vs_A, 0 of 6 tested proteins (0.0 percent) have a Gene Ontology annotation and make up the background; the other proteins were left out of the lists and the background. The results describe these annotated proteins only.",
             "[warning NULL -] In comparison B_vs_A, only 0.0 percent of the tested proteins have a Gene Ontology annotation. The results describe these annotated proteins only, which are not a random sample of the genome. UniProt files some genes under a strain, so try the strain's taxon in the Taxon field.",
-            "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A",
+            "[message 5 -] Enrichment finished for all 1 comparison. Showing: B_vs_A.",
             "remove enrichment_working"),
         updates = character(0),
         progress = c(
@@ -2210,7 +2199,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -2282,7 +2271,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -2316,7 +2305,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -2350,12 +2339,12 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nContrast: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
+            enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n\n[OK] Results saved to workflow state",
             gprofiler_plot = "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
             gprofiler_results_table = "<text> 258d7618d36e652109d22e91f0603cfc38c88bf23edde3410223c5e50ed4711f",
             gprofiler_summary_stats = "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\n\nResults displayed in table below.",
@@ -2366,7 +2355,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             "[default NULL enrichment_working] Running enrichment analysis...",
             "[warning 8 -] Multi-species filtering enabled but no organism mapping available. Proceeding without filtering.",
         "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 4 genes in your significant list, 0 of 6 genes tested).", # VAL-1204
-            "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A",
+            "[message 5 -] Enrichment finished for all 1 comparison. Showing: B_vs_A.",
             "remove enrichment_working"),
         updates = character(0),
         progress = c(
@@ -2450,7 +2439,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -2522,7 +2511,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -2556,7 +2545,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -2590,7 +2579,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -2624,12 +2613,12 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nContrast: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
+            enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n\n[OK] Results saved to workflow state",
             gprofiler_plot = "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
             gprofiler_results_table = "<text> 258d7618d36e652109d22e91f0603cfc38c88bf23edde3410223c5e50ed4711f",
             gprofiler_summary_stats = "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\n\nResults displayed in table below.",
@@ -2639,7 +2628,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
         notes = c(
             "[default NULL enrichment_working] Running enrichment analysis...",
         "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 0 genes in your significant list, 0 of 0 genes tested).", # VAL-1204
-            "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A",
+            "[message 5 -] Enrichment finished for all 1 comparison. Showing: B_vs_A.",
             "remove enrichment_working"),
         updates = character(0),
         progress = c(
@@ -2725,7 +2714,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -2771,7 +2760,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -2806,7 +2795,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -2876,7 +2865,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -2910,7 +2899,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -2991,7 +2980,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -3063,7 +3052,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -3097,7 +3086,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -3144,7 +3133,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -3216,7 +3205,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -3250,7 +3239,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -3308,7 +3297,7 @@ omicEnrichW1Frozen[["restore"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -3380,7 +3369,7 @@ omicEnrichW1Frozen[["restore"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -3414,7 +3403,7 @@ omicEnrichW1Frozen[["restore"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -3448,12 +3437,12 @@ omicEnrichW1Frozen[["restore"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nContrast: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
+            enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n\n[OK] Results saved to workflow state",
             gprofiler_plot = "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
             gprofiler_results_table = "<text> 258d7618d36e652109d22e91f0603cfc38c88bf23edde3410223c5e50ed4711f",
             gprofiler_summary_stats = "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\n\nResults displayed in table below.",
@@ -3463,7 +3452,7 @@ omicEnrichW1Frozen[["restore"]] <- list(
         notes = c(
             "[default NULL enrichment_working] Running enrichment analysis...",
         "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 4 genes in your significant list, 0 of 6 genes tested).", # VAL-1204
-            "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A",
+            "[message 5 -] Enrichment finished for all 1 comparison. Showing: B_vs_A.",
             "remove enrichment_working"),
         updates = character(0),
         progress = c(
@@ -3546,12 +3535,12 @@ omicEnrichW1Frozen[["restore"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
-            enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nContrast: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
+            enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n\n[OK] Results saved to workflow state",
             gprofiler_plot = "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
             gprofiler_results_table = "<text> 258d7618d36e652109d22e91f0603cfc38c88bf23edde3410223c5e50ed4711f",
             gprofiler_summary_stats = "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\n\nResults displayed in table below.",
@@ -3588,7 +3577,7 @@ omicEnrichW1Frozen[["prefill"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Homo sapiens\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -3634,7 +3623,7 @@ omicEnrichW1Frozen[["prefill"]] <- list(
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats",
             "stringdb_plot", "stringdb_results_table", "stringdb_summary_stats"),
         values = c(
-            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Mus musculus\n All enrichment methods available",
+            analysis_method_display = "[OK] SUPPORTED ORGANISM\n Method: gprofiler2\n Species: Mus musculus\n g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.",
             clusterprofiler_plot = "<req>",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -4273,7 +4262,7 @@ test_that("(R3, P-07) a Run with the organism filter applied completes on the ta
     expect_identical(seen$run$errors, character())
     expect_identical(seen$run$notes, c("[default NULL enrichment_working] Running enrichment analysis...",
         "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 3 genes in your significant list, 0 of 3 genes tested).", # VAL-1204
-        "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A", "remove enrichment_working"))
+        "[message 5 -] Enrichment finished for all 1 comparison. Showing: B_vs_A.", "remove enrichment_working"))
     expect_identical(seen$run$history, "<unchanged>") # KIT-216 (VAL-175; r1.4, F06): the history is left as it was
     expect_identical(omicEnrichR3Filter(seen$run), c(enabled = "TRUE", filter_applied = "TRUE", target_taxon_id = "9606",
         proteins_before = "6", proteins_after = "3", proteins_removed = "3"))
@@ -4369,7 +4358,7 @@ test_that("(R3, A107-03) a clusterProfiler run records the correction it applied
         # KIT-432 B2: the coverage notices of the run (0 of the 6 fixture proteins are annotated; no refusal, V4)
         paste("[message NULL -]", "In comparison B_vs_A, 0 of 6 tested proteins (0.0 percent) have a Gene Ontology annotation and make up the background; the other proteins were left out of the lists and the background. The results describe these annotated proteins only."),
         paste("[warning NULL -]", "In comparison B_vs_A, only 0.0 percent of the tested proteins have a Gene Ontology annotation. The results describe these annotated proteins only, which are not a random sample of the genome. UniProt files some genes under a strain, so try the strain's taxon in the Taxon field."),
-        "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A", "remove enrichment_working"))
+        "[message 5 -] Enrichment finished for all 1 comparison. Showing: B_vs_A.", "remove enrichment_working"))
 })
 
 test_that("(R3, A107-03) a g:Profiler run records the selected correction and shows no notice", {
@@ -4421,7 +4410,7 @@ test_that("(R3, A107-04) a service that answers with no significant terms comple
         run = omicEnrichR3RunWithGost(function(...) NULL, 1L))), live = TRUE)
     expect_identical(seen$run$notes, c("[default NULL enrichment_working] Running enrichment analysis...",
         "[message NULL -] No gene names came from the FASTA file (comparison B_vs_A: 0 of 4 genes in your significant list, 0 of 6 genes tested).", # VAL-1204
-        "[message 5 -] Enrichment analysis completed successfully for contrast: B_vs_A", "remove enrichment_working"))
+        "[message 5 -] Enrichment finished for all 1 comparison. Showing: B_vs_A.", "remove enrichment_working"))
     expect_identical(seen$run$history, "<unchanged>") # KIT-216 (VAL-175; r1.4, F06): the history is left as it was
     # `gost` reports its database version with a result only, so a run of no terms names no service version.
     expect_identical(seen$run$product[["service"]], "unavailable")
