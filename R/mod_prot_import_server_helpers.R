@@ -200,6 +200,18 @@ registerProtImportOutputs <- function(
   })
 
   output$import_status <- renderUiFn({
+    # After an import the route is fixed for the project: say so, and lock the choice.
+    route_note <- NULL
+    if (!is.null(workflowData$data_tbl)) {
+      route <- tryCatch(workflowData$state_manager$workflow_type, error = function(e) NULL)
+      route_name <- if (identical(route, "DIA_LIMPA")) "limpa" else if (identical(route, "DIA")) "Standard" else NULL
+      tryCatch(shinyjs::disable("dia_route"), error = function(e) NULL)
+      route_note <- paste0(
+        if (!is.null(route_name)) paste0("This project was imported on the ", route_name, " route and keeps it.")
+        else "This project was imported and keeps its route.",
+        " To use the other route, go to Home, press Start Analysis and give a new experiment label."
+      )
+    }
     buildStatusUiFn(
       isProcessing = localData$processing,
       dataTbl = workflowData$data_tbl,
@@ -207,23 +219,8 @@ registerProtImportOutputs <- function(
       dataType = workflowData$data_type,
       waitingForOrganism = localData$waiting_for_organism_selection,
       organismUnconfirmed = localData$organism_unconfirmed,
-      importError = localData$import_error
-    )
-  })
-
-  # After an import the route is fixed for the project: say so, and lock the choice.
-  output$route_fixed_note <- renderUiFn({
-    if (is.null(workflowData$data_tbl)) {
-      return(NULL)
-    }
-    route <- tryCatch(workflowData$state_manager$workflow_type, error = function(e) NULL)
-    route_name <- if (identical(route, "DIA_LIMPA")) "limpa" else if (identical(route, "DIA")) "Standard" else NULL
-    tryCatch(shinyjs::disable("dia_route"), error = function(e) NULL)
-    shiny::tags$div(
-      class = "alert alert-info",
-      if (!is.null(route_name)) paste0("This project was imported on the ", route_name, " route and keeps it.")
-      else "This project was imported and keeps its route.",
-      " To use the other route, go to Home, press Start Analysis and give a new experiment label."
+      importError = localData$import_error,
+      routeNote = route_note
     )
   })
 
@@ -345,7 +342,7 @@ registerProtImportObservers <- function(
     fasta_path <- fastaPathReactive()
     format <- activeFormatReactive()
     # A file whose format could not be told is not imported until the user chooses the format.
-    if (identical(format, "unknown")) {
+    if (identical(input$format_override, "auto") && identical(format, "unknown")) {
       localData$import_error <- PROT_IMPORT_UNKNOWN_FORMAT_TEXT
       return(invisible(NULL))
     }

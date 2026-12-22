@@ -66,7 +66,6 @@ protImportPanelUi <- function(ns, config) {
                         choices = import$route_choice,
                         selected = import$default_route, inline = FALSE),
             shiny::helpText("After an import the route is fixed for the project. To use the other route, start a new project from Home with a new experiment label."),
-            shiny::uiOutput(ns("route_fixed_note")),
             
             shiny::h4(import$help[["fasta"]]),
             # KIT-390 (DRAFT; owner sets the final wording)

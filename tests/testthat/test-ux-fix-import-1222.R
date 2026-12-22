@@ -18,9 +18,9 @@ test_that("A13: the overwrite window and its confirmation name what is deleted",
 })
 
 test_that("A16: a stopped import stays on the page with its reason", {
-  html <- as.character(buildProtImportStatusUi(FALSE, NULL, NULL, NULL, importError = protImportStoppedText("Unsupported format: ")))
+  html <- as.character(buildProtImportStatusUi(FALSE, NULL, NULL, NULL, importError = protImportStoppedText("The file has no protein column")))
   expect_match(html, "alert-danger")
-  expect_match(html, "The import stopped: Unsupported format: . Nothing was imported.", fixed = TRUE)
+  expect_match(html, "The import stopped: The file has no protein column. Nothing was imported.", fixed = TRUE)
   expect_null(buildProtImportStatusUi(FALSE, NULL, NULL, NULL))
 
   local_data <- list2env(list())
@@ -45,7 +45,7 @@ test_that("A15: a refused route change keeps the existing import and says what t
   runProtImportProcessingSafely(
     runProcessing = function() cli::cli_abort("reset the project before changing the route of an on-disk session",
       class = c("workflow_route_fixed", "saved_entity_scope")),
-    workflowData = workflow_data, localData = local_data, logError = function(...) NULL
+    workflowData = workflow_data, localData = local_data, logError = function(...) NULL, removeModal = function() NULL
   )
   expect_false(is.null(workflow_data$data_tbl))
   expect_match(local_data$import_error, "go to Home, press Start Analysis and give a new experiment label")

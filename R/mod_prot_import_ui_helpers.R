@@ -10,7 +10,7 @@ PROT_IMPORT_ORGANISM_CANCELLED_ID <- "prot_import_organism_cancelled"
 PROT_IMPORT_UNKNOWN_FORMAT_TEXT <- "Choose the format of your file under 'Override detected format' before importing."
 
 buildProtImportStatusUi <- function(isProcessing, dataTbl, dataFormat, dataType, waitingForOrganism = FALSE,
-                                    organismUnconfirmed = FALSE, importError = NULL) {
+                                    organismUnconfirmed = FALSE, importError = NULL, routeNote = NULL) {
   errorBox <- if (!is.null(importError)) shiny::tags$div(class = "alert alert-danger", importError)
 
   if (isProcessing) {
@@ -37,7 +37,7 @@ buildProtImportStatusUi <- function(isProcessing, dataTbl, dataFormat, dataType,
       paste("Format:", dataFormat, "| Type:", dataType),
       shiny::tags$br(),
       OMIC_IMPORT_NEXT_STEP_TEXT # KIT-385 (DRAFT)
-    )))
+    ), if (!is.null(routeNote)) shiny::tags$div(class = "alert alert-info", routeNote)))
   }
 
   errorBox
