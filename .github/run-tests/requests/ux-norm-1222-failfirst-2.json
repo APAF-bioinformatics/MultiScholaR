@@ -1,0 +1,22 @@
+{
+  "requested_by": "UX package norm, second fail-first including V-14 and V-15 tests, on the base code",
+  "label": "ux-norm-1222-failfirst-2",
+  "package_commit": "38dc659b850e71f58d7082880947e320740162ba",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-norm-1222.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
