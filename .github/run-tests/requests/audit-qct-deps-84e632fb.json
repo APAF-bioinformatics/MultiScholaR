@@ -1,0 +1,53 @@
+{
+  "requested_by": "Independent audit of UX fix package qc-text (A44 shell change and QC text changes): dependents not run on head; head 84e632fb vs base 813dd13e",
+  "label": "audit qc-text: unrun dependents of mod_omic_qc.R and changed QC UIs, plus other-omics gui-entry",
+  "package_commit": "84e632fb68d8a75d72a1fb14c7027f23d39ba626",
+  "base_commit": "813dd13ebb8baf2328b59766f37cdfadbade8f0d",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-omic-qc-module.R",
+    "test-prot-qc-coordinator-direct-shared.R",
+    "test-workflow-server-shared.R",
+    "test-module-ui-wrapper-direct-shared.R",
+    "test-module-ci-trx-qc.R",
+    "test-module-ci-lipid-qc.R",
+    "test-module-ci-metab-qc.R",
+    "test-module-ci-trx-app.R",
+    "test-lipid-01b-qc-module-contracts.R",
+    "test-lipid-01j-qc-orchestrator-shared.R",
+    "test-metab-01w-qc-orchestrator-shared.R",
+    "test-prot-02c-qc-peptide-intensity-shared.R",
+    "test-prot-02d-qc-protein-intensity-shared.R",
+    "test-prot-02e-qc-protein-cleanup-shared.R",
+    "test-prot-02f-qc-protein-rollup-shared.R",
+    "test-prot-02k-qc-peptide-impute-shared.R",
+    "test-prot-02l-qc-protein-dedup-shared.R",
+    "test-prot-qc-peptide-methods-direct-shared.R",
+    "test-kit129-run-path.R",
+    "test-kit342-app-shell.R",
+    "test-kit373-setup-busy.R",
+    "test-kit380-chooser-paths.R",
+    "test-kit390-uniprot-notice.R",
+    "test-omic-gui-config.R",
+    "test-workflow-execution-launch-record.R"
+  ],
+  "shards": 10,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-lipidomics.R": 120,
+    "test-gui-entry-metabolomics.R": 120,
+    "test-gui-entry-transcriptomics.R": 120
+  },
+  "extra_packages": [
+    "shinytest2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
