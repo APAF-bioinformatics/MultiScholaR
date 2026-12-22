@@ -50,7 +50,7 @@ test_that("A7 and A19 the page words match what the code does", {
   expect_match(html, "New group label (for example KO, WT, Control):", fixed = TRUE)
   expect_false(grepl("Genotype", html, fixed = TRUE))
   expect_false(grepl("End = 1: Text after the last underscore", html, fixed = TRUE))
-  expect_match(html, "Start = 2 and End = 3", fixed = TRUE)
+  expect_match(html, "first part 2 and last part 3", fixed = TRUE)
   expect_identical(unname(extract_experiment("SampleA_T1_Rep1", mode = "range", start = 2, end = 3)), "T1_Rep1")
 })
 
