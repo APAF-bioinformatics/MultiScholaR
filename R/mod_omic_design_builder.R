@@ -284,7 +284,7 @@ omicsDesignDiaLongAdapter <- function() {
             registerProtDesignInitialStateSyncObserver(input, session, initialState, dataTbl,
                 designMatrix = state$design_matrix, dataClnReactive = state$data_cln, groups = state$groups,
                 factors = state$factors, contrasts = state$contrasts, removedSamples = state$removed_samples,
-                resultRv = state$result)
+                resultRv = state$result, resetAllTick = state$reset_all_tick)
             registerProtDesignCheckpointReader(input, session, state)
         },
         scope = function(operation) withDIAStateScope(getDIAActiveManager(), operation),
@@ -458,11 +458,13 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
         factors <- shiny::reactiveVal()
         contrasts <- shiny::reactiveVal()
         removed_samples <- shiny::reactiveVal(character(0))
+        # Bumped by a confirmed reset of everything: the initial state is rebuilt then, never on the Reset click.
+        reset_all_tick <- shiny::reactiveVal(0L)
 
         registerOmicsDesignBuilderObservers(input, output, session, data_tbl, initial_state, column_mapping,
             config_list, list(design_matrix = design_matrix, data_cln = data_cln_reactive,
                 sample_names = sample_names_reactive, groups = groups, factors = factors, contrasts = contrasts,
-                removed_samples = removed_samples, result = result_rv,
+                removed_samples = removed_samples, result = result_rv, reset_all_tick = reset_all_tick,
                 tech_rep_selection_clear = shiny::reactiveVal(FALSE),
                 selected_runs_clear = shiny::reactiveVal(FALSE),
                 factor_selects_clear = shiny::reactiveVal(FALSE), # KIT-445 item 7: the three factor boxes after an Assign
@@ -551,6 +553,8 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
         adapter$reset(scope, initialState(), state, function(value) {
             shiny::updateTextInput(session, "formula_string", value = value)
         })
+        # The full rebuild of the initial state (batch pre-fill, checkpoint restore) happens only for "all".
+        if (identical(scope, "all") && is.function(state$reset_all_tick)) state$reset_all_tick(state$reset_all_tick() + 1L)
         shiny::removeModal()
         shiny::showNotification(if (is.function(adapter$reset_toast)) adapter$reset_toast(scope) else
             paste("Reset of", scope, "completed."), type = "message")
@@ -600,7 +604,7 @@ registerOmicsDesignInitialState <- function(input, session, dataTbl, initialStat
         }
         shiny::updateTextInput(session, "formula_string", value = initial$formula)
     })
-    shiny::bindEvent(initializationObserver, dataTbl(), input$reset_changes)
+    shiny::bindEvent(initializationObserver, dataTbl(), if (is.function(state$reset_all_tick)) state$reset_all_tick())
     invisible(NULL)
 }
 

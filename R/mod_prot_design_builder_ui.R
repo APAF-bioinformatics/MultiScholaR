@@ -62,9 +62,13 @@ mod_prot_design_builder_ui <- function(id) {
                                 "Select how to shorten the selected sample names using underscores as delimiters.",
                                 "<br><b>Keep Text BEFORE First Underscore:</b> Retains only the part before the very first '_'. Example: 'SampleA_T1_Rep1' &rarr; 'SampleA'.",
                                 "<br><b>Keep Text AFTER Last Underscore:</b> Retains only the part after the very last '_'. Example: 'SampleA_T1_Rep1' &rarr; 'Rep1'.",
-                                "<br><b>Extract by Position:</b> Names are split at each underscore into parts 1, 2, 3 and so on; the new name keeps the parts from Start to End.",
-                                "<br>Example: 'SampleA_T1_Rep1' with Start = 2 and End = 3 &rarr; 'T1_Rep1'; with Start = 2 and End = 2 &rarr; 'T1'.",
-                                "<br>Each sample needs its own name: a rename that gives two samples the same name is refused."
+                                "<br><b>Extract by Position:</b> Names are split at each underscore into parts ",
+                                "1, 2, 3 and so on; the new name keeps the parts from 'First part to keep' to ",
+                                "'Last part to keep'.",
+                                "<br>Example: 'SampleA_T1_Rep1' with first part 2 and last part 3 &rarr; 'T1_Rep1'; ",
+                                "with first part 2 and last part 2 &rarr; 'T1'.",
+                                "<br>Each sample needs its own name: a rename that gives two samples the same ",
+                                "name is refused."
                             )),
                             shiny::conditionalPanel(
                                 condition = paste0("input['", ns("transform_mode"), "'] == 'range'"),
@@ -107,7 +111,7 @@ mod_prot_design_builder_ui <- function(id) {
                                 "prot-design-new-factor"
                             ),
                             testid(
-                                shiny::actionButton(ns("add_factor"), "Add Factor"),
+                                shiny::actionButton(ns("add_factor"), "Add group label"),
                                 "prot-design-add-factor"
                             )
                         ),
@@ -228,11 +232,13 @@ mod_prot_design_builder_ui <- function(id) {
                 shiny::wellPanel(
                     shiny::h4("Information & Assignments"),
                     shiny::helpText(shiny::HTML(
-                        "<b>Groups:</b> A group is a set of runs treated alike in the analysis, for example KO and WT. ",
-                        "In the 'Factors' tab, type each label your samples can have (for example KO and WT). ",
-                        "For a design with two conditions, such as genotype and treatment, add the labels of both (KO, WT, Treated, Untreated). ",
-                        "Then, in the 'Assign Metadata' tab, select runs and choose their labels in Factor 1, Factor 2 and Factor 3 (up to three). ",
-                        "The group is the chosen labels joined by '_', for example KO_Treated. Runs left without a group cannot be saved."
+                        "<b>Groups:</b> A group is a set of runs treated alike in the analysis, for ",
+                        "example KO and WT. In the 'Factors' tab, type each label your samples can have ",
+                        "(for example KO and WT). For a design with two kinds of condition (for example ",
+                        "genotype and treatment), add the labels of both (KO, WT, Treated, Untreated). ",
+                        "Then, in the 'Assign Metadata' tab, select runs and choose their labels in ",
+                        "Factor 1, Factor 2 and Factor 3 (up to three). The group is the chosen labels ",
+                        "joined by '_', for example KO_Treated. Runs left without a group cannot be saved."
                     )),
                     shiny::helpText(shiny::HTML(
                         "<b>Technical Replicates:</b> These are repeated measurements of the same biological sample ",

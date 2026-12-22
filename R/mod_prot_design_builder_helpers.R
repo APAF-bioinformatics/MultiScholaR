@@ -58,8 +58,8 @@ hydrateProtDesignBuilderResults <- function(results, workflowData) {
 #' @noRd
 protDesignSaveSuccessMessage <- function(contrastsTbl) {
   if (NROW(contrastsTbl) > 0L) return("Design matrix and contrasts saved successfully!")
-  paste("Design saved without comparisons. QC and normalisation can run, but the differential analysis needs at",
-    "least one comparison: add it in the Contrasts tab and save again.")
+  paste("Design saved without comparisons. The differential analysis will then compare every pair of groups;",
+    "to choose the comparisons yourself, add them in the Contrasts tab and save again.")
 }
 
 runProtDesignBuilderSaveFlow <- function(

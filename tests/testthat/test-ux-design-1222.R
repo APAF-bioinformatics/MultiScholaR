@@ -30,7 +30,7 @@ test_that("A18 clashing or empty sample names are refused", {
 test_that("A20 a design saved with no comparisons says so", {
   msg <- uxFn("protDesignSaveSuccessMessage")
   expect_match(msg(data.frame()), "saved without comparisons", fixed = TRUE)
-  expect_match(msg(NULL), "at least one comparison", fixed = TRUE)
+  expect_match(msg(NULL), "compare every pair of groups", fixed = TRUE)
   expect_identical(msg(data.frame(a = 1)), "Design matrix and contrasts saved successfully!")
 })
 
@@ -52,4 +52,10 @@ test_that("A7 and A19 the page words match what the code does", {
   expect_false(grepl("End = 1: Text after the last underscore", html, fixed = TRUE))
   expect_match(html, "Start = 2 and End = 3", fixed = TRUE)
   expect_identical(unname(extract_experiment("SampleA_T1_Rep1", mode = "range", start = 2, end = 3)), "T1_Rep1")
+})
+
+test_that("B1 the reset text of each scope says what is changed, and the sample names text says assignments clear", {
+  desc <- uxFn("protDesignResetDescription")
+  expect_match(desc("sample_names"), "clears every group assignment", fixed = TRUE)
+  expect_match(desc("removed_samples"), "Everything else is kept", fixed = TRUE)
 })

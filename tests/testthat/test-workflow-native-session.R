@@ -1108,6 +1108,7 @@ test_that("KIT-013 audit PX-01: a QC-time configuration update does not fire the
         manager <- stageDIAGUIReferenceOwner(native, list(source_dir = root))
         adoptDIAGUIReferenceOwner(manager, workflow, session)
         builder <- createProtDesignBuilderState()
+        reset_tick <- shiny::reactiveVal(0L)
         initial_runs <- 0L
         sync_runs <- 0L
         initial_state <- shiny::reactive({
@@ -1119,7 +1120,7 @@ test_that("KIT-013 audit PX-01: a QC-time configuration update does not fire the
             initialState = initial_state, dataTbl = function() workflow$data_tbl,
             designMatrix = count_design, dataClnReactive = builder$dataClnReactive,
             groups = builder$groups, factors = builder$factors, contrasts = builder$contrasts,
-            removedSamples = builder$removedSamples, resultRv = builder$resultRv)
+            removedSamples = builder$removedSamples, resultRv = builder$resultRv, resetAllTick = reset_tick)
         session$flushReact()
         # On adoption the observer consumes the pending Design result and returns before writing selections.
         expect_identical(sync_runs, 0L)
@@ -1132,8 +1133,13 @@ test_that("KIT-013 audit PX-01: a QC-time configuration update does not fire the
         session$flushReact()
         expect_identical(sync_runs, 0L)
         expect_identical(initial_runs, 1L)
-        # The design initial state is rebuilt only on its own events (a new data reference or Reset).
+        # The design initial state is rebuilt only on its own events (a new data reference or a confirmed Reset of
+        # everything); the Reset click alone rebuilds nothing.
         session$setInputs(reset_changes = 1)
+        session$flushReact()
+        expect_identical(sync_runs, 0L)
+        expect_identical(initial_runs, 1L)
+        reset_tick(1L)
         session$flushReact()
         expect_identical(sync_runs, 1L)
         expect_identical(initial_runs, 2L)
