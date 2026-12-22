@@ -1,0 +1,20 @@
+{
+  "requested_by": "UX review da-enrich 2026-12-22: fail-first, the new test file on the base code 813dd13eb (must fail)",
+  "label": "ux-daen fail-first dc1efc3f",
+  "package_commit": "dc1efc3fe3a31e13dffb5cdbac6985a85af06482",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-da-enrich-wording-1222.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
