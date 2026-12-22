@@ -1,0 +1,29 @@
+{
+  "requested_by": "UX review da-enrich: head against base 813dd13eb on the files changed in correction pass 1",
+  "label": "ux-daen head vs base 2 67bc6b9e",
+  "package_commit": "67bc6b9e0b8c7d660c4974a47f1534b97f9dcb88",
+  "base_commit": "813dd13ebb8baf2328b59766f37cdfadbade8f0d",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-da-enrich-wording-1222.R",
+    "test-omic-da-module.R",
+    "test-omic-enrich-module.R",
+    "test-enrichment-significance.R",
+    "test-kit205-enrichment-background.R",
+    "test-kit418-enrichment-background.R",
+    "test-kit277-resave-carried-through.R",
+    "test-omic-summary-module.R",
+    "test-prot-11-enrichment-module-contracts.R",
+    "test-omic-gui-config.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
