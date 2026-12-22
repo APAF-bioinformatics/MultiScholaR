@@ -1,0 +1,23 @@
+{
+  "requested_by": "UX review audit of qc-revert (A2 runtime check): run the hidden-tab browser test with shinytest2 and chromote; it was skipped in every implementer run",
+  "label": "qc-revert audit A2 browser",
+  "package_commit": "f146caf74b19323dc5469d6885731c1f780c67dc",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-qc-a2-hidden-tab-browser.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
