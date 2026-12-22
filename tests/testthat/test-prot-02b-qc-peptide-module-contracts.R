@@ -1623,7 +1623,7 @@ test_that("setupPeptideIntensityServerBootstrap wires the remaining preview, obs
   expect_identical(captured$previewArgs$workflowData, workflow_data)
   expect_identical(captured$previewArgs$minRepsPerGroup, 2)
   expect_identical(captured$previewArgs$minGroups, 3)
-  expect_length(captured$observeEvents, 2L)
+  expect_length(captured$observeEvents, 3L)
 
   captured$observeEvents[[1]]$run()
 
