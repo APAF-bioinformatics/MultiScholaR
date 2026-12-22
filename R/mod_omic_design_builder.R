@@ -293,6 +293,8 @@ omicsDesignDiaLongAdapter <- function() {
             renamed <- applyProtDesignBulkRenameUpdates(designMatrix, dataCln, names(renameMap), unname(renameMap))
             list(designMatrix = renamed$designMatrix, assayList = renamed$dataCln, sampleNames = sampleNames)
         },
+        rename_refusal = protDesignRenameRefusal,
+        reset_toast = protDesignResetToast,
         assign_metadata = applyProtDesignMetadataAssignment,
         tech_reps = applyProtDesignTechRepAssignment,
         reset_modal = protDesignResetModal,
@@ -550,7 +552,8 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
             shiny::updateTextInput(session, "formula_string", value = value)
         })
         shiny::removeModal()
-        shiny::showNotification(paste("Reset of", scope, "completed."), type = "message")
+        shiny::showNotification(if (is.function(adapter$reset_toast)) adapter$reset_toast(scope) else
+            paste("Reset of", scope, "completed."), type = "message")
     })
     # KIT-351: the guard is outermost, so an error entering or leaving the owner's scope is caught too.
     shiny::observeEvent(input$save_results, runOmicsDesignGuardedSave(function() adapter$scope(function() {
@@ -888,6 +891,12 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
 #' @noRd
 registerOmicsDesignEdits <- function(input, session, state, adapter) {
     applyRename <- function(renameMap) {
+        # A18: the proteomics adapter refuses a rename that would clash or leave a name empty; the others have no hook.
+        refusal <- if (is.function(adapter$rename_refusal)) adapter$rename_refusal(state$design_matrix(), renameMap)
+        if (!is.null(refusal)) {
+            shiny::showNotification(refusal, type = "error", duration = NULL)
+            return(invisible(NULL))
+        }
         renamed <- adapter$rename(state$design_matrix(), adapter$read_data(state$data_cln), state$sample_names(),
             renameMap)
         state$design_matrix(renamed$designMatrix)

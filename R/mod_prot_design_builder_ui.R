@@ -62,19 +62,14 @@ mod_prot_design_builder_ui <- function(id) {
                                 "Select how to shorten the selected sample names using underscores as delimiters.",
                                 "<br><b>Keep Text BEFORE First Underscore:</b> Retains only the part before the very first '_'. Example: 'SampleA_T1_Rep1' &rarr; 'SampleA'.",
                                 "<br><b>Keep Text AFTER Last Underscore:</b> Retains only the part after the very last '_'. Example: 'SampleA_T1_Rep1' &rarr; 'Rep1'.",
-                                "<br><b>Extract by Underscore Position:</b> Keeps text segments based on underscore indices (1-based).",
-                                "<ul>",
-                                "<li>Start = 1: Text before the 1st underscore.</li>",
-                                "<li>End = 1: Text after the last underscore.</li>",
-                                "<li>Start = N, End = N: Text between the (N-1)th and Nth underscore.</li>",
-                                "<li>Start = N, End = M (N < M): Text between the (N-1)th and Mth underscore.</li>",
-                                "</ul>",
-                                "Example: 'SampleA_T1_Rep1' with Start=2, End=2 &rarr; 'T1'."
+                                "<br><b>Extract by Position:</b> Names are split at each underscore into parts 1, 2, 3 and so on; the new name keeps the parts from Start to End.",
+                                "<br>Example: 'SampleA_T1_Rep1' with Start = 2 and End = 3 &rarr; 'T1_Rep1'; with Start = 2 and End = 2 &rarr; 'T1'.",
+                                "<br>Each sample needs its own name: a rename that gives two samples the same name is refused."
                             )),
                             shiny::conditionalPanel(
                                 condition = paste0("input['", ns("transform_mode"), "'] == 'range'"),
-                                shiny::numericInput(ns("range_start"), "Start Underscore Index:", 1, min = 1),
-                                shiny::numericInput(ns("range_end"), "End Underscore Index:", 1, min = 1),
+                                shiny::numericInput(ns("range_start"), "First part to keep:", 1, min = 1),
+                                shiny::numericInput(ns("range_end"), "Last part to keep:", 1, min = 1),
                                 shiny::h5("Preview (First Selected Sample):"),
                                 shiny::verbatimTextOutput(ns("range_preview"))
                             ),
@@ -106,9 +101,9 @@ mod_prot_design_builder_ui <- function(id) {
                         # Factor management tab
                         shiny::tabPanel(
                             "Factors",
-                            shiny::h4("Add New Factor"),
+                            shiny::h4("Add New Group Label"),
                             testid(
-                                shiny::textInput(ns("new_factor"), "New Factor Name:"),
+                                shiny::textInput(ns("new_factor"), "New group label (for example KO, WT, Control):"),
                                 "prot-design-new-factor"
                             ),
                             testid(
@@ -207,7 +202,7 @@ mod_prot_design_builder_ui <- function(id) {
                                         "All Changes" = "all",
                                         "Sample Names Only" = "sample_names",
                                         "Removed Samples Only" = "removed_samples",
-                                        "Factors Only" = "factors",
+                                        "Group labels and all assignments" = "factors",
                                         "Contrasts Only" = "contrasts",
                                         "Formula Only" = "formula"
                                     ),
@@ -233,12 +228,11 @@ mod_prot_design_builder_ui <- function(id) {
                 shiny::wellPanel(
                     shiny::h4("Information & Assignments"),
                     shiny::helpText(shiny::HTML(
-                        "<b>Factors:</b> These represent the main experimental variables or conditions ",
-                        "that distinguish your samples (e.g., Treatment, Timepoint, Genotype, Condition). ",
-                        "They are used to group runs for analysis. Define potential factor names in the 'Factors' tab, ",
-                        "then assign the appropriate factor levels to your runs using the 'Assign Metadata' tab. ",
-                        "A 'group' is automatically created based on the combination of assigned factors (e.g., 'TreatmentA_Timepoint1_ConditionX'). ",
-                        "You can assign up to three factors (Factor 1, Factor 2, and Factor 3), and groups will be created from their combinations."
+                        "<b>Groups:</b> A group is a set of runs treated alike in the analysis, for example KO and WT. ",
+                        "In the 'Factors' tab, type each label your samples can have (for example KO and WT). ",
+                        "For a design with two conditions, such as genotype and treatment, add the labels of both (KO, WT, Treated, Untreated). ",
+                        "Then, in the 'Assign Metadata' tab, select runs and choose their labels in Factor 1, Factor 2 and Factor 3 (up to three). ",
+                        "The group is the chosen labels joined by '_', for example KO_Treated. Runs left without a group cannot be saved."
                     )),
                     shiny::helpText(shiny::HTML(
                         "<b>Technical Replicates:</b> These are repeated measurements of the same biological sample ",

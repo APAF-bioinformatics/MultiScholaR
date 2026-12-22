@@ -53,6 +53,29 @@ runProtDesignSaveResultsObserverShell <- function(
     finalResult
 }
 
+#' A38. What each reset scope resets, in plain words (DRAFT wording for the owner). "factors" also clears every group
+#' assignment and technical replicate assignment; batch entries are kept.
+#' @noRd
+protDesignResetDescription <- function(resetScope) {
+    switch(as.character(resetScope),
+        all = "reset everything in the design builder to the state at the start: sample renames, removed samples, group labels and all group assignments, comparisons and the formula.",
+        sample_names = "undo all sample renames. Group assignments, removed samples, comparisons and the formula are kept.",
+        removed_samples = "bring back all removed samples. Everything else is kept.",
+        factors = "delete all group labels you added and every group assignment and technical replicate assignment, so no sample has a group. Sample names, removed samples, comparisons and the formula are kept.",
+        contrasts = "delete all comparisons. Everything else is kept.",
+        formula = "set the formula back to its starting value. Everything else is kept.",
+        "reset the chosen part of the design to its starting state.")
+}
+
+#' A38. The notification after a proteomics reset.
+#' @noRd
+protDesignResetToast <- function(resetScope) {
+    label <- switch(as.character(resetScope), all = "everything", sample_names = "sample names",
+        removed_samples = "removed samples", factors = "group labels and all assignments", contrasts = "comparisons",
+        formula = "formula", "the chosen part")
+    paste0("Reset completed: ", label, ".")
+}
+
 #' The proteomics builder's reset confirmation (its text adds "This action cannot be undone."); the
 #' `dia_long` adapter's `reset_modal` (KIT-103 W6). The shared builder shows it.
 #' @noRd
@@ -60,8 +83,7 @@ protDesignResetModal <- function(resetScope, ns) {
     shiny::modalDialog(
         title = "Confirm Reset",
         shiny::HTML(paste0(
-            "<p>This will revert <strong>", resetScope,
-            "</strong> to their initial state. This action cannot be undone.</p>"
+            "<p>This will ", protDesignResetDescription(resetScope), " This action cannot be undone.</p>"
         )),
         footer = shiny::tagList(
             shiny::modalButton("Cancel"),

@@ -335,7 +335,7 @@ test_that("W6 the proteomics builder over a DIA reference: texts, edits, save an
     paste("note[message|5|]: Saving the design. If protein annotations need to be fetched from UniProt,",
       "this can take several minutes."),
     paste("modal", w6ProtDesignFrozen$reset_modal), "remove_modal",
-    "note[message|5|]: Reset of removed_samples completed."))
+    "note[message|5|]: Reset completed: removed samples."))
 })
 
 test_that("W6 the proteomics design tab's server: today's outputs and the commit hook's source-directory refusal", {
