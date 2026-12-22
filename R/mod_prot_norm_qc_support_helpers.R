@@ -11,11 +11,27 @@ buildProtNormRuvOptimizationSummary <- function(ruvOptimizationResult, ruvMode, 
     return("Run normalization to see RUV optimization results")
   }
   if (isTRUE(ruvOptimizationResult$ruv_skipped)) return(protNormRuvNotUsedText())
-  # S-2: a run whose controls and k came from a declared rule keeps the search as a diagnostic; the box then shows what was used.
-  if (!is.null(ruvOptimizationResult$sweep_diagnostic) && ruvMode %in% c("covariates", "correction", "automatic")) {
-    return(sprintf("RUV used in this run:\n\n* Share of proteins used as controls: %.1f%%\n* Number of factors (k): %d\n* Control proteins: %d\n* RUV grouping variable: %s",
-      ruvOptimizationResult$best_percentage, as.integer(ruvOptimizationResult$best_k),
-      sum(ruvOptimizationResult$best_control_genes_index, na.rm = TRUE), groupingVariable))
+  # S-2, O-1: a run whose controls and k came from a declared rule (a search kept as `sweep_diagnostic`, or no search at all, as
+  # on DIA with limpa under a new design) shows what was used, and the search, when there is one, as a labelled block.
+  if (ruvMode %in% c("covariates", "correction", "automatic") &&
+      (!is.null(ruvOptimizationResult$sweep_diagnostic) || is.null(ruvOptimizationResult$separation_metric_used))) {
+    result <- ruvOptimizationResult
+    num <- function(x, format) if (length(x) == 1L && !is.na(x)) sprintf(format, x) else "not applicable"
+    used <- c("RUV used in this run:", "",
+      paste0("* Share of proteins used as controls: ", num(result$best_percentage, "%.1f%%")),
+      paste0("* Number of factors (k): ", num(result$best_k, "%d")),
+      paste0("* Control proteins: ", sum(result$best_control_genes_index, na.rm = TRUE)),
+      paste0("* RUV grouping variable: ", groupingVariable))
+    search <- if (!is.null(result$sweep_diagnostic)) c("", "The control search (it set k only under the Separation rule; otherwise shown for reference):", "",
+      paste0("* Best percentage: ", num(result$sweep_diagnostic$best_percentage, "%.1f%%")),
+      paste0("* Best k value: ", num(result$sweep_diagnostic$best_k, "%d")),
+      paste0("* Separation score: ", num(result$best_separation_score, "%.4f")),
+      paste0("* Composite score: ", num(result$best_composite_score, "%.4f")),
+      paste0("* Separation metric: ", result$separation_metric_used %||% "not applicable"),
+      paste0("* K penalty weight: ", num(result$k_penalty_weight, "%.1f")),
+      paste0("* Adaptive penalty: ", result$adaptive_k_penalty_used %||% FALSE),
+      paste0("* Sample size: ", result$sample_size %||% "N/A"))
+    return(paste(c(used, search), collapse = "\n"))
   }
 
   if (ruvMode %in% c("automatic", "covariates", "correction")) { # KIT-041/056: the DIA_LIMPA sweep shares the summary

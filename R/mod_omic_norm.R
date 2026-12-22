@@ -92,7 +92,12 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     # itself, on the frame's state. The frame keeps the design's choices above and the stage grid.
     if (!is.null(norm$server)) {
         registerOmicNormStageGrid(output, normData, experimentPaths, norm, norm$qc_dir %||% config$binding$binding$qc_dir_role,
-            ruvPendingFn = function() protNormRuvPendingForDa(workflowData))
+            ruvPendingFn = function() {
+                # Reactive reads: the note follows a change of the RUV choice or of the state after the normalisation.
+                workflowData$ruv_correction_selected
+                workflowData$state_update_trigger
+                protNormRuvPendingForDa(workflowData)
+            })
         omicGuiFunction(norm$server)(input, output, session, list(workflow_data = workflowData, experiment_paths = experimentPaths,
             omic_type = omicType, experiment_label = experimentLabel, selected_tab = selectedTab, norm_data = normData,
             add_log = addLog, plot_aesthetics = getPlotAesthetics, config = config))
