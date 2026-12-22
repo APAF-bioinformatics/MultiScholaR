@@ -1843,7 +1843,7 @@ omicEnrichW1Frozen[["kernel_gprofiler"]] <- list(
             clusterprofiler_summary_stats = "No clusterProfileR results available.\nUp-regulated: 3 proteins could be tested in this list. A result from a list this small rests on one to four proteins and may be unstable.\nDown-regulated: 1 protein could be tested in this list. A result from a list this small rests on one to four proteins and may be unstable.",
             contrasts_display = "B_vs_A", download_enrichment_results = "<download>",
             enrichment_status = "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nComparison shown: B_vs_A\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n\n[OK] Results saved to workflow state",
-            gprofiler_plot = "<text> 3fbabc8c1633deb3bb719ebca60f687fc159e308b5f34eabf8d1f6f437303002",
+            gprofiler_plot = "<text> f0baffecb3eb58c795b56f4b3d54e9c7d5e5627f5203962005b5e2e68c8a3231",
             gprofiler_results_table = "<text> 4094c0aafabe30f69e6bab7aaf89442534a4290142003c20867b7dfd13a2cda3",
             gprofiler_summary_stats = "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\nUp-regulated: 3 proteins could be tested in this list. A result from a list this small rests on one to four proteins and may be unstable.\nDown-regulated: 1 protein could be tested in this list. A result from a list this small rests on one to four proteins and may be unstable.\n\nResults displayed in table below.",
             stringdb_plot = "<text> b54fa6cb6edbb20c608dfc64ede6de6565c6567b1f2102fccf82f81af2280e51",
