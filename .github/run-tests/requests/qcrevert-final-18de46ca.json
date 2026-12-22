@@ -1,0 +1,30 @@
+{
+  "requested_by": "UX review qc-revert: final head; reruns the two e2e files whose chrome did not start on the full run's shard (instrument failure, skip) and the new tests on the final head",
+  "label": "qc-revert final head",
+  "package_commit": "18de46ca2705c019e71659dfc15bd4986127e5cb",
+  "base_commit": "813dd13ebb8baf2328b59766f37cdfadbade8f0d",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-lipidomics-canonical.R",
+    "test-e2e-proteomics-tmt-lfq.R",
+    "test-ux-qc-revert-1222.R",
+    "test-ux-qc-a2-hidden-tab-browser.R",
+    "test-kit279-history-superseded.R",
+    "test-prot-02b-qc-peptide-module-contracts.R",
+    "test-prot-02c-qc-protein-module-contracts.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
