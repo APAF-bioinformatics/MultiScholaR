@@ -260,6 +260,9 @@ test_that("KIT-368: the proteomics builder shows the imported design, lists ever
         expect_identical(shiny::isolate(contrasts())$contrast_name, "Trt.vs.Ctrl")
         # Save right after the import commits the imported design, with the import's group order
         session$setInputs(formula_string = "~ 0 + group")
+        # S8 has no group: Save refuses it (UX review A6), so it is removed first.
+        session$setInputs(samples_to_remove = "S8")
+        session$setInputs(remove_samples = 1L)
         session$setInputs(save_results = 1L)
         saved <- shiny::isolate(session$returned())
         expect_setequal(as.character(saved$design_matrix$Run), runs[1:7])

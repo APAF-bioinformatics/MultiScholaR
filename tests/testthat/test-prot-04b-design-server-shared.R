@@ -222,9 +222,10 @@ w6ProtDesignOwner <- function(label, rows, envir = parent.frame()) {
 
 w6ProtDesignFrozen <- list(
   # KIT-389 (DRAFT line in the control-features box): re-frozen once; digest from run-tests 49196506392 (was b41bce0ea349...).
-  frame = "ffdb2696d99014ced49bff12221324540b4bdd6b2c30573a96cb4dff3bbf2395",
-  builder = "31b5a571e46377e2872afe03576f9c420e7be1858037f89b4ef6d424920e38b8",
-  reset_modal = "569915cfbc737a3809925106609beeb062c0915cfc8bed7714d405199dcc2b7c",
+  # UX review A7/A19/A38 (design package): help and label wording, reset text; digests from run-tests 50937314277.
+  frame = "6ffe411c4fb54f17741181661433ed1a80373be3371cfd218e743904c224fa99",
+  builder = "e35caa4a0921135b31ca2f6450b483d66cb1e667f7b486ced36a7cf3dcca2adc",
+  reset_modal = "b3228fd656ec6e71fa3017e1d6051e1648eb0c2b133108a3db16cf6bf7cedca0",
   # KIT-350 changed the import window's text (a design file alone is accepted); digest from run 48625416200.
   # KIT-369/387/384 changed its text only (the organism prefill falls back to 9606 here); digest from run 49185436610.
   import_modal = "53160ac08ec643b2a8e6dec6549a86060759e4eb5efc0449e4cdb815bfbdd150",

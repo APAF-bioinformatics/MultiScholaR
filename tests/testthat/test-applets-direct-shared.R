@@ -152,7 +152,7 @@ test_that("the design applet builds, renames and saves a design on its own tempo
   html <- gsub("data-tabsetid=\"[0-9]+\"", "data-tabsetid=\"<ID>\"", html)
   html <- gsub("tab-[0-9]+-([0-9]+)", "tab-<ID>-\\1", html)
   expect_identical(digest::digest(as.character(html), algo = "sha256", serialize = FALSE),
-    "8dfeb8b1f845493673cc4ac7fd8373a83607276e848532dfffc8c39db4e65ff3")
+    "1b5d729b19830225c3ebf589cefd5e8141e9c93fadf53cbe19675f7c4d422fd0")
 
   source_dir <- withr::local_tempdir("design-applet-source-")
   output_dir <- withr::local_tempdir("design-applet-output-")
@@ -182,7 +182,9 @@ test_that("the design applet builds, renames and saves a design on its own tempo
           setBuilderInputs(session, new_factor = factor_name)
           setBuilderInputs(session, add_factor = which(c("Ctl", "Trt") == factor_name))
         }
-        # S2 is left unassigned: the saved design and its table drop it.
+        # S2 is removed (a run left without a group is refused at save): the saved design and its table drop it.
+        setBuilderInputs(session, samples_to_remove = "S2")
+        setBuilderInputs(session, remove_samples = 1L)
         assignments <- c(S1 = "Ctl", T10 = "Trt")
         for (index in seq_along(assignments)) {
           setBuilderInputs(session, selected_runs = names(assignments)[[index]],
