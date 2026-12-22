@@ -44,7 +44,7 @@ mod_prot_qc_peptide_intensity_ui <- function(id) {
             value = FALSE,
             width = "100%"
           ),
-          shiny::helpText("When enabled, removes any peptide with missing values in ANY sample across all groups. Overrides flexible threshold settings below."),
+          shiny::helpText("When enabled, keeps only peptides measured at or above the intensity floor in every run. Overrides the flexible threshold settings below."),
           
           shiny::hr(),
           
@@ -71,7 +71,7 @@ mod_prot_qc_peptide_intensity_ui <- function(id) {
             
             # Executed direct-count rules (read-only display)
             shiny::h5("Executed Count Rules"),
-            shiny::p(style = "background-color: #f0f0f0; padding: 10px; border-radius: 5px; color: #333;",
+            shiny::p(class = "qc-info-box",
               shiny::strong("The filter applies these counts directly to distinct design runs:"),
               shiny::br(),
               shiny::textOutput(ns("calculated_groupwise_percent"), inline = TRUE),

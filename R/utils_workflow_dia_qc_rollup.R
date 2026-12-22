@@ -898,7 +898,7 @@ buildDIAReferencePeptideHandoff <- function(checkpoint, section, parameters, pro
             sprintf("Denominator: %s\n", audit$eligibility_denominator), sprintf("Quantity column: %s\n", audit$quantity_column),
             sprintf("Exclusion source: %s\n", audit$exclusion_source))
         if (!is.na(audit$imputed_rows)) lines <- c(lines, sprintf("Rows imputed: %d\n", audit$imputed_rows))
-        if (skipped) lines <- c(lines, sprintf("Skip reason: %s\n", audit$skip_reason))
+        if (skipped) lines <- c(lines, sprintf("Skip reason: %s.\n", qcSkipReasonText(audit$skip_reason)))
         text <- paste(if (skipped) "Missing Value Imputation Skipped\n" else "Missing Value Imputation Applied Successfully\n",
             "============================================\n", sprintf("Proteins remaining: %d\n", proteins),
             sprintf("Max proportion missing: %.1f\n", parameters$proportion_missing_values), paste(lines, collapse = ""),
@@ -924,7 +924,7 @@ buildDIAReferencePeptideHandoff <- function(checkpoint, section, parameters, pro
             sprintf("Protein groups before / after: %d / %d\n", config$protein_groups_before, config$protein_groups_after),
             sprintf("Peptide rows before / after: %d / %d\n", config$peptide_rows_before, config$peptide_rows_after),
             if (applied) sprintf("Delimiter: %s\nAggregation method: %s\nFASTA accession column: %s\n", config$delimiter,
-                config$aggregation_method, config$seqinr_accession_column) else "Reason: No FASTA data available for cleanup\n",
+                config$aggregation_method, config$seqinr_accession_column) else "Reason: no FASTA file was loaded at import, so proteins keep their original IDs.\n",
             "State saved as: 'peptide_accession_cleaned'\n")
         name <- "peptide_accession_cleanup"
     } else {
@@ -1693,7 +1693,7 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
             sprintf("Parallel cores used: %d\n", 1L),
             sprintf("Output file: %s\n", basename(output_file)),
             "State saved as: 'protein_replicate_filtered'\n",
-            "\nProtein filtering pipeline complete!"),
+            sprintf("\nQuality control is complete: %d proteins remain. Next: open the Normalization tab.", protein_count)),
         field = "filteredS4", qc_name = NULL, qc = NULL, outputFile = output_file, proteinCount = protein_count)
     }
     if (variant == "whole") {
@@ -2012,4 +2012,44 @@ computeDIAReferenceSampleFilter <- function(manager, reference, parameters, work
             declared_unit = if (output_mode == "legacy") NULL else diaSampleFilterOperation()$unit)),
         state_name = "sample_filtered", description = "Applied sample quality filter",
         config = parameters, section = "filterMinNumPeptidesPerSample")
+}
+
+#' Plain-words reason for a skipped quality-control step (UX A21): the skip codes the imputation audit records,
+#' as a sentence a user can act on. An unknown code is returned unchanged.
+#' @param reason A skip code or sentence.
+#' @return A sentence fragment.
+#' @noRd
+qcSkipReasonText <- function(reason) {
+    switch(as.character(reason),
+        user_skip = "you chose to skip it, so missing values are kept for the protein rollup",
+        technical_replicate_column_not_declared = paste("no technical replicates are marked in the design, so nothing was",
+            "imputed (missing values are kept for the protein rollup)"),
+        no_eligible_technical_replicate_groups = paste("no sample has technical replicates with a value to copy, so nothing",
+            "was imputed (missing values are kept for the protein rollup)"),
+        empty_input = "there was no data to impute",
+        as.character(reason))
+}
+
+#' The notice a quality-control step shows when it finished by skipping (UX A21).
+#' @param label The step's name, for example "Accession Cleanup".
+#' @param resultText The step's result text.
+#' @return NULL when the step was not skipped or gave no reason, else one sentence naming the step and the reason.
+#' @noRd
+qcSkipNotice <- function(label, resultText) {
+    lines <- strsplit(paste(resultText, collapse = "\n"), "\n", fixed = TRUE)[[1]]
+    if (!length(lines) || !grepl("Skipped\\s*$", trimws(lines[[1]]))) return(NULL)
+    reason <- sub("^\\s*(Skip reason|Reason):\\s*", "", grep("^\\s*(Skip reason|Reason):", lines, value = TRUE)[1])
+    if (is.na(reason) || !nzchar(reason)) return(NULL)
+    reason <- qcSkipReasonText(trimws(reason))
+    paste0(label, " was skipped: ", sub("\\.$", "", reason), ".")
+}
+
+#' The quality-control completion sentence a route's last step puts in its result text (UX A11), for the toast.
+#' @param resultText The step's result text.
+#' @return The sentence, or NULL when the text has none.
+#' @noRd
+qcCompletionNotice <- function(resultText) {
+    lines <- strsplit(paste(resultText, collapse = "\n"), "\n", fixed = TRUE)[[1]]
+    hit <- grep("^\\s*Quality control is complete:", lines, value = TRUE)
+    if (length(hit)) trimws(hit[[1]]) else NULL
 }

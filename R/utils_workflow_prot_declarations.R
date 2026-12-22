@@ -110,11 +110,13 @@ computeDIAReferenceIQRollup <- function(manager, reference, parameters = list(),
     samples <- ncol(proteinLog2Quant) - 1L
     design_columns <- colnames(finalDesignMatrix)
     proteinObj <- peptideS4 <- proteinLog2Quant <- NULL
+    droppedNote <- iqRollupDroppedNote(droppedSamples) # UX A8: named in the result text on every path
     text <- paste(
         "IQ Protein Rollup & S4 Object Creation Completed Successfully\n",
         "============================================================\n",
         sprintf("Proteins quantified: %d\n", protein_count),
         sprintf("Samples: %d\n", samples),
+        if (nzchar(droppedNote)) droppedNote,
         sprintf("Active protein key: %s\n", proteinColumn),
         "Algorithm: MaxLFQ (via IQ tool)\n",
         "S4 Class: ProteinQuantitativeData\n",
@@ -130,6 +132,18 @@ computeDIAReferenceIQRollup <- function(manager, reference, parameters = list(),
         execution = list(variant = variant, worker_cap = worker_cap, rows = protein_count, samples = samples,
             dropped_samples = droppedSamples),
         text = text, field = "proteinObj", qc_name = NULL, qc = NULL, dropped_samples = droppedSamples)
+}
+
+#' The result-text warning for samples lost in the IQ rollup (UX A8): the managed path shows no toast, so the text names them.
+#' @param droppedSamples Names of the samples the rollup dropped.
+#' @return A warning line ending in a newline, or "" when none were dropped.
+#' @noRd
+iqRollupDroppedNote <- function(droppedSamples) {
+    n <- length(droppedSamples)
+    if (!n) return("")
+    sprintf("WARNING: %d sample%s dropped because %s too few peptides to quantify: %s. %s left out of every later step.\n",
+        n, if (n == 1L) " was" else "s were", if (n == 1L) "it had" else "they had", paste(droppedSamples, collapse = ", "),
+        if (n == 1L) "It is" else "They are")
 }
 
 #' Accession cleanup on a saved protein state (KIT-015): the unchanged `chooseBestProteinAccession` kernel
@@ -204,7 +218,7 @@ computeDIAReferenceAccessionCleanup <- function(manager, reference, parameters, 
         "=================================\n",
         sprintf("Proteins remaining: %d\n", protein_count),
         sprintf("Active protein key: %s\n", key_after),
-        "Reason: No FASTA data available for cleanup\n",
+        "Reason: no FASTA file was loaded at import, so proteins keep their original IDs.\n",
         "State saved as: 'protein_accession_cleaned'\n")
     list(checkpoint = checkpoint, reference = checkpoint$components$protein_quant_table,
         state_name = "protein_accession_cleaned",
@@ -1355,7 +1369,8 @@ computeDIAReferenceProteinPeptideCountFilter <- function(manager, reference, par
         sprintf("Min unique peptides per protein: %d\n", as.integer(peptides)),
         sprintf("Min peptidoforms per protein: %d\n", as.integer(forms)),
         sprintf("Quantified EList rows: %s\n", if (is.null(elist_rows)) "n/a" else elist_rows),
-        "State saved as: 'peptide_count_filtered'\n")
+        "State saved as: 'peptide_count_filtered'\n",
+        sprintf("\nQuality control is complete: %d proteins remain. Next: open the Normalization tab.", protein_count))
     list(checkpoint = checkpoint, reference = checkpoint$components$protein_quant_table,
         state_name = "peptide_count_filtered",
         description = "Applied minimum peptide evidence filter on the quantified protein object",

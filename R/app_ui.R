@@ -107,7 +107,23 @@ app_ui <- function(request) {
         shiny::tags$style(shiny::HTML("
         /* KIT-381: the folder choosers do not offer new-folder creation (shinyFiles 0.9.3 cannot hide the button by argument) */
         .sF-modalContainer .sF-newDir { display: none; }
+        /* UX A17: threshold explanation and detected-value boxes: readable in both themes */
+        .qc-info-box { background-color: #f0f0f0; color: #333; padding: 10px; border-radius: 5px; }
+        .qc-info-box-blue { background-color: #e7f3ff; border-left: 4px solid #2196F3; border-radius: 4px; margin-top: 10px; }
+        .qc-info-box-mono { background-color: #f5f5f5; border-left: 4px solid #9E9E9E; border-radius: 4px; margin-top: 10px; font-family: monospace; font-size: 13px; }
+        .help-text-muted { color: #595959; }
         /* ========== DARK MODE STYLES ========== */
+        body.dark-mode .qc-info-box,
+        body.dark-mode .qc-info-box-blue,
+        body.dark-mode .qc-info-box-mono {
+          background-color: #1a4a6e !important;
+          color: #e4e4e4 !important;
+        }
+        body.dark-mode .qc-info-box p, body.dark-mode .qc-info-box strong { color: #e4e4e4 !important; }
+        body.dark-mode .help-block,
+        body.dark-mode .help-text-muted {
+          color: #c8cfd8 !important;
+        }
         body.dark-mode {
           background-color: #1a1a2e !important;
         }
