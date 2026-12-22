@@ -220,3 +220,43 @@ test_that("S-3 (V-15): the selector shows the method used by its code and goes b
   expect_false(updateProtNormMethodSelector(NULL, list(workflow_type = "DIA"), previousLimpa = TRUE))
   expect_identical(calls[[length(calls)]]$selected, "cyclicloess")
 })
+
+test_that("R-S1: through the tab's own wiring, the RUV view note follows a change of the RUV choice after the normalisation", {
+  dir <- withr::local_tempdir()
+  testthat::local_mocked_bindings(registerOmicNormRuvDesign = function(...) NULL, omicGuiFunction = function(name) function(...) NULL)
+  workflow <- shiny::reactiveValues(state_manager = list(workflow_type = "DIA_LIMPA", current_state = "correlation_filtered"),
+    ruv_correction_selected = TRUE)
+  shiny::testServer(mod_omic_norm_server, args = list(workflow_data = workflow, experiment_paths = list(protein_qc_dir = dir),
+    omic_type = "proteomics", experiment_label = "x", selected_tab = NULL, config = omicGuiConfig("proteomics")$norm), {
+    normData <- session$returned
+    normData$assay_names <- "protein"
+    normData$normalized_protein_obj <- normData$ruv_normalized_obj <- list(1)
+    normData$normalization_complete <- TRUE
+    session$flushReact()
+    expect_identical(output$pca_ruv_corrected_assay1$alt, "Appears after you press 'Compute RUV-III Covariates'.")
+    workflow$ruv_correction_selected <- FALSE
+    session$flushReact()
+    expect_identical(output$pca_ruv_corrected_assay1$alt, "No RUV in this run, so there is no RUV view.")
+    workflow$ruv_correction_selected <- TRUE
+    session$flushReact()
+    expect_match(output$pca_ruv_corrected_assay1$alt, "^Appears after you press")
+  })
+})
+
+test_that("R-S2, O-1: the summary box labels the control search and still shows what was used when no search ran", {
+  searched <- list(best_percentage = 100, best_k = 2L, best_control_genes_index = c(TRUE, TRUE, FALSE), separation_metric_used = "max_difference",
+    best_separation_score = 0.5, best_composite_score = 0.4, k_penalty_weight = 0.5, adaptive_k_penalty_used = TRUE, sample_size = 12L,
+    sweep_diagnostic = list(best_percentage = 50, best_k = 3L))
+  text <- buildProtNormRuvOptimizationSummary(searched, "covariates", "group")
+  expect_match(text, "^RUV used in this run")
+  expect_match(text, "The control search (it set k only under the Separation rule; otherwise shown for reference):", fixed = TRUE)
+  for (line in c("Best percentage: 50.0%", "Best k value: 3", "Separation score: 0.5000", "Composite score: 0.4000",
+    "Separation metric: max_difference", "K penalty weight: 0.5", "Adaptive penalty: TRUE", "Sample size: 12", "Control proteins: 2"))
+    expect_match(text, line, fixed = TRUE, info = line)
+  # DIA with limpa under a new design: no search, no metric, no percentage; the box must not be empty (O-1)
+  limpa <- list(best_percentage = NA_real_, best_k = 2L, best_control_genes_index = c(TRUE, TRUE), best_separation_score = NA_real_)
+  text <- buildProtNormRuvOptimizationSummary(limpa, "covariates", "group")
+  expect_true(length(text) == 1L && nzchar(text))
+  expect_match(text, "Number of factors (k): 2", fixed = TRUE)
+  expect_false(grepl("NA%|control search", text))
+})
