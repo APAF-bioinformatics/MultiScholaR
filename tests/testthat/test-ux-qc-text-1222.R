@@ -111,7 +111,7 @@ test_that("A17 the info boxes, help text and the RUV skip box meet 4.5:1 in both
   expect_gte(ux_contrast(ux_css_colour(css, "body.dark-mode .help-block,", "color"), dark_box), 4.5)
   expect_gte(ux_contrast(ux_css_colour(css, ".qc-info-box {", "color"), ux_css_colour(css, ".qc-info-box {", "background-color")), 4.5)
   expect_gte(ux_contrast(ux_css_colour(css, ".help-text-muted {", "color"), "#ffffff"), 4.5)
-  skip_box <- 'body.dark-mode div[style*="background-color: #fff3cd"]'
+  skip_box <- "body.dark-mode div[style*='background-color: #fff3cd']"
   skip_bg <- ux_css_colour(css, paste0(skip_box, " {"), "background-color")
   expect_gte(ux_contrast(ux_css_colour(css, paste0(skip_box, " h5,"), "color"), skip_bg), 4.5)
   # The box itself is unchanged markup (the rule matches its inline colour).

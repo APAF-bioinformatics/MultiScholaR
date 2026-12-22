@@ -108,7 +108,7 @@ app_ui <- function(request) {
         /* KIT-381: the folder choosers do not offer new-folder creation (shinyFiles 0.9.3 cannot hide the button by argument) */
         .sF-modalContainer .sF-newDir { display: none; }
         /* UX A17: threshold explanation and detected-value boxes: readable in both themes */
-        .qc-info-box { background-color: #f0f0f0; color: #333; padding: 10px; border-radius: 5px; }
+        .qc-info-box { background-color: #f0f0f0; color: #333333; padding: 10px; border-radius: 5px; }
         .qc-info-box-blue { background-color: #e7f3ff; border-left: 4px solid #2196F3; border-radius: 4px; margin-top: 10px; }
         .qc-info-box-mono { background-color: #f5f5f5; border-left: 4px solid #9E9E9E; border-radius: 4px; margin-top: 10px; font-family: monospace; font-size: 13px; }
         .help-text-muted { color: #595959; }
@@ -121,9 +121,9 @@ app_ui <- function(request) {
         }
         body.dark-mode .qc-info-box p, body.dark-mode .qc-info-box strong { color: #e4e4e4 !important; }
         /* The RUV-III skip box of the Normalization page has inline light colours (markup unchanged). */
-        body.dark-mode div[style*="background-color: #fff3cd"] { background-color: #4a3b00 !important; border-color: #b8860b !important; }
-        body.dark-mode div[style*="background-color: #fff3cd"] h5,
-        body.dark-mode div[style*="background-color: #fff3cd"] .help-block { color: #ffe8a1 !important; }
+        body.dark-mode div[style*='background-color: #fff3cd'] { background-color: #4a3b00 !important; border-color: #b8860b !important; }
+        body.dark-mode div[style*='background-color: #fff3cd'] h5,
+        body.dark-mode div[style*='background-color: #fff3cd'] .help-block { color: #ffe8a1 !important; }
         body.dark-mode .help-block,
         body.dark-mode .help-text-muted {
           color: #c8cfd8 !important;
