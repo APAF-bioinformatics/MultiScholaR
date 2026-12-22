@@ -472,8 +472,7 @@ test_that("KIT-205 B9: KIT-203's label, note, notice and legend say tested prote
         "enrichment_analysis-clusterprofiler_results_table", "enrichment_analysis-clusterprofiler_summary_stats",
         "enrichment_analysis-contrasts_display", "enrichment_analysis-enrichment_status",
         "enrichment_analysis-gprofiler_plot", "enrichment_analysis-gprofiler_results_table",
-        "enrichment_analysis-gprofiler_summary_stats", "enrichment_analysis-stringdb_plot",
-        "enrichment_analysis-stringdb_results_table", "enrichment_analysis-stringdb_summary_stats"))
+        "enrichment_analysis-gprofiler_summary_stats"))
 })
 
 test_that("KIT-325: FormatGOEnrichment names the method that decided the lists", {

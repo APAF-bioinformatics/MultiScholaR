@@ -11,9 +11,9 @@ test_that("A9 the proteomics DA server renders the residual-df and RUV-associati
         runOmicDaPluginServer(input, output, session, workflow, list(), "proteomics", "label", da, NULL)
     })
     shiny::testServer(module, {
-        registered <- names(output)
-        expect_true("da_residual_df_lines" %in% registered)
-        expect_true("ruv_association_warning" %in% registered)
+        registered <- names(session$.__enclos_env__$private$outs)
+        expect_true(any(grepl("da_residual_df_lines$", registered)))
+        expect_true(any(grepl("ruv_association_warning$", registered)))
     })
 })
 
@@ -107,7 +107,7 @@ test_that("A33 a finished DA opens the Summary, a skipped Enrichment does not ho
     bar <- uxHtml(render_workflow_stepper(steps, c(opened, list(setup_import = "complete", design_matrix = "complete",
         quality_control = "complete", normalization = "complete"))))
     expect_match(bar, "Enrich (optional)", fixed = TRUE)
-    current <- regmatches(bar, gregexpr('stepper-step step-current.{0,400}', bar))[[1L]]
+    current <- regmatches(bar, gregexpr('stepper-step step-current.{0,400}', bar, perl = TRUE))[[1L]]
     expect_length(current, 1L)
     expect_match(current, "Summary", fixed = TRUE)
     # the report marks the Summary done

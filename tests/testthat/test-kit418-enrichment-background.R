@@ -340,7 +340,7 @@ test_that("KIT-418 (8): the end, driven through the real promise and a real reac
     expect_identical(log$finishes[[1L]]$files, "plot.html") # moved before the state work, as phase B starts
     expect_true(shiny::isolate(log$tab$analysis_complete))
     expect_identical(log$ran, 1L)
-    expect_length(Filter(function(note) grepl("completed successfully", note$text, fixed = TRUE), log$notes), 1L)
+    expect_length(Filter(function(note) grepl("Enrichment finished for all", note$text, fixed = TRUE), log$notes), 1L)
     expect_false(dir.exists(private))
     expect_identical(log$enabled, 1L)
     expect_identical(log$progress_closed, 1L)
