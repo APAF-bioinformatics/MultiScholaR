@@ -77,6 +77,7 @@ runPeptideAccessionApplyStep <- function(workflowData, delimiter, aggregationMet
 #' @noRd
 notifyPeptideAccessionNoChange <- function(resultText, showNotificationFn = shiny::showNotification) {
   text <- paste(resultText, collapse = "\n")
+  if (!is.null(qcSkipNotice("", text))) return(invisible(NULL)) # UX A21: a skipped step is not "no change"
   groups <- regmatches(text, regexec("Protein groups before / after: (\\d+) / (\\d+)", text))[[1L]]
   rows <- regmatches(text, regexec("Peptide rows before / after: (\\d+) / (\\d+)", text))[[1L]]
   if (length(groups) != 3L || length(rows) != 3L || groups[[2L]] != groups[[3L]] || rows[[2L]] != rows[[3L]]) return(invisible(NULL))
@@ -122,7 +123,8 @@ runPeptideAccessionApplyObserver <- function(workflowData, delimiter, aggregatio
     plotGrid <- do.call(updateOutputsFn, output_arguments)
     logInfoFn("Peptide accession cleanup completed")
     removeNotificationFn("peptide_accession_working")
-    showNotificationFn("Peptide accession cleanup completed", type = "message")
+    skipNotice <- qcSkipNotice("Peptide accession cleanup", accessionResult$resultText)
+    showNotificationFn(skipNotice %||% "Peptide accession cleanup completed", type = "message")
     list(status = "success", accessionResult = accessionResult, plotGrid = plotGrid)
   }, error = function(e) {
     errorMessage <- paste("Error in peptide accession cleanup:", e$message)

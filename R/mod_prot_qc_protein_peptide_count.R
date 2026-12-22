@@ -95,7 +95,7 @@ runProteinPeptideCountApplyObserver <- function(workflowData, minPeptides, minPe
       omicType = omicType, experimentLabel = experimentLabel)
     logInfoFn("Peptide count filter completed")
     removeNotificationFn("peptide_count_working")
-    showNotificationFn("Peptide count filter completed", type = "message")
+    showNotificationFn(qcCompletionNotice(filterResult$resultText) %||% "Peptide count filter completed", type = "message")
     list(status = "success", filterResult = filterResult, plotGrid = plotGrid)
   }, error = function(e) {
     errorMessage <- paste("Error in peptide count filter:", e$message)

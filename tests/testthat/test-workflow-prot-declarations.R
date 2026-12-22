@@ -676,3 +676,26 @@ test_that("the streamed log2 and the partitioned accession cleanup equal the who
         expect_error(computeDIAReferenceProteinDpcQuant(manager, source, parameters, variant = "other"), class = "workflow_execution_unsupported")
     })
 })
+
+test_that("UX A8 the IQ rollup text names a sample the rollup dropped; A21 the skipped cleanup text gives the plain reason", {
+    skip_if_not_installed("iq")
+    imputed <- imputedPeptideFixture()
+    manager <- proteinDeclarationFixtureManager(imputed, withr::local_tempdir(), "imputed")
+    withr::defer(closeDIAStateAdapter(manager))
+    request <- withr::local_tempdir()
+    dirs <- list(peptide_qc_dir = file.path(request, "peptide"), protein_qc_dir = file.path(request, "protein"))
+    kept <- computeDIAReferenceIQRollup(manager, getDIAStateReference(manager), dirs)
+    expect_false(grepl("WARNING", kept$text, fixed = TRUE))
+    # IQ returns no column for the last sample: the seam drops it, as IQ does for a sample with too few peptides.
+    dropping <- function(...) { table <- vroom::vroom(...); table[, -ncol(table)] }
+    value <- computeDIAReferenceIQRollup(manager, getDIAStateReference(manager), dirs, read_fn = dropping)
+    expect_length(value$dropped_samples, 1L)
+    expect_match(value$text, sprintf("WARNING: 1 sample was dropped because it had too few peptides to quantify: %s.", value$dropped_samples),
+        fixed = TRUE)
+    protein <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    cleanup <- proteinDeclarationFixtureManager(protein, withr::local_tempdir(), "protein_s4_created")
+    withr::defer(closeDIAStateAdapter(cleanup))
+    skipped <- computeDIAReferenceAccessionCleanup(cleanup, getDIAStateReference(cleanup), list(delimiter = ";", aggregation_method = "mean"))
+    expect_match(skipped$text, "this project has no usable FASTA file (none was loaded, or it could not be read)", fixed = TRUE)
+    expect_match(qcSkipNotice("Accession cleanup", skipped$text), "^Accession cleanup was skipped: this project has no usable FASTA file")
+})

@@ -34,8 +34,8 @@ mod_prot_qc_protein_replicate_ui <- function(id) {
     shiny::fluidRow(
       shiny::column(4,
         shiny::wellPanel(
-          shiny::h4("Remove Single-Replicate Proteins"),
-          shiny::p("Remove proteins detected in only one replicate across experimental groups."),
+          shiny::h4("Keep proteins with at least 2 values in at least 2 groups"),
+          shiny::p("Keeps a protein only if it has at least 2 values in each of at least 2 groups. Control proteins you supplied are always kept."),
           shiny::hr(),
           
           shiny::textInput(ns("protein_grouping_variable"), 
@@ -46,11 +46,11 @@ mod_prot_qc_protein_replicate_ui <- function(id) {
           shiny::helpText("Column name for experimental grouping (default: 'group')"),
           
           shiny::numericInput(ns("parallel_cores"), 
-            "Parallel Processing Cores", 
+            "Parallel Processing Cores (this step runs on one core)", 
             value = 4, min = 1, max = 8, step = 1,
             width = "100%"
           ),
-          shiny::helpText("Number of cores for parallel processing (default: 4)"),
+          shiny::helpText("This step currently runs on one core, whatever number is set here. The number is only recorded with the results."),
           
           shiny::hr(),
           shiny::div(
@@ -180,7 +180,7 @@ runProteinReplicateFilterApplyObserver <- function(workflowData,
     logInfoFn("Protein replicate filter applied successfully")
     removeNotificationFn("protein_replicate_filter_working")
     showNotificationFn(
-      "Protein replicate filter applied successfully. Pipeline complete!",
+      qcCompletionNotice(replicateFilterResult$resultText) %||% "Protein replicate filter applied successfully",
       type = "message"
     )
 

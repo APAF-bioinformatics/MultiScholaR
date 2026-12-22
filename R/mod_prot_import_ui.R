@@ -123,7 +123,7 @@ protImportPanelUi <- function(ns, config) {
                 shiny::icon("info-circle"),
                 " Organism will be selected from the analysis popup after processing."
               ),
-              style = "color: #666; font-style: italic;"
+              class = "help-text-muted", style = "font-style: italic;"
             )
           ),
           

@@ -6,13 +6,15 @@ test_that("DIA owner replacement retains the existing QC layout", {
             shiny::div("same scientific workflow")
         },
         mod_prot_qc_protein_ui = function(...) shiny::div(),
+        mod_prot_qc_peptide_server = function(...) NULL,
+        mod_prot_qc_protein_server = function(...) NULL,
         .package = "MultiScholaR"
     )
     workflow <- shiny::reactiveValues(state_manager = list(workflow_type = "DIA"))
     shiny::testServer(mod_prot_qc_server,
         args = list(workflow_data = workflow, experiment_paths = list(),
             omic_type = "proteomics", experiment_label = "audit",
-            qc_trigger = function() FALSE), {
+            qc_trigger = function() TRUE), { # UX A44: the tabs show once the design is saved
         session$flushReact()
         first <- output$dynamic_qc_tabs
         expect_identical(renders, 1L)
@@ -23,7 +25,7 @@ test_that("DIA owner replacement retains the existing QC layout", {
     })
     native <- WorkflowState$new(audit_enabled = FALSE)
     workflow <- shiny::reactiveValues(state_manager = native)
-    trigger <- shiny::reactiveVal(FALSE)
+    trigger <- shiny::reactiveVal(NULL)
     testthat::local_mocked_bindings(
         mod_prot_qc_peptide_server = function(...) NULL,
         mod_prot_qc_protein_server = function(...) NULL,
@@ -40,6 +42,11 @@ test_that("DIA owner replacement retains the existing QC layout", {
         session$flushReact()
         expect_identical(qc_workflow_type(), "DIA")
         expect_false(identical(output$dynamic_qc_tabs, first))
+        # The tabset follows the owner's route: the DIA tabs are on the page once the design has started the sub-tabs.
+        shown <- paste(as.character(output$dynamic_qc_tabs$html), collapse = " ")
+        expect_match(shown, "Peptide QC", fixed = TRUE)
+        expect_match(shown, "same scientific workflow", fixed = TRUE)
+        expect_false(grepl("Quality control opens after you import", shown, fixed = TRUE))
     })
 })
 

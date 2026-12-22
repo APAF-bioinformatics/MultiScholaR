@@ -1161,8 +1161,9 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         if (inherits(receipt, "error")) { fail(action, receipt); return() }
         managed_action(NULL)
         shiny::removeNotification(ui$notification)
-        logger::log_info(paste(ui$label, "applied successfully"))
-        shiny::showNotification(paste(ui$label, "applied successfully"), type = "message")
+        notice <- qcStepOutcomeNotice(ui$label, action$result$resultText)$text # UX A11, A21
+        logger::log_info(notice)
+        shiny::showNotification(notice, type = "message")
     })
     if (is.function(session$onSessionEnded)) session$onSessionEnded(function() step$cancel("session_ended"))
     step

@@ -2539,7 +2539,7 @@ test_that("runProteinReplicateFilterApplyObserver delegates the apply workflow a
   expect_null(captured$notifications[[1]]$duration)
   expect_identical(
     captured$notifications[[2]][[1]],
-    "Protein replicate filter applied successfully. Pipeline complete!"
+    "Protein replicate filter applied successfully"
   )
   expect_identical(captured$notifications[[2]]$type, "message")
   expect_identical(captured$removed, "protein_replicate_filter_working")

@@ -47,7 +47,7 @@ mod_prot_qc_protein_cleanup_ui <- function(id) {
           
           # Detected delimiters info box
           shiny::div(
-            style = "background-color: #e7f3ff; padding: 10px; border-left: 4px solid #2196F3; border-radius: 4px; margin-top: 10px;",
+            class = "qc-info-box qc-info-box-blue",
             shiny::icon("info-circle", style = "color: #2196F3;"),
             shiny::strong(" Detected Delimiters in Your Data:"),
             shiny::br(),
@@ -56,7 +56,7 @@ mod_prot_qc_protein_cleanup_ui <- function(id) {
           
           # Sample protein IDs display
           shiny::div(
-            style = "background-color: #f5f5f5; padding: 10px; border-left: 4px solid #9E9E9E; border-radius: 4px; margin-top: 10px; font-family: monospace; font-size: 11px;",
+            class = "qc-info-box qc-info-box-mono",
             shiny::icon("list", style = "color: #9E9E9E;"),
             shiny::strong(" Sample Protein IDs:"),
             shiny::br(),
@@ -169,7 +169,8 @@ runProteinAccessionCleanupApplyObserver <- function(workflowData,
 
     logInfoFn("Protein accession cleanup completed")
     removeNotificationFn("accession_cleanup_working")
-    showNotificationFn("Protein accession cleanup completed", type = "message")
+    skipNotice <- qcSkipNotice("Protein accession cleanup", cleanupResult$resultText)
+    showNotificationFn(skipNotice %||% "Protein accession cleanup completed", type = "message")
 
     list(
       status = "success",

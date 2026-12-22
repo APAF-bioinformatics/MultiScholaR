@@ -59,7 +59,7 @@ mod_prot_qc_protein_intensity_ui <- function(id) {
               value = 2, min = 1, max = 10, step = 1,
               width = "100%"
             ),
-            shiny::helpText("Minimum valid measurements required within each group (default: 2)"),
+            shiny::helpText("At least this many values in the largest group (default: 2). Smaller groups are held to the same share of missing values, so they may keep proteins with fewer values. A group smaller than this number needs every value."),
             
             shiny::numericInput(ns("min_groups"), 
               "Min Groups Required", 
@@ -75,7 +75,7 @@ mod_prot_qc_protein_intensity_ui <- function(id) {
             
             # Calculated percentages (read-only display)
             shiny::h5("Calculated Thresholds"),
-            shiny::p(style = "background-color: #f0f0f0; padding: 10px; border-radius: 5px;",
+            shiny::p(class = "qc-info-box",
               shiny::strong("These values are automatically calculated from your replicate settings above:"),
               shiny::br(),
               shiny::textOutput(ns("calculated_groupwise_percent"), inline = TRUE),
