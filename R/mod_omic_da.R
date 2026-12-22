@@ -74,7 +74,7 @@ omicDaTabState <- function() {
 omicDaRuvAssociationLines <- function(manager, omic = NULL) {
     if (!omicGuiRuvDesignEnabled(omic) || !inherits(manager, "DIAStateAdapter")) return(character())
     record <- tryCatch(buildWorkflowAnalysisRecord(manager), error = function(error) NULL)
-    steps <- Filter(function(step) isTRUE(step$operation %in% c("normalization-ruv", "lipid_ruv", "metab_ruv", "trx_ruvs")), record$steps)
+    steps <- Filter(function(step) isTRUE(step$operation %in% c("normalization-ruv", "protein_ruv_covariates", "lipid_ruv", "metab_ruv", "trx_ruvs")), record$steps)
     if (!length(steps)) return(character())
     outcomes <- steps[[length(steps)]]$outcomes
     texts <- omicGuiRuvTexts("features")
@@ -724,7 +724,8 @@ runOmicDaPluginServer <- function(input, output, session, workflowData, experime
     selectedTab) {
     tab <- omicDaPluginTabState()
     omicGuiFunction(da$plugins[["init"]])(input, output, session, tab, workflowData, selectedTab)
-    registerOmicDaPluginTextOutputs(output, tab, da)
+    registerOmicDaPluginTextOutputs(output, tab, da, workflowData)
+    registerOmicDaPluginRunGate(session, tab, workflowData)
     registerOmicDaPreRunWarnings(output, workflowData, omicType)
     registerOmicDaRouteWording(session, workflowData)
     omicGuiFunction(da$plugins[["load"]])(input, output, session, tab, workflowData, experimentPaths)
@@ -755,13 +756,37 @@ registerOmicDaRouteWording <- function(session, workflowData) {
     invisible(NULL)
 }
 
+#' What keeps the Run button from working on the DIA with limpa route: a RUV-III covariates request that failed, or one
+#' that was chosen and not computed yet. NULL when nothing does (A26).
+#' @return The text naming the RUV step, or NULL.
+#' @noRd
+omicDaPluginRunBlocker <- function(workflowData) {
+    # read as dependencies, so the status and the button follow the Normalization tab
+    workflowData$state_update_trigger
+    workflowData$ruv_correction_selected
+    workflowData$ruv_run_failed
+    if (protNormRuvFailed(workflowData)) return(protNormRuvFailedTexts()$da)
+    if (protNormRuvPendingForDa(workflowData)) return(protNormRuvPendingText())
+    NULL
+}
+
 #' The contrasts and the status, as text (mod_prot_da_handlers_init.R:318-336 at fe97aac1).
 #' @noRd
-registerOmicDaPluginTextOutputs <- function(output, tab, da) {
+registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL) {
     output$contrasts_display <- shiny::renderText(diaDaContrastsView(tab$contrasts_available, da$texts))
     output$da_status <- shiny::renderText(diaDaStatusView(tab$analysis_complete, tab$contrasts_available, da$texts,
-        ready = !is.null(tab$current_s4_object)))
+        ready = !is.null(tab$current_s4_object), blocker = if (!is.null(workflowData)) omicDaPluginRunBlocker(workflowData)))
     invisible(output)
+}
+
+#' Run is disabled while the data is not loaded or the RUV step blocks it (A26); the status says why.
+#' @noRd
+registerOmicDaPluginRunGate <- function(session, tab, workflowData) {
+    shiny::observe({
+        ready <- !is.null(tab$current_s4_object) && is.null(omicDaPluginRunBlocker(workflowData))
+        tryCatch(shinyjs::toggleState(id = "run_da_analysis", condition = ready), error = function(e) NULL)
+    })
+    invisible(NULL)
 }
 
 #' The volcano (mod_prot_da_render_volcano.R at fe97aac1): the opt-in CP08 capture, the interactive volcano built when

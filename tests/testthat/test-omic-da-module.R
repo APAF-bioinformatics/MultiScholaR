@@ -3309,7 +3309,7 @@ omicDaW1Frozen[["prot_load"]] <- list(
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "[READY] 1 comparison(s) will be tested.\nPress 'Run DA Analysis' to start.",
+            da_status = "[READY] 1 comparison will be tested.\nPress 'Run DA Analysis' to start.",
             da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),
@@ -3451,7 +3451,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "[READY] 1 comparison(s) will be tested.\nPress 'Run DA Analysis' to start.",
+            da_status = "[READY] 1 comparison will be tested.\nPress 'Run DA Analysis' to start.",
             da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),
@@ -4058,7 +4058,7 @@ omicDaW1Frozen[["prot_invalid_preflight"]] <- list(
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "groupZ-groupA", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "[READY] 1 comparison(s) will be tested.\nPress 'Run DA Analysis' to start.",
+            da_status = "[READY] 1 comparison will be tested.\nPress 'Run DA Analysis' to start.",
             da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),
@@ -4091,7 +4091,7 @@ omicDaW1Frozen[["prot_invalid_preflight"]] <- list(
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "groupZ-groupA", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "[READY] 1 comparison(s) will be tested.\nPress 'Run DA Analysis' to start.",
+            da_status = "[READY] 1 comparison will be tested.\nPress 'Run DA Analysis' to start.",
             da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),
@@ -4118,7 +4118,7 @@ omicDaW1Frozen[["prot_no_contrasts"]] <- list(
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "groupA-groupB", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "[READY] 1 comparison(s) will be tested.\nPress 'Run DA Analysis' to start.",
+            da_status = "[READY] 1 comparison will be tested.\nPress 'Run DA Analysis' to start.",
             da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),

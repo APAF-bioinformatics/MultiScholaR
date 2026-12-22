@@ -69,7 +69,45 @@ guiEntryLearnedIds <- function(text) {
     found <- regmatches(text, gregexpr(p, text, perl = TRUE))[[1L]]
     if (length(found)) sub(p, "\\1", found, perl = TRUE) else character()
   }))
+  ids <- c(ids, guiEntryAttrsKeys(text))
   unique(ids[nzchar(ids)])
+}
+
+#' The top-level keys of every `"attrs":{...}` object in a plotly payload that look like plotly's ids (hex only, 5 or more
+#' characters). `plotly::subplot()` builds its payload without `cur_data` or `visdat`, so its `attrs` keys are the only place
+#' its random ids stand (A29).
+guiEntryAttrsKeys <- function(text) {
+  starts <- gregexpr("\"attrs\"\\s*:\\s*\\{", text, perl = TRUE)[[1L]]
+  if (starts[[1L]] < 0L) return(character())
+  keys <- character()
+  for (i in seq_along(starts)) {
+    from <- starts[[i]] + attr(starts, "match.length")[[i]]
+    rest <- substr(text, from, from + 199999L)
+    chars <- strsplit(rest, "", fixed = TRUE)[[1L]]
+    depth <- 1L
+    in_string <- FALSE
+    escaped <- FALSE
+    string_start <- NA_integer_
+    for (k in seq_along(chars)) {
+      ch <- chars[[k]]
+      if (in_string) {
+        if (escaped) escaped <- FALSE
+        else if (ch == "\\") escaped <- TRUE
+        else if (ch == "\"") {
+          in_string <- FALSE
+          if (depth == 1L && substr(rest, k + 1L, k + 1L) == ":") keys <- c(keys, substr(rest, string_start + 1L, k - 1L))
+        }
+      } else if (ch == "\"") {
+        in_string <- TRUE
+        string_start <- k
+      } else if (ch == "{" || ch == "[") depth <- depth + 1L
+      else if (ch == "}" || ch == "]") {
+        depth <- depth - 1L
+        if (depth == 0L) break
+      }
+    }
+  }
+  keys[grepl("^[0-9a-f]{5,}$", keys)]
 }
 
 guiEntryMask <- function(text, roots = character()) {

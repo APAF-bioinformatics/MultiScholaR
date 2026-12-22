@@ -384,7 +384,10 @@ resolveEnrichmentDirectionPlot <- function(results, contrast, directions) {
   if (!length(plots)) return(NULL)
   if (length(plots) == 1L || !all(vapply(plots, inherits, logical(1), what = "plotly"))) return(plots[[1L]])
   titles <- c(up = "Up list", down = "Down list")[names(plots)]
+  # DRAFT WORDING FOR THE OWNER (F4): one overall title; the list labels sit just under it, in the plot's top margin.
   plotly::layout(plotly::subplot(plots, nrows = 1L, margin = 0.06, titleX = TRUE, titleY = TRUE),
+    title = list(text = paste0("Enrichment for ", contrast, " (up and down lists)"), y = 0.98, yanchor = "top"),
+    margin = list(t = 80),
     annotations = lapply(seq_along(plots), function(i) list(text = titles[[i]], x = c(0.25, 0.75)[[i]], y = 1.02, xref = "paper",
       yref = "paper", xanchor = "center", yanchor = "bottom", showarrow = FALSE)))
 }
@@ -760,7 +763,7 @@ writeProtEnrichResultsDownloadArchive <- function(file,
     }
 
     summaryFile <- file.path(tempDir, "enrichment_analysis_summary.txt")
-    stringdbLine <- paste("STRING-DB networks:", if (!is.null(stringdbResults)) nrow(stringdbResults) else 0)
+    stringdbLine <- "" # the notes below are appended to it (the STRING-DB count line is gone, A31)
     # KIT-215: the selected comparison's directions with no list, then the lists not tested, after the term counts.
     downloadNotes <- protEnrichDownloadNotes(notTested, noList, selectedContrast)
     if (!is.null(downloadNotes)) stringdbLine <- paste(stringdbLine, downloadNotes, sep = "\n")

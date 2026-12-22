@@ -6816,7 +6816,7 @@ test_that("writeProtEnrichResultsDownloadArchive exports result files and summar
   expect_match(summary_text, "Analysis Method: gprofiler2", perl = TRUE)
   expect_match(summary_text, "gprofiler2 terms: 1", perl = TRUE)
   expect_match(summary_text, "clusterProfileR terms: 1", perl = TRUE)
-  expect_match(summary_text, "STRING-DB networks: 1", perl = TRUE)
+  expect_false(grepl("STRING-DB networks", summary_text, fixed = TRUE))
 })
 
 test_that("writeProtEnrichResultsDownloadArchive falls back to an error note", {

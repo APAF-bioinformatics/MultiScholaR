@@ -388,8 +388,8 @@ omicEnrichServiceTab <- function(service, ns) {
             style = "background-color: #fef5e7; padding: 10px; border-radius: 5px; margin-bottom: 15px;",
             shiny::h5("STRING enrichment", style = "color: #744210 !important; margin-top: 0;"),
             # DRAFT WORDING FOR THE OWNER (A31): this tab runs nothing; STRING with a key is in the Integration module.
-            shiny::p("STRING enrichment is not run on this tab. To test your proteins with STRING, open the Integration module",
-                     "and use its Enrichment tab with your STRING key.",
+            shiny::p("STRING enrichment is not run on this tab. The Integration module has its own Enrichment tab; it tests a",
+                     "list of features you take from a factor there, not the differential analysis results.",
                      style = "margin-bottom: 0; color: #744210 !important;")
           )
         ))
@@ -832,16 +832,6 @@ registerOmicEnrichResultOutputs <- function(output, input, tab, workflowData, co
       notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list,
       selectedContrast = input$selected_contrast, smallList = tab$enrichment_small_list)) # KIT-215, KIT-429
   }
-  if ("stringdb" %in% services) {
-    # KIT-064 (roar BUG-07): the threshold is the tab's declared `q_cutoff` control (default 0.05).
-    output$stringdb_results_table <- renderProtEnrichStringDbResultsTable(
-      stringdbResults = function() tab$stringdb_results,
-      filterSignificant = function() input$stringdb_filter_significant,
-      enrichmentPValThresh = function() input$q_cutoff %||% 0.05,
-      maxResults = function() input$stringdb_max_results)
-    output$stringdb_summary_stats <- shiny::renderText(formatProtEnrichStringDbSummaryText(
-      stringdbResults = tab$stringdb_results))
-  }
   raw_contrast <- createProtEnrichRawContrastNameReactive(input = input, workflowData = workflowData)
   if ("gprofiler2" %in% services) {
     output$gprofiler_plot <- renderProtEnrichGprofilerPlot(
@@ -859,7 +849,6 @@ registerOmicEnrichResultOutputs <- function(output, input, tab, workflowData, co
       directionFilter = function() input$clusterprofiler_direction_filter,
       notTested = function() tab$enrichment_not_tested) # KIT-215
   }
-  if ("stringdb" %in% services) output$stringdb_plot <- renderProtEnrichStringDbPlot()
   invisible(output)
 }
 

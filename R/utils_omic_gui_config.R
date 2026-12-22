@@ -2849,7 +2849,7 @@ omicGuiProteomicsDa <- function() {
         texts = c(status_waiting = "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
             # DRAFT WORDING FOR THE OWNER (A26): before a run the status says what is missing, or how many comparisons will be tested.
             status_not_ready = "[NOT READY] No data is loaded yet.\nFinish the Normalization tab, then come back here.",
-            status_ready_n = "[READY] %d comparison(s) will be tested.\nPress 'Run DA Analysis' to start.",
+            status_ready_n = "[READY] %s will be tested.\nPress 'Run DA Analysis' to start.",
             contrasts_none = "No contrasts available.\nComplete normalization and\ncorrelation filtering first."),
         download = list(stem = "proteomics_da_results_", extension = "csv"),
         plugins = c(init = "da_server_init_handlers", load = "da_server_load_session_handler",

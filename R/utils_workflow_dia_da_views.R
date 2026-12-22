@@ -34,15 +34,17 @@ diaDaContrastsView <- function(contrastsAvailable, texts) {
 }
 
 #' The status text (mod_prot_da_handlers_init.R:328-335 at fe97aac1). Before a run it says what is missing first (no data
-#' loaded yet), else how many comparisons will be tested; `ready` is whether the filtered data is loaded.
+#' loaded yet), else how many comparisons will be tested; `ready` is whether the filtered data is loaded; `blocker` the text of a step that still stops Run (RUV).
 #' @noRd
-diaDaStatusView <- function(analysisComplete, contrastsAvailable, texts, ready = TRUE) {
+diaDaStatusView <- function(analysisComplete, contrastsAvailable, texts, ready = TRUE, blocker = NULL) {
     if (isTRUE(analysisComplete)) {
         diaDaStatusText(length(contrastsAvailable))
+    } else if (isTRUE(ready) && length(blocker) == 1L && !is.null(texts[["status_not_ready"]])) {
+        paste0("[NOT READY] ", blocker)
     } else if (!isTRUE(ready) && !is.null(texts[["status_not_ready"]])) {
         texts[["status_not_ready"]]
     } else if (length(contrastsAvailable) && !is.null(texts[["status_ready_n"]])) {
-        sprintf(texts[["status_ready_n"]], length(contrastsAvailable))
+        sprintf(texts[["status_ready_n"]], if (length(contrastsAvailable) == 1L) "1 comparison" else paste(length(contrastsAvailable), "comparisons"))
     } else {
         texts[["status_waiting"]]
     }
