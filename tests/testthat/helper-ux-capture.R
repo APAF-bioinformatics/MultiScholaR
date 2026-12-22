@@ -26,6 +26,7 @@ uxCaptureStart <- function(driver, lane_id) {
   .ux$console_seen <- 0L
   .ux$completed <- FALSE
   .ux$active <- TRUE
+  tryCatch(driver$get_js(uxCaptureJs), error = function(e) NULL) # installs the notification observer (read-only)
   invisible(TRUE)
 }
 
@@ -39,6 +40,19 @@ uxCaptureWriteIndex <- function() {
 
 uxCaptureJs <- r"---(
 (function() {
+  if (!window.__uxObs) {
+    window.__uxNotes = [];
+    window.__uxObs = new MutationObserver(function(ms) {
+      ms.forEach(function(m) {
+        m.addedNodes.forEach(function(n) {
+          if (n.nodeType !== 1) return;
+          var nodes = (n.matches && n.matches('.shiny-notification')) ? [n] : Array.from(n.querySelectorAll ? n.querySelectorAll('.shiny-notification') : []);
+          nodes.forEach(function(x) { window.__uxNotes.push({ text: (x.innerText || x.textContent || '').replace(/\s+/g, ' ').trim(), class: x.className }); });
+        });
+      });
+    });
+    window.__uxObs.observe(document.body, { childList: true, subtree: true });
+  }
   function vis(el) {
     try { return el.checkVisibility ? el.checkVisibility({ checkVisibilityCSS: true }) : !!(el.offsetParent || el.getClientRects().length); }
     catch (e) { return false; }
@@ -91,6 +105,11 @@ uxCaptureJs <- r"---(
     var parts = [];
     var box = el.closest('.shiny-input-container, .form-group');
     if (box) box.querySelectorAll('.help-block, .form-text, .help-text, small.text-muted, .shiny-help-text').forEach(function(h) { var t = txt(h); if (t) parts.push(t); });
+    if (box) {
+      [box.nextElementSibling, box.previousElementSibling].forEach(function(sib) {
+        if (sib && sib.matches && sib.matches('.help-block, .form-text, .help-text, small.text-muted, span.help-block')) parts.push('[adjacent] ' + txt(sib));
+      });
+    }
     var d = el.getAttribute('aria-describedby');
     if (d) d.split(/\s+/).forEach(function(i) { var h = document.getElementById(i); if (h) parts.push(txt(h)); });
     var ti = el.getAttribute('title') || el.getAttribute('data-original-title');
@@ -133,6 +152,7 @@ uxCaptureJs <- r"---(
   out.buttons = buttons.map(function(b) { return { id: b.id, label: b.label, enabled: b.enabled, kind: b.kind }; });
   // Notifications, modals, alerts.
   out.notifications = Array.from(document.querySelectorAll('.shiny-notification')).filter(vis).map(function(n) { return { text: txt(n), class: n.className }; });
+  out.notifications_shown_since_last_capture = (window.__uxNotes || []).splice(0);
   out.modals = Array.from(document.querySelectorAll('.modal')).filter(vis).map(function(m) { return { id: m.id || null, text: txt(m.querySelector('.modal-content') || m) }; });
   out.alerts = Array.from(document.querySelectorAll('.alert, [role="alert"], .callout, .text-danger, .shiny-output-error')).filter(vis).map(function(a) { return { class: a.className, text: txt(a).slice(0, 2000) }; });
   // Outputs: counts and the ones that are empty, busy or in error.
@@ -142,7 +162,7 @@ uxCaptureJs <- r"---(
   outputs.forEach(function(o) {
     var t = txt(o);
     var hasMedia = !!o.querySelector('img, canvas, iframe, svg, table, video, .dataTables_wrapper, .html-widget');
-    var recalculating = o.classList.contains('recalculating') || !!o.querySelector('.recalculating');
+    var recalculating = o.classList.contains('recalculating');
     var error = o.classList.contains('shiny-output-error') || !!o.querySelector('.shiny-output-error') || /^Error[: ]/.test(t);
     var empty = t === '' && !hasMedia;
     if (recalculating || error || empty) out.problem_outputs.push({ id: o.id || null, class: o.className, status: [recalculating ? 'busy' : null, error ? 'error' : null, empty ? 'empty' : null].filter(Boolean), text: t.slice(0, 500) });
@@ -170,6 +190,21 @@ uxCaptureConsole <- function(driver) {
   )
 }
 
+#' Navigation only: shows the page that holds the control `input_id` (opens the tab panes around it). Used where a lane
+#' sets a sub-tab by a name the UI no longer has (the control still exists in its hidden pane).
+uxCaptureShowControl <- function(driver, input_id) {
+  if (!uxCaptureActive()) {
+    return(invisible(NULL))
+  }
+  script <- sprintf(
+    "(function(id){var el=document.getElementById(id);if(!el){return 'missing';}var pane=el.closest('.tab-pane');var n=0;while(pane){if(!pane.classList.contains('active')){var a=document.querySelector('a[href=\"#'+pane.id+'\"]');if(a){a.click();n++;}}pane=pane.parentElement?pane.parentElement.closest('.tab-pane'):null;}return n;})(%s)",
+    jsonlite::toJSON(input_id, auto_unbox = TRUE)
+  )
+  tryCatch(driver$get_js(script), error = function(e) NULL)
+  tryCatch(driver$wait_for_idle(duration = 300, timeout = 2000), error = function(e) NULL)
+  invisible(NULL)
+}
+
 uxCaptureTabKey <- function(tabset, value) paste(tabset, value, sep = "::")
 
 #' One capture: PNG + JSON. Never throws: a capture failure is recorded in the index and the lane carries on.
@@ -186,7 +221,7 @@ uxCaptureShot <- function(driver, id, phase = c("landing", "before", "filled", "
   tryCatch({
     idle <- TRUE
     if (isTRUE(settle)) {
-      idle <- tryCatch({ driver$wait_for_idle(duration = 600, timeout = 20000); TRUE }, error = function(e) FALSE)
+      idle <- tryCatch({ driver$wait_for_idle(duration = 300, timeout = 2000); TRUE }, error = function(e) FALSE)
     }
     record$settled_idle <- idle
     state <- jsonlite::fromJSON(driver$get_js(uxCaptureJs), simplifyVector = FALSE)
@@ -209,7 +244,7 @@ uxCaptureShot <- function(driver, id, phase = c("landing", "before", "filled", "
     )
     writeBin(jsonlite::base64_dec(shot$data), file.path(.ux$dir, record$png))
     jsonlite::write_json(state, file.path(.ux$dir, record$json), auto_unbox = TRUE, null = "null", pretty = TRUE)
-    record$tab_path <- vapply(state$tab_path, function(p) p$title, "")
+    record$tab_path <- I(vapply(state$tab_path, function(p) p$title, ""))
     record$page_height <- height
     record$console_errors_new <- length(state$console$new_errors)
   }, error = function(e) {

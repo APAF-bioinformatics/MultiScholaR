@@ -1308,6 +1308,7 @@ e2e_run_prot_dia_qc <- function(
   uxCaptureShot(driver, "qc_peptide_group", "before", "opened the Peptide QC group")
   for (step in peptide_steps) {
     e2e_set_input_and_idle(driver, qc("peptide_qc-peptide_filter_tabs"), step$tab, timeout = timeout)
+    uxCaptureShowControl(driver, qc(step$action))
     uxCaptureShot(driver, paste0("qc_peptide_", step$state), "before", paste("opened the peptide QC sub-tab", step$tab))
     if (is.function(step$configure)) {
       step$configure()
@@ -1350,6 +1351,7 @@ e2e_run_prot_protein_qc_steps <- function(driver, steps, timeout = .E2E_BROWSER_
   qc <- function(input) e2e_input_id("proteomics", "qc", input)
   for (step in steps) {
     e2e_set_input_and_idle(driver, qc("protein_qc-protein_filter_tabs"), step$tab, timeout = timeout)
+    uxCaptureShowControl(driver, qc(step$action))
     uxCaptureShot(driver, paste0("qc_protein_", step$state), "before", paste("opened the protein QC sub-tab", step$tab))
     if (is.function(step$configure)) {
       step$configure()
