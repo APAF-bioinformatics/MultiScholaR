@@ -1,0 +1,22 @@
+{
+  "requested_by": "UX review da-enrich: final head against base on the three files still failing in run 50948312876",
+  "label": "ux-daen head vs base 3 f8ae57a5",
+  "package_commit": "f8ae57a529d0ad8766d4256b71dee519b0ce41d0",
+  "base_commit": "813dd13ebb8baf2328b59766f37cdfadbade8f0d",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-da-enrich-wording-1222.R",
+    "test-omic-enrich-module.R",
+    "test-kit418-enrichment-background.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
