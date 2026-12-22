@@ -1,0 +1,27 @@
+{
+  "requested_by": "Audit of ux-fix-da-enrich-1222: final head vs base on the lipid, metab and trx GUI-entry lanes (shared Summary change) and the enrichment module test (plot digest stability)",
+  "label": "ux-daen audit A 4b9b0902",
+  "package_commit": "4b9b0902dcae3c73ac1a8716704262fd6d72441a",
+  "base_commit": "813dd13ebb8baf2328b59766f37cdfadbade8f0d",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-omic-enrich-module.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-lipidomics.R": 120,
+    "test-gui-entry-metabolomics.R": 120,
+    "test-gui-entry-transcriptomics.R": 120
+  },
+  "extra_packages": ["sva"],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
