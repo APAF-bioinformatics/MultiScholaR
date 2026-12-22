@@ -114,7 +114,7 @@ test_that("A44 the proteomics QC tab says what to do until the design is saved, 
     mod_prot_qc_protein_server = function(...) NULL,
     .package = "MultiScholaR")
   workflow <- shiny::reactiveValues(state_manager = list(workflow_type = "DIA"))
-  trigger <- shiny::reactiveVal(FALSE)
+  trigger <- shiny::reactiveVal(NULL)
   shiny::testServer(mod_prot_qc_server, args = list(workflow_data = workflow, experiment_paths = list(),
       omic_type = "proteomics", experiment_label = "a44", qc_trigger = trigger), {
     session$flushReact()

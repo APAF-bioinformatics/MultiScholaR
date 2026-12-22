@@ -25,7 +25,7 @@ test_that("DIA owner replacement retains the existing QC layout", {
     })
     native <- WorkflowState$new(audit_enabled = FALSE)
     workflow <- shiny::reactiveValues(state_manager = native)
-    trigger <- shiny::reactiveVal(FALSE)
+    trigger <- shiny::reactiveVal(NULL)
     testthat::local_mocked_bindings(
         mod_prot_qc_peptide_server = function(...) NULL,
         mod_prot_qc_protein_server = function(...) NULL,
