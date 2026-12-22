@@ -1,0 +1,20 @@
+{
+  "requested_by": "UX review qc-revert: new test file on the fixed head after the harness fix (R code identical to 51dc4f66)",
+  "label": "qc-revert head 2 f0ad7cbc",
+  "package_commit": "f0ad7cbc5240222139f2b62a746a49a80351b9db",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-qc-revert-1222.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
