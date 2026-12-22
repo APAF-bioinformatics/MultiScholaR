@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX fix package qc-text (A8,A11,A17,A21-A25,A44): A44 probe QC tab before design, DIA lane (rerun: shinytest2 added, mechanics)",
+  "label": "A44 probe QC tab before design, DIA lane (rerun: shinytest2 added, mechanics)",
+  "package_commit": "92019730224847e8bde3a7fe8689d2d73db3be76",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-a44-qc-before-design.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-a44-qc-before-design.R": 60
+  },
+  "extra_packages": [
+    "shinytest2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
