@@ -200,18 +200,8 @@ registerProtImportOutputs <- function(
   })
 
   output$import_status <- renderUiFn({
-    # After an import the route is fixed for the project: say so, and lock the choice.
-    route_note <- NULL
-    if (!is.null(workflowData$data_tbl)) {
-      route <- tryCatch(workflowData$state_manager$workflow_type, error = function(e) NULL)
-      route_name <- if (identical(route, "DIA_LIMPA")) "limpa" else if (identical(route, "DIA")) "Standard" else NULL
-      tryCatch(shinyjs::disable("dia_route"), error = function(e) NULL)
-      route_note <- paste0(
-        if (!is.null(route_name)) paste0("This project was imported on the ", route_name, " route and keeps it.")
-        else "This project was imported and keeps its route.",
-        " To use the other route, go to Home, press Start Analysis and give a new experiment label."
-      )
-    }
+    # After an import the route is fixed for the project: lock the choice (the help text under it says why).
+    if (!is.null(workflowData$data_tbl)) tryCatch(shinyjs::disable("dia_route"), error = function(e) NULL)
     buildStatusUiFn(
       isProcessing = localData$processing,
       dataTbl = workflowData$data_tbl,
@@ -219,8 +209,7 @@ registerProtImportOutputs <- function(
       dataType = workflowData$data_type,
       waitingForOrganism = localData$waiting_for_organism_selection,
       organismUnconfirmed = localData$organism_unconfirmed,
-      importError = localData$import_error,
-      routeNote = route_note
+      importError = localData$import_error
     )
   })
 

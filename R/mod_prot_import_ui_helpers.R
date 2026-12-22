@@ -30,14 +30,17 @@ buildProtImportStatusUi <- function(isProcessing, dataTbl, dataFormat, dataType,
   }
 
   if (!is.null(dataTbl)) {
-    return(shiny::tagList(errorBox, shiny::tags$div(
+    success <- shiny::tags$div(
       class = "alert alert-success",
       shiny::tags$strong("[OK] Data imported successfully!"),
       shiny::tags$br(),
       paste("Format:", dataFormat, "| Type:", dataType),
       shiny::tags$br(),
       OMIC_IMPORT_NEXT_STEP_TEXT # KIT-385 (DRAFT)
-    ), if (!is.null(routeNote)) shiny::tags$div(class = "alert alert-info", routeNote)))
+    )
+    # The plain success box when there is nothing to add (its output is unchanged).
+    if (is.null(errorBox) && is.null(routeNote)) return(success)
+    return(shiny::tagList(errorBox, success, if (!is.null(routeNote)) shiny::tags$div(class = "alert alert-info", routeNote)))
   }
 
   errorBox
