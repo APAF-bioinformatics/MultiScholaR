@@ -1,0 +1,20 @@
+{
+  "requested_by": "UX review da-enrich: last digest fixture fix, test-omic-enrich-module head against base",
+  "label": "ux-daen head vs base 4",
+  "package_commit": "ca7b7e654266124c3568da1af58c716defa6573f",
+  "base_commit": "813dd13ebb8baf2328b59766f37cdfadbade8f0d",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-enrich-module.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
