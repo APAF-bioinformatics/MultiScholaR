@@ -11,10 +11,13 @@ test_that("A14: an open analysis stays selected when its tile is unticked", {
 })
 
 test_that("A13: the overwrite window and its confirmation name what is deleted", {
-  expect_match(overwriteChoiceText(), "deletes its results, results_summary and scripts folders")
-  expect_match(overwriteChoiceText(), "keeps the files")
-  text <- overwriteConfirmText("/p/analysis_1")
-  expect_match(text, "permanently deletes the results, results_summary and scripts folders in /p/analysis_1.", fixed = TRUE)
+  choice <- overwriteChoiceText("proteomics")
+  expect_match(choice, "deletes the proteomics folders inside results, results_summary and scripts", fixed = TRUE)
+  expect_match(choice, "scripts folder holds the saved analysis", fixed = TRUE)
+  expect_match(choice, "keeps the files")
+  text <- overwriteConfirmText("/p/analysis_1", c("proteomics", "lipidomics"))
+  expect_match(text, "permanently deletes the proteomics and lipidomics folders inside results, results_summary and scripts in /p/analysis_1", fixed = TRUE)
+  expect_match(text, "including the saved proteomics and lipidomics analysis. Other files in the folder are kept.", fixed = TRUE)
 })
 
 test_that("A16: a stopped import stays on the page with its reason", {
@@ -48,8 +51,9 @@ test_that("A15: a refused route change keeps the existing import and says what t
     workflowData = workflow_data, localData = local_data, logError = function(...) NULL, removeModal = function() NULL
   )
   expect_false(is.null(workflow_data$data_tbl))
-  expect_match(local_data$import_error, "go to Home, press Start Analysis and give a new experiment label")
-  expect_false(grepl("reset the project", local_data$import_error))
+  expect_match(local_data$import_error, "close and restart the app, then start a new project with a new experiment label", fixed = TRUE)
+  expect_match(local_data$import_error, "keeps the file type and DIA-NN workflow of its first import", fixed = TRUE)
+  expect_false(grepl("reset the project|Standard|Start Analysis", local_data$import_error))
 })
 
 test_that("A34: the developer checkpoint box shows in test mode only", {
@@ -64,4 +68,132 @@ test_that("A45: the FASTA failure message has no DRAFT prefix", {
   path <- testthat::test_path("..", "..", "R", "mod_prot_design_import_helpers.R")
   skip_if_not(file.exists(path))
   expect_false(any(grepl("DRAFT: The FASTA file could not be processed", readLines(path, warn = FALSE), fixed = TRUE)))
+})
+
+test_that("A15: initializeDIANativeImport raises workflow_route_fixed for another route or format", {
+  manager <- newDIAStateAdapter(newWorkflowEntityStore(withr::local_tempdir(), "ux-route", "DIA"),
+    WorkflowState$new(audit_enabled = FALSE))
+  withr::defer(closeDIAStateAdapter(manager))
+  workflow <- list2env(list(state_manager = manager), parent = emptyenv())
+  expect_error(initializeDIANativeImport(workflow, NULL, NULL, "diann", "DIA_LIMPA"), class = "workflow_route_fixed")
+  expect_error(initializeDIANativeImport(workflow, NULL, NULL, "diann", "DIA_LIMPA"), class = "saved_entity_scope")
+  expect_error(initializeDIANativeImport(workflow, NULL, NULL, "maxquant", "iq"), class = "workflow_route_fixed")
+})
+
+ux1222AppMocks <- function(env = parent.frame()) {
+  seen <- new.env(parent = emptyenv())
+  seen$notes <- character(); seen$modals <- character(); seen$setup <- list(); seen$js <- character()
+  workflow_data <- shiny::reactiveValues(tab_status = list(setup_import = "pending"),
+    state_manager = list(workflow_type = "LFQ"), active_tab = function() "setup", processing_log = list())
+  testthat::local_mocked_bindings(
+    setup_shiny_logger = function() invisible(NULL),
+    setupDirectories = function(base_dir, omic_types, label = NULL, force = FALSE, reuse_existing = FALSE) {
+      seen$setup[[length(seen$setup) + 1L]] <- list(omics = omic_types, force = force)
+      stats::setNames(lapply(omic_types, function(o) list(base_dir = file.path(base_dir, o),
+        source_dir = file.path(base_dir, "scripts", o), results_dir = file.path(base_dir, "results", o))), omic_types)
+    },
+    mod_proteomics_ui = function(id) shiny::div(id = id),
+    mod_proteomics_server = function(...) workflow_data,
+    mod_lipidomics_ui = function(id) shiny::div(id = id),
+    mod_lipidomics_server = function(...) workflow_data,
+    showNotification = function(ui, ..., type = "default") {
+      seen$notes <- c(seen$notes, paste(as.character(ui), collapse = " ")); invisible(NULL)
+    },
+    showModal = function(ui, ...) { seen$modals <- c(seen$modals, paste(as.character(ui), collapse = " ")); invisible(NULL) },
+    removeModal = function(...) invisible(NULL),
+    .env = env
+  )
+  testthat::local_mocked_bindings(
+    runjs = function(code, ...) { seen$js <- c(seen$js, code); invisible(NULL) },
+    .package = "shinyjs", .env = env
+  )
+  seen
+}
+
+test_that("A13: the first Overwrite press only asks; the confirmation deletes (force = TRUE)", {
+  seen <- ux1222AppMocks()
+  base <- withr::local_tempdir()
+  dir.create(file.path(base, "demo"))
+  withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
+    session$setInputs(selected_omics = "proteomics")
+    session$setInputs(start_analysis = 1)
+    session$setInputs(experiment_label = "demo", project_dir = base)
+    session$setInputs(confirm_setup = 1)
+    session$flushReact()
+    expect_length(seen$setup, 0L)
+    expect_true(any(grepl("already exists", seen$modals)))
+    session$setInputs(overwrite_project = 1)
+    session$flushReact()
+    expect_length(seen$setup, 0L)
+    expect_true(any(grepl("Delete the earlier results?", seen$modals, fixed = TRUE)))
+    expect_true(any(grepl("permanently deletes the proteomics folders", seen$modals)))
+    session$setInputs(confirm_overwrite_project = 1)
+    session$flushReact()
+    expect_true(length(seen$setup) >= 1L)
+    expect_true(seen$setup[[1L]]$force)
+  }))
+})
+
+test_that("A14: an open analysis stays when untick, a new omic can still be added", {
+  seen <- ux1222AppMocks()
+  base <- withr::local_tempdir()
+  withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
+    session$setInputs(selected_omics = "proteomics")
+    session$setInputs(start_analysis = 1)
+    session$setInputs(experiment_label = "demo", project_dir = base)
+    session$setInputs(confirm_setup = 1)
+    session$flushReact()
+    expect_identical(values$initialized_omics, "proteomics")
+    session$setInputs(selected_omics = character(0))
+    session$flushReact()
+    expect_identical(values$selected_omics, "proteomics")
+    expect_true(any(grepl("analysis is open and stays open", seen$notes)))
+    expect_true(any(grepl("Shiny.setInputValue('selected_omics', selectedOmics)", seen$js, fixed = TRUE)))
+    session$setInputs(selected_omics = c("proteomics", "lipidomics"))
+    session$flushReact()
+    expect_identical(values$selected_omics, c("proteomics", "lipidomics"))
+    expect_true("lipidomics" %in% values$initialized_omics)
+  }))
+})
+
+test_that("A16: Import is refused while the format is unknown and auto-detect is on", {
+  started <- 0L
+  local_data <- list2env(list(detected_format = "unknown", psm_info = NULL))
+  input <- list(format_override = "auto", taxon_id = 9606, organism_name = "Homo sapiens",
+    mixed_species_fasta = FALSE, dia_route = "DIA")
+  output <- new.env()
+  observers <- NULL
+  captured <- list()
+  registerProtImportObservers(
+    input = input, output = output, session = NULL, workflowData = list2env(list()), localData = local_data,
+    experimentPaths = list(), useShinyFiles = FALSE,
+    searchResultsPathReactive = function() "a.tsv", fastaPathReactive = function() "a.fasta",
+    activeFormatReactive = function() "unknown",
+    observeEventFn = function(eventExpr, handlerExpr, ...) {
+      event <- substitute(eventExpr)
+      # Forcing the handler runs it once (the Import button press).
+      if (identical(deparse(event), "input$process_data")) captured$ran <<- force(handlerExpr)
+      invisible(NULL)
+    },
+    startProcessingFn = function(...) started <<- started + 1L
+  )
+  expect_identical(started, 0L)
+  expect_match(local_data$import_error, "Choose the format of your file", fixed = TRUE)
+})
+
+test_that("A43 (characterization, no behaviour change): a same-workflow re-import is accepted and leaves later steps complete", {
+  manager <- newDIAStateAdapter(newWorkflowEntityStore(withr::local_tempdir(), "DIA-native", "DIA"),
+    WorkflowState$new(audit_enabled = FALSE))
+  withr::defer(closeDIAStateAdapter(manager))
+  workflow <- list2env(list(state_manager = manager), parent = emptyenv())
+  # The same route and format reach the import again: the owner accepts it.
+  expect_identical(initializeDIANativeImport(workflow, NULL, NULL, "diann", "DIA"), manager)
+  config <- omicGuiConfig("proteomics")
+  keys <- vapply(config$shell$tabs, function(tab) tab$status_key, character(1))
+  later <- setdiff(keys, keys[1:2])
+  status <- stats::setNames(as.list(rep("complete", length(keys))), keys)
+  workflow_data <- list2env(list(tab_status = status))
+  completeOmicImport(workflow_data, config, "pending", notify = FALSE)
+  expect_identical(workflow_data$tab_status[[keys[2]]], "pending")
+  expect_true(all(unlist(workflow_data$tab_status[later]) == "complete"))
 })

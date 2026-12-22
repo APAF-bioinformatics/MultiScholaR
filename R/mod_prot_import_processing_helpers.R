@@ -254,9 +254,9 @@ protImportStoppedText <- function(errorMessage) {
 
 #' The text shown when a second import is refused because the project keeps its route.
 #' @noRd
-PROT_IMPORT_ROUTE_FIXED_TEXT <- paste(
-  "This project has already been imported, and a project keeps its route (Standard or limpa).",
-  "To import with the other route, go to Home, press Start Analysis and give a new experiment label.",
+PROT_IMPORT_ROUTE_FIXED_TEXT <- paste0(
+  "This project already holds an imported file, and a project keeps the file type and DIA-NN workflow of its first import. ",
+  "To use another one, close and restart the app, then start a new project with a new experiment label. ",
   "Your current analysis is unchanged."
 )
 

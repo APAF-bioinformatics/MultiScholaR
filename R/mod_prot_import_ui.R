@@ -65,7 +65,7 @@ protImportPanelUi <- function(ns, config) {
                         "DIA-NN workflow (choose before import):",
                         choices = import$route_choice,
                         selected = import$default_route, inline = FALSE),
-            shiny::helpText("After an import the route is fixed for the project. To use the other route, start a new project from Home with a new experiment label."),
+            shiny::helpText("After an import this choice is fixed for the project. To use the other workflow, close and restart the app and start a new project with a new experiment label."),
             
             shiny::h4(import$help[["fasta"]]),
             # KIT-390 (DRAFT; owner sets the final wording)

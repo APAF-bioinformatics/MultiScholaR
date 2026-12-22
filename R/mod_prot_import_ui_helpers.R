@@ -10,7 +10,7 @@ PROT_IMPORT_ORGANISM_CANCELLED_ID <- "prot_import_organism_cancelled"
 PROT_IMPORT_UNKNOWN_FORMAT_TEXT <- "Choose the format of your file under 'Override detected format' before importing."
 
 buildProtImportStatusUi <- function(isProcessing, dataTbl, dataFormat, dataType, waitingForOrganism = FALSE,
-                                    organismUnconfirmed = FALSE, importError = NULL, routeNote = NULL) {
+                                    organismUnconfirmed = FALSE, importError = NULL) {
   errorBox <- if (!is.null(importError)) shiny::tags$div(class = "alert alert-danger", importError)
 
   if (isProcessing) {
@@ -39,8 +39,8 @@ buildProtImportStatusUi <- function(isProcessing, dataTbl, dataFormat, dataType,
       OMIC_IMPORT_NEXT_STEP_TEXT # KIT-385 (DRAFT)
     )
     # The plain success box when there is nothing to add (its output is unchanged).
-    if (is.null(errorBox) && is.null(routeNote)) return(success)
-    return(shiny::tagList(errorBox, success, if (!is.null(routeNote)) shiny::tags$div(class = "alert alert-info", routeNote)))
+    if (is.null(errorBox)) return(success)
+    return(shiny::tagList(errorBox, success))
   }
 
   errorBox
