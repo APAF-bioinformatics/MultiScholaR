@@ -54,6 +54,14 @@ hydrateProtDesignBuilderResults <- function(results, workflowData) {
   workflowData$config_list <- results$config_list
 }
 
+#' A20. The save's success text: a design saved with no comparison says so (DRAFT wording for the owner).
+#' @noRd
+protDesignSaveSuccessMessage <- function(contrastsTbl) {
+  if (NROW(contrastsTbl) > 0L) return("Design matrix and contrasts saved successfully!")
+  paste("Design saved without comparisons. The differential analysis will then compare every pair of groups;",
+    "to choose the comparisons yourself, add them in the Contrasts tab and save again.")
+}
+
 runProtDesignBuilderSaveFlow <- function(
     results,
     workflowData,
@@ -114,7 +122,7 @@ runProtDesignBuilderSaveFlow <- function(
       experimentPaths = experimentPaths,
       session = session,
       qcTrigger = qcTrigger,
-      successMessage = "Design matrix and contrasts saved successfully!",
+      successMessage = protDesignSaveSuccessMessage(results$contrasts_tbl),
       debugQcTrigger = TRUE
     )
     # KIT-412: after a background UniProt lookup these run when it ends, in today's order.

@@ -208,7 +208,19 @@ test_that("KIT-368: Reset is unchanged after an import, and a session without da
         session$flushReact()
         expect_identical(shiny::isolate(factors()), c("Trt", "Ctrl"))
         # Reset returns to the builder's initial state, as before: the existing design, factors in first appearance
-        session$setInputs(reset_changes = 1L)
+        # (pressing Reset alone changes nothing; the confirmed reset of everything rebuilds it)
+        session$setInputs(reset_scope = "removed_samples", reset_changes = 1L)
+        session$flushReact()
+        expect_identical(shiny::isolate(factors()), c("Trt", "Ctrl"))
+        session$setInputs(confirm_reset = 1L)
+        session$flushReact()
+        # a scoped reset leaves the factors and the groups as they were
+        expect_identical(shiny::isolate(factors()), c("Trt", "Ctrl"))
+        expect_identical(as.character(shiny::isolate(design_matrix())$group), imported$group)
+        session$setInputs(reset_scope = "all", reset_changes = 2L)
+        session$flushReact()
+        expect_identical(shiny::isolate(factors()), c("Trt", "Ctrl"))
+        session$setInputs(confirm_reset = 2L)
         session$flushReact()
         expect_identical(as.character(shiny::isolate(design_matrix())$group), imported$group)
         expect_identical(shiny::isolate(factors()), c("Ctrl", "Trt"))
@@ -235,7 +247,7 @@ kit368ProtOwner <- function(label, runs, envir = parent.frame()) {
 }
 
 test_that("KIT-368: the proteomics builder shows the imported design, lists every run of the data, and Save commits that design", {
-    kit368Events()
+    events <- kit368Events()
     runs <- paste0("S", 1:8)
     owner <- kit368ProtOwner("kit368-prot", runs)
     reference <- shiny::reactiveVal(owner$reference)
@@ -260,14 +272,30 @@ test_that("KIT-368: the proteomics builder shows the imported design, lists ever
         expect_identical(shiny::isolate(contrasts())$contrast_name, "Trt.vs.Ctrl")
         # Save right after the import commits the imported design, with the import's group order
         session$setInputs(formula_string = "~ 0 + group")
+        # A rename onto an existing name is refused (UX review A18): the design is unchanged.
+        before_rename <- shiny::isolate(design_matrix())
+        session$setInputs(sample_to_rename = "S1", new_sample_name = "S2")
+        session$setInputs(rename_sample = 1L)
+        expect_identical(shiny::isolate(design_matrix()), before_rename)
+        expect_true(any(grepl("same name: S2", events$events, fixed = TRUE)))
+        # S8 has no group: Save refuses it, naming it (UX review A6), and returns nothing.
         session$setInputs(save_results = 1L)
+        expect_null(shiny::isolate(session$returned()))
+        expect_true(any(grepl("These samples have no group: S8", events$events, fixed = TRUE)))
+        # then it is removed and the save goes through
+        session$setInputs(samples_to_remove = "S8")
+        session$setInputs(remove_samples = 1L)
+        session$setInputs(save_results = 2L)
         saved <- shiny::isolate(session$returned())
         expect_setequal(as.character(saved$design_matrix$Run), runs[1:7])
         expect_identical(as.character(saved$design_matrix$group[match(imported$Run, saved$design_matrix$Run)]),
             imported$group)
         expect_identical(saved$group_order, c("Trt", "Ctrl"))
         # Reset is unchanged: back to an unassigned table
-        session$setInputs(reset_changes = 1L)
+        session$setInputs(reset_scope = "all", reset_changes = 1L)
+        session$flushReact()
+        expect_false(all(is.na(shiny::isolate(design_matrix())$group)))
+        session$setInputs(confirm_reset = 1L)
         session$flushReact()
         expect_true(all(is.na(shiny::isolate(design_matrix())$group)))
         expect_identical(nrow(shiny::isolate(design_matrix())), 8L)

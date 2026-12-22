@@ -133,7 +133,9 @@ finishProtDesignPostCheckpoint <- function(workflowData, qcTrigger, successMessa
   if (!is.null(successNotificationId)) {
     shiny::removeNotification(successNotificationId)
   }
-  shiny::showNotification(successMessage, type = "message")
+  # A design saved without comparisons keeps its notice on screen longer; a normal save is unchanged.
+  shiny::showNotification(successMessage, type = "message",
+    duration = if (grepl("without comparisons", successMessage, fixed = TRUE)) 20 else 5)
 }
 
 #' Run what a caller does after the post-checkpoint (KIT-412): at once when it ran in process, when the background

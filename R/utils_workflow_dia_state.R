@@ -1341,6 +1341,17 @@ buildProtDesignSaveResultsPayload <- function(
     configList,
     formulaString
 ) {
+    # A18: two runs with one name, or a run with no name, are refused before anything is dropped.
+    nameRefusal <- protDesignRunNameRefusal(designMatrix$Run)
+    if (!is.null(nameRefusal)) {
+        return(nameRefusal)
+    }
+    # A6 (owner-visible, parity with lipidomics and metabolomics): a run left without a group, and not removed by the
+    # user, is refused by name; it is no longer silently left out of the saved design.
+    unassigned <- omicsDesignUnassignedRuns(designMatrix, currentRemovedSamples)
+    if (length(unassigned)) {
+        return(omicsDesignUnassignedText(unassigned))
+    }
     designMatrixFinal <- designMatrix |>
         dplyr::filter(!is.na(group) & group != "") |>
         dplyr::filter(!Run %in% currentRemovedSamples) |>
@@ -1405,6 +1416,37 @@ transformProtDesignSampleNames <- function(
 
         stop("Unsupported transform mode: ", transformMode, call. = FALSE)
     }, character(1), USE.NAMES = FALSE)
+}
+
+#' A18. The text refusing run names that clash (two runs with one name) or are empty; NULL when the names are fine.
+#' DRAFT wording for the owner.
+#' @noRd
+protDesignRunNameRefusal <- function(runNames) {
+    runNames <- as.character(runNames)
+    empty <- is.na(runNames) | !nzchar(trimws(runNames))
+    if (any(empty)) {
+        return(paste("A sample has no name (the rename left it empty or out of range).",
+            "Each sample needs its own name: choose another rename rule, or rename the samples one by one."))
+    }
+    clash <- unique(runNames[duplicated(runNames)])
+    if (length(clash)) {
+        return(paste0("Two or more samples have the same name: ", paste(utils::head(clash, 10L), collapse = ", "),
+            if (length(clash) > 10L) sprintf(" and %d more", length(clash) - 10L) else "",
+            ". Each sample needs its own name: choose another rename rule, or rename the samples one by one."))
+    }
+    NULL
+}
+
+#' A18. The refusal text for a rename (a map from old to new names) that would leave the design with a clashing or
+#' empty name; NULL when it is fine.
+#' @noRd
+protDesignRenameRefusal <- function(designMatrix, renameMap) {
+    runs <- as.character(designMatrix$Run)
+    hit <- match(names(renameMap), runs)
+    runs[hit[!is.na(hit)]] <- unname(renameMap)[!is.na(hit)]
+    refusal <- protDesignRunNameRefusal(runs)
+    if (is.null(refusal)) return(NULL)
+    paste0("This rename was not applied. ", refusal)
 }
 
 applyProtDesignBulkRenameUpdates <- function(

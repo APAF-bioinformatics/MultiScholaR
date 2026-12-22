@@ -26,7 +26,8 @@ registerProtDesignInitialStateSyncObserver <- function(
     updateSelectizeInputFn = shiny::updateSelectizeInput,
     updateTextInputFn = shiny::updateTextInput,
     logInfoFn = logger::log_info,
-    resultRv = NULL
+    resultRv = NULL,
+    resetAllTick = function() NULL
 ) {
     observer <- observeFn({
         withDIAStateScope(getDIAActiveManager(), function() {
@@ -127,7 +128,7 @@ registerProtDesignInitialStateSyncObserver <- function(
         })
     })
 
-    bindEventFn(observer, getDIAReactiveReference(dataTbl), input$reset_changes)
+    bindEventFn(observer, getDIAReactiveReference(dataTbl), resetAllTick())
 }
 
 createProtDesignBuilderState <- function(

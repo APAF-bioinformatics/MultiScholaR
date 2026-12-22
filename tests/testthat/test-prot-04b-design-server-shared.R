@@ -222,9 +222,10 @@ w6ProtDesignOwner <- function(label, rows, envir = parent.frame()) {
 
 w6ProtDesignFrozen <- list(
   # KIT-389 (DRAFT line in the control-features box): re-frozen once; digest from run-tests 49196506392 (was b41bce0ea349...).
-  frame = "ffdb2696d99014ced49bff12221324540b4bdd6b2c30573a96cb4dff3bbf2395",
-  builder = "31b5a571e46377e2872afe03576f9c420e7be1858037f89b4ef6d424920e38b8",
-  reset_modal = "569915cfbc737a3809925106609beeb062c0915cfc8bed7714d405199dcc2b7c",
+  # UX review A7/A19/A38 (design package): help and label wording, reset text; digests from run-tests 50937314277.
+  frame = "0d5208577a8739d60b3fa90392d687084077f78fc3f4d75e273eb0f0518b4866",
+  builder = "fdbe1dca424853095faf951a8f1d866122ccc4fdfaecfd88d23a78833ec641c6",
+  reset_modal = "b3228fd656ec6e71fa3017e1d6051e1648eb0c2b133108a3db16cf6bf7cedca0",
   # KIT-350 changed the import window's text (a design file alone is accepted); digest from run 48625416200.
   # KIT-369/387/384 changed its text only (the organism prefill falls back to 9606 here); digest from run 49185436610.
   import_modal = "53160ac08ec643b2a8e6dec6549a86060759e4eb5efc0449e4cdb815bfbdd150",
@@ -320,10 +321,13 @@ test_that("W6 the proteomics builder over a DIA reference: texts, edits, save an
     expect_identical(diaStateOwnership(w6_owner$manager)$working_records, 0L)
     session$setInputs(reset_scope = "removed_samples")
     session$setInputs(reset_changes = 1L)
+    # Pressing Reset alone (Cancel) changes nothing.
+    expect_identical(output$removed_samples_display, "Removed 1 sample(s):\nKO_2")
+    expect_identical(as.character(output$available_factors_display$html), "<p>WT, KO</p>")
     session$setInputs(confirm_reset = 1L)
     expect_identical(output$removed_samples_display, "No samples have been removed.")
-    expect_identical(as.character(output$available_factors_display$html),
-      "<p>No factors defined yet (use the 'Factors' tab).</p>")
+    # The scoped reset keeps what its text says is kept: the group labels stay.
+    expect_identical(as.character(output$available_factors_display$html), "<p>WT, KO</p>")
   })
   expect_identical(w6_seen$events, c(
     "note[warning|5|]: No samples have been assigned to groups. Please assign metadata before saving.",
@@ -335,7 +339,7 @@ test_that("W6 the proteomics builder over a DIA reference: texts, edits, save an
     paste("note[message|5|]: Saving the design. If protein annotations need to be fetched from UniProt,",
       "this can take several minutes."),
     paste("modal", w6ProtDesignFrozen$reset_modal), "remove_modal",
-    "note[message|5|]: Reset of removed_samples completed."))
+    "note[message|5|]: Reset completed: removed samples."))
 })
 
 test_that("W6 the proteomics design tab's server: today's outputs and the commit hook's source-directory refusal", {
