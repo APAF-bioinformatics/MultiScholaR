@@ -85,12 +85,13 @@ uxManagedTimeout <- function() {
     ui <- list(label = "sample quality filter", text = "result", plot = "plot", ack = "ack",
         notification = "working", step_label = "6_sample_filtered", plot_identity = function(id) seen$alt <- id)
     clock <- 0
-    testthat::local_mocked_bindings(proc.time = function() { clock <<- clock + 20; c(elapsed = clock) }, .package = "base")
+    testthat::local_mocked_bindings(proc.time = function() { clock <<- clock + 100; c(elapsed = clock) }, .package = "base")
     testthat::local_mocked_bindings(
         workflowSessionApplication = function(session) list(),
         beginWorkflowGUIAction = function(...) { reservation <- new.env(); reservation$closed <- FALSE; reservation$id <- "gui-1"; reservation },
         finishWorkflowGUIAction = function(reservation, status, ...) { seen$released <- status; reservation$closed <- TRUE },
         usesWorkflowReferenceStates = function(manager) TRUE,
+        withWorkflowStateScope = function(manager, operation) operation(),
         newWorkflowExecutionController = function(manager, application) list(manager = manager, job = NULL,
             application = list(config = list(policy = workflowExecutionPolicy()))),
         runWorkflowAction = function(...) "wfx-ux",
