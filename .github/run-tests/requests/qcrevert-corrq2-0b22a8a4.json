@@ -1,0 +1,28 @@
+{
+  "requested_by": "UX review qc-revert audit correction: quick targeted run 2 after the guard fix",
+  "label": "qc-revert correction quick 2",
+  "package_commit": "0b22a8a453080bb7add0396fdc82b9537602f94f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-qc-revert-1222.R",
+    "test-ux-qc-a2-hidden-tab-browser.R",
+    "test-prot-02b-qc-peptide-module-contracts.R",
+    "test-prot-02c-qc-protein-module-contracts.R",
+    "test-kit279-history-superseded.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
