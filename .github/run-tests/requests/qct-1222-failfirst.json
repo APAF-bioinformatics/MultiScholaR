@@ -1,0 +1,20 @@
+{
+  "requested_by": "UX fix package qc-text (A8,A11,A17,A21-A25,A44): fail-first: new qc-text test on the base 813dd13",
+  "label": "fail-first: new qc-text test on the base 813dd13",
+  "package_commit": "46dedc0dad02892f40138d853feab539a3da8bdf",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-qc-text-1222.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
