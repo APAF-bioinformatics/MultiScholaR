@@ -640,10 +640,10 @@ buildProtNormCompletionNotification <- function(ruvMode) {
       "Next: apply or skip the correlation filter, then press \"Compute RUV-III Covariates\" to record that no RUV is applied."))
   }
   if (ruvMode == "skip") {
-    return("Normalization completed (RUV skipped)! Check the 'Post-Normalisation QC' tab for filtering summary, then proceed to 'Correlation Filtering' tab for the final step.")
+    return("Normalization completed (RUV skipped)! Next: the 'Correlation Filtering' tab.")
   }
 
-  "Normalization and RUV correction completed! Check the 'Post-Normalisation QC' tab for filtering summary, then proceed to 'Correlation Filtering' tab for the final step."
+  "Normalization and RUV correction completed! Next: the 'Correlation Filtering' tab."
 }
 
 notifyProtNormNormalizationPrereqWarning <- function(

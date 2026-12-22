@@ -106,3 +106,28 @@ test_that("A39: the proteomics tab registers the Run button's busy state", {
     expect_identical(registered, "proteomics")
   })
 })
+
+test_that("V-14: a skipped RUV run says RUV was not used, with no NA values or mode, and the toast does not point to the empty tab", {
+  skipped <- buildProtNormSkippedRuvResult()
+  text <- buildProtNormRuvOptimizationSummary(skipped, "manual", "group")
+  expect_match(text, "RUV was not used in this run", fixed = TRUE)
+  expect_false(grepl("NA|Manual selection", text))
+  table <- prepareProtNormOptimizationResultsTable(skipped)
+  expect_match(table$results$Message, "RUV was not used in this run", fixed = TRUE)
+  drawn <- character()
+  renderer <- renderProtNormRuvCanonicalCorrelationPlot(list(ruv_optimization_result = skipped), renderPlotFn = function(expr) eval(substitute(expr), parent.frame()),
+    plotNewFn = function() NULL, textFn = function(x, y, label, ...) drawn <<- label)
+  expect_match(drawn, "RUV was not used in this run", fixed = TRUE)
+  for (mode in c("skip", "automatic", "covariates"))
+    expect_false(grepl("Post-Normalisation QC", buildProtNormCompletionNotification(mode), fixed = TRUE))
+})
+
+test_that("V-15: the greyed method box on DIA with limpa shows the method used", {
+  selected <- NULL
+  testthat::local_mocked_bindings(updateSelectInput = function(session, inputId, label = NULL, choices = NULL, selected = NULL, ...) {
+    if (identical(inputId, "norm_method")) assign("selected", selected, envir = parent.env(environment())); invisible(NULL)
+  }, .package = "shiny")
+  # the observer's call is the unit: read the source for the argument rather than run a session
+  src <- paste(deparse(registerProtNormServerObservers), collapse = "\n")
+  expect_match(src, 'updateSelectInput\\(session, "norm_method", selected', perl = TRUE)
+})

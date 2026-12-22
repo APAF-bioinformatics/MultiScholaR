@@ -87,7 +87,8 @@ registerProtNormServerObservers <- function(
     if (!is.null(shiny::getDefaultReactiveDomain())) tryCatch({
       limpa <- identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA")
       method <- if (limpa) tryCatch(diaLimpaNormMethodName(diaLimpaNormMethod(manager)), error = function(e) "none") else NULL
-      shiny::updateSelectInput(session, "norm_method", label = if (limpa)
+      shiny::updateSelectInput(session, "norm_method", selected = if (limpa && method %in% c("cyclicloess", "quantile", "none")) method,
+        label = if (limpa)
         sprintf("On this route the between-sample normalisation is the one chosen at protein QC: %s.", method) else "Normalization Method:")
       if (limpa) shinyjs::disable("norm_method") else shinyjs::enable("norm_method")
     }, error = function(e) NULL)

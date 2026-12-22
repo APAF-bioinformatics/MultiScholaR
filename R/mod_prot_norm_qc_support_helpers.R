@@ -10,6 +10,7 @@ buildProtNormRuvOptimizationSummary <- function(ruvOptimizationResult, ruvMode, 
   if (is.null(ruvOptimizationResult)) {
     return("Run normalization to see RUV optimization results")
   }
+  if (isTRUE(ruvOptimizationResult$ruv_skipped)) return(protNormRuvNotUsedText())
 
   if (ruvMode %in% c("automatic", "covariates", "correction")) { # KIT-041/056: the DIA_LIMPA sweep shares the summary
     return(sprintf(
@@ -42,7 +43,14 @@ buildProtNormRuvOptimizationSummary <- function(ruvOptimizationResult, ruvMode, 
   )
 }
 
+#' What the RUV boxes say when the user skipped RUV in this run.
+#' @noRd
+protNormRuvNotUsedText <- function() "RUV was not used in this run (you chose to skip it). Nothing to show here."
+
 prepareProtNormOptimizationResultsTable <- function(ruvOptimizationResult) {
+  if (isTRUE(ruvOptimizationResult$ruv_skipped)) {
+    return(list(hasResults = FALSE, results = data.frame(Message = protNormRuvNotUsedText()), bestPercentage = NULL))
+  }
   if (is.null(ruvOptimizationResult) || is.null(ruvOptimizationResult$optimization_results)) {
     return(list(
       hasResults = FALSE,

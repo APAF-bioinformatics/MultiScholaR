@@ -156,6 +156,11 @@ renderProtNormRuvCanonicalCorrelationPlot <- function(
 ) {
   renderPlotFn({
     cancor_plot <- getCanonicalCorrelationPlotFn(normData$ruv_optimization_result)
+    if (isTRUE(normData$ruv_optimization_result$ruv_skipped)) {
+      plotNewFn()
+      textFn(0.5, 0.5, "RUV was not used in this run\n(you chose to skip it)", cex = 1.2)
+      return(invisible(NULL))
+    }
 
     if (!is.null(cancor_plot)) {
       if (inherits(cancor_plot, "grob")) grid::grid.draw(cancor_plot) else cancor_plot
