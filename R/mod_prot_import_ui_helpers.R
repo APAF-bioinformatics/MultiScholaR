@@ -7,8 +7,12 @@ PROT_IMPORT_ORGANISM_WAITING_TEXT <- "Choose the organism in the window to finis
 # The Cancel warning's fixed id: one copy at a time, removed when the next import starts (KIT-175's pattern).
 PROT_IMPORT_ORGANISM_CANCELLED_ID <- "prot_import_organism_cancelled"
 
+PROT_IMPORT_UNKNOWN_FORMAT_TEXT <- "Choose the format of your file under 'Override detected format' before importing."
+
 buildProtImportStatusUi <- function(isProcessing, dataTbl, dataFormat, dataType, waitingForOrganism = FALSE,
-                                    organismUnconfirmed = FALSE) {
+                                    organismUnconfirmed = FALSE, importError = NULL) {
+  errorBox <- if (!is.null(importError)) shiny::tags$div(class = "alert alert-danger", importError)
+
   if (isProcessing) {
     return(shiny::tags$div(
       class = "alert alert-info",
@@ -26,17 +30,20 @@ buildProtImportStatusUi <- function(isProcessing, dataTbl, dataFormat, dataType,
   }
 
   if (!is.null(dataTbl)) {
-    return(shiny::tags$div(
+    success <- shiny::tags$div(
       class = "alert alert-success",
       shiny::tags$strong("[OK] Data imported successfully!"),
       shiny::tags$br(),
       paste("Format:", dataFormat, "| Type:", dataType),
       shiny::tags$br(),
       OMIC_IMPORT_NEXT_STEP_TEXT # KIT-385 (DRAFT)
-    ))
+    )
+    # The plain success box when there is nothing to add (its output is unchanged).
+    if (is.null(errorBox)) return(success)
+    return(shiny::tagList(errorBox, success))
   }
 
-  NULL
+  errorBox
 }
 
 buildProtImportDataSummaryUi <- function(dataTbl, setupImportLog, organismPending = FALSE) {
@@ -79,7 +86,7 @@ buildProtImportDataSummaryUi <- function(dataTbl, setupImportLog, organismPendin
   )
 }
 
-buildProtImportFormatDetectionUi <- function(detectedFormat, formatConfidence) {
+buildProtImportFormatDetectionUi <- function(detectedFormat, formatConfidence, detectionError = NULL) {
   shiny::req(detectedFormat)
 
   confidenceColor <- if (formatConfidence >= 0.8) {
@@ -106,7 +113,10 @@ buildProtImportFormatDetectionUi <- function(detectedFormat, formatConfidence) {
     shiny::tags$br(),
     shiny::tags$small(
       paste0("Confidence: ", round(min(formatConfidence, 1) * 100), "%") # KIT-345 (P20): never above 100%
-    )
+    ),
+    if (identical(detectedFormat, "unknown") && !is.null(detectionError)) {
+      shiny::tagList(shiny::tags$br(), shiny::tags$small(paste0("Reason: ", detectionError)))
+    }
   )
 }
 

@@ -995,7 +995,7 @@ bindWorkflowOwnerTypeAtDesign <- function(workflow_data, workflow_type, format =
             shiny::getDefaultReactiveDomain(), manager$.context$experiment_paths)))
     }
     if (!identical(manager$.context$store$identity$workflow_id, workflow_type)) {
-        cli::cli_abort("reset the project before changing the route of an on-disk session", class = "saved_entity_scope")
+        cli::cli_abort("reset the project before changing the route of an on-disk session", class = c("workflow_route_fixed", "saved_entity_scope"))
     }
     invisible(manager)
 }
@@ -1016,7 +1016,7 @@ isDIASessionOwnerPending <- function(manager) {
 bindDIASessionOwnerType <- function(manager, format, workflow_type, workflow_data, session, paths) {
     if (!isDIASessionOwnerPending(manager)) cli::cli_abort("the owner is already bound to a route", class = "saved_entity_scope")
     if (!identical(manager$current_state, "initial") || length(manager$getHistory()) != 1L) {
-        cli::cli_abort("reset the project before activating an on-disk session", class = "saved_entity_scope")
+        cli::cli_abort("reset the project before activating an on-disk session", class = c("workflow_route_fixed", "saved_entity_scope"))
     }
     root <- normalizePath(paths$source_dir, winslash = "/", mustWork = TRUE)
     state_root <- tempfile(".dia-native-", tmpdir = root)
@@ -1091,7 +1091,7 @@ initializeDIANativeImport <- function(workflow_data, paths, session, format, met
         if (is.na(workflow_type) || !identical(identity$workflow_id, workflow_type) ||
             (endsWith(identity$project_id, "-native") && !typed_label &&
                 !identical(identity$project_id, workflowNativeStoreLabel(format, workflow_type)))) {
-            cli::cli_abort("reset the project before changing the route of an on-disk session", class = "saved_entity_scope")
+            cli::cli_abort("reset the project before changing the route of an on-disk session", class = c("workflow_route_fixed", "saved_entity_scope"))
         }
         return(invisible(manager))
     }
@@ -1103,7 +1103,7 @@ initializeDIANativeImport <- function(workflow_data, paths, session, format, met
         cli::cli_abort("DIA with limpa needs the limpa package; fastlimpadpc is the default engine when installed",
             class = "workflow_engine_unavailable")
     if (!identical(manager$current_state, "initial") || length(manager$getHistory()) != 1L) {
-        cli::cli_abort("reset the project before activating an on-disk session", class = "saved_entity_scope")
+        cli::cli_abort("reset the project before activating an on-disk session", class = c("workflow_route_fixed", "saved_entity_scope"))
     }
     if (!requireNamespace("qs2", quietly = TRUE) || !requireNamespace("duckdb", quietly = TRUE) ||
         !requireNamespace("arrow", quietly = TRUE)) {

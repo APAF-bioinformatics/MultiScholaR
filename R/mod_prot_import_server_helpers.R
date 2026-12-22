@@ -14,7 +14,9 @@ createProtImportLocalData <- function(
     organism_mapping = NULL,
     pending_import_completion = FALSE,
     waiting_for_organism_selection = FALSE,
-    organism_unconfirmed = FALSE
+    organism_unconfirmed = FALSE,
+    import_error = NULL,
+    detection_error = NULL
   )
 }
 
@@ -174,7 +176,8 @@ registerProtImportOutputs <- function(
   output$format_detection <- renderUiFn({
     buildFormatDetectionUiFn(
       detectedFormat = localData$detected_format,
-      formatConfidence = localData$format_confidence
+      formatConfidence = localData$format_confidence,
+      detectionError = localData$detection_error
     )
   })
 
@@ -197,13 +200,16 @@ registerProtImportOutputs <- function(
   })
 
   output$import_status <- renderUiFn({
+    # After an import the route is fixed for the project: lock the choice (the help text under it says why).
+    if (!is.null(workflowData$data_tbl)) tryCatch(shinyjs::disable("dia_route"), error = function(e) NULL)
     buildStatusUiFn(
       isProcessing = localData$processing,
       dataTbl = workflowData$data_tbl,
       dataFormat = workflowData$data_format,
       dataType = workflowData$data_type,
       waitingForOrganism = localData$waiting_for_organism_selection,
-      organismUnconfirmed = localData$organism_unconfirmed
+      organismUnconfirmed = localData$organism_unconfirmed,
+      importError = localData$import_error
     )
   })
 
@@ -324,6 +330,11 @@ registerProtImportObservers <- function(
     search_results_path <- searchResultsPathReactive()
     fasta_path <- fastaPathReactive()
     format <- activeFormatReactive()
+    # A file whose format could not be told is not imported until the user chooses the format.
+    if (identical(input$format_override, "auto") && identical(format, "unknown")) {
+      localData$import_error <- PROT_IMPORT_UNKNOWN_FORMAT_TEXT
+      return(invisible(NULL))
+    }
     # KIT-345 (VAL-835): the organism boxes still at their default take the FASTA's unanimous OX= taxon.
     organism <- resolveProtImportOrganism(input$taxon_id, input$organism_name, fasta_path, input$mixed_species_fasta,
       touched = organism_state$touched, inferredBefore = isTRUE(organism_state$inferred))

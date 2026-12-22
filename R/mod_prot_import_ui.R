@@ -65,7 +65,7 @@ protImportPanelUi <- function(ns, config) {
                         "DIA-NN workflow (choose before import):",
                         choices = import$route_choice,
                         selected = import$default_route, inline = FALSE),
-            shiny::helpText("Native DIA-IQ sessions keep this route fixed until a new project/import. Other formats are unchanged."),
+            shiny::helpText("After an import this choice is fixed for the project. To use the other workflow, close and restart the app and start a new project with a new experiment label."),
             
             shiny::h4(import$help[["fasta"]]),
             # KIT-390 (DRAFT; owner sets the final wording)
@@ -184,11 +184,16 @@ protImportPanelUi <- function(ns, config) {
             shiny::tags$small("If not provided, default configuration will be used"),
             
             # --- TESTTHAT CHECKPOINT CAPTURE (TEMPORARY) ---
-            shiny::hr(),
-            shiny::checkboxInput(ns("capture_checkpoints"),
-                         "Capture Test Checkpoints (Developer)",
-                         value = getOption("multischolar.capture_test_checkpoints", FALSE)),
-            shiny::helpText("Snapshots will be saved to tests/testdata/sepsis/proteomics/"),
+            # Shown in test mode only (multischolar.test_mode); the feature itself is unchanged.
+            if (is_test_mode()) {
+              shiny::tagList(
+                shiny::hr(),
+                shiny::checkboxInput(ns("capture_checkpoints"),
+                             "Capture Test Checkpoints (Developer)",
+                             value = getOption("multischolar.capture_test_checkpoints", FALSE)),
+                shiny::helpText("Snapshots will be saved to tests/testdata/sepsis/proteomics/")
+              )
+            },
             # --- END CHECKPOINT CAPTURE ---
             
             # Format-specific options will appear here

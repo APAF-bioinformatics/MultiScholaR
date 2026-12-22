@@ -1118,7 +1118,7 @@ carryProtDesignLimited <- function(workflowData, experimentPaths, importArtifact
         fastaPath = importArtifacts$fastaPath, organismName = organismName)
       # KIT-449 (K449P-01): a file that left no table was not applied; the handler below puts everything back.
       if (is.null(shiny::isolate(workflowData$aa_seq_tbl_final))) {
-        rlang::abort("DRAFT: The FASTA file could not be processed, so nothing was saved.")
+        rlang::abort("The FASTA file could not be processed, so nothing was saved.")
       }
       # VAL-1203 (OS-04): an organism read from the earlier FASTA no longer says so; the input-file record below writes the head.
       if (usesDIAReferenceStates(manager) && identical(manager$.context$snapshot$organism$source, "fasta")) {

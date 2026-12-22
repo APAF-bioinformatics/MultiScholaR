@@ -25,6 +25,56 @@ projectFolderLockedText <- function(folder) {
   )
 }
 
+#' The omics a Home tile click may leave selected. An omic whose analysis is open stays selected: unticking its tile would
+#' remove its page and its entered values at once.
+#' @param requested The omics ticked on the Home tiles.
+#' @param started The omics whose analysis page is already open.
+#' @return A list with `selected` (started omics first, then the new ones) and `kept` (started omics the click tried to untick).
+#' @noRd
+keepStartedOmics <- function(requested, started) {
+  requested <- as.character(requested)
+  started <- as.character(started)
+  list(selected = union(started, requested), kept = setdiff(started, requested))
+}
+
+#' What the "project already exists" window says the buttons do.
+#' @param omics The omics ticked now (setup deletes only their folders).
+#' @noRd
+overwriteChoiceText <- function(omics = character()) {
+  paste(
+    "Use Existing Project keeps the files that are there.",
+    "Overwrite Project deletes the", overwriteOmicsPhrase(omics), "folders inside results, results_summary and scripts",
+    "(the scripts folder holds the saved analysis) and starts again. Other files are kept."
+  )
+}
+
+#' The omics named in the overwrite texts.
+#' @noRd
+overwriteOmicsPhrase <- function(omics) {
+  if (length(omics) == 0L) "ticked-omics" else paste(omics, collapse = " and ")
+}
+
+#' The confirmation shown before Overwrite Project deletes anything.
+#' @param folder The project folder.
+#' @param omics The omics ticked now.
+#' @noRd
+overwriteConfirmText <- function(folder, omics = character()) {
+  paste0(
+    "This permanently deletes the ", overwriteOmicsPhrase(omics), " folders inside results, results_summary and scripts in ",
+    folder, ", including the saved ", overwriteOmicsPhrase(omics), " analysis. Other files in the folder are kept. ",
+    "Press Delete and start again to continue, or Cancel to keep them."
+  )
+}
+
+#' The notice shown when a Home tile click would close an open analysis.
+#' @noRd
+startedOmicKeptText <- function(kept) {
+  paste0(
+    "The ", paste(tools::toTitleCase(kept), collapse = ", "), " analysis is open and stays open, because closing it ",
+    "would discard what you entered. Use the left menu to go to it. To start again, close and restart the app."
+  )
+}
+
 #' KIT-373. The id and the text of the notice shown while the project is set up and the analysis opens.
 #' DRAFT wording for the owner (tickets/kit/WORDING-093.md row 385; the page element is in app_ui).
 #' @noRd
@@ -287,7 +337,20 @@ app_server <- function(input, output, session) {
 
   # Track omics selection
   observe({
-    values$selected_omics <- input$selected_omics
+    requested <- input$selected_omics
+    kept <- keepStartedOmics(requested, shiny::isolate(values$initialized_omics))
+    values$selected_omics <- kept$selected
+    if (length(kept$kept) > 0L) {
+      showNotification(startedOmicKeptText(kept$kept), type = "warning", duration = 15)
+      # Put the unticked tile back as selected (the tile state lives in the page).
+      tryCatch(
+        shinyjs::runjs(sprintf(
+          "%s.forEach(function(o){ if (!selectedOmics.includes(o)) selectedOmics.push(o); var b = document.getElementById(o + '_box'); if (b) b.classList.add('selected'); var c = document.getElementById(o + '_selected'); if (c) c.checked = true; }); Shiny.setInputValue('selected_omics', selectedOmics);",
+          jsonlite::toJSON(kept$kept)
+        )),
+        error = function(e) NULL
+      )
+    }
   })
 
   # Handle start analysis button
@@ -489,8 +552,8 @@ app_server <- function(input, output, session) {
       # Show modal asking user what to do
       showModal(modalDialog(
         title = "Project Already Exists",
-        paste("A project named '", values$experiment_label, "' already exists at this location."),
-        "What would you like to do?",
+        paste0("A project named '", values$experiment_label, "' already exists at this location."),
+        " ", overwriteChoiceText(values$selected_omics),
         footer = tagList(
           modalButton("Cancel"),
           testid(actionButton("reuse_project", "Use Existing Project"), "btn-reuse-project"),
@@ -541,6 +604,24 @@ app_server <- function(input, output, session) {
 
   # Observer for "Overwrite"
   observeEvent(input$overwrite_project, {
+    removeModal()
+    # KIT-351 (O1): refused at once when an omic has started (the confirmation repeats the check).
+    if (length(values$initialized_omics) > 0L) {
+      showNotification(projectFolderLockedText(values$project_base_dir), type = "error", duration = NULL)
+      return()
+    }
+    # The first press only asks; the folders are deleted by the confirmation below.
+    showModal(modalDialog(
+      title = "Delete the earlier results?",
+      overwriteConfirmText(values$project_base_dir, values$selected_omics),
+      footer = tagList(
+        modalButton("Cancel"),
+        testid(actionButton("confirm_overwrite_project", "Delete and start again", class = "btn-danger"), "btn-confirm-overwrite-project")
+      )
+    ))
+  })
+
+  observeEvent(input$confirm_overwrite_project, {
     removeModal()
     # KIT-351 (O1): overwriting deletes the folders the started omic servers are using, so it is refused too.
     if (length(values$initialized_omics) > 0L) {
