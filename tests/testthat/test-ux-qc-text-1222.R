@@ -105,3 +105,25 @@ test_that("A17 the info boxes and help text meet 4.5:1 in both themes and no inl
   }
   expect_false(grepl("#666", ux_html(mod_prot_import_ui("i")), fixed = TRUE))
 })
+
+test_that("A44 the proteomics QC tab says what to do until the design is saved, then shows the route's steps", {
+  testthat::local_mocked_bindings(
+    mod_prot_qc_peptide_ui = function(...) shiny::div("peptide steps"),
+    mod_prot_qc_protein_ui = function(...) shiny::div("protein steps"),
+    mod_prot_qc_peptide_server = function(...) NULL,
+    mod_prot_qc_protein_server = function(...) NULL,
+    .package = "MultiScholaR")
+  workflow <- shiny::reactiveValues(state_manager = list(workflow_type = "DIA"))
+  trigger <- shiny::reactiveVal(FALSE)
+  shiny::testServer(mod_prot_qc_server, args = list(workflow_data = workflow, experiment_paths = list(),
+      omic_type = "proteomics", experiment_label = "a44", qc_trigger = trigger), {
+    session$flushReact()
+    before <- paste(as.character(output$dynamic_qc_tabs$html), collapse = " ")
+    expect_match(before, "Quality control opens after you import your data and save the design", fixed = TRUE)
+    expect_false(grepl("peptide steps", before, fixed = TRUE))
+    trigger(TRUE)
+    session$flushReact()
+    after <- paste(as.character(output$dynamic_qc_tabs$html), collapse = " ")
+    expect_match(after, "peptide steps", fixed = TRUE)
+  })
+})

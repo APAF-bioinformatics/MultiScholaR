@@ -258,6 +258,12 @@ registerOmicQcShell <- function(output, session, workflow_data, experiment_paths
 
     output$dynamic_qc_tabs <- shiny::renderUI({
         if (by_route) {
+            # UX A44: the steps depend on the route chosen at import and have nothing behind them before the design
+            # is saved (the sub-tabs start then), so until then the tab says what to do.
+            if (!started()) {
+                return(shiny::div(class = "alert alert-info", shiny::icon("info-circle"),
+                    " Quality control opens after you import your data and save the design. The steps shown here depend on the route chosen at import."))
+            }
             shiny::req(route())
         } else {
             # KIT-075: the state's metadata answers whether there is data; no object is read.

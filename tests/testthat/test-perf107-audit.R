@@ -6,13 +6,15 @@ test_that("DIA owner replacement retains the existing QC layout", {
             shiny::div("same scientific workflow")
         },
         mod_prot_qc_protein_ui = function(...) shiny::div(),
+        mod_prot_qc_peptide_server = function(...) NULL,
+        mod_prot_qc_protein_server = function(...) NULL,
         .package = "MultiScholaR"
     )
     workflow <- shiny::reactiveValues(state_manager = list(workflow_type = "DIA"))
     shiny::testServer(mod_prot_qc_server,
         args = list(workflow_data = workflow, experiment_paths = list(),
             omic_type = "proteomics", experiment_label = "audit",
-            qc_trigger = function() FALSE), {
+            qc_trigger = function() TRUE), { # UX A44: the tabs show once the design is saved
         session$flushReact()
         first <- output$dynamic_qc_tabs
         expect_identical(renders, 1L)
