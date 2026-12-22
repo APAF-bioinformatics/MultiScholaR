@@ -14,10 +14,10 @@ ux_a44_probe <- function(driver) {
   e2e_call_driver_method(driver, "get_js", script = script)
 }
 
-test_that("A44 the QC tab shows no steps and no Apply buttons before the design is saved", {
+for (lane_id in c("prot_dia", "prot_dia_limpa")) test_that(paste("A44 the QC tab shows no steps and no Apply buttons before the design is saved:", lane_id), {
   skip_if_no_e2e_browser()
-  case_id <- "UX-A44-qc-before-design"
-  lane <- read_e2e_manifest()[["prot_dia"]]
+  case_id <- paste0("UX-A44-qc-before-design-", lane_id)
+  lane <- read_e2e_manifest()[[lane_id]]
   project_root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
   dir.create(project_root, recursive = TRUE, showWarnings = FALSE)
   paths <- e2e_proteomics_project_paths(project_root, case_id)
