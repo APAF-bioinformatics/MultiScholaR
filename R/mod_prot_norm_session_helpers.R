@@ -385,7 +385,7 @@ revertProtNormStateManagerToPreNormalization <- function(
   if (!any(held)) {
     rlang::abort(paste0("the table this normalisation started from can no longer be found in this session (for ",
       "example, the design was saved again after the normalisation, or the project was saved without that table), so ",
-      "nothing was reset. In the Quality Control tab press Revert until the step you want is current, then press ",
+      "nothing was reset. In the Quality Control tab press \"Undo last step\" until the step you want is current, then press ",
       "\"Run Normalization & RUV\" again."), class = "prot_norm_reset_source_unknown")
   }
 

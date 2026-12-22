@@ -59,7 +59,7 @@ mod_prot_qc_protein_normalisation_ui <- function(id) {
           shiny::hr(),
           shiny::div(
             shiny::actionButton(ns("apply_protein_normalisation"), "Apply", class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_protein_normalisation"), "Revert", class = "btn-warning", width = "48%", style = "margin-left: 4%")
+            shiny::actionButton(ns("revert_protein_normalisation"), "Undo last step", class = "btn-warning", width = "48%", style = "margin-left: 4%")
           )
         )
       ),
@@ -126,14 +126,14 @@ runProteinNormalisationRevertObserver <- function(workflowData, output,
   withDIAStateScope(getDIAActiveManager(), function() {
   tryCatch({
     history <- diaStateHistory(workflowData$state_manager)
-    if (length(history) <= 1) stop("No previous state to revert to.")
+    if (length(history) <= 1) stop("There is no earlier step to go back to.")
     previousState <- history[length(history) - 1]
     selectDIAStateReference(workflowData$state_manager, previousState)
-    output$protein_normalisation_results <- renderPeptideQcResultText(paste("Reverted to previous state:", previousState), renderTextFn)
-    showNotificationFn("Reverted successfully", type = "message")
+    output$protein_normalisation_results <- renderPeptideQcResultText(qcUndoDoneText(previousState), renderTextFn)
+    showNotificationFn("Undone.", type = "message")
     list(status = "success", previousState = previousState)
   }, error = function(e) {
-    errorMessage <- paste("Error reverting:", e$message)
+    errorMessage <- paste("The step could not be undone:", e$message)
     logErrorFn(errorMessage)
     showNotificationFn(errorMessage, type = "error")
     list(status = "error", errorMessage = errorMessage)

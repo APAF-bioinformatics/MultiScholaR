@@ -44,3 +44,42 @@ test_that("A2: a hidden tab is not acknowledged within 30 s and draws when it is
         timeout = 20000)
     expect_identical(app$get_js("document.getElementById('result').textContent"), "accepted result")
 })
+
+# A1 in a real browser: the button's label follows the history, a press opens the question, and the question's
+# "Undo" runs the undo. The page carries the package's own helper functions (read from the source) over a fake history.
+test_that("A1: the Undo button names its step, asks first and undoes on confirmation", {
+    skip_if_no_e2e_browser()
+    skip_on_cran()
+    source_file <- normalizePath(testthat::test_path("..", "..", "R", "utils_workflow_dia_products.R"), mustWork = TRUE)
+    app_dir <- withr::local_tempdir()
+    writeLines(c(
+        sprintf("source_file <- %s", deparse(source_file)),
+        "keep <- c('DIA_QC_STEP_TITLES', 'DIA_QC_PEPTIDE_STEP_TITLES', 'qcUndoStepTitle', 'qcUndoPlan', 'qcUndoWhere', 'qcUndoLabel', 'qcUndoConfirmText', 'installQcUndoGuard')",
+        "for (e in parse(source_file)) if (is.call(e) && is.name(e[[2]]) && as.character(e[[2]]) %in% keep) eval(e, globalenv())",
+        "diaStateHistory <- function(manager) manager$history",
+        "ui <- shiny::fluidPage(shiny::actionButton('undo_btn', 'Undo last step'), shiny::textOutput('undone'))",
+        "server <- function(input, output, session) {",
+        "  workflow <- shiny::reactiveValues(state_manager = list(history = c('raw_data_s4', 'qvalue_filtered', 'intensity_filtered', 'sample_filtered')))",
+        "  count <- shiny::reactiveVal(0L)",
+        "  installQcUndoGuard(input, 'undo_btn', workflow, undo = function() {",
+        "    count(count() + 1L)",
+        "    h <- workflow$state_manager$history",
+        "    workflow$state_manager <- list(history = h[-length(h)])",
+        "  })",
+        "  output$undone <- shiny::renderText(paste('undone', count()))",
+        "}",
+        "shiny::shinyApp(ui, server)"), file.path(app_dir, "app.R"))
+    app <- shinytest2::AppDriver$new(app_dir, name = "undo-guard", load_timeout = 60000)
+    withr::defer(app$stop())
+    label <- function() app$get_js("document.getElementById('undo_btn').textContent.trim()")
+    app$wait_for_js("document.getElementById('undo_btn').textContent.trim() === 'Undo last step (Sample Quality Filter)'", timeout = 20000)
+    app$run_js("document.getElementById('undo_btn').click(); true")
+    app$wait_for_js("!!document.getElementById('undo_btn_confirm')", timeout = 20000)
+    expect_match(app$get_js("document.querySelector('.modal-body').textContent"),
+        "Undo Sample Quality Filter? The table goes back to how it was after Peptide Intensity Filter.", fixed = TRUE)
+    expect_identical(app$get_js("document.getElementById('undone').textContent"), "undone 0")
+    app$run_js("document.getElementById('undo_btn_confirm').click(); true")
+    app$wait_for_js("document.getElementById('undone').textContent === 'undone 1'", timeout = 20000)
+    app$wait_for_js("document.getElementById('undo_btn').textContent.trim() === 'Undo last step (Peptide Intensity Filter)'", timeout = 20000)
+    expect_identical(label(), "Undo last step (Peptide Intensity Filter)")
+})

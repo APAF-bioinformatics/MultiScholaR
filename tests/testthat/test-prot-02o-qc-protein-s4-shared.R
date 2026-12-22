@@ -280,7 +280,7 @@ test_that("proteomics protein S4 module preserves successful revert behavior", {
     captured$output$s4_creation_results,
     "Reverted to initial empty state. You may need to re-run previous steps."
   )
-  expect_identical(captured$notifications[[1L]]$message, "Reverted successfully")
+  expect_identical(captured$notifications[[1L]]$message, "Undone.")
   expect_identical(captured$notifications[[1L]]$type, "message")
 })
 
@@ -304,7 +304,7 @@ test_that("proteomics protein S4 module preserves revert error behavior", {
   )
 
   expect_identical(captured$reverted_state, "initial")
-  expect_match(captured$log_error, "Error reverting: mock revert failure", fixed = TRUE)
+  expect_match(captured$log_error, "The step could not be undone: mock revert failure", fixed = TRUE)
   expect_identical(captured$notifications[[1L]]$type, "error")
   expect_match(captured$notifications[[1L]]$message, "mock revert failure", fixed = TRUE)
 })

@@ -837,14 +837,16 @@ workflowManagedCompletionContext <- function(operation, workflow_data) {
 #' @noRd
 workflowManagedAckSeconds <- function() 30
 
-#' A plain alt text for a managed step's figure (A40): the step's name and the first line of its result. The browser
-#' check compares the image's alt with this text, so it also tells a new figure from the previous one.
+#' A plain alt text for a managed step's figure (A40): the step's name and the first line of its result that carries a
+#' number (for example "Proteins remaining: 4210"), without the internal "S4" names. The browser check compares the
+#' image's alt with this text. It repeats when the same step gives the same first numbered line twice, so on its own it
+#' does not tell two applications apart; the check also needs the full result text and a stable, settled image.
 #' @noRd
 workflowManagedPlotAlt <- function(label, result_text) {
     lines <- trimws(unlist(strsplit(as.character(result_text), "\n", fixed = TRUE)))
-    first <- lines[nzchar(lines)][1L]
+    lines <- lines[nzchar(lines) & grepl("[0-9]", lines) & !grepl("S4", lines, fixed = TRUE)]
     name <- paste0(toupper(substr(label, 1L, 1L)), substring(label, 2L))
-    alt <- if (is.na(first)) paste("Figure for", label) else paste0(name, ": ", first)
+    alt <- if (length(lines)) paste0(name, ": ", lines[[1L]]) else paste(name, "figure")
     if (nchar(alt) > 200L) paste0(substr(alt, 1L, 197L), "...") else alt
 }
 
@@ -1011,9 +1013,11 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         managed_action(NULL)
         shiny::removeNotification(ui$notification)
         if (notice) {
-            logger::log_info(paste(ui$label, "finished; the browser did not show it:", conditionMessage(error)))
-            shiny::showNotification(paste0(ui$label, " finished while you were on another tab. Its result is on its ",
-                "tab; do not press Apply again."), type = "message", duration = 15)
+            step_name <- paste0(toupper(substr(ui$label, 1L, 1L)), substring(ui$label, 2L))
+            logger::log_warn(paste(ui$label, "finished and is saved; the browser did not confirm showing it within",
+                workflowManagedAckSeconds(), "seconds"))
+            shiny::showNotification(paste0(step_name, " has finished and its result is saved. If its figure is not ",
+                "shown, open its tab; you do not need to run it again."), type = "message", duration = 15)
             return(invisible(NULL))
         }
         message <- paste(failure_prefix, conditionMessage(error))

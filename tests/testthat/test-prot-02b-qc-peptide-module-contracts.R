@@ -399,7 +399,7 @@ test_that("runPeptideIntensityRevertStep reverts to the previous state in histor
 
   expect_equal(result$previousState, "qvalue_filtered")
   expect_equal(result$revertedS4, "reverted_object")
-  expect_equal(result$resultText, "Reverted to previous state: qvalue_filtered")
+  expect_equal(result$resultText, "Undone. The table is now at: Q-value Filter.")
   expect_equal(reverted_to, "qvalue_filtered")
 })
 
@@ -412,7 +412,7 @@ test_that("runPeptideIntensityRevertStep errors when there is no prior state", {
 
   expect_error(
     runPeptideIntensityRevertStep(workflowData = workflow_data),
-    "No previous state to revert to.",
+    "There is no earlier step to go back to.",
     fixed = TRUE
   )
 })
@@ -454,7 +454,7 @@ test_that("runPeptideIntensityRevertObserver delegates the revert workflow and s
     output$intensity_results,
     "Reverted to previous state: qvalue_filtered"
   )
-  expect_identical(captured$notifications[[1]][[1]], "Reverted successfully")
+  expect_identical(captured$notifications[[1]][[1]], "Undone.")
   expect_identical(captured$notifications[[1]]$type, "message")
   expect_identical(completed$status, "success")
   expect_identical(
@@ -491,15 +491,15 @@ test_that("runPeptideIntensityRevertObserver reports revert errors without rende
   )
 
   expect_identical(captured$calls, c("run", "log_error", "show"))
-  expect_identical(captured$error, "Error reverting: mock revert failure")
+  expect_identical(captured$error, "The step could not be undone: mock revert failure")
   expect_identical(
     captured$notifications[[1]][[1]],
-    "Error reverting: mock revert failure"
+    "The step could not be undone: mock revert failure"
   )
   expect_identical(captured$notifications[[1]]$type, "error")
   expect_false(exists("intensity_results", envir = output, inherits = FALSE))
   expect_identical(completed$status, "error")
-  expect_identical(completed$errorMessage, "Error reverting: mock revert failure")
+  expect_identical(completed$errorMessage, "The step could not be undone: mock revert failure")
 })
 
 test_that("runPeptideIntensityApplyStep applies flexible-mode updates and saves the filtered state", {
@@ -1295,7 +1295,7 @@ test_that("runPeptideQvalueRevertStep reverts to the raw data state when present
   expect_identical(captured$info, "Reverted to raw data state")
   expect_identical(result$revertedS4, "reverted_object")
   expect_identical(result$revertStateName, "raw_data_s4")
-  expect_identical(result$resultText, "Reverted to raw data state")
+  expect_identical(result$resultText, "Undone. The table is now at: the imported data.")
 })
 
 test_that("runPeptideQvalueRevertStep errors when the raw data state is missing", {
@@ -1385,14 +1385,14 @@ test_that("runPeptideQvalueRevertObserver reports revert errors without renderin
   expect_identical(captured$calls, c("run", "log_error", "show"))
   expect_identical(
     captured$notifications[[1]][[1]],
-    "Error reverting: mock revert failure"
+    "The step could not be undone: mock revert failure"
   )
   expect_identical(captured$notifications[[1]]$type, "error")
-  expect_identical(captured$error, "Error reverting: mock revert failure")
+  expect_identical(captured$error, "The step could not be undone: mock revert failure")
   expect_identical(completed$status, "error")
   expect_identical(
     completed$errorMessage,
-    "Error reverting: mock revert failure"
+    "The step could not be undone: mock revert failure"
   )
 })
 
@@ -1718,7 +1718,7 @@ test_that("runPeptideImputationRevertStep reverts to the previous state in histo
 
   expect_equal(result$previousState, "sample_filtered")
   expect_equal(result$revertedS4, "reverted_object")
-  expect_equal(result$resultText, "Reverted to previous state: sample_filtered")
+  expect_equal(result$resultText, "Undone. The table is now at: Sample Quality Filter.")
   expect_equal(reverted_to, "sample_filtered")
 })
 
@@ -1731,7 +1731,7 @@ test_that("runPeptideImputationRevertStep errors when there is no prior state", 
 
   expect_error(
     runPeptideImputationRevertStep(workflow_data = workflow_data),
-    "No previous state to revert to.",
+    "There is no earlier step to go back to.",
     fixed = TRUE
   )
 })
@@ -1962,7 +1962,7 @@ test_that("runPeptideImputationRevertObserver delegates the revert workflow and 
 
   expect_identical(captured$calls, c("run", "render", "show"))
   expect_identical(output$imputation_results, "Reverted to previous state: sample_filtered")
-  expect_identical(captured$notifications[[1]][[1]], "Reverted successfully")
+  expect_identical(captured$notifications[[1]][[1]], "Undone.")
   expect_identical(captured$notifications[[1]]$type, "message")
   expect_identical(completed$status, "success")
   expect_identical(completed$revertResult$previousState, "sample_filtered")
@@ -1997,11 +1997,11 @@ test_that("runPeptideImputationRevertObserver reports revert errors without rend
 
   expect_identical(captured$calls, c("run", "log_error", "show"))
   expect_false(exists("imputation_results", envir = output, inherits = FALSE))
-  expect_identical(captured$notifications[[1]][[1]], "Error reverting: mock revert failure")
+  expect_identical(captured$notifications[[1]][[1]], "The step could not be undone: mock revert failure")
   expect_identical(captured$notifications[[1]]$type, "error")
-  expect_identical(captured$error, "Error reverting: mock revert failure")
+  expect_identical(captured$error, "The step could not be undone: mock revert failure")
   expect_identical(completed$status, "error")
-  expect_identical(completed$errorMessage, "Error reverting: mock revert failure")
+  expect_identical(completed$errorMessage, "The step could not be undone: mock revert failure")
 })
 
 test_that("bindPeptideImputationPlot binds the rendered plot output to the stored grid", {
@@ -2537,7 +2537,7 @@ test_that("runProteinPeptideRevertStep reverts to the previous state in history"
 
   expect_identical(result$previousState, "qvalue_filtered")
   expect_identical(result$revertedS4, "reverted_object")
-  expect_identical(result$resultText, "Reverted to previous state: qvalue_filtered")
+  expect_identical(result$resultText, "Undone. The table is now at: Q-value Filter.")
   expect_identical(reverted_to, "qvalue_filtered")
 })
 
@@ -2550,7 +2550,7 @@ test_that("runProteinPeptideRevertStep errors when there is no prior state", {
 
   expect_error(
     runProteinPeptideRevertStep(workflowData = workflow_data),
-    "No previous state to revert to.",
+    "There is no earlier step to go back to.",
     fixed = TRUE
   )
 })
@@ -2573,7 +2573,7 @@ test_that("runPeptideReplicateRevertStep reverts to the previous state in histor
 
   expect_identical(result$previousState, "sample_filtered")
   expect_identical(result$revertedS4, "reverted_object")
-  expect_identical(result$resultText, "Reverted to previous state: sample_filtered")
+  expect_identical(result$resultText, "Undone. The table is now at: Sample Quality Filter.")
   expect_identical(reverted_to, "sample_filtered")
 })
 
@@ -2586,7 +2586,7 @@ test_that("runPeptideReplicateRevertStep errors when there is no prior state", {
 
   expect_error(
     runPeptideReplicateRevertStep(workflowData = workflow_data),
-    "No previous state to revert to.",
+    "There is no earlier step to go back to.",
     fixed = TRUE
   )
 })
@@ -2896,7 +2896,7 @@ test_that("runPeptideReplicateRevertObserver delegates the revert workflow and s
     output$replicate_results,
     "Reverted to previous state: sample_filtered"
   )
-  expect_identical(captured$notifications[[1]][[1]], "Reverted successfully")
+  expect_identical(captured$notifications[[1]][[1]], "Undone.")
   expect_identical(captured$notifications[[1]]$type, "message")
   expect_identical(completed$status, "success")
   expect_identical(
@@ -2933,15 +2933,15 @@ test_that("runPeptideReplicateRevertObserver reports revert errors without rende
   )
 
   expect_identical(captured$calls, c("run", "log_error", "show"))
-  expect_identical(captured$error, "Error reverting: mock revert failure")
+  expect_identical(captured$error, "The step could not be undone: mock revert failure")
   expect_identical(
     captured$notifications[[1]][[1]],
-    "Error reverting: mock revert failure"
+    "The step could not be undone: mock revert failure"
   )
   expect_identical(captured$notifications[[1]]$type, "error")
   expect_false(exists("replicate_results", envir = output, inherits = FALSE))
   expect_identical(completed$status, "error")
-  expect_identical(completed$errorMessage, "Error reverting: mock revert failure")
+  expect_identical(completed$errorMessage, "The step could not be undone: mock revert failure")
 })
 
 test_that("runProteinPeptideRevertObserver delegates the revert workflow and success notification", {
@@ -2981,7 +2981,7 @@ test_that("runProteinPeptideRevertObserver delegates the revert workflow and suc
     output$protein_peptida_results,
     "Reverted to previous state: qvalue_filtered"
   )
-  expect_identical(captured$notifications[[1]][[1]], "Reverted successfully")
+  expect_identical(captured$notifications[[1]][[1]], "Undone.")
   expect_identical(captured$notifications[[1]]$type, "message")
   expect_identical(completed$status, "success")
   expect_identical(
@@ -3018,15 +3018,15 @@ test_that("runProteinPeptideRevertObserver reports revert errors without renderi
   )
 
   expect_identical(captured$calls, c("run", "log_error", "show"))
-  expect_identical(captured$error, "Error reverting: mock revert failure")
+  expect_identical(captured$error, "The step could not be undone: mock revert failure")
   expect_identical(
     captured$notifications[[1]][[1]],
-    "Error reverting: mock revert failure"
+    "The step could not be undone: mock revert failure"
   )
   expect_identical(captured$notifications[[1]]$type, "error")
   expect_false(exists("protein_peptida_results", envir = output, inherits = FALSE))
   expect_identical(completed$status, "error")
-  expect_identical(completed$errorMessage, "Error reverting: mock revert failure")
+  expect_identical(completed$errorMessage, "The step could not be undone: mock revert failure")
 })
 
 test_that("mod_prot_qc_peptide_protein_server wires the apply observer through the helper seam", {
@@ -3231,7 +3231,7 @@ test_that("runPeptideRollupRevertStep reverts to the previous state in history",
 
   expect_identical(result$previousState, "qvalue_filtered")
   expect_identical(result$revertedS4, "reverted_object")
-  expect_identical(result$resultText, "Reverted to previous state: qvalue_filtered")
+  expect_identical(result$resultText, "Undone. The table is now at: Q-value Filter.")
   expect_identical(reverted_to, "qvalue_filtered")
   expect_identical(captured$info, "Reverted precursor rollup to qvalue_filtered")
 })
@@ -3245,7 +3245,7 @@ test_that("runPeptideRollupRevertStep errors when there is no prior state", {
 
   expect_error(
     runPeptideRollupRevertStep(workflowData = workflow_data),
-    "No previous state to revert to.",
+    "There is no earlier step to go back to.",
     fixed = TRUE
   )
 })
@@ -3530,7 +3530,7 @@ test_that("runPeptideRollupRevertObserver delegates the revert workflow and succ
     output$rollup_results,
     "Reverted to previous state: qvalue_filtered"
   )
-  expect_identical(captured$notifications[[1]][[1]], "Reverted successfully")
+  expect_identical(captured$notifications[[1]][[1]], "Undone.")
   expect_identical(captured$notifications[[1]]$type, "message")
   expect_identical(completed$status, "success")
   expect_identical(
@@ -3567,15 +3567,15 @@ test_that("runPeptideRollupRevertObserver reports revert errors without renderin
   )
 
   expect_identical(captured$calls, c("run", "log_error", "show"))
-  expect_identical(captured$error, "Error reverting: mock revert failure")
+  expect_identical(captured$error, "The step could not be undone: mock revert failure")
   expect_identical(
     captured$notifications[[1]][[1]],
-    "Error reverting: mock revert failure"
+    "The step could not be undone: mock revert failure"
   )
   expect_identical(captured$notifications[[1]]$type, "error")
   expect_false(exists("rollup_results", envir = output, inherits = FALSE))
   expect_identical(completed$status, "error")
-  expect_identical(completed$errorMessage, "Error reverting: mock revert failure")
+  expect_identical(completed$errorMessage, "The step could not be undone: mock revert failure")
 })
 
 test_that("mod_prot_qc_peptide_rollup_server wires the apply observer through the helper seam", {
@@ -4062,7 +4062,7 @@ test_that("runPeptideSampleRevertStep reverts to the previous state in history",
 
   expect_identical(result$previousState, "sample_filtered")
   expect_identical(result$revertedS4, "reverted_object")
-  expect_identical(result$resultText, "Reverted to previous state: sample_filtered")
+  expect_identical(result$resultText, "Undone. The table is now at: Sample Quality Filter.")
   expect_identical(reverted_to, "sample_filtered")
 })
 
@@ -4075,7 +4075,7 @@ test_that("runPeptideSampleRevertStep errors when there is no prior state", {
 
   expect_error(
     runPeptideSampleRevertStep(workflowData = workflow_data),
-    "No previous state to revert to.",
+    "There is no earlier step to go back to.",
     fixed = TRUE
   )
 })
@@ -4117,7 +4117,7 @@ test_that("runPeptideSampleRevertObserver delegates the revert workflow and succ
     output$sample_results,
     "Reverted to previous state: sample_filtered"
   )
-  expect_identical(captured$notifications[[1]][[1]], "Reverted successfully")
+  expect_identical(captured$notifications[[1]][[1]], "Undone.")
   expect_identical(captured$notifications[[1]]$type, "message")
   expect_identical(completed$status, "success")
   expect_identical(
@@ -4154,15 +4154,15 @@ test_that("runPeptideSampleRevertObserver reports revert errors without renderin
   )
 
   expect_identical(captured$calls, c("run", "log_error", "show"))
-  expect_identical(captured$error, "Error reverting: mock revert failure")
+  expect_identical(captured$error, "The step could not be undone: mock revert failure")
   expect_identical(
     captured$notifications[[1]][[1]],
-    "Error reverting: mock revert failure"
+    "The step could not be undone: mock revert failure"
   )
   expect_identical(captured$notifications[[1]]$type, "error")
   expect_false(exists("sample_results", envir = output, inherits = FALSE))
   expect_identical(completed$status, "error")
-  expect_identical(completed$errorMessage, "Error reverting: mock revert failure")
+  expect_identical(completed$errorMessage, "The step could not be undone: mock revert failure")
 })
 
 test_that("mod_prot_qc_peptide_sample_server wires the revert observer through the helper seam", {

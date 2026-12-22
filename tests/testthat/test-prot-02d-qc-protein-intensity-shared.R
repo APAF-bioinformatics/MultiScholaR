@@ -591,7 +591,7 @@ test_that("proteomics protein intensity module preserves revert error behavior",
     captured$notifications,
     function(notification) {
       identical(notification$type, "error") &&
-        grepl("No previous state to revert to.", notification$message, fixed = TRUE)
+        grepl("There is no earlier step to go back to.", notification$message, fixed = TRUE)
     },
     logical(1)
   )))

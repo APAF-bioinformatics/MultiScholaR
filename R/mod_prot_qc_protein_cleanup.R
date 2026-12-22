@@ -75,7 +75,7 @@ mod_prot_qc_protein_cleanup_ui <- function(id) {
           shiny::div(
             shiny::actionButton(ns("apply_accession_cleanup"), "Apply Cleanup", 
               class = "btn-primary", width = "48%"),
-            shiny::actionButton(ns("revert_accession_cleanup"), "Revert", 
+            shiny::actionButton(ns("revert_accession_cleanup"), "Undo last step", 
               class = "btn-warning", width = "48%", style = "margin-left: 4%")
           )
         )
@@ -195,7 +195,7 @@ runProteinAccessionCleanupRevertStep <- function(workflowData) {
   history <- diaStateHistory(workflowData$state_manager)
 
   if (length(history) <= 1) {
-    stop("No previous state to revert to.")
+    stop("There is no earlier step to go back to.")
   }
 
   previousState <- history[length(history) - 1]
@@ -204,7 +204,7 @@ runProteinAccessionCleanupRevertStep <- function(workflowData) {
   list(
     previousState = previousState,
     revertedS4 = revertedS4,
-    resultText = paste("Reverted to previous state:", previousState)
+    resultText = qcUndoDoneText(previousState)
   )
 }
 
@@ -220,14 +220,14 @@ runProteinAccessionCleanupRevertObserver <- function(workflowData,
     revertResult <- runRevertStepFn(workflowData = workflowData)
     output$accession_cleanup_results <- renderPeptideQcResultText(revertResult$resultText, renderTextFn)
     logInfoFn(paste("Reverted accession cleanup to", revertResult$previousState))
-    showNotificationFn("Reverted successfully", type = "message")
+    showNotificationFn("Undone.", type = "message")
 
     list(
       status = "success",
       revertResult = revertResult
     )
   }, error = function(e) {
-    errorMessage <- paste("Error reverting:", e$message)
+    errorMessage <- paste("The step could not be undone:", e$message)
     logErrorFn(errorMessage)
     showNotificationFn(errorMessage, type = "error")
 

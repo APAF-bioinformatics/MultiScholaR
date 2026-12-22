@@ -26,14 +26,19 @@ k279Error <- function(code) tryCatch({
 # ---- the texts (drafts, VAL-41) ----
 
 # A12: a plain notice that names the step, the current step and the number of undo presses.
-k279AppliedPattern <- function(step) paste0("^", step, " is already done; its result is on its tab\\. The table is now at: .+\\. ",
-    "To redo it, press \"Undo last step\" [0-9]+ times?, then apply it again\\.$")
+k279AppliedText <- function(history, state = "protein_intensity_filtered") {
+    titles <- c(protein_intensity_filtered = "Protein Intensity Filter", duplicates_removed = "Duplicate Removal")
+    presses <- length(history) - match(state, history) + 1L
+    paste0(titles[[state]], " is already done; its result is on its tab. The table is now at: ",
+        titles[[history[[length(history)]]]], ". To redo it, press \"Undo last step\" ", presses,
+        if (presses == 1L) " time" else " times", ", then apply it and the later steps again.")
+}
 k279TextQc <- paste0("quality-control steps cannot be applied to a table that has already been normalised. To change ",
-    "quality control, press Revert in this tab until the step before the one you want to change is current, then apply ",
+    "quality control, press \"Undo last step\" in this tab until the step before the one you want to change is current, then apply ",
     "that step and the later steps again, and press \"Run Normalization & RUV\" again.")
 k279TextRun <- paste0("this normalisation would start from a table that has already been normalised (quality-control ",
     "steps were applied after normalisation, or the project recorded a normalised table as its starting table), so it ",
-    "cannot be normalised again. In the Quality Control tab press Revert until the step before the one you want to ",
+    "cannot be normalised again. In the Quality Control tab press \"Undo last step\" until the step before the one you want to ",
     "change is current, apply that step and the later steps again, then press \"Run Normalization & RUV\" again.")
 
 # ---- the classic owner of the route (test-kit248's) ----
@@ -404,7 +409,7 @@ k279ExpectRefused <- function(fixture, step, title, info) {
     history <- k279History(fixture)
     error <- k279Error(k279Quiet(k279Scope(fixture, step)))
     expect_s3_class(error, "prot_qc_step_applied")
-    if (inherits(error, "prot_qc_step_applied")) expect_match(conditionMessage(error), k279AppliedPattern(title), info = info)
+    if (inherits(error, "prot_qc_step_applied")) expect_identical(conditionMessage(error), k279AppliedText(history), info = info)
     expect_identical(k279Head(fixture), head, info = info)
     expect_identical(k279History(fixture), history, info = info)
 }
@@ -464,7 +469,7 @@ test_that("KIT-279 N7 (managed): a step already applied is refused before apply;
     refused <- k279ManagedServer(fixture, mod_prot_qc_protein_intensity_server, "apply_protein_intensity_filter")
     expect_identical(refused$applied, 0L)
     expect_length(refused$errors, 0L)
-    expect_match(refused$warnings, k279AppliedPattern("Protein Intensity Filter"))
+    expect_identical(refused$warnings, k279AppliedText(k279History(fixture)))
     retry <- k279ManagedServer(fixture, mod_prot_qc_protein_intensity_server, "apply_protein_intensity_filter",
         pending = list(owner = list(manager = fixture$manager)))
     expect_identical(retry$applied, 1L)
@@ -475,7 +480,7 @@ test_that("KIT-279 N7 (managed): a step already applied is refused before apply;
         pending = list(owner = list(manager = new.env())))
     expect_identical(other$applied, 0L)
     expect_length(other$errors, 0L)
-    expect_match(other$warnings, k279AppliedPattern("Protein Intensity Filter"))
+    expect_identical(other$warnings, k279AppliedText(k279History(fixture)))
     k279Revert(fixture, "protein_replicate_filtered")
     allowed <- k279ManagedServer(fixture, mod_prot_qc_protein_intensity_server, "apply_protein_intensity_filter")
     expect_identical(allowed$applied, 1L)
