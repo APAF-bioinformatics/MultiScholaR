@@ -156,6 +156,11 @@ renderProtNormRuvCanonicalCorrelationPlot <- function(
 ) {
   renderPlotFn({
     cancor_plot <- getCanonicalCorrelationPlotFn(normData$ruv_optimization_result)
+    if (is.null(cancor_plot) && is.null(normData$ruv_optimization_result) && isTRUE(normData$normalization_complete)) {
+      plotNewFn()
+      textFn(0.5, 0.5, "No RUV result yet", cex = 1.2)
+      return(invisible(NULL))
+    }
     if (isTRUE(normData$ruv_optimization_result$ruv_skipped)) {
       plotNewFn()
       textFn(0.5, 0.5, "RUV was not used in this run\n(you chose to skip it)", cex = 1.2)
@@ -184,6 +189,7 @@ renderProtNormRuvOptimizationSummary <- function(
 ) {
   renderTextFn({
     result <- normData$ruv_optimization_result
+    if (is.null(result) && isTRUE(normData$normalization_complete)) return(protNormRuvNotYetText())
     run <- if (!is.null(result)) resolveRunFn(getManagerFn())
     buildSummaryFn(
       ruvOptimizationResult = result,
@@ -220,6 +226,8 @@ renderProtNormRuvOptimizationTable <- function(
         optimization_results = readDIADisplayTablePage(reference, limit = 10L, manager = manager)$data,
         best_percentage = normData$ruv_optimization_result$best_percentage %||%
           resolveDIARuvOptimizationResult(manager)$best_percentage))
+    } else if (is.null(normData$ruv_optimization_result) && isTRUE(normData$normalization_complete)) {
+      list(hasResults = FALSE, results = data.frame(Message = protNormRuvNotYetText()), bestPercentage = NULL)
     } else prepareOptimizationResultsTableFn(normData$ruv_optimization_result)
 
     datatable_output <- datatableFn(

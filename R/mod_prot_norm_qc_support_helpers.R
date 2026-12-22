@@ -11,6 +11,12 @@ buildProtNormRuvOptimizationSummary <- function(ruvOptimizationResult, ruvMode, 
     return("Run normalization to see RUV optimization results")
   }
   if (isTRUE(ruvOptimizationResult$ruv_skipped)) return(protNormRuvNotUsedText())
+  # S-2: a run whose controls and k came from a declared rule keeps the search as a diagnostic; the box then shows what was used.
+  if (!is.null(ruvOptimizationResult$sweep_diagnostic) && ruvMode %in% c("covariates", "correction", "automatic")) {
+    return(sprintf("RUV used in this run:\n\n* Share of proteins used as controls: %.1f%%\n* Number of factors (k): %d\n* Control proteins: %d\n* RUV grouping variable: %s",
+      ruvOptimizationResult$best_percentage, as.integer(ruvOptimizationResult$best_k),
+      sum(ruvOptimizationResult$best_control_genes_index, na.rm = TRUE), groupingVariable))
+  }
 
   if (ruvMode %in% c("automatic", "covariates", "correction")) { # KIT-041/056: the DIA_LIMPA sweep shares the summary
     return(sprintf(
@@ -42,6 +48,11 @@ buildProtNormRuvOptimizationSummary <- function(ruvOptimizationResult, ruvMode, 
     groupingVariable
   )
 }
+
+#' What the RUV boxes say after the normalisation when no RUV result is held yet.
+#' @noRd
+protNormRuvNotYetText <- function() paste0("No RUV result yet. If you chose a RUV approach on DIA with limpa, it appears after you press ",
+  "'Compute RUV-III Covariates'; with no RUV there is nothing to show.")
 
 #' What the RUV boxes say when the user skipped RUV in this run.
 #' @noRd

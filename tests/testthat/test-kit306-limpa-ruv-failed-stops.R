@@ -10,7 +10,7 @@ k306Texts <- function() list(
   correlation = paste0("The normalisation is not finished: the RUV-III step did not run. Compute the RUV-III covariates ",
     "again, or choose 'No removal of unwanted variation' at the top of the Normalization tab, before the differential analysis."),
   da = paste0("The differential analysis cannot run yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
-    "Go back to the Normalization tab and compute the RUV-III covariates again, or choose 'No removal of unwanted variation' at the top of the tab to go on without the correction."))
+    "Go back to the Normalization tab and compute the RUV-III covariates again, or choose 'No removal of unwanted variation' at the top of the Normalization tab to go on without the correction."))
 
 #' The bus after the correlation step completed the tab (the state a covariates request starts from).
 k306Bus <- function() {
@@ -306,7 +306,7 @@ test_that("KIT-306 T15 (F02): a restored session clears the failure", {
 
 test_that("KIT-306 T16 (C1): the proteomics Summary's guard refuses while the failure stands, and passes without it", {
   summary_text <- paste0("The results cannot be saved yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
-    "Go back to the Normalization tab and compute the RUV-III covariates again, or choose 'No removal of unwanted variation' at the top of the tab, then save.")
+    "Go back to the Normalization tab and compute the RUV-III covariates again, or choose 'No removal of unwanted variation' at the top of the Normalization tab, then save.")
   bus <- k306Bus()
   expect_true(assertWorkflowSummaryHeadFinal(bus, "proteomics"))
   bus$ruv_run_failed <- TRUE

@@ -91,12 +91,13 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     # KIT-120: an omic with its own server (`norm$server`, a module function's name; proteomics) registers its actions and its other outputs
     # itself, on the frame's state. The frame keeps the design's choices above and the stage grid.
     if (!is.null(norm$server)) {
-        # The Run button waits while a managed step of the omic runs (as for the omics without their own server, below).
-        if ("actions" %in% panels) registerOmicNormRunButtonState(session, "proteomics", norm$panels$actions$run_label)
-        registerOmicNormStageGrid(output, normData, experimentPaths, norm, norm$qc_dir %||% config$binding$binding$qc_dir_role)
+        registerOmicNormStageGrid(output, normData, experimentPaths, norm, norm$qc_dir %||% config$binding$binding$qc_dir_role,
+            ruvPendingFn = function() protNormRuvPendingForDa(workflowData))
         omicGuiFunction(norm$server)(input, output, session, list(workflow_data = workflowData, experiment_paths = experimentPaths,
             omic_type = omicType, experiment_label = experimentLabel, selected_tab = selectedTab, norm_data = normData,
             add_log = addLog, plot_aesthetics = getPlotAesthetics, config = config))
+        # The Run button waits while a managed step of the omic runs. After the omic's server, which installs the omic's runner.
+        if ("actions" %in% panels) registerOmicNormRunButtonState(session, "proteomics", norm$panels$actions$run_label)
         return(invisible(normData))
     }
     registerOmicNormLogOutput(output, omicNormLogRenderer(normData))
@@ -141,14 +142,15 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
 #' them (trx: `trx`, and `raw`, `tmm`, `ruvs`; KIT-110 D3), else the assay's sanitised name and the registrar's.
 #' @param qcDirKey The QC directory's key in `experimentPaths` (the binding's `qc_dir_role`).
 #' @noRd
-registerOmicNormStageGrid <- function(output, normData, experimentPaths, norm, qcDirKey) {
+registerOmicNormStageGrid <- function(output, normData, experimentPaths, norm, qcDirKey, ruvPendingFn = function() FALSE) {
     slots <- norm$output_assay_slots %||% norm$assay_slots
     stem <- if (isTRUE(norm$image_stemless)) "" else norm$image_stem
     renderer <- if (is.null(stem)) {
-        omicNormQcImageRenderer(normData, experimentPaths, qcDirKey = qcDirKey, noRuvNote = !is.null(norm$server))
+        omicNormQcImageRenderer(normData, experimentPaths, qcDirKey = qcDirKey, noRuvNote = !is.null(norm$server),
+            ruvPendingFn = ruvPendingFn)
     } else {
         omicNormQcImageRenderer(normData, experimentPaths, sanitizeAssayNameFn = function(assayName) stem, qcDirKey = qcDirKey,
-            noRuvNote = !is.null(norm$server))
+            noRuvNote = !is.null(norm$server), ruvPendingFn = ruvPendingFn)
     }
     if (is.null(norm$stage_prefixes)) {
         registerOmicNormQcImageOutputs(output, renderer, assaySlots = slots)

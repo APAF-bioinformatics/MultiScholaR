@@ -11,7 +11,10 @@ test_that("A5: the refusal texts name the option that is on screen, per route", 
     }
   })
   withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE), {
-    for (text in c(protNormRuvFailedTexts(), protNormRuvPendingText())) expect_match(text, "'Skip RUV'", fixed = TRUE)
+    for (text in c(protNormRuvFailedTexts(), protNormRuvPendingText())) {
+      expect_match(text, "'Skip RUV' in the options of the Normalization tab", fixed = TRUE)
+      expect_false(grepl("at the top", text, fixed = TRUE))
+    }
   })
 })
 
@@ -24,7 +27,9 @@ test_that("A4: with no removal of unwanted variation chosen the completion notic
   expect_identical(mode, "limpa_none")
   text <- buildProtNormCompletionNotification(mode)
   expect_match(text, "no RUV is computed", fixed = TRUE)
+  expect_match(text, "is optional: it only records this choice", fixed = TRUE)
   expect_false(grepl("has not run yet", text, fixed = TRUE))
+  withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE), expect_match(buildProtNormCompletionNotification("limpa_none"), "'Skip RUV' is chosen", fixed = TRUE))
   testthat::local_mocked_bindings(omicNormRuvDesignChoice = function(...) list(ruv_design = "legacy"))
   expect_identical(protNormLimpaNoticeMode(list(), list(), list(ruv_mode = "covariates")), "covariates")
 })
@@ -92,20 +97,6 @@ test_that("A37: the RUV QC tab presents the control search as reference and the 
   expect_match(summary, "Control proteins: 2", fixed = TRUE)
 })
 
-test_that("A39: the proteomics tab registers the Run button's busy state", {
-  registered <- NULL
-  testthat::local_mocked_bindings(
-    registerOmicNormRunButtonState = function(session, omicType, runLabel = NULL) registered <<- omicType,
-    registerOmicNormRuvDesign = function(...) NULL,
-    registerOmicNormStageGrid = function(...) NULL,
-    omicGuiFunction = function(name) function(...) NULL)
-  workflow <- shiny::reactiveValues()
-  shiny::testServer(mod_omic_norm_server, args = list(workflow_data = workflow, experiment_paths = list(), omic_type = "proteomics",
-    experiment_label = "x", selected_tab = NULL, config = omicGuiConfig("proteomics")$norm), {
-    expect_identical(registered, "proteomics")
-  })
-})
-
 test_that("V-14: a skipped RUV run says RUV was not used, with no NA values or mode, and the toast does not point to the empty tab", {
   skipped <- buildProtNormSkippedRuvResult()
   text <- buildProtNormRuvOptimizationSummary(skipped, "manual", "group")
@@ -119,12 +110,6 @@ test_that("V-14: a skipped RUV run says RUV was not used, with no NA values or m
   expect_match(drawn, "RUV was not used in this run", fixed = TRUE)
   for (mode in c("skip", "automatic", "covariates"))
     expect_false(grepl("Post-Normalisation QC", buildProtNormCompletionNotification(mode), fixed = TRUE))
-})
-
-test_that("V-15: the greyed method box on DIA with limpa is given the method used", {
-  # The observer needs a running session; its call is the unit under test, so its source is read.
-  src <- gsub("\\s+", " ", paste(deparse(registerProtNormServerObservers), collapse = " "))
-  expect_match(src, 'updateSelectInput(session, "norm_method", selected =', fixed = TRUE)
 })
 
 test_that("the other omics' correlation tab and plot note are unchanged", {
@@ -141,4 +126,96 @@ test_that("the other omics' correlation tab and plot note are unchanged", {
     alt <<- output$image$alt
   })
   expect_match(alt, "^Plot not produced for this route:")
+})
+
+uxAlt <- function(normData, pending = FALSE, stage = "ruv_corrected") {
+  dir <- withr::local_tempdir()
+  alt <- NULL
+  shiny::testServer(function(input, output, session) {
+    data <- do.call(shiny::reactiveValues, c(list(plot_refresh_trigger = 0L, assay_names = "protein", normalization_complete = TRUE), normData))
+    output$image <- omicNormQcImageRenderer(data, list(qc = dir), qcDirKey = "qc", noRuvNote = TRUE, ruvPendingFn = function() pending)(1L, "pca", stage)
+  }, {
+    alt <<- output$image$alt
+  })
+  alt
+}
+
+test_that("B-1: the RUV view's note follows the run: pending on limpa, none after a declared None, drawing failure otherwise", {
+  same <- list(normalized_protein_obj = list(1), ruv_normalized_obj = list(1))
+  distinct <- list(normalized_protein_obj = list(1), ruv_normalized_obj = list(2))
+  expect_identical(uxAlt(same, pending = TRUE), "Appears after you press 'Compute RUV-III Covariates'.")
+  none <- c(distinct, list(ruv_optimization_result = list(ruv_skipped = TRUE)))
+  expect_identical(uxAlt(none), "No RUV in this run, so there is no RUV view.")
+  expect_match(uxAlt(distinct), "^Plot could not be drawn:")
+  expect_match(uxAlt(distinct, pending = TRUE, stage = "post_norm"), "^Plot could not be drawn:")
+})
+
+test_that("B-2: the Run button's busy state follows the runner the omic's server installs", {
+  rec <- new.env()
+  rec$toggles <- logical()
+  testthat::local_mocked_bindings(toggleState = function(id = NULL, condition = NULL, ...) {
+    if (identical(id, "run_normalization")) rec$toggles <- c(rec$toggles, isTRUE(condition))
+    invisible(NULL)
+  }, .package = "shinyjs")
+  testthat::local_mocked_bindings(updateActionButton = function(...) invisible(NULL), .package = "shiny")
+  active <- shiny::reactiveVal(NULL)
+  testthat::local_mocked_bindings(
+    registerOmicNormRuvDesign = function(...) NULL,
+    registerOmicNormStageGrid = function(...) NULL,
+    # as the real server: the runner is installed when it runs, not before
+    omicGuiFunction = function(name) function(input, output, session, context) {
+      session$userData$workflow_omics_actions <- list(proteomics = list(step = list(active = function() active())))
+    })
+  shiny::testServer(mod_omic_norm_server, args = list(workflow_data = shiny::reactiveValues(), experiment_paths = list(),
+    omic_type = "proteomics", experiment_label = "x", selected_tab = NULL, config = omicGuiConfig("proteomics")$norm), {
+    session$flushReact()
+    active("step")
+    session$flushReact()
+    active(NULL)
+    session$flushReact()
+    expect_identical(rec$toggles, c(FALSE, TRUE))
+  })
+})
+
+test_that("S-2: the summary box shows what was used and the headings are true under every option", {
+  used <- list(best_percentage = 100, best_k = 2L, best_control_genes_index = c(TRUE, TRUE, FALSE), separation_metric_used = "max_difference",
+    best_separation_score = 0.5, best_composite_score = 0.4, sweep_diagnostic = list(best_percentage = 50, best_k = 3L))
+  text <- buildProtNormRuvOptimizationSummary(used, "covariates", "group")
+  expect_match(text, "^RUV used in this run")
+  expect_false(grepl("Automatic|Composite|Separation score", text))
+  expect_match(text, "Control proteins: 2", fixed = TRUE)
+  withr::with_options(list(MultiScholaR.ruv_design_panel = TRUE), {
+    config <- omicGuiConfig("proteomics")$norm
+    expect_match(config$ruv_help, "Separation rule", fixed = TRUE)
+    expect_match(as.character(omicNormRuvSingleResult(identity)), "What RUV used in this run", fixed = TRUE)
+  })
+  withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE), {
+    config <- omicGuiConfig("proteomics")$norm
+    expect_identical(config$ruv_heading, "RUV Parameter Optimization Results")
+    expect_false(grepl("reference only", config$ruv_help, ignore.case = TRUE))
+    expect_match(as.character(omicNormRuvSingleResult(identity)), "Optimization Summary", fixed = TRUE)
+  })
+})
+
+test_that("N-3: after the normalisation with no RUV result the RUV boxes say when it appears", {
+  data <- list2env(list(normalization_complete = TRUE, ruv_optimization_result = NULL))
+  text <- NULL
+  renderProtNormRuvOptimizationSummary(data, renderTextFn = function(expr) text <<- eval(substitute(expr), parent.frame()))
+  expect_match(text, "Compute RUV-III Covariates", fixed = TRUE)
+  expect_false(grepl("Run normalization", text, fixed = TRUE))
+})
+
+test_that("S-3 (V-15): the selector shows the method used by its code and goes back when the route changes", {
+  calls <- list()
+  testthat::local_mocked_bindings(updateSelectInput = function(session, inputId, label = NULL, choices = NULL, selected = NULL, ...)
+    calls[[length(calls) + 1L]] <<- list(selected = selected, label = label), .package = "shiny")
+  testthat::local_mocked_bindings(disable = function(...) NULL, enable = function(...) NULL, .package = "shinyjs")
+  for (method in c("cyclicloess", "quantile", "none")) {
+    testthat::local_mocked_bindings(diaLimpaNormMethod = function(manager) method)
+    expect_true(updateProtNormMethodSelector(NULL, list(workflow_type = "DIA_LIMPA")))
+    expect_identical(calls[[length(calls)]]$selected, method)
+  }
+  expect_match(calls[[length(calls) - 2L]]$label, "cyclic loess", fixed = TRUE)
+  expect_false(updateProtNormMethodSelector(NULL, list(workflow_type = "DIA"), previousLimpa = TRUE))
+  expect_identical(calls[[length(calls)]]$selected, "cyclicloess")
 })
