@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux-fix-da-enrich-1222 audit correction F1: enrichment module digest stability, repeat c",
+  "label": "ux-daen stab c 8fdf8dc1",
+  "package_commit": "8fdf8dc1a56cbee6cc602ccf69baff598854b072",
+  "base_commit": "813dd13ebb8baf2328b59766f37cdfadbade8f0d",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-enrich-module.R",
+    "test-omic-summary-module.R",
+    "test-ux-da-enrich-wording-1222.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
