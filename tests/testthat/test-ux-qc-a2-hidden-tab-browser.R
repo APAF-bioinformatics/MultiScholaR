@@ -56,7 +56,7 @@ test_that("A1: the Undo button names its step, asks first and undoes on confirma
         sprintf("source_file <- %s", deparse(source_file)),
         "keep <- c('DIA_QC_STEP_TITLES', 'DIA_QC_PEPTIDE_STEP_TITLES', 'qcUndoStepTitle', 'qcUndoPlan', 'qcUndoWhere', 'qcUndoLabel', 'qcUndoConfirmText', 'installQcUndoGuard')",
         "for (e in parse(source_file)) if (is.call(e) && is.name(e[[2]]) && as.character(e[[2]]) %in% keep) eval(e, globalenv())",
-        "diaStateHistory <- function(manager) manager$history",
+        "assign('diaStateHistory', function(manager) manager$history, envir = globalenv())",
         "ui <- shiny::fluidPage(shiny::actionButton('undo_btn', 'Undo last step'), shiny::textOutput('undone'))",
         "server <- function(input, output, session) {",
         "  workflow <- shiny::reactiveValues(state_manager = list(history = c('raw_data_s4', 'qvalue_filtered', 'intensity_filtered', 'sample_filtered')))",
@@ -72,9 +72,6 @@ test_that("A1: the Undo button names its step, asks first and undoes on confirma
     app <- shinytest2::AppDriver$new(app_dir, name = "undo-guard", load_timeout = 60000)
     withr::defer(app$stop())
     label <- function() app$get_js("document.getElementById('undo_btn').textContent.trim()")
-    Sys.sleep(4)
-    cat("undo button after 4 s:", app$get_js("document.getElementById('undo_btn').outerHTML"), "\n")
-    print(utils::tail(app$get_logs(), 15))
     app$wait_for_js("document.getElementById('undo_btn').textContent.trim() === 'Undo last step (Sample Quality Filter)'", timeout = 20000)
     app$run_js("document.getElementById('undo_btn').click(); true")
     app$wait_for_js("!!document.getElementById('undo_btn_confirm')", timeout = 20000)
