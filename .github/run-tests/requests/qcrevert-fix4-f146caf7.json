@@ -1,0 +1,25 @@
+{
+  "requested_by": "UX review qc-revert: correction pass, the two new failures of the full run (perf107-checkpoints, prot-02b) plus the new test file and their neighbours",
+  "label": "qc-revert correction",
+  "package_commit": "f146caf74b19323dc5469d6885731c1f780c67dc",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-perf107-checkpoints.R",
+    "test-prot-02b-qc-peptide-module-contracts.R",
+    "test-ux-qc-revert-1222.R",
+    "test-prot-02i-qc-peptide-sample-shared.R",
+    "test-prot-02c-qc-peptide-intensity-shared.R",
+    "test-kit312-qc-modules-control-list.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
