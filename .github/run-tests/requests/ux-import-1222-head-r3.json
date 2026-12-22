@@ -1,0 +1,18 @@
+{
+  "requested_by": "UX review 2026-12-22 import package, coordinator-authorised pass for the gui-entry oracle: head f8375ac1eb0d8adce9a8e36ad6c5372d0d3dec05 vs base 813dd13eb",
+  "label": "ux-import-1222-head-r3",
+  "package_commit": "f8375ac1eb0d8adce9a8e36ad6c5372d0d3dec05",
+  "base_commit": "813dd13ebb8baf2328b59766f37cdfadbade8f0d",
+  "tools_ref": "",
+  "tests": ["test-gui-entry-proteomics.R","test-prot-01c-import-module-contracts.R","test-prot-01d-import-module-characterization.R","test-ux-fix-import-1222.R"],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {"test-gui-entry-proteomics.R": 120},
+  "extra_packages": ["sva"],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
