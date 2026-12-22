@@ -22,6 +22,7 @@ applyProtImportDetectedFormat <- function(
 ) {
   localData$detected_format <- formatInfo$format
   localData$format_confidence <- formatInfo$confidence
+  localData$detection_error <- NULL
 
   logInfo(sprintf("Detected format: %s (confidence: %s)", formatInfo$format, formatInfo$confidence))
 
@@ -36,6 +37,7 @@ resetProtImportFormatDetectionState <- function(
   logError(paste("Error detecting file format:", errorMessage))
   localData$detected_format <- "unknown"
   localData$format_confidence <- 0
+  localData$detection_error <- errorMessage
 
   invisible(list(
     format = "unknown"

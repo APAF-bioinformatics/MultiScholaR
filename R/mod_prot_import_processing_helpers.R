@@ -246,6 +246,20 @@ completeProtImportSuccessState <- function(
   invisible(updated_status)
 }
 
+#' The text under the Import button after an import stopped.
+#' @noRd
+protImportStoppedText <- function(errorMessage) {
+  paste0("The import stopped: ", sub("[[:space:]]*[.]?[[:space:]]*$", "", errorMessage), ". Nothing was imported.")
+}
+
+#' The text shown when a second import is refused because the project keeps its route.
+#' @noRd
+PROT_IMPORT_ROUTE_FIXED_TEXT <- paste(
+  "This project has already been imported, and a project keeps its route (Standard or limpa).",
+  "To import with the other route, go to Home, press Start Analysis and give a new experiment label.",
+  "Your current analysis is unchanged."
+)
+
 resetProtImportWorkflowStateOnError <- function(
     workflowData
     , localData
@@ -262,6 +276,8 @@ resetProtImportWorkflowStateOnError <- function(
   logError(paste("Error during data import:", errorMessage))
   removeModal()
   showNotification(paste("Error:", errorMessage), type = "error", duration = 10)
+  # The reason stays on the page (under the Import button) until the next import.
+  localData$import_error <- protImportStoppedText(errorMessage)
   localData$processing <- FALSE
   # KIT-250: a failed import leaves no organism dialog waiting (removeModal above closed any).
   localData$waiting_for_organism_selection <- FALSE

@@ -14,7 +14,9 @@ createProtImportLocalData <- function(
     organism_mapping = NULL,
     pending_import_completion = FALSE,
     waiting_for_organism_selection = FALSE,
-    organism_unconfirmed = FALSE
+    organism_unconfirmed = FALSE,
+    import_error = NULL,
+    detection_error = NULL
   )
 }
 
@@ -174,7 +176,8 @@ registerProtImportOutputs <- function(
   output$format_detection <- renderUiFn({
     buildFormatDetectionUiFn(
       detectedFormat = localData$detected_format,
-      formatConfidence = localData$format_confidence
+      formatConfidence = localData$format_confidence,
+      detectionError = localData$detection_error
     )
   })
 
@@ -203,7 +206,24 @@ registerProtImportOutputs <- function(
       dataFormat = workflowData$data_format,
       dataType = workflowData$data_type,
       waitingForOrganism = localData$waiting_for_organism_selection,
-      organismUnconfirmed = localData$organism_unconfirmed
+      organismUnconfirmed = localData$organism_unconfirmed,
+      importError = localData$import_error
+    )
+  })
+
+  # After an import the route is fixed for the project: say so, and lock the choice.
+  output$route_fixed_note <- renderUiFn({
+    if (is.null(workflowData$data_tbl)) {
+      return(NULL)
+    }
+    route <- tryCatch(workflowData$state_manager$workflow_type, error = function(e) NULL)
+    route_name <- if (identical(route, "DIA_LIMPA")) "limpa" else if (identical(route, "DIA")) "Standard" else NULL
+    tryCatch(shinyjs::disable("dia_route"), error = function(e) NULL)
+    shiny::tags$div(
+      class = "alert alert-info",
+      if (!is.null(route_name)) paste0("This project was imported on the ", route_name, " route and keeps it.")
+      else "This project was imported and keeps its route.",
+      " To use the other route, go to Home, press Start Analysis and give a new experiment label."
     )
   })
 
@@ -324,6 +344,11 @@ registerProtImportObservers <- function(
     search_results_path <- searchResultsPathReactive()
     fasta_path <- fastaPathReactive()
     format <- activeFormatReactive()
+    # A file whose format could not be told is not imported until the user chooses the format.
+    if (identical(format, "unknown")) {
+      localData$import_error <- PROT_IMPORT_UNKNOWN_FORMAT_TEXT
+      return(invisible(NULL))
+    }
     # KIT-345 (VAL-835): the organism boxes still at their default take the FASTA's unanimous OX= taxon.
     organism <- resolveProtImportOrganism(input$taxon_id, input$organism_name, fasta_path, input$mixed_species_fasta,
       touched = organism_state$touched, inferredBefore = isTRUE(organism_state$inferred))

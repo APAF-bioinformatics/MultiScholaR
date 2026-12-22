@@ -103,6 +103,7 @@ startProtImportProcessing <- function(
   requireValue(fastaPath)
 
   localData$processing <- TRUE
+  localData$import_error <- NULL
   # KIT-250: a new import starts with no organism dialog waiting and no earlier Cancel shown.
   localData$waiting_for_organism_selection <- FALSE
   localData$organism_unconfirmed <- FALSE
@@ -410,6 +411,14 @@ runProtImportProcessingSafely <- function(
   tryCatch(
     runProcessing()
     , error = function(e) {
+      # A refused route change leaves the existing import as it is (nothing has been replaced yet).
+      if (inherits(e, "workflow_route_fixed")) {
+        logError(paste("Import refused:", e$message))
+        shiny::removeModal()
+        localData$import_error <- PROT_IMPORT_ROUTE_FIXED_TEXT
+        localData$processing <- FALSE
+        return(invisible(NULL))
+      }
       resetWorkflowState(
         workflowData = workflowData
         , localData = localData
