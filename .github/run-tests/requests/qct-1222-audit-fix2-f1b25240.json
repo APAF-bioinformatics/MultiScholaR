@@ -1,0 +1,28 @@
+{
+  "requested_by": "UX fix package qc-text (A8,A11,A17,A21-A25,A44): audit correction re-freeze check: touched files vs base",
+  "label": "audit correction re-freeze check: touched files vs base",
+  "package_commit": "f1b252407fc558414f82126515c8b327d168556b",
+  "base_commit": "813dd13ebb8baf2328b59766f37cdfadbade8f0d",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-qc-module.R",
+    "test-perf107-audit.R",
+    "test-prot-norm-core.R",
+    "test-prot-qc-core.R",
+    "test-ux-qc-text-1222.R",
+    "test-workflow-prot-declarations.R",
+    "test-prot-02c-qc-protein-module-contracts.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-prot-norm-core.R": 90
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
