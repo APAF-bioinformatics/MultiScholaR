@@ -6188,10 +6188,10 @@ test_that("formatProtEnrichStatusText reports completed enrichment counts", {
 
   expect_match(status_text, "\\[OK\\] Analysis Complete", perl = TRUE)
   expect_match(status_text, "Method: gprofiler2", perl = TRUE)
-  expect_match(status_text, "Contrast: A vs B", perl = TRUE)
+  expect_match(status_text, "Comparison shown: A vs B", perl = TRUE)
   expect_match(status_text, "\\* gprofiler2: 2 terms", perl = TRUE)
   expect_match(status_text, "\\* clusterProfileR: 1 terms", perl = TRUE)
-  expect_match(status_text, "\\* STRING-DB: 3 networks", perl = TRUE)
+  expect_false(grepl("STRING-DB", status_text, fixed = TRUE)) # A31: the tab runs no STRING analysis
 })
 
 test_that("formatProtEnrichStatusText reports waiting instructions before analysis", {
@@ -6213,7 +6213,7 @@ test_that("formatProtEnrichAnalysisMethodText reports supported organisms", {
   expect_match(display_text, "\\[OK\\] SUPPORTED ORGANISM", perl = TRUE)
   expect_match(display_text, "Method: gprofiler2", perl = TRUE)
   expect_match(display_text, "Species: Homo sapiens", perl = TRUE)
-  expect_match(display_text, "All enrichment methods available", perl = TRUE)
+  expect_match(display_text, "g:Profiler will be used for Homo sapiens. It tests GO, KEGG and Reactome terms.", fixed = TRUE)
 })
 
 test_that("formatProtEnrichAnalysisMethodText reports custom organisms", {
@@ -6816,7 +6816,7 @@ test_that("writeProtEnrichResultsDownloadArchive exports result files and summar
   expect_match(summary_text, "Analysis Method: gprofiler2", perl = TRUE)
   expect_match(summary_text, "gprofiler2 terms: 1", perl = TRUE)
   expect_match(summary_text, "clusterProfileR terms: 1", perl = TRUE)
-  expect_match(summary_text, "STRING-DB networks: 1", perl = TRUE)
+  expect_false(grepl("STRING-DB networks", summary_text, fixed = TRUE))
 })
 
 test_that("writeProtEnrichResultsDownloadArchive falls back to an error note", {

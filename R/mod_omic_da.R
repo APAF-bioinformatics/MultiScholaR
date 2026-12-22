@@ -74,7 +74,7 @@ omicDaTabState <- function() {
 omicDaRuvAssociationLines <- function(manager, omic = NULL) {
     if (!omicGuiRuvDesignEnabled(omic) || !inherits(manager, "DIAStateAdapter")) return(character())
     record <- tryCatch(buildWorkflowAnalysisRecord(manager), error = function(error) NULL)
-    steps <- Filter(function(step) isTRUE(step$operation %in% c("normalization-ruv", "lipid_ruv", "metab_ruv", "trx_ruvs")), record$steps)
+    steps <- Filter(function(step) isTRUE(step$operation %in% c("normalization-ruv", "protein_ruv_covariates", "lipid_ruv", "metab_ruv", "trx_ruvs")), record$steps)
     if (!length(steps)) return(character())
     outcomes <- steps[[length(steps)]]$outcomes
     texts <- omicGuiRuvTexts("features")
@@ -103,6 +103,26 @@ omicDaRuvAssociationTags <- function(lines) {
     shiny::tags$div(class = "ruv-design-warning", role = "alert", lapply(lines, function(line) shiny::tags$p(shiny::tags$strong(line))))
 }
 
+#' The two warnings above the run button, for every omic that shows the differential analysis page.
+#' KIT-129 fifth pass item 5 (ticket section 3 (3)): the warning of the run that feeds the test when its check flagged a
+#' factor, read from the recorded outcome; nothing with the gate off. KIT-331 (VAL-810): the residual degrees of freedom
+#' of the run, in an ungated slot (a formula with covariates has a df without any RUV); warning 2 inside it only with
+#' the gate on.
+#' @noRd
+registerOmicDaPreRunWarnings <- function(output, workflowData, omicType) {
+    if (omicGuiRuvDesignEnabled(omicType)) {
+        output$ruv_association_warning <- shiny::renderUI({
+            workflowData$state_update_trigger
+            omicDaRuvAssociationTags(omicDaRuvAssociationLines(workflowData$state_manager, omicType))
+        })
+    }
+    output$da_residual_df_lines <- shiny::renderUI({
+        workflowData$state_update_trigger
+        omicDaResidualDfTags(workflowData$state_manager, omicType)
+    })
+    invisible(output)
+}
+
 #' The server's body: the observers and outputs in lipid's order (mod_lipid_da_server.R:9-126 at 2269a45f), each made
 #' when the omic's group uses it: the model's output when the model is shown, the session load with its test id, the
 #' save note, heatmap, cluster summary and Save Heatmap with the heatmap tab.
@@ -115,20 +135,7 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
         shiny::observeEvent(input$load_filtered_session, loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding))
     }
     shiny::observeEvent(input$run_da_analysis, runOmicDaAnalysis(input, session, workflowData, tab, experimentPaths, da, binding))
-    # KIT-129 fifth pass item 5 (ticket section 3 (3)): above the run button, the warning of the run that feeds the test
-    # when its check flagged a factor, read from the recorded outcome; nothing with the gate off.
-    if (omicGuiRuvDesignEnabled(omicType)) {
-        output$ruv_association_warning <- shiny::renderUI({
-            workflowData$state_update_trigger
-            omicDaRuvAssociationTags(omicDaRuvAssociationLines(workflowData$state_manager, omicType))
-        })
-    }
-    # KIT-331 (VAL-810): the residual degrees of freedom of the run, in an ungated slot (a formula with covariates has a
-    # df without any RUV); warning 2 inside it only with the gate on.
-    output$da_residual_df_lines <- shiny::renderUI({
-        workflowData$state_update_trigger
-        omicDaResidualDfTags(workflowData$state_manager, omicType)
-    })
+    registerOmicDaPreRunWarnings(output, workflowData, omicType)
     # KIT-407 (VAL-925): the notice on the default test for a contrast whose smaller group is large; per contrast, with the selector.
     if (isTRUE(da$test_choice)) {
         output$da_test_notice <- shiny::renderUI({
@@ -717,7 +724,10 @@ runOmicDaPluginServer <- function(input, output, session, workflowData, experime
     selectedTab) {
     tab <- omicDaPluginTabState()
     omicGuiFunction(da$plugins[["init"]])(input, output, session, tab, workflowData, selectedTab)
-    registerOmicDaPluginTextOutputs(output, tab, da)
+    registerOmicDaPluginTextOutputs(output, tab, da, workflowData)
+    registerOmicDaPluginRunGate(session, tab, workflowData)
+    registerOmicDaPreRunWarnings(output, workflowData, omicType)
+    registerOmicDaRouteWording(session, workflowData)
     omicGuiFunction(da$plugins[["load"]])(input, output, session, tab, workflowData, experimentPaths)
     omicGuiFunction(da$plugins[["run"]])(input, output, session, session$ns, tab, workflowData, experimentPaths,
         omic_type = omicType, experiment_label = experimentLabel)
@@ -727,12 +737,56 @@ runOmicDaPluginServer <- function(input, output, session, workflowData, experime
     tab
 }
 
+#' The wording of the fold-change cutoff on the DIA with limpa route (A10). limpa's test is against zero change and has no
+#' fold-change step, so the cutoff only filters the significant lists and colours the volcano afterwards; it is not part
+#' of the test and does not change a p-value. DRAFT WORDING FOR THE OWNER.
+#' @noRd
+omicDaLimpaLfcLabel <- function() "Fold-change cutoff (marks results; not part of limpa's test):"
+
+#' Say so on the cutoff's label when the workflow is DIA with limpa.
+#' @noRd
+registerOmicDaRouteWording <- function(session, workflowData) {
+    shiny::observe({
+        workflowData$state_update_trigger
+        manager <- workflowData$state_manager
+        if (is.environment(manager) && identical(manager$workflow_type, "DIA_LIMPA")) {
+            shiny::updateNumericInput(session, "treat_lfc_cutoff", label = omicDaLimpaLfcLabel())
+        }
+    })
+    invisible(NULL)
+}
+
+#' What keeps the Run button from working on the DIA with limpa route: a RUV-III covariates request that failed, or one
+#' that was chosen and not computed yet. NULL when nothing does (A26).
+#' @return The text naming the RUV step, or NULL.
+#' @noRd
+omicDaPluginRunBlocker <- function(workflowData) {
+    # read as dependencies, so the status and the button follow the Normalization tab
+    workflowData$state_update_trigger
+    workflowData$ruv_correction_selected
+    workflowData$ruv_run_failed
+    if (protNormRuvFailed(workflowData)) return(protNormRuvFailedTexts()$da)
+    if (protNormRuvPendingForDa(workflowData)) return(protNormRuvPendingText())
+    NULL
+}
+
 #' The contrasts and the status, as text (mod_prot_da_handlers_init.R:318-336 at fe97aac1).
 #' @noRd
-registerOmicDaPluginTextOutputs <- function(output, tab, da) {
+registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL) {
     output$contrasts_display <- shiny::renderText(diaDaContrastsView(tab$contrasts_available, da$texts))
-    output$da_status <- shiny::renderText(diaDaStatusView(tab$analysis_complete, tab$contrasts_available, da$texts))
+    output$da_status <- shiny::renderText(diaDaStatusView(tab$analysis_complete, tab$contrasts_available, da$texts,
+        ready = !is.null(tab$current_s4_object), blocker = if (!is.null(workflowData)) omicDaPluginRunBlocker(workflowData)))
     invisible(output)
+}
+
+#' Run is disabled while the data is not loaded or the RUV step blocks it (A26); the status says why.
+#' @noRd
+registerOmicDaPluginRunGate <- function(session, tab, workflowData) {
+    shiny::observe({
+        ready <- !is.null(tab$current_s4_object) && is.null(omicDaPluginRunBlocker(workflowData))
+        tryCatch(shinyjs::toggleState(id = "run_da_analysis", condition = ready), error = function(e) NULL)
+    })
+    invisible(NULL)
 }
 
 #' The volcano (mod_prot_da_render_volcano.R at fe97aac1): the opt-in CP08 capture, the interactive volcano built when

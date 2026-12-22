@@ -256,7 +256,7 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
                 omicSummaryNotify(text, type, duration)
             })
         text <- if (is.null(saved)) message %||% "The session state was not saved." else
-            paste("Session state saved to:", saved)
+            paste0("Session state saved to: ", saved, omicSummarySessionStateNote(omicType))
         output$export_state_status <- shiny::renderText(text)
     })
 
@@ -386,6 +386,18 @@ omicSummaryCopyStatusText <- function(copied) {
     }
 }
 
+#' What the exported session state file is for (A42): nothing in the application reads it back. The one file that reopens the
+#' analysis is written by the normalisation tab's export button, named per omic; transcriptomics has no such file, so it gets
+#' no reopen sentence. DRAFT WORDING FOR THE OWNER.
+#' @return "" or a newline and the note.
+#' @noRd
+omicSummarySessionStateNote <- function(omicType = "proteomics") {
+    button <- switch(omicType, proteomics = "Export Filtered Data Session", lipidomics = , metabolomics = "Export Normalized Data", NULL)
+    reopen <- if (is.null(button)) "" else
+        sprintf(" To reopen this analysis later, use the session file written by '%s' on the Normalization tab.", button)
+    paste0("\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it.", reopen)
+}
+
 #' The report: the core's `renderWorkflowSummaryReport` under the progress display, then the rendered report's values,
 #' its download and the session summary.
 #' @noRd
@@ -395,6 +407,12 @@ omicSummaryReport <- function(output, values, label, description, projectDirs, o
     if (is.null(report$path)) return(invisible(report))
     values$report_generated <- TRUE
     values$report_path <- report$path
+    # A33: the step bar marks the Summary done once the report is made.
+    status <- workflowData$tab_status
+    if (!is.null(status) && "session_summary" %in% names(status)) {
+        status[["session_summary"]] <- "complete"
+        workflowData$tab_status <- status
+    }
     output$report_ready <- shiny::reactive({ TRUE })
     shiny::outputOptions(output, "report_ready", suspendWhenHidden = FALSE)
     output$download_report <- shiny::downloadHandler(

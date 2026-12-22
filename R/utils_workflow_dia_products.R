@@ -776,6 +776,13 @@ diaDisplayTableFilter <- workflowDisplayTableFilter
 diaDisplayTableOptions <- function(page_length = 25L, ...) list(pageLength = page_length, ordering = FALSE,
     searching = FALSE, serverSide = TRUE, processing = TRUE, ...)
 
+#' The copy, CSV and Excel buttons of a table paged from the store (A27). The widget holds only the page on screen, so
+#' these save that page and say so; the whole table is the download button beside the table. DRAFT WORDING FOR THE OWNER.
+#' @return A list of DataTables button definitions.
+#' @noRd
+diaDisplayTablePageButtons <- function() list(list(extend = "copy", text = "Copy this page"),
+    list(extend = "csv", text = "CSV (this page)"), list(extend = "excel", text = "Excel (this page)"))
+
 #' The enrichment method an `EnrichmentResults` object was produced with (KIT-024): `clusterprofiler` when its
 #' entries are `enrichResult` objects, else `gprofiler2`.
 #' @noRd

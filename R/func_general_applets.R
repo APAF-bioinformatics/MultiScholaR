@@ -62,6 +62,13 @@ render_workflow_stepper <- function(steps, tab_status) {
         }
     }, character(1))
     
+    # A33: an optional step that is not done does not hold the current position once a later step has been opened.
+    status_of <- function(step) tab_status[[step$key]] %||% "disabled"
+    for (i in seq_along(steps)) {
+        later_open <- any(vapply(steps[-seq_len(i)], function(step) !identical(status_of(step), "disabled"), logical(1)))
+        if (isTRUE(steps[[i]]$optional) && step_states[i] != "completed" && later_open) step_states[i] <- "skipped"
+    }
+
     # Find the first non-completed step to mark as current
     # Only one step should be "current" - the first pending/active one
     found_current <- FALSE
@@ -85,8 +92,8 @@ render_workflow_stepper <- function(steps, tab_status) {
         state <- step_states[i]
         
         # Determine step class based on state
-        step_class <- paste0("stepper-step step-", state)
-        circle_class <- paste0("stepper-circle ", state)
+        step_class <- paste0("stepper-step step-", if (state == "skipped") "pending" else state)
+        circle_class <- paste0("stepper-circle ", if (state == "skipped") "pending" else state)
         
         # Circle content: checkmark for completed, icon for current/pending
         circle_content <- if (state == "completed") {
@@ -103,7 +110,7 @@ render_workflow_stepper <- function(steps, tab_status) {
             )
             , shiny::tags$div(
                 class = "stepper-label"
-                , step$name
+                , if (isTRUE(step$optional)) paste(step$name, "(optional)") else step$name
             )
         )
     })

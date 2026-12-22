@@ -339,7 +339,7 @@ omicGuiConfigSchema <- function() {
         da_summary = c(noun = "chr1", significance_label = "chr1"),
         da_tabs = c("volcano", "heatmap", "table"),
         da_texts = c(status_waiting = "chr1", contrasts_none = "chr1"),
-        da_texts_optional = c(status_ready = "chr1", title = "chr1", run_button = "chr1"),
+        da_texts_optional = c(status_ready = "chr1", status_not_ready = "chr1", status_ready_n = "chr1", title = "chr1", run_button = "chr1"),
         da_static_volcano = c(output = "chr1", show_labels = "lgl1", n_labels = "num1"),
         da_heatmap = c(kernel = "ref", labels_argument = "chr1", tree_cut = "named_list", save_prefix = "chr1",
             save_note = "lgl1"),
@@ -2847,6 +2847,9 @@ omicGuiProteomicsDa <- function() {
                 save_prefix = "prot_", save_note = FALSE),
             table = list(significance = "significant", max_rows = 1000)),
         texts = c(status_waiting = "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
+            # DRAFT WORDING FOR THE OWNER (A26): before a run the status says what is missing, or how many comparisons will be tested.
+            status_not_ready = "[NOT READY] No data is loaded yet.\nFinish the Normalization tab, then come back here.",
+            status_ready_n = "[READY] %s will be tested.\nPress 'Run DA Analysis' to start.",
             contrasts_none = "No contrasts available.\nComplete normalization and\ncorrelation filtering first."),
         download = list(stem = "proteomics_da_results_", extension = "csv"),
         plugins = c(init = "da_server_init_handlers", load = "da_server_load_session_handler",
@@ -2942,6 +2945,7 @@ omicGuiProteomicsShell <- function() {
             tab("session_summary", "session_summary", "prot_summary", "Session Summary & Report",
                 "file-export", "prot-tab-session-summary", "Summary")),
         bus = bus, bus_registration = "userData",
+        chain_rules = list(optional = "enrichment_analysis"), # A33: a finished DA opens the Summary; Enrichment may be skipped
         extras = "peptide_checkpoint")
 }
 

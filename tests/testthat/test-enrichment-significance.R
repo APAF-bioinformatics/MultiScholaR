@@ -460,8 +460,7 @@ test_that("KIT-203 S10: the tab offers both rules before Run, each with its note
         "enrichment_analysis-clusterprofiler_results_table", "enrichment_analysis-clusterprofiler_summary_stats",
         "enrichment_analysis-contrasts_display", "enrichment_analysis-enrichment_status",
         "enrichment_analysis-gprofiler_plot", "enrichment_analysis-gprofiler_results_table",
-        "enrichment_analysis-gprofiler_summary_stats", "enrichment_analysis-stringdb_plot",
-        "enrichment_analysis-stringdb_results_table", "enrichment_analysis-stringdb_summary_stats"))
+        "enrichment_analysis-gprofiler_summary_stats"))
     # An omic whose services lack clusterProfiler has no selector.
     no_cp <- config
     no_cp$services <- setdiff(config$services, "clusterprofiler")
