@@ -44,7 +44,7 @@ mod_prot_qc_peptide_intensity_ui <- function(id) {
             value = FALSE,
             width = "100%"
           ),
-          shiny::helpText("When enabled, keeps only peptides measured at or above the intensity floor in every run. Overrides the flexible threshold settings below."),
+          shiny::helpText("When enabled, keeps only peptides measured at or above the intensity threshold set below in every run. Overrides the flexible threshold settings below."),
           
           shiny::hr(),
           

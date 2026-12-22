@@ -170,7 +170,7 @@ runProteinAccessionCleanupApplyObserver <- function(workflowData,
     logInfoFn("Protein accession cleanup completed")
     removeNotificationFn("accession_cleanup_working")
     skipNotice <- qcSkipNotice("Protein accession cleanup", cleanupResult$resultText)
-    showNotificationFn(skipNotice %||% "Protein accession cleanup completed", type = if (is.null(skipNotice)) "message" else "warning")
+    showNotificationFn(skipNotice %||% "Protein accession cleanup completed", type = "message")
 
     list(
       status = "success",

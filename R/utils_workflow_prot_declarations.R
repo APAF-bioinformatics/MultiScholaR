@@ -218,7 +218,7 @@ computeDIAReferenceAccessionCleanup <- function(manager, reference, parameters, 
         "=================================\n",
         sprintf("Proteins remaining: %d\n", protein_count),
         sprintf("Active protein key: %s\n", key_after),
-        "Reason: no FASTA file was loaded at import, so proteins keep their original IDs.\n",
+        "Reason: this project has no usable FASTA file (none was loaded, or it could not be read), so proteins keep their original IDs.\n",
         "State saved as: 'protein_accession_cleaned'\n")
     list(checkpoint = checkpoint, reference = checkpoint$components$protein_quant_table,
         state_name = "protein_accession_cleaned",

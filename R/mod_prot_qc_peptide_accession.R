@@ -124,7 +124,7 @@ runPeptideAccessionApplyObserver <- function(workflowData, delimiter, aggregatio
     logInfoFn("Peptide accession cleanup completed")
     removeNotificationFn("peptide_accession_working")
     skipNotice <- qcSkipNotice("Peptide accession cleanup", accessionResult$resultText)
-    showNotificationFn(skipNotice %||% "Peptide accession cleanup completed", type = if (is.null(skipNotice)) "message" else "warning")
+    showNotificationFn(skipNotice %||% "Peptide accession cleanup completed", type = "message")
     list(status = "success", accessionResult = accessionResult, plotGrid = plotGrid)
   }, error = function(e) {
     errorMessage <- paste("Error in peptide accession cleanup:", e$message)

@@ -222,9 +222,14 @@ omicQcFrozen <- list(
 
 #' The QC tab of one omic as the app shell renders it: the tab's own UI, the tabset its server
 #' renders, its ids, and the outputs its server and the started sub-modules register.
-omicQcRendered <- function(component, omic_type, workflow, paths = list()) {
+omicQcRendered <- function(component, omic_type, workflow, paths = list(), started = FALSE) {
     out <- new.env(parent = emptyenv())
+    # UX A44: proteomics shows the tabs once the design's trigger has started the sub-modules (mocked: only the
+    # shell's own output is registered, as before the change).
+    if (started) testthat::local_mocked_bindings(mod_prot_qc_peptide_server = function(...) NULL,
+        mod_prot_qc_protein_server = function(...) NULL, .package = "MultiScholaR")
     omicQcTab(workflow, component, omic_type, paths = paths, body = function(session) {
+        if (started) session$userData$trigger(TRUE)
         session$flushReact()
         out$tabs <- session$getOutput("qc-dynamic_qc_tabs")
         out$outputs <- sort(names(session$.__enclos_env__$private$outs))
@@ -245,7 +250,7 @@ omicQcIdentity <- function(env = parent.frame()) {
     for (route in c("DIA", "DIA_LIMPA", "TMT", "LFQ")) {
         # The route as the design leaves it on the owner (test-perf107-audit.R's construction).
         workflow <- shiny::reactiveValues(state_manager = list(workflow_type = route))
-        rendered[[paste0("prot_", route)]] <- omicQcRendered("prot_qc", "proteomics", workflow)
+        rendered[[paste0("prot_", route)]] <- omicQcRendered("prot_qc", "proteomics", workflow, started = TRUE)
     }
     subtabs <- c(
         lipid_intensity = omicQcDigest(mod_lipid_qc_intensity_ui("x")),
@@ -405,26 +410,35 @@ test_that("(d) analyze_is through the lipid and metab ITSD servers shows today's
 # ------------------------------------------------------------------------------------------------
 
 #' The tabset digest, ids and registered outputs of `mod_omic_qc_server("qc", ...)` under `config`.
-omicQcShellRendered <- function(config, workflow, omic_type) {
+omicQcShellRendered <- function(config, workflow, omic_type, started = FALSE) {
     held <- new.env(parent = emptyenv())
+    if (started) testthat::local_mocked_bindings(mod_prot_qc_peptide_server = function(...) NULL,
+        mod_prot_qc_protein_server = function(...) NULL, .package = "MultiScholaR")
     suppressWarnings(suppressMessages(utils::capture.output(shiny::testServer(function(input, output, session) {
         session$userData$trigger <- shiny::reactiveVal(NULL)
         mod_omic_qc_server("qc", workflow, list(), omic_type, "kit104", session$userData$trigger, config = config)
     }, {
+        held$before <- if (started) {
+            session$flushReact()
+            paste(as.character(session$getOutput("qc-dynamic_qc_tabs")$html), collapse = " ")
+        }
+        if (started) session$userData$trigger(TRUE)
         session$flushReact()
         held$tabs <- session$getOutput("qc-dynamic_qc_tabs")
         held$outputs <- sort(names(session$.__enclos_env__$private$outs))
     }))))
-    list(tabs = omicQcDigest(held$tabs), ids = omicQcSha(omicQcIds(held$tabs)), outputs = held$outputs)
+    list(tabs = omicQcDigest(held$tabs), ids = omicQcSha(omicQcIds(held$tabs)), outputs = held$outputs, before = held$before)
 }
 
-test_that("W5 the shell renders proteomics' tabsets by route as mod_prot_qc_server does, before the trigger", {
+test_that("W5 the shell says what to do until the trigger, then renders proteomics' tabsets by route as mod_prot_qc_server does", {
     config <- omicGuiConfig("proteomics")
     expect_identical(omicQcDigest(mod_omic_qc_ui("qc", config)), omicQcFrozen$static[["prot_qc"]])
     for (route in c("DIA", "DIA_LIMPA", "TMT", "LFQ")) {
         key <- paste0("prot_", route)
         rendered <- omicQcShellRendered(config, shiny::reactiveValues(state_manager = list(workflow_type = route)),
-            "proteomics")
+            "proteomics", started = TRUE)
+        expect_match(rendered$before, "Quality control opens after you import your data and save the design", fixed = TRUE, info = route)
+        rendered$before <- NULL
         expect_identical(rendered, list(tabs = omicQcFrozen$tabs[[key]], ids = omicQcFrozen$ids[[key]],
             outputs = omicQcFrozen$outputs[[key]]), info = route)
     }

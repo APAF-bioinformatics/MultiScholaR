@@ -175,7 +175,7 @@ runPeptideImputationApplyObserver <- function(workflow_data,
     skipNotice <- qcSkipNotice("Missing value imputation", imputationResult$resultText)
     showNotificationFn(
       skipNotice %||% "Missing value imputation applied successfully",
-      type = if (is.null(skipNotice)) "message" else "warning"
+      type = "message"
     )
 
     list(

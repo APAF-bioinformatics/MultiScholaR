@@ -59,7 +59,7 @@ mod_prot_qc_protein_intensity_ui <- function(id) {
               value = 2, min = 1, max = 10, step = 1,
               width = "100%"
             ),
-            shiny::helpText("At least this many values in the largest group (default: 2). Smaller groups are held to the same share of missing values, so they may keep proteins with fewer values."),
+            shiny::helpText("At least this many values in the largest group (default: 2). Smaller groups are held to the same share of missing values, so they may keep proteins with fewer values. A group smaller than this number needs every value."),
             
             shiny::numericInput(ns("min_groups"), 
               "Min Groups Required", 

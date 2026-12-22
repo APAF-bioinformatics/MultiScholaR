@@ -924,7 +924,7 @@ buildDIAReferencePeptideHandoff <- function(checkpoint, section, parameters, pro
             sprintf("Protein groups before / after: %d / %d\n", config$protein_groups_before, config$protein_groups_after),
             sprintf("Peptide rows before / after: %d / %d\n", config$peptide_rows_before, config$peptide_rows_after),
             if (applied) sprintf("Delimiter: %s\nAggregation method: %s\nFASTA accession column: %s\n", config$delimiter,
-                config$aggregation_method, config$seqinr_accession_column) else "Reason: no FASTA file was loaded at import, so proteins keep their original IDs.\n",
+                config$aggregation_method, config$seqinr_accession_column) else "Reason: this project has no usable FASTA file (none was loaded, or it could not be read), so proteins keep their original IDs.\n",
             "State saved as: 'peptide_accession_cleaned'\n")
         name <- "peptide_accession_cleanup"
     } else {
@@ -2024,7 +2024,7 @@ qcSkipReasonText <- function(reason) {
         user_skip = "you chose to skip it, so missing values are kept for the protein rollup",
         technical_replicate_column_not_declared = paste("no technical replicates are marked in the design, so nothing was",
             "imputed (missing values are kept for the protein rollup)"),
-        no_eligible_technical_replicate_groups = paste("no sample has technical replicates with a value to copy, so nothing",
+        no_eligible_technical_replicate_groups = paste("no sample has two or more technical-replicate runs, so nothing",
             "was imputed (missing values are kept for the protein rollup)"),
         empty_input = "there was no data to impute",
         as.character(reason))
@@ -2037,7 +2037,11 @@ qcSkipReasonText <- function(reason) {
 #' @noRd
 qcSkipNotice <- function(label, resultText) {
     lines <- strsplit(paste(resultText, collapse = "\n"), "\n", fixed = TRUE)[[1]]
-    if (!length(lines) || !grepl("Skipped\\s*$", trimws(lines[[1]]))) return(NULL)
+    first <- if (length(lines)) trimws(lines[[1]]) else ""
+    label <- paste0(toupper(substr(label, 1L, 1L)), substring(label, 2L))
+    if (grepl("Skipped \\(none\\)$", first)) # the limpa between-sample normalisation with method None
+        return(paste0(label, " was skipped: you chose None, so the values are carried unchanged."))
+    if (!grepl("Skipped\\s*$", first)) return(NULL)
     reason <- sub("^\\s*(Skip reason|Reason):\\s*", "", grep("^\\s*(Skip reason|Reason):", lines, value = TRUE)[1])
     if (is.na(reason) || !nzchar(reason)) return(NULL)
     reason <- qcSkipReasonText(trimws(reason))
@@ -2052,4 +2056,14 @@ qcCompletionNotice <- function(resultText) {
     lines <- strsplit(paste(resultText, collapse = "\n"), "\n", fixed = TRUE)[[1]]
     hit <- grep("^\\s*Quality control is complete:", lines, value = TRUE)
     if (length(hit)) trimws(hit[[1]]) else NULL
+}
+
+#' The toast text of a finished managed step (UX A11, A21): the skip sentence, else the completion sentence, else "<label> applied successfully".
+#' @param label The step's label.
+#' @param resultText The step's result text.
+#' @return A list: `text` and `skipped`.
+#' @noRd
+qcStepOutcomeNotice <- function(label, resultText) {
+    skip <- qcSkipNotice(label, resultText)
+    list(text = skip %||% qcCompletionNotice(resultText) %||% paste(label, "applied successfully"), skipped = !is.null(skip))
 }

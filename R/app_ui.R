@@ -120,6 +120,10 @@ app_ui <- function(request) {
           color: #e4e4e4 !important;
         }
         body.dark-mode .qc-info-box p, body.dark-mode .qc-info-box strong { color: #e4e4e4 !important; }
+        /* The "RUV-III Will Be Skipped" box of the Normalization page has inline light colours (markup unchanged). */
+        body.dark-mode div[style*="background-color: #fff3cd"] { background-color: #4a3b00 !important; border-color: #b8860b !important; }
+        body.dark-mode div[style*="background-color: #fff3cd"] h5,
+        body.dark-mode div[style*="background-color: #fff3cd"] .help-block { color: #ffe8a1 !important; }
         body.dark-mode .help-block,
         body.dark-mode .help-text-muted {
           color: #c8cfd8 !important;

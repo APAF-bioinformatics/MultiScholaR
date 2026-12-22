@@ -107,7 +107,8 @@ runProteinNormalisationApplyObserver <- function(workflowData, normMethod, outpu
       omicType = omicType, experimentLabel = experimentLabel)
     logInfoFn("Between-sample normalisation step completed")
     removeNotificationFn("protein_normalisation_working")
-    showNotificationFn("Between-sample normalisation step completed", type = "message")
+    skipNotice <- qcSkipNotice("Between-sample normalisation", normalisationResult$resultText) # UX A21: method None
+    showNotificationFn(skipNotice %||% "Between-sample normalisation step completed", type = "message")
     list(status = "success", normalisationResult = normalisationResult, plotGrid = plotGrid)
   }, error = function(e) {
     errorMessage <- paste("Error in between-sample normalisation:", e$message)

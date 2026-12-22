@@ -34,8 +34,8 @@ mod_prot_qc_protein_replicate_ui <- function(id) {
     shiny::fluidRow(
       shiny::column(4,
         shiny::wellPanel(
-          shiny::h4("Keep Proteins Seen At Least Twice In At Least Two Groups"),
-          shiny::p("Removes every protein that does not have at least 2 values in at least 2 groups."),
+          shiny::h4("Keep proteins with at least 2 values in at least 2 groups"),
+          shiny::p("Keeps a protein only if it has at least 2 values in each of at least 2 groups. Control proteins you supplied are always kept."),
           shiny::hr(),
           
           shiny::textInput(ns("protein_grouping_variable"), 
