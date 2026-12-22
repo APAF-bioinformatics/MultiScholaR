@@ -1,0 +1,22 @@
+{
+  "requested_by": "UX package norm final pass fail-first: new tests on the previous head a99c0e9b (expected to fail)",
+  "label": "ux-norm-1222-failfirst-6",
+  "package_commit": "4f896c960aa72b252b70c306c026aa749572d6fd",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-norm-1222.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
