@@ -57,7 +57,7 @@ protQcCoreCountCalls <- function(name, code) {
 # computeDIAReferenceAccessionCleanup on these inputs.
 protQcCoreRollupDigest <- "7557865443651b81c5be8209e386123847b2cfe0318818e027205b5b6112a317"
 protQcCoreImputationDigest <- "1c4118d8e289822a76cf451873b1b843619a689d03e8f24b68b4bfd1696b8f81"
-protQcCoreCleanupDigest <- "a94568f6e3b648fa4b472282b80a30008e81bae6e21d2a82bc4ec03c337c7595"
+protQcCoreCleanupDigest <- "d8750f5622199d21f5a8ec20fd320aee1e95dc5f0350544d29f4b524054c61e9"
 
 test_that("back-references #6 to #8 are defined in the proteomics core files, with their names kept", {
     if (is.null(utils::getSrcref(buildDIAReferencePeptideHandoff))) {

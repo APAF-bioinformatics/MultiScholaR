@@ -4,12 +4,16 @@
 library(testthat)
 
 ux_a44_probe <- function(driver) {
+  # Shiny keeps an output of a hidden tab unrendered: open the QC tab first, as a tester would.
+  opened <- e2e_call_driver_method(driver, "get_js", script = "(function(){var tabs=document.getElementById('proteomics_workflow-workflow_tabs');var t=tabs && tabs.querySelector('a[data-value=\"qc\"]');if(!t){return false;}t.click();return true;})()")
+  Sys.sleep(3)
+  e2e_wait_for_idle(driver, timeout = 60000L)
   script <- "(function(){
     var slot = document.querySelector('[id$=\"dynamic_qc_tabs\"]');
     if (!slot) return {slot: false};
     var tabs = Array.prototype.map.call(slot.querySelectorAll('a[data-toggle=\"tab\"], a[data-bs-toggle=\"tab\"]'), function(a){return a.textContent.trim();});
     var apply = Array.prototype.map.call(slot.querySelectorAll('button[id*=\"apply_\"], a[id*=\"apply_\"]'), function(b){return b.id;});
-    return {slot: true, text: slot.textContent.replace(/\\s+/g, ' ').trim().slice(0, 300), tabs: tabs, apply: apply};
+    return {slot: true, opened: true, visible: slot.offsetParent !== null, text: slot.textContent.replace(/\\s+/g, ' ').trim().slice(0, 300), tabs: tabs, apply: apply};
   })()"
   e2e_call_driver_method(driver, "get_js", script = script)
 }
@@ -31,6 +35,7 @@ for (lane_id in c("prot_dia", "prot_dia_limpa")) test_that(paste("A44 the QC tab
   e2e_assert_project_dirs_exist(paths)
 
   before_import <- ux_a44_probe(driver)
+  e2e_switch_workflow_tab(driver, "proteomics", "setup_import")
   e2e_upload_lane_inputs(driver, lane)
   e2e_click_process_import(driver, "proteomics")
   e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 120000L)

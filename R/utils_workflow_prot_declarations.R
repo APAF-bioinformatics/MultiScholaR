@@ -111,7 +111,7 @@ computeDIAReferenceIQRollup <- function(manager, reference, parameters = list(),
     design_columns <- colnames(finalDesignMatrix)
     proteinObj <- peptideS4 <- proteinLog2Quant <- NULL
     droppedNote <- iqRollupDroppedNote(droppedSamples) # UX A8: named in the result text on every path
-    text <- paste(
+    text <- paste(c(
         "IQ Protein Rollup & S4 Object Creation Completed Successfully\n",
         "============================================================\n",
         sprintf("Proteins quantified: %d\n", protein_count),
@@ -123,7 +123,7 @@ computeDIAReferenceIQRollup <- function(manager, reference, parameters = list(),
         sprintf("Design matrix: %s\n", paste(design_columns, collapse = ", ")),
         sprintf("Output file: %s\n", basename(iqOutputFile)),
         "State saved as: 'protein_s4_created'\n",
-        "\nReady for protein accession cleanup.")
+        "\nReady for protein accession cleanup."), collapse = " ")
     list(checkpoint = checkpoint, reference = checkpoint$components$protein_quant_table,
         state_name = "protein_s4_created", description = "IQ protein rollup completed and ProteinQuantitativeData S4 object created",
         config = list(iq_output_file = iqOutputFile, peptide_input_file = peptideValuesImputedFile,
