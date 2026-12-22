@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX review re-audit of qc-revert: run test-prot-02b on the final head 18de46ca, whose shard in run 50978646560 stalled in the library install step",
+  "label": "qc-revert re-audit prot-02b final head",
+  "package_commit": "18de46ca2705c019e71659dfc15bd4986127e5cb",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-02b-qc-peptide-module-contracts.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
