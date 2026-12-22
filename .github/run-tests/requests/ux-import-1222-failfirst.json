@@ -1,0 +1,18 @@
+{
+  "requested_by": "UX review 2026-12-22 import package: fail-first, new test file on base 813dd13eb",
+  "label": "ux-import-1222-failfirst",
+  "package_commit": "5d3b4d35f50d7da05eeb338d9ce4e59e4060fa03",
+  "base_commit": "813dd13ebb8baf2328b59766f37cdfadbade8f0d",
+  "tools_ref": "",
+  "tests": ["test-ux-fix-import-1222.R"],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {"test-gui-entry-proteomics.R": 120},
+  "extra_packages": ["sva"],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

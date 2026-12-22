@@ -1,0 +1,18 @@
+{
+  "requested_by": "UX review 2026-12-22 import package A13-A16 A34 A45: head 4dd2aaac vs base 813dd13eb, targeted files and dependents plus R CMD check",
+  "label": "ux-import-1222-head-4dd2aaac",
+  "package_commit": "4dd2aaacc765b0612bb300545c9df317671dd235",
+  "base_commit": "813dd13ebb8baf2328b59766f37cdfadbade8f0d",
+  "tools_ref": "",
+  "tests": ["test-ux-fix-import-1222.R","test-app-shell-shared.R","test-e2e-test-mode-integration.R","test-gui-entry-proteomics.R","test-kit250-organism-dialog.R","test-kit265-organism-routes.R","test-kit302-psm-import.R","test-kit345-prot-fixes.R","test-kit350-design-only-import.R","test-kit351-save-design-session.R","test-kit373-setup-busy.R","test-kit374-path-warning.R","test-kit380-chooser-paths.R","test-kit390-uniprot-notice.R","test-kit415-maxquant-import-options.R","test-kit419-import-summary-after-filter.R","test-module-ci-prot-import.R","test-prot-01c-import-module-contracts.R","test-prot-01d-import-module-characterization.R","test-prot-import-core.R","test-val1203-organism-source.R","test-workflow-gui-memory-lifetimes.R","test-workflow-native-session.R","test-workflow-omics-owner.R","test-workflow-omics-sessions.R","test-workflow-server-shared.R","test-workflow-ui-shared.R","test-kit415-organism-filter-save-design.R","test-prot-design-log2.R"],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {"test-gui-entry-proteomics.R": 120},
+  "extra_packages": ["sva"],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
