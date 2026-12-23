@@ -249,7 +249,7 @@ test_that("R-S2, O-1: the summary box labels the control search and still shows 
     sweep_diagnostic = list(best_percentage = 50, best_k = 3L))
   text <- buildProtNormRuvOptimizationSummary(searched, "covariates", "group")
   expect_match(text, "^RUV used in this run")
-  expect_match(text, "The control search (it set k only under the Separation rule; otherwise shown for reference):", fixed = TRUE)
+  expect_match(text, "The control search (it set k only under the Separation rule without your own control list; otherwise shown for reference):", fixed = TRUE)
   for (line in c("Best percentage: 50.0%", "Best k value: 3", "Separation score: 0.5000", "Composite score: 0.4000",
     "Separation metric: max_difference", "K penalty weight: 0.5", "Adaptive penalty: TRUE", "Sample size: 12", "Control proteins: 2"))
     expect_match(text, line, fixed = TRUE, info = line)

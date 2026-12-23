@@ -500,12 +500,12 @@ test_that("proteomics peptide qvalue module preserves revert error behavior", {
   )
 
   expect_false(exists("reverted_state", envir = captured, inherits = FALSE))
-  expect_true(any(grepl("Cannot revert", captured$log_error, fixed = TRUE)))
+  expect_true(any(grepl("The imported data is no longer in this session.", captured$log_error, fixed = TRUE)))
   expect_true(any(vapply(
     captured$notifications,
     function(notification) {
       identical(notification$type, "error") &&
-        grepl("Cannot revert", notification$message, fixed = TRUE)
+        grepl("The imported data is no longer in this session.", notification$message, fixed = TRUE)
     },
     logical(1)
   )))
