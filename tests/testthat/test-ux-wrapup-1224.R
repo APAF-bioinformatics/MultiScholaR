@@ -60,7 +60,7 @@ test_that("R-1: the Undo question mentions a running step only while the tab's s
     store = list(execution_owner = NULL))
   asked <- character()
   testthat::local_mocked_bindings(modalDialog = function(title, text, ...) asked <<- c(asked, text),
-    showModal = function(...) invisible(NULL), .package = "shiny")
+    showModal = function(ui, ...) invisible(force(ui)), .package = "shiny")
   workflow <- shiny::reactiveValues(state_manager = manager)
   phase <- NULL
   shiny::testServer(function(input, output, session) {
