@@ -54,6 +54,12 @@ test_that("audit dump", {
         if (grepl("\\.(tsv|tab|csv|txt|json|ya?ml|ini)$", file, ignore.case = TRUE) && file.size(path) < 3e6) {
           dir.create(dirname(target), recursive = TRUE, showWarnings = FALSE); file.copy(path, target)
         }
+        if (grepl("\\.msdia\\.tar$", file)) {
+          box <- tempfile("tarbox"); dir.create(box); utils::untar(path, exdir = box)
+          for (entry in sort(list.files(box, recursive = TRUE, all.files = TRUE)))
+            audLine(file.path(dir, "tar-entries.tsv"), state$step, file, entry, file.size(file.path(box, entry)), unname(tools::md5sum(file.path(box, entry))))
+          unlink(box, recursive = TRUE)
+        }
         if (grepl("\\.(docx|xlsx)$", file, ignore.case = TRUE)) {
           box <- tempfile("box"); utils::unzip(path, exdir = box)
           for (entry in sort(list.files(box, recursive = TRUE, all.files = TRUE))) {
