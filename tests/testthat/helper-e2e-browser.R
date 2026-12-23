@@ -113,7 +113,7 @@ e2e_new_app_driver <- function(
     timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
     load_timeout = .E2E_BROWSER_DEFAULT_LOAD_TIMEOUT,
     width = 1440L,
-    height = if (nzchar(Sys.getenv("MULTISCHOLAR_UX_CAPTURE_DIR"))) 900L else 1100L,
+    height = 1100L,
     artifact_dir = e2e_case_artifact_dir(case_id),
     ...
 ) {
@@ -806,7 +806,6 @@ e2e_upload_lane_inputs <- function(driver, lane) {
       e2e_input_id("proteomics", "import", "format_override"),
       lane$import_tool
     )
-    uxCaptureShot(driver, "import_inputs", "filled", "uploaded the DIA-NN report and the FASTA, set the format to DIA-NN")
     return(invisible(driver))
   }
 
@@ -912,7 +911,6 @@ e2e_select_omics <- function(
 
   for (omic in omics) {
     e2e_click_testid(driver, paste0("tile-", omic), timeout = timeout)
-    uxCaptureShot(driver, paste0("select_", omic), "after", paste("clicked the", omic, "tile"))
   }
 
   if (isTRUE(assert_digest)) {
@@ -937,12 +935,9 @@ e2e_complete_project_setup <- function(
   }
 
   e2e_click_testid(driver, "btn-start-analysis", timeout = timeout)
-  uxCaptureShot(driver, "project_setup_form", "before", "clicked Start Analysis: the project setup form as first shown")
   e2e_set_input(driver, "experiment_label", experiment_label, timeout = timeout)
   e2e_set_input(driver, "project_dir", normalizePath(project_dir), timeout = timeout)
-  uxCaptureShot(driver, "project_setup_form", "filled", "typed the experiment label and project folder")
   e2e_click_testid(driver, "btn-confirm-setup", timeout = timeout)
-  uxCaptureShot(driver, "project_setup_confirm", "after", "clicked Continue: the app after project setup")
   invisible(driver)
 }
 
@@ -1080,18 +1075,14 @@ e2e_complete_prot_design_from_manifest <- function(
 
   e2e_switch_workflow_tab(driver, "proteomics", "design_matrix")
   e2e_wait_for_selector(driver, "prot-tab-design", timeout = timeout)
-  uxCaptureShot(driver, "design_tab", "before", "opened the Design Matrix tab")
 
   e2e_set_input_and_idle(driver, builder("main_tabs"), "Factors", timeout = timeout)
-  uxCaptureShot(driver, "design_factors", "before", "opened the Factors sub-tab")
   for (group in groups) {
     e2e_set_input_and_idle(driver, builder("new_factor"), group, timeout = timeout)
     e2e_click_input_id(driver, builder("add_factor"), timeout = timeout)
   }
-  uxCaptureShot(driver, "design_factors", "after", "typed one factor name per group and clicked Add Factor for each")
 
   e2e_set_input_and_idle(driver, builder("main_tabs"), "Assign Metadata", timeout = timeout)
-  uxCaptureShot(driver, "design_assign_metadata", "before", "opened the Assign Metadata sub-tab")
   available_runs <- e2e_selectize_option_values(driver, builder("selected_runs"), timeout = timeout)
   for (group in groups) {
     group_design <- design[design$group == group, , drop = FALSE]
@@ -1107,7 +1098,6 @@ e2e_complete_prot_design_from_manifest <- function(
     )
     e2e_click_input_id(driver, builder("assign_metadata"), timeout = timeout)
   }
-  uxCaptureShot(driver, "design_assign_metadata", "after", "per group: selected its runs, picked the factor level, clicked Assign Metadata")
 
   contrast <- lane$expected_contrasts[[1]]
   contrast_parts <- strsplit(contrast, "_vs_", fixed = TRUE)[[1]]
@@ -1116,7 +1106,6 @@ e2e_complete_prot_design_from_manifest <- function(
   }
 
   e2e_set_input_and_idle(driver, builder("main_tabs"), "Contrasts", timeout = timeout)
-  uxCaptureShot(driver, "design_contrasts", "before", "opened the Contrasts sub-tab")
   contrast_choices <- e2e_selectize_option_values(driver, builder("contrast_group1"), timeout = timeout)
   contrast_group1 <- e2e_match_available_values(contrast_parts[[1]], contrast_choices)
   contrast_group2 <- e2e_match_available_values(contrast_parts[[2]], contrast_choices)
@@ -1135,7 +1124,6 @@ e2e_complete_prot_design_from_manifest <- function(
     multiple = FALSE
   )
   e2e_click_input_id(driver, builder("add_contrast"), timeout = timeout)
-  uxCaptureShot(driver, "design_contrasts", "after", "picked the two groups and clicked Add Contrast")
   e2e_click_input_id(driver, builder("save_results"), timeout = timeout)
   invisible(driver)
 }
@@ -1303,24 +1291,17 @@ e2e_run_prot_dia_qc <- function(
 
   e2e_switch_workflow_tab(driver, "proteomics", "quality_control")
   e2e_wait_for_selector(driver, "prot-tab-qc", timeout = timeout)
-  uxCaptureShot(driver, "qc_tab", "before", "opened the Quality Control tab")
   e2e_set_input_and_idle(driver, qc("qc_tabs_lfq"), "Peptide QC", timeout = timeout)
-  uxCaptureShot(driver, "qc_peptide_group", "before", "opened the Peptide QC group")
   for (step in peptide_steps) {
     e2e_set_input_and_idle(driver, qc("peptide_qc-peptide_filter_tabs"), step$tab, timeout = timeout)
-    uxCaptureShowControl(driver, qc(step$action))
-    uxCaptureShot(driver, paste0("qc_peptide_", step$state), "before", paste("opened the peptide QC sub-tab", step$tab))
     if (is.function(step$configure)) {
       step$configure()
-      uxCaptureShot(driver, paste0("qc_peptide_", step$state), "filled", paste("set the lane's values on", step$tab))
     }
     e2e_click_input_id(driver, qc(step$action), timeout = timeout)
     e2e_wait_for_r6_state(driver, "proteomics", step$state, timeout = timeout)
-    uxCaptureShot(driver, paste0("qc_peptide_", step$state), "after", paste("clicked Apply on", step$tab, "and waited for the state", step$state))
   }
 
   e2e_set_input_and_idle(driver, qc("qc_tabs_lfq"), "Protein QC", timeout = timeout)
-  uxCaptureShot(driver, "qc_protein_group", "before", "opened the Protein QC group")
   e2e_run_prot_protein_qc_steps(driver, protein_steps, timeout)
 
   invisible(driver)
@@ -1351,11 +1332,8 @@ e2e_run_prot_protein_qc_steps <- function(driver, steps, timeout = .E2E_BROWSER_
   qc <- function(input) e2e_input_id("proteomics", "qc", input)
   for (step in steps) {
     e2e_set_input_and_idle(driver, qc("protein_qc-protein_filter_tabs"), step$tab, timeout = timeout)
-    uxCaptureShowControl(driver, qc(step$action))
-    uxCaptureShot(driver, paste0("qc_protein_", step$state), "before", paste("opened the protein QC sub-tab", step$tab))
     if (is.function(step$configure)) {
       step$configure()
-      uxCaptureShot(driver, paste0("qc_protein_", step$state), "filled", paste("set the lane's values on", step$tab))
     }
     click_fn <- if (identical(step$action, "protein_qc-replicate_filter-apply_protein_replicate_filter")) {
       e2e_trigger_action_input_id
@@ -1364,7 +1342,6 @@ e2e_run_prot_protein_qc_steps <- function(driver, steps, timeout = .E2E_BROWSER_
     }
     click_fn(driver, qc(step$action), timeout = timeout)
     e2e_wait_for_r6_state(driver, "proteomics", step$state, timeout = timeout)
-    uxCaptureShot(driver, paste0("qc_protein_", step$state), "after", paste("clicked Apply on", step$tab, "and waited for the state", step$state))
   }
   invisible(driver)
 }
@@ -1401,16 +1378,12 @@ e2e_run_prot_dia_limpa_qc <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIM
 
   e2e_switch_workflow_tab(driver, "proteomics", "quality_control")
   e2e_wait_for_selector(driver, "prot-tab-qc", timeout = timeout)
-  uxCaptureShot(driver, "qc_tab", "before", "opened the Quality Control tab")
   for (group in groups) {
     e2e_set_input_and_idle(driver, qc("qc_tabs_lfq"), group$title, timeout = timeout)
-    uxCaptureShot(driver, paste0("qc_group_", gsub(" ", "_", tolower(group$title))), "before", paste("opened the", group$title, "group"))
     for (step in group$steps) {
       e2e_set_input_and_idle(driver, qc(group$tabs), step$tab, timeout = timeout)
-      uxCaptureShot(driver, paste0("qc_", step$state), "before", paste("opened the QC sub-tab", step$tab))
       e2e_click_input_id(driver, qc(step$action), timeout = timeout)
       e2e_wait_for_r6_state(driver, "proteomics", step$state, timeout = timeout)
-      uxCaptureShot(driver, paste0("qc_", step$state), "after", paste("clicked Apply on", step$tab, "(defaults) and waited for the state", step$state))
     }
   }
   invisible(driver)
@@ -1423,20 +1396,13 @@ e2e_run_prot_dia_limpa_normalization_export <- function(driver, timeout = .E2E_B
   norm <- function(input) e2e_input_id("proteomics", "norm", input)
   e2e_switch_workflow_tab(driver, "proteomics", "normalization")
   e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = timeout)
-  uxCaptureShot(driver, "norm_tab", "before", "opened the Normalization tab")
   e2e_click_testid(driver, "prot-norm-run", timeout = timeout)
-  uxCaptureShot(driver, "norm_run", "after", "clicked Run Normalization (tab defaults)")
   e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = timeout)
-  uxCaptureShot(driver, "norm_correlation", "before", "opened the Correlation Filtering sub-tab")
   e2e_set_input_and_idle(driver, norm("min_pearson_correlation_threshold"), 0.5, timeout = timeout)
-  uxCaptureShot(driver, "norm_correlation", "filled", "set the correlation threshold to 0.5")
   e2e_click_input_id(driver, norm("apply_correlation_filter"), timeout = timeout)
   e2e_wait_for_r6_state(driver, "proteomics", "correlation_filtered", timeout = timeout)
-  uxCaptureShot(driver, "norm_correlation", "after", "clicked Apply Correlation Filter and waited for the state")
-  uxCaptureShot(driver, "norm_ruv_covariates", "before", "the page where Apply RUV covariates is clicked")
   e2e_click_input_id(driver, norm("apply_ruv_covariates"), timeout = timeout)
   e2e_wait_for_r6_state(driver, "proteomics", "ruv_covariates", timeout = timeout)
-  uxCaptureShot(driver, "norm_ruv_covariates", "after", "clicked Apply RUV covariates and waited for the state")
   e2e_click_norm_export(driver, "proteomics")
   e2e_wait_for_js(driver, sprintf(
     "Array.from(document.querySelectorAll('.shiny-notification')).some(function(n){return (n.textContent||'').indexOf(%s)!==-1;})",
@@ -1450,22 +1416,16 @@ e2e_run_prot_normalization_export <- function(
 ) {
   e2e_switch_workflow_tab(driver, "proteomics", "normalization")
   e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = timeout)
-  uxCaptureShot(driver, "norm_tab", "before", "opened the Normalization tab")
   e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "norm", "ruv_mode"), "skip", timeout = timeout)
-  uxCaptureShot(driver, "norm_tab", "filled", "set the RUV mode to skip")
   e2e_click_testid(driver, "prot-norm-run", timeout = timeout)
-  uxCaptureShot(driver, "norm_run", "after", "clicked Run Normalization")
   e2e_set_input_and_idle(
     driver,
     e2e_input_id("proteomics", "norm", "norm_qc_tabs"),
     "Correlation Filtering",
     timeout = timeout
   )
-  uxCaptureShot(driver, "norm_correlation", "before", "opened the Correlation Filtering sub-tab")
   e2e_click_input_id(driver, e2e_input_id("proteomics", "norm", "skip_correlation_filter"), timeout = timeout)
-  uxCaptureShot(driver, "norm_correlation", "after", "clicked Skip Correlation Filter")
   e2e_click_norm_export(driver, "proteomics")
-  uxCaptureShot(driver, "norm_export", "after", "clicked Export Session (immediately after the click)")
   invisible(driver)
 }
 
@@ -1667,17 +1627,13 @@ e2e_run_lipid_summary_report <- function(
 e2e_run_prot_da <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
   e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
   e2e_wait_for_selector(driver, "prot-tab-da", timeout = timeout)
-  uxCaptureShot(driver, "da_tab", "before", "opened the Differential Expression tab")
   e2e_click_da_load_session(driver, "proteomics")
-  uxCaptureShot(driver, "da_load_session", "after", "clicked Load Session")
   e2e_click_da_run(driver, "proteomics")
-  uxCaptureShot(driver, "da_run", "after", "clicked Run DA (immediately after the click)")
   e2e_click_optional_input_id(
     driver,
     e2e_input_id("proteomics", "da", "acknowledge_qvalue_warning"),
     timeout = timeout
   )
-  uxCaptureShot(driver, "da_run_settled", "after", "after the optional q-value warning acknowledgement")
   invisible(driver)
 }
 
@@ -1769,7 +1725,6 @@ e2e_run_prot_summary_report <- function(
 ) {
   e2e_switch_workflow_tab(driver, "proteomics", "session_summary")
   e2e_wait_for_selector(driver, "prot-tab-session-summary", timeout = timeout)
-  uxCaptureShot(driver, "summary_tab", "before", "opened the Session Summary tab")
   e2e_set_input_and_idle(
     driver,
     e2e_input_id("proteomics", "summary", "experiment_label"),
@@ -1782,16 +1737,11 @@ e2e_run_prot_summary_report <- function(
     description,
     timeout = timeout
   )
-  uxCaptureShot(driver, "summary_tab", "filled", "typed the experiment label and description")
   e2e_seed_report_template(lane, project_base_dir)
   e2e_click_summary_action(driver, "proteomics", "save_workflow_args")
-  uxCaptureShot(driver, "summary_save_args", "after", "clicked Save Workflow Args")
   e2e_click_summary_action(driver, "proteomics", "copy_publication")
-  uxCaptureShot(driver, "summary_copy_publication", "after", "clicked Copy Publication Tables")
   e2e_click_summary_action(driver, "proteomics", "generate_report")
-  uxCaptureShot(driver, "summary_generate_report", "after", "clicked Generate Report (immediately after the click)")
   e2e_wait_for_selector(driver, "prot-summary-download-report", timeout = timeout)
-  uxCaptureShot(driver, "summary_report_ready", "after", "the Download Report button is present")
   report_download <- e2e_get_download(
     driver,
     e2e_input_id("proteomics", "summary", "download_report"),
@@ -1800,7 +1750,6 @@ e2e_run_prot_summary_report <- function(
   )
   e2e_assert_file_nonempty(report_download)
   e2e_click_summary_action(driver, "proteomics", "export_session")
-  uxCaptureShot(driver, "summary_export_session", "after", "clicked Export Session")
 
   invisible(report_download)
 }
