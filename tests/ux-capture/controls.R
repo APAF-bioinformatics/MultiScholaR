@@ -29,6 +29,7 @@ uxControlsJs <- r"---(
   }
   document.querySelectorAll('input,select,textarea').forEach(function(el){
     if(el.type==='hidden'||el.closest('.selectize-control')){return;}
+    if(el.readOnly&&el.closest('.input-group')&&el.closest('.input-group').querySelector('input[type=file]')){return;}
     var probe=el;if(el.classList.contains('selectized')){probe=el.nextElementSibling||el;}
     if(el.type==='file'||el.type==='checkbox'||el.type==='radio'||el.classList.contains('irs-hidden-input')||el.classList.contains('js-range-slider')){probe=el.closest('.shiny-input-container,.form-group,label,div')||el;}
     if(!vis(probe)){return;}
@@ -62,7 +63,7 @@ uxDismiss <- function(driver) {
   tryCatch(driver$get_js(paste0("(function(){var n=0;document.querySelectorAll('.shiny-notification-close').forEach(function(b){b.click();});",
     "Array.from(document.querySelectorAll('.modal.in, .modal.show, .sF-modalContainer')).forEach(function(m){",
     "var b=Array.from(m.querySelectorAll('button')).filter(function(x){return /^(cancel|close|dismiss|no|ok|×)$/i.test((x.innerText||'').trim())||x.getAttribute('data-dismiss')==='modal'||x.id==='sF-cancelButton';})[0];",
-    "if(b){b.click();n++;}else if(window.jQuery){jQuery(m).modal('hide');n++;}});return n;})()")), error = function(e) NULL)
+    "if(b){window.__uxClosed=(window.__uxClosed||[]).concat([{id:b.id||null,label:(b.innerText||'').trim()}]);b.click();n++;}else if(window.jQuery){jQuery(m).modal('hide');n++;}});return n;})()")), error = function(e) NULL)
   uxIdle(driver, duration = 400, timeout = 10000)
 }
 
@@ -183,12 +184,13 @@ uxOperate <- function(driver, control, phase, page, x) {
         observe(function() uxClick(driver, control))
         record$dialog_confirm <- observe(function() isTRUE(driver$get_js(paste0("(function(){var m=document.querySelector('.modal.in, .modal.show');if(!m){return false;}",
           "var b=m.querySelector('.modal-footer .btn-primary, .modal-footer .btn-danger, .modal-footer .btn-warning, .modal-footer .btn-success, .modal-footer .action-button');",
-          "if(!b){return false;}b.click();return true;})()"))))
+          "if(!b){return false;}window.__uxConfirmed={id:b.id||null,label:(b.innerText||'').trim()};b.click();return true;})()"))))
       } else {
         record$second <- observe(function() uxClick(driver, control))
       }
       uxDismiss(driver)
     }
+    if (dialog) uxRecordDialogButtons(driver, control, phase, page, record)
   } else if (control$kind == "download") {
     got <- tryCatch(uxBounded(driver$get_download(control$id), 60), error = function(e) e)
     record$result <- if (inherits(got, "error")) paste("download failed:", substr(conditionMessage(got), 1L, 400L))
@@ -223,6 +225,20 @@ uxOperate <- function(driver, control, phase, page, x) {
     uxIdle(driver)
   }
   uxRecord(phase, page, control, record)
+}
+
+uxRecordDialogButtons <- function(driver, opener, phase, page, record) {
+  pressed <- tryCatch(jsonlite::fromJSON(driver$get_js("JSON.stringify({closed:window.__uxClosed||[],confirmed:window.__uxConfirmed||null})"),
+    simplifyVector = FALSE), error = function(e) NULL)
+  driver$get_js("window.__uxClosed=[];window.__uxConfirmed=null;true")
+  add <- function(button, result) {
+    control <- list(key = button$id %||% paste0("label:button:", button$label), id = button$id, label = button$label, kind = "button")
+    if (is.null(.uxc$records[[paste(phase, control$key)]])) {
+      uxRecord(phase, page, control, list(operated = TRUE, result = result, dialog_of = opener$key))
+    }
+  }
+  if (!is.null(pressed$confirmed)) add(pressed$confirmed, record$dialog_confirm$result %||% "pressed in the dialog")
+  for (button in pressed$closed) add(button, "closed the dialog")
 }
 
 uxBadFiles <- local({
@@ -267,8 +283,13 @@ uxSweepPage <- function(driver, state, phase, x, only = NULL) {
       break
     }
     at <- Sys.time()
-    tryCatch(uxOperate(driver, control, phase, page, x), ux_lost = function(e) { uxWriteControls(x$dir); stop(e) },
-      error = function(e) uxRecord(phase, page, control, list(operated = FALSE, reason = paste("script error:", substr(conditionMessage(e), 1L, 300L)))))
+    failed <- tryCatch({ uxOperate(driver, control, phase, page, x); NULL }, error = function(e) e)
+    if (inherits(failed, "ux_lost")) {
+      uxProgress("[%s] control %s :: %s: %s", phase, page, control$key, conditionMessage(failed))
+      uxWriteControls(x$dir)
+      stop(failed)
+    }
+    if (!is.null(failed)) uxRecord(phase, page, control, list(operated = FALSE, reason = paste("script error:", substr(conditionMessage(failed), 1L, 300L))))
     operated <- operated + 1L
     uxProgress("[%s] control %s :: %s (%s) %.1f s: %s", phase, page, control$key, control$kind,
       as.numeric(difftime(Sys.time(), at, units = "secs")),
@@ -317,6 +338,11 @@ uxWriteControls <- function(dir) {
   journey <- unique(unlist(.uxc$journey_ops))
   listed <- unique(c(names(.ux$controls_found), unlist(lapply(records, `[[`, "control"))))
   missing <- setdiff(listed, c(unlist(lapply(records, `[[`, "control"))))
+  # a control without an id is keyed differently by the inventory and the sweep: match it by its label
+  labels <- unlist(lapply(records, function(r) if (is.null(r$id)) r$label))
+  same <- Filter(function(k) is.null(.ux$controls_found[[k]]$id) && isTRUE(.ux$controls_found[[k]]$label %in% labels), missing)
+  missing <- setdiff(missing, same)
+  listed <- setdiff(listed, same)
   extra <- lapply(missing, function(k) {
     c <- .ux$controls_found[[k]]
     list(phase = "inventory", control = k, id = c$id, label = c$label, kind = c$kind, page = c$page, operated = k %in% journey,

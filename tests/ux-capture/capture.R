@@ -109,6 +109,7 @@ uxStateJs <- r"---(
   }
   var inputs = [];
   document.querySelectorAll('input, select, textarea').forEach(function(el) {
+    if (el.readOnly && el.closest('.input-group') && el.closest('.input-group').querySelector('input[type=file]')) return;
     if (el.type === 'hidden' || el.closest('.selectize-control') || el.closest('.irs') && !el.classList.contains('irs-hidden-input') && el.type !== 'text') return;
     var box = el.closest('.shiny-input-container, .form-group') || el;
     var probe = el;
@@ -242,8 +243,10 @@ uxNote <- function(state) {
   for (x in state$buttons) add(x$kind, x)
 }
 
+# Not shinytest2's set_window_size: it waits for idle for up to 60 s, which the state digest never lets happen.
 uxViewport <- function(driver, size) {
-  tryCatch(driver$set_window_size(width = size[[1L]], height = size[[2L]]), error = function(e) NULL)
+  tryCatch(driver$get_chromote_session()$Emulation$setDeviceMetricsOverride(width = size[[1L]], height = size[[2L]],
+    deviceScaleFactor = 1, mobile = FALSE, timeout_ = 20), error = function(e) message("resize: ", conditionMessage(e)))
 }
 
 uxPng <- function(driver, file, width, height) {

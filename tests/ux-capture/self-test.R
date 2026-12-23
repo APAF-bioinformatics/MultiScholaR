@@ -61,6 +61,7 @@ pngs <- list.files(out, "[.]png$", full.names = TRUE)
 checks <- c(
   "button operated" = grepl("page changed", result("ok")),
   "pop-up seen" = grepl("dialog", result("popup")),
+  "dialog buttons operated" = nzchar(result("yes")),
   "hang reported as timed out" = grepl("timed out", result("hang")),
   "control after the hang operated" = nzchar(result("after")),
   "download opens" = any(grepl("^yes", vapply(downloads, function(d) d$opens %||% "", ""))),
@@ -69,6 +70,7 @@ checks <- c(
   "axe ran on both tabs" = sum(vapply(a11y, function(p) !is.null(p$axe$passes), logical(1))) >= 2L,
   "tab walk visited elements" = isTRUE(a11y[[1L]]$keyboard$visited > 3L),
   "PNGs written and not tiny" = length(pngs) >= 4L && all(file.size(pngs) > 3000),
+  "a capture takes under 20 s" = max(diff(file.mtime(sort(pngs[grepl("shot", pngs) & grepl("@1366", pngs)])))) < 20,
   "under 8 minutes" = as.numeric(difftime(Sys.time(), started, units = "mins")) < 8
 )
 for (name in names(checks)) cat(sprintf("SELF-TEST %-40s %s\n", name, if (isTRUE(checks[[name]])) "PASS" else "FAIL"))
