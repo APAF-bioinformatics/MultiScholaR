@@ -6,11 +6,11 @@
 k306Quiet <- function(code) suppressWarnings(suppressMessages(code))
 k306Texts <- function() list(
   stopped = paste0("The normalisation is not finished: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
-    "Compute the RUV-III covariates again (with other settings if needed), or choose Skip RUV to go on without the correction."),
+    "Compute the RUV-III covariates again (with other settings if needed), or choose 'No removal of unwanted variation' at the top of the Normalization tab to go on without the correction."),
   correlation = paste0("The normalisation is not finished: the RUV-III step did not run. Compute the RUV-III covariates ",
-    "again, or choose Skip RUV, before the differential analysis."),
+    "again, or choose 'No removal of unwanted variation' at the top of the Normalization tab, before the differential analysis."),
   da = paste0("The differential analysis cannot run yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
-    "Go back to the normalisation tab and compute the RUV-III covariates again, or choose Skip RUV to go on without the correction."))
+    "Go back to the Normalization tab and compute the RUV-III covariates again, or choose 'No removal of unwanted variation' at the top of the Normalization tab to go on without the correction."))
 
 #' The bus after the correlation step completed the tab (the state a covariates request starts from).
 k306Bus <- function() {
@@ -282,7 +282,7 @@ test_that("KIT-306 T14 (F02): the normalisation tab's export refuses while the f
   refused <- run(TRUE)
   expect_identical(refused$exported, 0L)
   expect_identical(vapply(refused$notes, function(note) note$message, ""), paste0("The session cannot be exported yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
-    "Compute the RUV-III covariates again, or choose Skip RUV, then export."))
+    "Compute the RUV-III covariates again, or choose 'No removal of unwanted variation' at the top of the Normalization tab, then export."))
   expect_identical(vapply(refused$notes, function(note) note$type, ""), "error")
   guard <- run(FALSE)
   expect_identical(guard$exported, 1L)
@@ -306,7 +306,7 @@ test_that("KIT-306 T15 (F02): a restored session clears the failure", {
 
 test_that("KIT-306 T16 (C1): the proteomics Summary's guard refuses while the failure stands, and passes without it", {
   summary_text <- paste0("The results cannot be saved yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
-    "Go back to the normalisation tab and compute the RUV-III covariates again, or choose Skip RUV, then save.")
+    "Go back to the Normalization tab and compute the RUV-III covariates again, or choose 'No removal of unwanted variation' at the top of the Normalization tab, then save.")
   bus <- k306Bus()
   expect_true(assertWorkflowSummaryHeadFinal(bus, "proteomics"))
   bus$ruv_run_failed <- TRUE

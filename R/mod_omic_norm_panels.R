@@ -1236,11 +1236,15 @@ omicNormQcTabset <- function(ns, view) {
 #' server fills (`registerProtNormRenderOutputs`). They were created through a `renderUI` on `ruv_qc_ui`.
 #' @noRd
 omicNormRuvSingleResult <- function(ns) {
+    panel <- omicGuiRuvDesignEnabled("proteomics")
     shiny::fluidRow(
         shiny::column(8, shinyjqui::jqui_resizable(shiny::plotOutput(ns("ruv_canonical_correlation_plot"), height = "500px"))),
         shiny::column(4, shiny::wellPanel(
-            shiny::h5("Optimization Summary"), shiny::verbatimTextOutput(ns("ruv_optimization_summary")), shiny::br(),
-            shiny::h5("Optimization Results"), shiny::helpText("Detailed results for all tested percentages:"),
+            shiny::h5(if (panel) "What RUV used in this run" else "Optimization Summary"),
+            shiny::verbatimTextOutput(ns("ruv_optimization_summary")), shiny::br(),
+            shiny::h5(if (panel) "The control search of earlier versions" else "Optimization Results"),
+            shiny::helpText(if (panel) "Results for all tested percentages. This search chose the controls or k only with the earlier-versions option or the Separation rule; otherwise it is reference only."
+                else "Detailed results for all tested percentages:"),
             DT::dataTableOutput(ns("ruv_optimization_table")))))
 }
 
@@ -1250,17 +1254,20 @@ omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
     shiny::tabPanel("Correlation Filtering", icon = shiny::icon("filter"), shiny::br(), shiny::fluidRow(
         shiny::column(4, shiny::wellPanel(
             shiny::h5("Sample Correlation Filtering"),
-            shiny::helpText("FINAL STEP: Filter samples based on their correlation with other samples in the same group. Low correlation indicates potential technical issues."),
+            shiny::helpText(if (is.null(slot)) "FINAL STEP: Filter samples based on their correlation with other samples in the same group. Low correlation indicates potential technical issues."
+                else "Filter samples based on their correlation with other samples in the same group. Low correlation indicates potential technical issues. On DIA with limpa, if you chose a RUV approach, press 'Compute RUV-III Covariates' below the results after this filter to apply it."),
             shiny::sliderInput(ns("min_pearson_correlation_threshold"), "Min. Pearson Correlation Threshold:", min = 0.0, max = 1.0,
                 value = 0.5, step = 0.05, width = "100%"),
-            shiny::helpText("Samples with correlation below this threshold will be flagged"),
+            shiny::helpText(if (is.null(slot)) "Samples with correlation below this threshold will be flagged"
+                else "Samples with correlation below this threshold are removed from the rest of the analysis."),
             shiny::br(),
             shiny::actionButton(ns("apply_correlation_filter"), "Apply Correlation Filter", class = "btn-primary", width = "100%",
                 icon = shiny::icon("play")),
             shiny::br(), shiny::br(),
-            shiny::actionButton(ns("skip_correlation_filter"), "Skip Filtering & Proceed to DE", class = "btn-info", width = "100%",
+            shiny::actionButton(ns("skip_correlation_filter"), if (is.null(slot)) "Skip Filtering & Proceed to DE" else "Skip the correlation filter (keep all samples)", class = "btn-info", width = "100%",
                 icon = shiny::icon("forward")),
-            shiny::helpText("Bypass sample filtering and proceed directly to DE"),
+            shiny::helpText(if (is.null(slot)) "Bypass sample filtering and proceed directly to DE"
+                else "Keeps every sample. Then go to Differential Expression (on DIA with limpa, if you chose a RUV approach, first press 'Compute RUV-III Covariates' below)."),
             shiny::br(), shiny::br(),
             shiny::h5("Filter Results"),
             # M18: long lines wrap instead of being cut off at the right.
@@ -1317,7 +1324,7 @@ omicNormPlotAestheticsGetter <- function(input) {
 #' @param qcDirKey The QC directory's key in `experimentPaths`.
 #' @noRd
 omicNormQcImageRenderer <- function(normData, experimentPaths,
-    sanitizeAssayNameFn = function(assayName) gsub("[^A-Za-z0-9]", "_", tolower(assayName)), qcDirKey) {
+    sanitizeAssayNameFn = function(assayName) gsub("[^A-Za-z0-9]", "_", tolower(assayName)), qcDirKey, noRuvNote = FALSE, ruvPendingFn = function() FALSE) {
     function(assaySlot, plotType, stagePrefix) {
         # Bind this output's own spec now: the registrars call this in a loop (F105-01).
         force(assaySlot)
@@ -1340,9 +1347,17 @@ omicNormQcImageRenderer <- function(normData, experimentPaths,
                 # Proteomics keeps the two objects under `normalized_protein_obj` and `ruv_normalized_obj`.
                 post <- normData$post_norm_obj %||% normData$normalized_protein_obj
                 ruv <- normData$ruv_corrected_obj %||% normData$ruv_normalized_obj
+                # Proteomics (`noRuvNote`): the RUV view is decided from the run, not from the objects' identity. While the chosen RUV
+                # step is still to be done it says when the view appears; after a skipped or declared-none RUV it says there is none.
+                if (noRuvNote && grepl("^ruv", stagePrefix) && isTRUE(normData$normalization_complete)) {
+                    if (isTRUE(ruvPendingFn())) return(list(src = "", alt = "Appears after you press 'Compute RUV-III Covariates'."))
+                    if (isTRUE(normData$ruv_optimization_result$ruv_skipped)) return(list(src = "", alt = "No RUV in this run, so there is no RUV view."))
+                }
                 reason <- if (!isTRUE(normData$normalization_complete)) "Plot not generated yet:"
                     else if (grepl("^ruv", stagePrefix) && !is.null(post) && identical(ruv, post)) "Plot not produced for this route:"
                     else "Plot could not be drawn:"
+                # Proteomics (`noRuvNote`): a skipped RUV is the user's choice, said so, without the file name.
+                if (noRuvNote && identical(reason, "Plot not produced for this route:")) return(list(src = "", alt = "No RUV in this run, so there is no RUV view."))
                 return(list(src = "", alt = paste(reason, filename)))
             }
             list(src = img_path, contentType = "image/png", width = "100%", height = "auto", alt = paste(plotType, "-", assay_name))

@@ -2700,8 +2700,14 @@ omicGuiProteomicsNorm <- function() {
                 help = "Optional export for older tools; requires a guarded session.")),
         plot_tabs = c("ruv", "pca", "density", "rle", "correlation", "post_norm_qc", "correlation_filter"),
         stage_labels = c("Post-Filtering", "Post-Normalization", "RUV-Corrected"), assay_slots = 1L,
-        ruv_heading = "RUV Parameter Optimization Results",
-        ruv_help = paste("Canonical correlation plot and optimization summary for RUV-III parameter selection. This plot",
+        # With the RUV design section off, the earlier tab's search is what chooses k and the controls (Automatic mode), so its wording stays.
+        ruv_heading = if (omicGuiRuvDesignEnabled("proteomics")) "What RUV did in this run" else "RUV Parameter Optimization Results",
+        ruv_help = if (omicGuiRuvDesignEnabled("proteomics")) paste("The summary shows the number of factors (k) and the controls this run used.",
+            "The plot and the table show the search over control proteins. It chose the controls or k only with the earlier-versions",
+            "option (controls and k) or the Separation rule (k; with your own control list, the plot and k are the rule's on that list);",
+            "with any other option it is shown for reference only.",
+            "The plot shows the separation between 'All' and 'Control' protein groups across different k values.") else
+            paste("Canonical correlation plot and optimization summary for RUV-III parameter selection. This plot",
             "shows the separation between 'All' and 'Control' protein groups across different k values."),
         ruv_single_result = TRUE,
         post_norm_qc = list(heading = "Filtering Progression Summary",

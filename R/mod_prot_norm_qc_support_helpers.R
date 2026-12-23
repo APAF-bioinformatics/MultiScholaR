@@ -10,11 +10,34 @@ buildProtNormRuvOptimizationSummary <- function(ruvOptimizationResult, ruvMode, 
   if (is.null(ruvOptimizationResult)) {
     return("Run normalization to see RUV optimization results")
   }
+  if (isTRUE(ruvOptimizationResult$ruv_skipped)) return(protNormRuvNotUsedText())
+  # S-2, O-1: a run whose controls and k came from a declared rule (a search kept as `sweep_diagnostic`, or no search at all, as
+  # on DIA with limpa under a new design) shows what was used, and the search, when there is one, as a labelled block.
+  if (ruvMode %in% c("covariates", "correction", "automatic") &&
+      (!is.null(ruvOptimizationResult$sweep_diagnostic) || is.null(ruvOptimizationResult$separation_metric_used))) {
+    result <- ruvOptimizationResult
+    num <- function(x, format) if (length(x) == 1L && !is.na(x)) sprintf(format, x) else "not applicable"
+    used <- c("RUV used in this run:", "",
+      paste0("* Share of proteins used as controls: ", num(result$best_percentage, "%.1f%%")),
+      paste0("* Number of factors (k): ", num(result$best_k, "%d")),
+      paste0("* Control proteins: ", sum(result$best_control_genes_index, na.rm = TRUE)),
+      paste0("* RUV grouping variable: ", groupingVariable))
+    search <- if (!is.null(result$sweep_diagnostic)) c("", "The control search (it set k only under the Separation rule; otherwise shown for reference):", "",
+      paste0("* Best percentage: ", num(result$sweep_diagnostic$best_percentage, "%.1f%%")),
+      paste0("* Best k value: ", num(result$sweep_diagnostic$best_k, "%d")),
+      paste0("* Separation score: ", num(result$best_separation_score, "%.4f")),
+      paste0("* Composite score: ", num(result$best_composite_score, "%.4f")),
+      paste0("* Separation metric: ", result$separation_metric_used %||% "not applicable"),
+      paste0("* K penalty weight: ", num(result$k_penalty_weight, "%.1f")),
+      paste0("* Adaptive penalty: ", result$adaptive_k_penalty_used %||% FALSE),
+      paste0("* Sample size: ", result$sample_size %||% "N/A"))
+    return(paste(c(used, search), collapse = "\n"))
+  }
 
   if (ruvMode %in% c("automatic", "covariates", "correction")) { # KIT-041/056: the DIA_LIMPA sweep shares the summary
     return(sprintf(
       paste(
-        paste0(if (ruvMode == "covariates") "RUV-III Covariates (negative-control sweep):" else if (ruvMode == "correction") "RUV-III Correction (negative-control sweep):" else "Automatic RUV Optimization Results:", "\n\n* Best percentage: %.1f%%\n* Best k value: %d\n* Separation score: %.4f\n* Composite score: %.4f\n* Control genes: %d\n* RUV grouping variable: %s\n* Separation metric: %s\n* K penalty weight: %.1f\n* Adaptive penalty: %s\n* Sample size: %s"),
+        paste0(if (ruvMode == "covariates") "RUV-III Covariates (negative-control sweep):" else if (ruvMode == "correction") "RUV-III Correction (negative-control sweep):" else "Automatic RUV Optimization Results:", "\n\n* Best percentage: %.1f%%\n* Best k value: %d\n* Separation score: %.4f\n* Composite score: %.4f\n* Control proteins: %d\n* RUV grouping variable: %s\n* Separation metric: %s\n* K penalty weight: %.1f\n* Adaptive penalty: %s\n* Sample size: %s"),
         collapse = ""
       ),
       ruvOptimizationResult$best_percentage,
@@ -32,7 +55,7 @@ buildProtNormRuvOptimizationSummary <- function(ruvOptimizationResult, ruvMode, 
 
   sprintf(
     paste(
-      "Manual RUV Parameters:\n\n* Selected percentage: %.1f%%\n* Selected k value: %d\n* Control genes: %d\n* RUV grouping variable: %s\n* Mode: Manual selection",
+      "Manual RUV Parameters:\n\n* Selected percentage: %.1f%%\n* Selected k value: %d\n* Control proteins: %d\n* RUV grouping variable: %s\n* Mode: Manual selection",
       collapse = ""
     ),
     ruvOptimizationResult$best_percentage,
@@ -42,7 +65,19 @@ buildProtNormRuvOptimizationSummary <- function(ruvOptimizationResult, ruvMode, 
   )
 }
 
+#' What the RUV boxes say after the normalisation when no RUV result is held yet.
+#' @noRd
+protNormRuvNotYetText <- function() paste0("No RUV result yet. If you chose a RUV approach on DIA with limpa, it appears after you press ",
+  "'Compute RUV-III Covariates'; with no RUV there is nothing to show.")
+
+#' What the RUV boxes say when the user skipped RUV in this run.
+#' @noRd
+protNormRuvNotUsedText <- function() "RUV was not used in this run (you chose to skip it). Nothing to show here."
+
 prepareProtNormOptimizationResultsTable <- function(ruvOptimizationResult) {
+  if (isTRUE(ruvOptimizationResult$ruv_skipped)) {
+    return(list(hasResults = FALSE, results = data.frame(Message = protNormRuvNotUsedText()), bestPercentage = NULL))
+  }
   if (is.null(ruvOptimizationResult) || is.null(ruvOptimizationResult$optimization_results)) {
     return(list(
       hasResults = FALSE,

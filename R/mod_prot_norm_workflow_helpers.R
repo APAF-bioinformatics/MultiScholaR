@@ -154,17 +154,32 @@ protNormRuvDesignSelected <- function(input, workflowData) {
 #' wording pass, VAL-41): `stopped` ends the error notice, `correlation` replaces the correlation step's "Ready" sentence
 #' while the request stands failed, `da` refuses the differential analysis, `export` the tab's session export, `summary` the Summary's saves.
 #' @noRd
-protNormRuvFailedTexts <- function() list(
-  stopped = paste0("The normalisation is not finished: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
-    "Compute the RUV-III covariates again (with other settings if needed), or choose Skip RUV to go on without the correction."),
-  correlation = paste0("The normalisation is not finished: the RUV-III step did not run. Compute the RUV-III covariates ",
-    "again, or choose Skip RUV, before the differential analysis."),
-  export = paste0("The session cannot be exported yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
-    "Compute the RUV-III covariates again, or choose Skip RUV, then export."),
-  summary = paste0("The results cannot be saved yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
-    "Go back to the normalisation tab and compute the RUV-III covariates again, or choose Skip RUV, then save."),
-  da = paste0("The differential analysis cannot run yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
-    "Go back to the normalisation tab and compute the RUV-III covariates again, or choose Skip RUV to go on without the correction."))
+protNormRuvFailedTexts <- function() {
+  # A5: the option's name and place are those on screen (the design section at the top of the tab, or the mode radio's "Skip RUV" in the options).
+  skip <- protNormNoRuvPhrase()
+  list(
+    stopped = paste0("The normalisation is not finished: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
+      "Compute the RUV-III covariates again (with other settings if needed), or choose ", skip, " to go on without the correction."),
+    correlation = paste0("The normalisation is not finished: the RUV-III step did not run. Compute the RUV-III covariates ",
+      "again, or choose ", skip, ", before the differential analysis."),
+    export = paste0("The session cannot be exported yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
+      "Compute the RUV-III covariates again, or choose ", skip, ", then export."),
+    summary = paste0("The results cannot be saved yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
+      "Go back to the Normalization tab and compute the RUV-III covariates again, or choose ", skip, ", then save."),
+    da = paste0("The differential analysis cannot run yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
+      "Go back to the Normalization tab and compute the RUV-III covariates again, or choose ", skip, " to go on without the correction."))
+}
+
+#' The no-RUV choice with its place on screen, for the refusal texts: "'No removal of unwanted variation' at the top of the
+#' Normalization tab" (the design section), or "'Skip RUV' in the options of the Normalization tab" (the mode radio, section off).
+#' @noRd
+protNormNoRuvPhrase <- function() paste0("'", protNormNoRuvLabel(), "' ",
+  if (omicGuiRuvDesignEnabled("proteomics")) "at the top of the Normalization tab" else "in the options of the Normalization tab")
+
+#' The name of the no-RUV choice as it is on screen on the DIA with limpa tab: the RUV design section's label, or the
+#' mode radio's "Skip RUV" when the section is off.
+#' @noRd
+protNormNoRuvLabel <- function() if (omicGuiRuvDesignEnabled("proteomics")) "No removal of unwanted variation" else "Skip RUV"
 
 #' Whether the differential analysis must wait for the RUV-III result (KIT-345, P02; VAL-832): on DIA with limpa a RUV design other
 #' than none is selected (published on the bus by the normalisation tab) and the current state is not a RUV state, which covers a
@@ -181,7 +196,15 @@ protNormRuvPendingForDa <- function(workflowData) {
 #' The refusal of the differential analysis while the RUV-III result is missing (KIT-345; DRAFT).
 #' @noRd
 protNormRuvPendingText <- function() paste0("Differential analysis needs the RUV-III covariates for the current data: press ",
-  "'Compute RUV-III Covariates' on the Normalization tab, or choose 'No RUV'.")
+  "'Compute RUV-III Covariates' on the Normalization tab, or choose ", protNormNoRuvPhrase(), ".")
+
+#' What the correlation step says in place of "Ready for differential expression analysis." while the RUV choice still has to be
+#' applied (A3): NULL when nothing is pending.
+#' @noRd
+protNormRuvNextStepText <- function(workflowData) {
+  if (!protNormRuvPendingForDa(workflowData)) return(NULL)
+  paste0("Next: press 'Compute RUV-III Covariates' below to apply your RUV choice; the differential analysis needs it.")
+}
 
 #' Whether a RUV covariates request stands failed (KIT-306); read outside a reactive context too.
 #' @noRd
@@ -600,6 +623,16 @@ dispatchProtNormRuvCovariates <- function(runner, settings, workflowData, normDa
   invisible(TRUE)
 }
 
+#' The mode the DIA with limpa completion notice follows (A4): the RUV design section's choice when it is on (none gives
+#' `limpa_none`), else the tab's mode.
+#' @noRd
+protNormLimpaNoticeMode <- function(input, workflowData, settings) {
+  mode <- tryCatch(protNormDiaRuvDesignMode(omicNormRuvDesignChoice(omicNormRuvInput(input, workflowData),
+    omicNormRuvRunTable("proteomics", "DIA_LIMPA"), "proteomics")), error = function(e) NULL)
+  mode <- mode %||% settings$ruv_mode %||% "covariates"
+  if (identical(mode, "skip")) "limpa_none" else mode
+}
+
 buildProtNormCompletionNotification <- function(ruvMode) {
   if (ruvMode == "covariates") {
     # KIT-345 (P05; DRAFT): RUV has not run at this step.
@@ -608,11 +641,15 @@ buildProtNormCompletionNotification <- function(ruvMode) {
   if (ruvMode == "correction") { # KIT-056
     return("Normalisation stage ready (DIA with limpa). The RUV-III correction has not run yet: apply or skip the correlation filter, then press \"Compute RUV-III Covariates\" to run the RUV-III correction of the quantified matrix.")
   }
+  if (ruvMode == "limpa_none") { # A4: no RUV was chosen on the DIA with limpa tab; the Compute press only records the choice
+    return(paste0("Normalisation stage ready (DIA with limpa). '", protNormNoRuvLabel(), "' is chosen, so no RUV is computed. ",
+      "Next: apply or skip the correlation filter; the differential analysis can follow. Pressing \"Compute RUV-III Covariates\" is optional: it only records this choice."))
+  }
   if (ruvMode == "skip") {
-    return("Normalization completed (RUV skipped)! Check the 'Post-Normalisation QC' tab for filtering summary, then proceed to 'Correlation Filtering' tab for the final step.")
+    return("Normalization completed (RUV skipped)! Next: the 'Correlation Filtering' tab.")
   }
 
-  "Normalization and RUV correction completed! Check the 'Post-Normalisation QC' tab for filtering summary, then proceed to 'Correlation Filtering' tab for the final step."
+  "Normalization and RUV correction completed! Next: the 'Correlation Filtering' tab."
 }
 
 notifyProtNormNormalizationPrereqWarning <- function(
@@ -795,7 +832,7 @@ runProtNormNormalizationWorkflow <- function(
           drawDiaLimpaPreNormalisationFigures(manager, normData, generatePreNormalizationQcFn)
         completed <- runDIAReferenceLimpaNormalisationPassThrough(settings, workflowData, normData, generatePostNormalizationQcFn)
         if (build && designates) buildDiaLimpaCombinedQcFigure(experimentPaths, omicType, "skip", manager)
-        showNotificationFn(buildCompletionNotificationFn(settings$ruv_mode %||% "covariates"), type = "message", duration = 10)
+        showNotificationFn(buildCompletionNotificationFn(protNormLimpaNoticeMode(input, workflowData, settings)), type = "message", duration = 10)
         completed
       }, showNotificationFn)
       # KIT-122: on a managed session the worker saves the source's QC figures before the pass-through draws them.

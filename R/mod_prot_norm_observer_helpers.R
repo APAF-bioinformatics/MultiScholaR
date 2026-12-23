@@ -74,6 +74,8 @@ registerProtNormServerObservers <- function(
 
   # KIT-041: on the DIA_LIMPA route the RUV-III factors are covariates computed after the correlation filter (the
   # limpa script's order); the tab's RUV mode offers `covariates` or `skip`, set here once the type is known.
+  methodState <- new.env(parent = emptyenv())
+  methodState$limpa <- FALSE
   observeFn({
     workflowData$state_update_trigger
     manager <- workflowData$state_manager
@@ -85,11 +87,7 @@ registerProtNormServerObservers <- function(
     }
     # KIT-345 (P05; DRAFT): on the limpa route the method is the one chosen at protein QC, so the selector is disabled and says which.
     if (!is.null(shiny::getDefaultReactiveDomain())) tryCatch({
-      limpa <- identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA")
-      method <- if (limpa) tryCatch(diaLimpaNormMethodName(diaLimpaNormMethod(manager)), error = function(e) "none") else NULL
-      shiny::updateSelectInput(session, "norm_method", label = if (limpa)
-        sprintf("On this route the between-sample normalisation is the one chosen at protein QC: %s.", method) else "Normalization Method:")
-      if (limpa) shinyjs::disable("norm_method") else shinyjs::enable("norm_method")
+      methodState$limpa <- updateProtNormMethodSelector(session, manager, methodState$limpa)
     }, error = function(e) NULL)
     if (identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA") &&
         !(shiny::isolate(input$ruv_mode) %||% "") %in% c("covariates", "correction", "skip")) { # KIT-056: correction
@@ -367,4 +365,19 @@ protNormQcGenerators <- function(workflowData, normData, experimentPaths, getPlo
       normData$plot_refresh_trigger <- normData$plot_refresh_trigger + 1
     }
   )
+}
+
+#' The between-sample method selector on the DIA with limpa route (KIT-345 P05; V-15): disabled and showing the method chosen at
+#' protein QC (by its code, so the box and its label agree); back to the tab's default, enabled, when the route is not limpa any more.
+#' @param previousLimpa Whether the previous call was on the limpa route.
+#' @return Whether this call is on the limpa route.
+#' @noRd
+updateProtNormMethodSelector <- function(session, manager, previousLimpa = FALSE) {
+  limpa <- identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA")
+  code <- if (limpa) tryCatch(diaLimpaNormMethod(manager), error = function(e) "none") else NULL
+  selected <- if (limpa && code %in% c("cyclicloess", "quantile", "none")) code else if (previousLimpa && !limpa) "cyclicloess"
+  shiny::updateSelectInput(session, "norm_method", selected = selected, label = if (limpa)
+    sprintf("On this route the between-sample normalisation is the one chosen at protein QC: %s.", diaLimpaNormMethodName(code)) else "Normalization Method:")
+  if (limpa) shinyjs::disable("norm_method") else shinyjs::enable("norm_method")
+  limpa
 }

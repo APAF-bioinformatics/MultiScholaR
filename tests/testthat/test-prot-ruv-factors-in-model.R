@@ -504,7 +504,7 @@ test_that("through the operations: the RUV state carries the factors and the DA 
     expect_lt(sum(used$sweep_diagnostic$best_control_genes_index), nrow(object@protein_quant_table))
     panel <- buildProtNormRuvOptimizationSummary(used, "manual", "group")
     expect_match(panel, "Selected percentage: 100.0%", fixed = TRUE)
-    expect_match(panel, sprintf("Control genes: %d", nrow(object@protein_quant_table)), fixed = TRUE)
+    expect_match(panel, sprintf("Control proteins: %d", nrow(object@protein_quant_table)), fixed = TRUE)
     study <- ruvModelQuietly(buildWorkflowRuvOptimizationLines(used, list()))
     expect_true(all(c("* Best percentage: 100.0%", "* Best k value: 2",
         sprintf("* Control genes: %d", nrow(object@protein_quant_table))) %in% study))

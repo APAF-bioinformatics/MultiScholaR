@@ -418,6 +418,12 @@ completeProtNormCorrelationWorkflow <- function(
       correlation_summary, fixed = TRUE)
     successNotification <- protNormRuvFailedTexts()$correlation
   }
+  # A3: on DIA with limpa, while the chosen RUV step is still to be done, the step says so instead of "Ready".
+  nextStep <- if (!ruvFailed) protNormRuvNextStepText(workflowData)
+  if (!is.null(nextStep)) {
+    correlation_summary <- sub("Ready for differential expression analysis.", nextStep, correlation_summary, fixed = TRUE)
+    successNotification <- sub("Ready for differential expression analysis.", nextStep, successNotification, fixed = TRUE)
+  }
   output$correlation_filter_summary <- renderTextFn(correlation_summary)
 
   # KIT-276 (P02, P05): the filter applied after a RUV step (`ruvRemoved`, read from the head before the filter ran) leaves
