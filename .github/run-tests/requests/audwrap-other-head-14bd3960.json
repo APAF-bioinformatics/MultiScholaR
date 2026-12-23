@@ -1,0 +1,32 @@
+{
+  "requested_by": "Independent audit of ux-fix-wrapup-1224: content behind the oracle digests, transcriptomics, lipid, metabolomics lanes and QC pages, audited head",
+  "label": "audwrap-other-head-14bd3960",
+  "package_commit": "14bd3960333fa650ef944bb678fba7001e6867ca",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/audit-wrapup/dump-lanes.R",
+      "args": [
+        "head-other",
+        "c9d8424b93d018548fd16a05822c0eb838352efd",
+        "qcui,trx_screen,lipid_canonical,metab_lc,metab_gc,metab_combined"
+      ],
+      "env": {},
+      "out": "audit-out/head-other",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
