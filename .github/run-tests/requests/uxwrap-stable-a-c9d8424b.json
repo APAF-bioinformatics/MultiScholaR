@@ -1,0 +1,33 @@
+{
+  "requested_by": "UX wrap-up: stability run a of 2 of the re-frozen and updated files on the final head",
+  "label": "uxwrap-stable-a-c9d8424b",
+  "package_commit": "c9d8424b93d018548fd16a05822c0eb838352efd",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-omic-qc-module.R",
+    "test-omic-norm-ruv-design.R",
+    "test-ux-wrapup-1224.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120,
+    "test-gui-entry-lipidomics.R": 120,
+    "test-gui-entry-metabolomics.R": 120,
+    "test-gui-entry-transcriptomics.R": 120
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
