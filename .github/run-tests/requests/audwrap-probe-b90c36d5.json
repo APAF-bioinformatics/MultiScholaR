@@ -1,0 +1,43 @@
+{
+  "requested_by": "Independent audit of ux-fix-wrapup-1224: final test files against the R code before the text fixes (must fail) and at the head, plus a small probe of the new texts",
+  "label": "audwrap-probe-b90c36d5",
+  "package_commit": "b90c36d52c6c858c92e004769afd766d2a58d2c1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/audit-wrapup/probe.R",
+      "args": [
+        "probe-mid",
+        "04c504a5f8c1233753c51c33c9ace3b080c3ab61",
+        "test-ux-wrapup-1224.R,test-kit306-limpa-ruv-failed-stops.R,test-ux-qc-text-1222.R,test-ux-qc-revert-1222.R,test-ux-fix-norm-1222.R,test-prot-02b-qc-peptide-module-contracts.R,test-omic-norm-ruv-design.R,test-omic-qc-module.R,probe"
+      ],
+      "env": {},
+      "out": "audit-out/probe-mid",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "tools/audit-wrapup/probe.R",
+      "args": [
+        "probe-head",
+        "c9d8424b93d018548fd16a05822c0eb838352efd",
+        "test-ux-wrapup-1224.R,probe"
+      ],
+      "env": {},
+      "out": "audit-out/probe-head",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
