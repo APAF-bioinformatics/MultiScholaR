@@ -1,0 +1,28 @@
+{
+  "requested_by": "UX wrap-up: the new and updated text tests on the tests-only commit must fail (fail-first)",
+  "label": "uxwrap-failfirst-c1df8dcd",
+  "package_commit": "c1df8dcd6401b20e6640c6490b70e1efa238a4a0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-wrapup-1224.R",
+    "test-kit306-limpa-ruv-failed-stops.R",
+    "test-ux-qc-text-1222.R",
+    "test-ux-qc-revert-1222.R",
+    "test-ux-fix-norm-1222.R",
+    "test-prot-02b-qc-peptide-module-contracts.R",
+    "test-prot-02g-qc-peptide-qvalue-shared.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
