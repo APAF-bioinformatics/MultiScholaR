@@ -1,0 +1,32 @@
+{
+  "requested_by": "Independent audit of ux-fix-wrapup-1224: content behind the oracle digests, prot_tmt, prot_lfq, prot_lfq_fragpipe lanes, audited head",
+  "label": "audwrap-prot-head-14bd3960",
+  "package_commit": "14bd3960333fa650ef944bb678fba7001e6867ca",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/audit-wrapup/dump-lanes.R",
+      "args": [
+        "head-prot",
+        "c9d8424b93d018548fd16a05822c0eb838352efd",
+        "prot_tmt,prot_lfq,prot_lfq_fragpipe"
+      ],
+      "env": {},
+      "out": "audit-out/head-prot",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
