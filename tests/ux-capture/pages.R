@@ -61,7 +61,9 @@ uxTabWalk <- function(driver, max_presses = 250L) {
   repeats <- 0L
   last <- -1L
   end <- "press limit reached"
+  stop_at <- Sys.time() + 40
   for (i in seq_len(max_presses)) {
+    if (Sys.time() > stop_at) { end <- "stopped after 40 s"; break }
     uxTabKey(session)
     at <- jsonlite::fromJSON(driver$get_js(uxFocusJs), simplifyVector = FALSE)
     if (isTRUE(at$body)) {
@@ -120,7 +122,7 @@ uxDownloads <- function(driver, state, dir) {
     if (is.null(link$id)) {
       record$result <- "no id: not saved"
     } else {
-      got <- tryCatch(driver$get_download(link$id), error = function(e) e)
+      got <- tryCatch(uxBounded(driver$get_download(link$id), 60), error = function(e) e)
       if (inherits(got, "error")) {
         record$result <- paste("failed:", substr(conditionMessage(got), 1L, 400L))
       } else {
@@ -154,15 +156,24 @@ uxPagePass <- function(driver, dir, deadline = Sys.time() + 3600) {
   scanned <- character()
   pass <- function(driver, state) {
     key <- uxPageKey(state)
-    if (key %in% scanned || Sys.time() > deadline) return(invisible())
+    if (key %in% scanned) return(invisible())
+    started <- Sys.time()
     scanned <<- c(scanned, key)
     if (!key %in% .ux$seen_pages) uxShot(driver, paste0("tour_", gsub(" > ", "_", key)), "navigation only: the journey never showed this page", "tour", force = TRUE)
     record <- list(page = uxPageTitle(state), key = key)
+    if (Sys.time() > deadline) {
+      record$not_scanned <- "timed out: the page pass's time limit"
+      records[[length(records) + 1L]] <<- record
+      jsonlite::write_json(records, file.path(dir, "a11y.json"), auto_unbox = TRUE, null = "null", pretty = TRUE)
+      return(invisible())
+    }
     record$axe <- tryCatch(uxAxe(driver), error = function(e) list(error = conditionMessage(e)))
     record$keyboard <- tryCatch(uxTabWalk(driver), error = function(e) list(error = conditionMessage(e)))
     records[[length(records) + 1L]] <<- record
     tryCatch(uxDownloads(driver, state, file.path(dir, "downloads")), error = function(e) message("downloads: ", conditionMessage(e)))
     jsonlite::write_json(records, file.path(dir, "a11y.json"), auto_unbox = TRUE, null = "null", pretty = TRUE)
+    uxWriteInventory()
+    uxProgress("page pass %s (%.0f s)", uxPageTitle(state), as.numeric(difftime(Sys.time(), started, units = "secs")))
   }
   first <- uxState(driver)
   if (!is.null(first)) pass(driver, first)

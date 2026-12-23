@@ -128,7 +128,7 @@ start <- function(x) {
 }
 stop_context <- function(x) {
   save_logs(x, x$name)
-  tryCatch(x$driver$stop(), error = function(e) NULL)
+  tryCatch(uxBounded(x$driver$stop(), 60), error = function(e) NULL)
   if (!is.null(applet_process)) { applet_process$kill(); applet_process <<- NULL }
 }
 uxRestart <- function(x) {
@@ -161,7 +161,7 @@ uxStartApplet <- function(x) {
 
 run_stages <- function(x, stages, phase) {
   for (name in names(stages)) {
-    cat(sprintf("== %s stage %s (%s)\n", phase, name, format(Sys.time(), "%H:%M:%S")))
+    uxProgress("== %s stage %s", phase, name)
     ok <- tryCatch({ stages[[name]](x); TRUE }, error = function(e) {
       finding(phase, name, conditionMessage(e))
       uxShot(x$driver, paste0("failed_", name), paste("the journey stopped here:", conditionMessage(e)), "failure", force = TRUE)
@@ -175,47 +175,46 @@ run_stages <- function(x, stages, phase) {
 started <- Sys.time()
 uxCaptureStart(out)
 completed <- FALSE
+write_summary <- function() {
+  pngs <- length(list.files(out, pattern = "[.]png$", recursive = TRUE))
+  summary <- list(route = route, mode = mode, completed = completed,
+    minutes = round(as.numeric(difftime(Sys.time(), started, units = "mins")), 1),
+    pages_captured = length(.ux$seen_pages), tabs_in_inventory = length(.ux$tabs_found),
+    tabs_captured = sum(names(.ux$tabs_found) %in% .ux$seen_tabs), captures = .ux$seq, png = pngs, findings = length(findings))
+  if (identical(mode, "controls") && file.exists(file.path(out, "controls.json"))) {
+    controls <- jsonlite::fromJSON(file.path(out, "controls.json"), simplifyVector = FALSE)
+    summary$controls_total <- controls$total
+    summary$controls_operated <- controls$operated
+  }
+  jsonlite::write_json(summary, file.path(out, "summary.json"), auto_unbox = TRUE, pretty = TRUE)
+  summary
+}
 if (identical(mode, "journey")) {
+  # intermediate captures stop after this many minutes; stage results and the page pass are still taken
+  .ux$deadline <- as.numeric(Sys.time()) + 60 * as.numeric(Sys.getenv("UX_JOURNEY_MINUTES", "25"))
   x <- new_context("journey")
   start(x)
   completed <- run_stages(x, definition$stages, "journey")
-  tryCatch(uxPagePass(x$driver, out, deadline = Sys.time() + 45 * 60), error = function(e) finding("page pass", "", conditionMessage(e)))
+  write_summary()
+  tryCatch(uxPagePass(x$driver, out, deadline = Sys.time() + 9 * 60), error = function(e) finding("page pass", "", conditionMessage(e)))
   uxProjectFiles(x$project_root, file.path(out, "project-files.json"))
   jsonlite::write_json(x$notes, file.path(out, "notes.json"), auto_unbox = TRUE, null = "null", pretty = TRUE)
   stop_context(x)
 } else {
-  minutes <- as.numeric(Sys.getenv("UX_CONTROL_MINUTES", "70"))
-  # A phase: a fresh session brought to its starting point, then every page swept. After a disconnect it is rebuilt and
-  # the sweep goes on; controls already operated are not repeated.
-  phase <- function(name, prepare, share) {
-    .uxc$deadline <- Sys.time() + share * minutes * 60
-    for (attempt in 1:4) {
-      x <- new_context(paste0(name, attempt))
-      start(x)
-      ready <- prepare(x)
-      lost <- tryCatch({
-        sweep <- function(driver, state) uxSweepPage(driver, state, name, x, only = if (name == "after") definition$sweep_only)
-        for (round in 1:2) uxWalk(x$driver, sweep, reverse = TRUE)
-        FALSE
-      }, ux_disconnected = function(e) { finding(name, "control", conditionMessage(e)); TRUE },
-        error = function(e) { finding(name, "sweep", conditionMessage(e)); FALSE })
-      uxWriteControls(out)
-      stop_context(x)
-      if (!lost) return(ready)
-    }
-    ready
+  seconds <- 60 * as.numeric(Sys.getenv("UX_CONTROL_MINUTES", "48"))
+  make <- function(name) { x <- new_context(name); start(x); x }
+  stages_to <- function(last) definition$stages[seq_len(match(last, names(definition$stages)))]
+  phase <- function(name, stages, seconds, only = NULL) {
+    uxControlPhase(name, make, function(x) run_stages(x, stages, name), stop_context, seconds, only = only, finding = finding)
   }
-  first_stage <- definition$stages[1L]
   if (!isTRUE(definition$applet) && !route %in% c("shell", "chooser")) {
     # before any data: press too early, and bad files on the import page
-    phase("early", function(x) run_stages(x, first_stage, "early"), 0.35)
-    completed <- phase("after", function(x) {
-      stages <- definition$stages
-      if (!is.null(definition$sweep_after)) stages <- stages[seq_len(match(definition$sweep_after, names(stages)))]
-      run_stages(x, stages, "after")
-    }, 0.65)
+    phase("early", definition$stages[1L], seconds * 0.35)
+    write_summary()
+    stages <- if (is.null(definition$sweep_after)) definition$stages else stages_to(definition$sweep_after)
+    completed <- phase("after", stages, seconds * 0.65, only = definition$sweep_only)
   } else {
-    completed <- phase("after", function(x) run_stages(x, definition$stages, "after"), 1)
+    completed <- phase("after", definition$stages, seconds)
   }
   uxWriteControls(out)
 }
@@ -234,15 +233,6 @@ for (name in grep("^mod_.*_ui$", ls(asNamespace("MultiScholaR")), value = TRUE))
 }
 jsonlite::write_json(declared, file.path(out, "static_tabs.json"), auto_unbox = TRUE, pretty = TRUE)
 
-pngs <- length(list.files(out, pattern = "[.]png$", recursive = TRUE))
-summary <- list(route = route, mode = mode, completed = completed, minutes = round(as.numeric(difftime(Sys.time(), started, units = "mins")), 1),
-  pages_captured = length(.ux$seen_pages), tabs_in_inventory = length(.ux$tabs_found),
-  tabs_captured = sum(names(.ux$tabs_found) %in% .ux$seen_tabs), captures = .ux$seq, png = pngs, findings = length(findings))
-if (identical(mode, "controls")) {
-  controls <- jsonlite::fromJSON(file.path(out, "controls.json"), simplifyVector = FALSE)
-  summary$controls_total <- controls$total
-  summary$controls_operated <- controls$operated
-}
-jsonlite::write_json(summary, file.path(out, "summary.json"), auto_unbox = TRUE, pretty = TRUE)
+summary <- write_summary()
 cat("UX-SUMMARY", as.character(jsonlite::toJSON(summary, auto_unbox = TRUE)), "\n")
-if (identical(mode, "journey") && pngs == 0L) quit(save = "no", status = 1L)
+if (identical(mode, "journey") && summary$png == 0L) quit(save = "no", status = 1L)

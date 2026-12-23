@@ -3,6 +3,11 @@
 
 .uxc <- new.env(parent = emptyenv())
 .uxc$records <- list()
+.uxc$journey_ops <- list()
+.uxc$limit <- 120L          # seconds one operation may keep the app busy before it counts as hung
+.uxc$page_seconds <- 420    # seconds for all controls of one page
+.uxc$deadline <- Sys.time() + 86400
+.uxc$stopped <- character()
 
 uxControlsJs <- r"---(
 (function(){
@@ -80,23 +85,27 @@ uxClick <- function(driver, control) {
     uxSelect(control))), error = function(e) FALSE))
 }
 
-# Run one action and report what the page did in response.
-uxObserve <- function(driver, action, project_root = NULL) {
+# Hard limit on one call that has no timeout of its own (a download, a driver start or stop).
+uxBounded <- function(expr, seconds) {
+  setTimeLimit(elapsed = seconds, transient = TRUE)
+  on.exit(setTimeLimit(elapsed = Inf, transient = FALSE))
+  expr
+}
+
+# Run one action and report what the page did in response. Returns within `limit` seconds plus the page reads.
+uxObserve <- function(driver, action, project_root = NULL, limit = .uxc$limit) {
   before <- uxState(driver)
   if (is.null(before) || isTRUE(before$disconnected)) return(list(result = "app disconnected"))
   files_before <- if (!is.null(project_root)) list.files(project_root, recursive = TRUE) else character()
   uxNewConsole(driver)
   started <- Sys.time()
   done <- tryCatch(action(), error = function(e) e)
-  idle <- uxIdle(driver, duration = 700, timeout = 20000)
-  waited <- 0L
-  while (!idle && waited < 12L) {
-    idle <- uxIdle(driver, duration = 700, timeout = 20000)
-    waited <- waited + 1L
-  }
+  Sys.sleep(0.3)
+  idle <- uxIdle(driver, duration = 600, timeout = limit * 1000)
   seconds <- round(as.numeric(difftime(Sys.time(), started, units = "secs")), 1)
   after <- uxState(driver)
   console <- uxNewConsole(driver)
+  if (!idle) return(list(result = sprintf("timed out: app still busy after %d s", limit), seconds = seconds, console = console))
   if (is.null(after) || isTRUE(after$disconnected)) {
     return(list(result = "app disconnected", seconds = seconds, console = console))
   }
@@ -118,7 +127,6 @@ uxObserve <- function(driver, action, project_root = NULL) {
     else if (changed) "page changed"
     else "no visible response"
   out <- list(result = result, seconds = seconds)
-  if (!idle) out$still_busy <- TRUE
   if (length(notes)) out$messages <- as.list(substr(notes, 1L, 800L))
   if (length(alerts)) out$alerts <- as.list(substr(alerts, 1L, 800L))
   if (length(errors)) out$output_errors <- lapply(errors, function(o) list(id = o$id, text = o$text))
@@ -149,9 +157,9 @@ uxOperate <- function(driver, control, phase, page, x) {
   root <- x$project_root
   observe <- function(action) {
     out <- uxObserve(driver, action, root)
-    if (identical(out$result, "app disconnected")) {
-      uxRecord(phase, page, control, list(operated = TRUE, result = "app disconnected", detail = out))
-      stop(structure(class = c("ux_disconnected", "error", "condition"), list(message = paste("app disconnected operating", control$key), call = NULL)))
+    if (identical(out$result, "app disconnected") || startsWith(out$result, "timed out")) {
+      uxRecord(phase, page, control, list(operated = TRUE, result = out$result, detail = out))
+      stop(structure(class = c("ux_lost", "error", "condition"), list(message = paste0(out$result, ", operating ", control$key), call = NULL)))
     }
     out
   }
@@ -182,7 +190,7 @@ uxOperate <- function(driver, control, phase, page, x) {
       uxDismiss(driver)
     }
   } else if (control$kind == "download") {
-    got <- tryCatch(driver$get_download(control$id), error = function(e) e)
+    got <- tryCatch(uxBounded(driver$get_download(control$id), 60), error = function(e) e)
     record$result <- if (inherits(got, "error")) paste("download failed:", substr(conditionMessage(got), 1L, 400L))
       else sprintf("downloaded %s, %d bytes, opens: %s", basename(got), file.size(got), uxOpens(got))
   } else if (control$kind == "checkbox") {
@@ -239,6 +247,9 @@ uxSweepPage <- function(driver, state, phase, x, only = NULL) {
   page <- uxPageTitle(state)
   if (!is.null(only) && !grepl(only, page)) return(invisible())
   key <- uxPageKey(state)
+  started <- Sys.time()
+  page_end <- min(started + .uxc$page_seconds, .uxc$deadline)
+  operated <- 0L
   repeat {
     controls <- uxControlList(driver)
     todo <- Filter(function(c) is.null(.uxc$records[[paste(phase, c$key)]]), controls)
@@ -250,18 +261,54 @@ uxSweepPage <- function(driver, state, phase, x, only = NULL) {
       else 1L
     }, integer(1))
     control <- todo[[order(rank)[[1L]]]]
-    if (Sys.time() > .uxc$deadline) {
-      for (c in todo) uxRecord(phase, page, c, list(operated = FALSE, reason = "time budget of the control test used up"))
+    if (Sys.time() > page_end) {
+      why <- if (Sys.time() > .uxc$deadline) "not operated, because timed out: the phase's time limit" else "not operated, because timed out: the page's time limit"
+      for (c in todo) uxRecord(phase, page, c, list(operated = FALSE, reason = why))
       break
     }
-    cat(sprintf("[%s] %s :: %s (%s)\n", phase, page, control$key, control$kind))
-    tryCatch(uxOperate(driver, control, phase, page, x), ux_disconnected = function(e) stop(e),
+    at <- Sys.time()
+    tryCatch(uxOperate(driver, control, phase, page, x), ux_lost = function(e) { uxWriteControls(x$dir); stop(e) },
       error = function(e) uxRecord(phase, page, control, list(operated = FALSE, reason = paste("script error:", substr(conditionMessage(e), 1L, 300L)))))
+    operated <- operated + 1L
+    uxProgress("[%s] control %s :: %s (%s) %.1f s: %s", phase, page, control$key, control$kind,
+      as.numeric(difftime(Sys.time(), at, units = "secs")),
+      substr(.uxc$records[[paste(phase, control$key)]]$result %||% .uxc$records[[paste(phase, control$key)]]$reason %||% "", 1L, 80L))
     uxWriteControls(x$dir)
     # an action may have moved to another page: go back
     now <- uxState(driver)
     if (!is.null(now) && !identical(uxPageKey(now), key)) for (p in state$tab_path) uxClickTab(driver, p$tabset, p$value)
   }
+  if (operated) {
+    uxProgress("[%s] page done %s: %d controls, %.0f s", phase, page, operated, as.numeric(difftime(Sys.time(), started, units = "secs")))
+    uxWriteInventory()
+  }
+}
+
+# A control-test phase: a fresh session brought to its starting point by `prepare`, then every page swept. After a hang
+# or a disconnect the control concerned is already recorded; the session is rebuilt (at most `restarts` times) and the
+# sweep goes on with what is left.
+uxControlPhase <- function(name, make, prepare, close, seconds, only = NULL, finding = function(...) NULL, restarts = 3L) {
+  .uxc$deadline <- Sys.time() + seconds
+  for (attempt in seq_len(restarts + 1L)) {
+    x <- make(paste0(name, attempt))
+    ready <- FALSE
+    lost <- tryCatch({
+      ready <- prepare(x)
+      sweep <- function(driver, state) uxSweepPage(driver, state, name, x, only = only)
+      first <- uxState(x$driver)
+      if (!is.null(first)) sweep(x$driver, first)
+      for (round in 1:2) uxWalk(x$driver, sweep, reverse = TRUE)
+      FALSE
+    }, ux_lost = function(e) { finding(name, "control", conditionMessage(e)); TRUE },
+      error = function(e) { finding(name, "sweep", conditionMessage(e)); FALSE })
+    uxWriteControls(x$dir)
+    close(x)
+    if (!lost) return(ready)
+    if (Sys.time() > .uxc$deadline) break
+    uxProgress("[%s] browser restart %d of %d", name, attempt, restarts)
+  }
+  .uxc$stopped <- c(.uxc$stopped, sprintf("phase %s stopped: restart or time limit reached", name))
+  FALSE
 }
 
 uxWriteControls <- function(dir) {
@@ -274,6 +321,7 @@ uxWriteControls <- function(dir) {
     c <- .ux$controls_found[[k]]
     list(phase = "inventory", control = k, id = c$id, label = c$label, kind = c$kind, page = c$page, operated = k %in% journey,
       reason = if (k %in% journey) "operated by the journey only" else if (!isTRUE(c$ever_enabled)) "never enabled when seen"
+        else if (length(.uxc$stopped)) paste("not operated, because timed out:", paste(.uxc$stopped, collapse = "; "))
         else "seen on a page state that was gone when the control test swept (dialog, earlier step or internal widget control)")
   })
   jsonlite::write_json(list(controls = c(records, extra), total = length(listed), operated = length(union(operated, intersect(journey, listed)))),

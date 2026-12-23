@@ -22,6 +22,8 @@ uxCaptureStart <- function(dir) {
   .ux$console_seen <- 0L
   .ux$last_hash <- ""
   .ux$active <- TRUE
+  .ux$deadline <- Inf
+  .ux$skipped_for_time <- 0L
   invisible(TRUE)
 }
 
@@ -163,8 +165,39 @@ uxState <- function(driver) {
   tryCatch(jsonlite::fromJSON(driver$get_js(uxStateJs, timeout = 30000), simplifyVector = FALSE), error = function(e) NULL)
 }
 
-uxIdle <- function(driver, duration = 400, timeout = 15000) {
-  tryCatch({ driver$wait_for_idle(duration = duration, timeout = timeout); TRUE }, error = function(e) FALSE)
+uxIdleJs <- paste0("(function(){var r=Array.from(document.querySelectorAll('.recalculating')).some(function(e){",
+  "return e.id!=='test_state_digest'&&(!e.checkVisibility||e.checkVisibility());});if(r){return 2;}",
+  "return document.documentElement.classList.contains('shiny-busy')?1:0;})()")
+
+# Not shinytest2's wait_for_idle: in test mode the app's state digest output recalculates every 250 ms, so a quiet
+# window longer than that never occurs and every wait ran to its limit (runs 51424543040, 51424548037). A single busy
+# sample is ignored; two in a row, or a visibly recalculating output, start the quiet window again. Always returns by
+# `timeout` (ms): TRUE when quiet for `duration` (ms).
+uxIdle <- function(driver, duration = 450, timeout = 8000) {
+  end <- Sys.time() + timeout / 1000
+  quiet <- 0
+  busy <- 0L
+  while (Sys.time() < end) {
+    value <- tryCatch(driver$get_js(uxIdleJs, timeout = 5000), error = function(e) 1L)
+    if (identical(as.integer(value), 0L)) {
+      busy <- 0L
+      quiet <- quiet + 150
+    } else {
+      busy <- busy + 1L
+      if (identical(as.integer(value), 2L) || busy >= 2L) quiet <- 0
+    }
+    if (quiet >= duration) return(TRUE)
+    Sys.sleep(0.15)
+  }
+  FALSE
+}
+
+# One timestamped line per step, to the console and to progress.log beside the results.
+uxProgress <- function(...) {
+  line <- paste0(format(Sys.time(), "%H:%M:%S"), " ", sprintf(...))
+  cat(line, "\n", sep = "")
+  flush(stdout())
+  if (!is.null(.ux$dir)) cat(line, "\n", sep = "", file = file.path(.ux$dir, "progress.log"), append = TRUE)
 }
 
 # Console errors and app-process errors not reported by an earlier call.
@@ -224,6 +257,12 @@ uxPng <- function(driver, file, width, height) {
 #' skipped.
 uxShot <- function(driver, id, did = "", phase = "after", force = FALSE, settle = TRUE) {
   if (!isTRUE(.ux$active) || isTRUE(.ux$busy)) return(invisible(NULL))
+  # past the route's capture budget only the forced captures (stage and page results) are still taken
+  if (!force && as.numeric(Sys.time()) > .ux$deadline) {
+    .ux$skipped_for_time <- .ux$skipped_for_time + 1L
+    return(invisible(NULL))
+  }
+  started <- Sys.time()
   .ux$busy <- TRUE
   on.exit(.ux$busy <- FALSE)
   tryCatch({
@@ -231,7 +270,7 @@ uxShot <- function(driver, id, did = "", phase = "after", force = FALSE, settle 
     state <- uxState(driver)
     if (is.null(state)) return(invisible(NULL))
     console <- uxNewConsole(driver)
-    hash <- digest::digest(list(state$tab_path, state$main_text, state$inputs, state$buttons, state$modals,
+    hash <- digest::digest(list(state$tab_path, gsub("[0-9]{2}:[0-9]{2}:[0-9]{2}", "", state$main_text), state$inputs, state$buttons, state$modals,
       lapply(state$notifications, `[[`, "text"), state$sidebar_text))
     uxNote(state)
     if (!force && identical(hash, .ux$last_hash) && !length(state$notifications_shown_since_last_capture) && !length(console)) {
@@ -252,7 +291,7 @@ uxShot <- function(driver, id, did = "", phase = "after", force = FALSE, settle 
       pngs <- c(pngs, paste0(stem, "@1440-light.png"))
     }
     uxViewport(driver, uxSizes[[2L]])
-    uxIdle(driver, duration = 500, timeout = 10000)
+    uxIdle(driver, duration = 450, timeout = 8000)
     small <- uxState(driver)
     if (!is.null(small)) {
       uxPng(driver, file.path(.ux$dir, paste0(stem, "@1366.png")), 1366L, small$page_height)
@@ -263,7 +302,7 @@ uxShot <- function(driver, id, did = "", phase = "after", force = FALSE, settle 
         small$notifications_shown_since_last_capture)
     }
     uxViewport(driver, uxSizes[[1L]])
-    uxIdle(driver, duration = 500, timeout = 10000)
+    uxIdle(driver, duration = 450, timeout = 8000)
     state$console_new <- console
     state$capture <- list(seq = .ux$seq, step = id, phase = phase, did = did, settled_idle = idle, png = as.list(pngs),
       time = format(Sys.time(), "%H:%M:%S"))
@@ -271,6 +310,9 @@ uxShot <- function(driver, id, did = "", phase = "after", force = FALSE, settle 
     .ux$index[[length(.ux$index) + 1L]] <- list(seq = .ux$seq, step = id, phase = phase, did = did, page = uxPageTitle(state),
       json = paste0(stem, ".json"), png = as.list(pngs), console_errors = length(console))
     jsonlite::write_json(.ux$index, file.path(.ux$dir, "index.json"), auto_unbox = TRUE, null = "null", pretty = TRUE)
+    uxWriteInventory()
+    uxProgress("capture %03d %s :: %s (%.1f s)", .ux$seq, uxPageTitle(state), substr(id, 1L, 60L),
+      as.numeric(difftime(Sys.time(), started, units = "secs")))
     invisible(state)
   }, error = function(e) {
     message("capture failed at ", id, ": ", conditionMessage(e))
@@ -287,7 +329,7 @@ uxClickTab <- function(driver, tabset, value) {
       "return (x.getAttribute('data-value')||(x.innerText||'').trim())===v;})[0];if(!a){return false;}a.click();return true;})(%s,%s)"),
     jsonlite::toJSON(tabset, auto_unbox = TRUE), jsonlite::toJSON(value, auto_unbox = TRUE))
   ok <- isTRUE(tryCatch(driver$get_js(script), error = function(e) FALSE))
-  uxIdle(driver, duration = 500, timeout = 20000)
+  uxIdle(driver, duration = 450, timeout = 15000)
   ok
 }
 
@@ -332,6 +374,7 @@ uxWriteInventory <- function(extra = list()) {
     list(tabset = x$tabset, value = x$value, title = x$title, captured = key %in% .ux$seen_tabs)
   })
   jsonlite::write_json(c(list(pages_captured = as.list(.ux$seen_pages), tabs = tabs,
-    controls = unname(.ux$controls_found), captures = length(.ux$index)), extra),
+    controls = unname(.ux$controls_found), captures = length(.ux$index),
+    intermediate_captures_skipped_for_time = .ux$skipped_for_time), extra),
     file.path(.ux$dir, "inventory.json"), auto_unbox = TRUE, null = "null", pretty = TRUE)
 }
