@@ -1,0 +1,43 @@
+{
+  "requested_by": "Independent audit of ux-fix-wrapup-1224: entries of the native session files, both commits, repeat b",
+  "label": "audwrap-tar-b-b8c4a9b9",
+  "package_commit": "b8c4a9b986ff759bcd240d56cdf40bdd7f251909",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/audit-wrapup/dump-lanes.R",
+      "args": [
+        "base-b",
+        "813dd13ebb8baf2328b59766f37cdfadbade8f0d",
+        "prot_tmt,prot_lfq_fragpipe"
+      ],
+      "env": {},
+      "out": "audit-out/base-b",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "tools/audit-wrapup/dump-lanes.R",
+      "args": [
+        "head-b",
+        "c9d8424b93d018548fd16a05822c0eb838352efd",
+        "prot_tmt,prot_lfq_fragpipe"
+      ],
+      "env": {},
+      "out": "audit-out/head-b",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
