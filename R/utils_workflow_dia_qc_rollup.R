@@ -2040,7 +2040,7 @@ qcSkipNotice <- function(label, resultText) {
     first <- if (length(lines)) trimws(lines[[1]]) else ""
     label <- paste0(toupper(substr(label, 1L, 1L)), substring(label, 2L))
     if (grepl("Skipped \\(none\\)$", first)) # the limpa between-sample normalisation with method None
-        return(paste0(label, " was skipped: you chose None, so the values are carried unchanged."))
+        return(paste0(label, " was skipped: the method is None (the default for this route), so the values are carried unchanged."))
     if (!grepl("Skipped\\s*$", first)) return(NULL)
     reason <- sub("^\\s*(Skip reason|Reason):\\s*", "", grep("^\\s*(Skip reason|Reason):", lines, value = TRUE)[1])
     if (is.na(reason) || !nzchar(reason)) return(NULL)

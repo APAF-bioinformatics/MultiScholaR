@@ -1136,9 +1136,10 @@ qcUndoLabel <- function(manager, target = NULL) {
 #' table goes back to.
 #' @param manager Session owner.
 #' @param target Function(history) naming the state the tab's undo returns to; NULL for the previous state.
+#' @param running TRUE when the tab's step is running, so the question says the undo stops it.
 #' @return A single string, or NULL when there is nothing to undo.
 #' @noRd
-qcUndoConfirmText <- function(manager, target = NULL) {
+qcUndoConfirmText <- function(manager, target = NULL, running = FALSE) {
     plan <- qcUndoPlan(manager, target)
     if (is.null(plan)) return(NULL)
     where <- if (identical(plan$back, "raw_data_s4")) "the imported data" else
@@ -1150,7 +1151,7 @@ qcUndoConfirmText <- function(manager, target = NULL) {
         paste0("This undoes ", n, if (n == 1L) " step" else " steps",
             if (length(named)) paste0(" (", paste(named, collapse = ", "),
                 if (length(named) < n) paste0(" and ", n - length(named), " more") else "", ")") else "", ".")
-    paste0(body, " The table goes back to ", where, ". A step that is still running is stopped.")
+    paste0(body, " The table goes back to ", where, ".", if (isTRUE(running)) " A step that is still running is stopped.")
 }
 
 #' The text shown after an undo (S-3): the step the table is now at.
@@ -1194,7 +1195,10 @@ installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, un
     confirm_id <- paste0(button_id, "_confirm")
     observeEventFn(input[[button_id]], {
         if (is.null(session)) return(undo())
-        text <- qcUndoConfirmText(workflowData$state_manager, target)
+        # R-1: the tab's managed step, where the module has one (`installWorkflowManagedStep` registers it by namespace).
+        step <- session$userData$qc_managed_steps[[session$ns("step")]]
+        running <- !is.null(step) && isTRUE(shiny::isolate(step$active())$phase %in% c("starting", "running"))
+        text <- qcUndoConfirmText(workflowData$state_manager, target, running)
         if (is.null(text)) {
             # With a readable history, nothing to undo is said plainly; otherwise the tab's own undo reports it.
             if (!length(tryCatch(diaStateHistory(workflowData$state_manager), error = function(e) character())))

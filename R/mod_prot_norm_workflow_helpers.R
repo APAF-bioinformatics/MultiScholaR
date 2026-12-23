@@ -157,17 +157,19 @@ protNormRuvDesignSelected <- function(input, workflowData) {
 protNormRuvFailedTexts <- function() {
   # A5: the option's name and place are those on screen (the design section at the top of the tab, or the mode radio's "Skip RUV" in the options).
   skip <- protNormNoRuvPhrase()
+  # Choosing the option alone does not end a failed request: the press of the RUV button does (F-1).
+  confirm <- " and press 'Compute RUV-III Covariates' to confirm"
   list(
     stopped = paste0("The normalisation is not finished: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
-      "Compute the RUV-III covariates again (with other settings if needed), or choose ", skip, " to go on without the correction."),
+      "Compute the RUV-III covariates again (with other settings if needed), or choose ", skip, confirm, " that you go on without the correction."),
     correlation = paste0("The normalisation is not finished: the RUV-III step did not run. Compute the RUV-III covariates ",
-      "again, or choose ", skip, ", before the differential analysis."),
+      "again, or choose ", skip, confirm, ", before the differential analysis."),
     export = paste0("The session cannot be exported yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
-      "Compute the RUV-III covariates again, or choose ", skip, ", then export."),
+      "Compute the RUV-III covariates again, or choose ", skip, confirm, ", then export."),
     summary = paste0("The results cannot be saved yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
-      "Go back to the Normalization tab and compute the RUV-III covariates again, or choose ", skip, ", then save."),
+      "Go back to the Normalization tab and compute the RUV-III covariates again, or choose ", skip, confirm, ", then save."),
     da = paste0("The differential analysis cannot run yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
-      "Go back to the Normalization tab and compute the RUV-III covariates again, or choose ", skip, " to go on without the correction."))
+      "Go back to the Normalization tab and compute the RUV-III covariates again, or choose ", skip, confirm, " that you go on without the correction."))
 }
 
 #' The no-RUV choice with its place on screen, for the refusal texts: "'No removal of unwanted variation' at the top of the
@@ -630,7 +632,8 @@ protNormLimpaNoticeMode <- function(input, workflowData, settings) {
   mode <- tryCatch(protNormDiaRuvDesignMode(omicNormRuvDesignChoice(omicNormRuvInput(input, workflowData),
     omicNormRuvRunTable("proteomics", "DIA_LIMPA"), "proteomics")), error = function(e) NULL)
   mode <- mode %||% settings$ruv_mode %||% "covariates"
-  if (identical(mode, "skip")) "limpa_none" else mode
+  if (!identical(mode, "skip")) return(mode)
+  if (protNormRuvFailed(workflowData)) "limpa_none_failed" else "limpa_none"
 }
 
 buildProtNormCompletionNotification <- function(ruvMode) {
@@ -641,9 +644,15 @@ buildProtNormCompletionNotification <- function(ruvMode) {
   if (ruvMode == "correction") { # KIT-056
     return("Normalisation stage ready (DIA with limpa). The RUV-III correction has not run yet: apply or skip the correlation filter, then press \"Compute RUV-III Covariates\" to run the RUV-III correction of the quantified matrix.")
   }
-  if (ruvMode == "limpa_none") { # A4: no RUV was chosen on the DIA with limpa tab; the Compute press only records the choice
+  # A4: no RUV was chosen on the DIA with limpa tab; the Compute press only records the choice, except after a failed
+  # RUV request (F-1), which only that press ends.
+  if (ruvMode %in% c("limpa_none", "limpa_none_failed")) {
+    failed <- ruvMode == "limpa_none_failed"
     return(paste0("Normalisation stage ready (DIA with limpa). '", protNormNoRuvLabel(), "' is chosen, so no RUV is computed. ",
-      "Next: apply or skip the correlation filter; the differential analysis can follow. Pressing \"Compute RUV-III Covariates\" is optional: it only records this choice."))
+      if (failed) paste0("The earlier RUV-III step did not run. Next: apply or skip the correlation filter, then press ",
+        "\"Compute RUV-III Covariates\" to confirm your choice; the differential analysis needs it.")
+      else paste0("Next: apply or skip the correlation filter; the differential analysis can follow. ",
+        "Pressing \"Compute RUV-III Covariates\" is optional: it only records this choice.")))
   }
   if (ruvMode == "skip") {
     return("Normalization completed (RUV skipped)! Next: the 'Correlation Filtering' tab.")

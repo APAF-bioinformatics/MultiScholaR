@@ -1196,6 +1196,8 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         shiny::showNotification(notice, type = "message")
     })
     if (is.function(session$onSessionEnded)) session$onSessionEnded(function() step$cancel("session_ended"))
+    # R-1: the tab's Undo question reads whether this step is running (`installQcUndoGuard`).
+    if (is.environment(session$userData)) session$userData$qc_managed_steps[[session$ns("step")]] <- step
     step
 }
 
