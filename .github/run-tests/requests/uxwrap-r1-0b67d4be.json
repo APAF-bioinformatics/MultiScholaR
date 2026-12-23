@@ -1,0 +1,22 @@
+{
+  "requested_by": "UX wrap-up: the corrected R-1 test on the fixed head (must pass)",
+  "label": "uxwrap-r1-0b67d4be",
+  "package_commit": "0b67d4be64f0080ef755771b168c1de036d84ea0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-wrapup-1224.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
