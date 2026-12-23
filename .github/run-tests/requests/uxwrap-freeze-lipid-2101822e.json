@@ -1,0 +1,35 @@
+{
+  "requested_by": "UX wrap-up: regenerate the lipidomics GUI-entry oracles after the six merged UX packages (intended text and status changes)",
+  "label": "uxwrap-freeze-lipid-2101822e",
+  "package_commit": "2101822e651bf4582dc9989603515f46d2749cd3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_GUI_ENTRY_FREEZE": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/ux-freeze/freeze-gui-entry.R",
+      "args": [
+        "lipidomics"
+      ],
+      "env": {
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE": "1"
+      },
+      "out": "frz-out",
+      "out_pattern": "\\.json$",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
