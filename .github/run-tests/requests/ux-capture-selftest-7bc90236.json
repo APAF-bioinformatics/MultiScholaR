@@ -1,0 +1,31 @@
+{
+  "requested_by": "UX full audit: self-test of the capture tool on a synthetic Shiny page",
+  "label": "ux-capture self-test",
+  "package_commit": "7bc902362a1aeba5a1d5d520309821bf4cab31fb",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/self-test.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/self-test",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
