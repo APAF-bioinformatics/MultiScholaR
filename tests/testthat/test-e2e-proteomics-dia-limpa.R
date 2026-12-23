@@ -17,19 +17,27 @@ test_that("E2E-006 DIA limpa workflow preserves imputation metadata through repo
     load_timeout = 180000L
   )
   on.exit(e2e_stop_driver(driver), add = TRUE)
+  # UX capture (opt-in, MULTISCHOLAR_UX_CAPTURE_DIR): read-only; a no-op when the variable is unset.
+  uxCaptureStart(driver, "prot_dia_limpa")
+  ux_lane_done <- FALSE
+  on.exit(uxCaptureFinish(driver, completed = ux_lane_done), add = TRUE, after = FALSE)
 
   e2e_with_failure_artifacts(driver, case_id, {
     e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
+    uxCaptureShot(driver, "app_landing", "landing", "the app as first loaded, before any action", kind = "landing")
     e2e_select_omics(driver, "proteomics", assert_digest = TRUE, timeout = 60000L)
     e2e_complete_project_setup(driver, case_id, project_root, timeout = 60000L)
     e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
+    uxCaptureShot(driver, "import_tab", "before", "the Setup and Import tab as first shown after project setup")
     e2e_assert_project_dirs_exist(paths)
     guiEntryInstallUniprotCache(paths)
 
     e2e_upload_lane_inputs(driver, lane)
     e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
+    uxCaptureShot(driver, "import_inputs", "filled", "chose the DIA_LIMPA route (dia_route)")
     e2e_click_process_import(driver, "proteomics")
     e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 120000L)
+    uxCaptureShot(driver, "import_process", "after", "Process Import finished (Setup and Import marked complete)")
     e2e_assert_state_digest(
       driver,
       selected_omics = "proteomics",
@@ -41,14 +49,17 @@ test_that("E2E-006 DIA limpa workflow preserves imputation metadata through repo
 
     e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)
     e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 120000L)
+    uxCaptureShot(driver, "design_saved", "after", "Save Design finished (Design Matrix marked complete)")
     e2e_assert_no_uniprot_network(driver)
 
     # KIT-104 F-25 (D12): the route's QC ends at peptide_count_filtered; its QC tab status is not waited on (P-16).
     e2e_run_prot_dia_limpa_qc(driver, timeout = 180000L)
     e2e_wait_for_r6_state(driver, "proteomics", "peptide_count_filtered", timeout = 60000L)
+    uxCaptureShot(driver, "qc_complete", "after", "the route's last QC state (peptide_count_filtered) reached")
 
     e2e_run_prot_dia_limpa_normalization_export(driver, timeout = 240000L)
     e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 240000L)
+    uxCaptureShot(driver, "norm_complete", "after", "Normalization marked complete")
 
     # KIT-104 F-25: the native export's checks, expected values from the prot_dia_limpa entry oracle's session_export
     # step (the head and history it exports, and the files the export adds to the source directory: the archive, its
@@ -85,6 +96,7 @@ test_that("E2E-006 DIA limpa workflow preserves imputation metadata through repo
 
     e2e_run_prot_da(driver, timeout = 240000L)
     e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 240000L)
+    uxCaptureShot(driver, "da_complete", "after", "Differential Expression marked complete")
     # KIT-116 (audit A106-03, F106-01): the proteomics DA views in the browser, which until now only testServer covered.
     # The interactive volcano page (ticked by default since the remediation's R5), the heatmap, the results table and
     # the results download.
@@ -93,10 +105,13 @@ test_that("E2E-006 DIA limpa workflow preserves imputation metadata through repo
       "(function(){var el = document.getElementById(%s); return !!(el && el.querySelector(%s));})()",
       jsonlite::toJSON(output_id, auto_unbox = TRUE), jsonlite::toJSON(selector, auto_unbox = TRUE))
     expect_no_error(e2e_wait_for_js(driver, script = has(da_id("volcano_glimma"), "iframe"), timeout = 240000L))
+    uxCaptureShot(driver, "da_results_volcano", "after", "the interactive volcano view of the DA results")
     e2e_set_input_and_idle(driver, da_id("da_results_tabs"), "Heatmap", timeout = 240000L)
     expect_no_error(e2e_wait_for_js(driver, script = has(da_id("heatmap_plot"), "img"), timeout = 240000L))
+    uxCaptureShot(driver, "da_results_heatmap", "after", "opened the Heatmap results sub-tab")
     e2e_set_input_and_idle(driver, da_id("da_results_tabs"), "DA Results Table", timeout = 240000L)
     expect_no_error(e2e_wait_for_js(driver, script = has(da_id("da_results_table"), "tbody tr td"), timeout = 240000L))
+    uxCaptureShot(driver, "da_results_table", "after", "opened the DA Results Table sub-tab")
     da_download <- e2e_get_download(driver, da_id("download_da_results"), artifact_dir = e2e_case_artifact_dir(case_id),
       filename = "downloaded-da-results.csv")
     e2e_assert_file_nonempty(da_download)
@@ -143,6 +158,7 @@ test_that("E2E-006 DIA limpa workflow preserves imputation metadata through repo
     expect_gt(length(session_state_exports), 0L)
     invisible(lapply(session_state_exports, e2e_assert_file_nonempty))
 
+    ux_lane_done <- TRUE
     e2e_assert_no_console_errors(driver)
     e2e_assert_no_error_notifications(driver)
   })
