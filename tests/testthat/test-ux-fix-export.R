@@ -203,3 +203,12 @@ test_that("the proteomics page names what could not be copied instead of saying 
         "1 file could not be copied: Volcano Plots. The other files were copied. [WARNING]")
     expect_identical(notes, "Publication files copied. 1 file could not be copied: Volcano Plots.")
 })
+
+test_that("'Download All Results' pressed before the differential analysis says to run it first", {
+    seen <- uxfShiny()
+    handler <- omicDaDownloadHandler(function() NULL, "da_lipids_long", list(stem = "x_", extension = "csv"),
+        downloadHandlerFactory = function(filename, content) content)
+    error <- tryCatch(handler(file.path(withr::local_tempdir(), "x.csv")), error = function(e) e)
+    expect_s3_class(error, "shiny.silent.error")
+    expect_identical(seen$notes, "There are no results to download yet. Run the differential analysis first.")
+})
