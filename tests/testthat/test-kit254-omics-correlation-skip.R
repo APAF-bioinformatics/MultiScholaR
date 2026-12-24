@@ -942,3 +942,46 @@ test_that("KIT-254 E18, G13: with a merged design too, both statements and both 
     expect_true(is.character(out$value$correlation_statement), info = "E18 the correlation statement beside it")
     expect_length(out$warned, 1L)
 })
+
+# ------------------------------------------------------------------------------------------------
+# A threshold no sample reaches is refused: nothing changes, and the page says which value would work.
+# ------------------------------------------------------------------------------------------------
+
+kit254RefusalPattern <- paste0("A correlation threshold of 1 would remove all [0-9]+ samples, so nothing was changed\\. ",
+    "The highest correlation found between replicates is 0\\.[0-9]+: a threshold of 0\\.[0-9]+ or lower keeps samples\\.")
+
+for (class in c("lipid", "metab")) {
+    test_that(sprintf("a correlation threshold that would remove every sample changes nothing and says why (%s, in process)", class), {
+        ran <- kit254Ran(withr::local_tempdir(), class)
+        fx <- ran$fx
+        nd <- ran$nd
+        for (stage in c("first press", "after a filter")) {
+            if (identical(stage, "after a filter")) {
+                kit254Apply(fx, nd, threshold = kit254T[[class]][["lo"]])
+                kit254ExpectHead(fx, "_correlation_filtered", class)
+            }
+            head <- kit254Ref(fx)$entity_id
+            history <- kit254History(fx)
+            held <- shiny::isolate(list(nd$correlation_filtered_obj, nd$correlation_filtering_complete))
+            seen <- kit254Notes()
+            kit254Apply(fx, nd, threshold = 1)
+            expect_match(paste(seen$notes, collapse = " | "), kit254RefusalPattern, info = stage)
+            expect_identical(kit254Ref(fx)$entity_id, head, info = stage)
+            expect_identical(kit254History(fx), history, info = stage)
+            expect_identical(shiny::isolate(list(nd$correlation_filtered_obj, nd$correlation_filtering_complete)), held, info = stage)
+        }
+    })
+
+    test_that(sprintf("a correlation threshold that would remove every sample is shown on the page (%s, worker)", class), {
+        seen <- kit254Notes()
+        kept <- new.env(parent = emptyenv())
+        run <- kit254Managed(withr::local_tempdir(), class, NULL, function(session, press, probe, fx) {
+            kept$head <- getWorkflowStateReference(fx$owner)$entity_id
+            press("apply_correlation_filter", kit254Input(threshold = 1))
+            kit254Settle(session, probe)
+        })
+        expect_match(paste(seen$notes, collapse = " | "), "would remove all [0-9]+ samples, so nothing was changed")
+        expect_identical(getWorkflowStateReference(run$fx$owner)$entity_id, kept$head)
+        expect_false(isTRUE(run$nd$correlation_filtering_complete))
+    })
+}

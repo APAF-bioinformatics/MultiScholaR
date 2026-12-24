@@ -745,3 +745,39 @@ test_that("KIT-257 M1 (I02 at the DA): the DA's own earlier figure is removed un
     expect_false(file.exists(planted))
     expect_true(k257Holds(user, "user"))
 })
+
+test_that("a correlation threshold that would remove every sample is refused: same state, the earlier table kept", {
+    fixture <- protNormCoreOwner()
+    norm <- new.env(parent = emptyenv())
+    qc <- fixture$paths$protein_qc_dir
+    k257ProtClick(fixture, norm, "skip")
+    k257ProtCorrelation(fixture, norm, 0.5)
+    head <- k257ProtHead(fixture)
+    present <- k257Present(file.path(qc, k257ProtTables))
+    expect_true(any(present))
+    refusal <- paste0("A correlation threshold of 1.01 would remove all [0-9]+ samples, so nothing was changed\\. ",
+        "The highest correlation found between replicates is ")
+    expect_error(k257ProtCorrelation(fixture, norm, 1.01), refusal)
+    expect_identical(k257ProtHead(fixture), head)
+    expect_identical(k257Present(file.path(qc, k257ProtTables)), present)
+    # The worker's route: the pairs are computed and delivered; the selection must not be sent.
+    seen <- new.env(parent = emptyenv())
+    seen$errors <- list()
+    runner <- new.env(parent = emptyenv())
+    runner$run <- function(actions, done = NULL, failed = NULL, ...) tryCatch({
+        for (action in if (is.function(actions)) actions() else actions) {
+            stopifnot(identical(action$operation, proteomicsDiaBinding$norm$correlation$pairs))
+            action$deliver(withDIAStateScope(fixture$manager, function() {
+                runSavedOperation(fixture$manager, diaPearsonPairsOperation(), action$input, action$parameters)
+            }))
+        }
+        if (is.function(done)) done()
+    }, error = function(error) failed(error))
+    protNormCoreQuiet(dispatchProtNormCorrelation(runner, fixture$workflow, norm, fixture$paths, 1.01, "proteomics",
+        "core", function() "group", k257ProtAesthetics, function(final, ...) stop("the refused filter was published"),
+        function(error) seen$errors <- c(seen$errors, list(error))))
+    expect_length(seen$errors, 1L)
+    if (length(seen$errors)) expect_match(conditionMessage(seen$errors[[1L]]), refusal)
+    expect_identical(k257ProtHead(fixture), head)
+    expect_identical(k257Present(file.path(qc, k257ProtTables)), present)
+})
