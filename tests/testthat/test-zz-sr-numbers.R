@@ -42,6 +42,8 @@ test_that("probe: numbers for the three open choices", {
         table <- limma::topTable(limma::eBayes(fit, trend = TRUE, robust = TRUE), number = Inf, sort.by = "none")
         list(n = sum(table$adj.P.Val < 0.05, na.rm = TRUE), lfc = table$logFC)
     }
+    full_rows <- rowSums(!is.na(values[, 1:6])) >= 3 & rowSums(!is.na(values[, 7:12])) >= 3
+    message("PROBE (c) proteins tested (>=3 values in both groups): ", sum(full_rows))
     for (method in c("median", "cyclicloess", "quantile")) {
         x <- limma::normalizeBetweenArrays(values, method = if (method == "median") "scale" else method)
         y <- limma::normalizeBetweenArrays(values[, kept], method = if (method == "median") "scale" else method)
@@ -49,7 +51,7 @@ test_that("probe: numbers for the three open choices", {
             med <- apply(values, 2, stats::median, na.rm = TRUE)
             x <- sweep(values, 2, med - mean(med)); y <- sweep(values[, kept], 2, med[kept] - mean(med[kept]))
         }
-        a <- test(x[, kept]); b <- test(y)
+        a <- test(x[full_rows, kept]); b <- test(y[full_rows, ])
         message("PROBE (c) ", method, ": largest value difference in ordinary samples ", signif(max(abs(x[, kept] - y), na.rm = TRUE), 3),
             "; proteins significant ", a$n, " vs ", b$n, "; largest fold-change difference ", signif(max(abs(a$lfc - b$lfc), na.rm = TRUE), 3))
     }
