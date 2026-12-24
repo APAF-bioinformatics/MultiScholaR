@@ -233,3 +233,17 @@ test_that("the proteomics load refuses a transcriptomics session", {
     class = "workflow_session_unsupported")
   expect_null(workflow$state_manager)
 })
+
+test_that("a session loaded over a finished analysis in the same window replaces it and runs again", {
+  trxSessionSkip()
+  root <- withr::local_tempdir()
+  corpus <- file.path(root, "corpus")
+  dir.create(corpus)
+  open <- trxSessionNormalised(file.path(root, "a"), corpus, trxSessionCorpus(corpus), TRUE)
+  trxSessionExport(open)
+  first <- trxSessionFinish(open$owner, open$workflow$contrasts_tbl, open$paths)
+  loaded <- shiny::isolate(loadTrxDaSession(open$session, open$workflow, new.env(), open$paths))
+  expect_identical(loaded$status, "success", info = loaded$message)
+  again <- trxSessionFinish(open$workflow$state_manager, open$workflow$contrasts_tbl, open$paths)
+  for (name in names(first)) expect_identical(again[[name]], first[[name]], info = name)
+})

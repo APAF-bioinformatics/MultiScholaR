@@ -251,6 +251,10 @@ adoptTrxSession <- function(imported, workflowData, session, paths) {
     manager$.context$experiment_paths <- paths
     previous <- shiny::isolate(workflowData$state_manager)
     replaced_root <- if (inherits(previous, "DIAStateAdapter")) dirname(previous$.context$store$directory)
+    # G2-06: tables the replaced owner held would point into a closed store; they are released with it.
+    for (field in c("data_tbl", "data_cln", "ruv_normalised_for_da_analysis_obj")) {
+        if (isSavedWorkflowReference(shiny::isolate(workflowData[[field]]))) workflowData[[field]] <- NULL
+    }
     if (inherits(previous, "DIAStateAdapter")) closeDIAStateAdapter(previous)
     workflowData$state_manager <- attachDIAStateSession(manager, session, workflowData, omic_type = "transcriptomics")
     for (field in names(metadata$bus)) workflowData[[field]] <- metadata$bus[[field]]
