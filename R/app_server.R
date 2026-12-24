@@ -175,9 +175,13 @@ setupDefaultProjectDir <- function(windows = setupOnWindows(), home = fs::path_h
 #' @return NULL, or why the folder cannot be used.
 #' @noRd
 setupFolderProblem <- function(folder, linkFn = file.link, lockFn = filelock::lock) {
-  probe <- tempfile(".multischolar-check-", tmpdir = folder)
-  if (!suppressWarnings(dir.create(probe))) return("files cannot be created in it")
+  # One fixed name: a network folder keeps the lock file that could not be locked (its handle stays open until the
+  # application closes), and repeated tries then leave one such folder, not one each.
+  probe <- file.path(folder, ".multischolar-check")
+  suppressWarnings(dir.create(probe))
+  if (!dir.exists(probe)) return("files cannot be created in it")
   on.exit(unlink(probe, recursive = TRUE, force = TRUE))
+  unlink(file.path(probe, c("a", "b")))
   source <- file.path(probe, "a")
   if (!tryCatch({
     writeLines("MultiScholaR folder check", source)

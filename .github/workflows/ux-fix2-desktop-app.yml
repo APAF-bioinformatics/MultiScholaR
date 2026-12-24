@@ -473,7 +473,7 @@ jobs:
           UX_OUT: ${{ github.workspace }}/ux-out/g1
         run: |
           New-Item -ItemType Directory -Force $env:UX_OUT | Out-Null
-          foreach ($s in "hang engine lowmem".Split(" ")) { node .github\ux-desktop\fix2.js $s; "$s ended with $LASTEXITCODE" }
+          foreach ($s in "hang engine".Split(" ")) { node .github\ux-desktop\fix2.js $s; "$s ended with $LASTEXITCODE" }
           exit 0
       - name: "Check what will be uploaded (g1)"
         if: ${{ always() }}
@@ -513,7 +513,7 @@ jobs:
           UX_OUT: ${{ github.workspace }}/ux-out/g3
         run: |
           New-Item -ItemType Directory -Force $env:UX_OUT | Out-Null
-          foreach ($s in "metab lipid".Split(" ")) { node .github\ux-desktop\fix2omic.js $s; "$s ended with $LASTEXITCODE" }
+          foreach ($s in "trx".Split(" ")) { node .github\ux-desktop\fix2omic.js $s; "$s ended with $LASTEXITCODE" }
           exit 0
       - name: "Check what will be uploaded (g3)"
         if: ${{ always() }}
