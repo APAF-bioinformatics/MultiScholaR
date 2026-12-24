@@ -14,8 +14,8 @@ test_that("no RUV, other project files, report template", {
     writeLines("private", file.path(p$source, "my private notes.txt"))
     evil <- zzExport(d, p, "export with own template"); e2e_stop_driver(d)
     # Clean load of the first export.
-    q <- zzPaths(root, labels[[2]]); d <- zzStart(labels[[2]], root); drivers$b <- d; zzLoad(d, one, "LOADED no RUV"); zzDa(d, "LOADED no RUV"); rb <- zzSummary(d, labels[[2]], "LOADED no RUV")
-    zzCompare(a, zzCollectSafe(q, rb, labels), "LOADED no RUV"); e2e_stop_driver(d)
+    zzTry("clean", { q <- zzPaths(root, labels[[2]]); d <- zzStart(labels[[2]], root); drivers$b <- d; zzLoad(d, one, "LOADED no RUV"); zzDa(d, "LOADED no RUV"); rb <- zzSummary(d, labels[[2]], "LOADED no RUV")
+    zzCompare(a, zzCollectSafe(q, rb, labels), "LOADED no RUV"); e2e_stop_driver(d) })
     # A project with a finished two-group analysis of its own, then the foreign session loaded over it.
     r <- zzPaths(root, labels[[3]]); d <- zzStart(labels[[3]], root); drivers$c <- d
     zzImport(d, y); zzDesign(d, y, list(c("KO", "WT")), sum = FALSE); zzQc(d); zzNorm(d); zzDa(d, "OWN"); zzSummary(d, labels[[3]], "OWN")

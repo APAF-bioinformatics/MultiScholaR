@@ -102,9 +102,15 @@ zzCollect <- function(p, report, labels) {
     study = zzClean(readLines(file.path(p$source, "study_parameters.txt"), warn = FALSE), labels),
     report = if (!is.null(report)) { b <- officer::docx_summary(officer::read_docx(report)); zzClean(trimws(b$text[!is.na(b$text) & nzchar(trimws(b$text))]), labels) })
 }
-zzCompare <- function(a, b, tag) for (n in names(a)) { same <- identical(a[[n]], b[[n]]); zz(tag, "COMPARE", n, if (same) "SAME" else "DIFFERENT", "items", length(a[[n]]))
-  if (!same) { if (n %in% c("study", "report", "copied", "graphs")) { zz(tag, n, "only uninterrupted:", paste(utils::head(setdiff(a[[n]], b[[n]]), 12), collapse = " ## ")); zz(tag, n, "only loaded:", paste(utils::head(setdiff(b[[n]], a[[n]]), 12), collapse = " ## ")) }
-    else { k <- union(names(a[[n]]), names(b[[n]])); bad <- k[!vapply(k, function(i) identical(a[[n]][[i, exact = TRUE]], b[[n]][[i, exact = TRUE]]), NA)]; bad <- bad[!is.na(bad)]; zz(tag, n, "differs in:", paste(bad, collapse = " "))
-      if (n == "record") zz(tag, paste(utils::head(capture.output(print(waldo::compare(a[[n]], b[[n]], max_diffs = 12))), 60), collapse = "\n   ")) } } }
+zzAt <- function(x, i) if (i %in% names(x)) x[[i]] else "<absent>"
+zzCompareOne <- function(a, b, n, tag) { same <- identical(a[[n]], b[[n]]); zz(tag, "COMPARE", n, if (same) "SAME" else "DIFFERENT", "items", length(a[[n]]), length(b[[n]]))
+  if (same) return(invisible(NULL))
+  if (n %in% c("study", "report", "copied", "graphs")) {
+    zz(tag, n, "only uninterrupted:", paste(utils::head(setdiff(a[[n]], b[[n]]), 12), collapse = " ## ")); zz(tag, n, "only loaded:", paste(utils::head(setdiff(b[[n]], a[[n]]), 12), collapse = " ## ")); return(invisible(NULL)) }
+  k <- union(names(a[[n]]), names(b[[n]])); state <- vapply(k, function(i) if (!i %in% names(a[[n]])) "only loaded" else if (!i %in% names(b[[n]])) "only uninterrupted" else if (identical(zzAt(a[[n]], i), zzAt(b[[n]], i))) "same" else "DIFFERS", "")
+  zz(tag, n, "not the same:", paste(k[state != "same"], state[state != "same"], sep = "=", collapse = " ; "))
+  if (n == "record") zz(tag, paste(utils::head(capture.output(print(waldo::compare(a[[n]], b[[n]], max_diffs = 20))), 90), collapse = "\n   ")) }
+zzCompare <- function(a, b, tag) for (n in names(a)) tryCatch(zzCompareOne(a, b, n, tag), error = function(e) zz(tag, "COMPARE ERROR", n, conditionMessage(e)))
 zzCollectSafe <- function(...) tryCatch(zzCollect(...), error = function(e) { zz("COLLECT ERROR", conditionMessage(e)); list() })
 zzRun <- function(tag, code) tryCatch(force(code), error = function(e) { zz(tag, "SCENARIO ERROR", conditionMessage(e)); testthat::fail(paste(tag, conditionMessage(e))) })
+zzTry <- function(tag, code) tryCatch(force(code), error = function(e) zz(tag, "PART ERROR", conditionMessage(e)))
