@@ -1,0 +1,33 @@
+{
+  "requested_by": "Export/copy fix, final head: the Summary captures and dependent Summary tests",
+  "label": "uxfix-final-summary-4161733d",
+  "package_commit": "4161733d90330e65958b61326129bf66573b22d2",
+  "base_commit": "13051d9baad30f2ca1444f19b6cde3cde6cae1d7",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-summary-module.R",
+    "test-omics-summary-core.R",
+    "test-workflow-integration-input.R",
+    "test-kit212-da-current.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 280,
+    "test-kit277-resave-carried-through.R": 90,
+    "test-kit266-limpa-combined-qc-figure.R": 90,
+    "test-prot-norm-core.R": 90,
+    "test-gui-entry-proteomics.R": 120,
+    "test-kit129-run-path.R": 60,
+    "test-prot-norm-input-current.R": 60
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
