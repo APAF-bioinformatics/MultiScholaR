@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX fix lane design: app run 3 (test mechanics: the DA table's intensity columns carry the group in their names)",
+  "label": "uxfix2-design-b-app-3",
+  "package_commit": "8fa8523f7af2b62d37ba5d98510a8023e46603d4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
