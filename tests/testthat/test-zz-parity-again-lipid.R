@@ -9,7 +9,7 @@ zzAgain <- function(omic, ruv, between = character()) {
     app$to_qc(d, lane); e2e_switch_workflow_tab(d, omic, "norm", timeout = 240000L); app$set(d, list(apply_itsd = FALSE, norm_method = "quantile")); if (ruv) app$set(d, list(ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_user = 1))
     app$normalise(d, 1L); app$correlation(d, 0.6); app$da(d); cat("first done\n"); first <- zzTables(root)
     if ("report" %in% between) app$report(d, lane, label)
-    e2e_switch_workflow_tab(d, omic, "norm", timeout = 240000L); app$normalise(d, 2L); app$correlation(d, 0.6); r <- try(app$da(d)); cat("second done:", !inherits(r, "try-error"), "\n"); zzSameTables(first, zzTables(root), tag); done <<- !inherits(r, "try-error"); zzNotes(d, "end") })
+    e2e_switch_workflow_tab(d, omic, "norm", timeout = 240000L); app$normalise(d, 2L); app$correlation(d, 0.6); r <- try(app$da(d)); cat("second done:", !inherits(r, "try-error"), "\n"); zzSameTables(first, zzTables(root), tag); done <- !inherits(r, "try-error"); zzNotes(d, "end") })
   expect_true(done)
 }
 test_that("lipid, RUV", zzAgain("lipidomics", TRUE))
