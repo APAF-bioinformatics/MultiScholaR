@@ -114,7 +114,8 @@ makeLipidDaSessionData <- function(current_s4 = makeLipidDaCurrentS4()) {
       contrasts = "groupB-groupA",
       stringsAsFactors = FALSE
     ),
-    assay_names = c("Positive Mode", "Negative Mode")
+    # VAL-1254: a lipid session whose assay names differ from its object is refused before anything is restored.
+    assay_names = names(current_s4@lipid_data)
   )
 }
 
