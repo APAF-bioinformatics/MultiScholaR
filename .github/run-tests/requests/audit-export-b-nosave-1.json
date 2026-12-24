@@ -1,0 +1,27 @@
+{
+  "requested_by": "Re-audit of ux-fix-export-1224: real reports without Save in the app",
+  "label": "audit-export-b-nosave-1",
+  "package_commit": "ae64da0e896c0b03936d060325f296d632c29c59",
+  "base_commit": "287fa08c24fc029491a385b0418ad6b871d4372d",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-proteomics-dia.R",
+    "test-e2e-lipidomics-canonical.R",
+    "test-e2e-metabolomics-lc-gc.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "AUD_NOSAVE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
