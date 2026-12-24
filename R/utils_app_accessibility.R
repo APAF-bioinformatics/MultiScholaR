@@ -121,7 +121,7 @@ appAccessibilityCss <- function() {
   /* G5-19: the light theme, the close mark of a message, the pulsing step. */
   body:not(.dark-mode) .main-header .logo, body:not(.dark-mode) .main-header .logo:hover { background-color: #1f6fa8; }
   body:not(.dark-mode) .help-block, body:not(.dark-mode) .text-muted { color: #5c5c5c; }
-  body:not(.dark-mode) .content-wrapper a:not(.btn) { color: #23527c; }
+  body:not(.dark-mode) .content-wrapper a:not(.btn), body:not(.dark-mode) .content-wrapper .ruv-design summary { color: #23527c; }
   body:not(.dark-mode) .nav-pills > li.active > a { color: #fff; background-color: #1f6fa8; }
   body:not(.dark-mode) .stepper-step.step-completed .stepper-label { color: #1e7b45; }
   body:not(.dark-mode) .stepper-step.step-current .stepper-label { color: #1f6fa8; }
@@ -235,6 +235,10 @@ appAccessibilityScript <- function() {
     // G5-09: the folder window is not a window of the page library. It gets the focus and keeps it (the setup window
     // behind it would take it back), with a role and a name; the focus returns to the button that opened it.
     var folderOpener = null;
+    var beforeFolder = null;
+    document.addEventListener('focusin', function(e) {
+      if (!e.target.closest('.sF-modalContainer')) beforeFolder = e.target;
+    });
     function folderWindow() {
       var open = document.querySelector('.sF-modalContainer.in');
       if (!open) {
@@ -245,7 +249,7 @@ appAccessibilityScript <- function() {
         return;
       }
       if (open.getAttribute('role') === 'dialog') return;
-      folderOpener = document.activeElement;
+      folderOpener = beforeFolder;
       open.setAttribute('role', 'dialog');
       open.setAttribute('aria-modal', 'true');
       var title = open.querySelector('.modal-title');
