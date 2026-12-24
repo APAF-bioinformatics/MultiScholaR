@@ -51,17 +51,28 @@ mod_integration_import_ui <- function(id) {
 #' @param paths `project_dirs$integration` (`integration_dir`, `source_dir`).
 #' @param texts `integrationGuiTexts()`.
 #' @param newOwner Opens the integration store under the project's integration scripts folder (a test may pass its own).
+#' @param shown NULL, or a reactive that is TRUE while the tab is on screen (UX review G3-32; NULL: what the browser says of
+#'   the tab's first text, so the folder is searched again each time the page is opened).
 #' @return The scan, as a reactive.
 #' @noRd
 mod_integration_import_server <- function(id, workflow_data, paths, texts = integrationGuiTexts(),
-    newOwner = integrationSessionOwner) {
+    newOwner = integrationSessionOwner, shown = NULL) {
     shiny::moduleServer(id, function(input, output, session) {
         status <- shiny::reactiveVal(NULL)
         imported <- shiny::reactive({
             summary <- workflow_data$integration_import
             if (is.null(summary)) NULL else summary$manifests
         })
-        scan <- shiny::eventReactive(list(input$rescan, imported()), {
+        # UX review G3-32: an omic saved since the last search is found when the page is opened again.
+        if (is.null(shown)) {
+            hidden <- paste0("output_", session$ns("scan_summary"), "_hidden")
+            shown <- shiny::reactive(isFALSE(session$clientData[[hidden]]))
+        }
+        opened <- shiny::reactiveVal(0L)
+        shiny::observeEvent(shown(), if (isTRUE(shown())) opened(shiny::isolate(opened()) + 1L))
+        searched_at <- NULL
+        scan <- shiny::eventReactive(list(input$rescan, imported(), opened()), {
+            searched_at <<- Sys.time()
             integrationScanProject(paths$integration_dir, imported(), texts)
         }, ignoreNULL = FALSE)
         shiny::observe(workflow_data$integration_scan <- scan())
@@ -71,7 +82,8 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
             ready <- sum(found$omics$status == "ready")
             text <- if (nrow(found$omics)) sprintf(texts[["import_found"]], ready, nrow(found$omics) - ready) else
                 texts[["import_none"]]
-            shiny::tagList(shiny::p(sprintf(texts[["import_folder"]], found$dir)), shiny::p(text))
+            shiny::tagList(shiny::p(sprintf(texts[["import_folder"]], found$dir),
+                sprintf(texts[["import_searched"]], format(searched_at, "%H:%M"))), shiny::p(text))
         })
         output$omics_table <- DT::renderDT({
             DT::datatable(integrationScanDisplay(scan(), texts), rownames = FALSE, selection = "none",
@@ -102,12 +114,16 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
             DT::datatable(table, rownames = FALSE, selection = "none",
                 options = list(dom = "t", paging = FALSE, ordering = FALSE))
         })
+        # The data sets the choice last offered: a new search keeps the ticks and ticks what is new.
+        offered <- NULL
         output$view_choice <- shiny::renderUI({
             views <- integrationScanReadyViews(scan())
             if (!nrow(views)) return(NULL)
             labels <- sprintf(texts[["view_choice_item"]], views$view, tools::toTitleCase(views$omic),
                 as.integer(views$features), as.integer(views$biological_samples))
-            chosen <- shiny::isolate(workflow_data$integration_import$views) %||% views$view
+            chosen <- if (is.null(offered)) shiny::isolate(workflow_data$integration_import$views) %||% views$view else
+                c(shiny::isolate(input$views), setdiff(views$view, offered))
+            offered <<- views$view
             testid(shiny::checkboxGroupInput(session$ns("views"), texts[["view_choice_label"]],
                 choiceNames = labels, choiceValues = views$view, selected = intersect(chosen, views$view)),
                 "integration-import-choice")

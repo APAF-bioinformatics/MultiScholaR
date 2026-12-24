@@ -1019,3 +1019,23 @@ test_that("UX G2-28: every enrichment refusal shows its own sentence first", {
     # Through the background task's plain copy of the condition.
     expect_identical(integrationRefusalText(backgroundRebuildCondition(backgroundPlainCondition(tables)), texts), shown)
 })
+
+# UX review G3-32: an omic saved after the page was first opened is listed when the page is opened again.
+test_that("UX G3-32: the project is searched again each time the page is opened, and the time is said", {
+    project <- intGuiProject(c("proteomics", "lipidomics"))
+    bus <- intGuiBus()
+    shown <- shiny::reactiveVal(TRUE)
+    shiny::testServer(mod_integration_import_server, args = list(workflow_data = bus, paths = project$paths, shown = shown), {
+        session$flushReact()
+        expect_identical(nrow(bus$integration_scan$views[bus$integration_scan$views$omic == "metabolomics", ]), 0L)
+        expect_match(output$scan_summary$html, "Last searched at [0-9]{2}:[0-9]{2}\\.")
+        shown(FALSE)
+        session$flushReact()
+        dir <- file.path(project$paths$integration_dir, "metabolomics")
+        dir.create(dir)
+        stopifnot(all(file.copy(list.files(file.path(intGuiCorpus(), "metabolomics"), full.names = TRUE), dir)))
+        shown(TRUE)
+        session$flushReact()
+        expect_true("metabolomics" %in% bus$integration_scan$views$omic)
+    })
+})

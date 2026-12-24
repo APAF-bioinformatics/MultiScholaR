@@ -70,6 +70,8 @@ integrationGuiTexts <- function() {
         # %s: the folder.
         import_folder = "Folder searched: %s",
         import_rescan = "Search again",
+        # UX review G3-32. %s: the time of day.
+        import_searched = "Last searched at %s.",
         # %d: ready, then not ready.
         import_found = "Omics ready to combine: %d. Not ready: %d.",
         import_none = paste("No omic saved for integration was found in this folder. Open each omic's Summary tab, save",
