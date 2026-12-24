@@ -29,7 +29,7 @@ disconnectNoticeScript <- function() {
   paste0(
     "(function() {\n",
     "  function arm() {\n",
-    "    window.Shiny.addCustomMessageHandler('msr-fresh-start', function() { window.msrFreshStart = true; });\n",
+    "    window.Shiny.addCustomMessageHandler('msr-fresh-start', function(message) { window.msrFreshStart = true; });\n",
     "    window.jQuery(document).on('shiny:disconnected', function() {\n",
     "      if (window.msrFreshStart || document.getElementById('msr-disconnect-box')) return;\n",
     "      var box = document.createElement('div');\n",
