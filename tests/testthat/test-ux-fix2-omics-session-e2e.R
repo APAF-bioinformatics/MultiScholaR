@@ -81,6 +81,7 @@ library(testthat)
     cat("\nDIAG handlers:", driver$get_js("var e=($._data(document,'events')||{}).change||[]; e.map(function(h){return h.selector}).join(';')"), "\n")
     cat("DIAG inputs:", driver$get_js("JSON.stringify(Object.keys(Shiny.shinyapp.$inputValues).filter(function(k){return /session|load/.test(k)}).map(function(k){return k+'='+JSON.stringify(Shiny.shinyapp.$inputValues[k])}))"), "\n")
     cat("DIAG modal:", .omics_session_text(driver, ".modal-body"), "| note:", .omics_session_text(driver, ".shiny-notification"), "\n")
+    cat("DIAG server:", grep("DIAGGATE|LOAD FILTERED", utils::capture.output(print(driver$get_logs())), value = TRUE), sep = "\n")
     stop("DIAG end")
     said <- ""
     until <- Sys.time() + 60

@@ -257,9 +257,10 @@ sessionUploadWatchScript <- function() {
 #' @noRd
 registerSessionUploadGate <- function(input) {
   pending <- FALSE
-  shiny::observeEvent(input$session_archive_standard_chosen, pending <<- TRUE, priority = 100)
-  shiny::observeEvent(input$session_archive_standard, pending <<- FALSE, priority = 90)
+  shiny::observeEvent(input$session_archive_standard_chosen, { message("DIAGGATE chosen ", format(Sys.time(), "%OS3")); pending <<- TRUE }, priority = 100)
+  shiny::observeEvent(input$session_archive_standard, { message("DIAGGATE arrived ", format(Sys.time(), "%OS3"), " ", input$session_archive_standard$datapath[1]); pending <<- FALSE }, priority = 90)
   function() {
+    message("DIAGGATE asked ", format(Sys.time(), "%OS3"), " pending=", pending)
     if (pending) shiny::showNotification(sessionUploadingText(), type = "error", duration = 8)
     !pending
   }
