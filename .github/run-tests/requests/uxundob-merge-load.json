@@ -1,0 +1,50 @@
+{
+ "requested_by": "UX repair lane undo (synthetic app runs)",
+ "label": "undo-b merge: load after undo and second import",
+ "package_commit": "ea41d73cf9430670564065c0a3324df6572d0a04",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-load",
+    "metab_lc",
+    "import"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-load-metab_lc-import"
+   },
+   "out": "ux-out/audit-load-metab_lc-import",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 80
+  },
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-load",
+    "lipid_canonical",
+    "undo"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-load-lipid_canonical-undo"
+   },
+   "out": "ux-out/audit-load-lipid_canonical-undo",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 80
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
