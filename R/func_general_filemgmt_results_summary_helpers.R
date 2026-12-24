@@ -788,7 +788,10 @@ copyToResultsSummary <- function(omic_type,
     dir.create(pub_tables_dir, recursive = TRUE, showWarnings = FALSE)
     tryCatch(
         {
-            openxlsx::saveWorkbook(da_wb, da_results_excel_path, overwrite = TRUE)
+            # openxlsx only warns when the file cannot be written.
+            if (!isTRUE(openxlsx::saveWorkbook(da_wb, da_results_excel_path, overwrite = TRUE, returnValue = TRUE))) {
+                stop("the file could not be written")
+            }
             cat(paste("Successfully saved DA results to:", da_results_excel_path, "\n"))
         },
         error = function(e) {
@@ -799,15 +802,15 @@ copyToResultsSummary <- function(omic_type,
 
     # The report tells a workbook that could not be saved from an analysis that saved no result table by this note.
     enrichment_not_saved <- file.path(pub_tables_dir, reportEnrichmentNotSavedName(omic_type))
-    unlink(enrichment_not_saved)
+    if (file.exists(enrichment_not_saved)) unlink(enrichment_not_saved)
 
     # KIT-326: no enrichment tables, no enrichment workbook (it held an empty index sheet; transcriptomics and metabolomics
     # have no enrichment step).
     if (length(enrichment_tsv_files) > 0L) tryCatch(
         {
-            openxlsx::saveWorkbook(enrichment_wb, enrichment_excel_path, overwrite = TRUE)
-            # openxlsx only warns when the final file cannot be written.
-            if (!file.exists(enrichment_excel_path) || dir.exists(enrichment_excel_path)) stop("the file was not written")
+            if (!isTRUE(openxlsx::saveWorkbook(enrichment_wb, enrichment_excel_path, overwrite = TRUE, returnValue = TRUE))) {
+                stop("the file could not be written")
+            }
             cat(paste("Successfully saved Enrichment results to:", enrichment_excel_path, "\n"))
         },
         error = function(e) {
@@ -838,6 +841,7 @@ copyToResultsSummary <- function(omic_type,
 
             copy_success <- TRUE
             error_msg <- NULL
+            not_written <- NULL
 
             if (!is.null(file_spec$type) && file_spec$type == "object") {
                 # ENHANCED: Use robust object sourcing - check environment first, then file
@@ -963,6 +967,7 @@ copyToResultsSummary <- function(omic_type,
                         })
 
                         if (!all(copy_results)) {
+                            not_written <- file.path(dest_dir_final, all_source_files_rel[!unlist(copy_results)])
                             copy_success <- FALSE
                             error_msg <- sprintf("Failed to copy %d/%d files from %s", failed_in_dir, length(all_source_files_rel), file_spec$source)
                         } else {
@@ -989,7 +994,10 @@ copyToResultsSummary <- function(omic_type,
             }
 
             if (!source_exists || !copy_success) {
-                failed_copies[[length(failed_copies) + 1]] <- list(type = if (!is.null(file_spec$type) && file_spec$type == "object") "object" else if (file_spec$is_dir) "directory" else "file", source = source_display, destination = dest_dir_final, display_name = file_spec$display_name, error = error_msg)
+                # The files that were not written, for the page.
+                if (is.null(not_written) && !isTRUE(file_spec$is_dir)) not_written <- file.path(dest_dir_final,
+                    file_spec$save_as %||% file_spec$new_name %||% basename(file_spec$source))
+                failed_copies[[length(failed_copies) + 1]] <- list(files = not_written, type = if (!is.null(file_spec$type) && file_spec$type == "object") "object" else if (file_spec$is_dir) "directory" else "file", source = source_display, destination = dest_dir_final, display_name = file_spec$display_name, error = error_msg)
             }
             cat(sprintf("%-35s [%s -> %s] %s\n", file_spec$display_name, if (source_exists) "[OK]" else "[FAIL]", if (copy_success && source_exists) "[OK]" else "[FAIL]", if (!is.null(file_spec$type) && file_spec$type == "object") "Object" else if (file_spec$is_dir) "Directory" else "File"))
             if (!is.null(error_msg)) cat(sprintf("%35s Error: %s\n", "", error_msg))

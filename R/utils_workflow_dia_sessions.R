@@ -1957,6 +1957,10 @@ restoreDIANativeGuiFiles <- function(imported, paths) {
         source <- describeDIANativeFile(dependency$path)
         if (file.exists(target)) {
             if (!identical(describeDIANativeFile(target), source)) {
+                # Text files the application writes again after a session file was made (a Save, a later export): the
+                # project's own file is kept.
+                if (dependency$destination %in% paste0("source/", c("study_parameters.txt", "analysis_record.json",
+                    "filtered_session_summary.txt"))) next
                 cli::cli_abort("native restore conflicts with project files; choose a fresh project",
                     class = "saved_entity_conflict")
             }

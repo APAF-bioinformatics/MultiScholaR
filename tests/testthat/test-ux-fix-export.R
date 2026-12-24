@@ -498,7 +498,7 @@ test_that("the proteomics page names what could not be copied instead of saying 
         copyFn = function(...) list(list(display_name = "Volcano Plots")))
     expect_identical(omicSummaryCopyStatusText(out),
         "1 file could not be copied: Volcano Plots. The other files were copied. [WARNING]")
-    expect_identical(notes, "Publication files copied. 1 file could not be copied: Volcano Plots.")
+    expect_identical(notes, "The copy is incomplete. 1 file could not be copied: Volcano Plots.")
 })
 
 test_that("'Download All Results' pressed before the differential analysis says to run it first", {
