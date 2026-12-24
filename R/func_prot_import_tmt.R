@@ -346,7 +346,8 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL, unread_
       sub("^Abundance\\.", "", abundance_cols_raw))
     normalized_abundance_names[keep_unnamed] <- pdTmtColumnStatus(abundance_cols_raw)$channel[keep_unnamed]
     column_plex <- f_number(abundance_cols_raw)
-    # A plex holds two or more channels. A table that gives every column its own F number names no plexes.
+    # F numbers are plexes when at least one of them holds two or more channels (a plex may hold a single one). A table
+    # that gives every column its own F number names no plexes, and neither does one with columns without an F number.
     several_plexes <- length(unique(all_plex)) > 1L && !anyNA(column_plex) && any(table(all_plex) > 1L)
     if (several_plexes && length(repeated_f)) {
       if (is.null(repeated_plexes)) {
@@ -359,7 +360,8 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL, unread_
       repeats_read <<- TRUE
     }
     if (!several_plexes && length(unique(all_plex)) > 1L) {
-      unused_plexes[[length(unused_plexes) + 1L]] <<- list(file = basename(file_path), f_numbers = unique(all_plex))
+      unused_plexes[[length(unused_plexes) + 1L]] <<- list(file = basename(file_path), f_numbers = unique(all_plex),
+        unnumbered = anyNA(column_plex))
     }
     # The same channel and sample name in two plexes (a pool, a reference) are two samples: the F number tells them apart.
     if (several_plexes && anyDuplicated(normalized_abundance_names) &&

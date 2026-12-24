@@ -210,9 +210,12 @@ buildProtImportChannelRecordUi <- function(options) {
 #' @noRd
 buildProtImportUnusedPlexUi <- function(unused) {
   if (!length(unused)) return(NULL)
-  lines <- lapply(unused, function(x) shiny::tags$p(sprintf(paste0("The column headings of %s carry %d different F ",
-    "numbers (%s), but none of them covers two or more channels, so they were not entered as the batch."),
-    x$file, length(x$f_numbers), paste(x$f_numbers, collapse = ", "))))
+  lines <- lapply(unused, function(x) {
+    why <- if (isTRUE(x$unnumbered)) "but some channel columns carry none" else
+      "but none of them covers two or more channels"
+    shiny::tags$p(sprintf("The column headings of %s carry %d different F numbers (%s), %s, so they were not entered as the batch.",
+      x$file, length(x$f_numbers), paste(x$f_numbers, collapse = ", "), why))
+  })
   shiny::tags$div(class = "alert alert-warning", lines, shiny::tags$p(paste("If your samples were measured in separate",
     "TMT plexes, enter the plex as the batch in Design Matrix, Assign Metadata.")))
 }

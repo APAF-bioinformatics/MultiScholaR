@@ -451,3 +451,14 @@ test_that("decimal commas in a tab- or semicolon-separated table are named as th
     expect_null(protImportRefusalReason(write(separator, "."), "pd_tmt"))
   }
 })
+
+test_that("VAL-1256: the page states why F numbers were not taken as plexes", {
+  single <- ux2Read(ux2File(c(ux2Abundance("F1", "126", "KO_1"), ux2Abundance("F2", "127N", "WT_1"))))
+  expect_match(ux2Html(buildProtImportUnusedPlexUi(single$tmt_unused_plexes)),
+    "but none of them covers two or more channels", fixed = TRUE)
+  mixed <- ux2Read(ux2File(c(ux2Abundance("F1", c("126", "127N"), c("KO_1", "WT_1")), ux2Abundance("F2", "126", "KO_2"),
+    "Abundance.128N_WT_2")))
+  expect_false("Batch" %in% names(mixed$data))
+  expect_match(ux2Html(buildProtImportUnusedPlexUi(mixed$tmt_unused_plexes)),
+    "but some channel columns carry none", fixed = TRUE)
+})

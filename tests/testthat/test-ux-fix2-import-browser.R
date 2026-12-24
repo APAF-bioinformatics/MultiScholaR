@@ -439,3 +439,18 @@ test_that("decimal commas in the app: the card and the refusal give the reason",
   expect_match(shown, "written with a decimal comma", fixed = TRUE)
   expect_no_match(shown, "Required column", fixed = TRUE)
 })
+
+test_that("VAL-1256 in the app: a plex with a single channel keeps its batch through to the model", {
+  skip_if_no_e2e_browser()
+  table <- utils::read.delim(ux2TwoPlexTable(), check.names = FALSE)
+  last <- utils::tail(grep("^Abundance: F2: ", names(table)), 1L)
+  names(table)[[last]] <- sub("F2:", "F3:", names(table)[[last]], fixed = TRUE)
+  run <- ux2Analyse("ux2-single", ux2Write(table, "single-plex-"), empty_batch = FALSE)
+  expect_setequal(run$design$batch, c("F1", "F2", "F3"))
+  expect_identical(sum(run$design$batch == "F3"), 1L)
+  written <- list.files(run$root, pattern = "[.](txt|json|md|tsv|tab|log)$", recursive = TRUE, full.names = TRUE)
+  written <- written[file.size(written) < 2e6]
+  term <- unlist(lapply(written, function(file) grep("[+] *batch|batch_in_model", readLines(file, warn = FALSE), value = TRUE)))
+  expect_gt(length(term), 0L)
+  expect_gt(length(run$tables), 0L)
+})
