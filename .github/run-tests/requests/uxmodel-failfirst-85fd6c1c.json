@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX fix model: the new tests on the base code, fail-first",
+  "label": "uxmodel-failfirst-85fd6c1c",
+  "package_commit": "85fd6c1c6b54ec03544130bd546cc32058748343",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-model.R",
+    "test-e2e-ux-fix-model.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-e2e-ux-fix-model.R": 90
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
