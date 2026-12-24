@@ -3177,7 +3177,7 @@ omicGuiLipidNorm <- function() {
             buildLipidItsdSelectionTable(assay_data = assay_data, lipid_id_col = id_col, annotation_cols = annotation_cols, ...)
         },
         skip_correlation_flags = "before_commit", final_pca = list(preparing_size = 5, error_size = 4),
-        managed_correlation_notify = FALSE)
+        managed_correlation_notify = TRUE)
 }
 
 #' The lipid QC tab (mod_lipid_qc*.R at b423b764). `itsd` holds the inline analysis's entries

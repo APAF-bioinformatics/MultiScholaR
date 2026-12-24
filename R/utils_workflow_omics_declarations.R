@@ -1586,6 +1586,32 @@ omicsPearsonSelectionOperation <- function(binding) {
         })
 }
 
+#' The correlation filter's refusal when no sample would be left: an error, so nothing is changed. It names the highest
+#' correlation found and the slider step at or below it.
+#' @param n The number of samples. @param correlations The pairs' correlations. @param threshold The threshold asked.
+#' @noRd
+omicsCorrelationRefuseEmpty <- function(n, correlations, threshold) {
+    found <- correlations[is.finite(correlations)]
+    skip <- "use 'Skip the correlation filter (keep all samples)'"
+    advice <- if (!length(found)) {
+        sprintf("No correlation between replicates could be computed, so no threshold keeps a sample; %s.", skip)
+    } else if (max(found) < 0) {
+        sprintf("The highest correlation found between replicates is %s, so no threshold keeps a sample; %s.",
+            format(round(max(found), 3)), skip)
+    } else {
+        sprintf("The highest correlation found between replicates is %s: a threshold of %s or lower keeps samples.",
+            format(floor(max(found) * 1000) / 1000), format(floor(max(found) * 20) / 20))
+    }
+    rlang::abort(sprintf("A correlation threshold of %s would remove all %d samples, so nothing was changed. %s",
+        format(threshold), as.integer(n), advice), class = "omics_correlation_empty")
+}
+
+#' Whether an error is that refusal (the worker returns its message only).
+#' @noRd
+omicsCorrelationRefused <- function(error) {
+    inherits(error, "omics_correlation_empty") || grepl("would remove all", conditionMessage(error), fixed = TRUE)
+}
+
 #' The sample-correlation filter under the within-assay rule (KIT-255, VAL-283), shared by the lipidomics and
 #' metabolomics methods. Per assay: the samples whose column holds no finite value are empty and their pairs are not
 #' counted (VAL-242 item (vii)); a counted sample with no pair at or above the threshold fails there, and its column in
@@ -1610,6 +1636,7 @@ omicsCorrelationFilterWithinAssay <- function(theObject, slot, correlations, thr
     by_name <- !is.null(names(correlations)) && all(nzchar(names(correlations))) && !is.null(names(assay_list))
     excluded <- list()
     reached <- list()
+    computed <- numeric()
     for (i in seq_along(assay_list)) {
         assay_name <- names(assay_list)[i]
         table <- if (by_name) correlations[[assay_name]] else if (i <= length(correlations)) correlations[[i]]
@@ -1630,6 +1657,7 @@ omicsCorrelationFilterWithinAssay <- function(theObject, slot, correlations, thr
         correlation <- table$pearson_correlation[counted]
         x <- x[counted]
         y <- y[counted]
+        computed <- c(computed, correlation)
         passing <- !is.na(correlation) & correlation >= threshold
         reached[[assay_name]] <- unique(c(x[passing], y[passing]))
         failing <- intersect(setdiff(unique(c(x, y)), reached[[assay_name]]), here)
@@ -1649,6 +1677,9 @@ omicsCorrelationFilterWithinAssay <- function(theObject, slot, correlations, thr
     present <- as.character(unlist(lapply(assay_list, function(a) intersect(design_samples, colnames(a)))))
     valued <- as.character(unlist(lapply(assay_list, holds)))
     removed <- setdiff(present, valued)
+    if (length(removed) && !length(setdiff(present, removed))) {
+        omicsCorrelationRefuseEmpty(length(unique(present)), computed, threshold)
+    }
     # A removed sample that did not fail in every assay it has a column in (it was empty somewhere, or untested): the notice says
     # why it left (KIT-255, I03); one that failed everywhere is the base's removal and records nothing.
     failed_everywhere <- vapply(removed, function(s) {

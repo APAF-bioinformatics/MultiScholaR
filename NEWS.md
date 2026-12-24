@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Lipidomics, metabolomics and proteomics: a sample correlation threshold that would remove every sample is now refused. Nothing changes, and the page gives the threshold asked, the number of samples and the highest correlation found. In lipidomics a failed correlation step is now shown on the page, not only in the log.
  * Lipidomics and metabolomics, changes results where affected: with internal-standard normalisation, a feature with a blank annotation cell is no longer dropped from the data.
  * DIA: after a precursor rollup made without the Q-value filter, Protein Evidence says that it cannot run and what to do, in place of ending in an error.
  * Lipidomics and metabolomics: the page names the internal standards used in each assay and says when samples were scaled to a single one.

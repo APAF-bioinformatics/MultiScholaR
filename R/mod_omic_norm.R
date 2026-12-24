@@ -808,6 +808,16 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
     # KIT-254: whether this press returned the history to the run's result; a failure after it clears the tab's fields.
     pressed <- new.env(parent = emptyenv())
     pressed$cut <- FALSE
+    # A threshold that would leave no sample changes nothing: the head and the tab's fields as they were at the press.
+    keep <- function() {
+        pressed$snapshot <- manager$.context$snapshot
+    }
+    undo <- function(error) {
+        if (!isTRUE(pressed$cut)) return(invisible(NULL))
+        if (omicsCorrelationRefused(error)) {
+            publishWorkflowStateHead(manager$.context, pressed$snapshot)
+        } else clearOmicNormCorrelation(normData)
+    }
     tryCatch({
         # KIT-194: only the last run's result, or a correlation-step state made from it (7.4).
         assertOmicNormHeadIsResult(binding, manager, normData)
@@ -832,31 +842,35 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
             # action reads what that action left; KIT-194 A02's idiom).
             start <- function() {
                 assertOmicNormHeadIsResult(binding, manager, normData)
+                keep()
                 pressed$cut <- omicNormCorrelationStart(manager, normData, addLog)
             }
             config$norm$correlation$managed(binding, runner, input$ruv_grouping_variable, threshold, workflowData$config_list, finish,
                 function(error) {
-                    if (isTRUE(pressed$cut)) clearOmicNormCorrelation(normData)
+                    undo(error)
                     addLog(paste("ERROR in correlation filtering:", conditionMessage(error)))
                     logger::log_error(paste("Correlation filtering error:", conditionMessage(error)))
                     shiny::removeNotification("corr_working")
                     # D7 (KIT-105 W5): metab's tab also shows the worker's failure.
                     if (isTRUE(config$norm$managed_correlation_notify)) {
-                        shiny::showNotification(paste("Error:", conditionMessage(error)), type = "error")
+                        shiny::showNotification(paste("Error:", conditionMessage(error)), type = "error",
+                            duration = if (omicsCorrelationRefused(error)) 30 else 5)
                     }
                 }, start)
             return(invisible(TRUE))
         }
+        keep()
         pressed$cut <- omicNormCorrelationStart(manager, normData, addLog)
         config$norm$correlation$in_process(binding, manager, input$ruv_grouping_variable, threshold,
             workflowData$config_list, finish)
         invisible(TRUE)
     }, error = function(e) {
-        if (isTRUE(pressed$cut)) clearOmicNormCorrelation(normData)
+        undo(e)
         addLog(paste("ERROR in correlation filtering:", e$message))
         logger::log_error(paste("Correlation filtering error:", e$message))
         shiny::removeNotification("corr_working")
-        shiny::showNotification(paste("Error:", e$message), type = "error")
+        shiny::showNotification(paste("Error:", e$message), type = "error",
+            duration = if (omicsCorrelationRefused(e)) 30 else 5)
         invisible(FALSE)
     })
 }
