@@ -1,0 +1,20 @@
+{
+  "requested_by": "UX G1-35(7) VAL-1254: session test file on the head with the replaced-store release",
+  "label": "ux2-rna-session unit",
+  "package_commit": "57fd5321d60035b6146e1eb9034a0321a4d4c56c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-trx-session.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
