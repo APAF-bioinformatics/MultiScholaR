@@ -1,0 +1,30 @@
+{
+ "requested_by": "ux-fix2 lane qcnorm: re-record dumped frozen values on the repaired commit",
+ "label": "uxfix2-qcnorm-dump3",
+ "package_commit": "ae1795852e1465bad231b0c9853dff272bfed111",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/ux-capture/dump-w1.R",
+   "args": [],
+   "env": {
+    "NOT_CRAN": "true"
+   },
+   "out": "ux-out",
+   "timeout_minutes": 120
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
