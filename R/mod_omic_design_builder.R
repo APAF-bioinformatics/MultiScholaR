@@ -475,7 +475,9 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
                 # The level order the user entered and the runs the user removed (trx).
                 if (record_excluded_runs) {
                     value$group_levels <- group_levels(value$design_matrix, factors())
-                    value$excluded_runs <- removed_samples()
+                    # VAL-1253: a blank or empty sample left the design at this save, so its count column is excluded too.
+                    value$excluded_runs <- union(removed_samples(),
+                        names(settleOmicsSampleRoles(design_matrix(), removed_samples())$removed))
                 }
                 # KIT-359 (D11): every omic's folder records the order the groups were added.
                 value$group_order <- trxDesignGroupLevels(value$design_matrix, factors())
