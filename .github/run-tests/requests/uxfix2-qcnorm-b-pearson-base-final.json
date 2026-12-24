@@ -1,0 +1,25 @@
+{
+ "requested_by": "qcnorm",
+ "label": "ruv-pearson on the base",
+ "package_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-workflow-ruv-pearson-diagnostic.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote",
+  "lobstr"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
