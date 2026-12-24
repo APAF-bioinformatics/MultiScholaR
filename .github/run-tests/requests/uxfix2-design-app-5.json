@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX fix lane design: app run 5 (test mechanics: RUV section on, as in a user app)",
+  "label": "uxfix2-design-app-5",
+  "package_commit": "a18ff894ec424e9d17006701e54ddaa1a9fbd47e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
