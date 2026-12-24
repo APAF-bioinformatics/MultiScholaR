@@ -691,7 +691,7 @@ M.repeat = async () => { // DIA: failed saves, a saved checkpoint, the same step
 };
 M.setuponly = async () => {
   if (omic === 'proteomics' && !process.env.UX_RO) cacheFor(); await start(); const before = L.tree(PROJECTS, 4000);
-  await step('setup', setup); log('page open', await page.has(`${W}setup_import-search_results_typed`)); await page.notes('setup'); shot(`${TAG}-${ROUTE}-setup`);
+  await step('setup', setup).catch((e) => log('setup did not go on', e.message)); log('page open', await page.has(`${W}setup_import-search_results_typed`)); await page.notes('setup'); shot(`${TAG}-${ROUTE}-setup`);
   log('left in the folder', fs.readdirSync(PROJECTS), 'files before', before.length);
 };
 M.refused = async () => { // a new DIA import on a disk without hard links

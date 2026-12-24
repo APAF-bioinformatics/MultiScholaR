@@ -22,6 +22,11 @@ switch ($Group) {
     Go setuponly sharenew lfq @{UX_PROJ='\\localhost\auditshare'}
     Copy-Item -Recurse "$env:UX_WORK\projects\dia" "$env:RUNNER_TEMP\shared\copied\dia"
     Go oncopy sharecopy dia @{UX_PROJ='\\localhost\auditshare\copied'; UX_SHORT='1'; UX_MINUTES='20'} }
+  'r3w' {
+    New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\shared\lfq" | Out-Null; New-SmbShare -Name auditshare -Path "$env:RUNNER_TEMP\shared" -FullAccess Everyone | Out-Null
+    icacls "$env:RUNNER_TEMP\shared" /grant 'Everyone:(OI)(CI)F' | Out-Null
+    Go setuponly sharenew lfq @{UX_PROJ='\\localhost\auditshare'; UX_RO='1'; UX_MINUTES='10'}
+    Get-ChildItem -Force -Recurse "$env:RUNNER_TEMP\shared" | Select-Object FullName | Out-File "$env:UX_OUT\share-left.txt" }
   'r-winst' { $env:UX_MINUTES = '35'; node "$here\install.js" ra }
   'w-integration' { Go integration int integration }
   'w-install' { Go route local dia; Go route first lfq @{UX_SHORT = '1' }; Go reopen reopen lfq; $env:UX_MINUTES = '30'; node "$here\install.js" w13 }
