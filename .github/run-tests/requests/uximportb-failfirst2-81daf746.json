@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX fix2 import-prot round 2: fail-first, final head without the Design page repair (a failure expected)",
+  "label": "uximportb-failfirst2-81daf746",
+  "package_commit": "81daf746b983b978a844b8ca8e99aeadd87d14bd",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-import-browser.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix2-import-browser.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
