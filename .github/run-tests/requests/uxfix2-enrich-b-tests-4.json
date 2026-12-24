@@ -1,0 +1,31 @@
+{
+  "requested_by": "ux-fix2 enrich lane: final check of the files the last correction touches, with R CMD check",
+  "label": "ux-fix2 enrich final",
+  "package_commit": "8d56561063994edf23a9e81032b4319ecb63f63d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-enrich-module.R",
+    "test-module-ci-prot-enrich.R",
+    "test-kit216-prot-session-after-enrichment.R",
+    "test-ux-fix2-enrich.R",
+    "test-kit418-enrichment-background.R",
+    "test-gui-entry-proteomics.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
