@@ -633,6 +633,18 @@ commitOmicImportFeatureTable <- function(workflow_data, payload, config, logInfo
 # The server.
 # ------------------------------------------------------------------------------------------------
 
+#' Show or take away "Reading the file ..." while a file is read. It is drawn by the page's own script, so it is up
+#' before the server starts reading.
+#' @noRd
+omicImportReading <- function(on) {
+    shinyjs::runjs(if (on) {
+        paste0("$('body').append('<div class=\\'omics-reading alert alert-info\\' style=\\'position: fixed; ",
+            "right: 20px; bottom: 20px; z-index: 2000;\\'>Reading the file ...</div>');")
+    } else {
+        "$('.omics-reading').remove();"
+    })
+}
+
 #' The feature-table panel's server (the frame's `server(...)`, inside its moduleServer): the file
 #' inputs and the preview, the column choices, the outputs and the process observer.
 #' @param input,output,session The frame's.
@@ -673,8 +685,8 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             omicsImportPrintable(name))))
     }
     load_preview <- function() {
-        busy <- shiny::showNotification("Reading the file ...", duration = NULL, closeButton = FALSE)
-        on.exit(shiny::removeNotification(busy), add = TRUE)
+        on.exit(omicImportReading(FALSE), add = TRUE)
+        omicImportReading(TRUE)
         shiny::req(local_data$assay1_file)
         path <- local_data$assay1_file
         local_data$assay1_error <- NULL
@@ -706,8 +718,8 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     }
     # KIT-342 (M10): the second assay is read for the check only; the import itself reads the file as before.
     load_second_preview <- function() {
-        busy <- shiny::showNotification("Reading the file ...", duration = NULL, closeButton = FALSE)
-        on.exit(shiny::removeNotification(busy), add = TRUE)
+        on.exit(omicImportReading(FALSE), add = TRUE)
+        omicImportReading(TRUE)
         path <- local_data$assay2_file
         local_data$assay2_error <- NULL
         local_data$assay2_data <- NULL
@@ -845,20 +857,22 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         if (length(added)) intersect(names(local_data$assay1_data), c(chosen, added)) else chosen
     })
     # The boxes are drawn again whenever the table or a column choice changes, and the page's answer to an earlier
-    # drawing can arrive after the next one is made: each drawing is numbered, and only the current one is heard.
+    # drawing can arrive after that: the answer carries the drawing it comes from, and it speaks only for the columns
+    # that drawing offered.
     drawing <- new.env(parent = emptyenv())
-    drawing$number <- 0L
     current_drawing <- function() {
         sent <- shiny::isolate(input$tick_drawing)
-        is.null(sent) || identical(as.character(sent), as.character(drawing$number))
+        is.null(sent) || identical(as.character(sent), drawing$id)
     }
     shiny::observeEvent(input$sample_tick, {
         if (!current_drawing()) return()
-        local_data$unticked <- setdiff(shiny::isolate(candidate_columns()), input$sample_tick)
+        offered <- drawing$columns %||% shiny::isolate(candidate_columns())
+        local_data$unticked <- union(setdiff(local_data$unticked, offered), setdiff(offered, input$sample_tick))
     }, ignoreNULL = FALSE, ignoreInit = TRUE)
     shiny::observeEvent(input$extra_tick, {
         if (!current_drawing()) return()
-        local_data$ticked_extra <- as.character(input$extra_tick)
+        offered <- drawing$extra %||% shiny::isolate(left_out_columns())
+        local_data$ticked_extra <- union(setdiff(local_data$ticked_extra, offered), as.character(input$extra_tick))
     }, ignoreNULL = FALSE, ignoreInit = TRUE)
     # What the boxes on the page say, when they have been drawn.
     boxes_differ <- function() {
@@ -901,11 +915,14 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         pattern <- if (identical(input$vendor_format, "custom")) input$sample_cols_pattern
         unmatched <- isTRUE(nzchar(pattern)) && !any(tryCatch(
             grepl(pattern, names(local_data$assay1_data), ignore.case = TRUE), error = function(e) FALSE))
-        drawing$number <- drawing$number + 1L
+        drawing$columns <- candidates
+        drawing$extra <- added
+        # Named after what is drawn, so the same page is the same text.
+        drawing$id <- substr(rlang::hash(list(local_data$reads, candidates, added)), 1L, 12L)
         shiny::tagList(
             # Sent with the boxes' own values, so the server knows which drawing they come from.
             shiny::div(style = "display: none;",
-                shiny::textInput(session$ns("tick_drawing"), NULL, value = drawing$number)),
+                shiny::textInput(session$ns("tick_drawing"), NULL, value = drawing$id)),
             if (unmatched) shiny::div(class = "alert alert-warning", "No column name matches this pattern."),
             shiny::p(shiny::textOutput(session$ns("sample_count"), inline = TRUE)),
             # `data-read` makes the boxes be drawn again after every read, also when the list itself is the same.
