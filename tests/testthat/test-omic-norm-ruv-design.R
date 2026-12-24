@@ -934,7 +934,7 @@ test_that("(fourth pass item 3) refusals reach the tab's error notice with the k
     # KIT-306 (VAL-498): a refused request leaves the tab unfinished, and the notice ends with the draft sentence.
     expect_identical(notes, paste("Error computing the RUV-III covariates:", refusal,
         paste0("The normalisation is not finished: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
-        "Compute the RUV-III covariates again (with other settings if needed), or choose 'No removal of unwanted variation' at the top of the Normalization tab to go on without the correction.")))
+        "Compute the RUV-III covariates again (with other settings if needed), or choose 'No removal of unwanted variation' at the top of the Normalization tab and press 'Compute RUV-III Covariates' to confirm that you go on without the correction.")))
     notes <- character()
     observe(c(ruvDesignInput(ruv_design = "none"), list(color_variable = NULL, shape_variable = NULL)))
     expect_identical(norm_data$ruv_design_result$design, "none")

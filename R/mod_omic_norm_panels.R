@@ -1243,7 +1243,7 @@ omicNormRuvSingleResult <- function(ns) {
             shiny::h5(if (panel) "What RUV used in this run" else "Optimization Summary"),
             shiny::verbatimTextOutput(ns("ruv_optimization_summary")), shiny::br(),
             shiny::h5(if (panel) "The control search of earlier versions" else "Optimization Results"),
-            shiny::helpText(if (panel) "Results for all tested percentages. This search chose the controls or k only with the earlier-versions option or the Separation rule; otherwise it is reference only."
+            shiny::helpText(if (panel) "Results for all tested percentages. This search chose the controls or k only with the earlier-versions option, or with the Separation rule without your own control list; otherwise it is reference only."
                 else "Detailed results for all tested percentages:"),
             DT::dataTableOutput(ns("ruv_optimization_table")))))
 }

@@ -1,9 +1,9 @@
 {
   "lane": "metab_combined",
-  "source_sha": "a61f3f35d17079c1cf1d12dad7e1ff28daa98e65",
+  "source_sha": "2101822e651bf4582dc9989603515f46d2749cd3",
   "load_mode": "load_all",
   "r_version": "R version 4.6.1 (2026-06-24)",
-  "frozen": "2026-12-21",
+  "frozen": "2026-12-23",
   "steps": {
     "import_refusal": {
       "step": "import_refusal",
@@ -3506,7 +3506,7 @@
         "quality_control": "complete",
         "normalization": "complete",
         "differential_analysis": "complete",
-        "session_summary": "pending"
+        "session_summary": "complete"
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
@@ -3624,7 +3624,7 @@
         "metabolomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "metabolomics_workflow-summary-session_summary": "Workflow args created for: metab_combined \nDescription: KIT-101 entry-point lane \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK], Report generated [OK] \nReport location: <ROOT>/project/metab_combined/results_summary/metabolomics/metabolomics_report_metabolomics_metab_combined.docx",
         "metabolomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
-        "metabolomics_workflow-workflow_progress": "<ui> b7d6e42ad8395c74bb20044b93ec087ed5aa5a34585f4ec81f7a4ff50f666340"
+        "metabolomics_workflow-workflow_progress": "<ui> 3b0866e14dd42bcb2d45967a4d17a62f50d131e251b483036f122f90b5273252"
       },
       "artifacts": {
         "<store entries>": {
@@ -3784,7 +3784,7 @@
         "quality_control": "complete",
         "normalization": "complete",
         "differential_analysis": "complete",
-        "session_summary": "pending"
+        "session_summary": "complete"
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
@@ -3899,11 +3899,11 @@
         "metabolomics_workflow-qc-samples-sample_table": "<req>",
         "metabolomics_workflow-summary-copy_status": "Files copied to publication directory successfully [OK]",
         "metabolomics_workflow-summary-download_report": "<download>",
-        "metabolomics_workflow-summary-export_state_status": "Session state saved to: <ROOT>/project/metab_combined/scripts/metabolomics/session_state_<DATE>.RDS",
+        "metabolomics_workflow-summary-export_state_status": "Session state saved to: <ROOT>/project/metab_combined/scripts/metabolomics/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To reopen this analysis later, use the session file written by 'Export Normalized Data' on the Normalization tab.",
         "metabolomics_workflow-summary-report_ready": "<error> unused arguments (self, name)",
         "metabolomics_workflow-summary-session_summary": "Workflow args created for: metab_combined \nDescription: KIT-101 entry-point lane \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK], Report generated [OK] \nReport location: <ROOT>/project/metab_combined/results_summary/metabolomics/metabolomics_report_metabolomics_metab_combined.docx",
         "metabolomics_workflow-summary-template_status": "[WARNING] The report template is not in your project yet; it will be added when you create the report.",
-        "metabolomics_workflow-workflow_progress": "<ui> b7d6e42ad8395c74bb20044b93ec087ed5aa5a34585f4ec81f7a4ff50f666340"
+        "metabolomics_workflow-workflow_progress": "<ui> 3b0866e14dd42bcb2d45967a4d17a62f50d131e251b483036f122f90b5273252"
       },
       "artifacts": {
         "<store entries>": {

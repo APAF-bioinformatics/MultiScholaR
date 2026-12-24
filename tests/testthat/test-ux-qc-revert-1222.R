@@ -26,10 +26,10 @@ test_that("A1: the Undo button names what its own tab undoes", {
 test_that("A1: the confirmation names and counts every state the undo discards", {
     manager <- uxFakeManager(uxHistory)
     expect_identical(qcUndoConfirmText(manager), paste0("Undo Sample Quality Filter? The table goes back to how it was after ",
-        "Peptide Intensity Filter. A step that is still running is stopped."))
+        "Peptide Intensity Filter."))
     qvalue <- qcUndoConfirmText(manager, function(history) "raw_data_s4")
     expect_identical(qvalue, paste0("This undoes 4 steps (Q-value Filter, Precursor Rollup, Peptide Intensity Filter, ",
-        "Sample Quality Filter). The table goes back to the imported data. A step that is still running is stopped."))
+        "Sample Quality Filter). The table goes back to the imported data."))
     expect_null(qcUndoConfirmText(uxFakeManager("raw_data_s4")))
     # S-2: after normalisation the question counts the normalisation-tab states too
     normalised <- uxFakeManager(c(uxHistory, "imputed", "protein_s4_created", "normalized", "ruv_corrected", "correlation_filtered"))
@@ -37,7 +37,7 @@ test_that("A1: the confirmation names and counts every state the undo discards",
     rollup <- qcUndoConfirmText(normalised, iqRollupRevertTarget)
     expect_match(rollup, "^This undoes 4 steps \\(IQ Protein Rollup, Normalisation, RUV correction, Correlation Filter\\)\\. The table goes back to how it was after Missing Value Imputation\\.")
     expect_identical(qcUndoConfirmText(uxFakeManager(c("raw_data_s4", "mystery", "other")), function(h) "raw_data_s4"),
-        "This undoes 2 steps. The table goes back to the imported data. A step that is still running is stopped.")
+        "This undoes 2 steps. The table goes back to the imported data.")
 })
 
 test_that("S-3: the text after an undo names the step, not the internal state", {

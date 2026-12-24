@@ -1307,7 +1307,7 @@ test_that("runPeptideQvalueRevertStep errors when the raw data state is missing"
 
   expect_error(
     runPeptideQvalueRevertStep(workflowData = workflow_data),
-    "Cannot revert: 'raw_data_s4' state not found in history.",
+    "The imported data is no longer in this session.",
     fixed = TRUE
   )
 })

@@ -188,7 +188,7 @@ runPeptideQvalueRevertStep <- function(workflowData,
                                        logInfoFn = logger::log_info) {
   history <- diaStateHistory(workflowData$state_manager)
   if (!(revertStateName %in% history)) {
-    stop(sprintf("Cannot revert: '%s' state not found in history.", revertStateName))
+    stop("The imported data is no longer in this session.")
   }
 
   revertedS4 <- selectDIAStateReference(workflowData$state_manager, revertStateName)
