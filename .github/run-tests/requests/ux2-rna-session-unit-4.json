@@ -1,0 +1,20 @@
+{
+  "requested_by": "VAL-1254: session test file, instrument fix 3 of 3 (gene columns of the synthetic counts)",
+  "label": "ux2-rna-session unit",
+  "package_commit": "9ca0d24f956ab22cc717e4bf2679ffca48045710",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-trx-session.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
