@@ -806,5 +806,6 @@ test_that("UX G1-24: the advisories are the same whatever factors are shown, on 
     expect_identical(export$results$advisory_association$factor, every$factors)
     record <- buildWorkflowAnalysisRecord(manager, Sys.time())
     analysis <- integrationRecordAnalysisOf(record)
-    expect_identical(analysis$results$advisory_association, NULL)
+    expect_false("advisory_association" %in% names(analysis$integration$results))
+    expect_true("overall_level_group" %in% vapply(analysis$integration$advisories, `[[`, "", "kind"))
 })
