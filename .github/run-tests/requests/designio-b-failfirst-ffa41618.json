@@ -1,0 +1,24 @@
+{
+  "requested_by": "designio-b: fail-first of the saved-folder Design page test on base R code",
+  "label": "designio-b-failfirst-ffa41618",
+  "package_commit": "ffa4161853a62e762992d4f8108841cb4a902c10",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-design-folder.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 20,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
