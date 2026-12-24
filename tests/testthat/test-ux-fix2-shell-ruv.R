@@ -53,9 +53,7 @@ test_that("G5-04: the RUV association table of a metabolomics analysis, both the
   logs <- as.data.frame(driver$get_logs())
   wanted <- grep("ruv|error|refus|warn|normali", logs$message, ignore.case = TRUE, value = TRUE)
   message(paste("UXF7 log |", utils::tail(wanted, 80L), collapse = "\n"))
-  driver$run_js(paste0("(function() { var t = document.querySelector('[id$=\"ruv_design_association_table\"]'); if (!t) return; ",
-    "var chain = []; for (var e = t; e; e = e.parentElement) if (e.classList.contains('tab-pane') && e.id) chain.unshift(e.id); ",
-    "chain.forEach(function(id) { var a = document.querySelector('a[href=\"#' + id + '\"]'); if (a) a.click(); }); })()"))
+  e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "RUV QC", timeout = 60000L)
   Sys.sleep(20)
   shown <- driver$get_js("(function() { var t = document.querySelector('[id$=\"ruv_design_association_table\"] table'); return !!t && t.getClientRects().length > 0; })()")
   message("UXF7 table shown | ", shown, " | ", gsub("\\s+", " ", driver$get_js(
