@@ -1,0 +1,30 @@
+{
+  "requested_by": "UX fix2 import-prot lane: final head, gui-entry proteomics oracles, app runs and the card tests",
+  "label": "uximportprot-final-506561a6",
+  "package_commit": "506561a64abcafdb2ae8676cbfe147c2651bbf03",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-proteomics.R",
+    "test-ux-fix2-import-browser.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-ux-fix2-import-1224.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120,
+    "test-ux-fix2-import-browser.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
