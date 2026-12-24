@@ -97,7 +97,7 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
   on.exit(e2e_stop_driver(second), add = TRUE)
   e2e_with_failure_artifacts(second, labels[["second"]], {
     e2e_switch_workflow_tab(second, "transcriptomics", "de", timeout = timeout)
-    e2e_upload_file(second, h$.e2e_trx("de", "session_archive_standard"), archive)
+    e2e_upload_file(second, h$.e2e_trx("da", "session_archive_standard"), archive)
     e2e_wait_for_idle(second, timeout = timeout)
     e2e_click_testid(second, "trx-da-load-session", timeout = timeout)
     e2e_wait_for_step_status(second, "transcriptomics", "normalization", "complete", timeout = timeout)
