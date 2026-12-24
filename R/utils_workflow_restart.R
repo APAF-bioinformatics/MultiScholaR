@@ -225,7 +225,8 @@ installForeignDesignGuard <- function(input, session, workflowData, experimentPa
         pending <<- proceed
         showModal(shiny::modalDialog(title = "Import data from another project?",
             sprintf(paste("The folder %s is not in the open project. It holds saved data, a design and settings, which",
-                "replace those of the open project. Files already saved stay in the project folder."), importPath),
+                "replace those of the open project. Files already saved stay in the project folder, but the import and the later",
+                "steps replace files of the same name: copy the folder first to keep them."), importPath),
             easyClose = FALSE, footer = shiny::tagList(shiny::modalButton("Keep the current analysis"),
                 shiny::actionButton(session$ns("foreign_design_confirm"), "Import from this folder", class = "btn-warning"))))
         invisible(NULL)

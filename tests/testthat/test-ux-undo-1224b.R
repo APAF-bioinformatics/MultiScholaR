@@ -269,3 +269,13 @@ test_that("G3-01: every Quality Control state that can be undone names a sub-tab
         "qc_complete"), paste, sep = "_")), "trx_expression_filtered")
     expect_setequal(setdiff(c(omicQcStateTabs(peptide, "proteomics"), omicQcStateTabs(states)), named), character())
 })
+
+test_that("audit low: both import questions say that files of the same name are replaced", {
+    expect_match(omicReimportTexts()$body, "replace files of the same name", fixed = TRUE)
+    shown <- NULL
+    guard <- installForeignDesignGuard(list(), list(ns = identity), list(), list(), observeEventFn = function(...) NULL,
+        showModal = function(ui) shown <<- paste(as.character(ui), collapse = ""))
+    testthat::local_mocked_bindings(omicDesignFolderIsForeign = function(...) TRUE)
+    guard("/elsewhere", function() stop("imported without asking"))
+    expect_match(shown, "replace files of the same name: copy the folder first", fixed = TRUE)
+})
