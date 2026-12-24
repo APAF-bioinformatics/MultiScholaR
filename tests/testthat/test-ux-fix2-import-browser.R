@@ -1,0 +1,244 @@
+# UX review round two, proteomics import repairs, in the real app (G1-08, G1-09, G1-31, G2-08, G2-15, G3-11, G3-40).
+# Made-up files. Lines that start "UX2|" are what the page and the files on disk said, for the report.
+
+ux2Say <- function(...) cat("UX2|", sprintf(...), "\n", sep = "")
+
+ux2Text <- function(driver, id) {
+  value <- driver$get_js(sprintf("(document.getElementById('%s') || {}).innerText || ''", id))
+  gsub("[[:space:]]+", " ", paste(value, collapse = " "))
+}
+
+# The TMT fixture's ten channels as two plexes; in plex F2 every other protein is three times as high.
+ux2TwoPlexTable <- function() {
+  table <- utils::read.delim(testthat::test_path("..", "testdata", "e2e", "prot_tmt_pd", "pd_tmt_peptides.tsv"),
+    check.names = FALSE)
+  columns <- grep("^Abundance: ", names(table))
+  second <- columns[c(4, 5, 8, 9, 10)]
+  for (column in second) {
+    odd <- seq(1, nrow(table), by = 2)
+    table[[column]][odd] <- table[[column]][odd] * 3
+  }
+  names(table)[second] <- sub("^Abundance: F1: [^,]+", "", names(table)[second])
+  names(table)[second] <- paste0("Abundance: F2: ", c("126", "127N", "127C", "128N", "128C"), names(table)[second])
+  path <- tempfile("two-plex-", fileext = ".txt")
+  utils::write.table(table, path, sep = "\t", row.names = FALSE, quote = FALSE)
+  path
+}
+
+ux2Import <- function(driver, search, format = "auto", fasta) {
+  id <- function(x) e2e_input_id("proteomics", "import", x)
+  e2e_upload_file(driver, id("search_results_standard"), search)
+  e2e_upload_file(driver, id("fasta_file_standard"), fasta)
+  e2e_set_input(driver, id("format_override"), format)
+  e2e_wait_for_idle(driver, timeout = 60000L)
+}
+
+ux2Press <- function(driver) {
+  e2e_click_process_import(driver, "proteomics")
+  e2e_wait_for_idle(driver, timeout = 120000L)
+  Sys.sleep(2)
+  e2e_wait_for_idle(driver, timeout = 120000L)
+}
+
+ux2Start <- function(case_id, omic = "proteomics", env = parent.frame()) {
+  root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 60000L,
+    load_timeout = 180000L)
+  withr::defer(e2e_stop_driver(driver), envir = env)
+  e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
+  e2e_select_omics(driver, omic, timeout = 60000L)
+  e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+  list(driver = driver, root = root, case_id = case_id)
+}
+
+ux2DaTables <- function(root) {
+  files <- list.files(root, pattern = "\\.(tsv|csv|tab)$", recursive = TRUE, full.names = TRUE)
+  files <- sort(files[grepl("de_|da_|differential", basename(files), ignore.case = TRUE)])
+  out <- list()
+  for (file in files) {
+    table <- tryCatch(utils::read.delim(file, check.names = FALSE), error = function(e) NULL)
+    q <- grep("^(fdr_qvalue|q\\.mod|adj\\.P\\.Val|fdr_value)", names(table), value = TRUE)
+    if (!length(q) || !nrow(table)) next
+    values <- table[vapply(table, is.double, logical(1))]
+    values <- values[do.call(order, unname(values)), , drop = FALSE]
+    rownames(values) <- NULL
+    out[[basename(file)]] <- list(rows = nrow(table), significant = sum(table[[q[[1L]]]] < 0.05, na.rm = TRUE),
+      hash = rlang::hash(lapply(values, signif, 8)))
+  }
+  out
+}
+
+# Import, design, quality control, normalisation and differential analysis with the page's defaults.
+ux2Analyse <- function(case_id, table, empty_batch, env = parent.frame()) {
+  lane <- read_e2e_manifest()$prot_tmt
+  fasta <- normalizePath(testthat::test_path("..", "testdata", "e2e", "prot_tmt_pd", "proteins.fasta"))
+  session <- ux2Start(case_id, env = env)
+  driver <- session$driver
+  paths <- e2e_proteomics_project_paths(session$root, case_id)
+  guiEntryInstallUniprotCache(paths)
+  ux2Import(driver, table, "auto", fasta)
+  ux2Say("%s card: %s", case_id, ux2Text(driver, e2e_input_id("proteomics", "import", "format_detection")))
+  ux2Say("%s options: %s", case_id, ux2Text(driver, e2e_input_id("proteomics", "import", "format_specific_options")))
+  ux2Press(driver)
+  e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 120000L)
+  ux2Say("%s summary: %s", case_id, ux2Text(driver, e2e_input_id("proteomics", "import", "data_summary")))
+
+  builder <- function(x) e2e_input_id("proteomics", "design", paste0("builder-", x))
+  if (empty_batch) {
+    e2e_switch_workflow_tab(driver, "proteomics", "design_matrix")
+    e2e_wait_for_selector(driver, "prot-tab-design", timeout = 60000L)
+    e2e_set_input_and_idle(driver, builder("main_tabs"), "Assign Metadata", timeout = 60000L)
+    runs <- e2e_selectize_option_values(driver, builder("selected_runs"), timeout = 60000L)
+    e2e_set_selectize_values(driver, builder("selected_runs"), runs, timeout = 60000L)
+    e2e_set_input_and_idle(driver, builder("batch_value"), "", timeout = 60000L)
+    e2e_click_input_id(driver, builder("assign_batch"), timeout = 60000L)
+    e2e_wait_for_idle(driver, timeout = 60000L)
+  }
+  e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)
+  e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 120000L)
+  design <- utils::read.delim(file.path(paths$source_dir, "design_matrix.tab"), check.names = FALSE)
+  ux2Say("%s design_matrix.tab batch: %s", case_id, paste(design$Run, design$batch %||% "", sep = "=", collapse = ", "))
+
+  e2e_wait_for_step_status(driver, "proteomics", "quality_control", "pending", timeout = 120000L)
+  e2e_run_prot_protein_qc(driver, timeout = 120000L)
+  e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 120000L)
+  e2e_switch_workflow_tab(driver, "proteomics", "normalization")
+  e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = 60000L)
+  e2e_wait_for_idle(driver, timeout = 60000L)
+  ux2Say("%s default ruv option: %s", case_id,
+    paste(driver$get_value(input = e2e_input_id("proteomics", "norm", "ruv_mode")), collapse = ","))
+  e2e_click_testid(driver, "prot-norm-run", timeout = 120000L)
+  e2e_wait_for_idle(driver, timeout = 240000L)
+  e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "norm", "norm_qc_tabs"), "Correlation Filtering",
+    timeout = 240000L)
+  e2e_click_input_id(driver, e2e_input_id("proteomics", "norm", "skip_correlation_filter"), timeout = 240000L)
+  e2e_click_norm_export(driver, "proteomics")
+  e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 240000L)
+  e2e_run_prot_da(driver, timeout = 240000L)
+  e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 240000L)
+  for (entry in names(tables <- ux2DaTables(session$root))) {
+    ux2Say("%s DA %s rows=%d significant=%d hash=%s", case_id, entry, tables[[entry]]$rows,
+      tables[[entry]]$significant, tables[[entry]]$hash)
+  }
+  c(session, list(paths = paths, fasta = fasta, design = design, tables = tables))
+}
+
+test_that("G1-08 and G2-08 in the app: two plexes, then imports that fail leave the finished analysis", {
+  skip_if_no_e2e_browser()
+  table <- ux2TwoPlexTable()
+  run <- ux2Analyse("ux2-keep", table, empty_batch = FALSE)
+  driver <- run$driver
+  expect_setequal(run$design$batch, c("F1", "F2"))
+  status <- e2e_input_id("proteomics", "import", "import_status")
+  summary <- e2e_input_id("proteomics", "import", "data_summary")
+  expect_match(ux2Text(driver, summary), "This file holds 2 TMT plexes (F1, F2)", fixed = TRUE)
+
+  files <- list.files(run$paths$source_dir, recursive = FALSE, full.names = TRUE)
+  files <- files[!dir.exists(files) & !grepl("log", basename(files), ignore.case = TRUE)]
+  before <- tools::md5sum(files)
+  summary_before <- ux2Text(driver, summary)
+  steps <- c("setup_import", "design_matrix", "quality_control", "normalization", "differential_expression")
+  statuses <- function() vapply(steps, function(step) {
+    e2e_wait_for_idle(driver, timeout = 60000L)
+    tryCatch({
+      e2e_wait_for_step_status(driver, "proteomics", step, "complete", timeout = 5000L)
+      "complete"
+    }, error = function(e) "not complete")
+  }, character(1))
+
+  text_file <- function(lines, ext = ".txt") {
+    path <- tempfile("wrong-", fileext = ext)
+    writeLines(lines, path)
+    path
+  }
+  wrong <- list(
+    peptide = list(file = text_file(c("Protein ID\tS1 Intensity\tS2 Intensity", "P1\t1\t2", "P1\t3\t4"), ".tsv"),
+      format = "fragpipe", expect = "combined_protein.tsv"),
+    channel = list(file = text_file(c("Accession\tAbundance: F1: 126, A\tAbundance: F1: 129-X, B", "P1\t1\t2")),
+      format = "pd_tmt", expect = "'Abundance: F1: 129-X, B'"),
+    text = list(file = text_file(c("just some text", "and more")), format = "maxquant",
+      expect = "The new file was not imported"))
+  for (name in names(wrong)) {
+    e2e_switch_workflow_tab(driver, "proteomics", "setup_import")
+    ux2Import(driver, wrong[[name]]$file, wrong[[name]]$format, run$fasta)
+    ux2Say("after DA, %s card: %s", name, ux2Text(driver, e2e_input_id("proteomics", "import", "format_detection")))
+    ux2Press(driver)
+    shown <- ux2Text(driver, status)
+    ux2Say("after DA, %s status: %s", name, shown)
+    expect_match(shown, wrong[[name]]$expect, fixed = TRUE)
+    expect_match(shown, "Your earlier import is unchanged.", fixed = TRUE)
+    after <- statuses()
+    ux2Say("after DA, %s steps: %s", name, paste(steps, after, sep = "=", collapse = ", "))
+    expect_identical(unname(after), rep("complete", length(steps)))
+    expect_identical(ux2Text(driver, summary), summary_before)
+    expect_identical(tools::md5sum(files), before)
+  }
+  e2e_set_input(driver, e2e_input_id("proteomics", "import", "taxon_id"), -1)
+  ux2Press(driver)
+  ux2Say("taxon -1 status: %s", ux2Text(driver, status))
+  expect_match(ux2Text(driver, status), "Taxonomy ID -1 is not an NCBI taxonomy number", fixed = TRUE)
+  e2e_switch_workflow_tab(driver, "proteomics", "design_matrix")
+  e2e_wait_for_idle(driver, timeout = 60000L)
+  page <- ux2Text(driver, "shiny-tab-proteomics")
+  expect_false(grepl("Please complete the 'Setup & Import' step first", page, fixed = TRUE))
+  # The analysis still runs on the kept data.
+  e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
+  e2e_click_da_run(driver, "proteomics")
+  e2e_wait_for_idle(driver, timeout = 240000L)
+  again <- ux2DaTables(run$root)
+  expect_identical(again, run$tables)
+
+  e2e_switch_workflow_tab(driver, "proteomics", "enrichment_analysis")
+  e2e_wait_for_idle(driver, timeout = 60000L)
+  enrich <- e2e_input_id("proteomics", "enrichment", "organism_taxid")
+  tryCatch({
+    enrich <- driver$get_js("(Array.from(document.querySelectorAll('input[id$=organism_taxid]'))[0] || {}).id")
+    e2e_set_input_and_idle(driver, enrich, "999999", timeout = 60000L)
+    ux2Say("enrichment page: %s", ux2Text(driver, sub("organism_taxid$", "analysis_method_display", enrich)))
+    ux2Say("enrichment taxon column: %s", gsub("[[:space:]]+", " ", driver$get_js(sprintf(
+      "document.getElementById('%s').closest('.col-sm-3').innerText", enrich))))
+  }, error = function(e) ux2Say("enrichment page not read: %s", conditionMessage(e)))
+})
+
+test_that("G1-08 in the app: an emptied batch is out of the model", {
+  skip_if_no_e2e_browser()
+  run <- ux2Analyse("ux2-empty", ux2TwoPlexTable(), empty_batch = TRUE)
+  expect_true(all(is.na(run$design$batch) | !nzchar(run$design$batch)))
+})
+
+test_that("G1-31 and G3-11 in the app: MaxQuant without LFQ columns", {
+  skip_if_no_e2e_browser()
+  fixture <- testthat::test_path("..", "testdata", "e2e", "prot_lfq_maxquant")
+  table <- utils::read.delim(file.path(fixture, "proteinGroups.txt"), check.names = FALSE)
+  names(table) <- sub("^LFQ\\.intensity\\.", "Intensity.", names(table))
+  dir <- tempfile("mq-")
+  dir.create(dir)
+  utils::write.table(table, file.path(dir, "proteinGroups.txt"), sep = "\t", row.names = FALSE, quote = FALSE)
+  session <- ux2Start("ux2-mq")
+  driver <- session$driver
+  guiEntryInstallUniprotCache(e2e_proteomics_project_paths(session$root, session$case_id))
+  ux2Import(driver, file.path(dir, "proteinGroups.txt"), "auto", normalizePath(file.path(fixture, "proteins.fasta")))
+  card <- ux2Text(driver, e2e_input_id("proteomics", "import", "format_detection"))
+  ux2Say("maxquant card: %s", card)
+  expect_match(card, "This file looks like a MaxQuant proteinGroups table", fixed = TRUE)
+  ux2Press(driver)
+  summary <- ux2Text(driver, e2e_input_id("proteomics", "import", "data_summary"))
+  ux2Say("maxquant summary: %s", summary)
+  expect_match(summary, "Your file has no LFQ intensity columns", fixed = TRUE)
+})
+
+test_that("G3-11 in the app: the count table card", {
+  skip_if_no_e2e_browser()
+  session <- ux2Start("ux2-trx", omic = "transcriptomics")
+  driver <- session$driver
+  file_input <- driver$get_js(
+    "(Array.from(document.querySelectorAll('input[type=file][id^=transcriptomics]'))[0] || {}).id")
+  e2e_upload_file(driver, file_input,
+    normalizePath(testthat::test_path("..", "testdata", "e2e", "trx_screen", "counts.tsv")))
+  e2e_wait_for_idle(driver, timeout = 60000L)
+  Sys.sleep(2)
+  card <- ux2Text(driver, sub("[^-]*$", "format_detection_status", file_input))
+  ux2Say("count table card: %s", card)
+  expect_match(card, "Read as:", fixed = TRUE)
+})
