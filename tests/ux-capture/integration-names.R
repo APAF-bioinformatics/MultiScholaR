@@ -32,6 +32,7 @@ accent <- function(project) for (omic in e$intRecOmics) {
   writeIntegrationInput(dir, manifest, samples, lapply(input$views, function(v) greek(v$matrix)),
     lapply(input$views, function(v) greek(v$features)))
 }
+environment(accent) <- e
 journey <- function(label, rename) tryCatch(local({
   project <- e$intRecProject(pairs = TRUE)
   if (rename) accent(project)
