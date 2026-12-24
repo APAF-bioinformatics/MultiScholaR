@@ -1,0 +1,27 @@
+{
+ "requested_by": "Merged reports head plus the report page probe file: proteomics report pages printed from the app",
+ "label": "uxfix2-reports-audit-app3",
+ "package_commit": "6ba02378583277b5a341b04af1b6e9f76a6e7ff1",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-report-probe.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-e2e-ux-report-probe.R": 90,
+  "test-e2e-trx-journey.R": 60
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
