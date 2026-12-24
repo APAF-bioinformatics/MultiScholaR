@@ -1126,13 +1126,18 @@ dispatchProtNormCorrelation <- function(runner, workflowData, normData, experime
   })), done = function() if (isTRUE(held$rebuild) && is.function(composite)) composite(stopped), failed = stopped)
   # KIT-257 (VAL-250): the earlier results table (either name) goes before the selection commits; a threshold that would
   # leave no sample is refused first.
-  select <- function() runner$run(function() shiny::isolate({
-    withDIAStateScope(manager, function() diaCorrelationAssertSamples(manager, held$source, held$pairs$value, threshold))
-    remove()
-    list(protNormManagedAction(entry$selection,
+  # A refusal is told here, once: this runs as the pairs are delivered, where an error would also be reported as the step's.
+  select <- function() {
+    error <- tryCatch(shiny::isolate({
+      withDIAStateScope(manager, function() diaCorrelationAssertSamples(manager, held$source, held$pairs$value, threshold))
+      remove()
+      NULL
+    }), error = function(e) e)
+    if (!is.null(error)) return(stopped(error))
+    runner$run(list(protNormManagedAction(entry$selection,
       list(pairs = held$pairs$reference$entity_id, threshold = threshold), held$source, "correlation_filtered",
-      function(result) held$final <- result$value))
-  }), done = figures, failed = stopped)
+      function(result) held$final <- result$value)), done = figures, failed = stopped)
+  }
   # GUI audit A111-01: the gate and the source are read when the pairs start, so a click that waited behind a
   # normalisation re-run runs on that re-run's final, as in process. The step's observer does not depend on the reads.
   runner$run(function() shiny::isolate({
