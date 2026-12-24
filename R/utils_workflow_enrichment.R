@@ -1356,8 +1356,9 @@ archiveEarlierEnrichmentFiles <- function(pathway_dir, results, comparisons = ch
         if (!length(list.files(parent, all.files = TRUE, no.. = TRUE))) unlink(parent, recursive = TRUE)
     }
     if (!all(moved)) {
-        cli::cli_warn(paste("Files of an earlier enrichment run could not be moved and are still in {pathway_dir}:",
-            "{.val {earlier[!moved]}}"), class = "workflow_enrichment_earlier_files")
+        cli::cli_warn(c(paste("Files of an earlier enrichment run could not be moved and are still in {pathway_dir}:",
+            "{.val {earlier[!moved]}}"), if (any(moved)) "The others were moved to {folder}."),
+            class = "workflow_enrichment_earlier_files") # DRAFT
     }
     if (any(moved)) folder
 }
@@ -1812,7 +1813,7 @@ replayWorkflowEnrichmentStep <- function(manager, step, parameters, manifest, co
         # KIT-203 (OD6): a record made before the rule, or with the q-value, replays with the q-value.
         significance_rule = parameters$significance_rule %||% "qvalue")
     # G1-18: only a step made before could record a negative cutoff; it replays as it was computed then, and says so.
-    if (isTRUE(min(parameters$up_cutoff, parameters$down_cutoff) < 0)) {
+    if (isTRUE(any(c(parameters$up_cutoff, parameters$down_cutoff) < 0))) {
         marker <- workflowReplayRuleMarkers$enrichment_cutoff_sign
         withr::local_options(stats::setNames(list(marker$earlier), marker$option))
         cli::cli_warn(paste("Replayed step {.val {step$state}} was recorded with a negative fold-change cutoff, which new",

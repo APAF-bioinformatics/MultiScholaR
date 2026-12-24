@@ -105,7 +105,7 @@ perform_enrichment <- function(data_subset,
       message(sprintf("      gost custom_bg: %d background IDs", length(custom_bg)))
       message(sprintf("      gost exclude_iea: %s", exclude_iea))
       
-      reply_has_result <- TRUE
+      reply_has_result <- FALSE # set only by a reply that holds a result
       gost <- gprofilerGostNotingReply(function(has_result) reply_has_result <<- has_result)
       result <- gost(
         query = protein_ids,
@@ -166,11 +166,14 @@ perform_enrichment <- function(data_subset,
 gprofilerGostNotingReply <- function(note) {
   ask <- gprofiler2::gost
   request <- get0("gprofiler_request", envir = environment(ask), mode = "function")
-  if (is.null(request)) return(ask)
+  if (is.null(request)) {
+    note(TRUE) # the reply cannot be looked at: `gost`'s NULL is taken as "no terms"
+    return(ask)
+  }
   own <- new.env(parent = environment(ask))
   own$gprofiler_request <- function(...) {
     reply <- request(...)
-    note("result" %in% names(reply))
+    note(is.list(reply) && !is.null(reply[["result"]])) # an empty list of terms is a result; null is not
     reply
   }
   environment(ask) <- own

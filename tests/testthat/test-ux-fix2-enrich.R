@@ -448,3 +448,55 @@ test_that("the download before any differential analysis has a proper name", {
       "Enrichment_results_no_run_2026-01-02.zip")
   }
 })
+
+# --- The second audit's corrections ---------------------------------------------------------------------------------
+
+test_that("M1: a data-version reply without a version, or a null result, is no answer", {
+  skip_if_not_installed("gprofiler2")
+  calls <- 0L
+  version <- list(message = "maintenance")
+  testthat::local_mocked_bindings(get_version_info = function(...) version,
+    gprofiler_request = function(url, payload) {
+      calls <<- calls + 1L
+      list(result = NULL, message = "maintenance")
+    }, .package = "gprofiler2")
+  ask <- function() {
+    calls <<- 0L
+    failed <- FALSE
+    value <- suppressMessages(withCallingHandlers(perform_enrichment(data.frame(id = c("A", "B")), species = "hsapiens",
+      threshold = 0.05, sources = "GO:BP", domain_scope = "custom", custom_bg = c("A", "B", "C"), max_retries = 2,
+      wait_time = 0, protein_id_column = "id"), multischolar_enrichment_service_failure = function(c) failed <<- TRUE))
+    list(value = value, calls = calls, failed = failed)
+  }
+  # No version: the list is never sent.
+  expect_identical(ask(), list(value = NULL, calls = 0L, failed = TRUE))
+  version <- list(gprofiler_version = "e111_eg58_p18")
+  expect_identical(ask(), list(value = NULL, calls = 2L, failed = TRUE))
+})
+
+test_that("N1: when only some files move, the warning names the folder the others went to", {
+  root <- withr::local_tempdir()
+  pathway <- file.path(root, "pathway_enrichment")
+  dir.create(pathway)
+  files <- c("B_vs_A_up_enrichment_results.tsv", "B_vs_A_down_enrichment_results.tsv")
+  for (file in files) writeLines("x", file.path(pathway, file))
+  # The down file cannot be moved: the function sees its own `file.rename`.
+  archive <- archiveEarlierEnrichmentFiles
+  own <- new.env(parent = environment(archive))
+  own$file.rename <- function(from, to) if (grepl("_up_", from)) base::file.rename(from, to) else FALSE
+  environment(archive) <- own
+  said <- tryCatch(archive(pathway, methods::new("EnrichmentResults"), "B_vs_A"),
+    workflow_enrichment_earlier_files = conditionMessage)
+  expect_match(said, "The others were moved to", fixed = TRUE)
+  expect_match(said, "pathway_enrichment_earlier_runs", fixed = TRUE)
+})
+
+test_that("N2: a download without a run does not say there were no terms to save", {
+  written <- NULL
+  writeProtEnrichResultsDownloadArchive(file = tempfile(), selectedContrast = "",
+    methodInfo = list(method = "clusterprofiler", species_name = "s"), organismTaxid = "1", upCutoff = 0,
+    downCutoff = 0, qCutoff = 0.05, writeLinesFn = function(text, path) written <<- text,
+    zipFn = function(zipfile, files, flags) NULL, notRunNote = "No enrichment analysis has finished.")
+  expect_match(written, "* No result files.", fixed = TRUE)
+  expect_no_match(written, "there are no terms to save", fixed = TRUE)
+})
