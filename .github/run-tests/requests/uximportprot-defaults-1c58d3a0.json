@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX fix2 import-prot lane: TMT app runs with the real RUV defaults (head tree), old and new results",
+  "label": "uximportprot-defaults-1c58d3a0",
+  "package_commit": "1c58d3a0a2914e5988e7c6ab07db2ca261b48c6d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-import-browser.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix2-import-browser.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
