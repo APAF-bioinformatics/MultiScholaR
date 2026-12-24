@@ -67,7 +67,10 @@ protEnrichGprofilerScreenTable <- function(table) {
 #' A setting as the run used it, never rounded (G3-37).
 #' @noRd
 protEnrichValue <- function(value) {
-  if (is.null(value)) "" else format(value, digits = 15, trim = TRUE, scientific = FALSE)
+  if (is.null(value)) return("")
+  # Very large and very small numbers in powers of ten, not as hundreds of digits.
+  size <- suppressWarnings(abs(as.numeric(value)))
+  format(value, digits = 15, trim = TRUE, scientific = isTRUE(size >= 1e15 || (size > 0 && size < 1e-10)))
 }
 
 #' The g:Profiler correction's line of the status and of the download summary (G3-37); NULL on the clusterProfiler route,
@@ -88,7 +91,7 @@ protEnrichSignificantLines <- function(counts, notes, directions = c("up", "down
     if (!is.na(notes[direction])) return(notes[[direction]])
     list_name <- c(up = "Up list", down = "Down list")[[direction]]
     found <- counts[[direction]]
-    if (is.null(found)) return(sprintf("%s: 0 terms significant.", list_name))
+    if (is.null(found)) return(sprintf("%s: the run returned no terms for this list.", list_name))
     sprintf("%s: %d of %d terms significant.", list_name, found[["significant"]], found[["tested"]])
   }, character(1), USE.NAMES = FALSE)
 }
