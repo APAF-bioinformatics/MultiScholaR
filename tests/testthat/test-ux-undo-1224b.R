@@ -2,7 +2,7 @@
 # Undo button under the history and the refusals' names (G3-02), limpa's next step (G3-19), two untrue sentences, and the
 # question before another project's saved folder.
 
-test_that("G3-01: the pages of the undone steps are emptied and their modules told", {
+test_that("G3-01: the pages of the undone steps are hidden until drawn again and their modules told", {
     for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) {
         ran <- NULL
         testthat::local_mocked_bindings(runjs = function(code) ran <<- code, .package = "shinyjs")
