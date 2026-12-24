@@ -241,7 +241,7 @@ test_that("round 2: a left-out channel does not change the plexes, and a plex wi
   result <- suppressWarnings(suppressMessages(importProteomeDiscovererTMTData(path, unread_channels = "drop")))
   batches <- unique(result$data[c("Run", "Batch")])
   expect_identical(batches$Batch, c("F1", "F1", "F2"))
-  expect_match(ux2Html(buildProtImportTmtPlexUi(result$tmt_plexes)), "only one channel of this plex was read", fixed = TRUE)
+  expect_match(ux2Html(buildProtImportTmtPlexUi(result$tmt_plexes)), "(1 channel):", fixed = TRUE)
   seen <- inspectPdTmtChannels(path)
   expect_match(seen$single_channel_plexes, "Only 1 channel of plex F2", fixed = TRUE)
   expect_identical(seen$columns[[1L]]$rows_with_values, 4L)
@@ -461,4 +461,83 @@ test_that("VAL-1256: the page states why F numbers were not taken as plexes", {
   expect_false("Batch" %in% names(mixed$data))
   expect_match(ux2Html(buildProtImportUnusedPlexUi(mixed$tmt_unused_plexes)),
     "but some channel columns carry none", fixed = TRUE)
+})
+
+test_that("re-audit: the question is asked when only some F numbers repeat", {
+  channels <- c("126", "127N")
+  a <- c("K1", "W1")
+  plex <- function(f, names = a, channel = channels) ux2Abundance(f, channel, names)
+  cases <- list(
+    "two fractions of one plex and another plex" = c(plex("F1"), plex("F2"), plex("F3", c("K2", "W2"))),
+    "one extra channel in F1" = c(plex("F1", c(a, "X"), c(channels, "128N")), plex("F2")),
+    "a column without an F number" = c(plex("F1"), plex("F2"), "Abundance.131N_Y"))
+  for (name in names(cases)) {
+    path <- ux2File(cases[[name]])
+    seen <- inspectPdTmtChannels(path)
+    expect_identical(seen$repeated_plexes, c("F1", "F2"), info = name)
+    expect_error(ux2Read(path), class = "prot_import_tmt_repeated_names", label = name)
+    result <- suppressMessages(importProteomeDiscovererTMTData(path, repeated_plexes = "different_samples"))
+    expect_length(unique(result$data$Run), length(cases[[name]]))
+  }
+  # A pool in real plexes is not asked about.
+  expect_null(inspectPdTmtChannels(ux2File(c(plex("F1", c("Pool", "K1")), plex("F2", c("Pool", "K2"))))))
+  # "Keep" beside an unnamed column without an F number reads the file.
+  path <- ux2File(c(plex("F1"), plex("F2"), "Abundance: 131N"))
+  kept <- suppressWarnings(suppressMessages(importProteomeDiscovererTMTData(path, unread_channels = "keep_unnamed",
+    repeated_plexes = "different_samples")))
+  expect_length(unique(kept$data$Run), 5L)
+  expect_false("Batch" %in% names(kept$data))
+})
+
+test_that("re-audit: the nits of the TMT messages", {
+  result <- ux2Read(ux2File(c(ux2Abundance("F1", c("126", "127N"), c("K1", "W1")), ux2Abundance("F2", "126", "K2"))))
+  html <- ux2Html(buildProtImportTmtPlexUi(result$tmt_plexes))
+  expect_match(html, "(1 channel):", fixed = TRUE)
+  expect_no_match(html, "only one channel", fixed = TRUE)
+  path <- withr::local_tempfile(fileext = ".txt")
+  writeLines(c("Description\tAbundance: F1: 126, K1", "a\t104,50"), path)
+  expect_match(pdTmtDecimalCommaText(path), "written with a decimal comma", fixed = TRUE)
+  expect_match(pdTmtDecimalCommaText(path), "also has no 'Accession'", fixed = TRUE)
+  dir <- withr::local_tempdir()
+  file.copy(ux2File(c("Abundance: F1: 126", "Abundance: F1: 127N")), file.path(dir, "plate.csv"))
+  zip <- withr::local_tempfile(fileext = ".zip")
+  withr::with_dir(dir, utils::zip(zip, "plate.csv", flags = "-q"))
+  message <- conditionMessage(tryCatch(ux2Read(zip), error = identity))
+  expect_match(message, "plate.csv", fixed = TRUE)
+  expect_no_match(message, "In index", fixed = TRUE)
+})
+
+test_that("re-audit: the Design page is left as it is while the organism window is open", {
+  built <- 0L
+  table <- "first"
+  window <- FALSE
+  owner <- structure(list(.context = new.env()), class = "DIAStateAdapter")
+  register <- registerProtDesignInitialStateSyncObserver
+  environment(register) <- list2env(list(getDIAActiveManager = function() owner,
+    withDIAStateScope = function(manager, fn) fn(), getDIAReactiveReference = function(x) x()),
+    parent = environment(register))
+  session <- list(userData = list2env(list(prot_organism_window = function() window)))
+  register(input = list(), session = session, initialState = function() list(design_matrix = data.frame(Run = "a")),
+    dataTbl = function() table, designMatrix = function(x) built <<- built + 1L, dataClnReactive = function(x) NULL,
+    groups = function(x) NULL, factors = function(x) NULL, contrasts = function(x) NULL,
+    removedSamples = function(x) NULL, observeFn = function(x) {
+      body <- substitute(x)
+      where <- parent.frame()
+      run <<- function() eval(body, where)
+    }, bindEventFn = function(x, ...) x, updateSelectizeInputFn = function(...) NULL,
+    updateTextInputFn = function(...) NULL, logInfoFn = function(...) NULL)
+  run()
+  table <- "new"
+  window <- TRUE
+  run()
+  expect_identical(built, 1L)
+  # Cancel: the first table again, and nothing is built.
+  table <- "first"
+  window <- FALSE
+  run()
+  expect_identical(built, 1L)
+  # Confirm: the new table is built.
+  table <- "new"
+  run()
+  expect_identical(built, 2L)
 })
