@@ -1,0 +1,26 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audb-app2-proteomics",
+  "label": "audb-app2-proteomics",
+  "package_commit": "29605f51ecfe96859da0f44b1a1add0192ca0bd9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-app-b-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUA": "proteomics:prot_lfq"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
