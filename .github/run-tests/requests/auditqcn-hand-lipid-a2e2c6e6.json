@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX review round two, independent audit of the quality-control and normalisation lane: synthetic app runs",
+  "label": "UX qcnorm audit: hand-lipid",
+  "package_commit": "a2e2c6e67e344a73391c1ca44d58440ec9eb5ca3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-hand",
+        "lipid_canonical",
+        "both-panel"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-hand-lipid_canonical-both-panel"
+      },
+      "out": "ux-out/audit-hand-lipid_canonical-both-panel",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
