@@ -1,0 +1,46 @@
+# UX review, round two, lane "enrich" (CONSOLIDATED-FULL G1-17..21, G3-35..38, G3-41). Synthetic values only; no
+# service is called (g:Profiler's `gost` is replaced).
+
+# --- G1-18: a negative fold-change cutoff is refused, never flipped --------------------------------------------------
+
+test_that("G1-18: a negative cutoff is refused by the parameter check, naming the box", {
+  expect_error(validateProtEnrichProcessParameters("9606", 0, -1, 0.05),
+    "Enter the down cutoff without a minus sign", class = "workflow_enrichment_input")
+  expect_error(validateProtEnrichProcessParameters("9606", -0.5, 0, 0.05),
+    "Enter the up cutoff without a minus sign", class = "workflow_enrichment_input")
+  ok <- validateProtEnrichProcessParameters("9606", 0, 1, 0.05)
+  expect_identical(c(ok$up_cutoff, ok$down_cutoff), c(0, 1))
+})
+
+test_that("G1-18: processEnrichments refuses a negative cutoff before any list is formed", {
+  expect_error(processEnrichments(NULL, "9606", down_cutoff = -1, pathway_dir = tempdir()),
+    class = "workflow_enrichment_input")
+})
+
+test_that("G1-18: the page says so under the box, and the labels say which way each cutoff goes", {
+  html <- as.character(mod_omic_enrich_ui("x", omicGuiConfig("proteomics")$enrichment))
+  expect_match(html, "Up list: log2 fold change above", fixed = TRUE)
+  expect_match(html, "Down list: log2 fold change below minus", fixed = TRUE)
+  expect_match(html, "input['x-down_cutoff'] &lt; 0", fixed = TRUE)
+  expect_match(html, "Enter the down cutoff without a minus sign", fixed = TRUE)
+})
+
+# --- G1-20: a dot stands at the height of its own p-value ----------------------------------------------------------
+
+test_that("G1-20: every dot of both plots is at minus log10 of its value", {
+  p <- c(0.03, 1, 1, 0.5)
+  gost <- list(result = data.frame(source = c("GO:BP", "GO:BP", "KEGG", "REAC"), term_name = letters[1:4],
+    term_id = LETTERS[1:4], term_size = 10:13, intersection_size = 2:5, p_value = p, stringsAsFactors = FALSE),
+    meta = list(query_metadata = list(user_threshold = 0.05)))
+  plot <- buildEnrichmentGgplot(gost, "B_vs_A", "up")
+  dots <- ggplot2::layer_data(plot, 2L)
+  expect_equal(sort(dots$y), sort(-log10(p)), tolerance = 1e-12)
+
+  skip_if_not_installed("clusterProfiler")
+  cp <- suppressMessages(clusterProfiler::enricher(gene = paste0("P", 1:12), universe = paste0("P", 1:100),
+    TERM2GENE = data.frame(term = rep(c("GO:1", "GO:2"), each = 20), gene = paste0("P", c(1:20, 8:27))),
+    pvalueCutoff = 1, qvalueCutoff = 1))
+  cp_plot <- buildEnrichmentGgplot(cp, "B_vs_A", "up")
+  cp_dots <- ggplot2::layer_data(cp_plot, 2L)
+  expect_equal(sort(cp_dots$y), sort(-log10(cp@result$qvalue)), tolerance = 1e-12)
+})

@@ -545,6 +545,28 @@ normaliseProtEnrichTaxonId <- function(organismTaxid) {
   taxonId
 }
 
+#' Refuse a negative fold-change cutoff (G1-18)
+#'
+#' The lists are `log2FC > up_cutoff` and `log2FC < -down_cutoff`, so both cutoffs are entered as positive numbers. A
+#' negative one puts features that went one way into the list of the other; it is refused, and its sign is never changed.
+#' @param up_cutoff,down_cutoff The run's cutoffs.
+#' @return TRUE, invisibly; otherwise a condition of class `workflow_enrichment_input`.
+#' @noRd
+checkEnrichmentCutoffs <- function(up_cutoff, down_cutoff) {
+  negative <- function(value) length(value) == 1L && isTRUE(suppressWarnings(as.numeric(value)) < 0)
+  texts <- enrichmentNegativeCutoffTexts()
+  problems <- c(if (negative(up_cutoff)) texts[["up"]], if (negative(down_cutoff)) texts[["down"]])
+  if (length(problems)) rlang::abort(paste(problems, collapse = " "), class = "workflow_enrichment_input")
+  invisible(TRUE)
+}
+
+#' DRAFT wording (the owner sets it): what is said of a negative cutoff, under its box and by the run.
+#' @noRd
+enrichmentNegativeCutoffTexts <- function() {
+  c(up = "Enter the up cutoff without a minus sign. 1 means more than two-fold up.",
+    down = "Enter the down cutoff without a minus sign. 1 means more than two-fold down.")
+}
+
 validateProtEnrichProcessParameters <- function(organismTaxid,
                                                 upCutoff,
                                                 downCutoff,
@@ -568,6 +590,8 @@ validateProtEnrichProcessParameters <- function(organismTaxid,
     value
   }) |>
     stats::setNames(names(numericParams))
+
+  checkEnrichmentCutoffs(numericParams$up_cutoff, numericParams$down_cutoff)
 
   if (numericParams$q_cutoff < 0 || numericParams$q_cutoff > 1) {
     stop("q_cutoff must be between 0 and 1.", call. = FALSE)
@@ -989,6 +1013,7 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
     if (!isTRUE(config$da_source$manifest(manifest))) {
         rlang::abort("Enrichment needs an accepted DA result manifest.", class = "workflow_enrichment_input")
     }
+    checkEnrichmentCutoffs(parameters$up_cutoff, parameters$down_cutoff) # G1-18: before anything is read or written
     manager <- workflow$state_manager
     # KIT-016: the source state's design and id table, hydrated without the quant table, for this run only.
     source_object <- readDIAExecutionComponents(manager, manifest$source, fields = config$da_source$components)

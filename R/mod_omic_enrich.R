@@ -77,23 +77,25 @@ omicEnrichSettingsColumn <- function(ns, config) {
       shiny::h5("Enrichment Settings"),
       shiny::numericInput(
         ns("up_cutoff"),
-        "Up Log2FC Cutoff:",
+        "Up list: log2 fold change above",
         value = cutoffs$up$value,
         min = cutoffs$up$min,
         max = cutoffs$up$max,
         step = cutoffs$up$step
       ),
-      shiny::helpText("Minimum log2 fold change for up-regulated genes"),
+      shiny::helpText("0 or a positive number. 1 means more than two-fold up."), # DRAFT WORDING FOR THE OWNER
+      omicEnrichNegativeCutoffNote(ns, "up"),
 
       shiny::numericInput(
         ns("down_cutoff"),
-        "Down Log2FC Cutoff:",
+        "Down list: log2 fold change below minus",
         value = cutoffs$down$value,
         min = cutoffs$down$min,
         max = cutoffs$down$max,
         step = cutoffs$down$step
       ),
-      shiny::helpText("Minimum log2 fold change for down-regulated genes"),
+      shiny::helpText("0 or a positive number, without a minus sign. 1 means more than two-fold down."),
+      omicEnrichNegativeCutoffNote(ns, "down"),
 
       shiny::numericInput(
         ns("q_cutoff"),
@@ -212,6 +214,15 @@ omicEnrichSettingsColumn <- function(ns, config) {
         shiny::helpText("FDR: Detects more terms but higher false positive risk.")
       )
     )
+  )
+}
+
+#' The note under a cutoff box while it holds a negative number (G1-18; a client-side condition, no server output).
+#' @noRd
+omicEnrichNegativeCutoffNote <- function(ns, direction) {
+  shiny::conditionalPanel(
+    condition = sprintf("input['%s'] < 0", ns(paste0(direction, "_cutoff"))),
+    shiny::div(class = "text-danger", role = "alert", enrichmentNegativeCutoffTexts()[[direction]])
   )
 }
 
@@ -700,6 +711,15 @@ runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, con
   if (isTRUE(config$annotation_table$supported) && identical(input$annotation_source, "file") &&
       (is.null(input$annotation_file) || !nrow(input$annotation_file))) {
     shiny::showNotification("Choose your annotation file, or select UniProt (default).", type = "warning") # DRAFT
+    return(invisible(FALSE))
+  }
+  # G1-18: a negative cutoff is refused before the run, in its own words; the box is left as typed.
+  refused <- tryCatch({
+    checkEnrichmentCutoffs(input$up_cutoff, input$down_cutoff)
+    NULL
+  }, workflow_enrichment_input = conditionMessage)
+  if (!is.null(refused)) {
+    shiny::showNotification(refused, type = "warning", duration = 10)
     return(invisible(FALSE))
   }
   # KIT-216 item 13 (KIT-212 F3): the tab keeps its DA manifest after the DA tab clears it; the Run is refused when that
