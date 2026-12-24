@@ -1,0 +1,29 @@
+{
+  "requested_by": "qcrules agent: re-frozen tests (VAL-1253)",
+  "label": "samplerole digests 40c3420dc",
+  "package_commit": "40c3420dc8c7bfeb31c007fc9e390d5cfc6a1a08",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit322-control-list-accession-cleanup.R",
+    "test-omic-qc-module.R",
+    "test-ux-g115-accession-sum.R",
+    "test-ux-g129-replicate-filter-groups.R",
+    "test-omic-design-module.R",
+    "test-applets-direct-shared.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-ux-g130-sample-role.R",
+    "test-ux-g130-special-samples-text.R",
+    "test-omics-design-core.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
