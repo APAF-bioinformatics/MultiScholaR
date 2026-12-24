@@ -31,7 +31,7 @@ function use(laneId) {
   TAB = omic === 'proteomics' ? { design: 'design', qc: 'qc', norm: 'normalization', da: 'da', summary: 'session_summary' }
     : { design: 'design', qc: 'qc', norm: 'norm', da: 'de', summary: 'summary' };
 }
-use(LANE_ID[ROUTE] || (/^[vr]-/.test(ROUTE) ? LANE_ID[ROUTE.slice(2)] : 0) || (/^da-.*-dia-/.test(ROUTE) ? 'prot_dia' : 'prot_dia_limpa'));
+use(LANE_ID[ROUTE] || (/^[vrwqh]-/.test(ROUTE) ? LANE_ID[ROUTE.slice(2)] : 0) || (/^da-.*-dia-/.test(ROUTE) ? 'prot_dia' : 'prot_dia_limpa'));
 const id = (step, input) => `${W}${STEP[step]}-${input}`;
 const T = (x) => `[data-testid="${x}"]`;
 const I = (x) => `[id="${x}"]`;
@@ -325,15 +325,25 @@ async function qc() {
   shot('s04-qc');
 }
 const nid = (x) => id('norm', x);
+// The Normalization tab goes on making figures in the background (a press then is refused): wait for a silent R log.
+async function quietLog(ms = 75000, max = 600000) {
+  const end = Date.now() + max; let n = rlogLines().length; let t = Date.now();
+  while (Date.now() < end) { await sleep(5000); const m = rlogLines().length; if (m !== n) { n = m; t = Date.now(); } else if (Date.now() - t >= ms) return true; }
+  log('LOG NEVER QUIET');
+  return false;
+}
+let NORM = null;
 async function normalise() {
   await goTab('norm');
   await sleep(lane.use_limpa ? 25000 : 5000);
   await settle(600000, 4000);
   if (omic === 'proteomics' && !lane.use_limpa) await page.set(nid('ruv_mode'), 'skip');
   if (omic === 'metabolomics' || omic === 'lipidomics') { await page.set(nid('apply_itsd'), false); await page.set(nid('norm_method'), 'none'); await page.set(nid('ruv_mode'), 'skip'); }
+  if (NORM) { await page.set(nid('norm_method'), NORM); log('NORMALISATION METHOD chosen', NORM); }
   await page.testid(`${short}-norm-run`);
   await sleep(lane.use_limpa ? 30000 : 8000);
   await settle(600000, 4000);
+  await quietLog();
   if (omic === 'transcriptomics') { shot('s05-norm'); return; }
   await page.set(nid('norm_qc_tabs'), 'Correlation Filtering');
   if (lane.use_limpa) {
@@ -342,6 +352,7 @@ async function normalise() {
     await page.clickId(nid('apply_ruv_covariates')); await sleep(30000); await settle();
   } else await page.clickId(nid('skip_correlation_filter'));
   await settle(600000, 4000);
+  await quietLog();
   shot('s05-norm');
 }
 async function normButtons(phase) {
@@ -1017,9 +1028,148 @@ async function reopenOnly() {
   await copyReport('reopened-after-rerun');
 }
 
+
+// The lines of every study_parameters.txt that say how the data were normalised and tested.
+function spLines(tag) {
+  for (const p of files(PROJECTS).keys()) if (/study_parameters\.txt$/.test(p) && !/backup/.test(p)) log('SP', tag, rel(p), { bytes: fs.statSync(p).size, lines: fs.readFileSync(p, 'utf8').split(/\r?\n/).filter((l) => /normali[sz]|q.?value|significan|threshold|quantile|cyclic|formula|Final proteins|Filtering Summary/i.test(l)).map((l) => l.slice(0, 160)).slice(0, 40) });
+}
+async function exportAll(tag) {
+  await copyReport(tag);
+  spLines(tag);
+  if (omic === 'proteomics') { await s4(tag); await press(tag, 'norm-export', T(`${short}-norm-export-session`)); }
+}
+async function setQ(tag, q) {
+  await step(`set-q-${tag}`, async () => { await goTab('da', tag); await page.set(id('da', 'da_q_val_thresh'), q); log('DA INPUTS', tag, await inputs()); });
+}
+async function restartAndLoad() {
+  log('SESSION FILES before restart', L.tree(PROJECTS, 6000).filter((f) => /msdia|filtered_session|study_parameters|analysis_record/.test(f) && !/backup/.test(f)));
+  log('restart');
+  await L.stop();
+  L.saveAppLogs('before-restart');
+  await start();
+  await step('reopen', setup);
+  await step('tab-da-reopened', async () => { await goTab('da', 'reopened'); });
+  await press('reopened', 'load-session', T(`${short}-da-load-session`));
+  await settle();
+  log('DA SCREEN after load', await screenNow());
+  await quietLog(30000);
+}
+// Windows: a report with study_parameters.txt held open.
+async function heldSettings(tag) {
+  if (!WIN) return;
+  await toSummary(`lock-${tag}`);
+  for (const [name, pick] of [['source', /scripts\/.*study_parameters\.txt$/], ['publication', /results_summary\/[^/]+\/.*study_parameters\.txt$/]]) {
+    spLines(`before-held-${tag}-${name}`);
+    await held(`sp-${tag}-${name}`, (f) => pick.test(f) && !/backup/.test(f), async () => {
+      await sp(`held-${tag}-${name}`, 'generate', 900000);
+      log('SCREEN held', name, await screenNow());
+      await download(`held-${tag}-${name}`, 'download-report', T(`${short}-${BUTTONS.download}`));
+      onDisk(`held-${tag}-${name}`);
+    });
+    spLines(`after-held-${tag}-${name}`);
+  }
+  await sp(`released-${tag}`, 'generate', 900000);
+  onDisk(`released-${tag}`);
+}
+// w-<omic>: no Save at first; then the saved project reopened and the analysis run again, changed, and changed back.
+async function again() {
+  cacheFor();
+  await start();
+  await step('setup', setup); await pipeline();
+  await runDa('first', false);
+  await copyReport('nosave');
+  await stateFlags('nosave');
+  await s4('nosave');
+  spLines('nosave');
+  await heldSettings('unsaved');
+  await toSummary('save');
+  await sp('saved', 'save', 300000);
+  await copyReport('saved');
+  spLines('saved');
+  await heldSettings('saved');
+  await toSummary('before-restart');
+  await sp('before-restart', 'save', 300000);
+  await sp('before-restart', 'copy', 600000);
+  tables('before-restart', daDir());
+  await restartAndLoad();
+  await runDa('same', false);
+  tables('same', daDir());
+  await exportAll('same');
+  await setQ('changed', 0.1);
+  await runDa('changed', false);
+  await exportAll('changed');
+  await setQ('back', 0.05);
+  await runDa('back', false);
+  tables('back', daDir());
+  await exportAll('back');
+  await toSummary('reopened-save');
+  await sp('reopened', 'save', 300000);
+  spLines('reopened-save');
+  await copyReport('reopened-saved');
+  await setQ('changed-then-save', 0.1);
+  await runDa('changed-then-save', false);
+  await toSummary('changed-save');
+  await sp('changed-then-save', 'save', 300000);
+  await exportAll('changed-then-save');
+}
+// q-<omic>: quantile, Copy, report without Save; none, Copy; then (proteomics) the twice-run project reopened.
+async function quantileNone() {
+  const prot = omic === 'proteomics';
+  cacheFor();
+  await start();
+  NORM = 'quantile';
+  await step('setup', setup); await pipeline();
+  if (!prot) await normButtons('quantile');
+  await runDa('quantile', !prot);
+  await copyReport('quantile');
+  spLines('quantile');
+  NORM = 'none';
+  await step('normalise-again', normalise);
+  if (!prot) await normButtons('none');
+  await toSummary('none-before-da');
+  await sp('none-before-da', 'copy', 600000);
+  log('SCREEN', 'none-before-da', await screenNow());
+  onDisk('none-before-da');
+  spLines('none-before-da');
+  await runDa('none', !prot);
+  await copyReport('none');
+  spLines('none');
+  if (!prot) return;
+  tables('before-restart', daDir());
+  await restartAndLoad();
+  spLines('after-load');
+  await copyReport('reopened-no-rerun');
+  await runDa('reopened', false);
+  tables('after-reopen', daDir());
+  await exportAll('reopened-rerun');
+}
+// h-<omic>: reports of a project with enrichment results (g:Profiler on the human taxon, clusterProfiler on another).
+async function enrichment() {
+  cacheFor();
+  await start();
+  await step('setup', setup); await pipeline();
+  await runDa('first', false);
+  TAB.enrich = 'enrichment';
+  for (const [tag, taxon] of [['human', '9606'], ['other', '999999']]) {
+    await step(`enrich-tab-${tag}`, async () => {
+      await goTab('enrich', tag);
+      const tid = await page.eval("(()=>{const e=Array.from(document.querySelectorAll('[id$=\"-organism_taxid\"]')).find(x=>x.offsetParent);return e?e.id:null;})()");
+      if (tid) await page.set(tid, taxon); else log('no organism box');
+      await sleep(3000);
+    });
+    await press(`enrich-${tag}`, 'run-enrichment', '[id$="-run_enrichment_analysis"]', 900000);
+    await sleep(30000); await settle(900000, 10000);
+    log('ENRICH SCREEN', tag, await screenNow());
+    shot(`enrich-${tag}`);
+    log('ENRICH FILES', tag, L.tree(PROJECTS, 6000).filter((f) => /enrich/i.test(f) && !/backup/.test(f)).slice(0, 60));
+    await copyReport(`enrich-${tag}`);
+    if (tag === 'human') { await toSummary('enrich-save'); await sp('enrich-save', 'save', 300000); await copyReport('enrich-saved'); }
+  }
+}
+
 L.scenario(ROUTE, async () => {
   log('tested commit of the application', process.env.MSR_PACKAGE_COMMIT || 'see VERSION in the shell log');
-  await (ROUTE.startsWith('r-') ? reopenOnly() : ROUTE.startsWith('v-') ? verify() : ROUTE.startsWith('da-') ? daRate() : ROUTE.startsWith('s4-') ? s4Repeat() : ROUTE.endsWith('-save') ? (/a3$/.test(L.OUT) ? s4Windows(ROUTE === 'lipid-save' ? ['prot_lfq', 'prot_dia_limpa'] : ['prot_dia', 'prot_tmt']) : /a2$/.test(L.OUT) ? isolateRoute(ROUTE === 'lipid-save' ? 'prot_lfq' : 'prot_dia_limpa') : saveOrderRoute()) : /a[23]$/.test(L.OUT) ? loadRoute() : reRoute());
+  await (ROUTE.startsWith('w-') ? again() : ROUTE.startsWith('q-') ? quantileNone() : ROUTE.startsWith('h-') ? enrichment() : ROUTE.startsWith('r-') ? reopenOnly() : ROUTE.startsWith('v-') ? verify() : ROUTE.startsWith('da-') ? daRate() : ROUTE.startsWith('s4-') ? s4Repeat() : ROUTE.endsWith('-save') ? (/a3$/.test(L.OUT) ? s4Windows(ROUTE === 'lipid-save' ? ['prot_lfq', 'prot_dia_limpa'] : ['prot_dia', 'prot_tmt']) : /a2$/.test(L.OUT) ? isolateRoute(ROUTE === 'lipid-save' ? 'prot_lfq' : 'prot_dia_limpa') : saveOrderRoute()) : /a[23]$/.test(L.OUT) ? loadRoute() : reRoute());
   await L.stop();
   fs.writeFileSync(path.join(L.OUT, 'DONE'), `${seq}\n`);
-}, ROUTE.startsWith('da-') ? 110 : /^[vr]-/.test(ROUTE) ? 87 : 85);
+}, ROUTE.startsWith('da-') ? 110 : /^[vrwqh]-/.test(ROUTE) ? 87 : 85);

@@ -1,2 +1,2 @@
-windows: r-dia r-limpa r-lfq r-tmt
-linux: r-dia r-limpa r-lfq r-tmt
+windows: w-dia w-lfq w-tmt w-limpa q-dia q-lfq q-tmt q-limpa q-lipid q-metab h-dia h-lfq h-tmt h-limpa v-lipid v-metab v-trx
+linux: w-dia w-lfq w-tmt w-limpa q-dia q-lfq q-tmt q-lipid h-dia h-limpa v-lipid v-metab v-trx

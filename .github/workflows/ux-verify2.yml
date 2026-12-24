@@ -60,7 +60,7 @@ jobs:
         shell: bash
         run: |
           cp -r .github/ux-desktop "$RUNNER_TEMP/ux-desktop"
-          git checkout -q -f 0255e625dfde7e47837174670d5cd50c415e0830
+          git checkout -q -f 1fd7f6015ff1a0c6220fb153bc7642db7f84e3f8
           rm -rf .github/ux-desktop && cp -r "$RUNNER_TEMP/ux-desktop" .github/ux-desktop
           echo "application commit $(git rev-parse HEAD)"
       - name: Paths; the build container where the runner is not Ubuntu 22.04
@@ -272,7 +272,7 @@ jobs:
         shell: bash
         run: |
           cp -r .github/ux-desktop "$RUNNER_TEMP/ux-desktop"
-          git checkout -q -f 0255e625dfde7e47837174670d5cd50c415e0830
+          git checkout -q -f 1fd7f6015ff1a0c6220fb153bc7642db7f84e3f8
           rm -rf .github/ux-desktop && cp -r "$RUNNER_TEMP/ux-desktop" .github/ux-desktop
           echo "application commit $(git rev-parse HEAD)"
       - name: Paths
