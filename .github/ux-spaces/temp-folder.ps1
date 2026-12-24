@@ -21,6 +21,8 @@ $env:TEMP = $none; $env:TMP = $none
 "UXSPACES control: R alone with TEMP '$none' exit $LASTEXITCODE (not 0 expected)"
 if ($LASTEXITCODE -eq 0) { $failed = 1 }
 $env:TEMP = $old[0]; $env:TMP = $old[1]
+"UXSPACES short names off, usual TEMP: project folders with spaces have no short name"
+& $run @('test-workflow-execution-process.R')
 if ($Case -eq 'fix') {
   $env:MSR_TEMP_TEST_RSCRIPT = $Rscript; $env:MSR_TEMP_TEST_NO_SHORT_NAMES = '1'
   & $node --test packaging\electron\temp-folder.test.js
