@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX fix2 import-prot: proteomics GUI-entry oracles at the re-audit head",
+  "label": "uximportb-reauditgui-6a230279",
+  "package_commit": "6a230279e01e705ae887dac2393f50d78f321e9d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-proteomics.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
