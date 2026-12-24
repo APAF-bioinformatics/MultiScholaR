@@ -45,7 +45,8 @@ test_that("KIT-031: the lipidomics declarations are registered with the units, m
     expect_named(declarations$lipid_intensity_filter$global_statistics, "min_lipid_intensity_threshold")
     expect_named(declarations$lipid_itsd_normalisation$global_statistics, "mean_standard_factor")
     # KIT-242 (VAL-303 (2)): the internal-standard marker joins the ITSD declaration's fixed constants.
-    expect_identical(declarations$lipid_itsd_normalisation$fixed, list(method = "ITSD", itsd_outcome = "per_assay"))
+    expect_identical(declarations$lipid_itsd_normalisation$fixed, list(method = "ITSD", itsd_outcome = "per_assay",
+        itsd_search = "annotation_then_id"))
     for (name in c("lipid_da_output", "lipid_da_contrast")) {
         expect_identical(declarations[[name]]$fixed, list(eBayes_trend = TRUE, eBayes_robust = TRUE))
         expect_null(declarations[[name]]$output_class)

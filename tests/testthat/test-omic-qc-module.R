@@ -381,20 +381,20 @@ omicQcItsdCapture <- function(server, workflow, omic_type) {
 }
 
 omicQcItsdFrozen <- list(
-    lipid = list(summary = "18820161286938d7a3f935aa2cd889f8806b0913894b8584bec1f4cded4fef86",
+    lipid = list(summary = "ffd32c72de207e13b98ce682fd653c3e830c1a63eaf7323619ac0d1e3d1b06d1",
         tabs = "ef19f6e589787c704250c9e62bb4dc2e66a1844d6b5b04e472500379acecfcdb",
-        results = "6af22df84db1bd93d64e2547be3e6249b3406a72452a8e476ffea1b7057d1a2a",
-        cv_data = "cbe87ff4ebeeab996f60ba013589bb95a370d3f1b9245325a45f8ed581f7532e",
-        intensity_data = "941d0808c1d3b70597f5a57cfee080e15a32d1d996f243273d4e8328481e8d42",
+        results = "487bda2a42314b6467b7cd3b978386b3f066d8075534ca08bd7346eccea39d28",
+        cv_data = "e80377c541725208f67e58d38cac62ddbb5c01527f2e9e7a8cd0628a82b55aa7",
+        intensity_data = "1bd2d66c1e05406ce521438fed09893efd66ac2a29f6a56af282441fa7b8752c",
         plots_drawn = 2L,
         notes = c("[default] Analyzing internal standards...", "[message] Found 4 internal standards")),
     # The metab fixture mirrors the lipid one, so its summary, tabs and text are lipid's; its plot
     # data differ.
-    metab = list(summary = "18820161286938d7a3f935aa2cd889f8806b0913894b8584bec1f4cded4fef86",
+    metab = list(summary = "ffd32c72de207e13b98ce682fd653c3e830c1a63eaf7323619ac0d1e3d1b06d1",
         tabs = "ef19f6e589787c704250c9e62bb4dc2e66a1844d6b5b04e472500379acecfcdb",
-        results = "6af22df84db1bd93d64e2547be3e6249b3406a72452a8e476ffea1b7057d1a2a",
-        cv_data = "69f605c90da9573afedaae8b6e2eed02d6c544cc75f0798fe923a628bd56cbff",
-        intensity_data = "a42db1e2454694f6b7eb453f91a5ec2533f740f7da872905194b3b083dc727bb",
+        results = "487bda2a42314b6467b7cd3b978386b3f066d8075534ca08bd7346eccea39d28",
+        cv_data = "016e3255b551231042a5d80d7714e2dbd26a53bd05a125f8bc24b83a627bf02e",
+        intensity_data = "5252942a3814b41da667c486d213a1f02e2803c8bd9291f990373f39fc1720fc",
         plots_drawn = 2L,
         notes = c("[default] Analyzing internal standards...", "[message] Found 4 internal standards")))
 

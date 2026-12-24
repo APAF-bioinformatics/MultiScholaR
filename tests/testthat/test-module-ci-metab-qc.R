@@ -108,9 +108,8 @@ test_that("MCI-014.3 ITSD matrix covers absent, valid, multi-assay, no-match, an
   expect_true(all(c("LCMS_Pos", "GCMS") %in% unique(valid$long_data$assay)))
 
   no_match <- module_ci_metab_qc_object(layout = "gc", include_itsd = TRUE)
-  fallback <- analyze(no_match, "^NO_MATCH$")
-  expect_identical(fallback$pattern, "^NO_MATCH$")
-  expect_true(fallback$total >= 2L)
+  # S-5: the pattern only, as the run; no other patterns are tried.
+  expect_error(analyze(no_match, "^NO_MATCH$"), class = "omics_itsd_none_found")
 
   testthat::skip(paste("quarantined: Q-76 (KIT-104 W6) the malformed object (an id column the assay lacks) cannot be",
     "committed to the owner the core analysis reads (the class's validity refuses it), so this case only ran on",
