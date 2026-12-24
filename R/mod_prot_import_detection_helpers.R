@@ -72,6 +72,7 @@ runProtImportFormatDetection <- function(
     localData$format_confidence <- 1
     localData$psm_info <- psm_info
     localData$psm_rollup <- NULL
+    localData$format_missing <- NULL
     logInfo("Detected a Proteome Discoverer PSM export (peptide-spectrum matches).")
     return(invisible(list(format = "pd_tmt", confidence = 1)))
   }
@@ -93,12 +94,13 @@ runProtImportFormatDetection <- function(
       , filename = filename
     )
 
-    applyDetectedFormat(
+    applied <- applyDetectedFormat(
       localData = localData
       , formatInfo = format_info
       , logInfo = logInfo
     )
     localData$format_missing <- protImportMissingColumns(headers, format_info$format)
+    applied
   }, error = function(e) {
     resetDetectionState(
       localData = localData

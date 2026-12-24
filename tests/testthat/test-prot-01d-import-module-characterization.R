@@ -816,7 +816,7 @@ test_that("mod_prot_import_server preserves successful import side effects", {
   })
 })
 
-test_that("mod_prot_import_server preserves unsupported-format cleanup behavior", {
+test_that("mod_prot_import_server keeps an earlier import after an unsupported format", {
   fixture <- makeProtImportCharacterizationFixture(with_config = FALSE)
   on.exit(unlink(fixture$root_dir, recursive = TRUE, force = TRUE), add = TRUE)
 
@@ -873,16 +873,17 @@ test_that("mod_prot_import_server preserves unsupported-format cleanup behavior"
       session$setInputs(process_data = 1)
       session$flushReact()
 
-      expect_null(workflow_data$data_tbl)
-      expect_null(workflow_data$data_format)
-      expect_null(workflow_data$data_type)
-      expect_null(workflow_data$column_mapping)
-      expect_null(workflow_data$data_cln)
-      expect_null(workflow_data$fasta_file_path)
-      expect_null(workflow_data$aa_seq_tbl_final)
-      expect_null(workflow_data$config_list)
-      expect_null(workflow_data$processing_log$setup_import)
-      expect_equal(workflow_data$tab_status$setup_import, "incomplete")
+      # UX round two (G2-08): a failed import leaves the earlier one as it was.
+      expect_identical(workflow_data$data_tbl, data.frame(old = 1))
+      expect_identical(workflow_data$data_format, "stale")
+      expect_identical(workflow_data$data_type, "stale")
+      expect_identical(workflow_data$column_mapping, list(old = TRUE))
+      expect_identical(workflow_data$data_cln, data.frame(old = 1))
+      expect_identical(workflow_data$fasta_file_path, "stale.fasta")
+      expect_identical(workflow_data$aa_seq_tbl_final, data.frame(old = 1))
+      expect_identical(workflow_data$config_list, list(old = TRUE))
+      expect_identical(workflow_data$processing_log$setup_import, list(old = TRUE))
+      expect_equal(workflow_data$tab_status$setup_import, "complete")
     }
   )
 })
