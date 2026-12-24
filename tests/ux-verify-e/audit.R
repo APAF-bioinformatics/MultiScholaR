@@ -14,6 +14,7 @@ fixture_table <- function(kind, assay, n = 40L) {
     mean <- 2^stats::runif(1, 11, 17); effect <- if (i %% 4L == 0L) 3 else 1
     mean * load * c(1, 1, 1, effect, effect, effect) * 2^stats::rnorm(6, 0, 0.12)
   }, numeric(6)))
+  if (has("noisy")) real[, 6L] <- real[, 6L] * 2^stats::rnorm(n, 0, 1.4)        # one poor sample: KO_3
   names_real <- sprintf("%s_%02d", if (assay == 1L) "Feat_P" else "Feat_N", seq_len(n))
   names_real[[3L]] <- if (assay == 1L) "Ceramide_d18" else "Alanine_like"      # a real compound that ends like a label
   names_real[[4L]] <- "Sphinganine_ISTDlike"                                    # contains the pattern in its middle
@@ -174,7 +175,7 @@ feature_app <- function(x) {
       for (label in c("drop1", "drop2")) {
         run_norm(x, label)
         tab(x, id("norm", "norm_qc_tabs"), "Correlation Filtering")
-        set(x, id("norm", "min_pearson_correlation_threshold"), 1)
+        set(x, id("norm", "min_pearson_correlation_threshold"), if (has("noisy")) 0.9 else 1)
         press(x, id("norm", "apply_correlation_filter"), paste(label, "correlation at 1"), 600); probe(x, paste0(label, "-dropped")); page(x, paste0(label, "-dropped"))
         analyse(x, label); export(x, label)
       }
