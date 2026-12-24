@@ -321,6 +321,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
               workflow_data$da_analysis_results_list <- NULL
             }
           }
+          # The state update below refills the box with the loaded configuration's formula.
+          da_data$formula_written <- NULL
           workflow_data$state_update_trigger <- Sys.time()
         })
 

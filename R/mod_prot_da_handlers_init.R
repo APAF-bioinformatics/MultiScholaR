@@ -67,20 +67,7 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
                       }
                     }
 
-                    # Extract formula from S4 @args
-                    if ("deAnalysisParameters" %in% names(current_s4$args)) {
-                      if ("formula_string" %in% names(current_s4$args$deAnalysisParameters)) {
-                        formula_from_s4 <- current_s4$args$deAnalysisParameters$formula_string
-                        da_data$formula_from_s4 <- formula_from_s4
-
-                        # Update UI with formula from S4
-                        shiny::updateTextAreaInput(
-                          session,
-                          "formula_string",
-                          value = formula_from_s4
-                        )
-                      }
-                    }
+                    showProtDaFormula(session, da_data, workflow_data, current_s4$args)
 
                     # CRITICAL FIX: Validate and fix contrast format to match design matrix columns
                     if (!is.null(da_data$contrasts_available) && !is.null(current_s4$design_matrix)) {
@@ -154,20 +141,7 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
           if (!is.null(current_s4)) {
             da_data$current_s4_object <- current_s4$reference %||% current_s4$legacy_object
 
-            # Extract formula from S4 @args
-            if ("deAnalysisParameters" %in% names(current_s4$args)) {
-              if ("formula_string" %in% names(current_s4$args$deAnalysisParameters)) {
-                formula_from_s4 <- current_s4$args$deAnalysisParameters$formula_string
-                da_data$formula_from_s4 <- formula_from_s4
-
-                # Update UI with formula from S4
-                shiny::updateTextAreaInput(
-                  session,
-                  "formula_string",
-                  value = formula_from_s4
-                )
-              }
-            }
+            showProtDaFormula(session, da_data, workflow_data, current_s4$args)
 
             # Get contrasts from design matrix or S4 args
             if (!is.null(current_s4$design_matrix)) {
@@ -231,4 +205,23 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
   })
 
   # KIT-106 W5 (D5): the contrasts and status outputs are the shared DA frame's (registerOmicDaPluginTextOutputs).
+}
+
+#' The proteomics analysis box's formula, one rule for every refill: the configured formula (the last one saved, imported,
+#' fitted or loaded), the saved object's arguments only when the configuration holds none. The box is written only when that
+#' formula, or a design save, is new since the last refill, so a formula typed on the page is not replaced.
+#' @noRd
+showProtDaFormula <- function(session, da_data, workflow_data, args) {
+  shiny::isolate({
+    formula <- workflow_data$config_list[["deAnalysisParameters"]][["formula_string"]]
+    if (!omicsDesignScalarString(formula)) formula <- args$deAnalysisParameters$formula_string
+    if (is.null(formula)) return(invisible(NULL))
+    da_data$formula_from_s4 <- formula
+    key <- paste(workflow_data$design_formula_saved$counter %||% 0L, formula)
+    if (!identical(da_data$formula_written, key)) {
+      da_data$formula_written <- key
+      shiny::updateTextAreaInput(session, "formula_string", value = formula)
+    }
+    invisible(NULL)
+  })
 }
