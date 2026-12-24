@@ -180,6 +180,7 @@ jobs:
         env:
           NR_ARM: ${{ matrix.arm }}
         run: |
+          set +e
           export UX_OUT="$GITHUB_WORKSPACE/ux-out/a1"; mkdir -p "$UX_OUT"
           source .github/ux-desktop/display.sh 1920 1080
           timeout -k 10 10000 dbus-run-session -- node .github/ux-desktop/routes.js "${{ matrix.route }}" || echo "ended with $?"
