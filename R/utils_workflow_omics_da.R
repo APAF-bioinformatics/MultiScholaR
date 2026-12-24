@@ -96,6 +96,22 @@ sessionOriginQuestion <- function(path, open_project, source_dir) {
     sprintf("%s Loading it brings its data into the open project '%s'.", from, open_project)
 }
 
+#' Lipidomics' and metabolomics' load: the session archive, or an `.rds` (chosen, or the latest where no archive was
+#' written with it).
+#' @param chosen The session file the user chose, or NULL.
+#' @noRd
+loadOmicsSessionFile <- function(session, binding, workflow_data, tab, experiment_paths, session_load, chosen = NULL,
+    reading = function() NULL) {
+    directory <- omicsDaSessionDir(experiment_paths)
+    path <- chosen %||% if (!is.null(directory)) omicsSessionDefaultFile(directory, session_load$file)
+    if (is.null(path) || grepl("[.]rds$", path, ignore.case = TRUE)) {
+        return(loadWorkflowOmicsDaSession(binding, workflow_data, tab, experiment_paths, session_load, reading = reading,
+            path = path))
+    }
+    loadTrxDaSession(session, workflow_data, tab, experiment_paths, chosen = chosen, reading = reading,
+        omic_type = binding$omic_type)
+}
+
 #' The DA tab's session load (lipid's mod_lipid_da_session_helpers.R:1-690 and metab's mod_metab_da_observer_helpers.R
 #' :446-639, :760-930 at 2269a45f): the session file in the experiment's source directory (else its export directory),
 #' the owner's own export reopened or the file read, the assay check (the configuration's rule and text), a legacy session
@@ -114,12 +130,13 @@ sessionOriginQuestion <- function(path, open_project, source_dir) {
 #'   check failed: `message`; what was restored before it is set and its choices returned) or "success". With the
 #'   restore: `contrast_choices`, `assay_choices` and `table_assay_choices` (the selectors' choices) and `formula`.
 #' @noRd
-loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_paths, session_load, reading = function() NULL) {
+loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_paths, session_load, reading = function() NULL,
+    path = NULL) {
     source_dir <- omicsDaSessionDir(experiment_paths)
     if (is.null(source_dir) || !dir.exists(source_dir)) {
         return(list(status = "missing", message = "Could not find source directory for session data."))
     }
-    path <- file.path(source_dir, session_load$file)
+    path <- path %||% file.path(source_dir, session_load$file)
     if (!file.exists(path)) return(list(status = "missing", message = sprintf("Session file not found: %s", path)))
     reading()
     out <- list(status = "success")
@@ -188,6 +205,10 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
                 out$formula <- formula
             }
         }, error = function(error) logger::log_warn(sprintf("Could not extract formula from S4: %s", conditionMessage(error))))
+        # G1-35 (8): the step bar and the notice, as after an archive load. A `.rds` holds the last table only.
+        workflow_data$session_norm_tab <- NULL
+        tickOmicsSessionSteps(workflow_data)
+        out$message <- omicsSessionLoadedText(binding$omic_type, session_data$export_timestamp)
         out
     }, error = function(error) {
         logger::log_error(sprintf("   Error loading session: %s", conditionMessage(error)))

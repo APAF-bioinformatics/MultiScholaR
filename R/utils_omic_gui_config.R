@@ -3140,7 +3140,8 @@ omicGuiLipidDa <- function() {
         run_in_process = runLipidReferenceDaAnalysis,
         source = list(read_metadata = readLipidWorkflowMetadata, class = "LipidomicsAssayData",
             no_data = "No lipidomics data loaded. Please load a filtered session first."),
-        session_load = list(file = "lipid_filtered_session_data_latest.rds", assay_rule = "setequal",
+        session_load = list(file = "lipid_filtered_session_data_latest.rds", register = registerOmicsDaSessionChooser,
+            chooser = "omicsDaSessionChooser", assay_rule = "setequal",
             assay_omic_type = "lipidomics",
             assay_message = "Loaded lipid session assay_names do not match S4 lipid_data assays: session [%s], S4 [%s]"),
         preflight_first = FALSE,
@@ -3164,7 +3165,7 @@ omicGuiLipidDa <- function() {
 #' @noRd
 omicGuiLipidNorm <- function() {
     omicGuiFeatureNorm("lipid", "Lipids",
-        export = list(prefix = "lipid_", counts_field = "lipid_counts", samples = "design",
+        export = list(restore = restoreOmicsNormTabState, prefix = "lipid_", counts_field = "lipid_counts", samples = "design",
             progress = list(gather = "Gathering data and publishing outputs...", complete = "Export complete", steps = FALSE),
             summary_time = "session"),
         itsd_table = function(assay_data, id_col, annotation_cols, ...) {
@@ -3358,7 +3359,8 @@ omicGuiMetabDa <- function() {
         run_in_process = runMetabReferenceDaAnalysis,
         source = list(read_metadata = readMetabWorkflowMetadata, class = "MetaboliteAssayData",
             no_data = "No metabolomics data loaded. Please load a filtered session first."),
-        session_load = list(file = "metab_filtered_session_data_latest.rds", assay_rule = "identical",
+        session_load = list(file = "metab_filtered_session_data_latest.rds", register = registerOmicsDaSessionChooser,
+            chooser = "omicsDaSessionChooser", assay_rule = "identical",
             assay_message = "Session assay_names do not match current_s4_object assays: session=%s; object=%s",
             # KIT-106 W2 (D7, from W1's captures): metab checks the assays before the session is adopted; lipid after.
             assay_check_first = TRUE),
@@ -3393,7 +3395,7 @@ omicGuiMetabDa <- function() {
 #' @noRd
 omicGuiMetabNorm <- function() {
     omicGuiFeatureNorm("metab", "Metabolites",
-        export = list(prefix = "metab_", counts_field = "metabolite_counts", samples = "design",
+        export = list(restore = restoreOmicsNormTabState, prefix = "metab_", counts_field = "metabolite_counts", samples = "design",
             progress = list(gather = "Gathering data...", complete = character(0), steps = TRUE), summary_time = "written"),
         itsd_table = function(assay_data, id_col, annotation_cols, ...) {
             buildItsdSelectionTable(assay_data = assay_data, metabolite_id_col = id_col, annotation_cols = annotation_cols, ...)

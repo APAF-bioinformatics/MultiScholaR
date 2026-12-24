@@ -720,7 +720,10 @@ registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experim
         # The file the load would read: the chosen one, else the project's latest export.
         path <- choice$path %||% if (!is.null(directory)) omicsSessionDefaultFile(directory, da$session_load$file)
         replaces <- !is.null(tab$da_results_list)
-        if (replaces && !is.null(path) && workflowSessionExportIsOpen(workflowData$state_manager, path)) {
+        # Lipidomics and metabolomics: the owner knows its `.rds` publication, which the archive was written with.
+        open_file <- if (identical(path, choice$path) || is.null(da$session_load$file)) path else
+            file.path(directory, da$session_load$file)
+        if (replaces && !is.null(path) && workflowSessionExportIsOpen(workflowData$state_manager, open_file)) {
             shiny::showNotification("This analysis is already open, so there is nothing to load.", type = "message", duration = 8)
             return(invisible(NULL))
         }
@@ -761,7 +764,7 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
     reading <- function() shiny::showNotification("Loading filtered session...", id = "loading_session", duration = NULL)
     res <- if (is.function(da$session_load$handler)) {
         da$session_load$handler(session, workflowData, tab, experimentPaths, chosen, reading)
-    } else loadWorkflowOmicsDaSession(binding, workflowData, tab, experimentPaths, da$session_load, reading = reading)
+    } else loadOmicsSessionFile(session, binding, workflowData, tab, experimentPaths, da$session_load, chosen, reading)
     if (identical(res$status, "missing")) {
         shiny::showNotification(res$message, type = "error", duration = 5)
         return(invisible(res))

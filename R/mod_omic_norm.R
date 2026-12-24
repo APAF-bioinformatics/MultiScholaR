@@ -900,7 +900,12 @@ exportOmicNormSession <- function(input, workflowData, experimentPaths, experime
                 ifelse(is.null(session_data$contrasts_tbl), 0, nrow(session_data$contrasts_tbl))))
             session_data
         }
-        publish <- function() publishOmicNormExport(manager, workflowData, normData, input, source_dir, collect, addLog, config)
+        publish <- function() {
+            artifacts <- publishOmicNormExport(manager, workflowData, normData, input, source_dir, collect, addLog, config)
+            exportOmicsSessionArchive(binding$omic_type, workflowData, normData, experimentPaths, experimentLabel,
+                artifacts$latestFilepath, addLog)
+            invisible(artifacts)
+        }
         runner <- workflowOmicsManagedActions(binding$omic_type)
         if (!is.null(runner)) {
             progress <- runner$progress("Exporting normalized session data...")

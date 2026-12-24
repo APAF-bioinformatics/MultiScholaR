@@ -14,24 +14,26 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-# VAL-1254 (owner's P-1): the transcriptomics session export and load. The file is the native session archive the
+# VAL-1254 (owner's P-1): the transcriptomics session export and load, and the same archive for lipidomics and
+# metabolomics, which write it beside their `.rds` files. The file is the native session archive the
 # proteomics export writes (`runDIANativeSessionExport`, `openDIANativeSession`): the whole owner (every state, product,
 # record entry and the RUV factors), the tab's bus values and the project files of the steps done so far. No format is
 # added. The buttons stand where lipidomics and metabolomics have theirs: the export on the Normalization tab, the load
 # on the differential tab.
 
-#' The bus values a transcriptomics session saves and puts back.
+#' The bus values a session saves and puts back.
 #' @noRd
-trxSessionBusFields <- function() {
+trxSessionBusFields <- function(omic_type = "transcriptomics") {
     c("contrasts_tbl", "contrasts", "design_matrix", "config_list", "column_mapping", "data_format", "data_type",
-        "ruv_control_list", "design_formula_saved", "da_ui_params", "processing_log", "organism_name", "taxon_id")
+        "ruv_control_list", "design_formula_saved", "da_ui_params", "processing_log", "organism_name", "taxon_id",
+        switch(omic_type, lipidomics = c("qc_params", "lipid_counts"), metabolomics = c("qc_params", "metabolite_counts")))
 }
 
 #' The project folders whose files travel with a session, named by their folder in the archive.
 #' @noRd
 trxSessionRoots <- function(paths) {
-    roots <- list(source = paths$source_dir, gene_qc = paths$gene_qc_dir, publication_graphs = paths$publication_graphs_dir,
-        da = paths$da_output_dir)
+    roots <- list(source = paths$source_dir, gene_qc = paths$gene_qc_dir, lipid_qc = paths$lipid_qc_dir,
+        metabolite_qc = paths$metabolite_qc_dir, publication_graphs = paths$publication_graphs_dir, da = paths$da_output_dir)
     roots[!vapply(roots, is.null, logical(1))]
 }
 
@@ -50,7 +52,7 @@ collectTrxSessionFiles <- function(manager, paths) {
         files <- list.files(roots[[area]], recursive = !identical(area, "source"), include.dirs = FALSE)
         files <- files[!dir.exists(file.path(roots[[area]], files))]
         if (identical(area, "source")) {
-            files <- files[!grepl("^(filtered_session|export_complete_|native_export_complete_)", files) &
+            files <- files[!grepl("^((lipid_|metab_)?filtered_session|export_complete_|native_export_complete_)", files) &
                 !files %in% c("study_parameters.txt", "analysis_record.json")]
         }
         for (name in files) {
@@ -106,12 +108,102 @@ trxSessionNormTab <- function(normData) {
     })
     design <- shiny::isolate(normData$ruv_design_result)
     if (!is.null(design$separation_plot)) design$separation_plot <- drawn(design$separation_plot)
-    list(ruv_optimization_results = grid, ruv_design_result = design)
+    values <- c("assay_names", "itsd_selections", "correlation_results", "normalization_complete", "ruv_complete",
+        "correlation_filtering_complete", "pre_norm_qc_generated")
+    c(list(ruv_optimization_results = grid, ruv_design_result = design),
+        shiny::isolate(stats::setNames(lapply(values, function(field) normData[[field]]), values)))
 }
 
 #' A kept figure as the tab's renderers draw it.
 #' @noRd
 trxSessionPlot <- function(plot) if (inherits(plot, "grob")) cowplot::ggdraw() + cowplot::draw_grob(plot) else plot
+
+#' Write the session archive: the owner, the bus values, the tab's references and the project files.
+#' @param norm_tab What only the Normalization tab holds (`trxSessionNormTab`).
+#' @param references Named saved references the tab holds, put back into the tab on load.
+#' @param prepare_outputs `runDIANativeSessionExport`'s callback, or NULL.
+#' @return `runDIANativeSessionExport`'s value.
+#' @noRd
+writeOmicsSessionArchive <- function(omic_type, workflowData, experimentPaths, experimentLabel, source_dir, norm_tab,
+    references = list(), prepare_outputs = NULL) {
+    manager <- workflowData$state_manager
+    withWorkflowStateScope(manager, function() {
+        fields <- trxSessionBusFields(omic_type)
+        bus <- shiny::isolate(stats::setNames(lapply(fields, function(field) workflowData[[field]]), fields))
+        for (field in c("data_tbl", "data_cln")) {
+            value <- shiny::isolate(workflowData[[field]])
+            if (!is.null(value)) references[[field]] <- saveTrxSessionTable(value, field, manager)
+        }
+        metadata <- list(omic_type = omic_type, experiment_label = experimentLabel, export_timestamp = Sys.time(),
+            config_list = bus$config_list, bus = bus[names(bus) != "config_list"], norm_tab = norm_tab,
+            tab_status = shiny::isolate(workflowData$tab_status))
+        runDIANativeSessionExport(manager, metadata, source_dir, extra_references = references,
+            dependencies = collectTrxSessionFiles(manager, experimentPaths), prepare_outputs = prepare_outputs)
+    })
+}
+
+#' The tab's references a lipidomics or metabolomics session keeps, so a loaded session can filter, reset and export
+#' as the run could.
+#' @noRd
+omicsSessionNormReferences <- function() c("post_filter_obj", "post_norm_obj", "ruv_corrected_obj", "correlation_filtered_obj")
+
+#' The file that pairs a lipidomics or metabolomics archive with the `.rds` written by the same export.
+#' @noRd
+omicsSessionPairFile <- function(directory, legacy_file) {
+    file.path(directory, paste0(sub("filtered_session_data_latest[.]rds$", "", legacy_file), "filtered_session_archive_pair.json"))
+}
+
+#' The session file a load reads when none is chosen. Lipidomics and metabolomics take the archive only while the
+#' latest `.rds` is the one written with it: an earlier MultiScholaR writes a newer `.rds` and no archive.
+#' @param legacy_file The omic's latest `.rds` name, or NULL (transcriptomics).
+#' @noRd
+omicsSessionDefaultFile <- function(directory, legacy_file = NULL) {
+    pointer <- file.path(directory, "filtered_session_latest.json")
+    if (is.null(legacy_file)) return(pointer)
+    legacy <- file.path(directory, legacy_file)
+    paired <- tryCatch({
+        pair <- jsonlite::read_json(omicsSessionPairFile(directory, legacy_file))
+        identical(pair$archive, jsonlite::read_json(pointer)$archive) &&
+            (!file.exists(legacy) || identical(pair$rds_sha256, digest::digest(file = legacy, algo = "sha256")))
+    }, error = function(error) FALSE, warning = function(warning) FALSE)
+    if (paired) pointer else legacy
+}
+
+#' Lipidomics and metabolomics: the archive of the analysis whose `.rds` was just written. The `.rds` publication stays
+#' the owner's export, so what reads it is unchanged; a failure here leaves the `.rds` files and the analysis usable.
+#' @param legacy_file The latest `.rds` of this export.
+#' @return TRUE when the archive was written, else FALSE (notified), invisibly.
+#' @noRd
+exportOmicsSessionArchive <- function(omic_type, workflowData, normData, experimentPaths, experimentLabel, legacy_file,
+    addLog, notify = shiny::showNotification) {
+    context <- workflowData$state_manager$.context
+    rds_export <- context$owned_export
+    on.exit({
+        context$owned_export <- rds_export
+        context$export_pending <- NULL
+    })
+    tryCatch({
+        source_dir <- dirname(legacy_file)
+        references <- Filter(isSavedWorkflowReference, shiny::isolate(stats::setNames(
+            lapply(omicsSessionNormReferences(), function(field) normData[[field]]), omicsSessionNormReferences())))
+        if (length(references)) names(references) <- paste0("norm_", names(references))
+        result <- writeOmicsSessionArchive(omic_type, workflowData, experimentPaths, experimentLabel, source_dir,
+            trxSessionNormTab(normData), references)
+        jsonlite::write_json(list(archive = basename(result$publication$archive_path),
+            rds_sha256 = digest::digest(file = legacy_file, algo = "sha256")),
+            omicsSessionPairFile(source_dir, basename(legacy_file)), auto_unbox = TRUE)
+        addLog(paste("Exported the complete session to:", result$publication$archive_path))
+        invisible(TRUE)
+    }, error = function(error) {
+        message <- cli::ansi_strip(conditionMessage(error))
+        logger::log_error(logger::skip_formatter(paste("*** ERROR in session export:", message, "***")))
+        addLog(paste("Export error:", message))
+        notify(paste("The .rds session files were saved, but the complete session file (ending .msdia.tar) was not, so",
+            "a session loaded from this export will not keep the earlier steps in its record. Press 'Export Normalized",
+            "Data' again. Reason:", message), type = "error", duration = NULL)
+        invisible(FALSE)
+    })
+}
 
 #' Export the transcriptomics session (the `norm$export$handler`; the tab has checked that the head is the last
 #' normalisation's).
@@ -133,23 +225,11 @@ exportTrxNormSession <- function(input, workflowData, experimentPaths, experimen
             stop("A step is still running. Press 'Export Normalized Data' again when it has finished.", call. = FALSE)
         }
         source_dir <- omicNormExportDir(experimentPaths)
-        result <- withWorkflowStateScope(manager, function() {
-            bus <- shiny::isolate(stats::setNames(lapply(trxSessionBusFields(), function(field) workflowData[[field]]),
-                trxSessionBusFields()))
-            references <- list()
-            for (field in c("data_tbl", "data_cln")) {
-                value <- shiny::isolate(workflowData[[field]])
-                if (!is.null(value)) references[[field]] <- saveTrxSessionTable(value, field, manager)
-            }
-            metadata <- list(omic_type = "transcriptomics", experiment_label = experimentLabel, export_timestamp = Sys.time(),
-                config_list = bus$config_list, bus = bus[names(bus) != "config_list"], norm_tab = trxSessionNormTab(normData))
-            runDIANativeSessionExport(manager, metadata, source_dir, extra_references = references,
-                dependencies = collectTrxSessionFiles(manager, experimentPaths),
-                prepare_outputs = function(metadata, request) {
-                    writeLines(trxSessionSummaryText(metadata, request$archive_name),
-                        file.path(source_dir, "filtered_session_summary.txt"))
-                })
-        })
+        result <- writeOmicsSessionArchive("transcriptomics", workflowData, experimentPaths, experimentLabel, source_dir,
+            trxSessionNormTab(normData), prepare_outputs = function(metadata, request) {
+                writeLines(trxSessionSummaryText(metadata, request$archive_name),
+                    file.path(source_dir, "filtered_session_summary.txt"))
+            })
         path <- result$publication$archive_path
         markTrxSessionExported(workflowData)
         addLog(paste("Exported comprehensive session data to:", path))
@@ -173,7 +253,7 @@ restoreTrxNormTabState <- function(workflowData, normData, config) {
     normData$ruv_corrected_obj <- getWorkflowStateReference(manager, "trx_ruvs")
     normData$normalization_complete <- TRUE
     normData$ruv_complete <- TRUE
-    held <- shiny::isolate(workflowData$trx_session_norm_tab)
+    held <- shiny::isolate(workflowData$session_norm_tab)
     normData$ruv_optimization_results <- lapply(held$ruv_optimization_results %||% list(), function(result) {
         result$cancor_plot <- trxSessionPlot(result$cancor_plot)
         result
@@ -185,23 +265,69 @@ restoreTrxNormTabState <- function(workflowData, normData, config) {
     invisible(TRUE)
 }
 
+#' Lipidomics' and metabolomics' `norm$export$restore`: the Normalization tab's values as the run left them. A session
+#' without them (an `.rds` from an earlier version) leaves the tab as it is.
+#' @noRd
+restoreOmicsNormTabState <- function(workflowData, normData, config) {
+    held <- shiny::isolate(workflowData$session_norm_tab)
+    if (is.null(held)) return(invisible(FALSE))
+    for (field in omicsSessionNormReferences()) normData[[field]] <- held$references[[field]]
+    for (field in setdiff(names(held), c("references", "ruv_optimization_results", "ruv_design_result"))) {
+        normData[[field]] <- held[[field]]
+    }
+    normData$ruv_optimization_results <- lapply(held$ruv_optimization_results %||% list(), function(result) {
+        result$cancor_plot <- trxSessionPlot(result$cancor_plot)
+        result
+    })
+    design <- held$ruv_design_result
+    if (!is.null(design$separation_plot)) design$separation_plot <- trxSessionPlot(design$separation_plot)
+    normData$ruv_design_result <- design
+    normData$plot_refresh_trigger <- shiny::isolate(normData$plot_refresh_trigger %||% 0) + 1
+    invisible(TRUE)
+}
+
+#' What a loaded session says (DRAFT wording for the owner).
+#' @param saved When the session was exported, or NULL.
+#' @param normalised Whether the Normalization tab was finished.
+#' @noRd
+omicsSessionLoadedText <- function(omic_type, saved, normalised = TRUE) {
+    run <- if (identical(omic_type, "transcriptomics")) "Run Differential Expression" else "Run Differential Abundance"
+    paste(if (inherits(saved, "POSIXt")) sprintf("Session of %s loaded.", format(saved, "%Y-%m-%d %H:%M")) else
+        "Session loaded.", if (normalised) sprintf("Next: press '%s'.", run) else
+        "Next: apply or skip the correlation filter on the Normalization tab.")
+}
+
+#' The step bar after a load: the steps the session holds are ticked and the differential step waits.
+#' @param saved_status The exporting session's `tab_status`, or NULL.
+#' @noRd
+tickOmicsSessionSteps <- function(workflowData, saved_status = NULL) {
+    status <- shiny::isolate(workflowData$tab_status)
+    if (is.null(status)) return(invisible(NULL))
+    for (step in c("setup_import", "design_matrix", "quality_control", "normalization")) {
+        status[[step]] <- if (identical(saved_status$normalization, "pending") && step == "normalization") "pending" else "complete"
+    }
+    status[["differential_analysis"]] <- "pending"
+    workflowData$tab_status <- status
+    invisible(status)
+}
+
 #' The sentences a refused session is answered with (DRAFT wording for the owner).
 #' @noRd
-trxSessionRefusalTexts <- function() {
+trxSessionRefusalTexts <- function(omic_type = "transcriptomics") {
     list(
         none = paste("No exported session was found in this project folder. Press 'Export Normalized Data' on the",
             "Normalization tab first, or choose a saved session file (ending .msdia.tar) above."),
         damaged = paste("This is not a complete MultiScholaR session file, so it was not loaded. The open project is",
             "unchanged. Choose another file ending .msdia.tar, or export the session again."),
-        other = paste("This session file was saved from %s, not from transcriptomics, so it was not loaded. The open",
-            "project is unchanged. Choose a transcriptomics session file."),
+        other = paste0("This session file was saved from %s, not from ", omic_type, ", so it was not loaded. The open ",
+            "project is unchanged. Choose a ", omic_type, " session file."),
         busy = "A step is still running. Press 'Load Filtered Session' again when it has finished.")
 }
 
 #' Open an archive into a private folder of the project, or refuse it in a plain sentence. Nothing of a refused file stays
 #' in the project.
 #' @noRd
-openTrxSessionArchive <- function(archive, source_dir) {
+openTrxSessionArchive <- function(archive, source_dir, omic_type = "transcriptomics") {
     staged <- function() list.files(source_dir, pattern = "^[.]dia-native-import-", all.files = TRUE, full.names = TRUE)
     before <- staged()
     refuse <- function(text) {
@@ -213,9 +339,9 @@ openTrxSessionArchive <- function(archive, source_dir) {
         refuse(trxSessionRefusalTexts()$damaged)
     })
     workflow <- imported$manager$.context$store$identity$workflow_id
-    if (!identical(workflow, "TRANSCRIPTOMICS")) {
+    if (!identical(workflow, toupper(omic_type))) {
         closeDIAStateAdapter(imported$manager)
-        refuse(sprintf(trxSessionRefusalTexts()$other,
+        refuse(sprintf(trxSessionRefusalTexts(omic_type)$other,
             if (tolower(workflow) %in% omicsWorkflowTypes()) tolower(workflow) else "proteomics"))
     }
     imported
@@ -264,7 +390,7 @@ restoreTrxSessionFiles <- function(imported, paths) {
 #' Replace the tab's owner with the session's and put the bus back.
 #' @return `restoreTrxSessionFiles`' value and the session's metadata.
 #' @noRd
-adoptTrxSession <- function(imported, workflowData, session, paths) {
+adoptTrxSession <- function(imported, workflowData, session, paths, omic_type = "transcriptomics") {
     manager <- imported$manager
     adopted <- FALSE
     on.exit(if (!adopted) {
@@ -282,21 +408,19 @@ adoptTrxSession <- function(imported, workflowData, session, paths) {
         if (isSavedWorkflowReference(shiny::isolate(workflowData[[field]]))) workflowData[[field]] <- NULL
     }
     if (inherits(previous, "DIAStateAdapter")) closeDIAStateAdapter(previous)
-    workflowData$state_manager <- attachDIAStateSession(manager, session, workflowData, omic_type = "transcriptomics")
+    workflowData$state_manager <- attachDIAStateSession(manager, session, workflowData, omic_type = omic_type)
     for (field in names(metadata$bus)) workflowData[[field]] <- metadata$bus[[field]]
     workflowData$config_list <- metadata$config_list
-    for (field in names(imported$extra_references)) workflowData[[field]] <- imported$extra_references[[field]]
+    held <- grepl("^norm_", names(imported$extra_references))
+    for (field in names(imported$extra_references)[!held]) workflowData[[field]] <- imported$extra_references[[field]]
+    norm_tab <- metadata$norm_tab
+    norm_tab$references <- stats::setNames(imported$extra_references[held], sub("^norm_", "", names(imported$extra_references)[held]))
     adopted <- TRUE
     if (!is.null(replaced_root)) {
         removeDIAReplacedSessionFolder(replaced_root, dirname(manager$.context$store$directory), paths)
     }
-    status <- shiny::isolate(workflowData$tab_status)
-    if (!is.null(status)) {
-        status[c("setup_import", "design_matrix", "quality_control", "normalization")] <- "complete"
-        status[["differential_analysis"]] <- "pending"
-        workflowData$tab_status <- status
-    }
-    workflowData$trx_session_norm_tab <- metadata$norm_tab
+    tickOmicsSessionSteps(workflowData, metadata$tab_status)
+    workflowData$session_norm_tab <- norm_tab
     workflowData$native_session_restored <- Sys.time()
     workflowData$state_update_trigger <- Sys.time()
     c(restored, list(metadata = metadata))
@@ -307,51 +431,72 @@ adoptTrxSession <- function(imported, workflowData, session, paths) {
 #' @param reading `function()` called once the file is found.
 #' @return `status` ("missing", "error" or "success"), `message`, `contrast_choices`.
 #' @noRd
-loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen = NULL, reading = function() NULL) {
+loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen = NULL, reading = function() NULL,
+    omic_type = "transcriptomics") {
     tryCatch({
-        runner <- workflowOmicsManagedActions("transcriptomics")
+        runner <- workflowOmicsManagedActions(omic_type)
         if (!is.null(runner) && !is.null(shiny::isolate(runner$step$active()))) {
-            return(list(status = "missing", message = trxSessionRefusalTexts()$busy))
+            return(list(status = "missing", message = trxSessionRefusalTexts()$busy, plain = TRUE))
         }
         source_dir <- experimentPaths$source_dir
         pointer <- if (!is.null(source_dir)) file.path(source_dir, "filtered_session_latest.json")
         if (is.null(source_dir) || !dir.exists(source_dir) || is.null(chosen) && !file.exists(pointer)) {
-            return(list(status = "missing", message = trxSessionRefusalTexts()$none))
+            return(list(status = "missing", message = trxSessionRefusalTexts()$none, plain = TRUE))
         }
         reading()
         archive <- chosen %||% tryCatch(readDIANativeLatestPath(pointer),
             error = function(error) rlang::abort(trxSessionRefusalTexts()$damaged, class = "trx_session_refused"))
-        loaded <- adoptTrxSession(openTrxSessionArchive(archive, source_dir), workflowData, session, experimentPaths)
+        loaded <- adoptTrxSession(openTrxSessionArchive(archive, source_dir, omic_type), workflowData, session,
+            experimentPaths, omic_type)
         tab$da_results_list <- NULL
         tab$analysis_complete <- FALSE
         tab$current_state_name <- NULL
         contrasts <- loaded$metadata$bus$contrasts_tbl
         tab$contrasts_available <- contrasts
-        message <- sprintf("Session of %s loaded. Next: press 'Run Differential Expression'.",
-            format(loaded$metadata$export_timestamp, "%Y-%m-%d %H:%M"))
+        message <- omicsSessionLoadedText(omic_type, loaded$metadata$export_timestamp,
+            !identical(loaded$metadata$tab_status$normalization, "pending"))
         if (loaded$moved > 0L) {
             message <- paste(message, sprintf(paste("%d file(s) in this project differed from the session's and were",
                 "moved to %s."), loaded$moved, loaded$folder))
         }
         markTrxSessionExported(workflowData, session) # the loaded work is the file's
-        list(status = "success", message = message,
+        out <- list(status = "success", message = message,
             contrast_choices = if (!is.null(contrasts) && nrow(contrasts)) contrasts$friendly_names %||% contrasts$contrasts)
+        # Lipidomics and metabolomics: the tab's state name, assays and formula, as their `.rds` load sets them.
+        if (!identical(omic_type, "transcriptomics")) {
+            manager <- shiny::isolate(workflowData$state_manager)
+            tab$current_state_name <- manager$current_state
+            assay_names <- loaded$metadata$norm_tab$assay_names
+            if (!is.null(assay_names)) {
+                tab$assays_available <- assay_names
+                out$assay_choices <- c("Combined", assay_names)
+                out$table_assay_choices <- c("All", assay_names)
+            }
+            args <- withWorkflowStateScope(manager, function() readWorkflowStateMetadata(manager,
+                getWorkflowStateReference(manager))$data$slots$args)
+            formula <- args$daAnalysisParameters$formula_string
+            if (!is.null(formula) && nzchar(formula)) {
+                tab$formula_from_s4 <- formula
+                out$formula <- formula
+            }
+        }
+        out
     }, error = function(error) {
         message <- cli::ansi_strip(conditionMessage(error))
         logger::log_error(logger::skip_formatter(paste("Error loading session:", message)))
-        list(status = "error", message = if (inherits(error, "trx_session_refused")) message else
+        list(status = "error", plain = TRUE, message = if (inherits(error, "trx_session_refused")) message else
             paste("The session could not be loaded, and the open project is unchanged. Reason:", message))
     })
 }
 
 #' The chooser of a saved session file on the differential tab (as proteomics').
 #' @noRd
-trxDaSessionChooser <- function(ns) {
+trxDaSessionChooser <- function(ns, accept = ".tar") {
     chooser <- if (requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()) {
         shiny::tagList(shinyFiles::shinyFilesButton(ns("session_archive"), "Choose saved session (optional)",
             "Choose a saved session", multiple = FALSE), chooserPathInput(ns, "session_archive_typed"))
     } else {
-        shiny::fileInput(ns("session_archive_standard"), "Saved session (optional):", accept = ".tar")
+        shiny::fileInput(ns("session_archive_standard"), "Saved session (optional):", accept = accept)
     }
     shiny::tagList(chooser, shiny::helpText("Without a choice, the last session exported in this project is loaded."))
 }
@@ -359,13 +504,13 @@ trxDaSessionChooser <- function(ns) {
 #' Register the chooser and give the function that reads it at the Load click: `list(ok, path)`, `ok` FALSE when the
 #' typed text was refused (KIT-380).
 #' @noRd
-registerTrxDaSessionChooser <- function(input, session) {
+registerTrxDaSessionChooser <- function(input, session, filetypes = "tar") {
     typed <- NULL
     if (requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()) {
         shinyFiles::shinyFileChoose(input, "session_archive", roots = chooserDefaultVolumes, session = session,
-            filetypes = "tar")
+            filetypes = filetypes)
         typed <- registerChooserFilePath(input, session, "session_archive", "session_archive_typed",
-            chooserDefaultVolumes, "tar")
+            chooserDefaultVolumes, filetypes)
     }
     function() {
         if (!is.null(typed)) {
@@ -374,4 +519,13 @@ registerTrxDaSessionChooser <- function(input, session) {
         }
         list(ok = TRUE, path = input$session_archive_standard$datapath)
     }
+}
+
+#' Lipidomics' and metabolomics' chooser: the archive, or an `.rds` an earlier version wrote.
+#' @noRd
+omicsDaSessionChooser <- function(ns) trxDaSessionChooser(ns, accept = c(".tar", ".rds"))
+
+#' @noRd
+registerOmicsDaSessionChooser <- function(input, session) {
+    registerTrxDaSessionChooser(input, session, filetypes = c("tar", "rds", "RDS"))
 }
