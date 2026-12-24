@@ -1,0 +1,30 @@
+{
+  "requested_by": "UX fix2 integration lane: draft marks in the model's setting names",
+  "label": "uxfix2 integration c6 tables of the trained journey",
+  "package_commit": "94f3214fca0a5e432c19b83bc29fb374521fbb1e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "MOFA2",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/integration-names.R",
+      "args": [],
+      "env": {},
+      "out": "names-out",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX fix2 integration lane: draft marks in the model's setting names",
+  "label": "uxfix2 integration c6 fail-first",
+  "package_commit": "578fa3874bd4fe083c64ed7aed5147f375592588",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-gui.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "MOFA2",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
