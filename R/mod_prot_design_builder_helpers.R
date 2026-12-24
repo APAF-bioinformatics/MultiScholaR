@@ -7,11 +7,7 @@ persistProtDesignBuilderArtifacts <- function(results, workflowData, sourceDir) 
   logger::log_info(paste("Writing cleaned data to:", dataClnPath))
   writeDIADesignTable(workflowData$state_manager, results$data_reference, dataClnPath)
 
-  if (!is.null(results$contrasts_tbl) && nrow(results$contrasts_tbl) > 0) {
-    contrastPath <- file.path(sourceDir, "contrast_strings.tab")
-    logger::log_info(paste("Writing contrasts to:", contrastPath))
-    writeLines(results$contrasts_tbl$contrasts, contrastPath)
-  }
+  writeOmicsDesignContrastsFile(sourceDir, results$contrasts_tbl)
 
   manifestPath <- file.path(sourceDir, "manifest.json")
   manifestData <- c(list(

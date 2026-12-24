@@ -123,6 +123,21 @@ omicsDesignGroupOrder <- function(designMatrix, recorded = NULL, used = TRUE) {
 # C8: the commit.
 # ------------------------------------------------------------------------------------------------
 
+#' `contrast_strings.tab` as the saved design has it. A design saved without comparisons removes an
+#' earlier save's file, which reopening the project would otherwise read back.
+#' @return The written path, or `NULL` without comparisons.
+#' @noRd
+writeOmicsDesignContrastsFile <- function(sourceDir, contrasts_tbl) {
+    path <- file.path(sourceDir, "contrast_strings.tab")
+    if (is.null(contrasts_tbl) || nrow(contrasts_tbl) == 0L) {
+        unlink(path)
+        return(NULL)
+    }
+    logger::log_info(paste("Writing contrasts to:", path))
+    writeLines(contrasts_tbl$contrasts, path)
+    path
+}
+
 #' C8. The design's artifacts in the source directory, in today's order: `design_matrix.tab`,
 #' `contrast_strings.tab` (with contrasts), one `data_cln_<assay>.tab` per assay,
 #' `assay_manifest.txt`, `column_mapping.json` (with a mapping), `manifest.json` and `config.ini`
@@ -135,11 +150,7 @@ writeOmicsDesignArtifacts <- function(sourceDir, results, columnMapping, configL
     logger::log_info(paste("Writing design matrix to:", paths$design_matrix))
     utils::write.table(results$design_matrix, file = paths$design_matrix, sep = "\t", row.names = FALSE,
         quote = FALSE)
-    if (!is.null(results$contrasts_tbl) && nrow(results$contrasts_tbl) > 0) {
-        paths$contrasts <- file.path(sourceDir, "contrast_strings.tab")
-        logger::log_info(paste("Writing contrasts to:", paths$contrasts))
-        writeLines(results$contrasts_tbl$contrasts, paths$contrasts)
-    }
+    paths$contrasts <- writeOmicsDesignContrastsFile(sourceDir, results$contrasts_tbl)
     assayNames <- names(results$data_cln)
     paths$assays <- character()
     for (assayName in assayNames) {

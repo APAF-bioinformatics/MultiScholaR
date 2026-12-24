@@ -388,9 +388,7 @@ writeDesignAppletResult <- function(saved, owner, source_dir, output_file) {
     sep = "\t", row.names = FALSE, quote = FALSE
   )
   writeDIADesignTable(owner, saved$data_reference, file.path(source_dir, "data_cln.tab"))
-  if (!is.null(result$contrasts_tbl) && nrow(result$contrasts_tbl) > 0) {
-    writeLines(result$contrasts_tbl$contrasts, file.path(source_dir, "contrast_strings.tab"))
-  }
+  writeOmicsDesignContrastsFile(source_dir, result$contrasts_tbl)
   saveRDS(result, output_file)
   message("Design matrix saved to: ", source_dir)
   result
