@@ -75,9 +75,6 @@ omicsDaCoreFeature <- function(omic, state = TRUE, session_file = TRUE, session_
             env = env)
     }
     session_load <- omicGuiConfig(spec$omic_type)$da$session_load
-    # The assay check's order (D7): metab's before the adoption, lipid's after the contrasts. Reported to the lead
-    # as the `da$session_load$assay_check_first` value to wire.
-    session_load$assay_check_first <- identical(omic, "metab")
     file <- file.path(paths$source_dir, session_load$file)
     if (session_file) saveRDS(spec$session(assay_names = session_assays), file)
     tab <- new.env(parent = emptyenv())
