@@ -96,3 +96,47 @@ test_that("the transcript filter and model leave pooled samples out, on TMM fact
     expect_identical(ncol(filtered$filtered_counts), 8L)
     expect_identical(filtered$min_sample_size, 3L)
 })
+
+test_that("a comparison naming a group that has only pooled samples leaves the builder list at once", {
+    runs <- c("A1", "A2", "B1", "B2", "C1", "C2")
+    start <- data.frame(Run = runs, group = rep(c("A", "B", "C"), each = 2), stringsAsFactors = FALSE)
+    listed <- data.frame(contrast_name = c("A.vs.B", "A.vs.C"), numerator = c("A", "A"), denominator = c("B", "C"))
+    state <- list(design_matrix = shiny::reactiveVal(start), removed_samples = shiny::reactiveVal(character()),
+        contrasts = shiny::reactiveVal(listed))
+    shiny::testServer(function(input, output, session) registerOmicsSampleRoleObservers(input, output, session, state), {
+        session$flushReact()
+        expect_identical(shiny::isolate(state$contrasts()), listed)
+        session$setInputs(sample_role_runs = "C1", sample_role_type = "pooled")
+        session$setInputs(set_sample_role = 1L)
+        expect_identical(shiny::isolate(state$contrasts()), listed) # one ordinary sample is left in C
+        session$setInputs(sample_role_runs = "C2", sample_role_type = "pooled")
+        session$setInputs(set_sample_role = 2L)
+        session$flushReact()
+        expect_identical(shiny::isolate(state$contrasts())$contrast_name, "A.vs.B")
+    })
+})
+
+test_that("the DIA-limpa quantification fits its detection curve through the one pooled-sample switch", {
+    skip_if_not_installed("limpa")
+    peptides <- local({
+        utils::capture.output(value <- suppressWarnings(suppressMessages(log2TransformPeptideMatrix(calcPeptideMatrix(
+            rollUpPrecursorToPeptide(makeWorkflowCheckpointPeptide(readWorkflowCheckpointRecipe("small")),
+                core_utilisation = NA))))))
+        value
+    })
+    runs <- as.character(peptides@design_matrix[[peptides@sample_id]])
+    pooled <- utils::tail(runs, 2L)
+    peptides@design_matrix$sample_role <- ifelse(runs %in% pooled, "pooled", "sample")
+    values <- peptides@peptide_matrix
+    values <- values[rowSums(is.na(values)) < ncol(values), , drop = FALSE]
+    fitted <- function() {
+        utils::capture.output(value <- suppressWarnings(suppressMessages(proteinMissingValueImputationLimpa(peptides,
+            verbose = FALSE, engine = "limpa"))))
+        unname(as.numeric(value@args$limpa_dpc_quant_results$dpc_parameters_used))
+    }
+    curve <- function(x) unname(as.numeric(suppressWarnings(limpa::dpc(x))$dpc))
+
+    expect_equal(fitted(), curve(values))
+    testthat::local_mocked_bindings(omicsPooledInDpcFit = function() FALSE)
+    expect_equal(fitted(), curve(values[, !colnames(values) %in% pooled]))
+})
