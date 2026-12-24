@@ -1069,6 +1069,7 @@ registerOmicQcFinalize <- function(input, output, workflow_data, omic_type, conf
     registerOmicQcStateHistory(output, workflow_data)
     registerOmicQcFinalizeSummary(output, workflow_data, config)
     finalize_after_start <- qcClickAfterStart(input, "finalize_qc") # KIT-101 F-24
+    registerOmicCommitButtonState(config$binding$binding$omic_type, "finalize_qc")
     shiny::observeEvent(input$finalize_qc, {
         if (!finalize_after_start()) return(invisible(NULL))
         shiny::req(workflow_data$state_manager)

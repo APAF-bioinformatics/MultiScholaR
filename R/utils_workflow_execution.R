@@ -1142,7 +1142,9 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
             # VAL-1184 D3: a RUV diagnostics action (quality-control plots only, nothing committed) that went stale because
             # the table or project changed under it (for example by the session export) is dropped without an error notice;
             # the error's class tells the omic runner to ask for the diagnostics once more.
-            quiet <- identical(result$status, "stale") && grepl("ruv[-_]diagnostics$", action$operation)
+            # The correlation tab's final PCA of lipids and metabolites is the same: a picture, nothing committed. "Skip"
+            # pressed while it is drawn moves the head; the old picture is dropped and asked for once more.
+            quiet <- identical(result$status, "stale") && workflowManagedQuietStale(action$operation)
             (if (quiet) logger::log_info else logger::log_error)(paste("managed action", action$operation, "ended:", result$status))
             minutes <- if (identical(result$worker$Result, "timeout"))
                 workflowActionWorkerDeadline(action$operation, action$owner$application$config$policy) / 60 else NA_real_
