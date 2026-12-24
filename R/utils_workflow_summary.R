@@ -707,7 +707,8 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             fallbackWritten <- tryCatch({
                 writeLines(paste("Study Parameters", "================", "", paste("Workflow Name:", label),
                     paste("Description:", description), paste("Timestamp:", Sys.time()),
-                    "Note: Some parameters could not be saved due to serialization issues", sep = "\n"), basicParamsFile)
+                    "Note: the settings are not listed here because 'Save Workflow Arguments' was not pressed.", sep = "\n"),
+                    basicParamsFile)
                 TRUE
             }, error = function(e) {
                 logger::log_error(logger::skip_formatter(paste("Failed to create basic study_parameters.txt:", conditionMessage(e))))
@@ -727,10 +728,15 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             onDisk <- if (isTRUE(dir.exists(paths$pathway_dir %||% ""))) list.files(paths$pathway_dir, recursive = TRUE)
             if (!length(setdiff(onDisk, enrichmentFiles))) enrichmentFiles <- NULL
         }
+        # A report's settings in the publication folder that are of this analysis stay: the placeholder says less.
+        ownReport <- if (!isTRUE(argsSaved)) workflowSummaryHeldReportSettings(workflowData$state_manager, paths)
         failures <- tryCatch(if (is.null(enrichmentFiles)) copyFn(omic_type = omicType, experiment_label = label,
             contrasts_tbl = contrastsTbl, design_matrix = designMatrix, force = TRUE) else copyFn(omic_type = omicType,
             experiment_label = label, contrasts_tbl = contrastsTbl, design_matrix = designMatrix, force = TRUE,
-            enrichment_files = enrichmentFiles), finally = reclaimWorkflowSummaryCopyMemory())
+            enrichment_files = enrichmentFiles), finally = {
+                reclaimWorkflowSummaryCopyMemory()
+                if (!is.null(ownReport)) ownReport()
+            })
         failures <- workflowSummaryDueFailures(failures, workflowData, omicType)
         required <- list()
         optional <- list()
@@ -957,20 +963,21 @@ workflowSummaryReportSettings <- function(config, workflowData, paths, omicType,
     own <- file.path(paths$source_dir, "study_parameters.txt")
     earlier <- if (file.exists(own)) tempfile("study-parameters-")
     if (!is.null(earlier) && !file.copy(own, earlier, copy.date = TRUE)) earlier <- NA_character_
-    written <- TRUE
+    written <- FALSE
     tryCatch({
         state <- workflowSummaryFinalState(config, workflowData, omicType, catFn)
         settings <- createFn(workflow_name = label, description = description, source_dir_path = paths$source_dir,
             final_s4_object = state$finalS4Object, contrasts_tbl = state$contrastsTbl, workflow_data = workflowData,
             omic_type = omicType)
+        written <- TRUE
         if (workflowSummaryRecords(config, workflowData)) recordFn(manager, record)
         # The copy of the settings in the publication folder is the one of the report.
         copied <- paths$study_report_dir %||% file.path(paths$results_summary_dir %||% "", "Study_report")
         if (is.character(settings) && file.exists(settings) && dir.exists(copied)) {
             file.copy(settings, file.path(copied, "study_parameters.txt"), overwrite = TRUE)
+            workflowSummaryNoteReportSettings(manager, paths$source_dir, file.path(copied, "study_parameters.txt"))
         }
     }, error = function(e) {
-        written <<- FALSE
         logger::log_warn(logger::skip_formatter(paste("Settings for the report not written:",
             cli::ansi_strip(conditionMessage(e)))))
     })
@@ -991,6 +998,43 @@ workflowSummaryReportSettings <- function(config, workflowData, paths, omicType,
             unlink(earlier)
         }
         invisible(NULL)
+    }
+}
+
+#' Note which analysis the settings a report put in the publication folder belong to.
+#' @noRd
+workflowSummaryNoteReportSettings <- function(manager, sourceDir, published) {
+    tryCatch(jsonlite::write_json(list(md5 = unname(tools::md5sum(published)),
+        identity = workflowSummaryCurrentIdentity(manager)), file.path(sourceDir, ".report_settings.json"),
+        auto_unbox = TRUE, digits = I(17), null = "null"), error = function(e) logger::log_warn(logger::skip_formatter(
+            paste("The report's settings could not be noted:", conditionMessage(e)))))
+}
+
+#' The current analysis as `workflowSummarySaveStatus` compares it.
+#' @noRd
+workflowSummaryCurrentIdentity <- function(manager) workflowSummarySaveIdentity(withWorkflowStateScope(manager,
+    function() buildWorkflowAnalysisRecord(manager)))
+
+#' A report's settings held in the publication folder for the current analysis.
+#' @return A function that puts them back after a copy, or NULL when the folder holds none of this analysis.
+#' @noRd
+workflowSummaryHeldReportSettings <- function(manager, paths) {
+    if (!usesWorkflowReferenceStates(manager) || is.null(paths$source_dir)) return(NULL)
+    note <- file.path(paths$source_dir, ".report_settings.json")
+    published <- file.path(paths$study_report_dir %||% file.path(paths$results_summary_dir %||% "", "Study_report"),
+        "study_parameters.txt")
+    if (!file.exists(note) || !file.exists(published)) return(NULL)
+    same <- tryCatch({
+        noted <- jsonlite::read_json(note, simplifyVector = FALSE)
+        identical(noted$md5, unname(tools::md5sum(published))) && identical(workflowSummarySaveIdentity(list(
+            steps = noted$identity$steps, analyses = list(differential_abundance = noted$identity$differential_abundance))),
+            workflowSummaryCurrentIdentity(manager))
+    }, error = function(e) FALSE)
+    if (!same) return(NULL)
+    held <- readBin(published, "raw", file.size(published))
+    function() {
+        dir.create(dirname(published), recursive = TRUE, showWarnings = FALSE)
+        writeBin(held, published)
     }
 }
 

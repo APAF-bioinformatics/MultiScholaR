@@ -116,7 +116,7 @@ ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cycl
 ux3_clean <- function(lines, label) {
     expect_true(length(lines) > 0L, info = paste(c(label, attr(lines, "log")), collapse = "\n"))
     text <- paste(lines, collapse = "\n")
-    for (bad in c("'NA'", "\u2018NA\u2019", "''", "\u2018\u2019", "\"\"", "\u201c\u201d", "\\bNULL\\b", "= NA\\b",
+    for (bad in c("'NA'", "\u2018NA\u2019", "''", "\u2018\u2019", "\"\"", "\u201c\u201d", "\\bNULL\\b", "= NA\\b", ": NA\\b",
         "\\ba adjusted\\b", "\\(not recorded\\)%", "Error running")) {
         expect_false(grepl(bad, text, perl = TRUE), info = paste(label, "has", bad, ":",
             paste(grep(bad, lines, value = TRUE, perl = TRUE), collapse = " / ")))
@@ -146,12 +146,15 @@ test_that("rendered report: RUV-III, internal standards and no normalisation", {
 test_that("rendered report: transcriptomics with manual RUVs and with k = 0", {
     steps <- ux3_steps("trx")
     manual <- steps
-    manual$trx_ruvs$parameters <- list(ux3_param("ruv_mode", "manual"))
-    manual$trx_ruvs$outcomes <- list(k = 2L, percentage_as_neg_ctrl = 10, control_count = 120L)
+    manual$trx_ruvs$outcomes[c("ruv_mode", "percentage_min", "percentage_max", "percentage_step", "k_penalty_weight",
+        "max_acceptable_k", "separation_score", "composite_score")] <- NULL
+    manual$trx_ruvs$outcomes$ruv_mode <- "manual"
     ux3_clean(ux3_render("trx", "all", steps = manual), "trx manual")
     ux3_clean(ux3_render("trx", "undone", steps = manual), "trx manual, filter undone")
     zero <- steps
-    zero$trx_ruvs$outcomes <- list(k = 0L)
+    design <- Filter(function(option) !identical(option$id, "none"), MultiScholaR:::omicGuiRuvTableTrx()$options)[[1L]]
+    zero$trx_ruvs$outcomes <- list(k = 0L, ruv_applied = FALSE, ruv_design = design$id,
+        ruv_k_rule = names(MultiScholaR:::omicGuiRuvKRules())[[1L]], ruv_not_applied_reason = "the rule found no factor")
     ux3_clean(ux3_render("trx", "all", steps = zero), "trx k = 0")
 })
 

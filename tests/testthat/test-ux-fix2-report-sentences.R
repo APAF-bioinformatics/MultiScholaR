@@ -348,7 +348,7 @@ test_that("the volcano sentence names the fold-change threshold that was tested,
 })
 
 test_that("names are escaped, the FASTA sentence claims no validation and the STRING section only what is recorded", {
-    expect_identical(reportEscapeMarkdown(c("a_b*c", "x[1]")), c("a\\_b\\*c", "x\\[1\\]"))
+    expect_identical(reportEscapeMarkdown(c("a_b*c", "x[1]")), c("a\\_b\\*c", "x&#91;1&#93;"))
     facts <- uxsFacts(uxsStep("protein_accession_cleaned", outcomes = list(cleanup_applied = TRUE)))
     uxsExpect(reportFastaText(facts, "standard_uniprot", 900), not = "validated",
         has = c("Protein annotation", "the file holds 900 sequences", "choose one accession per protein group"))

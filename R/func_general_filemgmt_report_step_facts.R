@@ -204,7 +204,6 @@ reportNormalisationRemovedText <- function(facts, states, field = "samples_remov
 reportNormalisedStageText <- function(method) {
     if (identical(as.character(method)[1L], "none")) return(paste("after the between-sample normalisation step, at",
         "which no normalisation was applied"))
-    if (!reportRecorded(method)) return("after the between-sample normalisation step")
     "after between-sample normalisation"
 }
 
@@ -344,6 +343,7 @@ reportSampleFilterText <- function(facts, cutoff, removed = character(), removed
     after = NULL) {
     name <- "The sample quality filter"
     removed <- as.character(unlist(removed))
+    removed <- removed[vapply(removed, reportRecorded, logical(1))] # "NA" or "not recorded" is no sample's name
     count <- suppressWarnings(as.integer(removed_count %||% NA))[1L]
     if (is.na(count) && length(removed)) count <- length(removed)
     before <- suppressWarnings(as.integer(before %||% NA))[1L]

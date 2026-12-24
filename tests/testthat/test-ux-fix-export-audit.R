@@ -334,7 +334,7 @@ test_that("a session file made at Copy does not hold the placeholder settings fi
     folder <- withr::local_tempdir()
     utils::untar(archive, exdir = folder)
     held <- list.files(folder, recursive = TRUE, full.names = TRUE)
-    placeholder <- vapply(held, function(file) any(grepl("Some parameters could not be saved",
+    placeholder <- vapply(held, function(file) any(grepl("'Save Workflow Arguments' was not pressed",
         suppressWarnings(readLines(file, n = 10L, warn = FALSE)), useBytes = TRUE)), logical(1))
     expect_false(any(placeholder))
 })
@@ -347,7 +347,7 @@ test_that("a report made without a Save uses the current analysis, and leaves no
     uxfSkipCorrelation(fixture, norm)
     dirs <- uxaProject(fixture, norm)
     source <- fixture$paths$source_dir
-    writeLines(c("Study Parameters", "Note: Some parameters could not be saved due to serialization issues"),
+    writeLines(c("Study Parameters", "Note: the settings are not listed here because 'Save Workflow Arguments' was not pressed."),
         file.path(source, "study_parameters.txt"))
     template <- file.path(dirs$proteomics$base_dir, "scripts", "proteomics", "my_report.rmd")
     dir.create(dirname(template), recursive = TRUE, showWarnings = FALSE)

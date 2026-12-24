@@ -539,7 +539,9 @@ Test conditions, deviations from the method and critical reagent details: [to be
   correlation_text <- MultiScholaR:::reportCorrelationText(qc)
   normalisation_removed_text <- MultiScholaR:::reportNormalisationRemovedText(qc, c("normalized", "ruv_corrected"))
   protein_filter_text <- MultiScholaR:::reportStepText(qc, "protein_intensity_filtered", glue::glue(
-    "Proteins with {missing_vals_cutoff} percent or more of the samples with missing values or values below ",
+    if (MultiScholaR:::reportRecorded(numbers$missing_values_cutoff))
+      "Proteins with {missing_vals_cutoff} percent or more of the samples with missing values or values below " else
+      "Proteins with too large a share of the samples (the share is not recorded) with missing values or values below ",
     if (is.na(intensity_cutoff_pct)) "an intensity percentile (not recorded) " else
       "the {MultiScholaR:::reportOrdinal(intensity_cutoff_pct)} percentile of intensity values ",
     if (isTRUE(MultiScholaR:::reportStep(qc, "protein_intensity_filtered")$applied)) "were discarded from the analysis."

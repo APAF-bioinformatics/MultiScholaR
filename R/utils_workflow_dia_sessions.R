@@ -1395,8 +1395,9 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
     head <- readWorkflowHeadDesignForKeyCheck(manager)
     if (!is.null(head)) noteOmicsDesignReplicateKeyCollisionOnOpen(head$design, head$group_id, head$technical_replicate_id, head$run)
     if (!is.null(experiment_paths)) {
-        kept <- attr(restoreDIANativeGuiFiles(imported, experiment_paths), "kept")
-        if (length(kept)) view$kept_files_note <- diaNativeKeptFilesText(kept, experiment_paths$source_dir)
+        restored <- restoreDIANativeGuiFiles(imported, experiment_paths)
+        view$kept_files_note <- diaNativeKeptFilesText(attr(restored, "kept"), experiment_paths$source_dir,
+            attr(restored, "left_out"), attr(restored, "project_only"))
     }
     manager$.context$experiment_paths <- experiment_paths
     previous <- workflow_data$state_manager
@@ -1410,7 +1411,8 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
         workflow_data[[field]] <- imported$metadata[[field]]
     }
     # The protein counts study_parameters.txt states; a later Save would otherwise leave them out.
-    if (!is.null(imported$metadata$protein_counts)) workflow_data$protein_counts <- imported$metadata$protein_counts
+    # assigned also when the session file has none, so the previous analysis's counts do not stay
+    workflow_data$protein_counts <- imported$metadata$protein_counts
     restoreDIANativeOrganism(workflow_data, manager)
     workflow_data$native_session_restored <- Sys.time()
     adopted <- TRUE
@@ -2000,20 +2002,33 @@ restoreDIANativeGuiFiles <- function(imported, paths) {
         syncWorkflowExportPaths(c(target, dirname(target), spec$root), spec$root)
     }
     completed <- TRUE
-    # A file of the pair that only the project holds is kept too.
-    if (ownPair) kept <- unique(c(kept, basename(pair)[file.exists(file.path(roots[["source"]], basename(pair)))]))
     if (length(kept)) attr(created, "kept") <- kept
+    # the session file's settings file and record that were left out, and the project's own of the pair it does not hold
+    held <- basename(pair)[pair %in% vapply(imported$dependencies, function(dependency) dependency$destination, "")]
+    left <- held[held %in% kept | !file.exists(file.path(roots[["source"]], held))]
+    if (length(left)) {
+        attr(created, "left_out") <- left
+        only <- setdiff(basename(pair), held)
+        attr(created, "project_only") <- only[file.exists(file.path(roots[["source"]], only))]
+    }
     invisible(created)
 }
 
-#' The sentence on the project's own files that an Open kept.
+#' The note on the project's own files that an Open kept, and on the session file's settings file and analysis record
+#' that were not restored. A file is named only when the session file holds another version of it.
+#' @return A string, or NULL when there is nothing to say.
 #' @noRd
-diaNativeKeptFilesText <- function(kept, source_dir) {
-    paste0("This project already holds its own ", paste(kept, collapse = " and "), " in ", source_dir,
-        ", which ", if (length(kept) == 1L) "differs" else "differ", " from the session file's. ",
+diaNativeKeptFilesText <- function(kept, source_dir, left_out = NULL, project_only = NULL) {
+    words <- c(study_parameters.txt = "settings file", analysis_record.json = "analysis record")
+    listed <- function(names) paste(words[names], collapse = " and ")
+    not_restored <- if (length(left_out)) paste0("The session file's ", listed(left_out),
+        if (length(left_out) == 1L) " was not restored" else " were not restored")
+    if (length(kept)) return(paste0("This project already holds its own ", paste(kept, collapse = " and "), " in ",
+        source_dir, ", which ", if (length(kept) == 1L) "differs" else "differ", " from the session file's. ",
         if (length(kept) == 1L) "It was kept." else "They were kept.",
-        if (any(c("study_parameters.txt", "analysis_record.json") %in% kept))
-            " The session file's settings file and analysis record were not restored.")
+        if (!is.null(not_restored)) paste0(" ", not_restored, ".")))
+    if (is.null(not_restored)) return(NULL)
+    paste0(not_restored, ": this project already holds its own ", listed(project_only), " in ", source_dir, ".")
 }
 
 #' Remove the GUI files a restore created, after the Open that restored them failed.
