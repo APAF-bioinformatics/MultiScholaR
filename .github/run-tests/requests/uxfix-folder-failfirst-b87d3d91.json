@@ -1,0 +1,30 @@
+{
+  "requested_by": "Design-folder project export: unit test before the guard (fail-first)",
+  "label": "uxfix-folder-failfirst-b87d3d91",
+  "package_commit": "b87d3d910d6df7e67dba206c83a562597aa50477",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-export.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 280,
+    "test-kit277-resave-carried-through.R": 90,
+    "test-kit266-limpa-combined-qc-figure.R": 90,
+    "test-prot-norm-core.R": 90,
+    "test-gui-entry-proteomics.R": 120,
+    "test-kit129-run-path.R": 60,
+    "test-prot-norm-input-current.R": 60
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
