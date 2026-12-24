@@ -1,0 +1,20 @@
+{
+  "requested_by": "Audit of ux-fix2-integration-1224: probes",
+  "label": "audit integration digests",
+  "package_commit": "de4222dd52a2c6e8730312b67aa48ed9935fefa4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-integ-1224-digest.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
