@@ -4,6 +4,10 @@ for (file in c("test-ux-fix-export.R", "test-ux-fix-report-enrichment.R")) for (
     if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, environment())
 }
 aud <- function(...) cat("AUD", ..., "\n")
+# uxfCopy without its assumption that every failure record has a display name.
+audFail <- uxfCopy
+body(audFail)[[length(body(audFail))]] <- quote(vapply(failures, function(failure)
+    paste(c(failure$display_name, failure$type, failure$error)[1L]), character(1)))
 audHas <- function(name) exists(name, envir = asNamespace("MultiScholaR"), inherits = FALSE)
 
 # The whole project of a fixture, with the tab's own export registered as the running tab registers it.
@@ -179,7 +183,7 @@ test_that("AUD-7 an enrichment whose workbook could not be saved, or whose table
                 testthat::local_mocked_bindings(read_tsv = function(file, ...) if (grepl("_down_", file))
                     stop("cannot read") else real(file, ...), .package = "readr")
             }
-            uxfCopy("proteomics", paths)
+            aud("7", fault, "| not copied:", paste(audFail("proteomics", paths), collapse = "; "))
         })
         text <- reportEnrichmentFindings(file.path(paths$results_summary_dir, "Publication_tables"))
         aud("7", fault, "|", gsub("\n+", " / ", text))
@@ -200,12 +204,12 @@ test_that("AUD-8 term names with square brackets, as the Gene Ontology has them,
 test_that("AUD-9 lipidomics: a heat map saved by hand beside the analysis's own", {
     skip_if_not(audHas("workflowSummaryNotMadeText"))
     paths <- uxfPaths()
-    writeLines("x", file.path(paths$da_output_dir, "de_posmode_lipids_B-A_long_annot.xlsx"))
+    openxlsx::write.xlsx(data.frame(id = "a", logFC = 1), file.path(paths$da_output_dir, "de_posmode_lipids_B-A_long_annot.xlsx"))
     for (folder in c("Heatmap", "Heatmaps")) {
         dir.create(file.path(paths$publication_graphs_dir, folder))
         writeLines(folder, file.path(paths$publication_graphs_dir, folder, "map.png"))
     }
-    uxfCopy("lipidomics", paths)
+    aud("9 not copied:", paste(audFail("lipidomics", paths), collapse = "; "))
     copied <- list.files(file.path(paths$results_summary_dir, "Publication_figures"), recursive = TRUE)
     text <- workflowSummaryNotMadeText(paths, "lipidomics")
     aud("9 copied:", paste(copied, collapse = ", "), "| page adds:", if (is.null(text)) "nothing" else text)
@@ -247,4 +251,30 @@ test_that("AUD-11 the publication copy's files by content", {
         }
     }
     succeed()
+})
+
+test_that("AUD-12 a copy that works, then a copy that stops, then Generate Report", {
+    seen <- uxfShiny()
+    uxfGlobalDirs()
+    project <- uxfRealProject("report")
+    stopCopy <- FALSE
+    made <- 0L
+    testthat::local_mocked_bindings(RenderReport = function(...) {
+            made <<- made + 1L
+            writeLines("report", file.path(project$lipidomics$source_dir, "r.docx"))
+            file.path(project$lipidomics$source_dir, "r.docx")
+        },
+        copyWorkflowSummaryResults = function(...) list(error = if (stopCopy) "no space left on device", optional = list(), failed = list()),
+        exportWorkflowAnalysisRecordBundle = function(...) NULL, .package = "MultiScholaR")
+    utils::capture.output(suppressWarnings(suppressMessages(shiny::testServer(mod_omic_summary_server,
+        args = list(project_dirs = project, omic_type = "lipidomics", experiment_label = "uxf",
+            workflow_data = new.env(parent = emptyenv()), config = omicGuiConfig("lipidomics")$summary), {
+            session$setInputs(experiment_label = "uxf", description = "d")
+            session$setInputs(copy_to_publication = 1)
+            stopCopy <<- TRUE
+            session$setInputs(copy_to_publication = 2)
+            session$setInputs(generate_report = 1)
+        }))))
+    aud("12 reports made after the stopped copy:", made, "| notes:", paste(seen$notes, collapse = " || "))
+    expect_identical(made, 0L)
 })
