@@ -21,7 +21,7 @@ trxSessionCorpus <- function(dir) {
     stats::rnbinom(length(genes), mu = mu, size = 8)
   }, numeric(length(genes)))
   colnames(counts) <- runs
-  utils::write.table(data.frame(GeneID = genes, counts), file.path(dir, "counts.tsv"), sep = "\t", quote = FALSE,
+  utils::write.table(data.frame(GeneName = genes, counts), file.path(dir, "counts.tsv"), sep = "\t", quote = FALSE,
     row.names = FALSE)
   design <- data.frame(Run = runs, group = group, tech_rep_group = rep(bio, each = 2), stringsAsFactors = FALSE)
   utils::write.table(design, file.path(dir, "design_matrix.tab"), sep = "\t", quote = FALSE, row.names = FALSE)
