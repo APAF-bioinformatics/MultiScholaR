@@ -22,8 +22,8 @@ test_that("AUDIT app", {
     t <- utils::read.delim(grep("remove_proteins_with_only_one_rep\\.tsv$", list.files(root, recursive = TRUE, full.names = TRUE), value = TRUE)[1], check.names = FALSE)
     message("AUDIT rows ", nrow(t), " P00025 kept ", "P00025" %in% t$Protein.Ids)
     w <- grep("LFQ", hd); x <- suppressWarnings(rbind(as.numeric(a[w]), as.numeric(b[w]))); x[x == 0] <- NA
-    want <- apply(x, 2, function(z) if (all(is.na(z))) NA else log2(sum(z, na.rm = TRUE))); got <- unlist(t[t$Protein.Ids == "P00253", grep("WT_|KO_", names(t))])
-    message("AUDIT P00253 want ", paste(round(want, 6), collapse = " "), "\nAUDIT P00253 got ", paste(names(got), round(got, 6), collapse = " "))
+    want <- apply(x, 2, function(z) if (all(is.na(z))) NA else log2(sum(z, na.rm = TRUE))); got <- unlist(t[t$Protein.Ids == "P00253", vapply(t, is.numeric, NA)])
+    message("AUDIT P00253 want ", paste(round(want, 6), collapse = " "), "\nAUDIT P00253 got ", paste(names(got), format(got), collapse = " "))
     e2e_run_prot_normalization_export(driver, timeout = 240000L); e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 240000L)
     e2e_run_prot_da_summary_report(driver, lane = lane, project_base_dir = base, experiment_label = case_id, case_id = paste0(case_id, "-report"), description = "audit", timeout = 240000L)
     sp <- readLines(file.path(paths$source_dir, "study_parameters.txt")); i <- grep("group|OnlyOneReplicate|accession_sum|aggregation", sp, ignore.case = TRUE); message(paste0("AUDIT study | ", sp[i], collapse = "\n"))
