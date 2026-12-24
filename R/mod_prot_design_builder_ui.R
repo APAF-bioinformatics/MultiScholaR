@@ -76,7 +76,8 @@ mod_prot_design_builder_ui <- function(id) {
                             shiny::helpText(shiny::HTML(
                                 "Select samples you want to exclude from the analysis. ",
                                 "Removed samples will not appear in the design matrix or be included in downstream analysis. ",
-                                "You can restore removed samples using the 'Settings' tab reset functionality."
+                                "You can restore removed samples using the 'Settings' tab reset functionality. ",
+                                "A removed sample is also listed again after a new import."
                             )),
                             shiny::selectizeInput(ns("samples_to_remove"), "Select Samples to Remove:",
                                 choices = NULL, # Will be populated by server

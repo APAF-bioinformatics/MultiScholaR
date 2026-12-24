@@ -251,7 +251,7 @@ test_that("G3-03 a saved, a refused and a cancelled save each give one message",
     "note[warning|5|]: The design was not saved. No samples have been assigned to groups.")
 
   expect_identical(omicsDesignSavedMessage(payload$design_matrix, payload$contrasts_tbl), paste(
-    "Design matrix and contrasts saved successfully! 4 samples in 2 groups (KO 2, WT 2), 1 comparison (KO vs WT).",
+    "Design matrix and comparisons saved successfully! 4 samples in 2 groups (KO 2, WT 2), 1 comparison (KO vs WT).",
     "Next: open the Quality Control tab."))
   expect_match(omicsDesignSavedMessage(payload$design_matrix, NULL), "Design saved without comparisons", fixed = TRUE)
 
@@ -297,7 +297,7 @@ test_that("G3-05 both builder pages show the same texts", {
 test_that("G3-07 the pages say whether the entered batch is in the model", {
   expect_match(as.character(htmltools::renderTags(omicsDesignBatchControls(shiny::NS("b")))$html),
     "Use the batch you entered in the model", fixed = TRUE)
-  unused <- "You entered a batch, but the approach selected here does not use it."
+  unused <- "You entered a batch, but the approach selected here does not use it, unless your formula contains it."
   declared <- list(options = list(list(id = "none"), list(id = "batch_in_model")))
   expect_identical(omicNormRuvBatchUseNote(declared, "none"), unused)
   expect_null(omicNormRuvBatchUseNote(declared, "batch_in_model"))
@@ -314,7 +314,7 @@ test_that("G3-22 sanitised run names carry no old names and the change is said w
   expect_identical(protImportSanitizedText(sanitized$example),
     "Names were simplified at import, for example 126_WT_1 is now x126_wt_1.")
   expect_identical(protImportSanitizedText(sanitizeProtImportTable(data.frame(Run = "a_1"), "Run")$example),
-    "Sample names sanitized for R compatibility.")
+    NULL)
 })
 
 test_that("G3-23 emptying a group marks its comparisons, the save is refused, and each can be removed", {
@@ -334,4 +334,184 @@ test_that("G3-23 emptying a group marks its comparisons, the save is refused, an
     expect_identical(contrasts()$contrast_name, "WT.vs.KO")
   }))
   expect_true(any(grepl("The design was not saved. KO minus WT", seen$events, fixed = TRUE)))
+})
+
+# Correction after the audit of d833e196: the values follow the names through every save, folder and import.
+
+# The values each sample of `tables` holds, by sample name.
+uxFix2Values <- function(tables, runs) {
+  lapply(stats::setNames(sort(runs), sort(runs)), function(run) unlist(lapply(tables, function(table) table[[run]])))
+}
+
+# Two groups of three from the lipid or metabolite fixtures' layout, one assay, every value different.
+uxFix2Wide <- function(omic) {
+  runs <- paste0("s", 1:6)
+  id <- switch(omic, lipidomics = "lipid_id", metabolomics = "metabolite_id", transcriptomics = "gene_id")
+  table <- data.frame(paste0("f", 1:4), stringsAsFactors = FALSE)
+  names(table) <- id
+  for (i in seq_along(runs)) table[[runs[[i]]]] <- i * 1000 + 1:4
+  mapping <- list(sample_columns = runs)
+  mapping[[switch(omic, lipidomics = "lipid_id_col", metabolomics = "metabolite_id_col", transcriptomics = "gene_id_col")]] <- id
+  list(runs = runs, data = list(assay = table), mapping = mapping)
+}
+
+# The imported name of the sample that carries each name afterwards.
+uxFix2Renames <- list(
+  rename = list(c(s1 = "x1")),
+  swap = list(c(s1 = "tmp"), c(s4 = "s1"), c(tmp = "s4")),
+  three_way = list(c(s1 = "tmp"), c(s4 = "s1"), c(s2 = "s4"), c(tmp = "s2")))
+
+uxFix2Server <- function(omic) {
+  switch(omic, lipidomics = mod_lipid_design_builder_server, metabolomics = mod_metab_design_builder_server,
+    transcriptomics = function(id, ...) mod_omic_design_builder_server(id, ..., config = omicGuiConfig("transcriptomics")))
+}
+
+# A save in the builder over `data`, after `act(session)`; the builder's payload.
+uxFix2Save <- function(omic, data, mapping, act, existing = NULL, contrasts = NULL) {
+  out <- new.env(parent = emptyenv())
+  shiny::testServer(uxFix2Server(omic), args = list(data_tbl = function() data,
+    config_list = shiny::reactive(list(deAnalysisParameters = list(formula_string = "~ 0 + group"))),
+    column_mapping = shiny::reactive(mapping), existing_design_matrix = existing, existing_contrasts = contrasts), {
+    session$flushReact()
+    session$setInputs(formula_string = "~ 0 + group")
+    act(session)
+    session$setInputs(save_results = 1L)
+    out$saved <- shiny::isolate(session$returned())
+  })
+  out$saved
+}
+
+uxFix2Assign <- function(session) {
+  session$setInputs(selected_runs = c("s1", "s2", "s3"), factor1_select = "A", factor2_select = "", factor3_select = "",
+    replicate_start = 1L, assign_metadata = 1L)
+  session$setInputs(selected_runs = c("s4", "s5", "s6"), factor1_select = "B", assign_metadata = 2L)
+}
+
+uxFix2Rename <- function(session, steps) {
+  for (i in seq_along(steps)) {
+    session$setInputs(sample_to_rename = names(steps[[i]]), new_sample_name = unname(steps[[i]]), rename_sample = i)
+  }
+}
+
+test_that("B1 and M1: a renamed, swapped or rotated sample keeps its own values through save, folder and save again", {
+  for (omic in c("lipidomics", "metabolomics", "transcriptomics")) {
+    wide <- uxFix2Wide(omic)
+    for (kind in names(uxFix2Renames)) {
+      info <- paste(omic, kind)
+      steps <- uxFix2Renames[[kind]]
+      saved <- uxFix2Save(omic, wide$data, wide$mapping, function(session) {
+        uxFix2Assign(session)
+        uxFix2Rename(session, steps)
+      })
+      # The values by name the design was made with.
+      truth <- uxFix2Values(saved$data_cln, saved$design_matrix$Run)
+      expect_false(identical(truth, uxFix2Values(wide$data, wide$runs)), info = info)
+      folder <- withr::local_tempdir()
+      writeOmicsDesignArtifacts(folder, saved, omicsDesignRenamedMapping(wide$mapping, saved$sample_renames),
+        saved$config_list)
+      expect_null(jsonlite::read_json(file.path(folder, "column_mapping.json"))$sample_renames, info = info)
+      config <- omicGuiConfig(omic)
+      opened <- readOmicsDesignImport(folder, config)
+      # A folder written before the repair still carries the record: it is not applied to the folder's tables.
+      mapping <- jsonlite::read_json(file.path(folder, "column_mapping.json"), simplifyVector = TRUE)
+      mapping$sample_renames <- as.list(saved$sample_renames)
+      jsonlite::write_json(mapping, file.path(folder, "column_mapping.json"), auto_unbox = TRUE)
+      expect_null(readOmicsDesignImport(folder, config)$column_mapping$sample_renames, info = info)
+      again <- uxFix2Save(omic, opened$assay_list, opened$column_mapping, function(session) NULL,
+        existing = shiny::reactive(opened$design_matrix))
+      expect_false(is.null(again), info = info)
+      expect_identical(uxFix2Values(again$data_cln, again$design_matrix$Run), truth, info = info)
+      # A saved session keeps the imported tables and the record: read back, the renames apply once.
+      file <- withr::local_tempfile(fileext = ".rds")
+      saveRDS(list(data = wide$data, mapping = omicsDesignRenamedMapping(wide$mapping, saved$sample_renames)), file)
+      session_file <- readRDS(file)
+      resumed <- uxFix2Save(omic, session_file$data, session_file$mapping, function(session) NULL,
+        existing = shiny::reactive(saved$design_matrix))
+      expect_identical(uxFix2Values(resumed$data_cln, resumed$design_matrix$Run), truth, info = info)
+    }
+  }
+})
+
+test_that("B2: an import of a design file undoes unsaved renames together with their record", {
+  for (omic in c("lipidomics", "metabolomics", "transcriptomics")) {
+    wide <- uxFix2Wide(omic)
+    first <- uxFix2Save(omic, wide$data, wide$mapping, uxFix2Assign)
+    design <- first$design_matrix
+    imported <- shiny::reactiveVal(NULL)
+    for (steps in uxFix2Renames) {
+      session_mapping <- shiny::reactiveVal(wide$mapping)
+      out <- new.env(parent = emptyenv())
+      shiny::testServer(mod_omic_design_builder_server, args = list(config = omicGuiConfig(omic),
+        data_tbl = function() wide$data,
+        config_list = shiny::reactive(list(deAnalysisParameters = list(formula_string = "~ 0 + group"))),
+        column_mapping = session_mapping, design_imported = imported), {
+        session$flushReact()
+        session$setInputs(formula_string = "~ 0 + group")
+        uxFix2Assign(session)
+        uxFix2Rename(session, steps)
+        for (i in 1:2) {
+          imported(list(design_matrix = design, contrasts_tbl = NULL, group_order = c("A", "B"), stamp = i))
+          session$flushReact()
+          session$setInputs(save_results = i)
+          out$saved <- shiny::isolate(session$returned())
+          expect_identical(uxFix2Values(out$saved$data_cln, out$saved$design_matrix$Run),
+            uxFix2Values(wide$data, wide$runs), info = paste(omic, length(steps), i))
+          expect_length(out$saved$sample_renames, 0L)
+          # As the commit does: the session's mapping takes the record, and the builder then reads it again.
+          if (!is.null(out$saved$sample_renames)) {
+            session_mapping(omicsDesignRenamedMapping(session_mapping(), unlist(out$saved$sample_renames)))
+            session$flushReact()
+          }
+          expect_identical(session_mapping()$sample_columns, wide$runs, info = paste(omic, length(steps), i))
+        }
+      })
+      imported(NULL)
+    }
+  }
+})
+
+test_that("a bulk rename that hands one name on keeps two samples apart, and a taken column name is refused", {
+  design <- data.frame(Run = c("a_b_c", "b_c"), stringsAsFactors = FALSE)
+  map <- c(a_b_c = "b_c", b_c = "c")
+  expect_identical(renameOmicsDesignRuns(design, map)$Run, c("b_c", "c"))
+  expect_identical(omicsDesignComposeRenames(character(0), map), map)
+  expect_identical(omicsDesignComposeRenames(c(x = "y"), c(y = "z")), c(x = "z"))
+  expect_match(omicsDesignColumnNameRefusal(design, c(b_c = "lipid_id"), c("lipid_id", "a_b_c", "b_c")),
+    "name of another column", fixed = TRUE)
+  expect_match(protDesignRenameRefusal(data.frame(Run = c("a ", "b")), c(b = "a")), "same name", fixed = TRUE)
+})
+
+test_that("comparisons of groups whose names start with 'group' are read back as those groups", {
+  for (written in c("group1-group2", "groupgroup1-groupgroup2")) {
+    state <- buildOmicsDesignContrastState(data.frame(contrasts = written), c("group1", "group2"))
+    expect_identical(c(state$numerator, state$denominator), c("group1", "group2"), info = written)
+  }
+  state <- buildOmicsDesignContrastState(data.frame(contrasts = "groupKO-groupWT"), c("KO", "WT"))
+  expect_identical(c(state$numerator, state$denominator), c("KO", "WT"))
+})
+
+test_that("small corrections: numeric batch column, texts, no notice when no name changed", {
+  state <- protDesignPrefillBatch(list(design_matrix = data.frame(Run = c("a", "b"), batch = NA_character_),
+    data_cln = data.frame(Run = c("a", "b"), Batch = 1:2)))
+  expect_identical(state$design_matrix$batch, c("1", "2"))
+  expect_identical(omicsDesignRefusedText("The design was not saved: a batch is missing."),
+    "The design was not saved: a batch is missing.")
+  expect_identical(omicsDesignRefusedText("Bad design: x (trx_design_runs_extra)"), "The design was not saved. Bad design: x")
+  expect_null(protImportSanitizedText(NULL))
+})
+
+test_that("a transcriptomics study_parameters.txt prints the fitted formula", {
+  record <- list(analyses = list(differential_abundance = list(
+    model = list(formula_used = "~ 0 + group + W_1"))))
+  testthat::local_mocked_bindings(usesDIAReferenceStates = function(...) TRUE,
+    buildWorkflowAnalysisRecord = function(...) record)
+  folder <- withr::local_tempdir()
+  workflow_data <- shiny::reactiveValues(
+    state_manager = structure(new.env(), class = "DIAStateAdapter"),
+    config_list = list(deAnalysisParameters = list(formula_string = "~ 0 + replicates")))
+  utils::capture.output(path <- shiny::isolate(createWorkflowArgsFromConfig("uxfix2", source_dir_path = folder,
+    workflow_data = workflow_data, omic_type = "transcriptomics")))
+  written <- readLines(path)
+  expect_true(any(grepl("~ 0 + group + W_1", written, fixed = TRUE)))
+  expect_false(any(grepl("~ 0 + replicates", written, fixed = TRUE)))
 })

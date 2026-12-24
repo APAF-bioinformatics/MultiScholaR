@@ -565,7 +565,7 @@ omicNormRuvBatchUseNote <- function(table, selected) {
     ids <- c("batch_in_model", "groups_all_features_batch")
     if (any(vapply(table$options, \(option) option$id %in% ids, NA))) {
         if (checkmate::test_string(selected) && selected %in% ids) return(NULL)
-        return("You entered a batch, but the approach selected here does not use it.")
+        return("You entered a batch, but the approach selected here does not use it, unless your formula contains it.")
     }
     # Only the TMT table opens on the batch.
     if (is.null(table$selected_with_batch) || !omicGuiRuvBatchOptionsEnabled()) return(NULL)

@@ -147,7 +147,8 @@ omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = 
             shiny::h4("Remove Samples from Analysis"),
             shiny::helpText(shiny::HTML("Select samples you want to exclude from the analysis. ",
                 "Removed samples will not appear in the design matrix or be included in downstream analysis. ",
-                "You can restore removed samples using the 'Settings' tab reset functionality.")),
+                "You can restore removed samples using the 'Settings' tab reset functionality. ",
+                "A removed sample is also listed again after a new import.")),
             shiny::selectizeInput(ns("samples_to_remove"), "Select Samples to Remove:", choices = NULL,
                 multiple = TRUE),
             shiny::actionButton(ns("remove_samples"), "Remove Selected Samples", class = "btn-danger",
@@ -283,6 +284,7 @@ omicsDesignWideAdapter <- function(config) {
         reset_modal = protDesignResetModal,
         reset_toast = protDesignResetToast,
         rename_refusal = protDesignRenameRefusal,
+        other_columns = function(tables) unique(unlist(lapply(tables, names))),
         reset = applyOmicsDesignResetState,
         imported = function(initialState, dataTbl, configList, columnMapping) {
             tables <- dataTbl()
@@ -782,7 +784,7 @@ adoptOmicsDesignImport <- function(initial, adopted) {
     groupOrder <- as.character(adopted$group_order)
     list(design_matrix = design, groups = c(intersect(groupOrder, groups), setdiff(groups, groupOrder)),
         factors = omicsDesignFactorsForOrder(design, groupOrder, unique(factors)),
-        contrasts = buildOmicsDesignContrastState(adopted$contrasts_tbl), left_out = leftOut)
+        contrasts = buildOmicsDesignContrastState(adopted$contrasts_tbl, groups), left_out = leftOut)
 }
 
 #' KIT-368. The builder follows a committed import of a design (the frame's `design_imported` signal): its table, groups,
@@ -803,6 +805,8 @@ registerOmicsDesignImportAdoption <- function(session, initialState, state, adap
             # As the seed and Reset set them: the design is on the data's own run names, so the data and the sample
             # names are the initial ones (a rename made in the builder before the import is undone).
             state$data_cln(initial$data_reference %||% initial$data_cln)
+            # The renames go with the tables: those of an earlier save, not the unsaved ones just undone.
+            state$renames(initial$renames %||% character(0))
             if (!is.null(initial$sample_names)) {
                 state$sample_names(initial$sample_names)
                 # The wide omics keep their tables as a saved reference: the runs are read from the tables themselves
@@ -1005,7 +1009,13 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
 registerOmicsDesignEdits <- function(input, session, state, adapter) {
     applyRename <- function(renameMap) {
         # A18, G2-19: a rename that would give two samples one name, or leave one empty, is refused.
+        renameMap <- stats::setNames(trimws(unname(renameMap)), names(renameMap))
         refusal <- if (is.function(adapter$rename_refusal)) adapter$rename_refusal(state$design_matrix(), renameMap)
+        # A wide table's sample names are its column names: the other columns' names are taken.
+        if (is.null(refusal) && !is.null(adapter$other_columns)) {
+            refusal <- omicsDesignColumnNameRefusal(state$design_matrix(), renameMap,
+                adapter$other_columns(adapter$read_data(state$data_cln)))
+        }
         if (!is.null(refusal)) {
             shiny::showNotification(refusal, type = "error", duration = NULL)
             return(invisible(NULL))

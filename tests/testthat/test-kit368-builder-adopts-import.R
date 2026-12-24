@@ -612,7 +612,7 @@ test_that("KIT-368 (KIT-392 re-audit R5): an import empties every selection box,
 
 # --- the frame wired to the builder, one test per builder type (I368-04) ---------------------------------------------
 
-kit368Saved <- "Design matrix and contrasts saved successfully!"
+kit368Saved <- "Design matrix and comparisons saved successfully!"
 
 test_that("KIT-368 (I368-04): in the wide frame a Save, an import and a Save commit three times, and the bus holds the design file", {
     withr::local_envvar(MULTISCHOLAR_TEST_MODE = "true")

@@ -210,7 +210,7 @@ library(testthat)
       cat("UXD", omic, "RUV sentence:", .uxd_text(app, "[id$=ruv_default_note]"), "\n")
       cat("UXD", omic, "RUV section:", substr(.uxd_text(app, ".ruv-design"), 1L, 3000L), "\n")
       note <- .uxd_text(app, "[id$=ruv_default_note]")
-      expect_match(note, "You entered a batch, but the approach selected here does not use it.", fixed = TRUE)
+      expect_match(note, "You entered a batch, but the approach selected here does not use it, unless your formula contains it.", fixed = TRUE)
       cat("UXD", omic, "Normalization tab says the batch is unused:",
         grepl("You entered a batch, but", note, fixed = TRUE), "\n")
     }
@@ -231,4 +231,112 @@ test_that("UXD MaxQuant LFQ: the Design page keeps what it shows", {
 
 test_that("UXD transcriptomics: the Design page keeps what it shows", {
   .uxd_lane("trx_screen", "transcriptomics")
+})
+
+# B1 and M1: the differential analysis table of a design whose samples were renamed and swapped, saved, opened in a new
+# project and saved again, against the same design made without renaming.
+.uxd2_start <- function(case_id) {
+  root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 90000L, load_timeout = 180000L)
+  e2e_wait_for_selector(driver, "tile-lipidomics", timeout = 60000L)
+  e2e_select_omics(driver, "lipidomics", assert_digest = TRUE, timeout = 60000L)
+  e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+  list(driver = driver, omic = "lipidomics", label = case_id,
+    paths = e2e_lipidomics_project_paths(root, case_id))
+}
+
+.uxd2_import <- function(app, lane) {
+  e2e_upload_lane_inputs(app$driver, lane)
+  e2e_click_process_import(app$driver, app$omic)
+  e2e_wait_for_step_status(app$driver, app$omic, "setup_import", "complete", timeout = 180000L)
+  e2e_complete_lipid_design_from_manifest(app$driver, lane, timeout = 180000L)
+  e2e_wait_for_step_status(app$driver, app$omic, "design_matrix", "complete", timeout = 180000L)
+  e2e_wait_for_idle(app$driver, timeout = 120000L)
+}
+
+# Through quality control and normalization to the differential analysis; the tables of the KO against WT comparison.
+.uxd2_da <- function(app, lane) {
+  e2e_run_lipid_qc_finalize(app$driver, timeout = 180000L)
+  e2e_wait_for_step_status(app$driver, app$omic, "quality_control", "complete", timeout = 180000L)
+  e2e_run_lipid_normalization_export(app$driver, timeout = 240000L)
+  e2e_wait_for_step_status(app$driver, app$omic, "normalization", "complete", timeout = 240000L)
+  e2e_run_lipid_da(app$driver, expected_assays = unlist(lane$assays), timeout = 240000L)
+  e2e_wait_for_step_status(app$driver, app$omic, "differential_analysis", "complete", timeout = 240000L)
+  files <- list.files(app$paths$da_output_dir, pattern = "^de_.+_lipids_.+_long_annot\\.tsv$", full.names = TRUE,
+    recursive = TRUE)
+  table <- do.call(rbind, lapply(files, utils::read.delim, check.names = FALSE, stringsAsFactors = FALSE))
+  table <- table[table$comparison == table$comparison[grepl("^(group)?KO", table$comparison)][[1L]], , drop = FALSE]
+  table[order(table$assay, table$lipid_id), , drop = FALSE]
+}
+
+test_that("UXD2 lipidomics: renamed and swapped samples give the differential analysis of the design made without", {
+  skip_if_no_e2e_browser()
+  lane <- read_e2e_manifest()[["lipid_canonical"]]
+  saved <- file.path(tempdir(), paste0("uxd2-saved-", Sys.getpid()))
+  # The name each sample has afterwards, by its imported name.
+  now <- c(WT_1 = "KO_1", KO_1 = "WT_1", WT_2 = "renamed_1", WT_3 = "WT_3", KO_2 = "KO_2", KO_3 = "KO_3")
+
+  reference <- .uxd2_start("UXD2-reference")
+  e2e_with_failure_artifacts(reference$driver, reference$label, {
+    .uxd2_import(reference, lane)
+    truth <- .uxd2_da(reference, lane)
+  })
+  e2e_stop_driver(reference$driver)
+
+  renamed <- .uxd2_start("UXD2-renamed")
+  e2e_with_failure_artifacts(renamed$driver, renamed$label, {
+    .uxd2_import(renamed, lane)
+    .uxd_set(renamed, "main_tabs", "Rename Samples")
+    for (step in list(c("WT_1", "tmp"), c("KO_1", "WT_1"), c("tmp", "KO_1"), c("WT_2", "renamed_1"))) {
+      .uxd_select(renamed, "sample_to_rename", step[[1L]])
+      .uxd_set(renamed, "new_sample_name", step[[2L]])
+      .uxd_click(renamed, "rename_sample")
+    }
+    expect_match(.uxd_save(renamed, "save after renaming"), "saved successfully! ", fixed = TRUE)
+    mapping <- jsonlite::read_json(.uxd_file(renamed, "column_mapping.json"), simplifyVector = TRUE)
+    expect_null(mapping$sample_renames)
+    dir.create(saved)
+    file.copy(list.files(renamed$paths$source_dir,
+      pattern = "^(design_matrix|contrast_strings|data_cln.*|assay_manifest|column_mapping|manifest|config)\\.(tab|txt|json|ini)$",
+      full.names = TRUE), saved)
+  })
+  e2e_stop_driver(renamed$driver)
+
+  opened <- .uxd2_start("UXD2-opened")
+  withr::defer(e2e_stop_driver(opened$driver))
+  e2e_with_failure_artifacts(opened$driver, opened$label, {
+    e2e_switch_workflow_tab(opened$driver, "lipidomics", "design", timeout = 120000L)
+    e2e_click_input_id(opened$driver, e2e_input_id("lipidomics", "design", "show_import_modal"), timeout = 120000L)
+    e2e_set_input_and_idle(opened$driver, e2e_input_id("lipidomics", "design", "import_dir"), saved, timeout = 60000L)
+    e2e_click_input_id(opened$driver, e2e_input_id("lipidomics", "design", "confirm_import"), timeout = 120000L)
+    e2e_wait_for_step_status(opened$driver, "lipidomics", "design_matrix", "complete", timeout = 180000L)
+    e2e_wait_for_idle(opened$driver, timeout = 120000L)
+    .uxd_notes(opened, "folder after the import")
+    .uxd_set(opened, "main_tabs", "Contrasts")
+    groups <- e2e_selectize_option_values(opened$driver, .uxd_id(opened, "contrast_group1"), timeout = 60000L)
+    .uxd_select(opened, "contrast_group1", e2e_match_available_values("WT", groups))
+    .uxd_select(opened, "contrast_group2", e2e_match_available_values("KO", groups))
+    .uxd_click(opened, "add_contrast")
+    # The step is already complete from the import: the save's own message and file are what is waited on.
+    .uxd_click(opened, "save_results")
+    e2e_wait_for_idle(opened$driver, timeout = 180000L)
+    expect_match(.uxd_notes(opened, "save again with a comparison added"), "saved successfully! ", fixed = TRUE)
+    expect_length(readLines(.uxd_file(opened, "contrast_strings.tab")), 2L)
+    table <- .uxd2_da(opened, lane)
+
+    key <- function(t) paste(t$assay, t$lipid_id)
+    expect_identical(key(table), key(truth))
+    for (column in c("logFC", "raw_pvalue", "fdr_qvalue")) {
+      expect_equal(table[[column]], truth[[column]], tolerance = 1e-8, info = column)
+    }
+    intensities <- grep("^intensity\\.", names(table), value = TRUE)
+    cat("UXD2 rows:", nrow(table), "intensity columns:", paste(intensities, collapse = ", "), "\n")
+    expect_setequal(intensities, paste0("intensity.", now))
+    for (old in names(now)) {
+      expect_equal(table[[paste0("intensity.", now[[old]])]], truth[[paste0("intensity.", old)]], tolerance = 1e-8,
+        info = old)
+    }
+    cat("UXD2 largest logFC difference:", max(abs(table$logFC - truth$logFC), na.rm = TRUE), "\n")
+  })
 })

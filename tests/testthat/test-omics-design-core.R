@@ -580,7 +580,7 @@ test_that("C8 the commit is today's for lipid and metab: bus, artifact bytes, st
             }
             committed <- commitOmicsDesign(new$workflow, new$payload, new$paths$source_dir, omicsDesignTestConfig(omic))
         })
-        expect_identical(seen$notes, "Design matrix and contrasts saved successfully!", info = omic)
+        expect_identical(seen$notes, "Design matrix and comparisons saved successfully!", info = omic)
         expect_s4_class(committed$object, if (identical(omic, "lipidomics")) "LipidomicsAssayData" else "MetaboliteAssayData")
         old_bus <- omicsDesignBus(old$workflow)
         new_bus <- omicsDesignBus(new$workflow)

@@ -60,8 +60,7 @@ protDesignResetDescription <- function(resetScope) {
     switch(as.character(resetScope),
         all = paste("go back to the imported sample list: every imported sample under its original name, none",
             "removed, with no group labels, groups, replicate numbers or comparisons, the batch only where the",
-            "import filled it in, and the formula ~ 0 + group. Your saved files do not change until you press",
-            "Save Design."),
+            "import filled it in, and the formula ~ 0 + group."),
         last_save = paste("undo your changes since the last save: the design goes back to what you saved (to the",
             "imported sample list if you have not saved yet)."),
         sample_names = paste("give every sample its original name again. Groups, replicate numbers, removed",
@@ -85,14 +84,15 @@ protDesignResetToast <- function(resetScope) {
     paste0("Reset completed: ", label, ".")
 }
 
-#' The proteomics builder's reset confirmation (its text adds "This action cannot be undone."); the
+#' The proteomics builder's reset confirmation (its text adds that the saved files do not change); the
 #' `dia_long` adapter's `reset_modal` (KIT-103 W6). The shared builder shows it.
 #' @noRd
 protDesignResetModal <- function(resetScope, ns) {
     shiny::modalDialog(
         title = "Confirm Reset",
         shiny::HTML(paste0(
-            "<p>This will ", protDesignResetDescription(resetScope), " This action cannot be undone.</p>"
+            "<p>This will ", protDesignResetDescription(resetScope),
+            " Your saved files do not change until you press Save Design.</p>"
         )),
         footer = shiny::tagList(
             shiny::modalButton("Cancel"),

@@ -1201,11 +1201,12 @@ sanitizeProtImportTable <- function(table, run_col, make_clean_names = janitor::
         example = if (length(changed)) c(original[[changed[[1L]]]], mapping[[changed[[1L]]]]))
 }
 
-#' What the import says about sample names it sanitised: one changed name as an example (DRAFT wording for the owner).
+#' What the import says about sample names it sanitised: one changed name as an example, or nothing when no name
+#' changed (DRAFT wording for the owner).
 #' @param example `c(imported name, name now)`, or NULL when no name changed.
 #' @noRd
 protImportSanitizedText <- function(example) {
-    if (is.null(example)) return("Sample names sanitized for R compatibility.")
+    if (is.null(example)) return(NULL)
     sprintf("Names were simplified at import, for example %s is now %s.", example[[1L]], example[[2L]])
 }
 

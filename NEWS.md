@@ -4,7 +4,8 @@
 
  * Design page: a design saved without comparisons no longer brings the deleted comparisons back when it is opened again.
  * Design page: "All changes" returns to the imported sample list, a new "Undo changes since the last save" goes back to what you saved, "Sample names only" changes only the names, and no imported sample is left out of the list without being shown.
- * Design page (lipidomics, metabolomics, transcriptomics): a renamed sample can now be saved and reopened; a rename that would give two samples the same name is refused.
+ * Design page (lipidomics, metabolomics, transcriptomics): a renamed sample can now be saved and reopened, and each sample keeps its own values when the saved folder is opened in another project; a rename that would give two samples the same name, or the name of another column of the data, is refused.
+ * Design page: comparisons of groups whose names start with "group" are read back correctly; a batch column of numbers no longer stops the save; the study parameters file of a transcriptomics project states the formula that was fitted.
  * Design page: the third factor's labels are kept when a design is opened again; a design with groups but no factor columns offers the group names as labels.
  * Design page (transcriptomics): the model is shown read-only, and text typed in the old formula box, now or in a saved project, no longer stops the analysis.
  * Standalone design applet: it opens with the folders that `setupDirectories()` creates.

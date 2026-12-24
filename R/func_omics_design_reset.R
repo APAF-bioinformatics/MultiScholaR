@@ -13,16 +13,25 @@ omicsDesignResetChoices <- function(formula = TRUE) {
 }
 
 #' The renames made so far (names: imported name, values: the name now) after another rename map (old -> new), applied
-#' one name at a time as the design applies it.
+#' all at once as the design applies it.
 #' @noRd
 omicsDesignComposeRenames <- function(renames, renameMap) {
     renames <- renames %||% character(0)
-    for (i in seq_along(renameMap)) {
-        old <- names(renameMap)[[i]]
-        original <- names(renames)[renames == old]
-        renames[[if (length(original)) original[[1L]] else old]] <- unname(renameMap[[i]])
-    }
+    unrenamed <- setdiff(names(renameMap), renames)
+    hit <- match(renames, names(renameMap))
+    renames[!is.na(hit)] <- unname(renameMap)[hit[!is.na(hit)]]
+    renames[unrenamed] <- unname(renameMap[unrenamed])
     renames[names(renames) != renames]
+}
+
+#' Why a rename cannot use these new names: a column of the data that is not a sample already has one. NULL when fine.
+#' @noRd
+omicsDesignColumnNameRefusal <- function(designMatrix, renameMap, columns) {
+    taken <- intersect(unname(renameMap), setdiff(columns, as.character(designMatrix$Run)))
+    if (!length(taken)) return(NULL)
+    # DRAFT wording for the owner.
+    sprintf("This rename was not applied. %s is the name of another column in your data: choose another name.",
+        paste(taken, collapse = ", "))
 }
 
 #' Rename runs in the design, the tables and the tracked names through temporary names, so that a swap cannot merge
@@ -45,7 +54,7 @@ protDesignPrefillBatch <- function(state) {
     if (!"Batch" %in% names(source)) return(state)
     state$design_matrix <- state$design_matrix |>
         dplyr::left_join(dplyr::distinct(source, Run, Batch), by = "Run") |>
-        dplyr::mutate(batch = dplyr::coalesce(batch, Batch)) |>
+        dplyr::mutate(batch = dplyr::coalesce(as.character(batch), as.character(Batch))) |>
         dplyr::select(-Batch)
     state
 }
@@ -134,7 +143,7 @@ resetOmicsDesignBuilder <- function(scope, imported, saved, state, adapter, upda
     state$removed_samples(snapshot$removed_samples)
     state$groups(snapshot$groups)
     state$factors(snapshot$factors)
-    state$contrasts(buildOmicsDesignContrastState(saved$contrasts_tbl))
+    state$contrasts(buildOmicsDesignContrastState(saved$contrasts_tbl, saved$design_matrix$group))
     state$renames(renames)
     updateFormula(saved$config_list[["deAnalysisParameters"]][["formula_string"]] %||% initial$formula)
     invisible(NULL)
@@ -189,7 +198,12 @@ omicsDesignRecordedRenames <- function(tables, mapping) {
 
 #' A refused save's text: what was not done, then why (DRAFT wording for the owner).
 #' @noRd
-omicsDesignRefusedText <- function(reason) paste("The design was not saved.", reason)
+omicsDesignRefusedText <- function(reason) {
+    # The technical code of a refusal stays in the log.
+    reason <- gsub(" \\((trx_design)_[a-z_]+\\)", "", reason)
+    if (startsWith(reason, "The design was not saved")) return(reason)
+    paste("The design was not saved.", reason)
+}
 
 #' The one message after a design is saved: what was saved and what to do next (DRAFT wording for the owner).
 #' @param design The saved design table (`group` per sample).
@@ -205,7 +219,7 @@ omicsDesignSavedMessage <- function(design, contrasts) {
     counts <- table(groups)
     names <- contrasts$friendly_names %||% contrasts$contrasts
     comparisons <- gsub("_vs_", " vs ", as.character(names), fixed = TRUE)
-    sprintf("Design matrix and contrasts saved successfully! %d samples in %d group%s (%s), %d comparison%s (%s). %s",
+    sprintf("Design matrix and comparisons saved successfully! %d samples in %d group%s (%s), %d comparison%s (%s). %s",
         length(groups), length(counts), if (length(counts) == 1L) "" else "s",
         paste(names(counts), as.integer(counts), collapse = ", "), length(comparisons),
         if (length(comparisons) == 1L) "" else "s", paste(comparisons, collapse = ", "),

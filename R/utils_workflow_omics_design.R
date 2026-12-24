@@ -166,6 +166,8 @@ writeOmicsDesignArtifacts <- function(sourceDir, results, columnMapping, configL
         paste(assayNames, collapse = ", ")))
     if (!is.null(columnMapping)) {
         paths$column_mapping <- file.path(sourceDir, "column_mapping.json")
+        # The folder's tables carry the new names; the renames belong to the session, whose imported tables do not.
+        columnMapping$sample_renames <- NULL
         jsonlite::write_json(columnMapping, paths$column_mapping, auto_unbox = TRUE)
     }
     paths$manifest <- file.path(sourceDir, "manifest.json")
@@ -601,6 +603,8 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
         logger::log_warn("column_mapping.json not found. Inferring from data structure.")
         inferOmicsDesignImportMapping(assayList, designMatrix, config)
     }
+    # A folder's tables already carry the names its design was saved with: a rename record in it is not applied again.
+    columnMapping$sample_renames <- NULL
     list(config_list = configList, design_matrix = designMatrix, assay_names = assayNames, assay_list = assayList,
         column_mapping = columnMapping, contrasts_tbl = readOmicsDesignImportContrasts(files$contrasts),
         design_file = files$design, ruv_control_list = readOmicsDesignControlList(importPath),

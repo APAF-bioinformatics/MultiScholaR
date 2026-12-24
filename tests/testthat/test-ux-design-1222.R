@@ -31,7 +31,7 @@ test_that("A20 a design saved with no comparisons says so", {
   msg <- uxFn("protDesignSaveSuccessMessage")
   expect_match(msg(data.frame()), "saved without comparisons", fixed = TRUE)
   expect_match(msg(NULL), "compare every pair of groups", fixed = TRUE)
-  expect_identical(msg(data.frame(a = 1)), "Design matrix and contrasts saved successfully!")
+  expect_identical(msg(data.frame(a = 1)), "Design matrix and comparisons saved successfully!")
 })
 
 test_that("A38 the reset text uses plain names and says what is reset", {
