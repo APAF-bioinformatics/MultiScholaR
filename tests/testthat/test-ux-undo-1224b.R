@@ -227,3 +227,43 @@ test_that("audit low: the step before the last one is named after the saved desi
     fixture$manager$current_state <- "initial"
     expect_error(withDIAStateScope(fixture$manager, function() readDIAStateMetadata(fixture$manager)), "there is no table yet")
 })
+
+test_that("G3-01, G1-07: a QC sub-tab drops its figures' values and texts; the tab whose Undo was pressed keeps its text", {
+    bus <- shiny::reactiveValues()
+    server <- function(id) shiny::moduleServer(id, function(input, output, session) {
+        value <- shiny::reactiveVal("drawn")
+        output$said <- shiny::renderText("result of the step")
+        dropOmicQcOnRestart(bus, output, "intensity", list(value), "said")
+    })
+    for (case in c("restart", "undone", "pressed", "other")) {
+        shiny::testServer(server, {
+            session$flushReact()
+            value("drawn")
+            if (case == "restart") bus$analysis_restart <- 1L else
+                bus$analysis_undone <- list(count = 1L, pressed = if (case == "pressed") session$ns(""),
+                    qc = if (case == "other") "filter" else "intensity")
+            session$flushReact()
+            expect_identical(value(), if (case == "other") "drawn", info = case)
+            if (case %in% c("restart", "undone")) expect_null(output$said, info = case) else
+                expect_identical(output$said, "result of the step", info = case)
+        })
+        shiny::isolate({ bus$analysis_restart <- NULL; bus$analysis_undone <- NULL })
+    }
+})
+
+test_that("G3-01: every Quality Control state that can be undone names a sub-tab that drops what it drew", {
+    servers <- c(mget(grep("^mod_prot_qc_(peptide|protein)_[a-z_2]+_server$", ls(asNamespace("MultiScholaR")), value = TRUE),
+        envir = asNamespace("MultiScholaR")), mget(c("registerOmicQcIntensity", "registerOmicQcDuplicates",
+        "registerOmicQcFinalize", "registerOmicQcSamples", "mod_trx_qc_filter_server", "mod_trx_qc_compare_server"),
+        envir = asNamespace("MultiScholaR")))
+    calls <- unlist(lapply(servers, function(f) regmatches(paste(deparse(body(f)), collapse = " "),
+        gregexpr("dropOmicQcOnRestart\\([a-zA-Z_]+, +output, +\"[^\"]+\"", paste(deparse(body(f)), collapse = " ")))[[1L]]))
+    named <- sub(".*\"([^\"]+)\"$", "\\1", calls)
+    peptide <- c("qvalue_filtered", "protein_peptide_filtered", "precursor_rollup", "intensity_filtered", "sample_filtered",
+        "replicate_filtered", "imputed", "log2_matrix", "peptide_accession_cleaned", "protein_s4_created",
+        "protein_accession_cleaned", "protein_intensity_filtered", "duplicates_removed", "protein_replicate_filtered",
+        "protein_dpc_quant", "protein_normalised", "peptide_count_filtered")
+    states <- c(as.vector(outer(c("lipid", "metab", "trx"), c("intensity_filtered", "duplicates_resolved", "samples_removed",
+        "qc_complete"), paste, sep = "_")), "trx_expression_filtered")
+    expect_setequal(setdiff(c(omicQcStateTabs(peptide, "proteomics"), omicQcStateTabs(states)), named), character())
+})

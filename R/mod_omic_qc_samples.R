@@ -139,6 +139,7 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
 
     registerOmicQcRevertObserver(input, output, "revert_samples", workflow_data, "sample_results", function() shown(NULL),
         "Reverted sample removal to")
+    dropOmicQcOnRestart(workflow_data, output, "samples", list(shown), "sample_results") # G3-01, G1-07
 
     output$flag_notice <- shiny::renderUI({
         shiny::req(shown())

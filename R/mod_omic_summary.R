@@ -203,6 +203,10 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         values$workflow_args_saved <- values$files_copied <- values$report_generated <- FALSE
         values$report_path <- NULL
         copied$da <- NULL
+        output$session_summary <- shiny::renderText("Ready to save workflow parameters and generate report")
+        output$copy_status <- output$export_state_status <- shiny::renderText(NULL)
+        output$report_ready <- shiny::reactive(FALSE)
+        shiny::outputOptions(output, "report_ready", suspendWhenHidden = FALSE)
     }, "session_summary")
 
     output$template_status <- shiny::renderText({

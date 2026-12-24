@@ -136,6 +136,7 @@ mod_prot_qc_peptide_log2_server <- function(id, workflow_data, omic_type, experi
   shiny::moduleServer(id, function(input, output, session) {
     log2_plot <- shiny::reactiveVal(NULL)
     log2_plot_identity <- shiny::reactiveVal("Log2 peptide matrix summary")
+    dropOmicQcOnRestart(workflow_data, output, "peptide_qc-log2_matrix", list(log2_plot), "log2_results") # G3-01, G1-07
 
     managed_step <- installWorkflowManagedStep(session, input, workflow_data, "peptide_log2_matrix",
       publication = list(experiment_label = experiment_label, experiment_paths = experiment_paths, omic_type = omic_type),

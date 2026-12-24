@@ -146,6 +146,7 @@ mod_prot_qc_protein_dpc_quant_server <- function(id, workflow_data, experiment_p
   shiny::moduleServer(id, function(input, output, session) {
     dpc_quant_plot <- shiny::reactiveVal(NULL)
     dpc_quant_plot_identity <- shiny::reactiveVal("Limpa DPC quantification summary")
+    dropOmicQcOnRestart(workflow_data, output, "protein_qc-dpc_quant", list(dpc_quant_plot), "dpc_quant_results") # G3-01, G1-07
 
     managed_step <- installWorkflowManagedStep(session, input, workflow_data, "protein_dpc_quant",
       publication = list(experiment_label = experiment_label, experiment_paths = experiment_paths, omic_type = omic_type),
