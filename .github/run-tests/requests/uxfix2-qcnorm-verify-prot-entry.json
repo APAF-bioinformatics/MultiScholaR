@@ -1,0 +1,24 @@
+{
+ "requested_by": "ux-fix2 lane qcnorm: the proteomics GUI-entry lanes with their re-recorded oracles",
+ "label": "uxfix2-qcnorm-verify-prot-entry",
+ "package_commit": "73f3999b46b094b82bd5c98f9554e6fc167c195c",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-gui-entry-proteomics.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
