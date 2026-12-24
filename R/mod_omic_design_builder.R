@@ -673,7 +673,7 @@ signalOmicsDesignImported <- function(signal, workflowData, groupOrder = NULL) {
 }
 
 #' KIT-368. The factor list that gives a recorded group order: the factor values of the groups, walked in that order
-#' (`factor1`, then `factor2`), then the other values the list already held. `trxDesignGroupLevels()` orders the groups
+#' (`factor1`, `factor2`, `factor3`), then the other values the list already held. `trxDesignGroupLevels()` orders the groups
 #' by the positions of their factor values, so this is the list that reproduces the order. When it does not (a design
 #' edited outside the app), the list as it was is kept.
 #' @param design The design table.
@@ -685,7 +685,7 @@ omicsDesignFactorsForOrder <- function(design, groupOrder, factors) {
     walked <- character(0)
     for (group in groupOrder) {
         first <- design[match(group, design$group), , drop = FALSE]
-        for (column in intersect(c("factor1", "factor2"), names(first))) {
+        for (column in intersect(c("factor1", "factor2", "factor3"), names(first))) {
             value <- as.character(first[[column]])
             if (!is.na(value) && nzchar(value)) walked <- c(walked, value)
         }
@@ -721,7 +721,11 @@ adoptOmicsDesignImport <- function(initial, adopted) {
     assigned <- function(values) values[!is.na(values) & values != ""]
     groups <- unique(as.character(assigned(design$group)))
     factors <- character(0)
-    for (column in c("factor1", "factor2")) factors <- c(factors, unique(as.character(assigned(design[[column]]))))
+    for (column in c("factor1", "factor2", "factor3")) {
+        factors <- c(factors, unique(as.character(assigned(design[[column]]))))
+    }
+    # G2-30: a design with groups but no factor labels offers its group names as labels.
+    if (!length(factors)) factors <- groups
     groupOrder <- as.character(adopted$group_order)
     list(design_matrix = design, groups = c(intersect(groupOrder, groups), setdiff(groups, groupOrder)),
         factors = omicsDesignFactorsForOrder(design, groupOrder, unique(factors)),

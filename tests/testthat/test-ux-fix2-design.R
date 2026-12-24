@@ -154,3 +154,21 @@ test_that("G2-19 a rename to an existing or empty name changes nothing (lipidomi
     expect_true(all(c("WT_1", "WT_2") %in% names(data_cln_reactive()$LCMS_Pos)))
   }))
 })
+
+test_that("G2-30 three factors reopen and import with all their labels; groups alone give their names", {
+  design <- module_ci_lipid_design_matrix("two_group")
+  design$factor2 <- rep(c("male", "female"), 2L)
+  design$factor3 <- rep(c("day1", "day2"), each = 2L)
+  uxFix2Builder(quote({
+    expect_true(all(c("day1", "day2") %in% factors()))
+  }), existing = shiny::reactive(design))
+  initial <- list(design_matrix = design, sample_names = design$Run)
+  adopted <- adoptOmicsDesignImport(initial, list(design_matrix = design))
+  expect_true(all(c("day1", "day2", "male", "WT") %in% adopted$factors))
+
+  bare <- design[, c("Run", "group", "replicates")]
+  uxFix2Builder(quote({
+    expect_setequal(factors(), c("WT", "KO"))
+  }), existing = shiny::reactive(bare))
+  expect_setequal(adoptOmicsDesignImport(initial, list(design_matrix = bare))$factors, c("WT", "KO"))
+})

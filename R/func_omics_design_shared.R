@@ -561,9 +561,11 @@ buildOmicsDesignInitialState <- function(assayList, configList, colMap, config, 
     contrasts <- omicsDesignExistingValue(existingContrasts)
     if (useExisting) {
         factors <- character(0)
-        for (column in intersect(c("factor1", "factor2"), names(existing))) {
+        for (column in intersect(c("factor1", "factor2", "factor3"), names(existing))) {
             factors <- c(factors, unique(assigned(existing[[column]])))
         }
+        # G2-30: a design with groups but no factor labels offers its group names as labels.
+        if (!length(factors)) factors <- unique(assigned(existing$group))
         return(list(design_matrix = existing, data_cln = assayList, sample_names = sampleNames,
             groups = unique(assigned(existing$group)), factors = unique(factors), formula = formulaString,
             contrasts = buildOmicsDesignContrastState(contrasts)))
