@@ -600,7 +600,7 @@ FormatMethodDetails <- function(numbers) {
     "Protein filtering was then applied based on missing value patterns and intensity thresholds to ensure robust ",
     "statistical analysis. {threshold_values_text} Within each experimental group a protein failed if the share of its ",
     "values that were missing exceeded the allowed share, {missing_vals_cutoff}% (shown rounded to three decimals); ",
-    "{cross_groups_text}"), "The protein missing-value filter")
+    "{cross_groups_text}"), "The protein missing-value filter", rule_if_unknown = TRUE)
 
   glue::glue("
 METHOD DETAILS  

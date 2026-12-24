@@ -112,6 +112,11 @@ test_that("without a record no quality-control step is claimed", {
     }
 })
 
+test_that("an accession cleanup run without a saved outcome gives the protein counts", {
+    steps <- list(uxsStep("protein_s4_initial", rows = 12L), uxsStep("protein_accession_cleaned", rows = 11L))
+    uxsExpect(uxsReport("LFQ", steps)$method, has = "Protein accession cleanup was run: 12 proteins before, 11 after.")
+})
+
 test_that("LFQ and TMT: duplicate removal and the replicate filter say what they did", {
     base <- list(uxsStep("protein_s4_initial", rows = 12L))
     for (name in c("LFQ", "TMT")) {

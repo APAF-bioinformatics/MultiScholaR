@@ -48,12 +48,17 @@ reportCount <- function(value) {
 
 #' The sentence of one step: `applied_text` when it was applied, else that it was not applied or is not recorded.
 #' @param name The step as a subject, e.g. "The peptide intensity filter".
+#' @param rule_if_unknown Keep the step's description, introduced as the rule of the filter, when it is not recorded
+#'   whether the step ran (the protein missing-value filter's rule follows the record's marker).
 #' @noRd
-reportStepText <- function(facts, state, applied_text, name) {
+reportStepText <- function(facts, state, applied_text, name, rule_if_unknown = FALSE) {
     applied <- reportStep(facts, state)$applied
     if (isTRUE(applied)) return(paste(applied_text, collapse = ""))
     if (isFALSE(applied)) return(paste(name, "was not applied in this analysis."))
-    paste0("Whether ", tolower(substr(name, 1L, 1L)), substring(name, 2L), " was applied is not recorded for this analysis.")
+    unknown <- paste0("Whether ", tolower(substr(name, 1L, 1L)), substring(name, 2L),
+        " was applied is not recorded for this analysis.")
+    if (!rule_if_unknown) return(unknown)
+    paste(unknown, "The rule of that filter is as follows.", paste(applied_text, collapse = ""))
 }
 
 #' The sample quality filter: what it removed, with the counts of the saved filter settings.
@@ -77,8 +82,8 @@ reportSampleFilterText <- function(facts, cutoff, removed = character(), removed
             sprintf("%d %s removed", count, if (count == 1L) "sample was" else "samples were"),
             if (length(removed)) paste0(": ", paste(removed, collapse = ", ")), "."))
     }
-    reportStepText(facts, "sample_filtered", paste0("Samples with fewer than ", cutoff,
-        " peptides were to be excluded from further analysis. ", outcome), name)
+    reportStepText(facts, "sample_filtered", paste0("The sample quality filter excluded samples with fewer than ",
+        cutoff, " peptides. ", outcome), name)
 }
 
 #' Duplicate removal on the protein table: the rows it merged, from the sizes of this step and the one before.
@@ -136,11 +141,17 @@ reportCorrelationText <- function(facts) {
 #' @noRd
 reportAccessionText <- function(facts, applied_text, cleanup_applied = NULL) {
     value <- tolower(as.character(cleanup_applied %||% ""))[1L]
-    step <- reportStep(facts, "protein_accession_cleaned")$applied
+    record_step <- reportStep(facts, "protein_accession_cleaned")
+    step <- record_step$applied
     if (isFALSE(step)) return("Protein accession cleanup was not applied in this analysis.")
     if (value %in% c("true", "yes")) return(applied_text)
     if (value %in% c("false", "no")) return(paste("Protein accession cleanup left the protein identifiers unchanged:",
         "no protein sequence (FASTA) information was available to it."))
+    rows <- reportCount(record_step$step$dimensions$rows)
+    before <- reportCount(record_step$previous$dimensions$rows)
+    if (isTRUE(step) && !is.na(rows) && !is.na(before)) {
+        return(sprintf("Protein accession cleanup was run: %d proteins before, %d after.", before, rows))
+    }
     "Whether protein accession cleanup changed the protein identifiers is not recorded for this analysis."
 }
 
