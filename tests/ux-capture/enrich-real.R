@@ -328,6 +328,18 @@ uxRealYeastStages <- function() {
       uxKeep(x, "y_clusterprofiler")
     },
     report = uxEnrReport("yeast_clusterprofiler"),
+    qvalue = function(x) {
+      uxEnrTab(x)
+      uxEnrSet(x, significance_rule = "qvalue", up_cutoff = 0, down_cutoff = 0)
+      uxEnrRun(x, "y05q_run", "Run with the q-value rule")
+      uxEnrAll(x, "y05q", "q-value rule,", contrasts, "clusterprofiler")
+      uxKeep(x, "y_qvalue")
+    },
+    qvalue_report = uxEnrReport("yeast_qvalue"),
+    default_rule = function(x) {
+      uxEnrTab(x)
+      uxEnrSet(x, significance_rule = "bh_whole_family")
+    },
     negative = function(x) {
       uxEnrTab(x)
       uxEnrSet(x, down_cutoff = -1)
