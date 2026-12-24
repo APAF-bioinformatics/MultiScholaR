@@ -159,7 +159,7 @@ daModelResidualDf <- function(design, formula, group_column = "group", batch_col
                               factor_pattern = DA_RESIDUAL_DF_FACTOR_PATTERN, removed_k = 0L,
                               technical_replicate_id = NULL, samples = NULL, planned_k = 0L, replicates_averaged = FALSE) {
     tryCatch({
-        design <- as.data.frame(design)
+        design <- asOmicsDesignLabels(as.data.frame(design))
         if (!is.null(batch_column)) design <- ruvBatchFactorDesign(design, batch_column)
         model_formula <- stats::as.formula(formula)
         x <- stats::model.matrix(model_formula, stats::model.frame(model_formula, design))
