@@ -723,6 +723,7 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             contrasts_tbl = contrastsTbl, design_matrix = designMatrix, force = TRUE) else copyFn(omic_type = omicType,
             experiment_label = label, contrasts_tbl = contrastsTbl, design_matrix = designMatrix, force = TRUE,
             enrichment_files = enrichmentFiles), finally = reclaimWorkflowSummaryCopyMemory())
+        failures <- workflowSummaryDueFailures(failures, workflowData, omicType)
         required <- list()
         optional <- list()
         failed <- list()
@@ -774,6 +775,20 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         list(fallbackWritten = fallbackWritten, required = list(), optional = list(), failed = list(), contrastsTbl = NULL,
             designMatrix = NULL, error = conditionMessage(e))
     })
+}
+
+#' The copy's failures without the files that were never due: the transcriptomics RUVIII before-and-after figure is made
+#' by the RUVIII export, so it is missing only when that export of a RUV-corrected analysis was run.
+#' @noRd
+workflowSummaryDueFailures <- function(failures, workflowData, omicType) {
+    manager <- workflowData$state_manager
+    if (!identical(omicType, "transcriptomics") || !is.list(failures) || !usesWorkflowReferenceStates(manager)) {
+        return(failures)
+    }
+    requires <- trxSummaryIntegrationRequires(workflowData)
+    export <- if (!is.null(requires)) manager$.context$snapshot$exports[[requires]]
+    if (!is.null(export) && workflowRecordExportIsCurrent(manager$.context$snapshot, export)) return(failures)
+    Filter(function(failure) !startsWith(as.character(failure$display_name %||% "")[1L], "RUVIII Before and After"), failures)
 }
 
 #' Whether one of the copy's failure records concerns a combined results workbook (A108-04): a DA or enrichment table

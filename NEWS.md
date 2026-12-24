@@ -2,6 +2,9 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * A session file now brings back the protein counts, so that a Save after reopening keeps them in study_parameters.txt.
+ * With 'Save Workflow Arguments' never pressed, the page no longer says that the arguments were saved after a copy or a report.
+ * Transcriptomics: the copy no longer reports the RUVIII before-and-after figure as not copied when no RUVIII export was run.
  * DRAFT WORDING FOR THE OWNER (report, enrichment list). A report with an enrichment workbook no longer prints two false lines saying that a saved result table could not be read.
  * After a report made without 'Save Workflow Arguments', the settings file in the project's source folder is left as it was before, so that a later copy cannot publish the settings of an earlier analysis; a settings file that could not be written is now said on the page.
  * Opening a session file in a project that holds its own settings file or analysis record keeps both of the project's (none of the session file's is put beside it) and names the kept files on the page.
