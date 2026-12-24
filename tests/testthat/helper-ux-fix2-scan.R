@@ -26,7 +26,9 @@ uxf2Journeys <- function(file, driver, envir) {
     }
     run <- new.env(parent = env)
     eval(block, run)
-    file.path(run$project_root, run$case_id)
+    # The project folder the journey made: some journeys are a call of one function, so it is looked for on disk.
+    made <- list.dirs(list.dirs(file.path(base::tempdir(), tag), recursive = FALSE), recursive = FALSE)
+    made[dir.exists(file.path(made, "results"))]
   }
 }
 
