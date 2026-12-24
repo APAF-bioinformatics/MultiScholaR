@@ -1,0 +1,30 @@
+{
+  "requested_by": "ux-fix2 enrich lane: write the frozen captures after the enrichment repairs",
+  "label": "ux-fix2 enrich frozen dump",
+  "package_commit": "c50cc2f8965d368499cf50b9a8738977015daf77",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/dump-frozen.R",
+      "args": [],
+      "env": {},
+      "out": "ux-out",
+      "timeout_minutes": 110
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
