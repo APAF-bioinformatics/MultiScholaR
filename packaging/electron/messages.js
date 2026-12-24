@@ -18,14 +18,18 @@ function startFailure(kind, detail, files) {
   };
 }
 
+// What is true after a stop, in the words of the page's own banner (disconnectNoticeText).
+const STOPPED = 'Result files already written are in your project folder, but the open analysis cannot be continued: '
+  + 'MultiScholaR starts empty. If you exported a session on the Normalization tab, you can load it on the differential '
+  + 'analysis tab.';
+
 // G6-03: R ends after the first page.
 function engineStopped(files) {
   return {
     title: 'MultiScholaR stopped',
     message: 'The analysis engine stopped, so MultiScholaR has to close.',
-    detail: 'Files already written to your project folder are still there. The open analysis cannot be continued: '
-      + 'MultiScholaR starts empty. If you exported a session, you can load it again.\n\nIf this happens again, keep '
-      + `these two files from the logs folder to report the problem:\n${logLines(files)}`,
+    detail: `${STOPPED}\n\nIf this happens again, keep these two files from the logs folder to report the problem:\n${
+      logLines(files)}`,
   };
 }
 
@@ -33,8 +37,7 @@ function engineStopped(files) {
 const PAGE_STOPPED = {
   title: 'MultiScholaR stopped',
   message: 'The MultiScholaR page stopped working.',
-  detail: 'Files already written to your project folder are still there. The open analysis cannot be continued: '
-    + 'MultiScholaR starts empty. If you exported a session, you can load it again.',
+  detail: STOPPED,
 };
 
 const NOT_ANSWERING = {

@@ -30,3 +30,10 @@ test('closing is asked only when something would be lost', () => {
   assert.strictEqual(unsaved.buttons[1], 'Close without exporting');
   assert.strictEqual(texts.closeQuestion(null).buttons[1], 'Close MultiScholaR');
 });
+
+test('the stopped boxes say what the page banner says about saved files and sessions', () => {
+  for (const detail of [texts.engineStopped({ shell: 'a', engine: 'b' }).detail, texts.PAGE_STOPPED.detail]) {
+    assert.ok(detail.startsWith('Result files already written are in your project folder, but the open analysis cannot be continued'));
+    assert.ok(detail.includes('If you exported a session on the Normalization tab, you can load it on the differential analysis tab.'));
+  }
+});
