@@ -2473,7 +2473,7 @@ omicSummaryW1Frozen[["trx_main"]] <- list(
             ruviii_status = "Not run yet.",
             session_summary = "Ready to save workflow parameters and generate report",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
-        notes = "[message 5 -] Normalisation complete. Next: open the differential analysis tab.",
+        notes = "[message 5 -] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.",
         updates = "summary-experiment_label: <same> -> kit108",
         progress = character(0),
         reactive_values = c(
@@ -2832,7 +2832,7 @@ omicSummaryW1Frozen[["trx_technical"]] <- list(
             ruviii_status = "Not run yet.",
             session_summary = "Ready to save workflow parameters and generate report",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
-        notes = "[message 5 -] Normalisation complete. Next: open the differential analysis tab.",
+        notes = "[message 5 -] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.",
         updates = "summary-experiment_label: <same> -> kit108",
         progress = character(0),
         reactive_values = c(
@@ -2973,7 +2973,7 @@ omicSummaryW1Frozen[["trx_managed"]] <- list(
             "remove transcriptomics_action_working",
             "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",
             "remove transcriptomics_action_working",
-            "[message 5 -] Normalisation complete. Next: open the differential analysis tab.",
+            "[message 5 -] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.",
             "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",
             "remove transcriptomics_action_working",
             "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",
