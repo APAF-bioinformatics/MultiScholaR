@@ -128,3 +128,13 @@ test_that("both tabs say that the number is shared", {
     expect_match(intensity, "The last QC step, Protein Replicate Filter, uses this number too", fixed = TRUE)
     expect_false("replicate_filter" %in% vapply(getProtQcProteinModuleSpecs("DIA_LIMPA"), \(spec) spec$id, ""))
 })
+
+test_that("the replicate step records the number it used, also when it is 2 or the filter was strict", {
+    for (run in list(list(groups = 1L, strict = FALSE, used = 1L), list(groups = 2L, strict = FALSE, used = 2L),
+        list(groups = 1L, strict = TRUE, used = 2L))) {
+        manager <- g129Owner(g129Object())
+        g129Intensity(manager, run$groups, strict = run$strict)
+        g129Replicate(manager)
+        expect_identical(readDIAStateMetadata(manager)$config$outcomes$replicate_min_groups, run$used)
+    }
+})

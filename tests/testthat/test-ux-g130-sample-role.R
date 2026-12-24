@@ -65,7 +65,7 @@ test_that("the protein replicate and missing-value filters decide without the po
     one <- removeProteinsWithOnlyOneReplicateHelper(long, d, Run, Run, group, id, q, core_utilisation = NA, min_groups = 1L)
     expect_identical(unique(one$id), "p1")
     expect_true(all(c("P1", "P2") %in% one$Run))
-    percent <- removeRowsWithMissingValuesPercentHelper(wide, cols = !matches("id"), design_matrix = d, sample_id = Run,
+    percent <- removeRowsWithMissingValuesPercentHelper(wide, cols = "id", design_matrix = d, sample_id = Run,
         row_id = id, grouping_variable = group, groupwise_percentage_cutoff = 50, max_groups_percentage_cutoff = 50,
         proteins_intensity_cutoff_percentile = 1)
     expect_identical(percent$id, "p1")
@@ -94,5 +94,5 @@ test_that("the transcript filter and model leave pooled samples out, on TMM fact
     excluded <- pdata$sample_role != "sample"
     filtered <- trxExpressionFilter(counts, pdata$group, excluded = excluded)
     expect_identical(ncol(filtered$filtered_counts), 8L)
-    expect_identical(filtered$min_sample_size, 3)
+    expect_identical(filtered$min_sample_size, 3L)
 })

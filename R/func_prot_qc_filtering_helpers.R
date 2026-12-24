@@ -398,6 +398,10 @@ roundedPercentNumerator <- function(cutoff_percent) 2 * round(1000 * cutoff_perc
 #' @noRd
 LOW_INTENSITY_GROUP_SEPARATOR <- "; "
 
+#' @noRd
+PROTEIN_DIA_ONE_GROUP_SENTENCE <- paste("DIA data: to keep proteins measured in one group only, 'Min Groups Required' must",
+  "be 1 on the peptide Intensity Filter tab and on the Protein Intensity Filter tab.")
+
 #' The DIA sentence of the tab's help, the report and NEWS (KIT-280, VAL-365 Q3; a draft for the owner's wording pass).
 #' @noRd
 PROTEIN_DIA_PEPTIDE_FILTER_SENTENCE <- paste(

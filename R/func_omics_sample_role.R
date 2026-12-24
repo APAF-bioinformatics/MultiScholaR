@@ -199,8 +199,9 @@ omicsPooledNoteLine <- function(design, sample_id = "Run") {
 #' @noRd
 omicsOfferedContrasts <- function(contrastsTbl, design) {
     if (is.null(contrastsTbl) || !nrow(contrastsTbl)) return(contrastsTbl)
-    offered <- contrastsTbl[!omicsContrastsNaming(contrastsTbl$contrasts, omicsExcludedGroups(design)), , drop = FALSE]
-    if (nrow(offered)) offered
+    naming <- omicsContrastsNaming(contrastsTbl$contrasts, omicsExcludedGroups(design))
+    if (!any(naming)) return(contrastsTbl) # untouched: subsetting would change the table's serialised row names
+    if (!all(naming)) contrastsTbl[!naming, , drop = FALSE]
 }
 
 #' The configuration with the blank and empty samples a design removed, by type (the record of them); unchanged when none.
