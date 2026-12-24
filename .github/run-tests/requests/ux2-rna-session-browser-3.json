@@ -1,0 +1,25 @@
+{
+  "requested_by": "VAL-1254: real-app browser run on the head that restores the RUV QC panel on load",
+  "label": "ux2-rna-session browser",
+  "package_commit": "d5af7103b17f61ddbb981fdbf6ed09e7a1ded7ea",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-trx-session-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix-trx-session-e2e.R": 90
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
